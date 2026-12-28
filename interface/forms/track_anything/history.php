@@ -189,7 +189,7 @@ echo "<input type='hidden' name='fromencounter' value='" . attr((string) $fromen
 
 // go to encounter or go to demographics
 //---------------------------------------------
-if ($fromencounter == 1) {
+if ($fromencounter === 1) {
     echo "<td>&nbsp;&nbsp;&nbsp;<a class='btn btn-primary' href='" . OEGlobalsBag::getInstance()->getWebRoot() . "/interface/patient_file/encounter/$returnurl' onclick='top.restoreSession()'><span>" . xlt('Back to encounter') . "</span></a></td>";
 }
 
@@ -284,7 +284,7 @@ while ($myrow = sqlFetchArray($query)) {
 
         // print local <table>-heads
         // ----------------------------
-        if ($shownameflag == 1) {
+        if ($shownameflag === 1) {
             echo "<tr><th class='time'>" . xlt('Time') . "</th>";
             while ($myrow3 = sqlFetchArray($query3)) {
                 echo "<th class='item'>&nbsp;" . text($myrow3['the_name']) . "&nbsp;</th>"; //
@@ -447,7 +447,7 @@ echo "<input type='hidden' name='fromencounter' value='" . attr((string) $fromen
 
 // go to encounter or go to demographics
 //---------------------------------------------
-if ($fromencounter == 1) {
+if ($fromencounter === 1) {
     echo "<td>&nbsp;&nbsp;&nbsp;<a class='btn btn-primary' href='" . OEGlobalsBag::getInstance()->getWebRoot() . "/interface/patient_file/encounter/$returnurl' onclick='top.restoreSession()'><span>" . xlt('Back to encounter') . "</span></a></td>";
 }
 

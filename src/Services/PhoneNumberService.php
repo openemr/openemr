@@ -28,8 +28,8 @@ class PhoneNumberService extends BaseService
     public string $area_code;
     public string $prefix;
     public string $number;
-    public int    $type;
-    private int   $foreignId;
+    public int $type;
+    private int $foreignId;
 
     public function __construct()
     {

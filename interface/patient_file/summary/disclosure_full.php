@@ -21,6 +21,8 @@ use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Database\QueryUtils;
+use OpenEMR\Common\Http\CurrentRequest;
+use OpenEMR\Common\Http\InputInt;
 use OpenEMR\Common\Logging\EventAuditLogger;
 use OpenEMR\Core\Header;
 
@@ -107,9 +109,7 @@ $active = $_GET['active'] ?? '';
         <div class="col-12 jumbotron mt-3 p-4">
             <?php
             $N = 15;
-            $offsetGet = filter_input(INPUT_GET, 'offset', FILTER_VALIDATE_INT);
-            $offsetPost = filter_input(INPUT_POST, 'offset', FILTER_VALIDATE_INT);
-            $offset = is_int($offsetGet) ? $offsetGet : (is_int($offsetPost) ? $offsetPost : 0);
+            $offset = InputInt::of(CurrentRequest::get()->query, 'offset') ?? InputInt::of(CurrentRequest::get()->request, 'offset') ?? 0;
             if ($offset < 0) {
                 $offset = 0;
             }

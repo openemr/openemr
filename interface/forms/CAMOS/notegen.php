@@ -14,17 +14,20 @@
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
-$depth = '../../../';
-require_once($depth . 'interface/globals.php');
-require_once("content_parser.php");
-
 use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Database\QueryUtils;
+use OpenEMR\Common\Http\CurrentRequest;
+use OpenEMR\Common\Http\InputInt;
+use OpenEMR\Common\Http\InputString;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\Header;
 use OpenEMR\Core\OEGlobalsBag;
+
+$depth = '../../../';
+require_once($depth . 'interface/globals.php');
+require_once("content_parser.php");
 
 if (!AclMain::aclCheckCore('patients', 'med')) {
     AccessDeniedHelper::denyWithTemplate("ACL check failed for patients/med: CAMOS Note Generator", xl("CAMOS Note Generator"));
@@ -33,7 +36,7 @@ if (!AclMain::aclCheckCore('patients', 'med')) {
 $session = SessionWrapperFactory::getInstance()->getActiveSession();
 ?>
 <?php
-if (!filter_input(INPUT_POST, 'submit_pdf') && !filter_input(INPUT_POST, 'submit_html') && (filter_input(INPUT_GET, 'pid') && filter_input(INPUT_GET, 'encounter'))) {
+if (!InputString::of(CurrentRequest::get()->request, 'submit_pdf') && !InputString::of(CurrentRequest::get()->request, 'submit_html') && (InputString::of(CurrentRequest::get()->query, 'pid') && InputString::of(CurrentRequest::get()->query, 'encounter'))) {
     ?>
 <html>
 <head>
@@ -54,7 +57,7 @@ if (!filter_input(INPUT_POST, 'submit_pdf') && !filter_input(INPUT_POST, 'submit
     exit;
 }
 
-if (!filter_input(INPUT_POST, 'submit_pdf') && !filter_input(INPUT_POST, 'submit_html') && (!filter_input(INPUT_GET, 'pid') || !filter_input(INPUT_GET, 'encounter'))) {
+if (!InputString::of(CurrentRequest::get()->request, 'submit_pdf') && !InputString::of(CurrentRequest::get()->request, 'submit_html') && (!InputString::of(CurrentRequest::get()->query, 'pid') || !InputString::of(CurrentRequest::get()->query, 'encounter'))) {
     ?>
 <html>
 <head>
@@ -88,14 +91,14 @@ $(function () {
 <tr><td>
 <span class='text'><?php echo xlt('Start (yyyy-mm-dd): ') ?></span>
 </td><td>
-<input type='text' size='10' name='start' id='start' value='<?php echo ($postStart = filter_input(INPUT_POST, 'start')) ? attr($postStart) : date('Y-m-d') ?>'
+<input type='text' size='10' name='start' id='start' value='<?php echo ($postStart = InputString::of(CurrentRequest::get()->request, 'start')) ? attr($postStart) : date('Y-m-d') ?>'
 class='datepicker'
 title='<?php echo xla('yyyy-mm-dd last date of this event'); ?>' />
 </td></tr>
 <tr><td>
 <span class='text'><?php echo xlt('End (yyyy-mm-dd): ') ?></span>
 </td><td>
-<input type='text' size='10' name='end' id='end' value ='<?php echo ($postEnd = filter_input(INPUT_POST, 'end')) ? attr($postEnd) : date('Y-m-d') ?>'
+<input type='text' size='10' name='end' id='end' value ='<?php echo ($postEnd = InputString::of(CurrentRequest::get()->request, 'end')) ? attr($postEnd) : date('Y-m-d') ?>'
 class='datepicker'
 title='<?php echo xla('yyyy-mm-dd last date of this event'); ?>' />
 </td></tr>
@@ -118,16 +121,16 @@ title='<?php echo xla('yyyy-mm-dd last date of this event'); ?>' />
     <?php
 }
 
-if (filter_input(INPUT_POST, 'submit_pdf') || filter_input(INPUT_POST, 'submit_html') || (filter_input(INPUT_GET, 'pid') && filter_input(INPUT_GET, 'encounter'))) {
-    if (!CsrfUtils::verifyCsrfToken(filter_input(INPUT_POST, 'csrf_token_form') ?: '', session: $session)) {
+if (InputString::of(CurrentRequest::get()->request, 'submit_pdf') || InputString::of(CurrentRequest::get()->request, 'submit_html') || (InputString::of(CurrentRequest::get()->query, 'pid') && InputString::of(CurrentRequest::get()->query, 'encounter'))) {
+    if (!CsrfUtils::verifyCsrfToken(InputString::of(CurrentRequest::get()->request, 'csrf_token_form') ?: '', session: $session)) {
         CsrfUtils::csrfNotVerified();
     }
 
     // note we are trimming variables before sending through this function
-    $output = getFormData(trim(filter_input(INPUT_POST, 'start') ?: ''), trim(filter_input(INPUT_POST, 'end') ?: ''), trim(filter_input(INPUT_POST, 'lname') ?: ''), trim(filter_input(INPUT_POST, 'fname') ?: ''));
+    $output = getFormData(trim(InputString::of(CurrentRequest::get()->request, 'start') ?: ''), trim(InputString::of(CurrentRequest::get()->request, 'end') ?: ''), trim(InputString::of(CurrentRequest::get()->request, 'lname') ?: ''), trim(InputString::of(CurrentRequest::get()->request, 'fname') ?: ''));
     ksort($output);
 
-    if (filter_input(INPUT_POST, 'submit_html')) { // print as html
+    if (InputString::of(CurrentRequest::get()->request, 'submit_html')) { // print as html
         ?>
         <html>
         <head>
@@ -270,7 +273,7 @@ if (filter_input(INPUT_POST, 'submit_pdf') || filter_input(INPUT_POST, 'submit_h
 
                 $path = OEGlobalsBag::getInstance()->getProjectDir() . "/interface/forms/CAMOS";
                 $safeName = convert_safe_file_dir_name($user_id);
-                if (is_string($safeName) && file_exists($path . "/sig" . $safeName . ".jpg")) {
+                if (file_exists($path . "/sig" . $safeName . ".jpg")) {
                 // show the image here
                 }
 
@@ -401,7 +404,7 @@ if (filter_input(INPUT_POST, 'submit_pdf') || filter_input(INPUT_POST, 'submit_h
 
             $path = OEGlobalsBag::getInstance()->getProjectDir() . "/interface/forms/CAMOS";
             $safeName = convert_safe_file_dir_name($user_id);
-            if (is_string($safeName) && file_exists($path . "/sig" . $safeName . ".jpg")) {
+            if (file_exists($path . "/sig" . $safeName . ".jpg")) {
                     $pdf->ezImage($path . "/sig" . $safeName . ".jpg", 0.0, 72.0, '', 'left', '');
             }
 
@@ -423,9 +426,9 @@ function getFormData(string $start_date, string $end_date, string $lname, string
 
     $binds = [];
     $where_clauses = [];
-    $getPid = filter_input(INPUT_GET, 'pid', FILTER_VALIDATE_INT);
-    $getEncounter = filter_input(INPUT_GET, 'encounter', FILTER_VALIDATE_INT);
-    if ($getPid !== null && $getPid !== false && $getEncounter !== null && $getEncounter !== false) {
+    $getPid = InputInt::of(CurrentRequest::get()->query, 'pid');
+    $getEncounter = InputInt::of(CurrentRequest::get()->query, 'encounter');
+    if ($getPid !== null && $getEncounter !== null) {
         $where_clauses[] = "t2.pid = ?";
         $binds[] = $getPid;
         $where_clauses[] = "t2.encounter = ?";
@@ -497,7 +500,7 @@ function getFormData(string $start_date, string $end_date, string $lname, string
             $dates[$datekey][$pidEnc]['billing'][] = $results2['code'] . ' ' . $results2['code_text'];
         }
 
-        if (strtolower($results1['form_name'] ?? '') == 'vitals') { // deal with Vitals
+        if (strtolower($results1['form_name'] ?? '') === 'vitals') { // deal with Vitals
             $query2 = QueryUtils::sqlStatementThrowException(
                 "SELECT * FROM form_vitals WHERE id = ?",
                 [$results1['form_id']]

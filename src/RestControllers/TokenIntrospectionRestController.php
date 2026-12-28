@@ -33,6 +33,7 @@ use OpenEMR\Common\Crypto\CryptoGenException;
 use OpenEMR\Common\Crypto\CryptoInterface;
 use OpenEMR\Common\Http\HttpRestRequest;
 use OpenEMR\Common\Http\Psr17Factory;
+use OpenEMR\Common\Utils\Json;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\FHIR\Config\ServerConfig;
 use OpenEMR\Services\JWTClientAuthenticationService;
@@ -47,8 +48,8 @@ use Symfony\Bridge\PsrHttpMessage\Factory\PsrHttpFactory;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpFoundation\Session\SessionInterface;
 
-class TokenIntrospectionRestController {
-
+class TokenIntrospectionRestController
+{
     use LoggerAwareTrait;
     use GlobalInterfaceTrait;
 
@@ -76,7 +77,8 @@ class TokenIntrospectionRestController {
         $this->setGlobalsBag($globalsBag);
     }
 
-    public function postAction(HttpRestRequest $request): ResponseInterface {
+    public function postAction(HttpRestRequest $request): ResponseInterface
+    {
         if (!$this->validateInitialRequestParameters($request)) {
             $response = $this->returnInactiveResponse($request);
         } else {
@@ -86,7 +88,8 @@ class TokenIntrospectionRestController {
         return $response;
     }
 
-    public function validateInitialRequestParameters(HttpRestRequest $request): bool {
+    public function validateInitialRequestParameters(HttpRestRequest $request): bool
+    {
 
         if (empty($request->request->get('token'))) {
             return false;
@@ -124,12 +127,14 @@ class TokenIntrospectionRestController {
         $this->accessTokenRepository = $accessTokenRepository;
     }
 
-    public function getAccessTokenRepository(SessionInterface $session): AccessTokenRepository {
+    public function getAccessTokenRepository(SessionInterface $session): AccessTokenRepository
+    {
         $this->accessTokenRepository ??= new AccessTokenRepository($this->getServerConfig(), $session);
         return $this->accessTokenRepository;
     }
 
-    public function getRefreshTokenRepository(): RefreshTokenRepository {
+    public function getRefreshTokenRepository(): RefreshTokenRepository
+    {
         $this->refreshTokenRepository ??= new RefreshTokenRepository();
         return $this->refreshTokenRepository;
     }
@@ -139,7 +144,8 @@ class TokenIntrospectionRestController {
         $this->refreshTokenRepository = $refreshTokenRepository;
     }
 
-    public function getTrustedUserService(): TrustedUserService {
+    public function getTrustedUserService(): TrustedUserService
+    {
         $this->trustedUserService ??= new TrustedUserService();
         return $this->trustedUserService;
     }
@@ -149,16 +155,19 @@ class TokenIntrospectionRestController {
         $this->trustedUserService = $trustedUserService;
     }
 
-    public function getCryptoGen(): CryptoInterface {
+    public function getCryptoGen(): CryptoInterface
+    {
         $this->cryptoGen ??= ServiceContainer::getCrypto();
         return $this->cryptoGen;
     }
 
-    public function setCryptoGen(CryptoInterface $cryptoGen): void {
+    public function setCryptoGen(CryptoInterface $cryptoGen): void
+    {
         $this->cryptoGen = $cryptoGen;
     }
 
-    public function getJsonWebKeyParser() : JsonWebKeyParser {
+    public function getJsonWebKeyParser(): JsonWebKeyParser
+    {
         $this->jsonWebKeyParser ??= new JsonWebKeyParser(
             $this->getOAuth2KeyConfig()->getEncryptionKey(),
             $this->getOAuth2KeyConfig()->getPublicKeyLocation(),
@@ -167,14 +176,16 @@ class TokenIntrospectionRestController {
         return $this->jsonWebKeyParser;
     }
 
-    public function setJsonWebKeyParser(JsonWebKeyParser $jsonWebKeyParser): void {
+    public function setJsonWebKeyParser(JsonWebKeyParser $jsonWebKeyParser): void
+    {
         $this->jsonWebKeyParser = $jsonWebKeyParser;
     }
 
     /**
      * @throws \OpenEMR\Common\Auth\OAuth2KeyException
      */
-    public function getOAuth2KeyConfig(): OAuth2KeyConfig {
+    public function getOAuth2KeyConfig(): OAuth2KeyConfig
+    {
         if (!isset($this->oauth2KeyConfig)) {
             $this->oauth2KeyConfig = new OAuth2KeyConfig($this->getGlobalsBag()->get('OE_SITE_DIR'));
             $this->oauth2KeyConfig->configKeyPairs();
@@ -182,17 +193,20 @@ class TokenIntrospectionRestController {
         return $this->oauth2KeyConfig;
     }
 
-    public function getJWTRepository(): JWTRepository {
+    public function getJWTRepository(): JWTRepository
+    {
         $this->jwtRepository ??= new JWTRepository();
         return $this->jwtRepository;
     }
 
-    public function setJWTRepository(JWTRepository $jwtRepository): void {
+    public function setJWTRepository(JWTRepository $jwtRepository): void
+    {
         $this->jwtRepository = $jwtRepository;
     }
 
 
-    public function getJWTClientAuthenticationService(): JWTClientAuthenticationService {
+    public function getJWTClientAuthenticationService(): JWTClientAuthenticationService
+    {
         $this->jwtClientAuthenticationService ??= new JWTClientAuthenticationService(
             $this->getServerConfig()->getTokenUrl(),
             $this->getClientRepository(),
@@ -205,7 +219,8 @@ class TokenIntrospectionRestController {
         return $this->jwtClientAuthenticationService;
     }
 
-    public function setJWTClientAuthenticationService(JWTClientAuthenticationService $service): void {
+    public function setJWTClientAuthenticationService(JWTClientAuthenticationService $service): void
+    {
         $this->jwtClientAuthenticationService = $service;
     }
 
@@ -244,7 +259,8 @@ class TokenIntrospectionRestController {
         return $response->withStatus(Response::HTTP_OK)->withBody($body);
     }
 
-    protected function getBasicResponse(): ResponseInterface {
+    protected function getBasicResponse(): ResponseInterface
+    {
         $response = $this->createServerResponse();
         $response->withHeader("Cache-Control", "no-store");
         $response->withHeader("Pragma", "no-cache");
@@ -392,7 +408,7 @@ class TokenIntrospectionRestController {
                     // if we could parse the token, we're going to get the context for the the token
                     $dbTokenWithContext = $this->getAccessTokenRepository($request->getSession())->getTokenByToken($result['jti']);
                     $context = $dbTokenWithContext['context'] ?? '{}';
-                    $decodedContext = \json_decode((string)$context, true, 512, JSON_THROW_ON_ERROR);
+                    $decodedContext = Json::decode((string)$context);
                     foreach ($decodedContext as $key => $value) {
                         // don't allow overwriting of standard claims
                         if (!in_array($key, ['active', 'status', 'scope', 'exp', 'sub', 'jti', 'aud', 'client_id'], true)) {

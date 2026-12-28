@@ -16,6 +16,7 @@ use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Billing\PaymentGateway;
 use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Http\CurrentRequest;
+use OpenEMR\Common\Http\InputString;
 use OpenEMR\Common\Session\PortalSessionPidGuard;
 use OpenEMR\Common\Session\SessionUtil;
 use OpenEMR\Common\Session\SessionWrapperFactory;
@@ -60,7 +61,7 @@ if ($session->get('portal_init') !== true) {
 
 SessionUtil::setSession('portal_init', false);
 
-if (filter_input(INPUT_SERVER, 'REQUEST_METHOD') === 'POST') {
+if (CurrentRequest::get()->isMethod('POST')) {
     CsrfUtils::checkCsrfInput(INPUT_POST, subject: 'portal-payment', dieOnFail: true);
 }
 
@@ -72,7 +73,7 @@ if ($_POST['mode'] === 'Sphere') {
         exit;
     }
 
-    $ticket = filter_input(INPUT_POST, 'sphere_ticket') ?? '';
+    $ticket = InputString::of(CurrentRequest::get()->request, 'sphere_ticket') ?? '';
     $sessionKey = 'sphere_payment_result_' . $ticket;
 
     $paymentResult = $session->get($sessionKey);

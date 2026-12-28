@@ -52,6 +52,7 @@ final class SystemLoggerTest extends TestCase
 
     public function testDebugSettingLoadedAfterConstructionEnablesDebug(): void
     {
+        $this->logToFile();
         OEGlobalsBag::getInstance()->set('system_error_logging', 'WARNING');
         $logger = new SystemLogger();
 
@@ -63,6 +64,7 @@ final class SystemLoggerTest extends TestCase
 
     public function testWarningSettingLoadedAfterConstructionSuppressesDebug(): void
     {
+        $this->logToFile();
         OEGlobalsBag::getInstance()->set('system_error_logging', SystemLogger::LOG_LEVEL_DEBUG);
         $logger = new SystemLogger();
 
@@ -77,6 +79,7 @@ final class SystemLoggerTest extends TestCase
 
     public function testExplicitLevelIgnoresSetting(): void
     {
+        $this->logToFile();
         $logger = new SystemLogger(Level::Warning);
 
         OEGlobalsBag::getInstance()->set('system_error_logging', SystemLogger::LOG_LEVEL_DEBUG);
@@ -86,6 +89,14 @@ final class SystemLoggerTest extends TestCase
         $log = $this->readLog();
         $this->assertStringContainsString('explicit level warning', $log);
         $this->assertStringNotContainsString('explicit level debug', $log);
+    }
+
+    /**
+     * PHPUnit 12 points error_log to its own capture while the test method runs, so set it here, not in setUp().
+     */
+    private function logToFile(): void
+    {
+        ini_set('error_log', $this->logFile);
     }
 
     private function readLog(): string

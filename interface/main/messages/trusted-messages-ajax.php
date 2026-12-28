@@ -21,6 +21,7 @@ use OpenEMR\Common\Acl\AccessDeniedResponseFormat;
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Session\SessionWrapperFactory;
+use OpenEMR\Common\Utils\Json;
 use OpenEMR\Common\Utils\ValidationUtils;
 use OpenEMR\Services\PatientService;
 
@@ -101,7 +102,7 @@ if (!CsrfUtils::verifyCsrfToken($csrf, session: $session)) {
         }
         /** @var string|int $rawVerify */
         $rawVerify = $_REQUEST['verifyMessageReceived'] ?? 0;
-        $verifyMessageReceived = intval($rawVerify) == 1;
+        $verifyMessageReceived = intval($rawVerify) === 1;
         $isValid = true;
     } catch (AccessDeniedException $error) {
         http_response_code(401);
@@ -163,7 +164,7 @@ if ($isValid) {
 
 try {
     ServiceContainer::getLogger()->debug("trusted-messages-ajax.php result object", $result);
-    echo json_encode($result, JSON_THROW_ON_ERROR);
+    echo Json::encode($result);
 } catch (\Throwable $error) {
     ServiceContainer::getLogger()->error("Failed to encode json response", ['trace' => $error->getTraceAsString(), 'message' => $error->getMessage(), 'result' => $result]);
     http_response_code(500);

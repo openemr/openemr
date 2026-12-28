@@ -132,7 +132,7 @@ class FixtureManager
 
             foreach ($fixture as $field => $fieldValue) {
                 // not sure I like table specific comparisons here...
-                if ($tableName == 'lists' && $field == 'pid') {
+                if ($tableName === 'lists' && $field == 'pid') {
                     $sqlColumnValues .= "pid = (SELECT pid FROM patient_data WHERE pubpid=? LIMIT 1) ,";
                 } else {
                     $sqlColumnValues .= $field . " = ?, ";
@@ -143,7 +143,7 @@ class FixtureManager
                 $sqlBinds[] = $fieldValue;
             }
 
-            if ($tableName == "patient_data") {
+            if ($tableName === "patient_data") {
                 // add pid
                 $sqlColumnValues .= 'pid = ? ,';
                 $nextPidValue = $this->getNextPid();

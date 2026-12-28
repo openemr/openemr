@@ -19,6 +19,7 @@ use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Common\Uuid\UuidRegistry;
 use OpenEMR\Core\OEGlobalsBag;
+use ParagonIE\ConstantTime\Base64;
 use PHPUnit\Framework\TestCase;
 use Ramsey\Uuid\Uuid;
 
@@ -166,14 +167,8 @@ final class PasswordChangeAuditLogTest extends TestCase
             if (!is_string($encoded)) {
                 continue;
             }
-            $decoded = base64_decode($encoded, true);
-            if ($decoded === false) {
-                // @codeCoverageIgnoreStart
-                // Defensive: the audit logger always base64-encodes comments, so CI does not reach this.
-                $this->fail('an audit log comment was not valid base64');
-                // @codeCoverageIgnoreEnd
-            }
-            $comments[] = $decoded;
+            // Throws on invalid input, so a comment the audit logger did not base64-encode fails the test.
+            $comments[] = Base64::decode($encoded, true);
         }
         return $comments;
     }

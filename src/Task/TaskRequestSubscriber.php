@@ -1,8 +1,9 @@
 <?php
 
 /**
- * Opens and closes the tasks modules ask for (TaskRequestedEvent, TaskResolvedEvent), through
- * TaskAutomation. Registered in OpenEMR\Core\CoreEventSubscribers.
+ * Opens and closes the tasks modules ask for (TaskRequestedEvent, TaskResolvedEvent), and those
+ * a change to a patient's flag calls for (PatientFlagChangedEvent), through TaskAutomation.
+ * Registered in OpenEMR\Core\CoreEventSubscribers.
  *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
@@ -17,6 +18,7 @@ namespace OpenEMR\Task;
 
 use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Core\OEGlobalsBag;
+use OpenEMR\Events\PatientFlags\PatientFlagChangedEvent;
 use OpenEMR\Events\Task\TaskRequestedEvent;
 use OpenEMR\Events\Task\TaskResolvedEvent;
 use OpenEMR\Services\TaskService;
@@ -40,6 +42,7 @@ final readonly class TaskRequestSubscriber implements EventSubscriberInterface
         return [
             TaskRequestedEvent::EVENT_NAME => 'onRequested',
             TaskResolvedEvent::EVENT_NAME => 'onResolved',
+            PatientFlagChangedEvent::EVENT_NAME => 'onFlagChanged',
         ];
     }
 
@@ -73,6 +76,19 @@ final readonly class TaskRequestSubscriber implements EventSubscriberInterface
         } catch (\DomainException) {
             $event->closed = false;
         }
+    }
+
+    /**
+     * Opens the task a patient's new flag answer calls for, and closes the flag tasks the change
+     * ends, as the change is saved. Turned off, nothing is opened or closed here; the sweep closes
+     * them once tasks are on again.
+     */
+    public function onFlagChanged(PatientFlagChangedEvent $event): void
+    {
+        if ($this->enabled !== null && !($this->enabled)()) {
+            return;
+        }
+        $this->automation()->flagChanged($event->pid->value, $event->definitionId->value);
     }
 
     /** What opens and closes the tasks: the one given, or core's own. */

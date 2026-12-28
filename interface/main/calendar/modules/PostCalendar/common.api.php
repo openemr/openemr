@@ -757,9 +757,9 @@ function sort_byTimeD($a, $b)
 function pc_clean($s): string
 {
     $display_type = substr((string) $s, 0, 6);
-    if ($display_type == ':text:') {
+    if ($display_type === ':text:') {
         $s = substr((string) $s, 6);
-    } elseif ($display_type == ':html:') {
+    } elseif ($display_type === ':html:') {
         $s = substr((string) $s, 6);
     }
 

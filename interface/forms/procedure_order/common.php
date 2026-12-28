@@ -49,7 +49,6 @@ $userauthorized = PatientSessionUtil::getUserAuthorized();
 
 require_once("$srcdir/options.inc.php");
 require_once(__DIR__ . "/../../orders/qoe.inc.php");
-require_once(__DIR__ . "/../../../custom/code_types.inc.php");
 
 if (!$encounter) { // comes from globals.php
     die("Internal error: we do not seem to be in an encounter!");
@@ -393,7 +392,7 @@ if (($_POST['bn_save'] ?? null) || !empty($_POST['bn_xmit']) || !empty($_POST['b
                             // todo: check if more than one requisition document can be returned
                             $eReqForm = $orderResponse->orders[0]->requisitionDocumentBase64 ?? '';
                             if (!empty($eReqForm)) {
-                                $eReqForm = base64_decode((string) $eReqForm);
+                                $eReqForm = \OpenEMR\Common\Utils\LenientBase64::decode((string) $eReqForm);
                                 if (empty($eReqForm)) {
                                     $alertmsg .= "\n" . xlt("Error decoding eReq PDF document.");
                                 } else {
@@ -1294,10 +1293,11 @@ $reasonCodeStatii[ReasonStatusCodes::NONE]['description'] = xl("Select a status 
             while ($oprow = sqlFetchArray($opres)) {
                 $oparr[] = $oprow;
             }
-            $reqres = $opres = sqlStatement(
+            $reqres = sqlStatement(
                 "Select id, url, documentationOf From documents where foreign_id = ? And list_id = ? Order By id",
                 [$pid, $formid]
             );
+            $opres = $reqres;
             $req = [];
             while ($oprow = sqlFetchArray($reqres)) {
                 $doc_type = stripos((string) $oprow['url'], 'ABN') ? 'ABN' : 'REQ';

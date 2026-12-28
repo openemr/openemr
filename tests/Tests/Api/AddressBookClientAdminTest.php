@@ -183,7 +183,7 @@ final class AddressBookClientAdminTest extends TestCase
         $this->assertSame(1, $this->storedEnabled());
 
         $this->http->get($url . '&csrf_token=' . $this->token);
-        $this->assertSame(0, $this->storedEnabled(), 'the screen\'s own token');
+        $this->assertSame(0, $this->storedEnabled(), "the screen's own token");
     }
 
     /**

@@ -46,7 +46,7 @@ class FhirGoalService extends FhirServiceBase implements IResourceUSCIGProfileSe
     use FhirBulkExportDomainResourceTrait;
     use VersionedProfileTrait;
 
-    private CarePlanService $service;
+    private readonly CarePlanService $service;
 
     const USCGI_PROFILE_URI = 'http://hl7.org/fhir/us/core/StructureDefinition/us-core-goal';
 
@@ -177,7 +177,7 @@ class FhirGoalService extends FhirServiceBase implements IResourceUSCIGProfileSe
                     $cleanCode = self::stripCodePrefix($detail['code']);
 
                     // FIXED: Prevent duplicate codes
-                    if (in_array($cleanCode, $addedCodes)) {
+                    if (in_array($cleanCode, $addedCodes, true)) {
                         continue;
                     }
 
@@ -674,7 +674,7 @@ class FhirGoalService extends FhirServiceBase implements IResourceUSCIGProfileSe
         return str_contains($stored, ':') ? $stored : null;
     }
 
-    public function createProvenanceResource($dataRecord, $encode = false)
+    public function createProvenanceResource($dataRecord, $encode = false): ?\OpenEMR\FHIR\R4\FHIRDomainResource\FHIRProvenance
     {
         if (!($dataRecord instanceof FHIRGoal)) {
             throw new \BadMethodCallException("Data record should be correct instance class");

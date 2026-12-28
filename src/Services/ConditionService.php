@@ -95,7 +95,7 @@ class ConditionService extends BaseService
         return ['condition_uuid', 'puuid', 'encounter_uuid', 'uuid', 'patient_uuid', 'provider_uuid'];
     }
 
-    public function createResultRecordFromDatabaseResult($row)
+    protected function createResultRecordFromDatabaseResult($row)
     {
         $row = parent::createResultRecordFromDatabaseResult($row);
         if ($row['diagnosis'] != "") {

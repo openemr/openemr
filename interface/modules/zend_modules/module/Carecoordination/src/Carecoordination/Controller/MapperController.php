@@ -82,7 +82,8 @@ class MapperController extends AbstractActionController
                         $value_2    = preg_replace('/^2\|/', '', $value_2);
                         if (strpos((string) $value_2, '|')) {
                             $temp_1     = explode('|', (string) $value_2);
-                            $form_table = $form_dir = $temp_1[0];
+                            $form_table = $temp_1[0];
+                            $form_dir = $temp_1[0];
                             $sub_id     = $temp_1[1];
                         } else {
                             $form_dir = $value_2;
@@ -93,7 +94,8 @@ class MapperController extends AbstractActionController
                         $value_2 = preg_replace('/^3\|/', '', $value_2);
                         if (strpos((string) $value_2, '|')) {
                             $temp_1     = explode('|', (string) $value_2);
-                            $form_table = $form_dir = $temp_1[0];
+                            $form_table = $temp_1[0];
+                            $form_dir = $temp_1[0];
                             $sub_id     = $temp_1[1];
                         } else {
                             $form_dir = $value_2;

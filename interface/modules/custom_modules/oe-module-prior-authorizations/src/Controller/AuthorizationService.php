@@ -110,9 +110,6 @@ class AuthorizationService
         return $this->start_date;
     }
 
-    /**
-     * @param $start_data
-     */
     public function setStartDate($start_data): void
     {
         $this->start_date = $start_data;

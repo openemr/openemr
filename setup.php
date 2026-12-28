@@ -58,11 +58,20 @@ $allow_cloning_setup = false;
 // Include standard libraries/classes
 require_once __DIR__ . "/vendor/autoload.php";
 
+use Dotenv\Dotenv;
 use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Common\Csrf\CsrfUtils;
+use OpenEMR\Common\Http\SecurityHeaders\LegacySecurityHeaders;
+use OpenEMR\Common\Http\SecurityHeaders\SecurityHeaderPolicy;
 use OpenEMR\Common\Session\SessionUtil;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Common\Utils\RandomGenUtils;
+use OpenEMR\Core\OEEnvBag;
+
+if (file_exists(__DIR__ . '/.env')) {
+    Dotenv::createImmutable(__DIR__)->load();
+}
+(new LegacySecurityHeaders(SecurityHeaderPolicy::fromEnvironment(OEEnvBag::getInstance())))->register();
 
 if (!$allow_cloning_setup && !empty($_REQUEST['clone_database'])) {
     SessionUtil::setupScriptSessionStart();
@@ -79,7 +88,7 @@ function recursive_writable_directory_test($dir): int
         if ($file->isDir()) {
             if (!preg_match("/\.\.$/", (string) $file->getPathname())) {
                 $dirName = realpath($file->getPathname());
-                if (!in_array($dirName, $dirNames)) {
+                if (!in_array($dirName, $dirNames, true)) {
                     $dirNames[] = $dirName;
                 }
             }
@@ -244,7 +253,7 @@ if (empty($site_id) || preg_match('/[^A-Za-z0-9\\-.]/', $site_id)) {
 }
 
 // If multisite is turned off, then only allow default for site.
-if (!$allow_multisite_setup && $site_id != 'default') {
+if (!$allow_multisite_setup && $site_id !== 'default') {
     SessionUtil::setupScriptSessionStart();
     SessionUtil::setupScriptSessionCookieDestroy();
     die("To turn on support for multisite setup, need to edit this script and change \$allow_multisite_setup to true. After you are done setting up the cloning, ensure you change \$allow_multisite_setup back to false or remove this script altogether");
@@ -342,7 +351,7 @@ if (empty($state)) {
     }
 
     // state 7 is last state so might as well kill the session now to ensure no funny business
-    if ($state == 7) {
+    if ($state === 7) {
         SessionUtil::setupScriptSessionCookieDestroy();
     }
 }
@@ -465,7 +474,7 @@ function cloneClicked() {
             $ok = "<span class='text-success font-weight-bold'>OK</span>";
             $note = "<span class='text-primary font-weight-bold'>NOTE</span>";
 
-            if (strtolower(ini_get('register_globals')) != 'off' && (bool) ini_get('register_globals')) {
+            if (strtolower(ini_get('register_globals')) !== 'off' && (bool) ini_get('register_globals')) {
                 echo "$caution: It appears that you have register_globals enabled in your php.ini\n" .
                 "configuration file.  This causes unacceptable security risks.  You must\n" .
                 "turn it off before continuing with installation.\n";
@@ -870,7 +879,7 @@ STP2TBLTOP2;
                             continue;
                         }
 
-                        if ($sfname == 'CVS') {
+                        if ($sfname === 'CVS') {
                             continue;
                         }
 
@@ -908,7 +917,7 @@ SOURCESITETOP;
                                             echo $source_site_top . "\r\n";
                         foreach ($siteslist as $sfname) {
                             echo "<option value='" . attr($sfname) . "'";
-                            if ($sfname == 'default') {
+                            if ($sfname === 'default') {
                                 echo " selected";
                             }
 
@@ -1171,6 +1180,11 @@ STP2TBLBOT;
                     if (! $installer->iuname_is_valid()) {
                         $pass_step2_validation = false;
                         $error_step2_message .=  "$error - Please pick a proper 'Initial User Last Name'.<br />\n";
+                    }
+
+                    if (! $installer->validate_site_source()) {
+                        $pass_step2_validation = false;
+                        $error_step2_message .= "$error - " . text($installer->error_message) . "<br />\n";
                     }
 
                     if (!$pass_step2_validation) {

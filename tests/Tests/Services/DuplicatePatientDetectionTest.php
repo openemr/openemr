@@ -16,6 +16,8 @@ namespace OpenEMR\Tests\Services;
 
 use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Uuid\UuidRegistry;
+use OpenEMR\Core\OEGlobalsBag;
+use OpenEMR\Services\Patient\DuplicatePatientService;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
@@ -23,6 +25,17 @@ final class DuplicatePatientDetectionTest extends TestCase
 {
     /** @var list<int> PIDs to clean up after tests */
     private array $createdPids = [];
+
+    /** The duplicate_patient_rescore_on_load setting before the test, or null if it was absent. */
+    private ?string $originalRescoreOnLoad = null;
+
+    protected function setUp(): void
+    {
+        $globals = OEGlobalsBag::getInstance();
+        $this->originalRescoreOnLoad = $globals->has('duplicate_patient_rescore_on_load')
+            ? $globals->getString('duplicate_patient_rescore_on_load')
+            : null;
+    }
 
     protected function tearDown(): void
     {
@@ -38,6 +51,83 @@ final class DuplicatePatientDetectionTest extends TestCase
             QueryUtils::sqlStatementThrowException("DELETE FROM patient_data WHERE pid = ?", [$pid]);
         }
         $this->createdPids = [];
+        $this->restoreRescoreOnLoad();
+    }
+
+    private function restoreRescoreOnLoad(): void
+    {
+        $globals = OEGlobalsBag::getInstance();
+        if ($this->originalRescoreOnLoad === null) {
+            $globals->remove('duplicate_patient_rescore_on_load');
+            return;
+        }
+        $globals->set('duplicate_patient_rescore_on_load', $this->originalRescoreOnLoad);
+    }
+
+    private function storedScore(int $pid): int
+    {
+        $score = QueryUtils::fetchSingleValue('SELECT dupscore FROM patient_data WHERE pid = ?', 'dupscore', [$pid]);
+        self::assertIsNumeric($score);
+        return (int) $score;
+    }
+
+    /**
+     * Create two unrelated patients, then edit the first through updatePatientData() to match the second.
+     *
+     * @return int the edited patient's PID
+     */
+    private function editPatientIntoDuplicate(int $scoreBeforeEdit): int
+    {
+        $pid = $this->createPatient([
+            'fname' => 'Before',
+            'lname' => 'Edit',
+            'DOB' => '1985-03-15',
+            'sex' => 'Female',
+            'email' => 'before.edit@example.com',
+            'dupscore' => $scoreBeforeEdit,
+        ]);
+        $match = [
+            'fname' => 'After',
+            'lname' => 'Edit',
+            'DOB' => '1990-06-20',
+            'sex' => 'Male',
+            'email' => 'after.edit@example.com',
+        ];
+        $this->createPatient($match);
+
+        updatePatientData($pid, $match);
+
+        return $pid;
+    }
+
+    #[Test]
+    public function testDemographicsUpdateRescoresWhenTheReportDoesNot(): void
+    {
+        OEGlobalsBag::getInstance()->set('duplicate_patient_rescore_on_load', '0');
+
+        $pid = $this->editPatientIntoDuplicate(0);
+
+        $this->assertGreaterThan(DuplicatePatientService::HIGHLIGHT_THRESHOLD, $this->storedScore($pid));
+    }
+
+    #[Test]
+    public function testDemographicsUpdateKeepsAChartMarkedUnique(): void
+    {
+        OEGlobalsBag::getInstance()->set('duplicate_patient_rescore_on_load', '0');
+
+        $pid = $this->editPatientIntoDuplicate(DuplicatePatientService::SCORE_UNIQUE);
+
+        $this->assertSame(DuplicatePatientService::SCORE_UNIQUE, $this->storedScore($pid));
+    }
+
+    #[Test]
+    public function testDemographicsUpdateLeavesScoringToTheReportByDefault(): void
+    {
+        OEGlobalsBag::getInstance()->remove('duplicate_patient_rescore_on_load');
+
+        $pid = $this->editPatientIntoDuplicate(0);
+
+        $this->assertSame(0, $this->storedScore($pid));
     }
 
     /**

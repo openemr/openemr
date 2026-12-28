@@ -33,7 +33,7 @@ class FhirPatientProviderGroupService extends FhirServiceBase implements IPatien
     use FhirServiceBaseEmptyTrait;
     use PatientSearchTrait;
 
-    private GroupService $service;
+    private readonly GroupService $service;
 
     public function __construct($fhirApiURL = null)
     {

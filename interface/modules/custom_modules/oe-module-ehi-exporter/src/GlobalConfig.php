@@ -15,7 +15,7 @@ namespace OpenEMR\Modules\EhiExporter;
 
 class GlobalConfig
 {
-    public function __construct(private array $globalsArray)
+    public function __construct(private readonly array $globalsArray)
     {
     }
 

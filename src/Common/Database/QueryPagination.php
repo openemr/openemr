@@ -23,9 +23,9 @@ class QueryPagination implements \JsonSerializable
     const MAX_LIMIT = 200;
 
     private int $firstOffsetId;
-    private int $nextOffsetId;
+    private readonly int $nextOffsetId;
 
-    private int $previousOffsetId;
+    private readonly int $previousOffsetId;
 
     private int $limit;
 

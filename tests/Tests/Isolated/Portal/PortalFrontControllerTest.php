@@ -86,8 +86,8 @@ final class PortalFrontControllerTest extends TestCase
      */
     private function pages(bool $fail = false): PortalPageRenderer
     {
-        return new class ($fail) implements PortalPageRenderer {
-            public function __construct(private readonly bool $fail)
+        return new readonly class ($fail) implements PortalPageRenderer {
+            public function __construct(private bool $fail)
             {
             }
 
@@ -196,12 +196,12 @@ final class PortalFrontControllerTest extends TestCase
         $this->assertSame('Portal request failed', $this->logger->records[0][1]);
     }
 
-    public function testTheCsrfCheckUsesTheRealMethodNotAnOverride(): void
+    public function testAMethodOverrideDoesNotSkipTheCsrfCheck(): void
     {
         // A POST that claims to be a GET still needs the token.
         $request = $this->request('POST', 'api/onsitedocument');
         $request->headers->set('X-HTTP-Method-Override', 'GET');
-        $this->assertSame('GET', $request->getMethod(), 'Symfony applies the override');
+        $this->assertSame('POST', $request->getMethod(), 'the override is ignored');
 
         $response = $this->controller()->handle($request, $this->session(), $this->globals, self::ROOT);
 

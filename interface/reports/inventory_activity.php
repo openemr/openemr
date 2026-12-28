@@ -210,10 +210,12 @@ function inventoryActivityLineItem(
 
         $secqtys = [0, 0, 0, 0, 0];
         if ($product_first) {
-            $whleft = $warehouse = $rowwh;
+            $whleft = $rowwh;
+            $warehouse = $rowwh;
             $last_warehouse_id = $warehouse_id;
         } else {
-            $prodleft = $product = $rowprod;
+            $prodleft = $rowprod;
+            $product = $rowprod;
             $last_product_id = $product_id;
         }
     }
@@ -269,10 +271,12 @@ function inventoryActivityLineItem(
 
         $priqtys = [0, 0, 0, 0, 0];
         if ($product_first) {
-            $prodleft = $product = $rowprod;
+            $prodleft = $rowprod;
+            $product = $rowprod;
             $last_product_id = $product_id;
         } else {
-            $whleft = $warehouse = $rowwh;
+            $whleft = $rowwh;
+            $warehouse = $rowwh;
             $last_warehouse_id = $warehouse_id;
         }
     }
@@ -548,7 +552,7 @@ table.mymaintable td, table.mymaintable th {
       <a href='#' class='btn btn-primary' onclick='mysubmit("export")' style='margin-left:1em'>
        <span><?php echo xlt('CSV Export'); ?></span>
       </a>
-<?php } ?>
+    <?php } ?>
      </td>
     </tr>
    </table>
@@ -575,11 +579,11 @@ table.mymaintable td, table.mymaintable th {
   <td class="dehead">
             <?php echo xlt('Invoice'); ?>
   </td>
-<?php } else { ?>
+        <?php } else { ?>
   <td class="dehead" colspan="3">
             <?php echo text($product_first ? xl('Warehouse') : xl('Product')); ?>
   </td>
-<?php } ?>
+        <?php } ?>
   <td class="dehead" align="right" width="8%">
         <?php echo xlt('Start'); ?>
   </td>

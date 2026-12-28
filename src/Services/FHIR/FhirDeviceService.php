@@ -44,7 +44,7 @@ class FhirDeviceService extends FhirServiceBase implements IResourceUSCIGProfile
     use FhirBulkExportDomainResourceTrait;
     use VersionedProfileTrait;
 
-    private DeviceService $deviceService;
+    private readonly DeviceService $deviceService;
 
 
     const USCGI_PROFILE_URI = 'http://hl7.org/fhir/us/core/StructureDefinition/us-core-implantable-device';

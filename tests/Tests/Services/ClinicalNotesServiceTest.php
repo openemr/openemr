@@ -157,7 +157,6 @@ final class ClinicalNotesServiceTest extends TestCase
         $this->assertContains($savedB['authorized'], [1, '1']);
         $this->assertNotSame(self::ORIGINAL_TIMESTAMP, $savedB['last_updated']);
         $this->assertSame(16, strlen($savedB['uuid']));
-
     }
 
     public function testInactivationStillUpdatesTimestamp(): void

@@ -22,6 +22,7 @@ final class FhirOrganizationRestControllerTest extends TestCase
 {
     use JsonResponseHandlerTrait;
     use FhirResponseAssertionTrait;
+
     /**
      * @var FhirOrganizationRestController
      */

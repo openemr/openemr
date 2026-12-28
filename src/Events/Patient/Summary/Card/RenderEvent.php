@@ -102,11 +102,11 @@ class RenderEvent extends Event
     private function modifyArray(string $property, RenderInterface $object, $position = null): void
     {
         if (property_exists($this, $property)) {
-            if (count($this->$property) === 0) {
-                $this->$property[] = $object;
+            if (count($this->{$property}) === 0) {
+                $this->{$property}[] = $object;
             } else {
                 $position ??= -1;
-                array_splice($this->$property, $position, 0, $object);
+                array_splice($this->{$property}, $position, 0, $object);
             }
         }
     }

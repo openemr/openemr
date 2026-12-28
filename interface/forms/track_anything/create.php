@@ -49,7 +49,7 @@ echo "<div id='ta_type'>";
 
 // save new item to a track
 //-----------------------------
-if ($dbaction == 'add') {
+if ($dbaction === 'add') {
         $the_name   = $_POST['name'];
         $the_descr  = $_POST['description'];
         $the_pos    = $_POST['position'];
@@ -82,7 +82,7 @@ if ($dbaction == 'add') {
 
 // edit existing track/items
 //-----------------------------
-if ($dbaction == 'edit') {
+if ($dbaction === 'edit') {
         $the_name   = $_POST['name'];
         $the_descr  = $_POST['description'];
         $the_pos    = $_POST['position'];
@@ -104,7 +104,7 @@ if ($dbaction == 'edit') {
 // end edit -----------------------------
 
 //-----------------------------
-if ($dbaction == 'delete' && AclMain::aclCheckCore('admin', 'super')) {
+if ($dbaction === 'delete' && AclMain::aclCheckCore('admin', 'super')) {
         $the_item   = $_POST['itemid'];
         $deletespell  = "DELETE FROM form_track_anything_type ";
         $deletespell .= "WHERE track_anything_type_id = ? ";

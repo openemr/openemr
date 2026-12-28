@@ -27,7 +27,8 @@ switch ($_GET['action']) {
         $gacl_api->debug_text('Submit!!');
 
         //Function to pass array_walk to trim all entries in an array.
-        function array_walk_trim(&$array_field): void {
+        function array_walk_trim(&$array_field): void
+        {
             global $db;
             $array_field = $db->qStr(strtolower(trim((string) $array_field)));
         }
@@ -38,7 +39,7 @@ switch ($_GET['action']) {
         $exploded_value_search_str = explode("\n", $value_search_str);
         $exploded_name_search_str = explode("\n", $name_search_str);
 
-        if (count($exploded_value_search_str) > 1 OR count($exploded_name_search_str) > 1) {
+        if (count($exploded_value_search_str) > 1 or count($exploded_name_search_str) > 1) {
             //Given a list, lets try to match all lines in it.
             array_walk($exploded_value_search_str, array_walk_trim(...));
             array_walk($exploded_name_search_str, array_walk_trim(...));
@@ -113,4 +114,3 @@ $smarty->assign('phpgacl_version', $gacl_api->get_version());
 $smarty->assign('phpgacl_schema_version', $gacl_api->get_schema_version());
 
 $smarty->display('phpgacl/object_search.tpl');
-?>

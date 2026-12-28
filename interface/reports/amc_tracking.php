@@ -224,9 +224,9 @@ $provider  = trim($_POST['form_provider'] ?? '');
                         </td>
                         <td>
                             <select name='form_rule' class='form-control'>
-                                <option value='send_sum_amc' <?php echo ($rule == "send_sum_amc") ? "selected" : ""; ?>><?php echo xlt('Send Summaries with Referrals'); ?></option>
-                                <option value='provide_rec_pat_amc' <?php echo ($rule == "provide_rec_pat_amc") ? "selected" : ""; ?>><?php echo xlt('Patient Requested Medical Records'); ?></option>
-                                <option value='provide_sum_pat_amc' <?php echo ($rule == "provide_sum_pat_amc") ? "selected" : ""; ?>><?php echo xlt('Provide Records to Patient for Visit'); ?></option>
+                                <option value='send_sum_amc' <?php echo ($rule === "send_sum_amc") ? "selected" : ""; ?>><?php echo xlt('Send Summaries with Referrals'); ?></option>
+                                <option value='provide_rec_pat_amc' <?php echo ($rule === "provide_rec_pat_amc") ? "selected" : ""; ?>><?php echo xlt('Patient Requested Medical Records'); ?></option>
+                                <option value='provide_sum_pat_amc' <?php echo ($rule === "provide_sum_pat_amc") ? "selected" : ""; ?>><?php echo xlt('Provide Records to Patient for Visit'); ?></option>
                             </select>
                         </td>
                 </tr>
@@ -315,9 +315,9 @@ if (!empty($_POST['form_refresh'])) {
 
  <th>
     <?php
-    if ($rule == "send_sum_amc") {
+    if ($rule === "send_sum_amc") {
         echo xlt('Referral Date');
-    } elseif ($rule == "provide_rec_pat_amc") {
+    } elseif ($rule === "provide_rec_pat_amc") {
         echo xlt('Record Request Date');
     } else { // $rule == "provide_sum_pat_amc"
         echo xlt('Encounter Date');
@@ -327,9 +327,9 @@ if (!empty($_POST['form_refresh'])) {
 
   <th>
     <?php
-    if ($rule == "send_sum_amc") {
+    if ($rule === "send_sum_amc") {
         echo xlt('Referral ID');
-    } elseif ($rule == "provide_rec_pat_amc") {
+    } elseif ($rule === "provide_rec_pat_amc") {
         echo "&nbsp";
     } else { // $rule == "provide_sum_pat_amc"
         echo xlt('Encounter ID');
@@ -339,9 +339,9 @@ if (!empty($_POST['form_refresh'])) {
 
   <th>
     <?php
-    if ($rule == "provide_rec_pat_amc") {
+    if ($rule === "provide_rec_pat_amc") {
         echo xlt('Medical Records Sent');
-    } elseif ($rule == "send_sum_amc") {
+    } elseif ($rule === "send_sum_amc") {
         echo xlt('Summary of Care Sent');
     } else { // $rule == "provide_sum_pat_amc"
         echo xlt('Medical Summary Given');
@@ -349,7 +349,7 @@ if (!empty($_POST['form_refresh'])) {
     ?>
   </th>
     <?php
-    if ($rule == "send_sum_amc") {
+    if ($rule === "send_sum_amc") {
         echo "<th>";
         echo xlt('Summary of Care Sent Electronically');
         echo "<th>";
@@ -371,16 +371,16 @@ if (!empty($_POST['form_refresh'])) {
         echo "<td>" . text($result['lname'] . "," . $result['fname']) . "</td>";
         echo "<td>" . text($result['pid']) . "</td>";
         echo "<td>" . text(DateFormatterUtils::oeFormatDateTime($result['date'], "global", true)) . "</td>";
-        if ($rule == "send_sum_amc" || $rule == "provide_sum_pat_amc") {
+        if ($rule === "send_sum_amc" || $rule === "provide_sum_pat_amc") {
             echo "<td>" . text($result['id']) . "</td>";
         } else { // $rule == "provide_rec_pat_amc"
             echo "<td>&nbsp</td>";
         }
 
-        if ($rule == "send_sum_amc") {
+        if ($rule === "send_sum_amc") {
             echo "<td><input type='checkbox'" . $amcCheckboxState . " id='send_sum_flag_" . attr($result['pid']) . "_" . attr($result['id']) . "' onclick='send_sum(" . attr_js($result['pid']) . "," . attr_js($result['id']) . ")'>" . xlt('Yes') . "</td>";
             echo "<td><input type='checkbox'" . $amcCheckboxState . " id='send_sum_elec_flag_" . attr($result['pid']) . "_" . attr($result['id']) . "' onclick='send_sum_elec(" . attr_js($result['pid']) . "," . attr_js($result['id']) . ")'>" . xlt('Yes') . "</td>";
-        } elseif ($rule == "provide_rec_pat_amc") {
+        } elseif ($rule === "provide_rec_pat_amc") {
             echo "<td><input type='checkbox'" . $amcCheckboxState . " id='provide_rec_pat_flag_" . attr($result['pid']) . "' onclick='provide_rec_pat(this," . attr_js($result['pid']) . "," . attr_js($result['date']) . ")'>" . xlt('Yes') . "</td>";
         } else { // $rule == "provide_sum_pat_amc"
             echo "<td><input type='checkbox'" . $amcCheckboxState . " id='provide_sum_pat_flag_" . attr($result['pid']) . "_" . attr($result['id']) . "' onclick='provide_sum_pat(" . attr_js($result['pid']) . "," . attr_js($result['id']) . ")'>" . xlt('Yes') . "</td>";

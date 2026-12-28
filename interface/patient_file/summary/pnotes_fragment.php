@@ -18,9 +18,12 @@ $session = \OpenEMR\Common\Session\SessionWrapperFactory::getInstance()->getActi
 $pid = $session->get('pid', 0);
 require_once($srcdir . "/options.inc.php");
 
+use Composer\Pcre\Preg;
+use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Core\OEGlobalsBag;
+use OpenEMR\Patient\Cards\MessageWidgetBody;
 use OpenEMR\Services\Utils\DateFormatterUtils;
 
 CsrfUtils::checkCsrfInput(INPUT_POST, dieOnFail: true);
@@ -75,16 +78,18 @@ if (isset($_GET['docUpdateId'])) {
             echo "<th class='text' >" . xlt('Content') . "</th>\n";
             echo "<th class='text' ></th>\n";
             echo "</thead>\n</tr>\n<tbody>\n";
+            $messageTwig = ServiceContainer::getTwig();
             foreach ($result as $iter) {
                 $has_note = 1;
 
-                $body = $iter['body'];
-                $body = preg_replace('/(\d{4}-\d{2}-\d{2} \d{2}:\d{2}\s\([^)(]+\s)(to)(\s[^)(]+\))/', '', (string) $body);
-                $body = preg_replace('/(\sto\s)-patient-(\))/', '${1}' . $patientname . '${2}', (string) $body);
+                $sender = is_string($iter['user']) ? $iter['user'] : null;
+                $body = is_string($iter['body']) ? $iter['body'] : null;
+                $body = MessageWidgetBody::withoutHeaders($body, $sender);
+                $body = Preg::replace('/(\sto\s)-patient-(\))/', '${1}' . $patientname . '${2}', $body);
                 echo " <tr class='text' id='" . attr($iter['id']) . "'>\n";
 
                 // Modified 6/2009 by BM to incorporate the patient notes into the list_options listings
-                echo "<td class='text'>" . text($iter['user']) . "</td>\n";
+                $messageTwig->display('patient/partials/message_sender.html.twig', ['sender' => $sender ?? '']);
                 echo "<td class='text'>" . text($iter['assigned_to']) . "</td>\n";
                 echo "<td class='text'>" . text(DateFormatterUtils::oeFormatDateTime(date('Y-m-d H:i', strtotime((string) $iter['date'])))) . "</td>\n";
                 echo "  <td class='text'><b>";

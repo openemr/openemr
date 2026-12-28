@@ -105,16 +105,11 @@ exempt:
   - swagger/*
   - library/js/vendors/*
   - library/js/dwv/*
-  - interface/forms/eye_mag/js/jquery-*
-  - interface/forms/eye_mag/js/shortcut.js-*
   - interface/modules/zend_modules/public/css/bootstrap*
   - interface/modules/zend_modules/public/css/jquery*
   - interface/modules/zend_modules/public/js/lib/*
   - library/js/u2f-api.js
-  - interface/super/rules/www/css/cdr-multiselect/*
-  - interface/super/rules/www/js/cdr-multiselect/*
   - portal/patient/scripts/libs/*
-  - portal/sign/assets/*
 - reason: Bootstrap source imported into the compact themes.
   paths:
   - interface/themes/oemr_compact_imports.scss
@@ -142,9 +137,6 @@ exempt:
 - reason: Manuel Lemos SMTP/SASL classes, bundled third-party code.
   paths:
   - library/classes/smtp/*
-- reason: BarCode Coder Library (github.com/jbdemonte/barcode), bundled third-party code.
-  paths:
-  - library/classes/php-barcode.php
 - reason: Number-to-words class from djgeespot.com, bundled third-party code whose original terms are unknown. Deprecated.
   paths:
   - library/classes/NumberToText.class.php

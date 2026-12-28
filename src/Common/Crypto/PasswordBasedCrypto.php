@@ -73,12 +73,17 @@ readonly class PasswordBasedCrypto
         string $ciphertextWithVersion,
         #[SensitiveParameter] string $password,
     ): string {
-        $version = KeyVersion::fromPrefix($ciphertextWithVersion);
+        $version = KeyVersion::tryFromPrefix($ciphertextWithVersion);
+        if (!$version instanceof KeyVersion) {
+            throw new CryptoGenException('Unknown ciphertext version');
+        }
 
-        $ciphertext = substr($ciphertextWithVersion, KeyVersion::PREFIX_LENGTH);
+        // Uploaded files can arrive wrapped or with a trailing newline.
+        $ciphertext = \OpenEMR\Common\Utils\Base64Whitespace::strip(substr($ciphertextWithVersion, KeyVersion::PREFIX_LENGTH));
 
-        $payload = base64_decode($ciphertext, true);
-        if ($payload === false) {
+        try {
+            $payload = \ParagonIE\ConstantTime\Base64::decode($ciphertext, true);
+        } catch (\RangeException) {
             throw new CryptoGenException('Could not base64-decode the ciphertext');
         }
 

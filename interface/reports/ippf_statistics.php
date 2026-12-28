@@ -936,7 +936,7 @@ function process_referral($row): void
 
             [$codetype, $code] = explode(':', $codestring);
 
-            if ($codetype == 'REF') {
+            if ($codetype === 'REF') {
                 // This is the expected case; a direct IPPF code is obsolete.
                 $rrow = sqlQuery("SELECT related_code FROM codes WHERE " .
                 "code_type = '16' AND code = ? AND active = 1 " .
@@ -1242,7 +1242,7 @@ if ($_POST['form_submit']) {
         }
 
         if (
-            in_array($askey, ['regdate', 'sex', 'DOB', 'lname', 'fname', 'mname', 'contrastart', 'referral_source'])
+            in_array($askey, ['regdate', 'sex', 'DOB', 'lname', 'fname', 'mname', 'contrastart', 'referral_source'], true)
         ) {
             continue;
         }
@@ -1657,7 +1657,7 @@ selreport();
     <?php if ($form_output == 2) { ?>
  var win = top.printLogPrint ? top : opener.top;
  win.printLogPrint(window);
-<?php } ?>
+    <?php } ?>
 </script>
 
 </body>

@@ -52,16 +52,6 @@ $ignoreErrors[] = [
     'path' => __DIR__ . '/../../interface/modules/zend_modules/module/Carecoordination/src/Carecoordination/Model/Moduleconfig.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method Ccr\\\\Model\\\\Ccr\\:\\:getInputFilter\\(\\) return type with generic interface Laminas\\\\InputFilter\\\\InputFilterInterface does not specify its types\\: TFilteredValues$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../interface/modules/zend_modules/module/Ccr/src/Ccr/Model/Ccr.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^Method Ccr\\\\Model\\\\Ccr\\:\\:setInputFilter\\(\\) has parameter \\$inputFilter with generic interface Laminas\\\\InputFilter\\\\InputFilterInterface but does not specify its types\\: TFilteredValues$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../interface/modules/zend_modules/module/Ccr/src/Ccr/Model/Ccr.php',
-];
-$ignoreErrors[] = [
     'message' => '#^Method Documents\\\\Model\\\\Documents\\:\\:getInputFilter\\(\\) return type with generic interface Laminas\\\\InputFilter\\\\InputFilterInterface does not specify its types\\: TFilteredValues$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/modules/zend_modules/module/Documents/src/Documents/Model/Documents.php',

@@ -338,7 +338,7 @@ if (!$session->has('password_update') && !($globalsBag->getBoolean('portal_two_p
         $result2[$iter] = $row;
     }
 
-    if (count($result2) == 1) {
+    if (count($result2) === 1) {
         $defaultLangID = $result2[0]["lang_id"];
         $defaultLangName = $result2[0]["lang_description"];
     } else {
@@ -367,7 +367,7 @@ if (!$session->has('password_update') && !($globalsBag->getBoolean('portal_two_p
         for ($iter = 0; $row = sqlFetchArray($res3); $iter++) {
             $result3[$iter] = $row;
         }
-        if (count($result3) == 1) {
+        if (count($result3) === 1) {
             // default to english if only return one language
             $hiddenLanguageField = "<input type='hidden' name='languageChoice' value='1' />\n";
         }
@@ -615,7 +615,8 @@ if (!$session->has('password_update') && !($globalsBag->getBoolean('portal_two_p
                     </div>
                 <?php } ?>
                 <input class="btn btn-secondary" type="button" onclick="document.location.replace('./index.php?woops=1&site=<?php echo attr_url($session->get('site_id')); ?><?php if (!empty($redirectUrl)) {
-                    echo "&redirect=" . attr_url($redirectUrl); } ?>');" value="<?php echo xla('Cancel'); ?>" />
+                    echo "&redirect=" . attr_url($redirectUrl);
+                                                                                                                            } ?>');" value="<?php echo xla('Cancel'); ?>" />
                 <input class="btn btn-primary" type="submit" value="<?php echo xla('Log In'); ?>" />
             </form>
         <?php } elseif ($globalsBag->getBoolean('portal_two_pass_reset') && !empty($globalsBag->getString('google_recaptcha_site_key')) && !empty($globalsBag->getString('google_recaptcha_secret_key')) && isset($_GET['requestNew'])) { ?>
@@ -659,7 +660,8 @@ if (!$session->has('password_update') && !($globalsBag->getBoolean('portal_two_p
                             </div>
                         </div>
                         <input class="btn btn-secondary" type="button" onclick="document.location.replace('./index.php?woops=1&site=<?php echo attr_url($session->get('site_id')); ?><?php if (!empty($redirectUrl)) {
-                            echo "&redirect=" . attr_url($redirectUrl); } ?>');" value="<?php echo xla('Cancel'); ?>" />
+                            echo "&redirect=" . attr_url($redirectUrl);
+                                                                                                                                    } ?>');" value="<?php echo xla('Cancel'); ?>" />
                         <button id="submitRequest" class="btn btn-primary nextBtn" type="submit" disabled="disabled"><?php echo xlt('Verify') ?></button>
                     </fieldset>
                 </div>
@@ -714,7 +716,7 @@ if (!$session->has('password_update') && !($globalsBag->getBoolean('portal_two_p
                     </div>
                 <?php } ?>
                 <?php if ($globalsBag->get('language_menu_login')) { ?>
-                    <?php if (count($result3) != 1) { ?>
+                    <?php if (count($result3) !== 1) { ?>
                 <div class="form-group">
                     <label for="selLanguage"><?php echo xlt('Language'); ?></label>
                     <select class="form-control" id="selLanguage" name="languageChoice">
@@ -752,7 +754,8 @@ if (!$session->has('password_update') && !($globalsBag->getBoolean('portal_two_p
                     <?php } ?>
                     <?php if ($globalsBag->getBoolean('portal_two_pass_reset') && !empty($globalsBag->getString('google_recaptcha_site_key')) && !empty($globalsBag->getString('google_recaptcha_secret_key')) && isset($_GET['w']) && (isset($_GET['u']) || isset($_GET['p']))) { ?>
                         <button class="btn btn-danger btn-block" onclick="location.replace('./index.php?requestNew=1&site=<?php echo attr_url($session->get('site_id')); ?><?php if (!empty($redirectUrl)) {
-                                echo "&redirect=" . attr_url($redirectUrl); } ?>')"><?php echo xlt('Reset Credentials'); ?></button>
+                                echo "&redirect=" . attr_url($redirectUrl);
+                                                                                                                          } ?>')"><?php echo xlt('Reset Credentials'); ?></button>
                     <?php } ?>
                 </div>
                 </fieldset>
@@ -762,7 +765,7 @@ if (!$session->has('password_update') && !($globalsBag->getBoolean('portal_two_p
             </form>
         </div>
     </div><!-- div wrapper -->
-    <?php } ?> <!--  logon wrapper -->
+        <?php } ?> <!--  logon wrapper -->
 
     <div id="alertStore" class="d-none">
         <div class="h6 alert alert-warning alert-dismissible fade show my-1 py-1" role="alert">

@@ -27,7 +27,6 @@
 * Then export as a CSV file and read it into your favorite spreadsheet app.
 */
 
-require_once("$webserver_root/custom/code_types.inc.php");
 
 use OpenEMR\Common\Logging\EventAuditLogger;
 use OpenEMR\Common\Orders\Hl7OrderGenerationException;
@@ -203,7 +202,7 @@ function quest_gen_hl7_order(int $orderid): Hl7OrderResult
     $ins_type = trim((string) $porow['billing_type']);
     $payers = quest_loadPayerInfo($porow['pid'], $porow['date_ordered']);
     $setid = 0;
-    if ($ins_type == 'T') {
+    if ($ins_type === 'T') {
         // only send primary and secondary insurance
         foreach ($payers as $payer) {
             $payer_object = $payer['object'];
@@ -253,7 +252,7 @@ function quest_gen_hl7_order(int $orderid): Hl7OrderResult
         ++$setid;
         $out .= "IN1|$setid||||||||||||||||||||||||||||||||||||||||||||||$ins_type" . $d0;
     }
-    if ($ins_type != 'C') {
+    if ($ins_type !== 'C') {
         $out .= "GT1" .
             $d1 . "1" .                      // Set ID (always just 1 of these)
             $d1 .

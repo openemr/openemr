@@ -199,7 +199,7 @@ final class InsuranceServiceEffectiveInsurancesTest extends TestCase
             'in force on its first and last day' => [[['primary', '101', '2026-11-04', '2026-11-04']], $current, $current, $current],
             'ended the day before' => [[['primary', '101', '2020-01-01', '2026-11-03']], [], [], []],
             'starts the day after' => [[['primary', '101', '2026-11-05', null]], [], [], []],
-            'next year\'s card entered in advance' => [
+            "next year's card entered in advance" => [
                 [['primary', '101', '2020-01-01', null], ['primary', '102', '2027-01-01', null]],
                 $current, $current, $current,
             ],
@@ -207,7 +207,7 @@ final class InsuranceServiceEffectiveInsurancesTest extends TestCase
                 [['primary', '101', '2020-01-01', '2026-07-07'], ['primary', '102', '2026-07-08', null]],
                 ['primary 102'], ['primary 102'], ['primary 102'],
             ],
-            'the new-patient screen\'s blank row, then a policy' => [
+            "the new-patient screen's blank row, then a policy" => [
                 [['primary', '', null, null], ['primary', '101', '2024-01-01', null]],
                 $current, $current, $current,
             ],
@@ -215,7 +215,7 @@ final class InsuranceServiceEffectiveInsurancesTest extends TestCase
                 [['primary', '101', '2020-01-01', null], ['primary', '', '2026-07-01', null]],
                 [], [], [],
             ],
-            'portal registration\'s company 0 ends the level' => [
+            "portal registration's company 0 ends the level" => [
                 [['primary', '101', '2020-01-01', null], ['primary', '0', '2026-07-01', null]],
                 [], [], [],
             ],

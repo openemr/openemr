@@ -60,8 +60,7 @@ class SignalWireClient extends AppDispatch implements FaxChannelInterface, FaxDo
     public function __construct(
         Request $request,
         private readonly LoggerInterface $logger,
-    )
-    {
+    ) {
         // Initialize properties before calling parent (like other controllers)
         $globals = OEGlobalsBag::getInstance();
         $this->crypto = ServiceContainer::getCrypto();
@@ -72,9 +71,11 @@ class SignalWireClient extends AppDispatch implements FaxChannelInterface, FaxDo
             $this->credentials = $this->getCredentials();
 
             // Initialize SignalWire client only if credentials are complete
-            if (!empty($this->credentials['space_url']) &&
+            if (
+                !empty($this->credentials['space_url']) &&
                 !empty($this->credentials['project_id']) &&
-                !empty($this->credentials['api_token'])) {
+                !empty($this->credentials['api_token'])
+            ) {
                 $this->client = new Client(
                     $this->credentials['project_id'],
                     $this->credentials['api_token'],
@@ -175,7 +176,9 @@ class SignalWireClient extends AppDispatch implements FaxChannelInterface, FaxDo
             error_log("SignalWireClient.sendFax(): DEBUG - File exists: " . (!empty($file) && file_exists($file) ? 'YES' : 'NO'));
         }
         if (!empty($file) && file_exists($file)) {
-            if ($this::debugLogging) error_log("SignalWireClient.sendFax(): DEBUG - File size: " . filesize($file) . " bytes");
+            if ($this::debugLogging) {
+                error_log("SignalWireClient.sendFax(): DEBUG - File size: " . filesize($file) . " bytes");
+            }
         }
 
         // A number that doesn't parse formats to ''. Refuse it before anything
@@ -443,8 +446,10 @@ class SignalWireClient extends AppDispatch implements FaxChannelInterface, FaxDo
             $faxes = $this->client->fax->v1->faxes->read(['dateCreatedAfter' => $since], self::FAX_LIST_LIMIT);
             $count = 0;
             foreach ($faxes as $fax) {
-                if ((($fax->direction ?? '') === 'inbound')
-                    && in_array($fax->status ?? '', self::TERMINAL_FAX_STATUSES, true)) {
+                if (
+                    (($fax->direction ?? '') === 'inbound')
+                    && in_array($fax->status ?? '', self::TERMINAL_FAX_STATUSES, true)
+                ) {
                     $count++;
                 }
             }
@@ -642,7 +647,9 @@ class SignalWireClient extends AppDispatch implements FaxChannelInterface, FaxDo
                     self::FAX_LIST_LIMIT
                 );
 
-                if ($this::debugLogging) error_log("SignalWireClient.getPending(): DEBUG - Found " . count($faxes) . " faxes upstream");
+                if ($this::debugLogging) {
+                    error_log("SignalWireClient.getPending(): DEBUG - Found " . count($faxes) . " faxes upstream");
+                }
 
                 foreach ($faxes as $fax) {
                     $sid = (string)($fax->sid ?? '');

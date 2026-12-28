@@ -852,7 +852,7 @@ if (OEGlobalsBag::getInstance()->getBoolean('google_signin_enabled') && !empty(O
                                     </td>
                                 </tr>
                             </table>
-                            <?php } else { ?>
+                                <?php } else { ?>
                                 <tr>
                                     <td>
                                         <input type="checkbox" id="trans_trand_care" />
@@ -880,7 +880,7 @@ if (OEGlobalsBag::getInstance()->getBoolean('google_signin_enabled') && !empty(O
                                         </td>
                                     </tr>
                                 </table>
-                            <?php } ?>
+                                <?php } ?>
                         </div>
                     </div>
                 <?php } ?>
@@ -896,7 +896,7 @@ if (OEGlobalsBag::getInstance()->getBoolean('google_signin_enabled') && !empty(O
             // already doesn't exist document for therapy groups
             $docs_list = [];
         }
-        if (!empty($docs_list) && count($docs_list) > 0) {
+        if ($docs_list !== null && $docs_list !== []) {
             ?>
             <div class='enc_docs'>
                 <span class="font-weight-bold"><?php echo xlt("Document(s)"); ?>:</span>
@@ -976,7 +976,7 @@ if (OEGlobalsBag::getInstance()->getBoolean('google_signin_enabled') && !empty(O
                 }
 
                 // $form_info = getFormInfoById($iter['id']);
-                $form_class_list = (strtolower(substr((string) $iter['form_name'], 0, 5)) == 'camos') ? "" : "text onerow";
+                $form_class_list = (strtolower(substr((string) $iter['form_name'], 0, 5)) === 'camos') ? "" : "text onerow";
                 echo '<div id="' . attr($formdir) . '~' . attr($iter['form_id']) . '" title="' . xla("Edit Form") . '" class="form-holder ' . $form_class_list . '">';
 
                 $acl_groups = AclMain::aclCheckCore("groups", "glog", false, 'write');
@@ -1035,8 +1035,8 @@ if (OEGlobalsBag::getInstance()->getBoolean('google_signin_enabled') && !empty(O
                             "id='form-edit-button-" . attr($formdir) . "-" . attr($iter['id']) . "' " .
                             "href='#' " .
                             "title='" . xla('Edit this form') . "' " .
-                            "onclick=\"return openEncounterForm(" . attr_js($formdir) . ", " .
-                            attr_js($form_name) . ", " . attr_js($iter['form_id']) . ")\">";
+                            'onclick="return openEncounterForm(' . attr_js($formdir) . ", " .
+                            attr_js($form_name) . ", " . attr_js($iter['form_id']) . ')">';
                         echo "" . xlt('Edit') . "</a>";
                     }
                 }

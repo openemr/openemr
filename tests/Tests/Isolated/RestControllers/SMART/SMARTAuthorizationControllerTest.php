@@ -39,7 +39,6 @@ use Twig\Environment;
 
 final class SMARTAuthorizationControllerTest extends TestCase
 {
-
     const SMART_FINAL_REDIRECT_URL = "http://localhost:8080/smart/final_redirect";
 
     public function testGetSmartAuthorizationPath(): void

@@ -12,6 +12,7 @@
 
 require_once("../../globals.php");
 
+use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Core\Header;
@@ -26,6 +27,7 @@ if (!AclMain::aclCheckCore('encounters', 'notes')) {
 // display all the notes for the day, as well as others that are active from previous dates, up to a certain number, $N
 $N = 8;
 $oNoteService = new ONoteService();
+$officeNotesTwig = ServiceContainer::getTwig();
 ?>
 <!DOCTYPE html>
 <html>
@@ -54,31 +56,17 @@ $oNoteService = new ONoteService();
                         // we have more active notes to print, but we've reached our display maximum (defined at top of this file)
                         $notice = '';
                         $notice .= '<div class="alert alert-info">';
-                        $notice .= '  <a href=\'office_comments_full.php?active=-1\' onclick=\'top.restoreSession()\'>' . xlt("Some office notes were not displayed. Click here to view all.") . '</a>';
+                        $notice .= "  <a href='office_comments_full.php?active=-1' onclick='top.restoreSession()'>" . xlt("Some office notes were not displayed. Click here to view all.") . '</a>';
                         $notice .= '</div>';
                         print $notice;
                         break;
                     }
 
-                    $date = (new DateTime($note['date']))->format('Y-m-d H:i:s');
-                    $todaysDate = new DateTime();
-                    if ($todaysDate->format('Y-m-d') == $date) {
-                        $date_string = xl("Today") . ", " . DateFormatterUtils::oeFormatDateTime($date);
-                    } else {
-                        $date_string = DateFormatterUtils::oeFormatDateTime($date);
-                    }
-                    $card = '';
-                    $card .= '<div class="card panel-default">';
-                    $card .= '    <div class="card-heading bg-dark text-light">';
-                    $card .= '        <h6 class="card-title m-0 mt-1 pb-1">' . text($date_string) . ' <strong>(' . text($note['user']) . ')</strong></h6>';
-                    $card .= '    </div>';
-                    $card .= '    <div class="card-body p-2">';
-                    $card .= nl2br(text($note['body']));
-                    $card .= '    </div>';
-                    $card .= '</div>';
-
-                    print $card;
-
+                    $officeNotesTwig->display('office_notes/card.html.twig', [
+                        'timestamp' => DateFormatterUtils::formatDbDateTime($note['date']),
+                        'user' => $note['user'] ?? '',
+                        'body' => $note['body'] ?? '',
+                    ]);
                     $notes_count++;
                 }
             }

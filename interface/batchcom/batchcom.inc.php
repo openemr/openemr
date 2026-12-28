@@ -21,7 +21,7 @@ function check_date_format($date): bool
         return true;
     }
     $ymd = explode('-', (string) $date);
-    return (count($ymd) == 3) && ($ymd[0] > 1900) && checkdate($ymd[1], $ymd[2], $ymd[0]);
+    return (count($ymd) === 3) && ($ymd[0] > 1900) && checkdate($ymd[1], $ymd[2], $ymd[0]);
 }
 
 function check_age($age): bool
@@ -33,7 +33,7 @@ function check_age($age): bool
 
 function check_select($select, $array): bool
 {
-    return array_search($select, $array) or 0 === array_search($select, $array);
+    return array_search($select, $array, true) or 0 === array_search($select, $array, true);
 }
 
 function where_or_and($and): string

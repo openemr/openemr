@@ -311,7 +311,7 @@ if ($form_action == 'export') {
       <a href='#' class='btn btn-primary' onclick='mysubmit("export")' style='margin-left:1em'>
        <span><?php echo xlt('CSV Export'); ?></span>
       </a>
-<?php } ?>
+    <?php } ?>
      </td>
     </tr>
    </table>

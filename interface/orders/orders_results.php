@@ -842,7 +842,7 @@ if (!empty($_POST['form_submit']) && !empty($_POST['form_line'])) {
                         <?php echo xlt('Save'); ?>
                     </button>
                 <?php } ?>
-                <?php } ?>
+            <?php } ?>
             </div>
             <?php echo ($extra_html ?? ''); ?>
         </form>

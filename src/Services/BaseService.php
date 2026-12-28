@@ -27,8 +27,6 @@ use Psr\Log\LoggerInterface;
 use Symfony\Component\EventDispatcher\EventDispatcherInterface;
 use Symfony\Component\HttpFoundation\Session\SessionInterface;
 
-require_once(__DIR__  . '/../../custom/code_types.inc.php');
-
 class BaseService implements BaseServiceInterface
 {
     private $fields;
@@ -165,7 +163,7 @@ class BaseService implements BaseServiceInterface
      * @param array $map
      * @return ?array
      */
-    public function queryFields($map = null, $data = null)
+    public function queryFields($map = null, $data = null): ?array
     {
         $value = in_array($data, [null, "*", "all"]) ? "*" : implode(", ", $data);
         $sql = "SELECT $value from $this->table";

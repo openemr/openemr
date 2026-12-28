@@ -39,7 +39,7 @@ class FhirMediaService extends FhirServiceBase implements IFhirExportableResourc
     /**
      * @var DocumentService The OpenEMR Document Service
      */
-    private DocumentService $service;
+    private readonly DocumentService $service;
 
     public function __construct(?string $fhirApiURL = null)
     {

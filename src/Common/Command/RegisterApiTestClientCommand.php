@@ -46,7 +46,7 @@ class RegisterApiTestClientCommand extends Command
     /**
      * Execute the command and spit any output to STDOUT and errors to STDERR
      */
-    public function execute(InputInterface $input, OutputInterface $output): int
+    protected function execute(InputInterface $input, OutputInterface $output): int
     {
         // going to hit the github api endpoint for the milestone given in the api
         $site = $input->getOption('site');

@@ -122,7 +122,7 @@ class IndexController extends AbstractActionController
         $rowCount = 0;
         $result = [];
 
-        if (strtolower((string) $searchType) == 'patient') {
+        if (strtolower((string) $searchType) === 'patient') {
             $sql = "SELECT fname, mname, lname, pid, DOB FROM patient_data
                 WHERE pid LIKE ?
                 OR  CONCAT(fname, ' ', lname) LIKE ?
@@ -136,7 +136,7 @@ class IndexController extends AbstractActionController
             $rowCount = count($countResult);
             $sql .= "LIMIT ? OFFSET ?";
             $result = QueryUtils::fetchRecords($sql, array_merge($params, [$limitEnd, $limitStart]));
-        } elseif (strtolower((string) $searchType) == 'emrdirect') {
+        } elseif (strtolower((string) $searchType) === 'emrdirect') {
             $sql = "SELECT fname, mname, lname,email_direct AS 'email',id FROM users
                 WHERE (CONCAT(fname, ' ', lname) LIKE ?
                 OR  CONCAT(lname, ' ', fname) LIKE ?

@@ -16,6 +16,7 @@
 
 use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclMain;
+use OpenEMR\Common\CodeTypes\CodeTypeRegistry;
 use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Database\LayoutColumnUpdate;
 use OpenEMR\Common\Database\QueryUtils;
@@ -42,7 +43,6 @@ if ($patientPortalSession) {
 
 require_once "../../globals.php";
 require_once "$srcdir/options.inc.php";
-require_once OEGlobalsBag::getInstance()->getProjectDir() . '/custom/code_types.inc.php';
 require_once "$srcdir/FeeSheetHtml.class.php";
 
 /**
@@ -51,10 +51,11 @@ require_once "$srcdir/FeeSheetHtml.class.php";
  * @var int $pid
  * @var int $encounter
  * @var int $userauthorized
- * @var array $code_types
  * @var string $BS_COL_CLASS
  */
 
+
+$code_types = CodeTypeRegistry::codeTypes();
 
 $CPR = 4; // cells per row
 
@@ -398,8 +399,9 @@ if (
         // If there is an inventory error then no services or products will be saved, and
         // the form will be redisplayed with an error alert and everything else saved.
         if (!$alertmsg) {
-            $fs->save($bill, $prod, null, null);
+            // The save prices a new line at the patient's level when the user can't see prices.
             $fs->updatePriceLevel($_POST['form_fs_pricelevel']);
+            $fs->save($bill, $prod, null, null);
         }
     }
 
@@ -1195,7 +1197,7 @@ if (
                             // <label> was inheriting .justify-content-center from .form-inline,
                             // dunno why but we fix that here.
                             echo "<br /><span><label class='mb-1 justify-content-start' role='button'><input class='mr-1' type='checkbox' name='form_cb_" . attr($group_seq) . "' value='1' " . "onclick='return divclick(this," . attr_js('div_' . $group_seq) . ");'";
-                            if ($display_style == 'block') {
+                            if ($display_style === 'block') {
                                 echo " checked";
                             }
                             echo " /><strong>" . text(xl_layout_label($group_name)) . "</strong></label></span>\n";
@@ -1423,7 +1425,7 @@ if (
                     // Create the checkbox and div for the Services Section.
                     echo "<br /><span class='font-weight-bold'><input type='checkbox' name='form_cb_fs_services' value='1' " .
                         "onclick='return divclick(this, \"div_fs_services\");'";
-                    if ($display_style == 'block') {
+                    if ($display_style === 'block') {
                         echo " checked";
                     }
                     echo " />&nbsp;<strong>" . xlt('Services') . "</strong></span>\n";
@@ -1553,7 +1555,7 @@ if (
                     // Create the checkbox and div for the Products Section.
                     echo "<br /><span class='font-weight-bold'><input type='checkbox' name='form_cb_fs_products' value='1' " .
                         "onclick='return divclick(this, \"div_fs_products\");'";
-                    if ($display_style == 'block') {
+                    if ($display_style === 'block') {
                         echo " checked";
                     }
                     echo " />&nbsp;<strong>" . xlt('Products') . "</strong></span>\n";
@@ -1647,7 +1649,7 @@ if (
                     // Create the checkbox and div for the Diagnoses Section.
                     echo "<br /><span class='font-weight-bold'><input type='checkbox' name='form_cb_fs_diags' value='1' " .
                         "onclick='return divclick(this, \"div_fs_diags\");'";
-                    if ($display_style == 'block') {
+                    if ($display_style === 'block') {
                         echo " checked";
                     }
                     echo " />&nbsp;<b>" . xlt('Diagnoses') . "</b></span>\n";
@@ -1736,7 +1738,7 @@ if (
                     // Create the checkbox and div for the Referrals Section.
                     echo "<br /><span class='bold'><input type='checkbox' name='form_cb_referrals' value='1' " .
                         "onclick='return divclick(this, \"div_referrals\");'";
-                    if ($display_style == 'block') {
+                    if ($display_style === 'block') {
                         echo " checked";
                     }
                     echo " />&nbsp;<b>" . xlt('Referrals') . "</b></span>\n";

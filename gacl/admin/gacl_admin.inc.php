@@ -39,10 +39,10 @@ use OpenEMR\Services\Storage\CacheDirectory;
 $config_file ??= __DIR__.'/../gacl.ini.php';
 
 //Values supplied in $gacl_options array overwrite those in the config file.
-if ( file_exists($config_file) ) {
+if (file_exists($config_file)) {
     $config = parse_ini_file($config_file);
 
-    if ( is_array($config) ) {
+    if (is_array($config)) {
         $gacl_options = isset($gacl_options) ? array_merge($config, $gacl_options) : $config;
     }
     unset($config);
@@ -53,7 +53,7 @@ $gacl_api = new GaclAdminApi(is_array($gacl_options ?? null) ? $gacl_options : n
 
 $db = $gacl_api->db;
 
-$smarty = new Smarty;
+$smarty = new Smarty();
 $smarty->setCompileCheck(true);
 $smarty->setTemplateDir($gacl_options['smarty_template_dir'] ?? '');
 $smarty->setCompileDir((new CacheDirectory())->for('openemr-smarty'));
@@ -69,4 +69,3 @@ $author_email = 'ipso@snappymail.ca';
  */
 //commented out below to instead have php decide which errors to show.
 //error_reporting (E_ALL ^ E_NOTICE);
-?>

@@ -17,6 +17,7 @@
  */
 
 use OpenEMR\BC\ServiceContainer;
+use OpenEMR\Common\CodeTypes\CodeTypeRegistry;
 use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Logging\EventAuditLogger;
 use OpenEMR\Common\Session\SessionWrapperFactory;
@@ -139,69 +140,321 @@ $query10 = "select  *,form_encounter.date as encounter_date
 $encounter_data = sqlQuery($query10, [$id, $pid, $encounter]);
 @extract($encounter_data);
 // Default columns from joined form_eye_* tables so PHPStan can verify them after @extract.
-$ACT ??= null; $ACT10CCDIST ??= null; $ACT10CCNEAR ??= null; $ACT10SCDIST ??= null; $ACT10SCNEAR ??= null;
-$ACT11CCDIST ??= null; $ACT11CCNEAR ??= null; $ACT11SCDIST ??= null; $ACT11SCNEAR ??= null;
-$ACT1CCDIST ??= null; $ACT1CCNEAR ??= null; $ACT1SCDIST ??= null; $ACT1SCNEAR ??= null; $ACT2CCDIST ??= null;
-$ACT2CCNEAR ??= null; $ACT2SCDIST ??= null; $ACT2SCNEAR ??= null; $ACT3CCDIST ??= null; $ACT3CCNEAR ??= null;
-$ACT3SCDIST ??= null; $ACT3SCNEAR ??= null; $ACT4CCDIST ??= null; $ACT4CCNEAR ??= null; $ACT4SCDIST ??= null;
-$ACT4SCNEAR ??= null; $ACT5CCDIST ??= null; $ACT5CCNEAR ??= null; $ACT5SCDIST ??= null; $ACT5SCNEAR ??= null;
-$ACT6CCDIST ??= null; $ACT6CCNEAR ??= null; $ACT6SCDIST ??= null; $ACT6SCNEAR ??= null; $ACT7CCDIST ??= null;
-$ACT7CCNEAR ??= null; $ACT7SCDIST ??= null; $ACT7SCNEAR ??= null; $ACT8CCDIST ??= null; $ACT8CCNEAR ??= null;
-$ACT8SCDIST ??= null; $ACT8SCNEAR ??= null; $ACT9CCDIST ??= null; $ACT9CCNEAR ??= null; $ACT9SCDIST ??= null;
-$ACT9SCNEAR ??= null; $AMSLEROD ??= null; $AMSLEROS ??= null; $ANTSEG_COMMENTS ??= null; $ARNEARODVA ??= null;
-$ARNEAROSVA ??= null; $ARODADD ??= null; $ARODAXIS ??= null; $ARODCYL ??= null; $ARODPRISM ??= null;
-$ARODSPH ??= null; $ARODVA ??= null; $AROSADD ??= null; $AROSAXIS ??= null; $AROSCYL ??= null;
-$AROSPRISM ??= null; $AROSSPH ??= null; $AROSVA ??= null; $ASSOCIATED1 ??= null; $ASSOCIATED2 ??= null;
-$ASSOCIATED3 ??= null; $ATROPINE ??= null; $BALANCED ??= null; $BINOCVA ??= null; $CACCDIST ??= null;
-$CACCNEAR ??= null; $CC1 ??= null; $CC2 ??= null; $CC3 ??= null; $CHRONIC1 ??= null; $CHRONIC2 ??= null;
-$CHRONIC3 ??= null; $CONTEXT1 ??= null; $CONTEXT2 ??= null; $CONTEXT3 ??= null; $CRCOMMENTS ??= null;
-$CRODAXIS ??= null; $CRODCYL ??= null; $CRODSPH ??= null; $CRODVA ??= null; $CROSAXIS ??= null;
-$CROSCYL ??= null; $CROSSPH ??= null; $CROSVA ??= null; $CTLBRANDOD ??= null; $CTLBRANDOS ??= null;
-$CTLBRAND_list_OD ??= null; $CTLBRAND_list_OS ??= null; $CTLMANUFACTUREROD ??= null;
-$CTLMANUFACTUREROS ??= null; $CTLODADD ??= null; $CTLODAXIS ??= null; $CTLODBC ??= null; $CTLODCYL ??= null;
-$CTLODDIAM ??= null; $CTLODSPH ??= null; $CTLODVA ??= null; $CTLOSADD ??= null; $CTLOSAXIS ??= null;
-$CTLOSBC ??= null; $CTLOSCYL ??= null; $CTLOSDIAM ??= null; $CTLOSSPH ??= null; $CTLOSVA ??= null;
-$CTLSUPPLIEROD ??= null; $CTLSUPPLIEROS ??= null; $CTL_COMMENTS ??= null; $CYCLOGYL ??= null;
-$CYCLOMYDRIL ??= null; $DACCDIST ??= null; $DACCNEAR ??= null; $DIL_MEDS ??= null; $DIL_RISKS ??= null;
-$DIMODPUPILSIZE1 ??= null; $DIMODPUPILSIZE2 ??= null; $DIMOSPUPILSIZE1 ??= null; $DIMOSPUPILSIZE2 ??= null;
-$DURATION1 ??= null; $DURATION2 ??= null; $DURATION3 ??= null; $EXT_COMMENTS ??= null; $GLAREODVA ??= null;
-$GLAREOSVA ??= null; $HERTELBASE ??= null; $HPI1 ??= null; $HPI2 ??= null; $HPI3 ??= null; $IMP ??= null;
-$IOPTIME ??= null; $LADNEXA ??= null; $LBROW ??= null; $LCAROTID ??= null; $LCNV ??= null; $LCNVII ??= null;
-$LIODVA ??= null; $LIOSVA ??= null; $LLF ??= null; $LLL ??= null; $LMCT ??= null; $LMRD ??= null;
-$LOCATION1 ??= null; $LOCATION2 ??= null; $LOCATION3 ??= null; $LOCKED ??= null; $LOCKEDBY ??= null;
-$LTEMPART ??= null; $LUL ??= null; $LVFISSURE ??= null; $MODIFY1 ??= null; $MODIFY2 ??= null;
-$MODIFY3 ??= null; $MOTILITYNORMAL ??= null; $MOTILITY_LI ??= null; $MOTILITY_LL ??= null;
-$MOTILITY_LLIO ??= null; $MOTILITY_LLSO ??= null; $MOTILITY_LR ??= null; $MOTILITY_LRIO ??= null;
-$MOTILITY_LRSO ??= null; $MOTILITY_LS ??= null; $MOTILITY_RI ??= null; $MOTILITY_RL ??= null;
-$MOTILITY_RLIO ??= null; $MOTILITY_RLSO ??= null; $MOTILITY_RR ??= null; $MOTILITY_RRIO ??= null;
-$MOTILITY_RRSO ??= null; $MOTILITY_RS ??= null; $MRNEARODVA ??= null; $MRNEAROSVA ??= null; $MRODADD ??= null;
-$MRODAXIS ??= null; $MRODCYL ??= null; $MRODPRISM ??= null; $MRODSPH ??= null; $MRODVA ??= null;
-$MROSADD ??= null; $MROSAXIS ??= null; $MROSCYL ??= null; $MROSPRISM ??= null; $MROSSPH ??= null;
-$MROSVA ??= null; $NEO25 ??= null; $NEURO_COMMENTS ??= null; $NPC ??= null; $ODAC ??= null; $ODACD ??= null;
-$ODAPD ??= null; $ODAXIALLENGTH ??= null; $ODCMT ??= null; $ODCOINS ??= null; $ODCOLOR ??= null;
-$ODCONJ ??= null; $ODCORNEA ??= null; $ODCUP ??= null; $ODDISC ??= null; $ODGONIO ??= null;
-$ODHERTEL ??= null; $ODIOPAP ??= null; $ODIOPFTN ??= null; $ODIOPPOST ??= null; $ODIOPTPN ??= null;
-$ODIRIS ??= null; $ODK1 ??= null; $ODK2 ??= null; $ODK2AXIS ??= null; $ODKTHICKNESS ??= null;
-$ODLENS ??= null; $ODLT ??= null; $ODMACULA ??= null; $ODNPA ??= null; $ODPDMeasured ??= null;
-$ODPERIPH ??= null; $ODPUPILREACTIVITY ??= null; $ODPUPILSIZE1 ??= null; $ODPUPILSIZE2 ??= null;
-$ODREDDESAT ??= null; $ODSCHIRMER1 ??= null; $ODSCHIRMER2 ??= null; $ODTBUT ??= null; $ODVESSELS ??= null;
-$ODVF ??= null; $ODVF1 ??= null; $ODVF2 ??= null; $ODVF3 ??= null; $ODVF4 ??= null; $ODVITREOUS ??= null;
-$ODW2W ??= null; $OSAC ??= null; $OSACD ??= null; $OSAPD ??= null; $OSAXIALLENGTH ??= null; $OSCMT ??= null;
-$OSCOINS ??= null; $OSCOLOR ??= null; $OSCONJ ??= null; $OSCORNEA ??= null; $OSCUP ??= null; $OSDISC ??= null;
-$OSGONIO ??= null; $OSHERTEL ??= null; $OSIOPAP ??= null; $OSIOPFTN ??= null; $OSIOPPOST ??= null;
-$OSIOPTPN ??= null; $OSIRIS ??= null; $OSK1 ??= null; $OSK2 ??= null; $OSK2AXIS ??= null;
-$OSKTHICKNESS ??= null; $OSLENS ??= null; $OSLT ??= null; $OSMACULA ??= null; $OSNPA ??= null;
-$OSPDMeasured ??= null; $OSPERIPH ??= null; $OSPUPILREACTIVITY ??= null; $OSPUPILSIZE1 ??= null;
-$OSPUPILSIZE2 ??= null; $OSREDDESAT ??= null; $OSSCHIRMER1 ??= null; $OSSCHIRMER2 ??= null; $OSTBUT ??= null;
-$OSVESSELS ??= null; $OSVF ??= null; $OSVF1 ??= null; $OSVF2 ??= null; $OSVF3 ??= null; $OSVF4 ??= null;
-$OSVITREOUS ??= null; $OSW2W ??= null; $PAMODVA ??= null; $PAMOSVA ??= null; $PHODVA ??= null;
-$PHOSVA ??= null; $PUPIL_COMMENTS ??= null; $PUPIL_NORMAL ??= null; $QUALITY1 ??= null; $QUALITY2 ??= null;
-$QUALITY3 ??= null; $RADNEXA ??= null; $RBROW ??= null; $RCAROTID ??= null; $RCNV ??= null; $RCNVII ??= null;
-$RETINA_COMMENTS ??= null; $RLF ??= null; $RLL ??= null; $RMCT ??= null; $RMRD ??= null; $RTEMPART ??= null;
-$RUL ??= null; $RVFISSURE ??= null; $SCNEARODVA ??= null; $SCNEAROSVA ??= null; $SCODVA ??= null;
-$SCOSVA ??= null; $SEVERITY1 ??= null; $SEVERITY2 ??= null; $SEVERITY3 ??= null; $STEREOPSIS ??= null;
-$TIMING1 ??= null; $TIMING2 ??= null; $TIMING3 ??= null; $TROPICAMIDE ??= null; $VERTFUSAMPS ??= null;
-$WETTYPE ??= null; $alert ??= null; $confused ??= null; $encounter_date ??= null; $oriented ??= null;
+$ACT ??= null;
+$ACT10CCDIST ??= null;
+$ACT10CCNEAR ??= null;
+$ACT10SCDIST ??= null;
+$ACT10SCNEAR ??= null;
+$ACT11CCDIST ??= null;
+$ACT11CCNEAR ??= null;
+$ACT11SCDIST ??= null;
+$ACT11SCNEAR ??= null;
+$ACT1CCDIST ??= null;
+$ACT1CCNEAR ??= null;
+$ACT1SCDIST ??= null;
+$ACT1SCNEAR ??= null;
+$ACT2CCDIST ??= null;
+$ACT2CCNEAR ??= null;
+$ACT2SCDIST ??= null;
+$ACT2SCNEAR ??= null;
+$ACT3CCDIST ??= null;
+$ACT3CCNEAR ??= null;
+$ACT3SCDIST ??= null;
+$ACT3SCNEAR ??= null;
+$ACT4CCDIST ??= null;
+$ACT4CCNEAR ??= null;
+$ACT4SCDIST ??= null;
+$ACT4SCNEAR ??= null;
+$ACT5CCDIST ??= null;
+$ACT5CCNEAR ??= null;
+$ACT5SCDIST ??= null;
+$ACT5SCNEAR ??= null;
+$ACT6CCDIST ??= null;
+$ACT6CCNEAR ??= null;
+$ACT6SCDIST ??= null;
+$ACT6SCNEAR ??= null;
+$ACT7CCDIST ??= null;
+$ACT7CCNEAR ??= null;
+$ACT7SCDIST ??= null;
+$ACT7SCNEAR ??= null;
+$ACT8CCDIST ??= null;
+$ACT8CCNEAR ??= null;
+$ACT8SCDIST ??= null;
+$ACT8SCNEAR ??= null;
+$ACT9CCDIST ??= null;
+$ACT9CCNEAR ??= null;
+$ACT9SCDIST ??= null;
+$ACT9SCNEAR ??= null;
+$AMSLEROD ??= null;
+$AMSLEROS ??= null;
+$ANTSEG_COMMENTS ??= null;
+$ARNEARODVA ??= null;
+$ARNEAROSVA ??= null;
+$ARODADD ??= null;
+$ARODAXIS ??= null;
+$ARODCYL ??= null;
+$ARODPRISM ??= null;
+$ARODSPH ??= null;
+$ARODVA ??= null;
+$AROSADD ??= null;
+$AROSAXIS ??= null;
+$AROSCYL ??= null;
+$AROSPRISM ??= null;
+$AROSSPH ??= null;
+$AROSVA ??= null;
+$ASSOCIATED1 ??= null;
+$ASSOCIATED2 ??= null;
+$ASSOCIATED3 ??= null;
+$ATROPINE ??= null;
+$BALANCED ??= null;
+$BINOCVA ??= null;
+$CACCDIST ??= null;
+$CACCNEAR ??= null;
+$CC1 ??= null;
+$CC2 ??= null;
+$CC3 ??= null;
+$CHRONIC1 ??= null;
+$CHRONIC2 ??= null;
+$CHRONIC3 ??= null;
+$CONTEXT1 ??= null;
+$CONTEXT2 ??= null;
+$CONTEXT3 ??= null;
+$CRCOMMENTS ??= null;
+$CRODAXIS ??= null;
+$CRODCYL ??= null;
+$CRODSPH ??= null;
+$CRODVA ??= null;
+$CROSAXIS ??= null;
+$CROSCYL ??= null;
+$CROSSPH ??= null;
+$CROSVA ??= null;
+$CTLBRANDOD ??= null;
+$CTLBRANDOS ??= null;
+$CTLBRAND_list_OD ??= null;
+$CTLBRAND_list_OS ??= null;
+$CTLMANUFACTUREROD ??= null;
+$CTLMANUFACTUREROS ??= null;
+$CTLODADD ??= null;
+$CTLODAXIS ??= null;
+$CTLODBC ??= null;
+$CTLODCYL ??= null;
+$CTLODDIAM ??= null;
+$CTLODSPH ??= null;
+$CTLODVA ??= null;
+$CTLOSADD ??= null;
+$CTLOSAXIS ??= null;
+$CTLOSBC ??= null;
+$CTLOSCYL ??= null;
+$CTLOSDIAM ??= null;
+$CTLOSSPH ??= null;
+$CTLOSVA ??= null;
+$CTLSUPPLIEROD ??= null;
+$CTLSUPPLIEROS ??= null;
+$CTL_COMMENTS ??= null;
+$CYCLOGYL ??= null;
+$CYCLOMYDRIL ??= null;
+$DACCDIST ??= null;
+$DACCNEAR ??= null;
+$DIL_MEDS ??= null;
+$DIL_RISKS ??= null;
+$DIMODPUPILSIZE1 ??= null;
+$DIMODPUPILSIZE2 ??= null;
+$DIMOSPUPILSIZE1 ??= null;
+$DIMOSPUPILSIZE2 ??= null;
+$DURATION1 ??= null;
+$DURATION2 ??= null;
+$DURATION3 ??= null;
+$EXT_COMMENTS ??= null;
+$GLAREODVA ??= null;
+$GLAREOSVA ??= null;
+$HERTELBASE ??= null;
+$HPI1 ??= null;
+$HPI2 ??= null;
+$HPI3 ??= null;
+$IMP ??= null;
+$IOPTIME ??= null;
+$LADNEXA ??= null;
+$LBROW ??= null;
+$LCAROTID ??= null;
+$LCNV ??= null;
+$LCNVII ??= null;
+$LIODVA ??= null;
+$LIOSVA ??= null;
+$LLF ??= null;
+$LLL ??= null;
+$LMCT ??= null;
+$LMRD ??= null;
+$LOCATION1 ??= null;
+$LOCATION2 ??= null;
+$LOCATION3 ??= null;
+$LOCKED ??= null;
+$LOCKEDBY ??= null;
+$LTEMPART ??= null;
+$LUL ??= null;
+$LVFISSURE ??= null;
+$MODIFY1 ??= null;
+$MODIFY2 ??= null;
+$MODIFY3 ??= null;
+$MOTILITYNORMAL ??= null;
+$MOTILITY_LI ??= null;
+$MOTILITY_LL ??= null;
+$MOTILITY_LLIO ??= null;
+$MOTILITY_LLSO ??= null;
+$MOTILITY_LR ??= null;
+$MOTILITY_LRIO ??= null;
+$MOTILITY_LRSO ??= null;
+$MOTILITY_LS ??= null;
+$MOTILITY_RI ??= null;
+$MOTILITY_RL ??= null;
+$MOTILITY_RLIO ??= null;
+$MOTILITY_RLSO ??= null;
+$MOTILITY_RR ??= null;
+$MOTILITY_RRIO ??= null;
+$MOTILITY_RRSO ??= null;
+$MOTILITY_RS ??= null;
+$MRNEARODVA ??= null;
+$MRNEAROSVA ??= null;
+$MRODADD ??= null;
+$MRODAXIS ??= null;
+$MRODCYL ??= null;
+$MRODPRISM ??= null;
+$MRODSPH ??= null;
+$MRODVA ??= null;
+$MROSADD ??= null;
+$MROSAXIS ??= null;
+$MROSCYL ??= null;
+$MROSPRISM ??= null;
+$MROSSPH ??= null;
+$MROSVA ??= null;
+$NEO25 ??= null;
+$NEURO_COMMENTS ??= null;
+$NPC ??= null;
+$ODAC ??= null;
+$ODACD ??= null;
+$ODAPD ??= null;
+$ODAXIALLENGTH ??= null;
+$ODCMT ??= null;
+$ODCOINS ??= null;
+$ODCOLOR ??= null;
+$ODCONJ ??= null;
+$ODCORNEA ??= null;
+$ODCUP ??= null;
+$ODDISC ??= null;
+$ODGONIO ??= null;
+$ODHERTEL ??= null;
+$ODIOPAP ??= null;
+$ODIOPFTN ??= null;
+$ODIOPPOST ??= null;
+$ODIOPTPN ??= null;
+$ODIRIS ??= null;
+$ODK1 ??= null;
+$ODK2 ??= null;
+$ODK2AXIS ??= null;
+$ODKTHICKNESS ??= null;
+$ODLENS ??= null;
+$ODLT ??= null;
+$ODMACULA ??= null;
+$ODNPA ??= null;
+$ODPDMeasured ??= null;
+$ODPERIPH ??= null;
+$ODPUPILREACTIVITY ??= null;
+$ODPUPILSIZE1 ??= null;
+$ODPUPILSIZE2 ??= null;
+$ODREDDESAT ??= null;
+$ODSCHIRMER1 ??= null;
+$ODSCHIRMER2 ??= null;
+$ODTBUT ??= null;
+$ODVESSELS ??= null;
+$ODVF ??= null;
+$ODVF1 ??= null;
+$ODVF2 ??= null;
+$ODVF3 ??= null;
+$ODVF4 ??= null;
+$ODVITREOUS ??= null;
+$ODW2W ??= null;
+$OSAC ??= null;
+$OSACD ??= null;
+$OSAPD ??= null;
+$OSAXIALLENGTH ??= null;
+$OSCMT ??= null;
+$OSCOINS ??= null;
+$OSCOLOR ??= null;
+$OSCONJ ??= null;
+$OSCORNEA ??= null;
+$OSCUP ??= null;
+$OSDISC ??= null;
+$OSGONIO ??= null;
+$OSHERTEL ??= null;
+$OSIOPAP ??= null;
+$OSIOPFTN ??= null;
+$OSIOPPOST ??= null;
+$OSIOPTPN ??= null;
+$OSIRIS ??= null;
+$OSK1 ??= null;
+$OSK2 ??= null;
+$OSK2AXIS ??= null;
+$OSKTHICKNESS ??= null;
+$OSLENS ??= null;
+$OSLT ??= null;
+$OSMACULA ??= null;
+$OSNPA ??= null;
+$OSPDMeasured ??= null;
+$OSPERIPH ??= null;
+$OSPUPILREACTIVITY ??= null;
+$OSPUPILSIZE1 ??= null;
+$OSPUPILSIZE2 ??= null;
+$OSREDDESAT ??= null;
+$OSSCHIRMER1 ??= null;
+$OSSCHIRMER2 ??= null;
+$OSTBUT ??= null;
+$OSVESSELS ??= null;
+$OSVF ??= null;
+$OSVF1 ??= null;
+$OSVF2 ??= null;
+$OSVF3 ??= null;
+$OSVF4 ??= null;
+$OSVITREOUS ??= null;
+$OSW2W ??= null;
+$PAMODVA ??= null;
+$PAMOSVA ??= null;
+$PHODVA ??= null;
+$PHOSVA ??= null;
+$PUPIL_COMMENTS ??= null;
+$PUPIL_NORMAL ??= null;
+$QUALITY1 ??= null;
+$QUALITY2 ??= null;
+$QUALITY3 ??= null;
+$RADNEXA ??= null;
+$RBROW ??= null;
+$RCAROTID ??= null;
+$RCNV ??= null;
+$RCNVII ??= null;
+$RETINA_COMMENTS ??= null;
+$RLF ??= null;
+$RLL ??= null;
+$RMCT ??= null;
+$RMRD ??= null;
+$RTEMPART ??= null;
+$RUL ??= null;
+$RVFISSURE ??= null;
+$SCNEARODVA ??= null;
+$SCNEAROSVA ??= null;
+$SCODVA ??= null;
+$SCOSVA ??= null;
+$SEVERITY1 ??= null;
+$SEVERITY2 ??= null;
+$SEVERITY3 ??= null;
+$STEREOPSIS ??= null;
+$TIMING1 ??= null;
+$TIMING2 ??= null;
+$TIMING3 ??= null;
+$TROPICAMIDE ??= null;
+$VERTFUSAMPS ??= null;
+$WETTYPE ??= null;
+$alert ??= null;
+$confused ??= null;
+$encounter_date ??= null;
+$oriented ??= null;
 $provider_id ??= null;
 // End column defaults.
 $id = $form_id;
@@ -296,7 +549,7 @@ if ($refresh !== null && $refresh !== 'fullscreen') {
       <meta name="author" content="OpenEMR: Ophthalmology" />
 
 
-      <?php Header::setupHeader([ 'jquery-ui', 'jquery-ui-redmond','datetime-picker', 'dialog' ,'jscolor', 'chart' ]); ?>
+      <?php Header::setupHeader([ 'jquery-ui', 'jquery-ui-redmond','datetime-picker', 'dialog' ,'jscolor', 'chart', 'hotkeys', 'eye-exam' ]); ?>
       <link rel="stylesheet" href="../../forms/<?php echo $form_folder; ?>/css/style.css?v=<?php echo OEGlobalsBag::getInstance()->get('v_js_includes'); ?>" type="text/css">
 
   </head>
@@ -473,7 +726,7 @@ if ($refresh !== null && $refresh !== 'fullscreen') {
                                 <table border="0" width="100%" cellspacing="0" cellpadding="0">
                                   <tr>
                                     <td class="pad10" colspan="2">
-                                      <div class="kb kb_left">CC</div><b><span title="<?php echo xla('In the patient\'s words'); ?>"><?php echo xlt('Chief Complaint'); ?> 1:
+                                      <div class="kb kb_left">CC</div><b><span title="<?php echo xla("In the patient's words"); ?>"><?php echo xlt('Chief Complaint'); ?> 1:
                                       </span>  </b>
                                       <br />
                                       <textarea name="CC1" id="CC1" class="HPI_text" tabindex="10"><?php echo text($CC1); ?></textarea>
@@ -512,7 +765,7 @@ if ($refresh !== null && $refresh !== 'fullscreen') {
                                   <table class="CC_table" border="0" width="100%" cellspacing="0" cellpadding="0">
                                     <tr>
                                       <td class="top pad10" colspan="2">
-                                        <b><span title="<?php echo xla('In the patient\'s words'); ?>"><?php echo xlt('Chief Complaint'); ?> 2:
+                                        <b><span title="<?php echo xla("In the patient's words"); ?>"><?php echo xlt('Chief Complaint'); ?> 2:
                                         </span>  </b>
                                         <br />
                                         <textarea name="CC2" id="CC2" class="HPI_text CC_Box" tabindex="10"><?php echo text($CC2); ?></textarea>
@@ -533,7 +786,7 @@ if ($refresh !== null && $refresh !== 'fullscreen') {
                                   <table class="CC_table" border="0" width="100%" cellspacing="0" cellpadding="0">
                                     <tr>
                                       <td class="top pad10" colspan="2">
-                                        <b><span title="<?php echo xla('In the patient\'s words'); ?>"><?php echo xlt('Chief Complaint'); ?> 3:
+                                        <b><span title="<?php echo xla("In the patient's words"); ?>"><?php echo xlt('Chief Complaint'); ?> 3:
                                         </span>  </b>
                                         <br />
                                         <textarea name="CC3" id="CC3" class="HPI_text CC_Box" tabindex="10"><?php echo text($CC3); ?></textarea>
@@ -554,7 +807,7 @@ if ($refresh !== null && $refresh !== 'fullscreen') {
                           </div>
 
                         <?php $display_HPI_view = (($HPI_VIEW ?? null) != 2) ? ("wide_textarea") : ("narrow_textarea");?>
-                        <?php $marker = ($display_HPI_view == "wide_textarea") ? ("fa-minus-square") : ("fa-plus-square");?>
+                        <?php $marker = ($display_HPI_view === "wide_textarea") ? ("fa-minus-square") : ("fa-plus-square");?>
                       </div>
                     </div>
                     <!-- end    HPI Left -->
@@ -833,7 +1086,7 @@ if ($refresh !== null && $refresh !== 'fullscreen') {
                           <i class="closeButton fa fa-minus-circle" title="<?php echo xla('Minimize this panel'); ?>" id="BUTTON_TAB_PMH" name="BUTTON_TAB_PMH"></i>
 
                         <?php $display_PMH_view = (($PMH_VIEW ?? null) != 2) ? ("wide_textarea") : ("narrow_textarea");?>
-                        <?php $marker = ($display_PMH_view == "wide_textarea") ? ("fa-minus-square") : ("fa-plus-square");?>
+                        <?php $marker = ($display_PMH_view === "wide_textarea") ? ("fa-minus-square") : ("fa-plus-square");?>
                         <div id="PMSFH_sections" name="PMSFH_sections">
                           <div id="Enter_PMH" name="Enter_PMH" class="PMH_class">
                               <iframe id="iframe" name="iframe"
@@ -2197,7 +2450,7 @@ if ($refresh !== null && $refresh !== 'fullscreen') {
                           </div>
 
                             <?php $display_EXT_view = (($EXT_VIEW ?? null) == 1) ? ("wide_textarea") : ("narrow_textarea");?>
-                            <?php $marker = ($display_EXT_view == "wide_textarea") ? ("fa-minus-square") : ("fa-plus-square");?>
+                            <?php $marker = ($display_EXT_view === "wide_textarea") ? ("fa-minus-square") : ("fa-plus-square");?>
                           <div id="EXT_text_list" name="EXT_text_list" class="borderShadow  <?php echo attr($display_EXT_view); ?>">
                               <span class="top_right far <?php echo attr($marker); ?>" name="EXT_text_view" id="EXT_text_view"></span>
                               <table cellspacing="0" cellpadding="0">
@@ -2417,7 +2670,8 @@ if ($refresh !== null && $refresh !== 'fullscreen') {
 
                                 <input type="text" class="float-right" title="<?php echo xla('Dilation Time'); ?>" id="DIL_MEDS" name="DIL_MEDS" value="<?php
                                 if ($DIL_MEDS) {
-                                    echo attr($DIL_MEDS); }
+                                    echo attr($DIL_MEDS);
+                                }
                                 ?>" placeholder="Time"/>
                                 <br />
                                 <?php
@@ -2467,7 +2721,7 @@ if ($refresh !== null && $refresh !== 'fullscreen') {
                       </div>
 
                         <?php $display_ANTSEG_view = (($ANTSEG_VIEW ?? null) == '1') ? ("wide_textarea") : ("narrow_textarea");?>
-                        <?php $marker = ($display_ANTSEG_view == "wide_textarea") ? ("fa-minus-square") : ("fa-plus-square");?>
+                        <?php $marker = ($display_ANTSEG_view === "wide_textarea") ? ("fa-minus-square") : ("fa-plus-square");?>
                       <div id="ANTSEG_text_list" name="ANTSEG_text_list" class="borderShadow <?php echo attr($display_ANTSEG_view); ?>" >
                               <span class="top_right far <?php echo attr($marker); ?>" name="ANTSEG_text_view" id="ANTSEG_text_view"></span>
                               <table cellspacing="0" cellpadding="0">
@@ -2688,7 +2942,7 @@ if ($refresh !== null && $refresh !== 'fullscreen') {
                         </div>
 
                         <?php $display_RETINA_view = (($RETINA_VIEW ?? null) == 1) ? ("wide_textarea") : ("narrow_textarea");?>
-                        <?php $marker = ($display_RETINA_view == "wide_textarea") ? ("fa-minus-square") : ("fa-plus-square");?>
+                        <?php $marker = ($display_RETINA_view === "wide_textarea") ? ("fa-minus-square") : ("fa-plus-square");?>
                       <div>
                         <div id="RETINA_text_list" name="RETINA_text_list" class="borderShadow  <?php echo attr($display_RETINA_view); ?>">
                               <span class="top_right far <?php echo attr($marker); ?>" name="RETINA_text_view" id="RETINA_text_view"></span>
@@ -3681,7 +3935,7 @@ if ($refresh !== null && $refresh !== 'fullscreen') {
                                   echo '<li>' . xlt('Manually type into the New DX box above.') . '<br />' . xlt('The *Tab* key creates each entry.') . '</li>';
                                   echo '<span class"bold" style="margin-left:-5px;">' . xlt('or utilize the Impression/Plan Builder') . '</span>';
                                   echo '<li>' . xlt('Drag a DX over by its handle') . ':&nbsp;<i class="fas fa-arrows-alt"></i></li>';
-                                  echo '<li>' . xlt('Double click on a DX\'s handle') . ':&nbsp;<i class="fas fa-arrows-alt"></i></li>';
+                                  echo '<li>' . xlt("Double click on a DX's handle") . ':&nbsp;<i class="fas fa-arrows-alt"></i></li>';
                                   echo '<li>' . xlt('Multi-select desired DX(s) and click the') . ' <i class="fa fa-reply"></i> ' . xlt('icon') . '</li>';
                                   echo '</ol>';
                                 ?>
@@ -3815,6 +4069,10 @@ if ($refresh !== null && $refresh !== 'fullscreen') {
                                    *  We can carry forward past codes.
                                    */
                                 ?>
+                              <?php
+                                // The registry replaces an unusable default_search_code_type, so load it before the read below.
+                                $code_types = CodeTypeRegistry::codeTypes();
+                                ?>
                               <script>
                                   var default_search_type = '<?php echo text(OEGlobalsBag::getInstance()->getString('default_search_code_type')); ?>';
                               </script>
@@ -3885,7 +4143,6 @@ if ($refresh !== null && $refresh !== 'fullscreen') {
                                                                 $pres = sqlStatement("SELECT option_id, title FROM list_options " .
                                                                   "WHERE list_id = 'superbill' ORDER BY seq");
                                                                 while ($prow = sqlFetchArray($pres)) {
-                                                                    global $code_types;
                                                                     echo "    <option value=''> " . text($prow['title']) . "\n";
                                                                     $res = sqlStatement("SELECT code_type, code, code_text,modifier FROM codes " .
                                                                       "WHERE superbill = ? AND active = 1 " .
@@ -3926,7 +4183,7 @@ if ($refresh !== null && $refresh !== 'fullscreen') {
                                               <td style="padding-top:10px;" colspan="3">
                                                   <b><u><?php echo xlt('Tests Performed'); ?>:</u></b>&nbsp;
                                                   <a href="<?php echo OEGlobalsBag::getInstance()->getWebRoot(); ?>/interface/super/edit_list.php?list_id=Eye_todo_done_<?php echo attr($provider_id); ?>" target="RTop"
-                                                     title="<?php echo xla('Click here to Edit this Doctor\'s Plan options') . ". \n" . xlt('Only entries with a Code are billable') . ". "; ?>"
+                                                     title="<?php echo xla("Click here to Edit this Doctor's Plan options") . ". \n" . xlt('Only entries with a Code are billable') . ". "; ?>"
                                                      name="provider_testing_codes" style="color:black;font-weight:600;"><i class="fa fa-pencil-alt fa-fw"></i> </a>
                                               </td>
                                           </tr>
@@ -4073,7 +4330,7 @@ if ($refresh !== null && $refresh !== 'fullscreen') {
                               <dt class="borderShadow">
                                   <span><?php echo xlt('Next Visit Orders'); ?></span>
                                   <a href="<?php echo OEGlobalsBag::getInstance()->getWebRoot(); ?>/interface/super/edit_list.php?list_id=Eye_todo_done_<?php echo attr($provider_id); ?>" target="RTop"
-                                     title="<?php echo xla('Click here to Edit this Doctor\'s Plan options'); ?>"
+                                     title="<?php echo xla("Click here to Edit this Doctor's Plan options"); ?>"
                                      name="provider_todo" style="color:black;font-weight:600;"><i class="fa fa-pencil-alt fa-fw"></i> </a>
                               </dt>
                               <dd>
@@ -4216,15 +4473,11 @@ if ($refresh !== null && $refresh !== 'fullscreen') {
                                               <td class="bold top"><?php echo xlt('Phone'); ?>:</td>
                                               <td>
                                                   <span id="pcp_phone"><?php echo text($pcp_data['phonew1'] ?? ''); ?></span>
-                                                  <span id="pcp_phonew2"><?php if ($pcp_data['phonew2'] ?? '') {
-                                                        echo "<br />" . text($pcp_data['phonew2']);} ?>
-                                                  </span>
+                                                  <span id="pcp_phonew2" class="d-block"><?php echo text($pcp_data['phonew2'] ?? ''); ?></span>
                                               </td>
                                               <td>
                                                   <span id="ref_phone"><?php echo text($ref_data['phonew1'] ?? ''); ?></span>
-                                                  <span id="ref_phonew2"><?php if ($pcp_data['phonew2'] ?? null) {
-                                                        echo "<br />" . text($pcp_data['phonew2']);} ?>
-                                                  </span>
+                                                  <span id="ref_phonew2" class="d-block"><?php echo text($ref_data['phonew2'] ?? ''); ?></span>
                                               </td>
                                           </tr>
                                           <tr>
@@ -4420,7 +4673,6 @@ if ($refresh !== null && $refresh !== 'fullscreen') {
         menu_overhaul_bottom($pid, $encounter);
     }
     ?>
-  <script src="<?php echo OEGlobalsBag::getInstance()->getWebRoot(); ?>/interface/forms/<?php echo $form_folder; ?>/js/jquery-panelslider/jquery.panelslider.min.js?v=<?php echo attr_url(OEGlobalsBag::getInstance()->getString('v_js_includes')); ?>"></script>
   <script>
         function openNewForm(sel, label) {
             top.restoreSession();
@@ -4548,11 +4800,12 @@ if ($refresh !== null && $refresh !== 'fullscreen') {
         var base = '<?php echo OEGlobalsBag::getInstance()->getWebRoot(); ?>';
     </script>
     <script src="<?php echo OEGlobalsBag::getInstance()->getWebRoot(); ?>/interface/forms/<?php echo $form_folder; ?>/js/shorthand_eye.js?v=<?php echo attr_url(OEGlobalsBag::getInstance()->getString('v_js_includes')); ?>"></script>
-    <script src="<?php echo OEGlobalsBag::getInstance()->getWebRoot(); ?>/interface/forms/<?php echo $form_folder; ?>/js/shortcut.js-2-01-B/shortcut.js?v=<?php echo attr_url(OEGlobalsBag::getInstance()->getString('v_js_includes')); ?>"></script>
     <script src="<?php echo OEGlobalsBag::getInstance()->getWebRoot(); ?>/interface/forms/<?php echo $form_folder; ?>/js/impplan_store.js?v=<?php echo attr_url(OEGlobalsBag::getInstance()->getString('v_js_includes')); ?>"></script>
     <script src="<?php echo OEGlobalsBag::getInstance()->getWebRoot(); ?>/interface/forms/<?php echo $form_folder; ?>/js/eye_base.php?enc=<?php echo attr($encounter); ?>&providerID=<?php echo attr($provider_id); ?>"></script>
     <script src="<?php echo OEGlobalsBag::getInstance()->getWebRoot(); ?>/interface/forms/<?php echo $form_folder; ?>/js/canvasdraw.js?v=<?php echo attr_url(OEGlobalsBag::getInstance()->getString('v_js_includes')); ?>"></script>
-    <div id="right-panel" name="right-panel" class="panel_side" >
+    <div id="right-panel" name="right-panel" class="panel_side<?php if (($PANEL_RIGHT ?? null) > '0') :
+        ?> panel_side_open<?php
+                                                              endif; ?>">
       <div class="text-center" style="margin-top: 10px;">
         <span class="fa fa-file-alt" id="PANEL_TEXT" name="PANEL_TEXT"></span>
         <span class="fa fa-database" id="PANEL_QP" name="PANEL_QP"></span>
@@ -4582,19 +4835,6 @@ if ($refresh !== null && $refresh !== 'fullscreen') {
       </div>
     </div>
     <script>
-      $('#left-panel-link').panelslider({side: 'left', clickClose: false, duration: 600, easingOpen: 'easeInBack', easingClose: 'easeOutBack'});
-      $('#right-panel-link').panelslider({side: 'right', clickClose: false, duration: 600, easingOpen: 'easeInBack', easingClose: 'easeOutBack'});
-      $('#right-panel-link_2').panelslider({side: 'right', clickClose: false, duration: 600, easingOpen: 'easeInBack', easingClose: 'easeOutBack'});
-      $('#close-panel-bt').click(function() {
-      $.panelslider.close();
-      });
-        <?php
-        if (($PANEL_RIGHT ?? null) > '0') { ?>
-          $("#right-panel-link").trigger("click");
-            <?php
-        }
-        ?>
-
         document.addEventListener('DOMContentLoaded', function() {
             document.addEventListener('dblclick', function(event) {
                 const target = event.target;

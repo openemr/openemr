@@ -19,6 +19,7 @@ declare(strict_types=1);
 namespace OpenEMR\Tests\Api;
 
 use OpenEMR\Common\Database\QueryUtils;
+use OpenEMR\Common\Utils\Json;
 use OpenEMR\Common\Uuid\UuidRegistry;
 use OpenEMR\Tests\Fixtures\FacilityFixtureManager;
 use OpenEMR\Tests\Fixtures\FixtureManager;
@@ -89,7 +90,7 @@ final class AppointmentFhirApiTest extends TestCase
                 $this->fixtureManager->removePatientFixtures();
             }
             if (isset($this->facilityFixtureManager)) {
-                $this->facilityFixtureManager->removeInstalledFixtures();
+                $this->facilityFixtureManager->removeFixtures();
             }
         } finally {
             if (isset($this->testClient)) {
@@ -247,7 +248,7 @@ final class AppointmentFhirApiTest extends TestCase
             $response->getStatusCode(),
             'Seeding the appointment should return 201. Body: ' . $responseBody
         );
-        $created = json_decode($responseBody, true, 512, JSON_THROW_ON_ERROR);
+        $created = Json::decode($responseBody);
         $this->assertIsArray($created);
         $id = $created['pc_uuid'] ?? null;
         $this->assertIsString($id);
@@ -360,7 +361,7 @@ final class AppointmentFhirApiTest extends TestCase
      */
     private function decodeJson(ResponseInterface $response): array
     {
-        $body = json_decode($response->getBody()->getContents(), true, 512, JSON_THROW_ON_ERROR);
+        $body = Json::decode($response->getBody()->getContents());
         $this->assertIsArray($body);
         return $body;
     }

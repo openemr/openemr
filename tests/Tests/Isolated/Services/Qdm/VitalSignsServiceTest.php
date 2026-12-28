@@ -14,6 +14,7 @@ declare(strict_types=1);
 
 namespace OpenEMR\Tests\Isolated\Services\Qdm;
 
+use OpenEMR\Common\Utils\Json;
 use OpenEMR\Cqm\Qdm\Patient;
 use OpenEMR\Cqm\Qdm\PhysicalExamPerformed;
 use OpenEMR\Services\CodeTypesService;
@@ -205,7 +206,7 @@ final class VitalSignsServiceTest extends TestCase
      */
     private function json(object $model): array
     {
-        $json = json_decode(json_encode($model, JSON_THROW_ON_ERROR), true, 512, JSON_THROW_ON_ERROR);
+        $json = Json::decode(Json::encode($model));
         $this->assertIsArray($json);
         return $json;
     }

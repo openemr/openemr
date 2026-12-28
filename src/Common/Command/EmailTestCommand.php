@@ -34,7 +34,7 @@ class EmailTestCommand extends Command implements IGlobalsAware
     {
         $this
             ->setName('email:test')
-            ->setDescription('Send a test email via one or more of OpenEMR\'s email code paths')
+            ->setDescription("Send a test email via one or more of OpenEMR's email code paths")
             ->setDefinition(
                 new InputDefinition([
                     new InputOption('sender', 's', InputOption::VALUE_REQUIRED, 'Sender email address'),

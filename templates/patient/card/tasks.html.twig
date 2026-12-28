@@ -1,7 +1,10 @@
 {#
  # Tasks card on the patient dashboard: the patient's open tasks, most pressing first.
- # Rendered for OpenEMR\Patient\Cards\TasksCard; the links open the Tasks tab through
- # public/js/tasks/tasks-card.js.
+ # The title counts the open tasks, and a badge beside the actions counts the overdue ones.
+ # Laid out like the Patient Flags card: the card's actions are icons in its header, and each
+ # task has an arrow that shows its full text, links and who asked for it (hidden at first).
+ # Rendered for OpenEMR\Patient\Cards\TasksCard; the links open the Tasks tab, and the arrows
+ # work, through public/js/tasks/tasks-card.js.
  #
  # @package   OpenEMR
  # @link      https://www.open-emr.org
@@ -12,8 +15,20 @@
 {% extends "patient/card/card_base.html.twig" %}
 {% import "tasks/task_macros.html.twig" as task %}
 
+{% block header_actions %}
+    <span class="text-nowrap" data-tasks-card data-webroot="{{ webroot|attr }}">
+        {% if overdue > 0 %}
+            <span class="badge badge-danger">{{ 'Overdue'|xlt }}: {{ overdue|text }}</span>
+        {% endif %}
+        {% if mayCreate %}
+            <a href="#" class="ml-2" data-task-open="{{ newUrl|attr }}" title="{{ 'New task'|xla }}" aria-label="{{ 'New task'|xla }}"><i class="fa fa-fw fa-plus" aria-hidden="true"></i></a>
+        {% endif %}
+        <a href="#" class="ml-2" data-task-open="{{ listUrl|attr }}" title="{{ 'Open in Tasks'|xla }}" aria-label="{{ 'Open in Tasks'|xla }}"><i class="fa fa-fw fa-external-link-alt" aria-hidden="true"></i></a>
+    </span>
+{% endblock %}
+
 {% block content %}
-<div data-tasks-card data-webroot="{{ webroot|attr }}">
+<div class="px-1" data-tasks-card data-webroot="{{ webroot|attr }}">
     {% if rows is empty %}
         <div class="list-group list-group-flush">
             <div class="list-group-item p-0 pl-1">{{ 'No open tasks'|xlt }}</div>
@@ -21,28 +36,37 @@
     {% else %}
         <ul class="list-group list-group-flush">
             {% for row in rows %}
-                <li class="list-group-item p-1{% if row.isOverdue(now) %} list-group-item-danger{% endif %}">
-                    {% if row.priority.value != 'routine' %}{{ task.priority(row.priority.value) }} {% endif %}
-                    {% if row.description is not null %}{{ row.description|length > 80 ? (row.description|slice(0, 79) ~ '…')|text : row.description|text }}{% else %}{{ task.title(row) }}{% endif %}
-                    <br />
-                    <small class="text-muted">
-                        {{ task.statusLabel(row.status.value) }} &middot; {{ task.assignee(row) }}
-                        {% if row.due is not null %}&middot; {{ 'due'|xlt }} {{ row.due|date('Y-m-d')|shortDate|text }}{% endif %}
-                    </small>
+                {% set detailsId = 'task-card-details-' ~ row.uuid %}
+                <li class="list-group-item px-1 py-1{% if row.isOverdue(now) %} list-group-item-danger{% endif %}">
+                    <div class="d-flex justify-content-between align-items-start">
+                        <div>
+                            {% if row.priority.value != 'routine' %}{{ task.priority(row.priority.value) }} {% endif %}
+                            {% if row.description is not null %}{{ row.description|length > 80 ? (row.description|slice(0, 79) ~ '…')|text : row.description|text }}{% else %}{{ task.title(row) }}{% endif %}
+                            <div class="small text-muted">
+                                {{ task.statusLabel(row.status.value) }} &middot; {{ task.assignee(row) }}
+                                {% if row.due is not null %}&middot; {{ 'due'|xlt }} {{ row.due|date('Y-m-d')|shortDate|text }}{% endif %}
+                            </div>
+                        </div>
+                        <div class="text-nowrap">
+                            <button type="button" class="btn btn-sm btn-link p-0 ml-2" data-task-toggle="#{{ detailsId|attr }}" aria-expanded="false" aria-controls="{{ detailsId|attr }}" title="{{ 'Details'|xla }}" aria-label="{{ 'Details'|xla }}">
+                                <i class="fa fa-fw fa-chevron-down" aria-hidden="true"></i>
+                            </button>
+                        </div>
+                    </div>
+                    <div class="small mt-1 d-none" id="{{ detailsId|attr }}">
+                        <div>{{ task.title(row) }}</div>
+                        <div class="text-muted">
+                            {% if row.requesterName is not null %}{{ 'Asked for by'|xlt }} {{ row.requesterName|text }}{% endif %}
+                            {% if row.authoredOn is not null %}{% if row.requesterName is not null %}, {% endif %}{{ row.authoredOn|date('Y-m-d')|shortDate|text }}{% endif %}
+                        </div>
+                    </div>
                 </li>
             {% endfor %}
         </ul>
-        {% if total > rows|length %}
-            <small class="text-muted pl-1">{{ 'and %s more'|xlt|format(total - rows|length) }}</small>
-        {% endif %}
     {% endif %}
-    <div class="pl-1 pt-1">
-        <a href="#" data-task-open="{{ listUrl|attr }}">{{ 'Open in Tasks'|xlt }}</a>
-        {% if mayCreate %}
-            &middot;
-            <a href="#" data-task-open="{{ newUrl|attr }}"><i class="fa fa-plus" aria-hidden="true"></i> {{ 'New task'|xlt }}</a>
-        {% endif %}
-    </div>
+    {% if total > rows|length %}
+        <a href="#" class="small pl-1" data-task-open="{{ listUrl|attr }}">{{ 'and %s more'|xlt|format(total - rows|length) }}</a>
+    {% endif %}
 </div>
 <script type="module" src="{{ webroot|attr }}/public/js/tasks/tasks-card.js?v={{ assetVersion|attr_url }}"></script>
 {% endblock %}

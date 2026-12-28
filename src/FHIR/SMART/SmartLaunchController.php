@@ -23,6 +23,7 @@ use OpenEMR\Common\Csrf\CsrfInvalidException;
 use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Session\SessionWrapperFactory;
+use OpenEMR\Common\Utils\Json;
 use OpenEMR\Common\Uuid\UuidRegistry;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Events\PatientDemographics\RenderEvent;
@@ -378,14 +379,11 @@ class SmartLaunchController
             $openStatuses = ['in-progress', 'incomplete', 'active'];
             $action = in_array($responseStatus, $openStatuses, true) ? 'continue' : 'review';
         }
-        return json_encode(
-            [
-                'workflow' => 'questionnaire-assessment',
-                'action' => $action,
-                'returnContext' => 'patient-fhir-assessments',
-            ],
-            JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR
-        );
+        return Json::encode([
+            'workflow' => 'questionnaire-assessment',
+            'action' => $action,
+            'returnContext' => 'patient-fhir-assessments',
+        ], JSON_UNESCAPED_SLASHES);
     }
 
     /**

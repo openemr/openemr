@@ -78,6 +78,7 @@ final class CalendarHoverCardTest extends TestCase
             'hometext' => 'Bring &quot;list&quot; <b>&amp;</b> meds',
             'comment_raw' => 'Bring "list" <b>&</b> meds',
             'hover_room' => 'Room 2',
+            'hover_followup' => '4 wks',
             'hover_phone_cell' => '555-0101',
             'hover_phone_home' => '',
             'recurrtype' => '0',
@@ -109,6 +110,7 @@ final class CalendarHoverCardTest extends TestCase
             'address' => '1 Main St',
             'phoneCell' => '555-0101',
             'comment' => 'Bring "list" & meds',
+            'followup' => '4 wks',
         ], $card['fields']);
     }
 
@@ -333,12 +335,12 @@ final class CalendarHoverCardTest extends TestCase
         $entry = new VisitListEntry(41, 541, 7, new DateTimeImmutable('2026-03-09 09:00'), 2, 1);
 
         $this->assertSame(
-            ['time' => '13:30', 'provider' => '7', 'facility' => '3', 'category' => '9', 'status' => '@', 'comment' => 'Bring "list" <b>&</b> meds', 'duration' => '1800'],
+            ['time' => '13:30', 'provider' => '7', 'facility' => '3', 'category' => '9', 'status' => '@', 'comment' => 'Bring "list" <b>&</b> meds', 'followup' => '4 wks', 'duration' => '1800'],
             $cards->forEvent(self::appointment(), self::SHOWN)['change'] ?? null
         );
         $this->assertSame('', $cards->forEvent(self::appointment(['alldayevent' => '1']), self::SHOWN)['change']['time'] ?? null);
         $this->assertSame(
-            ['order' => '2', 'stop' => '1', 'time' => '', 'provider' => '7', 'facility' => '3', 'category' => '9', 'status' => '@', 'comment' => 'Bring "list" <b>&</b> meds', 'duration' => '1800'],
+            ['order' => '2', 'stop' => '1', 'time' => '', 'provider' => '7', 'facility' => '3', 'category' => '9', 'status' => '@', 'comment' => 'Bring "list" <b>&</b> meds', 'followup' => '4 wks', 'duration' => '1800'],
             $cards->forVisitListPatient(self::appointment(), $entry, 'List', self::SHOWN)['change'] ?? null
         );
         // A patient the list hasn't numbered yet changes from no Order #.
@@ -350,6 +352,22 @@ final class CalendarHoverCardTest extends TestCase
         $this->assertSame('', $cards->forVisitListPatient(self::appointment(), $zero, 'List', self::SHOWN)['change']['order'] ?? null);
         $this->assertSame('', $cards->forVisitListPatient(self::appointment(), $zero, 'List', self::SHOWN)['change']['stop'] ?? null);
         $this->assertArrayNotHasKey('change', $cards->forEvent(self::appointment(['recurrtype' => '1']), self::SHOWN));
+    }
+
+    public function testAHiddenFollowUpIntervalIsNeitherShownNorOfferedToChange(): void
+    {
+        $cards = new CalendarHoverCard(self::STATUSES, false);
+        $hidden = self::appointment(['hover_followup_hidden' => true]);
+        $entry = new VisitListEntry(41, 541, 7, new DateTimeImmutable('2026-03-09 09:00'), 2, 1);
+
+        $event = $cards->forEvent($hidden, self::SHOWN);
+        $this->assertArrayNotHasKey('followup', $event['fields']);
+        $this->assertArrayNotHasKey('followup', $event['change'] ?? []);
+        $this->assertSame('Bring "list" <b>&</b> meds', $event['change']['comment'] ?? null);
+
+        $patient = $cards->forVisitListPatient($hidden, $entry, 'List', self::SHOWN);
+        $this->assertArrayNotHasKey('followup', $patient['fields']);
+        $this->assertArrayNotHasKey('followup', $patient['change'] ?? []);
     }
 
     public function testOnlyASinglePatientAppointmentOffersReschedule(): void

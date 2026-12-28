@@ -20,8 +20,10 @@
  *
  * @package OpenEMR
  * @author  Brady Miller <brady.g.miller@gmail.com>
+ * @author  Michael A. Smith <michael@opencoreemr.com>
  * @link    https://www.open-emr.org
  * @copyright Copyright (c) 2012 Brady Miller <brady.g.miller@gmail.com>
+ * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
  * @license https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
@@ -262,7 +264,7 @@ function insertItemReportTracker($report_id, $itemized_test_id, $pass, $patient_
  *
  * @param int $report_id Report id
  * @param int $itemized_test_id Itemized test id
- * @param int $numerator_label Numerator label (if applicable)
+ * @param string $numerator_label Numerator label (if applicable)
  * @return string|bool Rule title for itemization display (false if nothing found)
  */
 function collectItemizedRuleDisplayTitle($report_id, $itemized_test_id, $numerator_label = '')
@@ -366,7 +368,7 @@ function collectItemizedRuleDisplayTitle($report_id, $itemized_test_id, $numerat
  * @param int $report_id Report id
  * @param int $itemized_test_id Itemized test id
  * @param   string   $pass              options are 'fail', 'pass', 'exclude', 'init_patients', 'exception' and 'all'
- * @param int $numerator_label Numerator label (if applicable)
+ * @param string $numerator_label Numerator label (if applicable)
  * @param int $sqllimit Sql query pagination info
  * @param int $fstart Sql query pagination info
  * @return array|int Array list or a count

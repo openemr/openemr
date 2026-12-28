@@ -20,6 +20,7 @@ enum Rule: string
     case UnlistedLicense = 'unlisted-license';
     case EmptyTag = 'empty-tag';
     case CopyrightYear = 'copyright-year';
+    case CopyrightFormat = 'copyright-format';
 
     public function title(): string
     {
@@ -28,6 +29,7 @@ enum Rule: string
             self::UnlistedLicense => 'File header has a @license value not allowed for its path',
             self::EmptyTag => 'File header has an empty tag',
             self::CopyrightYear => 'File header has an impossible copyright year',
+            self::CopyrightFormat => 'File header has a copyright line not in the standard form',
         };
     }
 
@@ -38,6 +40,7 @@ enum Rule: string
             self::UnlistedLicense => 'Use the standard @license value. If the file is legitimately under another license, list that value with the path of the file under licenses in .license-headers.yaml.',
             self::EmptyTag => 'Give the tag a value or remove it.',
             self::CopyrightYear => 'Correct the year: it is in the future, or a range runs backward.',
+            self::CopyrightFormat => 'Write it as "@copyright Copyright (c) <years> <holder>", or run openemr:license-headers with --fix.',
         };
     }
 }

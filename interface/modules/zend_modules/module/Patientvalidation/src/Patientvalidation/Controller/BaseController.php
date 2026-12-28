@@ -125,7 +125,6 @@ class BaseController extends AbstractActionController
     }
 
     /**
-     * @param $data
      * @param bool $convertToJson
      * @param int $responsecode
      * @return \Laminas\Stdlib\ResponseInterface

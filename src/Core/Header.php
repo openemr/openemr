@@ -365,10 +365,10 @@ class Header
         foreach ($nodeAttributes as $k => $v) {
             $attrs .= " " . $k . '="' . attr($v) . '"';
         }
-        $script = "<script src=\"%path%\"" . $attrs . "></script>\n";
-        $link = "<link rel=\"stylesheet\" " . $attrs . " href=\"%path%\" />\n";
+        $script = '<script src="%path%"' . $attrs . "></script>\n";
+        $link = '<link rel="stylesheet" ' . $attrs . " href=\"%path%\" />\n";
 
-        $template = ($type == 'script') ? $script : $link;
+        $template = ($type === 'script') ? $script : $link;
         if (!$alreadyBuilt) {
             $v = OEGlobalsBag::getInstance()->get('v_js_includes');
             // need to handle header elements that may already have a ? in the parameter.

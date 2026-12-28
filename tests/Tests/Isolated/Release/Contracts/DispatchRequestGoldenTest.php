@@ -23,6 +23,7 @@ declare(strict_types=1);
 
 namespace OpenEMR\Tests\Isolated\Release\Contracts;
 
+use OpenEMR\Common\Utils\Json;
 use OpenEMR\Release\DispatchRequest;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
@@ -140,13 +141,8 @@ final class DispatchRequestGoldenTest extends TestCase
         // `[]` stays an array. Array-mode decode would collapse both to
         // PHP []; the release-targets-changed event's empty-data shape
         // wouldn't be distinguishable.
-        $expected = json_decode($fixtureContents, false, 512, JSON_THROW_ON_ERROR);
-        $actual = json_decode(
-            json_encode($request->toEnvelope(), JSON_THROW_ON_ERROR),
-            false,
-            512,
-            JSON_THROW_ON_ERROR,
-        );
+        $expected = Json::decodeObjects($fixtureContents);
+        $actual = Json::decodeObjects(Json::encode($request->toEnvelope()));
         self::assertEquals($expected, $actual, sprintf(
             'Envelope from DispatchRequest::toEnvelope() does not match golden fixture %s.',
             $fixture,

@@ -17,7 +17,6 @@
  */
 
 require_once("../globals.php");
-require_once("../../custom/code_types.inc.php");
 
 use OpenEMR\BC\Utilities;
 use OpenEMR\Common\Acl\AccessDeniedHelper;
@@ -88,11 +87,11 @@ if (isset($_POST["mode"])) {
 
         $sqlBindArray = [];
 
-        if ($PaymentDate == 'date_val') {
+        if ($PaymentDate === 'date_val') {
             $PaymentDateString = ' check_date ';
-        } elseif ($PaymentDate == 'post_to_date') {
+        } elseif ($PaymentDate === 'post_to_date') {
             $PaymentDateString = ' post_to_date ';
-        } elseif ($PaymentDate == 'deposit_date') {
+        } elseif ($PaymentDate === 'deposit_date') {
             $PaymentDateString = ' deposit_date ';
         }
 
@@ -127,11 +126,11 @@ if (isset($_POST["mode"])) {
         }
 
         if ($PayingEntity != '') {
-            if ($PayingEntity == 'insurance') {
+            if ($PayingEntity === 'insurance') {
                 $QueryString .= " $And payer_id !='0'";
             }
 
-            if ($PayingEntity == 'patient') {
+            if ($PayingEntity === 'patient') {
                 $QueryString .= " $And payer_id ='0'";
             }
 
@@ -145,7 +144,7 @@ if (isset($_POST["mode"])) {
         }
 
         if ($PaymentFrom != '') {
-            if ($PayingEntity == 'insurance' || $PayingEntity == '') {
+            if ($PayingEntity === 'insurance' || $PayingEntity == '') {
                 //-------------------
                 $res = sqlStatement("SELECT insurance_companies.name FROM insurance_companies
             where insurance_companies.id =?", [$PaymentFrom]);
@@ -157,7 +156,7 @@ if (isset($_POST["mode"])) {
                 $sqlBindArray[] = $PaymentFrom;
             }
 
-            if ($PayingEntity == 'patient') {
+            if ($PayingEntity === 'patient') {
                 //-------------------
                 $res = sqlStatement("SELECT fname,lname,mname FROM patient_data
             where pid =?", [$PaymentFrom]);
@@ -193,9 +192,9 @@ if (isset($_POST["mode"])) {
             }
 
             $StringSessionId = substr($StringSessionId, 0, -1);
-            if ($PaymentStatus == 'fully_paid') {
+            if ($PaymentStatus === 'fully_paid') {
                 $QueryString .= " $And session_id in(" . add_escape_custom($StringSessionId) . ") ";
-            } elseif ($PaymentStatus == 'unapplied') {
+            } elseif ($PaymentStatus === 'unapplied') {
                 $QueryString .= " $And session_id not in(" . add_escape_custom($StringSessionId) . ") ";
             }
 
@@ -206,7 +205,7 @@ if (isset($_POST["mode"])) {
             $SortFieldOld = isset($_POST['SortFieldOld']) ? trim((string) $_POST['SortFieldOld']) : '';
             $Sort = isset($_POST['Sort']) ? trim((string) $_POST['Sort']) : '';
             if ($SortFieldOld == $PaymentSortBy) {
-                $Sort = $Sort == 'DESC' || $Sort == '' ? 'ASC' : 'DESC';
+                $Sort = $Sort === 'DESC' || $Sort == '' ? 'ASC' : 'DESC';
             } else {
                 $Sort = 'ASC';
             }
@@ -503,7 +502,7 @@ $oemr_ui = new OemrUI($arrOeUiSettings);
                                         }
                                         //=============================================
                                         $CountIndex++;
-                                        $bgcolor = $CountIndex % 2 == 1 ? '#ddddff' : '#ffdddd';
+                                        $bgcolor = $CountIndex % 2 === 1 ? '#ddddff' : '#ffdddd';
                                         ?>
                                         <tr bgcolor='<?php echo attr($bgcolor); ?>' class="text">
                                             <td>

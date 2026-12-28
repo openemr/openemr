@@ -157,7 +157,7 @@ class ApiResponseLoggerListener implements EventSubscriberInterface
     {
         if ($response->headers->has('Content-Type')) {
             $contentType = $response->headers->get('Content-Type');
-            if (in_array($contentType, ['application/json', 'application/fhir+json'])) {
+            if (in_array($contentType, ['application/json', 'application/fhir+json'], true)) {
                 return true;
             }
         }

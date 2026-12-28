@@ -24,6 +24,7 @@ declare(strict_types=1);
 
 namespace OpenEMR\PHPUnit\Timeline;
 
+use OpenEMR\Common\Utils\Json;
 use PHPUnit\Event\Code\Test;
 use PHPUnit\Event\Code\TestMethod;
 use Symfony\Component\Filesystem\Filesystem;
@@ -81,6 +82,6 @@ final class TimelineRecorder
      */
     private function encode(array $record): string
     {
-        return json_encode($record, JSON_THROW_ON_ERROR);
+        return Json::encode($record);
     }
 }

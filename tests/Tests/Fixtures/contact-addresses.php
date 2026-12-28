@@ -39,8 +39,8 @@ return [
     'status' => 'A',
     'is_primary' => 'Y',
     'period_start' => '2022-01-01 00:00:00',
-    'period_end' => NULL,
-    'inactivated_reason' => NULL,
+    'period_end' => null,
+    'inactivated_reason' => null,
     ],
     [
     'address_id' =>
@@ -69,7 +69,7 @@ return [
     'status' => 'A',
     'is_primary' => 'Y',
     'period_start' => '2022-01-01 00:00:00',
-    'period_end' => NULL,
-    'inactivated_reason' => NULL,
+    'period_end' => null,
+    'inactivated_reason' => null,
     ],
 ];

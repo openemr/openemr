@@ -36,7 +36,7 @@ function reviewofs_report($pid, $encounter, $cols, $id): void
             $keyLabel = xlt($key);
             // @phpstan-ignore argument.type (legacy on-the-fly translation of dynamic value; migration tracked in #11498)
             $valueLabel = xlt($valueText);
-            $valueOutput = $key == 'Additional Notes' ? text($valueText) : $valueLabel;
+            $valueOutput = $key === 'Additional Notes' ? text($valueText) : $valueLabel;
             printf('<td><span class="bold">%s: </span><span class="text">%s</span></td>', $keyLabel, $valueOutput);
 
             $count++;

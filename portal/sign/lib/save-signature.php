@@ -25,6 +25,7 @@ $output = urldecode((string) $data['output']);
 $ignoreAuth = false;
 
 use OpenEMR\Common\Session\SessionWrapperFactory;
+use OpenEMR\Common\Utils\Json;
 
 // this script is used by both the patient portal and main openemr; below does authorization.
 if ($isPortal) {
@@ -91,6 +92,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         sqlStatement($qstr, [$req_pid, $lastmod, $status, $type, $user, $signer, null, $sig_hash, $ip, $created, $output]);
     }
 
-    echo json_encode('Done', JSON_THROW_ON_ERROR);
+    echo Json::encode('Done');
     exit();
 }

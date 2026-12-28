@@ -51,7 +51,7 @@ final class AllergyConditionRouteParameterTest extends TestCase
         $content = $this->routeContent;
 
         // Find the per-patient allergy list route
-        $pattern = '/GET \/api\/patient\/:puuid\/allergy".*?getAll\(\[([^\]]+)\]\)/s';
+        $pattern = '/GET \/api\/patient\/:puuid\/allergy"[^}]*?getAll\(\$request, \[([^\]]+)\]\)/s';
         $this->assertMatchesRegularExpression($pattern, $content, 'Per-patient allergy list route not found');
 
         $this->assertSame(1, preg_match($pattern, $content, $matches));
@@ -70,7 +70,7 @@ final class AllergyConditionRouteParameterTest extends TestCase
         $content = $this->routeContent;
 
         // Find the per-patient single allergy route
-        $pattern = '/GET \/api\/patient\/:puuid\/allergy\/:auuid".*?getAll\(\[([^\]]+)\]\)/s';
+        $pattern = '/GET \/api\/patient\/:puuid\/allergy\/:auuid"[^}]*?getAll\(\$request, \[([^\]]+)\]\)/s';
         $this->assertMatchesRegularExpression($pattern, $content, 'Per-patient single allergy route not found');
 
         $this->assertSame(1, preg_match($pattern, $content, $matches));
@@ -90,7 +90,7 @@ final class AllergyConditionRouteParameterTest extends TestCase
         $content = $this->routeContent;
 
         // Find the per-patient condition list route (medical_problem)
-        $pattern = '/GET \/api\/patient\/:puuid\/medical_problem".*?ConditionRestController.*?getAll\(\[([^\]]+)\]\)/s';
+        $pattern = '/GET \/api\/patient\/:puuid\/medical_problem".*?ConditionRestController.*?getAll\(\$request, \[([^\]]+)\]\)/s';
         $this->assertMatchesRegularExpression($pattern, $content, 'Per-patient condition list route not found');
 
         $this->assertSame(1, preg_match($pattern, $content, $matches));
@@ -108,7 +108,7 @@ final class AllergyConditionRouteParameterTest extends TestCase
         $content = $this->routeContent;
 
         // Find the per-patient single condition route
-        $pattern = '/GET \/api\/patient\/:puuid\/medical_problem\/:muuid".*?ConditionRestController.*?getAll\(\[([^\]]+)\]\)/s';
+        $pattern = '/GET \/api\/patient\/:puuid\/medical_problem\/:muuid".*?ConditionRestController.*?getAll\(\$request, \[([^\]]+)\]\)/s';
         $this->assertMatchesRegularExpression($pattern, $content, 'Per-patient single condition route not found');
 
         $this->assertSame(1, preg_match($pattern, $content, $matches));
