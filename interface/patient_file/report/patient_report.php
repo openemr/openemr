@@ -250,7 +250,7 @@ $oemr_ui = new OemrUI($arrOeUiSettings);
                                     -->
                                     <?php
                                     $medicationReportBox = '';
-                                    if (AclMain::aclCheckCore('patients', 'med')) {
+                                    if (AclMain::aclCheckCore('patients', 'med') && AclMain::aclCheckIssue('medication')) {
                                         $medicationReportBox = "<input type='checkbox' name='include_medications' id='include_medications' value='medications' />"
                                             . "<label for='include_medications'>" . xlt('Medications') . "</label><br />\n";
                                     }

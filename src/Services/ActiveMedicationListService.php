@@ -536,7 +536,7 @@ SELECT
                 l.enddate IS NULL OR l.enddate = '0000-00-00'
                 OR l.enddate = '0000-00-00 00:00:00' OR l.enddate > NOW()
             )
-        THEN 1
+            THEN 1
         ELSE 0
     END AS is_active
 FROM lists l
@@ -575,7 +575,7 @@ SELECT
                 OR p.end_date = '0000-00-00 00:00:00'
                 OR p.end_date >= CURDATE()
             )
-        THEN 1
+            THEN 1
         ELSE 0
     END AS is_active
 FROM prescriptions p

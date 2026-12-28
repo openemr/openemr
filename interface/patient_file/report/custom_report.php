@@ -710,7 +710,10 @@ function getContent()
                             "lists.udi_data, medications.drug_dosage_instructions FROM lists LEFT JOIN " .
                             "( SELECT id AS lists_medication_id, list_id, drug_dosage_instructions " .
                             "FROM lists_medication ) medications ON medications.list_id = id " .
-                            "WHERE id = ?", [$rowid]);
+                            "WHERE lists.id = ? AND lists.pid = ?", [$rowid, $pid]);
+                        if (!is_array($irow)) {
+                            continue;
+                        }
                         if (
                             ($irow['type'] ?? '') === 'medication'
                             && (!AclMain::aclCheckCore('patients', 'med') || !AclMain::aclCheckIssue('medication'))
