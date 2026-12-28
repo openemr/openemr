@@ -40,6 +40,9 @@ final class EtherFaxSendResultTest extends TestCase
 
     private const CONTENT = "%PDF-1.4\netherFax send result test\n%%EOF\n";
 
+    // forwardFax() starts every reply with this line, then each recipient's outcome.
+    private const FORWARD_HEADER = 'Forwarding Requests<br />';
+
     private string $root = '';
 
     private mixed $faxEnabled = null;
@@ -128,7 +131,10 @@ final class EtherFaxSendResultTest extends TestCase
         $client->expects($this->once())->method('etherFaxSend')->willReturn($failed);
         $client->expects($this->never())->method('getFaxStatus');
 
-        $this->assertSame(js_escape('Error: refused ' . $label), $this->forwarder($client)->forwardFax());
+        $this->assertSame(
+            js_escape(self::FORWARD_HEADER . 'Error: ' . trim('refused ' . $label)),
+            $this->forwarder($client)->forwardFax()
+        );
     }
 
     /**
@@ -144,6 +150,44 @@ final class EtherFaxSendResultTest extends TestCase
             'invalid file' => [9, 'InvalidOrMissingFile'],
             'unknown code' => [26, ''],
         ];
+    }
+
+    public function testForwardEscapesTheEtherFaxMessage(): void
+    {
+        $failed = $this->faxStatus(3);
+        $failed->Message = '<img src=x onerror=alert(1)>';
+        $client = $this->createMock(EtherFaxClient::class);
+        $client->method('etherFaxSend')->willReturn($failed);
+
+        $this->assertSame(
+            js_escape(self::FORWARD_HEADER . 'Error: &lt;img src=x onerror=alert(1)&gt; LineBusy'),
+            $this->forwarder($client)->forwardFax()
+        );
+    }
+
+    public function testForwardReportsAFailureFoundByPolling(): void
+    {
+        $client = $this->createMock(EtherFaxClient::class);
+        $client->method('etherFaxSend')->willReturn($this->faxStatus(2));
+        $client->expects($this->exactly(2))->method('getFaxStatus')
+            ->willReturnOnConsecutiveCalls($this->faxStatus(2), $this->faxStatus(3));
+
+        $this->assertSame(
+            js_escape(self::FORWARD_HEADER . 'Error: LineBusy'),
+            $this->forwarder($client)->forwardFax()
+        );
+    }
+
+    public function testForwardStopsPollingAFaxStillInProgress(): void
+    {
+        $client = $this->createMock(EtherFaxClient::class);
+        $client->method('etherFaxSend')->willReturn($this->faxStatus(2));
+        $client->expects($this->exactly(3))->method('getFaxStatus')->willReturn($this->faxStatus(2));
+
+        $result = $this->forwarder($client)->forwardFax();
+
+        $this->assertStringContainsString('Fax forward is still in progress to', $result);
+        $this->assertStringNotContainsString('Error', $result);
     }
 
     private function faxStatus(int $faxResult): FaxStatus
@@ -167,7 +211,7 @@ final class EtherFaxSendResultTest extends TestCase
 
         $actions = $this->getMockBuilder(EtherFaxActions::class)
             ->disableOriginalConstructor()
-            ->onlyMethods(['authenticate', 'fetchFaxFromQueue'])
+            ->onlyMethods(['authenticate', 'fetchFaxFromQueue', 'pauseBeforePoll'])
             ->getMock();
         $actions->method('authenticate')->willReturn(1);
         $actions->method('fetchFaxFromQueue')->willReturn($queued);

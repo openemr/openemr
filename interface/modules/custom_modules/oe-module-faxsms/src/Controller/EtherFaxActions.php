@@ -35,6 +35,10 @@ class EtherFaxActions extends AppDispatch implements FaxChannelInterface, FaxDoc
 {
     use FaxDocumentDisposalTrait;
 
+    // Poll a forwarded fax three times, five seconds apart: about the 15 seconds sendFax() waits.
+    private const FORWARD_POLL_ATTEMPTS = 3;
+    private const FORWARD_POLL_SECONDS = 5;
+
     public static $timeZone;
     protected string $baseDir = '';
     protected $credentials;
@@ -382,22 +386,22 @@ class EtherFaxActions extends AppDispatch implements FaxChannelInterface, FaxDoc
                 try {
                     $fax = $this->client->etherFaxSend($faxNumber, $plainPath, null, $facility, $csid, $tag, false);
                     $sendResult = FaxResult::fromApi($fax->FaxResult);
-                    if ($sendResult !== FaxResult::SUCCESS && $sendResult !== FaxResult::IN_PROGRESS) {
-                        return js_escape('Error: ' . $fax->Message . ' ' . FaxResult::tryFrom($fax->Result)?->label());
+                    if ($sendResult === FaxResult::IN_PROGRESS && is_string($fax->JobId)) {
+                        $sendResult = $this->waitForForwardedFax($fax->JobId);
                     }
                     if ($sendResult === FaxResult::IN_PROGRESS) {
-                        while (true) {
-                            $status = $this->client->getFaxStatus($fax->JobId);
-                            if (!$status || FaxResult::fromApi($status->FaxResult) !== FaxResult::IN_PROGRESS) {
-                                break;
-                            }
-                            sleep(5);
-                        }
+                        $statusMsg .= xlt("Fax forward is still in progress to") . ' ' . text($faxNumber) . "<br />";
+                    } elseif ($sendResult === FaxResult::SUCCESS) {
+                        $statusMsg .= xlt("Successfully forwarded fax to") . ' ' . text($faxNumber) . "<br />";
+                    } else {
+                        // Keep the email outcome in the reply, so the user does not resend it.
+                        // The dialog renders the reply as HTML, so escape EtherFax's text.
+                        $message = is_string($fax->Message) ? $fax->Message : '';
+                        return js_escape($statusMsg . 'Error: ' . text(trim($message . ' ' . $sendResult?->label())));
                     }
-                    $statusMsg .= xlt("Successfully forwarded fax to") . ' ' . text($faxNumber) . "<br />";
                 } catch (\Throwable $e) {
                     error_log('EtherFaxActions: ' . $e->getMessage());
-                    return js_escape('Error: ' . xlt('fax operation failed'));
+                    return js_escape($statusMsg . 'Error: ' . xlt('fax operation failed'));
                 }
             }
         } finally {
@@ -405,6 +409,32 @@ class EtherFaxActions extends AppDispatch implements FaxChannelInterface, FaxDoc
         }
 
         return js_escape($statusMsg);
+    }
+
+    /**
+     * Poll a forwarded fax that EtherFax accepted as in progress, for about as
+     * long as sendFax() waits, and return the result it reaches. A fax still
+     * in progress, or one whose status can't be read, stays InProgress.
+     */
+    protected function waitForForwardedFax(string $jobId): ?FaxResult
+    {
+        for ($attempt = 1; $attempt <= self::FORWARD_POLL_ATTEMPTS; $attempt++) {
+            $this->pauseBeforePoll(self::FORWARD_POLL_SECONDS);
+            $status = $this->client->getFaxStatus($jobId);
+            if (!$status) {
+                break;
+            }
+            $result = FaxResult::fromApi($status->FaxResult);
+            if ($result !== FaxResult::IN_PROGRESS) {
+                return $result;
+            }
+        }
+        return FaxResult::IN_PROGRESS;
+    }
+
+    protected function pauseBeforePoll(int $seconds): void
+    {
+        sleep($seconds);
     }
 
     /**
