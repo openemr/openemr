@@ -96,14 +96,14 @@ class xmltoarray_parser_htmlfix
     {
         $child = [];
         if (isset($values[$i]['value'])) {
-            array_push($child, $values[$i]['value']);
+            $child[] = $values[$i]['value'];
         }
 
         while ($i++ < count($values)) {
             if (isset($values[$i])) {
                 switch ($values[$i]['type']) {
                     case 'cdata':
-                        array_push($child, $values[$i]['value']);
+                        $child[] = $values[$i]['value'];
                         break;
 
                     case 'complete':

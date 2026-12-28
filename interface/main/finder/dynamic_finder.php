@@ -44,7 +44,7 @@ require_once(__DIR__ . "/../../globals.php");
 
 require_once OEGlobalsBag::getInstance()->getSrcDir() . "/options.inc.php";
 
-$uspfx = 'patient_finder.'; // substr(__FILE__, strlen($webserver_root)) . '.';
+$uspfx = 'patient_finder.';
 $patient_finder_exact_search = UserSettingsService::prevSetting($uspfx, 'patient_finder_exact_search', 'patient_finder_exact_search', ' ');
 
 $searchAny = PatientFinderValue::string(empty($_GET['search_any']) ? '' : $_GET['search_any']);

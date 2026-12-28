@@ -104,7 +104,6 @@ while ($row = sqlFetchArray($res)) {
             }
         }
     } else {
-        // $render .= '&nbsp;';
         if ($isOrder === 'grp' && $row['parent'] == 0) {
             $render .=  xlt('Top Group');
         } elseif ($isOrder === 'fgp' && $row['parent'] == 0) {

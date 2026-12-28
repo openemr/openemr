@@ -112,7 +112,6 @@ export class NewPolicyScreenController
             ,minDate: false
             ,maxDate: false
             ,onClose: (selectedDateTime, $input) => {
-                //,onSelectDate: (selectedDateTime, $input) => {
                 let input = $input[0];
                 let key = input.name.replace('form_', '');
                 let value = input.value;
@@ -267,7 +266,6 @@ export class NewPolicyScreenController
             this.createCopyPolicyDropdown(this.__selectedInsuranceType);
 
             if (this.__copyPolicyId) {
-                // let copyOptionNode = document.querySelector(".new-policy-copy-list option[value='" + this.__copyPolicyId + "']");
                 document.querySelector(".new-policy-copy-list").value = this.__copyPolicyId;
             }
         }
@@ -283,12 +281,9 @@ export class NewPolicyScreenController
         if (mostRecentPolicy && mostRecentPolicy.id !== null) {
             if (this.__setEffectiveEndDate) {
                 effectiveEndDateRows.forEach(r => r.classList.remove("d-none"));
-                // let effectiveEndDateInput = document.querySelector(".new-policy-effective-end-date");
-                // effectiveEndDateInput.value = this.__effectiveEndDate;
             }
             if (policyCopyName) {
                 let policyName = window.top.xl("Policy Number missing");
-                // let policy = this.__insurancePolicyService.getInsuranceByPolicyId(this.__copyPolicyId);
                 policyName = mostRecentPolicy.toString();
                 policyCopyName.innerText = policyName;
             }

@@ -99,7 +99,6 @@ class InsuranceViewCard extends CardModel
         $pid = $this->pid;
 
         $insuranceService = new InsuranceService();
-//        $insurancePolicies = $insuranceService->search(['pid' => $pid]);
 
         $insurancePolicies = $insuranceService->getPoliciesOrganizedByTypeForPatientPid($pid);
         $policiesByType = [];

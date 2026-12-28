@@ -358,7 +358,6 @@ if (($lock['LOCKED'] ?? '') && ($_REQUEST['uniqueID'] != $lock['LOCKEDBY'])) {
         // tell them they are locked out by another user now
         echo "Code 400";
         // or return a JSON encoded string with current LOCK ID?
-        // echo "Sorry Charlie, you get nothing since this is locked...  No save for you!";
         exit;
     } elseif ($lock['LOCKEDBY'] == $_REQUEST['ownership']) {
         // then they are taking ownership - all others get locked...
@@ -1118,7 +1117,7 @@ if (($_REQUEST["mode"]  ?? '') == "new") {
         $query = "SHOW COLUMNS from " . $table_name . "";
         $result = sqlStatement($query);
         if (!$result) {
-            return 'Could not run query: No columns found in your table!  ';// . mysql_error();
+            return 'Could not run query: No columns found in your table!  ';
             continue;
         }
 

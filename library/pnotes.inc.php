@@ -185,7 +185,7 @@ function getPnotesByDate(
 
     if ($username) {
         $sql .= " AND assigned_to LIKE ?";
-        array_push($sqlParameterArray, $username);
+        $sqlParameterArray[] = $username;
     }
 
     if ($status) {
@@ -248,7 +248,7 @@ function getSentPnotesByDate(
 
     if ($username) {
         $sql .= " AND assigned_to LIKE ?";
-        array_push($sqlParameterArray, $username);
+        $sqlParameterArray[] = $username;
     }
 
     if ($status) {

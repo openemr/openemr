@@ -59,7 +59,6 @@ class MaviqClient
                 curl_setopt($curl, CURLOPT_POSTFIELDS, $encoded);
                 break;
             case "PUT":
-                // curl_setopt($curl, CURLOPT_PUT, TRUE);
                 curl_setopt($curl, CURLOPT_POSTFIELDS, $encoded);
                 curl_setopt($curl, CURLOPT_CUSTOMREQUEST, "PUT");
                 file_put_contents(

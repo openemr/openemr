@@ -46,7 +46,6 @@ abstract class AbstractProcessingTask
      */
     public function clearClaim(BillingClaim $claim)
     {
-        // $sql .= " billed = 1, ";
         return BillingUtilities::updateClaim(
             true,
             $claim->getPid(),

@@ -37,7 +37,6 @@ function lab_results_messages($set_pid, $rid, $provider_id = ""): void
     foreach ($result as $user_detail) {
         unset($thisauth); // Make sure it is empty.
         // Check user authorization. Only send the pending review message to authorised user.
-        // $thisauth = AclMain::aclCheckCore('patients', 'sign', $user_detail['username']);
 
         // Route message to administrators if there is no provider match.
         if ($provider_id == "") {

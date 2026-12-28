@@ -18,6 +18,7 @@ use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Menu\MenuEvent;
+use OpenEMR\Menu\MenuRole;
 use Symfony\Component\EventDispatcher\EventSubscriberInterface;
 
 /**
@@ -109,7 +110,7 @@ class ModuleMenuSubscriber implements EventSubscriberInterface
                     }
 
                     $newEntry = new \stdClass();
-                    $newEntry->label = xlt($mod_nick_name);
+                    $newEntry->label = MenuRole::translateLabel($mod_nick_name);
                     $newEntry->url = $relative_link;
                     $newEntry->requirement = 0;
                     $newEntry->target = 'mod';
@@ -119,7 +120,7 @@ class ModuleMenuSubscriber implements EventSubscriberInterface
                     $newEntry = new \stdClass();
                     $newEntry->requirement = 0;
                     $newEntry->icon = "fa-caret-right";
-                    $newEntry->label = xlt($mod_nick_name);
+                    $newEntry->label = MenuRole::translateLabel($mod_nick_name);
                     $newEntry->children = [];
                     $jid = 0;
                     $modid = '';
@@ -136,7 +137,7 @@ class ModuleMenuSubscriber implements EventSubscriberInterface
                             $subEntry->requirement = 0;
                             $subEntry->target = 'mod';
                             $subEntry->menu_id = 'mod0';
-                            $subEntry->label = xlt($mod_nick_name);
+                            $subEntry->label = MenuRole::translateLabel($mod_nick_name);
                             $subEntry->url = $relative_link;
                             $newEntry->children[] = $subEntry;
                         }
@@ -181,7 +182,7 @@ class ModuleMenuSubscriber implements EventSubscriberInterface
                     $newEntry = new \stdClass();
                     $newEntry->requirement = 0;
                     $newEntry->icon = "fa-caret-right";
-                    $newEntry->label = xlt($hookrow['mod_ui_name']);
+                    $newEntry->label = MenuRole::translateLabel($hookrow['mod_ui_name']);
                     $newEntry->children = [];
 
                     $reportsHooks[] = $newEntry;
@@ -199,7 +200,7 @@ class ModuleMenuSubscriber implements EventSubscriberInterface
                 $subEntry->requirement = 0;
                 $subEntry->target = 'rep';
                 $subEntry->menu_id = 'rep0';
-                $subEntry->label = xlt($mod_nick_name);
+                $subEntry->label = MenuRole::translateLabel($mod_nick_name);
                 $subEntry->url = $relative_link;
 
                 $reportsHooks[count($reportsHooks) - 1]->children[] = $subEntry;

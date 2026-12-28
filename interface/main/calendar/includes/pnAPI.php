@@ -270,7 +270,7 @@ function pnVarPrepForDisplay()
 
 
         // Add to array
-        array_push($resarray, $ourvar);
+        $resarray[] = $ourvar;
     }
 
     // Return vars
@@ -339,7 +339,7 @@ function pnVarPrepHTMLDisplay()
         }
 
         // Add to array
-        array_push($resarray, $ourvar);
+        $resarray[] = $ourvar;
     }
 
     // Return vars
@@ -367,7 +367,7 @@ function pnVarPrepForStore()
         $ourvar = add_escape_custom($ourvar);
 
         // Add to array
-        array_push($resarray, $ourvar);
+        $resarray[] = $ourvar;
     }
 
     // Return vars
@@ -410,7 +410,7 @@ function pnVarPrepForOS()
         $ourvar = addslashes((string) $ourvar);
 
         // Add to array
-        array_push($resarray, $ourvar);
+        $resarray[] = $ourvar;
     }
 
     // Return vars

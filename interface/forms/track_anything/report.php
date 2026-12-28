@@ -15,7 +15,6 @@
 require_once(__DIR__ . '/../../globals.php');
 function track_anything_report($pid, $encounter, $cols, $id): void
 {
-    # $patient_report_flag = 'no';
     echo "<div id='track_anything'>";
     global $web_root;
     $ofc_name = [];

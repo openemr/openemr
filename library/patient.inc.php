@@ -477,7 +477,6 @@ function _set_patient_inc_count($limit, $count, $where, $whereBindArray = []): v
 {
   // When the limit is exceeded, find out what the unlimited count would be.
     OEGlobalsBag::getInstance()->set('PATIENT_INC_COUNT', $count);
-  // if ($limit != "all" && $GLOBALS['PATIENT_INC_COUNT'] >= $limit) {
     if ($limit != "all") {
         $tmp = sqlQuery("SELECT count(*) AS count FROM patient_data WHERE $where", $whereBindArray);
         OEGlobalsBag::getInstance()->set('PATIENT_INC_COUNT', $tmp['count']);
@@ -515,18 +514,6 @@ function getPatientLnames($term = "%", $given = "pid, id, lname, fname, mname, p
             $names[$key] = strlen((string) $val) > 1 && $names[$key][0] != strtoupper((string) $names[$key][0]) ? '%' . $val . '%' : $val . '%';
         }
     }
-
-    // Debugging section below
-    // if(array_key_exists('first',$names)) {
-    //    error_log("first name search term :".$names['first']);
-    // }
-    // if(array_key_exists('middle',$names)) {
-    //    error_log("middle name search term :".$names['middle']);
-    // }
-    // if(array_key_exists('last',$names)) {
-    //    error_log("last name search term :".$names['last']);
-    // }
-    // Debugging section above
 
     $sqlBindArray = [];
     if (array_key_exists('last', $names) && $names['last'] == '') {

@@ -747,7 +747,11 @@ PHPStan runs at level 10 (`max`). Key principles:
   the type not match, and can the source be fixed?
 - **Avoid baselines.** Never add new baseline entries — fix the underlying type
   error. When you change a line that has baseline entries, fix those errors and
-  lower the baseline counts in the same change. Entries on lines you didn't
+  lower the baseline counts in the same change by running
+  `composer phpstan-baseline`. Editing the baseline files by hand makes CI much
+  more likely to fail, because the PHPStan check fails when they differ from what
+  that command generates. The command also records any new errors, so check that
+  the diff adds none. Entries on lines you didn't
   change are out of scope, so a one-line fix in a large legacy file stays one
   line instead of becoming a cleanup of hundreds of entries. The baseline
   records errors by file and message, not by line, so to find the ones on your
