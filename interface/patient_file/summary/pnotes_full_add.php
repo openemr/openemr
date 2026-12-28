@@ -71,8 +71,6 @@ $form_doc_only = isset($_POST['mode']) ? (empty($_POST['form_doc_only']) ? 0 : 1
 
 $offset ??= 0;
 
-// if (!isset($active)) $active = "all";
-
 $active = 'all';
 if ($form_active) {
     if (!$form_inactive) {
@@ -369,7 +367,7 @@ if ($setPid > 0) {
 // If this note references a new patient document, pop up a display
 // of that document.
 //
-if ($noteid /* && $title == 'New Document' */) {
+if ($noteid) {
     $prow = getPnoteById($noteid, 'body');
     if (preg_match('/New scanned document (\d+): [^\n]+\/([^\n]+)/', (string) $prow['body'], $matches)) {
         $docid = $matches[1];

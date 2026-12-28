@@ -241,7 +241,6 @@ function getRemindersHTML($today, $reminders = []): string
 // --------- check if reminder is  overdue
         if (strtotime((string) $r['dueDate']) < $today) {
             $warning = "<i class='fa fa-exclamation-triangle fa-lg text-danger' aria-hidden='true'></i> " . xlt('OVERDUE');
-            // $class = 'bold alert dr';
             $class = '';
         } elseif (strtotime((string) $r['dueDate']) == $today) {
             // --------- check if reminder is due

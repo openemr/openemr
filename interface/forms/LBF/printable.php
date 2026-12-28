@@ -116,7 +116,6 @@ if (!AclMain::aclCheckCore('admin', 'super') && !empty($LBF_ACO)) {
 // if we are doing a visit-specific form to be completed.
 // TODO - now use mPDF, so should test if still need this fix
 $PDF_OUTPUT = !$formid || !$isblankform;
-// $PDF_OUTPUT = false; // debugging
 
 if ($PDF_OUTPUT) {
     $config_mpdf = Config_Mpdf::getConfigMpdf();
@@ -543,7 +542,6 @@ if ($fs && isset($LBF_SERVICES_SECTION)) {
     }
     if ($s) {
         echo "<nobreak>\n";
-        // echo "<p class='grpheader'>" . xlt('Services') . "</p>\n";
         echo "<div class='grpheader'>" . xlt('Services') . "</div>\n";
         echo "<div class='section'>\n";
         echo " <table border='0' cellpadding='0' style='width:'>\n";
@@ -565,7 +563,6 @@ if ($fs && isset($LBF_PRODUCTS_SECTION)) {
     }
     if ($s) {
         echo "<nobreak>\n";
-        // echo "<p class='grpheader'>" . xlt('Products') . "</p>\n";
         echo "<div class='grpheader'>" . xlt('Products') . "</div>\n";
         echo "<div class='section'>\n";
         echo " <table border='0' cellpadding='0' style='width:'>\n";
@@ -590,7 +587,6 @@ if ($fs && isset($LBF_DIAGS_SECTION)) {
     }
     if ($s) {
         echo "<nobreak>\n";
-        // echo "<p class='grpheader'>" . xlt('Diagnoses') . "</p>\n";
         echo "<div class='grpheader'>" . xlt('Diagnoses') . "</div>\n";
         echo "<div class='section'>\n";
         echo " <table border='0' cellpadding='0' style='width:'>\n";

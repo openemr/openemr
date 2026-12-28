@@ -128,7 +128,7 @@ foreach (['primary','secondary'] as $value) {
  $sqlBindArray = [];
 if ($row['providerID']) {
     $query .= " AND id = ?";
-    array_push($sqlBindArray, $row['providerID']);
+    $sqlBindArray[] = $row['providerID'];
 } else {
     $query .= " ORDER BY id LIMIT 1";
 }

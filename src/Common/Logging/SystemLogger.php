@@ -63,9 +63,6 @@ class SystemLogger implements LoggerInterface
 
         $this->levelFromGlobals = $logLevel === null;
 
-//        $facility = LOG_SYSLOG; // @see syslog constants https://www.php.net/manual/en/network.constants.php
-//        // Change the logger level to see what logs you want to log
-//        $this->logger->pushHandler(new Monolog\Handler\ErrorLogHandler('OpenEMR - ', $facility, $logLevel));
         $this->handler = new ErrorLogHandler(ErrorLogHandler::OPERATING_SYSTEM, $logLevel ?? self::globalLevel());
         $formatter = new LineFormatter("%channel%.%level_name%: %message% %context% %extra%");
         $formatter->includeStacktraces(true);

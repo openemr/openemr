@@ -40,6 +40,5 @@ class PopulationGroup
             }
         }
         return false;
-        // populations.any? {|pop| pop.type == 'MSRPOPL'}
     }
 }

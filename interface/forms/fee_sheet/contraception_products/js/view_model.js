@@ -18,7 +18,6 @@ function populate_contraception_products(data)
         var cur_product = products[idx];
         var product_code = "PROD|" + cur_product.drug_id + "|" + cur_product.selector;
         // Per CV 2018-12-13, internal product ID should not be displayed.
-        // var title=cur_product.drug_id + ":" + cur_product.selector;
         var title = cur_product.selector;
         if(cur_product.name !== cur_product.selector) {
             title += " " + cur_product.name;

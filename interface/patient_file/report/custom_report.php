@@ -347,7 +347,6 @@ function getContent()
                         echo "<hr />";
                         echo "<div class='text demographics' id='DEM'>\n";
                         print "<h4>" . xlt('Patient Data') . ":</h4>";
-                        // printRecDataOne($patient_data_array, getRecPatientData ($pid), $N);
                         $result1 = getPatientData($pid);
                         $result2 = (new EmployerService())->getMostRecentEmployerData($pid);
                         echo "   <div class='table-responsive'><table class='table'>\n";
@@ -359,7 +358,6 @@ function getContent()
                         echo "<div class='text history' id='HIS'>\n";
                         if (AclMain::aclCheckCore('patients', 'med')) {
                             print "<h4>" . xlt('History Data') . ":</h4>";
-                            // printRecDataOne($history_data_array, getRecHistoryData ($pid), $N);
                             $result1 = getHistoryData($pid);
                             echo "   <table>\n";
                             display_layout_rows('HIS', $result1);
@@ -367,10 +365,6 @@ function getContent()
                         }
 
                         echo "</div>";
-
-                        // } elseif ($val == "employer") {
-                        //   print "<br /><span class='bold'>".xl('Employer Data').":</span><br />";
-                        //   printRecDataOne($employer_data_array, getRecEmployerData ($pid), $N);
                     } elseif ($val == "insurance") {
                         echo "<hr />";
                         echo "<div class='text insurance'>";
@@ -418,7 +412,6 @@ function getContent()
                             echo "<tr><td class='font-weight-bold'>" . xlt('Total') . "</td><td class='text'>" . text(oeFormatMoney($total)) . "</td></tr>";
                             echo "</table></div>";
                             echo "<pre>";
-                            // print_r($billings);
                             echo "</pre>";
                         } else {
                             printPatientBilling($pid);
@@ -466,7 +459,6 @@ function getContent()
                         echo "<div class='text transactions'>\n";
                         print "<h4>" . xlt('Patient Communication sent') . ":</h4>";
                         $sql = "SELECT concat( 'Messsage Type: ', batchcom.msg_type, ', Message Subject: ', batchcom.msg_subject, ', Sent on:', batchcom.msg_date_sent ) AS batchcom_data, batchcom.msg_text, concat( users.fname, users.lname ) AS user_name FROM `batchcom` JOIN `users` ON users.id = batchcom.sent_by WHERE batchcom.patient_id=?";
-                        // echo $sql;
                         $result = sqlStatement($sql, [$pid]);
                         while ($row = sqlFetchArray($result)) {
                             echo text($row['batchcom_data']) . ", By: " . text($row['user_name']) . "<br />Text:<br /> " . text($row['msg_txt']) . "<br />\n";
@@ -700,7 +692,6 @@ function getContent()
                                 echo text(lookup_code_descriptions($dcode)) . "<br />\n";
                             }
 
-                            // echo $diagnosis." -- ".lookup_code_descriptions($diagnosis)."\n";
                             echo "</div>";
                         }
 

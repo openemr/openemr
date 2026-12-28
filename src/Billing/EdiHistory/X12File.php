@@ -370,7 +370,6 @@ class X12File
                 if (strncmp((string) $seg, 'GS' . $de, 3) == 0) {
                     $gs_ar = explode($de, (string) $seg);
                     if (array_key_exists($gs_ar[1], $this->gstype_ar)) {
-                        // $tp_tmp[] = $this->gstype_ar[$gs_ar[1]];
                         $tp_tmp[] = $gs_ar[1];
                     } else {
                         $tp_tmp[] = $gs_ar[1];
@@ -390,10 +389,8 @@ class X12File
             $pr = preg_match_all($pcrepattern, (string) $f_text, $matches, PREG_OFFSET_CAPTURE);
             if ($pr && count($matches)) {
                 foreach ($matches as $m) {
-                    // $gspos1 = $m[0][1];
                     $gs_ar1 = explode($de, $m[0][0]);
                     if (array_key_exists($gs_ar1[1], $this->gstype_ar)) {
-                        // $tp_tmp[] = $this->gstype_ar[$gs_ar1[1]];
                         $tp_tmp[] = $gs_ar1[1];
                     } else {
                         $tp_tmp[] = $gs_ar1[1];
@@ -403,31 +400,6 @@ class X12File
             } else {
                 $this->message[] = 'edih_x12_type: did not find GS segment ';
             }
-
-            /* **** this replaced by preg_match_all() above ******
-            }
-            // scan GS segments
-            $gs_str = $dt.'GS'.$de;
-            $gs_pos = 1;
-            $gse_pos = 2;
-            while ($gs_pos) {
-                $gs_pos = strpos($f_text, $gs_str, $gs_pos);
-                if ($gs_pos) {
-                    $gsterm = strpos($f_text, $dt, $gs_pos+1);
-                    $gsseg = trim(substr($f_text, $gs_pos+1, $gsterm-$gs_pos-1));
-                    //$gs_ar = explode($de, substr($f_text, $gs_pos+1, $gsterm-$gs_pos-1) );
-                    $this->message[] = 'edih_x12_type: '.$gsseg.PHP_EOL;
-                    $gs_ar = explode($de, $gsseg);
-                    if ( array_key_exists($gs_ar[1], $this->gstype_ar) ) {
-                        $tp_tmp[] = $this->gstype_ar[$gs_ar[1]];
-                    } else {
-                        $tp_tmp[] = $gs_ar[1];
-                        $this->message[] = 'edih_x12_type: unknown x12 type '.$gs_ar[1];
-                    }
-                    $gs_pos = $gsterm + 1;
-                }
-            }
-            ******************* */
         }
 
         // x12 type information collected
@@ -435,7 +407,6 @@ class X12File
             $tp3 = array_values(array_unique($tp_tmp));
             // mixed should not happen -- concatenated ISA envelopes of different types?
             $tpstr = ( count($tp3) > 1 ) ? 'mixed|' . implode("|", $tp3) : $tp3[0];
-            // $this->message[] = 'edih_x12_type: ' . $tpstr;
         } else {
             $this->message[] = 'edih_x12_type: error in identifying type ';
             return false;
@@ -509,7 +480,7 @@ class X12File
                     break;
                 }
 
-                $s = $isa_str[$i];   // $elem_delim;
+                $s = $isa_str[$i];
                 $delim_ct++;
             } else {
                 $s .= $isa_str[$i];
@@ -557,7 +528,6 @@ class X12File
             $vars = $this->edih_file_text($file_text, false, true, true);
             $segment_ar = $vars['segments'] ?? [];
             $de = (isset($vars['delimiters']) ) ? $vars['delimiters']['e'] : '';
-            // $segment_ar = $this->edih_x12_segments($file_text);
             if (empty($segment_ar) || !$de) {
                 $this->message[] = 'edih_x12_envelopes: invalid file text';
                 return $env_ar;
@@ -603,7 +573,6 @@ class X12File
         $isa_segs_ct = 0;
         $chk_trn = false;
         $trncd = '2';
-        // $id278 = false;
         $ta1_icn = '';
         $seg_ar = [];
         $icn = '';
@@ -848,7 +817,6 @@ class X12File
 
                 if ($iea_ct == $isa_ct) {
                     $trnset_seg_ct += $isa_segs_ct;
-                    // if ( $i+1 != $trnset_seg_ct ) {
                     if ($i != $trnset_seg_ct) {
                         $this->message[] = 'edih_x12_envelopes: IEA segment count error ' . \text((string) $i) . ' : ' . \text((string) $trnset_seg_ct);
                     }
@@ -1082,10 +1050,8 @@ class X12File
                     if (strncmp($seg, 'BHT' . $de, 4) === 0) {
                         $bht_seg = explode($de, $seg);
                         $bht_pos = $idx;
-                        // $bht_pos = $key;
                         if ($is_found && isset($slice[$sl_idx]['start'])) {
                             $slice[$sl_idx]['count'] = $idx - $slice[$sl_idx]['start'];
-                            // $slice[$sl_idx]['count'] = $key - $slice[$sl_idx]['start'];
                             $is_found = false;
                             $sl_idx++;
                         } elseif (strcmp($clm01, $bht_seg[3]) === 0) {
@@ -1110,17 +1076,14 @@ class X12File
                         if (strncmp($seg, $idval, $idlen) === 0) {
                             if ($is_found && isset($slice[$sl_idx]['start'])) {
                                 $slice[$sl_idx]['count'] = $idx - $slice[$sl_idx]['start'];
-                                // $slice[$sl_idx]['count'] = $key - $slice[$sl_idx]['start'];
                                 $sl_idx++;
                             }
 
                             $is_found = true;
                             $slice[$sl_idx]['start'] = $idx;
-                            // $slice[$sl_idx]['start'] = $key;
                         } else {
                             if ($is_found && isset($slice[$sl_idx]['start'])) {
                                 $slice[$sl_idx]['count'] = $idx - $slice[$sl_idx]['start'];
-                                // $slice[$sl_idx]['count'] = $key - $slice[$sl_idx]['start'];
                                 $is_found = false;
                                 $sl_idx++;
                             }
@@ -1134,7 +1097,6 @@ class X12File
                     if (strncmp($seg, 'LX' . $de, 3) === 0) {
                         if ($is_found && isset($slice[$sl_idx]['start'])) {
                             $slice[$sl_idx]['count'] = $idx - $slice[$sl_idx]['start'];
-                            // $slice[$sl_idx]['count'] = $key - $slice[$sl_idx]['start'];
                             $is_found = false;
                             $sl_idx++;
                         }
@@ -1147,7 +1109,6 @@ class X12File
                     if (strncmp($seg, 'PLB' . $de, 4) === 0) {
                         if ($is_found && isset($slice[$sl_idx]['start'])) {
                             $slice[$sl_idx]['count'] = $idx - $slice[$sl_idx]['start'];
-                            // $slice[$sl_idx]['count'] = $key - $slice[$sl_idx]['start'];
                             $is_found = false;
                             $sl_idx++;
                         }
@@ -1160,7 +1121,6 @@ class X12File
                 if (strncmp($seg, 'SE' . $de, 3) === 0) {
                     if ($is_found && isset($slice[$sl_idx]['start'])) {
                         $slice[$sl_idx]['count'] = $idx - $slice[$sl_idx]['start'];
-                        // $slice[$sl_idx]['count'] = $key - $slice[$sl_idx]['start'];
                         $is_found = false;
                         $sl_idx++;
                     }
@@ -1306,12 +1266,8 @@ class X12File
                 $dt = $vars['delimiters']['t'] ?? '';
                 $de = $vars['delimiters']['e'] ?? '';
                 $ft = $vars['type'] ?? '';
-                // $seg_ar = ( isset($vars['segments']) ) ? $vars['segments'] : '';
-                // $env_ar = $this->edih_x12_envelopes($f_str);
             } else {
                 $this->message[] = 'edih_x12_slice() error processing file text';
-                // debug
-                // echo $this->edih_message().PHP_EOL;
                 return $ret_ar;
             }
         } elseif (count($this->segments) && count($this->envelopes) && count($this->delimiters)) {
@@ -1322,8 +1278,6 @@ class X12File
             $ft = $this->type;
         } else {
             $this->message[] = 'edih_x12_slice() object missing needed properties';
-            // debug
-            // echo $this->edih_message().PHP_EOL;
             return $ret_ar;
         }
 
@@ -1365,8 +1319,6 @@ class X12File
                 if ($icnpos === false) {
                     // $icn not found
                     $this->message[] = 'edih_x12_slice() did not find ISA13 ' . \text($icn);
-                    // debug
-                    // echo $this->edih_message().PHP_EOL;
                     return $ret_ar;
                 } elseif ($icnpos < 106) {
                     $isapos = 0;
@@ -1402,7 +1354,6 @@ class X12File
                 $sttp = $this->gstype_ar[$ft];
                 $seg_st = $dt . 'ST' . $de . $sttp . $de . $stn   ;
                 $seg_se = $dt . 'SE' . $de;
-                // $segpos = 1;
                 $stpos = strpos((string) $srchstr, $seg_st);
                 if ($stpos === false) {
                     // $stn not found
@@ -1488,7 +1439,6 @@ class X12File
                 }
             }
         } elseif ($stn) {
-            // ;
             foreach ($env_ar['ST'] as $st) {
                 if ($icn) {
                     if ($gsn) {

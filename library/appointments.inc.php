@@ -231,7 +231,6 @@ function fetchEvents($from_date, $to_date, $where_param = null, $orderby_param =
                 $exdate = $event_recurrspec['exdate'];
 
                 [$ny, $nm, $nd] = explode('-', (string) $event['pc_eventDate']);
-        //        $occurrence = Date_Calc::dateFormat($nd,$nm,$ny,'%Y-%m-%d');
                 $occurrence = $event['pc_eventDate'];
 
                 while ($occurrence < $from_date) {

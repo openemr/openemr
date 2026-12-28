@@ -98,8 +98,5 @@ if (OEEnvBag::getInstance()->getBoolean('OPENEMR__ZEND_SYMFONY_SEAM')) {
     }
 }
 
-// $time_start = microtime(true);
 // run the request lifecycle.  The application has already inited in the globals.php
 $modulesApplication->run();
-// $time_end = microtime(true);
-// echo "App runtime: " . ($time_end - $time_start) . "<br />";

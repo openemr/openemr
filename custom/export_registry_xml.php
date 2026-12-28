@@ -111,7 +111,6 @@ if ($nested === 'false') {
 }
 
 foreach ($dataSheet as $row) {
-    //print_r($row);
     if (isset($row['is_main']) || isset($row['is_sub'])) {
         if (isset($row['is_main'])) {
             // Add PQRI measures

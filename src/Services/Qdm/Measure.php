@@ -98,11 +98,9 @@ class Measure extends AbstractType
     public function __construct($measure)
     {
         parent::__construct($measure);
-        // $this->id = ($measure['_id'] ?? [])['oid'] ?? '';
         // calculation_method is the bundle's own, which says PATIENT for every measure. MeasureCalculator
         // does not rely on it: it tells from the CQL whether a measure counts patients or visits.
 
-        // $this->_measure = $measure;
         $this->population_sets = [];
         if ($measure['population_sets']) {
             foreach ($measure['population_sets'] as $population_set) {
@@ -194,17 +192,6 @@ class Measure extends AbstractType
         }
 
         return [$ps_hash[0]['stratification_id'] => $found_population_sets[0]];
-        /*
-         *     # This method returns the population_set for a given 'population_set_key.'  The popluation_set_key is the key used
-        # by the cqm-execution-service to reference the population set for a specific set of calculation results
-        def population_set_for_key(population_set_key)
-        ps_hash = population_sets_and_stratifications_for_measure
-        ps_hash.keep_if { |ps| [ps[:population_set_id], ps[:stratification_id]].include? population_set_key }
-        return nil if ps_hash.blank?
-
-        [population_sets.where(population_set_id: ps_hash[0][:population_set_id]).first, ps_hash[0][:stratification_id]]
-        end
-         */
     }
 
     public function population_set_hash_for_key($population_set_key)
@@ -258,12 +245,6 @@ class Measure extends AbstractType
             }
         }
         return $popKeys;
-        /*
-         *     # This method returns the subset of population keys used in a specific measure
-        def population_keys
-        %w[IPP DENOM NUMER NUMEX DENEX DENEXCEP MSRPOPL MSRPOPLEX].keep_if { |pop| population_sets.any? { |ps| ps.populations[pop]&.hqmf_id } }
-        end
-         */
     }
     public function jsonSerialize(): mixed
     {

@@ -58,7 +58,6 @@ class Easipro
     public static function selectResponse($assessment_oid, $itemresponse_oid, $response)
     {
         $query = ['ItemResponseOID' => $itemresponse_oid, 'Response' => $response];
-        // $query = "ItemResponseOID=" . $itemresponse_oid . "&Response=" . $response;
         $response = oeHttp::usingHeaders(['Authorization' => 'Basic ' . self::packageAuth()])->get(OEGlobalsBag::getInstance()->getString('easipro_server') . '/2014-01/Participants/' . $assessment_oid . '.json', $query);
         return $response->body();
     }
