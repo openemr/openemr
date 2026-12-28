@@ -26,6 +26,7 @@ use Rector\CodeQuality\Rector\Equal\UseIdenticalOverEqualWithSameTypeRector;
 use Rector\CodingStyle\Rector\ArrowFunction\ArrowFunctionDelegatingCallToFirstClassCallableRector;
 use Rector\CodingStyle\Rector\FuncCall\StrictArraySearchRector;
 use Rector\Config\RectorConfig;
+use Rector\DeadCode\Rector\ClassMethod\RemoveReturnTagIncompatibleWithNativeTypeRector;
 use Rector\DeadCode\Rector\If_\RemoveAlwaysTrueIfConditionRector;
 use Rector\Php80\Rector\Class_\ClassPropertyAssignToConstructorPromotionRector;
 use Rector\Php83\Rector\ClassConst\AddTypeToConstRector;
@@ -248,6 +249,7 @@ return RectorConfig::configure()
         NarrowObjectReturnTypeRector::class,
         OEGlobalsBagTypedGettersRector::class,
         RemoveAlwaysTrueIfConditionRector::class,
+        RemoveReturnTagIncompatibleWithNativeTypeRector::class,
         RemoveUselessDocblockSummaryRector::class,
         SafeIdenticalOverEqualRector::class,
         StrictBase64DecodeToConstantTimeRector::class,
