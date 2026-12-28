@@ -60,7 +60,8 @@ global.window.OE_MESSAGES_CONFIG = {
         composeReplyTitle: 'Reply',
         composeNewTitle: 'Compose',
         sendUnconfirmed: 'Unconfirmed',
-        forwardUnconfirmed: 'Forward unconfirmed'
+        forwardUnconfirmed: 'Forward unconfirmed',
+        sentUnavailable: 'Sent unavailable'
     }
 };
 
@@ -481,29 +482,81 @@ describe('messages.js sendMessage', () => {
         }
     });
 
-    test('locks the draft while it sends, and unlocks it only if the message is not stored', async () => {
-        const form = buildForm();
-        let lockedWhileSending;
-        const respond = (status, text) => {
-            global.fetch = jest.fn(async () => {
-                lockedWhileSending = form.inert;
-                return { ok: status < 400, status: status, text: async () => text };
-            });
-        };
-
-        respond(500, 'stack trace');
-        await sendMessage(form);
-        expect(lockedWhileSending).toBe(true);
-        expect(form.inert).toBe(false);
-
-        respond(200, 'ok');
-        await sendMessage(form);
-        expect(form.inert).toBe(true);
-    });
-
     test('says it is unconfirmed when the request fails', async () => {
         global.fetch = jest.fn().mockRejectedValue(new TypeError('Failed to fetch'));
 
         await expect(sendMessage(buildForm())).resolves.toBe('Unconfirmed');
+    });
+});
+
+// ---------------------------------------------------------------------------
+// messages.js: showSending — a stored message leaves the page, so the draft
+// can't be editable while it sends.
+// ---------------------------------------------------------------------------
+describe('messages.js showSending', () => {
+    const { showSending } = messagesHelpers;
+    const original$ = global.$;
+
+    afterEach(() => {
+        global.$ = original$;
+    });
+
+    test('locks the fields and the editor while sending, then unlocks them', () => {
+        const summernote = jest.fn();
+        global.$ = () => ({ summernote });
+        const form = document.createElement('form');
+        form.innerHTML = '<fieldset><input name="title"></fieldset><button type="submit"><i class="fa"></i></button>';
+        const button = form.querySelector('button');
+
+        showSending(button, true);
+        expect(form.querySelector('input').matches(':disabled')).toBe(true);
+        expect(button.disabled).toBe(true);
+        expect(summernote).toHaveBeenLastCalledWith('disable');
+
+        showSending(button, false);
+        expect(form.querySelector('input').matches(':disabled')).toBe(false);
+        expect(button.disabled).toBe(false);
+        expect(summernote).toHaveBeenLastCalledWith('enable');
+    });
+});
+
+// ---------------------------------------------------------------------------
+// messages.js: selectSent — people check this folder before they send again,
+// so a list that didn't load can't look like an empty one.
+// ---------------------------------------------------------------------------
+describe('messages.js selectSent', () => {
+    const { getSentMessages, selectSent } = messagesHelpers;
+    const originalFetch = global.fetch;
+    const originalAlert = global.alert;
+    const originalParam = global.$.param;
+
+    beforeEach(() => {
+        global.alert = jest.fn();
+        global.$.param = params => new URLSearchParams(params).toString();
+        document.body.innerHTML = '<a id="navSent"></a>';
+    });
+
+    afterEach(() => {
+        global.fetch = originalFetch;
+        global.alert = originalAlert;
+        global.$.param = originalParam;
+        document.body.innerHTML = '';
+    });
+
+    test.each([
+        ['the list loads', '[]', 0],
+        ['the login page comes back', '<html>Login</html>', 1]
+    ])('warns only if the list is unavailable: %s', async (reason, text, warnings) => {
+        global.fetch = jest.fn().mockResolvedValue({ ok: true, text: () => Promise.resolve(text) });
+        await getSentMessages();
+        selectSent();
+        expect(global.alert).toHaveBeenCalledTimes(warnings);
+    });
+
+    test('warns when the request fails', async () => {
+        global.fetch = jest.fn().mockRejectedValue(new TypeError('Failed to fetch'));
+        await getSentMessages();
+        selectSent();
+        expect(global.alert).toHaveBeenCalledWith('Sent unavailable');
     });
 });

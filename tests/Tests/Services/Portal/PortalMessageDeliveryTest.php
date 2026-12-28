@@ -98,6 +98,26 @@ final class PortalMessageDeliveryTest extends TestCase
         $this->assertSame([], $this->fetchCopies(self::SENDER));
     }
 
+    #[Test]
+    public function theSendersCopyIsNotKeptWhenTheRecipientsCopyFails(): void
+    {
+        // Only the recipient's copy uses the reply id, so only its insert fails.
+        $failsWhenStored = new class implements \Stringable {
+            public function __toString(): string
+            {
+                throw new \RuntimeException('The recipient copy fails');
+            }
+        };
+        try {
+            $this->send(self::RECIPIENT, 0, $failsWhenStored);
+            self::fail('The failure reaches the caller');
+        } catch (\RuntimeException $e) {
+            $this->assertSame('The recipient copy fails', $e->getMessage());
+        }
+
+        $this->assertSame([], $this->fetchCopies(self::SENDER));
+    }
+
     /** The writer's own transaction must not commit its caller's. */
     #[Test]
     public function bothCopiesAreRolledBackWithTheCallersTransaction(): void
@@ -116,7 +136,7 @@ final class PortalMessageDeliveryTest extends TestCase
         $this->assertSame([], $this->fetchCopies(self::RECIPIENT));
     }
 
-    private function send(string $recipient, int $noteId = 0, int $replyId = 0): int|string
+    private function send(string $recipient, int $noteId = 0, int|\Stringable $replyId = 0): int|string
     {
         return (new PortalMessageDelivery(new Session(new MockArraySessionStorage())))->send(self::SENDER, 'Fixture', 'General', '', $noteId, self::SENDER, 'Sender', $recipient, 'Recipient', 'New', $replyId);
     }

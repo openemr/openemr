@@ -53,7 +53,9 @@
         isSent: false,
         isAll: false,
         isTrash: false,
-        errorLoadingMessages: false
+        errorLoadingMessages: false,
+        isSending: false,
+        isSentUnavailable: false
     };
 
     state.cUserId = state.isPortal || state.isDashboard;
@@ -158,8 +160,6 @@
      */
     async function sendMessage(form) {
         const body = new URLSearchParams(new FormData(form));
-        // A stored message leaves the page, so text added after this would be lost.
-        form.inert = true;
         // A forward is saved as a note in the patient's chart, so it isn't in the sent list.
         const unconfirmed = body.get('task') === 'forward'
             ? config.strings.forwardUnconfirmed
@@ -167,7 +167,6 @@
         // Safari 15 and other older browsers don't have AbortSignal.timeout().
         const controller = new AbortController();
         const timer = setTimeout(() => controller.abort(), SEND_TIMEOUT_MS);
-        let stored = false;
         try {
             const response = await fetch(form.action, {
                 method: 'POST',
@@ -177,7 +176,6 @@
             });
             const text = (await response.text()).trim();
             if (response.ok && text === 'ok') {
-                stored = true;
                 return null;
             }
             // handle_note.php gives the reason when it refuses a recipient.
@@ -187,16 +185,24 @@
             return unconfirmed;
         } finally {
             clearTimeout(timer);
-            form.inert = stored;
         }
     }
 
     /**
+     * Locks the compose form while a message sends. A stored message leaves the page, so text added
+     * in the meantime would be lost.
+     *
      * @param {HTMLButtonElement} button
      * @param {boolean} sending
      */
     function showSending(button, sending) {
+        state.isSending = sending;
         button.disabled = sending;
+        button.form.querySelector('fieldset').disabled = sending;
+        // A disabled fieldset doesn't cover the rich text editor. A forward uses a plain textarea instead.
+        if (state.compose.task !== 'forward') {
+            $('#inputBody').summernote(sending ? 'disable' : 'enable');
+        }
         const icon = button.querySelector('i');
         icon.classList.toggle('fa-arrow-circle-right', !sending);
         icon.classList.toggle('fa-spinner', sending);
@@ -278,6 +284,10 @@
         state.isTrash = state.isAll = state.isInbox = false;
         state.items = state.sentItems;
         search();
+        // An empty list would look as if nothing was sent.
+        if (state.isSentUnavailable) {
+            alert(config.strings.sentUnavailable);
+        }
     }
 
     function selectAll() {
@@ -321,8 +331,10 @@
     async function getSentMessages() {
         try {
             const data = await postForm('handle_note.php', $.param({ task: 'getsent', csrf_token_form: state.csrf }));
+            state.isSentUnavailable = !Array.isArray(data);
             state.sentItems = Array.isArray(data) ? data.slice() : [];
         } catch (e) {
+            state.isSentUnavailable = true;
             console.error('Error getting sent messages:', e);
         }
     }
@@ -830,8 +842,10 @@
         // Matches the original AngularJS ng-value='selected.reply_mail_chain'.
         document.getElementById('replyid').value = state.selected?.reply_mail_chain || '';
 
+        // Disabled fields are left out of the posted form, so sendMessage() has to read it before the lock.
+        const sent = sendMessage(e.target);
         showSending(sendButton, true);
-        const problem = await sendMessage(e.target);
+        const problem = await sent;
         if (problem === null) {
             window.location.assign('messages.php');
             return;
@@ -876,6 +890,12 @@
         document.getElementById('btnNext').addEventListener('click', e => { e.preventDefault(); nextPage(); });
 
         // Compose modal
+        $('#modalCompose').on('hide.bs.modal', function (e) {
+            // Closing reloads the page, which would drop the draft and hide the result of the send.
+            if (state.isSending) {
+                e.preventDefault();
+            }
+        });
         $('#modalCompose').on('hidden.bs.modal', function () {
             window.location.reload();
         });
@@ -925,7 +945,10 @@
             paginate,
             groupChain,
             lockReplyRecipient,
-            sendMessage
+            sendMessage,
+            showSending,
+            getSentMessages,
+            selectSent
         };
     }
 })();
