@@ -109,7 +109,10 @@ class CustomPasswordGrant extends PasswordGrant
             // Unknown username: still run password verification so timing
             // does not reveal whether the account exists.
             $dummyPassword = $password;
-            $auth = new AuthUtils($userrole);
+            // Map grant role to the AuthUtils authentication mode: patient uses
+            // the portal-api path (confirmPatientPassword), staff uses api.
+            $authMode = $isPatient ? 'portal-api' : 'api';
+            $auth = new AuthUtils($authMode);
             $auth->confirmPassword($username, $dummyPassword, $email ?? '');
             throw OAuthServerException::invalidGrant('Failed Authentication');
         }

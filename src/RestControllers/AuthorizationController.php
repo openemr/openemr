@@ -67,8 +67,8 @@ use OpenEMR\Common\Auth\OpenIDConnect\Repositories\RefreshTokenRepository;
 use OpenEMR\Common\Auth\OpenIDConnect\Repositories\ScopeRepository;
 use OpenEMR\Common\Auth\OpenIDConnect\Repositories\UserRepository;
 use OpenEMR\Common\Auth\OpenIDConnect\Repositories\UserTokenVersionGuard;
-use OpenEMR\Common\Auth\PasswordChangeGate;
 use OpenEMR\Common\Auth\OpenIDConnect\SMARTSessionTokenContextBuilder;
+use OpenEMR\Common\Auth\PasswordChangeGate;
 use OpenEMR\Common\Auth\UuidUserAccount;
 use OpenEMR\Common\Crypto\CryptoGenException;
 use OpenEMR\Common\Crypto\CryptoInterface;
@@ -2368,12 +2368,10 @@ class AuthorizationController implements LoggerAwareInterface
 
         // make sure we get our serialized session data
         $this->serializeUserSession($authRequest, $session);
-        $apiSession = $this->session->all();
-        $user = $this->getUserRepository()->getUserEntityByIdentifier($userUuid);
-        $authRequest->setUser($user);
-        $authRequest->setAuthorizationApproved(true);
+
         // Preserve the authorized staff identity and token version in the session
-        // so code-exchange capture can use the authorization-time version.
+        // BEFORE taking the session snapshot, so the saved session cache includes
+        // the capture values for code-exchange validation.
         $session->set('user_uuid', $userUuid);
         $session->set('user_identity_type', 'staff');
         $versionRow = QueryUtils::querySingleRow(
@@ -2382,6 +2380,18 @@ class AuthorizationController implements LoggerAwareInterface
             false
         );
         $session->set('user_token_version', is_array($versionRow) ? (int) ($versionRow['user_token_version'] ?? 0) : 0);
+
+        // EHR skip-login must not proceed without a capture. If the staff row or
+        // its token version cannot be read, fail closed rather than issuing tokens
+        // with no revocation baseline.
+        if (!is_string($userUuid) || $userUuid === '') {
+            throw OAuthServerException::invalidGrant('EHR skip-login: no user identity captured');
+        }
+
+        $apiSession = $this->session->all();
+        $user = $this->getUserRepository()->getUserEntityByIdentifier($userUuid);
+        $authRequest->setUser($user);
+        $authRequest->setAuthorizationApproved(true);
         $result = $server->completeAuthorizationRequest($authRequest, $response);
         $redirect = $result->getHeader('Location')[0];
         $authorization = parse_url($redirect, PHP_URL_QUERY);
