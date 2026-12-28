@@ -20,7 +20,7 @@ class sasl_interact_class
     public $prompt;
     public $default_result;
     public $result;
-};
+}
 
 /*
 {metadocument}<?xml version="1.0" encoding="UTF-8" ?>
@@ -406,7 +406,7 @@ class sasl_client_class
     </function>
 {/metadocument}
 */
-};
+}
 
 /*
 

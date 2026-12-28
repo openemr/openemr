@@ -771,7 +771,7 @@ function process_ippf_code($row, string $code, $quantity = 1): void
 
   // OK we now have the reporting key for this issue.
     ippfLoadColumnData($key, $row, $quantity);
-} // end function process_ippf_code()
+}
 
 // This is called for each MA service code that is selected.
 //

@@ -138,4 +138,4 @@ function track_anything_report($pid, $encounter, $cols, $id): void
         echo "</form>";
     echo "</div>"; // end hide for report
         echo "</div>";
-}// end function track_anything_report
+}

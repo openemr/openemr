@@ -114,7 +114,7 @@ class Profiler
             $now = $this->getMicroTime();
             return ($now - $this->startTime[$name]);
         }
-    }//end start_time
+    }
 
     /**
     *   Measure the elapsed time since the profile class was initialised
@@ -123,7 +123,7 @@ class Profiler
     public function elapsedOverall()
     {
         return($this->getMicroTime() - $this->initTime);
-    }//end start_time
+    }
 
     /**
     *   print out a log of all the timers that were registered
