@@ -438,32 +438,55 @@ final class CarecoordinationImportTypeTest extends TestCase
         $this->assertNotContains($id, array_column(Documents::fetchXmlDocuments(), 'doc_id'));
     }
 
-    /** Two rows of one document can't both move to the same category. */
+    /**
+     * Each category limits who can open a document, so filing one in several must not lift those limits.
+     *
+     * @param list<string> $categories
+     * @param list<string> $expected
+     */
     #[Test]
-    public function filesADocumentThatIsInSeveralCategories(): void
+    #[DataProvider('severalCategoriesProvider')]
+    public function keepsTheOtherCategoriesOfADocument(array $categories, array $expected): void
     {
         $id = $this->storeDocument('<ContinuityOfCareRecord/>');
-        QueryUtils::sqlStatementThrowException(
-            <<<'SQL'
-            INSERT INTO categories_to_documents (category_id, document_id)
-            SELECT
-                id,
-                ?
-            FROM categories
-            WHERE id = 1 OR name = 'CCR'
-            SQL,
-            [$id]
-        );
+        QueryUtils::sqlStatementThrowException('DELETE FROM categories_to_documents WHERE document_id = ?', [$id]);
+        foreach ($categories as $category) {
+            QueryUtils::sqlStatementThrowException(
+                <<<'SQL'
+                INSERT INTO categories_to_documents (category_id, document_id)
+                SELECT
+                    MIN(id),
+                    ?
+                FROM categories
+                WHERE name = ?
+                SQL,
+                [$id, $category]
+            );
+        }
 
         (new UnimportedClinicalDocumentService(new NullLogger()))->file($id, ClinicalDocumentType::Ccr);
 
-        $this->assertSame(
-            ['CCR'],
+        $this->assertEqualsCanonicalizing(
+            $expected,
             array_column(QueryUtils::fetchRecords(
                 'SELECT c.name FROM categories_to_documents AS cd INNER JOIN categories AS c ON cd.category_id = c.id WHERE cd.document_id = ?',
                 [$id]
             ), 'name')
         );
+    }
+
+    /**
+     * @return array<string, array{list<string>, list<string>}>
+     *
+     * @codeCoverageIgnore Data providers run before coverage instrumentation starts.
+     */
+    public static function severalCategoriesProvider(): array
+    {
+        return [
+            'waiting in the root category' => [['Categories', 'Medical Record'], ['Medical Record', 'CCR']],
+            'in its own category already' => [['Categories', 'Medical Record', 'CCR'], ['Medical Record', 'CCR']],
+            'not in the root category' => [['Medical Record', 'CCDA'], ['Medical Record', 'CCDA', 'CCR']],
+        ];
     }
 
     #[Test]
