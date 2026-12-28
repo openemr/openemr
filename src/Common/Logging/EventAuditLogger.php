@@ -89,6 +89,62 @@ class EventAuditLogger implements AuditLoggerInterface
         return $sitesRoot . $siteId;
     }
 
+
+    /**
+     * Load audit settings for a CLI entry point that did not load site globals.
+     * Missing rows use the same defaults as library/globals.inc.php.
+     * SELECT logging stays off unless the site enabled it.
+     */
+    private static function loadAuditGlobalsFromSite(OEGlobalsBag $bag, \Doctrine\DBAL\Connection $auditConn): void
+    {
+        $defaults = [
+            'enable_auditlog' => '1',
+            'audit_events_patient-record' => '1',
+            'audit_events_scheduling' => '1',
+            'audit_events_order' => '1',
+            'audit_events_lab-order' => '0',
+            'audit_events_lab-results' => '1',
+            'audit_events_security-administration' => '1',
+            'audit_events_other' => '1',
+            'audit_events_query' => '0',
+            'audit_events_query_mode' => 'request',
+            'audit_events_http-request' => '1',
+            'gbl_force_log_breakglass' => '1',
+            'enable_atna_audit' => '0',
+            'atna_audit_host' => '',
+            'atna_audit_port' => '6514',
+            'atna_audit_localcert' => '',
+            'atna_audit_cacert' => '',
+        ];
+        $stored = [];
+        try {
+            $rows = $auditConn->fetchAllAssociative(
+                'SELECT gl_name, gl_value FROM globals WHERE gl_index = 0 AND gl_name IN ('
+                . implode(',', array_fill(0, count($defaults), '?'))
+                . ')',
+                array_keys($defaults),
+            );
+            foreach ($rows as $row) {
+                $name = $row['gl_name'] ?? null;
+                $value = $row['gl_value'] ?? null;
+                if (is_string($name) && ($value === null || is_string($value))) {
+                    $stored[$name] = $value ?? '';
+                }
+            }
+        } catch (DbalException $e) {
+            // A failed read must not cache auditing as disabled for this process.
+            // Fall through to the install defaults.
+            ServiceContainer::getLogger()->error('Unable to load site audit settings for the CLI logger', [
+                'exception' => $e,
+            ]);
+        }
+        foreach ($defaults as $name => $default) {
+            if (!$bag->has($name)) {
+                $bag->set($name, $stored[$name] ?? $default);
+            }
+        }
+    }
+
     protected static function createInstance(): static
     {
         $bag = OEGlobalsBag::getInstance();
@@ -98,6 +154,12 @@ class EventAuditLogger implements AuditLoggerInterface
         // IMPORTANT: this connection must be separate from the main application
         // connection. See notes in LogTablesSink and BreakglassChecker.
         $auditConn = DatabaseConnectionFactory::createDbal($opts, false);
+
+        // The experimental CLI container does not load site globals. Read the
+        // selected site's audit settings before the singleton captures them.
+        if (!$bag->has('enable_auditlog')) {
+            self::loadAuditGlobalsFromSite($bag, $auditConn);
+        }
 
         $sinks = [];
         $sinks[] = new Audit\LogTablesSink(conn: $auditConn);
