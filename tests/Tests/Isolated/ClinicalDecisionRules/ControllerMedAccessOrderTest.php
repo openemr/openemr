@@ -6,7 +6,8 @@
  *
  * The actions need a session and a database to run, so this test reads their tokens
  * instead: the method must call AclMain::aclCheckCore('patients', 'med') before its
- * first data call, and throw AccessDeniedException when that check fails.
+ * first data call, in a statement of the method itself that throws AccessDeniedException
+ * when the check fails.
  *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
@@ -32,12 +33,13 @@ final class ControllerMedAccessOrderTest extends TestCase
      * Calls that read or write the rule or log data the check protects.
      */
     private const DATA_CALL = '/^(getLogRecordsFromRequest|listingCDRReminderLog|getRuleManager|getRule'
-        . '|fetchRecords|fetchSingleValue|sqlStatement\w*|sqlQuery\w*|sqlInsert|setFeedback)$/i';
+        . '|fetchRecords|fetchSingleValue|sqlStatement\w*|sqlQuery\w*|sqlInsert\w*|setFeedback'
+        . '|insertFeedbackForClinicalRuleLog)$/i';
 
     /**
-     * A guard that throws when patients/med is denied, as compact() joins it.
+     * The start of a guard that throws when patients/med is denied, as compact() joins it.
      */
-    private const DENIAL_GUARD = '/if\(!AclMain::aclCheckCore\([\'"]patients[\'"],[\'"]med[\'"]\)\)\{thrownewAccessDeniedException\(/';
+    private const DENIAL_GUARD = '/^if\(!AclMain::aclCheckCore\([\'"]patients[\'"],[\'"]med[\'"]\)\)\{thrownewAccessDeniedException\(/';
 
     /**
      * @return array<string, array{string, string}>
@@ -68,22 +70,51 @@ final class ControllerMedAccessOrderTest extends TestCase
         $this->assertNotNull($data, "$file action $action has a data call");
         $this->assertLessThan($data, $check, "$file action $action checks patients/med before its first data call");
 
-        // The order alone would also pass a guard that drops the "!" or ignores the result.
-        $this->assertTrue(
-            Preg::isMatch(self::DENIAL_GUARD, $this->compact($tokens, $data)),
-            "$file action $action throws AccessDeniedException when patients/med is denied, before its first data call",
+        // The order alone would also pass a guard that drops the "!", ignores the result,
+        // or sits inside a block that may not run (if, try, closure).
+        $guard = $this->topLevelDenialGuard($tokens);
+        $this->assertNotNull(
+            $guard,
+            "$file action $action throws AccessDeniedException when patients/med is denied, as a statement of the method itself",
         );
+        $this->assertLessThan($data, $guard, "$file action $action runs its patients/med guard before its first data call");
     }
 
     /**
-     * Join the code tokens before $end, without whitespace or comments.
+     * Index of the first guard that throws when patients/med is denied and is a
+     * statement of the method body itself, not of a block nested inside it.
+     *
+     * @param list<array{int, string, int}|string> $tokens the method body, starting at its "{"
+     */
+    private function topLevelDenialGuard(array $tokens): ?int
+    {
+        $depth = 0;
+        foreach ($tokens as $i => $token) {
+            $text = is_array($token) ? $token[1] : $token;
+            if (
+                $depth === 1 && is_array($token) && $token[0] === T_IF
+                && Preg::isMatch(self::DENIAL_GUARD, $this->compact(array_slice($tokens, $i, 40)))
+            ) {
+                return $i;
+            }
+            if ($text === '{' || (is_array($token) && in_array($token[0], [T_CURLY_OPEN, T_DOLLAR_OPEN_CURLY_BRACES], true))) {
+                $depth++;
+            } elseif ($text === '}') {
+                $depth--;
+            }
+        }
+        return null;
+    }
+
+    /**
+     * Join code tokens without whitespace or comments.
      *
      * @param list<array{int, string, int}|string> $tokens
      */
-    private function compact(array $tokens, int $end): string
+    private function compact(array $tokens): string
     {
         $code = '';
-        foreach (array_slice($tokens, 0, $end) as $token) {
+        foreach ($tokens as $token) {
             if (is_array($token) && in_array($token[0], [T_WHITESPACE, T_COMMENT, T_DOC_COMMENT], true)) {
                 continue;
             }
