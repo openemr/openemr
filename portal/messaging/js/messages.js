@@ -16,6 +16,7 @@
     'use strict';
 
     const config = window.OE_MESSAGES_CONFIG || { strings: {} };
+    const SEND_TIMEOUT_MS = 30000;
 
 
     // --- State ---
@@ -52,7 +53,9 @@
         isSent: false,
         isAll: false,
         isTrash: false,
-        errorLoadingMessages: false
+        errorLoadingMessages: false,
+        isSending: false,
+        isSentUnavailable: false
     };
 
     state.cUserId = state.isPortal || state.isDashboard;
@@ -148,6 +151,64 @@
         }
     }
 
+    /**
+     * Posts the compose form in the background, so a message that isn't sent
+     * leaves the compose window open with the draft in it.
+     *
+     * @param {HTMLFormElement} form
+     * @returns {Promise<string|null>} null when the message is stored, otherwise what to tell the user
+     */
+    async function sendMessage(form) {
+        const body = new URLSearchParams(new FormData(form));
+        // A forward is saved as a note in the patient's chart, so it isn't in the sent list.
+        const unconfirmed = body.get('task') === 'forward'
+            ? config.strings.forwardUnconfirmed
+            : config.strings.sendUnconfirmed;
+        // Safari 15 and other older browsers don't have AbortSignal.timeout().
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(), SEND_TIMEOUT_MS);
+        try {
+            const response = await fetch(form.action, {
+                method: 'POST',
+                credentials: 'same-origin',
+                signal: controller.signal,
+                body: body
+            });
+            const text = (await response.text()).trim();
+            if (response.ok && text === 'ok') {
+                return null;
+            }
+            // handle_note.php gives the reason when it refuses a recipient.
+            return (response.status === 403 && htmlToText(text)) || unconfirmed;
+        } catch (e) {
+            console.error('Error sending message:', e);
+            return unconfirmed;
+        } finally {
+            clearTimeout(timer);
+        }
+    }
+
+    /**
+     * Locks the compose form while a message sends. A stored message leaves the page, so text added
+     * in the meantime would be lost.
+     *
+     * @param {HTMLButtonElement} button
+     * @param {boolean} sending
+     */
+    function showSending(button, sending) {
+        state.isSending = sending;
+        button.disabled = sending;
+        button.form.querySelector('fieldset').disabled = sending;
+        // A disabled fieldset doesn't cover the rich text editor. A forward uses a plain textarea instead.
+        if (state.compose.task !== 'forward') {
+            $('#inputBody').summernote(sending ? 'disable' : 'enable');
+        }
+        const icon = button.querySelector('i');
+        icon.classList.toggle('fa-arrow-circle-right', !sending);
+        icon.classList.toggle('fa-spinner', sending);
+        icon.classList.toggle('fa-spin', sending);
+    }
+
     // --- Filtering & Paging ---
 
     function search(query) {
@@ -223,6 +284,10 @@
         state.isTrash = state.isAll = state.isInbox = false;
         state.items = state.sentItems;
         search();
+        // An empty list would look as if nothing was sent.
+        if (state.isSentUnavailable) {
+            alert(config.strings.sentUnavailable);
+        }
     }
 
     function selectAll() {
@@ -266,8 +331,10 @@
     async function getSentMessages() {
         try {
             const data = await postForm('handle_note.php', $.param({ task: 'getsent', csrf_token_form: state.csrf }));
+            state.isSentUnavailable = !Array.isArray(data);
             state.sentItems = Array.isArray(data) ? data.slice() : [];
         } catch (e) {
+            state.isSentUnavailable = true;
             console.error('Error getting sent messages:', e);
         }
     }
@@ -676,8 +743,7 @@
      * that sender in the "To" dropdown and disable it, so a different
      * recipient (for staff the list holds every portal patient) can't be
      * picked by mistake. A sender missing from the list is added so the
-     * dropdown still shows who the reply goes to. submitForm() re-enables
-     * the dropdown before the form posts.
+     * dropdown still shows who the reply goes to.
      *
      * A message with no sender id has nobody to reply to: the dropdown is
      * cleared and disabled rather than left on its first entry, and
@@ -722,31 +788,32 @@
         }
     }
 
-    function submitForm(e) {
-        // Re-enable title for submit
+    async function submitForm(e) {
+        e.preventDefault();
+        const sendButton = document.getElementById('submit');
+        if (sendButton.disabled) {
+            return;
+        }
+        // A disabled title would be left out of the posted form
         $('#title').prop('disabled', false);
-        $('#selSendto').prop('disabled', false);
 
         const task = state.compose.task || 'add';
         const selrecip = $('#selSendto').val() || state.compose.selrecip;
 
         // A reply to a message with no sender has no recipient: don't send.
         if (task === 'reply' && !selrecip) {
-            $('#selSendto').prop('disabled', true);
             alert(config.strings.replyNoRecipient);
-            e.preventDefault();
-            return false;
+            return;
         }
 
         // Confirm when sending to yourself
         if (selrecip === state.cUserId) {
             if (!confirm(state.xLate.confirm.err)) {
-                e.preventDefault();
-                return false;
+                return;
             }
         }
 
-        // Populate hidden inputs so the natural form submission carries
+        // Populate hidden inputs so the posted form carries
         // the CSRF token and all metadata expected by handle_note.php.
         document.getElementById('csrf_token_form').value = state.csrf;
         document.getElementById('hiddenTask').value = task;
@@ -775,8 +842,16 @@
         // Matches the original AngularJS ng-value='selected.reply_mail_chain'.
         document.getElementById('replyid').value = state.selected?.reply_mail_chain || '';
 
-        // Let the form submit naturally with all values now populated
-        return true;
+        // Disabled fields are left out of the posted form, so sendMessage() has to read it before the lock.
+        const sent = sendMessage(e.target);
+        showSending(sendButton, true);
+        const problem = await sent;
+        if (problem === null) {
+            window.location.assign('messages.php');
+            return;
+        }
+        showSending(sendButton, false);
+        alert(problem);
     }
 
     // --- Data init ---
@@ -815,6 +890,12 @@
         document.getElementById('btnNext').addEventListener('click', e => { e.preventDefault(); nextPage(); });
 
         // Compose modal
+        $('#modalCompose').on('hide.bs.modal', function (e) {
+            // Closing reloads the page, which would drop the draft and hide the result of the send.
+            if (state.isSending) {
+                e.preventDefault();
+            }
+        });
         $('#modalCompose').on('hidden.bs.modal', function () {
             window.location.reload();
         });
@@ -863,7 +944,11 @@
             renderMessageBody,
             paginate,
             groupChain,
-            lockReplyRecipient
+            lockReplyRecipient,
+            sendMessage,
+            showSending,
+            getSentMessages,
+            selectSent
         };
     }
 })();
