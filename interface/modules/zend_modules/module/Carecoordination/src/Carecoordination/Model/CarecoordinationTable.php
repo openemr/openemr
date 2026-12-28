@@ -126,6 +126,7 @@ class CarecoordinationTable
             d.couch_revid,
             d.url AS file_url,
             d.id AS document_id,
+            d.foreign_id AS document_pid,
             d.document_data,
             am.is_qrda_document,
             am.is_unstructured_document,
@@ -456,10 +457,16 @@ class CarecoordinationTable
      */
 
     /**
-     * @return void
+     * Creates a patient from a staged document, unless the document has a patient already.
+     *
+     * @return bool false if the document has a patient, and nothing was changed
      */
-    public function insert_patient($audit_master_id, $document_id)
+    public function insert_patient($audit_master_id, $document_id): bool
     {
+        if ($this->documentPatientId(self::toId($document_id)) > 0) {
+            return false;
+        }
+
         $pid = 0;
         $a = 1;
         $b = 1;
@@ -973,7 +980,36 @@ class CarecoordinationTable
                        WHERE id =? ", [$pid,
                 $document_id]);
         }
+        return true;
     } // insert_patient
+
+    /** The patient a document was given to, or 0 for none. */
+    private function documentPatientId(int $documentId): int
+    {
+        $pid = QueryUtils::fetchSingleValue('SELECT foreign_id FROM documents WHERE id = ?', 'foreign_id', [$documentId]);
+        return self::toId($pid);
+    }
+
+    /** An ID from a form, a command option or the database, or 0 if it isn't one. */
+    private static function toId(mixed $id): int
+    {
+        return is_numeric($id) ? (int) $id : 0;
+    }
+
+    /**
+     * Gives a document to a patient, unless another patient has it. One statement decides, so someone who gives it to
+     * another patient at the same moment can't be overwritten.
+     *
+     * @return bool whether the patient has the document now
+     */
+    private function giveDocumentToPatient(int $documentId, int $pid): bool
+    {
+        QueryUtils::sqlStatementThrowException(
+            'UPDATE documents SET foreign_id = ? WHERE id = ? AND (foreign_id = 0 OR foreign_id IS NULL)',
+            [$pid, $documentId]
+        );
+        return $this->documentPatientId($documentId) === $pid;
+    }
 
     public function formatDate($unformatted_date, $ymd = 1): string
     {
@@ -1349,10 +1385,16 @@ class CarecoordinationTable
     }
 
     /**
-     * @return void
+     * Saves what the reviewer approved to the patient's chart, unless another patient has the document.
+     *
+     * @return bool false if another patient has the document, and nothing was changed
      */
-    public function insertApprovedData($data)
+    public function insertApprovedData($data): bool
     {
+        if (!$this->giveDocumentToPatient(self::toId($data['document_id']), self::toId($data['pid']))) {
+            return false;
+        }
+
         $patient_data_fields = '';
         $patient_data_values = [];
         $j = 1;
@@ -1898,10 +1940,6 @@ class CarecoordinationTable
             QueryUtils::sqlStatementThrowException($query, $patient_data_values);
         }
 
-        QueryUtils::sqlStatementThrowException("UPDATE documents
-                       SET foreign_id = ?
-                       WHERE id =? ", [$data['pid'],
-            $data['document_id']]);
         QueryUtils::sqlStatementThrowException("UPDATE audit_master
                        SET approval_status = '2'
                        WHERE id=?", [$data['amid']]);
@@ -1921,6 +1959,7 @@ class CarecoordinationTable
         $this->importService->InsertCarePlan($arr_care_plan['care_plan'], $data['pid'], $this, 1);
         $this->importService->InsertFunctionalCognitiveStatus($arr_functional_cognitive_status['functional_cognitive_status'], $data['pid'], $this, 1);
         $this->importService->InsertReferrals($arr_referral['referral'], $data['pid'], 1);
+        return true;
     }
 
     /**

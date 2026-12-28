@@ -136,8 +136,10 @@ class CarecoordinationController extends AbstractActionController
         $am_id = $request->getPost('am_id');
         $document_id = $request->getPost('document_id');
 
+        // Set by the redirect after an approval that was refused. The page's own form posts back to the same address.
+        $hasOtherPatient = $request->isGet() && $request->getQuery('has_other_patient') === '1';
         if ($action == 'add_new_patient') {
-            $this->getCarecoordinationTable()->insert_patient($am_id, $document_id);
+            $hasOtherPatient = !$this->getCarecoordinationTable()->insert_patient($am_id, $document_id);
         }
         if (($request->getPost('chart_all_imports') ?? null) === 'true' && empty($action)) {
             $records = $this->getCarecoordinationTable()->document_fetch(['cat_title' => 'CCDA', 'type' => '12']);
@@ -148,6 +150,7 @@ class CarecoordinationController extends AbstractActionController
                     // meantime make user approve changes.
                     continue;
                 }
+                // Skips a document that has a patient. The list shows whose it is.
                 $this->getCarecoordinationTable()->insert_patient($record['amid'], $record['document_id']);
             }
         }
@@ -259,6 +262,7 @@ class CarecoordinationController extends AbstractActionController
             'category_id' => $category_details[0]['id'],
             'file_location' => basename($_FILES['file']['name'] ?? ''),
             'patient_id' => '00',
+            'hasOtherPatient' => $hasOtherPatient,
             'listenerObject' => $this->listenerObject
         ]);
         // I haven't a clue why this delay is needed to allow batch to work from fetch.
@@ -452,7 +456,14 @@ class CarecoordinationController extends AbstractActionController
             $postData['amid'] = $amidInt;
             $postData['pid'] = $writePid;
             $postData['document_id'] = $verifiedDocId;
-            $this->getCarecoordinationTable()->insertApprovedData($postData);
+            if (!$this->getCarecoordinationTable()->insertApprovedData($postData)) {
+                ServiceContainer::getLogger()->info('Clinical document not approved: another patient has it', [
+                    'document_id' => $verifiedDocId,
+                ]);
+                return $this->redirect()->toRoute('carecoordination', [
+                    'controller' => 'Carecoordination',
+                    'action' => 'upload'], ['query' => ['has_other_patient' => '1']]);
+            }
             [$authUser, $authProvider] = $this->auditIdentity();
             EventAuditLogger::getInstance()->newEvent(
                 'carecoord-approve',
