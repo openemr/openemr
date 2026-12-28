@@ -444,6 +444,8 @@ To regenerate the baseline after fixing violations:
 composer phpstan-baseline
 ```
 
+Editing these files by hand makes CI much more likely to fail: the PHPStan check fails when they differ from what this command generates, and a syntax error in any of them stops PHPStan from starting. The command also records any new errors, so check that the diff adds none.
+
 To wipe and rebuild the baseline from scratch (ignoring whatever is currently on disk):
 
 ```bash
