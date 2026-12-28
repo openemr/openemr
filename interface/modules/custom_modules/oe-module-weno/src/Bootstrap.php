@@ -219,7 +219,7 @@ class Bootstrap
         $topMenu->requirement = 0;
         $topMenu->target = 'adm0';
         $topMenu->menu_id = 'adm';
-        $topMenu->label = xlt("Weno eRx Tools");
+        $topMenu->label = xl("Weno eRx Tools");
         $topMenu->icon = "fa-caret-right";
         $topMenu->children = [];
         $topMenu->acl_req = ["admin", "super"];
@@ -229,7 +229,7 @@ class Bootstrap
         $menuItem->requirement = 0;
         $menuItem->target = 'rep';
         $menuItem->menu_id = 'rep0';
-        $menuItem->label = xlt("Weno Prescription Log");
+        $menuItem->label = xl("Weno Prescription Log");
         $menuItem->url = "/interface/modules/custom_modules/oe-module-weno/templates/rxlogmanager.php";
         $menuItem->children = [];
         $menuItem->acl_req = ["patients", "rx"];
@@ -239,7 +239,7 @@ class Bootstrap
         $dlMenu->requirement = 0;
         $dlMenu->target = 'adm1';
         $dlMenu->menu_id = 'adm';
-        $dlMenu->label = xlt("Weno Downloads Management");
+        $dlMenu->label = xl("Weno Downloads Management");
         $dlMenu->url = "/interface/modules/custom_modules/oe-module-weno/templates/download_log_viewer.php";
         $dlMenu->children = [];
         $dlMenu->acl_req = ["admin", "super"];
@@ -249,7 +249,7 @@ class Bootstrap
         $setupMenu->requirement = 0;
         $setupMenu->target = 'adm0';
         $setupMenu->menu_id = 'adm';
-        $setupMenu->label = xlt("Weno eRx Service Setup");
+        $setupMenu->label = xl("Weno eRx Service Setup");
         $setupMenu->url = "/interface/modules/custom_modules/oe-module-weno/templates/weno_setup.php";
         $setupMenu->children = [];
         $setupMenu->acl_req = ["admin", "super"];
@@ -259,7 +259,7 @@ class Bootstrap
         $serviceMenu->requirement = 0;
         $serviceMenu->target = 'rpt0';
         $serviceMenu->menu_id = 'rep';
-        $serviceMenu->label = xlt("Background Services (Convenience)");
+        $serviceMenu->label = xl("Background Services (Convenience)");
         $serviceMenu->url = "/interface/reports/background_services.php";
         $serviceMenu->children = [];
         $serviceMenu->acl_req = ["admin", "super"];
