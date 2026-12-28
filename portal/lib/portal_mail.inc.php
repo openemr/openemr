@@ -43,32 +43,41 @@ function addPortalMailboxMail(
     }
 
     $body = $newtext;
-    if ($master_note == '0') {
-        $last = QueryUtils::querySingleRow('SELECT MAX(id) AS last_id FROM onsite_mail', log: false);
-        $lastId = is_array($last) ? ($last['last_id'] ?? null) : null;
-        $master_note = (is_numeric($lastId) ? (int) $lastId : 0) + 1;
-    }
-
-    if ($replyid) {
-        if ($owner != $sid) {
-            $hold = $master_note;
-            $master_note = $replyid;
-            $replyid = $hold;
-        } else {
-            $replyid = $master_note;
-        }
-    } elseif ($owner != $sid) {
-        $replyid = $master_note - 1;
-    } else {
-        $replyid = $master_note;
-    }
+    $isSenderCopy = $owner == $sid;
+    $startsChain = $master_note == '0';
+    // The row's own id isn't known until it is inserted, so a new chain is numbered afterward.
+    $noteId = !$startsChain && is_numeric($master_note) ? (int) $master_note : 0;
+    // The sender's copy starts its own chain. The recipient's copy joins the chain it replies to, or
+    // starts its own and points replies at the sender's copy.
+    $chainsFor = static fn(int $noteId, int $senderCopyId): array => match (true) {
+        $isSenderCopy => [$noteId, $noteId],
+        (bool) $replyid => [$replyid, $noteId],
+        default => [$noteId, $senderCopyId],
+    };
+    [$mailChain, $replyMailChain] = $chainsFor($noteId, $noteId - 1);
 
     // sqlInsert() exits on an error, which would skip the rollback of a caller's transaction.
-    return QueryUtils::sqlInsert(
+    $id = QueryUtils::sqlInsert(
         "INSERT INTO onsite_mail (date, body, owner, user, groupname, " .
             "authorized, activity, title, assigned_to, message_status, mail_chain, sender_id, sender_name, recipient_id, recipient_name, reply_mail_chain) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?,?)",
-        [$datetime, $body, $owner, $user, 'Default', $authorized, $activity, $title, $assigned_to, $message_status,$master_note,$sid,$sn,$rid,$rn,$replyid]
+        [$datetime, $body, $owner, $user, 'Default', $authorized, $activity, $title, $assigned_to, $message_status, $mailChain, $sid, $sn, $rid, $rn, $replyMailChain]
     );
+
+    if ($startsChain) {
+        // The sender's copy is stored just before the recipient's.
+        $senderCopyId = $isSenderCopy ? $id : QueryUtils::fetchSingleValue(
+            'SELECT MAX(id) AS sender_copy_id FROM onsite_mail WHERE owner = ? AND sender_id = ? AND id < ?',
+            'sender_copy_id',
+            [$sid, $sid, $id]
+        );
+        [$mailChain, $replyMailChain] = $chainsFor($id, is_numeric($senderCopyId) ? (int) $senderCopyId : $id);
+        QueryUtils::sqlStatementThrowException(
+            'UPDATE onsite_mail SET mail_chain = ?, reply_mail_chain = ? WHERE id = ?',
+            [$mailChain, $replyMailChain, $id]
+        );
+    }
+
+    return $id;
 }
 
 function getPortalPatientDeleted($owner = '', $limit = '', $offset = 0, $search = ''): array

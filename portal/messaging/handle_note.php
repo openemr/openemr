@@ -138,14 +138,18 @@ $resolvedStaffSenderName = $staffSenderName ?? null;
     is_string($postedSenderName) ? $postedSenderName : null,
 );
 
-// Only the staff branch above sets a staff sender. Staff may write to any patient or user.
-if ($resolvedStaffSenderId === null && in_array($task, ['add', 'reply'], true)) {
-    $recipients = new PortalMessagingRecipients();
+if (in_array($task, ['add', 'reply'], true)) {
     $postedRecipientId = is_string($rid) ? $rid : '';
-    $patientUsername = is_string($owner) ? $owner : '';
-    $rid = $task === 'reply'
-        ? $recipients->findForReply($postedRecipientId, $patientUsername)
-        : $recipients->findForNewMessage($postedRecipientId);
+    if ($resolvedStaffSenderId === null) {
+        $recipients = new PortalMessagingRecipients();
+        $patientUsername = is_string($owner) ? $owner : '';
+        $rid = $task === 'reply'
+            ? $recipients->findForReply($postedRecipientId, $patientUsername)
+            : $recipients->findForNewMessage($postedRecipientId);
+    } else {
+        // Only the staff branch above sets a staff sender. Staff may write to any patient or user.
+        $rid = $postedRecipientId !== '' ? $postedRecipientId : null;
+    }
     if ($rid === null) {
         (new Response(xlt('You cannot send a message to this recipient.'), Response::HTTP_FORBIDDEN))->send();
         exit;
@@ -179,8 +183,11 @@ switch ($task) {
             $task,
             $reply_noteid
         ): void {
-            sendMail($owner, $note, $title, $header, $noteid, $sid, $sn, $rid, $rn, $task === 'reply' ? 'Reply' : 'New');
-            sendMail($rid, $note, $title, $header, $noteid, $sid, $sn, $rid, $rn, 'New', $reply_noteid);
+            $senderCopy = sendMail($owner, $note, $title, $header, $noteid, $sid, $sn, $rid, $rn, $task === 'reply' ? 'Reply' : 'New');
+            $recipientCopy = sendMail($rid, $note, $title, $header, $noteid, $sid, $sn, $rid, $rn, 'New', $reply_noteid);
+            if ($senderCopy !== 1 || $recipientCopy !== 1) {
+                throw new \RuntimeException('A copy of the portal message was not stored');
+            }
         });
         if (empty($_POST["submit"])) {
             echo 'ok';

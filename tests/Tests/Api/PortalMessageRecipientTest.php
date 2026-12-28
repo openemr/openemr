@@ -206,6 +206,52 @@ final class PortalMessageRecipientTest extends TestCase
     #[Test]
     public function staffMayStillWriteToAPatient(): void
     {
+        $this->signInAsStaff();
+
+        $response = $this->send('add', $this->patient);
+
+        $this->assertSame(200, $response->getStatusCode());
+        $this->assertSame('ok', (string) $response->getBody());
+        $this->assertSame(1, $this->countMessages($this->patient, 'admin'));
+    }
+
+    #[Test]
+    public function staffCannotSendToABlankRecipient(): void
+    {
+        $this->signInAsStaff();
+
+        $this->assertSame(403, $this->send('add', '', 'admin')->getStatusCode());
+        $this->assertSame(0, $this->countTestMessagesFromAdmin(), 'nothing is stored as sent');
+    }
+
+    /** The mail writer skips a login of "0", so only the sender's copy could be stored. */
+    #[Test]
+    public function noSentCopyIsKeptWhenTheRecipientsCopyIsNotStored(): void
+    {
+        $this->signInAsStaff();
+
+        $this->assertNotSame('ok', (string) $this->send('add', '0', 'admin')->getBody());
+        $this->assertSame(0, $this->countTestMessagesFromAdmin(), 'nothing is stored as sent');
+    }
+
+    /** Archiving matches a chain number or an id, so a chain must use its message's real id. */
+    #[Test]
+    public function eachCopyStartsAChainNumberedByItsOwnId(): void
+    {
+        // Deleting the newest message leaves a gap, so the next id isn't the highest one plus 1.
+        $this->storeMessageToPatient($this->offeredStaff);
+        QueryUtils::sqlStatementThrowException('DELETE FROM onsite_mail WHERE owner = ?', [$this->patient]);
+
+        $this->assertDelivered($this->send('add', $this->offeredStaff), $this->offeredStaff);
+
+        $sent = $this->fetchChain($this->patient);
+        $received = $this->fetchChain($this->offeredStaff);
+        $this->assertSame([$sent['id'], $sent['id']], [$sent['mail_chain'], $sent['reply_mail_chain']]);
+        $this->assertSame([$received['id'], $sent['id']], [$received['mail_chain'], $received['reply_mail_chain']]);
+    }
+
+    private function signInAsStaff(): void
+    {
         $this->http = $this->newBrowser();
         $this->http->get($this->baseUrl . '/interface/login/login.php?site=default');
         $this->http->post($this->baseUrl . '/interface/main/main_screen.php?auth=login&site=default', [
@@ -217,12 +263,38 @@ final class PortalMessageRecipientTest extends TestCase
             ],
         ]);
         $this->readCsrfToken();
+    }
 
-        $response = $this->send('add', $this->patient);
+    private function countTestMessagesFromAdmin(): int
+    {
+        $count = QueryUtils::fetchSingleValue(
+            <<<'SQL'
+            SELECT COUNT(*) AS message_count
+            FROM onsite_mail
+            WHERE
+                owner = 'admin'
+                AND sender_id = 'admin'
+                AND body = 'Portal message recipient test'
+            SQL,
+            'message_count'
+        );
+        $this->assertIsNumeric($count);
 
-        $this->assertSame(200, $response->getStatusCode());
-        $this->assertSame('ok', (string) $response->getBody());
-        $this->assertSame(1, $this->countMessages($this->patient, 'admin'));
+        return (int) $count;
+    }
+
+    /**
+     * @return array<mixed>
+     */
+    private function fetchChain(string $owner): array
+    {
+        $rows = QueryUtils::fetchRecords(
+            'SELECT id, mail_chain, reply_mail_chain FROM onsite_mail WHERE owner = ?',
+            [$owner]
+        );
+        $this->assertCount(1, $rows);
+
+        return $rows[0];
     }
 
     private function newBrowser(): Client
