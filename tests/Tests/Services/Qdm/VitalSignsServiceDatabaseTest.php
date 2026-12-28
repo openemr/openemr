@@ -7,7 +7,9 @@
  * @package   OpenEMR
  * @link      https://www.open-emr.org
  * @author    anun333 <anun333@posteo.net>
+ * @author    Michael A. Smith <michael@opencoreemr.com>
  * @copyright Copyright (c) 2026 anun333 <anun333@posteo.net>
+ * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
@@ -39,6 +41,7 @@ final class VitalSignsServiceDatabaseTest extends TestCase
     {
         $pids = [self::PID, self::OTHER_PID];
         QueryUtils::sqlStatementThrowException('DELETE FROM `forms` WHERE `pid` IN (?, ?)', $pids);
+        QueryUtils::sqlStatementThrowException('DELETE d FROM `form_vital_details` AS d JOIN `form_vitals` AS v ON v.`id` = d.`form_id` WHERE v.`pid` IN (?, ?)', $pids);
         QueryUtils::sqlStatementThrowException("DELETE FROM `form_vitals` WHERE `pid` IN (?, ?)", $pids);
         QueryUtils::sqlStatementThrowException("DELETE FROM `form_observation` WHERE `pid` IN (?, ?)", $pids);
         $this->assertSame(0, $this->rowsLeft(), 'the synthetic rows are removed');
@@ -211,6 +214,91 @@ final class VitalSignsServiceDatabaseTest extends TestCase
         $this->assertSame([[self::PID, 'LOINC:8480-6', 128.0]], $this->read(new QdmRequestOne((string)self::PID)));
     }
 
+    public function testAVitalRecordedAsNotDoneIsReadWithItsReason(): void
+    {
+        $id = $this->vitals(self::PID, '2026-03-02 09:00:00', ['weight' => '160']);
+        $this->reason($id, 'BMI', 'SNOMED-CT:183945002');
+        $this->reason($id, 'bps', 'SNOMED-CT:183932001');
+
+        $this->assertSame(
+            [['LOINC:39156-5', 'SNOMED-CT:183945002'], ['LOINC:8480-6', 'SNOMED-CT:183932001']],
+            $this->notDone(),
+        );
+    }
+
+    /**
+     * @return array<string, array{string, string, string, string}>
+     *
+     * @codeCoverageIgnore Data providers run before coverage instrumentation starts.
+     */
+    public static function notANotDoneVital(): array
+    {
+        return [
+            'the vital was taken' => ['bps', '128', 'SNOMED-CT:183945002', 'negated'],
+            'a reason for something still to be done' => ['bps', '', 'SNOMED-CT:183945002', 'pending'],
+            'no reason code' => ['bps', '', '', 'negated'],
+            'a reason code with no code system' => ['bps', '', '183945002', 'negated'],
+            'a vital no measure reads' => ['pulse', '', 'SNOMED-CT:183945002', 'negated'],
+        ];
+    }
+
+    #[DataProvider('notANotDoneVital')]
+    public function testOnlyAVitalNotTakenForAReasonIsNotDone(string $column, string $value, string $reasonCode, string $status): void
+    {
+        $id = $this->vitals(self::PID, '2026-03-02 09:00:00', [$column => $value]);
+        $this->reason($id, $column, $reasonCode, $status);
+
+        $this->assertSame([], $this->notDone());
+    }
+
+    public function testAVitalNotDoneInADeletedVitalsFormIsNotRead(): void
+    {
+        $id = $this->vitals(self::PID, '2026-03-02 09:00:00', ['weight' => '160'], deleted: true);
+        $this->reason($id, 'BMI', 'SNOMED-CT:183945002');
+
+        $this->assertSame([], $this->notDone());
+    }
+
+    public function testAnImportedExamNotDoneIsCountedOnce(): void
+    {
+        // The import writes an exam not done to form_observation and to a Vitals form, as it does one that was.
+        $this->observation(self::PID, '2026-03-02 09:00:00', '39156-5', '', '');
+        QueryUtils::sqlStatementThrowException(
+            'UPDATE `form_observation` SET `ob_reason_status` = ?, `ob_reason_code` = ? WHERE `pid` = ?',
+            ['negated', 'SNOMED-CT:183945002', self::PID],
+        );
+        $id = $this->vitals(self::PID, '2026-03-02 00:00:00', ['weight' => '160']);
+        $this->reason($id, 'BMI', 'SNOMED-CT:183945002');
+        $this->reason($id, 'bps', 'SNOMED-CT:183945002');
+
+        $this->assertSame([['LOINC:8480-6', 'SNOMED-CT:183945002']], $this->notDone(), 'the blood pressure is only in the Vitals form');
+    }
+
+    /** A reason recorded for one vital of a Vitals form. */
+    private function reason(int $vitalsId, string $column, string $code, string $status = 'negated'): void
+    {
+        QueryUtils::sqlInsert(
+            'INSERT INTO `form_vital_details` (`form_id`, `vitals_column`, `reason_code`, `reason_status`) VALUES (?, ?, ?, ?)',
+            [$vitalsId, $column, $code, $status],
+        );
+    }
+
+    /** @return list<array{string, string}> code and reason of each vital read as not done, sorted */
+    private function notDone(): array
+    {
+        $result = $this->service(VitalSignsService::class, new QdmRequestOne((string)self::PID))->executeQuery();
+        $this->assertInstanceOf(\ADORecordSet::class, $result);
+        $rows = [];
+        while (is_array($row = QueryUtils::fetchArrayFromResultSet($result))) {
+            if (($row['reason_code'] ?? null) !== null) {
+                $this->assertNull($row['value']);
+                $rows[] = [self::text($row['code']), self::text($row['reason_code'])];
+            }
+        }
+        sort($rows);
+        return $rows;
+    }
+
     /** @return list<array{int, string, float}> pid, code and value of each vital read, sorted: the query's UNION ALL has no order */
     private function read(QdmRequestOne|QdmRequestSome $request): array
     {
@@ -239,8 +327,9 @@ final class VitalSignsServiceDatabaseTest extends TestCase
      * visit), plus $deletedCopies deleted ones, plus another patient's deleted one if asked.
      *
      * @param array<string, string> $values form_vitals column => value
+     * @return int the form_vitals id
      */
-    private function vitals(int $pid, string $date, array $values, bool $deleted = false, int $forms = 1, int $deletedCopies = 0, bool $otherPatientsDeletedForm = false): void
+    private function vitals(int $pid, string $date, array $values, bool $deleted = false, int $forms = 1, int $deletedCopies = 0, bool $otherPatientsDeletedForm = false): int
     {
         $columns = array_keys($values);
         $id = QueryUtils::sqlInsert(
@@ -259,6 +348,7 @@ final class VitalSignsServiceDatabaseTest extends TestCase
                 [$date, $id, $formPid, $formDeleted ? 1 : 0],
             );
         }
+        return $id;
     }
 
     /**

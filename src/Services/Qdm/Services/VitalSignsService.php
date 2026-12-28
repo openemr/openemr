@@ -25,10 +25,16 @@
  * compared, not timestamps, because
  * the import's revise-and-approve path writes the date in another form.
  *
+ * A vital the form records as not taken, with a reason, is Physical Exam, Not Performed:
+ * CMS69 and CMS22 except a patient whose BMI or blood pressure was not measured for a
+ * medical reason or because the patient declined.
+ *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
  * @author    anun333 <anun333@posteo.net>
+ * @author    Michael A. Smith <michael@opencoreemr.com>
  * @copyright Copyright (c) 2026 anun333 <anun333@posteo.net>
+ * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
@@ -104,7 +110,7 @@ class VitalSignsService extends AbstractQdmService implements QdmServiceInterfac
                 $converted = VitalsStorageUnits::convertSql('TRIM(o.`ob_value`)', 'o.`ob_unit`', self::STORAGE_UNITS[$column]);
                 $same = "($same OR CAST($converted AS DECIMAL(12,$scale)) = CAST($value AS DECIMAL(12,$scale)))";
             }
-            $selects[] = "SELECT v.`pid`, v.`date`, 'LOINC:$loinc' AS `code`, $value AS `value`, '$unit' AS `unit`
+            $selects[] = "SELECT v.`pid`, v.`date`, 'LOINC:$loinc' AS `code`, $value AS `value`, '$unit' AS `unit`, NULL AS `reason_code`
                 FROM `form_vitals` AS v
                 WHERE $isNumber
                 AND " . self::countedFormRow('v.`id`', 'v.`pid`', QdmForm::Vitals) . "
@@ -116,8 +122,34 @@ class VitalSignsService extends AbstractQdmService implements QdmServiceInterfac
                     AND TRIM(o.`ob_value`) REGEXP '^[0-9]+([.][0-9]+)?$'
                     AND $same
                 )";
+            $selects[] = $this->notDoneSql($column, $loinc, $unit, $isNumber, $codes);
         }
         return implode("\nUNION ALL\n", $selects);
+    }
+
+    /**
+     * The vitals recorded as not taken: a reason with the status Negated, and no reading. With a
+     * reading, the vital was taken, so the reading counts and the reason does not. Only a reason
+     * makeQdmCode() can read is used, since without one the exam would look like it was performed.
+     * The import stores a not-done exam twice too, so one PhysicalExamService reads is left to it.
+     */
+    private function notDoneSql(string $column, string $loinc, string $unit, string $isNumber, string $codes): string
+    {
+        $negated = self::NEGATED;
+        return "SELECT v.`pid`, v.`date`, 'LOINC:$loinc' AS `code`, NULL AS `value`, '$unit' AS `unit`, d.`reason_code`
+                FROM `form_vitals` AS v
+                JOIN `form_vital_details` AS d ON d.`form_id` = v.`id` AND d.`vitals_column` = '$column'
+                WHERE d.`reason_status` = '$negated'
+                AND d.`reason_code` REGEXP '^[^:]+:[^:]+(:[^:]+)?$'
+                AND COALESCE(($isNumber), 0) = 0
+                AND " . self::countedFormRow('v.`id`', 'v.`pid`', QdmForm::Vitals) . "
+                AND NOT EXISTS (
+                    SELECT 1 FROM `form_observation` AS o
+                    WHERE o.`pid` = v.`pid` AND o.`ob_type` = '" . AbstractObservationService::OB_TYPE_PHYSICAL_EXAM . "'
+                    AND " . AbstractObservationService::countedObservation('o') . "
+                    AND o.`code` IN ($codes) AND DATE(o.`date`) = DATE(v.`date`)
+                    AND o.`ob_reason_status` = '$negated' AND o.`ob_reason_code` = d.`reason_code`
+                )";
     }
 
     public function makeQdmModel(QdmRecord $recordObj): PhysicalExamPerformed
@@ -144,6 +176,7 @@ class VitalSignsService extends AbstractQdmService implements QdmServiceInterfac
         if ($code !== null) {
             $model->addCode($code);
         }
+        $model->negationRationale = $this->makeQdmCode($record['reason_code'] ?? null);
         return $model;
     }
 }
