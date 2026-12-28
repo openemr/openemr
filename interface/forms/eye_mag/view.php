@@ -1621,7 +1621,6 @@ if ($refresh !== null && $refresh !== 'fullscreen') {
                             while ($visit = sqlFetchArray($result)) {
                                 echo display_PRIOR_section('REFRACTIONS', $visit['id'], $visit['id'], $pid);
                             }
-                                // display_PRIOR_section('REFRACTIONS', $id, $id, $pid, '1');
                             ?>
                         </div>
 
