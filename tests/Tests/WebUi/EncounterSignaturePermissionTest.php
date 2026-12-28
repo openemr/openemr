@@ -101,4 +101,19 @@ final class EncounterSignaturePermissionTest extends TestCase
         $this->assertSame('success', $this->sign($http, self::CLINICIAN_PASSWORD, $own, 'Fixture allowed'));
         $this->assertStringContainsString('Fixture allowed', $this->signatureLog($own));
     }
+
+    /**
+     * The tabbed page asks this before it opens an encounter's forms.
+     */
+    #[Test]
+    public function theLockCheckIsAnswered(): void
+    {
+        $response = $this->admin->post($this->baseUrl . self::ESIGN, ['form_params' => [
+            'module' => 'encounter',
+            'method' => 'esign_is_encounter_locked',
+            'encounterId' => $this->encounter,
+        ]]);
+
+        $this->assertSame('false', (string)$response->getBody());
+    }
 }
