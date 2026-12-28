@@ -171,6 +171,9 @@ if ($exclude_policy != "") {
         $log = EDI270::requestRealTimeEligible($res, $X12info, $segTer, $compEleSep, $eFlag);
         $e = strpos((string) $log, "Error:");
         if ($e !== false) {
+            if (!$eFlag && is_string($log)) {
+                $alertmsg = EDI270::eligibilityFailureAlert($log);
+            }
             $log =  text(xlt("One or more transactions failed") .
                 "\n" . $log . "\n");
         }
