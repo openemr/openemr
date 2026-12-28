@@ -17,6 +17,7 @@ use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Http\CurrentRequest;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\OEGlobalsBag;
+use OpenEMR\Services\PortalMessageDelivery;
 use OpenEMR\Services\PortalMessagingRecipients;
 use OpenEMR\Services\PortalMessagingSender;
 use Symfony\Component\HttpFoundation\Response;
@@ -170,25 +171,10 @@ switch ($task) {
     case "reply":
         // Each user has their own copy of the message. Store both or neither: when a send can't be
         // confirmed, the compose page tells the sender to look for the message in their sent list.
-        QueryUtils::inTransaction(function () use (
-            $owner,
-            $note,
-            $title,
-            $header,
-            $noteid,
-            $sid,
-            $sn,
-            $rid,
-            $rn,
-            $task,
-            $reply_noteid
-        ): void {
-            $senderCopy = sendMail($owner, $note, $title, $header, $noteid, $sid, $sn, $rid, $rn, $task === 'reply' ? 'Reply' : 'New');
-            $recipientCopy = sendMail($rid, $note, $title, $header, $noteid, $sid, $sn, $rid, $rn, 'New', $reply_noteid);
-            if ($senderCopy !== 1 || $recipientCopy !== 1) {
-                throw new \RuntimeException('A copy of the portal message was not stored');
-            }
-        });
+        $delivery = new PortalMessageDelivery(SessionWrapperFactory::getInstance()->getActiveSession());
+        if ($delivery->send($owner, $note, $title, $header, $noteid, $sid, $sn, $rid, $rn, $task === 'reply' ? 'Reply' : 'New', $reply_noteid) !== 1) {
+            throw new \RuntimeException('The portal message was not stored');
+        }
         if (empty($_POST["submit"])) {
             echo 'ok';
         }

@@ -97,7 +97,6 @@
         "note",
         "opcache_invalidate",
         "resolve_rules_sql",
-        "sendMail",
         "setGpRelation",
         "sqlBeginTrans",
         "sqlCommitTrans",

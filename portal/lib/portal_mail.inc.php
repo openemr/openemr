@@ -14,7 +14,11 @@ use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Database\SqlQueryException;
 use OpenEMR\Common\Logging\EventAuditLogger;
 use OpenEMR\Common\Session\SessionWrapperFactory;
+use OpenEMR\Services\PortalMessageDelivery;
 
+/**
+ * @deprecated Stores one copy. Use PortalMessageDelivery::send(), which stores both.
+ */
 function addPortalMailboxMail(
     $owner,
     $newtext,
@@ -31,53 +35,9 @@ function addPortalMailboxMail(
     $rn = '',
     $replyid = 0
 ): int {
-    if (empty($datetime)) {
-        $datetime = date('Y-m-d H:i:s');
-    }
+    $delivery = new PortalMessageDelivery(SessionWrapperFactory::getInstance()->getActiveSession());
 
-    $session = SessionWrapperFactory::getInstance()->getActiveSession();
-    $user = $session->get('portal_username') ?: $session->get('authUser');
-    // make inactive if set as Done
-    if ($message_status == "Done") {
-        $activity = 0;
-    }
-
-    $body = $newtext;
-    $isSenderCopy = $owner == $sid;
-    $startsChain = $master_note == '0';
-    // The row's own id isn't known until it is inserted, so a new chain is numbered afterward.
-    $noteId = !$startsChain && is_numeric($master_note) ? (int) $master_note : 0;
-    // The sender's copy starts its own chain. The recipient's copy joins the chain it replies to, or
-    // starts its own and points replies at the sender's copy.
-    $chainsFor = static fn(int $noteId, int $senderCopyId): array => match (true) {
-        $isSenderCopy => [$noteId, $noteId],
-        (bool) $replyid => [$replyid, $noteId],
-        default => [$noteId, $senderCopyId],
-    };
-    [$mailChain, $replyMailChain] = $chainsFor($noteId, $noteId - 1);
-
-    // sqlInsert() exits on an error, which would skip the rollback of a caller's transaction.
-    $id = QueryUtils::sqlInsert(
-        "INSERT INTO onsite_mail (date, body, owner, user, groupname, " .
-            "authorized, activity, title, assigned_to, message_status, mail_chain, sender_id, sender_name, recipient_id, recipient_name, reply_mail_chain) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?,?)",
-        [$datetime, $body, $owner, $user, 'Default', $authorized, $activity, $title, $assigned_to, $message_status, $mailChain, $sid, $sn, $rid, $rn, $replyMailChain]
-    );
-
-    if ($startsChain) {
-        // The sender's copy is stored just before the recipient's.
-        $senderCopyId = $isSenderCopy ? $id : QueryUtils::fetchSingleValue(
-            'SELECT MAX(id) AS sender_copy_id FROM onsite_mail WHERE owner = ? AND sender_id = ? AND id < ?',
-            'sender_copy_id',
-            [$sid, $sid, $id]
-        );
-        [$mailChain, $replyMailChain] = $chainsFor($id, is_numeric($senderCopyId) ? (int) $senderCopyId : $id);
-        QueryUtils::sqlStatementThrowException(
-            'UPDATE onsite_mail SET mail_chain = ?, reply_mail_chain = ? WHERE id = ?',
-            [$mailChain, $replyMailChain, $id]
-        );
-    }
-
-    return $id;
+    return $delivery->storeCopy($owner, $newtext, $authorized, $activity, $title, $assigned_to, $datetime, $message_status, $master_note, $sid, $sn, $rid, $rn, $replyid);
 }
 
 function getPortalPatientDeleted($owner = '', $limit = '', $offset = 0, $search = ''): array
@@ -334,6 +294,9 @@ function getMails($owner, $dotype, $nsrch, $nfsrch)
     }
 }
 
+/**
+ * @deprecated Stores one copy, so the other can be lost. Use PortalMessageDelivery::send().
+ */
 function sendMail($owner, $note, $title, $to, $noteid, $sid, $sn, $rid, $rn, $status = 'New', $replyid = ''): int|string
 {
     if (!$title) {
