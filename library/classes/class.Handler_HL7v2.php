@@ -1,5 +1,13 @@
 <?php
 
+/**
+ * HL7 v2 message handler
+ *
+ * @package   OpenEMR
+ * @link      https://www.open-emr.org
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+ */
+
     // $Id$
     // $Author$
 
@@ -42,5 +50,5 @@ class Handler_HL7v2
         }
 
         return $target;
-    } // end method _StripToNumeric
-} // end class Handler_HL7v2
+    }
+}

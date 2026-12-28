@@ -503,7 +503,7 @@ function normal_generate_receipt($patient_id, $encounter = 0): void
     </body>
     </html>
     <?php // echoing the closing tags for receipts
-} // end function normal_generate_receipt()
+}
 ?>
     <?php
 

@@ -219,9 +219,6 @@ class Rule
         }
     }
 
-    /**
-     * @return string|null
-     */
     public function getFeedback(): ?string
     {
         return $this->feedback;

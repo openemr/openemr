@@ -246,7 +246,7 @@ function salesByItemLineItem(int $patient_id, int $encounter_id, string $rowcat,
     $productqty   += $qty;
     $catqty       += $qty;
     $grandqty     += $qty;
-} // end function
+}
 
 $form_from_date = (isset($_POST['form_from_date'])) ? DateToYYYYMMDD($_POST['form_from_date']) : date('Y-m-d');
 $form_to_date   = (isset($_POST['form_to_date'])) ? DateToYYYYMMDD($_POST['form_to_date']) : date('Y-m-d');

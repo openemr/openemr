@@ -23,10 +23,12 @@ use OpenEMR\Rector\Rules\SafeIdenticalOverEqualRector;
 use OpenEMR\Rector\Rules\StrictBase64DecodeToConstantTimeRector;
 use Rector\Caching\ValueObject\Storage\FileCacheStorage;
 use Rector\CodeQuality\Rector\Equal\UseIdenticalOverEqualWithSameTypeRector;
+use Rector\CodeQuality\Rector\NotEqual\CommonNotEqualRector;
 use Rector\CodingStyle\Rector\ArrowFunction\ArrowFunctionDelegatingCallToFirstClassCallableRector;
 use Rector\CodingStyle\Rector\FuncCall\StrictArraySearchRector;
 use Rector\Config\RectorConfig;
 use Rector\DeadCode\Rector\ClassMethod\RemoveReturnTagIncompatibleWithNativeTypeRector;
+use Rector\DeadCode\Rector\ClassMethod\RemoveUselessUnionReturnDocblockRector;
 use Rector\DeadCode\Rector\If_\RemoveAlwaysTrueIfConditionRector;
 use Rector\Php80\Rector\Class_\ClassPropertyAssignToConstructorPromotionRector;
 use Rector\Php83\Rector\ClassConst\AddTypeToConstRector;
@@ -241,6 +243,7 @@ return RectorConfig::configure()
         AddReturnTypeDeclarationFromYieldsRector::class,
         CatchExceptionToThrowableRector::class,
         ClosureReturnTypeRector::class,
+        CommonNotEqualRector::class,
         ConsolidateImportsRector::class,
         FilterInputToRequestRector::class,
         IfElseIfChainToMatchRector::class,
@@ -250,6 +253,7 @@ return RectorConfig::configure()
         OEGlobalsBagTypedGettersRector::class,
         RemoveAlwaysTrueIfConditionRector::class,
         RemoveReturnTagIncompatibleWithNativeTypeRector::class,
+        RemoveUselessUnionReturnDocblockRector::class,
         RemoveUselessDocblockSummaryRector::class,
         SafeIdenticalOverEqualRector::class,
         StrictBase64DecodeToConstantTimeRector::class,

@@ -869,7 +869,7 @@ function csv_dirfile_list($type)
 
     //
     return $dirfiles;
-} // end function
+}
 
 
 /**
@@ -923,7 +923,7 @@ function csv_processed_files_list($type)
     // remove the header row, but avoid NULL or false
     $ret_ar = (empty($processed_files)) ? $processed_files : array_slice($processed_files, 1);
     return $ret_ar;
-} // end function
+}
 
 
 /**
