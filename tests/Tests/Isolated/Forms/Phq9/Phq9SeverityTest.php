@@ -142,6 +142,20 @@ final class Phq9SeverityTest extends TestCase
         $this->assertTrue($summary->showsItemNineNote());
     }
 
+    #[Test]
+    public function savedRowTotalCountsOnlyTheNineScoredItems(): void
+    {
+        $summary = Phq9ReportSummary::fromRow($this->row([
+            'suicide_score' => 1,
+            'interest_extra_info' => 4,
+            'difficulty' => 3,
+        ]));
+
+        $this->assertSame(1, $summary->total);
+        $this->assertSame(Phq9Severity::Minimal, $summary->severity);
+        $this->assertTrue($summary->showsItemNineNote());
+    }
+
     /**
      * @param array<string, int|float> $scores
      * @return array<string, int|float>
