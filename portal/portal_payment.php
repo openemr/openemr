@@ -689,7 +689,7 @@ if ($alertmsg === '' && ($isSave || $isReceipt)) {
                 document.getElementById('radio_type_of_payment1').checked == false
                 && document.getElementById('radio_type_of_payment2').checked == false
                 && document.getElementById('radio_type_of_payment4').checked == false) {
-                alert("<?php // echo addslashes( xl('Please Select Type Of Payment.')) ?>");
+                alert(<?php echo xlj('Please Select Type Of Payment.'); ?>);
                 return false;
             }
             if (document.getElementById('radio_type_of_payment_self1').checked == true || document.getElementById('radio_type_of_payment1').checked == true) {
