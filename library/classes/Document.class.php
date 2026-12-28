@@ -1000,7 +1000,8 @@ class Document extends ORDataObject
      * @param  string  $foreign_reference_id The table id to another table record in OpenEMR
      * @param  string  $foreign_reference_table The table name of the foreign_reference_id this document refers to.
      * @return string                Empty string if success, otherwise error message text
-     * @throws SqlQueryException if the document's category cannot be saved; then the document isn't stored either
+     * @throws SqlQueryException if the caller has a transaction open and the document or its category cannot be
+     *                           saved; the caller must roll back. Without one, this returns an error message.
      */
     public function createDocument(
         $patient_id,
@@ -1181,11 +1182,19 @@ class Document extends ORDataObject
         $this->date_expires = $date_expires;
         $this->encounter_id = $encounter_id;
         $this->set_foreign_id($patient_id);
-        // A second BEGIN would commit the caller's transaction, so join it when there is one.
+        // A second BEGIN would commit the caller's transaction, so join it when there is one. Then a
+        // failure must reach the caller, because only the caller can roll back.
         if (QueryUtils::isInTransaction()) {
             $this->persistInCategory($category_id);
         } else {
-            QueryUtils::inTransaction(fn() => $this->persistInCategory($category_id));
+            try {
+                QueryUtils::inTransaction(fn() => $this->persistInCategory($category_id));
+            } catch (SqlQueryException $e) {
+                ServiceContainer::getLogger()->error('A new document was not stored', ['category_id' => $category_id, 'exception' => $e]);
+                // Some callers read only the ID, so it must not name the row that was rolled back.
+                $this->set_id('');
+                return xl('The document could not be saved');
+            }
         }
 
         // Notify listeners after the document row exists. Fail-open: a throwing
@@ -1231,7 +1240,7 @@ class Document extends ORDataObject
      * Saves the document and its category link. Call it in a transaction: can_access() allows a
      * document that has no category, so one must never be stored without the link it was given.
      *
-     * @throws SqlQueryException if the link cannot be saved
+     * @throws SqlQueryException if the document or its link cannot be saved
      */
     private function persistInCategory(mixed $categoryId): void
     {

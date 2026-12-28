@@ -14,6 +14,7 @@ declare(strict_types=1);
 
 namespace OpenEMR\Tests\Services;
 
+use C_Document;
 use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\DriverManager;
 use Document;
@@ -40,6 +41,7 @@ final class DocumentCategoryTransactionTest extends TestCase
 
     protected function setUp(): void
     {
+        require_once __DIR__ . '/../../../controllers/C_Document.class.php';
         $globals = OEGlobalsBag::getInstance();
         $this->storageMethod = $globals->get('document_storage_method');
         $globals->set('document_storage_method', Document::STORAGE_METHOD_FILESYSTEM);
@@ -75,23 +77,40 @@ final class DocumentCategoryTransactionTest extends TestCase
     /** Document::can_access() allows a document that has no category, so one must never be stored. */
     public function testADocumentWhoseCategoryCannotBeSavedIsNotStored(): void
     {
-        // Another connection locks the links, so saving the new one times out.
-        $timeout = self::int(QueryUtils::fetchSingleValue('SELECT @@SESSION.innodb_lock_wait_timeout AS seconds', 'seconds'));
-        QueryUtils::sqlStatementThrowException('SET SESSION innodb_lock_wait_timeout = 1');
-        $this->other->beginTransaction();
-        $failed = false;
-        try {
-            $this->other->fetchAllAssociative('SELECT document_id FROM categories_to_documents FOR UPDATE');
-            $this->createDocument();
-        } catch (SqlQueryException) {
-            $failed = true;
-        } finally {
-            $this->other->rollBack();
-            QueryUtils::sqlStatementThrowException('SET SESSION innodb_lock_wait_timeout = ' . $timeout);
-        }
+        $result = $this->whileLinksAreLocked($this->createDocument(...));
 
+        $this->assertSame(xl('The document could not be saved'), $result, 'the caller is told');
         $this->assertSame([], $this->storedCategories());
-        $this->assertTrue($failed, 'the caller is told');
+        $this->assertSame('', $this->documents[0]->get_id(), 'the ID does not name a document that is not stored');
+        $this->assertFalse(QueryUtils::isInTransaction());
+    }
+
+    public function testAnUploadGoesOnToTheNextFileWhenOneCannotBeSaved(): void
+    {
+        $errors = $this->whileLinksAreLocked(fn(): mixed => $this->upload(['first.txt', 'second.txt']));
+
+        $this->assertIsString($errors);
+        $this->assertSame(2, substr_count($errors, xl('The document could not be saved')), 'each file is tried and reported');
+        $this->assertSame([], $this->storedCategories());
+
+        $this->assertSame('', $this->upload(['first.txt', 'second.txt']));
+        $this->assertSame([[$this->categoryId], [$this->categoryId]], $this->storedCategories());
+    }
+
+    /** Only the caller can roll back its transaction, so it has to get the exception. */
+    public function testAFailureInACallersTransactionReachesTheCaller(): void
+    {
+        $caught = $this->whileLinksAreLocked(function (): ?SqlQueryException {
+            try {
+                QueryUtils::inTransaction($this->createDocument(...));
+            } catch (SqlQueryException $e) {
+                return $e;
+            }
+            return null;
+        });
+
+        $this->assertInstanceOf(SqlQueryException::class, $caught);
+        $this->assertSame([], $this->storedCategories());
         $this->assertFalse(QueryUtils::isInTransaction());
     }
 
@@ -100,7 +119,8 @@ final class DocumentCategoryTransactionTest extends TestCase
         $caught = null;
         try {
             QueryUtils::inTransaction(function (): never {
-                $this->createDocument();
+                $this->assertSame('', $this->createDocument());
+                $this->assertSame([1, 1], $this->savedCounts(), 'the caller sees the document and its link');
                 $this->assertSame([], $this->storedCategories(), 'nothing is committed before the caller commits');
                 throw new \RuntimeException('the caller failed');
             });
@@ -109,6 +129,7 @@ final class DocumentCategoryTransactionTest extends TestCase
         }
 
         $this->assertSame('the caller failed', $caught->getMessage());
+        $this->assertSame([0, 0], $this->savedCounts());
         $this->assertSame([], $this->storedCategories());
     }
 
@@ -120,6 +141,91 @@ final class DocumentCategoryTransactionTest extends TestCase
         $contents = 'category transaction test';
 
         return $document->createDocument((string) self::PATIENT_ID, $this->categoryId, 'test.txt', 'text/plain', $contents, '', 1, 1);
+    }
+
+    /**
+     * Uploads files to the test patient the way the document screen does.
+     *
+     * @param list<string> $names
+     * @return mixed the error text the screen shows
+     */
+    private function upload(array $names): mixed
+    {
+        $filesystem = new Filesystem();
+        $paths = [];
+        foreach ($names as $name) {
+            $paths[] = $path = $filesystem->tempnam(sys_get_temp_dir(), 'upload');
+            $filesystem->dumpFile($path, $name);
+        }
+        [$postBefore, $filesBefore] = [$_POST, $_FILES];
+        $_FILES = ['file' => [
+            'name' => $names,
+            'type' => array_fill(0, count($names), 'text/plain'),
+            'tmp_name' => $paths,
+            'error' => array_fill(0, count($names), UPLOAD_ERR_OK),
+            'size' => array_map(strlen(...), $names),
+        ]];
+        $_POST = [
+            'process' => 'true',
+            'category_id' => (string) $this->categoryId,
+            'patient_id' => (string) self::PATIENT_ID,
+            'destination' => '',
+        ];
+        $controller = new C_Document();
+        $controller->skipAclCheck();
+        try {
+            $controller->upload_action_process();
+        } finally {
+            [$_POST, $_FILES] = [$postBefore, $filesBefore];
+            $filesystem->remove($paths);
+        }
+
+        $documents = $controller->getTemplateVars('file');
+        $this->assertIsArray($documents);
+        foreach ($documents as $document) {
+            $this->assertInstanceOf(Document::class, $document);
+            $this->documents[] = $document;
+        }
+
+        return $controller->getTemplateVars('error');
+    }
+
+    /**
+     * Runs $action while another connection locks the category links, so saving a new one times out.
+     *
+     * @template T
+     * @param callable(): T $action
+     * @return T
+     */
+    private function whileLinksAreLocked(callable $action): mixed
+    {
+        $timeout = self::int(QueryUtils::fetchSingleValue('SELECT @@SESSION.innodb_lock_wait_timeout AS seconds', 'seconds'));
+        QueryUtils::sqlStatementThrowException('SET SESSION innodb_lock_wait_timeout = 1');
+        $this->other->beginTransaction();
+        try {
+            $this->other->fetchAllAssociative('SELECT document_id FROM categories_to_documents FOR UPDATE');
+            return $action();
+        } finally {
+            $this->other->rollBack();
+            QueryUtils::sqlStatementThrowException('SET SESSION innodb_lock_wait_timeout = ' . $timeout);
+        }
+    }
+
+    /**
+     * What this connection sees, saved but not yet committed rows included.
+     *
+     * @return array{int, int} the test patient's documents and their category links
+     */
+    private function savedCounts(): array
+    {
+        return [
+            self::int(QueryUtils::fetchSingleValue('SELECT COUNT(*) AS total FROM documents WHERE foreign_id = ?', 'total', [self::PATIENT_ID])),
+            self::int(QueryUtils::fetchSingleValue(
+                'SELECT COUNT(*) AS total FROM categories_to_documents AS link INNER JOIN documents ON documents.id = link.document_id WHERE documents.foreign_id = ?',
+                'total',
+                [self::PATIENT_ID],
+            )),
+        ];
     }
 
     /**
