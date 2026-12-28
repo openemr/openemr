@@ -39,7 +39,7 @@ final class PatientIncInsuranceDeprecationTest extends TestCase
     public function testGetInsuranceDataNamesItsReplacements(): void
     {
         $this->expectException(ErrorException::class);
-        $this->expectExceptionMessage('Deprecated: getInsuranceData() is deprecated; use OpenEMR\Services\Insurance\PoliciesOnDay::read() or InsuranceService::getNewestPolicy().');
+        $this->expectExceptionMessage('Deprecated: getInsuranceData() is deprecated; use ' . \OpenEMR\Services\Insurance\PoliciesOnDay::class . '::read() or InsuranceService::getNewestPolicy().');
 
         getInsuranceData(1);
     }
@@ -47,7 +47,7 @@ final class PatientIncInsuranceDeprecationTest extends TestCase
     public function testGetInsuranceDataByDateNamesItsReplacement(): void
     {
         $this->expectException(ErrorException::class);
-        $this->expectExceptionMessage('Deprecated: getInsuranceDataByDate() is deprecated; use OpenEMR\Services\Insurance\PoliciesOnDay::read().');
+        $this->expectExceptionMessage('Deprecated: getInsuranceDataByDate() is deprecated; use ' . \OpenEMR\Services\Insurance\PoliciesOnDay::class . '::read().');
 
         getInsuranceDataByDate(1, '2026-06-01', 'primary');
     }

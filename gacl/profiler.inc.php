@@ -66,11 +66,11 @@ class Profiler
     */
     public function startTimer($name, $desc = "")
     {
-        $this->trace.="start   $name\n";
-        $n=array_push($this->stack, $this->cur_timer);
-        $this->__suspendTimer($this->stack[$n-1]);
+        $this->trace .= "start   $name\n";
+        $n = array_push($this->stack, $this->cur_timer);
+        $this->__suspendTimer($this->stack[$n - 1]);
         $this->startTime[$name] = $this->getMicroTime();
-        $this->cur_timer=$name;
+        $this->cur_timer = $name;
         $this->description[$name] = $desc;
         if (!array_key_exists($name, $this->count)) {
             $this->count[$name] = 1;
@@ -86,14 +86,14 @@ class Profiler
     */
     public function stopTimer($name)
     {
-        $this->trace.="stop    $name\n";
+        $this->trace .= "stop    $name\n";
         $this->endTime[$name] = $this->getMicroTime();
         if (!array_key_exists($name, $this->running)) {
             $this->running[$name] = $this->elapsedTime($name);
         } else {
             $this->running[$name] += $this->elapsedTime($name);
         }
-        $this->cur_timer=array_pop($this->stack);
+        $this->cur_timer = array_pop($this->stack);
         $this->__resumeTimer($this->cur_timer);
     }
 
@@ -111,10 +111,10 @@ class Profiler
         if (array_key_exists($name, $this->endTime)) {
             return ($this->endTime[$name] - $this->startTime[$name]);
         } else {
-            $now=$this->getMicroTime();
+            $now = $this->getMicroTime();
             return ($now - $this->startTime[$name]);
         }
-    }//end start_time
+    }
 
     /**
     *   Measure the elapsed time since the profile class was initialised
@@ -123,7 +123,7 @@ class Profiler
     public function elapsedOverall()
     {
         return($this->getMicroTime() - $this->initTime);
-    }//end start_time
+    }
 
     /**
     *   print out a log of all the timers that were registered
@@ -131,7 +131,7 @@ class Profiler
     */
     public function printTimers($enabled = false)
     {
-        if ($this->output_enabled||$enabled) {
+        if ($this->output_enabled || $enabled) {
             $TimedTotal = 0;
             $tot_perc = 0;
             ksort($this->description);
@@ -147,23 +147,23 @@ class Profiler
                 $total = $this->running[$key];
                 $count = $this->count[$key];
                 $TimedTotal += $total;
-                $perc = ($total/$oaTime)*100;
-                $tot_perc+=$perc;
+                $perc = ($total / $oaTime) * 100;
+                $tot_perc += $perc;
                 // $perc=sprintf("%3.2f", $perc );
-                printf("%3d    %3.4f ms (%3.2f %%)  %s\n", $count, $total*1000, $perc, $key);
+                printf("%3d    %3.4f ms (%3.2f %%)  %s\n", $count, $total * 1000, $perc, $key);
             }
 
             echo "\n";
 
-            $missed=$oaTime-$TimedTotal;
-            $perc = ($missed/$oaTime)*100;
-            $tot_perc+=$perc;
+            $missed = $oaTime - $TimedTotal;
+            $perc = ($missed / $oaTime) * 100;
+            $tot_perc += $perc;
             // $perc=sprintf("%3.2f", $perc );
-            printf("       %3.4f ms (%3.2f %%)  %s\n", $missed*1000, $perc, "Missed");
+            printf("       %3.4f ms (%3.2f %%)  %s\n", $missed * 1000, $perc, "Missed");
 
             echo"============================================================================\n";
 
-            printf("       %3.4f ms (%3.2f %%)  %s\n", $oaTime*1000, $tot_perc, "OVERALL TIME");
+            printf("       %3.4f ms (%3.2f %%)  %s\n", $oaTime * 1000, $tot_perc, "OVERALL TIME");
 
             echo"============================================================================\n";
 
@@ -173,7 +173,7 @@ class Profiler
 
     public function printTrace($enabled = false)
     {
-        if ($this->trace_enabled||$enabled) {
+        if ($this->trace_enabled || $enabled) {
             print("<pre>");
             print("Trace\n$this->trace\n\n");
             print("</pre>");
@@ -188,8 +188,8 @@ class Profiler
     */
     public function getMicroTime()
     {
-        $tmp=explode(" ", microtime());
-        return $tmp[0]+$tmp[1];
+        $tmp = explode(" ", microtime());
+        return $tmp[0] + $tmp[1];
     }
 
     /**
@@ -198,7 +198,7 @@ class Profiler
     */
     public function __resumeTimer($name)
     {
-        $this->trace.="resume  $name\n";
+        $this->trace .= "resume  $name\n";
         $this->startTime[$name] = $this->getMicroTime();
     }
 
@@ -208,7 +208,7 @@ class Profiler
     */
     public function __suspendTimer($name)
     {
-        $this->trace.="suspend $name\n";
+        $this->trace .= "suspend $name\n";
         $this->endTime[$name] = $this->getMicroTime();
         if (!array_key_exists($name, $this->running)) {
             $this->running[$name] = $this->elapsedTime($name);
@@ -231,5 +231,3 @@ function profiler_stop($name): void
         OEGlobalsBag::getInstance()->get("midcom_profiler")->stopTimer($name);
     }
 }
-
-?>

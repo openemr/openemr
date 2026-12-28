@@ -196,7 +196,7 @@ function submitform() {
       alert(alertMsg);
       return false;
     }
-    <?php } ?>
+        <?php } ?>
 
     if (flag === 0) {
         let post_url = $("#user_form").attr("action");

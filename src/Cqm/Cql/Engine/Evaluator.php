@@ -498,8 +498,10 @@ final class Evaluator
         if ($object instanceof Tuple) {
             return $object->elements[$name] ?? null;
         }
-        if ($object instanceof Interval || $object instanceof Code || $object instanceof Quantity || $object instanceof Concept
-            || $object instanceof Ratio || $object instanceof Uncertainty || $object instanceof CqlDateTime || $object instanceof CqlDate) {
+        if (
+            $object instanceof Interval || $object instanceof Code || $object instanceof Quantity || $object instanceof Concept
+            || $object instanceof Ratio || $object instanceof Uncertainty || $object instanceof CqlDateTime || $object instanceof CqlDate
+        ) {
             $properties = get_object_vars($object);
             return $properties[$name] ?? null;
         }

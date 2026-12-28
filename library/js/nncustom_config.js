@@ -148,18 +148,6 @@
             Underline
         ],
         balloonToolbar: ['bold', 'italic', '|', 'bulletedList', 'numberedList'],
-        /* Not sure if this is needed came in the example
-        htmlSupport: {
-            allow: [
-                {
-                    name: /^.*$/,
-                    styles: true,
-                    attributes: true,
-                    classes: true
-                }
-            ]
-        },
-         */
         image: {
             toolbar: [
                 'toggleImageCaption',

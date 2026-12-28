@@ -599,9 +599,11 @@ final readonly class MeasureCalculator
                 $statementRelevance = $relevance[$libraryName][$name] ?? 'NA';
                 $isSupplemental = self::listsStatement($sets, 'supplemental_data_elements', $name);
                 $isRiskAdjustment = self::listsStatement($sets, 'risk_adjustment_variables', $name);
-                if ((!($this->measure['calculate_sdes'] ?? false) && $isSupplemental)
+                if (
+                    (!($this->measure['calculate_sdes'] ?? false) && $isSupplemental)
                     || (!($this->measure['calculate_ravs'] ?? false) && $isRiskAdjustment)
-                    || $statementRelevance === 'NA') {
+                    || $statementRelevance === 'NA'
+                ) {
                     $final = 'NA';
                 } elseif ($statementRelevance === 'FALSE' || !isset($localIds[$libraryName])) {
                     $final = 'UNHIT';

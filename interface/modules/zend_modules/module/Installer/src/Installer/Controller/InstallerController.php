@@ -108,7 +108,7 @@ class InstallerController extends AbstractActionController
         $dp = opendir($dir_path);
         $inDirCustom = [];
         for ($i = 0; false != ($file_name = readdir($dp)); $i++) {
-            if (!in_array($file_name, [".", "..", "Application"]) && is_dir($dir_path . $file_name)) {
+            if (!in_array($file_name, [".", "..", "Application"], true) && is_dir($dir_path . $file_name)) {
                 $inDirCustom[$i] = $file_name;
             }
         }
@@ -117,18 +117,18 @@ class InstallerController extends AbstractActionController
         $dp = opendir($dir_path);
         $inDirLaminas = [];
         for ($i = 0; false != ($file_name = readdir($dp)); $i++) {
-            if ($file_name !== "." && $file_name !== ".." && (!in_array($file_name, $coreModules)) && is_dir($dir_path . "/" . $file_name)) {
+            if ($file_name !== "." && $file_name !== ".." && (!in_array($file_name, $coreModules, true)) && is_dir($dir_path . "/" . $file_name)) {
                 $inDirLaminas[$i] = $file_name;
             }
         }
         // do not show registered modules in the unregistered list
         foreach ($allModules as $modules) {
-            $key = array_search($modules->modDirectory, $inDirLaminas);
+            $key = array_search($modules->modDirectory, $inDirLaminas, true);
             if ($key !== false) {
                 unset($inDirLaminas[$key]);
                 continue;
             }
-            $key = array_search($modules->modDirectory, $inDirCustom);
+            $key = array_search($modules->modDirectory, $inDirCustom, true);
             if ($key !== false) {
                 unset($inDirCustom[$key]);
             }

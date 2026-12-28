@@ -57,4 +57,4 @@ class CdrAlertManager
             $cdra->update_table();
         }
     }
-} // end of OpenEMR\ClinicalDecisionRules\Interface\RuleLibrary\CdrAlertManager
+}

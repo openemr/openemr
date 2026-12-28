@@ -83,7 +83,7 @@ class MfaUtils
                 ];
             }
         }
-        $scheme = "https://"; // isset($_SERVER['HTTPS']) ? "https://" : "http://";
+        $scheme = "https://";
         $this->appId = $scheme . $_SERVER['HTTP_HOST'];
     }
 

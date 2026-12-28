@@ -960,7 +960,6 @@ class PHPFHIRAutoloader
      * Please see associated documentation for more information on what this method looks for.
      *
      * @param string $class
-     * @return bool|null
      */
     public static function loadClass($class): ?bool
     {

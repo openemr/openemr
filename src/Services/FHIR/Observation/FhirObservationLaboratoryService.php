@@ -156,7 +156,6 @@ class FhirObservationLaboratoryService extends FhirServiceBase implements IPatie
                     });
                 }
             }
-//            $result = $this->service->search($newSearchParams, true);
             $result = $this->getProcedureService()->search($openEMRSearchParameters, true);
             $data = $result->getData() ?? [];
 

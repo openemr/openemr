@@ -179,8 +179,6 @@ class SmokingStatusType implements IOptionFormType
             $res = xl('N/A');
         }
 
-        // $s .= "<td class='text align-top'>$restype</td></tr>";
-        // $s .= "<td class='text align-top'>$resnote</td></tr>";
        // VicarePlus :: Tobacco field has a listbox, text box, date field and 3 radio buttons.
         // changes on 5-jun-2k14 (regarding 'Smoking Status - display SNOMED code description')
         $smoke_codes = getSmokeCodes();
@@ -375,7 +373,7 @@ class SmokingStatusType implements IOptionFormType
 
     protected function smokingDetailsDisabled(string $restype, string $field_id): bool
     {
-        return in_array($restype, ["never" . $field_id, "not_applicable" . $field_id]);
+        return in_array($restype, ["never" . $field_id, "not_applicable" . $field_id], true);
     }
 
     private function buildFormViewSmokerPacksPerDay(string $defaultDisplayClassname, int $smokingQuantity, string $field_id, ?string $smallform, string $lbfonchange, string $disabled): string|false

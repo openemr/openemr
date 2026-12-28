@@ -469,7 +469,7 @@ class HttpRestRequest extends Request implements Stringable
      */
     public function setRequestUserRole(string $requestUserRole): void
     {
-        if (!in_array($requestUserRole, ['patient', 'users', 'system'])) {
+        if (!in_array($requestUserRole, ['patient', 'users', 'system'], true)) {
             throw new InvalidArgumentException("invalid user role found");
         }
         $this->requestUserRole = $requestUserRole;
@@ -523,7 +523,7 @@ class HttpRestRequest extends Request implements Stringable
 
     public function setApiType(string $apiType): void
     {
-        if (!in_array($apiType, ['fhir', 'oemr', 'port'])) {
+        if (!in_array($apiType, ['fhir', 'oemr', 'port'], true)) {
             throw new InvalidArgumentException("invalid api type found");
         }
         $this->apiType = $apiType;

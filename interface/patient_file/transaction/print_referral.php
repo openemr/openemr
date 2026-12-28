@@ -82,8 +82,6 @@ if (!is_file($template_file)) {
 
 $transid = empty($_REQUEST['transid']) ? 0 : $_REQUEST['transid'] + 0;
 
-// if (!$transid) die("Transaction ID is missing!");
-
 if ($transid) {
     $trow = getTransById($transid);
     $patient_id = $trow['pid'];
@@ -149,8 +147,6 @@ if (empty($vrow)) {
     ];
 }
 
-// $facrow = sqlQuery("SELECT name, facility_npi FROM facility ORDER BY " .
-//   "service_location DESC, billing_location DESC, id ASC LIMIT 1");
 $facrow = getFacility(-1);
 
 // Make some items HTML-friendly if they are empty.

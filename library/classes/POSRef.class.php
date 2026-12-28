@@ -61,7 +61,6 @@ class POSRef
      * Get PlaceOfServiceEnum by code
      *
      * @param string $code The place of service code (e.g., "01", "11")
-     * @return PlaceOfServiceEnum|null
      */
     public static function getEnumByCode(string $code): ?PlaceOfServiceEnum
     {
@@ -72,7 +71,6 @@ class POSRef
      * Get untranslated name for a code (useful for FHIR API)
      *
      * @param string $code The place of service code
-     * @return string|null
      */
     public static function getUntranslatedName(string $code): ?string
     {
@@ -84,7 +82,6 @@ class POSRef
      * Get description for a code (useful for FHIR API)
      *
      * @param string $code The place of service code
-     * @return string|null
      */
     public static function getDescription(string $code): ?string
     {

@@ -20,6 +20,7 @@ use OpenEMR\Common\Auth\FirstFactor;
 use OpenEMR\Common\Auth\MfaEnrollmentGate;
 use OpenEMR\Core\OEGlobalsBag;
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Session\Session;
@@ -131,6 +132,25 @@ class MfaEnrollmentGateTest extends TestCase
         $this->assertFalse(MfaEnrollmentGate::isHeld($session));
     }
 
+    #[TestWith([FirstFactor::Password])]
+    #[TestWith([FirstFactor::GoogleSignIn])]
+    #[TestWith([FirstFactor::Oidc])]
+    public function testASignInIsUndecidedUntilItIsHeldOrReleased(FirstFactor $firstFactor): void
+    {
+        $session = new Session(new MockArraySessionStorage());
+        $this->assertFalse(MfaEnrollmentGate::isUndecided($session), 'A session from before the mark existed counts as decided');
+
+        MfaEnrollmentGate::recordSignIn($session, $firstFactor);
+        $this->assertTrue(MfaEnrollmentGate::isUndecided($session));
+        MfaEnrollmentGate::hold($session);
+        $this->assertFalse(MfaEnrollmentGate::isUndecided($session));
+
+        MfaEnrollmentGate::recordSignIn($session, $firstFactor);
+        $this->assertTrue(MfaEnrollmentGate::isUndecided($session));
+        MfaEnrollmentGate::release($session);
+        $this->assertFalse(MfaEnrollmentGate::isUndecided($session));
+    }
+
     public function testAnUnknownMarkIsNotAHold(): void
     {
         $session = new Session(new MockArraySessionStorage());
@@ -152,6 +172,9 @@ class MfaEnrollmentGateTest extends TestCase
         return [
             'force_mfa off, password' => [FirstFactor::Password, null, false, true, '', false],
             'force_mfa off, Google' => [FirstFactor::GoogleSignIn, 'example.org', false, true, 'example.org', false],
+            'force_mfa off, OIDC' => [FirstFactor::Oidc, null, false, true, '', false],
+            'OIDC, Google setting on' => [FirstFactor::Oidc, null, true, true, '', true],
+            'OIDC, the Google exemption does not apply' => [FirstFactor::Oidc, 'example.org', true, false, 'example.org', true],
             'password, Google setting on' => [FirstFactor::Password, null, true, true, '', true],
             'password, Google setting off' => [FirstFactor::Password, null, true, false, 'example.org', true],
             'password, a stray domain is ignored' => [FirstFactor::Password, 'example.org', true, false, 'example.org', true],
@@ -219,6 +242,8 @@ class MfaEnrollmentGateTest extends TestCase
             'force_mfa turned off' => [FirstFactor::Password, false, true, false, true],
             'Google setting turned off' => [FirstFactor::GoogleSignIn, true, false, false, true],
             'Google setting off, factor registered elsewhere' => [FirstFactor::GoogleSignIn, true, false, true, true],
+            'Google setting off, OIDC sign-in stays held' => [FirstFactor::Oidc, true, false, false, false],
+            'OIDC, factor registered elsewhere' => [FirstFactor::Oidc, true, true, true, true],
             'Google setting off, password sign-in stays held' => [FirstFactor::Password, true, false, false, false],
         ];
     }

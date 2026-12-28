@@ -71,7 +71,7 @@ class PatientAppSubmissionReviewTest extends PantherTestCase
         try {
             $this->insertFixtureData();
             $this->base();
-            $this->login(LoginTestData::username, LoginTestData::password);
+            $this->login(LoginTestData::USERNAME, LoginTestData::PASSWORD);
             // Built while the app shell is loaded: it carries the shell's CSRF token.
             $dashboard = $this->dashboardUrl($this->pid);
             $this->openSubmission();
@@ -105,10 +105,10 @@ class PatientAppSubmissionReviewTest extends PantherTestCase
                     [self::PORTAL_USERNAME, 'submitted as pending', ''],
                     [self::PORTAL_USERNAME, 'read', ''],
                     // Shown on Patient App Submissions.
-                    [LoginTestData::username, 'read', ''],
+                    [LoginTestData::USERNAME, 'read', ''],
                     // Approved, then completed once it is in the chart.
-                    [LoginTestData::username, 'pending to approved', ''],
-                    [LoginTestData::username, 'approved to completed; written to the chart as QuestionnaireResponse/' . $this->requestUuid, ''],
+                    [LoginTestData::USERNAME, 'pending to approved', ''],
+                    [LoginTestData::USERNAME, 'approved to completed; written to the chart as QuestionnaireResponse/' . $this->requestUuid, ''],
                 ],
                 $this->auditTrail(),
                 'The write and the read must be audited as the patient, the view and approval as the staff user'
@@ -154,7 +154,7 @@ class PatientAppSubmissionReviewTest extends PantherTestCase
         try {
             $this->insertFixtureData();
             $this->base();
-            $this->login(LoginTestData::username, LoginTestData::password);
+            $this->login(LoginTestData::USERNAME, LoginTestData::PASSWORD);
             $this->openSubmission();
 
             $note = '#note-' . $this->requestId;
@@ -194,9 +194,9 @@ class PatientAppSubmissionReviewTest extends PantherTestCase
                     [self::PORTAL_USERNAME, 'submitted as pending', ''],
                     [self::PORTAL_USERNAME, 'read', ''],
                     // Shown on the page, and again after the denial with no reason was refused.
-                    [LoginTestData::username, 'read', ''],
-                    [LoginTestData::username, 'read', ''],
-                    [LoginTestData::username, 'pending to denied', 'Answered for the wrong visit'],
+                    [LoginTestData::USERNAME, 'read', ''],
+                    [LoginTestData::USERNAME, 'read', ''],
+                    [LoginTestData::USERNAME, 'pending to denied', 'Answered for the wrong visit'],
                 ],
                 $this->auditTrail(),
                 'The denial must be audited as the staff user, with the reason'

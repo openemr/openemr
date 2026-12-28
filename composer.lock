@@ -2162,16 +2162,16 @@
         },
         {
             "name": "giggsey/libphonenumber-for-php",
-            "version": "9.0.45",
+            "version": "9.0.46",
             "source": {
                 "type": "git",
                 "url": "https://github.com/giggsey/libphonenumber-for-php.git",
-                "reference": "cb0c932fea59ef8c7a9b1ccbc892a41a7c7531be"
+                "reference": "656d778c295d086af87171ef2055712ece453852"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/giggsey/libphonenumber-for-php/zipball/cb0c932fea59ef8c7a9b1ccbc892a41a7c7531be",
-                "reference": "cb0c932fea59ef8c7a9b1ccbc892a41a7c7531be",
+                "url": "https://api.github.com/repos/giggsey/libphonenumber-for-php/zipball/656d778c295d086af87171ef2055712ece453852",
+                "reference": "656d778c295d086af87171ef2055712ece453852",
                 "shasum": ""
             },
             "require": {
@@ -2234,7 +2234,7 @@
                 "issues": "https://github.com/giggsey/libphonenumber-for-php/issues",
                 "source": "https://github.com/giggsey/libphonenumber-for-php"
             },
-            "time": "2026-12-04T12:15:06+00:00"
+            "time": "2026-12-21T14:12:41+00:00"
         },
         {
             "name": "giggsey/locale",
@@ -7086,20 +7086,20 @@
         },
         {
             "name": "php-http/discovery",
-            "version": "1.21.0",
+            "version": "1.22.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/php-http/discovery.git",
-                "reference": "ada129ac8a187eadcd9ebaaa48ff6f989bd179f6"
+                "reference": "8fdd81fe05de32d28b33391771124a6080f6b8ce"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/php-http/discovery/zipball/ada129ac8a187eadcd9ebaaa48ff6f989bd179f6",
-                "reference": "ada129ac8a187eadcd9ebaaa48ff6f989bd179f6",
+                "url": "https://api.github.com/repos/php-http/discovery/zipball/8fdd81fe05de32d28b33391771124a6080f6b8ce",
+                "reference": "8fdd81fe05de32d28b33391771124a6080f6b8ce",
                 "shasum": ""
             },
             "require": {
-                "composer-plugin-api": "^1.0|^2.0",
+                "composer-plugin-api": "^1.0 || ^2.2",
                 "php": "^7.1 || ^8.0"
             },
             "conflict": {
@@ -7114,11 +7114,9 @@
                 "psr/http-message-implementation": "*"
             },
             "require-dev": {
-                "composer/composer": "^1.0.2|^2.0",
+                "composer/composer": "^2.2.27",
                 "php-http/httplug": "^1.0 || ^2.0",
                 "php-http/message-factory": "^1.0",
-                "phpspec/phpspec": "^5.1 || ^6.1 || ^7.3 || ^8.0",
-                "sebastian/comparator": "^3.0.5 || ^4.0.8",
                 "symfony/phpunit-bridge": "^6.4.4 || ^7.0.1 || ^8.0"
             },
             "type": "composer-plugin",
@@ -7158,9 +7156,9 @@
             ],
             "support": {
                 "issues": "https://github.com/php-http/discovery/issues",
-                "source": "https://github.com/php-http/discovery/tree/1.21.0"
+                "source": "https://github.com/php-http/discovery/tree/1.22.0"
             },
-            "time": "2026-11-29T13:21:59+00:00"
+            "time": "2026-12-22T15:19:57+00:00"
         },
         {
             "name": "php-http/guzzle7-adapter",
@@ -7777,16 +7775,16 @@
         },
         {
             "name": "phpseclib/phpseclib",
-            "version": "3.0.59",
+            "version": "3.0.60",
             "source": {
                 "type": "git",
                 "url": "https://github.com/phpseclib/phpseclib.git",
-                "reference": "527959f6f26591d532c07cf1c426585ef7279fa9"
+                "reference": "569e9eb99acf2dc7240bfbabdae237ea8e60d5b5"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/phpseclib/phpseclib/zipball/527959f6f26591d532c07cf1c426585ef7279fa9",
-                "reference": "527959f6f26591d532c07cf1c426585ef7279fa9",
+                "url": "https://api.github.com/repos/phpseclib/phpseclib/zipball/569e9eb99acf2dc7240bfbabdae237ea8e60d5b5",
+                "reference": "569e9eb99acf2dc7240bfbabdae237ea8e60d5b5",
                 "shasum": ""
             },
             "require": {
@@ -7795,6 +7793,7 @@
                 "php": ">=5.6.1"
             },
             "require-dev": {
+                "brianium/paratest": "*",
                 "phpunit/phpunit": "*"
             },
             "suggest": {
@@ -7867,7 +7866,7 @@
             ],
             "support": {
                 "issues": "https://github.com/phpseclib/phpseclib/issues",
-                "source": "https://github.com/phpseclib/phpseclib/tree/3.0.59"
+                "source": "https://github.com/phpseclib/phpseclib/tree/3.0.60"
             },
             "funding": [
                 {
@@ -7883,7 +7882,7 @@
                     "type": "tidelift"
                 }
             ],
-            "time": "2026-11-20T07:39:42+00:00"
+            "time": "2026-12-21T05:12:34+00:00"
         },
         {
             "name": "phpstan/phpdoc-parser",
@@ -9727,16 +9726,16 @@
         },
         {
             "name": "smarty/smarty",
-            "version": "v4.6.1",
+            "version": "v4.6.5",
             "source": {
                 "type": "git",
                 "url": "https://github.com/smarty-php/smarty.git",
-                "reference": "3f60fe2058b8b3944907038afc0296a1e55c61b9"
+                "reference": "90a4fc6fe726eaac244d013b59b7b4d22d950dd6"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/smarty-php/smarty/zipball/3f60fe2058b8b3944907038afc0296a1e55c61b9",
-                "reference": "3f60fe2058b8b3944907038afc0296a1e55c61b9",
+                "url": "https://api.github.com/repos/smarty-php/smarty/zipball/90a4fc6fe726eaac244d013b59b7b4d22d950dd6",
+                "reference": "90a4fc6fe726eaac244d013b59b7b4d22d950dd6",
                 "shasum": ""
             },
             "require": {
@@ -9787,7 +9786,7 @@
             "support": {
                 "forum": "https://github.com/smarty-php/smarty/discussions",
                 "issues": "https://github.com/smarty-php/smarty/issues",
-                "source": "https://github.com/smarty-php/smarty/tree/v4.6.1"
+                "source": "https://github.com/smarty-php/smarty/tree/v4.6.5"
             },
             "funding": [
                 {
@@ -9795,7 +9794,7 @@
                     "type": "github"
                 }
             ],
-            "time": "2026-11-27T09:56:39+00:00"
+            "time": "2026-12-20T23:31:48+00:00"
         },
         {
             "name": "stripe/stripe-php",
@@ -12937,29 +12936,29 @@
         },
         {
             "name": "tecnickcom/tc-lib-barcode",
-            "version": "2.18.0",
+            "version": "2.18.1",
             "source": {
                 "type": "git",
                 "url": "https://github.com/tecnickcom/tc-lib-barcode.git",
-                "reference": "6cd09a5a46d3bf7aaffdd4ac89e108e4d9360cd1"
+                "reference": "ad3d280cfffa3317288ed52cb7ce5375d90556db"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/tecnickcom/tc-lib-barcode/zipball/6cd09a5a46d3bf7aaffdd4ac89e108e4d9360cd1",
-                "reference": "6cd09a5a46d3bf7aaffdd4ac89e108e4d9360cd1",
+                "url": "https://api.github.com/repos/tecnickcom/tc-lib-barcode/zipball/ad3d280cfffa3317288ed52cb7ce5375d90556db",
+                "reference": "ad3d280cfffa3317288ed52cb7ce5375d90556db",
                 "shasum": ""
             },
             "require": {
                 "ext-ctype": "*",
                 "ext-pcre": "*",
                 "php": "^8.3",
-                "tecnickcom/tc-lib-color": "~3.3.0"
+                "tecnickcom/tc-lib-color": "~3.3.1"
             },
             "require-dev": {
-                "carthage-software/mago": "1.68.0",
+                "carthage-software/mago": "1.69.0",
                 "ext-gd": "*",
                 "pdepend/pdepend": "~3.1.0",
-                "phpunit/phpunit": "~12.5.50 || ~13.5.4"
+                "phpunit/phpunit": "~12.5.50 || ~13.5.5"
             },
             "suggest": {
                 "ext-bcmath": "Speeds up the arbitrary precision arithmetic used by the IMB and PDF417 barcode types (a pure-PHP implementation is used when missing)",
@@ -13069,20 +13068,20 @@
                     "type": "github"
                 }
             ],
-            "time": "2026-12-22T12:20:29+00:00"
+            "time": "2026-12-23T13:42:40+00:00"
         },
         {
             "name": "tecnickcom/tc-lib-color",
-            "version": "3.3.0",
+            "version": "3.3.1",
             "source": {
                 "type": "git",
                 "url": "https://github.com/tecnickcom/tc-lib-color.git",
-                "reference": "381ca85fe3d4bc9751fa75d01b25e82b4daf3ac5"
+                "reference": "3afef9e497be28a347ed1cb62b94a8173d27dd05"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/tecnickcom/tc-lib-color/zipball/381ca85fe3d4bc9751fa75d01b25e82b4daf3ac5",
-                "reference": "381ca85fe3d4bc9751fa75d01b25e82b4daf3ac5",
+                "url": "https://api.github.com/repos/tecnickcom/tc-lib-color/zipball/3afef9e497be28a347ed1cb62b94a8173d27dd05",
+                "reference": "3afef9e497be28a347ed1cb62b94a8173d27dd05",
                 "shasum": ""
             },
             "require": {
@@ -13090,9 +13089,9 @@
                 "php": "^8.3"
             },
             "require-dev": {
-                "carthage-software/mago": "1.68.0",
+                "carthage-software/mago": "1.69.0",
                 "pdepend/pdepend": "~3.1.0",
-                "phpunit/phpunit": "~12.5.50 || ~13.5.4"
+                "phpunit/phpunit": "~12.5.50 || ~13.5.5"
             },
             "type": "library",
             "autoload": {
@@ -13145,20 +13144,20 @@
                     "type": "github"
                 }
             ],
-            "time": "2026-12-22T12:12:51+00:00"
+            "time": "2026-12-23T13:39:20+00:00"
         },
         {
             "name": "twig/twig",
-            "version": "v3.31.1",
+            "version": "v3.32.1",
             "source": {
                 "type": "git",
                 "url": "https://github.com/twigphp/Twig.git",
-                "reference": "6f6ec372231b53d1d564567a78beb8844cafa132"
+                "reference": "8e37d923b298a6a82023b741ec49db46bf443689"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/twigphp/Twig/zipball/6f6ec372231b53d1d564567a78beb8844cafa132",
-                "reference": "6f6ec372231b53d1d564567a78beb8844cafa132",
+                "url": "https://api.github.com/repos/twigphp/Twig/zipball/8e37d923b298a6a82023b741ec49db46bf443689",
+                "reference": "8e37d923b298a6a82023b741ec49db46bf443689",
                 "shasum": ""
             },
             "require": {
@@ -13213,7 +13212,7 @@
             ],
             "support": {
                 "issues": "https://github.com/twigphp/Twig/issues",
-                "source": "https://github.com/twigphp/Twig/tree/v3.31.1"
+                "source": "https://github.com/twigphp/Twig/tree/v3.32.1"
             },
             "funding": [
                 {
@@ -13225,7 +13224,7 @@
                     "type": "tidelift"
                 }
             ],
-            "time": "2026-11-24T12:48:40+00:00"
+            "time": "2026-12-21T07:59:46+00:00"
         },
         {
             "name": "vlucas/phpdotenv",
@@ -15171,11 +15170,11 @@
         },
         {
             "name": "phpstan/phpstan",
-            "version": "2.4.0",
+            "version": "2.4.1",
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/phpstan/phpstan/zipball/ea68c21b4f16a6969196a8c663dcf58e7bae5504",
-                "reference": "ea68c21b4f16a6969196a8c663dcf58e7bae5504",
+                "url": "https://api.github.com/repos/phpstan/phpstan/zipball/bbf7021779e4d878e07921175373886dc8464944",
+                "reference": "bbf7021779e4d878e07921175373886dc8464944",
                 "shasum": ""
             },
             "require": {
@@ -15231,7 +15230,7 @@
                     "type": "github"
                 }
             ],
-            "time": "2026-12-04T09:27:29+00:00"
+            "time": "2026-12-21T22:18:31+00:00"
         },
         {
             "name": "phpstan/phpstan-deprecation-rules",

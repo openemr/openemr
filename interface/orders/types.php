@@ -364,7 +364,6 @@ if ($popup && $_POST['form_save'] ?? '') {
     </div><!--End of Container div-->
     <?php
     // home of the help modal ;)
-    // $GLOBALS['enable_help'] = 0; // Please comment out line if you want help modal to function on this page
     if (OEGlobalsBag::getInstance()->get('enable_help') == 1) {
         echo "<script>var helpFile = 'configure_orders_help.php'</script>";
         // help_modal.php lives in interface, set path accordingly

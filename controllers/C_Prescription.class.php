@@ -390,8 +390,6 @@ class C_Prescription extends Controller
             return;
         }
 
-        // print_r($_POST);
-
     // Stupid Smarty code treats empty values as not specified values.
     // Since active is a checkbox, represent the unchecked state as -1.
         if (empty($_POST['active'])) {
@@ -403,7 +401,6 @@ class C_Prescription extends Controller
 
         $this->prescriptions[0] = new Prescription($_POST['id']);
         parent::populate_object($this->prescriptions[0]);
-        // echo $this->prescriptions[0]->toString(true);
         $this->prescriptions[0]->persist();
         $_POST['process'] = "";
 
@@ -1176,7 +1173,6 @@ class C_Prescription extends Controller
             $toFile = $pdf->ezOutput();
         } else {
             $pdf->ezStream();
-            // $pdf->ezStream(array('compress' => 0)); // for testing with uncompressed output
         }
 
         return;
@@ -1210,8 +1206,6 @@ class C_Prescription extends Controller
         }
 
         $mail->From = OEGlobalsBag::getInstance()->getString('practice_return_email_path');
-//        $mail->FromName = $p->provider->get_name_display();
-//        $text_body  = $p->get_prescription_display();
         $mail->Body = $mailBody;
         $mail->Subject = OEGlobalsBag::getInstance()->getString('openemr_name') . " " . xl("Prescription");
         $mail->AddAddress($email);
@@ -1251,9 +1245,6 @@ class C_Prescription extends Controller
             $this->assign("NO_RESULTS", xl("No results found for") . ": " . $_POST['drug']);
         }
 
-        // print_r($_POST);
-        // $this->assign("PROCESS","");
-
         $_POST['process'] = "";
     }
 
@@ -1282,7 +1273,6 @@ class C_Prescription extends Controller
 
                 $fileName = OEGlobalsBag::getInstance()->get('OE_SITE_DIR') . "/documents/" . $p->get_id() .
                 $p->get_patient_id() . "_fax_.pdf";
-                // print "filename is $fileName";
                 touch($fileName); // php bug
                 $handle = fopen($fileName, "w");
                 if (!$handle) {
@@ -1295,7 +1285,6 @@ class C_Prescription extends Controller
 
                 fclose($handle);
                 $args = " -n -d $faxNum $fileName";
-                // print "command is $cmd $args<br />";
                 exec($cmd . $args);
             }
         } else {
@@ -1313,7 +1302,6 @@ class C_Prescription extends Controller
         $pdf->ezSetMargins(OEGlobalsBag::getInstance()->getInt('rx_top_margin'), OEGlobalsBag::getInstance()->getInt('rx_bottom_margin'), OEGlobalsBag::getInstance()->getInt('rx_left_margin'), OEGlobalsBag::getInstance()->getInt('rx_right_margin'));
         $pdf->selectFont('Helvetica');
 
-        // $print_header = true;
         $on_this_page = 0;
 
         // print prescriptions body
@@ -1321,7 +1309,6 @@ class C_Prescription extends Controller
         $ids = preg_split('/::/', substr((string) $id, 1, strlen((string) $id) - 2), -1, PREG_SPLIT_NO_EMPTY);
         foreach ($ids as $id) {
             $p = new Prescription($id);
-            // if ($print_header == true) {
             if ($on_this_page == 0) {
                 $this->multiprint_header($pdf, $p);
             }
@@ -1330,7 +1317,6 @@ class C_Prescription extends Controller
                 $this->multiprint_footer($pdf);
                 $pdf->ezNewPage();
                 $this->multiprint_header($pdf, $p);
-                // $print_header = false;
                 $on_this_page = 1;
             }
 

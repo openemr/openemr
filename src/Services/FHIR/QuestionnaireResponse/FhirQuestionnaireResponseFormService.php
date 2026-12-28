@@ -406,8 +406,6 @@ class FhirQuestionnaireResponseFormService extends FhirServiceBase implements
     public function createProvenanceResource($dataRecord, $encode = false): FHIRProvenance|string|false
     {
         // we don't return any provenance authorship for this custom resource
-        // if we did return it, we would fill out the following record
-//        $provenance = new FHIRProvenance();
         if (!($dataRecord instanceof OpenEMRFhirQuestionnaireResponse)) {
             throw new BadMethodCallException("Data record should be correct instance class");
         }

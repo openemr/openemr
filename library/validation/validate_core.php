@@ -98,7 +98,6 @@ function validateUsingPageRules($fileNamePath): void
             echo('}');
             echo("\r\n");
             echo('});}}');
-            // echo('$("#'.$key.'").prop("onclick", \'return ');
 
             echo("\r\n");
             echo('catch(err)');

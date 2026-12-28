@@ -14,14 +14,12 @@
 namespace Carecoordination\Model;
 
 use CouchDB;
-use DOMDocument;
 use Dompdf\Dompdf;
 use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\DirectMessaging\ErrorConstants;
 use OpenEMR\Common\Utils\XmlUtils;
 use OpenEMR\Core\OEGlobalsBag;
-use XSLTProcessor;
 
 // TODO: we need to refactor all of this so it can go into a class for this functionality
 require_once(OEGlobalsBag::getInstance()->getProjectDir() . '/ccr/transmitCCD.php');
@@ -213,21 +211,11 @@ class EncountermanagerTable
         return $output;
     }
 
-    public function getCcdaAsHTML(string $ccda)
+    public function getCcdaAsHTML(string $ccda): string
     {
-        $xml = XmlUtils::loadString($ccda);
-        $xsl = new DOMDocument();
         // cda.xsl is self contained with bootstrap and jquery.
         // cda-web.xsl is used when referencing styles from internet.
-        $xsl->load(__DIR__ . '/../../../../../public/xsl/cda.xsl');
-        $proc = new XSLTProcessor();
-        if (!$proc->importStyleSheet($xsl)) { // attach the xsl rules
-            throw new \RuntimeException("CDA Stylesheet could not be found");
-        }
-        $outputFile = sys_get_temp_dir() . '/out_' . time() . '.html';
-        $proc->transformToURI($xml, $outputFile);
-
-        return file_get_contents($outputFile);
+        return XmlUtils::transform($ccda, __DIR__ . '/../../../../../public/xsl/cda.xsl');
     }
 
     /*

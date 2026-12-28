@@ -44,9 +44,9 @@ $user_full_name = $user_name['fname'] . " " . $user_name['lname'];
 // top.restoreSession() either): Cancel and a finished registration sign them out.
 $heldAfter = MfaEnrollmentGate::heldAfter($session);
 $heldForEnrollment = $heldAfter instanceof FirstFactor;
-// A user held after a Google sign-in may have no local password, so enrollment
+// A user held after a Google or OIDC sign-in may have no local password, so enrollment
 // does not ask for one; the session itself is minutes old.
-$confirmsPassword = $heldAfter !== FirstFactor::GoogleSignIn;
+$confirmsPassword = !($heldAfter?->isExternal() ?? false);
 $logoutUrl = OEGlobalsBag::getInstance()->getWebRoot() . '/interface/logout.php';
 // A held user who has a factor by now (registered from another session) is
 // done: sign them out to sign in with it, and never show a held session,

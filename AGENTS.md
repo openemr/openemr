@@ -476,6 +476,7 @@ messages), [PSR-15](https://www.php-fig.org/psr/psr-15/) (middleware),
   - `getString($key)` instead of `(string) get($key)`
   - `getInt($key)` instead of `(int) get($key)`
   - `getBoolean($key)` instead of `(bool) get($key)`
+  - `getArray($key)` instead of `(array) get($key)`
   - `getKernel()` for the Kernel instance
   - Check the parent class for more: `getAlpha()`, `getAlnum()`, `getDigits()`, `getEnum()`
 
@@ -746,7 +747,11 @@ PHPStan runs at level 10 (`max`). Key principles:
   the type not match, and can the source be fixed?
 - **Avoid baselines.** Never add new baseline entries — fix the underlying type
   error. When you change a line that has baseline entries, fix those errors and
-  lower the baseline counts in the same change. Entries on lines you didn't
+  lower the baseline counts in the same change by running
+  `composer phpstan-baseline`. Editing the baseline files by hand makes CI much
+  more likely to fail, because the PHPStan check fails when they differ from what
+  that command generates. The command also records any new errors, so check that
+  the diff adds none. Entries on lines you didn't
   change are out of scope, so a one-line fix in a large legacy file stays one
   line instead of becoming a cleanup of hundreds of entries. The baseline
   records errors by file and message, not by line, so to find the ones on your
@@ -779,6 +784,14 @@ function approveOrder(ClinicalUser $approver, OrderId $orderId): void {}
 When an operation is scoped to a facility or tenant, encode that scope in the
 type (e.g., a scoped repository) rather than relying on runtime checks scattered
 through the codebase.
+
+## Clinical Changes
+
+Keep a change to what clinical information people see, enter, exchange, or act on
+out of a pull request that fixes other bugs or refactors. Clinical changes wait
+for a medical informatics reviewer, and a mixed pull request makes everything in
+it wait too. See
+[Keep Clinical Changes Separate](CONTRIBUTING.md#keep-clinical-changes-separate).
 
 ## Commit Messages
 

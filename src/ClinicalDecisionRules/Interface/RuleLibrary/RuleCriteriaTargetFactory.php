@@ -33,7 +33,7 @@ class RuleCriteriaTargetFactory extends RuleCriteriaFactory
         // get interval
         $result = sqlQuery(self::SQL_RULE_INTERVAL, [$ruleId]);
         $criteria->interval = $result['interval'] ?? 1;
-        $criteria->intervalType = isset($result['value']) ? TimeUnit::from($result['value']) : TimeUnit::from(TimeUnit::Month);
+        $criteria->intervalType = isset($result['value']) ? TimeUnit::from($result['value']) : TimeUnit::from(TimeUnit::MONTH);
     }
 
     /**
@@ -45,7 +45,7 @@ class RuleCriteriaTargetFactory extends RuleCriteriaFactory
     {
         $criteria = parent::buildNewInstance($ruleId, $criteriaType);
         $criteria->interval = 1;
-        $criteria->intervalType = TimeUnit::from(TimeUnit::Month);
+        $criteria->intervalType = TimeUnit::from(TimeUnit::MONTH);
         return $criteria;
     }
 }

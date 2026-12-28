@@ -49,7 +49,6 @@ if (file_exists($fname)) {
 
 $transid = empty($_REQUEST['transid']) ? 0 : $_REQUEST['transid'] + 0;
 $mode    = empty($_POST['mode' ]) ? '' : $_POST['mode' ];
-// $inmode    = $_GET['inmode'];
 $body_onload_code = "";
 
 // Transaction read/write surface; align the permission check with the

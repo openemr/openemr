@@ -636,7 +636,7 @@ if ($_REQUEST['dispensed'] ?? '') {
                                                 if ($adds) {
                                                     ?>
                                                                 <td><?php echo xlt('ADD'); ?></td>
-                                                        <?php }
+                                                <?php }
                                                 ?>
                                                     </tr>
                                                     <tr>
@@ -650,7 +650,7 @@ if ($_REQUEST['dispensed'] ?? '') {
                                                         if ($adds) {
                                                             ?>
                                                                 <td><?php echo text($row['ODADD']); ?></td>
-                                                            <?php } ?>
+                                                        <?php } ?>
                                                     </tr>
                                                     <tr>
                                                         <td colspan="2" class="text-right align-middle font-weight-bold">
@@ -690,7 +690,7 @@ if ($_REQUEST['dispensed'] ?? '') {
                                                         if ($adds) {
                                                             ?>
                                                                 <td><?php echo xlt('ADD'); ?></td>
-                                                            <?php }
+                                                        <?php }
                                                         ?>
                                                     </tr>
                                                     <tr>
@@ -1231,7 +1231,8 @@ if ($refType?->isContactLens()) {
                                 <tr>
                                     <td colspan="2" class="right bold text-uppercase"><?php echo xlt('Brand'); ?>:</td>
                                     <td colspan="4" class="left"><?php echo text($CTLBRANDOD); ?> <?php if ($CTLMANUFACTUREROD) {
-                                        echo "(" . text($CTLMANUFACTUREROD) . ")";} ?></td>
+                                        echo "(" . text($CTLMANUFACTUREROD) . ")";
+                                                                 } ?></td>
                                 </tr>
                                 <tr class="bold">
                                     <td><?php echo xlt('SPH{{Sphere}}'); ?></td>
@@ -1243,7 +1244,7 @@ if ($refType?->isContactLens()) {
                                 if ($adds) {
                                     ?>
                                             <td><?php echo xlt('ADD{{Bifocal Add}}'); ?></td>
-                                        <?php } ?>
+                                <?php } ?>
                                 </tr>
                                 <tr>
                                     <td><input type=text id="CTLODSPH" name="CTLODSPH" value="<?php echo attr($ODSPH); ?>">
@@ -1261,7 +1262,7 @@ if ($refType?->isContactLens()) {
                                         ?>
                                             <td><input type=text id="CTLODADD" name="CTLODADD" value="<?php echo attr($ODADD); ?>">
                                             </td>
-                                        <?php } ?>
+                                    <?php } ?>
                                 </tr>
                                 <tr>
                                     <td colspan="2" class="right bold text-uppercase"><?php echo xlt('Quantity:'); ?></td>
@@ -1278,7 +1279,8 @@ if ($refType?->isContactLens()) {
                                 <tr>
                                     <td colspan="2" class="right bold text-uppercase"><?php echo xlt('Brand'); ?>:</td>
                                     <td colspan="4" class="left"><?php echo text($CTLBRANDOS); ?> <?php if ($CTLMANUFACTUREROS) {
-                                        echo "(" . text($CTLMANUFACTUREROS) . ")";} ?></td>
+                                        echo "(" . text($CTLMANUFACTUREROS) . ")";
+                                                                 } ?></td>
                                 </tr>
                                 <tr class="bold" style="line-height:0.3em;font-size:0.6em;">
                                     <td><?php echo xlt('SPH{{Sphere}}'); ?></td>
@@ -1290,7 +1292,7 @@ if ($refType?->isContactLens()) {
                                     if ($adds) {
                                         ?>
                                             <td><?php echo xlt('ADD{{Bifocal Add}}'); ?></td>
-                                        <?php } ?>
+                                    <?php } ?>
                                 </tr>
                                 <tr>
                                     <td><input type=text id="CTLOSSPH" name="CTLOSSPH" value="<?php echo attr($OSSPH); ?>">
@@ -1307,7 +1309,7 @@ if ($refType?->isContactLens()) {
                                     if ($adds) {
                                         ?>
                                             <td><input type=text id="CTLOSADD" name="CTLOSADD" value="<?php echo attr($OSADD); ?>"></td>
-                                        <?php } ?>
+                                    <?php } ?>
                                 </tr>
                                 <tr>
                                     <td colspan="2" class="right bold text-uppercase"><?php echo xlt('Quantity:'); ?></td>

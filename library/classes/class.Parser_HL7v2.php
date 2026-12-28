@@ -47,7 +47,7 @@ class Parser_HL7v2
             foreach ($classMethods as $method) {
                 if (
                     str_starts_with($method, "get") &&
-                    !in_array($method, $segmentMethods) &&
+                    !in_array($method, $segmentMethods, true) &&
                     $segment->{$method}()
                 ) {
                     $data = $segment->{$method}();

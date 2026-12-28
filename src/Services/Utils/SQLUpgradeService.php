@@ -864,7 +864,7 @@ class SQLUpgradeService implements ISQLUpgradeService
             $sqlUpgradeEvent = new SQLUpgradeEvent($filename, $path, $this);
             $globalsBag->getKernel()->getEventDispatcher()->dispatch($sqlUpgradeEvent, SQLUpgradeEvent::EVENT_UPGRADE_POST);
         }
-    } // end function
+    }
 
     public function flush_echo($string = '')
     {
@@ -1366,19 +1366,6 @@ class SQLUpgradeService implements ISQLUpgradeService
                     "grp_title = '" . add_escape_custom($title) . "'";
                 // grp_title not using $sqlvars because of a bug causing '' to become '0'.
                 $sqlvars = [$form_id, $group_id];
-                /****************************************************************
-                if ($props['notes']) {
-                if (isset($jobj['columns'])) {
-                $query .= ", grp_columns = ?";
-                $sqlvars[] = $jobj['columns'];
-                }
-                if (isset($jobj['size'])) {
-                $query .= ", grp_size = ?";
-                $sqlvars[] = $jobj['size'];
-                }
-                }
-                 ****************************************************************/
-                // $this->echo($query); foreach ($sqlvars as $tmp) $this->echo(" '$tmp'"); $this->echo("<br />\n"); // debugging
                 sqlStatement($query, $sqlvars);
             } // end group
         } // end form
@@ -1407,7 +1394,7 @@ class SQLUpgradeService implements ISQLUpgradeService
                         if (!in_array($add_option, $options) && stripos($mode, 'add') !== false) {
                             $options[] = $add_option;
                         } elseif (in_array($add_option, $options) && stripos($mode, 'remove') !== false) {
-                            $key = array_search($add_option, $options);
+                            $key = array_search($add_option, $options, true);
                             unset($options[$key]);
                         } else {
                             continue;

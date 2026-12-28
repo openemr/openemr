@@ -278,8 +278,10 @@ final class FhirDocumentReferenceAdvanceCareDirectiveServiceUSCore8Test extends 
         foreach ($categories as $category) {
             $codings = $category->getCoding();
             foreach ($codings as $coding) {
-                if ((string)$coding->getSystem() === FhirCodeSystemConstants::LOINC &&
-                    (string)$coding->getCode() === '42348-3') {
+                if (
+                    (string)$coding->getSystem() === FhirCodeSystemConstants::LOINC &&
+                    (string)$coding->getCode() === '42348-3'
+                ) {
                     $hasAdiCategory = true;
 
                     // Verify the display text
@@ -326,8 +328,10 @@ final class FhirDocumentReferenceAdvanceCareDirectiveServiceUSCore8Test extends 
         foreach ($categories as $category) {
             $codings = $category->getCoding();
             foreach ($codings as $coding) {
-                if ((string)$coding->getSystem() === FhirCodeSystemConstants::LOINC &&
-                    (string)$coding->getCode() === '42348-3') {
+                if (
+                    (string)$coding->getSystem() === FhirCodeSystemConstants::LOINC &&
+                    (string)$coding->getCode() === '42348-3'
+                ) {
                     $hasAdiCategory = true;
                     break 2;
                 }
@@ -741,8 +745,10 @@ final class FhirDocumentReferenceAdvanceCareDirectiveServiceUSCore8Test extends 
         $codings = $type->getCoding();
         $foundCode = false;
         foreach ($codings as $coding) {
-            if ((string)$coding->getSystem() === FhirCodeSystemConstants::LOINC &&
-                (string)$coding->getCode() === $expectedCode) {
+            if (
+                (string)$coding->getSystem() === FhirCodeSystemConstants::LOINC &&
+                (string)$coding->getCode() === $expectedCode
+            ) {
                 $foundCode = true;
                 break;
             }

@@ -103,7 +103,7 @@ class ScopePermissionObject
             if ($pos === false) {
                 return false; // invalid character
             }
-            if (in_array($char, $seen)) {
+            if (in_array($char, $seen, true)) {
                 return false; // repeat not allowed
             }
             if ($pos < $lastPos) {

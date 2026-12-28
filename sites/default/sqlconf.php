@@ -1,7 +1,12 @@
 <?php
 
-//  OpenEMR
-//  MySQL Config
+/**
+ * OpenEMR MySQL configuration
+ *
+ * @package   OpenEMR
+ * @link      https://www.open-emr.org
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+ */
 
 $host   = 'localhost';
 $port   = '3306';
@@ -11,7 +16,7 @@ $dbase  = 'openemr';
 
 $sqlconf = [];
 global $sqlconf;
-$sqlconf["host"]= $host;
+$sqlconf["host"] = $host;
 $sqlconf["port"] = $port;
 $sqlconf["login"] = $login;
 $sqlconf["pass"] = $pass;

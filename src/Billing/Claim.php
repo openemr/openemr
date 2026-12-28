@@ -1804,7 +1804,7 @@ class Claim
     // Not Otherwise Classified codes require a description on the SV1 line after the modifiers
     public function cptNOC($prockey): bool
     {
-        return in_array($this->cptCode($prockey), Claim::NOC_CODES);
+        return in_array($this->cptCode($prockey), Claim::NOC_CODES, true);
     }
 
     /**

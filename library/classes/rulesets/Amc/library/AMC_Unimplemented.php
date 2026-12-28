@@ -43,8 +43,6 @@ class AMC_Unimplemented extends AbstractAmcReport implements RsUnimplementedIF, 
 
     /**
      * Returns the hydrated (language translated) data record that was generated
-     *
-     * @return array
      */
     public function hydrateItemizedDataFromRecord($actionData): AmcItemizedActionData
     {

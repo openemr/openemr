@@ -291,18 +291,6 @@ if ($_POST['form_submit']) {
                 } else {
                           ++$areport[$method][2];
                 }
-
-                /*************************************************************
-              // Maybe count as old Client First Visit this year.
-              $regyear = substr($row['regdate'], 0, 4);
-              $thisyear = substr($from_date, 0, 4);
-              if ($regyear && $regyear < $thisyear) {
-                $trow = sqlQuery("SELECT count(*) AS count FROM form_encounter " .
-                  "WHERE date >= '$thisyear-01-01 00:00:00' AND " .
-                  "date < '" . $row['encdate'] . " 00:00:00'");
-                if (empty($trow['count'])) ++$areport[$method][5];
-              }
-                *************************************************************/
             } // end new patient
 
             // Logic for visits.
@@ -365,7 +353,6 @@ if ($_POST['form_submit']) {
     ippf_daily_genHeadCell(xl('Old Clients'), true);
     ippf_daily_genHeadCell(xl('Total Clients'), true);
     ippf_daily_genHeadCell(xl('Contra Clients'), true);
-  // ippf_daily_genHeadCell(xl('O.A.F.V.'       ), true);
     ippf_daily_genHeadCell(xl('Pap Smear'), true);
     ippf_daily_genHeadCell(xl('Preg Test'), true);
     ippf_daily_genHeadCell(xl('Dr Check'), true);
@@ -413,7 +400,7 @@ if ($form_output != 3) {
     <?php if ($form_output == 2) { ?>
  var win = top.printLogPrint ? top : opener.top;
  win.printLogPrint(window);
-<?php } ?>
+    <?php } ?>
 </script>
 
 </body>

@@ -1,5 +1,15 @@
 <?php
 
+/**
+ * Tests for the Clinical Decision Rules edit controller
+ *
+ * @package   OpenEMR
+ * @link      https://www.open-emr.org
+ * @author    Stephen Nielson <snielson@discoverandchange.com>
+ * @copyright Copyright (c) 2024 Stephen Nielson <snielson@discoverandchange.com>
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+ */
+
 namespace OpenEMR\Tests\Unit\ClinicalDecisionRules;
 
 use OpenEMR\ClinicalDecisionRules\Interface\Common;
@@ -72,7 +82,7 @@ class ControllerEditTest extends TestCase
             ,'patient_sex_usage' => 'Test Sex is used'
             ,'patient_sexual_orientation_usage' => 'Test Sexual Orientation is used'
             ,'patient_sodh_usage' => 'Test SODH is used'
-            ,'ruleTypes' => [RuleType::PassiveAlert, RuleType::ActiveAlert]
+            ,'ruleTypes' => [RuleType::PASSIVE_ALERT, RuleType::ACTIVE_ALERT]
         ];
         foreach ($values as $key => $value) {
             $_POST['fld_' . $key] = $value;
