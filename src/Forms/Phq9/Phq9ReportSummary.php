@@ -18,7 +18,7 @@ final class Phq9ReportSummary
 {
     private function __construct(
         public readonly int $total,
-        public readonly int $itemNineScore,
+        public readonly float $itemNineScore,
         public readonly Phq9Severity $severity,
     ) {
     }
@@ -41,14 +41,14 @@ final class Phq9ReportSummary
             'total',
         ];
         $total = 0.0;
-        $itemNineScore = 0;
+        $itemNineScore = 0.0;
         foreach ($row as $key => $value) {
             if (in_array($key, $skipped, true) || !is_numeric($value)) {
                 continue;
             }
             $total += (float) $value;
             if ($key === 'suicide_score') {
-                $itemNineScore = (int) $value;
+                $itemNineScore = (float) $value;
             }
         }
         $total = (int) $total;
