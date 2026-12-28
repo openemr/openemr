@@ -47,6 +47,7 @@ $fname = convert_safe_file_dir_name($_GET['key']);
 $location = $_GET['location'] ?? '';
 $claim_file_found = false;
 $claim_file_dir = '';
+$is_temporary = false;
 if ($location === 'tmp') {
     // The temporary files directory is shared with other features (CCDA export,
     // statement PDFs, mPDF scratch output, fax scratch output). Only serve
@@ -57,6 +58,7 @@ if ($location === 'tmp') {
         $claim_file_dir = rtrim(OEGlobalsBag::getInstance()->getString('temporary_files_dir'), DIRECTORY_SEPARATOR) . DIRECTORY_SEPARATOR;
         if (file_exists($claim_file_dir . $fname)) {
             $claim_file_found = true;
+            $is_temporary = true;
         }
     }
 }
@@ -110,10 +112,11 @@ if (!file_exists($fname)) {
     // dump the picture and stop the script
     fpassthru($fp);
 
-    // If the caller sets the delete flag, delete the file when we're done serving it
-    // This is the common case of a temporary file when validation-only is performed
-    // by the BillingProcessor
+    // If the caller sets the delete flag, delete a temporary file when we're done serving it
+    // (the CMS-1500 PDF made when claims are only validated). A batch in a partner or edi
+    // directory is the claim file of record, and may still be waiting to be sent.
     if (
+        $is_temporary &&
         isset($_GET['delete']) &&
         $_GET['delete'] == 1
     ) {
