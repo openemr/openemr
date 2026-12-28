@@ -1218,7 +1218,7 @@ function make_insurance() {
                                         echo attr_url(get_unallocated_payment_id($pid)); ?>"
                                        target="_self"><?php echo xlt('Apply unallocated pre-payments here') ?></a>
                                 </div><br>
-                            <?php endif;  ?>
+                        <?php endif;  ?>
                         <div class="col-12 oe-custom-line">
                             <label class="control-label" for="form_method"><?php echo xlt('Payment Method'); ?>:</label>
                             <select class="form-control" id="form_method" name="form_method" onchange='CheckVisible("yes")'>

@@ -42,7 +42,8 @@ class CareTeamService extends BaseService
             self::PRACTITIONER_TABLE,
             self::FACILITY_TABLE,
             self::CARE_TEAM_TABLE
-            ]);
+            ]
+        );
         parent::__construct(self::CARE_TEAM_TABLE);
     }
 

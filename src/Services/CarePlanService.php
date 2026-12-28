@@ -520,8 +520,7 @@ class CarePlanService extends BaseService
         array $items,
         array $context = [],
         ?int $expectedPid = null
-    ): ProcessingResult
-    {
+    ): ProcessingResult {
         $result = new ProcessingResult();
 
         $existing = QueryUtils::querySingleRow(

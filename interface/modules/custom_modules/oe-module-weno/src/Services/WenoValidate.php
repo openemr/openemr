@@ -133,9 +133,6 @@ class WenoValidate extends ModuleService
         $wenoLog->insertWenoLog($code, $desc);
     }
 
-    /**
-     * @return string|bool
-     */
     private function extractValidationResult($response): string|bool
     {
         if (isset($response['Body']['Error'])) {
@@ -173,9 +170,6 @@ class WenoValidate extends ModuleService
         }
     }
 
-    /**
-     * @return bool|int|string
-     */
     public function verifyEncryptionKey(): bool|int|string
     {
         $payload = $this->buildVerifyEncryptionKey();

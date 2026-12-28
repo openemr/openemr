@@ -31,7 +31,8 @@ final class PasswordChangeGate
     /**
      * Hold the user when a change is required, and release them otherwise.
      * The gate holds only a password sign-in: a user who signed in with Google
-     * never typed the password, and may have no local one for the form to confirm.
+     * or OIDC never typed the password, and may have no local one for the form
+     * to confirm.
      */
     public static function holdIfRequired(SessionInterface $session, LoginPasswordStatus $status): void
     {
@@ -45,7 +46,7 @@ final class PasswordChangeGate
     /**
      * Hold a password sign-in, read its password status, then hold or release
      * it by that status. A read that throws leaves a password sign-in held, not
-     * free. A Google sign-in uses no local password, so neither a required
+     * free. An external sign-in uses no local password, so neither a required
      * change nor expiry applies: skip the read, so nothing can throw before
      * main_screen.php decides the MFA enrollment hold.
      *
@@ -65,7 +66,7 @@ final class PasswordChangeGate
     /**
      * At sign-in, hold a password sign-in until main_screen.php decides its hold,
      * so a failure before that decision leaves it held, and drop any hold an
-     * earlier sign-in left on a Google sign-in. The login form posts to
+     * earlier sign-in left on an external sign-in. The login form posts to
      * main_screen.php, which is reachable while held.
      */
     public static function holdNewSignIn(SessionInterface $session): void

@@ -61,7 +61,7 @@ class RestApiScopeEvent extends Event
 
     public function setApiType(string $apiType): RestApiScopeEvent
     {
-        if (!in_array($apiType, [self::API_TYPE_STANDARD, self::API_TYPE_FHIR])) {
+        if (!in_array($apiType, [self::API_TYPE_STANDARD, self::API_TYPE_FHIR], true)) {
             throw new InvalidArgumentException("Invalid API type: " . $apiType);
         }
         $this->apiType = $apiType;

@@ -172,7 +172,7 @@ class CCDAEventsSubscriber implements EventSubscriberInterface
             $categoryInfo = $event->getCategoryInfo();
             // we are going to setup our onclick event to launch our
             // TODO: do we want to look at our LOINC codes here as that seems to be more accurate than if we went with just names...
-            if (in_array(strtoupper(trim($categoryInfo['name'] ?? "")), ["CCR","CCDA","CCD"])) {
+            if (in_array(strtoupper(trim($categoryInfo['name'] ?? "")), ["CCR","CCDA","CCD"], true)) {
                 $htmlNode = $event->getHtmlTreeNode();
                 $url = $this->viewCcdaUrl . "?docId=" . attr_url($event->getDocumentId());
                 $htmlNode->events = [

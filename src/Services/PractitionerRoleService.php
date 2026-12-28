@@ -566,7 +566,7 @@ class PractitionerRoleService extends BaseService
             $wildcardFields = ['user_name'];
             foreach ($search as $fieldName => $fieldValue) {
                 // support wildcard match on specific fields
-                if (in_array($fieldName, $wildcardFields)) {
+                if (in_array($fieldName, $wildcardFields, true)) {
                     $whereClauses[] = $fieldName . ' LIKE ?';
                     $sqlBindArray[] = '%' . $fieldValue . '%';
                 } else {

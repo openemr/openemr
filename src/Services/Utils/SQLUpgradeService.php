@@ -864,7 +864,7 @@ class SQLUpgradeService implements ISQLUpgradeService
             $sqlUpgradeEvent = new SQLUpgradeEvent($filename, $path, $this);
             $globalsBag->getKernel()->getEventDispatcher()->dispatch($sqlUpgradeEvent, SQLUpgradeEvent::EVENT_UPGRADE_POST);
         }
-    } // end function
+    }
 
     public function flush_echo($string = '')
     {
@@ -1407,7 +1407,7 @@ class SQLUpgradeService implements ISQLUpgradeService
                         if (!in_array($add_option, $options) && stripos($mode, 'add') !== false) {
                             $options[] = $add_option;
                         } elseif (in_array($add_option, $options) && stripos($mode, 'remove') !== false) {
-                            $key = array_search($add_option, $options);
+                            $key = array_search($add_option, $options, true);
                             unset($options[$key]);
                         } else {
                             continue;
@@ -1599,7 +1599,8 @@ class SQLUpgradeService implements ISQLUpgradeService
         }
     }
 
-    private function cleanupCareTeamUUIDMappingsForPatientData(): void {
+    private function cleanupCareTeamUUIDMappingsForPatientData(): void
+    {
         // note these tables can have large amounts of data so we do this with a join to be efficient
         // query before used an IN clause and was timing out on slower machines
         $sql = <<<SQL
@@ -1613,7 +1614,8 @@ SQL;
         QueryUtils::sqlStatementThrowException($sql, [], true);
     }
 
-    private function cleanupCareTeamUUIDMappingsForPatientHistory(): void {
+    private function cleanupCareTeamUUIDMappingsForPatientHistory(): void
+    {
         // note these tables can have large amounts of data so we do this with a join to be efficient
         // query before used an IN clause and was timing out on slower machines
         $sql = <<<SQL

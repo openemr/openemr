@@ -1027,7 +1027,7 @@ class PatientService extends BaseService
 
         // Trim down the incoming patient array to just the whitelisted columns
         foreach ($patient as $k => $v) {
-            if (!in_array($k, $cols)) {
+            if (!in_array($k, $cols, true)) {
                 unset($patient[$k]);
             }
         }

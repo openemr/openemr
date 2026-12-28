@@ -891,5 +891,4 @@ SQL;
     {
         $this->openRequestedPatient();
     }
-
 }

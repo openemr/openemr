@@ -1638,7 +1638,7 @@ if (empty($_GET['prov'])) { ?>
             echo generate_select_list('form_room', 'patient_flow_board_rooms', $pcroom, xl('Room Number'));
         ?>
     </div>
-    <?php } ?>
+<?php } ?>
 </div><!-- status row -->
 <?php
 echo ServiceContainer::getTwig()->render('calendar/add_edit_event/comments_fields.html.twig', [
@@ -1923,7 +1923,8 @@ function SubmitForm() {
         // Check slot availability (a Visit List patient has no slot of its own).
         var mins = parseInt(f.form_hour.value) * 60 + parseInt(f.form_minute.value);
         <?php if (OEGlobalsBag::getInstance()->get('time_display_format')  == 1) :
-            ?>if (f.form_ampm.value == '2' && mins < 720) mins += 720;<?php endif ?>
+            ?>if (f.form_ampm.value == '2' && mins < 720) mins += 720;<?php
+        endif ?>
         find_available('&cktime=' + mins);
     }
     else {

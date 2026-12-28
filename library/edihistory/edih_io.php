@@ -1,6 +1,6 @@
 <?php
 
-/*
+/**
  * edih_io.php
  *
  * @package   OpenEMR
@@ -204,7 +204,7 @@ function edih_disp_file_process(): string
             $dh = opendir($fdir);
             if ($dh) {
                 while (($file = readdir($dh)) !== false) {
-                    if (!in_array($file, ['.', '..', "process_bills.log"])) {
+                    if (!in_array($file, ['.', '..', "process_bills.log"], true)) {
                         $checkdir = true;
                         break;
                     }

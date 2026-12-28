@@ -148,8 +148,11 @@ final class VitalSignsServiceDatabaseTest extends TestCase
         $this->observation(self::PID, '2026-03-02 00:00:00', '3141-9', '70.3', 'kg');
         $this->vitals(self::PID, '2026-03-02 09:00:00', ['bps' => '128', 'weight' => '70.30', 'BMI' => '18.7']);
 
-        $this->assertSame([[self::PID, 'LOINC:39156-5', 18.7]], $this->read(new QdmRequestOne((string)self::PID)),
-            "blood pressure and weight are the imported exams' copies; the BMI is only in the Vitals form");
+        $this->assertSame(
+            [[self::PID, 'LOINC:39156-5', 18.7]],
+            $this->read(new QdmRequestOne((string)self::PID)),
+            "blood pressure and weight are the imported exams' copies; the BMI is only in the Vitals form"
+        );
     }
 
     public function testAnExamInMetricUnitsMatchesItsConvertedVitalsCopy(): void

@@ -137,10 +137,10 @@ final class CalendarViewModelTest extends TestCase
         $GLOBALS['disable_translation'] = true;
         $vm = new CalendarViewModel(viewType: ViewType::Day, firstDayOfWeek: 0);
 
-        self::assertSame('IN',       $vm->translatedCategoryName(2,  'Whatever'));
-        self::assertSame('OUT',      $vm->translatedCategoryName(3,  'Whatever'));
-        self::assertSame('VACATION', $vm->translatedCategoryName(4,  'Whatever'));
-        self::assertSame('LUNCH',    $vm->translatedCategoryName(8,  'Whatever'));
+        self::assertSame('IN', $vm->translatedCategoryName(2, 'Whatever'));
+        self::assertSame('OUT', $vm->translatedCategoryName(3, 'Whatever'));
+        self::assertSame('VACATION', $vm->translatedCategoryName(4, 'Whatever'));
+        self::assertSame('LUNCH', $vm->translatedCategoryName(8, 'Whatever'));
         self::assertSame('RESERVED', $vm->translatedCategoryName(11, 'Whatever'));
     }
 
@@ -149,9 +149,9 @@ final class CalendarViewModelTest extends TestCase
         $GLOBALS['disable_translation'] = true;
         $vm = new CalendarViewModel(viewType: ViewType::Day, firstDayOfWeek: 0);
 
-        self::assertSame('Office Visit',  $vm->translatedCategoryName(5,  'Office Visit'));
-        self::assertSame('Follow-up',     $vm->translatedCategoryName(7,  'Follow-up'));
-        self::assertSame('Anything',      $vm->translatedCategoryName(99, 'Anything'));
+        self::assertSame('Office Visit', $vm->translatedCategoryName(5, 'Office Visit'));
+        self::assertSame('Follow-up', $vm->translatedCategoryName(7, 'Follow-up'));
+        self::assertSame('Anything', $vm->translatedCategoryName(99, 'Anything'));
     }
 
     /**
@@ -200,8 +200,8 @@ final class CalendarViewModelTest extends TestCase
 
         // First cell is Sunday Mar 1.
         self::assertSame('20260301', $cal['weeks'][0][0]['dateYmd']);
-        self::assertSame(1,           $cal['weeks'][0][0]['day']);
-        self::assertSame(0,           $cal['weeks'][0][0]['dayOfWeek']);
+        self::assertSame(1, $cal['weeks'][0][0]['day']);
+        self::assertSame(0, $cal['weeks'][0][0]['dayOfWeek']);
         self::assertTrue($cal['weeks'][0][0]['inMonth']);
         self::assertTrue($cal['weeks'][0][0]['isWeekend']);
         self::assertFalse($cal['weeks'][0][0]['isCurrent']);
@@ -384,10 +384,10 @@ final class CalendarViewModelTest extends TestCase
     {
         $vm = new CalendarViewModel(viewType: ViewType::Day, firstDayOfWeek: 0);
 
-        self::assertSame(0,    $vm->startTimeToMinutes('00:00:00'));
-        self::assertSame(0,    $vm->startTimeToMinutes('00:00'));
-        self::assertSame(540,  $vm->startTimeToMinutes('09:00:00'));
-        self::assertSame(615,  $vm->startTimeToMinutes('10:15:00'));
+        self::assertSame(0, $vm->startTimeToMinutes('00:00:00'));
+        self::assertSame(0, $vm->startTimeToMinutes('00:00'));
+        self::assertSame(540, $vm->startTimeToMinutes('09:00:00'));
+        self::assertSame(615, $vm->startTimeToMinutes('10:15:00'));
         self::assertSame(1439, $vm->startTimeToMinutes('23:59:00'));
     }
 
@@ -418,7 +418,7 @@ final class CalendarViewModelTest extends TestCase
 
         self::assertEqualsWithDelta(0.0, $geo['startInterval'], 0.0001);
         self::assertEqualsWithDelta(1.0, $geo['endInterval'], 0.0001);
-        self::assertSame('0px',  $geo['top']);
+        self::assertSame('0px', $geo['top']);
         self::assertSame('20px', $geo['height']);
     }
 
@@ -479,7 +479,7 @@ final class CalendarViewModelTest extends TestCase
         $positions = $vm->detectEventOverlap($events, $slots, 30, 42);
 
         self::assertSame(100.0, $positions[1]['width']);
-        self::assertSame(0.0,   $positions[1]['leftpos']);
+        self::assertSame(0.0, $positions[1]['leftpos']);
     }
 
     public function testDetectEventOverlapTwoEventsShareSlotHalfAndHalf(): void
@@ -497,7 +497,7 @@ final class CalendarViewModelTest extends TestCase
         $positions = $vm->detectEventOverlap($events, $slots, 30, 42);
 
         self::assertSame(50.0, $positions[1]['width']);
-        self::assertSame(0.0,  $positions[1]['leftpos']);
+        self::assertSame(0.0, $positions[1]['leftpos']);
         self::assertSame(50.0, $positions[2]['width']);
         self::assertSame(50.0, $positions[2]['leftpos']);
     }
@@ -519,7 +519,7 @@ final class CalendarViewModelTest extends TestCase
         $positions = $vm->detectEventOverlap($events, $slots, 30, 42);
 
         // OUT (eid=3) is at leftpos 0; regular (eid=5) is at leftpos 50.
-        self::assertSame(0.0,  $positions[3]['leftpos']);
+        self::assertSame(0.0, $positions[3]['leftpos']);
         self::assertSame(50.0, $positions[5]['leftpos']);
     }
 
@@ -715,8 +715,8 @@ final class CalendarViewModelTest extends TestCase
     {
         $vm = new CalendarViewModel(viewType: ViewType::MonthPrint, firstDayOfWeek: 0);
 
-        self::assertSame('9am',  $vm->formatCompactEventTime('2026-03-15', '09:00:00'));
-        self::assertSame('1pm',  $vm->formatCompactEventTime('2026-03-15', '13:00:00'));
+        self::assertSame('9am', $vm->formatCompactEventTime('2026-03-15', '09:00:00'));
+        self::assertSame('1pm', $vm->formatCompactEventTime('2026-03-15', '13:00:00'));
         self::assertSame('12pm', $vm->formatCompactEventTime('2026-03-15', '12:00:00'));
     }
 
@@ -818,8 +818,8 @@ final class CalendarViewModelTest extends TestCase
     {
         $vm = new CalendarViewModel(viewType: ViewType::DayPrint, firstDayOfWeek: 0);
 
-        self::assertSame(9,  $vm->displayStartHour('09:00:00', true));   // morning unchanged
-        self::assertSame(1,  $vm->displayStartHour('13:00:00', true));   // 1pm
+        self::assertSame(9, $vm->displayStartHour('09:00:00', true));   // morning unchanged
+        self::assertSame(1, $vm->displayStartHour('13:00:00', true));   // 1pm
         self::assertSame(11, $vm->displayStartHour('23:00:00', true));   // 11pm
         self::assertSame(12, $vm->displayStartHour('12:00:00', true));   // noon stays 12
     }

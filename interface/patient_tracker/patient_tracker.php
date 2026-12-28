@@ -374,7 +374,7 @@ if (!($_REQUEST['flb_table'] ?? null)) {
                                     $icon_here[$msg_type] = $msgTypeIcons['SENT']['html'];
                                 } elseif (($row['msg_reply'] == "To Send") || (empty($appointment['stage']))) {
                                     if (
-                                        !in_array($apptStage, ["CONFIRMED", "READ", "SENT", "FAILED"])
+                                        !in_array($apptStage, ["CONFIRMED", "READ", "SENT", "FAILED"], true)
                                     ) {
                                         $appointment[$msg_type]['stage'] = "QUEUED"; // @phpstan-ignore offsetAccess.nonOffsetAccessible
                                         $icon_here[$msg_type] = $msgTypeIcons['SCHEDULED']['html'];

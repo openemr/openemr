@@ -122,7 +122,7 @@ class Form_Signable extends DbRow_Signable implements SignableIF
             escape_sql_column_name($id, [$tbl])
         );
         $sqlBindArray = [ $this->_formId ];
-        if ($limit <> '*') {
+        if ($limit != '*') {
             $sql .= ' LIMIT ?';
             $sqlBindArray[] = (is_numeric($limit) ? (int) $limit : 0);
         }

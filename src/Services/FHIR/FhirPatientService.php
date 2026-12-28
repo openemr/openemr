@@ -353,7 +353,7 @@ class FhirPatientService extends FhirServiceBase implements IFhirExportableResou
     {
 
         if (!empty($dataRecord['phone_home'])) {
-            $patientResource->addTelecom(UtilsService::createContactPoint($dataRecord['phone_home'], 'phone','home'));
+            $patientResource->addTelecom(UtilsService::createContactPoint($dataRecord['phone_home'], 'phone', 'home'));
         }
 
         if (!empty($dataRecord['phone_biz'])) {
@@ -361,14 +361,14 @@ class FhirPatientService extends FhirServiceBase implements IFhirExportableResou
         }
 
         if (!empty($dataRecord['phone_cell'])) {
-            $patientResource->addTelecom(UtilsService::createContactPoint($dataRecord['phone_cell'],'phone',  'mobile'));
+            $patientResource->addTelecom(UtilsService::createContactPoint($dataRecord['phone_cell'], 'phone', 'mobile'));
         }
 
         if (!empty($dataRecord['email'])) {
-            $patientResource->addTelecom(UtilsService::createContactPoint($dataRecord['email'],'email',  'home'));
+            $patientResource->addTelecom(UtilsService::createContactPoint($dataRecord['email'], 'email', 'home'));
         }
         if (!empty($dataRecord['email_direct'])) {
-            $patientResource->addTelecom(UtilsService::createContactPoint($dataRecord['email_direct'],'email','mobile'));
+            $patientResource->addTelecom(UtilsService::createContactPoint($dataRecord['email_direct'], 'email', 'mobile'));
             // "mobile" per spec:
             //    "A telecommunication device that moves and stays with its owner.
             //    May have characteristics of all other use codes, suitable for urgent matters,

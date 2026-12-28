@@ -616,7 +616,7 @@ class X12File
             $seg_text = $segment_ar[$i] ?? '';
             $sn = substr((string) $seg_text, 0, 4);
             // skip over segments that are not envelope boundaries or identifiers
-            if (!in_array(substr($sn, 0, 3), $chk_segs)) {
+            if (!in_array(substr($sn, 0, 3), $chk_segs, true)) {
                 continue;
             }
 

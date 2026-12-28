@@ -192,4 +192,4 @@ class Note extends ORDataObject
 
         return parent::persist();
     }
-} // end of Note
+}

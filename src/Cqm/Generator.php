@@ -196,7 +196,7 @@ class Generator
             }
 
             // Add the qdmVersion attribute unless the base type is one that will provide it
-            if (!in_array((string)$type->attributes()->baseType, ['QDM.QDMBaseType', 'QDM.Entity', 'QDM.Component'])) {
+            if (!in_array((string)$type->attributes()->baseType, ['QDM.QDMBaseType', 'QDM.Entity', 'QDM.Component'], true)) {
                 $attributes[] = [
                     'name' => 'qdmVersion',
                     'type' => 'System.String',

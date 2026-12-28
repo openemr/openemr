@@ -730,11 +730,7 @@ if ($alertmsg === '' && ($isSave || $isReceipt)) {
             e.preventDefault();e.stopPropagation();
             if (typeof $.fn.validateCreditCard !== 'function') {
                 try {
-                    await $.getScript(<?php echo js_escape(
-                        $globalsBag->getString('assets_static_relative') .
-                        '/jquery-creditcardvalidator/jquery.creditCardValidator.js?v=' .
-                        rawurlencode($globalsBag->getString('v_js_includes'))
-                                      ); ?>);
+                    await $.getScript(<?php echo js_escape($globalsBag->getString('assets_static_relative') . '/jquery-creditcardvalidator/jquery.creditCardValidator.js?v=' . rawurlencode($globalsBag->getString('v_js_includes'))); ?>);
                 } catch (error) {
                     alert(<?php echo xlj('Unable to load credit card validation. Please reload and try again.'); ?>);
                     return;
@@ -1427,7 +1423,7 @@ if ($alertmsg === '' && ($isSave || $isReceipt)) {
                         <?php }
                         if ($globalsBag->get('payment_gateway') === 'Stripe') { ?>
                             <button id="stripeSubmit" class="btn btn-primary"><?php echo xlt('Pay Now'); ?></button>
-                                                <?php } ?>
+                        <?php } ?>
                     </div>
                 </div>
             </div>
@@ -1513,4 +1509,4 @@ if ($alertmsg === '' && ($isSave || $isReceipt)) {
     ?>
 
     </body>
-    <?php } // end else display ?>
+<?php } // end else display ?>

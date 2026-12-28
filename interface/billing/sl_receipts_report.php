@@ -642,7 +642,7 @@ $form_facility   = $_POST['form_facility'] ?? null;
                 <td>
                                         <?php echo text(FormatMoney::getBucks($doctotal2)) ?>
                 </td>
-                    <?php } ?>
+                                    <?php } ?>
                 </tr>
                                     <?php
                                 }
@@ -671,7 +671,7 @@ $form_facility   = $_POST['form_facility'] ?? null;
                 <td class="detail">
                                     <?php echo empty($row['irnumber']) ? text($row['invnumber']) : text($row['irnumber']); ?>
                 </td>
-                    <?php } ?>
+                                <?php } ?>
                                 <?php
                                 if ($form_proc_code && $form_proc_codetype) {
                                         echo "  <td class='detail' align='right'>";
@@ -688,12 +688,12 @@ $form_facility   = $_POST['form_facility'] ?? null;
                     <td class="detail">
                                         <?php echo text($insconame) ?>
                     </td>
-                                    <?php } ?>
+                                <?php } ?>
                                 <?php if ($form_procedures) { ?>
                 <td class="detail">
                                     <?php echo text($row['memo']) ?>
                 </td>
-                            <?php } ?>
+                                <?php } ?>
                 <td class="detail">
                                 <?php echo text(FormatMoney::getBucks($amount1)) ?>
                 </td>
@@ -701,7 +701,7 @@ $form_facility   = $_POST['form_facility'] ?? null;
                 <td class="detail">
                                     <?php echo text(FormatMoney::getBucks($amount2)) ?>
                 </td>
-                            <?php } ?>
+                                <?php } ?>
                 </tr>
                                 <?php
                             } // end details
@@ -724,7 +724,7 @@ $form_facility   = $_POST['form_facility'] ?? null;
                 <td>
                             <?php echo text(FormatMoney::getBucks($doctotal2)) ?>
                 </td>
-                <?php } ?>
+                        <?php } ?>
                 </tr>
 
                 <!-- TODO: Replace bgcolor with BS4 !-->
@@ -739,7 +739,7 @@ $form_facility   = $_POST['form_facility'] ?? null;
                 <td>
                             <?php echo text(FormatMoney::getBucks($grandtotal2)) ?>
                 </td>
-                <?php } ?>
+                        <?php } ?>
                 </tr>
                         <?php $report_from_date = oeFormatShortDate($form_from_date)  ;
                         $report_to_date = oeFormatShortDate($form_to_date)  ;

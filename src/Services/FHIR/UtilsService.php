@@ -665,5 +665,4 @@ class UtilsService
             default => null,
         };
     }
-
 }

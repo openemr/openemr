@@ -81,7 +81,7 @@ class C_EncounterVisitForm
 
     private function setMode(?string $mode): void
     {
-        if (in_array($mode, ['new', 'edit', 'followup'])) {
+        if (in_array($mode, ['new', 'edit', 'followup'], true)) {
             $this->mode = $mode;
         } else {
             throw new \InvalidArgumentException('Invalid mode provided');
