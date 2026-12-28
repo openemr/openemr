@@ -27,7 +27,7 @@ async function upload(names, answers, { drop = false } = {}) {
             <form id="form_ccda_import">
                 <input type="file" id="file_uploader" multiple
                     data-upload-url="/upload" data-document-category="7" data-file-location="" data-patient-id="00"
-                    data-drop-image="/ark.png" data-uploading-message="Uploading"
+                    data-csrf-token="page-token" data-drop-image="/ark.png" data-uploading-message="Uploading"
                     data-unsupported-message="Wrong type for" data-failed-message="Problem with">
                 <div id="uploadFlash" style="display: none"><span id="uploadFlashText"></span></div>
                 <div id="status1" style="display: none"></div>
@@ -85,6 +85,7 @@ describe('C-CDA upload', () => {
         const [url, { method, body }] = requests[0];
         expect([url, method]).toEqual(['/upload', 'POST']);
         expect([body.get('document_category'), body.get('patient_id'), body.get('upload')]).toEqual(['7', '00', '1']);
+        expect(body.get('csrf_token_form')).toBe('page-token');
         expect(document.getElementById('status1').style.display).toBe('');
     });
 
