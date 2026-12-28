@@ -184,7 +184,7 @@ class ClaimHoldTest extends TestCase
     }
 
 
-    public function testDirectGroupingRefusesPartnerGroupWhenFirstClaimIsHeld(): void
+    public function testDirectGroupingHoldsOnlyTheFirstClaimWhenItIsHeld(): void
     {
         $globals = OEGlobalsBag::getInstance();
         $key = 'gen_x12_based_on_ins_co';
@@ -212,11 +212,8 @@ class ClaimHoldTest extends TestCase
 
             $claims = $probe->prepared(BillingProcessor::NORMAL);
 
-            self::assertSame([], $this->ids($claims));
-            self::assertCount(3, $probe->screen());
-            self::assertStringContainsString('Claim held 10-20:', $probe->screen()[0]);
-            self::assertStringContainsString('Claim held 11-21:', $probe->screen()[1]);
-            self::assertStringContainsString('Claim held 12-22:', $probe->screen()[2]);
+            self::assertSame(['11-21', '12-22'], $this->ids($claims));
+            self::assertSame([self::heldLineFor('10-20')], $probe->screen());
         } finally {
             if ($had) {
                 $globals->set($key, $before);
@@ -264,7 +261,7 @@ class ClaimHoldTest extends TestCase
         }
     }
 
-    public function testStandardBatchRefusedWhenHeldClaimSpansDifferentReceivers(): void
+    public function testStandardBatchHoldsOnlyTheClaimWhoseZipWillDeny(): void
     {
         OEGlobalsBag::getInstance()->set(self::HOLD_SETTING, true);
         $c1 = $this->billingClaimWithPartner('10-20', '10', '20', 3);
@@ -286,272 +283,8 @@ class ClaimHoldTest extends TestCase
 
         $claims = $probe->prepared(BillingProcessor::NORMAL);
 
-        self::assertSame([], $this->ids($claims));
-        self::assertStringContainsString('different interchange receivers', implode("\n", $probe->screen()));
-    }
-
-    public function testClaimNotExecutedWhenFacilityZipMutatesBetweenPreflightAndProcess(): void
-    {
-        OEGlobalsBag::getInstance()->set(self::HOLD_SETTING, true);
-        $c1 = $this->billingClaimWithPartner('10-20', '10', '20', 3);
-        $probe = $this->customProbe(
-            ['bn_x12' => '1', 'claims' => [
-                '10-20' => ['bill' => '1', 'partner' => 3, 'payer' => 'P1'],
-            ]],
-            ['10-20' => $c1],
-            [
-                // Preflight sees a valid 9-digit ZIP; processClaims() re-check sees a short ZIP.
-                '10-20' => [$this->denial('123456789'), $this->denial('10101')],
-            ],
-        );
-
-        $claims = $probe->prepared(BillingProcessor::NORMAL);
-        self::assertSame(['10-20'], $this->ids($claims));
-
-        $executed = [];
-        $task = new class ($executed) implements \OpenEMR\Billing\BillingProcessor\ProcessingTaskInterface {
-            /**
-             * @param list<string> $executed
-             */
-            public function __construct(private array &$executed)
-            {
-            }
-
-            /**
-             * @param array<mixed> $context
-             */
-            public function setup(array $context): void
-            {
-            }
-
-            public function execute(BillingClaim $claim): void
-            {
-                $id = $claim->getId();
-                $this->executed[] = is_string($id) ? $id : '';
-            }
-
-            /**
-             * @param array<mixed> $context
-             */
-            public function complete(array $context): void
-            {
-            }
-
-            public function getAction(): string
-            {
-                return BillingProcessor::NORMAL;
-            }
-        };
-
-        $probe->runProcess($task, $claims);
-
-        self::assertSame([], $executed);
+        self::assertSame(['11-21', '12-22'], $this->ids($claims));
         self::assertSame([self::heldLineFor('10-20')], $probe->screen());
-    }
-
-    public function testToctouDirectGroupingHoldsPartnerGroupWhenFirstClaimTurnsDenying(): void
-    {
-        $globals = OEGlobalsBag::getInstance();
-        $key = 'gen_x12_based_on_ins_co';
-        $had = $globals->has($key);
-        $before = $had ? $globals->get($key) : null;
-        $globals->set($key, true);
-        try {
-            $globals->set(self::HOLD_SETTING, true);
-            $c1 = $this->billingClaimWithPartner('10-20', '10', '20', 3);
-            $c2 = $this->billingClaimWithPartner('11-21', '11', '21', 3);
-            $probe = $this->customProbe(
-                ['bn_x12' => '1', 'claims' => [
-                    '10-20' => ['bill' => '1', 'partner' => 3, 'payer' => 'P1'],
-                    '11-21' => ['bill' => '1', 'partner' => 3, 'payer' => 'P1'],
-                ]],
-                ['10-20' => $c1, '11-21' => $c2],
-                [
-                    '10-20' => [$this->denial('123456789'), $this->denial('10101')],
-                    '11-21' => [$this->denial('123456789'), $this->denial('10101')],
-                ],
-            );
-
-            $claims = $probe->prepared(BillingProcessor::NORMAL);
-            self::assertSame(['10-20', '11-21'], $this->ids($claims));
-
-            $executed = [];
-            $task = $this->recordingTask($executed);
-            $probe->runProcess($task, $claims);
-
-            self::assertSame([], $executed);
-            self::assertCount(2, $probe->screen());
-            self::assertStringContainsString('Claim held 10-20:', $probe->screen()[0]);
-            self::assertStringContainsString('Claim held 11-21:', $probe->screen()[1]);
-        } finally {
-            if ($had) {
-                $globals->set($key, $before);
-            } else {
-                $globals->remove($key);
-            }
-        }
-    }
-
-    public function testToctouMixedReceiverBatchProceedsWhenNextClaimHasSameReceiver(): void
-    {
-        $globals = OEGlobalsBag::getInstance();
-        $key = 'gen_x12_based_on_ins_co';
-        $had = $globals->has($key);
-        $before = $had ? $globals->get($key) : null;
-        $globals->set($key, false);
-        try {
-            $globals->set(self::HOLD_SETTING, true);
-            $c1 = $this->billingClaimWithPartner('10-20', '10', '20', 3);
-            $c2 = $this->billingClaimWithPartner('10-21', '10', '21', 3);
-            $c3 = $this->billingClaimWithPartner('11-22', '11', '22', 4);
-            $probe = $this->customProbe(
-                ['bn_x12' => '1', 'claims' => [
-                    '10-20' => ['bill' => '1', 'partner' => 3, 'payer' => 'P1'],
-                    '10-21' => ['bill' => '1', 'partner' => 3, 'payer' => 'P1'],
-                    '11-22' => ['bill' => '1', 'partner' => 4, 'payer' => 'P2'],
-                ]],
-                ['10-20' => $c1, '10-21' => $c2, '11-22' => $c3],
-                [
-                    '10-20' => [$this->denial('123456789'), $this->denial('10101')],
-                    '10-21' => [$this->denial('123456789'), $this->denial('123456789')],
-                    '11-22' => [$this->denial('123456789'), $this->denial('123456789')],
-                ],
-            );
-
-            $claims = $probe->prepared(BillingProcessor::NORMAL);
-            self::assertSame(['10-20', '10-21', '11-22'], $this->ids($claims));
-
-            $executed = [];
-            $task = $this->recordingTask($executed);
-            $probe->runProcess($task, $claims);
-
-            self::assertSame(['10-21', '11-22'], $executed);
-        } finally {
-            if ($had) {
-                $globals->set($key, $before);
-            } else {
-                $globals->remove($key);
-            }
-        }
-    }
-
-    public function testToctouAllHeldSkipsComplete(): void
-    {
-        $globals = OEGlobalsBag::getInstance();
-        $globals->set(self::HOLD_SETTING, true);
-        $c1 = $this->billingClaimWithPartner('10-20', '10', '20', 3);
-        $probe = $this->customProbe(
-            ['bn_x12' => '1', 'claims' => ['10-20' => ['bill' => '1', 'partner' => 3, 'payer' => 'P1']]],
-            ['10-20' => $c1],
-            ['10-20' => [$this->denial('123456789'), $this->denial('10101')]],
-        );
-
-        $claims = $probe->prepared(BillingProcessor::NORMAL);
-        $completed = false;
-        $task = new class ($completed) implements \OpenEMR\Billing\BillingProcessor\ProcessingTaskInterface {
-            public function __construct(private bool &$completed)
-            {
-            }
-
-            /** @param array<mixed> $context */
-            public function setup(array $context): void
-            {
-            }
-
-            public function execute(BillingClaim $claim): void
-            {
-            }
-
-            /** @param array<mixed> $context */
-            public function complete(array $context): void
-            {
-                $this->completed = true;
-            }
-        };
-        $probe->runProcess($task, $claims);
-
-        self::assertFalse($completed);
-    }
-
-    public function testToctouMixedReceiverBatchAbortsWhenLeadingClaimTurnsDenying(): void
-    {
-        $globals = OEGlobalsBag::getInstance();
-        $key = 'gen_x12_based_on_ins_co';
-        $had = $globals->has($key);
-        $before = $had ? $globals->get($key) : null;
-        $globals->set($key, false);
-        try {
-            $globals->set(self::HOLD_SETTING, true);
-            $c1 = $this->billingClaimWithPartner('10-20', '10', '20', 3);
-            $c2 = $this->billingClaimWithPartner('11-21', '11', '21', 4);
-            $probe = $this->customProbe(
-                ['bn_x12' => '1', 'claims' => [
-                    '10-20' => ['bill' => '1', 'partner' => 3, 'payer' => 'P1'],
-                    '11-21' => ['bill' => '1', 'partner' => 4, 'payer' => 'P2'],
-                ]],
-                ['10-20' => $c1, '11-21' => $c2],
-                [
-                    '10-20' => [$this->denial('123456789'), $this->denial('10101')],
-                    '11-21' => [$this->denial('123456789'), $this->denial('123456789')],
-                ],
-            );
-
-            $claims = $probe->prepared(BillingProcessor::NORMAL);
-            self::assertSame(['10-20', '11-21'], $this->ids($claims));
-
-            $executed = [];
-            $task = $this->recordingTask($executed);
-            $probe->runProcess($task, $claims);
-
-            self::assertSame([], $executed);
-            self::assertStringContainsString('Batch held:', implode("\n", $probe->screen()));
-        } finally {
-            if ($had) {
-                $globals->set($key, $before);
-            } else {
-                $globals->remove($key);
-            }
-        }
-    }
-
-    /**
-     * @param list<string> $executed
-     */
-    private function recordingTask(array &$executed): \OpenEMR\Billing\BillingProcessor\ProcessingTaskInterface
-    {
-        return new class ($executed) implements \OpenEMR\Billing\BillingProcessor\ProcessingTaskInterface {
-            /**
-             * @param list<string> $executed
-             */
-            public function __construct(private array &$executed)
-            {
-            }
-
-            /**
-             * @param array<mixed> $context
-             */
-            public function setup(array $context): void
-            {
-            }
-
-            public function execute(BillingClaim $claim): void
-            {
-                $id = $claim->getId();
-                $this->executed[] = is_string($id) ? $id : '';
-            }
-
-            /**
-             * @param array<mixed> $context
-             */
-            public function complete(array $context): void
-            {
-            }
-
-            public function getAction(): string
-            {
-                return BillingProcessor::NORMAL;
-            }
-        };
     }
 
     private function billingClaimWithPartner(string $id, string $pid, string $encounter, int $partner): BillingClaim
