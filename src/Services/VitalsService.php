@@ -490,9 +490,10 @@ class VitalsService extends BaseService
      * Retrieves a list of vital records with the passed in vital form excluded. Vitals recorded in an
      * encounter whose sensitivity the user may not open are left out.
      *
+     * @param int|string|null $excludeVitalFormId null leaves no form out
      * @return array
      */
-    public function getVitalsHistoryForPatient($pid, $excludeVitalFormId)
+    public function getVitalsHistoryForPatient(int|string $pid, int|string|null $excludeVitalFormId): array
     {
         if (empty($pid)) {
             throw new \InvalidArgumentException("patient pid is required");

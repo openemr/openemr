@@ -83,7 +83,10 @@ class C_FormVitals
         $i = 1;
         $results = [];
         // eventually we want this just to use the service search date but we will move this here.
-        $records = $vitalsService->getVitalsHistoryForPatient(OEGlobalsBag::getInstance()->get('pid'), $form_id);
+        $records = $vitalsService->getVitalsHistoryForPatient(
+            OEGlobalsBag::getInstance()->getInt('pid'),
+            is_numeric($form_id) ? (int) $form_id : null,
+        );
 
         foreach ($records as $result) {
             $historicalVitals = new FormVitals();
