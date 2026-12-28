@@ -73,13 +73,13 @@ class FHIRDocumentManifestRelated extends FHIRBackboneElement implements \JsonSe
      * Related identifier to this DocumentManifest.  For example, Order numbers, accession numbers, XDW workflow numbers.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRIdentifier
      */
-    public $identifier = null;
+    public $identifier;
 
     /**
      * Related Resource to this DocumentManifest. For example, Order, ServiceRequest,  Procedure, EligibilityRequest, etc.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $ref = null;
+    public $ref;
 
     /**
      * @var string

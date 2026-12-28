@@ -41,7 +41,7 @@ use OpenEMR\Tests\Support\OAuth2\PasswordGrant;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
-class PortalApiAppointmentSinglePositiveTest extends TestCase
+final class PortalApiAppointmentSinglePositiveTest extends TestCase
 {
     private const PORTAL_SCOPE = 'openid api:port patient/patient.read patient/appointment.read';
     private const APPT_TITLE_PREFIX = 'test-fixture-portal-appt-single-';
@@ -294,7 +294,7 @@ class PortalApiAppointmentSinglePositiveTest extends TestCase
     private function rawGet(string $path): array
     {
         $resp = $this->buildClient()->get($this->baseUrl . $path, [
-            'headers' => ['Authorization' => 'Bearer ' . (string) $this->accessToken],
+            'headers' => ['Authorization' => 'Bearer ' . $this->accessToken],
         ]);
         return [
             'status' => $resp->getStatusCode(),
@@ -349,7 +349,7 @@ class PortalApiAppointmentSinglePositiveTest extends TestCase
             $cleanup();
         } catch (SqlQueryException $e) {
             $this->tearDownFailures[] = $e->getMessage();
-            fwrite(STDERR, '[' . static::class . "::tearDown] cleanup step failed: " . $e->getMessage() . "\n");
+            fwrite(STDERR, '[' . self::class . "::tearDown] cleanup step failed: " . $e->getMessage() . "\n");
         }
     }
 

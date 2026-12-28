@@ -74,6 +74,7 @@ readonly class Api
         ];
         /**
          * (plus much more)
+         *
          * @var array{
          *   data: array{
          *     session_key: string,
@@ -96,6 +97,7 @@ readonly class Api
         ];
         /**
          * (plus much more)
+         *
          * @var array{
          *   data: array{
          *     payin_config_id: string,

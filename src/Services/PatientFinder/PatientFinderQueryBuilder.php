@@ -1,8 +1,6 @@
 <?php
 
 /**
- * PatientFinderQueryBuilder
- *
  * Pure SQL builder for the Patient Finder's server-side endpoint. Given the
  * active columns (in the client's order), a parsed {@see PatientFinderRequest},
  * and the custom {@see BoundFilter} contributed by
@@ -42,10 +40,19 @@ final class PatientFinderQueryBuilder
     /** The patient-name column, expanded to last/first/middle name parts. */
     public const NAME_KEY = 'name';
 
+    /** The data query's alias for patient_data.active, selected when inactive patients show. */
+    public const ACTIVE_ALIAS = 'finder_patient_active';
+
     /** A patient's whole name, blank parts left out, in the orders a search may type it. */
     private const FULL_NAME_FIRST_MIDDLE_LAST = "CONCAT_WS(' ', NULLIF(TRIM(fname), ''), NULLIF(TRIM(mname), ''), NULLIF(TRIM(lname), ''))";
     private const FULL_NAME_FIRST_LAST = "CONCAT_WS(' ', NULLIF(TRIM(fname), ''), NULLIF(TRIM(lname), ''))";
     private const FULL_NAME_LAST_FIRST = "CONCAT_WS(', ', NULLIF(TRIM(lname), ''), NULLIF(TRIM(fname), ''))";
+
+    /**
+     * A patient's names with a space before every later word, a hyphen or apostrophe counting
+     * as one too, so "Garcia Lopez" and "O'Brien" are found by "lopez" and "brien".
+     */
+    private const NAME_WORDS = "REPLACE(REPLACE(CONCAT_WS(' ', lname, fname, mname), '-', ' '), '''', ' ')";
 
     /** The date-of-birth column, which uses the fuzzy date search. */
     public const DOB_KEY = 'DOB';
@@ -54,7 +61,7 @@ final class PatientFinderQueryBuilder
      * A LIKE comparison with its bind placeholder. The escape character is given rather than
      * left to the server, whose default changes with the NO_BACKSLASH_ESCAPES SQL mode.
      */
-    private const LIKE = ' LIKE ? ESCAPE \'' . PatientFinderTermMatch::ESCAPE_CHARACTER . '\'';
+    private const LIKE = " LIKE ? ESCAPE '" . PatientFinderTermMatch::ESCAPE_CHARACTER . "'";
 
     /** @var callable(string, array<int, string>): string */
     private $columnEscaper;
@@ -94,20 +101,35 @@ final class PatientFinderQueryBuilder
         ?array $onlyPids = null
     ): PatientFinderQueryPlan {
         [$selectList, $dataJoinMap, $selectBinds] = $this->buildSelect($columns);
+        if ($request->showInactive) {
+            // Lets each row say whether its patient is inactive.
+            $selectList[] = 'patient_data.active AS ' . self::ACTIVE_ALIAS;
+        }
         [$searchWhere, $searchBinds, $whereJoinMap] = $this->buildWhere($columns, $request, $globalSearchColumns);
         [$orderBy, $orderBinds] = $this->buildOrderBy($columns, $request, $onlyPids);
 
-        // The patient limit goes in front of the custom filter, so the total counts only
-        // those patients too.
+        // The patient limit and the active-patient limit go in front of the custom
+        // filter, so the total counts only those patients too.
         [$pidWhere, $pidBinds] = $this->buildPidWhere($onlyPids);
-        $customWhere = $pidWhere === ''
-            ? $filter->getFilterClause()
-            : $pidWhere . ' AND ( ' . $filter->getFilterClause() . ' )';
+        $limits = array_values(array_filter(
+            [$request->showInactive ? '' : 'patient_data.active = 1', $pidWhere],
+            static fn(string $clause): bool => $clause !== ''
+        ));
+        $customWhere = $limits === []
+            ? '( ' . $filter->getFilterClause() . ' )'
+            : implode(' AND ', $limits) . ' AND ( ' . $filter->getFilterClause() . ' )';
         $filterBinds = array_merge($pidBinds, $filter->getBoundValues());
 
         $fullWhere = $searchWhere === ''
             ? $customWhere
             : $customWhere . ' AND ( ' . $searchWhere . ' )';
+
+        // The criteria above the list narrow the results like a search does: they change the
+        // filtered count, not the total.
+        [$criteriaWhere, $criteriaBinds] = $request->criteria->toWhere();
+        if ($criteriaWhere !== '') {
+            $fullWhere .= ' AND ( ' . $criteriaWhere . ' )';
+        }
 
         $limitSql = '';
         $limitBinds = [];
@@ -136,6 +158,7 @@ final class PatientFinderQueryBuilder
             $this->joinBinds($dataJoins),
             $filterBinds,
             $searchBinds,
+            $criteriaBinds,
             $orderBinds,
             $limitBinds
         );
@@ -150,7 +173,7 @@ final class PatientFinderQueryBuilder
         $countExpr = $whereJoinMap === [] ? 'COUNT(id)' : 'COUNT(DISTINCT patient_data.pid)';
         $filteredCountSql = 'SELECT ' . $countExpr . ' AS count FROM patient_data'
             . $this->joinSql(array_keys($whereJoinMap)) . ' WHERE ' . $fullWhere;
-        $filteredCountBinds = array_merge($this->joinBinds($whereJoinMap), $filterBinds, $searchBinds);
+        $filteredCountBinds = array_merge($this->joinBinds($whereJoinMap), $filterBinds, $searchBinds, $criteriaBinds);
 
         return new PatientFinderQueryPlan(
             $dataSql,
@@ -189,7 +212,7 @@ final class PatientFinderQueryBuilder
                 continue; // populated post-query, not selected in SQL
             }
             if ($column->isSql()) {
-                $select[] = (string) $column->selectExpression . ' AS ' . $this->alias($column->key);
+                $select[] = $column->selectExpression . ' AS ' . $this->alias($column->key);
                 foreach ($column->selectBoundValues as $bind) {
                     $binds[] = $bind;
                 }
@@ -299,7 +322,7 @@ final class PatientFinderQueryBuilder
     /**
      * The WHERE fragment matching a name search, and its bind values. The whole term must
      * start (or, in an exact search, be) the last, first or middle name, as "Van Dyke" or
-     * "Mary Ann"; or the whole name, as "Mary Ann Smith" (first, middle and last, first and
+     * "Mary Ann", or start a later word of one, as "Dyke"; or the whole name, as "Mary Ann Smith" (first, middle and last, first and
      * last, or "last, first"); or, for a term of several words, each word must, so
      * "Phil Belford" and "Belford, Phil" both find Phil Belford. Parenthesised as a whole so
      * it can sit in an OR group or among ANDs.
@@ -313,8 +336,8 @@ final class PatientFinderQueryBuilder
         if (count($words) < 2) {
             return ['( ' . $where . ' )', $binds];
         }
-        // A first or last name of several words ("Mary Ann") would fail the word-by-word
-        // match below, since "Ann" starts no name field; the whole name catches it.
+        // In an exact search, a first or last name of several words ("Mary Ann") would fail the
+        // word-by-word match below, since "Ann" is no whole name field; the whole name catches it.
         $full = PatientFinderTermMatch::Start->pattern($term, $exact, $this->dateSearch);
         $where .= ' OR ' . self::FULL_NAME_FIRST_MIDDLE_LAST . self::LIKE
             . ' OR ' . self::FULL_NAME_FIRST_LAST . self::LIKE
@@ -330,17 +353,22 @@ final class PatientFinderQueryBuilder
     }
 
     /**
-     * The term matching the last, first or middle name, and its bind values.
+     * The term matching the last, first or middle name, or unless the search is exact, the
+     * start of a later word of one, and its bind values.
      *
      * @return array{0: string, 1: list<string>}
      */
     private function anyNameWhere(string $text, bool $exact): array
     {
         $value = PatientFinderTermMatch::Start->pattern($text, $exact, $this->dateSearch);
-        return [
-            '( lname' . self::LIKE . ' OR fname' . self::LIKE . ' OR mname' . self::LIKE . ' )',
-            [$value, $value, $value],
-        ];
+        $where = 'lname' . self::LIKE . ' OR fname' . self::LIKE . ' OR mname' . self::LIKE;
+        $binds = [$value, $value, $value];
+        $words = trim(strtr($text, ['-' => ' ', "'" => ' ']));
+        if (!$exact && $words !== '') {
+            $where .= ' OR ' . self::NAME_WORDS . self::LIKE;
+            $binds[] = '% ' . PatientFinderTermMatch::escape($words) . '%';
+        }
+        return ['( ' . $where . ' )', $binds];
     }
 
     /**
@@ -473,12 +501,12 @@ final class PatientFinderQueryBuilder
                     : [$parts[2], $parts[1], $parts[0]];
             }
             $parts[0] = substr($parts[0] . '____', 0, 4);
-            if (strlen($parts[1]) === 0) {
+            if ($parts[1] === '') {
                 $parts[1] = '__';
             } elseif (strlen($parts[1]) === 1) {
                 $parts[1] = '0' . $parts[1];
             }
-            if (strlen($parts[2]) === 0) {
+            if ($parts[2] === '') {
                 $parts[2] = '__';
             } elseif (strlen($parts[2]) === 1) {
                 $parts[2] = '0' . $parts[2];

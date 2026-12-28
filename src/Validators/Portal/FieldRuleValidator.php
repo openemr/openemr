@@ -43,8 +43,8 @@ final class FieldRuleValidator
             }
 
             // Phreeze compared loosely with "": null and '' are empty, 0 and '0' are not.
-            $isEmpty = $value === null || $value === '' || $value === false;
-            if ($rule->numeric && !($isEmpty && $rule->optional) && !is_numeric($value)) {
+            $isEmpty = in_array($value, [null, '', false], true);
+            if ($rule->numeric && (!$isEmpty || !$rule->optional) && !is_numeric($value)) {
                 $errors[$field] = $label . ' is not a valid number';
             }
         }

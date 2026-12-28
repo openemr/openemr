@@ -52,7 +52,7 @@ use Symfony\Component\HttpFoundation\Response;
  *   `trans_type = 1` (sale) on every query, so no other status is ever reachable through this
  *   service today.
  */
-class MedicationDispenseFhirApiTest extends TestCase
+final class MedicationDispenseFhirApiTest extends TestCase
 {
     private const ENDPOINT = "/apis/default/fhir/MedicationDispense";
 

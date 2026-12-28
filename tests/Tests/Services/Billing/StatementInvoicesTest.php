@@ -18,7 +18,7 @@ use OpenEMR\Billing\Statement\StatementInvoices;
 use OpenEMR\Common\Database\QueryUtils;
 use PHPUnit\Framework\TestCase;
 
-class StatementInvoicesTest extends TestCase
+final class StatementInvoicesTest extends TestCase
 {
     private const ZED_PID = 999921;
     private const ABLE_PID = 999922;

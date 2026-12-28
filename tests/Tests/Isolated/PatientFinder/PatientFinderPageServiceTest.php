@@ -23,7 +23,7 @@ use OpenEMR\Services\PatientFinder\PatientFinderColumnRegistry;
 use OpenEMR\Services\PatientFinder\PatientFinderPageService;
 use PHPUnit\Framework\TestCase;
 
-class PatientFinderPageServiceTest extends TestCase
+final class PatientFinderPageServiceTest extends TestCase
 {
     public function testBuildsColumnDataFromRegistry(): void
     {

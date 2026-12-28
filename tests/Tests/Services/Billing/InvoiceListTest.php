@@ -22,7 +22,7 @@ use OpenEMR\Billing\Invoice\InvoiceSearchCriteria;
 use OpenEMR\Common\Database\QueryUtils;
 use PHPUnit\Framework\TestCase;
 
-class InvoiceListTest extends TestCase
+final class InvoiceListTest extends TestCase
 {
     private const COPAY_PID = 999931;
     private const INSURED_PID = 999932;

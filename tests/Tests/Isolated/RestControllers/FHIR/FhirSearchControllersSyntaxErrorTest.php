@@ -19,7 +19,7 @@ use OpenEMR\RestControllers\FHIR\FhirGenericRestController;
 use PHPUnit\Framework\TestCase;
 use ReflectionClass;
 
-class FhirSearchControllersSyntaxErrorTest extends TestCase
+final class FhirSearchControllersSyntaxErrorTest extends TestCase
 {
     /** Controllers whose search hands the request to another controller, which is checked itself. */
     private const DELEGATES = [

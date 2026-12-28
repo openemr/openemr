@@ -75,9 +75,6 @@ final class DirectMessageLogRepositoryTest extends TestCase
         self::assertSame([$this->messageId, 42, 7], [$target->messageId, $target->patientId, $target->referralId]);
     }
 
-    /**
-     * An id logged in angle brackets still matches.
-     */
     public function testAnIdLoggedInAngleBracketsStillMatches(): void
     {
         $this->repository->recordSent('<' . $this->messageId . '>', 'from@direct.example', 'to@direct.example', 42, 3, null);
@@ -88,9 +85,6 @@ final class DirectMessageLogRepositoryTest extends TestCase
         self::assertSame(['<' . $this->messageId . '>', 42, null], [$target->messageId, $target->patientId, $target->referralId]);
     }
 
-    /**
-     * The nearest id wins.
-     */
     public function testTheNearestIdWins(): void
     {
         $this->repository->recordSent($this->messageId, 'from@direct.example', 'to@direct.example', 42, 3, 7);
@@ -258,7 +252,9 @@ final class DirectMessageLogRepositoryTest extends TestCase
     private function insertSent(?int $patientId, ?int $userId): void
     {
         $sql = <<<'SQL'
-            INSERT INTO direct_message_log (msg_type, msg_id, sender, recipient, status, patient_id, user_id)
+            INSERT INTO direct_message_log (
+                msg_type, msg_id, sender, recipient, status, patient_id, user_id
+            )
             VALUES ('S', ?, 'from@direct.example', 'to@direct.example', 'Q', ?, ?)
             SQL;
         QueryUtils::sqlStatementThrowException($sql, [$this->messageId, $patientId, $userId]);

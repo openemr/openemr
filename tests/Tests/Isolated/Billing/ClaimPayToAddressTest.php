@@ -23,7 +23,7 @@ use PHPUnit\Framework\TestCase;
 use ReflectionClass;
 
 #[Group('isolated')]
-class ClaimPayToAddressTest extends TestCase
+final class ClaimPayToAddressTest extends TestCase
 {
     private const PHYSICAL = [
         'street' => '1421 Oread West St Ste A',

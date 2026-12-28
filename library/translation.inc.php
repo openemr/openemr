@@ -131,12 +131,13 @@ if (!(function_exists('xl'))) {
             // Cache not warmed, query database
             $sql = <<<'SQL'
                 SELECT lang_definitions.definition
-                  FROM lang_definitions
-                  JOIN lang_constants
-                 USING (cons_id)
-                 WHERE lang_definitions.lang_id = ?
-                   AND lang_constants.constant_name = ?
-                 LIMIT 1
+                FROM lang_definitions
+                JOIN lang_constants
+                    USING (cons_id)
+                WHERE
+                    lang_definitions.lang_id = ?
+                    AND lang_constants.constant_name = ?
+                LIMIT 1
                 SQL;
             $res = sqlStatementNoLog($sql, [$lang_id, $constant]);
             $row = sqlFetchArray($res);
@@ -305,9 +306,8 @@ function getLanguageTitle($val)
     $res = sqlStatement("select lang_description from lang_languages where lang_id =?", [$lang_id]);
     for ($iter = 0; $row = sqlFetchArray($res); $iter++) {
         $result[$iter] = $row;
-    };
-    $languageTitle = $result[0]["lang_description"];
-    return $languageTitle;
+    }
+    return $result[0]["lang_description"];
 }
 
 
@@ -315,6 +315,7 @@ function getLanguageTitle($val)
 
 /**
  * Returns language directionality as string 'rtl' or 'ltr'
+ *
  * @param int $lang_id language code
  * @return string 'ltr' 'rtl'
  * @author Amiel <amielel@matrix.co.il>

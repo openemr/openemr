@@ -25,7 +25,7 @@ use OpenEMR\Common\Database\QueryUtils;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
-class PhoneNotificationLogTest extends TestCase
+final class PhoneNotificationLogTest extends TestCase
 {
     /**
      * Sentinel IDs unlikely to collide with real rows; notification_log has

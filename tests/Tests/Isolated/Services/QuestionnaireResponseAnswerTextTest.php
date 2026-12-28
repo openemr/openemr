@@ -18,7 +18,7 @@ use OpenEMR\Services\QuestionnaireResponseService;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
-class QuestionnaireResponseAnswerTextTest extends TestCase
+final class QuestionnaireResponseAnswerTextTest extends TestCase
 {
     public static function setUpBeforeClass(): void
     {

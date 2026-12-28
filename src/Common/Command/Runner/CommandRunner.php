@@ -77,7 +77,7 @@ class CommandRunner
         exit;
     }
 
-    private function listCommands(CommandContext $context)
+    private function listCommands(CommandContext $context): void
     {
         $commands = $this->findCommands();
         echo "Commands List\n";

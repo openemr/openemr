@@ -26,6 +26,7 @@ use OpenEMR\Services\PatientReview\Exception\ReviewRequestChangedException;
 use OpenEMR\Services\PatientReview\FhirResourceType;
 use OpenEMR\Services\PatientReview\ReviewActor;
 use OpenEMR\Services\PatientReview\ReviewActorType;
+use OpenEMR\Services\PatientReview\ReviewApprovalOptions;
 use OpenEMR\Services\PatientReview\ReviewHandlerInterface;
 use OpenEMR\Services\PatientReview\ReviewQueueFactory;
 use OpenEMR\Services\PatientReview\ReviewQueueService;
@@ -38,7 +39,7 @@ use OpenEMR\Services\PatientReview\ReviewSubmission;
 use OpenEMR\Services\PatientReview\ReviewType;
 use PHPUnit\Framework\TestCase;
 
-class ReviewQueueDatabaseTest extends TestCase
+final class ReviewQueueDatabaseTest extends TestCase
 {
     /** Patient ids no fixture uses, so the rows these tests create are easy to find and remove. */
     private const PID = 990071;
@@ -450,7 +451,7 @@ class ReviewQueueDatabaseTest extends TestCase
                 return ReviewType::Profile;
             }
 
-            public function apply(ReviewRequest $request, ReviewActor $reviewer): void
+            public function apply(ReviewRequest $request, ReviewActor $reviewer, ?ReviewApprovalOptions $options = null): ?string
             {
                 throw new \RuntimeException('chart write failed');
             }
@@ -476,7 +477,7 @@ class ReviewQueueDatabaseTest extends TestCase
         // the plain value, and deletes it on close.
         $crypto = $this->createMock(CryptoInterface::class);
         $crypto->method('encryptForDatabase')->willReturnCallback(static fn(?string $value): string => base64_encode(strrev((string) $value)));
-        $crypto->method('decryptFromDatabase')->willReturnCallback(static fn(?string $value): string => strrev((string) base64_decode((string) $value, true)));
+        $crypto->method('decryptFromDatabase')->willReturnCallback(static fn(?string $value): string => strrev(\ParagonIE\ConstantTime\Base64::decode((string) $value, true)));
         $service = new ReviewQueueService(
             new ReviewRequestRepository(new ReviewRequestMapper()),
             new EventAuditReviewTrail(EventAuditLogger::getInstance(), 'Default'),

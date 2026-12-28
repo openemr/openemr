@@ -19,7 +19,7 @@ namespace OpenEMR\Tests\Isolated\RestControllers\FHIR;
 use OpenEMR\RestControllers\FHIR\FhirGenericRestController;
 use PHPUnit\Framework\TestCase;
 
-class FhirGenericRestControllerTaskCompartmentTest extends TestCase
+final class FhirGenericRestControllerTaskCompartmentTest extends TestCase
 {
     private const PATIENT = '95e8d830-3068-48cf-930a-2fefb18c2bcf';
 

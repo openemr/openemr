@@ -9,8 +9,8 @@ use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 
 //ensure user has proper access
-if (!AclMain::aclCheckCore('admin', 'acl')) {
-    AccessDeniedHelper::denyWithTemplate("ACL check failed for admin/acl: ACL Administration", xl("ACL Administration"));
+if (!AclMain::aclCheckCore('admin', 'acl', '', 'write')) {
+    AccessDeniedHelper::denyWithTemplate("ACL check failed for admin/acl write: ACL Administration", xl("ACL Administration"));
 }
 
 require_once('gacl_admin.inc.php');
@@ -27,13 +27,13 @@ switch (strtolower(trim((string) $group_type))) {
         $group_type = 'axo';
         $group_table = $gacl_api->_db_table_prefix . 'axo_groups';
         $group_map_table = $gacl_api->_db_table_prefix . 'groups_axo_map';
-        $smarty->assign('current','axo_group');
+        $smarty->assign('current', 'axo_group');
         break;
     default:
         $group_type = 'aro';
         $group_table = $gacl_api->_db_table_prefix . 'aro_groups';
         $group_map_table = $gacl_api->_db_table_prefix . 'groups_aro_map';
-        $smarty->assign('current','aro_group');
+        $smarty->assign('current', 'aro_group');
         break;
 }
 
@@ -46,9 +46,9 @@ switch ($postAction) {
         $formatted_groups = $gacl_api->format_groups($gacl_api->sort_groups($group_type), 'HTML');
 
         $query = '
-			SELECT		a.id, a.name, a.value, count(b.'. $group_type .'_id)
-			FROM		'. $group_table .' a
-			LEFT JOIN	'. $group_map_table .' b ON b.group_id=a.id
+			SELECT		a.id, a.name, a.value, count(b.' . $group_type . '_id)
+			FROM		' . $group_table . ' a
+			LEFT JOIN	' . $group_map_table . ' b ON b.group_id=a.id
 			GROUP BY	a.id,a.name,a.value';
         $rs = $db->Execute($query);
 
@@ -85,8 +85,8 @@ switch ($postAction) {
 $smarty->assign('group_type', $group_type);
 $smarty->assign('return_page', $_SERVER['REQUEST_URI']);
 
-$smarty->assign('current', $group_type .'_group');
-$smarty->assign('page_title', strtoupper($group_type) .' Group Admin');
+$smarty->assign('current', $group_type . '_group');
+$smarty->assign('page_title', strtoupper($group_type) . ' Group Admin');
 
 $smarty->assign('phpgacl_version', $gacl_api->get_version());
 $smarty->assign('phpgacl_schema_version', $gacl_api->get_schema_version());
@@ -94,4 +94,3 @@ $smarty->assign('phpgacl_schema_version', $gacl_api->get_schema_version());
 $smarty->assign("CSRF_TOKEN_FORM", CsrfUtils::collectCsrfToken(session: SessionWrapperFactory::getInstance()->getActiveSession()));
 
 $smarty->display('phpgacl/group_admin.tpl');
-?>

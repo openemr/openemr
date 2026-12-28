@@ -12,7 +12,7 @@
  * this file locks the end-to-end wiring — /authorize + login + consent all
  * succeed and issue a code, then /token rejects with the correct error
  * code + message. That ordering is the reject's actual shape: the gate
- * fires at IdTokenSMARTResponse build time when the League grant is
+ * fires at OEIdTokenResponse build time when the League grant is
  * already past the redirect_uri / PKCE / scope checks and building the
  * final token payload.
  *
@@ -39,7 +39,7 @@ use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\DomCrawler\Crawler;
 
-class OAuth2PortalLaunchContextTest extends TestCase
+final class OAuth2PortalLaunchContextTest extends TestCase
 {
     private const REDIRECT_URI = 'https://client.example/cb';
     private const PATIENT_SCOPE = 'openid launch patient/Patient.read';
@@ -385,7 +385,7 @@ class OAuth2PortalLaunchContextTest extends TestCase
         $this->assertSame(
             200,
             $authResp->getStatusCode(),
-            '/authorize GET must land on the login page (200). Body: ' . (string) $authResp->getBody()
+            '/authorize GET must land on the login page (200). Body: ' . $authResp->getBody()
         );
         [$loginCsrf, $loginAction] = $this->extractCsrfAndAction((string) $authResp->getBody(), 'login page');
 
@@ -427,7 +427,7 @@ class OAuth2PortalLaunchContextTest extends TestCase
         $this->assertSame(
             302,
             $consentResp->getStatusCode(),
-            'Consent POST should 302 back to redirect_uri. Body: ' . (string) $consentResp->getBody()
+            'Consent POST should 302 back to redirect_uri. Body: ' . $consentResp->getBody()
         );
         $location = $consentResp->getHeaderLine('Location');
         $query = [];

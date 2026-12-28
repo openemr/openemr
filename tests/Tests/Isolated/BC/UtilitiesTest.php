@@ -17,7 +17,7 @@ use OpenEMR\BC\Utilities;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
-class UtilitiesTest extends TestCase
+final class UtilitiesTest extends TestCase
 {
     #[DataProvider('dateProvider')]
     public function testIsDateEmpty(mixed $value, bool $expected): void

@@ -17,7 +17,7 @@ use Comlink\OpenEMR\Modules\TeleHealthModule\Repository\TeleHealthUserRepository
 use OpenEMR\Common\Database\QueryUtils;
 use PHPUnit\Framework\TestCase;
 
-class TeleHealthUserRepositoryTest extends TestCase
+final class TeleHealthUserRepositoryTest extends TestCase
 {
     const TEST_USERNAME = "phpunit-test-username";
     const TEST_PASSWORD = "randomToken";

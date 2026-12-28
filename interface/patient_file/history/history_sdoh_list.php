@@ -15,7 +15,6 @@
 declare(strict_types=1);
 
 /**
- *
  * Renders the SDOH assessment list.
  *
  *  This file has been enhanced with assistance from ChatGPT to ensure code quality and maintainability.

@@ -18,8 +18,6 @@ use OpenEMR\ClinicalDecisionRules\Interface\RuleLibrary\CodeManager;
 use OpenEMR\ClinicalDecisionRules\Interface\RuleLibrary\RuleManager;
 
 /**
- * Description of OpenEMR\ClinicalDecisionRules\Interface\BaseController
- *
  * @author aron
  */
 abstract class BaseController
@@ -41,20 +39,37 @@ abstract class BaseController
         // view paths, and PHP 8.6 throws on a null byte in a filesystem path.
         $class = explode("\0", static::class)[0];
         $parts = explode('\\', $class);
-        $name = str_replace('Controller', '', end($parts));
-        return $name;
+        return str_replace('Controller', '', end($parts));
     }
-    public function _action_error()
+    public function actionError()
     {
         $this->viewBean->_view = "error.php";
     }
 
     /**
+     * @return mixed
+     */
+    #[\Deprecated('use actionError(); a release no earlier than 8.8.0 removes it', since: '8.7.0')]
+    public function _action_error() // phpcs:ignore PSR2.Methods.MethodDeclaration.Underscore -- deprecated alias
+    {
+        return $this->actionError();
+    }
+
+    /**
      * By default, controllers have no default action
      */
-    public function _action_default()
+    public function actionDefault()
     {
-        $this->_action_error();
+        $this->actionError();
+    }
+
+    /**
+     * @return mixed
+     */
+    #[\Deprecated('use actionDefault(); a release no earlier than 8.8.0 removes it', since: '8.7.0')]
+    public function _action_default() // phpcs:ignore PSR2.Methods.MethodDeclaration.Underscore -- deprecated alias
+    {
+        return $this->actionDefault();
     }
 
     public function emit_json($object)
@@ -83,7 +98,6 @@ abstract class BaseController
     }
 
     /**
-     *
      * @return RuleManager
      */
     public function getRuleManager()
@@ -110,6 +124,6 @@ abstract class BaseController
             $this->viewBean->helpers = [];
         }
 
-        array_push($this->viewBean->helpers, $helper);
+        $this->viewBean->helpers[] = $helper;
     }
 }

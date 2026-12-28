@@ -21,7 +21,7 @@ use OpenEMR\Services\PatientReview\ReviewSubmission;
 use OpenEMR\Services\PatientReview\ReviewType;
 use PHPUnit\Framework\TestCase;
 
-class PatientWriteProvenanceIsolatedTest extends TestCase
+final class PatientWriteProvenanceIsolatedTest extends TestCase
 {
     use PatientWriteQueueFixture;
 

@@ -73,7 +73,7 @@ class FHIRTestReportParticipantType extends FHIRElement implements \JsonSerializ
     /**
      * @var string
      */
-    public $value = null;
+    public $value;
 
     /**
      * @var string

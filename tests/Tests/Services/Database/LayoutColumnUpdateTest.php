@@ -19,7 +19,7 @@ use OpenEMR\Common\Database\SqlQueryException;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
-class LayoutColumnUpdateTest extends TestCase
+final class LayoutColumnUpdateTest extends TestCase
 {
     /**
      * The visit reason column is quoted once in the update.

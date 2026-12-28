@@ -1,8 +1,6 @@
 <?php
 
 /**
- * EncounterAddTrait
- *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
  * @author    Brady Miller <brady.g.miller@gmail.com>
@@ -57,7 +55,7 @@ trait EncounterAddTrait
         }
 
         // login and open patient
-        $this->login(LoginTestData::username, LoginTestData::password);
+        $this->login(LoginTestData::USERNAME, LoginTestData::PASSWORD);
         $this->patientOpenIfExist(PatientTestData::FNAME, PatientTestData::LNAME, PatientTestData::DOB, PatientTestData::SEX);
 
         // add new encounter

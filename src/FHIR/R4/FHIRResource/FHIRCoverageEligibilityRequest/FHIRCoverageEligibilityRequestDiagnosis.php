@@ -72,12 +72,12 @@ class FHIRCoverageEligibilityRequestDiagnosis extends FHIRBackboneElement implem
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $diagnosisCodeableConcept = null;
+    public $diagnosisCodeableConcept;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $diagnosisReference = null;
+    public $diagnosisReference;
 
     /**
      * @var string

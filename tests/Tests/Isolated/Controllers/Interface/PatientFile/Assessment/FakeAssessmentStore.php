@@ -28,6 +28,12 @@ final class FakeAssessmentStore implements AssessmentStore
     /** @var list<array{pid: int, response: string, responseId: ?string, questionnaire: string}> */
     public array $saved = [];
 
+    /** @var list<array{responseId: int, pid: int, recordedBy: string}> every recording of observations asked for */
+    public array $recorded = [];
+
+    /** Makes recordObservations() throw, as a database failure would. */
+    public bool $recordingFails = false;
+
     /**
      * @param list<array<string, mixed>> $questionnaires repository rows offered on the dashboard
      * @param array<string, list<int>> $smartIds questionnaire ids each SMART client id may launch
@@ -124,6 +130,17 @@ final class FakeAssessmentStore implements AssessmentStore
         $this->saved[] = ['pid' => $pid, 'response' => $responseJson, 'responseId' => $responseId, 'questionnaire' => $questionnaireJson];
 
         return ['id' => 99, 'response_id' => $responseId ?? 'qr-new', 'new' => $responseId === null];
+    }
+
+    /**
+     * Note what was asked to be recorded, or fail as the database would when $recordingFails.
+     */
+    public function recordObservations(int $responseId, int $pid, string $recordedBy): void
+    {
+        if ($this->recordingFails) {
+            throw new \RuntimeException('recording failed');
+        }
+        $this->recorded[] = ['responseId' => $responseId, 'pid' => $pid, 'recordedBy' => $recordedBy];
     }
 
     public function patientUuid(int $pid): string

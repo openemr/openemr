@@ -18,7 +18,7 @@ use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
 
 #[Group('isolated')]
-class X125010837IClaimFacilityCodeTest extends TestCase
+final class X125010837IClaimFacilityCodeTest extends TestCase
 {
     #[DataProvider('typeOfBillProvider')]
     public function testClaimFacilityCode(string $typeOfBill, string $expected): void

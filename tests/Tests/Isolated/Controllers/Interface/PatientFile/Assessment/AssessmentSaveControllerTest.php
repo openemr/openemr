@@ -24,11 +24,12 @@ use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\NullLogger;
 use Symfony\Component\HttpFoundation\Request;
+use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpFoundation\Session\Session;
 use Symfony\Component\HttpFoundation\Session\Storage\MockArraySessionStorage;
 
 #[Group('isolated')]
-class AssessmentSaveControllerTest extends TestCase
+final class AssessmentSaveControllerTest extends TestCase
 {
     use TranslationOff;
 
@@ -99,7 +100,7 @@ class AssessmentSaveControllerTest extends TestCase
     {
         $response = $this->controller()->dispatchAction($this->post([]));
 
-        $this->assertSame(200, $response->getStatusCode());
+        $this->assertSame(Response::HTTP_OK, $response->getStatusCode());
         $this->assertSame(['success' => true, 'id' => 99, 'response_id' => 'qr-new', 'new' => true], self::body($response->getContent()));
         $this->assertCount(1, $this->store->saved);
         $saved = $this->store->saved[0];
@@ -109,6 +110,35 @@ class AssessmentSaveControllerTest extends TestCase
         $stored = json_decode($saved['response'], true);
         $this->assertIsArray($stored);
         $this->assertSame(['reference' => 'Patient/96506861-511f-4f6d-bc97-b65a78cf1995'], $stored['subject']);
+    }
+
+    #[Test]
+    public function theSavedResponseRecordsItsObservationsAsTheSessionUser(): void
+    {
+        $this->session->set('authUser', 'nurse');
+
+        $this->controller()->dispatchAction($this->post([]));
+
+        $this->assertSame([['responseId' => 99, 'pid' => 7, 'recordedBy' => 'nurse']], $this->store->recorded);
+    }
+
+    /**
+     * A failed recording is not hidden: it reaches the caller, and the saved answers are kept,
+     * so saving again records them.
+     */
+    #[Test]
+    public function aFailedRecordingIsReportedAndKeepsTheSavedResponse(): void
+    {
+        $this->store->recordingFails = true;
+
+        try {
+            $this->controller()->dispatchAction($this->post([]));
+            $this->fail('A failed recording reaches the caller');
+        } catch (\RuntimeException $e) {
+            $this->assertSame('recording failed', $e->getMessage());
+        }
+        $this->assertCount(1, $this->store->saved);
+        $this->assertSame([], $this->store->recorded);
     }
 
     #[Test]
@@ -127,7 +157,7 @@ class AssessmentSaveControllerTest extends TestCase
         // opened it with repository questionnaire 1.
         $response = $this->controller()->dispatchAction($this->post(['response_id' => 'qr-api']));
 
-        $this->assertSame(200, $response->getStatusCode());
+        $this->assertSame(Response::HTTP_OK, $response->getStatusCode());
         $this->assertSame('qr-api', $this->store->saved[0]['responseId']);
         $this->assertSame(FakeAssessmentStore::PHQ9, $this->store->saved[0]['questionnaire']);
     }
@@ -141,10 +171,10 @@ class AssessmentSaveControllerTest extends TestCase
         $controller = $this->controller(canAmend: false);
 
         $new = $controller->dispatchAction($this->post([]));
-        $this->assertSame(200, $new->getStatusCode());
+        $this->assertSame(Response::HTTP_OK, $new->getStatusCode());
 
         $amend = $controller->dispatchAction($this->post(['response_id' => 'qr-11']));
-        $this->assertSame(400, $amend->getStatusCode());
+        $this->assertSame(Response::HTTP_BAD_REQUEST, $amend->getStatusCode());
         $this->assertSame(['success' => false, 'message' => 'Not authorized to amend an existing patient assessment.'], self::body($amend->getContent()));
         $this->assertCount(1, $this->store->saved, 'only the new response was saved');
         $this->assertNull($this->store->saved[0]['responseId']);
@@ -178,9 +208,10 @@ class AssessmentSaveControllerTest extends TestCase
     {
         $response = $this->controller()->dispatchAction($this->post($fields));
 
-        $this->assertSame(400, $response->getStatusCode());
+        $this->assertSame(Response::HTTP_BAD_REQUEST, $response->getStatusCode());
         $this->assertSame(['success' => false, 'message' => $message], self::body($response->getContent()));
         $this->assertSame([], $this->store->saved);
+        $this->assertSame([], $this->store->recorded);
     }
 
     /**
@@ -197,7 +228,7 @@ class AssessmentSaveControllerTest extends TestCase
             'questionnaire_response' => ['x'],
         ]);
         $response = $this->controller()->dispatchAction($arrayResponse);
-        $this->assertSame(400, $response->getStatusCode());
+        $this->assertSame(Response::HTTP_BAD_REQUEST, $response->getStatusCode());
         $this->assertSame(['success' => false, 'message' => 'QuestionnaireResponse data is missing.'], self::body($response->getContent()));
 
         $arrayToken = Request::create('/native_save.php', 'POST', ['csrf_token_form' => [$token]]);

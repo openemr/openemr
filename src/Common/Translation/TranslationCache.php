@@ -64,14 +64,14 @@ class TranslationCache
         // the lang_cons index. Without it, a large language sometimes got a plan
         // that scanned every constant and probed definitions in all languages
         // (about 340 ms instead of about 40 ms for a full language).
-        $sql = <<<'SQL'
+        $sql = <<<'MYSQL'
             SELECT lang_constants.constant_name,
                    lang_definitions.definition
               FROM lang_definitions
               STRAIGHT_JOIN lang_constants
                 ON lang_constants.cons_id = lang_definitions.cons_id
              WHERE lang_definitions.lang_id = ?
-            SQL;
+            MYSQL;
         $definitions = [];
         foreach (QueryUtils::fetchRecordsNoLog($sql, [$langId]) as $row) {
             $constant = $row['constant_name'] ?? null;

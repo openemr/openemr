@@ -115,7 +115,7 @@ https://localhost:9300/apis/alternate/fhir
 ```
 GET https://localhost:9300/apis/default/fhir/Patient/123
 GET https://localhost:9300/apis/default/fhir/Observation?patient=123
-POST https://localhost:9300/apis/default/fhir/Patient/$docref
+POST https://localhost:9300/apis/default/fhir/DocumentReference/$docref
 ```
 
 ## Authentication
@@ -712,6 +712,8 @@ Customize exports with query parameters:
 ```
 GET /fhir/$export?_type=Patient,Observation,Condition
 ```
+
+The token needs a read scope with no restrictions, such as `system/Condition.read` or `system/Condition.rs`, for every listed type. If it lacks one, the whole request fails with `401 Unauthorized`. Otherwise, if a listed type has no bulk export, the whole request fails with `400 Bad Request`.
 
 **Filter by date:**
 ```

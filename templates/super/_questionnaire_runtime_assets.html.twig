@@ -7,5 +7,5 @@
   @copyright Copyright (c) 2026 Jerry Padgett <sjpadgett@gmail.com>
   @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
 #}
-<link href="{{ runtime.stylesheet|attr }}" media="screen" rel="stylesheet" />
-<script src="{{ runtime.script|attr }}" data-openemr-version="{{ runtime.version|attr }}" data-openemr-strings="{{ runtime.strings|attr }}"></script>
+<link href="{{ runtime.stylesheet|safe_href }}" media="screen" rel="stylesheet" />
+<script src="{{ runtime.script|safe_href }}" data-openemr-version="{{ runtime.version|attr }}" data-openemr-strings="{{ runtime.strings|attr }}"></script>

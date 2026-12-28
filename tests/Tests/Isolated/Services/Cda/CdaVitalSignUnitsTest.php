@@ -25,7 +25,7 @@ use Psr\Log\LoggerInterface;
 use ReflectionClass;
 use Symfony\Contracts\EventDispatcher\EventDispatcherInterface;
 
-class CdaVitalSignUnitsTest extends TestCase
+final class CdaVitalSignUnitsTest extends TestCase
 {
     private CdaTemplateParse $parser;
     /** @var ReflectionClass<CdaTemplateParse> */

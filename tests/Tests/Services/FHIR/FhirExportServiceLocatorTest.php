@@ -2,6 +2,7 @@
 
 /**
  * FhirExportServiceLocatorTest tests that the export services locator actually finds the correct classes.
+ *
  * @package openemr
  * @link      https://www.open-emr.org
  * @author    Stephen Nielson <stephen@nielson.org>
@@ -16,24 +17,25 @@ use OpenEMR\Services\FHIR\IFhirExportableResourceService;
 use OpenEMR\Services\FHIR\Utils\FhirServiceLocator;
 use PHPUnit\Framework\TestCase;
 
-class FhirExportServiceLocatorTest extends TestCase
+final class FhirExportServiceLocatorTest extends TestCase
 {
     /**
      * @var FhirExportServiceLocator
      */
     private $object;
 
-    public function setUp(): void
+    protected function setUp(): void
     {
     }
 
-    public function tearDown(): void
+    protected function tearDown(): void
     {
     }
 
     public function testFindExportServices(): void
     {
-        $noop = function (): void {};
+        $noop = function (): void {
+        };
         $routes = [
             'GET /fhir/Patient' => $noop
             ,'GET /fhir/SomeRandomResourceWithNoServiceDefinition' => $noop

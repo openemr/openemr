@@ -31,14 +31,13 @@ use Symfony\Component\HttpFoundation\ParameterBag;
 use Symfony\Component\HttpKernel\Event\RequestEvent;
 use Symfony\Component\HttpKernel\KernelEvents;
 
-class AuthorizationListenerTest extends TestCase
+final class AuthorizationListenerTest extends TestCase
 {
     private AuthorizationListener $authListener;
     private MockObject $mockLogger;
     private MockObject $mockGlobalsBag;
 
     /**
-     * @return void
      * @throws Exception
      */
     protected function setUp(): void
@@ -67,7 +66,6 @@ class AuthorizationListenerTest extends TestCase
     }
 
     /**
-     * @return void
      * @throws Exception
      */
     public function testOnKernelRequestSkipsProcessing(): void
@@ -101,7 +99,6 @@ class AuthorizationListenerTest extends TestCase
     }
 
     /**
-     * @return void
      * @throws Exception
      */
     public function testOnKernelRequestProcessesSecondStrategyIfFirstIsSkipped(): void
@@ -144,7 +141,7 @@ class AuthorizationListenerTest extends TestCase
 
     /**
      * Test that security check is skipped when the event indicates it should be skipped
-     * @return void
+     *
      * @throws Exception
      * @throws AccessDeniedException
      */
@@ -167,7 +164,7 @@ class AuthorizationListenerTest extends TestCase
 
     /**
      * Test patient request requires patient UUID
-     * @return void
+     *
      * @throws AccessDeniedException
      * @throws Exception
      */
@@ -202,7 +199,7 @@ class AuthorizationListenerTest extends TestCase
 
     /**
      * Test local API request skips authorization
-     * @return void
+     *
      * @throws AccessDeniedException
      * @throws Exception
      */
@@ -238,7 +235,7 @@ class AuthorizationListenerTest extends TestCase
 
     /**
      * Test skip authorization attribute
-     * @return void
+     *
      * @throws AccessDeniedException
      * @throws Exception
      */
@@ -281,7 +278,7 @@ class AuthorizationListenerTest extends TestCase
 
     /**
      * Test FHIR patient write request denied for patient role
-     * @return void
+     *
      * @throws AccessDeniedException
      * @throws Exception
      */
@@ -397,7 +394,7 @@ class AuthorizationListenerTest extends TestCase
 
     /**
      * Test standard API request requires users role
-     * @return void
+     *
      * @throws AccessDeniedException
      * @throws Exception
      */
@@ -446,7 +443,7 @@ class AuthorizationListenerTest extends TestCase
 
     /**
      * Test portal request requires patient role
-     * @return void
+     *
      * @throws AccessDeniedException
      * @throws Exception
      */
@@ -498,7 +495,7 @@ class AuthorizationListenerTest extends TestCase
 
     /**
      * Test invalid request type throws exception
-     * @return void
+     *
      * @throws AccessDeniedException
      * @throws Exception
      */
@@ -547,7 +544,7 @@ class AuthorizationListenerTest extends TestCase
 
     /**
      * Test scope checking without resource
-     * @return void
+     *
      * @throws AccessDeniedException
      * @throws Exception
      */
@@ -578,7 +575,7 @@ class AuthorizationListenerTest extends TestCase
 
     /**
      * Test scope checking with resource and permission
-     * @return void
+     *
      * @throws AccessDeniedException
      * @throws Exception
      */
@@ -611,7 +608,7 @@ class AuthorizationListenerTest extends TestCase
 
     /**
      * Test scope validation failure
-     * @return void
+     *
      * @throws AccessDeniedException
      */
     public function testOnRestApiSecurityCheckDeniesInvalidScope(): void
@@ -628,7 +625,6 @@ class AuthorizationListenerTest extends TestCase
 
     /**
      * Test that constraints from matching scope entities are added to request query parameters
-     * @throws AccessDeniedException
      */
     public function testOnRestApiSecurityCheckUpdatesRequestWithConstraints(): void
     {
@@ -665,7 +661,6 @@ class AuthorizationListenerTest extends TestCase
 
     /**
      * Test that constraints are merged when multiple scope entities match
-     * @throws AccessDeniedException
      */
     public function testOnRestApiSecurityCheckMergesConstraintsFromMultipleScopes(): void
     {
@@ -702,6 +697,7 @@ class AuthorizationListenerTest extends TestCase
 
     /**
      * Test that no constraints are applied when no scope entities match
+     *
      * @throws AccessDeniedException
      */
     public function testOnRestApiSecurityCheckNoConstraintsWhenScopeHasEmptyConstraints(): void
@@ -727,7 +723,6 @@ class AuthorizationListenerTest extends TestCase
     }
 
     /**
-     * @return void
      * @throws Exception
      */
     public function testClearAndAddAuthorizationStrategy(): void

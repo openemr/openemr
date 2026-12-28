@@ -22,7 +22,7 @@ use PHPUnit\Framework\TestCase;
 use Symfony\Component\HttpFoundation\Session\Session;
 use Symfony\Component\HttpFoundation\Session\Storage\MockArraySessionStorage;
 
-class StatementPortalTest extends TestCase
+final class StatementPortalTest extends TestCase
 {
     private const WITH_ACCOUNT_PID = 999941;
     private const NO_ACCOUNT_PID = 999942;

@@ -49,8 +49,10 @@ interface StatementRunSteps
 
     /**
      * Save the statement in the patient's documents.
+     *
+     * @return ?int the document's id; null when it couldn't be saved
      */
-    public function saveDocument(int $pid, string $statement): void;
+    public function saveDocument(int $pid, string $statement): ?int;
 
     /**
      * Email the statement to the patient.
@@ -69,9 +71,11 @@ interface StatementRunSteps
     public function notifyPortal(int $pid, array $invoices, string $statement, string $invoiceId): bool;
 
     /**
-     * Count the invoices as statemented today.
+     * Record a statement that went out: count its invoices as statemented
+     * today and log each one in the statement log, together.
      *
-     * @param list<int> $encounterIds form_encounter.id
+     * @param list<StatementVisit> $visits
+     * @param ?int $documentId the statement in the patient's documents; null for the portal
      */
-    public function recordStatementRun(array $encounterIds): void;
+    public function recordStatement(int $pid, StatementDelivery $delivery, array $visits, ?int $documentId): void;
 }

@@ -114,7 +114,7 @@ final readonly class Quantity implements \Stringable
 
     public function dividedBy(self|int|float|null $other): ?self
     {
-        if ($other === null || $other === 0 || $other === 0.0 || ($other instanceof self && $other->value == 0)) {
+        if (in_array($other, [null, 0, 0.0], true) || ($other instanceof self && $other->value == 0)) {
             return null;
         }
         $other = $other instanceof self ? $other : new self($other, '1');

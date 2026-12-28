@@ -16,11 +16,11 @@
  */
 
 require_once("../globals.php");
-require_once("../../custom/code_types.inc.php");
 require_once(\OpenEMR\Core\OEGlobalsBag::getInstance()->getSrcDir() . "/options.inc.php");
 
 use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclMain;
+use OpenEMR\Common\CodeTypes\CodeTypeRegistry;
 use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\Header;
@@ -29,6 +29,8 @@ use OpenEMR\Core\OEGlobalsBag;
 if (!AclMain::aclCheckCore('patients', 'lab')) {
     AccessDeniedHelper::denyWithTemplate("ACL check failed for patients/lab: Procedure Statistics Report", xl("Procedure Statistics Report"));
 }
+
+$code_types = CodeTypeRegistry::codeTypes();
 
 $from_date     = isset($_POST['form_from_date']) ? DateToYYYYMMDD($_POST['form_from_date']) : '0000-00-00';
 $to_date       = isset($_POST['form_to_date']) ? DateToYYYYMMDD($_POST['form_to_date']) : date('Y-m-d');
@@ -153,10 +155,6 @@ function proc_stats_genNumCell($num, $cnum): void
 
 /**
  * Helper function called after the reporting key is determined for a row.
- *
- * @param string $key
- * @param array $row
- * @return void
  */
 function loadColumnData(string $key, array $row): void
 {
@@ -243,14 +241,12 @@ function process_result_code($row): void
                     continue;
                 }
 
-                // list($codetype, $code) = explode(':', $codestring);
-                // if ($codetype !== 'IPPF') continue;
                 $key = $codestring;
                 loadColumnData($key, $row);
             }
         }
     }
-} // end function process_result_code()
+}
 
   // If we are doing the CSV export then generate the needed HTTP headers.
   // Otherwise generate HTML.
@@ -420,7 +416,7 @@ if (!empty($_POST['form_submit'])) {
         }
 
         if (
-            in_array($askey, ['regdate', 'sex', 'DOB', 'lname', 'fname', 'mname', 'contrastart', 'referral_source'])
+            in_array($askey, ['regdate', 'sex', 'DOB', 'lname', 'fname', 'mname', 'contrastart', 'referral_source'], true)
         ) {
             continue;
         }
@@ -467,7 +463,7 @@ if (!empty($_POST['form_submit'])) {
 
     if ($form_facility) {
         $query .= "AND fe.facility_id = ? ";
-        array_push($sqlBindArray, $form_facility);
+        $sqlBindArray[] = $form_facility;
     }
 
     $query .= "ORDER BY fe.pid, fe.encounter, ps.result_code"; // needed?
@@ -490,7 +486,6 @@ if (!empty($_POST['form_submit'])) {
 
     genStartRow("bgcolor='#dddddd'");
 
-    // proc_stats_genHeadCell($arr_by[$form_by]);
     // If the key is an MA or IPPF code, then add a column for its description.
     if ($form_by === '5') {
         proc_stats_genHeadCell([$arr_by[$form_by], xl('Description')]);
@@ -500,9 +495,6 @@ if (!empty($_POST['form_submit'])) {
 
     // Generate headings for values to be shown.
     foreach ($form_show as $value) {
-      // if ($value == '.total') { // Total Positives
-      //   proc_stats_genHeadCell(xl('Total'));
-      // }
         if ($value == '.tneg') { // Total Negatives
             proc_stats_genHeadCell(xl('Negatives'));
         } elseif ($value == '.age') { // Age
@@ -561,9 +553,6 @@ if (!empty($_POST['form_submit'])) {
 
       // Generate data for this row.
         foreach ($form_show as $value) {
-            // if ($value == '.total') { // Total Positives
-            //   proc_stats_genNumCell($totalsvcs, $cnum++);
-            // }
             if ($value == '.tneg') { // Total Negatives
                 proc_stats_genNumCell($areport[$key]['.neg'], $cnum++);
             } elseif ($value == '.age') { // Age
@@ -590,7 +579,6 @@ if (!empty($_POST['form_submit'])) {
       // Generate the line of totals.
         genStartRow("bgcolor='#dddddd'");
 
-      // proc_stats_genHeadCell(xl('Totals'));
       // If the key is an MA or IPPF code, then add a column for its description.
         if ($form_by === '5') {
             proc_stats_genHeadCell([xl('Totals'), '']);
@@ -617,7 +605,7 @@ if ($form_output != 3) {
     <?php if ($form_output == 2) { ?>
  var win = top.printLogPrint ? top : opener.top;
  win.printLogPrint(window);
-<?php } ?>
+    <?php } ?>
 </script>
 
 </body>

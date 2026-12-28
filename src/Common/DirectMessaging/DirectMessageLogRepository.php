@@ -3,25 +3,13 @@
 /**
  * Reads and writes the direct_message_log table.
  *
- * Copyright (C) 2013, 2021 EMR Direct <https://www.emrdirect.com/>
- * Copyright (C) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
- *
- * LICENSE: This program is free software; you can redistribute it and/or
- * modify it under the terms of the GNU General Public License
- * as published by the Free Software Foundation; either version 2
- * of the License, or (at your option) any later version.
- * This program is distributed in the hope that it will be useful,
- * but WITHOUT ANY WARRANTY; without even the implied warranty of
- * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
- * GNU General Public License for more details.
- * You should have received a copy of the GNU General Public License
- * along with this program. If not, see <http://opensource.org/licenses/gpl-license.php>;.
- *
- * @package OpenEMR
- * @author  EMR Direct <https://www.emrdirect.com/>
- * @author  Michael A. Smith <michael@opencoreemr.com>
- * @link    https://www.open-emr.org
- * @license https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+ * @package   OpenEMR
+ * @author    EMR Direct <https://www.emrdirect.com/>
+ * @author    Michael A. Smith <michael@opencoreemr.com>
+ * @link      https://www.open-emr.org
+ * @copyright Copyright (c) 2013, 2021 EMR Direct <https://www.emrdirect.com/>
+ * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
 declare(strict_types=1);
@@ -85,7 +73,17 @@ class DirectMessageLogRepository
     public function recordSent(string $messageId, string $sender, string $recipient, ?int $patientId, ?int $userId, ?int $referralId = null): void
     {
         $sql = <<<'SQL'
-            INSERT INTO direct_message_log (msg_type, msg_id, sender, recipient, status, status_ts, patient_id, user_id, referral_id)
+            INSERT INTO direct_message_log (
+                msg_type,
+                msg_id,
+                sender,
+                recipient,
+                status,
+                status_ts,
+                patient_id,
+                user_id,
+                referral_id
+            )
             VALUES ('S', ?, ?, ?, 'S', NOW(), ?, ?, ?)
             SQL;
         QueryUtils::sqlStatementThrowException($sql, [$messageId, $sender, $recipient, $patientId, $userId, $referralId], noLog: true);
@@ -109,7 +107,18 @@ class DirectMessageLogRepository
         ?int $noteId = null,
     ): void {
         $sql = <<<'SQL'
-            INSERT INTO direct_message_log (msg_type, msg_id, sender, recipient, status, status_ts, user_id, patient_id, referral_id, note_id)
+            INSERT INTO direct_message_log (
+                msg_type,
+                msg_id,
+                sender,
+                recipient,
+                status,
+                status_ts,
+                user_id,
+                patient_id,
+                referral_id,
+                note_id
+            )
             VALUES ('R', ?, ?, ?, 'R', NOW(), ?, ?, ?, ?)
             SQL;
         QueryUtils::sqlStatementThrowException($sql, [$messageId, $sender, $recipient, $userId, $patientId, $referralId, $noteId], noLog: true);
@@ -167,7 +176,15 @@ class DirectMessageLogRepository
     public function findLatest(int $limit): array
     {
         $sql = <<<'SQL'
-            SELECT id, msg_type, create_ts, sender, recipient, status, status_ts FROM direct_message_log
+            SELECT
+                id,
+                msg_type,
+                create_ts,
+                sender,
+                recipient,
+                status,
+                status_ts
+            FROM direct_message_log
             ORDER BY id DESC LIMIT ?
             SQL;
         return array_map(DirectMessageLogRecord::fromRow(...), QueryUtils::fetchRecords($sql, [$limit]));
@@ -182,8 +199,17 @@ class DirectMessageLogRepository
     public function findByIdRange(int $lowestId, int $highestId): array
     {
         $sql = <<<'SQL'
-            SELECT id, msg_type, create_ts, sender, recipient, status, status_ts FROM direct_message_log
-            WHERE id BETWEEN ? AND ? ORDER BY id DESC
+            SELECT
+                id,
+                msg_type,
+                create_ts,
+                sender,
+                recipient,
+                status,
+                status_ts
+            FROM direct_message_log
+            WHERE id BETWEEN ? AND ?
+            ORDER BY id DESC
             SQL;
         return array_map(DirectMessageLogRecord::fromRow(...), QueryUtils::fetchRecords($sql, [$lowestId, $highestId]));
     }

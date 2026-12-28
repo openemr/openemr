@@ -1,8 +1,6 @@
 <?php
 
 /**
- * DocumentService
- *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
  * @author    Matthew Vita <matthewvita48@gmail.com>
@@ -37,6 +35,7 @@ class DocumentService extends BaseService
     /**
      * Retrieves a browser download link to retrieve a document given a document id.  The link assumes a valid
      * OpenEMR session
+     *
      * @return string The absolute path download link to retrieve a document
      */
     public function getDownloadLink($documentId, $pid = null): string
@@ -54,6 +53,9 @@ class DocumentService extends BaseService
         $docPathParts = explode("/", (string) $path);
 
         unset($docPathParts[0]);
+        if ($docPathParts === []) {
+            return false;
+        }
 
         $categoriesSql  = "  SELECT parent, id";
         $categoriesSql .= "    FROM categories";
@@ -62,7 +64,15 @@ class DocumentService extends BaseService
         $lastParent = null;
         $isValidPath = true;
         foreach ($docPathParts as $index => $part) {
-            $categoryResults = sqlQuery($categoriesSql, [str_replace("_", "", $part)]);
+            $categoryName = str_replace('_', '', $part);
+            // Reject an empty segment ("/", "a//b", a trailing slash) before it can match a nameless category.
+            if (str_replace(' ', '', $categoryName) === '') {
+                return false;
+            }
+            $categoryResults = sqlQuery($categoriesSql, [$categoryName]);
+            if (!is_array($categoryResults)) {
+                return false;
+            }
 
             if ($index === 1) {
                 $lastParent = $categoryResults["id"];
@@ -110,13 +120,13 @@ class DocumentService extends BaseService
 
         $fileResults = [];
         while ($row = sqlFetchArray($documentResults)) {
-            array_push($fileResults, [
+            $fileResults[] = [
                 "filename" => $row["name"],
                 "hash" => $row["hash"],
                 "id" =>  $row["id"],
                 "mimetype" =>  $row["mimetype"],
                 "docdate" =>  $row["docdate"]
-            ]);
+            ];
         }
         return $fileResults;
     }

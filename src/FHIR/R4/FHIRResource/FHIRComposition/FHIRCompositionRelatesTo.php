@@ -73,17 +73,17 @@ class FHIRCompositionRelatesTo extends FHIRBackboneElement implements \JsonSeria
      * The type of relationship that this composition has with anther composition or document.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRDocumentRelationshipType
      */
-    public $code = null;
+    public $code;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRIdentifier
      */
-    public $targetIdentifier = null;
+    public $targetIdentifier;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $targetReference = null;
+    public $targetReference;
 
     /**
      * @var string

@@ -1,11 +1,15 @@
 <?php
 
-// Copyright (C) 2006 Rod Roark <rod@sunsetsystems.com>
-//
-// This program is free software; you can redistribute it and/or
-// modify it under the terms of the GNU General Public License
-// as published by the Free Software Foundation; either version 2
-// of the License, or (at your option) any later version.
+/**
+ * Dispense a drug and record the sale.
+ *
+ * @package   OpenEMR
+ * @link      https://www.open-emr.org
+ * @author    Rod Roark <rod@sunsetsystems.com>
+ * @copyright Copyright (c) 2006 Rod Roark <rod@sunsetsystems.com>
+ * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+ */
 
 require_once("../globals.php");
 require_once("drugs.inc.php");
@@ -17,6 +21,7 @@ use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\OEGlobalsBag;
+use OpenEMR\Services\DrugSalesService;
 use OpenEMR\Services\FacilityService;
 
 $facilityService = new FacilityService();
@@ -88,63 +93,11 @@ try {
         // Post the order and update inventory, deal with errors.
         //
         if ($drug_id) {
-            $sale_id = sellDrug($drug_id, $quantity, $fee, $pid, $encounter, $prescription_id, $today, $user);
+            $sale_id = (new DrugSalesService())->sellDrug($drug_id, $quantity, $fee, $pid, $encounter, $prescription_id, $today, $user);
             if (!$sale_id) {
                 throw new Exception(xl('Inventory is not available for this order.'));
             }
-
-            /******************************************************************
-             * $res = sqlStatement("SELECT * FROM drug_inventory WHERE " .
-             * "drug_id = '$drug_id' AND on_hand > 0 AND destroy_date IS NULL " .
-             * "ORDER BY expiration, inventory_id");
-             * while ($row = sqlFetchArray($res)) {
-             * if ($row['expiration'] > $today && $row['on_hand'] >= $quantity) {
-             * break;
-             * }
-             * $tmp = $row['lot_number'];
-             * if (! $tmp) $tmp = '[missing lot number]';
-             * if ($bad_lot_list) $bad_lot_list .= ', ';
-             * $bad_lot_list .= $tmp;
-             * }
-             *
-             * if ($bad_lot_list) {
-             * send_email("Lot destruction needed",
-             * "The following lot(s) are expired or too small to fill prescription " .
-             * "$prescription_id and should be destroyed: $bad_lot_list\n");
-             * }
-             *
-             * if (! $row) {
-             * die("Inventory is not available for this order.");
-             * }
-             *
-             * $inventory_id = $row['inventory_id'];
-             *
-             * sqlStatement("UPDATE drug_inventory SET " .
-             * "on_hand = on_hand - $quantity " .
-             * "WHERE inventory_id = $inventory_id");
-             *
-             * $rowsum = sqlQuery("SELECT sum(on_hand) AS sum FROM drug_inventory WHERE " .
-             * "drug_id = '$drug_id' AND on_hand > '$quantity' AND expiration > CURRENT_DATE");
-             * $rowdrug = sqlQuery("SELECT * FROM drugs WHERE " .
-             * "drug_id = '$drug_id'");
-             * if ($rowsum['sum'] <= $rowdrug['reorder_point']) {
-             * send_email("Drug re-order required",
-             * "Drug '" . $rowdrug['name'] . "' has reached its reorder point.\n");
-             * }
-             *
-             * // TBD: Set and check a reorder notification date so we don't
-             * // send zillions of redundant emails.
-             ******************************************************************/
         } // end if $drug_id
-
-        /*******************************************************************
-         * $sale_id = sqlInsert("INSERT INTO drug_sales ( " .
-         * "drug_id, inventory_id, prescription_id, pid, user, sale_date, quantity, fee " .
-         * ") VALUES ( " .
-         * "'$drug_id', '$inventory_id', '$prescription_id', '$pid', '$user', '$today',
-         * '$quantity', '$fee' "  .
-         * ")");
-         *******************************************************************/
     } // end if not $sale_id
 } catch (\Throwable $e) {
     // TODO: we moved the die statements out of the service into exceptions, but this is still terrible and needs to be
@@ -197,14 +150,6 @@ generate_display_field(['data_type' => '1','list_id' => 'drug_interval'], $row['
 ' ' .
 generate_display_field(['data_type' => '1','list_id' => 'drug_route'], $row['route']) .
 sprintf("\n%s %s %s %s\n%s %s %s", xl('Lot'), $row['lot_number'], xl('Exp'), $row['expiration'], xl('NDC'), $row['ndc_number'], $row['manufacturer']);
-
-// if ($row['refills']) {
-//  // Find out how many times this prescription has been filled/refilled.
-//  $refills_row = sqlQuery("SELECT count(*) AS count FROM drug_sales " .
-//   "WHERE prescription_id = '" . $row['prescription_id'] .
-//   "' AND quantity > 0");
-//  $label_text .= ($refills_row['count'] - 1) . ' of ' . $row['refills'] . ' refills';
-// }
 
 ?>
 <html>

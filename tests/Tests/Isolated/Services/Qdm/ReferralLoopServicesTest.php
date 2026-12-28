@@ -16,6 +16,7 @@ declare(strict_types=1);
 
 namespace OpenEMR\Tests\Isolated\Services\Qdm;
 
+use OpenEMR\Common\Utils\Json;
 use OpenEMR\Cqm\Qdm\CommunicationPerformed;
 use OpenEMR\Cqm\Qdm\InterventionOrder;
 use OpenEMR\Cqm\Qdm\Patient;
@@ -34,7 +35,7 @@ use OpenEMR\Services\Qdm\Services\ReferralOrderService;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
-class ReferralLoopServicesTest extends TestCase
+final class ReferralLoopServicesTest extends TestCase
 {
     private const MEASURE = __DIR__ . '/../../../../../vendor/openemr/oe-cqm-parsers/2026_reporting_period/json_measures/CMS50v14';
 
@@ -54,7 +55,7 @@ class ReferralLoopServicesTest extends TestCase
         $json = self::json($order);
         $this->assertSame('QDM::InterventionOrder', $json['_type'] ?? null);
         $this->assertSame('referral-12', $json['id'] ?? null, 'the id a report can name');
-        $this->assertSame(AbstractQdmService::convertToObjectIdBSONFormat(10007), $json['_id'] ?? null, 'the builder\'s count stays the record\'s _id');
+        $this->assertSame(AbstractQdmService::convertToObjectIdBSONFormat(10007), $json['_id'] ?? null, "the builder's count stays the record's _id");
         $this->assertSame([['code' => '103696004', 'system' => '2.16.840.1.113883.6.96']], self::codes($json));
         $this->assertIsString($json['authorDatetime'] ?? null);
         $this->assertStringStartsWith('2026-03-02T00:00:00', $json['authorDatetime']);
@@ -164,7 +165,7 @@ class ReferralLoopServicesTest extends TestCase
         $carePlan = array_search(InterventionOrderedService::class, $services, true);
         $this->assertIsInt($order);
         $this->assertIsInt($carePlan);
-        $this->assertGreaterThan($carePlan, $order, 'on a tie of dates CMS50\'s sort puts the later data element first');
+        $this->assertGreaterThan($carePlan, $order, "on a tie of dates CMS50's sort puts the later data element first");
     }
 
     /**
@@ -261,7 +262,7 @@ class ReferralLoopServicesTest extends TestCase
     private static function json(?object $model): array
     {
         self::assertNotNull($model);
-        $json = json_decode(json_encode($model, JSON_THROW_ON_ERROR), true, 512, JSON_THROW_ON_ERROR);
+        $json = Json::decode(Json::encode($model));
         self::assertIsArray($json);
         return $json;
     }

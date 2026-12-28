@@ -22,7 +22,7 @@ use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Services\Cda\CdaTemplateImportDispose;
 use PHPUnit\Framework\TestCase;
 
-class CdaImportPayerCompanyTest extends TestCase
+final class CdaImportPayerCompanyTest extends TestCase
 {
     // A synthetic patient (no patient_data row is needed) and the Source of Payment Typology code
     // 9999 (Unavailable / Unknown), which no insurance company in a test database carries.

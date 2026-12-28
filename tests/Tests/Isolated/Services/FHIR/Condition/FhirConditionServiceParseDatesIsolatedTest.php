@@ -22,7 +22,7 @@ use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
 
 #[Group('isolated')]
-class FhirConditionServiceParseDatesIsolatedTest extends TestCase
+final class FhirConditionServiceParseDatesIsolatedTest extends TestCase
 {
     private string $originalTimezone;
 

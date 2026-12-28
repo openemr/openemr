@@ -18,7 +18,7 @@ use PHPUnit\Framework\TestCase;
 use ZipArchive;
 
 #[Group('isolated')]
-class ZipExtractionGuardTest extends TestCase
+final class ZipExtractionGuardTest extends TestCase
 {
     private string $tmpDir;
 

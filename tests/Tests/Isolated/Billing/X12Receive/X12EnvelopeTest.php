@@ -19,7 +19,7 @@ use OpenEMR\Billing\X12Receive\X12FileType;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
-class X12EnvelopeTest extends TestCase
+final class X12EnvelopeTest extends TestCase
 {
     private const ISA = 'ISA*00*          *00*          *ZZ*PAYER          *ZZ*RECEIVER       *260101*1200*^*00501*000000001*0*P*:~';
 

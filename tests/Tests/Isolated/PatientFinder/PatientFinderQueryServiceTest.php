@@ -36,7 +36,7 @@ use PHPUnit\Framework\TestCase;
 use Symfony\Component\EventDispatcher\EventDispatcher;
 use Symfony\Component\EventDispatcher\EventDispatcherInterface;
 
-class PatientFinderQueryServiceTest extends TestCase
+final class PatientFinderQueryServiceTest extends TestCase
 {
     /**
      * A real dispatcher with one registered listener per event name.
@@ -150,6 +150,29 @@ class PatientFinderQueryServiceTest extends TestCase
         ], $aaData);
     }
 
+    public function testAssembleRowsClassesInactivePatientRows(): void
+    {
+        $service = new PatientFinderQueryService(
+            $this->dispatcher(),
+            null,
+            null,
+            null,
+            static fn(mixed $v): string => PatientFinderValue::string($v),
+        );
+        $columns = [PatientFinderColumn::fromTable('name', 'Name')];
+        $rows = [
+            ['pid' => 1, 'lname' => 'Active', 'fname' => 'A', 'mname' => '', PatientFinderQueryBuilder::ACTIVE_ALIAS => '1'],
+            ['pid' => 2, 'lname' => 'Gone', 'fname' => 'B', 'mname' => '', PatientFinderQueryBuilder::ACTIVE_ALIAS => '0'],
+            ['pid' => 3, 'lname' => 'Unknown', 'fname' => 'C', 'mname' => ''],
+        ];
+
+        $aaData = $service->assembleRows($columns, $rows, [], new PatientFinderRowEnrichEvent([1, 2, 3], []), 1);
+
+        $this->assertArrayNotHasKey('DT_RowClass', $aaData[0]);
+        $this->assertSame('finder-inactive', $aaData[1]['DT_RowClass'] ?? null);
+        $this->assertArrayNotHasKey('DT_RowClass', $aaData[2]);
+    }
+
     public function testBuildColumnRegistrySeedsPtlistcolsAndRunsEvent(): void
     {
         $fetch = static fn(string $sql, array $binds): array => in_array('ptlistcols', $binds, true)
@@ -193,7 +216,7 @@ class PatientFinderQueryServiceTest extends TestCase
 
         // Two count queries in order: total then filtered.
         $counts = [['count' => 5], ['count' => 1]];
-        $sqlQuery = static function (string $sql, array $binds) use (&$counts) {
+        $sqlQuery = static function (string $sql, array $binds) use (&$counts): ?array {
             return array_shift($counts);
         };
 
@@ -273,8 +296,8 @@ class PatientFinderQueryServiceTest extends TestCase
     {
         $sql = $this->dataSqlForSearchMode('all');
 
-        $this->assertStringContainsString('lname LIKE ? ESCAPE \'|\'', $sql);
-        $this->assertStringContainsString('`DOB` LIKE ? ESCAPE \'|\'', $sql);
+        $this->assertStringContainsString("lname LIKE ? ESCAPE '|'", $sql);
+        $this->assertStringContainsString("`DOB` LIKE ? ESCAPE '|'", $sql);
         $this->assertStringNotContainsString('postal_code', $sql);
     }
 
@@ -282,17 +305,17 @@ class PatientFinderQueryServiceTest extends TestCase
     {
         $sql = $this->dataSqlForSearchMode('name');
 
-        $this->assertStringContainsString('lname LIKE ? ESCAPE \'|\' OR fname LIKE ? ESCAPE \'|\' OR mname LIKE ? ESCAPE \'|\'', $sql);
-        $this->assertStringNotContainsString('`DOB` LIKE ? ESCAPE \'|\'', $sql);
+        $this->assertStringContainsString("lname LIKE ? ESCAPE '|' OR fname LIKE ? ESCAPE '|' OR mname LIKE ? ESCAPE '|'", $sql);
+        $this->assertStringNotContainsString("`DOB` LIKE ? ESCAPE '|'", $sql);
     }
 
     public function testSearchZipModeMatchesOnlyThePostalCode(): void
     {
         $sql = $this->dataSqlForSearchMode('zip');
 
-        $this->assertStringContainsString('( `postal_code` LIKE ? ESCAPE \'|\' )', $sql);
-        $this->assertStringNotContainsString('lname LIKE ? ESCAPE \'|\'', $sql);
-        $this->assertStringNotContainsString('`DOB` LIKE ? ESCAPE \'|\'', $sql);
+        $this->assertStringContainsString("( `postal_code` LIKE ? ESCAPE '|' )", $sql);
+        $this->assertStringNotContainsString("lname LIKE ? ESCAPE '|'", $sql);
+        $this->assertStringNotContainsString("`DOB` LIKE ? ESCAPE '|'", $sql);
     }
 
     public function testSearchAddressModeMatchesEveryAddressField(): void
@@ -300,11 +323,11 @@ class PatientFinderQueryServiceTest extends TestCase
         $sql = $this->dataSqlForSearchMode('address');
 
         $this->assertStringContainsString(
-            '( `street` LIKE ? ESCAPE \'|\' OR `street_line_2` LIKE ? ESCAPE \'|\' OR `city` LIKE ? ESCAPE \'|\' OR `state` LIKE ? ESCAPE \'|\' OR `postal_code` LIKE ? ESCAPE \'|\' )',
+            "( `street` LIKE ? ESCAPE '|' OR `street_line_2` LIKE ? ESCAPE '|' OR `city` LIKE ? ESCAPE '|' OR `state` LIKE ? ESCAPE '|' OR `postal_code` LIKE ? ESCAPE '|' )",
             $sql
         );
-        $this->assertStringNotContainsString('lname LIKE ? ESCAPE \'|\'', $sql);
-        $this->assertStringNotContainsString('`DOB` LIKE ? ESCAPE \'|\'', $sql);
+        $this->assertStringNotContainsString("lname LIKE ? ESCAPE '|'", $sql);
+        $this->assertStringNotContainsString("`DOB` LIKE ? ESCAPE '|'", $sql);
     }
 
     /**
@@ -348,7 +371,7 @@ class PatientFinderQueryServiceTest extends TestCase
     {
         $seen = $this->recentRequest(false);
 
-        $this->assertStringContainsString('WHERE patient_data.pid IN (?, ?)', $seen['dataSql']);
+        $this->assertStringContainsString('WHERE patient_data.active = 1 AND patient_data.pid IN (?, ?)', $seen['dataSql']);
         $this->assertStringContainsString('ORDER BY FIELD(patient_data.pid, ?, ?)', $seen['dataSql']);
         $this->assertSame([12, 4, 12, 4], $seen['dataBinds']);
     }

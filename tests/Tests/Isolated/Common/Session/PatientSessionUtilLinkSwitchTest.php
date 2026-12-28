@@ -211,6 +211,23 @@ final class PatientSessionUtilLinkSwitchTest extends TestCase
     }
 
     /**
+     * view_form.php checks a Billing Manager link's form against the link's
+     * patient instead of the open chart, so the guard must run before the
+     * form's owner is looked up.
+     */
+    public function testViewFormChecksTheTokenBeforeTheFormOwner(): void
+    {
+        $path = 'interface/patient_file/encounter/view_form.php';
+        $calls = self::functionCalls((new Filesystem())->readFile(dirname(__DIR__, 5) . '/' . $path));
+        $guard = array_search('requireCsrfForLinkSwitch', $calls, true);
+        $owner = array_search('fetchFormOwner', $calls, true);
+
+        $this->assertIsInt($guard, "{$path} should call the guard");
+        $this->assertIsInt($owner, "{$path} should look up the form's owner");
+        $this->assertLessThan($owner, $guard, "{$path} should call the guard before it looks up the form's owner");
+    }
+
+    /**
      * Names of the functions and methods called in $source, in order.
      *
      * @return list<string>

@@ -31,7 +31,7 @@ use OpenEMR\Services\Qdm\Services\EncounterService;
 use OpenEMR\Services\Qdm\Services\SymptomService;
 use PHPUnit\Framework\TestCase;
 
-class ListEntryServicesDatabaseTest extends TestCase
+final class ListEntryServicesDatabaseTest extends TestCase
 {
     // Synthetic patients; no patient_data rows are needed, and every row made here is removed.
     private const PID = 990615;
@@ -150,6 +150,29 @@ class ListEntryServicesDatabaseTest extends TestCase
             $codes[] = $diagnosis->code->code;
         }
         $this->assertSame(['I10', 'E11.9', '44054006'], $codes, 'every diagnosis that counts, on the one encounter');
+    }
+
+    public function testAVisitKeepsEveryDiagnosisPastMysqlsDefaultGroupConcatLimit(): void
+    {
+        // 120 codes on 8 problems join to about 1,700 bytes; MySQL cuts GROUP_CONCAT at 1,024 by default.
+        $codes = array_map(static fn(int $n): string => sprintf('ICD10:Z00.%03d', $n), range(1, 120));
+        $issues = array_map(
+            fn(array $problem): int => $this->entry('medical_problem', 'diagnosis', implode(';', $problem), 'confirmed'),
+            array_chunk($codes, 15),
+        );
+        $this->visit(self::ENCOUNTER_KEPT, $issues);
+
+        $limit = QueryUtils::fetchSingleValue('SELECT @@SESSION.group_concat_max_len AS n', 'n');
+        $this->assertIsNumeric($limit);
+        // MariaDB's default is 1 MiB, so set MySQL's to see the cut on either server.
+        QueryUtils::sqlStatementThrowException('SET SESSION group_concat_max_len = 1024');
+        try {
+            $diagnoses = $this->diagnoses(new EncounterService(new QdmRequestOne((string)self::PID), new CodeTypesService()));
+        } finally {
+            QueryUtils::sqlStatementThrowException('SET SESSION group_concat_max_len = ?', [(int)$limit]);
+        }
+
+        $this->assertSame([implode(';', $codes)], $diagnoses);
     }
 
     public function testAnotherPatientsProblemLinkedUnderTheVisitsNumberIsNotItsDiagnosis(): void

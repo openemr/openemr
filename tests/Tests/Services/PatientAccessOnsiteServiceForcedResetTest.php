@@ -20,7 +20,7 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
-class PatientAccessOnsiteServiceForcedResetTest extends TestCase
+final class PatientAccessOnsiteServiceForcedResetTest extends TestCase
 {
     // No real user has this id; its user_settings rows are the test's own.
     private const FIXTURE_USER_ID = 2000000001;

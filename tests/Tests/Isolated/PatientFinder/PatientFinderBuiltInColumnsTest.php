@@ -30,7 +30,7 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\EventDispatcher\EventDispatcher;
 
-class PatientFinderBuiltInColumnsTest extends TestCase
+final class PatientFinderBuiltInColumnsTest extends TestCase
 {
     /**
      * @return array<string, array{string}>
@@ -167,7 +167,7 @@ class PatientFinderBuiltInColumnsTest extends TestCase
             ' ORDER BY (' . $age->searchExpression . ') DESC',
             $plan->dataSql
         );
-        $this->assertStringContainsString('(' . $age->searchExpression . ') LIKE ? ESCAPE \'|\'', $plan->dataSql);
+        $this->assertStringContainsString('(' . $age->searchExpression . ") LIKE ? ESCAPE '|'", $plan->dataSql);
         $this->assertContains('4%', $plan->dataBinds);
     }
 

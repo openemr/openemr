@@ -19,7 +19,6 @@ use Symfony\Contracts\EventDispatcher\Event;
  *
  * @package OpenEMR\Events
  * @subpackage Appointments
- *
  */
 class AppointmentRenderEvent extends Event
 {
@@ -46,9 +45,6 @@ class AppointmentRenderEvent extends Event
     ) {
     }
 
-    /**
-     * @return array
-     */
     public function getAppt(): array
     {
         return $this->appt;

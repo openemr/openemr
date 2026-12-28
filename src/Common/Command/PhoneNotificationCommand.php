@@ -270,7 +270,7 @@ class PhoneNotificationCommand extends Command implements IGlobalsAware
 
         $response = $client->sendRequest('appointment', 'POST', $data);
 
-        if ($response instanceof RestResponse && $response->IsError) {
+        if ($response->IsError) {
             return [
                 'error' => true,
                 'log' => $this->formatErrorLog($response, $firstName, $lastName, $phoneHome, $apptDate, $apptTime),

@@ -15,6 +15,7 @@ declare(strict_types=1);
 
 namespace OpenEMR\Tests\Isolated\Controllers\Interface\PatientFile\Assessment;
 
+use OpenEMR\Common\Utils\Json;
 use OpenEMR\Controllers\Interface\PatientFile\Assessment\AssessmentUnavailable;
 use OpenEMR\Controllers\Interface\PatientFile\Assessment\AssessmentWorkspaceController;
 use OpenEMR\Services\NativeQuestionnaireResponseProcessor;
@@ -23,11 +24,12 @@ use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\HttpFoundation\Request;
+use Symfony\Component\HttpFoundation\Response;
 use Twig\Environment;
 use Twig\Loader\ArrayLoader;
 
 #[Group('isolated')]
-class AssessmentWorkspaceControllerTest extends TestCase
+final class AssessmentWorkspaceControllerTest extends TestCase
 {
     use TranslationOff;
 
@@ -99,7 +101,7 @@ class AssessmentWorkspaceControllerTest extends TestCase
 
         $this->assertIsString($json);
         $this->assertStringNotContainsString('</script>', $json);
-        $this->assertStringContainsString(trim(json_encode('</script>', JSON_HEX_TAG | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR), '"'), $json);
+        $this->assertStringContainsString(trim(Json::encode('</script>', JSON_HEX_TAG | JSON_UNESCAPED_SLASHES), '"'), $json);
     }
 
     /**
@@ -146,7 +148,7 @@ class AssessmentWorkspaceControllerTest extends TestCase
     {
         $response = self::controller('{{ error }}|{{ title }}')->dispatchAction(Request::create('/?response_id=qr-other'));
 
-        $this->assertSame(400, $response->getStatusCode());
+        $this->assertSame(Response::HTTP_BAD_REQUEST, $response->getStatusCode());
         $this->assertSame('Questionnaire response does not belong to the selected patient.|Questionnaire Assessment', $response->getContent());
     }
 
@@ -158,7 +160,7 @@ class AssessmentWorkspaceControllerTest extends TestCase
     {
         $response = self::controller('{{ error }}')->dispatchAction(Request::create('/?questionnaire_id[]=1&response_id[]=qr-11'));
 
-        $this->assertSame(400, $response->getStatusCode());
+        $this->assertSame(Response::HTTP_BAD_REQUEST, $response->getStatusCode());
         $this->assertSame('A Questionnaire repository id is required.', $response->getContent());
     }
 
@@ -175,7 +177,7 @@ class AssessmentWorkspaceControllerTest extends TestCase
     {
         $response = self::controller('{{ title }}')->dispatchAction(Request::create('/?questionnaire_id=1'));
 
-        $this->assertSame(200, $response->getStatusCode());
+        $this->assertSame(Response::HTTP_OK, $response->getStatusCode());
         $this->assertSame('PHQ-9', $response->getContent());
     }
 }

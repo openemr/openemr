@@ -113,7 +113,7 @@ final class FhirBundleImporter
     private readonly array $universalTransforms;
 
     /** @var array<string, list<callable(array<array-key, mixed>, array<string, array<array-key, mixed>>): (array<array-key, mixed>|null)>> */
-    private array $perTypeTransforms;
+    private readonly array $perTypeTransforms;
 
     public function __construct(
         private readonly string $baseUrl,

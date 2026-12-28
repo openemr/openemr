@@ -73,25 +73,25 @@ class FHIRExampleScenarioInstance extends FHIRBackboneElement implements \JsonSe
      * The id of the resource for referencing.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $resourceId = null;
+    public $resourceId;
 
     /**
      * The type of the resource.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRResourceType
      */
-    public $resourceType = null;
+    public $resourceType;
 
     /**
      * A short name for the resource instance.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $name = null;
+    public $name;
 
     /**
      * Human-friendly description of the resource instance.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRMarkdown
      */
-    public $description = null;
+    public $description;
 
     /**
      * A specific version of the resource.
@@ -342,15 +342,11 @@ class FHIRExampleScenarioInstance extends FHIRBackboneElement implements \JsonSe
         if (isset($this->description)) {
             $this->description->xmlSerialize(true, $sxe->addChild('description'));
         }
-        if (0 < count($this->version)) {
-            foreach ($this->version as $version) {
-                $version->xmlSerialize(true, $sxe->addChild('version'));
-            }
+        foreach ($this->version as $version) {
+            $version->xmlSerialize(true, $sxe->addChild('version'));
         }
-        if (0 < count($this->containedInstance)) {
-            foreach ($this->containedInstance as $containedInstance) {
-                $containedInstance->xmlSerialize(true, $sxe->addChild('containedInstance'));
-            }
+        foreach ($this->containedInstance as $containedInstance) {
+            $containedInstance->xmlSerialize(true, $sxe->addChild('containedInstance'));
         }
         if ($returnSXE) {
             return $sxe;

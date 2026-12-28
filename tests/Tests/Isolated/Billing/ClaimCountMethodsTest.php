@@ -18,7 +18,7 @@ use PHPUnit\Framework\TestCase;
 /**
  * Isolated tests for Claim::procCount() and Claim::payerCount().
  */
-class ClaimCountMethodsTest extends TestCase
+final class ClaimCountMethodsTest extends TestCase
 {
     /**
      * @param list<array<string, mixed>> $procs

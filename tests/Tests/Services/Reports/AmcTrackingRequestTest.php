@@ -19,7 +19,7 @@ use OpenEMR\Common\Uuid\UuidRegistry;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
-class AmcTrackingRequestTest extends TestCase
+final class AmcTrackingRequestTest extends TestCase
 {
     // Provider ids no real user has; patient_data.providerID does not reference users.
     private const PROVIDER_A = 2000000301;

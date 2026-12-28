@@ -21,7 +21,7 @@ use OpenEMR\Common\Crypto\CryptoInterface;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\AbstractLogger;
 
-class SftpRemoteDirectoryOpenerTest extends TestCase
+final class SftpRemoteDirectoryOpenerTest extends TestCase
 {
     public function testPasswordThatCannotBeDecryptedIsLoggedAndThePartnerSkipped(): void
     {

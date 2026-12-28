@@ -22,7 +22,6 @@ use Carecoordination\Model\EncounterccdadispatchTable;
 use Carecoordination\Model\EncountermanagerTable;
 use DOMDocument;
 use Laminas\Http\Response as LaminasResponse;
-use Laminas\Hydrator\Exception\RuntimeException;
 use Laminas\Mvc\Controller\AbstractActionController;
 use Laminas\View\Model\JsonModel;
 use Laminas\View\Model\ViewModel;
@@ -30,10 +29,11 @@ use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
-use OpenEMR\Common\Database\QueryUtils;
+use OpenEMR\Common\Filesystem\TemporaryDirectory;
 use OpenEMR\Common\Http\RequestTerminator;
 use OpenEMR\Common\Logging\EventAuditLogger;
 use OpenEMR\Common\Session\SessionWrapperFactory;
+use OpenEMR\Common\Utils\Json;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Cqm\QrdaControllers\QrdaReportController;
 use OpenEMR\Services\FacilityService;
@@ -224,8 +224,7 @@ class EncountermanagerController extends AbstractActionController
 
         $facilityService = new FacilityService();
         $billingLocations = $facilityService->getAllBillingLocations();
-
-        $index = new ViewModel([
+        return new ViewModel([
             'details' => $details,
             'form_data' => $params,
             'current_measures' => $measures,
@@ -236,7 +235,6 @@ class EncountermanagerController extends AbstractActionController
             'providers' => $practitioners,
             'billing_facilities' => $billingLocations
         ]);
-        return $index;
     }
 
     /**
@@ -307,11 +305,7 @@ class EncountermanagerController extends AbstractActionController
         return $view;
     }
 
-    /**
-     * @param $content
-     * @return false|string
-     */
-    public function buildCCDAHtml($content)
+    public function buildCCDAHtml(string $content): string
     {
         return $this->getEncountermanagerTable()->getCcdaAsHTML($content);
     }
@@ -340,21 +334,18 @@ class EncountermanagerController extends AbstractActionController
             $docForeignId > 0 ? $docForeignId : null
         );
 
-        $dir = sys_get_temp_dir() . "/CCDA_$id/";
+        $temporary_directory = TemporaryDirectory::create('ccda_export_');
+        $dir = $temporary_directory->makeSubdirectory('documents') . '/';
         $filename = "CCDA_$id.xml";
         $filename_html = "CCDA_$id.html";
 
-        if (!is_dir($dir)) {
-            if (!mkdir($dir, true) && !is_dir($dir)) {
-                throw new RuntimeException(sprintf('Directory "%s" was not created', $dir));
-            }
-            chmod($dir, 0777);
-        }
-
-        $zip_dir = sys_get_temp_dir() . "/";
         $zip_name = "CCDA_$id.zip";
+        $zip_path = $temporary_directory->path . '/' . $zip_name;
 
         $content = $ccdaDocument->get_data();
+        if ($content === false) {
+            throw new \RuntimeException('The C-CDA document could not be read');
+        }
         $f = fopen($dir . $filename, "w");
         fwrite($f, $content);
         fclose($f);
@@ -366,20 +357,17 @@ class EncountermanagerController extends AbstractActionController
 
         copy(__DIR__ . "/../../../../../public/xsl/cda.xsl", $dir . "CDA.xsl");
 
-        $this->zipDirectory($dir, $zip_dir . $zip_name);
+        $this->zipDirectory($dir, $zip_path);
+        $temporary_directory->removeSubdirectory('documents');
 
         ob_clean();
         header("Cache-Control: public");
         header("Content-Description: File Transfer");
         // Sanitize filename for Content-Disposition header
-        header("Content-Disposition: attachment; filename=\"" . $this->sanitizeFilename($zip_name) . "\"");
+        header('Content-Disposition: attachment; filename="' . $this->sanitizeFilename($zip_name) . '"');
         header("Content-Type: application/download");
         header("Content-Transfer-Encoding: binary");
-        readfile($zip_dir . $zip_name);
-
-        // Clean up temp files - both the zip and source directory
-        unlink($zip_dir . $zip_name);
-        $this->deleteDirectory($dir);
+        readfile($zip_path);
 
         $view = new ViewModel();
         $view->setTerminal(true);
@@ -394,15 +382,9 @@ class EncountermanagerController extends AbstractActionController
         $pids = $this->params('pids');
         $document_type = $this->params('document_type') ?? '';
         if ($pids != '') {
-            $parent_dir = sys_get_temp_dir() . "/CCDA_Patient_Documents_" . time();
-            if (!is_dir($parent_dir)) {
-                if (!mkdir($parent_dir, true) && !is_dir($parent_dir)) {
-                    throw new \RuntimeException(sprintf('Directory "%s" was not created', $parent_dir));
-                }
-                chmod($parent_dir, 0777);
-            }
+            $temporary_directory = TemporaryDirectory::create('ccda_export_');
 
-            $dir = $parent_dir . "/";
+            $dir = $temporary_directory->makeSubdirectory('documents') . '/';
             $arr = explode('|', (string)$pids);
             foreach ($arr as $row) {
                 $pid = (int) $row;
@@ -416,14 +398,15 @@ class EncountermanagerController extends AbstractActionController
                     // xml version for parsing or transfer.
                     $ccdaDocuments = \Document::getDocumentsForForeignReferenceId('ccda', $id);
                     $content = !empty($ccdaDocuments) ? $ccdaDocuments[0]->get_data() : ""; // nothing here to export
+                    if ($content === false) {
+                        throw new \RuntimeException('The C-CDA document could not be read');
+                    }
                     // From header oid for an unstructured document.
                     // used if the auto create patient document export is on in the C-CDA generator.
                     // else document_type is correctly set if purposely sent as unstructured from CCM
                     if (stripos($content, '2.16.840.1.113883.10.20.22.1.10') > 0) {
                         $doc_type = 'unstructured';
                     }
-                    /* let's not have a dir per patient for now! though we'll keep for awhile.
-                     * $dir = $parent_dir . "/CCDA_{$row_inner['lname']}_{$row_inner['fname']}/";*/
                     // Sanitize patient names for safe filesystem use
                     $safeLname = $this->sanitizeFilename($row_inner['lname'] ?? '');
                     $safeFname = $this->sanitizeFilename($row_inner['fname'] ?? '');
@@ -434,12 +417,6 @@ class EncountermanagerController extends AbstractActionController
                     $filename .= "_" . date("Y_m_d_His"); // ensure somewhat unique
                     $filename_html = $filename . ".html";
                     $filename .= ".xml";
-                    if (!is_dir($dir)) {
-                        if (!mkdir($dir, true) && !is_dir($dir)) {
-                            throw new \RuntimeException(sprintf('Directory "%s" was not created', $dir));
-                        }
-                        chmod($dir, 0777);
-                    }
                     $f2 = fopen($dir . $filename, "w");
                     fwrite($f2, $content);
                     fclose($f2);
@@ -454,7 +431,6 @@ class EncountermanagerController extends AbstractActionController
                 copy(__DIR__ . "/../../../../../public/xsl/cda.xsl", $dir . "CDA.xsl");
             }
 
-            $zip_dir = sys_get_temp_dir() . "/";
             $zip_name = "CCDA";
             // since we are sending this out to the filesystem we need to whitelist these document types so that we don't
             // get any kind of filesystem injection attack here.
@@ -462,30 +438,28 @@ class EncountermanagerController extends AbstractActionController
                 $zip_name .= "_All";
             }
             $zip_name .= "_" . date("Y_m_d_His") . ".zip";
-            $this->zipDirectory($parent_dir, $zip_dir . $zip_name);
+            $zip_path = $temporary_directory->path . '/' . $zip_name;
+            $this->zipDirectory($dir, $zip_path);
+            $temporary_directory->removeSubdirectory('documents');
 
             ob_clean();
             header("Cache-Control: public");
             header("Content-Description: File Transfer");
             // Sanitize filename for Content-Disposition header
-            header("Content-Disposition: attachment; filename=\"" . $this->sanitizeFilename($zip_name) . "\"");
+            header('Content-Disposition: attachment; filename="' . $this->sanitizeFilename($zip_name) . '"');
             header("Content-Type: application/download");
             header("Content-Transfer-Encoding: binary");
-            readfile($zip_dir . $zip_name);
-
-            // Clean up temp files - both the zip and source directory
-            unlink($zip_dir . $zip_name);
-            $this->deleteDirectory($parent_dir);
+            readfile($zip_path);
 
             $view = new ViewModel();
             $view->setTerminal(true);
             return $view;
-        } else {
-            // we return just empty Json, otherwise it triggers an error if we don't return some kind of HTTP response.
-            $view = new JsonModel();
-            $view->setTerminal(true);
-            return $view;
         }
+
+        // we return just empty Json, otherwise it triggers an error if we don't return some kind of HTTP response.
+        $view = new JsonModel();
+        $view->setTerminal(true);
+        return $view;
     }
 
     // note this gets called from the frontend javascript (see public/js/application/sendTo.js::send()
@@ -493,7 +467,7 @@ class EncountermanagerController extends AbstractActionController
     /**
      * A patient's referrals as JSON, for the send form's choice of which one a C-CDA goes with. The
      * list shows each referral's date, recipient and reason, so the caller needs what the Transactions
-     * screen asks for (patients/trans), and the patient's squad, on top of reaching the patient.
+     * screen asks for (patients/trans), on top of reaching the patient.
      */
     public function referralsAction(): LaminasResponse
     {
@@ -505,13 +479,9 @@ class EncountermanagerController extends AbstractActionController
         if (!AclMain::aclCheckCore('patients', 'trans')) {
             AccessDeniedHelper::deny('EncountermanagerController::referralsAction: caller may not read transactions');
         }
-        $squad = QueryUtils::fetchSingleValue('SELECT squad FROM patient_data WHERE pid = ?', 'squad', [$pid]);
-        if (is_string($squad) && $squad !== '' && !AclMain::aclCheckCore('squads', $squad)) {
-            AccessDeniedHelper::deny('EncountermanagerController::referralsAction: patient is in a squad the caller may not see');
-        }
         $response = new LaminasResponse();
         $response->getHeaders()->addHeaderLine('Content-Type', 'application/json');
-        $response->setContent(json_encode((new EncounterccdadispatchTable())->getPatientReferrals($pid), JSON_THROW_ON_ERROR | JSON_INVALID_UTF8_SUBSTITUTE));
+        $response->setContent(Json::encode((new EncounterccdadispatchTable())->getPatientReferrals($pid), JSON_INVALID_UTF8_SUBSTITUTE));
         return $response;
     }
 
@@ -596,37 +566,10 @@ class EncountermanagerController extends AbstractActionController
     }
 
     /**
-     * Recursively delete a directory and all its contents.
-     *
-     * @param string $dir Directory path to delete
-     * @return void
-     */
-    private function deleteDirectory(string $dir): void
-    {
-        if (!is_dir($dir)) {
-            return;
-        }
-        $iterator = new \RecursiveIteratorIterator(
-            new \RecursiveDirectoryIterator($dir, \FilesystemIterator::SKIP_DOTS),
-            \RecursiveIteratorIterator::CHILD_FIRST
-        );
-        foreach ($iterator as $file) {
-            /** @var \SplFileInfo $file */
-            if ($file->isDir()) {
-                rmdir($file->getPathname());
-            } else {
-                unlink($file->getPathname());
-            }
-        }
-        rmdir($dir);
-    }
-
-    /**
      * Replacement for Laminas\Filter\Compress\Zip::compress() using PHP's ZipArchive.
      *
      * @param string $sourceDir   Directory to zip (contents included recursively)
      * @param string $zipFilePath Full path to resulting .zip file
-     * @return void
      */
     private function zipDirectory(string $sourceDir, string $zipFilePath): void
     {

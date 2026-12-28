@@ -19,7 +19,6 @@ use Carecoordination\Controller\EncountermanagerController;
 use Carecoordination\Model\CcdaGenerator;
 use Carecoordination\Model\CcdaServiceConnectionException;
 use Carecoordination\Model\EncounterccdadispatchTable;
-use DOMDocument;
 use Exception;
 use Laminas\Mvc\Controller\AbstractActionController;
 use Laminas\View\Model\ViewModel;
@@ -30,7 +29,6 @@ use OpenEMR\Common\Logging\EventAuditLogger;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Common\Utils\XmlUtils;
 use OpenEMR\Cqm\QrdaControllers\QrdaReportController;
-use XSLTProcessor;
 
 /**
  * @method \Laminas\Http\Request getRequest()
@@ -296,22 +294,9 @@ class EncounterccdadispatchController extends AbstractActionController
                         ServiceContainer::getLogger()->error("EncounterccdadispatchController: Error generating CCDA: {message}", ['message' => $content]);
                         die();
                     }
-                    $xml = XmlUtils::loadString($content);
-                    $xsl = new DOMDocument();
                     // cda.xsl is self-contained with bootstrap and jquery.
                     // cda-web.xsl when used, is for referencing styles from internet.
-                    $xsl->load(__DIR__ . '/../../../../../public/xsl/cda.xsl');
-                    $proc = new XSLTProcessor();
-                    $proc->importStyleSheet($xsl); // attach the xsl rules
-                    $outputFile = sys_get_temp_dir() . '/out_' . time() . '.html';
-                    $proc->transformToURI($xml, $outputFile);
-
-                    $htmlContent = file_get_contents($outputFile);
-                    $result = unlink($outputFile); // remove the file so we don't have PHI left around on the filesystem
-                    if (!$result) {
-                        ServiceContainer::getLogger()->error("EncounterccdadispatchController: Failed to unlink temporary CDA output {filename}. This could expose PHI and needs to be investigated.", ['filename' => $outputFile]);
-                    }
-                    echo $htmlContent;
+                    echo XmlUtils::transform($content, __DIR__ . '/../../../../../public/xsl/cda.xsl');
                 }
 
                 if ($downloadccda) {
@@ -363,7 +348,6 @@ class EncounterccdadispatchController extends AbstractActionController
 
     /**
      * Handle consolidated QRDA III download
-     *
      */
     /**
      * Reduce a raw list of pid strings to the integers the current caller is
@@ -439,7 +423,6 @@ class EncounterccdadispatchController extends AbstractActionController
 
     /**
      * Get consolidated QRDA III content (for API or internal use)
-     *
      */
     public function getConsolidatedQrda3Content($pids = null, $measures = []): string
     {
@@ -475,10 +458,6 @@ class EncounterccdadispatchController extends AbstractActionController
         }
     }
 
-    /**
-     * @param $dir_source
-     * @return string
-     */
     public function get_file_name($dir_source): string
     {
         $tmpfile = '';
@@ -499,9 +478,6 @@ class EncounterccdadispatchController extends AbstractActionController
     }
 
     /**
-     * @param $tmpfile
-     * @param $practice_filename
-     * @param $file_size
      * @return void
      */
     public function download_file($tmpfile, $practice_filename, $file_size)

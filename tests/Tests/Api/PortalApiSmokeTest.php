@@ -41,7 +41,7 @@ use OpenEMR\Tests\Support\OAuth2\PasswordGrant;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
-class PortalApiSmokeTest extends TestCase
+final class PortalApiSmokeTest extends TestCase
 {
     // Portal routes use OpenEMR's legacy standard-api scope naming
     // (lowercase resource, .read permission as the server-registered
@@ -622,7 +622,7 @@ class PortalApiSmokeTest extends TestCase
             $cleanup();
         } catch (SqlQueryException $e) {
             $this->tearDownFailures[] = $e->getMessage();
-            fwrite(STDERR, '[' . static::class . "::tearDown] cleanup step failed: " . $e->getMessage() . "\n");
+            fwrite(STDERR, '[' . self::class . "::tearDown] cleanup step failed: " . $e->getMessage() . "\n");
         }
     }
 

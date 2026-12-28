@@ -21,7 +21,7 @@ use OpenEMR\Common\Uuid\UuidRegistry;
 use OpenEMR\Services\AppointmentService;
 use PHPUnit\Framework\TestCase;
 
-class FeeSheetAppointmentStatusSetterTest extends TestCase
+final class FeeSheetAppointmentStatusSetterTest extends TestCase
 {
     private const DATE = '2026-10-22';
 

@@ -70,7 +70,6 @@ class TeleHealthSessionRepository
         $columnPrefix = $role;
 
         $sql = "UPDATE " . self::TABLE_NAME . " SET " . $columnPrefix . "_last_update = NOW() WHERE pc_eid = ?";
-//        (new SystemLogger())->debug("updating last seen timestamp", ['pc_eid' => $pc_eid, 'sql' => $sql, 'isProvider' => $isProvider]);
         QueryUtils::sqlStatementThrowException($sql, [$pc_eid]);
     }
 

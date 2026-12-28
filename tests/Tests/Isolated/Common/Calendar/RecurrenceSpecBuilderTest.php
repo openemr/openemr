@@ -230,5 +230,4 @@ final class RecurrenceSpecBuilderTest extends TestCase
             'huge negative' => [-999],
         ];
     }
-
 }

@@ -25,10 +25,10 @@ class AclTable
         if ($module_id != '') {
             $sql = "SELECT * FROM module_acl_sections WHERE module_id = ?";
             return QueryUtils::fetchRecords($sql, [$module_id]);
-        } else {
-            $sql = "SELECT * FROM module_acl_sections ";
-            return QueryUtils::fetchRecords($sql);
         }
+
+        $sql = "SELECT * FROM module_acl_sections ";
+        return QueryUtils::fetchRecords($sql);
     }
 
     /**

@@ -10,6 +10,8 @@
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
+declare(strict_types=1);
+
 namespace OpenEMR\Events\Patient\Summary\Card;
 
 /**
@@ -19,29 +21,21 @@ interface CardInterface
 {
     /**
      * Return the class name used to manage the background color of the entire card
-     *
-     * @return string
      */
     public function getBackgroundColorClass(): string;
 
     /**
      * Return the class name used to manage the text-color of the entire card
-     *
-     * @return string
      */
     public function getTextColorClass(): string;
 
     /**
      * Return the title of the card
-     *
-     * @return string
      */
     public function getTitle(): string;
 
     /**
      * Return the unique identifier of the card
-     *
-     * @return string
      */
     public function getIdentifier(): string;
 
@@ -50,8 +44,6 @@ interface CardInterface
      *
      * $array[0] = Category
      * $array[1] = Subcategory
-     *
-     * @return array
      */
     public function getAcl(): array;
 
@@ -59,22 +51,16 @@ interface CardInterface
      * Return a boolean indicating whether the card is initially collapsed
      *
      * Implementing class should consider the user defined preference when setting this value.
-     *
-     * @return bool
      */
     public function isInitiallyCollapsed(): bool;
 
     /**
      * Return a boolean indicating if an "add" button should be rendered in the card header
-     *
-     * @return bool
      */
     public function canAdd(): bool;
 
     /**
      * Return a boolean indicating if an "edit" button should be rendered in the card header
-     *
-     * @return bool
      */
     public function canEdit(): bool;
 
@@ -83,15 +69,11 @@ interface CardInterface
      *
      * This should almost always return true as it removed the ability of the
      * user to set their own preference.
-     *
-     * @return bool
      */
     public function canCollapse(): bool;
 
     /**
      * Return the filename of the template to render
-     *
-     * @return string
      */
     public function getTemplateFile(): string;
 
@@ -99,8 +81,6 @@ interface CardInterface
      * Return the array of variables to be rendered in the template
      *
      * Should return an empty array if no variables are needed.
-     *
-     * @return array
      */
     public function getTemplateVariables(): array;
 }

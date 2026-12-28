@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace OpenEMR\Cqm\Qdm;
 
 /**
@@ -17,27 +19,27 @@ class CommunicationPerformed extends QDMBaseType
     /**
      * @property BaseTypes\DateTime $authorDatetime
      */
-    public $authorDatetime = null;
+    public $authorDatetime;
 
     /**
      * @property BaseTypes\Code $category
      */
-    public $category = null;
+    public $category;
 
     /**
      * @property BaseTypes\Code $medium
      */
-    public $medium = null;
+    public $medium;
 
     /**
      * @property BaseTypes\Any $sender
      */
-    public $sender = null;
+    public $sender;
 
     /**
      * @property BaseTypes\Any $recipient
      */
-    public $recipient = null;
+    public $recipient;
 
     /**
      * @property array $relatedTo
@@ -49,17 +51,17 @@ class CommunicationPerformed extends QDMBaseType
     /**
      * @property BaseTypes\DateTime $sentDatetime
      */
-    public $sentDatetime = null;
+    public $sentDatetime;
 
     /**
      * @property BaseTypes\DateTime $receivedDatetime
      */
-    public $receivedDatetime = null;
+    public $receivedDatetime;
 
     /**
      * @property BaseTypes\Code $negationRationale
      */
-    public $negationRationale = null;
+    public $negationRationale;
 
     /**
      * @property string $qdmTitle

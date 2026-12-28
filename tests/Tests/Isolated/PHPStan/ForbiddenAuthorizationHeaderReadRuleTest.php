@@ -15,7 +15,6 @@ declare(strict_types=1);
 namespace OpenEMR\Tests\Isolated\PHPStan;
 
 use OpenEMR\PHPStan\Rules\ForbiddenAuthorizationHeaderReadRule;
-use PHPStan\Rules\Rule;
 use PHPStan\Testing\RuleTestCase;
 
 /**
@@ -35,7 +34,7 @@ final class ForbiddenAuthorizationHeaderReadRuleTest extends RuleTestCase
      * skips, so the default instance under test carries no exemptions.
      * Individual tests opt one in via $exemptPathFragments.
      */
-    protected function getRule(): Rule
+    protected function getRule(): ForbiddenAuthorizationHeaderReadRule
     {
         return new ForbiddenAuthorizationHeaderReadRule($this->exemptPathFragments);
     }

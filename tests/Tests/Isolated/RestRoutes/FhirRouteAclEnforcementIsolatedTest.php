@@ -1,8 +1,6 @@
 <?php
 
 /**
- * FhirRouteAclEnforcementIsolatedTest
- *
  * Coverage for the FHIR route-table ACL sweep. A previous pass swept the
  * standard route table but missed several FHIR routes; the routes covered
  * here now carry ACL gates that match each route's data class.
@@ -14,7 +12,7 @@
  * request, or standing up a database.
  *
  * Design rationale for source-inspection rather than dispatch-invocation
- * tests: the FHIR route callbacks reach `RestConfig::request_authorization_check`
+ * tests: the FHIR route callbacks reach `RestApiAclPermissionChecker::getInstance()->check`
  * which reads the process-wide `$_SESSION` / `authUser`. Building a full
  * dispatch harness that authenticates a real user is out of scope for an
  * isolated (no-DB, no-session) test tier — the DB-backed API tests under
@@ -42,7 +40,7 @@ namespace OpenEMR\Tests\Isolated\RestRoutes;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
-class FhirRouteAclEnforcementIsolatedTest extends TestCase
+final class FhirRouteAclEnforcementIsolatedTest extends TestCase
 {
     private string $routeContent = '';
 
@@ -76,7 +74,7 @@ class FhirRouteAclEnforcementIsolatedTest extends TestCase
         // The closure signature and opening brace, plus body up to first
         // `    },` at outer indentation (route entries all sit at that
         // level in this file).
-        $pattern = '/["\']' . $escapedKey . '["\']\s*=>\s*function\s*\([^)]*\)\s*\{(.*?)\n    \},/s';
+        $pattern = '/["\']' . $escapedKey . '["\']\s*=>\s*function\s*\([^)]*\)(?:\s*:\s*[\w\\\\|?]+)?\s*\{(.*?)\n    \},/s';
         if (preg_match($pattern, $this->routeContent, $matches) === 1) {
             return $matches[1];
         }
@@ -103,9 +101,9 @@ class FhirRouteAclEnforcementIsolatedTest extends TestCase
         $body = $this->extractRouteBody('GET /fhir/Media/:uuid');
         $this->assertNotSame('', $body, 'Media/:uuid route must exist');
         $this->assertMatchesRegularExpression(
-            '/RestConfig::request_authorization_check\(\s*\$request,\s*["\']patients["\'],\s*["\']demo["\']/',
+            '/RestApiAclPermissionChecker::getInstance\(\)->check\(\s*\$request,\s*["\']patients["\'],\s*["\']demo["\']/',
             $body,
-            'Media/:uuid non-patient branch must call RestConfig::request_authorization_check(..., "patients", "demo") — mirrors the sibling list route :413-424'
+            'Media/:uuid non-patient branch must call RestApiAclPermissionChecker::getInstance()->check(..., "patients", "demo") — mirrors the sibling list route :413-424'
         );
     }
 
@@ -148,9 +146,9 @@ class FhirRouteAclEnforcementIsolatedTest extends TestCase
             sprintf('%s must guard the non-patient branch — plain `if (!$request->isPatientRequest())`', $routeKey)
         );
         $this->assertMatchesRegularExpression(
-            '/RestConfig::request_authorization_check\(\s*\$request,\s*["\']patients["\'],\s*["\']med["\']/',
+            '/RestApiAclPermissionChecker::getInstance\(\)->check\(\s*\$request,\s*["\']patients["\'],\s*["\']med["\']/',
             $body,
-            sprintf('%s non-patient branch must call RestConfig::request_authorization_check(..., "patients", "med")', $routeKey)
+            sprintf('%s non-patient branch must call RestApiAclPermissionChecker::getInstance()->check(..., "patients", "med")', $routeKey)
         );
     }
 
@@ -202,12 +200,12 @@ class FhirRouteAclEnforcementIsolatedTest extends TestCase
             sprintf('%s must branch on isPatientRequest so patient tokens stay bound to their own compartment', $routeKey)
         );
         $this->assertMatchesRegularExpression(
-            '/RestConfig::request_authorization_check\(\s*\$request,\s*["\']patients["\'],\s*["\']med["\']/',
+            '/RestApiAclPermissionChecker::getInstance\(\)->check\(\s*\$request,\s*["\']patients["\'],\s*["\']med["\']/',
             $body,
-            sprintf('%s non-patient branch must call RestConfig::request_authorization_check(..., "patients", "med"), like GET /fhir/Observation and GET /fhir/ServiceRequest', $routeKey)
+            sprintf('%s non-patient branch must call RestApiAclPermissionChecker::getInstance()->check(..., "patients", "med"), like GET /fhir/Observation and GET /fhir/ServiceRequest', $routeKey)
         );
         $this->assertDoesNotMatchRegularExpression(
-            '/RestConfig::request_authorization_check\(\s*\$request,\s*["\']admin["\'],\s*["\']super["\']/',
+            '/RestApiAclPermissionChecker::getInstance\(\)->check\(\s*\$request,\s*["\']admin["\'],\s*["\']super["\']/',
             $body,
             sprintf('%s must not require admin/super: a clinical user who can read the Observations must be able to read the report that groups them', $routeKey)
         );
@@ -222,12 +220,12 @@ class FhirRouteAclEnforcementIsolatedTest extends TestCase
         $body = $this->extractRouteBody('POST /fhir/DocumentReference/$docref');
         $this->assertNotSame('', $body, 'POST /fhir/DocumentReference/$docref route must exist');
         $this->assertMatchesRegularExpression(
-            '/RestConfig::request_authorization_check\(\s*\$request,\s*["\']admin["\'],\s*["\']super["\']/',
+            '/RestApiAclPermissionChecker::getInstance\(\)->check\(\s*\$request,\s*["\']admin["\'],\s*["\']super["\']/',
             $body,
             'DocumentReference/$docref non-patient branch must require admin/super — mirrors GET /fhir/DocumentReference :247-258'
         );
         $this->assertDoesNotMatchRegularExpression(
-            '/RestConfig::request_authorization_check\(\s*\$request,\s*["\']patients["\'],\s*["\']demo["\']/',
+            '/RestApiAclPermissionChecker::getInstance\(\)->check\(\s*\$request,\s*["\']patients["\'],\s*["\']demo["\']/',
             $body,
             'DocumentReference/$docref must NOT use the weaker patients/demo gate — sibling admin operations use admin/super'
         );
@@ -314,7 +312,7 @@ class FhirRouteAclEnforcementIsolatedTest extends TestCase
         $body = $this->extractRouteBody($routeKey);
         $this->assertNotSame('', $body, sprintf('%s route must exist', $routeKey));
         $this->assertMatchesRegularExpression(
-            '/if\s*\(\s*!\$request->isPatientRequest\(\)\s*\)[\s\S]{0,400}?request_authorization_check[\s\S]{0,200}?\}\s*\$service\s*=\s*new\s+FhirPractitionerService\(\)\s*;\s*\$service->setPatientCallerView\(\s*true\s*\)/',
+            '/if\s*\(\s*!\$request->isPatientRequest\(\)\s*\)[\s\S]{0,400}?RestApiAclPermissionChecker::getInstance\(\)->check[\s\S]{0,200}?\}\s*\$service\s*=\s*new\s+FhirPractitionerService\(\)\s*;\s*\$service->setPatientCallerView\(\s*true\s*\)/',
             $body,
             sprintf('%s must construct a FhirPractitionerService with setPatientCallerView(true) on the patient branch', $routeKey)
         );
@@ -326,7 +324,7 @@ class FhirRouteAclEnforcementIsolatedTest extends TestCase
         $body = $this->extractRouteBody($routeKey);
         $this->assertNotSame('', $body);
         $this->assertMatchesRegularExpression(
-            '/if\s*\(\s*!\$request->isPatientRequest\(\)\s*\)[\s\S]{0,200}?RestConfig::request_authorization_check\(\s*\$request,\s*["\']admin["\'],\s*["\']users["\']/',
+            '/if\s*\(\s*!\$request->isPatientRequest\(\)\s*\)[\s\S]{0,200}?RestApiAclPermissionChecker::getInstance\(\)->check\(\s*\$request,\s*["\']admin["\'],\s*["\']users["\']/',
             $body,
             sprintf('%s must keep the admin/users ACL on the non-patient branch', $routeKey)
         );
@@ -360,7 +358,7 @@ class FhirRouteAclEnforcementIsolatedTest extends TestCase
         // has to sit inside `if (!isPatientRequest())` so patient callers
         // skip it. Anti-pattern to catch: unconditional check.
         $this->assertMatchesRegularExpression(
-            '/if\s*\(\s*!\$request->isPatientRequest\(\)\s*\)[\s\S]{0,200}?RestConfig::request_authorization_check\(\s*\$request,\s*["\']admin["\'],\s*["\']users["\']/',
+            '/if\s*\(\s*!\$request->isPatientRequest\(\)\s*\)[\s\S]{0,200}?RestApiAclPermissionChecker::getInstance\(\)->check\(\s*\$request,\s*["\']admin["\'],\s*["\']users["\']/',
             $body,
             sprintf('%s must guard the admin/users ACL with !isPatientRequest() so patient callers reach the controller', $routeKey)
         );
@@ -373,7 +371,7 @@ class FhirRouteAclEnforcementIsolatedTest extends TestCase
     // -------------------------------------------------------------------------
 
     /**
-     * `RestConfig::request_authorization_check` is called INLINE from each
+     * `RestApiAclPermissionChecker::getInstance()->check` is called INLINE from each
      * FHIR route closure — it does not depend on any auth-strategy state
      * being set in the request attributes. That's the invariant that makes
      * per-route ACL gates fire for both OAuth-bearer and APICSRFTOKEN
@@ -398,9 +396,9 @@ class FhirRouteAclEnforcementIsolatedTest extends TestCase
             $body = $this->extractRouteBody($route);
             $this->assertNotSame('', $body, sprintf('%s route must exist', $route));
             $this->assertStringContainsString(
-                'RestConfig::request_authorization_check(',
+                'RestApiAclPermissionChecker::getInstance()->check(',
                 $body,
-                sprintf('%s must call RestConfig::request_authorization_check inline — do not move to an event listener that respects skipAuthorization', $route)
+                sprintf('%s must call RestApiAclPermissionChecker::getInstance()->check inline — do not move to an event listener that respects skipAuthorization', $route)
             );
         }
     }

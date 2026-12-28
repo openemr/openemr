@@ -2,6 +2,7 @@
 
 /**
  * PatientIssuesService.php
+ *
  * @package openemr
  * @link      https://www.open-emr.org
  * @author    Stephen Nielson <stephen@nielson.org>
@@ -159,7 +160,7 @@ class PatientIssuesService extends BaseService
         return $whiteListDict;
     }
 
-    private function validateIssueType($type)
+    private function validateIssueType($type): void
     {
         $value = QueryUtils::fetchSingleValue("select type FROM issue_types WHERE type = ? ", 'type', $type);
         if (empty($value)) {
@@ -263,6 +264,7 @@ class PatientIssuesService extends BaseService
 
     /**
      * Link an issue to an encounter.  If the linkage already exists, do nothing but return the linkage uuid.
+     *
      * @param string $pid The patient pid from patient_data.pid
      * @param string $encounter The encounter id from form_encounter.encounter
      * @param string $issueId The issue id from lists.id
@@ -314,10 +316,10 @@ class PatientIssuesService extends BaseService
 
     /**
      * Replace all the patient encounter issues for a patient.
+     *
      * @param int $pid The patient pid from patient_data.pid
      * @param array $encountersByListId An associative array where the key is the issue id and the value is an array of encounter ids that need to be linked to the issue
      * @param int|null $userCreatorId The user id of the user creating the linkages, defaults to the current user if null
-     * @return void
      */
     public function replacePatientEncounterIssues(int $pid, array $encountersByListId, ?int $userCreatorId = null): void
     {

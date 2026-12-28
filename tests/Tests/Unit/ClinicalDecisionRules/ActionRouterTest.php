@@ -1,5 +1,15 @@
 <?php
 
+/**
+ * Tests for the Clinical Decision Rules ActionRouter
+ *
+ * @package   OpenEMR
+ * @link      https://www.open-emr.org
+ * @author    Stephen Nielson <snielson@discoverandchange.com>
+ * @copyright Copyright (c) 2024 Stephen Nielson <snielson@discoverandchange.com>
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+ */
+
 namespace OpenEMR\Tests\Unit\ClinicalDecisionRules;
 
 use OpenEMR\ClinicalDecisionRules\Interface\ActionRouter;
@@ -23,8 +33,9 @@ class ActionRouterTest extends TestCase
                 ];
             }
 
-            public function _action_list()
-            {}
+            public function actionList(): void
+            {
+            }
         };
         $actionRouter = new ActionRouter($mockController, 'list', '/path/to/controller');
 
@@ -50,10 +61,12 @@ class ActionRouterTest extends TestCase
                 ];
             }
 
-            public function _action_list()
-            {}
-            public function _action_forward()
-            {}
+            public function actionList(): void
+            {
+            }
+            public function actionForward(): void
+            {
+            }
         };
 
         $actionRouter = new ActionRouter($mockController, 'list', '/path/to/controller');
@@ -81,8 +94,9 @@ class ActionRouterTest extends TestCase
                 ];
             }
 
-            public function _action_list()
-            {}
+            public function actionList(): void
+            {
+            }
         };
 
         $actionRouter = new ActionRouter($mockController, 'list', '/path/to/controller');

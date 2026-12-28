@@ -16,7 +16,9 @@
  * @package   OpenEMR
  * @link      https://www.open-emr.org
  * @author    Stephen Waite <stephen.waite@cmsvt.com>
+ * @author    Michael A. Smith <michael@opencoreemr.com>
  * @copyright Copyright (c) 2026 Stephen Waite <stephen.waite@cmsvt.com>
+ * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
@@ -35,7 +37,6 @@ use OpenEMR\Modules\FaxSMS\Controller\EtherFaxActions;
 use OpenEMR\Modules\FaxSMS\Controller\RCFaxClient;
 use OpenEMR\Modules\FaxSMS\Controller\SignalWireClient;
 use OpenEMR\Modules\FaxSMS\EtherFax\EtherFaxClient;
-use OpenEMR\Modules\FaxSMS\EtherFax\FaxResult;
 use OpenEMR\Modules\FaxSMS\EtherFax\FaxStatus;
 use OpenEMR\Modules\FaxSMS\Exception\FaxDocumentAccessException;
 use OpenEMR\Modules\FaxSMS\RestClient\SignalWire\Rest\Client as SignalWireRestClient;
@@ -50,8 +51,9 @@ use ReflectionProperty;
 use RingCentral\SDK\Http\MultipartBuilder;
 use RingCentral\SDK\Platform\Platform;
 use RingCentral\SDK\SDK as RingCentralSdk;
+use Symfony\Component\HttpFoundation\Request;
 
-class FaxDocumentSendAuthorizationTest extends TestCase
+final class FaxDocumentSendAuthorizationTest extends TestCase
 {
     private const MODULE_DIR = '/interface/modules/custom_modules/oe-module-faxsms';
 
@@ -217,6 +219,8 @@ class FaxDocumentSendAuthorizationTest extends TestCase
             // Past the "not configured" guard; the refusal must come first.
             (new ReflectionProperty(SignalWireClient::class, 'client'))
                 ->setValue($vendor, $this->createMock(SignalWireRestClient::class));
+            // SignalWire also refuses inside its try, whose finally cleans up uploads.
+            $this->initialize($vendor, SignalWireClient::class, 'uploadStaging', FaxUploadStaging::create());
         }
         $this->setRequest($vendor, [
             'isDocuments' => '1',
@@ -249,6 +253,7 @@ class FaxDocumentSendAuthorizationTest extends TestCase
             ->willThrowException(new FaxDocumentAccessException('refused by the reader'));
         (new ReflectionProperty(SignalWireClient::class, 'client'))
             ->setValue($vendor, $this->createMock(SignalWireRestClient::class));
+        $this->initialize($vendor, SignalWireClient::class, 'uploadStaging', FaxUploadStaging::create());
         $this->setRequest($vendor, [
             'isDocuments' => '1',
             'docid' => '94810',
@@ -406,7 +411,8 @@ class FaxDocumentSendAuthorizationTest extends TestCase
         }
     }
 
-    public function testEtherFaxSendsTheAuthorizedDocument(): void
+    #[DataProvider('etherFaxResultProvider')]
+    public function testEtherFaxSendsTheAuthorizedDocument(int $faxResult, string $expected): void
     {
         $vendor = $this->getMockBuilder(EtherFaxActions::class)
             ->disableOriginalConstructor()
@@ -416,7 +422,8 @@ class FaxDocumentSendAuthorizationTest extends TestCase
         $vendor->method('readAuthorizedFaxDocument')->willReturn(['content' => self::CONTENT, 'name' => 'letter.pdf']);
 
         $status = new FaxStatus();
-        $status->FaxResult = FaxResult::Success;
+        // No JobId, so sendFax() neither polls nor queues the fax.
+        $status->FaxResult = $faxResult;
         $client = $this->createMock(EtherFaxClient::class);
         $client->expects($this->once())
             ->method('etherFaxSend')
@@ -433,7 +440,26 @@ class FaxDocumentSendAuthorizationTest extends TestCase
             'email' => '',
         ]);
 
-        $this->assertSame(json_encode(FaxResult::getFaxResult(FaxResult::Success)), $vendor->sendFax());
+        $this->assertSame($expected, $vendor->sendFax());
+    }
+
+    /**
+     * The text sendFax() returns to the dialog for each kind of result. The
+     * codes are literals because PHPUnit calls the provider before
+     * setUpBeforeClass() registers the module autoloader.
+     *
+     * @return array<string, array{int, string}>
+     *
+     * @codeCoverageIgnore Data providers run before coverage instrumentation starts.
+     */
+    public static function etherFaxResultProvider(): array
+    {
+        return [
+            'success' => [0, '"Success"'],
+            'in progress' => [2, '"InProgress"'],
+            'line busy' => [3, 'Error: "LineBusy"'],
+            'unknown code' => [26, 'Error: null'],
+        ];
     }
 
     /**
@@ -490,7 +516,7 @@ class FaxDocumentSendAuthorizationTest extends TestCase
      */
     private function setRequest(AppDispatch $vendor, array $request): void
     {
-        (new ReflectionProperty(AppDispatch::class, '_request'))->setValue($vendor, $request);
+        $this->initialize($vendor, AppDispatch::class, 'request', Request::create('/', 'POST', $request));
     }
 
     /**
@@ -524,7 +550,7 @@ class FaxDocumentSendAuthorizationTest extends TestCase
         );
         $this->assertSame('', $error);
         $id = $document->get_id();
-        $this->assertTrue(is_numeric($id), 'fixture document should expose a numeric id');
+        $this->assertIsNumeric($id, 'fixture document should expose a numeric id');
         return (int) $id;
     }
 

@@ -97,8 +97,6 @@ function isNumber(evt)
 	if (charCode > 31 && (charCode < 48 || charCode > 57) && charCode!= 13) {
 		return false;
 	}
-        //$('#immunization').attr('action', "index");
-        //$('#immunization').submit();
 	return true;
 }
 
@@ -128,8 +126,6 @@ function validate_search()
 	var to_year  = to_date_arr[2];
 	var to_month = to_date_arr[0];
 	var to_date  = to_date_arr[1];
-
-	//alert(to_year+" | "+from_year+"\n"+to_month+" | "+from_month+"\n"+to_date+" | "+from_date);
 
 	if(to_year < from_year){
 		flag = false;

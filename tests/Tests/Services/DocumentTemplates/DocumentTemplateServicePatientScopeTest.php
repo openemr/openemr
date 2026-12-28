@@ -29,7 +29,7 @@ use OpenEMR\Services\DocumentTemplates\DocumentTemplateService;
 use PHPUnit\Framework\TestCase;
 use RuntimeException;
 
-class DocumentTemplateServicePatientScopeTest extends TestCase
+final class DocumentTemplateServicePatientScopeTest extends TestCase
 {
     private const TEST_PROFILE = 'vr7f-template-scope-test';
 

@@ -22,7 +22,7 @@ use OpenEMR\Services\PatientFinder\PatientFinderRequest;
 use OpenEMR\Services\PatientFinder\PatientFinderSearchMode;
 use PHPUnit\Framework\TestCase;
 
-class PatientFinderRequestTest extends TestCase
+final class PatientFinderRequestTest extends TestCase
 {
     public function testParsesBasicPagingAndEcho(): void
     {
@@ -84,6 +84,13 @@ class PatientFinderRequestTest extends TestCase
 
         $this->assertTrue($exact->exactSearch);
         $this->assertFalse($like->exactSearch);
+    }
+
+    public function testShowInactiveToggle(): void
+    {
+        $this->assertTrue(PatientFinderRequest::fromArray(['showInactive' => 'true'])->showInactive);
+        $this->assertFalse(PatientFinderRequest::fromArray(['showInactive' => 'false'])->showInactive);
+        $this->assertFalse(PatientFinderRequest::fromArray([])->showInactive);
     }
 
     public function testSearchAnyActivatesOnlyWhenSearchBoxEmpty(): void

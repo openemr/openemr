@@ -34,11 +34,12 @@ class ErxXmlBuilder
     private ?DOMDocument $document = null;
     private ?DOMElement $ncScript = null;
     private ?Plaintext $sentPassword = null;
+    private ?AddressCodes $addressCodes = null;
 
-    /** @var list<int> */
-    private array $sentAllergyIds = [];
-    /** @var list<int> */
-    private array $sentMedicationIds = [];
+    /** @var list<SentAllergy> */
+    private array $sentAllergies = [];
+    /** @var list<SentMedication> */
+    private array $sentMedications = [];
     /** @var list<int> */
     private array $sentPrescriptionIds = [];
 
@@ -82,51 +83,50 @@ class ErxXmlBuilder
      * Post the request server-side and return the page, which
      * ErxPage::checkError() searches for validation errors.
      *
-     * @throws GuzzleException when the eRx service cannot be reached
+     * @throws GuzzleException when the eRx service cannot be reached, answers
+     *                          with a 4xx or 5xx status, or redirects off https
      */
     public function checkError(string $xml): string
     {
-        $url = $this->getGlobals()->getPath();
-        if ($url === '') {
-            throw new UnexpectedValueException('The Ensora eRx path is not configured');
-        }
-
-        $response = $this->httpClient->request('POST', $url, [
+        $response = $this->httpClient->request('POST', $this->getGlobals()->getPath(), [
+            // The request carries Ensora credentials and patient data.
+            RequestOptions::ALLOW_REDIRECTS => ['protocols' => ['https']],
             RequestOptions::COOKIES => new CookieJar(),
             RequestOptions::FORM_PARAMS => ['RxInput' => $xml],
             RequestOptions::HEADERS => ['User-Agent' => 'Mozilla/4.0 (compatible; MSIE 6.0; Windows NT 5.1)'],
-            // ErxPage::checkError() reads the page whatever its status.
-            RequestOptions::HTTP_ERRORS => false,
+            // An error page with no error markers would pass as a clean check,
+            // and the launch would then mark the sent rows as uploaded.
+            RequestOptions::HTTP_ERRORS => true,
             RequestOptions::VERIFY => $this->verifySsl,
         ]);
 
         return (string) $response->getBody();
     }
 
-    public function addSentAllergyIds(int $allergyId): void
+    public function addSentAllergy(SentAllergy $allergy): void
     {
-        $this->sentAllergyIds[] = $allergyId;
+        $this->sentAllergies[] = $allergy;
     }
 
     /**
-     * @return list<int>
+     * @return list<SentAllergy>
      */
-    public function getSentAllergyIds(): array
+    public function getSentAllergies(): array
     {
-        return $this->sentAllergyIds;
+        return $this->sentAllergies;
     }
 
-    public function addSentMedicationIds(int $medicationId): void
+    public function addSentMedication(SentMedication $medication): void
     {
-        $this->sentMedicationIds[] = $medicationId;
+        $this->sentMedications[] = $medication;
     }
 
     /**
-     * @return list<int>
+     * @return list<SentMedication>
      */
-    public function getSentMedicationIds(): array
+    public function getSentMedications(): array
     {
-        return $this->sentMedicationIds;
+        return $this->sentMedications;
     }
 
     public function addSentPrescriptionId(int $prescriptionId): void
@@ -196,11 +196,13 @@ class ErxXmlBuilder
     }
 
     /**
-     * Drop carriage returns, tabs and the other control characters except line
-     * feeds, drop U+FFFE and U+FFFF, and replace invalid UTF-8 with U+FFFD
-     * whatever the mbstring substitution setting. DOM writes a value holding a
-     * control character XML forbids, or invalid UTF-8, as empty, and writes
-     * U+FFFE and U+FFFF raw, which XML parsers reject.
+     * Drop &, < and >, carriage returns, tabs and the other control characters
+     * except line feeds, drop U+FFFE and U+FFFF, and replace invalid UTF-8 with
+     * U+FFFD whatever the mbstring substitution setting. Ensora answers &amp;
+     * and &lt; with an RxInput XML parse error even though DOM escapes them
+     * correctly. DOM writes a value holding a control character XML forbids,
+     * or invalid UTF-8, as empty, and writes U+FFFE and U+FFFF raw, which XML
+     * parsers reject.
      */
     public static function cleanText(#[SensitiveParameter] string $value): string
     {
@@ -211,21 +213,40 @@ class ErxXmlBuilder
         }
 
         // The value is valid UTF-8 here, so \xEF\xBF[\xBE\xBF] is only ever U+FFFE or U+FFFF.
-        return self::regexRemove('/[\x00-\x09\x0B-\x1F]|\xEF\xBF[\xBE\xBF]/', $value);
+        return self::regexRemove('/[\x00-\x09\x0B-\x1F&<>]|\xEF\xBF[\xBE\xBF]/', $value);
     }
 
+    /**
+     * An ID must reach Ensora unchanged, so refuse one cleanText() would alter
+     * rather than send a different ID or merge two into one.
+     *
+     * @throws ErxLaunchBlockedException when the ID holds a character cleanText() drops or replaces
+     */
+    public static function cleanId(string $value): string
+    {
+        if (self::cleanText($value) !== $value) {
+            throw new ErxLaunchBlockedException(ErxLaunchBlock::InvalidId);
+        }
+
+        return $value;
+    }
+
+    /** Check the cleaned text, so a value cleaned to nothing still counts as missing. */
     public function createElementTextFieldEmpty(string $name, #[SensitiveParameter] string $value, string $validationText): DOMElement
     {
-        $this->fieldEmpty($value, $validationText);
+        $text = self::cleanText($value);
+        $this->fieldEmpty($text, $validationText);
 
-        return $this->createElementText($name, $value);
+        return $this->createElementText($name, $text);
     }
 
+    /** Check the cleaned text, so a value cleaned to nothing still counts as missing. */
     public function createElementTextDemographicsCheck(string $name, string $value, string $validationText): DOMElement
     {
-        $this->demographicsCheck($value, $validationText);
+        $text = self::cleanText($value);
+        $this->demographicsCheck($text, $validationText);
 
-        return $this->createElementText($name, $value);
+        return $this->createElementText($name, $text);
     }
 
     /**
@@ -337,19 +358,27 @@ class ErxXmlBuilder
         return $element;
     }
 
-    public function getDestination(int $authUserId, string $page = ''): DOMElement
+    /**
+     * The page Ensora opens: the requested one, or else one picked by the user's role.
+     */
+    public function resolveDestination(int $authUserId, string $page): string
     {
-        $eRxUserRole = str_replace('erx', '', $this->userRole($authUserId));
-
-        if ($page === '') {
-            $page = match ($eRxUserRole) {
-                'admin', 'manager' => $eRxUserRole,
-                default => 'compose',
-            };
+        if ($page !== '') {
+            return $page;
         }
 
+        $eRxUserRole = str_replace('erx', '', $this->userRole($authUserId));
+
+        return match ($eRxUserRole) {
+            'admin', 'manager' => $eRxUserRole,
+            default => 'compose',
+        };
+    }
+
+    public function getDestination(int $authUserId, string $page = ''): DOMElement
+    {
         $element = $this->getDocument()->createElement('Destination');
-        $element->appendChild($this->createElementText('requestedPage', $page));
+        $element->appendChild($this->createElementText('requestedPage', $this->resolveDestination($authUserId, $page)));
 
         return $element;
     }
@@ -370,13 +399,18 @@ class ErxXmlBuilder
         $element = $this->getDocument()->createElement('AccountAddress');
         $element->appendChild($this->createElementTextFieldEmpty('address1', $this->trimData($this->stripSpecialCharacter(self::field($facility, 'street')), 35), xl('Primary Facility Street Address')));
         $element->appendChild($this->createElementTextFieldEmpty('city', self::field($facility, 'city'), xl('Primary Facility City')));
-        $element->appendChild($this->createElementTextFieldEmpty('state', self::field($facility, 'state'), xl('Primary Facility State')));
+        // Trim, so a value of only spaces counts as missing rather than as an unknown code.
+        $state = trim(self::field($facility, 'state'));
+        $this->fieldEmpty($state, xl('Primary Facility State'));
+        $element->appendChild($this->createElementText('state', $this->stateCode($state, xl('Primary Facility State'))));
         $element->appendChild($this->createElementText('zip', $postalCode));
         if (strlen($postalCodePostfix) === 4) {
             $element->appendChild($this->createElementText('zip4', $postalCodePostfix));
         }
 
-        $element->appendChild($this->createElementTextFieldEmpty('country', substr(self::field($facility, 'country_code'), 0, 2), xl('Primary Facility Country code')));
+        $countryCode = trim(self::field($facility, 'country_code'));
+        $this->fieldEmpty($countryCode, xl('Primary Facility Country code'));
+        $element->appendChild($this->createElementText('country', $this->countryCode($countryCode, xl('Primary Facility Country code'))));
 
         return $element;
     }
@@ -391,9 +425,9 @@ class ErxXmlBuilder
         }
 
         $element = $this->getDocument()->createElement('Account');
-        $element->setAttribute('ID', self::cleanText($this->getGlobals()->getAccountId()));
+        $element->setAttribute('ID', self::cleanId($this->getGlobals()->getAccountId()));
         $element->appendChild($this->createElementTextFieldEmpty('accountName', $this->trimData($this->stripSpecialCharacter(self::field($facility, 'name')), 35), xl('Facility Name')));
-        $element->appendChild($this->createElementText('siteID', self::field($facility, 'federal_ein')));
+        $element->appendChild($this->createElementText('siteID', self::cleanId(self::field($facility, 'federal_ein'))));
         $element->appendChild($this->getAccountAddress($facility));
         $element->appendChild($this->createElementTextFieldEmpty('accountPrimaryPhoneNumber', self::regexRemove('/[^0-9]/', self::field($facility, 'phone')), xl('Facility Phone')));
         $element->appendChild($this->createElementTextFieldEmpty('accountPrimaryFaxNumber', self::regexRemove('/[^0-9]/', self::field($facility, 'fax')), xl('Facility Fax')));
@@ -416,8 +450,8 @@ class ErxXmlBuilder
 
         $street = self::field($facility, 'street');
         $city = self::field($facility, 'city');
-        $state = self::field($facility, 'state');
-        $countryCode = self::field($facility, 'country_code');
+        $state = $this->stateCode(trim(self::field($facility, 'state')), xl('Facility State'));
+        $countryCode = $this->countryCode(trim(self::field($facility, 'country_code')), xl('Facility Country code'));
 
         $element = $this->getDocument()->createElement('LocationAddress');
         if ($street !== '') {
@@ -438,7 +472,7 @@ class ErxXmlBuilder
         }
 
         if ($countryCode !== '') {
-            $element->appendChild($this->createElementText('country', substr($countryCode, 0, 2)));
+            $element->appendChild($this->createElementText('country', $countryCode));
         }
 
         return $element;
@@ -451,7 +485,7 @@ class ErxXmlBuilder
         $fax = self::regexRemove('/[^0-9]/', self::field($userFacility, 'fax'));
 
         $element = $this->getDocument()->createElement('Location');
-        $element->setAttribute('ID', self::cleanText(self::field($userFacility, 'id')));
+        $element->setAttribute('ID', self::cleanId(self::field($userFacility, 'id')));
         $element->appendChild($this->createElementText('locationName', $this->trimData($this->stripSpecialCharacter(self::field($userFacility, 'name')), 35)));
         $element->appendChild($this->getLocationAddress($userFacility));
         if (self::field($userFacility, 'phone') !== '') {
@@ -492,7 +526,7 @@ class ErxXmlBuilder
         $userDetails = $this->getStore()->getUserById($authUserId);
 
         $element = $this->getDocument()->createElement('Staff');
-        $element->setAttribute('ID', self::cleanText(self::field($userDetails, 'username')));
+        $element->setAttribute('ID', self::cleanId(self::field($userDetails, 'username')));
         $element->appendChild($this->getStaffName($userDetails));
         $element->appendChild($this->createElementText('license', self::field($userDetails, 'state_license_number')));
 
@@ -725,7 +759,12 @@ class ErxXmlBuilder
 
             $elements[] = $element;
 
-            $this->addSentAllergyIds($allergyId);
+            $this->addSentAllergy(new SentAllergy(
+                $allergyId,
+                self::nullableField($allergy, 'title1'),
+                self::intField($allergy, 'outcome'),
+                self::nullableField($allergy, 'comments'),
+            ));
         }
 
         return $elements;
@@ -763,7 +802,7 @@ class ErxXmlBuilder
         $patientData = $this->getStore()->getPatientByPatientId($patientId);
 
         $element = $this->getDocument()->createElement('Patient');
-        $element->setAttribute('ID', self::cleanText(self::field($patientData, 'pid')));
+        $element->setAttribute('ID', self::cleanId(self::field($patientData, 'pid')));
         $element->appendChild($this->getPatientName($patientData));
         $element->appendChild($this->getPatientAddress($patientData));
         $element->appendChild($this->getPatientContact($patientData));
@@ -863,7 +902,11 @@ class ErxXmlBuilder
                 'prescriptionType'  => 'reconcile',
             ]);
 
-            $this->addSentMedicationIds($medicationId);
+            $this->addSentMedication(new SentMedication(
+                $medicationId,
+                self::field($medication, 'title'),
+                self::nullableField($medication, 'begdate'),
+            ));
         }
 
         return $elements;
@@ -908,7 +951,7 @@ class ErxXmlBuilder
         $upin = self::field($userDetails, 'upin');
 
         $element = $this->getDocument()->createElement($tagName);
-        $element->setAttribute('ID', self::cleanText($npi));
+        $element->setAttribute('ID', self::cleanId($npi));
         $element->appendChild($this->getLicensedPrescriberName($userDetails, $prescriberType, $prefix));
         $element->appendChild($this->createElementTextFieldEmpty('dea', self::field($userDetails, 'federaldrugid'), $deaText));
         if ($upin !== '') {
@@ -922,11 +965,62 @@ class ErxXmlBuilder
     }
 
     /**
+     * Ensora takes two-letter state codes only, so a stored name ("Arkansas")
+     * becomes its code. A value with no code blocks the launch with a message
+     * naming the field, and comes back empty.
+     */
+    private function stateCode(string $value, string $label): string
+    {
+        if ($value === '') {
+            return '';
+        }
+
+        $this->addressCodes ??= AddressCodes::fromStateOptions(
+            $this->getStore()->getListOptions($this->getGlobals()->getStateListId())
+        );
+        $code = $this->addressCodes->state($value);
+        if ($code === null) {
+            $this->fieldEmptyMessages[] = $label . ': ' . xl('use the two-letter state code, such as NY');
+        }
+
+        return $code ?? '';
+    }
+
+    /**
+     * Ensora takes two-letter country codes only, so "United States" becomes
+     * US. A value with no code blocks the launch with a message naming the
+     * field, and comes back empty.
+     */
+    private function countryCode(string $value, string $label): string
+    {
+        if ($value === '') {
+            return '';
+        }
+
+        $code = AddressCodes::country($value);
+        if ($code === null) {
+            $this->fieldEmptyMessages[] = $label . ': ' . xl('use the two-letter country code, such as US');
+        }
+
+        return $code ?? '';
+    }
+
+    /**
      * @param array<mixed> $row
      */
     private static function field(array $row, int|string $key): string
     {
         return self::scalar($row[$key] ?? null);
+    }
+
+    /**
+     * @param array<mixed> $row
+     */
+    private static function nullableField(array $row, string $key): ?string
+    {
+        $value = $row[$key] ?? null;
+
+        return $value === null ? null : self::scalar($value);
     }
 
     /**
@@ -943,6 +1037,25 @@ class ErxXmlBuilder
         }
 
         throw new UnexpectedValueException('Ensora eRx rows must have a numeric id');
+    }
+
+    /**
+     * @param array<mixed> $row
+     */
+    private static function intField(array $row, string $key): int
+    {
+        $value = $row[$key] ?? null;
+        if (is_int($value)) {
+            return $value;
+        }
+        if (is_string($value)) {
+            $digits = str_starts_with($value, '-') ? substr($value, 1) : $value;
+            if (ctype_digit($digits)) {
+                return (int) $value;
+            }
+        }
+
+        throw new UnexpectedValueException('Ensora eRx rows must have a numeric ' . $key);
     }
 
     /**

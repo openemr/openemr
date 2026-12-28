@@ -24,7 +24,7 @@ use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Services\PatientTrackerService;
 use PHPUnit\Framework\TestCase;
 
-class PatientTrackerApptStatusSettingsTest extends TestCase
+final class PatientTrackerApptStatusSettingsTest extends TestCase
 {
     /** @var array<string, array{notes: string, activity: int}> option_id => list entry */
     private const STATUSES = [

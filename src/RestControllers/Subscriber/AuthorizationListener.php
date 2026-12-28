@@ -88,7 +88,7 @@ class AuthorizationListener implements EventSubscriberInterface
             // the order of these strategies is important, as they will be checked in the order they are added.
             $this->addAuthorizationStrategy(new LocalApiAuthorizationController($this->getLogger(), $this->getGlobalsBag()));
             $skipAuthorizationStrategy = new SkipAuthorizationStrategy();
-            $skipAuthorizationStrategy->setSystemLogger($this->getLogger());
+            $skipAuthorizationStrategy->setLogger($this->getLogger());
             // The three /fhir/ routes below are discovery/conformance surfaces
             // that FHIR R4 + SMART-on-FHIR + the Bulk Data IG expect clients
             // to reach before holding an access token: CapabilityStatement at
@@ -107,7 +107,7 @@ class AuthorizationListener implements EventSubscriberInterface
             $this->addAuthorizationStrategy($skipAuthorizationStrategy);
             // TODO: @adunsulag not sure I like instantiating the ServerConfig here, perhaps we need to do this in a different way?
             $serverConfig = new ServerConfig();
-            $bearerTokenAuthorizationStrategy = new BearerTokenAuthorizationStrategy($this->getGlobalsBag(), EventAuditLogger::getInstance(), $this->getLogger());
+            $bearerTokenAuthorizationStrategy = new BearerTokenAuthorizationStrategy(EventAuditLogger::getInstance(), $this->getLogger());
             $bearerTokenAuthorizationStrategy->setPublicKey($serverConfig->getPublicRestKey());
             $this->addAuthorizationStrategy($bearerTokenAuthorizationStrategy);
         }
@@ -121,10 +121,10 @@ class AuthorizationListener implements EventSubscriberInterface
         if (!$event->getKernel() instanceof OEHttpKernel) {
             // We only want to process this if the kernel is an OEHttpKernel.
             return;
-        } else {
-            $this->setLogger($event->getKernel()->getSystemLogger());
-            $this->setGlobals($event->getKernel()->getGlobalsBag());
         }
+
+        $this->setLogger($event->getKernel()->getSystemLogger());
+        $this->setGlobals($event->getKernel()->getGlobalsBag());
 
         $request = $event->getRequest();
         if ($this->shouldProcessRequest($request)) {
@@ -133,11 +133,6 @@ class AuthorizationListener implements EventSubscriberInterface
         }
     }
 
-    /**
-     * @param RestApiSecurityCheckEvent $event
-     * @return RestApiSecurityCheckEvent
-     * @throws AccessDeniedException
-     */
     /**
      * Routes that have no fine-grained resource/permission to gate on and
      * are protected entirely by the Bearer strategy's api:oemr scope check.
@@ -153,6 +148,10 @@ class AuthorizationListener implements EventSubscriberInterface
         '/api/product',
     ];
 
+    /**
+     * @return RestApiSecurityCheckEvent
+     * @throws AccessDeniedException
+     */
     public function onRestApiSecurityCheck(RestApiSecurityCheckEvent $event): RestApiSecurityCheckEvent
     {
         $request = $event->getRestRequest();
@@ -194,7 +193,7 @@ class AuthorizationListener implements EventSubscriberInterface
             // route holds the write for review and checks the client on every request.
             if (
                 $restRequest->isPatientWriteRequest()
-                && $restRequest->getRequestUserRole() == 'patient'
+                && $restRequest->getRequestUserRole() === 'patient'
                 && !PatientWritePolicy::fromGlobals($this->getGlobalsBag())->opensResource($event->getResource())
             ) {
                 // not allowing patient userrole write for fhir
@@ -234,7 +233,6 @@ class AuthorizationListener implements EventSubscriberInterface
      *
      * @param HttpRestRequest $request The request to update, will have query parameters modified if there are granular constraints
      * @param ScopeEntity $scope The scope to match against
-     * @return void
      */
     private function updateRequestWithConstraints(HttpRestRequest $request, ScopeEntity $endpointScope): void
     {

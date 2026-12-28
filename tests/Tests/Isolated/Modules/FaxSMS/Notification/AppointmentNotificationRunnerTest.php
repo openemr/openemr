@@ -179,7 +179,7 @@ class FixedClock implements ClockInterface
     }
 }
 
-class AppointmentNotificationRunnerTest extends TestCase
+final class AppointmentNotificationRunnerTest extends TestCase
 {
     protected function setUp(): void
     {

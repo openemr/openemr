@@ -24,7 +24,7 @@ use Psr\Log\NullLogger;
 use ReflectionClass;
 use Symfony\Contracts\EventDispatcher\EventDispatcherInterface;
 
-class CdaVitalSignComponentsTest extends TestCase
+final class CdaVitalSignComponentsTest extends TestCase
 {
     /** A C-CDA as OpenEMR exports it, with one vital signs organizer of thirteen components. */
     private const OPENEMR_EXPORT = __DIR__ . '/../../../data/Services/Modules/CareCoordination/Model/CcdaServiceDocumentRequestor/ccda-output-demo1.xml';

@@ -73,13 +73,13 @@ class FHIRImagingStudyPerformer extends FHIRBackboneElement implements \JsonSeri
      * Distinguishes the type of involvement of the performer in the series.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $function = null;
+    public $function;
 
     /**
      * Indicates who or what performed the series.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $actor = null;
+    public $actor;
 
     /**
      * @var string

@@ -72,8 +72,7 @@ trait FhirConditionTrait
     }
     /**
      * Populate the category field of the Condition resource.
-     * @param array $dataRecord
-     * @param FHIRCondition $conditionResource
+     *
      * @param FhirConditionCategory $conditionCategory
      * @return void
      */
@@ -195,10 +194,7 @@ trait FhirConditionTrait
 
 
     /**
-     *  AI Generated
-     * @param $dataRecord
-     * @param FHIRCondition $conditionResource
-     * @return void
+     * AI Generated
      */
     protected function populateRecordedDate($dataRecord, FHIRCondition $conditionResource): void
     {
@@ -245,9 +241,6 @@ trait FhirConditionTrait
         }
     }
 
-    /**
-     * Compute verification status
-     */
     protected function computeVerificationStatus($dataRecord): string
     {
         // For encounter diagnoses, default to confirmed unless specified otherwise

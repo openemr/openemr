@@ -1,12 +1,16 @@
-/*
-*
-*   Dark Theme for OpenEMR
-*   @author Tyler Wrenn
-*   @author Jerry Padgett
-*
-*   Colors that are declared below have been inverted to show the dark theme.
-*
-*/
+/**
+ * Dark Theme for OpenEMR
+ *
+ * Colors that are declared below have been inverted to show the dark theme.
+ *
+ * @package   OpenEMR
+ * @link      https://www.open-emr.org
+ * @author    Tyler Wrenn
+ * @author    Jerry Padgett
+ * @author    David Eschelbacher <psoas@tampabay.rr.com>
+ * @copyright Copyright (c) 2026 David Eschelbacher <psoas@tampabay.rr.com>
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+ */
 
 /* Dark theme overrides */
 $white: #000;
@@ -110,12 +114,26 @@ input.list-group-item {
   color: var(--white);
 }
 
+/* Disabled entries don't highlight. Kept in its own rule so browsers
+ * without :has() still apply the hover rule above. !important is needed
+ * to beat the hover rule's own !important. */
+.appMenu li:has(> .menuDisabled):hover {
+  background-color: transparent !important;
+}
+
 .menuEntries li .menuLabel:hover {
   color: $light !important;
 }
 
 .menuDisabled {
   color: $ovr-dark;
+}
+
+/* The stock menu logo is a black SVG loaded as an <img>, so invert it to show
+ * on the dark bar. main.php adds the class only to the stock logo, so a site
+ * or module logo is left as is. */
+.navbar-brand img.oe-stock-menu-logo {
+  filter: invert(1);
 }
 
 .documents_list a {
@@ -134,3 +152,17 @@ input.list-group-item {
 
 /*search any*/
 @import "../oe-bootstrap";
+
+/* Badge text. Bootstrap picks each badge's text from $white and $black, which this theme
+ * swaps, so the light badge got black text on near-black and the secondary, dark and warning
+ * badges got near-white text on their light backgrounds. The colors are literal for that
+ * reason: dark text on the light badges, the page's light text on the dark one. */
+.badge-secondary,
+.badge-dark,
+.badge-warning {
+  color: #212529;
+}
+
+.badge-light {
+  color: $body-color;
+}

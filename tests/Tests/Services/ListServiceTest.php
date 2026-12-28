@@ -22,7 +22,7 @@ use OpenEMR\Services\ListService;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
-class ListServiceTest extends TestCase
+final class ListServiceTest extends TestCase
 {
     private const TEST_PID = 9876501;
 

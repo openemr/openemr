@@ -1,7 +1,12 @@
 <?php
 
-//these are the functions used to access the forms registry database
-//
+/**
+ * Functions that read and write the forms registry.
+ *
+ * @package   OpenEMR
+ * @link      https://www.open-emr.org
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+ */
 
 use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Core\InfoTxt;
@@ -80,7 +85,6 @@ function installSQL($dir): bool
     $sqltext = $dir . "/table.sql";
     if ($sqlarray = @file($sqltext)) {
         $sql = implode("", $sqlarray);
-        //echo "<br />$sql<br /><br />";
         $sqla = explode(";", $sql);
         foreach ($sqla as $sqlq) {
             if (strlen($sqlq) > 5) {
@@ -110,11 +114,7 @@ function isRegistered($directory, $state = 1): bool
 {
     $sql = "select id from registry where directory=? and state=?";
     $result = sqlQuery($sql, [$directory, $state]);
-    if (!empty($result['id'])) {
-        return true;
-    }
-
-    return false;
+    return is_array($result);
 }
 
 function getTherapyGroupCategories(): array
@@ -179,10 +179,7 @@ function getFormsByCategory($state = '1', $lbfonly = false): array
                 if ($a['LBF'] == $b['LBF']) {
                     $name1 = $a['nickname'] ?: $a['name'];
                     $name2 = $b['nickname'] ?: $b['name'];
-                    if ($name1 == $name2) {
-                        return 0;
-                    }
-                    return $name1 < $name2 ? -1 : 1;
+                    return $name1 <=> $name2;
                 } else {
                     // Sort LBF with the same priority after standard forms
                     return $b['LBF'] ? -1 : 1;

@@ -17,6 +17,7 @@ namespace OpenEMR\Tests\Isolated\Portal;
 
 use OpenEMR\Controllers\Portal\Patient\PortalJson;
 use PHPUnit\Framework\TestCase;
+use Symfony\Component\HttpFoundation\Response;
 
 final class PortalJsonTest extends TestCase
 {
@@ -24,7 +25,7 @@ final class PortalJsonTest extends TestCase
     {
         $response = PortalJson::ok(['id' => '5', 'docType' => 'Intake']);
 
-        $this->assertSame(200, $response->getStatusCode());
+        $this->assertSame(Response::HTTP_OK, $response->getStatusCode());
         $this->assertSame('application/json', $response->headers->get('Content-Type'));
         $this->assertSame('{"id":"5","docType":"Intake"}', $response->getContent());
     }
@@ -33,7 +34,7 @@ final class PortalJsonTest extends TestCase
     {
         $response = PortalJson::error('Please check the form for errors', ['fname' => 'Required']);
 
-        $this->assertSame(401, $response->getStatusCode());
+        $this->assertSame(Response::HTTP_UNAUTHORIZED, $response->getStatusCode());
         $this->assertSame(
             '{"success":false,"message":"Please check the form for errors","errors":{"fname":"Required"}}',
             $response->getContent(),

@@ -73,13 +73,13 @@ class FHIRExampleScenarioAlternative extends FHIRBackboneElement implements \Jso
      * The label to display for the alternative that gives a sense of the circumstance in which the alternative should be invoked.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $title = null;
+    public $title;
 
     /**
      * A human-readable description of the alternative explaining when the alternative should occur rather than the base step.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRMarkdown
      */
-    public $description = null;
+    public $description;
 
     /**
      * What happens in each alternative option.
@@ -231,10 +231,8 @@ class FHIRExampleScenarioAlternative extends FHIRBackboneElement implements \Jso
         if (isset($this->description)) {
             $this->description->xmlSerialize(true, $sxe->addChild('description'));
         }
-        if (0 < count($this->step)) {
-            foreach ($this->step as $step) {
-                $step->xmlSerialize(true, $sxe->addChild('step'));
-            }
+        foreach ($this->step as $step) {
+            $step->xmlSerialize(true, $sxe->addChild('step'));
         }
         if ($returnSXE) {
             return $sxe;

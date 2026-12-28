@@ -20,7 +20,7 @@ use OpenEMR\Common\Auth\OpenIDConnect\Entities\ScopeEntity;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
-class ClientGrantTypePolicyIsolatedTest extends TestCase
+final class ClientGrantTypePolicyIsolatedTest extends TestCase
 {
     /**
      * @return array<string, array{list<string>, string, bool}>

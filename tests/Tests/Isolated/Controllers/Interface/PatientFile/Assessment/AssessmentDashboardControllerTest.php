@@ -30,11 +30,12 @@ use OpenEMR\Services\Questionnaire\QuestionnaireSurface;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
+use Symfony\Component\HttpFoundation\Response;
 use Twig\Environment;
 use Twig\Loader\ArrayLoader;
 
 #[Group('isolated')]
-class AssessmentDashboardControllerTest extends TestCase
+final class AssessmentDashboardControllerTest extends TestCase
 {
     use TranslationOff;
 
@@ -81,7 +82,7 @@ class AssessmentDashboardControllerTest extends TestCase
                 ],
                 webRoot: '',
             ),
-            new AssessmentPageChrome('container-fluid', '<h2>Questionnaire Assessments</h2>', '<!-- expand -->', '<nav>menu</nav>'),
+            new AssessmentPageChrome('container-fluid', '<!-- expand -->', '<nav>menu</nav>'),
             static fn(array $sections): CollapsedSections => new CollapsedSections(array_values(array_intersect($collapsed, $sections))),
         );
     }
@@ -194,13 +195,13 @@ class AssessmentDashboardControllerTest extends TestCase
                 'canUseTemplates' => false, 'canManageAvailability' => false, 'canImport' => false,
                 'templatesUrl' => '', 'availabilityUrl' => '', 'importUrl' => '',
             ], ''),
-            new AssessmentPageChrome('', '', '', ''),
+            new AssessmentPageChrome('', '', ''),
             static fn(array $sections): CollapsedSections => new CollapsedSections(),
         );
 
         $response = $controller->dispatchAction();
 
-        $this->assertSame(200, $response->getStatusCode());
+        $this->assertSame(Response::HTTP_OK, $response->getStatusCode());
         $this->assertSame('2/4', $response->getContent());
     }
 }

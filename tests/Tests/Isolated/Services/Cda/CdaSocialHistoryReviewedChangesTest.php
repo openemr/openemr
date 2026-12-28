@@ -20,7 +20,7 @@ use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
 
 #[Group('isolated')]
-class CdaSocialHistoryReviewedChangesTest extends TestCase
+final class CdaSocialHistoryReviewedChangesTest extends TestCase
 {
     /**
      * The review screen's alcohol fields when the document has no alcohol section: an empty note field, no status

@@ -35,7 +35,7 @@ use SessionHandlerInterface;
 use SessionIdInterface;
 use SessionUpdateTimestampHandlerInterface;
 
-class LockingRedisSessionHandlerTest extends TestCase
+final class LockingRedisSessionHandlerTest extends TestCase
 {
     private \Redis&MockObject $redis;
     private SessionIdInterface&SessionHandlerInterface&SessionUpdateTimestampHandlerInterface&MockObject $inner;

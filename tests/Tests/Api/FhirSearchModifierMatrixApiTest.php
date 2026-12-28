@@ -48,7 +48,7 @@ use OpenEMR\Tests\Support\OAuth2\PasswordGrant;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
-class FhirSearchModifierMatrixApiTest extends TestCase
+final class FhirSearchModifierMatrixApiTest extends TestCase
 {
     private const SCOPE = 'openid api:fhir user/Patient.read user/Encounter.read user/Condition.read offline_access';
     private const FAMILY_PREFIX = 'ZzModGate';
@@ -652,7 +652,7 @@ class FhirSearchModifierMatrixApiTest extends TestCase
         self::assertSame(
             200,
             $resp->getStatusCode(),
-            "GET $path must return 200. Body: " . (string) $resp->getBody(),
+            "GET $path must return 200. Body: " . $resp->getBody(),
         );
         $decoded = json_decode((string) $resp->getBody(), true);
         self::assertIsArray($decoded);
@@ -666,7 +666,7 @@ class FhirSearchModifierMatrixApiTest extends TestCase
     private function authHeaders(): array
     {
         return [
-            'Authorization' => 'Bearer ' . (string) $this->accessToken,
+            'Authorization' => 'Bearer ' . $this->accessToken,
             'Accept' => 'application/fhir+json',
         ];
     }
@@ -713,7 +713,7 @@ class FhirSearchModifierMatrixApiTest extends TestCase
             $cleanup();
         } catch (SqlQueryException $e) {
             $this->tearDownFailures[] = $e->getMessage();
-            fwrite(STDERR, '[' . static::class . "::tearDown] cleanup step failed: " . $e->getMessage() . "\n");
+            fwrite(STDERR, '[' . self::class . "::tearDown] cleanup step failed: " . $e->getMessage() . "\n");
         }
     }
 

@@ -6,8 +6,6 @@
  *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
- * @author    OpenEMR Contributors
- * @copyright Copyright (c) 2026 OpenEMR Contributors
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
@@ -22,7 +20,7 @@ use OpenEMR\Services\FHIR\FhirCodeSystemConstants;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
-class FhirConditionClinicalStatusTest extends TestCase
+final class FhirConditionClinicalStatusTest extends TestCase
 {
     /**
      * Occurrence list: 0 Unknown or N/A, 1 First, 4-8 the recurrence kinds.

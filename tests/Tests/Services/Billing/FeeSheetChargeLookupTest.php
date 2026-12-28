@@ -22,7 +22,7 @@ use OpenEMR\Billing\FeeSheetChargeLookup;
 use OpenEMR\Common\Database\QueryUtils;
 use PHPUnit\Framework\TestCase;
 
-class FeeSheetChargeLookupTest extends TestCase
+final class FeeSheetChargeLookupTest extends TestCase
 {
     /** A code no real code set uses; cleanup removes its rows and prices. */
     private const CODE = 'ZZ9015';

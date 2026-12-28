@@ -1,8 +1,6 @@
 <?php
 
 /**
- * AuthorizationControllerJwksUriValidationIsolatedTest
- *
  * Coverage for `jwks_uri` outbound-URL validation. The OAuth2 dynamic client
  * registration endpoint previously copied `jwks_uri` verbatim into client
  * metadata without any scheme / host / DNS check, so a caller could register
@@ -21,7 +19,9 @@
  * @package   OpenEMR
  * @link      https://www.open-emr.org
  * @author    Brady Miller <brady.g.miller@gmail.com>
+ * @author    Michael A. Smith <michael@opencoreemr.com>
  * @copyright Copyright (c) 2026 Brady Miller <brady.g.miller@gmail.com>
+ * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
@@ -34,7 +34,7 @@ use PHPUnit\Framework\TestCase;
 
 #[Group('isolated')]
 #[Group('security')]
-class AuthorizationControllerJwksUriValidationIsolatedTest extends TestCase
+final class AuthorizationControllerJwksUriValidationIsolatedTest extends TestCase
 {
     private string $writePathContent = '';
     private string $readPathContent = '';
@@ -169,9 +169,9 @@ class AuthorizationControllerJwksUriValidationIsolatedTest extends TestCase
     public function testReadPathValidatesJwksUriBeforeJsonWebKeySetConstruction(): void
     {
         // The read-path validation call must precede the `new JsonWebKeySet(`
-        // instantiation inside validateJWTClientAssertion. Ordering matters:
-        // JsonWebKeySet fetches the URL immediately in its constructor, so
-        // the check has to run first.
+        // instantiation inside validateJWTClientAssertion: it lives in the
+        // client factory handed to JsonWebKeySet, which calls it before any
+        // fetch.
         $validateOffset = strpos($this->readPathContent, '$this->getJwksUriValidator()->validateAndPin($storedJwksUri)');
         $jwksOffset = strpos($this->readPathContent, 'new JsonWebKeySet(');
         $this->assertIsInt($validateOffset, 'read-path validateAndPin() call not present');
@@ -239,7 +239,7 @@ class AuthorizationControllerJwksUriValidationIsolatedTest extends TestCase
         // buildPinnedHttpClient() when addresses are present rather than
         // reusing the generic client, otherwise the pin never reaches curl.
         $this->assertMatchesRegularExpression(
-            '/\$pinResult\s*\[\s*[\'"]ips[\'"]\s*\]\s*!==\s*\[\s*\][\s\S]{0,200}?buildPinnedHttpClient\s*\(\s*\$pinResult\s*\)/',
+            '/\$pinResult\s*\[\s*[\'"]ips[\'"]\s*\]\s*===\s*\[\s*\]\s*\?\s*\$this->getHttpClient\(\)\s*:\s*\$this->buildPinnedHttpClient\s*\(\s*\$pinResult\s*\)/',
             $this->readPathContent,
             'read path must select buildPinnedHttpClient() when validateAndPin() returned addresses'
         );
@@ -260,9 +260,9 @@ class AuthorizationControllerJwksUriValidationIsolatedTest extends TestCase
 
     public function testReadPathPinnedClientRunsBeforeJsonWebKeySet(): void
     {
-        // Ordering: the pinned client must be constructed BEFORE
-        // JsonWebKeySet is instantiated, since JsonWebKeySet fetches in its
-        // constructor via the injected client.
+        // Ordering: the factory handed to JsonWebKeySet builds the pinned
+        // client, so the service must define it BEFORE it instantiates
+        // JsonWebKeySet.
         $buildOffset = strpos($this->readPathContent, 'buildPinnedHttpClient(');
         $jwksOffset = strpos($this->readPathContent, 'new JsonWebKeySet(');
         $this->assertIsInt($buildOffset, 'buildPinnedHttpClient call not present');

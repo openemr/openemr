@@ -21,11 +21,12 @@ use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Logging\EventAuditLogger;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\OEGlobalsBag;
+use ParagonIE\ConstantTime\Base64;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use ReflectionProperty;
 
-class BillingProcessorAuditPatientTest extends TestCase
+final class BillingProcessorAuditPatientTest extends TestCase
 {
     /** Synthetic ids, clear of the demo data. */
     private const OPEN_CHART_PID = 99990041;
@@ -172,8 +173,15 @@ class BillingProcessorAuditPatientTest extends TestCase
             );
             $reads = 0;
             foreach ($statements as $comments) {
-                $statement = is_string($comments) ? base64_decode($comments, true) : false;
-                if (is_string($statement) && str_contains($statement, 'FROM `patient_data` WHERE pid = ?') && str_contains($statement, "'" . $readPid . "'")) {
+                if (!is_string($comments)) {
+                    continue;
+                }
+                try {
+                    $statement = Base64::decode($comments, true);
+                } catch (\RangeException) {
+                    continue;
+                }
+                if (str_contains($statement, 'FROM `patient_data` WHERE pid = ?') && str_contains($statement, "'" . $readPid . "'")) {
                     $reads++;
                 }
             }

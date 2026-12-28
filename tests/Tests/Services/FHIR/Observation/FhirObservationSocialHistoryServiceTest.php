@@ -17,6 +17,7 @@ declare(strict_types=1);
 namespace OpenEMR\Tests\Services\FHIR\Observation;
 
 use OpenEMR\Common\Database\QueryUtils;
+use OpenEMR\Common\Utils\Json;
 use OpenEMR\Common\Uuid\UuidMapping;
 use OpenEMR\Common\Uuid\UuidRegistry;
 use OpenEMR\Services\FHIR\Observation\FhirObservationSocialHistoryService;
@@ -24,7 +25,7 @@ use OpenEMR\Services\Search\TokenSearchField;
 use OpenEMR\Services\SocialHistoryService;
 use PHPUnit\Framework\TestCase;
 
-class FhirObservationSocialHistoryServiceTest extends TestCase
+final class FhirObservationSocialHistoryServiceTest extends TestCase
 {
     private const PID = 993921;
 
@@ -93,8 +94,8 @@ class FhirObservationSocialHistoryServiceTest extends TestCase
         $this->assertIsArray($observations);
         $this->assertNotEmpty($observations);
         foreach ($observations as $observation) {
-            $json = json_encode($observation, JSON_THROW_ON_ERROR);
-            $decoded = json_decode($json, true, 512, JSON_THROW_ON_ERROR);
+            $json = Json::encode($observation);
+            $decoded = Json::decode($json);
             $this->assertIsArray($decoded);
             $performers = $decoded['performer'] ?? null;
             $this->assertIsArray($performers);

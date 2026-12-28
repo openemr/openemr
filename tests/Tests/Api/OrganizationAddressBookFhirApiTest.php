@@ -19,7 +19,7 @@ use OpenEMR\Common\Uuid\UuidRegistry;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\HttpFoundation\Response;
 
-class OrganizationAddressBookFhirApiTest extends TestCase
+final class OrganizationAddressBookFhirApiTest extends TestCase
 {
     private const RESOURCE_URL = '/apis/default/fhir/Organization';
 

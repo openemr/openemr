@@ -29,20 +29,16 @@ class FaxStatus
     public $Message;
     public $FaxImage;
 
-    /**
-     * Default constructor.
-     */
     public function __construct()
     {
         $this->FaxResult = 0;
-        $this->State = FaxState::Idle;
+        $this->State = FaxState::IDLE->value;
         $this->PagesDelivered = 0;
         $this->ConnectTime = 0;
         $this->ConnectSpeed = 0;
     }
 
     /**
-     * @param $data
      * @return void
      */
     public function set($data)

@@ -21,6 +21,9 @@ use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Logging\EventAuditLogger;
 use OpenEMR\Common\Uuid\UuidRegistry;
+use OpenEMR\Services\Insurance\InsuranceLevel;
+use OpenEMR\Services\Insurance\PoliciesOnDay;
+use OpenEMR\Services\InsuranceService;
 use OpenEMR\Services\Patient\DuplicatePatientService;
 use OpenEMR\Services\Patient\PatientMergeRequest;
 use OpenEMR\Services\Patient\PatientMergeService;
@@ -30,7 +33,7 @@ use Psr\Log\NullLogger;
 use Symfony\Component\HttpFoundation\Session\Session;
 use Symfony\Component\HttpFoundation\Session\Storage\MockArraySessionStorage;
 
-class PatientMergeInsuranceTest extends TestCase
+final class PatientMergeInsuranceTest extends TestCase
 {
     /** @var list<int> */
     private array $createdPids = [];
@@ -46,6 +49,12 @@ class PatientMergeInsuranceTest extends TestCase
     protected function tearDown(): void
     {
         foreach ($this->createdPids as $pid) {
+            // InsuranceService gives these policies uuids when it reads them; drop their registry rows with them.
+            QueryUtils::sqlStatementThrowException(
+                "DELETE r FROM uuid_registry AS r JOIN insurance_data AS d ON d.uuid = r.uuid"
+                . " WHERE r.table_name = 'insurance_data' AND d.pid = ?",
+                [$pid]
+            );
             QueryUtils::sqlStatementThrowException("DELETE FROM insurance_data WHERE pid = ?", [$pid]);
             QueryUtils::sqlStatementThrowException("DELETE FROM claims WHERE patient_id = ?", [$pid]);
             QueryUtils::sqlStatementThrowException("DELETE FROM form_encounter WHERE pid = ?", [$pid]);
@@ -100,12 +109,9 @@ class PatientMergeInsuranceTest extends TestCase
         );
         self::assertSame([], $this->policies($sourcePid), 'no policy is left on the source');
 
-        $primary = getInsuranceDataByDate($targetPid, '2022-06-15', 'primary');
-        $secondary = getInsuranceDataByDate($targetPid, '2022-06-15', 'secondary');
-        self::assertIsArray($primary, 'a rebill of the visit finds a primary policy');
-        self::assertIsArray($secondary, 'a secondary claim for the visit finds a secondary policy');
-        self::assertSame('9201', $primary['provider'] ?? null, 'the policy the visit was billed under');
-        self::assertSame('9202', $secondary['provider'] ?? null);
+        $policies = PoliciesOnDay::read(new InsuranceService(), $targetPid, '2022-06-15');
+        self::assertSame(9201, $policies->companyId(InsuranceLevel::Primary), 'a rebill of the visit finds the policy it was billed under');
+        self::assertSame(9202, $policies->companyId(InsuranceLevel::Secondary), 'a secondary claim for the visit finds a secondary policy');
     }
 
     /**

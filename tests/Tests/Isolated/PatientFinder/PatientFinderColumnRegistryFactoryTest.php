@@ -27,7 +27,7 @@ use PHPUnit\Framework\TestCase;
 use Symfony\Component\EventDispatcher\EventDispatcher;
 use Symfony\Component\EventDispatcher\EventDispatcherInterface;
 
-class PatientFinderColumnRegistryFactoryTest extends TestCase
+final class PatientFinderColumnRegistryFactoryTest extends TestCase
 {
     /**
      * The patient_data fields the tests' lists use.

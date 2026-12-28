@@ -23,7 +23,7 @@ use ShipMonk\PHPStan\Baseline\Handler\PhpBaselineHandler;
 use Symfony\Component\Filesystem\Filesystem;
 use Symfony\Component\Process\Process;
 
-class PhpstanBaselineDiffIsolatedTest extends TestCase
+final class PhpstanBaselineDiffIsolatedTest extends TestCase
 {
     private const SCRIPT = __DIR__ . '/../../../../.phpstan/baseline-diff.php';
 

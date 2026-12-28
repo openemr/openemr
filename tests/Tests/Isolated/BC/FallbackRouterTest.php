@@ -23,7 +23,7 @@ use Symfony\Component\HttpKernel\Exception\HttpException;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 #[Small]
-class FallbackRouterTest extends TestCase
+final class FallbackRouterTest extends TestCase
 {
     private static function getInstallRoot(): string
     {

@@ -2,6 +2,7 @@
 
 /**
  * FhirDiagnosticReportRestController.php
+ *
  * @package openemr
  * @link      https://www.open-emr.org
  * @author    Stephen Nielson <stephen@nielson.org>
@@ -21,11 +22,8 @@ use OpenEMR\Services\FHIR\FhirResourcesService;
 
 class FhirDiagnosticReportRestController
 {
-    private $fhirService;
-    /**
-     * @var FhirDiagnosticReportService
-     */
-    private $service;
+    private readonly FhirResourcesService $fhirService;
+    private readonly FhirDiagnosticReportService $service;
 
     public function __construct(HttpRestRequest $request)
     {
@@ -36,6 +34,7 @@ class FhirDiagnosticReportRestController
 
     /**
      * Queries for a single FHIR location resource by FHIR id
+     *
      * @param $fhirId The FHIR location resource id (uuid)
      * @param $puuidBind - Optional variable to only allow visibility of the patient with this puuid.
      * @returns 200 if the operation completes successfully
@@ -135,6 +134,7 @@ class FhirDiagnosticReportRestController
 
     /**
      * Queries for FHIR location resources using various search parameters.
+     *
      * @param $puuidBind - Optional variable to only allow visibility of the patient with this puuid.
      * @return \Symfony\Component\HttpFoundation\Response FHIR bundle with query results, if found
      */
@@ -236,10 +236,9 @@ class FhirDiagnosticReportRestController
                 'resource' => $searchResult
             ];
             $fhirBundleEntry = new FHIRBundleEntry($bundleEntry);
-            array_push($bundleEntries, $fhirBundleEntry);
+            $bundleEntries[] = $fhirBundleEntry;
         }
         $bundleSearchResult = $this->fhirService->createBundle('DiagnosticReport', $bundleEntries, false);
-        $searchResponseBody = RestControllerHelper::responseHandler($bundleSearchResult, null, 200);
-        return $searchResponseBody;
+        return RestControllerHelper::responseHandler($bundleSearchResult, null, 200);
     }
 }

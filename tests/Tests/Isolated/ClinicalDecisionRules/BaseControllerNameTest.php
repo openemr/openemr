@@ -17,7 +17,7 @@ namespace OpenEMR\Tests\Isolated\ClinicalDecisionRules;
 use OpenEMR\ClinicalDecisionRules\Interface\BaseController;
 use PHPUnit\Framework\TestCase;
 
-class BaseControllerNameTest extends TestCase
+final class BaseControllerNameTest extends TestCase
 {
     public function testAnonymousControllerNameHasNoNullByte(): void
     {

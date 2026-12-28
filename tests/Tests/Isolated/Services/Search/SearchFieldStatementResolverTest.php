@@ -35,7 +35,7 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
-class SearchFieldStatementResolverTest extends TestCase
+final class SearchFieldStatementResolverTest extends TestCase
 {
     /**
      * Field names that must be rejected because they would otherwise be

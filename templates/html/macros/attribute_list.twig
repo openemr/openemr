@@ -1,9 +1,21 @@
-{# Convert a key/value array into a key="value" string for injection into an element tag. #}
+{#
+Convert a key/value array into a key="value" string for injection into an element tag.
+
+@package OpenEMR
+@subpackage OemrUi
+
+@author Robert Down <robertdown@live.com>
+@author Michael A. Smith <michael@opencoreemr.com>
+@copyright Copyright (c) 2023 Robert Down
+@copyright Copyright (c) 2023 Providence Healthtech
+@copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
+@license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+#}
 {% macro attributeList(attributes, excludesList) %}
     {% set _list = [] %}
     {% for attribute, value in attributes %}
         {% if attribute not in excludesList %}
-            {% set _list = _list|merge([attribute|text ~ "=" ~ value|attr]) %}
+            {% set _list = _list|merge([attribute|text ~ '="' ~ value|attr ~ '"']) %}
         {% endif %}
     {% endfor %}
     {{ _list|join(' ') }}

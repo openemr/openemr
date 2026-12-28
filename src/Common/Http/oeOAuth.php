@@ -24,8 +24,6 @@ use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\OEGlobalsBag;
 
 /**
- * Class oeOAuth
- *
  * @package OpenEMR\Common\Http
  */
 class oeOAuth
@@ -152,7 +150,7 @@ class oeOAuth
         return $this->tap($this, fn($request): array => $this->auth_options = array_merge_recursive($this->auth_options, $options));
     }
 
-    private function isCachedTokenValid($file): bool
+    private function isCachedTokenValid(string $file): bool
     {
         if ($this->token_storage->hasToken()) {
             $token = @json_decode(@file_get_contents($file), true);

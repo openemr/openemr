@@ -35,28 +35,16 @@ use Psr\Log\LoggerInterface;
  * - US Core Encounter Diagnosis Profile
  * - US Core Problems and Health Concerns Profile
  */
-class FhirConditionService8_0_0Test extends TestCase
+final class FhirConditionService8_0_0Test extends TestCase
 {
-    /**
-     * @var FhirConditionService
-     */
     private FhirConditionService $fhirConditionService;
 
-    /**
-     * @var FhirConditionEncounterDiagnosisService
-     */
     private FhirConditionEncounterDiagnosisService $encounterDiagnosisService;
 
-    /**
-     * @var FhirConditionProblemListItemService
-     */
     private FhirConditionProblemListItemService $problemsService;
 
     private FhirConditionHealthConcernService $healthConcernsService;
 
-    /**
-     * @var ConditionFixtureManager
-     */
     private ConditionFixtureManager $fixtureManager;
 
     protected function setUp(): void
@@ -64,11 +52,11 @@ class FhirConditionService8_0_0Test extends TestCase
         parent::setUp();
         $this->fhirConditionService = new FhirConditionService();
         $this->encounterDiagnosisService = new FhirConditionEncounterDiagnosisService();
-        $this->encounterDiagnosisService->setSystemLogger($this->createMock(LoggerInterface::class));
+        $this->encounterDiagnosisService->setLogger($this->createMock(LoggerInterface::class));
         $this->problemsService = new FhirConditionProblemListItemService();
-        $this->problemsService->setSystemLogger($this->createMock(LoggerInterface::class));
+        $this->problemsService->setLogger($this->createMock(LoggerInterface::class));
         $this->healthConcernsService = new FhirConditionHealthConcernService();
-        $this->healthConcernsService->setSystemLogger($this->createMock(LoggerInterface::class));
+        $this->healthConcernsService->setLogger($this->createMock(LoggerInterface::class));
         $this->fixtureManager = new ConditionFixtureManager();
     }
 
@@ -251,9 +239,6 @@ class FhirConditionService8_0_0Test extends TestCase
         );
     }
 
-    /**
-     * Test encounter diagnosis profile conformance
-     */
     public function testEncounterDiagnosisProfileConformance(): void
     {
         // Arrange
@@ -301,9 +286,6 @@ class FhirConditionService8_0_0Test extends TestCase
         );
     }
 
-    /**
-     * Test recorded date population for encounter diagnoses
-     */
     public function testRecordedDatePopulationForEncounterDiagnoses(): void
     {
         // Arrange

@@ -27,7 +27,7 @@ namespace OpenEMR\Tests\Api;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
-class ProcedureApiTest extends TestCase
+final class ProcedureApiTest extends TestCase
 {
     private const PROCEDURE_API_ENDPOINT = "/apis/default/api/procedure";
 

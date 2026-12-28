@@ -16,6 +16,7 @@ namespace OpenEMR\Tests\Isolated\Services\PatientReview;
 
 use DateTimeImmutable;
 use OpenEMR\Common\Crypto\CryptoInterface;
+use OpenEMR\Common\Utils\Json;
 use OpenEMR\Services\PatientReview\Exception\InvalidReviewTransitionException;
 use OpenEMR\Services\PatientReview\Exception\ReviewHandlerMissingException;
 use OpenEMR\Services\PatientReview\Exception\ReviewLimitReachedException;
@@ -24,6 +25,7 @@ use OpenEMR\Services\PatientReview\Exception\ReviewRequestNotFoundException;
 use OpenEMR\Services\PatientReview\FhirResourceType;
 use OpenEMR\Services\PatientReview\ReviewActor;
 use OpenEMR\Services\PatientReview\ReviewActorType;
+use OpenEMR\Services\PatientReview\ReviewApprovalOptions;
 use OpenEMR\Services\PatientReview\ReviewHandlerInterface;
 use OpenEMR\Services\PatientReview\ReviewQueueService;
 use OpenEMR\Services\PatientReview\ReviewRequest;
@@ -38,7 +40,7 @@ use Psr\Clock\ClockInterface;
 use Psr\Log\LoggerInterface;
 use Ramsey\Uuid\UuidFactory;
 
-class ReviewQueueServiceIsolatedTest extends TestCase
+final class ReviewQueueServiceIsolatedTest extends TestCase
 {
     private const PID = 7;
 
@@ -346,6 +348,26 @@ class ReviewQueueServiceIsolatedTest extends TestCase
         $this->assertSame(0, $service->countPending());
     }
 
+    /**
+     * What the reviewer chose reaches the handler, and the handler's note (where it filed the
+     * change) goes on the completing entry, not on the reviewer's approval.
+     */
+    public function testApproveGivesTheHandlerTheOptionsAndRecordsItsNoteOnCompletion(): void
+    {
+        $handler = new RecordingReviewHandler(ReviewType::Profile, note: 'Filed in encounter 12');
+        $service = $this->service([$handler]);
+        $request = $service->submit($this->profile(), $this->patient());
+        $options = new class implements ReviewApprovalOptions {
+        };
+
+        $service->approve($request->id, $this->staff(), 'looks right', null, $options);
+
+        $this->assertSame([$options], $handler->options);
+        $notes = array_map(static fn($e): array => [$e->to->value, $e->note], $service->history($request->id));
+        $this->assertSame([['approved', 'looks right'], ['completed', 'Filed in encounter 12']], array_slice($notes, 1));
+        $this->assertSame('Filed in encounter 12', $this->trail->entries[2]['note'], 'the audit log says where it was filed');
+    }
+
     public function testApproveRollsBackWhenTheHandlerFails(): void
     {
         $service = $this->service([new RecordingReviewHandler(ReviewType::Profile, new \RuntimeException('chart write failed'))]);
@@ -375,10 +397,12 @@ class ReviewQueueServiceIsolatedTest extends TestCase
                 return ReviewType::Payment;
             }
 
-            public function apply(ReviewRequest $request, ReviewActor $reviewer): void
+            public function apply(ReviewRequest $request, ReviewActor $reviewer, ?ReviewApprovalOptions $options = null): ?string
             {
                 $this->statusSeen = $request->status;
                 $this->cardSeen = $this->service?->readSecret($request->id, ReviewQueueService::SECRET_PAYMENT_CARD);
+
+                return null;
             }
         };
         $service = $this->service([$handler]);
@@ -461,7 +485,7 @@ class ReviewQueueServiceIsolatedTest extends TestCase
         $request = $service->submit($this->profile(), $this->patient());
 
         try {
-            $service->cancelAlongside($request->id, $this->staff(), 'removed', static function (): void {
+            $service->cancelAlongside($request->id, $this->staff(), 'removed', static function (): never {
                 throw new \RuntimeException('delete failed');
             });
             $this->fail('The side effect failure should propagate');
@@ -515,7 +539,7 @@ class ReviewQueueServiceIsolatedTest extends TestCase
 
         $this->assertSame('enc(4111111111111111)', $this->store->getSecret($payment->id, ReviewQueueService::SECRET_PAYMENT_CARD));
         $this->assertSame('4111111111111111', $service->readSecret($payment->id, ReviewQueueService::SECRET_PAYMENT_CARD));
-        $this->assertStringNotContainsString('4111', json_encode($service->get($payment->id)->payload, JSON_THROW_ON_ERROR));
+        $this->assertStringNotContainsString('4111', Json::encode($service->get($payment->id)->payload));
 
         $service->complete($payment->id, $this->staff(), 'payment posted');
 
@@ -587,6 +611,26 @@ class ReviewQueueServiceIsolatedTest extends TestCase
         $this->assertSame(ReviewStatus::Pending, $request->status);
         $this->assertCount(1, $this->service()->history($request->id), 'the change is still on record in its history');
         $this->assertSame(1, $this->service()->countPending());
+    }
+
+    public function testARefusalIsRecordedEvenThoughNothingChanged(): void
+    {
+        $this->service()->recordRefusal(7, $this->patient(), ReviewType::FhirWrite, new FhirResourceType('QuestionnaireResponse'), 'client-abc', 'TooLarge (413)');
+
+        $this->assertCount(1, $this->trail->refusals);
+        $this->assertSame('TooLarge (413)', $this->trail->refusals[0]['reason']);
+        $this->assertNull($this->trail->refusals[0]['target']);
+    }
+
+    public function testARefusalAuditFailureIsLoggedAndNotThrown(): void
+    {
+        $this->trail->failure = new \RuntimeException('audit database unavailable');
+        $this->logger->expects($this->once())->method('error')->with(
+            $this->stringContains('refused but the audit log entry could not be written'),
+            $this->callback(static fn(array $context): bool => ($context['reason'] ?? null) === 'TooLarge (413)')
+        );
+
+        $this->service()->recordRefusal(7, $this->patient(), ReviewType::FhirWrite, new FhirResourceType('QuestionnaireResponse'), 'client-abc', 'TooLarge (413)');
     }
 
     /**

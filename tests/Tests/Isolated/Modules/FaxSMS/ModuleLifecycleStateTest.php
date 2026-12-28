@@ -20,7 +20,7 @@ use PHPUnit\Framework\TestCase;
 
 require_once __DIR__ . '/../../../../../interface/modules/custom_modules/oe-module-faxsms/src/ModuleLifecycleState.php';
 
-class ModuleLifecycleStateTest extends TestCase
+final class ModuleLifecycleStateTest extends TestCase
 {
     public function testDecodeSettingsReturnsSavedSettings(): void
     {

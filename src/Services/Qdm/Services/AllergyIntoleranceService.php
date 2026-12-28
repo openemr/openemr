@@ -20,12 +20,11 @@ class AllergyIntoleranceService extends AbstractQdmService implements QdmService
 {
     public function getSqlStatement(): string
     {
-        $sql = "SELECT pid, begdate, enddate, `date`, diagnosis
+        return "SELECT pid, begdate, enddate, `date`, diagnosis
                 FROM lists
                 WHERE type = 'allergy'
                 AND " . self::countedListEntry('`lists`') . "
                 ";
-        return $sql;
     }
 
     public function makeQdmModel(QdmRecord $recordObj): AllergyIntolerance
@@ -39,9 +38,9 @@ class AllergyIntoleranceService extends AbstractQdmService implements QdmService
                 'date' => $record['begdate']
             ]),
             'prevalencePeriod' => new Interval([
-                'low' => $record['begdate'],
-                'high' => $record['enddate'],
-                'lowClosed' => (bool) $record['begdate'],
+                'low' => $this->validDateOrNull($record['begdate']),
+                'high' => $this->validDateOrNull($record['enddate']),
+                'lowClosed' => (bool) $this->validDateOrNull($record['begdate']),
                 // No end date means ongoing: in CQL a closed null end is unbounded, an open one unknown (#14526)
                 'highClosed' => true
             ])

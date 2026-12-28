@@ -24,7 +24,7 @@ use OpenEMR\Billing\X12Receive\X12ReceiveService;
 use OpenEMR\Common\Database\QueryUtils;
 use PHPUnit\Framework\TestCase;
 
-class ReceivedFileRepositoryTest extends TestCase
+final class ReceivedFileRepositoryTest extends TestCase
 {
     private const PARTNER_ID = 987650;
     private const FOLDER = '/x12-receive-test';

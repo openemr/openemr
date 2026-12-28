@@ -40,6 +40,9 @@ final class SLEOBDunningCountTest extends TestCase
             'moved back to primary after a statement' => [1, 0, 1, -1],
             'moved back to secondary after two statements' => [2, 1, 2, -1],
             'closed beyond the payers on file' => [0, 3, 1, 0],
+            'self pay, level below zero after a deleted payment' => [0, -1, 0, 0],
+            'self pay with a statement, level below zero' => [1, -1, 0, 1],
+            'primary open, level below zero' => [2, -1, 1, -1],
         ];
     }
 

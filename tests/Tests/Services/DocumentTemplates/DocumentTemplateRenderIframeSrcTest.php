@@ -21,7 +21,7 @@ use OpenEMR\Services\DocumentTemplates\DocumentTemplateRender;
 use PHPUnit\Framework\TestCase;
 use ReflectionMethod;
 
-class DocumentTemplateRenderIframeSrcTest extends TestCase
+final class DocumentTemplateRenderIframeSrcTest extends TestCase
 {
     public function testStripsJavascriptScheme(): void
     {

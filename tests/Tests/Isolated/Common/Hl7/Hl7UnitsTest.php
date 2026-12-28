@@ -18,7 +18,7 @@ use OpenEMR\Common\Hl7\Hl7Units;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
-class Hl7UnitsTest extends TestCase
+final class Hl7UnitsTest extends TestCase
 {
     /**
      * @return array<string, array{string, string, string}> unit, then OBX-6 and RXA-7

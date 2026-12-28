@@ -23,7 +23,7 @@ use Symfony\Component\Console\Tester\CommandTester;
 
 #[Group('isolated')]
 #[Group('document-import')]
-class DocumentImportCommandTest extends TestCase
+final class DocumentImportCommandTest extends TestCase
 {
     /**
      * @codeCoverageIgnore PHPUnit lifecycle hook; bootstrap only.
@@ -405,5 +405,4 @@ class DocumentImportCommandStub extends DocumentImportCommand
         $this->removedFiles[] = $path;
         return $this->removeFileResult;
     }
-
 }

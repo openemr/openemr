@@ -1,8 +1,6 @@
 <?php
 
 /**
- * PatientFinderRowEnrichEvent
- *
  * Dispatched by the Patient Finder's server-side endpoint
  * (dynamic_finder_ajax.php) once the pids for the current page of results are
  * known, but before the rows are serialised. It is the batch hook for display

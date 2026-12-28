@@ -46,7 +46,7 @@ interface TestableCreateTableMigration
 #[Group('isolated')]
 #[Group('core')]
 #[Group('migrations')]
-class CreateTableTraitTest extends TestCase
+final class CreateTableTraitTest extends TestCase
 {
     public function testCreateTableSetsCharsetAndCollationAndAddsSql(): void
     {
@@ -60,7 +60,7 @@ class CreateTableTraitTest extends TestCase
         $platform = $this->createMock(AbstractPlatform::class);
         $platform->expects(self::once())
             ->method('getCreateTableSQL')
-            ->with(self::callback(function (Table $t) {
+            ->with(self::callback(function (Table $t): bool {
                 self::assertSame('utf8mb4', $t->getOption('charset'));
                 self::assertSame('utf8mb4_general_ci', $t->getOption('collation'));
                 return true;
@@ -89,7 +89,7 @@ class CreateTableTraitTest extends TestCase
         $platform = $this->createMock(AbstractPlatform::class);
         $platform->expects(self::once())
             ->method('getCreateTableSQL')
-            ->with(self::callback(function (Table $t) {
+            ->with(self::callback(function (Table $t): bool {
                 self::assertSame('InnoDB', $t->getOption('engine'));
                 self::assertSame('a table with options', $t->getComment());
                 self::assertSame('utf8mb4', $t->getOption('charset'));

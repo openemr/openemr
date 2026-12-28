@@ -40,7 +40,7 @@ class PopulationSelectorsHost
 }
 
 #[Group('isolated')]
-class PopulationSelectorsTest extends TestCase
+final class PopulationSelectorsTest extends TestCase
 {
     /** @param list<PopulationRecord> $populations */
     private function makeHost(array $populations): PopulationSelectorsHost
