@@ -39,8 +39,8 @@ use OpenEMR\Menu\PatientMenuRole;
 use OpenEMR\Services\DocumentFolderListService;
 use OpenEMR\Services\DocumentTemplates\DocumentTemplateService;
 use OpenEMR\Services\FacilityService;
-use OpenEMR\Services\Globals\UserSettingsService;
 use OpenEMR\Services\FormService;
+use OpenEMR\Services\Globals\UserSettingsService;
 use OpenEMR\Services\ImageUtilities\HandleImageService;
 use OpenEMR\Services\PatientService;
 use Psr\Clock\ClockInterface;
@@ -1410,9 +1410,11 @@ class C_Document extends Controller
         $patientId = (string) $patient_id;
         if (!ctype_digit($patientId)) {
             // The one id used for the right, the query and the links is a run of decimal digits, as retrieve needs.
-            http_response_code(400);
-            header('Content-Type: application/json; charset=utf-8');
-            return json_encode(['error' => 'invalid patient id'], JSON_THROW_ON_ERROR);
+            $this->terminator->respond(new Response(
+                \OpenEMR\Common\Utils\Json::encode(['error' => 'invalid patient id']),
+                Response::HTTP_BAD_REQUEST,
+                ['Content-Type' => 'application/json; charset=utf-8'],
+            ));
         }
         // Documents that belong to no patient are the New Documents uploads: same right as list_action asks for.
         // The service decides what "no patient" is, with the rule its query uses ("0", "00", ...).
@@ -1452,12 +1454,11 @@ class C_Document extends Controller
             return $filteredEvent->getViewerUrl() ?? $filteredEvent->getHtmlTreeNode()->link;
         };
 
-        header('Content-Type: application/json; charset=utf-8');
-        header('X-Content-Type-Options: nosniff');
-        return json_encode(
-            $service->listData($patientId, $globals->getString('webroot'), $viewLink),
-            JSON_THROW_ON_ERROR | JSON_INVALID_UTF8_SUBSTITUTE
-        );
+        $this->terminator->respond(new Response(
+            \OpenEMR\Common\Utils\Json::encode($service->listData($patientId, $globals->getString('webroot'), $viewLink), JSON_INVALID_UTF8_SUBSTITUTE),
+            Response::HTTP_OK,
+            ['Content-Type' => 'application/json; charset=utf-8', 'X-Content-Type-Options' => 'nosniff'],
+        ));
     }
 
     /**

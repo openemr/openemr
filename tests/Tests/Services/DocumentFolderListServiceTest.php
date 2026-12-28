@@ -100,7 +100,7 @@ class DocumentFolderListServiceTest extends TestCase
         self::assertTrue(is_numeric($next));
         $id = (int) $next;
         QueryUtils::sqlStatementThrowException(
-            'INSERT INTO `categories` (`id`, `name`, `value`, `parent`, `lft`, `rght`, `aco_spec`) VALUES (?, ?, \'\', ?, 0, 0, ?)',
+            "INSERT INTO `categories` (`id`, `name`, `value`, `parent`, `lft`, `rght`, `aco_spec`) VALUES (?, ?, '', ?, 0, 0, ?)",
             [$id, 'folder-list-test-restricted', $this->categoryId, self::RESTRICTED_ACO]
         );
         $this->extraCategoryIds[] = $id;

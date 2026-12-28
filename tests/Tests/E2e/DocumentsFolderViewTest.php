@@ -67,7 +67,7 @@ class DocumentsFolderViewTest extends PantherTestCase
             $this->assertStringContainsString(
                 self::FIXTURE_MARKER,
                 $crawler->filter('#docRows')->text(),
-                'The Folders view should list the patient\'s document'
+                "The Folders view should list the patient's document"
             );
 
             // The pick is a user setting, not browser storage: it is in the database when the next page opens.
