@@ -148,7 +148,7 @@ $jsVersion = $globalsBag->getString('v_js_includes', '');
                 'composeForwardTitle' => xl('Forward Message'),
                 'composeReplyTitle' => xl('Compose Reply Message'),
                 'composeNewTitle' => xl('Compose New Message'),
-                'sendUnconfirmed' => xl('We could not confirm that your message was sent. Copy your text, then check your sent messages before trying again.'),
+                'sendUnconfirmed' => xl('We could not confirm that your message was sent. Copy your text, then reload this page and check your sent messages before trying again.'),
                 'forwardUnconfirmed' => xl('We could not confirm that this message was forwarded. Copy your text, then check the messages in the patient chart before trying again.'),
             ]); ?>
         };

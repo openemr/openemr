@@ -158,6 +158,8 @@
      */
     async function sendMessage(form) {
         const body = new URLSearchParams(new FormData(form));
+        // A stored message leaves the page, so text added after this would be lost.
+        form.inert = true;
         // A forward is saved as a note in the patient's chart, so it isn't in the sent list.
         const unconfirmed = body.get('task') === 'forward'
             ? config.strings.forwardUnconfirmed
@@ -165,6 +167,7 @@
         // Safari 15 and other older browsers don't have AbortSignal.timeout().
         const controller = new AbortController();
         const timer = setTimeout(() => controller.abort(), SEND_TIMEOUT_MS);
+        let stored = false;
         try {
             const response = await fetch(form.action, {
                 method: 'POST',
@@ -174,6 +177,7 @@
             });
             const text = (await response.text()).trim();
             if (response.ok && text === 'ok') {
+                stored = true;
                 return null;
             }
             // handle_note.php gives the reason when it refuses a recipient.
@@ -183,6 +187,7 @@
             return unconfirmed;
         } finally {
             clearTimeout(timer);
+            form.inert = stored;
         }
     }
 
@@ -268,14 +273,9 @@
         search();
     }
 
-    async function selectSent() {
+    function selectSent() {
         state.isSent = true;
         state.isTrash = state.isAll = state.isInbox = false;
-        // After an unconfirmed send, people check here, so the list can't be the one the page opened with.
-        await getSentMessages();
-        if (!state.isSent) {
-            return;
-        }
         state.items = state.sentItems;
         search();
     }
@@ -321,9 +321,7 @@
     async function getSentMessages() {
         try {
             const data = await postForm('handle_note.php', $.param({ task: 'getsent', csrf_token_form: state.csrf }));
-            if (Array.isArray(data)) {
-                state.sentItems = data.slice();
-            }
+            state.sentItems = Array.isArray(data) ? data.slice() : [];
         } catch (e) {
             console.error('Error getting sent messages:', e);
         }
@@ -927,7 +925,6 @@
             paginate,
             groupChain,
             lockReplyRecipient,
-            selectSent,
             sendMessage
         };
     }
