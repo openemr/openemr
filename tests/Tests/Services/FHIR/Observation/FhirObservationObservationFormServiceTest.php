@@ -560,8 +560,7 @@ final class FhirObservationObservationFormServiceTest extends TestCase
         $fhirObservation->addPerformer($performer);
         $provenanceService = $this->createMock(FhirProvenanceService::class);
         $fhirProvenance = new FHIRProvenance();
-        $provenanceService->expects($this->any())
-            ->method('createProvenanceForDomainResource')
+        $provenanceService->method('createProvenanceForDomainResource')
             ->with($fhirObservation, $performer)
             ->willReturn(
                 $fhirProvenance

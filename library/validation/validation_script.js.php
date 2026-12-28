@@ -5,31 +5,19 @@
  *
  * Validation functions that work with the validate.js library
  *
- * LICENSE: This program is free software; you can redistribute it and/or
- * modify it under the terms of the GNU General Public License
- * as published by the Free Software Foundation; either version 3
- * of the License, or (at your option) any later version.
- * This program is distributed in the hope that it will be useful,
- * but WITHOUT ANY WARRANTY; without even the implied warranty of
- * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
- * GNU General Public License for more details.
- * You should have received a copy of the GNU General Public License
- * along with this program. If not, see
- * http://www.gnu.org/licenses/licenses.html#GPL .
- *
- * @package OpenEMR
- * @license http://www.gnu.org/licenses/licenses.html#GPL GNU GPL V3+
- * @author  Sharon Cohen <sharonco@matrix.co.il>
- * @author  Amiel Elboim <amielel@matrix.co.il>
- * @link    https://www.open-emr.org
+ * @package   OpenEMR
+ * @license   http://www.gnu.org/licenses/licenses.html#GPL GNU GPL V3+
+ * @author    Sharon Cohen <sharonco@matrix.co.il>
+ * @author    Amiel Elboim <amielel@matrix.co.il>
+ * @link      https://www.open-emr.org
  */
 
 use OpenEMR\Core\OEGlobalsBag;
 
 require_once(OEGlobalsBag::getInstance()->getSrcDir() . "/validation/LBF_Validation.php");
 
-/*LBF form take the valude from the global $GLOBALS['new_validate'];*/
-/*Other pages depend if the page in the lists options (page validation)is active and exists)*/
+/* LBF form take the valude from the global $GLOBALS['new_validate']; */
+/* Other pages depend if the page in the lists options (page validation)is active and exists) */
 if ($use_validate_js) {
     ?>
     <script src="<?php echo OEGlobalsBag::getInstance()->getKernel()->getAssetsRelative() ?>/moment/moment.js?v=<?php echo attr_url(OEGlobalsBag::getInstance()->getString('v_js_includes')); ?>"></script>
@@ -56,10 +44,10 @@ if ($use_validate_js) {
 ?>
 
 <script>
-    <?php /*Added 2 parameters to the already existing submitme form*/
-    /*new validate: Use the new validation library (comes from globals)*/
-    /*e: event*/
-    /*form id: used to get the validation rules*/?>
+    <?php /* Added 2 parameters to the already existing submitme form */
+    /* new validate: Use the new validation library (comes from globals) */
+    /* e: event */
+    /* form id: used to get the validation rules */?>
 
     var g_date_format='<?php echo OEGlobalsBag::getInstance()->get("date_display_format");?>';
 

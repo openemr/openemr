@@ -61,7 +61,7 @@ class PatientValidator extends BaseValidator
                 $context->optional("email", "Email")
                 ->required(fn($values): bool => array_key_exists('email', $values) && $values['email'] !== '' && $values['email'] !== null)
                 ->string()
-                ->callback(function (string $value) {
+                ->callback(function (string $value): bool {
                     // Validator->email() does not cover unicode characters in the local part so we use
                     // the OpenEMR email validator for this.
                     if (!ValidationUtils::isValidEmail($value)) {
@@ -72,7 +72,7 @@ class PatientValidator extends BaseValidator
                 $context->optional("email_direct", "Trusted Email")
                 ->required(fn($values): bool => is_array($values) && array_key_exists('email_direct', $values) && $values['email_direct'] !== '' && $values['email_direct'] !== null)
                 ->string()
-                ->callback(function (string $value) {
+                ->callback(function (string $value): bool {
                     if (!ValidationUtils::isValidEmail($value)) {
                         throw new InvalidValueException("Trusted Email is not a valid email", "email_direct");
                     }
@@ -94,7 +94,7 @@ class PatientValidator extends BaseValidator
                     }
                 );
                 // additional uuid validations
-                $context->required("uuid", "uuid")->callback(function ($value) {
+                $context->required("uuid", "uuid")->callback(function ($value): bool {
                     if (!$this->isExistingUuid($value)) {
                         $message = "UUID " . $value . " does not exist";
                         throw new InvalidValueException($message, $value);

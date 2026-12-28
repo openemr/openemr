@@ -18,8 +18,6 @@ use OpenEMR\ClinicalDecisionRules\Interface\RuleLibrary\CodeManager;
 use OpenEMR\ClinicalDecisionRules\Interface\RuleLibrary\RuleManager;
 
 /**
- * Description of OpenEMR\ClinicalDecisionRules\Interface\BaseController
- *
  * @author aron
  */
 abstract class BaseController
@@ -41,8 +39,7 @@ abstract class BaseController
         // view paths, and PHP 8.6 throws on a null byte in a filesystem path.
         $class = explode("\0", static::class)[0];
         $parts = explode('\\', $class);
-        $name = str_replace('Controller', '', end($parts));
-        return $name;
+        return str_replace('Controller', '', end($parts));
     }
     public function _action_error()
     {

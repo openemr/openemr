@@ -4,7 +4,9 @@
  * @package   OpenEMR
  * @link      https://www.open-emr.org
  * @author    Ken Chapple <ken@mi-squared.com>
+ * @author    Michael A. Smith <michael@opencoreemr.com>
  * @copyright Copyright (c) 2021 Ken Chapple <ken@mi-squared.com>
+ * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
@@ -30,8 +32,6 @@ abstract class AbstractQdmService
     /**
      * We want to try to prevent implementations of this base service
      * because we want to pass in a standard set of dependencies.
-     *
-     * AbstractQdmService constructor.
      */
     final public function __construct(QdmRequestInterface $request, CodeTypesService $codeTypesService)
     {
@@ -64,8 +64,7 @@ abstract class AbstractQdmService
         // max bigint size is 8 bytes which will fit fine
         // string ID should be prefixed with 0s so the converted data type should be far smaller
         $trimmedId = ltrim((string) $id, '\x0');
-        $decimal = hexdec($trimmedId);
-        return $decimal;
+        return hexdec($trimmedId);
     }
 
     public function validDateOrNull($date)
@@ -81,6 +80,11 @@ abstract class AbstractQdmService
     abstract public function getSqlStatement();
 
     abstract public function makeQdmModel(QdmRecord $recordObj);
+
+    /** Session settings a service's SQL needs, applied just before its query runs. */
+    protected function prepareConnection(): void
+    {
+    }
 
     public function executeQuery()
     {
@@ -100,6 +104,7 @@ abstract class AbstractQdmService
             $binds = $this->request->getFilter()->getBoundValues();
         }
 
+        $this->prepareConnection();
         try {
             $result = sqlStatementThrowException($sql, $binds);
         } catch (SqlQueryException $exception) {
@@ -166,14 +171,14 @@ abstract class AbstractQdmService
         $codeModel = null;
         $code = null;
         $system = null;
-        $res = !empty($openEmrCode) ? explode(":", (string) $openEmrCode) : []; //split diagnosis type and code
+        $res = !empty($openEmrCode) ? explode(":", (string) $openEmrCode) : []; // split diagnosis type and code
 
         // TODO For some reason, the import imports allergy codes like this: 'RXNORM:CVX:135' OR 'RXNORM:CVX:135'
         // so we have to account for the case where there are three parts to our exploded code
-        if (count($res) == 3) {
+        if (count($res) === 3) {
             $code = $res[2];
             $system = $res[1];
-        } elseif (count($res) == 2) {
+        } elseif (count($res) === 2) {
             $code = $res[1];
             $system = $res[0];
         }

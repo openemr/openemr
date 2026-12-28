@@ -1,8 +1,6 @@
 <?php
 
 /**
- * ProductRegistrationService
- *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
  * @author    Matthew Vita <matthewvita48@gmail.com>
@@ -130,9 +128,9 @@ class ProductRegistrationService
         if ($email === '') {
             $this->optOutStrategy();
             return null;
-        } else {
-            return $this->optInStrategy($email);
         }
+
+        return $this->optInStrategy($email);
     }
 
     private function optInStrategy(string $email): string

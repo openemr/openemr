@@ -24,11 +24,14 @@ use OpenEMR\Common\Forms\EncounterFormAccess;
 use OpenEMR\Common\Forms\EncounterSensitivityGuard;
 use OpenEMR\Common\Forms\FormAclGuard;
 use OpenEMR\Common\Forms\FormLockGuard;
+use OpenEMR\Common\Http\CurrentRequest;
+use OpenEMR\Common\Http\InputInt;
 use OpenEMR\Common\Session\EncounterSessionUtil;
 use OpenEMR\Common\Session\PatientSessionUtil;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\Header;
 use OpenEMR\Core\OEGlobalsBag;
+use OpenEMR\Services\FormService;
 
 FormAclGuard::assertCanView('clinic_note');
 
@@ -45,7 +48,7 @@ if (! $encounter) { // comes from globals.php
     die("Internal error: we do not seem to be in an encounter!");
 }
 
-$formIdInput = filter_input(INPUT_GET, 'id', FILTER_VALIDATE_INT);
+$formIdInput = InputInt::of(CurrentRequest::get()->query, 'id');
 $formId = is_int($formIdInput) && $formIdInput >= 0 ? $formIdInput : 0;
 
 $formid = $formId;
@@ -81,7 +84,7 @@ if (!empty($_POST['bn_save'])) {
          ) VALUES ( ?, ?, ?, ?, ? )";
 
         $newid = sqlInsert($query, [$_POST['form_history'], $_POST['form_examination'], $_POST['form_plan'], rbvalue('fu_required'), $fu_timing]);
-        addForm($encounter, "Clinic Note", $newid, "clinic_note", $pid, $userauthorized);
+        (new FormService())->addForm($encounter, "Clinic Note", $newid, "clinic_note", $pid, $userauthorized);
     }
 
     formHeader("Redirecting....");

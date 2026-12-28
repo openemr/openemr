@@ -41,8 +41,7 @@ class MapperController extends AbstractActionController
         $table_list = $this->getMapperTable()->getTableList();
         $folders    = $this->getMapperTable()->getDocuments();
         $ccda_saved = $this->getMapperTable()->getMappedFields(1);
-
-        $index      = new ViewModel([
+        return new ViewModel([
             'menu'                      => ['system_based_forms' => 'System Based Forms','layout_based_forms' => 'Layout Based Forms', 'database_tables' => 'Database Tables', 'folders' => 'Document Folders'],
             'sections'                  => $index,
             'system_based_forms'        => $forms,
@@ -51,7 +50,6 @@ class MapperController extends AbstractActionController
         'saved'         => $ccda_saved,
             'folders'                   => $folders,
         ]);
-        return $index;
     }
 
     public function savedataAction()
@@ -84,7 +82,8 @@ class MapperController extends AbstractActionController
                         $value_2    = preg_replace('/^2\|/', '', $value_2);
                         if (strpos((string) $value_2, '|')) {
                             $temp_1     = explode('|', (string) $value_2);
-                            $form_table = $form_dir = $temp_1[0];
+                            $form_table = $temp_1[0];
+                            $form_dir = $temp_1[0];
                             $sub_id     = $temp_1[1];
                         } else {
                             $form_dir = $value_2;
@@ -95,7 +94,8 @@ class MapperController extends AbstractActionController
                         $value_2 = preg_replace('/^3\|/', '', $value_2);
                         if (strpos((string) $value_2, '|')) {
                             $temp_1     = explode('|', (string) $value_2);
-                            $form_table = $form_dir = $temp_1[0];
+                            $form_table = $temp_1[0];
+                            $form_dir = $temp_1[0];
                             $sub_id     = $temp_1[1];
                         } else {
                             $form_dir = $value_2;
@@ -121,10 +121,10 @@ class MapperController extends AbstractActionController
     }
 
     /**
-    * Table Gateway
-    *
-    * @return MapperTable
-    */
+     * Table Gateway
+     *
+     * @return MapperTable
+     */
     public function getMapperTable()
     {
         return $this->mapperTable;

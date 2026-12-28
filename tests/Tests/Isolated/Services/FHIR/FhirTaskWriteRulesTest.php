@@ -22,6 +22,7 @@ use OpenEMR\Services\FHIR\FhirTaskWriteRules;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\HttpFoundation\JsonResponse;
+use Symfony\Component\HttpFoundation\Response;
 
 final class FhirTaskWriteRulesTest extends TestCase
 {
@@ -70,7 +71,7 @@ final class FhirTaskWriteRulesTest extends TestCase
         $this->assertSame(['Organization', self::ORG], [$fields['owner_type'], $fields['owner_uuid']]);
         $this->assertSame(['Practitioner', self::ORG], [$fields['requester_type'], $fields['requester_uuid']]);
         $this->assertSame(self::PARENT, $fields['part_of_uuid']);
-        $this->assertMatchesRegularExpression('/^2026-10-1[67] \d\d:\d\d:\d\d$/', (string)$fields['authored_on'], 'in the server\'s time zone');
+        $this->assertMatchesRegularExpression('/^2026-10-1[67] \d\d:\d\d:\d\d$/', (string)$fields['authored_on'], "in the server's time zone");
     }
 
     /**
@@ -124,7 +125,7 @@ final class FhirTaskWriteRulesTest extends TestCase
 
             $dateTime = FhirTaskWriteRules::read(self::task(['restriction' => ['period' => ['end' => '2026-12-10T15:00:00Z']]]));
             $this->assertSame([], $dateTime['errors']);
-            $this->assertSame('2026-12-10 20:30:00', $dateTime['fields']['due_date'], 'in the server\'s time zone, half hours included');
+            $this->assertSame('2026-12-10 20:30:00', $dateTime['fields']['due_date'], "in the server's time zone, half hours included");
         } finally {
             date_default_timezone_set($zone);
         }
@@ -468,7 +469,7 @@ final class FhirTaskWriteRulesTest extends TestCase
     {
         $task = FhirTaskRestController::withETag(new JsonResponse(['resourceType' => 'Task', 'id' => self::PARENT, 'meta' => ['versionId' => '4']]));
         $this->assertSame('W/"4"', $task->headers->get('ETag'));
-        $outcome = FhirTaskRestController::withETag(new JsonResponse(['resourceType' => 'OperationOutcome'], 400));
+        $outcome = FhirTaskRestController::withETag(new JsonResponse(['resourceType' => 'OperationOutcome'], Response::HTTP_BAD_REQUEST));
         $this->assertFalse($outcome->headers->has('ETag'), 'only a Task has a version to give');
     }
 }

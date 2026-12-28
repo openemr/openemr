@@ -41,6 +41,7 @@ use Lcobucci\Clock\SystemClock;
 use OpenEMR\Common\Http\Psr17Factory;
 use Psr\Clock\ClockInterface;
 use Psr\SimpleCache\CacheInterface;
+use OpenEMR\Common\Logging\SystemLogger;
 use Psr\Http\Message\{
     RequestFactoryInterface,
     ResponseFactoryInterface,
@@ -216,7 +217,7 @@ class ServiceContainer
     {
         return self::resolveOrCreate(
             LoggerInterface::class,
-            static function () {
+            static function (): NullLogger|SystemLogger {
                 if (defined('PHPUNIT_COMPOSER_INSTALL')) {
                     return new NullLogger();
                 }
@@ -283,7 +284,7 @@ class ServiceContainer
     {
         return self::resolveOrCreate(
             ManagerInterface::class,
-            static function () {
+            static function (): Manager {
                 $manager = new Manager();
                 $siteDir = OEGlobalsBag::getInstance()->getString('OE_SITE_DIR');
                 foreach (Location::cases() as $location) {

@@ -19,7 +19,6 @@ use Symfony\Contracts\EventDispatcher\Event;
  *
  * @package OpenEMR\Events
  * @subpackage Appointments
- *
  */
 class AppointmentRenderEvent extends Event
 {

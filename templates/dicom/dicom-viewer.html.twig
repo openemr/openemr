@@ -10,7 +10,7 @@
 <head>
     <title>{{ "Dicom Viewer"|xlt  }}</title>
 
-    {{ setupHeader(['dwv', 'i18next', 'i18next-xhr-backend', 'i18next-browser-languagedetector', 'jszip', 'magic-wand', 'konva']) }}
+    {{ setupHeader(['dwv', 'i18next', 'i18next-http-backend', 'i18next-browser-languagedetector', 'jszip', 'magic-wand', 'konva']) }}
     <script type="text/javascript" src="{{ assets_static_relative }}/flot/dist/es5/jquery.flot.js?v={{ assetVersion|attr_url }}"></script>
     <!-- Local (dwv) -->
     <script src="{{web_root}}/library/js/dwv/gui/browser.js?v={{ assetVersion|attr_url }}"></script>
@@ -379,7 +379,7 @@
 </style>
 <body>
 <!-- DWV -->
-<div id="dwv" class="container-fluid" src='{{web_path}}'>
+<div id="dwv" class="container-fluid" src='{{ web_path|safe_href }}'>
     {% if web_path %}
     <input type="hidden" id="state_url" value='{{ state_url|attr }}' />
     <input type="hidden" id="csrf" value='{{ csrf|attr }}' />

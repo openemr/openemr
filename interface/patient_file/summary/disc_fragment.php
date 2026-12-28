@@ -24,6 +24,7 @@ CsrfUtils::checkCsrfInput(INPUT_POST, dieOnFail: true);
 
 /**
  * Retrieve the recent 'N' disclosures.
+ *
  * @param $pid   -  patient id.
  * @param $limit -  certain limit up to which the disclosures are to be displayed.
  */
@@ -45,20 +46,20 @@ function getDisclosureByDate($pid, $limit)
     <td valign='top' class='text'><b><?php  echo xlt('Summary'); ?></b></td>
 </tr>
 <?php
-//display all the disclosures for the day, as well as others from previous dates, up to a certain number, $N
+// display all the disclosures for the day, as well as others from previous dates, up to a certain number, $N
 $N = 3;
-//$has_variable is set to 1 if there are disclosures recorded.
+// $has_variable is set to 1 if there are disclosures recorded.
 $has_disclosure = 0;
-//retrieve all the disclosures.
+// retrieve all the disclosures.
 $result = getDisclosureByDate($pid, $N);
 if ($result != null) {
-    $disclosure_count = 0;//number of disclosures so far displayed
+    $disclosure_count = 0;// number of disclosures so far displayed
     foreach ($result as $iter) {
         $has_disclosure = 1;
         $app_event = $iter["event"];
         $event = explode("-", (string) $app_event);
         $description = $iter["description"];
-        //listing the disclosures
+        // listing the disclosures
         echo "<tr style='border-bottom:1px dashed' class='text'>";
             echo "<td valign='top' class='text'>";
         if ($event[1] == 'healthcareoperations') {
@@ -81,7 +82,7 @@ if ($result != null) {
 ?>
 </table>
 <?php
-if ($has_disclosure == 0) { //If there are no disclosures recorded
+if ($has_disclosure == 0) { // If there are no disclosures recorded
     ?>
     <span class='text'>
     <?php

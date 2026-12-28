@@ -1,8 +1,6 @@
 <?php
 
 /**
- * FlowBoardSaveRefused
- *
  * Thrown inside FlowBoardChange's transaction when the tracker refuses the save, so the
  * arrival encounter created in the same transaction is rolled back.
  *

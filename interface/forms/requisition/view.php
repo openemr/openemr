@@ -1,7 +1,7 @@
 <?php
 
 /**
- *  Lab Requisition Form
+ * Lab Requisition Form
  *
  * @package   OpenEMR
  * @link      https://www.open-emr.org

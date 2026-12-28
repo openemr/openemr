@@ -1,8 +1,6 @@
 <?php
 
 /**
- * EncounterRestController
- *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
  * @author    Matthew Vita <matthewvita48@gmail.com>
@@ -19,6 +17,7 @@ use OpenEMR\Common\Http\HttpRestRequest;
 use OpenEMR\RestControllers\RestControllerHelper;
 use OpenEMR\Services\EncounterService;
 use OpenEMR\Validators\ProcessingResult;
+use Psr\Http\Message\ResponseInterface;
 use Symfony\Component\HttpFoundation\Response;
 
 #[OA\Schema(
@@ -185,7 +184,6 @@ class EncounterRestController
 
     /**
      * @param array<mixed, mixed> $data
-     * @return array<mixed, mixed>
      */
     #[OA\Post(
         path: '/api/patient/{puuid}/encounter',
@@ -262,18 +260,17 @@ class EncounterRestController
         ],
         security: [['openemr_auth' => []]]
     )]
-    public function post($puuid, array $data, HttpRestRequest $request): array
+    public function post(string $puuid, array $data, HttpRestRequest $request): ResponseInterface
     {
         $session = $request->getSession();
         $data['user'] = $session->get('authUser');
         $data['group'] = $session->get('authProvider');
         $processingResult = $this->encounterService->insertEncounter($puuid, $data);
-        return RestControllerHelper::handleProcessingResult($processingResult, 201);
+        return RestControllerHelper::createProcessingResultResponse($request, $processingResult, 201);
     }
 
     /**
      * @param array<mixed, mixed> $data
-     * @return array<mixed, mixed>
      */
     #[OA\Put(
         path: '/api/patient/{puuid}/encounter/{euuid}',
@@ -315,13 +312,12 @@ class EncounterRestController
         ],
         security: [['openemr_auth' => []]]
     )]
-    public function put($puuid, $euuid, array $data): array
+    public function put(string $puuid, string $euuid, array $data, HttpRestRequest $request): ResponseInterface
     {
         $processingResult = $this->encounterService->updateEncounter($puuid, $euuid, $data);
-        return RestControllerHelper::handleProcessingResult($processingResult, 200);
+        return RestControllerHelper::createProcessingResultResponse($request, $processingResult, 200);
     }
 
-    /** @return array<mixed, mixed> */
     #[OA\Get(
         path: '/api/patient/{puuid}/encounter/{euuid}',
         description: 'Retrieves a single encounter for a patient',
@@ -375,18 +371,17 @@ class EncounterRestController
         ],
         security: [['openemr_auth' => []]]
     )]
-    public function getOne($puuid, $euuid): array
+    public function getOne(?string $puuid, string $euuid, HttpRestRequest $request): ResponseInterface
     {
         $processingResult = $this->encounterService->getEncounter($euuid, $puuid);
 
         if (!$processingResult->hasErrors() && count($processingResult->getData()) == 0) {
-            return RestControllerHelper::handleProcessingResult($processingResult, 404);
+            return RestControllerHelper::createProcessingResultResponse($request, $processingResult, 404);
         }
 
-        return RestControllerHelper::handleProcessingResult($processingResult, 200);
+        return RestControllerHelper::createProcessingResultResponse($request, $processingResult, 200);
     }
 
-    /** @return array<mixed, mixed> */
     #[OA\Get(
         path: '/api/patient/{puuid}/encounter',
         description: 'Retrieves a list of encounters for a single patient',
@@ -418,17 +413,16 @@ class EncounterRestController
         ],
         security: [['openemr_auth' => []]]
     )]
-    public function getAll($puuid): array
+    public function getAll(?string $puuid, HttpRestRequest $request): ResponseInterface
     {
-        /** @var string $puuid Route parameter is always a UUID string */
         /** @var ProcessingResult $processingResult */
-        $processingResult = $this->encounterService->search([], true, $puuid);
+        $processingResult = $this->encounterService->search([], true, $puuid ?? '');
 
         if (!$processingResult->hasErrors() && count($processingResult->getData()) == 0) {
-            return RestControllerHelper::handleProcessingResult($processingResult, 404);
+            return RestControllerHelper::createProcessingResultResponse($request, $processingResult, 404);
         }
 
-        return RestControllerHelper::handleProcessingResult($processingResult, 200, true);
+        return RestControllerHelper::createProcessingResultResponse($request, $processingResult, 200, true);
     }
 
     /**

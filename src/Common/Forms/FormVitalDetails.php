@@ -5,6 +5,7 @@
  * For backwards compatibility it extends ORDataObject (which implements the a form of the Active record data pattern),
  * but the preferred mechanism is to use this as a POPO (Plain old PHP object) and save / retrieve data using
  * the VitalsService class.
+ *
  * @package openemr
  * @link      https://www.open-emr.org
  * @author    Stephen Nielson <stephen@nielson.org>
@@ -16,9 +17,6 @@ namespace OpenEMR\Common\Forms;
 
 use OpenEMR\Common\ORDataObject\ORDataObject;
 
-/**
- * Class FormVitalDetails
- */
 class FormVitalDetails extends ORDataObject
 {
     /**
@@ -36,24 +34,28 @@ class FormVitalDetails extends ORDataObject
 
     /**
      * The unique id
+     *
      * @var string
      */
     private $uuid;
 
     /**
      * The name of the vitals column this detail pertains to
+     *
      * @var string
      */
     private $vitals_column;
 
     /**
      * Represents the list_options list id for the vitals interpretation
+     *
      * @var string
      */
     private $interpretation_list_id;
 
     /**
      * Represents the list_options option id for the vitals interpretation
+     *
      * @var string
      */
     private $interpretation_option_id;

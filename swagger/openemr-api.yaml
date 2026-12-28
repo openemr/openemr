@@ -189,6 +189,7 @@ paths:
                             - already_running
                             - not_due
                             - error
+                            - deferred
                       type: object
                 type: object
               example:
@@ -350,6 +351,7 @@ paths:
                       - already_running
                       - not_due
                       - skipped
+                      - deferred
                 type: object
               example:
                 service: patient-reminder

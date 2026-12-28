@@ -2,12 +2,15 @@
 
 /**
  * FhirSearchWhereClauseBuilder.php
+ *
  * @package openemr
  * @link      https://www.open-emr.org
  * @author    Stephen Nielson <stephen@nielson.org>
  * @copyright Copyright (c) 2021 Stephen Nielson <stephen@nielson.org>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
+
+declare(strict_types=1);
 
 namespace OpenEMR\Services\Search;
 
@@ -45,7 +48,7 @@ class FhirSearchWhereClauseBuilder
         }
         $where = '';
 
-        if (! (empty($whereClauses['or']) && empty($whereClauses['and']) )) {
+        if (!empty($whereClauses['or']) || !empty($whereClauses['and'])) {
             $where = " WHERE ";
             $andClauses = [];
             foreach ($whereClauses['and'] as $clause) {

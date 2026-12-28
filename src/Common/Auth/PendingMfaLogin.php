@@ -22,6 +22,7 @@ declare(strict_types=1);
 
 namespace OpenEMR\Common\Auth;
 
+use OpenEMR\Common\Auth\Oidc\Event\OidcLoginRequestEvent;
 use OpenEMR\Common\Http\InputString;
 use Psr\Clock\ClockInterface;
 use Symfony\Component\HttpFoundation\InputBag;
@@ -74,7 +75,7 @@ final readonly class PendingMfaLogin
         $passwordHash = $session->get('authPass');
         $userAuthorized = $session->get('userauthorized');
         if (
-            !(is_int($userId) || (is_string($userId) && $userId !== ''))
+            !is_int($userId) && (!is_string($userId) || $userId === '')
             || !is_string($username) || $username === ''
             || !is_string($authGroup)
             || !is_string($passwordHash) || $passwordHash === ''
@@ -143,6 +144,7 @@ final readonly class PendingMfaLogin
             || InputString::of($post, 'form_response') === null
             || !self::isBlank($post, 'clearPass')
             || !self::isBlank($post, 'google_signin_token')
+            || !self::isBlank($post, OidcLoginRequestEvent::ID_TOKEN_FIELD)
             || $challengeId === null
         ) {
             return null;
@@ -204,7 +206,7 @@ final readonly class PendingMfaLogin
         $challengeId = $data['challengeId'] ?? null;
         $heldAt = $data['heldAt'] ?? null;
         if (
-            !(is_int($userId) || is_string($userId))
+            !is_int($userId) && !is_string($userId)
             || !is_string($username)
             || !is_string($authGroup)
             || !is_string($passwordHash)

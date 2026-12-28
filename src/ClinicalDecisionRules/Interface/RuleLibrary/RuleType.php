@@ -1,17 +1,23 @@
 <?php
 
-// Copyright (C) 2010-2011 Aron Racho <aron@mi-squred.com>
-//
-// This program is free software; you can redistribute it and/or
-// modify it under the terms of the GNU General Public License
-// as published by the Free Software Foundation; either version 2
-// of the License, or (at your option) any later version.
+/**
+ * Clinical decision rule type
+ *
+ * @package   OpenEMR
+ * @link      https://www.open-emr.org
+ * @author    Aron Racho <aron@mi-squared.com>
+ * @copyright Copyright (c) 2010-2011 Aron Racho <aron@mi-squared.com>
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+ */
+
+declare(strict_types=1);
 
 namespace OpenEMR\ClinicalDecisionRules\Interface\RuleLibrary;
 
 /**
  * Enumerates rule types
  * todo turn this into a real enum
+ *
  * @author aron
  */
 class RuleType
@@ -27,7 +33,6 @@ class RuleType
     }
 
     /**
-     *
      * @param string $value
      * @return RuleType
      */
@@ -45,7 +50,7 @@ class RuleType
 
     private static function map(): array
     {
-        $map = [
+        return [
             self::ActiveAlert => new RuleType(self::ActiveAlert, xl('Active Alert')),
             self::PassiveAlert => new RuleType(self::PassiveAlert, xl('Passive Alert')),
             // not yet supported
@@ -53,6 +58,5 @@ class RuleType
 //            self::AMC   =>  new OpenEMR\ClinicalDecisionRules\Interface\RuleLibrary\RuleType( self::AMC, xl( 'AMC' ) ),
             self::PatientReminder => new RuleType(self::PatientReminder, xl('Patient Reminder'))
         ];
-        return $map;
     }
 }

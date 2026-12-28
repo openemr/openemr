@@ -17,6 +17,7 @@ declare(strict_types=1);
 
 namespace OpenEMR\Tests\Isolated\Services\Qdm;
 
+use OpenEMR\Common\Utils\Json;
 use OpenEMR\Cqm\Qdm\BaseTypes\Code;
 use OpenEMR\Cqm\Qdm\Identifier;
 use OpenEMR\Cqm\Qdm\Patient;
@@ -122,7 +123,7 @@ final class IndividualResultTest extends TestCase
         if ($json === false) {
             self::fail("Install openemr/oe-cqm-parsers with Composer to run this test; $name is missing.");
         }
-        $data = json_decode($json, true, 512, JSON_THROW_ON_ERROR);
+        $data = Json::decode($json);
         if (!is_array($data)) {
             self::fail("$name is not a measure");
         }

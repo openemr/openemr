@@ -90,9 +90,9 @@ class PatientPortalPDFDocumentCreator
         $rc = $d->createDocument($cpid, $documentCategory, $formFilename, 'application/pdf', $data);
         if (empty($rc)) {
             return $d;
-        } else {
-            throw new \RuntimeException("Failed to create document: " . $rc);
         }
+
+        throw new \RuntimeException("Failed to create document: " . $rc);
     }
 
     /**

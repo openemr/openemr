@@ -10,7 +10,6 @@
  * Note there is a optional mechanism to override translations via the
  *  $translationsSelect2Override array.
  *
- *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
  * @author    Brady Miller <brady.g.miller@gmail.com>

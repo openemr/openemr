@@ -34,6 +34,10 @@ licenses:
   - src/Common/Auth/OpenIDConnect/Entities/ClaimSetInterface.php
   - src/Common/Auth/OpenIDConnect/Repositories/ClaimSetRepositoryInterface.php
   - src/Common/Auth/OpenIDConnect/Repositories/IdentityProviderInterface.php
+- value: http://www.fpdf.org/en/FAQ.php FPDF License
+  reason: PDF_Label script from fpdf.org (script 29), released under the FPDF license.
+  paths:
+  - library/classes/PDF_Label.php
 - value: http://www.gnu.org/licenses/licenses.html#GPL GNU GPL V3+
   reason: Files that grant GPL version 3 or later.
   paths:
@@ -101,16 +105,11 @@ exempt:
   - swagger/*
   - library/js/vendors/*
   - library/js/dwv/*
-  - interface/forms/eye_mag/js/jquery-*
-  - interface/forms/eye_mag/js/shortcut.js-*
   - interface/modules/zend_modules/public/css/bootstrap*
   - interface/modules/zend_modules/public/css/jquery*
   - interface/modules/zend_modules/public/js/lib/*
   - library/js/u2f-api.js
-  - interface/super/rules/www/css/cdr-multiselect/*
-  - interface/super/rules/www/js/cdr-multiselect/*
   - portal/patient/scripts/libs/*
-  - portal/sign/assets/*
 - reason: Bootstrap source imported into the compact themes.
   paths:
   - interface/themes/oemr_compact_imports.scss
@@ -138,6 +137,9 @@ exempt:
 - reason: Manuel Lemos SMTP/SASL classes, bundled third-party code.
   paths:
   - library/classes/smtp/*
+- reason: Number-to-words class from djgeespot.com, bundled third-party code whose original terms are unknown. Deprecated.
+  paths:
+  - library/classes/NumberToText.class.php
 - reason: PostNuke and PostCalendar, bundled third-party code.
   paths:
   - interface/main/calendar/config.php

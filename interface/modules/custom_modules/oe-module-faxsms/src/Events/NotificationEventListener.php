@@ -121,7 +121,7 @@ class NotificationEventListener implements EventSubscriberInterface
         }
     }
 
-    private function getRCCredentials($serviceType = 'voice'): array
+    private function getRCCredentials(string $serviceType = 'voice'): array
     {
         AppDispatch::setModuleType($serviceType);
         try {
@@ -217,7 +217,7 @@ class NotificationEventListener implements EventSubscriberInterface
             $status .= text($this->emailNotification($recipientEmail, $html_message));
         }
         $status .= "\n";
-        echo(nl2br($status)); //preserve html for alert status
+        echo(nl2br($status)); // preserve html for alert status
         return 'okay';
     }
 
@@ -255,8 +255,8 @@ class NotificationEventListener implements EventSubscriberInterface
         $recipientEmail = $data['email'] ?? $patient['email'];
         $recipientPhone = $patient['phone'];
         $sendMethod = $event->getSendNotificationMethod();
-        $includeSMS = ($sendMethod == 'sms' || $sendMethod == 'both') && $this->isSmsEnabled;
-        $includeEmail = $sendMethod == 'email' || $sendMethod == 'both';
+        $includeSMS = ($sendMethod === 'sms' || $sendMethod === 'both') && $this->isSmsEnabled;
+        $includeEmail = $sendMethod === 'email' || $sendMethod === 'both';
         // default actions.
         $actionDefaults = [
             'enforce_onetime_use' => false, // Enforces the onetime token to be used only once.
@@ -321,7 +321,7 @@ class NotificationEventListener implements EventSubscriberInterface
             $status .= text($this->emailNotification($recipientEmail, $html_message)); // TODO use mail client
         }
         $status .= "\n";
-        echo (nl2br($status)); //preserve html for alert status
+        echo (nl2br($status)); // preserve html for alert status
         return 'okay';
     }
 

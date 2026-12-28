@@ -30,6 +30,7 @@ use OpenEMR\Common\Http\CurrentRequest;
 use OpenEMR\Common\Http\InputString;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\Header;
+use OpenEMR\Services\FormService;
 use OpenEMR\Services\Utils\UpgradeLock;
 use Symfony\Component\HttpFoundation\Response;
 
@@ -136,7 +137,7 @@ function do_visit_form($irow, $encounter, $first): void
     }
 
     if ($newid && !$debug) {
-        addForm($encounter, 'IPPF GCAC', $newid, 'LBFgcac', $pid, 1);
+        (new FormService())->addForm($encounter, 'IPPF GCAC', $newid, 'LBFgcac', $pid, 1);
         ++$insert_count;
     }
 

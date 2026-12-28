@@ -41,8 +41,6 @@ class ExportContactTableDefinition extends ExportTableDefinition
             . " WHERE cr.contact_id IN (select contact.id FROM contact WHERE foreign_table_name='patient_data' AND foreign_id IN ( "
                 . $patientIdParameters . ") ) ) ";
         $personContactIds = QueryUtils::fetchRecords($personContactIdsSql, $patientPids);
-
-        $combinedRecords = array_merge($records, $personContactIds);
-        return $combinedRecords;
+        return array_merge($records, $personContactIds);
     }
 }

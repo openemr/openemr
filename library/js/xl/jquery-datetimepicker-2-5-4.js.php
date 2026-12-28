@@ -34,7 +34,6 @@
  * $language_direction - optional; if pre-set by the caller before any output is sent, the session
  *  will not be reopened mid-output. If not set, it will be read from the active session here.
  *
- *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
  * @author    Brady Miller <brady.g.miller@gmail.com>

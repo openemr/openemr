@@ -73,6 +73,7 @@ class LoadEncounterFormFilterEvent extends Event
 
     /**
      * Will die if form name is invalid characters
+     *
      * @param mixed $formName
      */
     public function setFormName(string $formName): void
@@ -104,7 +105,7 @@ class LoadEncounterFormFilterEvent extends Event
         return $this->dir . $this->pageName;
     }
 
-    private function validatePath($path): void
+    private function validatePath(string $path): void
     {
         $path = realpath($path);
         if ($path === false) {
@@ -114,7 +115,7 @@ class LoadEncounterFormFilterEvent extends Event
         $projectDir = OEGlobalsBag::getInstance()->getKernel()->getProjectDir();
         $inModules = str_starts_with($path, $projectDir . '/interface/modules/');
         $inForms = str_starts_with($path, $projectDir . '/interface/forms/');
-        if (!($inModules || $inForms)) {
+        if (!$inModules && !$inForms) {
             throw new \InvalidArgumentException('Invalid path');
         }
     }

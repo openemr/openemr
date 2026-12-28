@@ -40,9 +40,6 @@ class TeleHealthPersonSettings
      */
     private $appRegistrationCode;
 
-    /**
-     * TeleHealthPersonSettings constructor.
-     */
     public function __construct()
     {
     }

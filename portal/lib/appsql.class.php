@@ -204,14 +204,12 @@ class ApplicationTable
         $input_date_arr = explode($seperator_input, $input_date);
 
         foreach ($output_date_arr as $key => $format) {
-            $index = array_search($format, $input_date_array);
+            $index = array_search($format, $input_date_array, true);
             $output_date_arr[$key] = $input_date_arr[$index];
         }
 
-        $output_date = implode($seperator_output, $output_date_arr);
-
-        $output_date = $temp[1] ? $output_date . " " . $temp[1] : $output_date; // append the time, if exists, with the new formatted date
-        return $output_date;
+        $output_date = implode($seperator_output, $output_date_arr); // append the time, if exists, with the new formatted date
+        return $temp[1] ? $output_date . " " . $temp[1] : $output_date;
     }
 
     /*
@@ -230,4 +228,4 @@ class ApplicationTable
         $patient_id = (is_string($patient_id) || is_int($patient_id)) && $patient_id !== '' ? intval($patient_id) : null;
         EventAuditLogger::getInstance()->recordLogItem($success, $event, $user, $groupname, $comments, $patient_id, null, $log_from, null, $ccda_doc_id, $user_notes);
     }
-}// app query class
+}

@@ -1,7 +1,7 @@
 <?php
 
 /**
- * Lints the .sql files under sql/ with sqruff, failing only on changed lines
+ * Lints .sql files, such as those under sql/ and the form and module SQL, with sqruff, failing only on changed lines
  *
  * @package   OpenEMR
  * @link      https://www.open-emr.org

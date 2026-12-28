@@ -22,6 +22,7 @@ use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Http\CurrentRequest;
 use OpenEMR\Common\Session\SessionWrapperFactory;
+use OpenEMR\Common\Utils\Json;
 use OpenEMR\Services\PatientFlags\PatientFlagServiceFactory;
 use OpenEMR\Services\PatientService;
 use OpenEMR\Tabs\PatientBarInfoEndpoint;
@@ -58,7 +59,7 @@ if ($mode === 'session_key') {
 
     if (in_array($key, $allowedKeys, true)) {
         $current = $session->get($key) ?? ($key === 'pid' ? ($pid ?? 0) : 0);
-        echo text(json_encode($current, JSON_THROW_ON_ERROR));
+        echo text(Json::encode($current));
     }
 }
 

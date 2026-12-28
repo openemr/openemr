@@ -29,9 +29,6 @@ class FaxStatus
     public $Message;
     public $FaxImage;
 
-    /**
-     * Default constructor.
-     */
     public function __construct()
     {
         $this->FaxResult = 0;

@@ -16,6 +16,7 @@ declare(strict_types=1);
 
 namespace OpenEMR\Tests\E2e;
 
+use Facebook\WebDriver\JavaScriptExecutor;
 use Facebook\WebDriver\WebDriverBy;
 use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Tests\E2e\Base\BaseTrait;
@@ -123,7 +124,14 @@ class IppfUpgradePageTest extends PantherTestCase
             $this->client->request('GET', self::PAGE);
             $this->client->waitFor('button[name="form_submit"]', 30);
             $this->client->findElement(WebDriverBy::cssSelector('button[name="form_submit"]'))->click();
-            $this->client->waitForElementToContain('body', 'Done. Inserted 1 visit forms.', 60);
+            // Read the text in one call: the page can reload between finding an element and reading it.
+            $this->client->wait(60)->until(
+                static fn(JavaScriptExecutor $driver): bool => $driver->executeScript(
+                    'return document.body !== null && document.body.textContent.includes(arguments[0]);',
+                    ['Done. Inserted 1 visit forms.']
+                ) === true,
+                'Convert Database did not report the visit form it inserted'
+            );
 
             $this->assertStringNotContainsString('Query Error', $this->client->getPageSource());
             $forms = QueryUtils::fetchRecordsNoLog(

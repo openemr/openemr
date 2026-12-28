@@ -193,6 +193,13 @@
         // },
         table: {
             contentToolbar: ['tableColumn', 'tableRow', 'mergeTableCells', 'tableProperties', 'tableCellProperties']
+        },
+        // CKEditor 49.2 and later turn emoticons into emoji by default, so a typed
+        // "WBC <3 " is saved as "WBC " and a heart. Keep clinical text as typed.
+        typing: {
+            transformations: {
+                remove: ['emoticons']
+            }
         }
     };
     window.oeCKEditorConfigs = configList;

@@ -17,12 +17,12 @@ namespace OpenEMR\Controllers\Interface\PatientFile;
 use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Services\PatientFlags\PatientFlagServiceFactory;
+use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpFoundation\Request;
-use Symfony\Component\HttpFoundation\Response;
 
 final class PatientFlagsCardEntryPoint
 {
-    public function handle(Request $request): Response
+    public function handle(Request $request): RedirectResponse
     {
         return (new PatientFlagsCardController(
             PatientFlagServiceFactory::forCurrentUser(),

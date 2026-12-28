@@ -114,7 +114,7 @@ final class RCFaxClientSmsBodyEscapingTest extends TestCase
         $this->assertSame(self::ESCAPED_BODY, Json::decode($client->fetchTextMessage()));
     }
 
-    private function inboundSms(): object
+    private function inboundSms(): \stdClass
     {
         return (object) [
             'id' => 7,

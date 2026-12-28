@@ -491,7 +491,7 @@ if (!empty($_POST['form_submit']) && !empty($_POST['form_line'])) {
                     "pc.procedure_order_seq, pr.procedure_report_id";
 
                 // removed by jcw -- check/submit sequence too tedious.  This is a quick fix
-                //$where = empty($_POST['form_all']) ?
+                // $where = empty($_POST['form_all']) ?
                 //  "( pr.report_status IS NULL OR pr.report_status = '' OR pr.report_status = 'prelim' )" :
                 //  "1 = 1";
 
@@ -615,7 +615,7 @@ if (!empty($_POST['form_submit']) && !empty($_POST['form_line'])) {
 
                         $result_comments = trim((string) $result_comments);
 
-                        if ($result_facility <> "" && !in_array($result_facility, $facilities)) {
+                        if ($result_facility != "" && !in_array($result_facility, $facilities)) {
                             $facilities[] = $result_facility;
                         }
 
@@ -842,7 +842,7 @@ if (!empty($_POST['form_submit']) && !empty($_POST['form_line'])) {
                         <?php echo xlt('Save'); ?>
                     </button>
                 <?php } ?>
-                <?php } ?>
+            <?php } ?>
             </div>
             <?php echo ($extra_html ?? ''); ?>
         </form>

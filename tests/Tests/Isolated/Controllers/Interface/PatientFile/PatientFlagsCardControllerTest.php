@@ -23,7 +23,6 @@ use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\NullLogger;
 use Symfony\Component\HttpFoundation\InputBag;
-use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Session\Session;
 use Symfony\Component\HttpFoundation\Session\Storage\MockArraySessionStorage;
@@ -141,7 +140,6 @@ final class PatientFlagsCardControllerTest extends TestCase
     {
         $response = $this->controller->handle(Request::create('/', 'GET'));
 
-        $this->assertInstanceOf(RedirectResponse::class, $response);
         $this->assertSame(PatientFlagsCardController::DASHBOARD, $response->getTargetUrl());
         $this->assertSame([], $this->service->changes);
     }

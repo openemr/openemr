@@ -19,7 +19,7 @@
         <div class="position-absolute text-center text-muted py-5 d-none frame-loading" style="top: 0; left: 0; right: 0;" data-frame="{{ frameId|attr }}" role="status">
             <span class="spinner-border spinner-border-sm mr-1" aria-hidden="true"></span>{{ 'Loading...'|xlt }}
         </div>
-        <iframe id="{{ frameId|attr }}" title="{{ title|attr }}" class="w-100 border-0 d-block assessment-tab-frame" style="height: 80vh;" data-fit-window data-src="{{ url|attr }}"></iframe>
+        <iframe id="{{ frameId|attr }}" title="{{ title|attr }}" class="w-100 border-0 d-block assessment-tab-frame" style="height: 80vh;" data-fit-window data-src="{{ url|safe_href }}"></iframe>
     </div>
 {% endmacro %}
 {% import _self as tabs %}

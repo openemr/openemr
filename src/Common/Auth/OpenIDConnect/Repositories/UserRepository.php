@@ -16,18 +16,20 @@ use League\OAuth2\Server\Entities\ClientEntityInterface;
 use League\OAuth2\Server\Entities\UserEntityInterface;
 use League\OAuth2\Server\Exception\OAuthServerException;
 use League\OAuth2\Server\Repositories\UserRepositoryInterface;
+use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Common\Auth\AuthUtils;
 use OpenEMR\Common\Auth\MfaUtils;
 use OpenEMR\Common\Auth\OpenIDConnect\Entities\ClaimSetInterface;
 use OpenEMR\Common\Auth\OpenIDConnect\Entities\UserEntity;
 use OpenEMR\Common\Auth\UuidUserAccount;
-use OpenEMR\Common\Logging\SystemLoggerAwareTrait;
 use OpenEMR\Common\Uuid\UuidRegistry;
 use OpenEMR\Core\OEGlobalsBag;
+use Psr\Log\LoggerAwareTrait;
+use Psr\Log\LoggerInterface;
 
 class UserRepository implements UserRepositoryInterface, IdentityProviderInterface
 {
-    use SystemLoggerAwareTrait;
+    use LoggerAwareTrait;
 
     public function __construct(private readonly string $fhirBaseUrl)
     {
@@ -45,7 +47,7 @@ class UserRepository implements UserRepositoryInterface, IdentityProviderInterfa
     public function getCustomUserEntityByUserCredentials(
         $userrole,
         $username,
-        $password,
+        #[\SensitiveParameter] $password,
         $email,
         $grantType,
         ClientEntityInterface $clientEntity
@@ -63,7 +65,7 @@ class UserRepository implements UserRepositoryInterface, IdentityProviderInterfa
 
     public function getUserEntityByUserCredentials(
         $username,
-        $password,
+        #[\SensitiveParameter] $password,
         $grantType,
         ClientEntityInterface $clientEntity
     ) {
@@ -73,9 +75,10 @@ class UserRepository implements UserRepositoryInterface, IdentityProviderInterfa
 
     /**
      * Gets the user account by password.
+     *
      * @throws OAuthServerException
      */
-    protected function getAccountByPassword(UserEntity $user, $userrole, $username, $password, $email = ''): bool
+    protected function getAccountByPassword(UserEntity $user, $userrole, $username, #[\SensitiveParameter] $password, $email = ''): bool
     {
         if (($userrole == UuidUserAccount::USER_ROLE_USERS) && ((OEGlobalsBag::getInstance()->get('oauth_password_grant') == 1) || (OEGlobalsBag::getInstance()->get('oauth_password_grant') == 3))) {
             $auth = new AuthUtils('api');
@@ -85,10 +88,21 @@ class UserRepository implements UserRepositoryInterface, IdentityProviderInterfa
                     $this->logger?->error("Unable to resolve user id after password grant login");
                     return false;
                 }
+                // The temporary password from an administrator's reset grants
+                // nothing until the user picks a new one in OpenEMR.
+                if ($auth->oauthSignInNeedsPasswordChange(is_string($username) ? $username : null)) {
+                    $this->logger?->info('Password grant refused: the user must change their password first');
+                    throw new OAuthServerException(
+                        'Password change required. Sign in to OpenEMR to choose a new password.',
+                        15,
+                        'password_change_required',
+                        403
+                    );
+                }
                 UuidRegistry::createMissingUuidForRow('users', 'id', $id);
                 $uuid = sqlQueryNoLog("SELECT `uuid` FROM `users` WHERE `id` = ?", [$id])['uuid'];
                 if (empty($uuid)) {
-                    $this->getSystemLogger()->error("Unable to map uuid for user when creating oauth password grant token");
+                    $this->logger()->error("Unable to map uuid for user when creating oauth password grant token");
                     return false;
                 }
                 $user->setIdentifier(UuidRegistry::uuidToString($uuid));
@@ -184,7 +198,7 @@ class UserRepository implements UserRepositoryInterface, IdentityProviderInterfa
                 UuidRegistry::createMissingUuidForRow('patient_data', 'pid', $id);
                 $uuid = sqlQueryNoLog("SELECT `uuid` FROM `patient_data` WHERE `pid` = ?", [$id])['uuid'];
                 if (empty($uuid)) {
-                    $this->getSystemLogger()->error("Unable to map uuid for patient when creating oauth password grant token");
+                    $this->logger()->error("Unable to map uuid for patient when creating oauth password grant token");
                     return false;
                 }
                 $user->setIdentifier(UuidRegistry::uuidToString($uuid));
@@ -206,5 +220,10 @@ class UserRepository implements UserRepositoryInterface, IdentityProviderInterfa
         }
         $user->setFhirBaseUrl($this->fhirBaseUrl);
         return $user;
+    }
+
+    private function logger(): LoggerInterface
+    {
+        return $this->logger ??= ServiceContainer::getLogger();
     }
 }

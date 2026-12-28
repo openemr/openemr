@@ -38,6 +38,7 @@ class ESign
 
     /**
      * Check if the log is viewable
+     *
      * @param  string  $mode  Currently supports "default" and "report"
      */
     public function isLogViewable($mode = "default"): bool

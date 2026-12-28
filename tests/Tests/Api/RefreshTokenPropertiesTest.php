@@ -218,7 +218,7 @@ final class RefreshTokenPropertiesTest extends TestCase
         $this->assertSame(
             200,
             $response->getStatusCode(),
-            'Password grant should succeed — body: ' . (string) $response->getBody()
+            'Password grant should succeed — body: ' . $response->getBody()
         );
         $body = json_decode((string) $response->getBody(), true);
         $this->assertIsArray($body);
