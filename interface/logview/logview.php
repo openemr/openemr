@@ -343,7 +343,7 @@ if (!empty($_GET)) {
                                         if ($ret = EventAuditLogger::getInstance()->getEvents(['sdate' => $start_date, 'edate' => $end_date, 'user' => $form_user, 'patient' => $form_pid, 'sortby' => $_GET['sortby'], 'levent' => $gev, 'tevent' => $tevent, 'direction' => $_GET['direction'], 'client_id' => $form_client_id])) {
                                             // Set up crypto object (object will increase performance since caches used keys)
                                             $cryptoGen = ServiceContainer::getCrypto();
-                                            $mayRevealLoggedSsn = AclMain::aclCheckCore('admin', 'users');
+                                            $mayRevealLoggedSsn = AclMain::aclCheckCore('admin', 'super');
 
                                             while ($iter = sqlFetchArray($ret)) {
                                                 if (empty($iter['id'])) {

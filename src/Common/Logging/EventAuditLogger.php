@@ -634,13 +634,6 @@ class EventAuditLogger implements AuditLoggerInterface
             }
         }
 
-        $comments = AuditBindRedactor::comment(
-            $statement,
-            is_array($binds) ? $binds : [],
-            ServiceContainer::getCrypto(),
-            ServiceContainer::getLogger(),
-        );
-
         /* Determine the audit event based on the database tables */
         $eventCategory = EventCategory::Other;
         $category = "other";
