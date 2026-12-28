@@ -14,11 +14,14 @@ declare(strict_types=1);
 
 namespace OpenEMR\Tests\Isolated\Menu;
 
+use OpenEMR\Common\Twig\TwigExtension;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Menu\PatientMenuRole;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
+use Twig\Environment;
+use Twig\Loader\FilesystemLoader;
 
 #[Group('isolated')]
 final class MenuLabelEscapingTest extends TestCase
@@ -59,6 +62,23 @@ final class MenuLabelEscapingTest extends TestCase
 
         self::assertIsString($html);
         self::assertStringContainsString('Labs &amp; &lt;Imaging&gt; </a>', $html);
+    }
+
+    /**
+     * An unclosed "<!--<script>" would make the browser read past the menu's own closing script tag.
+     */
+    #[Test]
+    public function mainMenuDataCannotOpenAScriptOrComment(): void
+    {
+        // Built like TwigContainer::getTwig(), without the kernel.
+        $twig = new Environment(new FilesystemLoader([dirname(__DIR__, 4) . '/templates']), ['autoescape' => false]);
+        $twig->addExtension(new TwigExtension(OEGlobalsBag::getInstance()));
+        $html = $twig->render('interface/main/tabs/menu_json.html.twig', [
+            'menu_restrictions' => [self::item(['label' => 'Labs <!--<script>', 'url' => '/labs'])],
+        ]);
+
+        self::assertStringContainsString('"label":"Labs \u003C!--\u003Cscript\u003E"', $html);
+        self::assertStringNotContainsString('<!--', $html);
     }
 
     /**
