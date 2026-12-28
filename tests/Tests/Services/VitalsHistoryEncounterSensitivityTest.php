@@ -96,6 +96,20 @@ final class VitalsHistoryEncounterSensitivityTest extends TestCase
         $this->assertSame(['high', 'no encounter', 'none', 'null'], $this->historyNotes($service));
     }
 
+    #[Test]
+    public function theHistoryLeavesOutTheGivenForm(): void
+    {
+        $this->signIn(self::CLINICIAN);
+        $formId = QueryUtils::fetchSingleValue(
+            'SELECT `id` FROM `form_vitals` WHERE `pid` = ? AND `note` = ?',
+            'id',
+            [$this->pid, 'normal']
+        );
+        $this->assertIsNumeric($formId);
+
+        $this->assertSame(['no encounter', 'none', 'null'], $this->historyNotes(new VitalsService(), (int) $formId));
+    }
+
     private function signIn(string $username): void
     {
         SessionWrapperFactory::getInstance()->getActiveSession()->set('authUser', $username);
@@ -104,10 +118,10 @@ final class VitalsHistoryEncounterSensitivityTest extends TestCase
     /**
      * @return list<string> the notes of the vitals in the patient's history, sorted
      */
-    private function historyNotes(VitalsService $service): array
+    private function historyNotes(VitalsService $service, ?int $excludeFormId = null): array
     {
         $notes = [];
-        foreach ($service->getVitalsHistoryForPatient($this->pid, null) as $record) {
+        foreach ($service->getVitalsHistoryForPatient($this->pid, $excludeFormId) as $record) {
             $this->assertIsArray($record);
             $this->assertIsString($record['note']);
             $notes[] = $record['note'];
@@ -147,10 +161,11 @@ final class VitalsHistoryEncounterSensitivityTest extends TestCase
     {
         foreach (QueryUtils::fetchTableColumn('SELECT `pid` FROM `patient_data` WHERE `pubpid` = ?', 'pid', [self::PUBPID]) as $pid) {
             foreach (['form_vitals', 'patient_data'] as $table) {
-                QueryUtils::sqlStatementThrowException(
-                    "DELETE FROM `uuid_registry` WHERE `uuid` IN (SELECT `uuid` FROM `$table` WHERE `pid` = ?)",
-                    [$pid]
-                );
+                $uuids = "SELECT `uuid` FROM `$table` WHERE `pid` = ?";
+                $mapped = "SELECT `uuid` FROM `uuid_mapping` WHERE `target_uuid` IN ($uuids)";
+                QueryUtils::sqlStatementThrowException("DELETE FROM `uuid_registry` WHERE `uuid` IN ($mapped)", [$pid]);
+                QueryUtils::sqlStatementThrowException("DELETE FROM `uuid_mapping` WHERE `target_uuid` IN ($uuids)", [$pid]);
+                QueryUtils::sqlStatementThrowException("DELETE FROM `uuid_registry` WHERE `uuid` IN ($uuids)", [$pid]);
             }
             foreach (['forms', 'form_vitals', 'form_encounter', 'patient_data'] as $table) {
                 QueryUtils::sqlStatementThrowException("DELETE FROM `$table` WHERE `pid` = ?", [$pid]);
