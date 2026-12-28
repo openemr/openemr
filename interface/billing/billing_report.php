@@ -118,7 +118,7 @@ $ocode_type = $code_type;
 $ounbilled = $unbilled;
 $oauthorized = $my_authorized;
 $x = new X12Partner();
-$partners = $x->_utility_array($x->x12_partner_factory());
+$partners = $x->utilityArray($x->x12_partner_factory());
 ?>
 <!DOCTYPE html>
 <html>

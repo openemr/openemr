@@ -322,7 +322,7 @@ class Controller extends Smarty implements ControllerInterface
         return '';
     }
 
-    protected function _link($action = "default", $inlining = false): string
+    protected function link($action = "default", $inlining = false): string
     {
          $url_parts = explode("&", (string) $_SERVER['REQUEST_URI']);
          $link = array_shift($url_parts);
@@ -350,5 +350,15 @@ class Controller extends Smarty implements ControllerInterface
 
             $link .= "&";
             return  $link;
+    }
+
+    /**
+     * @param mixed $action
+     * @param mixed $inlining
+     */
+    #[\Deprecated('use link(); a release no earlier than 8.8.0 removes it', since: '8.7.0')]
+    protected function _link($action = "default", $inlining = false): string // phpcs:ignore PSR2.Methods.MethodDeclaration.Underscore -- deprecated alias
+    {
+        return $this->link($action, $inlining);
     }
 }

@@ -1,5 +1,15 @@
 <?php
 
+/**
+ * Shows a clinical decision rule for review and records feedback on it.
+ *
+ * @package   OpenEMR
+ * @link      https://www.open-emr.org
+ * @author    Stephen Nielson <snielson@discoverandchange.com>
+ * @copyright Copyright (c) 2024 Discover and Change, Inc. <snielson@discoverandchange.com>
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+ */
+
 namespace OpenEMR\ClinicalDecisionRules\Interface\Controller;
 
 use OpenEMR\BC\ServiceContainer;
@@ -24,7 +34,7 @@ class ControllerReview extends BaseController
         parent::__construct();
     }
 
-    public function _action_view()
+    public function actionView()
     {
         $ruleId = Common::get('rule_id');
         $session = SessionWrapperFactory::getInstance()->getActiveSession();
@@ -59,7 +69,16 @@ class ControllerReview extends BaseController
         $this->set_view("view.php");
     }
 
-    public function _action_submit_feedback()
+    /**
+     * @return mixed
+     */
+    #[\Deprecated('use actionView(); a release no earlier than 8.8.0 removes it', since: '8.7.0')]
+    public function _action_view() // phpcs:ignore PSR2.Methods.MethodDeclaration.Underscore -- deprecated alias
+    {
+        return $this->actionView();
+    }
+
+    public function actionSubmitFeedback()
     {
         $ruleId = Common::post('rule_id');
         $session = SessionWrapperFactory::getInstance()->getActiveSession();
@@ -115,6 +134,15 @@ class ControllerReview extends BaseController
             return $this->redirect("index.php?action=review!view&rule_id=" . urlencode($ruleId) . '&pid=' . urlencode((string) $pid) . '&csrf_token_form=' . urlencode(CsrfUtils::collectCsrfToken(session: $session))
                 . '&message=' . self::ERROR_MESSAGE_FAILED);
         }
+    }
+
+    /**
+     * @return mixed
+     */
+    #[\Deprecated('use actionSubmitFeedback(); a release no earlier than 8.8.0 removes it', since: '8.7.0')]
+    public function _action_submit_feedback() // phpcs:ignore PSR2.Methods.MethodDeclaration.Underscore -- deprecated alias
+    {
+        return $this->actionSubmitFeedback();
     }
 
     private function findClinicalRuleLog(array $data, Rule $rule)

@@ -2034,7 +2034,7 @@ class GaclApi extends Gacl
 
         // rebuild group tree if parent_id has changed
         if (!empty($parent_id)) {
-            if (!$this->_rebuild_tree($table, $this->get_root_group_id($group_type))) {
+            if (!$this->rebuildTree($table, $this->get_root_group_id($group_type))) {
                 $this->db->RollbackTrans();
                 return false;
             }
@@ -2080,7 +2080,7 @@ class GaclApi extends Gacl
         }
 
         $this->db->BeginTrans();
-        $rebuilt = $this->_rebuild_tree($table, $group_id, $left);
+        $rebuilt = $this->rebuildTree($table, $group_id, $left);
 
         if ($rebuilt === false) {
             $this->debug_text('rebuild_tree(): Error rebuilding tree!');
@@ -2101,16 +2101,16 @@ class GaclApi extends Gacl
      * @param int $group_id Group ID #
      * @param int $left Left value of Group
      */
-    private function _rebuild_tree($table, $group_id, $left = 1)
+    private function rebuildTree($table, $group_id, $left = 1)
     {
-        $this->debug_text("_rebuild_tree(): Table: $table Group ID: $group_id Left: $left");
+        $this->debug_text("rebuildTree(): Table: $table Group ID: $group_id Left: $left");
 
         // get all children of this node
         $query = 'SELECT id FROM ' . $table . ' WHERE parent_id=' . $this->db->Quote($group_id);
         $rs = $this->db->Execute($query);
 
         if (!is_object($rs)) {
-            $this->debug_db('_rebuild_tree');
+            $this->debug_db('rebuildTree');
             return false;
         }
 
@@ -2122,7 +2122,7 @@ class GaclApi extends Gacl
             // child of this node
             // $right is the current right value, which is
             // incremented by the rebuild_tree function
-            $right = $this->_rebuild_tree($table, $row[0], $right);
+            $right = $this->rebuildTree($table, $row[0], $right);
 
             if ($right === false) {
                 return false;
@@ -2135,7 +2135,7 @@ class GaclApi extends Gacl
         $rs = $this->db->Execute($query);
 
         if (!is_object($rs)) {
-            $this->debug_db('_rebuild_tree');
+            $this->debug_db('rebuildTree');
             return false;
         }
 

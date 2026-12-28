@@ -237,12 +237,12 @@ $ignoreErrors[] = [
     'path' => __DIR__ . '/../../controllers/C_Document.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method C_DocumentCategory\\:\\:_array_recurse\\(\\) has parameter \\$array with no type specified\\.$#',
+    'message' => '#^Method C_DocumentCategory\\:\\:add_node_action\\(\\) has parameter \\$parent_is with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_DocumentCategory.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method C_DocumentCategory\\:\\:add_node_action\\(\\) has parameter \\$parent_is with no type specified\\.$#',
+    'message' => '#^Method C_DocumentCategory\\:\\:arrayRecurse\\(\\) has parameter \\$array with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_DocumentCategory.class.php',
 ];
@@ -12422,12 +12422,12 @@ $ignoreErrors[] = [
     'path' => __DIR__ . '/../../library/classes/CategoryTree.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method CategoryTree\\:\\:_get_categories_array\\(\\) has parameter \\$patient_id with no type specified\\.$#',
+    'message' => '#^Method CategoryTree\\:\\:getCategoriesArray\\(\\) has parameter \\$patient_id with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/CategoryTree.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method CategoryTree\\:\\:_get_categories_array\\(\\) has parameter \\$user with no type specified\\.$#',
+    'message' => '#^Method CategoryTree\\:\\:getCategoriesArray\\(\\) has parameter \\$user with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/CategoryTree.class.php',
 ];
@@ -12902,17 +12902,17 @@ $ignoreErrors[] = [
     'path' => __DIR__ . '/../../library/classes/Company.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method Controller\\:\\:_link\\(\\) has parameter \\$action with no type specified\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../library/classes/Controller.class.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^Method Controller\\:\\:_link\\(\\) has parameter \\$inlining with no type specified\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../library/classes/Controller.class.php',
-];
-$ignoreErrors[] = [
     'message' => '#^Method Controller\\:\\:i_once\\(\\) has parameter \\$file with no type specified\\.$#',
+    'count' => 1,
+    'path' => __DIR__ . '/../../library/classes/Controller.class.php',
+];
+$ignoreErrors[] = [
+    'message' => '#^Method Controller\\:\\:link\\(\\) has parameter \\$action with no type specified\\.$#',
+    'count' => 1,
+    'path' => __DIR__ . '/../../library/classes/Controller.class.php',
+];
+$ignoreErrors[] = [
+    'message' => '#^Method Controller\\:\\:link\\(\\) has parameter \\$inlining with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/Controller.class.php',
 ];
@@ -13372,26 +13372,6 @@ $ignoreErrors[] = [
     'path' => __DIR__ . '/../../library/classes/PDF_Label.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method PDF_Label\\:\\:_Convert_Metric\\(\\) has parameter \\$src with no type specified\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../library/classes/PDF_Label.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^Method PDF_Label\\:\\:_Convert_Metric\\(\\) has parameter \\$value with no type specified\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../library/classes/PDF_Label.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^Method PDF_Label\\:\\:_Get_Height_Chars\\(\\) has parameter \\$pt with no type specified\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../library/classes/PDF_Label.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^Method PDF_Label\\:\\:_Set_Format\\(\\) has parameter \\$format with no type specified\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../library/classes/PDF_Label.php',
-];
-$ignoreErrors[] = [
     'message' => '#^Method PDF_Label\\:\\:__construct\\(\\) has parameter \\$format with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/PDF_Label.php',
@@ -13408,6 +13388,26 @@ $ignoreErrors[] = [
 ];
 $ignoreErrors[] = [
     'message' => '#^Method PDF_Label\\:\\:__construct\\(\\) has parameter \\$unit with no type specified\\.$#',
+    'count' => 1,
+    'path' => __DIR__ . '/../../library/classes/PDF_Label.php',
+];
+$ignoreErrors[] = [
+    'message' => '#^Method PDF_Label\\:\\:convertMetric\\(\\) has parameter \\$src with no type specified\\.$#',
+    'count' => 1,
+    'path' => __DIR__ . '/../../library/classes/PDF_Label.php',
+];
+$ignoreErrors[] = [
+    'message' => '#^Method PDF_Label\\:\\:convertMetric\\(\\) has parameter \\$value with no type specified\\.$#',
+    'count' => 1,
+    'path' => __DIR__ . '/../../library/classes/PDF_Label.php',
+];
+$ignoreErrors[] = [
+    'message' => '#^Method PDF_Label\\:\\:getHeightChars\\(\\) has parameter \\$pt with no type specified\\.$#',
+    'count' => 1,
+    'path' => __DIR__ . '/../../library/classes/PDF_Label.php',
+];
+$ignoreErrors[] = [
+    'message' => '#^Method PDF_Label\\:\\:setFormat\\(\\) has parameter \\$format with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/PDF_Label.php',
 ];
@@ -14067,17 +14067,17 @@ $ignoreErrors[] = [
     'path' => __DIR__ . '/../../library/classes/Tree.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method HTML_TreeMenu_DHTML\\:\\:_nodeToHTML\\(\\) has parameter \\$maxDepthPrefix with no type specified\\.$#',
+    'message' => '#^Method HTML_TreeMenu_DHTML\\:\\:nodeToHTML\\(\\) has parameter \\$maxDepthPrefix with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/TreeMenu.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method HTML_TreeMenu_DHTML\\:\\:_nodeToHTML\\(\\) has parameter \\$nodeObj with no type specified\\.$#',
+    'message' => '#^Method HTML_TreeMenu_DHTML\\:\\:nodeToHTML\\(\\) has parameter \\$nodeObj with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/TreeMenu.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method HTML_TreeMenu_Listbox\\:\\:_nodeToHTML\\(\\) has parameter \\$node with no type specified\\.$#',
+    'message' => '#^Method HTML_TreeMenu_Listbox\\:\\:nodeToHTML\\(\\) has parameter \\$node with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/TreeMenu.php',
 ];
@@ -14282,12 +14282,12 @@ $ignoreErrors[] = [
     'path' => __DIR__ . '/../../library/classes/XmlWriterOemr.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method Handler_HL7v2\\:\\:_StripToNumeric\\(\\) has parameter \\$string with no type specified\\.$#',
+    'message' => '#^Method Handler_HL7v2\\:\\:__construct\\(\\) has parameter \\$parser with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/class.Handler_HL7v2.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method Handler_HL7v2\\:\\:__construct\\(\\) has parameter \\$parser with no type specified\\.$#',
+    'message' => '#^Method Handler_HL7v2\\:\\:stripToNumeric\\(\\) has parameter \\$string with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/class.Handler_HL7v2.php',
 ];
@@ -24492,31 +24492,6 @@ $ignoreErrors[] = [
     'path' => __DIR__ . '/../../src/Common/ORDataObject/ORDataObject.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method OpenEMR\\\\Common\\\\ORDataObject\\\\ORDataObject\\:\\:_utility_array\\(\\) has parameter \\$blank with no type specified\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../src/Common/ORDataObject/ORDataObject.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^Method OpenEMR\\\\Common\\\\ORDataObject\\\\ORDataObject\\:\\:_utility_array\\(\\) has parameter \\$name_func with no type specified\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../src/Common/ORDataObject/ORDataObject.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^Method OpenEMR\\\\Common\\\\ORDataObject\\\\ORDataObject\\:\\:_utility_array\\(\\) has parameter \\$obj_ar with no type specified\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../src/Common/ORDataObject/ORDataObject.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^Method OpenEMR\\\\Common\\\\ORDataObject\\\\ORDataObject\\:\\:_utility_array\\(\\) has parameter \\$reverse with no type specified\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../src/Common/ORDataObject/ORDataObject.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^Method OpenEMR\\\\Common\\\\ORDataObject\\\\ORDataObject\\:\\:_utility_array\\(\\) has parameter \\$value_func with no type specified\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../src/Common/ORDataObject/ORDataObject.php',
-];
-$ignoreErrors[] = [
     'message' => '#^Method OpenEMR\\\\Common\\\\ORDataObject\\\\ORDataObject\\:\\:populate_array\\(\\) has parameter \\$results with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../src/Common/ORDataObject/ORDataObject.php',
@@ -24528,6 +24503,31 @@ $ignoreErrors[] = [
 ];
 $ignoreErrors[] = [
     'message' => '#^Method OpenEMR\\\\Common\\\\ORDataObject\\\\ORDataObject\\:\\:setThrowExceptionOnError\\(\\) has parameter \\$throwException with no type specified\\.$#',
+    'count' => 1,
+    'path' => __DIR__ . '/../../src/Common/ORDataObject/ORDataObject.php',
+];
+$ignoreErrors[] = [
+    'message' => '#^Method OpenEMR\\\\Common\\\\ORDataObject\\\\ORDataObject\\:\\:utilityArray\\(\\) has parameter \\$blank with no type specified\\.$#',
+    'count' => 1,
+    'path' => __DIR__ . '/../../src/Common/ORDataObject/ORDataObject.php',
+];
+$ignoreErrors[] = [
+    'message' => '#^Method OpenEMR\\\\Common\\\\ORDataObject\\\\ORDataObject\\:\\:utilityArray\\(\\) has parameter \\$name_func with no type specified\\.$#',
+    'count' => 1,
+    'path' => __DIR__ . '/../../src/Common/ORDataObject/ORDataObject.php',
+];
+$ignoreErrors[] = [
+    'message' => '#^Method OpenEMR\\\\Common\\\\ORDataObject\\\\ORDataObject\\:\\:utilityArray\\(\\) has parameter \\$obj_ar with no type specified\\.$#',
+    'count' => 1,
+    'path' => __DIR__ . '/../../src/Common/ORDataObject/ORDataObject.php',
+];
+$ignoreErrors[] = [
+    'message' => '#^Method OpenEMR\\\\Common\\\\ORDataObject\\\\ORDataObject\\:\\:utilityArray\\(\\) has parameter \\$reverse with no type specified\\.$#',
+    'count' => 1,
+    'path' => __DIR__ . '/../../src/Common/ORDataObject/ORDataObject.php',
+];
+$ignoreErrors[] = [
+    'message' => '#^Method OpenEMR\\\\Common\\\\ORDataObject\\\\ORDataObject\\:\\:utilityArray\\(\\) has parameter \\$value_func with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../src/Common/ORDataObject/ORDataObject.php',
 ];

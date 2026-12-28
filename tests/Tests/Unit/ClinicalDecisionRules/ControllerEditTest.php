@@ -57,7 +57,7 @@ class ControllerEditTest extends TestCase
         $ruleMock = $this->createMock(Rule::class);
         $this->ruleManagerMock->method('getRule')->with('test_rule_id')->willReturn($ruleMock);
 
-        $this->controller->_action_summary();
+        $this->controller->actionSummary();
 
         $this->assertEquals($ruleMock, $this->controller->viewBean->rule);
         $this->assertEquals("summary.php", $this->controller->viewBean->_view);
@@ -108,7 +108,7 @@ class ControllerEditTest extends TestCase
             }))
             ->willReturn($fullExpectedRuleId);
 
-        $this->controller->_action_submit_summary();
+        $this->controller->actionSubmitSummary();
         $this->assertMatchesRegularExpression('/index\.php\?action=edit!intervals&id=' . $fullExpectedRuleId
             . '/', $this->controller->viewBean->_redirect);
     }
@@ -120,7 +120,7 @@ class ControllerEditTest extends TestCase
         $ruleMock = $this->createMock(Rule::class);
         $this->ruleManagerMock->method('getRule')->with('test_rule_id')->willReturn($ruleMock);
 
-        $this->controller->_action_intervals();
+        $this->controller->actionIntervals();
 
         $this->assertEquals($ruleMock, $this->controller->viewBean->rule);
         $this->assertEquals("intervals.php", $this->controller->viewBean->_view);
@@ -133,7 +133,7 @@ class ControllerEditTest extends TestCase
         $ruleMock = $this->createMock(Rule::class);
         $this->ruleManagerMock->method('getRule')->with('test_rule_id')->willReturn($ruleMock);
 
-        $this->controller->_action_submit_intervals();
+        $this->controller->actionSubmitIntervals();
         $this->assertMatchesRegularExpression('/index\.php\?action=detail!view&id=test_rule_id/', $this->controller->viewBean->_redirect);
         $this->markTestIncomplete("Test needs to check if the intervals are updated");
     }
@@ -149,7 +149,7 @@ class ControllerEditTest extends TestCase
         $this->ruleManagerMock->method('getRule')->with('test_rule_id')->willReturn($ruleMock);
         $this->ruleManagerMock->method('getRuleFilterCriteria')->with($ruleMock, 'test_guid')->willReturn($criteriaMock);
 
-        $this->controller->_action_filter();
+        $this->controller->actionFilter();
 
         $this->assertEquals($ruleMock, $this->controller->viewBean->rule);
         $this->assertEquals("filter", $this->controller->viewBean->type);

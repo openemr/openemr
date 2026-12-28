@@ -43,7 +43,7 @@ class CategoryTree extends Tree
     /**
      * @return non-empty-array[]
      */
-    public function _get_categories_array($patient_id, $user = ''): array
+    public function getCategoriesArray($patient_id, $user = ''): array
     {
         $categories = [];
         $sqlArray = [];
@@ -73,5 +73,16 @@ class CategoryTree extends Tree
         }
 
         return $categories;
+    }
+
+    /**
+     * @param mixed $patient_id
+     * @param mixed $user
+     * @return array<mixed>
+     */
+    #[\Deprecated('use getCategoriesArray(); a release no earlier than 8.8.0 removes it', since: '8.7.0')]
+    public function _get_categories_array($patient_id, $user = ''): array // phpcs:ignore PSR2.Methods.MethodDeclaration.Underscore -- deprecated alias
+    {
+        return $this->getCategoriesArray($patient_id, $user);
     }
 }

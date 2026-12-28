@@ -23,7 +23,7 @@ class OFX
 
     public function get_OFX(): string
     {
-        $string = $this->_ofx_header() . "\n";
+        $string = $this->ofxHeader() . "\n";
         $trns = [];
         $sum = 0.00;
         $date_start = date("YmdHis", strtotime((string) $this->billing_array[0]['bill_date']));
@@ -65,11 +65,11 @@ class OFX
             $sum += $trn['amount'];
         }
 
-        $string .= $this->_ofx_footer($sum);
+        $string .= $this->ofxFooter($sum);
         return $string;
     }
 
-    private function _ofx_header(): string
+    private function ofxHeader(): string
     {
         $string .= "OFXHEADER:100\n";
         $string .= "DATA:OFXSGML\n";
@@ -123,7 +123,7 @@ class OFX
         return $string;
     }
 
-    private function _ofx_footer(float $sum): string
+    private function ofxFooter(float $sum): string
     {
         $string = "</BANKTRANLIST>\n";
         $string .= "<LEDGERBAL>\n";
