@@ -218,6 +218,9 @@ class EventAuditLogger implements AuditLoggerInterface
         private readonly ?LoggerInterface $failureLogger = null,
         private readonly ?Audit\SinkInterface $forwarder = null,
     ) {
+        if ($this->sqlWriteFailOpen && $this->failureLogger === null) {
+            throw new \InvalidArgumentException('A failure logger is required when SQL write fail-open is enabled.');
+        }
     }
 
     /** @var ?positive-int */
@@ -765,20 +768,78 @@ class EventAuditLogger implements AuditLoggerInterface
 
         $group = $this->session->get('authProvider') ?? "";
         $success = (int)($outcome !== false);
-        if ($this->sqlWriteFailOpen && $querytype !== 'select') {
-            try {
-                $this->recordLogItem($success, $event, $user, $group, $comments, $pid, $category);
-            } catch (\Doctrine\DBAL\Exception $exception) {
-                $this->failureLogger?->error('Audit record was not fully saved', [
-                    'event' => $event,
-                    'category' => $category,
-                    'patientId' => $pid,
-                    'exceptionClass' => $exception::class,
-                ]);
+        try {
+            $this->recordLogItem($success, $event, $user, $group, $comments, $pid, $category);
+        } catch (\Doctrine\DBAL\Exception $exception) {
+            // Classify only the fail-open decision past leading SQL comments; $querytype
+            // itself stays unchanged so event names and logging rules keep their behavior.
+            if (
+                !$this->sqlWriteFailOpen
+                || self::operationAfterLeadingComments($statement) === 'select'
+                || $forcedByBreakglass
+            ) {
+                throw $exception;
             }
-            return;
+            $context = [
+                'event' => $event,
+                'category' => $category,
+                'exceptionClass' => $exception::class,
+            ];
+            // Log at emergency level so LOG_LEVEL settings above ERROR cannot suppress the notice.
+            $this->failureLogger?->emergency('Audit record was not fully saved', $context);
         }
-        $this->recordLogItem($success, $event, $user, $group, $comments, $pid, $category);
+    }
+
+    /**
+     * The leading SQL verb after any leading whitespace and comments (block
+     * comments, MySQL dash-dash line comments, and hash line comments), or
+     * 'select' when the statement has no recognized verb, is only comments,
+     * or ends in an unterminated block comment. MySQL executable comments
+     * (block comments that start with '!') are kept, since the server runs
+     * their contents.
+     */
+    private static function operationAfterLeadingComments(string $statement): string
+    {
+        $len = strlen($statement);
+        $i = 0;
+
+        while ($i < $len) {
+            $ch = $statement[$i];
+            if (in_array($ch, [' ', "\t", "\n", "\r", "\f", "\x0b"], true)) {
+                $i++;
+                continue;
+            }
+            if ($ch === '#') {
+                $nl = strpos($statement, "\n", $i + 1);
+                $i = $nl === false ? $len : $nl + 1;
+                continue;
+            }
+            if ($ch === '-' && $i + 1 < $len && $statement[$i + 1] === '-') {
+                $after = $i + 2 < $len ? $statement[$i + 2] : '';
+                if (in_array($after, ['', ' ', "\t", "\n", "\r", "\f", "\x0b"], true)) {
+                    $nl = strpos($statement, "\n", $i + 2);
+                    $i = $nl === false ? $len : $nl + 1;
+                    continue;
+                }
+            }
+            if ($ch === '/' && $i + 1 < $len && $statement[$i + 1] === '*') {
+                $isMysqlExec = $i + 2 < $len && $statement[$i + 2] === '!';
+                $isMariaExec = $i + 3 < $len && $statement[$i + 2] === 'M' && $statement[$i + 3] === '!';
+                if (!$isMysqlExec && !$isMariaExec) {
+                    $end = strpos($statement, '*/', $i + 2);
+                    $i = $end === false ? $len : $end + 2;
+                    continue;
+                }
+            }
+            break;
+        }
+
+        $sql = substr($statement, $i);
+        if (Preg::match('/\A(select|update|insert|delete|replace)(?![A-Za-z0-9_\$])/i', $sql, $match) === 1 && is_string($match[1] ?? null)) {
+            return strtolower($match[1]);
+        }
+
+        return 'select';
     }
 
 

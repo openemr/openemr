@@ -50,11 +50,7 @@ return [
         $sinks = [];
         $auditConn = $c->get(ConnectionManager::class)
             ->get(ConnectionType::NonAudited);
-        $sinks[] = new Audit\LogTablesSink(
-            conn: $auditConn,
-            failOpen: false,
-            logger: $c->get(\Psr\Log\LoggerInterface::class),
-        );
+        $sinks[] = new Audit\LogTablesSink(conn: $auditConn);
         if ($c->getBool('ATNA_ENABLED')) {
             $sinks[] = $c->get(Audit\AtnaSink::class);
         }

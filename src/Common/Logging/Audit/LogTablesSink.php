@@ -18,6 +18,7 @@ declare(strict_types=1);
 namespace OpenEMR\Common\Logging\Audit;
 
 use Doctrine\DBAL\Connection;
+use Doctrine\DBAL\Exception as DbalException;
 
 readonly class LogTablesSink implements SinkInterface
 {
@@ -32,30 +33,24 @@ readonly class LogTablesSink implements SinkInterface
      */
     public function __construct(
         private Connection $conn,
-        private bool $failOpen = false,
-        private ?\Psr\Log\LoggerInterface $logger = null,
     ) {
     }
 
     public function record(Event $event): void
     {
         try {
+            $this->conn->beginTransaction();
             $this->insert($event);
-        } catch (\Doctrine\DBAL\Exception $exception) {
-            if (!$this->failOpen) {
-                throw $exception;
+            $this->conn->commit();
+        } catch (\Throwable $exception) {
+            if ($this->conn->isTransactionActive()) {
+                try {
+                    $this->conn->rollBack();
+                } catch (DbalException) {
+                    // Preserve the original failure when rollback also fails on a dropped connection.
+                }
             }
-
-            // The database message can quote the comment that failed to insert.
-            $context = [
-                'event' => $event->event,
-                'category' => $event->category,
-                'patientId' => $event->patientId,
-                'exceptionClass' => $exception::class,
-            ];
-            if ($this->logger !== null) {
-                $this->logger->error('Audit record was not fully saved', $context);
-            }
+            throw $exception;
         }
     }
 
