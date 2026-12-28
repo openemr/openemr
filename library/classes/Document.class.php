@@ -20,6 +20,7 @@ use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Crypto\CryptoGenException;
 use OpenEMR\Common\Database\QueryUtils;
+use OpenEMR\Common\Database\SqlQueryException;
 use OpenEMR\Common\ORDataObject\ORDataObject;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Common\Utils\ValidationUtils;
@@ -999,6 +1000,7 @@ class Document extends ORDataObject
      * @param  string  $foreign_reference_id The table id to another table record in OpenEMR
      * @param  string  $foreign_reference_table The table name of the foreign_reference_id this document refers to.
      * @return string                Empty string if success, otherwise error message text
+     * @throws SqlQueryException if the document's category cannot be saved; then the document isn't stored either
      */
     public function createDocument(
         $patient_id,
@@ -1179,11 +1181,11 @@ class Document extends ORDataObject
         $this->date_expires = $date_expires;
         $this->encounter_id = $encounter_id;
         $this->set_foreign_id($patient_id);
-        $this->persist();
-        $this->populate();
-        if (is_numeric($this->get_id()) && is_numeric($category_id)) {
-            $sql = "REPLACE INTO categories_to_documents SET category_id = ?, document_id = ?";
-            $this->_db->Execute($sql, [$category_id, $this->get_id()]);
+        // A second BEGIN would commit the caller's transaction, so join it when there is one.
+        if (QueryUtils::isInTransaction()) {
+            $this->persistInCategory($category_id);
+        } else {
+            QueryUtils::inTransaction(fn() => $this->persistInCategory($category_id));
         }
 
         // Notify listeners after the document row exists. Fail-open: a throwing
@@ -1223,6 +1225,25 @@ class Document extends ORDataObject
         ));
 
         return '';
+    }
+
+    /**
+     * Saves the document and its category link. Call it in a transaction: can_access() allows a
+     * document that has no category, so one must never be stored without the link it was given.
+     *
+     * @throws SqlQueryException if the link cannot be saved
+     */
+    private function persistInCategory(mixed $categoryId): void
+    {
+        $this->persist();
+        $this->populate();
+        $documentId = $this->get_id();
+        if (is_numeric($documentId) && is_numeric($categoryId)) {
+            QueryUtils::sqlStatementThrowException(
+                'REPLACE INTO categories_to_documents SET category_id = ?, document_id = ?',
+                [$categoryId, $documentId],
+            );
+        }
     }
 
     /**
