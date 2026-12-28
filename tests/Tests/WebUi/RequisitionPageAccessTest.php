@@ -103,8 +103,10 @@ final class RequisitionPageAccessTest extends TestCase
     /**
      * Adds a lab to the address book and the procedure providers, and returns its provider id.
      * The order form picks the requisition page by the company in the lab's name.
+     *
+     * @param array<string, string> $delivery how the lab receives its orders
      */
-    private function addLab(Client $admin, string $token, string $company): string
+    private function addLab(Client $admin, string $token, string $company, array $delivery = []): string
     {
         $name = $company . ' Fixture ' . self::letters();
         $admin->post($this->baseUrl . '/interface/usergroup/addrbook_edit.php', ['form_params' => [
@@ -115,7 +117,7 @@ final class RequisitionPageAccessTest extends TestCase
         ]]);
         $providerPage = $this->baseUrl . '/interface/orders/procedure_provider_edit.php';
         $page = $admin->get($providerPage, ['query' => ['ppid' => '0', 'csrf_token_form' => $token]]);
-        $admin->post($providerPage, ['form_params' => [
+        $admin->post($providerPage, ['form_params' => $delivery + [
             'csrf_token_form' => $token,
             'ppid' => '0',
             'form_save' => 'Save',
@@ -125,6 +127,21 @@ final class RequisitionPageAccessTest extends TestCase
         return $this->optionValue($admin->get($this->baseUrl . '/interface/orders/types_edit.php', ['query' => [
             'typeid' => '0', 'parent' => '0', 'csrf_token_form' => $token,
         ]]), 'form_lab_id', $name);
+    }
+
+    /**
+     * Adds a facility with the account code that LabCorp orders need, and returns its id.
+     */
+    private function addFacilityWithAccount(Client $admin, string $token): string
+    {
+        $name = 'Fixture ' . self::letters();
+        $admin->post($this->baseUrl . '/interface/usergroup/facilities.php', ['form_params' => [
+            'csrf_token_form' => $token,
+            'mode' => 'facility',
+            'facility' => $name,
+            'facility_id' => 'FIXTURE',
+        ]]);
+        return $this->optionValue($admin->get($this->baseUrl . self::ORDER_FORM), 'form_account_facility', $name);
     }
 
     /**
@@ -341,6 +358,42 @@ final class RequisitionPageAccessTest extends TestCase
         $printed = u($saved->getHeaderLine('Content-Disposition'))->match('/_order_(\d+)\.pdf/')[1] ?? null;
         $this->assertIsString($printed, 'the requisition names its order');
         $this->assertGreaterThan((int)self::$order, (int)$printed, 'the order just saved prints, not the other one');
+    }
+
+    /**
+     * LabCorp gets a hold order at once, and the page files the requisition with the order.
+     * When it could not, the redirect after the save carries a mark that makes the page say so.
+     */
+    #[Test]
+    public function aSentHoldOrderListsItsRequisitionAndWarnsOnlyWhenItWasNotSaved(): void
+    {
+        [$admin, $token] = $this->signIn('admin', 'pass');
+        $lab = $this->addLab($admin, $token, 'Labcorp', ['form_protocol' => 'FS', 'form_orders_path' => '/tmp']);
+        $this->addPatient($admin, $token);
+        $this->addEncounter($admin, $token, 'normal');
+        $facility = $this->addFacilityWithAccount($admin, $token);
+        $hold = ['form_order_psc' => '1', 'form_account_facility' => $facility] + $this->orderFields($token, $lab);
+        $admin->post($this->baseUrl . self::ORDER_FORM, ['form_params' => ['bn_save' => 'Save'] + $hold]);
+        $summary = (string)$admin->get($this->baseUrl . '/interface/patient_file/encounter/forms.php')->getBody();
+        $order = u($summary)->match('/id="procedure_order~(\d+)"/')[1] ?? null;
+        $this->assertIsString($order, 'the encounter lists the order');
+        $view = ['formname' => 'procedure_order', 'id' => $order];
+        // The page makes the order log's folder when it shows the order.
+        $admin->get($this->baseUrl . self::ORDER_VIEW, ['query' => $view]);
+
+        $sent = $admin->post($this->baseUrl . self::ORDER_VIEW, [
+            'query' => $view,
+            'form_params' => ['bn_xmit' => 'transmit', 'id' => $order] + $hold,
+            'allow_redirects' => false,
+        ]);
+
+        $this->assertStringEndsWith('id=' . $order, $sent->getHeaderLine('Location'), 'the redirect has no mark');
+        $page = (string)$admin->get($this->baseUrl . self::ORDER_VIEW, ['query' => $view])->getBody();
+        $this->assertStringContainsString('Order Successfully Sent', $page);
+        $this->assertMatchesRegularExpression('/>eREQ_[-:\d]+</', $page, 'the order lists its requisition');
+        $this->assertStringNotContainsString('its requisition was not saved', $page);
+        $marked = $admin->get($this->baseUrl . self::ORDER_VIEW, ['query' => $view + ['requisition_not_saved' => '1']]);
+        $this->assertStringContainsString('its requisition was not saved', (string)$marked->getBody());
     }
 
     #[Test]
