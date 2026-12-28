@@ -603,17 +603,34 @@ header('Content-type: text/html; charset=utf-8');
                     sleep(5); // gives the streaming doPoll=0 chunk a delivery margin (client-side fallback counter picks up if it's still lost)
                     $sqlUpgradeService->flush_echo("<script>processProgress = 100;doPoll = 0;</script>");
 
-                    echo "<p class='text-success'>" . xlt("Updating global configuration defaults") . "..." . "</p><br />\n";
-                    $skipGlobalEvent = true; // use in globals.inc.php script to skip event stuff
-                    require_once("library/globals.inc.php");
-                    foreach ($GLOBALS_METADATA as $grpname => $grparr) {
-                        foreach ($grparr as $fldid => $fldarr) {
-                            [$fldname, $fldtype, $flddef, $flddesc] = $fldarr;
-                            if (is_array($fldtype) || (!str_starts_with((string) $fldtype, 'm_'))) {
-                                $row = sqlQuery("SELECT count(*) AS count FROM globals WHERE gl_name = '$fldid'");
-                                if (empty($row['count'])) {
-                                    sqlStatement("INSERT INTO globals ( gl_name, gl_index, gl_value ) " .
-                                        "VALUES ( '$fldid', '0', '$flddef' )");
+                    // A failed statement must not insert new-install defaults.
+                    // A retry would see the row and keep that value.
+                    if ($sqlUpgradeService->getFailureCount() === 0) {
+                        echo "<p class='text-success'>" . xlt("Updating global configuration defaults") . "..." . "</p><br />\n";
+                        $skipGlobalEvent = true; // use in globals.inc.php script to skip event stuff
+                        require_once("library/globals.inc.php");
+                        // A site without language_default never ran the upgrade insert.
+                        // Store the setting off before the defaults pass stores the
+                        // new-install value.
+                        $npiRow = QueryUtils::querySingleRow(
+                            "SELECT gl_name FROM globals WHERE gl_name = ?",
+                            ['addrbook_require_npi']
+                        );
+                        if ($npiRow === false) {
+                            QueryUtils::sqlStatementThrowException(
+                                "INSERT INTO globals (gl_name, gl_index, gl_value) VALUES (?, '0', '0')",
+                                ['addrbook_require_npi']
+                            );
+                        }
+                        foreach ($GLOBALS_METADATA as $grparr) {
+                            foreach ($grparr as $fldid => $fldarr) {
+                                [$fldname, $fldtype, $flddef, $flddesc] = $fldarr;
+                                if (is_array($fldtype) || (!str_starts_with((string) $fldtype, 'm_'))) {
+                                    $row = sqlQuery("SELECT count(*) AS count FROM globals WHERE gl_name = '$fldid'");
+                                    if (empty($row['count'])) {
+                                        sqlStatement("INSERT INTO globals ( gl_name, gl_index, gl_value ) " .
+                                            "VALUES ( '$fldid', '0', '$flddef' )");
+                                    }
                                 }
                             }
                         }
