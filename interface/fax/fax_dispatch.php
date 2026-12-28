@@ -92,7 +92,7 @@ $runProcess = static function (array $command, ?string $cwd = null): Process {
 };
 
 // Format a failed Process as "exitcode: output" for error messages.
-$processError = (static fn(Process $process): string => (string) $process->getExitCode() . ': ' . trim($process->getOutput() . ' ' . $process->getErrorOutput()));
+$processError = (static fn(Process $process): string => $process->getExitCode() . ': ' . trim($process->getOutput() . ' ' . $process->getErrorOutput()));
 
 // This merges the tiff files for the selected pages into one tiff file.
 // $images holds the form_images checkboxes to the right of the images.
@@ -409,7 +409,7 @@ if ($request->request->getString('form_save') !== '') {
         // Filesystem calls guarantee the cache erase below cannot run when
         // the source file was not actually archived or deleted.
         $archdir = $globalsBag->getString('hylafax_archdir');
-        if ($archdir !== '' && $mode == 'fax') {
+        if ($archdir !== '' && $mode === 'fax') {
             $filesystem->rename($filepath, $archdir . '/' . $filename, true);
         } else {
             $filesystem->remove($filepath);
@@ -476,7 +476,7 @@ $using_scanned_notes = is_numeric($scannedNotesCount) && (int) $scannedNotesCoun
 $buildFaxcache = static function () use ($ext, $filepath, $faxcache, $filesystem, $runProcess, $processError): string {
     $filesystem->mkdir($faxcache);
 
-    if (strtolower($ext) != '.tif') {
+    if (strtolower($ext) !== '.tif') {
         // convert's default density for PDF-to-TIFF conversion is 72 dpi which is
         // not very good, so we upgrade it to "fine mode" fax quality.  It's really
         // better and faster if the scanner produces TIFFs instead of PDFs.
@@ -724,7 +724,7 @@ $userRows = QueryUtils::fetchRecords(
 <h2 class="text-center"><?php echo xlt('Dispatch Received Document'); ?></h2>
 
 <form method='post' name='theform'
- action='fax_dispatch.php?<?php echo ($mode == 'fax') ? 'file' : 'scan'; ?>=<?php echo attr_url($filename); ?>&csrf_token_form=<?php echo CsrfUtils::collectCsrfToken(session: $session); ?>' onsubmit='return validate()'>
+ action='fax_dispatch.php?<?php echo ($mode === 'fax') ? 'file' : 'scan'; ?>=<?php echo attr_url($filename); ?>&csrf_token_form=<?php echo CsrfUtils::collectCsrfToken(session: $session); ?>' onsubmit='return validate()'>
 <input type="hidden" name="csrf_token_form" value="<?php echo CsrfUtils::collectCsrfToken(session: $session); ?>" />
 
 <p><input type='checkbox' name='form_cb_copy' value='1'

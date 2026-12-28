@@ -21,7 +21,7 @@
         {% endif %}
     </div>
     <div class="card-body p-2">
-        <form method="post" action="{{ page|attr }}?def={{ (f.id ?? 'new')|attr_url }}#{{ (f.id is null ? 'definition' : 'flag-' ~ f.id)|attr }}" onsubmit="return top.restoreSession()">
+        <form method="post" action="{{ page|safe_href }}?def={{ (f.id ?? 'new')|attr_url }}#{{ (f.id is null ? 'definition' : 'flag-' ~ f.id)|attr }}" onsubmit="return top.restoreSession()">
             {{ m.hidden(csrfToken, 'save_definition', f.id) }}
             <div class="form-row">
                 <div class="form-group col-md-4 mb-2">

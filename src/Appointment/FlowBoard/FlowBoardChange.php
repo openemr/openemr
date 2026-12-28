@@ -1,8 +1,6 @@
 <?php
 
 /**
- * FlowBoardChange
- *
  * Changes an appointment's status or room from the Flow Board, the way the old status popup
  * did: through the patient tracker, which keeps the time columns and the appointment in step,
  * creating the arrival encounter when the new status is a check-in today and the tracker has

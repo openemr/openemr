@@ -1,30 +1,15 @@
 <?php
 
 /**
-* Script to display results for a given procedure order.
-*
-* Copyright (C) 2013-2016 Rod Roark <rod@sunsetsystems.com>
-* Copyright (C) 2018-2019 Jerry Padgett <sjpadgett@gmail.com>
-*
-* LICENSE: This program is free software; you can redistribute it and/or
-* modify it under the terms of the GNU General Public License
-* as published by the Free Software Foundation; either version 2
-* of the License, or (at your option) any later version.
-* This program is distributed in the hope that it will be useful,
-* but WITHOUT ANY WARRANTY; without even the implied warranty of
-* MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-* GNU General Public License for more details.
-* You should have received a copy of the GNU General Public License
-* along with this program.  If not, see <http://opensource.org/licenses/gpl-license.php>.
-*
-* @package   OpenEMR
-* @link      https://www.open-emr.org
-* @author    Rod Roark <rod@sunsetsystems.com>
-* @author    Jerry Padgett <sjpadgett@gmail.com>
-* @copyright Copyright (c) 2013-2016 Rod Roark <rod@sunsetsystems.com>
-* @copyright Copyright (c) 2018-2019 Jerry Padgett <sjpadgett@gmail.com>
-* @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
-*/
+ * Script to display results for a given procedure order.
+ *
+ * @package   OpenEMR
+ * @author    Rod Roark <rod@sunsetsystems.com>
+ * @author    Jerry Padgett <sjpadgett@gmail.com>
+ * @copyright Copyright (c) 2013-2016 Rod Roark <rod@sunsetsystems.com>
+ * @copyright Copyright (c) 2018-2019 Jerry Padgett <sjpadgett@gmail.com>
+ * @license https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+ */
 
 require_once(\OpenEMR\Core\OEGlobalsBag::getInstance()->getSrcDir() . "/options.inc.php");
 
@@ -40,7 +25,7 @@ use OpenEMR\Services\Procedure\ResultSourceDocumentLink;
 function storeNote($s)
 {
     global $aNotes;
-    $key = array_search($s, $aNotes);
+    $key = array_search($s, $aNotes, true);
     if ($key !== false) {
         return $key;
     }
@@ -237,7 +222,7 @@ function generate_result_row(&$ctx, &$row, &$rrow, $priors_omitted = false): voi
         echo "</td>\n";
         echo "  <td>";
         $tmp = myCellText(getListItem('proc_res_abnormal', $result_abnormal));
-        if ($result_abnormal && strtolower((string) $result_abnormal) != 'no') {
+        if ($result_abnormal && strtolower((string) $result_abnormal) !== 'no') {
             echo "<p class='font-weight-bold text-danger'>$tmp</p>";
         } else {
             echo $tmp;
@@ -396,7 +381,7 @@ function generate_order_report($orderid, $input_form = false, $genstyles = true,
         border-color: var(--black);
     }
 
-    <?php } else { ?>
+        <?php } else { ?>
     .labres tr.head {
         font-size: 0.8125rem;
         text-align: center;
@@ -419,7 +404,7 @@ function generate_order_report($orderid, $input_form = false, $genstyles = true,
         padding: 4px;
     }
 
-    <?php } ?>
+        <?php } ?>
 
     @media print {
         .labres tr.head,
@@ -428,7 +413,7 @@ function generate_order_report($orderid, $input_form = false, $genstyles = true,
         }
     }
 </style>
-<?php } ?>
+    <?php } ?>
 
     <?php if ($input_form) { ?>
         <script src="<?php echo OEGlobalsBag::getInstance()->getWebRoot(); ?>/library/textformat.js?v=<?php echo attr_url(OEGlobalsBag::getInstance()->getString('v_js_includes')); ?>"></script>
@@ -461,7 +446,7 @@ function generate_order_report($orderid, $input_form = false, $genstyles = true,
     }
 </script>
 
-<?php } // end if not patient report ?>
+    <?php } // end if not patient report ?>
     <?php if ($input_form) { ?>
 <form method='post' action='single_order_results.php?orderid=<?php echo attr_url($orderid); ?>'>
     <?php } // end if input form
@@ -700,7 +685,7 @@ function generate_order_report($orderid, $input_form = false, $genstyles = true,
                     <?php } ?>
                     <?php if ($input_form) { ?>
                         &nbsp;
-                        <input type='button' class='btn btn-danger' value='<?php echo xla('Close'); ?>' onclick='window.close()'/>
+                        <input type='button' class='btn btn-danger' value='<?php echo xla('Close'); ?>' onclick='(window.top !== window && typeof window.top.tabCloseByName === "function" && window.name) ? window.top.tabCloseByName(window.name) : window.close()'/>
                     <?php } ?>
                 </td>
             </tr>
@@ -709,7 +694,7 @@ function generate_order_report($orderid, $input_form = false, $genstyles = true,
 
     <?php if ($input_form) { ?>
 </form>
-<?php } // end if input form ?>
+    <?php } // end if input form ?>
 
     <?php
 // end function generate_order_report

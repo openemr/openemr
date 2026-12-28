@@ -83,10 +83,10 @@ $arrOeUiSettings = [
     'heading_title' => xl('Patient Reports'),
     'include_patient_name' => true,
     'expandable' => false,
-    'expandable_files' => [],//all file names need suffix _xpd
-    'action' => "",//conceal, reveal, search, reset, link or back
+    'expandable_files' => [],// all file names need suffix _xpd
+    'action' => "",// conceal, reveal, search, reset, link or back
     'action_title' => "",
-    'action_href' => "",//only for actions - reset, link or back
+    'action_href' => "",// only for actions - reset, link or back
     'show_help_icon' => true,
     'help_file_name' => "report_dashboard_help.php"
 ];
@@ -149,7 +149,7 @@ $oemr_ui = new OemrUI($arrOeUiSettings);
                                             <table class="table border-0">
                                                 <tr>
                                                     <td>
-                                                        <span class='font-weight-bold'><?php echo xlt('Enter Recipient\'s Direct Address');?>: </span>
+                                                        <span class='font-weight-bold'><?php echo xlt("Enter Recipient's Direct Address");?>: </span>
                                                         <input type="text" size="64" name="ccr_send_to" id="ccr_send_to" value="" />
                                                         <input type="hidden" name="ccr_sent_by" id="ccr_sent_by" value="user" />
                                                         <button type="button" class="viewCCR_transmit btn btn-primary btn-send-msg btn-sm" value="<?php echo xla('Send CCR'); ?>"><?php echo xlt('Send CCR'); ?></button>
@@ -161,7 +161,7 @@ $oemr_ui = new OemrUI($arrOeUiSettings);
                                             </table>
                                         </div>
                                     </div>
-                                    <?php } ?>
+                                <?php } ?>
                             </div>
                         </fieldset>
                         <hr/>
@@ -182,7 +182,7 @@ $oemr_ui = new OemrUI($arrOeUiSettings);
                                         <div class="form-row mt-3">
                                             <div class="col-12">
                                                 <label for="" class="font-weight-bold">
-                                                    <?php echo xlt('Enter Recipient\'s Direct Address');?>:
+                                                    <?php echo xlt("Enter Recipient's Direct Address");?>:
                                                 </label>
                                             </div>
                                             <div class="col-md">
@@ -402,7 +402,7 @@ $oemr_ui = new OemrUI($arrOeUiSettings);
                                                     // AI-generated code (Claude Code) - end
                                                     $html_strings = [];
                                                     echo "</div>\n"; // end DIV encounter_forms
-                                                    echo "</div>\n\n";  //end DIV encounter_data
+                                                    echo "</div>\n\n";  // end DIV encounter_data
                                                     echo "<br />";
                                                 }
                                                 $isfirst = 0;
@@ -426,10 +426,10 @@ $oemr_ui = new OemrUI($arrOeUiSettings);
                                                 echo "<div class='encounter_forms'>\n";
                                             } else {
                                                 $form_name = trim((string) $result["form_name"]);
-                                                //if form name is not in registry, look for the closest match by
+                                                // if form name is not in registry, look for the closest match by
                                                 // finding a registry name which is  at the start of the form name.
-                                                //this is to allow for forms to put additional helpful information
-                                                //in the database in the same string as their form name after the name
+                                                // this is to allow for forms to put additional helpful information
+                                                // in the database in the same string as their form name after the name
                                                 $form_name_found_flag = 0;
                                                 foreach ($registry_form_name as $var) {
                                                     if ($var == $form_name) {
@@ -773,7 +773,7 @@ $(function () {
     <?php } ?>
 
     <?php
-        //event dispatch
+        // event dispatch
         $eventDispatcher->dispatch(new GenericEvent(), PatientReportEvent::JAVASCRIPT_READY_POST);
 
     ?>

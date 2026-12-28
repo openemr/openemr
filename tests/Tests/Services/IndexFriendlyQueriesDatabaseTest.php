@@ -120,10 +120,10 @@ final class IndexFriendlyQueriesDatabaseTest extends TestCase
         $this->assertSame([], $service->getAppointmentsForPatient(' '), "' ' names no patient, not the event with none");
         $this->assertSame([], $service->getAppointmentsForPatient((float) $this->pid), 'a value neither a number nor text names no patient, never all');
         $this->assertSame([], $service->getAppointmentsForPatient(true));
-        $this->assertSame([], $service->getAppointmentsForPatient('tfx-filler'), 'events whose pc_pid names no patient are no one\'s, as on master');
+        $this->assertSame([], $service->getAppointmentsForPatient('tfx-filler'), "events whose pc_pid names no patient are no one's, as on master");
         $this->insertEvent((string) ($this->otherPid + 1), '2031-03-04', 0);
         try {
-            $this->assertSame([], $service->getAppointmentsForPatient($this->otherPid + 1), 'nor are a removed patient\'s');
+            $this->assertSame([], $service->getAppointmentsForPatient($this->otherPid + 1), "nor are a removed patient's");
         } finally {
             QueryUtils::sqlStatementThrowException('DELETE FROM openemr_postcalendar_events WHERE pc_pid = ?', [(string) ($this->otherPid + 1)]);
         }

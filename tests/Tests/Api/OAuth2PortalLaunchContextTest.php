@@ -385,7 +385,7 @@ final class OAuth2PortalLaunchContextTest extends TestCase
         $this->assertSame(
             200,
             $authResp->getStatusCode(),
-            '/authorize GET must land on the login page (200). Body: ' . (string) $authResp->getBody()
+            '/authorize GET must land on the login page (200). Body: ' . $authResp->getBody()
         );
         [$loginCsrf, $loginAction] = $this->extractCsrfAndAction((string) $authResp->getBody(), 'login page');
 
@@ -427,7 +427,7 @@ final class OAuth2PortalLaunchContextTest extends TestCase
         $this->assertSame(
             302,
             $consentResp->getStatusCode(),
-            'Consent POST should 302 back to redirect_uri. Body: ' . (string) $consentResp->getBody()
+            'Consent POST should 302 back to redirect_uri. Body: ' . $consentResp->getBody()
         );
         $location = $consentResp->getHeaderLine('Location');
         $query = [];

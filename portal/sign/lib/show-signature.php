@@ -12,7 +12,7 @@
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
-//Need to unwrap data to ensure user/patient is authorized
+// Need to unwrap data to ensure user/patient is authorized
 $data = (array)(json_decode(file_get_contents("php://input"), true, 512, JSON_THROW_ON_ERROR));
 $req_pid = $data['pid'];
 $user = $data['user'];
@@ -113,7 +113,7 @@ if (($row['status'] ?? null) == 'filed') {
         exit();
     }
     echo js_escape($row['sig_image']);
-} elseif (($row['status'] ?? null) == 'waiting' || $status == 'waiting') {
+} elseif (($row['status'] ?? null) == 'waiting' || $status === 'waiting') {
     $info_query['message'] = 'waiting';
     echo js_escape($info_query);
 }

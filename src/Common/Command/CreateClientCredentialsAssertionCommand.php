@@ -52,6 +52,7 @@ class CreateClientCredentialsAssertionCommand implements IOpenEMRCommand
 
     /**
      * Runs the command
+     *
      * @throws \Exception
      */
     public function execute(CommandContext $context): void

@@ -87,7 +87,7 @@ class oeHttpRequest extends oeHttp
         });
     }
 
-    /* Currently supporting authorization_code grant. Resource grant(password+) will come soon.*/
+    /* Currently supporting authorization_code grant. Resource grant(password+) will come soon. */
     public function withOAuth($credentials = [], $endpoints = [], $grant_type = 'authorization_code')
     {
         return $this->tap($this, function ($request) use ($credentials, $endpoints): void {
@@ -102,7 +102,7 @@ class oeHttpRequest extends oeHttp
         });
     }
 
-    /* All this does is init auth to check if needs a refresh.*/
+    /* All this does is init auth to check if needs a refresh. */
     public function reAuth()
     {
         $this->apiOAuth = true;

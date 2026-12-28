@@ -1547,9 +1547,7 @@ trait UiSeedingTrait
     {
         $client = $this->requireClient();
         // 1×1 transparent PNG — minimal valid PNG bytes.
-        $pngBytes = base64_decode(
-            'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkAAIAAAoAAv/lxKUAAAAASUVORK5CYII=',
-        );
+        $pngBytes = \OpenEMR\Common\Utils\LenientBase64::decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkAAIAAAoAAv/lxKUAAAAASUVORK5CYII=');
         $tmpPath = '/tmp/' . self::PERSIST_DOC_FILENAME;
         file_put_contents($tmpPath, $pngBytes);
 

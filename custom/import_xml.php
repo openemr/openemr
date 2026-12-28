@@ -12,7 +12,7 @@
  * @copyright Copyright (c) 2017 Roberto Vasquez <robertogagliotta@gmail.com>
  * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
  * @license https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
-*/
+ */
 
 require_once("../interface/globals.php");
 
@@ -102,22 +102,22 @@ if (!empty($_POST['form_import'])) {
                 die("Invalid tag type '$tagtype'");
             }
 
-            if ($probeix == 1 && $probearr[$probeix] == 'patient') {
+            if ($probeix === 1 && $probearr[$probeix] == 'patient') {
                 $apatient[$tag] = $tagval;
-            } elseif ($probeix == 2 && $probearr[$probeix] == 'pcp') {
+            } elseif ($probeix === 2 && $probearr[$probeix] == 'pcp') {
                 $apcp[$tag] = $tagval;
-            } elseif ($probeix == 2 && $probearr[$probeix] == 'employer') {
+            } elseif ($probeix === 2 && $probearr[$probeix] == 'employer') {
                 $aemployer[$tag] = $tagval;
-            } elseif ($probeix == 2 && $probearr[$probeix] == 'insurance') {
-                if ($tag == 'priority') {
+            } elseif ($probeix === 2 && $probearr[$probeix] == 'insurance') {
+                if ($tag === 'priority') {
                     $inspriority = $tagval;
                 } else {
                     $ainsurance["$tag$inspriority"] = $tagval;
                 }
-            } elseif ($probeix == 3 && $probearr[$probeix] == 'subscriber') {
+            } elseif ($probeix === 3 && $probearr[$probeix] == 'subscriber') {
                 $asubscriber["$tag$inspriority"] = $tagval;
             } else {
-                $alertmsg = "Invalid tag \"" . $probearr[$probeix] . "\" at level $probeix";
+                $alertmsg = 'Invalid tag "' . $probearr[$probeix] . "\" at level $probeix";
             }
         }
     } else {

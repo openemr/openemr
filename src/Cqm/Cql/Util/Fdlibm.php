@@ -406,7 +406,7 @@ final class Fdlibm
 
         if ($hx > 0x3FD62E42) {
             if ($hx < 0x3FF0A2B2) {
-                if ($x == 1.0) {
+                if ($x === 1.0) {
                     return 2.718281828459045;
                 }
                 $hi = $x - ($xsb === 0 ? self::LN2_HI : -self::LN2_HI);

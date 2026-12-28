@@ -1,8 +1,6 @@
 <?php
 
 /**
- * PatientFinderRequest
- *
  * Immutable, parsed representation of the (legacy DataTables) request the
  * Patient Finder's server-side endpoint receives. It captures the quirks of the
  * wire format — the `sEcho` echo token, `iDisplayStart`/`iDisplayLength` paging

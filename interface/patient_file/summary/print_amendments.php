@@ -21,7 +21,7 @@ use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Core\Header;
 
-//ensure user has proper access
+// ensure user has proper access
 if (!AclMain::aclCheckCore('patients', 'amendment')) {
     AccessDeniedHelper::denyWithTemplate("ACL check failed for patients/amendment: Amendment Print", xl("Amendment Print"));
 }

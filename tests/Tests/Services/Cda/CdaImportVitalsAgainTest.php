@@ -237,7 +237,7 @@ final class CdaImportVitalsAgainTest extends TestCase
     private function stored(): array
     {
         $rows = QueryUtils::fetchRecords('SELECT * FROM `form_vitals` WHERE `pid` = ?', [self::PID]);
-        $this->assertCount(1, $rows, 'the second import updates the first one\'s row');
+        $this->assertCount(1, $rows, "the second import updates the first one's row");
         return $rows[0];
     }
 

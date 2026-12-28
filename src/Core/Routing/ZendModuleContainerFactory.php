@@ -99,7 +99,7 @@ final readonly class ZendModuleContainerFactory
             foreach (self::arrayAt($config, 'abstract_factories') as $factory) {
                 if (
                     !$factory instanceof AbstractFactoryInterface
-                    && !(is_string($factory) && is_a($factory, AbstractFactoryInterface::class, true))
+                    && (!is_string($factory) || !is_a($factory, AbstractFactoryInterface::class, true))
                 ) {
                     throw new \UnexpectedValueException('Zend module abstract_factories entry is not an abstract factory');
                 }
@@ -110,7 +110,7 @@ final readonly class ZendModuleContainerFactory
         if (array_key_exists('services', $config)) {
             $services = [];
             foreach (self::arrayAt($config, 'services') as $name => $service) {
-                if (!is_string($name) || !(is_object($service) || is_array($service))) {
+                if (!is_string($name) || !is_object($service) && !is_array($service)) {
                     throw new \UnexpectedValueException('Zend module services entry is not a named object or array');
                 }
                 $services[$name] = $service;

@@ -1,7 +1,6 @@
 <?php
 
 /**
- * PersonPatientLinkService
  * Manages links between person records and patient_data records
  *
  * @package   OpenEMR

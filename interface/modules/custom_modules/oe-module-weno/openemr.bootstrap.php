@@ -5,9 +5,8 @@
  *
  * @author      Jerry Padgett <sjpadgett@gmail.com>
  * @author      Kofi Appiah <kkappiah@medsov.com>
- * Copyright (c) 2023 Omega Systems Group Corp <omegasystemsgroup.com>
+ * @copyright Copyright (c) 2023 Omega Systems Group Corp <omegasystemsgroup.com>
  * @license     https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
- *
  */
 
 namespace OpenEMR\Modules\WenoModule;

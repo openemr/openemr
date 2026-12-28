@@ -1,8 +1,6 @@
 <?php
 
 /**
- * LegacyStatusTracker
- *
  * StatusTracker as the Flow Board's status dialog (interface/patient_tracker/
  * patient_tracker_status.php) does it: a check-in status on today's appointment opens the
  * day's encounter when the auto_create_new_encounters setting asks for one and the

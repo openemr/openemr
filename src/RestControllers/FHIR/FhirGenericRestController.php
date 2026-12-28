@@ -20,7 +20,7 @@ use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\FHIR\R4\FHIRResource\FHIRBundle\FHIRBundleEntry;
 use OpenEMR\FHIR\R4\FHIRResource\FHIRDomainResource;
 use OpenEMR\FHIR\SMART\ResourceConstraintFilterer;
-use OpenEMR\RestControllers\Config\RestConfig;
+use OpenEMR\RestControllers\Authorization\RestApiAclPermissionChecker;
 use OpenEMR\RestControllers\RestControllerHelper;
 use OpenEMR\Services\FHIR\FhirResourcesService;
 use OpenEMR\Services\FHIR\FhirServiceBase;
@@ -32,9 +32,10 @@ use OpenEMR\Validators\ProcessingResult;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Response;
 
-class FhirGenericRestController implements IGlobalsAware {
-
+class FhirGenericRestController implements IGlobalsAware
+{
     use GlobalInterfaceTrait;
+
     private FhirResourcesService $fhirResourcesService;
 
     /**
@@ -61,20 +62,29 @@ class FhirGenericRestController implements IGlobalsAware {
      */
     private ?FhirPatientAppWriteController $patientAppWrites = null;
 
-    public function __construct(protected HttpRestRequest $request, protected FhirServiceBase $fhirService, OEGlobalsBag $globalsBag)
-    {
+    private readonly RestApiAclPermissionChecker $aclPermissionChecker;
+
+    public function __construct(
+        protected HttpRestRequest $request,
+        protected FhirServiceBase $fhirService,
+        OEGlobalsBag $globalsBag,
+        ?RestApiAclPermissionChecker $aclPermissionChecker = null,
+    ) {
+        $this->aclPermissionChecker = $aclPermissionChecker ?? RestApiAclPermissionChecker::getInstance();
         $this->setGlobalsBag($globalsBag);
         if ($request->hasSession()) {
             $this->fhirService->setSession($request->getSession());
         }
     }
 
-    public function getResourcePolicyEnforcementDecisionChecker(): ResourceConstraintFilterer {
+    public function getResourcePolicyEnforcementDecisionChecker(): ResourceConstraintFilterer
+    {
         $this->resourcePolicyEnforcementDecisionChecker ??= new ResourceConstraintFilterer();
         return $this->resourcePolicyEnforcementDecisionChecker;
     }
 
-    public function addAclRestrictions(string $section, string $subSection = '', string $aclPermission = '') : void {
+    public function addAclRestrictions(string $section, string $subSection = '', string $aclPermission = ''): void
+    {
         $this->aclChecks[] = ['section' => $section, 'subSection' => $subSection, 'aclPermission' => $aclPermission];
     }
 
@@ -149,6 +159,7 @@ class FhirGenericRestController implements IGlobalsAware {
 
     /**
      * Queries for a single FHIR condition resource by FHIR id
+     *
      * @param string $fhirId The FHIR condition resource id (uuid)
      * @returns Response 200 if the operation completes successfully
      */
@@ -167,13 +178,14 @@ class FhirGenericRestController implements IGlobalsAware {
         return RestControllerHelper::handleFhirProcessingResult($processingResult, 200);
     }
 
-    protected function getAllProcessingResult(array $searchParams): ProcessingResult {
+    protected function getAllProcessingResult(array $searchParams): ProcessingResult
+    {
         if ($this->getHttpRestRequest()->isPatientRequest()) {
             $puuidBind = $this->getHttpRestRequest()->getPatientUUIDString();
         } else {
             // perform ACL checks
             foreach ($this->aclChecks as $aclCheck) {
-                RestConfig::request_authorization_check($this->getHttpRestRequest(), $aclCheck['section'], $aclCheck['subSection'], $aclCheck['aclPermission']);
+                $this->aclPermissionChecker->check($this->getHttpRestRequest(), $aclCheck['section'], $aclCheck['subSection'], $aclCheck['aclPermission']);
             }
             $puuidBind = null;
         }
@@ -193,6 +205,7 @@ class FhirGenericRestController implements IGlobalsAware {
 
     /**
      * Queries for FHIR condition resources using various search parameters.
+     *
      * @param array<string, mixed>|null $searchParams
      * @return JsonResponse|Response FHIR bundle with query results, if found
      */
@@ -221,16 +234,17 @@ class FhirGenericRestController implements IGlobalsAware {
             $bundleEntries[] = $fhirBundleEntry;
         }
         $bundleSearchResult = $this->getFhirResourcesService()->createBundle($resourceName, $bundleEntries, false);
-        $searchResponseBody = RestControllerHelper::responseHandler($bundleSearchResult, null, 200);
-        return $searchResponseBody;
+        return RestControllerHelper::responseHandler($bundleSearchResult, null, 200);
     }
 
-    public function canAccessResource(FHIRDomainResource $resource): bool {
+    public function canAccessResource(FHIRDomainResource $resource): bool
+    {
         return $this->getResourcePolicyEnforcementDecisionChecker()->canAccessResource($resource, $this->getHttpRestRequest());
     }
 
     /**
      * Creates a new FHIR resource
+     *
      * @param array<string, mixed> $fhirJson The FHIR resource as a JSON-decoded array
      * @return Response 201 if the resource is created, 400 if invalid
      */
@@ -241,7 +255,7 @@ class FhirGenericRestController implements IGlobalsAware {
         }
 
         foreach ($this->aclChecks as $aclCheck) {
-            RestConfig::request_authorization_check(
+            $this->aclPermissionChecker->check(
                 $this->getHttpRestRequest(),
                 $aclCheck['section'],
                 $aclCheck['subSection'],
@@ -297,6 +311,7 @@ class FhirGenericRestController implements IGlobalsAware {
 
     /**
      * Updates an existing FHIR resource
+     *
      * @param string $fhirId The FHIR resource id (uuid)
      * @param array<string, mixed> $fhirJson The updated FHIR resource (complete resource)
      * @return Response 200 if the resource is updated, 400 if invalid
@@ -308,7 +323,7 @@ class FhirGenericRestController implements IGlobalsAware {
         }
 
         foreach ($this->aclChecks as $aclCheck) {
-            RestConfig::request_authorization_check(
+            $this->aclPermissionChecker->check(
                 $this->getHttpRestRequest(),
                 $aclCheck['section'],
                 $aclCheck['subSection'],

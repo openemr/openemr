@@ -17,7 +17,7 @@
             {% for app in apps %}
                 <li class="list-group-item d-flex justify-content-between align-items-center">
                     <span>{{ app.name | text }}</span>
-                    <a class="btn btn-success btn-sm" href="{{ app.url | attr }}" target="_blank" rel="noopener noreferrer">{{ 'Launch' | xlt }}</a>
+                    <a class="btn btn-success btn-sm" href="{{ app.url|safe_href }}" target="_blank" rel="noopener noreferrer">{{ 'Launch' | xlt }}</a>
                 </li>
             {% endfor %}
         </ul>

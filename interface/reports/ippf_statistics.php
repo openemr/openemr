@@ -379,7 +379,7 @@ function getGcacClientStatus($row) {
   }
   return $key;
 }
-*********************************************************************/
+ *********************************************************************/
 
 // Determine if a recent gcac service was performed.
 //
@@ -771,7 +771,7 @@ function process_ippf_code($row, string $code, $quantity = 1): void
 
   // OK we now have the reporting key for this issue.
     ippfLoadColumnData($key, $row, $quantity);
-} // end function process_ippf_code()
+}
 
 // This is called for each MA service code that is selected.
 //
@@ -912,7 +912,7 @@ function process_issue($row) {
   // TBD: Load column data from the issue.
   // ippfLoadColumnData($key, $row);
 }
-*********************************************************************/
+ *********************************************************************/
 
 // This is called for each selected referral.
 // Row keys are the first specified MA code, if any.
@@ -936,7 +936,7 @@ function process_referral($row): void
 
             [$codetype, $code] = explode(':', $codestring);
 
-            if ($codetype == 'REF') {
+            if ($codetype === 'REF') {
                 // This is the expected case; a direct IPPF code is obsolete.
                 $rrow = sqlQuery("SELECT related_code FROM codes WHERE " .
                 "code_type = '16' AND code = ? AND active = 1 " .
@@ -1242,7 +1242,7 @@ if ($_POST['form_submit']) {
         }
 
         if (
-            in_array($askey, ['regdate', 'sex', 'DOB', 'lname', 'fname', 'mname', 'contrastart', 'referral_source'])
+            in_array($askey, ['regdate', 'sex', 'DOB', 'lname', 'fname', 'mname', 'contrastart', 'referral_source'], true)
         ) {
             continue;
         }
@@ -1657,7 +1657,7 @@ selreport();
     <?php if ($form_output == 2) { ?>
  var win = top.printLogPrint ? top : opener.top;
  win.printLogPrint(window);
-<?php } ?>
+    <?php } ?>
 </script>
 
 </body>

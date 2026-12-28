@@ -1,8 +1,6 @@
 <?php
 
 /**
- * VisitListMoveResult
- *
  * How moving a saved block's patients went: how many moved, how many have no block occurrence
  * to go to, how many multi-provider copies stayed because the new provider already had a copy
  * of that appointment on that date, and how many on dates before today were left alone.

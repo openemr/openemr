@@ -606,7 +606,7 @@ class Person extends ORDataObject implements \JsonSerializable, \Stringable
     }
 
     /**
-    * @return bool true if no problem
+     * @return bool true if no problem
      * String representation
      *
      * @return string

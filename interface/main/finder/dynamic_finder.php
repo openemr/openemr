@@ -44,7 +44,7 @@ require_once(__DIR__ . "/../../globals.php");
 
 require_once OEGlobalsBag::getInstance()->getSrcDir() . "/options.inc.php";
 
-$uspfx = 'patient_finder.'; //substr(__FILE__, strlen($webserver_root)) . '.';
+$uspfx = 'patient_finder.'; // substr(__FILE__, strlen($webserver_root)) . '.';
 $patient_finder_exact_search = UserSettingsService::prevSetting($uspfx, 'patient_finder_exact_search', 'patient_finder_exact_search', ' ');
 
 $searchAny = PatientFinderValue::string(empty($_GET['search_any']) ? '' : $_GET['search_any']);
@@ -135,10 +135,10 @@ $criteriaDefinitions = (new PatientFinderCriteriaRegistryFactory())->create()->d
     'heading_title' => xl('Patient Finder'),
     'include_patient_name' => false,
     'expandable' => true,
-    'expandable_files' => ['dynamic_finder_xpd'],//all file names need suffix _xpd
-    'action' => "search",//conceal, reveal, search, reset, link or back
-    'action_title' => "",//only for action link, leave empty for conceal, reveal, search
-    'action_href' => "",//only for actions - reset, link or back
+    'expandable_files' => ['dynamic_finder_xpd'],// all file names need suffix _xpd
+    'action' => "search",// conceal, reveal, search, reset, link or back
+    'action_title' => "",// only for action link, leave empty for conceal, reveal, search
+    'action_href' => "",// only for actions - reset, link or back
     'show_help_icon' => false,
     'help_file_name' => "",
     'page_id' => 'dynamic_finder',

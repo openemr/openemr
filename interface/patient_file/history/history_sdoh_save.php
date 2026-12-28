@@ -63,11 +63,11 @@ $encounter = isset($_POST['encounter']) ? (int)$_POST['encounter'] : null;
 $uid = $session->get('authUserID');
 
 $clean = fn($k): string => trim($_POST[$k] ?? '');
-$intOrNull = function ($k) {
+$intOrNull = function ($k): ?int {
     $v = trim($_POST[$k] ?? '');
     return ($v === '') ? null : (int)$v;
 };
-$dateOrNull = function ($k) {
+$dateOrNull = function ($k): ?string {
     $v = trim($_POST[$k] ?? '');
     return ($v === '') ? null : $v;
 };
@@ -161,9 +161,9 @@ try {
         if (!$result->isValid()) {
             $logger->error("history_sdoh_save: Failed to insert sdoh record", ['validationErrors' => $result->getValidationMessages(), 'internalErrors' => $result->getInternalErrors()]);
             throw new Exception("Failed to insert sdoh record.");
-        } else {
-            $id = $result->getFirstDataResult()['id'];
         }
+
+        $id = $result->getFirstDataResult()['id'];
     }
     // TODO: not sure we need to do this here but it doesn't hurt.
     UuidRegistry::createMissingUuidsForTables(['form_history_sdoh']);

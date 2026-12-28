@@ -6,7 +6,6 @@
  *
  * It always registers the four scopes the OIDC core spec defines (profile,
  * email, address, phone); callers pass additional claim sets to the
- * constructor.
  *
  * Steve Rhoades wrote the original in steverhoades/oauth2-openid-connect-server
  * v3.0.1 (MIT License). Its full MIT permission notice is in

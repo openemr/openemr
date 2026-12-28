@@ -137,6 +137,11 @@ final class GlobalFunctionsTest extends TestCase
         self::assertSame($expected, fixDate($input));
     }
 
+    public function testUcnameCapitalizesTheName(): void
+    {
+        self::assertSame('Muñoz-Smith', ucname('MUÑOZ-SMITH'));
+    }
+
     private function setGlobal(string $key, string $value): void
     {
         $globals = OEGlobalsBag::getInstance();

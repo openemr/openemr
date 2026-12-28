@@ -112,9 +112,7 @@ class PatientTransactionService extends BaseService
         $sql = $this->getSelectStatement(self::_formPredicate);
         $sqlBindArray[] = $tid;
 
-        $records = QueryUtils::fetchRecords($sql, $sqlBindArray);
-
-        return $records;
+        return QueryUtils::fetchRecords($sql, $sqlBindArray);
     }
 
     public function getAll($pid): ProcessingResult
@@ -137,7 +135,7 @@ class PatientTransactionService extends BaseService
     public function insert($pid, $data)
     {
         try {
-            $saved = QueryUtils::inTransaction(function () use ($pid, $data) {
+            $saved = QueryUtils::inTransaction(function () use ($pid, $data): array {
                 $transactionId = $this->insertTransaction($pid, $data);
                 if ($transactionId == false) {
                     throw new PatientTransactionInsertFailedException('Failed to insert patient transaction');

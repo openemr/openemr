@@ -26,6 +26,8 @@ use OpenEMR\Common\Logging\Audit\SinkInterface;
 use OpenEMR\Common\Logging\AuditConfig;
 use OpenEMR\Common\Logging\BreakglassCheckerInterface;
 use OpenEMR\Common\Logging\EventAuditLogger;
+use OpenEMR\Common\Utils\Json;
+use OpenEMR\Common\Utils\LenientBase64;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\FHIR\SMART\ActionUrlBuilder;
 use OpenEMR\FHIR\SMART\ClientAdminController;
@@ -93,7 +95,7 @@ final class ClientAdminScopesActionTest extends TestCase
                     'added_scopes' => ['user/messagetemplaterender.read'],
                     'removed_scopes' => [],
                     'tokens_revoked' => false,
-                ], json_decode(base64_decode($event->comments), true, 512, JSON_THROW_ON_ERROR));
+                ], Json::decode(LenientBase64::decode($event->comments)));
                 return true;
             }
         ));
@@ -118,7 +120,7 @@ final class ClientAdminScopesActionTest extends TestCase
         $sink = $this->createMock(SinkInterface::class);
         $sink->expects($this->once())->method('record')->with(self::callback(
             static function (Event $event): bool {
-                $comments = json_decode(base64_decode($event->comments), true, 512, JSON_THROW_ON_ERROR);
+                $comments = Json::decode(LenientBase64::decode($event->comments));
                 self::assertIsArray($comments);
                 self::assertSame(['user/Patient.read'], $comments['removed_scopes']);
                 self::assertTrue($comments['tokens_revoked']);

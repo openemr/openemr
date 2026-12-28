@@ -34,8 +34,8 @@ function frontPayment($patient_id, $encounter, $method, $source, $amount1, $amou
         "encounter=? and pid=?",
         [$encounter,$patient_id]
     );
-        //the manipulation is done to insert the amount paid into payments table in correct order to show in front receipts report,
-        //if the payment is for today's encounter it will be shown in the report under today field and otherwise shown as previous
+        // the manipulation is done to insert the amount paid into payments table in correct order to show in front receipts report,
+        // if the payment is for today's encounter it will be shown in the report under today field and otherwise shown as previous
     $tmprowArray = explode(' ', (string) $tmprow['date']);
     if (date('Y-m-d') == $tmprowArray[0]) {
         if ($amount1 == 0) {
@@ -48,26 +48,24 @@ function frontPayment($patient_id, $encounter, $method, $source, $amount1, $amou
               $amount1 = 0;
         }
     }
-
-    $payid = sqlInsert("INSERT INTO payments ( " .
+    return sqlInsert("INSERT INTO payments ( " .
     "pid, encounter, dtime, user, method, source, amount1, amount2 " .
     ") VALUES ( ?, ?, ?, ?, ?, ?, ?, ?)", [$patient_id,$encounter,$timestamp,$auth,$method,$source,$amount1,$amount2]);
-    return $payid;
 }
 
 //===============================================================================
-//This section handles the common functions of payment screens.
+// This section handles the common functions of payment screens.
 //===============================================================================
 function DistributionInsert(int $CountRow, $created_time, $user_id): void
 {
-//Function inserts the distribution.Payment,Adjustment,Deductible,Takeback & Follow up reasons are inserted as separate rows.
- //It automatically pushes to next insurance for billing.
- //In the screen a drop down of Ins1,Ins2,Ins3,Pat are given.The posting can be done for any level.
+// Function inserts the distribution.Payment,Adjustment,Deductible,Takeback & Follow up reasons are inserted as separate rows.
+ // It automatically pushes to next insurance for billing.
+ // In the screen a drop down of Ins1,Ins2,Ins3,Pat are given.The posting can be done for any level.
     $r = new Recorder();
     $Affected = false;
     // watch for payments less than $1, thanks @snailwell
     if (!empty($_POST["Payment$CountRow"]) && (floatval($_POST["Payment$CountRow"]) > 0)) {
-        if (trimPost('type_name') == 'insurance') {
+        if (trimPost('type_name') === 'insurance') {
             if (trimPost("HiddenIns$CountRow") == 1) {
                 $AccountCode = "IPP";
             }
@@ -79,7 +77,7 @@ function DistributionInsert(int $CountRow, $created_time, $user_id): void
             if (trimPost("HiddenIns$CountRow") == 3) {
                 $AccountCode = "ITP";
             }
-        } elseif (trimPost('type_name') == 'patient') {
+        } elseif (trimPost('type_name') === 'patient') {
             $AccountCode = "PP";
         }
 
@@ -101,10 +99,10 @@ function DistributionInsert(int $CountRow, $created_time, $user_id): void
     }
 
     if (!empty($_POST["AdjAmount$CountRow"]) && (floatval($_POST["AdjAmount$CountRow"] ?? null)) != 0) {
-        if (trimPost('type_name') == 'insurance') {
+        if (trimPost('type_name') === 'insurance') {
             $AdjustString = "Ins adjust Ins" . trimPost("HiddenIns$CountRow");
             $AccountCode = "IA";
-        } elseif (trimPost('type_name') == 'patient') {
+        } elseif (trimPost('type_name') === 'patient') {
             $AdjustString = "Pt adjust";
             $AccountCode = "PA";
         }
@@ -183,14 +181,14 @@ function DistributionInsert(int $CountRow, $created_time, $user_id): void
     }
 
     if ($Affected) {
-        if (trimPost('type_name') != 'patient') {
+        if (trimPost('type_name') !== 'patient') {
             $ferow = sqlQuery('SELECT last_level_closed FROM form_encounter WHERE pid=? AND encounter=?', [
                 trimPost('hidden_patient_code'),
                 trimPost("HiddenEncounter$CountRow"),
             ]);
-              //multiple charges can come.
+              // multiple charges can come.
             if ($ferow['last_level_closed'] < trimPost("HiddenIns$CountRow")) {
-                //last_level_closed gets increased. unless a follow up is required.
+                // last_level_closed gets increased. unless a follow up is required.
                 // in which case we'll allow secondary to be re setup to current setup.
                 // just not advancing last closed.
                 $tmp = ((!empty($_POST["Payment$CountRow"]) ? floatval($_POST["Payment$CountRow"]) : null) + (!empty($_POST["AdjAmount$CountRow"]) ? floatval($_POST["AdjAmount$CountRow"]) : null));

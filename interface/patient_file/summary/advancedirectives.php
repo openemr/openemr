@@ -166,7 +166,7 @@ $web_root = OEGlobalsBag::getInstance()->getWebRoot();
                                    "AND documents.foreign_id=? AND documents.deleted = 0 " .
                                 "ORDER BY documents.date DESC";
                         $resNew2 = sqlStatement($query, [$categoryId, $pid]);
-                          $counterFlag = false; //flag used to check for empty categories
+                          $counterFlag = false; // flag used to check for empty categories
                         while ($myrows4 = sqlFetchArray($resNew2)) {
                             $dateTimeDoc = $myrows4['date'];
                             $idDoc = $myrows4['id'];

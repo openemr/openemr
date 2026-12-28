@@ -368,8 +368,8 @@ final class PortalApiBehavioralDepthApiTest extends TestCase
         // patient uuid (see EncounterService::getEncounter's
         // $puuidBind parameter plumbed from
         // $request->getPatientUUIDString()), so a correctly scoped
-        // lookup resolves to zero rows → 404 via the controller's
-        // handleProcessingResult(…, 404) shape.
+        // lookup resolves to zero rows → the controller's 404
+        // response.
         $encounterUuidA = $this->encounterUuidA;
         $this->assertIsString($encounterUuidA);
         $accessTokenB = (string) $this->accessTokenB;

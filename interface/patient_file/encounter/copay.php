@@ -48,7 +48,7 @@ function getInsuranceCompanies($pid): array
     return $all;
 }
 
-//the number of rows to display before resetting and starting a new column:
+// the number of rows to display before resetting and starting a new column:
 $N = 10
 ?>
 <html>

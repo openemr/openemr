@@ -5,24 +5,13 @@
  *
  * This model fetches the therapy groups from the DB.
  *
- * Copyright (C) 2016 Shachar Zilbershlag <shaharzi@matrix.co.il>
- * Copyright (C) 2016 Amiel Elboim <amielel@matrix.co.il>
- *
- * LICENSE: This program is free software; you can redistribute it and/or
- * modify it under the terms of the GNU General Public License
- * as published by the Free Software Foundation; either version 3
- * of the License, or (at your option) any later version.
- * This program is distributed in the hope that it will be useful,
- * but WITHOUT ANY WARRANTY; without even the implied warranty of
- * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
- * GNU General Public License for more details.
- * You should have received a copy of the GNU General Public License
- * along with this program. If not, see <http://opensource.org/licenses/gpl-license.php>;.
- *
  * @package OpenEMR
  * @author  Shachar Zilbershlag <shaharzi@matrix.co.il>
  * @author  Amiel Elboim <amielel@matrix.co.il>
  * @link    https://www.open-emr.org
+ * @copyright Copyright (c) 2016 Shachar Zilbershlag <shaharzi@matrix.co.il>
+ * @copyright Copyright (c) 2016 Amiel Elboim <amielel@matrix.co.il>
+ * @license https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
 class Therapy_Groups
@@ -48,18 +37,15 @@ class Therapy_Groups
 
         $sql = "SELECT * FROM " . self::TABLE . " WHERE group_id = ?";
 
-        $group = sqlQuery($sql, [$groupId]);
-
-        return $group;
+        return sqlQuery($sql, [$groupId]);
     }
 
     public function saveNewGroup(array $groupData)
     {
 
         $sql = "INSERT INTO " . self::TABLE . " (group_name, group_start_date,group_type,group_participation,group_status,group_notes,group_guest_counselors) VALUES(?,?,?,?,?,?,?)";
-        $groupId = sqlInsert($sql, $groupData);
 
-        return $groupId;
+        return sqlInsert($sql, $groupData);
     }
 
     public function updateGroup(array $groupData): bool
@@ -96,8 +82,6 @@ class Therapy_Groups
 
     /**
      * Changes group status in DB.
-     * @param $group_id
-     * @param $status
      */
     public function changeGroupStatus($group_id, $status)
     {
@@ -109,9 +93,6 @@ class Therapy_Groups
 
     /**
      * Fetches groups data by given search parameter (used in popup search when in add_edit_event for groups).
-     * @param $search_params
-     * @param $result_columns
-     * @param $column
      */
     public function getGroupData($search_params, $result_columns, $column, $onlyActive = true): array
     {

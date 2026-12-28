@@ -137,7 +137,7 @@ final class AppointmentRescheduleTest extends TestCase
 
     public function testAVisitAlreadySeenIsNotMovedEvenAnyway(): void
     {
-        $store = FakeRescheduleStore::single(seen: true);
+        $store = FakeRescheduleStore::single(seen: true, status: '@', checkedIn: true);
 
         $result = self::reschedule($store)->move(60, new DateTimeImmutable('2026-03-09'), new DateTimeImmutable('2026-03-16'), true);
 
@@ -188,7 +188,10 @@ final class AppointmentRescheduleTest extends TestCase
             'repeating' => [FakeRescheduleStore::single(repeats: true), '2026-03-16', RescheduleResult::Repeating],
             'a repeating block' => [FakeRescheduleStore::single(patientId: 0, repeats: true, isBlock: true), '2026-03-16', RescheduleResult::Repeating],
             'several providers' => [FakeRescheduleStore::single(hasCopies: true), '2026-03-16', RescheduleResult::MultipleProviders],
-            'checked in, or on the Flow Board' => [FakeRescheduleStore::single(seen: true), '2026-03-16', RescheduleResult::Seen],
+            'checked in' => [FakeRescheduleStore::single(seen: true, status: '@', checkedIn: true), '2026-03-16', RescheduleResult::Seen],
+            'set back to none, with an encounter' => [FakeRescheduleStore::single(seen: true), '2026-03-16', RescheduleResult::HasEncounter],
+            'canceled, with an encounter' => [FakeRescheduleStore::single(seen: true, status: 'x'), '2026-03-16', RescheduleResult::HasEncounter],
+            'canceled, which the site counts as a check-in' => [FakeRescheduleStore::single(seen: true, status: 'x', checkedIn: true), '2026-03-16', RescheduleResult::Seen],
             'a block with a patient seen on it' => [FakeRescheduleStore::single(patientId: 0, isBlock: true, seen: true), '2026-03-16', RescheduleResult::Seen],
             'moved since the calendar showed it' => [FakeRescheduleStore::single(date: '2026-03-10'), '2026-03-16', RescheduleResult::Changed],
             'the same date' => [FakeRescheduleStore::single(), '2026-03-09', RescheduleResult::Unchanged],

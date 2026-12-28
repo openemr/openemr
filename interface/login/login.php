@@ -146,7 +146,7 @@ function getDefaultLanguage(): array
     $id = 1;
     $desc = "English";
 
-    if (count($langs) == 1) {
+    if (count($langs) === 1) {
         $id = $langs[0]["lang_id"];
         $desc = $langs[0]["lang_description"];
     }
@@ -235,7 +235,7 @@ if (($request->query->all()['testing_mode'] ?? null) === '1') {
 
 $viewArgs = [
     'title' => $openemr_name,
-    'displayLanguage' => $globalsBag->get("language_menu_login") && (count($languageList) != 1),
+    'displayLanguage' => $globalsBag->get("language_menu_login") && (count($languageList) !== 1),
     'defaultLangID' => $defaultLanguage['id'],
     'defaultLangName' => $defaultLanguage['language'],
     'languageList' => $languageList,

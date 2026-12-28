@@ -10,6 +10,8 @@
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
+declare(strict_types=1);
+
 namespace OpenEMR\Events\Codes;
 
 use Symfony\Contracts\EventDispatcher\Event;
@@ -21,9 +23,6 @@ class ExternalCodesCreatedEvent extends Event
      */
     const EVENT_HANDLE = 'external_codes.register';
 
-    /**
-     * ExternalCodesEvent constructor.
-     */
     public function __construct(private $externalCodeData)
     {
     }

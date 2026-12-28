@@ -324,12 +324,12 @@ final class FhirSearchModifiersApiTest extends TestCase
     private function getBundle(string $path): array
     {
         $resp = $this->buildClient()->get($this->baseUrl . $path, [
-            'headers' => ['Authorization' => 'Bearer ' . (string) $this->accessToken],
+            'headers' => ['Authorization' => 'Bearer ' . $this->accessToken],
         ]);
         self::assertSame(
             200,
             $resp->getStatusCode(),
-            "GET $path must return 200. Body: " . (string) $resp->getBody(),
+            "GET $path must return 200. Body: " . $resp->getBody(),
         );
         $decoded = json_decode((string) $resp->getBody(), true);
         self::assertIsArray($decoded);

@@ -162,9 +162,9 @@ final class ORDataObjectLoadEnumTest extends TestCase
      */
     private function createDbStub(array $columns): object
     {
-        return new class ($columns) {
+        return new readonly class ($columns) {
             /** @param list<object> $columns */
-            public function __construct(private readonly array $columns)
+            public function __construct(private array $columns)
             {
             }
 
@@ -179,7 +179,7 @@ final class ORDataObjectLoadEnumTest extends TestCase
     /**
      * @param list<string> $enums
      */
-    private function createColumnObject(string $name, string $type, array $enums): object
+    private function createColumnObject(string $name, string $type, array $enums): \stdClass
     {
         $col = new \stdClass();
         $col->name = $name;

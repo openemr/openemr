@@ -25,6 +25,7 @@ namespace OpenEMR\Services\Questionnaire\Import;
 use InvalidArgumentException;
 use JsonException;
 use OpenEMR\Common\Database\QueryUtils;
+use OpenEMR\Common\Utils\Json;
 use OpenEMR\Services\DocumentTemplates\DocumentTemplateService;
 use OpenEMR\Services\FHIR\Questionnaire\QuestionnaireItemNormalizer;
 use OpenEMR\Services\Questionnaire\AssignmentRecord;
@@ -171,7 +172,7 @@ class QuestionnaireImportService
     private function parse(string $json): array
     {
         try {
-            $decoded = json_decode($json, true, 512, JSON_THROW_ON_ERROR);
+            $decoded = Json::decode($json);
         } catch (JsonException $e) {
             throw new QuestionnaireImportRefused(QuestionnaireImportRefusal::InvalidJson, $e);
         }

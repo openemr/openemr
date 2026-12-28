@@ -41,7 +41,7 @@ class ClaimStatusCommand extends Command
     {
         $this
             ->setName('billing:claim-status')
-            ->setDescription('Check an encounter\'s claim status with its payer through the X12 partner\'s claim status API')
+            ->setDescription("Check an encounter's claim status with its payer through the X12 partner's claim status API")
             ->addArgument('encounter', InputArgument::REQUIRED, 'Encounter number')
             ->addOption('payer-level', 'l', InputOption::VALUE_REQUIRED, 'Payer to ask: 1 primary, 2 secondary, 3 tertiary (default: the level being billed)')
             ->addOption('json', null, InputOption::VALUE_NONE, 'Print the full response as JSON');

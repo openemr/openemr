@@ -23,6 +23,7 @@ declare(strict_types=1);
 
 namespace OpenEMR\Tests\Api;
 
+use OpenEMR\Common\Utils\Json;
 use OpenEMR\Tests\Fixtures\PractitionerFixtureManager;
 use PHPUnit\Framework\TestCase;
 use Psr\Http\Message\ResponseInterface;
@@ -233,7 +234,7 @@ final class PersonFhirApiTest extends TestCase
             $response->getStatusCode(),
             'Seeding the person should return 201. Body: ' . $responseBody
         );
-        $created = json_decode($responseBody, true, 512, JSON_THROW_ON_ERROR);
+        $created = Json::decode($responseBody);
         $this->assertIsArray($created);
         $uuid = $created['uuid'] ?? null;
         $this->assertIsString($uuid);
@@ -327,7 +328,7 @@ final class PersonFhirApiTest extends TestCase
      */
     private function decodeJson(ResponseInterface $response): array
     {
-        $body = json_decode($response->getBody()->getContents(), true, 512, JSON_THROW_ON_ERROR);
+        $body = Json::decode($response->getBody()->getContents());
         $this->assertIsArray($body);
         return $body;
     }

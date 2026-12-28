@@ -38,6 +38,7 @@ namespace OpenEMR\Tests\Isolated\Services\FHIR {
     use OpenEMR\Services\Search\ServiceField;
     use OpenEMR\Validators\ProcessingResult;
     use PHPUnit\Framework\TestCase;
+    use Symfony\Component\HttpFoundation\Response;
 
     final class FhirSearchSyntaxErrorIsolatedTest extends TestCase
     {
@@ -181,7 +182,7 @@ namespace OpenEMR\Tests\Isolated\Services\FHIR {
 
             $response = RestControllerHelper::getFhirSearchErrorResponse($result);
             $this->assertNotNull($response);
-            $this->assertSame(400, $response->getStatusCode());
+            $this->assertSame(Response::HTTP_BAD_REQUEST, $response->getStatusCode());
             $body = json_decode((string) $response->getContent(), true);
             $this->assertIsArray($body);
             $this->assertSame('OperationOutcome', $body['resourceType'] ?? null);

@@ -86,10 +86,12 @@ final class PortalPatientAccessGuard
             return;
         }
 
-        if (!self::isStaffAccessAllowed(
-            AclMain::aclCheckCore('patientportal', 'portal'),
-            AclMain::aclCheckCore('patients', $patientsAcl, '', $accessType),
-        )) {
+        if (
+            !self::isStaffAccessAllowed(
+                AclMain::aclCheckCore('patientportal', 'portal'),
+                AclMain::aclCheckCore('patients', $patientsAcl, '', $accessType),
+            )
+        ) {
             AccessDeniedHelper::deny($denial);
         }
     }

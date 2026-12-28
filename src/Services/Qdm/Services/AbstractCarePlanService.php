@@ -14,7 +14,6 @@ use OpenEMR\Cqm\Qdm\BaseTypes\DateTime;
 use OpenEMR\Services\Qdm\QdmRecord;
 
 /**
- * Class AbstractCarePlanService
  * @package OpenEMR\Services\Qdm\Services
  *
  * This class gets data from the form_care_plan which contains plans for

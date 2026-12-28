@@ -169,18 +169,18 @@ if (isset($_POST['blank-nav-button'])) {
             $content = "{ParseAsHTML}";
             $success = $templateService->insertTemplate($patient, $category, $upload_name, $content, 'application/text');
             if (!$success) {
-                header('refresh:3;url= import_template_ui.php');
+                header('Refresh:3;url= import_template_ui.php');
                 echo "<h4 style='color:red;'>" . xlt("New template save failed. Try again.") . "</h4>";
                 exit;
             }
         } catch (\Throwable $e) {
-            header('refresh:3;url= import_template_ui.php');
+            header('Refresh:3;url= import_template_ui.php');
             echo '<h3>' . xlt('Error') . "</h3><h4 style='color:red;'>" .
                 text($e->getMessage()) . '</h4>';
             exit;
         }
     }
-    header("location: " . $_SERVER['HTTP_REFERER']);
+    header("Location: " . CurrentRequest::get()->server->getString('HTTP_REFERER'));
     die();
 }
 
@@ -194,7 +194,7 @@ if ((count($_FILES['template_files']['name'] ?? []) > 0) && !empty($_FILES['temp
     // rather than leaving the templates before it saved and the ones after it not.
     foreach (CurrentRequest::get()->files->all('template_files') as $upload) {
         if ($upload instanceof UploadedFile && DocumentTemplateService::isJsonFile($upload->getPathname())) {
-            header('refresh:3;url= import_template_ui.php');
+            header('Refresh:3;url= import_template_ui.php');
             echo '<h3>' . xlt('Error') . "</h3><h4 style='color:red;'>" .
                 xlt('JSON files are not templates. Use Import Questionnaires for a FHIR Questionnaire.') . '</h4>';
             exit;
@@ -202,7 +202,7 @@ if ((count($_FILES['template_files']['name'] ?? []) > 0) && !empty($_FILES['temp
     }
     for ($i = 0; $i < $total; $i++) {
         if ($_FILES['template_files']['error'][$i] !== UPLOAD_ERR_OK) {
-            header('refresh:3;url= import_template_ui.php');
+            header('Refresh:3;url= import_template_ui.php');
             echo '<h3>' . xlt('Error') . "</h3><h4 style='color:red;'>" .
                 xlt('An error occurred: Missing file to upload. Returning to form.') . '</h4>';
             exit;
@@ -225,13 +225,13 @@ if ((count($_FILES['template_files']['name'] ?? []) > 0) && !empty($_FILES['temp
                 exit;
             }
         } catch (\Throwable $e) {
-            header('refresh:3;url= import_template_ui.php');
+            header('Refresh:3;url= import_template_ui.php');
             echo '<h3>' . xlt('Error') . "</h3><h4 style='color:red;'>" .
                 text($e->getMessage()) . '</h4>';
             exit;
         }
     }
-    header("location: " . $_SERVER['HTTP_REFERER']);
+    header("Location: " . CurrentRequest::get()->server->getString('HTTP_REFERER'));
     die();
 }
 
@@ -253,18 +253,18 @@ if (isset($_POST['repository-submit']) && !empty($_POST['upload_name'] ?? '')) {
             $mimetype = 'application/text';
             $success = $templateService->insertTemplate($patient, $category, $upload_name, $content, 'application/text');
             if (!$success) {
-                header('refresh:3;url= import_template_ui.php');
+                header('Refresh:3;url= import_template_ui.php');
                 echo "<h4 style='color:red;'>" . xlt("New template save failed. Try again.") . "</h4>";
                 exit;
             }
         } catch (\Throwable $e) {
-            header('refresh:3;url= import_template_ui.php');
+            header('Refresh:3;url= import_template_ui.php');
             echo '<h3>' . xlt('Error') . "</h3><h4 style='color:red;'>" .
                 text($e->getMessage()) . '</h4>';
             exit;
         }
     }
-    header("location: " . $_SERVER['HTTP_REFERER']);
+    header("Location: " . CurrentRequest::get()->server->getString('HTTP_REFERER'));
     die();
 }
 
@@ -297,7 +297,7 @@ function renderEditorHtml($template_id, $content): void
     $content = DocumentTemplateService::purifyTemplateContent((string) $content, $mimetype);
 
     $lists = [
-        '{ParseAsHTML}', '{ParseAsText}', '{styleBlockStart}', '{styleBlockEnd}', '{SignaturesRequired}', '{TextInput}', '{sizedTextInput:120px}', '{smTextInput}', '{TextBox:03x080}', '{CheckMark}', '{RadioGroup:option1_many...}', '{RadioGroupInline:option1_many...}', '{ynRadioGroup}', '{TrueFalseRadioGroup}', '{DatePicker}', '{DateTimePicker}', '{StandardDatePicker}', '{CurrentDate:"global"}', '{CurrentTime}', '{DOS}', '{ReferringDOC}', '{PatientID}', '{PatientName}', '{PatientSex}', '{PatientDOB}', '{PatientPhone}', '{Address}', '{City}', '{State}', '{Zip}', '{PatientSignature}', '{AdminSignature}', '{WitnessSignature}', '{AcknowledgePdf:pdf name or id:title}', '{EncounterForm:LBF}', '{Questionnaire:name or id}', '{Medications}', '{ProblemList}', '{Allergies}', '{ChiefComplaint}', '{DEM: }', '{HIS: }', '{LBF: }', '{GRP}{/GRP}'
+        '{ParseAsHTML}', '{ParseAsText}', '{styleBlockStart}', '{styleBlockEnd}', '{SignaturesRequired}', '{TextInput}', '{sizedTextInput:120px}', '{smTextInput}', '{TextBox:03x080}', '{CheckMark}', '{RadioGroup:option1_many...}', '{RadioGroupInline:option1_many...}', '{ynRadioGroup}', '{TrueFalseRadioGroup}', '{DatePicker}', '{DateTimePicker}', '{StandardDatePicker}', '{CurrentDate:"global"}', '{CurrentTime}', '{DOS}', '{ReferringDOC}', '{ProviderName}', '{ProviderSpecialty}', '{PatientID}', '{PatientName}', '{PatientSex}', '{PatientDOB}', '{PatientAge}', '{PatientWeight}', '{PatientHeight}', '{PatientBMI}', '{PatientPhone}', '{Address}', '{City}', '{State}', '{Zip}', '{PatientSignature}', '{AdminSignature}', '{WitnessSignature}', '{AcknowledgePdf:pdf name or id:title}', '{EncounterForm:LBF}', '{Questionnaire:name or id}', '{Medications}', '{ProblemList}', '{Allergies}', '{ChiefComplaint}', '{DEM: }', '{HIS: }', '{LBF: }', '{GRP}{/GRP}'
     ];
     ?>
     <!DOCTYPE html>
@@ -630,7 +630,7 @@ function renderProfileHtml(): void
             <?php
             // exclude templates sent to all patients(defaults)
             $templates = $templateService->getTemplateListAllCategories(-1, true);
-            //$templates = $templateService->getTemplateListUnique(); // Reserved TBD future use
+            // $templates = $templateService->getTemplateListUnique(); // Reserved TBD future use
             ?>
             <div class='row'>
                 <div class='col-6 col-height'>
@@ -691,7 +691,7 @@ function renderProfileHtml(): void
                                         <div class='input-group-sm input-group-prepend'>
                                             <label><?php echo xlt('On') ?></label>
                                             <select name="when" class='input-control-sm mx-1'>
-                                                <!--<option value=""><?php /*echo xlt('Unassigned') */ ?></option>-->
+                                                <!--<option value=""><?php /* echo xlt('Unassigned') */ ?></option>-->
                                                 <option value="completed"><?php echo xlt('Completed') ?></option>
                                                 <option value='always'><?php echo xlt('Always') ?></option>
                                                 <option value='once'><?php echo xlt('One time') ?></option>
@@ -772,7 +772,7 @@ function renderProfileHtml(): void
                                             <div class='input-group-sm input-group-prepend'>
                                                 <label><?php echo xlt('On') ?></label>
                                                 <select name="when" class='input-control-sm mx-1'>
-                                                    <!--<option value=""><?php /*echo xlt('Unassigned') */ ?></option>-->
+                                                    <!--<option value=""><?php /* echo xlt('Unassigned') */ ?></option>-->
                                                     <option <?php echo $trigger === 'completed' ? 'selected' : ''; ?> value="completed"><?php echo xlt('Completed') ?></option>
                                                     <option <?php echo $trigger === 'always' ? 'selected' : ''; ?> value='always'><?php echo xlt('Always') ?></option>
                                                     <option <?php echo $trigger === 'once' ? 'selected' : ''; ?> value='once'><?php echo xlt('One time') ?></option>

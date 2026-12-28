@@ -208,6 +208,13 @@ window.NewPatientForm = function(window) {
 
     // Save clicked verification
     const saveClicked = function(event) {
+        // The form is posted by script, so the select's required attribute isn't checked.
+        const providerSelect = document.getElementById('provider_id');
+        if (providerSelect && providerSelect.value === '') {
+            alert(xl('Please select a provider.'));
+            providerSelect.focus();
+            return;
+        }
         const submit = window.OeFormValidation.submitme(1, event, 'new-encounter-form', formConfig.validationConstraints);
         if (submit) {
             top.restoreSession();
@@ -250,6 +257,9 @@ window.NewPatientForm = function(window) {
         const requestSequence = ++posRequestSequence;
         const providerSequence = ++providerRequestSequence;
         const provider = document.getElementById('provider_id').value;
+        if (provider === '') {
+            return;
+        }
         $.ajax({
             url: formConfig.webroot + "/library/ajax/facility_ajax_code.php",
             method: "GET",

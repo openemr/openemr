@@ -50,7 +50,7 @@ abstract class AbstractModuleActionListener
 
     /**
      * @param string $methodName          Action name e.g. enable, disable etc..
-     * @param string $modId               Module id
+     * @param int|string $modId          Module id
      * @param string $currentActionStatus Current action status from Laminas event.
      * @return string On method success a $currentAction status should be returned or error string.
      */
@@ -61,7 +61,7 @@ abstract class AbstractModuleActionListener
      * If namespace isn't provided return an empty
      * and register namespace using example at top of this script.
      */
-    abstract protected static function getModuleNamespace(): string;
+    abstract public static function getModuleNamespace(): string;
 
     /**
      * Required method to return this class object,
@@ -69,7 +69,7 @@ abstract class AbstractModuleActionListener
      *
      * @return mixed
      */
-    abstract protected static function initListenerSelf();
+    abstract public static function initListenerSelf();
 
     private function install($modId, $currentActionStatus): mixed
     {

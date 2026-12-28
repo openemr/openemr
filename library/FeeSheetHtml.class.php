@@ -15,8 +15,10 @@
 
 require_once(__DIR__ . "/FeeSheet.class.php");
 
+use OpenEMR\Common\CodeTypes\CodeTypeRegistry;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\OEGlobalsBag;
+use OpenEMR\Services\DrugSalesService;
 
 class FeeSheetHtml extends FeeSheet
 {
@@ -129,11 +131,11 @@ class FeeSheetHtml extends FeeSheet
                     }
                     if ($allowed) {
                         // OK got permission, check to see if inventory is there.
-                        $allowed = sellDrug($drug_id, 1, 0, 0, 0, 0, '', '', $lrow['option_id'], true);
+                        $allowed = (new DrugSalesService())->sellDrug($drug_id, 1, 0, 0, 0, 0, '', '', $lrow['option_id'], true);
                     }
                     if (
                         ((strlen((string) $default) == 0 && $lrow['is_default']) ||
-                        (strlen((string) $default)  > 0 && $lrow['option_id'] == $default)) &&
+                        ((string) $default !== '' && $lrow['option_id'] == $default)) &&
                         ($is_sold || $allowed)
                     ) {
                         $s .= " selected";
@@ -205,7 +207,7 @@ class FeeSheetHtml extends FeeSheet
             $s .= " id='prc_$price'";
             if (
                 (strlen((string) $default) == 0 && $lrow['is_default'] && !$disabled) ||
-                (strlen((string) $default)  > 0 && $lrow['option_id'] == $default)
+                ((string) $default !== '' && $lrow['option_id'] == $default)
             ) {
                 $s .= " selected";
             }
@@ -433,7 +435,7 @@ function jsLineItemValidation(f) {
  }
 ";
         } // end match services to products
-        if (isset(OEGlobalsBag::getInstance()->get('code_types')['MA'])) {
+        if (isset(CodeTypeRegistry::codeTypes()['MA'])) {
             $s .= "
  if (required_code_count == 0) {
   if (!confirm(" . xlj('You have not entered any clinical services or products. Click Cancel to add them. Or click OK if you want to save as-is.') . ")) {

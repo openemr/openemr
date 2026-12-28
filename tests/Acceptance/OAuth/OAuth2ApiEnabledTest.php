@@ -12,6 +12,7 @@ declare(strict_types=1);
 
 namespace OpenEMR\Tests\Acceptance\OAuth;
 
+use OpenEMR\Common\Utils\Json;
 use OpenEMR\Tests\Acceptance\Support\ArtifactBrowser;
 use OpenEMR\Tests\Acceptance\Support\OAuth2\DcrStatus;
 use OpenEMR\Tests\Acceptance\Support\ResponseHeaders;
@@ -134,7 +135,7 @@ final class OAuth2ApiEnabledTest extends TestCase
             [],
             [],
             ['CONTENT_TYPE' => 'application/json'],
-            json_encode($registration, JSON_THROW_ON_ERROR),
+            Json::encode($registration),
         );
         $response = $browser->getResponse();
 

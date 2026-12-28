@@ -20,7 +20,7 @@
             {% if expired %}
                 <div class="alert alert-warning" role="alert">{{ "The form expired. Press Run again."|xlt }}</div>
             {% endif %}
-            <form method="post" action="{{ page|attr }}?site={{ siteId|attr_url }}">
+            <form method="post" action="{{ page|safe_href }}?site={{ siteId|attr_url }}">
                 <input type="hidden" name="csrf_token_form" value="{{ csrfToken|attr }}">
                 <button type="submit" class="btn btn-primary" name="upgrade_run" value="1">{{ "Run"|xlt }}</button>
             </form>

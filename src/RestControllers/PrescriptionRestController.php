@@ -1,8 +1,6 @@
 <?php
 
 /**
- * PrescriptionRestController
- *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
  * @author    Yash Bothra <yashrajbothra786gmail.com>
@@ -178,6 +176,7 @@ class PrescriptionRestController
 
     /**
      * Fetches a single prescription resource by id.
+     *
      * @param $uuid- The prescription uuid identifier in string format.
      */
     #[OA\Get(

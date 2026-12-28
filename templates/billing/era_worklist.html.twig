@@ -26,6 +26,7 @@
     {%- elseif code == 'code_not_on_invoice' -%}{{ 'Code is not on the invoice'|xlt }}
     {%- elseif code == 'unpaid_adjustment' -%}{{ 'Adjustment on a line paid nothing'|xlt }}
     {%- elseif code == 'lines_pended' -%}{{ 'Lines pended by the payer'|xlt }}
+    {%- elseif code == 'nothing_to_post' -%}{{ 'No line with a charge to post'|xlt }}
     {%- else -%}{{ code|text }}
     {%- endif -%}
 {% endmacro %}
