@@ -40,17 +40,18 @@ final class Phq9ReportSummary
             'scores_array',
             'total',
         ];
-        $total = 0;
+        $total = 0.0;
         $itemNineScore = 0;
         foreach ($row as $key => $value) {
             if (in_array($key, $skipped, true) || !is_numeric($value)) {
                 continue;
             }
-            $total += (int) $value;
+            $total += (float) $value;
             if ($key === 'suicide_score') {
                 $itemNineScore = (int) $value;
             }
         }
+        $total = (int) $total;
         return new self($total, $itemNineScore, Phq9Severity::fromTotal($total));
     }
 
