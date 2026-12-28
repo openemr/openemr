@@ -177,7 +177,7 @@ class Bootstrap
             $widgetTitle = self::MODULE_MENU_NAME . " " . xlt("eRx");
             $widgetLabel = "wenocard";
             $widgetButtonLabel = xl("Edit");
-            $widgetButtonLink = ""; // "return newEvt();";
+            $widgetButtonLink = "";
             $widgetButtonClass = "d-none";
             $linkMethod = "html";
             $bodyClass = "notab";
