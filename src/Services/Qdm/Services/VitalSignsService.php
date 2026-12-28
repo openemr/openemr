@@ -132,6 +132,8 @@ class VitalSignsService extends AbstractQdmService implements QdmServiceInterfac
      * reading, the vital was taken, so the reading counts and the reason does not. Only a reason
      * makeQdmCode() can read is used, since without one the exam would look like it was performed.
      * The import stores a not-done exam twice too, so one PhysicalExamService reads is left to it.
+     * As for a reading, deleting that exam does not delete its Vitals copy: the copy then counts,
+     * until the Vitals form is deleted or its reason removed.
      */
     private function notDoneSql(string $column, string $loinc, string $unit, string $isNumber, string $codes): string
     {
@@ -141,6 +143,7 @@ class VitalSignsService extends AbstractQdmService implements QdmServiceInterfac
                 JOIN `form_vital_details` AS d ON d.`form_id` = v.`id` AND d.`vitals_column` = '$column'
                 WHERE d.`reason_status` = '$negated'
                 AND d.`reason_code` REGEXP '^[^:]+:[^:]+(:[^:]+)?$'
+                AND d.`reason_code` NOT REGEXP '(^|:)0(:|$)'
                 AND COALESCE(($isNumber), 0) = 0
                 AND " . self::countedFormRow('v.`id`', 'v.`pid`', QdmForm::Vitals) . "
                 AND NOT EXISTS (

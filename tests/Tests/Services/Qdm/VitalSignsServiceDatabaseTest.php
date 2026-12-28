@@ -238,6 +238,7 @@ final class VitalSignsServiceDatabaseTest extends TestCase
             'a reason for something still to be done' => ['bps', '', 'SNOMED-CT:183945002', 'pending'],
             'no reason code' => ['bps', '', '', 'negated'],
             'a reason code with no code system' => ['bps', '', '183945002', 'negated'],
+            'a reason code of 0, which makeQdmCode() reads as no code' => ['bps', '', 'SNOMED-CT:0', 'negated'],
             'a vital no measure reads' => ['pulse', '', 'SNOMED-CT:183945002', 'negated'],
         ];
     }
@@ -249,6 +250,14 @@ final class VitalSignsServiceDatabaseTest extends TestCase
         $this->reason($id, $column, $reasonCode, $status);
 
         $this->assertSame([], $this->notDone());
+    }
+
+    public function testAReadingWithANegatedReasonIsStillRead(): void
+    {
+        $id = $this->vitals(self::PID, '2026-03-02 09:00:00', ['bps' => '128']);
+        $this->reason($id, 'bps', 'SNOMED-CT:183945002');
+
+        $this->assertSame([[self::PID, 'LOINC:8480-6', 128.0]], $this->read(new QdmRequestOne((string)self::PID)));
     }
 
     public function testAVitalNotDoneInADeletedVitalsFormIsNotRead(): void
@@ -272,6 +281,20 @@ final class VitalSignsServiceDatabaseTest extends TestCase
         $this->reason($id, 'bps', 'SNOMED-CT:183945002');
 
         $this->assertSame([['LOINC:8480-6', 'SNOMED-CT:183945002']], $this->notDone(), 'the blood pressure is only in the Vitals form');
+    }
+
+    public function testADeletedExamNotDoneDoesNotHideItsVitalsCopy(): void
+    {
+        // The same rule as for a reading, in testADeletedExamDoesNotHideItsVitalsCopy.
+        $this->observation(self::PID, '2026-03-02 09:00:00', '39156-5', '', '', activity: 0);
+        QueryUtils::sqlStatementThrowException(
+            'UPDATE `form_observation` SET `ob_reason_status` = ?, `ob_reason_code` = ? WHERE `pid` = ?',
+            ['negated', 'SNOMED-CT:183945002', self::PID],
+        );
+        $id = $this->vitals(self::PID, '2026-03-02 00:00:00', ['weight' => '160']);
+        $this->reason($id, 'BMI', 'SNOMED-CT:183945002');
+
+        $this->assertSame([['LOINC:39156-5', 'SNOMED-CT:183945002']], $this->notDone());
     }
 
     /** A reason recorded for one vital of a Vitals form. */
