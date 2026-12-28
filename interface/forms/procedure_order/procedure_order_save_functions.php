@@ -285,8 +285,10 @@ function saveProcedureSpecimens($formid, $order_seq, $postData, $index): void
         }
     }
 
-    // Soft delete specimens that were removed (not in processedSpecimenIds)
-    deleteRemovedSpecimens($formid, $order_seq, $processedSpecimenIds);
+    // Avoid locking an empty specimen range for a new order line.
+    if ($existingSpecimens !== []) {
+        deleteRemovedSpecimens($formid, $order_seq, $processedSpecimenIds);
+    }
 }
 
 /**

@@ -25,13 +25,26 @@ final class ProcedureOrderAnswerReplacement
     public function save(int $orderId, Closure $writeOrderRows): array
     {
         return QueryUtils::inOuterTransaction(static function () use ($orderId, $writeOrderRows): array {
-            QueryUtils::sqlStatementThrowException(
+            // A DELETE with no match can still lock the gap for other orders' inserts.
+            $hasAnswers = QueryUtils::fetchSingleValue(
                 <<<'SQL'
-                DELETE FROM procedure_answers
+                SELECT 1 AS has_answers
+                FROM procedure_answers
                 WHERE procedure_order_id = ?
+                LIMIT 1
                 SQL,
+                'has_answers',
                 [$orderId]
             );
+            if ($hasAnswers !== null) {
+                QueryUtils::sqlStatementThrowException(
+                    <<<'SQL'
+                    DELETE FROM procedure_answers
+                    WHERE procedure_order_id = ?
+                    SQL,
+                    [$orderId]
+                );
+            }
 
             return $writeOrderRows();
         });

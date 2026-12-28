@@ -14,9 +14,14 @@ declare(strict_types=1);
 
 namespace OpenEMR\Tests\Services\ProcedureOrder;
 
+use Closure;
+use Doctrine\DBAL\Connection;
+use Doctrine\DBAL\DriverManager;
+use OpenEMR\BC\DatabaseConnectionOptions;
 use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Database\SqlQueryException;
 use OpenEMR\Core\OEGlobalsBag;
+use OpenEMR\Services\ProcedureOrder\ProcedureOrderAnswerReplacement;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
@@ -117,6 +122,93 @@ class SaveProcedureOrderCodesTransactionTest extends TestCase
 
         $this->assertSame(['FAST=8 hours', 'GEST=150'], $this->savedAnswers());
         $this->assertFalse(QueryUtils::isInTransaction());
+    }
+
+    #[Test]
+    public function aNewOrderDoesNotLockTheGapForAnotherOrdersAnswers(): void
+    {
+        $this->assertNeighborInsertSucceeds(static function (int $orderId, Connection $other): void {
+            self::assertSame(1, $other->insert('procedure_answers', [
+                'procedure_order_id' => $orderId + 1,
+                'procedure_order_seq' => 1,
+                'question_code' => 'FAST',
+                'answer_seq' => 1,
+                'answer' => '8 hours',
+            ]));
+        });
+    }
+
+    #[Test]
+    public function aLineWithoutSpecimensDoesNotLockTheGapForAnotherOrdersSpecimen(): void
+    {
+        $this->assertNeighborInsertSucceeds(static function (int $orderId, Connection $other): void {
+            saveProcedureSpecimens($orderId, 1, [], 0);
+
+            self::assertSame(1, $other->insert('procedure_specimen', [
+                'procedure_order_id' => $orderId + 1,
+                'procedure_order_seq' => 2,
+                'specimen_identifier' => 'neighbor specimen',
+            ]));
+        });
+    }
+
+    #[Test]
+    public function removingAnExistingSpecimenStillDeletesIt(): void
+    {
+        $post = $this->post('8 hours', '21');
+        $post['form_proc_specimen_identifier'] = [['existing specimen']];
+        saveProcedureOrderCodes(self::ORDER_ID, $post);
+        $this->assertSame(['existing specimen'], $this->savedSpecimenIdentifiers());
+
+        saveProcedureOrderCodes(self::ORDER_ID, $this->post('8 hours', '21'));
+        $this->assertSame([], $this->savedSpecimenIdentifiers());
+    }
+
+    /** @param Closure(int, Connection): void $insertNeighbor */
+    private function assertNeighborInsertSucceeds(Closure $insertNeighbor): void
+    {
+        $maxOrderId = QueryUtils::fetchSingleValue(
+            <<<'SQL'
+            SELECT GREATEST(
+                (SELECT COALESCE(MAX(procedure_order_id), 0) FROM procedure_answers),
+                (SELECT COALESCE(MAX(procedure_order_id), 0) FROM procedure_specimen)
+            ) AS order_id
+            SQL,
+            'order_id'
+        );
+        self::assertIsNumeric($maxOrderId);
+        $orderId = (int) $maxOrderId + 1;
+        $other = DriverManager::getConnection(
+            DatabaseConnectionOptions::forSite(OEGlobalsBag::getInstance()->getString('OE_SITE_DIR'))->toDbalParams()
+        );
+        try {
+            $other->executeStatement('SET SESSION innodb_lock_wait_timeout = 1');
+            $other->beginTransaction();
+            try {
+                QueryUtils::sqlStatementThrowException('SET TRANSACTION ISOLATION LEVEL REPEATABLE READ');
+                (new ProcedureOrderAnswerReplacement())->save(
+                    $orderId,
+                    static function () use ($insertNeighbor, $orderId, $other): array {
+                        $insertNeighbor($orderId, $other);
+                        return [];
+                    }
+                );
+            } finally {
+                $other->rollBack();
+            }
+        } finally {
+            $other->close();
+        }
+    }
+
+    /** @return list<mixed> */
+    private function savedSpecimenIdentifiers(): array
+    {
+        return QueryUtils::fetchTableColumn(
+            'SELECT specimen_identifier FROM procedure_specimen WHERE procedure_order_id = ?',
+            'specimen_identifier',
+            [self::ORDER_ID]
+        );
     }
 
     /**
