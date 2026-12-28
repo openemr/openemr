@@ -109,8 +109,6 @@ class SignalWireClient extends AppDispatch implements FaxChannelInterface, FaxDo
         // Ensure 'from' fax number is always in E.164 format
         $this->faxNumber = $this->formatPhone($credentials['fax_number'] ?? '');
 
-        // if ($this::DEBUG_LOGGING) error_log("SignalWireClient.getCredentials(): DEBUG - faxNumber after E.164 formatting: " . ($this->faxNumber ?: 'EMPTY'));
-
         return $credentials;
     }
 

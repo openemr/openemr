@@ -151,7 +151,7 @@ class EtherFaxClient
         if (is_file($file) && !$isDocument) {
             $data = file_get_contents($file);
             if (empty($data)) {
-                $status->Result = FaxResult::INVALID_OR_MISSING_FILE;
+                $status->Result = FaxResult::INVALID_OR_MISSING_FILE->value;
                 return $status;
             }
             unlink($file);
@@ -190,7 +190,7 @@ class EtherFaxClient
 
         $post['HeaderString'] = "  {date:d-MMM-yyyy}  {time}   FROM: {csid}  TO: {number}   P. {page}";
         // set error default
-        $status->Result = FaxResult::ERROR;
+        $status->Result = FaxResult::ERROR->value;
         // send fax
         $response = $this->clientHttpPost('/outbox', $post);
         if ($response && $this->isOK()) {

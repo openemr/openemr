@@ -37,7 +37,6 @@ use OpenEMR\Modules\FaxSMS\Controller\EtherFaxActions;
 use OpenEMR\Modules\FaxSMS\Controller\RCFaxClient;
 use OpenEMR\Modules\FaxSMS\Controller\SignalWireClient;
 use OpenEMR\Modules\FaxSMS\EtherFax\EtherFaxClient;
-use OpenEMR\Modules\FaxSMS\EtherFax\FaxResult;
 use OpenEMR\Modules\FaxSMS\EtherFax\FaxStatus;
 use OpenEMR\Modules\FaxSMS\Exception\FaxDocumentAccessException;
 use OpenEMR\Modules\FaxSMS\RestClient\SignalWire\Rest\Client as SignalWireRestClient;
@@ -412,7 +411,8 @@ final class FaxDocumentSendAuthorizationTest extends TestCase
         }
     }
 
-    public function testEtherFaxSendsTheAuthorizedDocument(): void
+    #[DataProvider('etherFaxResultProvider')]
+    public function testEtherFaxSendsTheAuthorizedDocument(int $faxResult, string $expected): void
     {
         $vendor = $this->getMockBuilder(EtherFaxActions::class)
             ->disableOriginalConstructor()
@@ -422,7 +422,8 @@ final class FaxDocumentSendAuthorizationTest extends TestCase
         $vendor->method('readAuthorizedFaxDocument')->willReturn(['content' => self::CONTENT, 'name' => 'letter.pdf']);
 
         $status = new FaxStatus();
-        $status->FaxResult = FaxResult::SUCCESS;
+        // No JobId, so sendFax() neither polls nor queues the fax.
+        $status->FaxResult = $faxResult;
         $client = $this->createMock(EtherFaxClient::class);
         $client->expects($this->once())
             ->method('etherFaxSend')
@@ -439,7 +440,26 @@ final class FaxDocumentSendAuthorizationTest extends TestCase
             'email' => '',
         ]);
 
-        $this->assertSame(json_encode(FaxResult::getFaxResult(FaxResult::SUCCESS)), $vendor->sendFax());
+        $this->assertSame($expected, $vendor->sendFax());
+    }
+
+    /**
+     * The text sendFax() returns to the dialog for each kind of result. The
+     * codes are literals because the module autoloader is not registered yet
+     * when PHPUnit calls the provider.
+     *
+     * @return array<string, array{int, string}>
+     *
+     * @codeCoverageIgnore Data providers run before coverage instrumentation starts.
+     */
+    public static function etherFaxResultProvider(): array
+    {
+        return [
+            'success' => [0, '"Success"'],
+            'in progress' => [2, '"InProgress"'],
+            'line busy' => [3, 'Error: "LineBusy"'],
+            'unknown code' => [26, 'Error: null'],
+        ];
     }
 
     /**
