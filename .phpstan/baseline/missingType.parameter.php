@@ -9567,36 +9567,6 @@ $ignoreErrors[] = [
     'path' => __DIR__ . '/../../interface/practice/ins_list.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Function universal_ereqForm\\(\\) has parameter \\$doDoc with no type specified\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../interface/procedure_tools/ereqs/ereq_universal_form.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^Function universal_ereqForm\\(\\) has parameter \\$encounter with no type specified\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../interface/procedure_tools/ereqs/ereq_universal_form.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^Function universal_ereqForm\\(\\) has parameter \\$form_id with no type specified\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../interface/procedure_tools/ereqs/ereq_universal_form.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^Function universal_ereqForm\\(\\) has parameter \\$gbl_lab with no type specified\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../interface/procedure_tools/ereqs/ereq_universal_form.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^Function universal_ereqForm\\(\\) has parameter \\$pid with no type specified\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../interface/procedure_tools/ereqs/ereq_universal_form.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^Function universal_ereqForm\\(\\) has parameter \\$reqStr with no type specified\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../interface/procedure_tools/ereqs/ereq_universal_form.php',
-];
-$ignoreErrors[] = [
     'message' => '#^Function universal_loadPayerInfo\\(\\) has parameter \\$date with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/procedure_tools/gen_universal_hl7/gen_hl7_order.inc.php',
