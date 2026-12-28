@@ -20,9 +20,10 @@ use Symfony\Component\Process\Process;
 
 final class HelpfulDieTest extends TestCase
 {
+    #[TestWith([null], 'unset')]
     #[TestWith([''])]
     #[TestWith(['0'])]
-    public function testSqlErrorRespondsWithServerErrorAndDetails(string $setting): void
+    public function testSqlErrorRespondsWithServerErrorAndDetails(?string $setting): void
     {
         $process = $this->runFixture($setting);
 
@@ -36,7 +37,8 @@ final class HelpfulDieTest extends TestCase
     }
 
     #[TestWith(['1'])]
-    #[TestWith(['2'], 'a truthy value that is not a valid boolean')]
+    #[TestWith(['2'], 'truthy but not a valid boolean')]
+    #[TestWith(['off'], 'truthy but parses as false')]
     public function testSqlErrorHidesDetailsWhenConfigured(string $setting): void
     {
         $process = $this->runFixture($setting);
@@ -50,9 +52,13 @@ final class HelpfulDieTest extends TestCase
         $this->assertStringNotContainsString('helpful-die.php', $output);
     }
 
-    private function runFixture(string $setting): Process
+    private function runFixture(?string $setting): Process
     {
-        $process = new Process([PHP_BINARY, __DIR__ . '/fixtures/helpful-die.php', $setting]);
+        $process = new Process([
+            PHP_BINARY,
+            __DIR__ . '/fixtures/helpful-die.php',
+            ...($setting === null ? [] : [$setting]),
+        ]);
         $process->run();
 
         return $process;
