@@ -836,9 +836,7 @@ if (!empty($_POST['form_refresh'])) {
     if ($sortby == "") {
         $sortby = match ($srch_option_pointer) {
             "diagnosis_check" => $sort[1],
-            // $commsort = " ROUND((LENGTH(communications) - LENGTH(REPLACE(communications, ',', '')))/LENGTH(','))";
             "comms" => $sort[6],
-            // $commsort = " ROUND((LENGTH(communications) - LENGTH(REPLACE(communications, ',', '')))/LENGTH(','))";
             "insurers" => $sort[7],
             default => $sort[0],
         };
