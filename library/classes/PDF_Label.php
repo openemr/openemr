@@ -102,7 +102,8 @@ class PDF_Label extends FPDF
         } else {
             // Built-in format
             if (!isset($this->_Avery_Labels[$format])) {
-                $this->Error('Unknown label format: ' . $format);
+                // Throw as FPDF::Error() does; it declares no never return, so PHPStan can't see it stop
+                throw new \Exception('FPDF error: Unknown label format: ' . var_export($format, true));
             }
             $Tformat = $this->_Avery_Labels[$format];
         }
@@ -150,7 +151,7 @@ class PDF_Label extends FPDF
     {
         $a = [6 => 2, 7 => 2.5, 8 => 3, 9 => 4, 10 => 5, 11 => 6, 12 => 7, 13 => 8, 14 => 9, 15 => 10];
         if (!isset($a[$pt])) {
-            $this->Error('Invalid font size: ' . $pt);
+            throw new \Exception('FPDF error: Invalid font size: ' . var_export($pt, true));
         }
         return $this->_Convert_Metric($a[$pt], 'mm');
     }
@@ -184,10 +185,11 @@ class PDF_Label extends FPDF
         $this->MultiCell($this->_Width - $this->_Padding, $this->_Line_Height, $text, 0, 'L');
     }
 
+    // phpcs:ignore PSR2.Methods.MethodDeclaration.Underscore -- overrides FPDF::_putcatalog()
     protected function _putcatalog()
     {
         parent::_putcatalog();
         // Disable the page scaling option in the printing dialog
-        $this->_out('/ViewerPreferences <</PrintScaling /None>>');
+        $this->_put('/ViewerPreferences <</PrintScaling /None>>');
     }
 }
