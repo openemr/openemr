@@ -32,7 +32,7 @@ class FaxStatus
     public function __construct()
     {
         $this->FaxResult = 0;
-        $this->State = FaxState::IDLE;
+        $this->State = FaxState::IDLE->value;
         $this->PagesDelivered = 0;
         $this->ConnectTime = 0;
         $this->ConnectSpeed = 0;
