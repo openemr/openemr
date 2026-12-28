@@ -28,6 +28,8 @@ require_once __DIR__ . '/../../../../library/appointments.inc.php';
 
 final class PatientAppointmentsCalendarTest extends TestCase
 {
+    private const TITLE = 'phpunit-patient-appointments';
+
     private int $pid;
 
     protected function setUp(): void
@@ -42,8 +44,8 @@ final class PatientAppointmentsCalendarTest extends TestCase
     {
         ServiceContainer::reset();
         QueryUtils::sqlStatementThrowException(
-            'DELETE FROM openemr_postcalendar_events WHERE pc_pid = ?',
-            [(string) $this->pid]
+            'DELETE FROM openemr_postcalendar_events WHERE pc_pid = ? AND pc_title = ?',
+            [(string) $this->pid, self::TITLE]
         );
     }
 
@@ -96,10 +98,11 @@ final class PatientAppointmentsCalendarTest extends TestCase
                 pc_catid, pc_aid, pc_pid, pc_multiple, pc_title, pc_eventDate, pc_endDate,
                 pc_startTime, pc_endTime, pc_duration, pc_recurrtype, pc_recurrspec
             )
-            VALUES (9, 1, ?, 0, 'phpunit-patient-appointments', ?, ?, ?, ?, 900, ?, ?)
+            VALUES (9, 1, ?, 0, ?, ?, ?, ?, ?, 900, ?, ?)
             SQL,
             [
                 (string) $this->pid,
+                self::TITLE,
                 $date,
                 $repeatUntil,
                 $start,
