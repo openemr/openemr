@@ -1191,6 +1191,7 @@ class Document extends ORDataObject
                 QueryUtils::inTransaction(fn() => $this->persistInCategory($category_id));
             } catch (SqlQueryException $e) {
                 ServiceContainer::getLogger()->error('A new document was not stored', ['category_id' => $category_id, 'exception' => $e]);
+                // Keep the stored file: when the connection drops during COMMIT, the row may exist and need it.
                 // Some callers read only the ID, so it must not name the row that was rolled back.
                 $this->set_id('');
                 return xl('The document could not be saved');
@@ -1244,7 +1245,14 @@ class Document extends ORDataObject
      */
     private function persistInCategory(mixed $categoryId): void
     {
-        $this->persist();
+        // Without this, persist() ends the request when the database refuses the row.
+        $throwsOnError = $this->shouldthrowExceptionOnError();
+        $this->setThrowExceptionOnError(true);
+        try {
+            $this->persist();
+        } finally {
+            $this->setThrowExceptionOnError($throwsOnError);
+        }
         $this->populate();
         $documentId = $this->get_id();
         if (is_numeric($documentId) && is_numeric($categoryId)) {

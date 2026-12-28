@@ -22,6 +22,7 @@ use OpenEMR\BC\DatabaseConnectionOptions;
 use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Database\SqlQueryException;
 use OpenEMR\Core\OEGlobalsBag;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Filesystem\Filesystem;
 
@@ -75,9 +76,10 @@ final class DocumentCategoryTransactionTest extends TestCase
     }
 
     /** Document::can_access() allows a document that has no category, so one must never be stored. */
-    public function testADocumentWhoseCategoryCannotBeSavedIsNotStored(): void
+    #[DataProvider('tablesWritten')]
+    public function testADocumentThatCannotBeSavedWithItsCategoryIsNotStored(string $table): void
     {
-        $result = $this->whileLinksAreLocked($this->createDocument(...));
+        $result = $this->whileLocked($table, $this->createDocument(...));
 
         $this->assertSame(xl('The document could not be saved'), $result, 'the caller is told');
         $this->assertSame([], $this->storedCategories());
@@ -87,7 +89,7 @@ final class DocumentCategoryTransactionTest extends TestCase
 
     public function testAnUploadGoesOnToTheNextFileWhenOneCannotBeSaved(): void
     {
-        $errors = $this->whileLinksAreLocked(fn(): mixed => $this->upload(['first.txt', 'second.txt']));
+        $errors = $this->whileLocked('categories_to_documents', fn(): mixed => $this->upload(['first.txt', 'second.txt']));
 
         $this->assertIsString($errors);
         $this->assertSame(2, substr_count($errors, xl('The document could not be saved')), 'each file is tried and reported');
@@ -98,9 +100,10 @@ final class DocumentCategoryTransactionTest extends TestCase
     }
 
     /** Only the caller can roll back its transaction, so it has to get the exception. */
-    public function testAFailureInACallersTransactionReachesTheCaller(): void
+    #[DataProvider('tablesWritten')]
+    public function testAFailureInACallersTransactionReachesTheCaller(string $table): void
     {
-        $caught = $this->whileLinksAreLocked(function (): ?SqlQueryException {
+        $caught = $this->whileLocked($table, function (): ?SqlQueryException {
             try {
                 QueryUtils::inTransaction($this->createDocument(...));
             } catch (SqlQueryException $e) {
@@ -131,6 +134,16 @@ final class DocumentCategoryTransactionTest extends TestCase
         $this->assertSame('the caller failed', $caught->getMessage());
         $this->assertSame([0, 0], $this->savedCounts());
         $this->assertSame([], $this->storedCategories());
+    }
+
+    /**
+     * @return array<string, array{string}>
+     *
+     * @codeCoverageIgnore Data providers run before coverage instrumentation starts.
+     */
+    public static function tablesWritten(): array
+    {
+        return ['the document' => ['documents'], 'its category link' => ['categories_to_documents']];
     }
 
     private function createDocument(): string
@@ -191,19 +204,19 @@ final class DocumentCategoryTransactionTest extends TestCase
     }
 
     /**
-     * Runs $action while another connection locks the category links, so saving a new one times out.
+     * Runs $action while another connection locks a table, so saving a new row in it times out.
      *
      * @template T
      * @param callable(): T $action
      * @return T
      */
-    private function whileLinksAreLocked(callable $action): mixed
+    private function whileLocked(string $table, callable $action): mixed
     {
         $timeout = self::int(QueryUtils::fetchSingleValue('SELECT @@SESSION.innodb_lock_wait_timeout AS seconds', 'seconds'));
         QueryUtils::sqlStatementThrowException('SET SESSION innodb_lock_wait_timeout = 1');
         $this->other->beginTransaction();
         try {
-            $this->other->fetchAllAssociative('SELECT document_id FROM categories_to_documents FOR UPDATE');
+            $this->other->fetchAllAssociative('SELECT 1 FROM ' . QueryUtils::escapeTableName($table) . ' FOR UPDATE');
             return $action();
         } finally {
             $this->other->rollBack();
