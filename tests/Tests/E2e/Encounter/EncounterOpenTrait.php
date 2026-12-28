@@ -56,7 +56,7 @@ trait EncounterOpenTrait
         }
 
         if ($login) {
-            $this->login(LoginTestData::username, LoginTestData::password);
+            $this->login(LoginTestData::USERNAME, LoginTestData::PASSWORD);
         }
         if ($openPatient) {
             $this->patientOpenIfExist(PatientTestData::FNAME, PatientTestData::LNAME, PatientTestData::DOB, PatientTestData::SEX, false);
