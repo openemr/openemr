@@ -837,7 +837,7 @@ function getContent()
             header('Content-Disposition: attachment; filename="' . basename($archive_name) . '"');
 
             ob_end_clean();
-            @readfile($archive_name) or error_log("Archive temp file not found: " . $archive_name);
+            @readfile($archive_name) || error_log("Archive temp file not found: " . $archive_name);
 
             unlink($archive_name);
         } else {

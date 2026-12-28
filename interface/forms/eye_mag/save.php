@@ -109,7 +109,7 @@ $PMSFH_SAVE = ($_REQUEST['PMSFH_save'] ?? '') === '1';
 // copy_from and the patient, but no encounter, id or mode. The copy branch below
 // checks those itself.
 $COPY_REQUEST = $request->request->getString('copy') !== '';
-if ($encounter == "" && !$id && !$AJAX_PREFS && !$PMSFH_SAVE && !$COPY_REQUEST && (($requestMode !== "retrieve") or ($requestMode === "show_PDF"))) {
+if ($encounter == "" && !$id && !$AJAX_PREFS && !$PMSFH_SAVE && !$COPY_REQUEST && ($requestMode !== "retrieve" || $requestMode === "show_PDF")) {
     echo "Sorry Charlie..."; // should lead to a database of errors for explanation.
     exit;
 }
@@ -1127,17 +1127,7 @@ if (($_REQUEST["mode"]  ?? '') == "new") {
             while ($row = sqlFetchArray($result)) {
                 // exclude critical columns/fields and those needing special processing from update
                 if (
-                    $row['Field'] == 'id' or
-                    $row['Field'] == 'date' or
-                    $row['Field'] == 'pid' or
-                    $row['Field'] == 'user' or
-                    $row['Field'] == 'groupname' or
-                    $row['Field'] == 'authorized' or
-                    $row['Field'] == 'LOCKED' or
-                    $row['Field'] == 'LOCKEDBY' or
-                    $row['Field'] == 'activity' or
-                    $row['Field'] == 'PLAN' or
-                    $row['Field'] == 'Resource'
+                    in_array($row['Field'], ['id', 'date', 'pid', 'user', 'groupname', 'authorized', 'LOCKED', 'LOCKEDBY', 'activity', 'PLAN', 'Resource'])
                 ) {
                     continue;
                 }

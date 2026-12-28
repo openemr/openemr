@@ -627,7 +627,7 @@ class HTML_TreeMenu_DHTML extends HTML_TreeMenu_Presentation
             );
         }
 
-        if ($this->maxDepth > 0 and $currentDepth == $this->maxDepth) {
+        if ($this->maxDepth > 0 && $currentDepth == $this->maxDepth) {
             $maxDepthPrefix = $prefix;
         }
 

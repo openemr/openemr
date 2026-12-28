@@ -1162,7 +1162,7 @@ class Events extends Base
     {
         foreach ($haystack as $key => $value) {
             $current_key = $key;
-            if ($needle === $value or (is_array($value) && $this->recursive_array_search($needle, $value))) {
+            if ($needle === $value || is_array($value) && $this->recursive_array_search($needle, $value)) {
                 return true;
             }
         }

@@ -110,7 +110,7 @@ $pid_list = [];
 $apptdate_list = [];
 
 
-if (!empty($session->get('pidList')) and $form_fill == 2) {
+if (!empty($session->get('pidList')) && $form_fill == 2) {
     $pid_list = $session->get('pidList');
     // If PID list is in Session, then Appt. Date list is expected to be a parallel array
     $apptdate_list = $session->get('apptdateList');

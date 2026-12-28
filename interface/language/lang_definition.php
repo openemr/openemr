@@ -254,11 +254,11 @@ if (!empty($_POST['edit'])) {
 
                 $isShow = false; // flag if passes the definition filter
             $stringTemp = '<tr><td>' . text($row['constant_name']) . '</td>';
-            $def = ($row['definition'] == '' or $row['definition'] == 'NULL') ? " " : $row['definition'];
+            $def = ($row['definition'] == '' || $row['definition'] == 'NULL') ? " " : $row['definition'];
 
             $stringTemp .= '<td>' . text($def) . '</td>';
             $row = sqlFetchArray($res); // jump one to get the second language selected
-            if ($row['def_id'] == '' or $row['def_id'] == 'NULL') {
+            if ($row['def_id'] == '' || $row['def_id'] == 'NULL') {
                 $cons_name = "cons_id[" . $row['cons_id'] . "]";
                 if ($lang_filter_def === '%') {
                     $isShow = true;

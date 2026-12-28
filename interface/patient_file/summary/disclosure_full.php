@@ -38,7 +38,7 @@ $authAddonly = AclMain::aclCheckCore('patients', 'disclosure', '', 'addonly');
 $res = sqlQuery("select username from users where username=?", [$session->get("authUser")]);
 $uname = $res["username"];
 // if the mode variable is set to disclosure, retrieve the values from 'disclosure_form ' in record_disclosure.php to store it in database.
-if (isset($_POST["mode"]) and  $_POST["mode"] == "disclosure") {
+if (isset($_POST["mode"]) && $_POST["mode"] == "disclosure") {
     CsrfUtils::checkCsrfInput(INPUT_POST, dieOnFail: true);
 
     $dates = trim((string) $_POST['dates']);
@@ -46,7 +46,7 @@ if (isset($_POST["mode"]) and  $_POST["mode"] == "disclosure") {
     $recipient_name = trim((string) $_POST['recipient_name']);
     $disclosure_desc = trim((string) $_POST['desc_disc']);
     $disclosure_id = trim($_POST['disclosure_id'] ?? '');
-    if (isset($_POST["updatemode"]) and $_POST["updatemode"] == "disclosure_update") {
+    if (isset($_POST["updatemode"]) && $_POST["updatemode"] == "disclosure_update") {
         if (!$authWrite) {
             echo xlt('Not Authorized');
             exit;

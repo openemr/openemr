@@ -171,7 +171,7 @@ $oemr_ui = new OemrUI($arrOeUiSettings);
                 $result = sqlStatement($sql, $sqlBindArray);
                 $total = sqlNumRows($result) != 0 ? sqlNumRows($result) : 0;
 
-                if ($begin == "" or $begin == 0) {
+                if ($begin == "" || $begin == 0) {
                     $begin = 0;
                 }
 

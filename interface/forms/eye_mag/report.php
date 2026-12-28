@@ -1981,7 +1981,7 @@ function narrative($pid, $encounter, $cols, $form_id, $choice = 'full'): void
                     <tr>
                         <td style="text-align:left;vertical-align:top;padding:1px;">
                             <b><u><?php echo xlt('Additional Findings'); ?>:</u></b>
-                        <?php if ($ACT == 'on' and $MOTILITYNORMAL == 'on') { ?>
+                        <?php if ($ACT == 'on' && $MOTILITYNORMAL == 'on') { ?>
                                 <span id="ACTNORMAL_CHECK" name="ACTNORMAL_CHECK">
                             <?php echo xlt('Orthophoric'); ?>
               </span>
@@ -2136,7 +2136,7 @@ function narrative($pid, $encounter, $cols, $form_id, $choice = 'full'): void
                             if ($ODCOLOR || $OSCOLOR || $ODREDDESAT || $OSREDDESAT || $ODCOINS || $OSCOINS || $ODNPA || $OSNPA || ($NPA ?? null) || $NPC || $STEREOPSIS) { ?>
                                         <!-- start of NEURO exam -->
                                         <?php
-                                        if ($ODCOLOR or $OSCOLOR) { ?>
+                                        if ($ODCOLOR || $OSCOLOR) { ?>
                                             <tr>
                                                 <td style="text-align:right;
                                         flex-wrap: wrap;
@@ -2151,7 +2151,7 @@ function narrative($pid, $encounter, $cols, $form_id, $choice = 'full'): void
                                             <?php
                                         }
 
-                                        if ($ODREDDESAT or $OSREDDESAT) { ?>
+                                        if ($ODREDDESAT || $OSREDDESAT) { ?>
                                             <tr>
                                                 <td style="text-align:right;
                                         flex-wrap: wrap;
@@ -2168,7 +2168,7 @@ function narrative($pid, $encounter, $cols, $form_id, $choice = 'full'): void
                                             <?php
                                         }
 
-                                        if ($ODCOINS or $OSCOINS) { ?>
+                                        if ($ODCOINS || $OSCOINS) { ?>
                                             <tr>
                                                 <td style="text-align:right;
                                         flex-wrap: wrap;
@@ -2185,7 +2185,7 @@ function narrative($pid, $encounter, $cols, $form_id, $choice = 'full'): void
                                             <?php
                                         }
 
-                                        if ($ODNPA or $OSNPA) { ?>
+                                        if ($ODNPA || $OSNPA) { ?>
                                             <tr>
                                                 <td style="text-align:right;
                                         flex-wrap: wrap;
@@ -2202,7 +2202,7 @@ function narrative($pid, $encounter, $cols, $form_id, $choice = 'full'): void
                                             <?php
                                         }
 
-                                        if ($ODNPC or $OSNPC) { ?>
+                                        if ($ODNPC || $OSNPC) { ?>
                                             <tr>
                                                 <td style="text-align:right;font-weight:bold;"><?php echo xlt('NPC{{near point of convergence}}'); ?>
                                                     :&nbsp;
@@ -2212,7 +2212,7 @@ function narrative($pid, $encounter, $cols, $form_id, $choice = 'full'): void
                                             <?php
                                         }
 
-                                        if ($DACCDIST or $DACCNEAR or $CACCDIST or $CACCNEAR) { ?>
+                                        if ($DACCDIST || $DACCNEAR || $CACCDIST || $CACCNEAR) { ?>
                                             <tr style="text-decoration:underline;">
                                                 <td></td>
                                                 <td style="text-align:center;font-weight:bold;"><?php echo xlt('Distance'); ?> </td>
@@ -2221,7 +2221,7 @@ function narrative($pid, $encounter, $cols, $form_id, $choice = 'full'): void
                                             <?php
                                         }
 
-                                        if ($DACCDIST or $DACCNEAR) { ?>
+                                        if ($DACCDIST || $DACCNEAR) { ?>
                                             <tr>
                                                 <td style="text-align:right;font-weight:bold;"><?php echo xlt('Divergence Amps'); ?>:
                                                 </td>
@@ -2231,7 +2231,7 @@ function narrative($pid, $encounter, $cols, $form_id, $choice = 'full'): void
                                             <?php
                                         }
 
-                                        if ($CACCDIST or $CACCNEAR) { ?>
+                                        if ($CACCDIST || $CACCNEAR) { ?>
                                             <tr>
                                                 <td style="text-align:right;font-weight:bold;"><?php echo xlt('Convergence Amps'); ?>:
                                                 </td>
