@@ -281,7 +281,8 @@ if (!isset($_GET['render_group_assignments'])) {
                             <select name='searchby' id='searchby' class="form-control form-control-sm ml-1">
                                 <option value="Last"><?php echo xlt('Name'); ?></option>
                                 <option value='Issues'<?php if (!empty($searchby) && ($searchby === 'Issues')) {
-                                    echo ' selected'; } ?>><?php echo xlt('Problems or Code'); ?></option>
+                                    echo ' selected';
+                                                      } ?>><?php echo xlt('Problems or Code'); ?></option>
                             </select>
                             <div class='input-group'>
                                 <input type='text' class="form-control form-control-sm" id='searchparm' name='searchparm' value='<?php echo attr($_REQUEST['searchparm'] ?? ''); ?>' title='<?php echo xla('If name, any part of lastname or lastname,firstname') ?>' placeholder='<?php echo xla('Search criteria.') ?>' />

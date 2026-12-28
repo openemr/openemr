@@ -34,6 +34,13 @@ class ModulesApplication
     const MODULE_TYPE_LAMINAS = 1;
 
     /**
+     * Laminas modules OpenEMR no longer ships. Until its database upgrade has run, a site still lists them as
+     * active, and Laminas throws for an active module that has no code. That would stop every page, the upgrade's
+     * included. They also stay off when a site copies a release over its old files and keeps the old folder.
+     */
+    private const RETIRED_LAMINAS_MODULES = ['Ccr'];
+
+    /**
      * The application reference pointer for the zend mvc modules application
      *
      * @var Application
@@ -151,8 +158,10 @@ class ModulesApplication
         $modulePaths ??= self::getDefaultZendModulePaths($zendConfigurationPath);
         $db_modules = [];
         foreach (static::fetchEnabledZendModules() as $row) {
-            $moduleNameValue = $row["mod_name"] ?? '';
-            $moduleName = is_string($moduleNameValue) ? $moduleNameValue : '';
+            $moduleName = $row['mod_name'] ?? null;
+            if (!is_string($moduleName) || in_array($moduleName, self::RETIRED_LAMINAS_MODULES, true)) {
+                continue;
+            }
             $moduleDirectoryValue = $row['mod_directory'] ?? '';
             $moduleDirectory = is_string($moduleDirectoryValue) && $moduleDirectoryValue !== '' ? $moduleDirectoryValue : $moduleName;
             if (self::isZendModuleResolvable($moduleName, $modulePaths)) {
@@ -176,7 +185,18 @@ class ModulesApplication
         return $db_modules;
     }
 
-    /** @return array<array<string, mixed>> */
+    /**
+     * Drops the modules OpenEMR no longer ships from a list of active Laminas modules.
+     *
+     * @param array<string> $moduleNames
+     * @return list<string>
+     */
+    public static function withoutRetiredLaminasModules(array $moduleNames): array
+    {
+        return array_values(array_diff($moduleNames, self::RETIRED_LAMINAS_MODULES));
+    }
+
+    /** @return list<array<mixed>> */
     protected static function fetchEnabledZendModules(): array
     {
         return QueryUtils::fetchRecordsNoLog(

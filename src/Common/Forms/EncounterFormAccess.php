@@ -98,12 +98,14 @@ final class EncounterFormAccess
         $sessionPid ??= PatientSessionUtil::getPid();
         $owner = self::fetchFormOwner($formId, $formDir);
 
-        if (!self::isFormOwnedBySession(
-            $owner['pid'] ?? null,
-            $sessionPid,
-            $owner['encounter'] ?? null,
-            $sessionEncounter,
-        )) {
+        if (
+            !self::isFormOwnedBySession(
+                $owner['pid'] ?? null,
+                $sessionPid,
+                $owner['encounter'] ?? null,
+                $sessionEncounter,
+            )
+        ) {
             AccessDeniedHelper::deny(
                 sprintf('Form %d/%s not accessible by session pid %d', $formId, $formDir, $sessionPid),
                 'security-access',

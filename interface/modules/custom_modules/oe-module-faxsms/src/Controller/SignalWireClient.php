@@ -71,9 +71,11 @@ class SignalWireClient extends AppDispatch implements FaxChannelInterface, FaxDo
             $this->credentials = $this->getCredentials();
 
             // Initialize SignalWire client only if credentials are complete
-            if (!empty($this->credentials['space_url']) &&
+            if (
+                !empty($this->credentials['space_url']) &&
                 !empty($this->credentials['project_id']) &&
-                !empty($this->credentials['api_token'])) {
+                !empty($this->credentials['api_token'])
+            ) {
                 $this->client = new Client(
                     $this->credentials['project_id'],
                     $this->credentials['api_token'],
@@ -444,8 +446,10 @@ class SignalWireClient extends AppDispatch implements FaxChannelInterface, FaxDo
             $faxes = $this->client->fax->v1->faxes->read(['dateCreatedAfter' => $since], self::FAX_LIST_LIMIT);
             $count = 0;
             foreach ($faxes as $fax) {
-                if ((($fax->direction ?? '') === 'inbound')
-                    && in_array($fax->status ?? '', self::TERMINAL_FAX_STATUSES, true)) {
+                if (
+                    (($fax->direction ?? '') === 'inbound')
+                    && in_array($fax->status ?? '', self::TERMINAL_FAX_STATUSES, true)
+                ) {
                     $count++;
                 }
             }

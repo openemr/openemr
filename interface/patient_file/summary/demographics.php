@@ -906,7 +906,7 @@ $oemr_ui = new OemrUI($arrOeUiSettings);
 
                 <?php } elseif ($active_reminders || $all_allergy_alerts) { ?>
             openReminderPopup();
-            <?php } ?>
+                <?php } ?>
             <?php } elseif ($active_reminders || $all_allergy_alerts) { ?>
             openReminderPopup();
             <?php } ?>
@@ -1079,7 +1079,7 @@ $oemr_ui = new OemrUI($arrOeUiSettings);
         font-size: <?php echo attr($FONTSIZE); ?>rem;
       }
 
-      <?php } ?>
+        <?php } ?>
       :root {
         --white: #fff;
         --bg: hsl(0 0% 90%);

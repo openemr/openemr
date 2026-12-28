@@ -82,7 +82,7 @@ switch ($postAction) {
         foreach ($_POST['new_objects'] as $row) {
             [$value, $order, $name] = $row;
 
-            if (!empty($value) AND !empty($name)) {
+            if (!empty($value) and !empty($name)) {
                 $object_id= $gacl_api->add_object($_POST['section_value'], $name, $value, $order, 0, $object_type);
             }
         }
@@ -157,4 +157,3 @@ $smarty->assign("phpgacl_schema_version", $gacl_api->get_schema_version());
 $smarty->assign("CSRF_TOKEN_FORM", CsrfUtils::collectCsrfToken(session: $session));
 
 $smarty->display('phpgacl/edit_objects.tpl');
-?>

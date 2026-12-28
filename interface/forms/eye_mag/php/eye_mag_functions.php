@@ -3734,13 +3734,15 @@ function menu_overhaul_left($pid, $encounter): void
                     <tr>
                         <td class="right"><span style="font-weight:bold;"><?php echo xlt("PCP"); ?>:</span>&nbsp;</td>
                         <td class="left"> <span id="pcp_name"><?php echo text($pcp_data['fname'] ?? '') . " " . text($pcp_data['lname'] ?? ''); ?><?php if ($pcp_data['suffix'] ?? '') {
-                                    echo ", " . text($pcp_data['suffix']);} ?></span></td>
+                                    echo ", " . text($pcp_data['suffix']);
+                                                              } ?></span></td>
                         </td>
                     </tr>
 
                     <tr><td class="right" nowrap><span style="font-weight:bold;"><?php echo xlt("Referred By"); ?>:</span>&nbsp;</td>
                         <td class="left"> <span id="ref_name"><?php echo text($ref_data['fname'] ?? '') . " " . text($ref_data['lname'] ?? ''); ?><?php if ($ref_data['suffix'] ?? '') {
-                                    echo ", " . text($ref_data['suffix']);} ?></span></td>
+                                    echo ", " . text($ref_data['suffix']);
+                                                              } ?></span></td>
                         </tr>
                     <tr><td class="right"><span style="font-weight:bold;"><?php echo xlt("Insurance"); ?>:</span>&nbsp;</td><td class="left">&nbsp;<?php echo text($ins_coA); ?></td></tr>
                     <tr><td class="right"><span style="font-weight:bold;"><?php echo xlt("Secondary"); ?>:</span>&nbsp;</td><td class="left">&nbsp;<?php echo text($ins_coB); ?></td></tr>
@@ -4611,9 +4613,11 @@ function display_GlaucomaFlowSheet($pid, $bywhat = 'byday'): string
         for ($k = 0; $k < count($VISITS_date); $k++) {
             if ($date_OU[$a] == $VISITS_date[$k]) {
                 if (preg_match('/[a-z]/i', ($ODIOP[$k]['IOP'] ?? ''))) {
-                    $ODIOP[$k]['IOP'] = '';}
+                    $ODIOP[$k]['IOP'] = '';
+                }
                 if (preg_match('/[a-z]/i', ($OSIOP[$k]['IOP'] ?? ''))) {
-                    $OSIOP[$k]['IOP'] = '';}
+                    $OSIOP[$k]['IOP'] = '';
+                }
                 $OD_values[$a] = ($ODIOP[$k]['IOP'] ?? '');
                 $OD_methods[$a] = $ODIOP[$k]['method'] ?? '';
                 $OS_values[$a] = $OSIOP[$k]['IOP'] ?? '';
@@ -5346,7 +5350,7 @@ function display_VisualAcuities($pid = 0): string
                         }
                         if ($VA_CTLODVA || $VA_CTLOSVA) { ?>
                                 <th colspan="2" class="vactl_class"><?php echo xlt('CTL{{abbr Contact Lens Refraction acuity}}'); ?></th>
-                            <?php  }  ?>
+                        <?php  }  ?>
                     </tr>
                     <tr class="bold underline text-center">
                         <td><?php echo xlt('Date'); ?></td>
@@ -5412,7 +5416,7 @@ function display_VisualAcuities($pid = 0): string
                                 }
                                 if ($VA_CTLODVA || $VA_CTLOSVA) { ?>
                                             <td class="vactl_class"><?php echo text($prior['CTLODVA']); ?></td><td class="vactl_class"><?php echo text($prior['CTLOSVA']); ?></td>
-                                        <?php } ?>
+                                <?php } ?>
                                 </tr>
 
                                 <?php
@@ -5810,7 +5814,8 @@ function generate_specRx($W)
                           <td rowspan="2"><?php echo xlt('Dist{{distance}}'); ?></td>
                           <td style="font-weight:bold;"><?php echo xlt('OD{{right eye}}'); ?>:</td>
                           <td><?php if (!empty(${"ODSPH_$W"})) {
-                                echo ${"ODSPH_$W"};} ?><input type="text" class="sphere" id="ODSPH_<?php echo attr($W); ?>" name="ODSPH_<?php echo attr($W); ?>"  value="<?php echo attr($ODSPH ?? ''); ?>" tabindex="<?php echo attr($W); ?>0100"></td>
+                                echo ${"ODSPH_$W"};
+                              } ?><input type="text" class="sphere" id="ODSPH_<?php echo attr($W); ?>" name="ODSPH_<?php echo attr($W); ?>"  value="<?php echo attr($ODSPH ?? ''); ?>" tabindex="<?php echo attr($W); ?>0100"></td>
                           <td><input type="text" class="cylinder" id="ODCYL_<?php echo attr($W); ?>" name="ODCYL_<?php echo attr($W); ?>"  value="<?php echo attr($ODCYL ?? ''); ?>" tabindex="<?php echo attr($W); ?>0101"></td>
                           <td><input type="text" class="axis" id="ODAXIS_<?php echo attr($W); ?>" name="ODAXIS_<?php echo attr($W); ?>" value="<?php echo attr($ODAXIS ?? ''); ?>" tabindex="<?php echo attr($W); ?>0102"></td>
                           <td><input type="text" class="acuity" id="ODVA_<?php echo attr($W); ?>" name="ODVA_<?php echo attr($W); ?>" value="<?php echo attr($ODVA ?? ''); ?>" tabindex="<?php echo attr($W); ?>0108"></td>
@@ -6191,7 +6196,7 @@ function display_refractive_data($encounter_data): void
                                 <td></td>
                                 <td colspan="8" class="text-left" style="font-size:10px;"><?php echo text($COMMENTS); ?></td>
                             </tr>
-                                        <?php }
+                    <?php }
             }
             ?>
             <tr><td colspan="10">--------------------------------------------------------</td></tr>

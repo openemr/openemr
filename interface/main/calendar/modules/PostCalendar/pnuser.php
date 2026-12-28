@@ -131,7 +131,8 @@ function postcalendar_user_search(): string
     $tpl->assign('keywords_value', $k);
     $tpl->assign('keywords_andor', $k_andor);
     $pc_category = pnVarCleanFromInput('pc_category');
-    $pc_facility = pnVarCleanFromInput('pc_facility');
+    // index.php resolves the facility into the session, and the event query filters by it.
+    $pc_facility = SessionWrapperFactory::getInstance()->getActiveSession()->get('pc_facility');
     $pc_topic = pnVarCleanFromInput('pc_topic');
     $submit = pnVarCleanFromInput('submit');
     $event_dur_hours = pnVarCleanFromInput('event_dur_hours');

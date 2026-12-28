@@ -1797,11 +1797,6 @@ $ignoreErrors[] = [
     'path' => __DIR__ . '/../../interface/modules/zend_modules/module/Carecoordination/src/Carecoordination/Model/CarecoordinationTable.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Property Carecoordination\\\\Model\\\\CcdTable\\:\\:\\$ccd_data_array has no type specified\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../interface/modules/zend_modules/module/Carecoordination/src/Carecoordination/Model/CcdTable.php',
-];
-$ignoreErrors[] = [
     'message' => '#^Property Carecoordination\\\\Model\\\\CcdaServiceRequestModelGenerator\\:\\:\\$createdtime has no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/modules/zend_modules/module/Carecoordination/src/Carecoordination/Model/CcdaServiceRequestModelGenerator.php',
@@ -1855,21 +1850,6 @@ $ignoreErrors[] = [
     'message' => '#^Property Carecoordination\\\\Model\\\\Moduleconfig\\:\\:\\$inputFilter has no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/modules/zend_modules/module/Carecoordination/src/Carecoordination/Model/Moduleconfig.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^Property Ccr\\\\Controller\\\\CcrController\\:\\:\\$ccrTable has no type specified\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../interface/modules/zend_modules/module/Ccr/src/Ccr/Controller/CcrController.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^Property Ccr\\\\Controller\\\\CcrController\\:\\:\\$listenerObject has no type specified\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../interface/modules/zend_modules/module/Ccr/src/Ccr/Controller/CcrController.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^Property Ccr\\\\Model\\\\Ccr\\:\\:\\$inputFilter has no type specified\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../interface/modules/zend_modules/module/Ccr/src/Ccr/Model/Ccr.php',
 ];
 $ignoreErrors[] = [
     'message' => '#^Property Documents\\\\Controller\\\\DocumentsController\\:\\:\\$documentsTable has no type specified\\.$#',

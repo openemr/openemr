@@ -161,7 +161,7 @@ $oemr_ui = new OemrUI($arrOeUiSettings);
                                             </table>
                                         </div>
                                     </div>
-                                    <?php } ?>
+                                <?php } ?>
                             </div>
                         </fieldset>
                         <hr/>

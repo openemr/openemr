@@ -15,18 +15,23 @@
 namespace Documents\Controller;
 
 use Application\Listener\Listener;
-use Document;
 use Documents\Model\DocumentsTable;
+use Documents\Plugin\Documents;
 use DOMDocument;
 use Laminas\Mvc\Controller\AbstractActionController;
 use OpenEMR\Common\Crypto\KeyVersion;
 use OpenEMR\Common\Crypto\PasswordBasedCrypto;
+use OpenEMR\Common\Documents\UploadedDocumentStore;
+use OpenEMR\Common\Utils\ValidationUtils;
 use OpenEMR\Common\Utils\XmlUtils;
 use OpenEMR\Core\OEGlobalsBag;
 use XSLTProcessor;
 
 class DocumentsController extends AbstractActionController
 {
+    /** Where uploadAction() stores the files of this request. */
+    public readonly UploadedDocumentStore $uploadStore;
+
     protected $documentsTable;
     protected $listenerObject;
 
@@ -34,6 +39,7 @@ class DocumentsController extends AbstractActionController
     {
         $this->listenerObject = new Listener();
         $this->documentsTable = $table;
+        $this->uploadStore = new UploadedDocumentStore();
     }
 
     public function getDocumentsTable()
@@ -89,7 +95,9 @@ class DocumentsController extends AbstractActionController
                 $file_name = $dateStamp . "_" . basename((string) $file["name"]);
                 $file["name"] = $file_name;
 
-                if ($file['type'] != 'text/xml' && $file['type'] != 'application/xml') {
+                $mimeType = $file['type'];
+                if (!in_array($mimeType, ['text/xml', 'application/xml'], true)) {
+                    $this->uploadStore->reject('not an XML file, or the upload did not finish');
                     continue;
                 }
                 $documents[$i] = [
@@ -124,8 +132,7 @@ class DocumentsController extends AbstractActionController
                     $file['size'] = filesize($file['tmp_name']);
                 }
 
-                $ob = new Document();
-                $ret = $ob->createDocument($pid, $category_id, $file_name, $file['type'], $filetext, '', 1, 0);
+                $this->uploadStore->store(is_string($pid) ? $pid : '', ValidationUtils::validateInt($category_id) ?: 0, $file_name, $mimeType, (string) $filetext);
             }
         }
     }
@@ -144,7 +151,6 @@ class DocumentsController extends AbstractActionController
             'image/gif',
             'text/plain',
             'text/html',
-            'text/xml',
         ];
 
         $request = $this->getRequest();
@@ -158,12 +164,27 @@ class DocumentsController extends AbstractActionController
         $contentType = $result['mimetype'];
 
         // @see Documents/Plugin/Documents
-        $document = $this->Documents()->getDocument($documentId, $doEncryption, $encryptionKey);
+        $document = Documents::getDocument(
+            is_numeric($documentId) ? (int) $documentId : 0,
+            $doEncryption,
+            is_string($encryptionKey) ? $encryptionKey : ''
+        );
         $categoryIds = $this->getDocumentsTable()->getCategoryIDs(['CCD', 'CCR', 'CCDA']);
-        if (in_array($result['category_id'], $categoryIds) && $contentType == 'text/xml' && !$doEncryption) {
-            $xml = XmlUtils::loadString((string) $document);
+        $isClinicalDocument = is_array($result) && is_array($categoryIds) && in_array($result['category_id'], $categoryIds);
+        // The upload accepts either MIME type for clinical documents, and both open with a stylesheet.
+        // A download of application/xml keeps the stored content.
+        $isXml = in_array($contentType, ['text/xml', 'application/xml'], true);
+        $hasStylesheet = $isClinicalDocument && !$doEncryption
+            && ($contentType === 'text/xml' || ($isXml && $type === 'inline'));
+        $xml = $hasStylesheet ? XmlUtils::tryLoadString($document, LIBXML_PARSEHUGE) : null;
+        if ($xml === null && $isXml && $type === 'inline') {
+            // A script in the XML would run with the user's session, so without a stylesheet it isn't shown, only
+            // downloaded. That also covers a document that is not valid XML.
+            $type = 'attachment';
+        }
+        if ($xml !== null) {
             $xsl = new DomDocument();
-            $qrda = $xml->templateId[2]['root'];
+            $qrda = $xml->templateId[2]['root'] ?? null;
             $style = match ($result['category_id']) {
                 $categoryIds['CCD'] => 'ccd.xsl',
                 $categoryIds['CCR'] => 'ccr.xsl',
@@ -182,11 +203,9 @@ class DocumentsController extends AbstractActionController
         }
 
         if ($type === "inline" && !$doEncryption) {
-            if (in_array($result['mimetype'], $previewAvailableFiles)) {
-                if (in_array($result['category_id'], $categoryIds) && $contentType == 'text/xml') {
-                    $contentType = 'text/html';
-                }
-            } else {
+            if ($xml !== null) {
+                $contentType = 'text/html';
+            } elseif (!in_array($contentType, $previewAvailableFiles)) {
                 $skip_headers = true;
             }
         } else {

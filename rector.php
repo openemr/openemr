@@ -24,6 +24,7 @@ use OpenEMR\Rector\Rules\StrictBase64DecodeToConstantTimeRector;
 use Rector\Caching\ValueObject\Storage\FileCacheStorage;
 use Rector\CodeQuality\Rector\Equal\UseIdenticalOverEqualWithSameTypeRector;
 use Rector\CodingStyle\Rector\ArrowFunction\ArrowFunctionDelegatingCallToFirstClassCallableRector;
+use Rector\CodingStyle\Rector\FuncCall\StrictArraySearchRector;
 use Rector\Config\RectorConfig;
 use Rector\DeadCode\Rector\If_\RemoveAlwaysTrueIfConditionRector;
 use Rector\Php80\Rector\Class_\ClassPropertyAssignToConstructorPromotionRector;
@@ -196,6 +197,15 @@ return RectorConfig::configure()
         // a breaking change and gets its own PR, which removes these skips.
         AddVoidReturnTypeWhereNoReturnRector::class,
         ReturnTypeFromStrictTypedPropertyRector::class,
+        // These files search values whose types are not known at the call,
+        // so a strict search could miss matches the loose one finds. Remove
+        // the skip once the inputs are typed at their source:
+        // https://github.com/openemr/openemr/issues/16947
+        StrictArraySearchRector::class => [
+            __DIR__ . '/src/Billing/EdiHistory/X12File.php',
+            __DIR__ . '/src/Gacl/GaclApi.php',
+            __DIR__ . '/src/Services/PatientIssuesService.php',
+        ],
     ])
     ->withCache(
         // ensure file system caching is used instead of in-memory
@@ -252,7 +262,7 @@ return RectorConfig::configure()
     )
     ->withDeadCodeLevel(30)
     ->withCodeQualityLevel(31)
-    ->withCodingStyleLevel(10)
+    ->withCodingStyleLevel(11)
     // vendor/rector/rector/src/Config/Level/TypeDeclarationLevel.php shows the coverage levels
     ->withTypeCoverageLevel(23)
     // vendor/rector/rector/src/Config/Level/TypeDeclarationDocblocksLevel.php shows the docblock levels

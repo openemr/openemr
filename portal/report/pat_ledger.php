@@ -628,7 +628,7 @@ $form_to_date = fixDate($_REQUEST['form_to_date'], date('Y-m-d'));
                 <div class='text'>
                     <?php echo xlt('Please input search criteria above, and click Submit to view results.'); ?>
                 </div>
-            <?php } ?>
+        <?php } ?>
     </form>
 </body>
 </html>

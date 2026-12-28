@@ -15,7 +15,6 @@
 namespace Carecoordination;
 
 use Carecoordination\Controller\CarecoordinationController;
-use Carecoordination\Controller\CcdController;
 use Carecoordination\Controller\EncounterccdadispatchController;
 use Carecoordination\Controller\EncountermanagerController;
 use Carecoordination\Controller\ModuleconfigController;
@@ -27,7 +26,6 @@ use Carecoordination\Listener\CCDAEventsSubscriber;
 use Carecoordination\Listener\ReferralNoticeSubscriber;
 use Carecoordination\Model\CarecoordinationTable;
 use Carecoordination\Model\CcdaGenerator;
-use Carecoordination\Model\CcdTable;
 use Carecoordination\Model\EncounterccdadispatchTable;
 use Carecoordination\Model\EncountermanagerTable;
 use Carecoordination\Model\SetupTable;
@@ -44,7 +42,6 @@ return [
             // their own scope and are not available from outside the module.  The factory let's us share the instantiation code.
             EncounterccdadispatchController::class =>  EncounterccdadispatchControllerFactory::class,
             SetupController::class => SetupControllerFactory::class,
-            CcdController::class => fn(ContainerInterface $container, $requestedName): \Carecoordination\Controller\CcdController => new CcdController($container->get(CcdTable::class), $container->get(CarecoordinationTable::class), $container->get(\Documents\Model\DocumentsTable::class), $container->get(DocumentsController::class))
         ],
     ],
 
@@ -107,20 +104,6 @@ return [
                     ],
                 ],
             ],
-            'ccd' => [
-                'type'    => 'segment',
-                'options' => [
-                    'route'    => '/ccd[/:action][/:id]',
-                    'constraints' => [
-                        'action' => '[a-zA-Z][a-zA-Z0-9_-]*',
-                        'id'     => '[0-9]+',
-                    ],
-                    'defaults' => [
-                        'controller' => CcdController::class,
-                        'action'     => 'upload',
-                    ],
-                ],
-            ],
         ],
     ],
 
@@ -147,7 +130,6 @@ return [
             EncounterccdadispatchTable::class =>  fn(ContainerInterface $container, $requestedName): \Carecoordination\Model\EncounterccdadispatchTable => new EncounterccdadispatchTable(),
             EncountermanagerTable::class =>  fn(ContainerInterface $container, $requestedName): \Carecoordination\Model\EncountermanagerTable => new EncountermanagerTable(),
             SetupTable::class =>  fn(ContainerInterface $container, $requestedName): \Carecoordination\Model\SetupTable => new SetupTable(),
-            CcdTable::class =>  fn(ContainerInterface $container, $requestedName): \Carecoordination\Model\CcdTable => new CcdTable(),
             ModuleconfigForm::class => fn(ContainerInterface $container, $requestedName): \Carecoordination\Form\ModuleconfigForm => new ModuleconfigForm(),
             // so this isn't really a 'controller' class used as a route 'controller' but more to reuse component code for other modules...
             ModuleconfigController::class => fn(ContainerInterface $container, $requestedName): \Carecoordination\Controller\ModuleconfigController => new ModuleconfigController(),
@@ -176,8 +158,7 @@ return [
         ]
     ]
     ,'module_dependencies' => [
-        'Ccr'
-        ,'Immunization'
+        'Immunization'
         ,'Syndromicsurveillance'
         , 'Documents'       // Handles the saving and retrieving of embedded documents in this module.
     ]

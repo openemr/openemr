@@ -214,11 +214,13 @@ final class TaskManagerTest extends TestCase
     public function aNewTaskMustNameAPatientOwnerAndQueueThatExist(): void
     {
         $this->tasks->expects(self::never())->method('insert');
-        foreach ([
+        foreach (
+            [
             new NewTask('x', 999),
             new NewTask('x', 7, ownerUserId: 99),
             new NewTask('x', 7, queue: 'billing'),
-        ] as $task) {
+            ] as $task
+        ) {
             try {
                 $this->manager->create($task, $this->me);
                 self::fail('refused');

@@ -10,6 +10,12 @@
 
 declare(strict_types=1);
 
+namespace OpenEMR\Tests\Isolated\Core\Autoloaded {
+    final class Module
+    {
+    }
+}
+
 namespace OpenEMR\Core {
     final class ModulesApplicationTestSqlResult
     {
@@ -40,7 +46,10 @@ namespace OpenEMR\Core {
     // same namespace as the code under test so PHP resolves to these before the
     // global fallback. Guarded so the isolated suite can share a process.
     if (!function_exists('OpenEMR\\Core\\sqlStatementNoLog')) {
-        /** @param array<mixed>|false $binds */
+        /**
+         * @param array<mixed>|false $binds
+         * @phpstan-impure
+         */
         function sqlStatementNoLog(
             string $statement,
             array|false $binds = false,
@@ -161,10 +170,7 @@ namespace OpenEMR\Tests\Isolated\Core {
             mkdir($coreModulePath . '/EmptyModuleDir', 0777, true);
             $this->assertFalse(ModulesApplication::isZendModuleResolvable('EmptyModuleDir', $modulePaths));
 
-            $autoloadedModule = 'OpenEMRTestAutoloadedModule';
-            if (!class_exists($autoloadedModule . '\\Module', false)) {
-                eval('namespace ' . $autoloadedModule . ' { class Module {} }');
-            }
+            $autoloadedModule = __NAMESPACE__ . '\\Autoloaded';
             $this->assertTrue(ModulesApplication::isZendModuleResolvable($autoloadedModule, []));
             $this->assertTrue(ModulesApplication::isZendModuleResolvable($autoloadedModule . '\\Module', []));
         }
@@ -192,6 +198,7 @@ namespace OpenEMR\Tests\Isolated\Core {
 
             ModulesApplicationTestSqlState::$rows = [
                 ['mod_id' => 11, 'mod_name' => 'ExistingModule', 'mod_directory' => 'ExistingModule'],
+                ['mod_id' => 17, 'mod_name' => 'Ccr', 'mod_directory' => 'Ccr'],
                 ['mod_id' => 22, 'mod_name' => 'Multipledb', 'mod_directory' => 'Multipledb'],
             ];
 
