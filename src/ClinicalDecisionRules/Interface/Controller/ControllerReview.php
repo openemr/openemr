@@ -80,6 +80,10 @@ class ControllerReview extends BaseController
 
     public function actionSubmitFeedback()
     {
+        if (!AclMain::aclCheckCore('patients', 'med')) {
+            throw new AccessDeniedException("patients", "med", "Invalid ACL access to CDR review");
+        }
+
         $ruleId = Common::post('rule_id');
         $session = SessionWrapperFactory::getInstance()->getActiveSession();
         $pid = $session->get('pid'); // don't trust the pid in the URL

@@ -73,6 +73,9 @@ class ControllerLog extends BaseController
     }
     public function actionDownload(): Response
     {
+        if (!AclMain::aclCheckCore('patients', 'med')) {
+            throw new AccessDeniedException("patients", "med", "Invalid ACL access to CDR log");
+        }
         $form_begin_date = DateTimeToYYYYMMDDHHMMSS(Common::get('form_begin_date', ''));
         $form_end_date = DateTimeToYYYYMMDDHHMMSS(Common::get('form_end_date', ''));
 
