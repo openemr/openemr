@@ -487,3 +487,44 @@ describe('messages.js sendMessage', () => {
         await expect(sendMessage(buildForm())).resolves.toBe('Unconfirmed');
     });
 });
+
+// ---------------------------------------------------------------------------
+// messages.js: selectSent — after an unconfirmed send, people are told to check
+// their sent messages, so the folder has to show what the server has now.
+// ---------------------------------------------------------------------------
+describe('messages.js selectSent', () => {
+    const { selectSent } = messagesHelpers;
+    const originalFetch = global.fetch;
+    const originalParam = global.$.param;
+
+    beforeEach(() => {
+        global.$.param = params => new URLSearchParams(params).toString();
+        document.body.innerHTML = '<a id="navInbox"></a><a id="navSent"></a><span id="badgeSent">0</span>'
+            + '<table id="messageListTable"><tbody></tbody></table>';
+    });
+
+    afterEach(() => {
+        global.fetch = originalFetch;
+        global.$.param = originalParam;
+        document.body.innerHTML = '';
+    });
+
+    test('shows a message stored since the page loaded', async () => {
+        const sent = [{ id: '7', title: 'Stored after all', body: 'text', mail_chain: '7' }];
+        global.fetch = jest.fn().mockResolvedValue({ ok: true, text: () => Promise.resolve(JSON.stringify(sent)) });
+
+        await selectSent();
+
+        expect(global.fetch.mock.calls[0][1].body).toContain('task=getsent');
+        expect(document.getElementById('badgeSent').textContent).toBe('1');
+        expect(document.querySelector('#messageListTable tbody').textContent).toContain('Stored after all');
+    });
+
+    test('keeps the list it has when the server does not answer with one', async () => {
+        global.fetch = jest.fn().mockResolvedValue({ ok: true, text: () => Promise.resolve('<html>Login</html>') });
+
+        await selectSent();
+
+        expect(document.getElementById('badgeSent').textContent).toBe('1');
+    });
+});

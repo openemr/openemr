@@ -268,9 +268,14 @@
         search();
     }
 
-    function selectSent() {
+    async function selectSent() {
         state.isSent = true;
         state.isTrash = state.isAll = state.isInbox = false;
+        // After an unconfirmed send, people check here, so the list can't be the one the page opened with.
+        await getSentMessages();
+        if (!state.isSent) {
+            return;
+        }
         state.items = state.sentItems;
         search();
     }
@@ -316,7 +321,9 @@
     async function getSentMessages() {
         try {
             const data = await postForm('handle_note.php', $.param({ task: 'getsent', csrf_token_form: state.csrf }));
-            state.sentItems = Array.isArray(data) ? data.slice() : [];
+            if (Array.isArray(data)) {
+                state.sentItems = data.slice();
+            }
         } catch (e) {
             console.error('Error getting sent messages:', e);
         }
@@ -920,6 +927,7 @@
             paginate,
             groupChain,
             lockReplyRecipient,
+            selectSent,
             sendMessage
         };
     }
