@@ -358,6 +358,7 @@ class EncountermanagerController extends AbstractActionController
         copy(__DIR__ . "/../../../../../public/xsl/cda.xsl", $dir . "CDA.xsl");
 
         $this->zipDirectory($dir, $zip_path);
+        $temporary_directory->removeSubdirectory('documents');
 
         ob_clean();
         header("Cache-Control: public");
@@ -439,6 +440,7 @@ class EncountermanagerController extends AbstractActionController
             $zip_name .= "_" . date("Y_m_d_His") . ".zip";
             $zip_path = $temporary_directory->path . '/' . $zip_name;
             $this->zipDirectory($dir, $zip_path);
+            $temporary_directory->removeSubdirectory('documents');
 
             ob_clean();
             header("Cache-Control: public");

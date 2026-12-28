@@ -60,6 +60,16 @@ final readonly class TemporaryDirectory
     }
 
     /**
+     * Removes a subdirectory and everything in it, when its files are no longer needed.
+     *
+     * @throws IOException if something in the subdirectory cannot be removed
+     */
+    public function removeSubdirectory(string $name): void
+    {
+        $this->filesystem->remove($this->path . DIRECTORY_SEPARATOR . $name);
+    }
+
+    /**
      * Removes the directory and everything in it. A long-running process calls this instead of waiting for shutdown.
      *
      * @throws IOException if something in the directory cannot be removed

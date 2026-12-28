@@ -71,6 +71,16 @@ final class EncountermanagerDownloadTest extends TestCase
     }
 
     #[Test]
+    public function downloadKeepsOnlyTheZip(): void
+    {
+        $this->filesInDownload();
+
+        // The download's own directory stays until PHP shuts down, so this finds it.
+        $files = Finder::create()->in(sys_get_temp_dir() . '/ccda_export_*')->notName('*.zip');
+        self::assertCount(0, $files);
+    }
+
+    #[Test]
     public function renderingADocumentLeavesNoFile(): void
     {
         $before = $this->renderedFiles();

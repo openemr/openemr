@@ -231,6 +231,7 @@ class QrdaReportController
             }
         }
         $zip->close();
+        $temporary_directory->removeSubdirectory('reports');
 
         return $save_path;
     }
@@ -344,6 +345,7 @@ class QrdaReportController
         }
         closedir($dir);
         $zip->close();
+        $temporary_directory->removeSubdirectory('reports');
 
         $session = SessionWrapperFactory::getInstance()->getActiveSession();
         // Log the event
@@ -362,7 +364,7 @@ class QrdaReportController
     /**
      * Helper method to stream zip download
      */
-    private function streamZipDownload(string $filename, string $file_path): never
+    protected function streamZipDownload(string $filename, string $file_path): never
     {
         // Clean any output
         ob_clean();

@@ -1,7 +1,7 @@
 <?php
 
 /**
- * A QRDA I export holds only the reports that its own request made.
+ * A QRDA export holds only the reports that its own request made, and keeps only the zip.
  *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
@@ -14,6 +14,7 @@ declare(strict_types=1);
 
 namespace OpenEMR\Tests\Services\Cqm;
 
+use LogicException;
 use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Filesystem\TemporaryDirectory;
 use OpenEMR\Core\OEGlobalsBag;
@@ -22,6 +23,7 @@ use OpenEMR\Tests\Fixtures\FixtureManager;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
+use Symfony\Component\Finder\Finder;
 use ZipArchive;
 
 final class QrdaReportControllerTest extends TestCase
@@ -91,6 +93,42 @@ final class QrdaReportControllerTest extends TestCase
         ];
     }
 
+    #[Test]
+    public function onlyTheZipIsLeftWhenAQrdaIIIDownloadStarts(): void
+    {
+        $controller = new class extends QrdaReportController {
+            public string $zipPath = '';
+
+            public function getCategoryIIIReport(mixed $pid, mixed $measures, mixed $options = []): string
+            {
+                return '<ClinicalDocument/>';
+            }
+
+            protected function streamZipDownload(string $filename, string $file_path): never
+            {
+                $this->zipPath = $file_path;
+                throw new LogicException('Stop before the download ends the process');
+            }
+        };
+
+        try {
+            $controller->downloadQrdaIII([1, 2], [self::MEASURE]);
+        } catch (LogicException) {
+            // The zip is ready, and the download would start here.
+        }
+
+        self::assertFileExists($controller->zipPath);
+        self::assertSame([$controller->zipPath], $this->contentsOf(dirname($controller->zipPath)));
+    }
+
+    /**
+     * @return list<string>
+     */
+    private function contentsOf(string $path): array
+    {
+        return array_keys(iterator_to_array(Finder::create()->in($path)));
+    }
+
     /**
      * @return list<string>
      */
@@ -105,6 +143,7 @@ final class QrdaReportControllerTest extends TestCase
         $directory = $this->makeDirectory();
         $path = $controller->buildQrdaIZip($directory, [$pid], $measures, 'html');
         self::assertStringStartsWith($directory->path . '/', $path);
+        self::assertSame([$path], $this->contentsOf($directory->path));
 
         $zip = new ZipArchive();
         self::assertTrue($zip->open($path));

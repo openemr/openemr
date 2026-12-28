@@ -67,6 +67,21 @@ final class TemporaryDirectoryTest extends TestCase
     }
 
     #[Test]
+    public function removesOneSubdirectoryAndKeepsTheRest(): void
+    {
+        $directory = TemporaryDirectory::create('openemr_test_');
+        $files = new Filesystem();
+        $files->dumpFile($directory->makeSubdirectory('reports') . '/report.xml', '<report/>');
+        $files->dumpFile($directory->path . '/reports.zip', 'zip');
+
+        $directory->removeSubdirectory('reports');
+
+        self::assertDirectoryDoesNotExist($directory->path . '/reports');
+        self::assertFileExists($directory->path . '/reports.zip');
+        $directory->remove();
+    }
+
+    #[Test]
     #[DataProvider('endingProvider')]
     public function isGoneHoweverTheRequestEnds(string $ending): void
     {
