@@ -29,6 +29,7 @@ use ZipArchive;
 final class QrdaReportControllerTest extends TestCase
 {
     private const MEASURE = 'TestExportMeasure';
+    private const OTHER_MEASURE = 'TestOtherExportMeasure';
 
     private FixtureManager $fixtureManager;
 
@@ -91,6 +92,19 @@ final class QrdaReportControllerTest extends TestCase
             'one measure' => [[self::MEASURE]],
             'all measures' => ['all'],
         ];
+    }
+
+    #[Test]
+    public function anExportOfSeveralMeasuresKeepsEveryReport(): void
+    {
+        $pid = QueryUtils::fetchSingleValue('SELECT MIN(pid) AS pid FROM patient_data WHERE pubpid LIKE ?', 'pid', ['test-fixture%']);
+        self::assertIsNumeric($pid);
+
+        $names = $this->export((int) $pid, [self::MEASURE, self::OTHER_MEASURE]);
+
+        self::assertCount(2, $names);
+        self::assertSame([basename($names[0])], array_unique(array_map(basename(...), $names)));
+        self::assertEqualsCanonicalizing([self::MEASURE, self::OTHER_MEASURE], array_map(dirname(...), $names));
     }
 
     #[Test]
