@@ -20,6 +20,7 @@ use OpenEMR\Common\Utils\XmlUtils;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Services\Qdm\MeasureCalculationException;
 use OpenEMR\Services\Qrda\QrdaReportService;
+use Symfony\Component\Finder\Finder;
 
 class QrdaReportController
 {
@@ -209,26 +210,14 @@ class QrdaReportController
             throw new \RuntimeException(sprintf('Zip file "%s" was not created due to "%s"', $save_path, $ret));
         }
 
-        $dir = opendir($zip_directory);
-        $filename = '';
-        while ($filename = readdir($dir)) {
-            $filename_path = $zip_directory . "/" . $filename;
-            if (is_file($filename_path)) {
-                $zip->addFile($filename_path, $filename);
+        // A patient's report has the same file name for every measure, so several measures need a folder each.
+        $folder_per_measure = is_array($measures) && count($measures) > 1;
+        foreach (Finder::create()->files()->in($zip_directory) as $file) {
+            $entry = $file->getFilename();
+            if ($folder_per_measure) {
+                $entry = $file->getRelativePath() . '/' . $entry;
             }
-            if (
-                is_dir($filename_path) &&
-                (
-                $filename !== "." && $filename !== ".."
-                )
-            ) {
-                $dir_in_dir = opendir($filename_path);
-                while ($filename_in_dir = readdir($dir_in_dir)) {
-                    if ($filename_in_dir !== "." && $filename_in_dir !== "..") {
-                        $zip->addFile($filename_path . "/" . $filename_in_dir, $filename_in_dir);
-                    }
-                }
-            }
+            $zip->addFile($file->getPathname(), $entry);
         }
         $zip->close();
         $temporary_directory->removeSubdirectory('reports');
