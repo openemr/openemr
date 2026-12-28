@@ -450,4 +450,82 @@ final class AtnaSinkTest extends TestCase
         $exported = Base64::decode($matches[1] ?? "", true);
         $this->assertSame('/interface/billing/claims.php?status=all&csrf_token_form=REDACTED&page=2', $exported);
     }
+
+    #[DataProvider('sensitiveQueryProvider')]
+    public function testSensitiveQueryValuesAreRedacted(string $plain, string $expected): void
+    {
+        $this->assertSame($expected, $this->exportedComment($plain));
+    }
+
+    /**
+     * @return array<string, array{string, string}>
+     *
+     * @codeCoverageIgnore Data providers run before coverage instrumentation starts.
+     */
+    public static function sensitiveQueryProvider(): array
+    {
+        return [
+            'percent-encoded csrf name' => [
+                '/interface/x.php?csrf%5Ftoken_form=live-secret&page=2',
+                '/interface/x.php?csrf%5Ftoken_form=REDACTED&page=2',
+            ],
+            'dots become underscores' => [
+                '/interface/x.php?csrf.token.form=live-secret',
+                '/interface/x.php?csrf.token.form=REDACTED',
+            ],
+            'pluses become underscores' => [
+                '/interface/x.php?csrf+token+form=live-secret',
+                '/interface/x.php?csrf+token+form=REDACTED',
+            ],
+            'leading encoded space' => [
+                '/interface/x.php?%20csrf_token_form=live-secret',
+                '/interface/x.php?%20csrf_token_form=REDACTED',
+            ],
+            'amp and semicolon separators' => [
+                '/interface/x.php?code=99213&amp;password=secret;csrf_token_js=abc',
+                '/interface/x.php?code=99213&amp;password=REDACTED;csrf_token_js=REDACTED',
+            ],
+            'credential keys and a billing code' => [
+                '/a.php?code=99213&passwd=w&pwd=x&secret=s&token=t&access_token=a&refresh_token=r&client_secret=c&api_key=k&csrf_token_api=z',
+                '/a.php?code=99213&passwd=REDACTED&pwd=REDACTED&secret=REDACTED&token=REDACTED&access_token=REDACTED&refresh_token=REDACTED&client_secret=REDACTED&api_key=REDACTED&csrf_token_api=REDACTED',
+            ],
+            'fragment is not part of the value' => [
+                '/a.php?csrf_token_form=secret#kept',
+                '/a.php?csrf_token_form=REDACTED#kept',
+            ],
+            'billing code alone stays' => [
+                '/interface/billing/sl_eob_search.php?code=99213',
+                '/interface/billing/sl_eob_search.php?code=99213',
+            ],
+        ];
+    }
+
+    private function exportedComment(string $plain): string
+    {
+        $captured = '';
+        $writer = $this->createMock(WriterInterface::class);
+        $writer->expects($this->once())
+            ->method('writeMessage')
+            ->willReturnCallback(function (string $message) use (&$captured): bool {
+                $captured = $message;
+                return true;
+            });
+
+        $sink = new AtnaSink(
+            clock: $this->clock,
+            writer: $writer,
+            host: 'audit.example.com',
+            serverName: 'openemr.example.com',
+            serverAddress: '192.168.1.1',
+        );
+
+        $sink->record($this->createEvent('http-request-select', user: 'admin', comments: base64_encode($plain)));
+
+        Preg::match('/type="Comments" value="([^"]*)"/', $captured, $matches);
+        $this->assertArrayHasKey(1, $matches);
+        $exported = $matches[1] ?? null;
+        $this->assertIsString($exported);
+
+        return Base64::decode($exported, true);
+    }
 }

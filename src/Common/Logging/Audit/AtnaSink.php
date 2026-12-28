@@ -247,9 +247,10 @@ MSG;
     }
 
     /**
-     * Drop a csrf_token_form value from a stored comment before it is exported.
-     * The stored comment is base64, so decode it, redact the query parameter,
-     * and encode it again. A comment that is not base64 is redacted as plain text.
+     * Drop csrf and credential query values before a comment is exported.
+     * The stored comment is base64, so decode it, redact, and encode it
+     * again. A comment that is not base64 is redacted as plain text.
+     * Names are decoded the way PHP fills the query. A billing code stays.
      */
     private function redactCsrfToken(string $comments): string
     {
@@ -261,12 +262,65 @@ MSG;
             $encoded = false;
         }
         $plain = $encoded ? $decoded : $comments;
-        $redacted = Preg::replace('/(^|[?&])csrf_token_form=[^&]*/i', '$1csrf_token_form=REDACTED', $plain);
+        $redacted = $this->redactSensitiveQuery($plain);
         if ($redacted === $plain) {
             return $comments;
         }
 
         return $encoded ? base64_encode($redacted) : $redacted;
+    }
+
+    private function redactSensitiveQuery(string $plain): string
+    {
+        return Preg::replaceCallback(
+            '/(?:\A|[?]|(?:&amp;)|[&;])\s*([^=&#;\s?]+)=([^&#;\s]*)/',
+            function (array $match): string {
+                $full = $match[0];
+                $name = $match[1];
+                if (!$this->queryKeyIsSensitive($this->normalizeQueryKey($name))) {
+                    return $full;
+                }
+                $equalsAt = strrpos($full, '=');
+                if ($equalsAt === false) {
+                    return $full;
+                }
+
+                return substr($full, 0, $equalsAt + 1) . 'REDACTED';
+            },
+            $plain,
+        );
+    }
+
+    private function normalizeQueryKey(string $raw): string
+    {
+        $decoded = rawurldecode($raw);
+        $decoded = ltrim($decoded, " \t\n\r\0\x0B");
+
+        return strtr($decoded, [
+            '.' => '_',
+            ' ' => '_',
+            '+' => '_',
+        ]);
+    }
+
+    private function queryKeyIsSensitive(string $normalized): bool
+    {
+        $key = strtolower($normalized);
+        if (str_starts_with($key, 'csrf_token')) {
+            return true;
+        }
+
+        return in_array($key, [
+            'password',
+            'passwd',
+            'pwd',
+            'secret',
+            'token',
+            'access_token',
+            'refresh_token',
+            'client_secret',
+            'api_key',
+        ], true);
     }
 
     private function xml(string $value): string
