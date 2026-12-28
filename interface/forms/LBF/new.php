@@ -323,18 +323,11 @@ if (
                 // in the history_data table for a single form save.
                 $newhistorydata[$field_id] = $value;
             } elseif (str_starts_with((string) $field_id, 'em_')) {
-                if (is_string($field_id) && !\OpenEMR\Common\Http\CurrentRequest::get()->request->has('form_' . $field_id)) {
-                    continue;
-                }
                 $field_id = substr((string) $field_id, 3);
                 $newEmployerData[$field_id] = $value;
             } else {
                 if (!is_string($field_id)) {
                     throw new \OpenEMR\Common\Database\SqlQueryException('', 'The layout column cannot be saved.');
-                }
-                $posted = \OpenEMR\Common\Http\CurrentRequest::get()->request;
-                if (in_array($field_id, ['occupation', 'industry'], true) && !$posted->has('form_' . $field_id)) {
-                    continue;
                 }
                 $newPatientData[$field_id] = $value;
                 sqlStatement(LayoutColumnUpdate::patientStatement($field_id), [$value, $pid]);
