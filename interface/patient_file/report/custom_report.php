@@ -18,6 +18,7 @@ require_once("../../globals.php");
 $srcdir = \OpenEMR\Core\OEGlobalsBag::getInstance()->getSrcDir();
 $session = \OpenEMR\Common\Session\SessionWrapperFactory::getInstance()->getActiveSession();
 $pid = $session->get('pid', 0);
+$patientId = is_numeric($pid) ? (int) $pid : 0;
 require_once($srcdir . "/options.inc.php");
 require_once($srcdir . "/report.inc.php");
 require_once $srcdir . '/ESign/Api.php';
@@ -25,11 +26,13 @@ require_once(\OpenEMR\Core\OEGlobalsBag::getInstance()->get("include_root") . "/
 require_once($srcdir . "/appointments.inc.php");
 require_once(\OpenEMR\Core\OEGlobalsBag::getInstance()->getProjectDir() . "/controllers/C_Document.class.php");
 
+use Composer\Pcre\Preg;
 use ESign\Api;
 use Mpdf\Mpdf;
 use Mpdf\MpdfException;
 use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclMain;
+use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Forms\FormReportRenderer;
 use OpenEMR\Common\Forms\PatientReportFormTitles;
 use OpenEMR\Common\Http\QueryString;
@@ -246,17 +249,23 @@ function getContent()
                                 }
 
                                 if (($auth_notes_a || $auth_notes || $auth_coding_a || $auth_coding || $auth_med || $auth_relaxed)) {
-                                    preg_match('/^(.*)_(\d+)$/', (string) $key_search, $res_search);
-                                    $form_id_arr[] = add_escape_custom($res_search[2] ?? '');
-                                    $form_dir_arr[] = add_escape_custom($res_search[1] ?? '');
+                                    $formMatch = [];
+                                    if (Preg::isMatch('/^(.*)_(\d+)$/', (string) $key_search, $formMatch)) {
+                                        $form_id_arr[] = $formMatch[2];
+                                        $form_dir_arr[] = $formMatch[1];
+                                    }
                                 }
                             }
 
-                            if (count($form_id_arr) > 0) {
-                                $query = "SELECT DISTINCT(form_name),formdir FROM forms WHERE form_id IN ( '" . implode("','", $form_id_arr) . "') AND formdir IN ( '" . implode("','", $form_dir_arr) . "')";
-                                $arr = sqlStatement($query);
+                            if ($patientId > 0 && $form_id_arr !== []) {
+                                $idPlaceholders = implode(', ', array_fill(0, count($form_id_arr), '?'));
+                                $dirPlaceholders = implode(', ', array_fill(0, count($form_dir_arr), '?'));
+                                $rows = QueryUtils::fetchRecords(
+                                    "SELECT DISTINCT form_name, formdir FROM forms WHERE pid = ? AND deleted = 0 AND form_id IN ($idPlaceholders) AND formdir IN ($dirPlaceholders)",
+                                    array_merge([$patientId], $form_id_arr, $form_dir_arr)
+                                );
                                 echo "<select multiple size='4' class='form-control' id='forms_to_search' onchange='clear_last_visit();remove_mark_all();find_all();' >";
-                                while ($res_forms_ids = sqlFetchArray($arr)) {
+                                foreach ($rows as $res_forms_ids) {
                                     $directory = is_string($res_forms_ids['formdir'] ?? null) ? $res_forms_ids['formdir'] : '';
                                     $storedName = is_string($res_forms_ids['form_name'] ?? null) ? $res_forms_ids['form_name'] : null;
                                     echo "<option value='" . attr($directory) . "' selected>" . text($formTitles->title($directory, $storedName)) . "</option>";
@@ -486,6 +495,9 @@ function getContent()
                     // Documents is an array of checkboxes whose values are document IDs.
                     //
                     if ($key == "documents") {
+                        if ($patientId <= 0 || !is_array($val)) {
+                            continue;
+                        }
                         echo "<hr />";
                         echo "<div class='text documents'>";
                         foreach ($val as $valvalue) {
@@ -495,6 +507,14 @@ function getContent()
                             }
 
                             $d = new Document($document_id);
+                            $foreignRaw = $d->get_foreign_id();
+                            $foreignId = is_int($foreignRaw) ? $foreignRaw : null;
+                            if ($foreignId === null && is_string($foreignRaw) && ctype_digit($foreignRaw)) {
+                                $foreignId = (int) $foreignRaw;
+                            }
+                            if ($foreignId !== $patientId || $d->is_deleted() || !$d->can_access()) {
+                                continue;
+                            }
                             $fname = basename((string) $d->get_name());
                             $extension = strtolower(substr($fname, strrpos($fname, ".")));
                             // Go by what the file is, not what it is named. Only the PDF render reads the
@@ -534,13 +554,26 @@ function getContent()
                                 echo "</table></div>";
                             }
 
+                            // adding support for .txt MDM-TXA interface/orders/receive_hl7_results.inc.php
+                            if ($extension != (".pdf" || ".txt")) {
+                                $tempCDoc = new C_Document();
+                                $tempCDoc->onReturnRetrieveKey();
+                                $tempFile = $tempCDoc->retrieve_action((string) $patientId, $document_id, false, true, true, true);
+                                // tmp file in temporary_files_dir
+                                $tempFileName = tempnam(OEGlobalsBag::getInstance()->getString('temporary_files_dir'), "oer");
+                                file_put_contents($tempFileName, $tempFile);
+                                $image_data = getimagesize($tempFileName);
+                                $extension = image_type_to_extension($image_data[2]);
+                                unlink($tempFileName);
+                            }
+
                             if (in_array($extension, [".png", ".jpg", ".jpeg", ".gif"], true)) {
                                 if ($PDF_OUTPUT) {
                                     // OK to link to the image file because it will be accessed by the
                                     // mPDF parser and not the browser.
                                     $tempDocC = new DocumentController();
                                     $tempDocC->onReturnRetrieveKey();
-                                    $fileTemp = $documentContent ?? $tempDocC->retrieve_action($d->get_foreign_id(), $document_id, false, true, true, true);
+                                    $fileTemp = $tempDocC->retrieve_action((string) $patientId, $document_id, false, true, true, true);
                                     // tmp file in ../documents/temp since need to be available via webroot
                                     $from_file_tmp_web_name = tempnam(OEGlobalsBag::getInstance()->get('OE_SITE_DIR') . '/documents/temp', "oer");
                                     file_put_contents($from_file_tmp_web_name, $fileTemp);
@@ -571,7 +604,7 @@ function getContent()
                                         $pg_header = "<span>" . xlt('Document') . " " . text($fname) . "-" . text($d->get_id()) . "</span>";
                                         $tempDocC = new DocumentController();
                                         $tempDocC->onReturnRetrieveKey();
-                                        $pdfTemp = $documentContent ?? $tempDocC->retrieve_action($d->get_foreign_id(), $document_id, false, true, true, true);
+                                        $pdfTemp = $tempDocC->retrieve_action((string) $patientId, $document_id, false, true, true, true);
                                         // tmp file in temporary_files_dir
                                         $from_file_tmp_name = (new Filesystem())->tempnam(OEGlobalsBag::getInstance()->getString('temporary_files_dir'), 'oer');
                                         file_put_contents($from_file_tmp_name, $pdfTemp);
@@ -609,7 +642,7 @@ function getContent()
                                     echo "<pre>";
                                     $tempDocC = new DocumentController();
                                     $tempDocC->onReturnRetrieveKey();
-                                    $textTemp = $tempDocC->retrieve_action($d->get_foreign_id(), $document_id, false, true, true, true);
+                                    $textTemp = $tempDocC->retrieve_action((string) $patientId, $document_id, false, true, true, true);
                                     echo text($textTemp);
                                     echo "</pre>";
                                 } else {
@@ -617,7 +650,7 @@ function getContent()
                                         // OK to link to the image file because it will be accessed by the mPDF parser and not the browser.
                                         $tempDocC = new DocumentController();
                                         $tempDocC->onReturnRetrieveKey();
-                                        $fileTemp = $tempDocC->retrieve_action($d->get_foreign_id(), $document_id, false, false, true, true);
+                                        $fileTemp = $tempDocC->retrieve_action((string) $patientId, $document_id, false, false, true, true);
                                         // tmp file in ../documents/temp since need to be available via webroot
                                         $from_file_tmp_web_name = tempnam(OEGlobalsBag::getInstance()->get('OE_SITE_DIR') . '/documents/temp', "oer");
                                         file_put_contents($from_file_tmp_web_name, $fileTemp);
@@ -636,10 +669,20 @@ function getContent()
                         } // end Documents loop
                         echo "</div>";
                     } elseif ($key == "procedures") { // Procedures is an array of checkboxes whose values are procedure order IDs.
-                        if ($auth_med) {
+                        if ($auth_med && $patientId > 0 && is_array($val)) {
                             echo "<hr />";
                             echo "<div class='text documents'>";
                             foreach ($val as $poid) {
+                                if (!is_numeric($poid)) {
+                                    continue;
+                                }
+                                $ownedOrder = QueryUtils::querySingleRow(
+                                    "SELECT 1 AS owned FROM `procedure_order` WHERE `procedure_order_id` = ? AND `patient_id` = ?",
+                                    [(int) $poid, $patientId]
+                                );
+                                if (!is_array($ownedOrder)) {
+                                    continue;
+                                }
                                 if (!OEGlobalsBag::getInstance()->getBoolean('esign_report_show_only_signed')) {
                                     echo '<h4>' . xlt('Procedure Order') . ':</h4>';
                                     echo "<br />\n";
@@ -650,6 +693,43 @@ function getContent()
                             echo "</div>";
                         }
                     } elseif (str_starts_with((string) $key, "issue_")) {
+                        if (!$auth_med || $patientId <= 0) {
+                            continue;
+                        }
+                        $issueMatch = [];
+                        if (!Preg::isMatch('/^issue_(\d+)$/', (string) $key, $issueMatch)) {
+                            continue;
+                        }
+                        $rowid = $issueMatch[1];
+                        $irow = QueryUtils::querySingleRow(
+                            <<<'SQL'
+                            SELECT
+                                lists.type,
+                                lists.title,
+                                lists.comments,
+                                lists.diagnosis,
+                                lists.udi_data,
+                                medications.drug_dosage_instructions
+                            FROM
+                                lists
+                            LEFT JOIN (
+                                SELECT
+                                    id AS lists_medication_id,
+                                    list_id,
+                                    drug_dosage_instructions
+                                FROM
+                                    lists_medication
+                            ) medications ON medications.list_id = lists.id
+                            WHERE
+                                lists.id = ?
+                                AND lists.pid = ?
+                            SQL,
+                            [$rowid, $patientId]
+                        );
+                        if (!is_array($irow)) {
+                            continue;
+                        }
+
                         // display patient Issues
                         if ($first_issue) {
                             $prevIssueType = 'asdf1234!@#$'; // random junk so as to not match anything
@@ -658,17 +738,10 @@ function getContent()
                             echo "<h4>" . xlt("Issues") . "</h4>";
                         }
 
-                        preg_match('/^(.*)_(\d+)$/', (string) $key, $res);
-                        $rowid = $res[2];
-                        $irow = sqlQuery("SELECT lists.type, lists.title, lists.comments, lists.diagnosis, " .
-                            "lists.udi_data, medications.drug_dosage_instructions FROM lists LEFT JOIN " .
-                            "( SELECT id AS lists_medication_id, list_id, drug_dosage_instructions " .
-                            "FROM lists_medication ) medications ON medications.list_id = id " .
-                            "WHERE id = ?", [$rowid]);
                         $diagnosis = $irow['diagnosis'];
                         if ($prevIssueType != $irow['type']) {
                             // output a header for each Issue Type we encounter
-                            $disptype = $ISSUE_TYPES[$irow['type']][0];
+                            $disptype = $ISSUE_TYPES[$irow['type']][0] ?? '';
                             echo "<div class='issue_type font-weight-bold'><h5>" . text($disptype) . ":</h5></div>\n";
                             $prevIssueType = $irow['type'];
                         }
@@ -718,10 +791,21 @@ function getContent()
                         // display encounter forms, encoded as a POST variable
                         // in the format: <formdirname_formid>=<encounterID>
 
-                        if (($auth_notes_a || $auth_notes || $auth_coding_a || $auth_coding || $auth_med || $auth_relaxed)) {
-                            $form_encounter = $val;
-                            preg_match('/^(.*)_(\d+)$/', (string) $key, $res);
+                        if ($patientId > 0 && ($auth_notes_a || $auth_notes || $auth_coding_a || $auth_coding || $auth_med || $auth_relaxed)) {
+                            $formMatch = [];
+                            if (!is_scalar($val) || !Preg::isMatch('/^(.*)_(\d+)$/', (string) $key, $formMatch)) {
+                                continue;
+                            }
+                            $res = $formMatch;
+                            $form_encounter = (string) $val;
                             $form_id = $res[2];
+                            $ownedForm = QueryUtils::querySingleRow(
+                                "SELECT 1 AS owned FROM `forms` WHERE `form_id` = ? AND `formdir` = ? AND `encounter` = ? AND `pid` = ? AND `deleted` = 0",
+                                [$form_id, $res[1], $form_encounter, $patientId]
+                            );
+                            if (!is_array($ownedForm)) {
+                                continue;
+                            }
                             $formres = getFormNameByFormdirAndFormid($res[1], $form_id);
                             $dateres = getEncounterDateByEncounter($form_encounter);
                             $formId = getFormIdByFormdirAndFormid($res[1], $form_id);
