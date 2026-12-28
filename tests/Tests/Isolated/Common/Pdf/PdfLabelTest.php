@@ -22,7 +22,7 @@ final class PdfLabelTest extends TestCase
     {
         $pdf = new \PDF_Label('5160');
         $pdf->AddPage();
-        $pdf->Add_Label("Jane Doe\n123 Main St");
+        $pdf->Add_Label('Jane Doe' . PHP_EOL . '123 Main St');
 
         $document = $pdf->Output('S');
 
@@ -34,7 +34,7 @@ final class PdfLabelTest extends TestCase
     public function testRejectsAnUnknownFormat(): void
     {
         $this->expectException(\Exception::class);
-        $this->expectExceptionMessage("FPDF error: Unknown label format: 'nope'");
+        $this->expectExceptionMessage('FPDF error: Unknown label format: ' . var_export('nope', true));
 
         new \PDF_Label('nope');
     }

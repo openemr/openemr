@@ -102,7 +102,7 @@ class PDF_Label extends FPDF
         } else {
             // Built-in format
             if (!isset($this->_Avery_Labels[$format])) {
-                // Throw as FPDF::Error() does; it declares no never return, so PHPStan can't see it stop
+                // Throw what FPDF::Error() throws; it has no never return type, so PHPStan can't tell it stops
                 throw new \Exception('FPDF error: Unknown label format: ' . var_export($format, true));
             }
             $Tformat = $this->_Avery_Labels[$format];
