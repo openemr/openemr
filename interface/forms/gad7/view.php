@@ -104,7 +104,7 @@ return ( conf );
 <script>
      // set the default to the previous value - so it is displayed in the menu box
     document.my_form.nervous_score.options[<?php echo js_escape($obj['nervous_score']); ?>].defaultSelected=true;
-    var i = <?php echo js_escape($obj['nervous_score']); ?> ; //the value from last time
+    var i = Number(<?php echo js_escape($obj['nervous_score']); ?>) ; //the value from last time
     gad7_score += i;
     all_scores[0] = i;
 </script>
@@ -123,7 +123,7 @@ return ( conf );
  </select>
 <script>
      // set the default to the previous value - so it is displayed in the menu box
-     var i = <?php echo js_escape($obj['control_worry_score']); ?>; //the value from last time
+     var i = Number(<?php echo js_escape($obj['control_worry_score']); ?>); //the value from last time
    document.my_form.control_worry_score.options[i].defaultSelected=true;
     gad7_score += i;
     all_scores[1] = i;
@@ -143,7 +143,7 @@ return ( conf );
     </select>
        <script>
      // set the previous value to the default - so it is displayed in the menu box
-      var i = <?php echo js_escape($obj['worry_score']); ?> ; //the value from last time
+      var i = Number(<?php echo js_escape($obj['worry_score']); ?>) ; //the value from last time
     document.my_form.worry_score.options[i].defaultSelected=true;
     gad7_score += i;
     all_scores[2] = i;
@@ -162,7 +162,7 @@ return ( conf );
  </select>
 <script>
      // set the previous value to the default - so it is displayed in the menu box
-      var i = <?php echo js_escape($obj['relax_score']); ?> ; //the value from last time
+      var i = Number(<?php echo js_escape($obj['relax_score']); ?>) ; //the value from last time
     document.my_form.relax_score.options[i].defaultSelected=true;
     gad7_score += i;
     all_scores[3] = i;
@@ -181,7 +181,7 @@ return ( conf );
     </select>
 <script>
      // set the previous value to the default - so it is displayed in the menu box
-     var i = <?php echo js_escape($obj['restless_score']); ?> ; //the value from last time
+     var i = Number(<?php echo js_escape($obj['restless_score']); ?>) ; //the value from last time
     document.my_form.restless_score.options[i].defaultSelected=true;
     gad7_score += i;
     all_scores[4] = i;
@@ -200,7 +200,7 @@ return ( conf );
     </select>
 <script>
      // set the previous value to the default - so it is displayed in the menu box
-       var i = <?php echo js_escape($obj['irritable_score']); ?> ; //the value from last time
+       var i = Number(<?php echo js_escape($obj['irritable_score']); ?>) ; //the value from last time
     document.my_form.irritable_score.options[i].defaultSelected=true;
     gad7_score += i;
     all_scores[5] = i;
@@ -219,7 +219,7 @@ return ( conf );
     </select>
 <script>
      // set the previous value to the default - so it is displayed in the menu box
-     var i = <?php echo js_escape($obj['fear_score']);?> ; //the value from last time
+     var i = Number(<?php echo js_escape($obj['fear_score']);?>) ; //the value from last time
     document.my_form.fear_score.options[i].defaultSelected=true;
     gad7_score += i;
     all_scores[6] = i;
