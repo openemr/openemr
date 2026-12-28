@@ -23,6 +23,7 @@ use OpenEMR\Rector\Rules\SafeIdenticalOverEqualRector;
 use OpenEMR\Rector\Rules\StrictBase64DecodeToConstantTimeRector;
 use Rector\Caching\ValueObject\Storage\FileCacheStorage;
 use Rector\CodeQuality\Rector\Equal\UseIdenticalOverEqualWithSameTypeRector;
+use Rector\CodeQuality\Rector\NotEqual\CommonNotEqualRector;
 use Rector\CodingStyle\Rector\ArrowFunction\ArrowFunctionDelegatingCallToFirstClassCallableRector;
 use Rector\CodingStyle\Rector\FuncCall\StrictArraySearchRector;
 use Rector\Config\RectorConfig;
@@ -242,6 +243,7 @@ return RectorConfig::configure()
         AddReturnTypeDeclarationFromYieldsRector::class,
         CatchExceptionToThrowableRector::class,
         ClosureReturnTypeRector::class,
+        CommonNotEqualRector::class,
         ConsolidateImportsRector::class,
         FilterInputToRequestRector::class,
         IfElseIfChainToMatchRector::class,
