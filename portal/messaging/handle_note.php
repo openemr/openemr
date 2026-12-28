@@ -163,16 +163,25 @@ switch ($task) {
 
         break;
     case "add":
-        // each user has their own copy of message
-        sendMail($owner, $note, $title, $header, $noteid, $sid, $sn, $rid, $rn, 'New');
-        sendMail($rid, $note, $title, $header, $noteid, $sid, $sn, $rid, $rn, 'New', $reply_noteid);
-        if (empty($_POST["submit"])) {
-            echo 'ok';
-        }
-        break;
     case "reply":
-        sendMail($owner, $note, $title, $header, $noteid, $sid, $sn, $rid, $rn, 'Reply', '');
-        sendMail($rid, $note, $title, $header, $noteid, $sid, $sn, $rid, $rn, 'New', $reply_noteid);
+        // Each user has their own copy of the message. Store both or neither: when a send can't be
+        // confirmed, the compose page tells the sender to look for the message in their sent list.
+        QueryUtils::inTransaction(function () use (
+            $owner,
+            $note,
+            $title,
+            $header,
+            $noteid,
+            $sid,
+            $sn,
+            $rid,
+            $rn,
+            $task,
+            $reply_noteid
+        ): void {
+            sendMail($owner, $note, $title, $header, $noteid, $sid, $sn, $rid, $rn, $task === 'reply' ? 'Reply' : 'New');
+            sendMail($rid, $note, $title, $header, $noteid, $sid, $sn, $rid, $rn, 'New', $reply_noteid);
+        });
         if (empty($_POST["submit"])) {
             echo 'ok';
         }

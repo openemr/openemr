@@ -44,8 +44,9 @@ function addPortalMailboxMail(
 
     $body = $newtext;
     if ($master_note == '0') {
-        $n = sqlQueryNoLog("SELECT MAX(id) as newid from onsite_mail");
-        $master_note = $n['newid'] + 1;
+        $last = QueryUtils::querySingleRow('SELECT MAX(id) AS last_id FROM onsite_mail', log: false);
+        $lastId = is_array($last) ? ($last['last_id'] ?? null) : null;
+        $master_note = (is_numeric($lastId) ? (int) $lastId : 0) + 1;
     }
 
     if ($replyid) {
@@ -62,7 +63,8 @@ function addPortalMailboxMail(
         $replyid = $master_note;
     }
 
-    return sqlInsert(
+    // sqlInsert() exits on an error, which would skip the rollback of a caller's transaction.
+    return QueryUtils::sqlInsert(
         "INSERT INTO onsite_mail (date, body, owner, user, groupname, " .
             "authorized, activity, title, assigned_to, message_status, mail_chain, sender_id, sender_name, recipient_id, recipient_name, reply_mail_chain) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?,?)",
         [$datetime, $body, $owner, $user, 'Default', $authorized, $activity, $title, $assigned_to, $message_status,$master_note,$sid,$sn,$rid,$rn,$replyid]
