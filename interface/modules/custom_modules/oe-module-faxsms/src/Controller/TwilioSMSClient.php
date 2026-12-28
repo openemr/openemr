@@ -119,9 +119,9 @@ class TwilioSMSClient extends AppDispatch implements SmsChannelInterface
     }
 
     /**
-     * @return false|string|void
+     * @return false|string
      */
-    public function _getPending()
+    private function _getPending()
     {
         $dateFrom = $this->getRequest('datefrom');
         $dateTo = $this->getRequest('dateto');

@@ -406,7 +406,7 @@ class HTML_TreeNode
     *
     * @access private
     */
-    public function _ensureVisible()
+    private function _ensureVisible()
     {
         $this->ensureVisible = true;
         $this->expanded      = true;
@@ -598,7 +598,7 @@ class HTML_TreeMenu_DHTML extends HTML_TreeMenu_Presentation
     *
     * @access private
     */
-    public function _nodeToHTML($nodeObj, $prefix, $return = 'newNode', $currentDepth = 0, $maxDepthPrefix = null): string
+    private function _nodeToHTML($nodeObj, string $prefix, string $return = 'newNode', int|float $currentDepth = 0, $maxDepthPrefix = null): string
     {
         $prefix = empty($maxDepthPrefix) ? $prefix : $maxDepthPrefix;
 
@@ -738,7 +738,7 @@ class HTML_TreeMenu_Listbox extends HTML_TreeMenu_Presentation
     *
     * @access private
     */
-    public function _nodeToHTML($node, $prefix = ''): string
+    private function _nodeToHTML($node, string $prefix = ''): string
     {
         $html = sprintf('<option value="%s">%s%s</option>', attr($node->id), $prefix, text($node->text));
 

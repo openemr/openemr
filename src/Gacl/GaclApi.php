@@ -2101,7 +2101,7 @@ class GaclApi extends Gacl
      * @param int $group_id Group ID #
      * @param int $left Left value of Group
      */
-    public function _rebuild_tree($table, $group_id, $left = 1)
+    private function _rebuild_tree($table, $group_id, $left = 1)
     {
         $this->debug_text("_rebuild_tree(): Table: $table Group ID: $group_id Left: $left");
 

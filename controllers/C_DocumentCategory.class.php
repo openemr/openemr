@@ -150,7 +150,7 @@ class C_DocumentCategory extends Controller
         return $this->list_action();
     }
 
-    public function &_array_recurse($array)
+    private function &_array_recurse($array)
     {
         if (!is_array($array)) {
             $array = [];
