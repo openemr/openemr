@@ -29,6 +29,8 @@ use OpenEMR\Billing\Statement\InvoiceStatementHistory;
 use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
+use OpenEMR\Common\Database\QueryUtils;
+use OpenEMR\Common\Logging\EventAuditLogger;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Common\Utils\FormatMoney;
 use OpenEMR\Core\Header;
@@ -306,6 +308,34 @@ if (preg_match('/^Ins(\d)/i', ($_POST['form_insurance'] ?? ''), $matches)) {
 
 $session = SessionWrapperFactory::getInstance()->getActiveSession();
 if (!empty($_POST['form_save']) || !empty($_POST['form_cancel']) || !empty($_POST['isLastClosed']) || !empty($_POST['enc_billing_note'])) {
+    if (isset($_POST['form_done']) && (!is_string($_POST['form_done']) || !is_numeric($_POST['form_done']))) {
+        throw new \UnexpectedValueException('An EOB needs a valid insurance level');
+    }
+    if (isset($_POST['enc_billing_note']) && !is_string($_POST['enc_billing_note'])) {
+        throw new \UnexpectedValueException('An EOB billing note must be a string');
+    }
+    $saveAdditionalFields = static function () use ($patient_id, $encounter_id, $form_deposit_date, $debug, $save_stay): void {
+        if ($debug || !($save_stay || !empty($_POST['isLastClosed']) || !empty($_POST['enc_billing_note']))) {
+            return;
+        }
+        if (!empty($_POST['isLastClosed'])) {
+            $form_done = 0 + ($_POST['form_done'] ?? 0);
+            InvoiceLevelClosed::save($patient_id, $encounter_id, (int) $form_done);
+            QueryUtils::sqlStatementThrowException(
+                "UPDATE billing SET bill_date = ? WHERE pid = ? AND encounter = ?",
+                [$form_deposit_date, $patient_id, $encounter_id]
+            );
+            if (!empty($_POST['form_secondary'])) {
+                SLEOB::arSetupSecondary($patient_id, $encounter_id, $debug);
+            }
+        }
+        if (!empty($_POST['enc_billing_note'])) {
+            QueryUtils::sqlStatementThrowException(
+                "UPDATE form_encounter SET billing_note = ? WHERE pid = ? AND encounter = ?",
+                [$_POST['enc_billing_note'], $patient_id, $encounter_id]
+            );
+        }
+    };
     if (!empty($_POST['form_save'])) {
         CsrfUtils::checkCsrfInput(INPUT_POST, dieOnFail: true);
 
@@ -313,121 +343,161 @@ if (!empty($_POST['form_save']) || !empty($_POST['form_cancel']) || !empty($_POS
             echo "<p><b>" . xlt("This module is in test mode. The database will not be changed.") . "</b><p>\n";
         }
 
-        $session_id = SLEOB::arGetSession($form_payer_id, $form_reference, $form_check_date, $form_deposit_date, $form_pay_total);
         $postUser = $session->get('authUserID');
-        if ((!is_int($session_id) && !is_string($session_id)) || (!is_int($postUser) && !is_string($postUser))) {
-            throw new \UnexpectedValueException('EOB posting needs a posting session id and a signed-in user id');
+        if (!is_int($postUser) && !is_string($postUser)) {
+            throw new \UnexpectedValueException('EOB posting needs a signed-in user id');
         }
-// The sl_eob_search page needs its invoice links modified to invoke
-// javascript to load form parms for all the above and submit.
-// At the same time that page would be modified to work off the
-// openemr database exclusively.
-// And back to the sl_eob_invoice page, I think we may want to move
-// the source input fields from row level to header level.
-
-// Handle deletes. row_delete() is borrowed from deleter.php.
-        if ($ALLOW_DELETE && !$debug) {
-            if (!empty($_POST['form_del']) && is_array($_POST['form_del'])) {
-                foreach ($_POST['form_del'] as $arseq => $dummy) {
-                    payment_row_modify(
-                        "ar_activity",
-                        "deleted = NOW()",
-                        "pid = '" . add_escape_custom($patient_id) .
-                        "' AND encounter = '" . add_escape_custom($encounter_id) .
-                        "' AND sequence_no = '" . add_escape_custom($arseq) .
-                        "' AND deleted IS NULL"
-                    );
+        $formLines = $_POST['form_line'] ?? [];
+        if (!is_array($formLines)) {
+            throw new \UnexpectedValueException('EOB lines must be an array');
+        }
+        foreach ($formLines as $cdata) {
+            if (!is_array($cdata)) {
+                throw new \UnexpectedValueException('An EOB line must be an array');
+            }
+            foreach (['pay', 'adj', 'ins', 'code_type', 'reason'] as $field) {
+                if (!isset($cdata[$field]) || !is_string($cdata[$field])) {
+                    throw new \UnexpectedValueException('An EOB line has an invalid field');
                 }
             }
+            if (!is_numeric(trim($cdata['pay'])) || !is_numeric(trim($cdata['adj']))) {
+                throw new \UnexpectedValueException('EOB payment and adjustment amounts must be numeric');
+            }
         }
-
+        $auditEvents = [];
         $paytotal = 0;
-        foreach ($_POST['form_line'] as $code => $cdata) {
-            if (!is_int($code) && !is_string($code)) {
-                throw new \UnexpectedValueException('An EOB line key must be an int or a string');
+        QueryUtils::inOuterTransaction(function () use ($form_payer_id, $form_reference, $form_check_date, $form_deposit_date, $form_pay_total, $formLines, $session, $ALLOW_DELETE, $debug, $patient_id, $encounter_id, $payer_type, $saveAdditionalFields, &$info_msg, &$paytotal, &$auditEvents): void {
+            $session_id = SLEOB::arGetSession($form_payer_id, $form_reference, $form_check_date, $form_deposit_date, $form_pay_total);
+            $postUser = $session->get('authUserID');
+            if ((!is_int($session_id) && !is_string($session_id)) || (!is_int($postUser) && !is_string($postUser))) {
+                throw new \UnexpectedValueException('EOB posting needs a posting session id and a signed-in user id');
             }
-            $thispay = trim((string) $cdata['pay']);
-            $thisadj = trim((string) $cdata['adj']);
-            $thisins = trim((string) $cdata['ins']);
-            $thiscodetype = trim((string) $cdata['code_type']);
-            $reason = $cdata['reason'];
+            // The sl_eob_search page needs its invoice links modified to invoke
+            // javascript to load form parms for all the above and submit.
+            // At the same time that page would be modified to work off the
+            // openemr database exclusively.
+            // And back to the sl_eob_invoice page, I think we may want to move
+            // the source input fields from row level to header level.
 
-// Get the adjustment reason type.  Possible values are:
-// 1 = Charge adjustment
-// 2 = Coinsurance
-// 3 = Deductible
-// 4 = Other pt resp
-// 5 = Comment
-            $reason_type = '1';
-            if ($reason) {
-                $tmp = sqlQuery("SELECT option_value FROM list_options WHERE list_id = 'adjreason' AND activity = 1 AND option_id = ?", [$reason]);
-                if (empty($tmp['option_value'])) {
-// This should not happen but if it does, apply old logic.
-                    if (preg_match("/To copay/", (string) $reason)) {
-                        $reason_type = 2;
-                    } elseif (preg_match("/To ded'ble/", (string) $reason)) {
-                        $reason_type = 3;
-                    }
-                    $info_msg .= xl("No adjustment reason type found for") . " \"$reason\". ";
-                } else {
-                    $reason_type = $tmp['option_value'];
-                }
-            }
-
-            if (!$thisins) {
-                $thisins = 0;
-            }
-
-            if (0.0 + $thispay) {
-                (new Recorder())->recordActivity(LinePosting::payment($patient_id, $encounter_id, $session_id, $thispay, $code, $payer_type, '', $thiscodetype, $postUser));
-                $paytotal += $thispay;
-            }
-
-// Be sure to record adjustment reasons, even for zero adjustments if
-// they happen to be comments.
-            if (
-                (0.0 + $thisadj) ||
-                ($reason && $reason_type == 5) ||
-                ($reason && ($reason_type > 1 && $reason_type < 6))
-            ) {
-// "To copay" and "To ded'ble" need to become a comment in a zero
-// adjustment, formatted just like sl_eob_process.php.
-                if ($reason_type == '2') {
-                    $reason = $_POST['form_insurance'] . " coins: $thisadj";
-                    $thisadj = 0;
-                } elseif ($reason_type == '3') {
-                    $reason = $_POST['form_insurance'] . " dedbl: $thisadj";
-                    $thisadj = 0;
-                } elseif ($reason_type == '4') {
-                    $reason = $_POST['form_insurance'] . " ptresp: $thisadj $reason";
-                    $thisadj = 0;
-                } elseif ($reason_type == '5') {
-                    $reason = $_POST['form_insurance'] . " note: $thisadj $reason";
-                    $thisadj = 0;
-                } else {
-// An adjustment reason including "Ins" is assumed to be assigned by
-// insurance, and in that case we identify which one by appending
-// Ins1, Ins2 or Ins3.
-                    if (str_contains(strtolower((string) $reason), 'ins')) {
-                        $reason .= ' ' . $_POST['form_insurance'];
+            // Handle deletes. row_delete() is borrowed from deleter.php.
+            if ($ALLOW_DELETE && !$debug && !empty($_POST['form_del']) && is_array($_POST['form_del'])) {
+                foreach ($_POST['form_del'] as $arseq => $dummy) {
+                    $where = "pid = '" . add_escape_custom($patient_id) .
+                        "' AND encounter = '" . add_escape_custom($encounter_id) .
+                        "' AND sequence_no = '" . add_escape_custom($arseq) . "' AND deleted IS NULL";
+                    QueryUtils::sqlStatementThrowException(
+                        'UPDATE ar_activity SET deleted = NOW() WHERE pid = ? AND encounter = ? AND sequence_no = ? AND deleted IS NULL',
+                        [$patient_id, $encounter_id, $arseq]
+                    );
+                    if (QueryUtils::affectedRows() > 0) {
+                        $auditEvents[] = "ar_activity: $where";
                     }
                 }
-                // Store an absent reason as an empty memo, as arPostAdjustment() did.
-                $reason ??= '';
-                if (!is_string($reason)) {
-                    throw new \UnexpectedValueException('An EOB adjustment reason must be a string');
-                }
-                (new Recorder())->recordActivity(LinePosting::adjustment($patient_id, $encounter_id, $session_id, $thisadj, $code, $payer_type, $reason, $thiscodetype, $postUser));
             }
-        }
 
-// Maintain which insurances are marked as finished.
+            $paytotal = 0;
+            foreach ($formLines as $code => $cdata) {
+                if (!is_int($code) && !is_string($code)) {
+                    throw new \UnexpectedValueException('An EOB line key must be an int or a string');
+                }
+                $thispay = trim((string) $cdata['pay']);
+                $thisadj = trim((string) $cdata['adj']);
+                $thisins = trim((string) $cdata['ins']);
+                $thiscodetype = trim((string) $cdata['code_type']);
+                $reason = $cdata['reason'];
 
-        $form_done = 0 + $_POST['form_done'];
-        InvoiceLevelClosed::save($patient_id, $encounter_id, (int) $form_done);
+            // Get the adjustment reason type.  Possible values are:
+            // 1 = Charge adjustment
+            // 2 = Coinsurance
+            // 3 = Deductible
+            // 4 = Other pt resp
+            // 5 = Comment
+                $reason_type = '1';
+                if ($reason) {
+                    $tmp = QueryUtils::querySingleRow("SELECT option_value FROM list_options WHERE list_id = 'adjreason' AND activity = 1 AND option_id = ?", [$reason]);
+                    if (empty($tmp['option_value'])) {
+            // This should not happen but if it does, apply old logic.
+                        if (preg_match("/To copay/", (string) $reason)) {
+                            $reason_type = 2;
+                        } elseif (preg_match("/To ded'ble/", (string) $reason)) {
+                            $reason_type = 3;
+                        }
+                        $info_msg .= xl("No adjustment reason type found for") . " \"$reason\". ";
+                    } else {
+                        $reason_type = $tmp['option_value'];
+                    }
+                }
 
-        if (!empty($_POST['form_secondary'])) {
-            SLEOB::arSetupSecondary($patient_id, $encounter_id, $debug);
+                if (!$thisins) {
+                    $thisins = 0;
+                }
+
+                if (0.0 + $thispay) {
+                    (new Recorder())->recordActivity(LinePosting::payment($patient_id, $encounter_id, $session_id, $thispay, $code, $payer_type, '', $thiscodetype, $postUser));
+                    $paytotal += $thispay;
+                }
+
+            // Be sure to record adjustment reasons, even for zero adjustments if
+            // they happen to be comments.
+                if (
+                    (0.0 + $thisadj) ||
+                    ($reason && $reason_type == 5) ||
+                    ($reason && ($reason_type > 1 && $reason_type < 6))
+                ) {
+            // "To copay" and "To ded'ble" need to become a comment in a zero
+            // adjustment, formatted just like sl_eob_process.php.
+                    if ($reason_type == '2') {
+                        $reason = $_POST['form_insurance'] . " coins: $thisadj";
+                        $thisadj = 0;
+                    } elseif ($reason_type == '3') {
+                        $reason = $_POST['form_insurance'] . " dedbl: $thisadj";
+                        $thisadj = 0;
+                    } elseif ($reason_type == '4') {
+                        $reason = $_POST['form_insurance'] . " ptresp: $thisadj $reason";
+                        $thisadj = 0;
+                    } elseif ($reason_type == '5') {
+                        $reason = $_POST['form_insurance'] . " note: $thisadj $reason";
+                        $thisadj = 0;
+                    } else {
+            // An adjustment reason including "Ins" is assumed to be assigned by
+            // insurance, and in that case we identify which one by appending
+            // Ins1, Ins2 or Ins3.
+                        if (str_contains(strtolower((string) $reason), 'ins')) {
+                            $reason .= ' ' . $_POST['form_insurance'];
+                        }
+                    }
+                    // Store an absent reason as an empty memo, as arPostAdjustment() did.
+                    $reason ??= '';
+                    if (!is_string($reason)) {
+                        throw new \UnexpectedValueException('An EOB adjustment reason must be a string');
+                    }
+                    (new Recorder())->recordActivity(LinePosting::adjustment($patient_id, $encounter_id, $session_id, $thisadj, $code, $payer_type, $reason, $thiscodetype, $postUser));
+                }
+            }
+
+            // Maintain which insurances are marked as finished.
+
+            $form_done = 0 + ($_POST['form_done'] ?? 0);
+            InvoiceLevelClosed::save($patient_id, $encounter_id, (int) $form_done);
+
+            if (!empty($_POST['form_secondary'])) {
+                SLEOB::arSetupSecondary($patient_id, $encounter_id, $debug);
+            }
+            $saveAdditionalFields();
+        });
+        foreach ($auditEvents as $auditEvent) {
+            try {
+                EventAuditLogger::getInstance()->newEvent('deactivate', $session->get('authUser'), $session->get('authProvider'), 1, $auditEvent);
+            } catch (\Doctrine\DBAL\Exception | \RuntimeException $e) {
+                ServiceContainer::getLogger()->error('Failed to record committed EOB deactivation', [
+                    'event' => 'deactivate',
+                    'user' => $session->get('authUser'),
+                    'group' => $session->get('authProvider'),
+                    'success' => 1,
+                    'comments' => $auditEvent,
+                    'exception' => $e,
+                ]);
+            }
         }
         echo "<script>\n";
         echo " if (opener.document.forms[0] != undefined) {\n";
@@ -437,6 +507,7 @@ if (!empty($_POST['form_save']) || !empty($_POST['form_cancel']) || !empty($_POS
         echo "   }\n";
         echo " }\n";
     } else {
+        QueryUtils::inOuterTransaction($saveAdditionalFields);
         echo "<script>\n";
     }
     if ($info_msg) {
@@ -446,22 +517,6 @@ if (!empty($_POST['form_save']) || !empty($_POST['form_cancel']) || !empty($_POS
         echo "doClose();\n";
     }
     if (!$debug && ($save_stay || $_POST['isLastClosed'] || $_POST['enc_billing_note'])) {
-        if ($_POST['isLastClosed']) {
-            // save last closed level
-            $form_done = 0 + $_POST['form_done'];
-            InvoiceLevelClosed::save($patient_id, $encounter_id, (int) $form_done);
-            // also update billing for aging
-            sqlStatement("UPDATE billing SET bill_date = ? WHERE pid = ? AND encounter = ?", [$form_deposit_date, $patient_id, $encounter_id]);
-            if (!empty($_POST['form_secondary'])) {
-                SLEOB::arSetupSecondary($patient_id, $encounter_id, $debug);
-            }
-        }
-
-        if ($_POST['enc_billing_note']) {
-            // save enc billing note
-            sqlStatement("UPDATE form_encounter SET billing_note = ? WHERE pid = ? AND encounter = ?", [$_POST['enc_billing_note'], $patient_id, $encounter_id]);
-        }
-
         // will reload page w/o reposting
         echo "location.replace(location)\n";
     }

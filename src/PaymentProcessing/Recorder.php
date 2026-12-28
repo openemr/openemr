@@ -198,7 +198,7 @@ class Recorder
                 $data['postDate'] ?? null,
                 $data['payerClaimNumber'] ?? null,
             ];
-            sqlStatement($query, $params);
+            QueryUtils::sqlStatementThrowException($query, $params);
         });
     }
 
