@@ -22,14 +22,8 @@ use Symfony\Component\HttpFoundation\Response;
 
 class FhirMedicationDispenseRestController
 {
-    /**
-     * @var FhirMedicationDispenseService
-     */
     private readonly FhirMedicationDispenseService $fhirMedicationDispenseService;
 
-    /**
-     * @var FhirResourcesService
-     */
     private readonly FhirResourcesService $fhirService;
 
     public function __construct()

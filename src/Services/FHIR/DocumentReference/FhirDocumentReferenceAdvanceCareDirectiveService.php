@@ -42,9 +42,6 @@ class FhirDocumentReferenceAdvanceCareDirectiveService extends FhirServiceBase i
 
     const US_CORE_ADI_PROFILE = "http://hl7.org/fhir/us/core/StructureDefinition/us-core-adi-documentreference";
 
-    /**
-     * @var PatientAdvanceDirectiveService
-     */
     private PatientAdvanceDirectiveService $service;
 
     public function __construct($fhirApiURL = null)

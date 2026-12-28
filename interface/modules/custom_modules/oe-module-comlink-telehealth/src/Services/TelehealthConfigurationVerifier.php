@@ -24,9 +24,6 @@ class TelehealthConfigurationVerifier
 {
     private readonly Client $httpClient;
 
-    /**
-     * @var TeleHealthRemoteRegistrationService $telehealthRegistration
-     */
     private readonly TeleHealthRemoteRegistrationService $telehealthRegistration;
 
 

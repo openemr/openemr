@@ -24,40 +24,30 @@ class HttpRestParsedRoute
 
     /**
      * Whether the route definition is a valid match against the current request
-     *
-     * @var bool
      */
     private bool $isValid;
 
     /**
      * The endpoint resource that the api request is for.  Only populated if the route definition
      * matches against the current route
-     *
-     * @var ?string
      */
     private ?string $resource = null;
 
     /**
      * The endpoint operation that the api request is for.  Only populated if the route definition
      * matches against the current route
-     *
-     * @var ?string
      */
     private ?string $operation = null;
 
     /**
      * The identifier of a resource for an instance level operation ie fhir/Patient/{id} -> id or
      * /api/patient/{id} -> id or /api/patient/{id}/encounter/{encounter_id} -> encounter_id
-     *
-     * @var string|null
      */
     private ?string $instanceIdentifier;
 
     /**
      * The endpoint parameters (identifiers, and anything else marked with the :colon param).
      * Only populated if the route definition matches against the current route
-     *
-     * @var array
      */
     private array $routeParams = [];
 

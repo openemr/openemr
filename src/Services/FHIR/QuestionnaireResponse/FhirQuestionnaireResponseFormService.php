@@ -76,9 +76,6 @@ class FhirQuestionnaireResponseFormService extends FhirServiceBase implements
      */
     public const CAREGIVER_SOURCE_REFERENCE = '#^RelatedPerson/([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})$#';
 
-    /**
-     * @var QuestionnaireResponseService
-     */
     private readonly QuestionnaireResponseService $service;
 
     public function __construct($fhirApiURL = null)

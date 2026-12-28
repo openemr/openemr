@@ -39,14 +39,8 @@ use Twig\Environment;
 
 class SMARTAuthorizationController
 {
-    /**
-     * @var LoggerInterface
-     */
     private readonly LoggerInterface $logger;
 
-    /**
-     * @var EventDispatcherInterface
-     */
     private readonly EventDispatcherInterface $dispatcher;
 
     private PatientContextSearchController $patientContextSearchController;

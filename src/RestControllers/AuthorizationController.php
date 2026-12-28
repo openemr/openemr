@@ -143,27 +143,16 @@ class AuthorizationController implements LoggerAwareInterface
     private CryptoInterface $cryptoGen;
     private int|string|null $userId = null;
 
-    /**
-     * @var SMARTAuthorizationController
-     */
     private SMARTAuthorizationController $smartAuthController;
 
     /**
      * Handles CRUD operations for OAUTH2 Trusted Users
-     *
-     * @var TrustedUserService
      */
     private TrustedUserService $trustedUserService;
 
-    /**
-     * @var Environment
-     */
     private Environment $twig;
 
 
-    /**
-     * @var DecisionSupportInterventionService
-     */
     private DecisionSupportInterventionService $dsiService;
 
     private ScopeRepository $scopeRepository;
