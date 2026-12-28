@@ -28,22 +28,22 @@ final class Phq9ReportSummary
      */
     public static function fromRow(array $row): self
     {
-        $skipped = [
-            'id',
-            'pid',
-            'user',
-            'groupname',
-            'authorized',
-            'activity',
-            'date',
-            'difficulty',
-            'scores_array',
-            'total',
+        $itemKeys = [
+            'interest_score',
+            'hopeless_score',
+            'sleep_score',
+            'fatigue_score',
+            'appetite_score',
+            'failure_score',
+            'focus_score',
+            'psychomotor_score',
+            'suicide_score',
         ];
         $total = 0.0;
         $itemNineScore = 0.0;
-        foreach ($row as $key => $value) {
-            if (in_array($key, $skipped, true) || !is_numeric($value)) {
+        foreach ($itemKeys as $key) {
+            $value = $row[$key] ?? null;
+            if (!is_numeric($value)) {
                 continue;
             }
             $total += (float) $value;
