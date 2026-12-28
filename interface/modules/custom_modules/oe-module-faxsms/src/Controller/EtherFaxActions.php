@@ -244,7 +244,7 @@ class EtherFaxActions extends AppDispatch implements FaxChannelInterface, FaxDoc
                 $fileName
             );
             // FaxResult::Success = 0, FaxResult::InProgress = 2
-            if (!is_object($fax) || !property_exists($fax, 'FaxResult')) {
+            if (!property_exists($fax, 'FaxResult')) {
                 return 'Error: ' . json_encode(xlt('Unable to send fax (no response)'));
             }
             $status = $fax;

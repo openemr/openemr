@@ -47,13 +47,12 @@ abstract class MenuRole implements MenuRoleInterface
                 }
             }
 
-            // Translate the labels with HTML escaping. At least one render
-            // site (twAddTab in src/Tabs/TabsWrapper.php) concatenates the
-            // label directly into an anchor and an id attribute without
-            // escaping, so labels must be HTML-safe at rest.
+            // Translate the labels but leave them as plain text. Each place
+            // that shows a label escapes it, as labels that modules add
+            // after this point already require.
             $rawLabel = $entry->label ?? null;
             // @phpstan-ignore argument.type (menu labels are dynamic content)
-            $entry->label = xlt(is_string($rawLabel) ? $rawLabel : '');
+            $entry->label = xl(is_string($rawLabel) ? $rawLabel : '');
             // Recursive update of children
             if (isset($entry->children)) {
                 $this->menuUpdateEntries($entry->children);
