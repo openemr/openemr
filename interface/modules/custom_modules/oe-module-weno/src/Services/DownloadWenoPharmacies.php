@@ -195,7 +195,7 @@ class DownloadWenoPharmacies
             $stmt = (new Statement())->offset(0);
             $records = $stmt->process($csv);
             $rawHeaders = $records->getHeader();
-            if ($rawHeaders === false || $rawHeaders === []) {
+            if ($rawHeaders === []) {
                 throw new Exception('Error reading header from file: ' . $filePath);
             }
 

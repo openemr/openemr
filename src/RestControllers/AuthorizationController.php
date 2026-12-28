@@ -41,9 +41,11 @@ use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Common\Auth\AuthEvent;
 use OpenEMR\Common\Auth\AuthUtils;
 use OpenEMR\Common\Auth\ForcedPasswordChange;
+use OpenEMR\Common\Auth\MfaEnrollmentGate;
 use OpenEMR\Common\Auth\MfaUtils;
 use OpenEMR\Common\Auth\OAuth2KeyConfig;
 use OpenEMR\Common\Auth\OAuth2KeyException;
+use OpenEMR\Common\Auth\Oidc\Session\OidcSessionGuard;
 use OpenEMR\Common\Auth\OpenIDConnect\ClaimExtractor;
 use OpenEMR\Common\Auth\OpenIDConnect\ClientGrantTypePolicy;
 use OpenEMR\Common\Auth\OpenIDConnect\ClientRegistrationJwks;
@@ -141,27 +143,16 @@ class AuthorizationController implements LoggerAwareInterface
     private CryptoInterface $cryptoGen;
     private int|string|null $userId = null;
 
-    /**
-     * @var SMARTAuthorizationController
-     */
     private SMARTAuthorizationController $smartAuthController;
 
     /**
      * Handles CRUD operations for OAUTH2 Trusted Users
-     *
-     * @var TrustedUserService
      */
     private TrustedUserService $trustedUserService;
 
-    /**
-     * @var Environment
-     */
     private Environment $twig;
 
 
-    /**
-     * @var DecisionSupportInterventionService
-     */
     private DecisionSupportInterventionService $dsiService;
 
     private ScopeRepository $scopeRepository;
@@ -361,7 +352,7 @@ class AuthorizationController implements LoggerAwareInterface
 
             foreach ($keys as $key => $supported_values) {
                 if ($data->has($key)) {
-                    if (in_array($key, ['contacts', 'redirect_uris', 'request_uris', 'post_logout_redirect_uris', 'response_types', 'default_acr_values'])) {
+                    if (in_array($key, ['contacts', 'redirect_uris', 'request_uris', 'post_logout_redirect_uris', 'response_types', 'default_acr_values'], true)) {
                         $params[$key] = implode('|', $data->all($key));
                     } elseif ($key === 'dsi_source_attributes') {
                         $params[$key] = $data->all($key);
@@ -409,7 +400,7 @@ class AuthorizationController implements LoggerAwareInterface
                         $params[$key] = $data->get($key);
                     }
                     if (!empty($supported_values)) {
-                        if (!in_array($params[$key], $supported_values)) {
+                        if (!in_array($params[$key], $supported_values, true)) {
                             throw new OAuthServerException("Unsupported $key value : $params[$key]", 0, 'invalid_client_metadata');
                         }
                     }
@@ -817,7 +808,10 @@ class AuthorizationController implements LoggerAwareInterface
                 $userUuid = $this->getLoggedInCoreUserUuid($httpRequest, $authRequest);
                 if (!empty($userUuid)) {
                     return $this->processAuthorizeFlowForLaunch($authRequest, $httpRequest, $response, $userUuid);
-                } // otherwise we will proceed with the authorization flow for people to login
+                }
+                // Otherwise the user signs in. The check above switched sessions, so continue
+                // in the restored OAuth session, which holds the client and launch the login needs.
+                $session = $this->session;
             }
 
             // If needed, serialize into a users session
@@ -1623,14 +1617,16 @@ class AuthorizationController implements LoggerAwareInterface
             if (!is_string($code) || $code === '') {
                 throw OAuthServerException::serverError("Failed authorization due to missing data.");
             }
-            if (!$this->saveTrustedUser(
-                $this->session->get('client_id'),
-                $this->session->get('user_id'),
-                $this->session->get('scopes'),
-                $this->session->get('persist_login'),
-                $code,
-                $session_cache
-            )) {
+            if (
+                !$this->saveTrustedUser(
+                    $this->session->get('client_id'),
+                    $this->session->get('user_id'),
+                    $this->session->get('scopes'),
+                    $this->session->get('persist_login'),
+                    $code,
+                    $session_cache
+                )
+            ) {
                 $this->logger->error("AuthorizationController::authorizeUser() failed to save trusted user session");
                 throw OAuthServerException::serverError("Failed authorization due to internal server error.");
             }
@@ -2400,12 +2396,12 @@ class AuthorizationController implements LoggerAwareInterface
     }
 
     /**
-     * @throws OAuthServerException access_denied when the signed-in user must change their password first
+     * @throws OAuthServerException access_denied when the signed-in user must enroll in MFA or change their password first
      */
     private function getLoggedInCoreUserUuid(HttpRestRequest $request, AuthorizationRequest $authRequest): ?string
     {
-        // Get the OAuth session ID before we do anything
-        $oauthSessionId = $request->cookies->get(SessionUtil::OAUTH_SESSION_ID, '');
+        // Get the OAuth session ID before we do anything. The request has no cookie for it on an app's first launch.
+        $oauthSessionId = $this->session->getId();
         $coreSessionId = $request->cookies->get(SessionUtil::CORE_SESSION_ID, '');
         // can't do much without a core session id
         if (empty($coreSessionId)) {
@@ -2427,21 +2423,30 @@ class AuthorizationController implements LoggerAwareInterface
         $sessionFactory = new HttpSessionFactory($request, $this->webroot, HttpSessionFactory::SESSION_TYPE_CORE, true);
         $coreSession = $sessionFactory->createSession();
         $userId = $coreSession->get('authUserID');
-        // Read the browser's password-change hold before closing the session. A
+        // Read the browser's sign-in holds before closing the session. A
         // session still held at Change Password, such as one left open while the
         // user changed the password in another, is not cleared for use.
+        $signInUnfinished = MfaEnrollmentGate::isUndecided($coreSession);
+        $heldAtMfaEnrollment = MfaEnrollmentGate::isHeld($coreSession);
         $heldAtPasswordChange = PasswordChangeGate::isHeld($coreSession);
         $passwordSignIn = PasswordChangeGate::isPasswordSignIn($coreSession);
+        try {
+            $tokenLapse = (new OidcSessionGuard())->endReason($coreSession);
+        } catch (\RuntimeException $e) {
+            // Leave the core session first, so handling the error cannot end it.
+            $coreSession->save();
+            $this->restoreOAuthSession($request, $oauthSessionId);
+            throw $e;
+        }
         // Close the core session before switching back
         $coreSession->save();
 
         // if we can deserialize let's now check to see if the user is logged in
         // note this switching of sessions can slow things down a bit depending on how the php session storage is setup.
         // for now we only handle in-ehr launch for providers not patients.  We can add this later if needed.
-        if (empty($userId)) {
+        if (empty($userId) || $signInUnfinished || $tokenLapse !== null) {
             $this->logger->debug("AuthorizationController->processAuthorizeFlowForLaunch() no user logged in, redirecting to login page");
             $this->restoreOAuthSession($request, $oauthSessionId);
-            $this->session->invalidate(); // restart the oauth2 session
             return null;
         }
 
@@ -2450,12 +2455,15 @@ class AuthorizationController implements LoggerAwareInterface
         if (empty($user)) {
             $this->logger->debug("AuthorizationController->processAuthorizeFlowForLaunch() no user found for logged in authUserID, redirecting to login page");
             $this->restoreOAuthSession($request, $oauthSessionId);
-            $this->session->invalidate(); // restart the oauth2 session
             return null;
         }
         // Switch back to the OAuth session before the requirement read below, so
         // a failed read can't leave this request in the core session.
         $this->restoreOAuthSession($request, $oauthSessionId);
+        if ($heldAtMfaEnrollment) {
+            $this->logger->info('AuthorizationController->getLoggedInCoreUserUuid() refused: the user must enroll in MFA first', ['userId' => $userId]);
+            throw $this->launchRefused($authRequest, 'MFA enrollment required');
+        }
         // A user held at a required password change gets no tokens from the
         // in-EHR launch either. The launch ends with access_denied at the app,
         // which can launch again once the change is made. As in the browser, a
@@ -2466,24 +2474,24 @@ class AuthorizationController implements LoggerAwareInterface
             && ForcedPasswordChange::blocksOAuthSignIn($userId, is_string($userName) ? $userName : null);
         if ($heldAtPasswordChange || $changeRequired) {
             $this->logger->info('AuthorizationController->getLoggedInCoreUserUuid() refused: the user must change their password first', ['userId' => $userId]);
-            throw $this->launchRefusedForPasswordChange($authRequest);
+            throw $this->launchRefused($authRequest, 'Password change required');
         }
         $uuid = $user['uuid'] ?? null;
         return is_string($uuid) ? $uuid : null;
     }
 
-    private function launchRefusedForPasswordChange(AuthorizationRequest $authRequest): OAuthServerException
+    private function launchRefused(AuthorizationRequest $authRequest, string $hint): OAuthServerException
     {
         $redirectUri = $authRequest->getRedirectUri() ?? $authRequest->getClient()->getRedirectUri();
         if (is_array($redirectUri)) {
             $redirectUri = $redirectUri[0] ?? null;
         }
         if (!is_string($redirectUri) || $redirectUri === '') {
-            return OAuthServerException::accessDenied('Password change required');
+            return OAuthServerException::accessDenied($hint);
         }
         $query = ['state' => $authRequest->getState()];
         return OAuthServerException::accessDenied(
-            'Password change required',
+            $hint,
             $redirectUri . (str_contains($redirectUri, '?') ? '&' : '?') . http_build_query($query)
         );
     }

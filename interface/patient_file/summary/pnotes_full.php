@@ -104,7 +104,8 @@ if ($form_active) {
 } else {
     $active = 'all';
     $activity_string_html = '';
-    $form_active = $form_inactive = '0';
+    $form_active = '0';
+    $form_inactive = '0';
 }
 
 // this code handles changing the state of activity tags when the user updates
@@ -312,8 +313,9 @@ function restoreSession() {
                 ?><span>
                     <a href="../summary/demographics.php" onclick="return top.restoreSession()"><?php echo $title; ?></a>
                 </span>
-                <?php } else { ?>
-                    <span><?php echo $title; ?></span><?php } ?>
+            <?php } else { ?>
+                    <span><?php echo $title; ?></span><?php
+            } ?>
             </h3>
         </div>
         <div class="row oe-margin-b-10">
@@ -352,7 +354,6 @@ function restoreSession() {
                         <table class="table">
                             <?php
                             if ($balance != "0") {
-                                // $formatted = sprintf((xl('$').'%01.2f'), $balance);
                                 $formatted = oeFormatMoney($balance);
                                 echo " <tr class='text billing'>\n";
                                 echo "  <td>" . $colorbeg . xlt('Balance Due') .
@@ -583,7 +584,7 @@ function restoreSession() {
                         </td>
                     </tr>
                 </table>
-            <?php endif; ?>
+                <?php endif; ?>
 
             <table class="table table-borderless text w-75">
                 <?php
@@ -741,7 +742,7 @@ if ($setPid > 0) {
 // If this note references a new patient document, pop up a display
 // of that document.
 //
-if ($noteid /* && $title == 'New Document' */) {
+if ($noteid) {
     $prow = getPnoteById($noteid, 'body');
     if (preg_match('/New scanned document (\d+): [^\n]+\/([^\n]+)/', (string) $prow['body'], $matches)) {
         $docid = $matches[1];

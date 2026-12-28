@@ -268,9 +268,6 @@ $viewArgs = [
     'secondaryLogoPosition' => $globalsBag->get('secondary_logo_position'),
 ];
 
-/**
- * @var \Symfony\Component\EventDispatcher\EventDispatcherInterface $ed
- */
 $ed = $globalsBag->getKernel()->getEventDispatcher();
 
 $templatePageEvent = new TemplatePageEvent('login/login.php', [], $layout, $viewArgs);

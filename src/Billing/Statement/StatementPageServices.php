@@ -15,6 +15,7 @@ declare(strict_types=1);
 namespace OpenEMR\Billing\Statement;
 
 use OpenEMR\Core\OEGlobalsBag;
+use OpenEMR\Services\PortalMessageDelivery;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\HttpFoundation\Session\SessionInterface;
 
@@ -30,9 +31,8 @@ final readonly class StatementPageServices
 
     /**
      * The services for a statements page, from what the site's statement.inc.php
-     * (make_statement(), $STMT_TEMP_FILE, $STMT_TEMP_FILE_PDF), config.php
-     * (OPENEMR_PRINT_COMMAND) and, with the portal on, portal_mail.inc.php
-     * (sendMail()) define. Both pages load those files first.
+     * (make_statement(), $STMT_TEMP_FILE, $STMT_TEMP_FILE_PDF) and config.php
+     * (OPENEMR_PRINT_COMMAND) define. Both pages load those files first.
      *
      * @param mixed $batchFile $STMT_TEMP_FILE
      * @param mixed $pdfFile $STMT_TEMP_FILE_PDF
@@ -65,7 +65,7 @@ final readonly class StatementPageServices
             is_string($pdfFile) ? $pdfFile : '',
             defined('OPENEMR_PRINT_COMMAND') ? OPENEMR_PRINT_COMMAND : '',
             $today,
-            function_exists('sendMail') ? sendMail(...) : null
+            (new PortalMessageDelivery($session))->send(...)
         );
     }
 
@@ -75,7 +75,7 @@ final readonly class StatementPageServices
      * @param string $pdfFile $STMT_TEMP_FILE_PDF from the site's statement.inc.php
      * @param string $printCommand OPENEMR_PRINT_COMMAND from the site's config.php
      * @param string $today Y-m-d
-     * @param ?\Closure(mixed, mixed, mixed, mixed, mixed, mixed, mixed, mixed, mixed, mixed=, mixed=): (int|string) $sendMail sendMail() from portal/lib/portal_mail.inc.php, when the portal is on
+     * @param ?\Closure(mixed, mixed, mixed, mixed, mixed, mixed, mixed, mixed, mixed, mixed=, mixed=): (int|string) $sendMail PortalMessageDelivery::send()
      */
     public static function create(
         OEGlobalsBag $globals,

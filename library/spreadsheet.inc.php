@@ -182,8 +182,8 @@ if ($_POST['bn_save_form'] || $_POST['bn_save_template']) {
                 [$new_template_name]
             );
             if ($trow['id']) {
-                  $alertmsg = "Template \"" . real2form($new_template_name) .
-                    "\" already exists!";
+                  $alertmsg = 'Template "' . real2form($new_template_name) .
+                    '" already exists!';
             } else {
                   $tempid = 0; // to force insert of new template
                   $template_name = $new_template_name;
@@ -688,13 +688,6 @@ for ($i = 0; $i < $num_virtual_rows; ++$i) {
 
         echo ">";
 
-        /*****************************************************************
-      echo "<span id='div_{$i}_{$j}' ";
-      echo "style='float:right;cursor:pointer;display:none' ";
-      echo "onclick='newType($i,$j)'>[";
-      echo $typeprompts[$celltype];
-      echo "]</span>";
-        *****************************************************************/
         echo "<div class='seldiv'>";
         echo "<select id='sel_{$i}_{$j}' class='seltype' style='display:none' " .
         "onchange='newType($i,$j)'>";

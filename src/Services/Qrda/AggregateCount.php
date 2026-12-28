@@ -90,8 +90,6 @@ class AggregateCount
 
     public function create_population_from_population_set($pop_code, PopulationSet $population_set, $cache_entry)
     {
-        // population = populations.find { |pop| pop.id == population_set.populations[pop_code]&.hqmf_id } if pop_code != 'STRAT'
-        // return population unless population.nil? && !cache_entry.pop_set_hash[:stratification_id]
         $population = null;
         foreach ($this->populations as $pop) {
             if (

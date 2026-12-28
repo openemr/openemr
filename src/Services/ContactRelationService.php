@@ -676,7 +676,8 @@ class ContactRelationService extends BaseService
      *
      * @param array<string, ISearchField> $searchParameters
      */
-    public function searchPatientRelationships(array $searchParameters, bool $isAndCondition = true): ProcessingResult {
+    public function searchPatientRelationships(array $searchParameters, bool $isAndCondition = true): ProcessingResult
+    {
         $processingResult = new ProcessingResult();
         $sql = "SELECT
             puuid

@@ -53,7 +53,7 @@ class PastEncountersBillingManagerLinkTest extends PantherTestCase
         try {
             $this->insertFixtureData();
             $this->base();
-            $this->login(LoginTestData::username, LoginTestData::password);
+            $this->login(LoginTestData::USERNAME, LoginTestData::PASSWORD);
             $this->openPastEncounters();
 
             // Both encounters are listed; the link is on the one that has charges.
@@ -91,8 +91,8 @@ class PastEncountersBillingManagerLinkTest extends PantherTestCase
             );
             $listed = $this->client->executeScript('return document.body.textContent;');
             $this->assertIsString($listed);
-            $this->assertStringContainsString('Billmanagertest', $listed, 'The encounter\'s patient should be listed');
-            $this->assertStringContainsString('99213', $listed, 'The encounter\'s charge should be listed');
+            $this->assertStringContainsString('Billmanagertest', $listed, "The encounter's patient should be listed");
+            $this->assertStringContainsString('99213', $listed, "The encounter's charge should be listed");
         } finally {
             try {
                 if (isset($this->client)) {

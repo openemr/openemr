@@ -15,6 +15,7 @@
 
 require_once(__DIR__ . "/FeeSheet.class.php");
 
+use OpenEMR\Common\CodeTypes\CodeTypeRegistry;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Services\DrugSalesService;
@@ -160,7 +161,6 @@ class FeeSheetHtml extends FeeSheet
   //
     public function genPriceLevelSelect($tagname, $toptext, $pr_id, $pr_selector = '', $default = '', $disabled = false): string
     {
-        // echo "<!-- pr_id = '$pr_id', pr_selector = '$pr_selector' -->\n"; // debugging
         $s = "<span class='form-inline'><select class='form-control' name='" . attr($tagname) . "'";
         if (!$disabled) {
             $s .= " onchange='pricelevel_changed(this);'";
@@ -225,34 +225,6 @@ class FeeSheetHtml extends FeeSheet
     {
         $s = '';
         if (OEGlobalsBag::getInstance()->get('gbl_new_acceptor_policy') == '1') {
-
-
-            /**********************************************************
-            $csrow = sqlQuery(
-                "SELECT COUNT(*) AS count FROM forms AS f WHERE " .
-                "f.pid = ? AND f.encounter = ? AND " .
-                "f.formdir = 'LBFccicon' AND f.deleted = 0",
-                array($this->pid, $this->encounter)
-            );
-            // Do it only if a contraception form does not already exist for this visit.
-            // Otherwise assume that whoever created it knows what they were doing.
-            if ($csrow['count'] == 0) {
-                  // Determine if this client ever started contraception with the MA.
-                  // Even if only a method change, we assume they have.
-                  $query = "SELECT f.form_id FROM forms AS f " .
-                    "JOIN form_encounter AS fe ON fe.pid = f.pid AND fe.encounter = f.encounter " .
-                    "WHERE f.formdir = 'LBFccicon' AND f.deleted = 0 AND f.pid = ? " .
-                    "ORDER BY fe.date DESC LIMIT 1";
-                  $csrow = sqlQuery($query, array($this->pid));
-                if (empty($csrow)) {
-                    $s .= "<span class='form-inline'><select class='form-control' name='$tagname'>\n";
-                    $s .= " <option value='2'>" . xlt('First Modern Contraceptive Use (Lifetime)') . "</option>\n";
-                    $s .= " <option value='1'>" . xlt('First Modern Contraception at this Clinic (with Prior Contraceptive Use)') . "</option>\n";
-                    $s .= " <option value='0'>" . xlt('Method Change at this Clinic') . "</option>\n";
-                    $s .= "</select></span>\n";
-                }
-            }
-            **********************************************************/
             $csrow = sqlQuery(
                 "SELECT COUNT(*) AS count FROM shared_attributes WHERE " .
                 "pid = ? AND field_id = 'cgen_newmauser'",
@@ -434,7 +406,7 @@ function jsLineItemValidation(f) {
  }
 ";
         } // end match services to products
-        if (isset(OEGlobalsBag::getInstance()->get('code_types')['MA'])) {
+        if (isset(CodeTypeRegistry::codeTypes()['MA'])) {
             $s .= "
  if (required_code_count == 0) {
   if (!confirm(" . xlj('You have not entered any clinical services or products. Click Cancel to add them. Or click OK if you want to save as-is.') . ")) {

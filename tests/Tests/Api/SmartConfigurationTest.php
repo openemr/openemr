@@ -30,7 +30,7 @@ final class SmartConfigurationTest extends TestCase
         $this->testClient = new ApiTestClient($baseUrl, false);
     }
 
-    public function tearDown(): void
+    protected function tearDown(): void
     {
         $this->testClient->cleanupRevokeAuth();
         $this->testClient->cleanupClient();

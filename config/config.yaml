@@ -173,6 +173,12 @@ assets:
     # classic script, because the PHQ-9 form calls it while the page is still loading
     basePath: '%webroot%/public/js/'
     script: phq9_severity.js
+  eye-exam:
+    basePath: '%webroot%/public/'
+    script:
+    - src: js/eye-exam/exam-form.js
+      type: module
+    link: css/eye-exam.css
   topdialog:
     basePath: '%webroot%/library/'
     script: topdialog.js

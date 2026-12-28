@@ -381,9 +381,9 @@ class FhirCarePlanService extends FhirServiceBase implements IResourceUSCIGProfi
             // Ensure activity status is consistent with CarePlan status
             // If CarePlan is completed/revoked/entered-in-error, activities should not be active
             $carePlanStatus = $dataRecord['plan_status'] ?? '';
-            if (in_array(strtolower($carePlanStatus), ['completed', 'revoked', 'entered-in-error'])) {
+            if (in_array(strtolower($carePlanStatus), ['completed', 'revoked', 'entered-in-error'], true)) {
                 // Override active statuses to match the completed plan
-                if (in_array($activityStatus, ['not-started', 'scheduled', 'in-progress', 'on-hold'])) {
+                if (in_array($activityStatus, ['not-started', 'scheduled', 'in-progress', 'on-hold'], true)) {
                     $activityStatus = 'completed';
                 }
             }

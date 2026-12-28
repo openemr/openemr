@@ -22,7 +22,6 @@ $srcdir = \OpenEMR\Core\OEGlobalsBag::getInstance()->getSrcDir();
 $session = \OpenEMR\Common\Session\SessionWrapperFactory::getInstance()->getActiveSession();
 $encounter = $session->get('encounter', 0);
 $pid = $session->get('pid', 0);
-require_once("../../custom/code_types.inc.php");
 require_once($srcdir . "/options.inc.php");
 require_once($srcdir . "/encounter_events.inc.php");
 
@@ -30,6 +29,7 @@ use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Billing\BillingUtilities;
 use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclMain;
+use OpenEMR\Common\CodeTypes\CodeTypeRegistry;
 use OpenEMR\Common\Crypto\CryptoGen;
 use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Http\CurrentRequest;
@@ -45,6 +45,7 @@ use OpenEMR\Services\FacilityService;
 
 $globalsBag = OEGlobalsBag::getInstance();
 $twig = ServiceContainer::getTwig();
+$code_types = CodeTypeRegistry::codeTypes();
 
 if (!empty($_REQUEST['receipt']) && empty($_POST['form_save'])) {
     if (!AclMain::aclCheckCore('acct', 'bill') && !AclMain::aclCheckCore('acct', 'rep_a') && !AclMain::aclCheckCore('patients', 'rx')) {
@@ -1217,7 +1218,7 @@ function make_insurance() {
                                         echo attr_url(get_unallocated_payment_id($pid)); ?>"
                                        target="_self"><?php echo xlt('Apply unallocated pre-payments here') ?></a>
                                 </div><br>
-                            <?php endif;  ?>
+                        <?php endif;  ?>
                         <div class="col-12 oe-custom-line">
                             <label class="control-label" for="form_method"><?php echo xlt('Payment Method'); ?>:</label>
                             <select class="form-control" id="form_method" name="form_method" onchange='CheckVisible("yes")'>
@@ -1980,7 +1981,6 @@ function make_insurance() {
 
         <?php
         if (OEGlobalsBag::getInstance()->get('payment_gateway') == 'Sphere') {
-            /** @var int $sanitizedPid */
             $sanitizedPid = is_numeric($pid) ? (int) $pid : 0;
             echo (new SpherePayment('clinic', $sanitizedPid))->renderSphereJs();
         }

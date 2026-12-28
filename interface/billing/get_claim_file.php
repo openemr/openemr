@@ -15,6 +15,7 @@
 require_once(__DIR__ . "/../globals.php");
 require_once \OpenEMR\Core\OEGlobalsBag::getInstance()->get('OE_SITE_DIR') . "/config.php";
 
+use OpenEMR\Billing\BillingProcessor\BillingClaimBatch;
 use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
@@ -46,6 +47,7 @@ $fname = convert_safe_file_dir_name($_GET['key']);
 $location = $_GET['location'] ?? '';
 $claim_file_found = false;
 $claim_file_dir = '';
+$is_temporary = false;
 if ($location === 'tmp') {
     // The temporary files directory is shared with other features (CCDA export,
     // statement PDFs, mPDF scratch output, fax scratch output). Only serve
@@ -56,6 +58,7 @@ if ($location === 'tmp') {
         $claim_file_dir = rtrim(OEGlobalsBag::getInstance()->getString('temporary_files_dir'), DIRECTORY_SEPARATOR) . DIRECTORY_SEPARATOR;
         if (file_exists($claim_file_dir . $fname)) {
             $claim_file_found = true;
+            $is_temporary = true;
         }
     }
 }
@@ -75,7 +78,8 @@ if (
         LIMIT 1";
     $row = sqlQuery($sql, [$x12_partner_id]);
     if ($row) {
-        $claim_file_dir = is_string($row['x12_sftp_local_dir']) ? $row['x12_sftp_local_dir'] : '';
+        $partner_dir = $row['x12_sftp_local_dir'];
+        $claim_file_dir = is_string($partner_dir) && $partner_dir !== '' ? BillingClaimBatch::directoryPrefix($partner_dir) : '';
     }
 
     if (file_exists($claim_file_dir . $fname)) {
@@ -108,10 +112,11 @@ if (!file_exists($fname)) {
     // dump the picture and stop the script
     fpassthru($fp);
 
-    // If the caller sets the delete flag, delete the file when we're done serving it
-    // This is the common case of a temporary file when validation-only is performed
-    // by the BillingProcessor
+    // If the caller sets the delete flag, delete a temporary file when we're done serving it
+    // (the CMS-1500 PDF made when claims are only validated). A batch in a partner or edi
+    // directory is the claim file of record, and may still be waiting to be sent.
     if (
+        $is_temporary &&
         isset($_GET['delete']) &&
         $_GET['delete'] == 1
     ) {

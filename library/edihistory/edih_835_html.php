@@ -12,11 +12,6 @@
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
-
-// lookup codes
-// require_once("$srcdir/edihistory/codes/edih_835_code_class.php");
-// require_once("$srcdir/edihistory/codes/edih_271_code_class.php");
-
 /**
  * Create summary html string for an x12 835 claim payment
  *
@@ -88,8 +83,20 @@ function edih_835_clp_summary(array $trans_array, edih_271_codes $codes27x, edih
                 //
                 $clp09ar = ['1' => 'Original', '7' => 'Replacement',  '8' => 'Void'];
                 //
-                $clp01 = $clp02 = $clp03 = $clp04 = $clp05 = $clp06 = $clp07 = '';
-                $clp08 = $clp09 = $clp11 = $clp12 = $clp13 = $capstr = $tblid = '';
+                $clp01 = '';
+                $clp02 = '';
+                $clp03 = '';
+                $clp04 = '';
+                $clp05 = '';
+                $clp06 = '';
+                $clp07 = '';
+                $clp08 = '';
+                $clp09 = '';
+                $clp11 = '';
+                $clp12 = '';
+                $clp13 = '';
+                $capstr = '';
+                $tblid = '';
                 foreach ($sar as $k => $v) {
                     switch ($k) {
                         case 0:
@@ -182,9 +189,11 @@ function edih_835_clp_summary(array $trans_array, edih_271_codes $codes27x, edih
                     } else {
                         $sbr_html .= "<tr class='sbr'><td><em>" . text($descr) . "</em></td><td colspan=3>" . text($name) . " </td></tr>" . PHP_EOL;
                     }
-
                     //
-                    $descr = $name = $nm108 = $nm109 = '';
+                    $descr = '';
+                    $name = '';
+                    $nm108 = '';
+                    $nm109 = '';
                     continue;
                 }
 
@@ -354,13 +363,6 @@ function edih_835_transaction_html(array $trans_array, edih_271_codes $codes27x,
                 $dtm05 = $sar[5] ?? '';
                 $dtm06 = (isset($sar[6])) ? edih_format_date($sar[2]) : '';
                 //
-                // if ( $elem02 == 'D8' && $elem03) {
-                        // $dtmar = edih_format_date($elem03);
-                    // } elseif ( $elem02 == 'RD8' && $elem03) {
-                        // $dtmar = edih_format_date( substr($elem03, 0, 8) );
-                        // $dtmar .= ' - '.edih_format_date( substr($elem03, -8) );
-                    // }
-                // }
                 if ($loopid == '2100') {
                     $clp_html .= "<tr class='" . attr($cls) . "'><td>&gt;</td><td colspan=3><em>" . text($dtm01) . "</em> " . text($dtm02) . "</td></tr>" . PHP_EOL;
                 } elseif ($loopid == '2110') {
@@ -376,7 +378,14 @@ function edih_835_transaction_html(array $trans_array, edih_271_codes $codes27x,
                 $sar = explode($de, (string) $seg);
                 //
                 $per01_ar = ['CX' => 'Claims Dept','BL' => 'Technical Dept','IC' => 'Website'];
-                $per01 = $per02 = $per03 = $per04 = $per05 = $per06 = $per07 = $per08 = '';
+                $per01 = '';
+                $per02 = '';
+                $per03 = '';
+                $per04 = '';
+                $per05 = '';
+                $per06 = '';
+                $per07 = '';
+                $per08 = '';
                 foreach ($sar as $k => $v) {
                     switch ($k) {
                         case 0:
@@ -467,9 +476,6 @@ function edih_835_transaction_html(array $trans_array, edih_271_codes $codes27x,
                 // claim adjustment group;  expect CAS segment for each adjustment group
                 if (isset($sar[1]) && $sar[1]) {
                     $cas_ar[$loopid][$sar[1]] = array_chunk(array_slice($sar, 2), 3);
-                    // debug
-                    // echo '== array_chunk'.PHP_EOL;
-                    // var_dump( $cas_ar ).PHP_EOL;
                 }
 
                 //
@@ -518,9 +524,11 @@ function edih_835_transaction_html(array $trans_array, edih_271_codes $codes27x,
                 } elseif ($loopid == '2110') {
                     $svc_html .= $nm1_str;
                 }
-
                 //
-                $descr = $name = $nm108 = $nm109 = '';
+                $descr = '';
+                $name = '';
+                $nm108 = '';
+                $nm109 = '';
                 continue;
             }
 
@@ -528,7 +536,6 @@ function edih_835_transaction_html(array $trans_array, edih_271_codes $codes27x,
             if (strncmp('MIA' . $de, (string) $seg, 4) === 0) {
                 // Inpatient Adjudication information
                 $sar = explode($de, (string) $seg);
-                // <tr class='mia'><td>&gt;</td><td> </td></tr>".PHP_EOL;
                 $tr1 = "<tr class='mia'><td>&gt;</td><td colspan=3>";
                 $tr2 = "</td></tr>" . PHP_EOL;
                 //
@@ -694,17 +701,12 @@ function edih_835_transaction_html(array $trans_array, edih_271_codes $codes27x,
                 $lq01 = (isset($sar[1]) && $sar[1]) ? $sar[1] : "";
                 if (isset($sar[2])) {
                     $lq02 = ($lq01 === 'HE') ? $sar[2] : "";
-                    // $lq02 = $cd835->get_835_code('RARC', $sar[2]);
                     $rarc_str .= ($rarc_str) ? ' ' . text($sar[2]) : '<em>Service Remarks</em> ' . text($sar[2]);
                     $lq_ar[] = $sar[2];
                 } else {
                     $lq02 = "";
                 }
 
-                // $lq02 = (isset($sar[2]) && $sar[2] && $lq01 == 'HE') ? $cd835->get_835_code('RARC', $sar[2]) : "";
-                //
-                // $svc_html .= ($rarc_str) ? "<tr class='$cls'><td>&gt;</td><td colspan=3>$rarc_str</td></tr>".PHP_EOL : "";
-                //
                 continue;
             }
 
@@ -731,21 +733,17 @@ function edih_835_transaction_html(array $trans_array, edih_271_codes $codes27x,
 
                 $cg = '';
                 foreach ($cas as $ky => $trp) {
-                    // echo '==== cas_ar unwind cas as ky trp '.$ky.PHP_EOL;
-                    // var_dump ($trp).PHP_EOL;
-                    //
                     $cg = $cd835->get_835_code('CAS_GROUP', $ky);
-                    $cd = $cr = $ca = $cq = '';
+                    $cd = '';
+                    $cr = '';
+                    $ca = '';
+                    $cq = '';
                     foreach ($trp as $tr) {
-                        // debug
-                        // echo '==== cas_ar unwind trp as tr '.PHP_EOL;
-                        // var_dump ($tr).PHP_EOL;
-                        //
-                        $cd = $cr = $ca = $cq = '';
+                        $cd = '';
+                        $cr = '';
+                        $ca = '';
+                        $cq = '';
                         foreach ($tr as $k => $c) {
-                            // echo '==== cas_ar unwind tr as k c '.$k.PHP_EOL;
-                            // var_dump ($c).PHP_EOL;
-                            //
                             switch ((int)$k) {
                                 case 0:
                                     $cd = $c;
@@ -808,7 +806,8 @@ function edih_835_payment_html(array $segments, edih_271_codes $codes27x, edih_8
 {
     //
     $str_html = '';
-    $pid = $chk = '';
+    $pid = '';
+    $chk = '';
     $trans_ar = $segments;
     $de = $delimiters['e'];
     $ds = $delimiters['s'];
@@ -967,14 +966,6 @@ function edih_835_payment_html(array $segments, edih_271_codes $codes27x, edih_8
                 $dtm05 = $sar[5] ?? '';
                 $dtm06 = (isset($sar[6])) ? edih_format_date($sar[2]) : '';
                 //
-                // if ( $elem02 == 'D8' && $elem03) {
-                        // $dtmar = edih_format_date($elem03);
-                    // } elseif ( $elem02 == 'RD8' && $elem03) {
-                        // $dtmar = edih_format_date( substr($elem03, 0, 8) );
-                        // $dtmar .= ' - '.edih_format_date( substr($elem03, -8) );
-                    // }
-                // }
-                //
                 if ($loopid === 'header') {
                     // should not be present for payee or receiver
                     $pmt_html .= "<tr class='" . attr($cls) . "'><td>&gt;</td><td colspan=3><em>" . text($dtm01) . "</em> " . text($dtm02) . "</td></tr>" . PHP_EOL;
@@ -1060,7 +1051,14 @@ function edih_835_payment_html(array $segments, edih_271_codes $codes27x, edih_8
 
                 $sar = explode($de, (string) $seg);
                 $per01_ar = ['CX' => 'Claims Dept','BL' => 'Technical Dept','IC' => 'Website'];
-                $per01 = $per02 = $per03 = $per04 = $per05 = $per06 = $per07 = $per08 = '';
+                $per01 = '';
+                $per02 = '';
+                $per03 = '';
+                $per04 = '';
+                $per05 = '';
+                $per06 = '';
+                $per07 = '';
+                $per08 = '';
                 foreach ($sar as $k => $v) {
                     switch ($k) {
                         case 0:
@@ -1159,7 +1157,6 @@ function edih_835_payment_html(array $segments, edih_271_codes $codes27x, edih_8
                 //
                 $loopid = '2000';
                 $cls = 'lx';
-                // $lx_ct = count($lx_ar);
                 $lx_html .= ($lxkey) ? "<tr class='" . attr($cls) . "'><td colspan=4><em>Claim Group</em> " . text($lxkey) . "</td></tr>" . PHP_EOL : "";
                 continue;
             }
@@ -1229,11 +1226,6 @@ function edih_835_payment_html(array $segments, edih_271_codes $codes27x, edih_8
                 // can signal end of claim transaction
                 $loopid = 'summary';
                 $cls = 'pmt';
-                // if (count($clpsegs)) {
-                    // $clp_html .= edih_835_transaction_html($clpsegs, $codes27x, $codes835, $delimiters);
-                    // $clpsegs = array();
-                // }
-                //
                 $sar = explode($de, (string) $seg);
                 // provider ID and fiscal year end date
                 $plb01 = (isset($sar[1]) && $sar[1]) ? $sar[1] : "";
@@ -1356,8 +1348,6 @@ function edih_835_payment_html(array $segments, edih_271_codes $codes27x, edih_8
                     $trl_html = "";
                 }
 
-                // $str_html .= "</tbody>".PHP_EOL."</table>".PHP_EOL;
-                //
                 continue;
             }
 
@@ -1390,7 +1380,8 @@ function edih_835_payment_html(array $segments, edih_271_codes $codes27x, edih_8
             if (strncmp('SVC' . $de, (string) $seg, 4) === 0) {
                 $loopid = '2110';
                 $sar = explode($de, (string) $seg);
-                $pmtm = $pmts = 1;
+                $pmtm = 1;
+                $pmts = 1;
                 $svcfee = 0;
                 $svcpmt = 0;
                 foreach ($sar as $k => $v) {
@@ -1507,10 +1498,10 @@ function edih_835_html($filename, $trace = '', $clm01 = '', $summary = false): s
         $html_str .= "<p>Did not get delimiters for " . text($fn) . "</p>" . PHP_EOL;
         return $html_str;
     }
-
     //
     // if given, one only of trace or clm01
-    $pid = $chk = '';
+    $pid = '';
+    $chk = '';
     if ($clm01) {
         $pid = trim((string)$clm01);
     } elseif ($trace) {

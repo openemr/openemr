@@ -70,9 +70,6 @@ class FhirCareTeamService extends FhirServiceBase implements
     // @see http://hl7.org/fhir/us/core/ValueSet/us-core-careteam-provider-roles
     const CARE_TEAM_MEMBER_FUNCTION_SYSTEM = 'http://snomed.info/sct';
 
-    /**
-     * @var CareTeamService
-     */
     private readonly CareTeamService $careTeamService;
 
     public function __construct()
@@ -412,7 +409,7 @@ class FhirCareTeamService extends FhirServiceBase implements
             if (!is_numeric($bodyPid) || (int) $bodyPid !== $teamPid) {
                 $result = new ProcessingResult();
                 $result->setValidationMessages(
-                    ['subject' => 'CareTeam.subject does not match the stored care team\'s patient']
+                    ['subject' => "CareTeam.subject does not match the stored care team's patient"]
                 );
                 return $result;
             }

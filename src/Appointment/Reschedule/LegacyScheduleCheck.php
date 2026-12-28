@@ -84,11 +84,19 @@ final readonly class LegacyScheduleCheck implements ScheduleCheck
 
         // The provider's other events that day, repeating ones included, as the dialog reads
         // them. Visit List patients take no time of their own (their block does).
-        $events = fetchEvents($ymd, $ymd, null, null, false, 0, [(string) $providerId, (string) $appointment->eventId, $ymd, $ymd, $ymd, $ymd],
+        $events = fetchEvents(
+            $ymd,
+            $ymd,
+            null,
+            null,
+            false,
+            0,
+            [(string) $providerId, (string) $appointment->eventId, $ymd, $ymd, $ymd, $ymd],
             'SELECT pc_eventDate, pc_endDate, pc_startTime, pc_duration, pc_recurrtype, pc_recurrspec, pc_alldayevent,'
             . ' pc_catid, pc_prefcatid FROM openemr_postcalendar_events'
             . ' WHERE pc_aid = ? AND pc_eid != ? AND pc_visit_list = 0'
-            . ' AND ((pc_endDate >= ? AND pc_eventDate <= ?) OR (pc_endDate IS NULL AND pc_eventDate >= ? AND pc_eventDate <= ?))');
+            . ' AND ((pc_endDate >= ? AND pc_eventDate <= ?) OR (pc_endDate IS NULL AND pc_eventDate >= ? AND pc_eventDate <= ?))'
+        );
 
         $slots = array_fill(0, $slotCount, 0);
         foreach ($events as $event) {

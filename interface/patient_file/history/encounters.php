@@ -19,7 +19,6 @@
 
 require_once(__DIR__ . "/../../globals.php");
 $srcdir = \OpenEMR\Core\OEGlobalsBag::getInstance()->getSrcDir();
-require_once(__DIR__ . "/../../../custom/code_types.inc.php");
 if (\OpenEMR\Core\OEGlobalsBag::getInstance()->getBoolean('enable_group_therapy')) {
     require_once($srcdir . "/group.inc.php");
 }
@@ -65,9 +64,6 @@ if ($requestPid > 0 && $requestPid !== PatientSessionUtil::getPid()) {
 // in the left_nav menu.  Currently that is just for athletic teams.  In this
 // case we only display encounters that are linked to the specified issue.
 $issue = empty($_GET['issue']) ? 0 : 0 + $_GET['issue'];
-
- // maximum number of encounter entries to display on this page:
- // $N = 12;
 
  // Get the default encounter from Globals
  $default_encounter = OEGlobalsBag::getInstance()->get('default_encounter_view'); // '0'=clinical, '1' = billing
@@ -501,7 +497,6 @@ window.onload = function() {
 
 
             while ($result4 = sqlFetchArray($res4)) {
-                    // $href = "javascript:window.toencounter(" . $result4['encounter'] . ")";
                     $reason_string = "";
                     $auth_sensitivity = true;
 
@@ -520,9 +515,6 @@ window.onload = function() {
                 if (!empty($result4["reason"])) {
                     $reason_string .= text($result4["reason"]) . "<br />\n";
                 }
-
-                    // else
-                    //   $reason_string = "(No access)";
 
                 if ($result4['sensitivity']) {
                     $auth_sensitivity = AclMain::aclCheckCore('sensitivities', $result4['sensitivity']);
@@ -824,7 +816,7 @@ window.onload = function() {
                             $binfo[0] .= "<br /><a href='#' class='claim-status-link small' data-encounter='" .
                                 attr((string) (int) $result4['encounter']) . "' data-title='" . xla('Claim Status') .
                                 "' onclick='event.preventDefault(); event.stopPropagation(); top.restoreSession(); " .
-                                "dlgopen(\"../../billing/claim_status.php?\" + new URLSearchParams({encounter: this.dataset.encounter, " .
+                                'dlgopen("../../billing/claim_status.php?" + new URLSearchParams({encounter: this.dataset.encounter, ' .
                                 "csrf_token_form: top.csrf_token_js}), \"\", \"modal-lg\", 450, false, this.dataset.title);'>" .
                                 xlt('Claim Status') . "</a>";
                         }

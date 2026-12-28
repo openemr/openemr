@@ -40,6 +40,7 @@ use OpenEMR\BC\Utilities;
 use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Calendar\DayOfWeek;
+use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Http\CurrentRequest;
 use OpenEMR\Common\Http\InputInt;
@@ -50,6 +51,7 @@ use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Events\Appointments\AppointmentDialogCloseEvent;
 use OpenEMR\Events\Appointments\AppointmentRenderEvent;
 use OpenEMR\Events\Appointments\AppointmentSetEvent;
+use OpenEMR\Patient\Lookup\PatientLookupTerm;
 use OpenEMR\Services\HolidayService;
 use Symfony\Component\HttpFoundation\Response;
 
@@ -321,7 +323,6 @@ if ($eid) {
                             FROM openemr_postcalendar_events
                               LEFT JOIN facility ON (openemr_postcalendar_events.pc_facility = facility.id)
                               WHERE pc_eid = ?", [$eid]);
-        // if ( !$facility['pc_facility'] ) {
     if (is_array($facility) && !$facility['pc_facility']) {
         $qmin = sqlQuery("SELECT facility_id as minId, facility FROM users WHERE id = ?", [$facility['pc_aid']]);
         $min  = $qmin['minId'];
@@ -937,8 +938,6 @@ if (!empty($_REQUEST['groupid'])) {
 
  // If we are editing an existing event, then get its data.
 if ($eid) {
-    // $row = sqlQuery("SELECT * FROM openemr_postcalendar_events WHERE pc_eid = $eid");
-
     $row = sqlQuery("SELECT e.*, u.fname, u.mname, u.lname " .
       "FROM openemr_postcalendar_events AS e " .
       "LEFT OUTER JOIN users AS u ON u.id = e.pc_informant " .
@@ -1011,10 +1010,12 @@ if ($eid) {
     }
 }
 
+ // A whole-number patient ID, or 0: 12.7 names no patient rather than patient 12.
+$patientPid = is_numeric($patientid) && (float) $patientid === (float) intval($patientid) ? intval($patientid) : 0;
  // If we have a patient ID, get the name and phone numbers to display.
 if ($patientid) {
     $prow = sqlQuery("SELECT lname, fname, phone_home, phone_biz, DOB " .
-     "FROM patient_data WHERE pid = ?", [$patientid]);
+     "FROM patient_data WHERE pid = ?", [$patientPid]);
     $patientname = $prow['lname'] . ", " . $prow['fname'];
     if ($prow['phone_home']) {
         $patienttitle['phone_home'] = xl("Home Phone") . ": " . $prow['phone_home'];
@@ -1309,9 +1310,16 @@ $classpati = '';
 if (empty($_GET['prov']) && empty($_GET['group'])) { ?>
     <div class="jumbotron jumbotron-fluid px-2 py-2 my-2" id="patient_details">
         <div class="form-group">
-            <label for="form_patient"><?php echo xlt('Patient'); ?>:</label>
-            <input class='form-control' type='text' name='form_patient' id="form_patient" style='cursor:pointer;' placeholder='<?php echo xla('Click to select'); ?>' value='<?php echo is_null($patientname) ? '' : attr($patientname); ?>' onclick='sel_patient()' title='<?php echo xla('Click to select patient'); ?>' />
-            <input type='hidden' name='form_pid' value='<?php echo attr($patientid) ?>' />
+            <?php echo ServiceContainer::getTwig()->render('calendar/add_edit_event/patient_field.html.twig', [
+                'liveSearch' => OEGlobalsBag::getInstance()->getBoolean('gbl_live_patient_search'),
+                'patientName' => $patientname ?? '',
+                'patientId' => $patientPid,
+                'canAddPatient' => AclMain::aclCheckCore('patients', 'demo', '', ['write', 'addonly']),
+                'webroot' => OEGlobalsBag::getInstance()->getWebRoot(),
+                'csrfToken' => CsrfUtils::collectCsrfToken($session),
+                'minLength' => PatientLookupTerm::minLength(OEGlobalsBag::getInstance()->getInt('gbl_live_patient_search_min_chars', PatientLookupTerm::MIN_LENGTH)),
+                'assetVersion' => OEGlobalsBag::getInstance()->getString('v_js_includes'),
+            ]); ?>
 
             <!-- Patient phone numbers -->
             <div>
@@ -1627,7 +1635,7 @@ if (empty($_GET['prov'])) { ?>
             echo generate_select_list('form_room', 'patient_flow_board_rooms', $pcroom, xl('Room Number'));
         ?>
     </div>
-    <?php } ?>
+<?php } ?>
 </div><!-- status row -->
 <?php
 echo ServiceContainer::getTwig()->render('calendar/add_edit_event/comments_fields.html.twig', [
@@ -1912,7 +1920,8 @@ function SubmitForm() {
         // Check slot availability (a Visit List patient has no slot of its own).
         var mins = parseInt(f.form_hour.value) * 60 + parseInt(f.form_minute.value);
         <?php if (OEGlobalsBag::getInstance()->get('time_display_format')  == 1) :
-            ?>if (f.form_ampm.value == '2' && mins < 720) mins += 720;<?php endif ?>
+            ?>if (f.form_ampm.value == '2' && mins < 720) mins += 720;<?php
+        endif ?>
         find_available('&cktime=' + mins);
     }
     else {

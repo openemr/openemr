@@ -107,12 +107,12 @@ class ForbiddenRequestGlobalsRule implements Rule
         return [
             RuleErrorBuilder::message(
                 sprintf(
-                    'Direct access to %s is forbidden. Use Symfony\'s Request object instead.',
+                    "Direct access to %s is forbidden. Use Symfony's Request object instead.",
                     $superglobal,
                 ),
             )
                 ->identifier('openemr.forbiddenRequestGlobals')
-                ->tip('Get the request with OpenEMR\Common\Http\CurrentRequest::get(), or take one as a constructor parameter. Then read the bag matching the superglobal: $_GET -> $request->query->getString(), $_POST -> $request->request->getInt(), arrays -> $request->request->all(), $_FILES -> $request->files->get(), $_COOKIE -> $request->cookies->getString(), $_SERVER -> $request->server->getString() or a named accessor such as $request->getMethod(), HTTP headers -> $request->headers->get(). $_REQUEST has no equivalent bag: decide whether the value comes from the query string or the body and read that bag directly. Do not convert to filter_input() — it is not a valid target for this rule.')
+                ->tip('Get the request with ' . \OpenEMR\Common\Http\CurrentRequest::class . '::get(), or take one as a constructor parameter. Then read the bag matching the superglobal: $_GET -> $request->query->getString(), $_POST -> $request->request->getInt(), arrays -> $request->request->all(), $_FILES -> $request->files->get(), $_COOKIE -> $request->cookies->getString(), $_SERVER -> $request->server->getString() or a named accessor such as $request->getMethod(), HTTP headers -> $request->headers->get(). $_REQUEST has no equivalent bag: decide whether the value comes from the query string or the body and read that bag directly. Do not convert to filter_input() — it is not a valid target for this rule.')
                 ->build(),
         ];
     }

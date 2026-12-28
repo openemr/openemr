@@ -3,7 +3,7 @@
 --
 -- Keep v_database in sync with $v_database in version.php.
 -- CI will fail if they don't match.
--- v_database: 607
+-- v_database: 611
 --
 
 --
@@ -122,7 +122,9 @@ CREATE TABLE `api_token` (
   `revoked` TINYINT(1) NOT NULL DEFAULT 0 COMMENT '1=revoked,0=not revoked',
   `context` TEXT COMMENT 'context values that change/govern how access token are used',
   PRIMARY KEY (`id`),
-  UNIQUE KEY `token` (`token`)
+  UNIQUE KEY `token` (`token`),
+  INDEX `api_token_usr_client_idx` (`client_id`, `user_id`),
+  INDEX `api_token_user_idx` (`user_id`)
 ) ENGINE = InnoDB;
 
 --
@@ -138,7 +140,8 @@ CREATE TABLE `api_refresh_token` (
  `revoked` TINYINT(1) NOT NULL DEFAULT 0 COMMENT '1=revoked,0=not revoked',
  PRIMARY KEY (`id`),
  UNIQUE KEY (`token`),
- INDEX `api_refresh_token_usr_client_idx` (`client_id`, `user_id`)
+ INDEX `api_refresh_token_usr_client_idx` (`client_id`, `user_id`),
+ INDEX `api_refresh_token_user_idx` (`user_id`)
 ) ENGINE = InnoDB COMMENT = 'Holds information about api refresh tokens.';
 -- --------------------------------------------------------
 
@@ -7911,7 +7914,6 @@ CREATE TABLE `modules` (
 INSERT INTO `modules` (`mod_id`, `mod_name`, `mod_directory`, `mod_parent`, `mod_type`, `mod_active`, `mod_ui_name`, `mod_relative_link`, `mod_ui_order`, `mod_ui_active`, `mod_description`, `mod_nick_name`, `mod_enc_menu`, `permissions_item_table`, `directory`, `date`, `sql_run`, `type`, `sql_version`, `acl_version`) VALUES (1, 'Immunization', 'Immunization', '', '', 1, 'Immunization', 'public/immunization/', 0, 0, '', '', '', NULL, '', NOW(), 1, 1, '0', '');
 INSERT INTO `modules` (`mod_id`, `mod_name`, `mod_directory`, `mod_parent`, `mod_type`, `mod_active`, `mod_ui_name`, `mod_relative_link`, `mod_ui_order`, `mod_ui_active`, `mod_description`, `mod_nick_name`, `mod_enc_menu`, `permissions_item_table`, `directory`, `date`, `sql_run`, `type`, `sql_version`, `acl_version`) VALUES (2, 'Syndromicsurveillance', 'Syndromicsurveillance', '', '', 1, 'Syndromicsurveillance', 'public/syndromicsurveillance/', 0, 0, '', '', '', NULL, '', NOW(), 1, 1, '0', '');
 INSERT INTO `modules` (`mod_id`, `mod_name`, `mod_directory`, `mod_parent`, `mod_type`, `mod_active`, `mod_ui_name`, `mod_relative_link`, `mod_ui_order`, `mod_ui_active`, `mod_description`, `mod_nick_name`, `mod_enc_menu`, `permissions_item_table`, `directory`, `date`, `sql_run`, `type`, `sql_version`, `acl_version`) VALUES (3, 'Documents', 'Documents', '', '', 1, 'Documents', 'public/documents/', 0, 0, '', '', '', NULL, '', NOW(), 1, 1, '0', '');
-INSERT INTO `modules` (`mod_id`, `mod_name`, `mod_directory`, `mod_parent`, `mod_type`, `mod_active`, `mod_ui_name`, `mod_relative_link`, `mod_ui_order`, `mod_ui_active`, `mod_description`, `mod_nick_name`, `mod_enc_menu`, `permissions_item_table`, `directory`, `date`, `sql_run`, `type`, `sql_version`, `acl_version`) VALUES (4, 'Ccr', 'Ccr', '', '', 1, 'Ccr', 'public/ccr/', 0, 0, '', '', '', NULL, '', NOW(), 1, 1, '0', '');
 INSERT INTO `modules` (`mod_id`, `mod_name`, `mod_directory`, `mod_parent`, `mod_type`, `mod_active`, `mod_ui_name`, `mod_relative_link`, `mod_ui_order`, `mod_ui_active`, `mod_description`, `mod_nick_name`, `mod_enc_menu`, `permissions_item_table`, `directory`, `date`, `sql_run`, `type`, `sql_version`, `acl_version`) VALUES (5, 'Carecoordination', 'Carecoordination', '', '', 1, 'Carecoordination', 'public/carecoordination/', 0, 0, '', '', '', NULL, '', NOW(), 1, 1, '0', '');
 
 -- --------------------------------------------------------
@@ -7951,7 +7953,6 @@ CREATE TABLE `module_acl_sections` (
 INSERT INTO `module_acl_sections` (`section_id`, `section_name`, `parent_section`, `section_identifier`, `module_id`) VALUES (1, 'Immunization', 0, 'immunization', 1);
 INSERT INTO `module_acl_sections` (`section_id`, `section_name`, `parent_section`, `section_identifier`, `module_id`) VALUES (2, 'Syndromicsurveillance', 0, 'syndromicsurveillance', 2);
 INSERT INTO `module_acl_sections` (`section_id`, `section_name`, `parent_section`, `section_identifier`, `module_id`) VALUES (3, 'Documents', 0, 'documents', 3);
-INSERT INTO `module_acl_sections` (`section_id`, `section_name`, `parent_section`, `section_identifier`, `module_id`) VALUES (4, 'Ccr', 0, 'ccr', 4);
 INSERT INTO `module_acl_sections` (`section_id`, `section_name`, `parent_section`, `section_identifier`, `module_id`) VALUES (5, 'Carecoordination', 0, 'carecoordination', 5);
 
 -- --------------------------------------------------------
@@ -14531,6 +14532,7 @@ CREATE TABLE `oauth_clients` (
 `skip_ehr_launch_authorization_flow` tinyint(1) NOT NULL DEFAULT '0',
 `dsi_type` TINYINT UNSIGNED NOT NULL DEFAULT '1' COMMENT '0=none, 1=evidence-based,2=predictive',
 `address_book_uuid` binary(16) DEFAULT NULL COMMENT 'users.uuid of the address book entry this client acts for; limits it to that entry''s Tasks and referrals',
+`token_version` int(10) unsigned NOT NULL DEFAULT 0 COMMENT 'Raised when all of this client''s tokens are revoked, so a token request already in flight can''t save new ones',
 PRIMARY KEY (`client_id`)
 ) ENGINE=InnoDB;
 
@@ -15062,15 +15064,30 @@ CREATE TABLE `task_seen` (
 
 DROP TABLE IF EXISTS `task_source`;
 CREATE TABLE `task_source` (
-  `source` varchar(31) NOT NULL COMMENT 'what OpenEMR opens tasks for: result (results waiting for review) or patient-request (what patients send for staff review)',
+  `source` varchar(31) NOT NULL COMMENT 'what OpenEMR opens tasks for: result (results waiting for review), patient-request (what patients send for staff review), portal-message (portal messages patients send to staff) or patient-flag (flag answers that call for action, and answers about to lapse)',
   `enabled` tinyint(1) NOT NULL DEFAULT 0 COMMENT 'whether tasks are opened for it',
   `queue` varchar(63) DEFAULT NULL COMMENT 'list_options.option_id in list task_queue: where its tasks wait when no one in particular gets them',
   `last_id` bigint(20) NOT NULL DEFAULT 0 COMMENT 'the last source row looked at; set to the newest when it is turned on, so only what arrives after gets a task',
   `prev_id` bigint(20) NOT NULL DEFAULT 0 COMMENT 'last_id as the sweep before left it: rows after it are looked at once more, for one that committed after a higher one was read',
+  `lead_days` int(11) DEFAULT NULL COMMENT 'patient-flag only: days before a flag answer lapses that a task to renew it opens; NULL or 0: none',
   PRIMARY KEY (`source`)
 ) ENGINE=InnoDB COMMENT='The tasks OpenEMR opens on its own, set by administrators';
 INSERT INTO `task_source` (`source`, `enabled`, `queue`, `last_id`, `prev_id`) VALUES ('result', 0, 'providers', 0, 0);
 INSERT INTO `task_source` (`source`, `enabled`, `queue`, `last_id`, `prev_id`) VALUES ('patient-request', 0, 'records', 0, 0);
+INSERT INTO `task_source` (`source`, `enabled`, `queue`, `last_id`, `prev_id`) VALUES ('portal-message', 0, 'front_desk', 0, 0);
+INSERT INTO `task_source` (`source`, `enabled`, `queue`, `last_id`, `prev_id`, `lead_days`) VALUES ('patient-flag', 0, 'nursing', 0, 0, 14);
+
+-- --------------------------------------------------------
+
+--
+-- Table structure for table `task_flag_answer`
+--
+
+DROP TABLE IF EXISTS `task_flag_answer`;
+CREATE TABLE `task_flag_answer` (
+  `option_id` bigint(20) NOT NULL COMMENT 'patient_flag_option.id of an answer that opens a task when a patient is given it',
+  PRIMARY KEY (`option_id`)
+) ENGINE=InnoDB COMMENT='The patient flag answers that open a task, ticked by administrators on the Task queues page';
 
 -- --------------------------------------------------------
 

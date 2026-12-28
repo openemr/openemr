@@ -65,7 +65,10 @@ class CcdaNewpatient extends Command
                 $careCoordinationTable->setCommandLineStyler($symfonyStyler);
                 $careCoordinationTable->getImportService()->setCommandLineStyler($symfonyStyler);
             }
-            $careCoordinationTable->insert_patient($input->getOption('am_id'), $input->getOption('document_id'));
+            if (!$careCoordinationTable->insert_patient($input->getOption('am_id'), $input->getOption('document_id'))) {
+                $output->writeln('No patient was created: the document already belongs to a patient');
+                return Command::FAILURE;
+            }
         }
         return 0;
     }

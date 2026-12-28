@@ -96,7 +96,6 @@ class CareExperiencePreferenceViewCard extends CardModel
         $dispatchResult = $this->getEventDispatcher()->dispatch(new RenderEvent(self::CARD_ID), RenderEvent::EVENT_HANDLE);
         $this->handlePost();
 
-        // $preferences = $this->service->getPreferencesByPatient($this->pid) ?? [];
         $loincCodes  = $this->service->getAvailableLoincCodes();
         $result = $this->service->getPreferencesByPatient($this->pid);
 
@@ -171,26 +170,32 @@ class CareExperiencePreferenceViewCard extends CardModel
 
     public function canAdd(): bool
     {
-        return true; }
+        return true;
+    }
     public function canEdit(): bool
     {
-        return true; }
-    // public function canCollapse(): bool { return true; }
+        return true;
+    }
     public function getTitle(): string
     {
-        return xl('Care Experience Preferences'); }
+        return xl('Care Experience Preferences');
+    }
     public function getIdentifier(): string
     {
-        return 'card_care_experience'; }
+        return 'card_care_experience';
+    }
     public function isInitiallyCollapsed(): bool
     {
-        return (UserSettingsService::getUserSetting('card_care_experience') == 0); }
+        return (UserSettingsService::getUserSetting('card_care_experience') == 0);
+    }
     public function getBackgroundColorClass(): string
     {
-        return ''; }
+        return '';
+    }
     public function getTextColorClass(): string
     {
-        return ''; }
+        return '';
+    }
 
     private function handlePost(): void
     {

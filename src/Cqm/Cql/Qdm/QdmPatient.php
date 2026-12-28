@@ -12,7 +12,9 @@
  * @package   OpenEMR
  * @link      https://www.open-emr.org
  * @author    Jerry Padgett <sjpadgett@gmail.com>
+ * @author    Michael A. Smith <michael@opencoreemr.com>
  * @copyright Copyright (c) 2026 Jerry Padgett <sjpadgett@gmail.com>
+ * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
@@ -168,6 +170,8 @@ final class QdmPatient
             'Quantity' => self::castQuantity($value),
             'Any' => self::castAny($value),
             'AnyEntity' => self::castEntity($value),
+            'Number' => self::castNumber($value),
+            'String' => self::castString($value),
             default => $value,
         };
     }
@@ -252,7 +256,41 @@ final class QdmPatient
         if (is_string($number)) {
             $number = JavaScript::toNumber($number);
         }
-        return new Quantity(is_int($number) || is_float($number) ? $number : null, $value['unit'] === null ? null : self::text($value['unit']));
+        $number = is_int($number) || is_float($number) ? $number : null;
+        $unit = $value['unit'] === null ? null : self::text($value['unit']);
+        try {
+            return new Quantity($number, $unit);
+        } catch (\InvalidArgumentException $e) {
+            // Lab results often carry units that are not UCUM, such as mmHg.
+            throw new \UnexpectedValueException('Not a valid Quantity', 0, $e);
+        }
+    }
+
+    /** mongoose's Number cast. */
+    private static function castNumber(mixed $value): int|float|null
+    {
+        $number = match (true) {
+            $value === null, $value === '' => null,
+            is_bool($value) => (int) $value,
+            is_string($value) => JavaScript::toNumber($value),
+            is_int($value), is_float($value) => $value,
+            default => NAN,
+        };
+        if (is_float($number) && is_nan($number)) {
+            throw new \UnexpectedValueException('Not a number');
+        }
+        return $number;
+    }
+
+    /** mongoose's String cast. */
+    private static function castString(mixed $value): ?string
+    {
+        return match (true) {
+            $value === null, is_string($value) => $value,
+            is_bool($value) => $value ? 'true' : 'false',
+            is_int($value), is_float($value) => JavaScript::numberToString($value),
+            default => throw new \UnexpectedValueException('Not a string'),
+        };
     }
 
     /**
@@ -283,10 +321,10 @@ final class QdmPatient
         }
         if (is_string($value) && (JsDate::parses($value) || JsDate::parses("1984-01-01T$value"))) {
             if (str_contains($value, 'T') || str_contains($value, '+')) {
-                return CqlDateTime::fromQdmString($value);
+                return self::castDateTime($value);
             }
             if (str_contains($value, ':')) {
-                throw new \LogicException('CQL Time values are not supported');
+                throw new \UnexpectedValueException('CQL Time values are not supported');
             }
             return self::castDate($value);
         }
@@ -310,10 +348,10 @@ final class QdmPatient
             return new Interval($low, $high, $lowClosed, $highClosed);
         }
         if (is_string($low) && JsDate::parses($low)) {
-            $low = CqlDateTime::fromQdmString($low);
+            $low = self::castDateTime($low);
         }
         if (is_string($high) && JsDate::parses($high)) {
-            $high = CqlDateTime::fromQdmString($high);
+            $high = self::castDateTime($high);
         }
         return new Interval($low, $high, $lowClosed, $highClosed);
     }

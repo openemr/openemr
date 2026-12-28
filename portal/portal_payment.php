@@ -20,6 +20,7 @@ use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Billing\BillingUtilities;
 use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclMain;
+use OpenEMR\Common\CodeTypes\CodeTypeRegistry;
 use OpenEMR\Common\Crypto\CryptoGenException;
 use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Http\CurrentRequest;
@@ -70,9 +71,10 @@ if (!$isPortal) {
 }
 
 $srcdir = $globalsBag->getString('srcdir');
-require_once("../custom/code_types.inc.php");
 require_once("$srcdir/options.inc.php");
 require_once("$srcdir/encounter_events.inc.php");
+
+$code_types = CodeTypeRegistry::codeTypes();
 
 $twig = ServiceContainer::getTwig();
 
@@ -687,7 +689,7 @@ if ($alertmsg === '' && ($isSave || $isReceipt)) {
                 document.getElementById('radio_type_of_payment1').checked == false
                 && document.getElementById('radio_type_of_payment2').checked == false
                 && document.getElementById('radio_type_of_payment4').checked == false) {
-                alert("<?php // echo addslashes( xl('Please Select Type Of Payment.')) ?>");
+                alert(<?php echo xlj('Please Select Type Of Payment.'); ?>);
                 return false;
             }
             if (document.getElementById('radio_type_of_payment_self1').checked == true || document.getElementById('radio_type_of_payment1').checked == true) {
@@ -728,11 +730,7 @@ if ($alertmsg === '' && ($isSave || $isReceipt)) {
             e.preventDefault();e.stopPropagation();
             if (typeof $.fn.validateCreditCard !== 'function') {
                 try {
-                    await $.getScript(<?php echo js_escape(
-                        $globalsBag->getString('assets_static_relative') .
-                        '/jquery-creditcardvalidator/jquery.creditCardValidator.js?v=' .
-                        rawurlencode($globalsBag->getString('v_js_includes'))
-                                      ); ?>);
+                    await $.getScript(<?php echo js_escape($globalsBag->getString('assets_static_relative') . '/jquery-creditcardvalidator/jquery.creditCardValidator.js?v=' . rawurlencode($globalsBag->getString('v_js_includes'))); ?>);
                 } catch (error) {
                     alert(<?php echo xlj('Unable to load credit card validation. Please reload and try again.'); ?>);
                     return;
@@ -1088,7 +1086,13 @@ if ($alertmsg === '' && ($isSave || $isReceipt)) {
             // Don't use $encs key as index, it's an identifier not a sequential
             // value
             $idx = 0;
-            $sum_charges = $sum_ptpaid = $sum_inspaid = $sum_duept = $sum_copay = $sum_patcopay = $sum_balance = 0;
+            $sum_charges = 0;
+            $sum_ptpaid = 0;
+            $sum_inspaid = 0;
+            $sum_duept = 0;
+            $sum_copay = 0;
+            $sum_patcopay = 0;
+            $sum_balance = 0;
             foreach ($encs as $value) {
                 $idx++;
                 $enc = $value['encounter'];
@@ -1419,7 +1423,7 @@ if ($alertmsg === '' && ($isSave || $isReceipt)) {
                         <?php }
                         if ($globalsBag->get('payment_gateway') === 'Stripe') { ?>
                             <button id="stripeSubmit" class="btn btn-primary"><?php echo xlt('Pay Now'); ?></button>
-                                                <?php } ?>
+                        <?php } ?>
                     </div>
                 </div>
             </div>
@@ -1505,4 +1509,4 @@ if ($alertmsg === '' && ($isSave || $isReceipt)) {
     ?>
 
     </body>
-    <?php } // end else display ?>
+<?php } // end else display ?>

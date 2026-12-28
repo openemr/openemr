@@ -35,7 +35,7 @@ final class FeeSheetRefreshPrice
         }
 
         $price = ($line['price'] ?? null) === 'X'
-            ? $lookup($line['pricelevel'] ?? '', $line['code_type'], $line['code'])
+            ? $lookup($line['pricelevel'] ?? '', $line['code_type'], $line['code'], '', is_string($line['mod'] ?? null) ? trim($line['mod']) : '')
             : ($line['price'] ?? null);
 
         return [$units, is_numeric($price) ? (float) $price * $units : null];

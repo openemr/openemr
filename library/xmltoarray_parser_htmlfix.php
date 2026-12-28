@@ -56,7 +56,7 @@ class xmltoarray_parser_htmlfix
         $trans_table = get_html_translation_table(HTML_ENTITIES, ENT_QUOTES);
         $keys = [];
         foreach ($trans_table as $key => $value) {
-            if (!in_array($key, ["<", ">", "&", "\"", "'", " "])) {
+            if (!in_array($key, ["<", ">", "&", '"', "'", " "], true)) {
                 $keys[$key] = $value;
             }
         }
@@ -81,29 +81,29 @@ class xmltoarray_parser_htmlfix
         $i = 0;
         $name = $this->values[$i]['tag'] ?? '';
         $this->thearray[$name] = $this->values[$i]['attributes'] ?? '';
-        $this->thearray[$name] = $this->_struct_to_array($this->values, $i);
+        $this->thearray[$name] = $this->structToArray($this->values, $i);
         return $this->thearray;
-    }//createArray
+    }
 
     /**
-     * _struct_to_array is a recursive function that takes the values and creates the array.
+     * structToArray() is a recursive function that takes the values and creates the array.
      *
      * @param array $values The values of the XML
      * @param int $i The index value
      * @return array The child
      */
-    public function _struct_to_array($values, &$i): array
+    private function structToArray($values, &$i): array
     {
         $child = [];
         if (isset($values[$i]['value'])) {
-            array_push($child, $values[$i]['value']);
+            $child[] = $values[$i]['value'];
         }
 
         while ($i++ < count($values)) {
             if (isset($values[$i])) {
                 switch ($values[$i]['type']) {
                     case 'cdata':
-                        array_push($child, $values[$i]['value']);
+                        $child[] = $values[$i]['value'];
                         break;
 
                     case 'complete':
@@ -119,7 +119,7 @@ class xmltoarray_parser_htmlfix
                     case 'open':
                         $name = $values[$i]['tag'];
                         $size = isset($child[$name]) ? count($child[$name]) : 0;
-                        $child[$name][$size] = $this->_struct_to_array($values, $i);
+                        $child[$name][$size] = $this->structToArray($values, $i);
                         break;
 
                     case 'close':
@@ -130,7 +130,7 @@ class xmltoarray_parser_htmlfix
         }
 
         return $child;
-    }//_struct_to_array
+    }
 
     /**
      * fix_html_entities replaces all instances of '%and%' with '&', since the xml_parser can't handle '&'.

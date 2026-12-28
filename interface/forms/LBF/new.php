@@ -16,6 +16,7 @@
 
 use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclMain;
+use OpenEMR\Common\CodeTypes\CodeTypeRegistry;
 use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Database\LayoutColumnUpdate;
 use OpenEMR\Common\Database\QueryUtils;
@@ -42,7 +43,6 @@ if ($patientPortalSession) {
 
 require_once "../../globals.php";
 require_once "$srcdir/options.inc.php";
-require_once OEGlobalsBag::getInstance()->getProjectDir() . '/custom/code_types.inc.php';
 require_once "$srcdir/FeeSheetHtml.class.php";
 
 /**
@@ -51,10 +51,11 @@ require_once "$srcdir/FeeSheetHtml.class.php";
  * @var int $pid
  * @var int $encounter
  * @var int $userauthorized
- * @var array $code_types
  * @var string $BS_COL_CLASS
  */
 
+
+$code_types = CodeTypeRegistry::codeTypes();
 
 $CPR = 4; // cells per row
 
@@ -203,14 +204,12 @@ $LBF_REFERRALS_SECTION = !empty($lobj['grp_referrals']);
 
 $LBF_SECTION_DISPLAY_STYLE = $lobj['grp_init_open'] ? 'block' : 'none';
 
-// $LBF_ENABLE_SAVE_CLOSE = !empty($lobj['grp_save_close']);
 $LBF_ENABLE_SAVE_CLOSE = OEGlobalsBag::getInstance()->getBoolean('gbl_form_save_close');
 
 // Check access control.
 if (!AclMain::aclCheckCore('admin', 'super') && !empty($LBF_ACO)) {
     $auth_aco_write = AclMain::aclCheckCore($LBF_ACO[0], $LBF_ACO[1], '', 'write');
     $auth_aco_addonly = AclMain::aclCheckCore($LBF_ACO[0], $LBF_ACO[1], '', 'addonly');
-    // echo "\n<!-- '$auth_aco_write' '$auth_aco_addonly' -->\n"; // debugging
     if (!$auth_aco_write && (!$auth_aco_addonly || $formid)) {
         AccessDeniedHelper::deny('Unauthorized access to LBF form');
     }
@@ -398,8 +397,9 @@ if (
         // If there is an inventory error then no services or products will be saved, and
         // the form will be redisplayed with an error alert and everything else saved.
         if (!$alertmsg) {
-            $fs->save($bill, $prod, null, null);
+            // The save prices a new line at the patient's level when the user can't see prices.
             $fs->updatePriceLevel($_POST['form_fs_pricelevel']);
+            $fs->save($bill, $prod, null, null);
         }
     }
 
@@ -1040,7 +1040,6 @@ if (
                     "ORDER BY group_id, seq", [$formname]);
                 $cell_count = 0;
                 $item_count = 0;
-                // $display_style = 'block';
 
                 // This string is the active group levels. Each leading substring represents an instance of nesting.
                 $group_levels = '';
@@ -1429,7 +1428,6 @@ if (
                     echo " />&nbsp;<strong>" . xlt('Services') . "</strong></span>\n";
                     echo "<div id='div_fs_services' class='section' style='display:" . attr($display_style) . ";'>\n";
                     echo "<center>\n";
-                    // $display_style = 'none';
 
                     // If there are associated codes, generate a checkbox for each one.
                     if ($LBF_SERVICES_SECTION) {
@@ -1559,7 +1557,6 @@ if (
                     echo " />&nbsp;<strong>" . xlt('Products') . "</strong></span>\n";
                     echo "<div id='div_fs_products' class='section' style='display:" . attr($display_style) . ";'>\n";
                     echo "<center>\n";
-                    // $display_style = 'none';
 
                     // If there are associated codes, generate a checkbox for each one.
                     if ($LBF_PRODUCTS_SECTION) {
@@ -1653,7 +1650,6 @@ if (
                     echo " />&nbsp;<b>" . xlt('Diagnoses') . "</b></span>\n";
                     echo "<div id='div_fs_diags' class='section' style='display:" . attr($display_style) . ";'>\n";
                     echo "<center>\n";
-                    // $display_style = 'none';
 
                     // If there are associated codes, generate a checkbox for each one.
                     if ($LBF_DIAGS_SECTION) {
@@ -1742,7 +1738,6 @@ if (
                     echo " />&nbsp;<b>" . xlt('Referrals') . "</b></span>\n";
                     echo "<div id='div_referrals' class='section' style='display:" . attr($display_style) . ";'>\n";
                     echo "<center>\n";
-                    // $display_style = 'none';
 
                     // Generate a table row for each referral in the visit.
                     echo "<table cellpadding='0' cellspacing='5' id='referrals_table'>\n";

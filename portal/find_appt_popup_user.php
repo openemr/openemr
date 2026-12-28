@@ -174,7 +174,6 @@ $slotsperday = (int)(60 * 60 * 24 / $slotsecs);
 //
 $providerid = $_REQUEST['providerid'] ?? '';
 if ($providerid) {
-
     // Create and initialize the slot array. Values are bit-mapped:
     //   bit 0 = in-office occurs here
     //   bit 1 = out-of-office occurs here
@@ -184,7 +183,6 @@ if ($providerid) {
     $slots = array_pad([], $slotcount, 0);
 
     // Note there is no need to sort the query results.
-    //  echo $sdate." -- ".$edate;
     $query = "SELECT pc_eventDate, pc_endDate, pc_startTime, pc_duration, " .
         "pc_recurrtype, pc_recurrspec, pc_alldayevent, pc_catid, pc_prefcatid, pc_title " .
         "FROM openemr_postcalendar_events " .
@@ -349,13 +347,15 @@ if ($providerid) {
 
                         $utime = ($slotbase + $i) * $slotsecs;
                         // Honor Admin -> Config -> Calendar start/end hours.
-                        if (!ConfiguredScheduleHours::containsSlot(
-                            $utime,
-                            $catslots,
-                            $slotsecs,
-                            $scheduleStartHour,
-                            $scheduleEndHour
-                        )) {
+                        if (
+                            !ConfiguredScheduleHours::containsSlot(
+                                $utime,
+                                $catslots,
+                                $slotsecs,
+                                $scheduleStartHour,
+                                $scheduleEndHour
+                            )
+                        ) {
                             continue;
                         }
                         $thisdate = date("Y-m-d", $utime);

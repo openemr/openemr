@@ -1,6 +1,6 @@
 <?php
 
-/*
+/**
  * edih_io.php
  *
  * @package   OpenEMR
@@ -177,8 +177,8 @@ function edih_disp_file_process(): string
         $str_html = "Error: invalid value for Process New <br />" . PHP_EOL;
         return $str_html;
     }
-
-    $htm = $er = false;
+    $htm = false;
+    $er = false;
     if (isset($_GET['process_html'])) {
         // show tables for process results
         $htmval = InputString::of(CurrentRequest::get()->query, 'process_html');
@@ -204,7 +204,7 @@ function edih_disp_file_process(): string
             $dh = opendir($fdir);
             if ($dh) {
                 while (($file = readdir($dh)) !== false) {
-                    if (!in_array($file, ['.', '..', "process_bills.log"])) {
+                    if (!in_array($file, ['.', '..', "process_bills.log"], true)) {
                         $checkdir = true;
                         break;
                     }
@@ -493,7 +493,11 @@ function edih_disp_x12file(): string
 {
     //
     $str_htm = '';
-    $fn = $ft = $icn = $trace = $rsptype = $format = '';
+    $fn = '';
+    $ft = '';
+    $icn = '';
+    $trace = '';
+    $rsptype = '';
     //
     if (isset($_POST['x12_html'])) {
         $htmval = InputString::of(CurrentRequest::get()->request, 'x12_html');

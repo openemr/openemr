@@ -38,6 +38,14 @@ final class FeeSheetRefreshPriceTest extends TestCase
         self::assertSame([2, 8.5], FeeSheetRefreshPrice::calculate($line, ['fee' => 1], $lookup));
     }
 
+    public function testLookupUsesThePostedModifier(): void
+    {
+        $lookup = static fn(string $level, string $type, string $code, string $selector, string $modifier): string
+            => $modifier === '26' ? '15.00' : '50.00';
+        $line = ['price' => 'X', 'code_type' => 'CPT4', 'code' => '12345', 'mod' => ' 26 '];
+        self::assertSame([1, 15.0], FeeSheetRefreshPrice::calculate($line, ['fee' => 1], $lookup));
+    }
+
     public function testInvalidPricesRemainUnpriced(): void
     {
         foreach (['', 'abc', '4abc', null, []] as $price) {

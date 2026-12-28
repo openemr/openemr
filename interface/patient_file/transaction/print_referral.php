@@ -51,7 +51,7 @@ $TEMPLATE_LABELS = [
   'label_ref_reason'            => xlt('Reference Reason'),
   'label_diagnosis'             => xlt('Diagnosis'),
   'label_ref_class'             => xlt('Reference classification (risk level)'),
-  'label_dr_name_sig'           => xlt('Doctor\'s name and signature'),
+  'label_dr_name_sig'           => xlt("Doctor's name and signature"),
   'label_refer_to'              => xlt('Referred to'),
   'label_clinic'                => xlt('Health centre/clinic'),
   'label_history_summary'       => xlt('Client medical history summary'),
@@ -81,8 +81,6 @@ if (!is_file($template_file)) {
 }
 
 $transid = empty($_REQUEST['transid']) ? 0 : $_REQUEST['transid'] + 0;
-
-// if (!$transid) die("Transaction ID is missing!");
 
 if ($transid) {
     $trow = getTransById($transid);
@@ -149,8 +147,6 @@ if (empty($vrow)) {
     ];
 }
 
-// $facrow = sqlQuery("SELECT name, facility_npi FROM facility ORDER BY " .
-//   "service_location DESC, billing_location DESC, id ASC LIMIT 1");
 $facrow = getFacility(-1);
 
 // Make some items HTML-friendly if they are empty.

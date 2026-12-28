@@ -42,6 +42,7 @@ final class EhrLaunchPatientContextTest extends TestCase
         // serialize/deserialize without database-backed encryption keys.
         $crypto = new class implements CryptoInterface {
             use ContextualEncryptionTrait;
+
             private bool $shouldEncryptForDatabase = true;
             private bool $shouldEncryptForFilesystem = true;
             public function encryptStandard(?string $value, KeySource $keySource = KeySource::Drive): string

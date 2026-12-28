@@ -409,8 +409,7 @@ final class PhiMailSenderTest extends TestCase
         string $username = 'test-user',
         string $password = 'test-password',
         LoggerInterface $logger = new NullLogger(),
-    ): PhiMailSender
-    {
+    ): PhiMailSender {
         $auditLogger = $this->createMock(EventAuditLogger::class);
         $auditLogger->method('newEvent')->willReturnCallback(
             function (string $event, ?string $user, ?string $group, int $success, string $comments, ?int $patientId): void {

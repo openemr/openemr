@@ -23,39 +23,66 @@ use OpenEMR\ClinicalDecisionRules\Interface\RulesPlanMappingEventHandlers;
 
 class ControllerAjax extends BaseController
 {
-    public function _action_getNonCQMPlans()
+    public function actionGetNonCQMPlans()
     {
         $plans = RulesPlanMappingEventHandlers::getNonCQMPlans();
         $this->emit_json($plans);
     }
 
-    public function _action_getRulesOfPlan()
+    /**
+     * @return mixed
+     */
+    #[\Deprecated('use actionGetNonCQMPlans(); a release no earlier than 8.8.0 removes it', since: '8.7.0')]
+    public function _action_getNonCQMPlans() // phpcs:ignore PSR2.Methods.MethodDeclaration.Underscore -- deprecated alias
+    {
+        return $this->actionGetNonCQMPlans();
+    }
+
+    public function actionGetRulesOfPlan()
     {
         $rules = RulesPlanMappingEventHandlers::getRulesInPlan(Common::get('plan_id'));
         $rules_list = [];
 
         foreach ($rules as $key => $value) {
             $rule_info = ['rule_id' => $key, 'rule_title' => $value];
-            array_push($rules_list, $rule_info);
+            $rules_list[] = $rule_info;
         }
 
         $this->emit_json($rules_list);
     }
 
-    public function _action_getRulesNotInPlan()
+    /**
+     * @return mixed
+     */
+    #[\Deprecated('use actionGetRulesOfPlan(); a release no earlier than 8.8.0 removes it', since: '8.7.0')]
+    public function _action_getRulesOfPlan() // phpcs:ignore PSR2.Methods.MethodDeclaration.Underscore -- deprecated alias
+    {
+        return $this->actionGetRulesOfPlan();
+    }
+
+    public function actionGetRulesNotInPlan()
     {
         $rules = RulesPlanMappingEventHandlers::getRulesNotInPlan(Common::get('plan_id'));
         $rules_list = [];
 
         foreach ($rules as $key => $value) {
             $rule_info = ['rule_id' => $key, 'rule_title' => $value];
-            array_push($rules_list, $rule_info);
+            $rules_list[] = $rule_info;
         }
 
         $this->emit_json($rules_list);
     }
 
-    public function _action_getRulesInAndNotInPlan()
+    /**
+     * @return mixed
+     */
+    #[\Deprecated('use actionGetRulesNotInPlan(); a release no earlier than 8.8.0 removes it', since: '8.7.0')]
+    public function _action_getRulesNotInPlan() // phpcs:ignore PSR2.Methods.MethodDeclaration.Underscore -- deprecated alias
+    {
+        return $this->actionGetRulesNotInPlan();
+    }
+
+    public function actionGetRulesInAndNotInPlan()
     {
         $plan_id = Common::get('plan_id');
         $rules = RulesPlanMappingEventHandlers::getRulesInPlan($plan_id);
@@ -63,19 +90,28 @@ class ControllerAjax extends BaseController
 
         foreach ($rules as $key => $value) {
             $rule_info = ['rule_id' => $key, 'rule_title' => $value, 'selected' => 'true'];
-            array_push($rules_list, $rule_info);
+            $rules_list[] = $rule_info;
         }
 
         $rules = RulesPlanMappingEventHandlers::getRulesNotInPlan($plan_id);
         foreach ($rules as $key => $value) {
             $rule_info = ['rule_id' => $key, 'rule_title' => $value, 'selected' => 'false'];
-            array_push($rules_list, $rule_info);
+            $rules_list[] = $rule_info;
         }
 
         $this->emit_json($rules_list);
     }
 
-    public function _action_commitChanges()
+    /**
+     * @return mixed
+     */
+    #[\Deprecated('use actionGetRulesInAndNotInPlan(); a release no earlier than 8.8.0 removes it', since: '8.7.0')]
+    public function _action_getRulesInAndNotInPlan() // phpcs:ignore PSR2.Methods.MethodDeclaration.Underscore -- deprecated alias
+    {
+        return $this->actionGetRulesInAndNotInPlan();
+    }
+
+    public function actionCommitChanges()
     {
         $data = json_decode(file_get_contents('php://input'), true);
 
@@ -112,13 +148,31 @@ class ControllerAjax extends BaseController
         $this->emit_json($status);
     }
 
-    public function _action_deletePlan()
+    /**
+     * @return mixed
+     */
+    #[\Deprecated('use actionCommitChanges(); a release no earlier than 8.8.0 removes it', since: '8.7.0')]
+    public function _action_commitChanges() // phpcs:ignore PSR2.Methods.MethodDeclaration.Underscore -- deprecated alias
+    {
+        return $this->actionCommitChanges();
+    }
+
+    public function actionDeletePlan()
     {
         $plan_id = Common::get('plan_id');
         RulesPlanMappingEventHandlers::deletePlan($plan_id);
     }
 
-    public function _action_togglePlanStatus()
+    /**
+     * @return mixed
+     */
+    #[\Deprecated('use actionDeletePlan(); a release no earlier than 8.8.0 removes it', since: '8.7.0')]
+    public function _action_deletePlan() // phpcs:ignore PSR2.Methods.MethodDeclaration.Underscore -- deprecated alias
+    {
+        return $this->actionDeletePlan();
+    }
+
+    public function actionTogglePlanStatus()
     {
         $dataToggle = json_decode(file_get_contents('php://input'), true);
         $plan_id_toggle = $dataToggle['selected_plan'];
@@ -135,7 +189,16 @@ class ControllerAjax extends BaseController
         }
     }
 
-    public function _action_getPlanStatus()
+    /**
+     * @return mixed
+     */
+    #[\Deprecated('use actionTogglePlanStatus(); a release no earlier than 8.8.0 removes it', since: '8.7.0')]
+    public function _action_togglePlanStatus() // phpcs:ignore PSR2.Methods.MethodDeclaration.Underscore -- deprecated alias
+    {
+        return $this->actionTogglePlanStatus();
+    }
+
+    public function actionGetPlanStatus()
     {
         $plan_id = Common::get('plan_id');
         $isPlanActive = RulesPlanMappingEventHandlers::isPlanActive($plan_id);
@@ -143,5 +206,14 @@ class ControllerAjax extends BaseController
 
         $plan_status = ['plan_id' => attr($plan_id), 'is_plan_active' => $isPlanActive];
         $this->emit_json($plan_status);
+    }
+
+    /**
+     * @return mixed
+     */
+    #[\Deprecated('use actionGetPlanStatus(); a release no earlier than 8.8.0 removes it', since: '8.7.0')]
+    public function _action_getPlanStatus() // phpcs:ignore PSR2.Methods.MethodDeclaration.Underscore -- deprecated alias
+    {
+        return $this->actionGetPlanStatus();
     }
 }

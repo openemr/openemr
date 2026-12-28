@@ -25,7 +25,6 @@
 
 require_once('../globals.php');
 require_once(\OpenEMR\Core\OEGlobalsBag::getInstance()->getSrcDir() . '/options.inc.php');
-require_once(\OpenEMR\Core\OEGlobalsBag::getInstance()->getProjectDir() . '/custom/code_types.inc.php');
 // This determines if a particular procedure code corresponds to receipts
 // for the "Clinic" column as opposed to receipts for the practitioner.  Each
 // practice will have its own policies in this regard, so you'll probably
@@ -390,24 +389,6 @@ $form_facility   = $_POST['form_facility'] ?? null;
                         // Get copays.  These will be ignored if a CPT code was specified.
                         //
                         if (!$form_proc_code || !$form_proc_codetype) {
-                            /*************************************************************
-                            $query = "SELECT b.fee, b.pid, b.encounter, b.code_type, b.code, b.modifier, " .
-                            "fe.date, fe.id AS trans_id, u.id AS docid " .
-                            "FROM billing AS b " .
-                            "JOIN form_encounter AS fe ON fe.pid = b.pid AND fe.encounter = b.encounter " .
-                            "JOIN forms AS f ON f.pid = b.pid AND f.encounter = b.encounter AND f.formdir = 'newpatient' " .
-                            "LEFT OUTER JOIN users AS u ON u.username = f.user " .
-                            "WHERE b.code_type = 'COPAY' AND b.activity = 1 AND " .
-                            "fe.date >= '$form_from_date 00:00:00' AND fe.date <= '$form_to_date 23:59:59'";
-                            // If a facility was specified.
-                            if ($form_facility) {
-                            $query .= " AND fe.facility_id = '$form_facility'";
-                            }
-                            // If a doctor was specified.
-                            if ($form_doctor) {
-                            $query .= " AND u.id = '$form_doctor'";
-                            }
-                            *************************************************************/
                             $sqlBindArray = [];
                             $query = "SELECT b.fee, b.pid, b.encounter, b.code_type, b.code, b.modifier, " .
                             "fe.date, fe.id AS trans_id, fe.provider_id AS docid, fe.invoice_refno " .
@@ -481,25 +462,6 @@ $form_facility   = $_POST['form_facility'] ?? null;
                         } // end copays (not $form_proc_code)
 
                         // Get ar_activity (having payments), form_encounter, forms, users, optional ar_session
-                        /***************************************************************
-                        $query = "SELECT a.pid, a.encounter, a.post_time, a.code, a.modifier, a.pay_amount, " .
-                        "fe.date, fe.id AS trans_id, u.id AS docid, s.deposit_date, s.payer_id " .
-                        "FROM ar_activity AS a " .
-                        "JOIN form_encounter AS fe ON fe.pid = a.pid AND fe.encounter = a.encounter " .
-                        "JOIN forms AS f ON f.pid = a.pid AND f.encounter = a.encounter AND f.formdir = 'newpatient' " .
-                        "LEFT OUTER JOIN users AS u ON u.username = f.user " .
-                        "LEFT OUTER JOIN ar_session AS s ON s.session_id = a.session_id " .
-                        "WHERE a.pay_amount != 0 AND ( " .
-                        "a.post_time >= '$form_from_date 00:00:00' AND a.post_time <= '$form_to_date 23:59:59' " .
-                        "OR fe.date >= '$form_from_date 00:00:00' AND fe.date <= '$form_to_date 23:59:59' " .
-                        "OR s.deposit_date >= '$form_from_date' AND s.deposit_date <= '$form_to_date' )";
-                        // If a procedure code was specified.
-                        if ($form_proc_code) $query .= " AND a.code = '$form_proc_code'";
-                        // If a facility was specified.
-                        if ($form_facility) $query .= " AND fe.facility_id = '$form_facility'";
-                        // If a doctor was specified.
-                        if ($form_doctor) $query .= " AND u.id = '$form_doctor'";
-                        ***************************************************************/
                         $sqlBindArray = [];
                         $query = "SELECT a.pid, a.encounter, a.post_time, a.code, a.modifier, a.pay_amount, " .
                         "fe.date, fe.id AS trans_id, fe.provider_id AS docid, fe.invoice_refno, s.deposit_date, s.payer_id, " .
@@ -626,7 +588,6 @@ $form_facility   = $_POST['form_facility'] ?? null;
                                 $amount1 -= $row['amount'];
                             }
 
-                        // if ($docid != $row['employee_id']) {
                             if ($docid != $row['docid']) {
                                 if ($docid) {
                                     // Print doc totals.
@@ -643,7 +604,7 @@ $form_facility   = $_POST['form_facility'] ?? null;
                 <td>
                                         <?php echo text(FormatMoney::getBucks($doctotal2)) ?>
                 </td>
-                    <?php } ?>
+                                    <?php } ?>
                 </tr>
                                     <?php
                                 }
@@ -672,7 +633,7 @@ $form_facility   = $_POST['form_facility'] ?? null;
                 <td class="detail">
                                     <?php echo empty($row['irnumber']) ? text($row['invnumber']) : text($row['irnumber']); ?>
                 </td>
-                    <?php } ?>
+                                <?php } ?>
                                 <?php
                                 if ($form_proc_code && $form_proc_codetype) {
                                         echo "  <td class='detail' align='right'>";
@@ -689,12 +650,12 @@ $form_facility   = $_POST['form_facility'] ?? null;
                     <td class="detail">
                                         <?php echo text($insconame) ?>
                     </td>
-                                    <?php } ?>
+                                <?php } ?>
                                 <?php if ($form_procedures) { ?>
                 <td class="detail">
                                     <?php echo text($row['memo']) ?>
                 </td>
-                            <?php } ?>
+                                <?php } ?>
                 <td class="detail">
                                 <?php echo text(FormatMoney::getBucks($amount1)) ?>
                 </td>
@@ -702,7 +663,7 @@ $form_facility   = $_POST['form_facility'] ?? null;
                 <td class="detail">
                                     <?php echo text(FormatMoney::getBucks($amount2)) ?>
                 </td>
-                            <?php } ?>
+                                <?php } ?>
                 </tr>
                                 <?php
                             } // end details
@@ -725,7 +686,7 @@ $form_facility   = $_POST['form_facility'] ?? null;
                 <td>
                             <?php echo text(FormatMoney::getBucks($doctotal2)) ?>
                 </td>
-                <?php } ?>
+                        <?php } ?>
                 </tr>
 
                 <!-- TODO: Replace bgcolor with BS4 !-->
@@ -740,7 +701,7 @@ $form_facility   = $_POST['form_facility'] ?? null;
                 <td>
                             <?php echo text(FormatMoney::getBucks($grandtotal2)) ?>
                 </td>
-                <?php } ?>
+                        <?php } ?>
                 </tr>
                         <?php $report_from_date = oeFormatShortDate($form_from_date)  ;
                         $report_to_date = oeFormatShortDate($form_to_date)  ;

@@ -61,7 +61,7 @@ class EncounterLockedFeeSheetTest extends PantherTestCase
         try {
             $this->insertFixtureData();
             $this->base();
-            $this->login(LoginTestData::username, LoginTestData::password);
+            $this->login(LoginTestData::USERNAME, LoginTestData::PASSWORD);
             $this->csrfToken = $this->shellCsrfToken();
             $this->client->request('GET', $this->dashboardUrl($this->pid));
 
@@ -93,7 +93,7 @@ class EncounterLockedFeeSheetTest extends PantherTestCase
         try {
             $this->insertFixtureData();
             $this->base();
-            $this->login(LoginTestData::username, LoginTestData::password);
+            $this->login(LoginTestData::USERNAME, LoginTestData::PASSWORD);
 
             // Select the patient and the locked encounter in the app shell, as
             // opening them from the dashboard does, so the main menu's
@@ -162,7 +162,7 @@ class EncounterLockedFeeSheetTest extends PantherTestCase
             $this->insertLockingSignature('forms', $signedMiscBilling);
 
             $this->base();
-            $this->login(LoginTestData::username, LoginTestData::password);
+            $this->login(LoginTestData::USERNAME, LoginTestData::PASSWORD);
             $this->csrfToken = $this->shellCsrfToken();
             $this->client->request('GET', $this->dashboardUrl($this->pid));
 
@@ -183,7 +183,7 @@ class EncounterLockedFeeSheetTest extends PantherTestCase
             $this->client->request('GET', '/interface/patient_file/encounter/forms.php?review_id=' . $this->unlockedEncounter);
             $this->client->waitFor('#navbarEncounterTitle');
             $reviewed = $this->menuForms();
-            $this->assertNotContains('misc_billing_options', $reviewed, 'Reviewing another encounter should not offer the session encounter\'s Misc Billing Options');
+            $this->assertNotContains('misc_billing_options', $reviewed, "Reviewing another encounter should not offer the session encounter's Misc Billing Options");
             $this->assertContains('fee_sheet', $reviewed);
         } finally {
             try {

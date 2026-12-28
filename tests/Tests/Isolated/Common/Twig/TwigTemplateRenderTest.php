@@ -27,6 +27,8 @@ use OpenEMR\Billing\RealTimeClaimStatus\ClaimStatusLine;
 use OpenEMR\Billing\RealTimeClaimStatus\ClaimStatusPartner;
 use OpenEMR\Billing\RealTimeClaimStatus\ClaimStatusPerson;
 use OpenEMR\Billing\RealTimeClaimStatus\ClaimStatusTarget;
+use OpenEMR\Billing\Statement\InvoiceStatementHistory;
+use OpenEMR\Billing\Statement\StatementLogEntry;
 use OpenEMR\Common\DirectMessaging\DirectMessageLogRecord;
 use OpenEMR\Common\DirectMessaging\DirectMessageLogStatus;
 use OpenEMR\Common\DirectMessaging\DirectMessageType;
@@ -305,6 +307,17 @@ final class TwigTemplateRenderTest extends TestCase
         ];
 
         // Task text is what staff and API clients typed: it is shown as text, markup and all.
+        yield 'carecoordination/not_imported with markup in a file name' => [
+            'carecoordination/not_imported.html.twig',
+            [
+                'documents' => [
+                    ['document_id' => 7, 'name' => '<b>old</b>.xml', 'date' => '', 'type' => 'CCD'],
+                    ['document_id' => 8, 'name' => 'broken.xml', 'date' => '', 'type' => null],
+                ],
+                'viewUrl' => '/base/documents/documents/retrieve/',
+            ],
+            $fixtureDir . '/carecoordination-not-imported.html',
+        ];
         yield 'tasks/task_history with markup in a note' => [
             'tasks/task_history.html.twig',
             [
@@ -502,6 +515,38 @@ final class TwigTemplateRenderTest extends TestCase
             ];
         }
 
+        foreach (['live' => true, 'popup' => false] as $search => $live) {
+            yield "appointment editor patient box, $search search" => [
+                'calendar/add_edit_event/patient_field.html.twig',
+                [
+                    'liveSearch' => $live,
+                    'patientName' => 'O\'Brien, "Jo" <Ann>',
+                    'patientId' => 7,
+                    'canAddPatient' => true,
+                    'webroot' => '/openemr',
+                    'csrfToken' => 'token',
+                    'minLength' => 2,
+                    'assetVersion' => (string) self::ASSET_VERSION,
+                ],
+                $fixtureDir . "/appointment-patient-field-$search.html",
+            ];
+        }
+
+        yield 'appointment editor patient box, live search with no patient and no add link' => [
+            'calendar/add_edit_event/patient_field.html.twig',
+            [
+                'liveSearch' => true,
+                'patientName' => '',
+                'patientId' => 0,
+                'canAddPatient' => false,
+                'webroot' => '/openemr',
+                'csrfToken' => 'token',
+                'minLength' => 1,
+                'assetVersion' => (string) self::ASSET_VERSION,
+            ],
+            $fixtureDir . '/appointment-patient-field-live-empty.html',
+        ];
+
         yield 'appointment editor refused save' => [
             'calendar/add_edit_event/refused.html.twig',
             ['message' => 'The follow-up is "too" long.'],
@@ -577,6 +622,8 @@ final class TwigTemplateRenderTest extends TestCase
             'isToday'                 => false,
             'webroot'                 => '',
             'body_class'              => '',
+            'hoverBox'                => true,
+            'dragDrop'                => true,
         ];
 
         yield 'calendar month-screen empty' => [
@@ -607,6 +654,55 @@ final class TwigTemplateRenderTest extends TestCase
             $fixtureDir . '/calendar-day-screen-empty.html',
         ];
 
+        yield 'calendar day-screen without the hover box or drag and drop (the default)' => [
+            'calendar/default/views/day/ajax_template.html.twig',
+            array_merge(array_diff_key($screenCommon, ['hoverBox' => true, 'dragDrop' => true]), [
+                'viewtype'       => 'day',
+                'Date'           => '20260315',
+                'dayHeaderLabel' => 'Sunday March 15 2026',
+                'PREV_DAY_URL'   => '?prev',
+                'NEXT_DAY_URL'   => '?next',
+                'timeRows'       => [],
+                'timeslotCss'    => '20px',
+                'providers'      => [],
+            ]),
+            $fixtureDir . '/calendar-day-screen-hover-drag-off.html',
+        ];
+
+        yield 'calendar day-screen with only the hover box' => [
+            'calendar/default/views/day/ajax_template.html.twig',
+            array_merge($screenCommon, [
+                'hoverBox'       => true,
+                'dragDrop'       => false,
+                'viewtype'       => 'day',
+                'Date'           => '20260315',
+                'dayHeaderLabel' => 'Sunday March 15 2026',
+                'PREV_DAY_URL'   => '?prev',
+                'NEXT_DAY_URL'   => '?next',
+                'timeRows'       => [],
+                'timeslotCss'    => '20px',
+                'providers'      => [],
+            ]),
+            $fixtureDir . '/calendar-day-screen-hover-only.html',
+        ];
+
+        yield 'calendar day-screen with only drag and drop' => [
+            'calendar/default/views/day/ajax_template.html.twig',
+            array_merge($screenCommon, [
+                'hoverBox'       => false,
+                'dragDrop'       => true,
+                'viewtype'       => 'day',
+                'Date'           => '20260315',
+                'dayHeaderLabel' => 'Sunday March 15 2026',
+                'PREV_DAY_URL'   => '?prev',
+                'NEXT_DAY_URL'   => '?next',
+                'timeRows'       => [],
+                'timeslotCss'    => '20px',
+                'providers'      => [],
+            ]),
+            $fixtureDir . '/calendar-day-screen-drag-only.html',
+        ];
+
         // Hover boxes, as CalendarHoverCard builds them; the second has characters the
         // data-hover attribute must escape.
         $blockHover = [
@@ -618,7 +714,7 @@ final class TwigTemplateRenderTest extends TestCase
         ];
         $rowHover = [
             'kind'    => 'patient',
-            'heading' => 'O\'Brien, Pat <Jr>',
+            'heading' => "O'Brien, Pat <Jr>",
             'pid'     => 542,
             'gid'     => 0,
             'fields'  => ['visitList' => 'Visit List 9:00am–5:00pm', 'order' => '2', 'comment' => 'Gate "B" & <dog>'],
@@ -655,7 +751,7 @@ final class TwigTemplateRenderTest extends TestCase
                     'pccattype'     => '0',
                     'sequenceLabel' => '#2',
                     'stopLabel'     => '',
-                    'patientName'   => 'O\'Brien, Pat <Jr>',
+                    'patientName'   => "O'Brien, Pat <Jr>",
                     'categoryName'  => 'New Patient',
                     'statusTitle'   => '',
                     'bgColor'       => '#a2d9e2',
@@ -1281,7 +1377,7 @@ final class TwigTemplateRenderTest extends TestCase
             'billing/era_claims_billed_elsewhere.html.twig',
             [
                 'claims' => [
-                    new ClaimPayment('CHK <1>', '20261020', '20261019', 'SMI00123RR', '1', 'ICN1', '20261001', 'ANNE', 'O\'SAMPLE <B>', '', 0, [], 80.10),
+                    new ClaimPayment('CHK <1>', '20261020', '20261019', 'SMI00123RR', '1', 'ICN1', '20261001', 'ANNE', "O'SAMPLE <B>", '', 0, [], 80.10),
                     new ClaimPayment('CHK <1>', '20261020', '20261019', 'JON&456RR', '4', 'ICN2', '', 'JOHN', 'JONES', '', 0, [], 0.0),
                 ],
                 'totalPaid' => 80.10,
@@ -1307,6 +1403,35 @@ final class TwigTemplateRenderTest extends TestCase
                 ],
             ],
             $fixtureDir . '/misc-billing-options-icn.html',
+        ];
+
+        // Two statements logged, one counted twice: the warning shows.
+        $statementHistory = new InvoiceStatementHistory(3, [
+            new StatementLogEntry('2026-11-01', 'portal', '30.00', null),
+            new StatementLogEntry('2026-12-01', 'email', '30.00', 815),
+        ]);
+        yield 'billing/invoice_statement_count above the log' => [
+            'billing/invoice_statement_count.html.twig',
+            ['history' => $statementHistory],
+            $fixtureDir . '/invoice-statement-count-above-log.html',
+        ];
+
+        yield 'billing/invoice_statement_count matches the log' => [
+            'billing/invoice_statement_count.html.twig',
+            ['history' => new InvoiceStatementHistory(2, $statementHistory->entries)],
+            $fixtureDir . '/invoice-statement-count.html',
+        ];
+
+        yield 'billing/invoice_statement_history' => [
+            'billing/invoice_statement_history.html.twig',
+            ['history' => $statementHistory, 'pid' => 42, 'webroot' => ''],
+            $fixtureDir . '/invoice-statement-history.html',
+        ];
+
+        yield 'billing/invoice_statement_history none logged' => [
+            'billing/invoice_statement_history.html.twig',
+            ['history' => new InvoiceStatementHistory(0, []), 'pid' => 42, 'webroot' => ''],
+            $fixtureDir . '/invoice-statement-history-empty.html',
         ];
 
         yield 'billing/era_worklist review empty' => [

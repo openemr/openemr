@@ -52,7 +52,7 @@ class IiPatientContextMainMenuLinksTest extends PantherTestCase
 
         $this->base();
         try {
-            $this->login(LoginTestData::username, LoginTestData::password);
+            $this->login(LoginTestData::USERNAME, LoginTestData::PASSWORD);
             $this->patientOpenIfExist(PatientTestData::FNAME, PatientTestData::LNAME, PatientTestData::DOB, PatientTestData::SEX, false);
             $this->goToMainMenuLink($menuLink, $clearAlert);
             if ($popup) {

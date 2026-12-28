@@ -335,11 +335,20 @@ function getHistoryData($pid, $given = "*", $dateStart = '', $dateEnd = '')
     return $res;
 }
 
-// function getInsuranceData($pid, $type = "primary", $given = "insd.*, DATE_FORMAT(subscriber_DOB,'%m/%d/%Y') as subscriber_DOB, ic.name as provider_name")
-// To prevent sql injection on this function, if a variable is used for $given parameter, then
-// it needs to be escaped via whitelisting prior to using this function.
+/**
+ * The policy at a level with the latest effective date, in force or not.
+ *
+ * To prevent sql injection on this function, if a variable is used for $given parameter, then
+ * it needs to be escaped via whitelisting prior to using this function.
+ *
+ * @deprecated since 8.7.0; use OpenEMR\Services\Insurance\PoliciesOnDay::read() for the policy in
+ *             force on a day, or InsuranceService::getNewestPolicy() for this same row. A service
+ *             can't take the raw SQL column list in $given. Nothing in OpenEMR calls it. Scheduled
+ *             for removal no earlier than 8.8.0.
+ */
 function getInsuranceData($pid, $type = "primary", $given = "insd.*, ic.name as provider_name")
 {
+    Deprecation::emit('getInsuranceData() is deprecated; use ' . \OpenEMR\Services\Insurance\PoliciesOnDay::class . '::read() or InsuranceService::getNewestPolicy().');
     $sql = "select $given from insurance_data as insd " .
     "left join insurance_companies as ic on ic.id = insd.provider " .
     "where pid = ? and type = ? order by date DESC limit 1";
@@ -384,7 +393,7 @@ function getInsuranceDataByDate(
     $type,
     $given = "insd.*, DATE_FORMAT(subscriber_DOB,'%m/%d/%Y') as subscriber_DOB, ic.name as provider_name"
 ) {
-    Deprecation::emit('getInsuranceDataByDate() is deprecated; use OpenEMR\Services\Insurance\PoliciesOnDay::read().');
+    Deprecation::emit('getInsuranceDataByDate() is deprecated; use ' . \OpenEMR\Services\Insurance\PoliciesOnDay::class . '::read().');
   /*
    This must take the date in the following manner: YYYY-MM-DD.
    This function recalls the insurance value that was most recently entered from the
@@ -468,7 +477,6 @@ function _set_patient_inc_count($limit, $count, $where, $whereBindArray = []): v
 {
   // When the limit is exceeded, find out what the unlimited count would be.
     OEGlobalsBag::getInstance()->set('PATIENT_INC_COUNT', $count);
-  // if ($limit != "all" && $GLOBALS['PATIENT_INC_COUNT'] >= $limit) {
     if ($limit != "all") {
         $tmp = sqlQuery("SELECT count(*) AS count FROM patient_data WHERE $where", $whereBindArray);
         OEGlobalsBag::getInstance()->set('PATIENT_INC_COUNT', $tmp['count']);
@@ -506,18 +514,6 @@ function getPatientLnames($term = "%", $given = "pid, id, lname, fname, mname, p
             $names[$key] = strlen((string) $val) > 1 && $names[$key][0] != strtoupper((string) $names[$key][0]) ? '%' . $val . '%' : $val . '%';
         }
     }
-
-    // Debugging section below
-    // if(array_key_exists('first',$names)) {
-    //    error_log("first name search term :".$names['first']);
-    // }
-    // if(array_key_exists('middle',$names)) {
-    //    error_log("middle name search term :".$names['middle']);
-    // }
-    // if(array_key_exists('last',$names)) {
-    //    error_log("last name search term :".$names['last']);
-    // }
-    // Debugging section above
 
     $sqlBindArray = [];
     if (array_key_exists('last', $names) && $names['last'] == '') {
@@ -1170,7 +1166,21 @@ function updatePatientData($pid, $new, $create = false)
         }
         $new['pid'] = $pid;
         $result = $patientService->databaseUpdate($new);
-        return $result['pid'];
+        $updatedPid = $result['pid'];
+        // The duplicate report rescores every chart when it opens, unless this setting is off.
+        $reportRescores = OEGlobalsBag::getInstance()->getBoolean('duplicate_patient_rescore_on_load', true);
+        if (!$reportRescores && is_numeric($updatedPid)) {
+            try {
+                (new DuplicatePatientService(ServiceContainer::getClock()))->recalculateScoreUnlessUnique((int) $updatedPid);
+            } catch (SqlQueryException $e) {
+                // The demographics are already saved, so let the caller save the rest of the form.
+                ServiceContainer::getLogger()->error('Failed to update the duplicate score after a demographics save', [
+                    'pid' => $updatedPid,
+                    'exception' => $e,
+                ]);
+            }
+        }
+        return $updatedPid;
     }
 
     // From the returned patient data array

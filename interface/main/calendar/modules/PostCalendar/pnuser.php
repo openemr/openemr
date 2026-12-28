@@ -131,7 +131,8 @@ function postcalendar_user_search(): string
     $tpl->assign('keywords_value', $k);
     $tpl->assign('keywords_andor', $k_andor);
     $pc_category = pnVarCleanFromInput('pc_category');
-    $pc_facility = pnVarCleanFromInput('pc_facility');
+    // index.php resolves the facility into the session, and the event query filters by it.
+    $pc_facility = SessionWrapperFactory::getInstance()->getActiveSession()->get('pc_facility');
     $pc_topic = pnVarCleanFromInput('pc_topic');
     $submit = pnVarCleanFromInput('submit');
     $event_dur_hours = pnVarCleanFromInput('event_dur_hours');
@@ -149,7 +150,7 @@ function postcalendar_user_search(): string
         }
 
     //modified 8/09 by BM to allow translation if applicable
-        $cat_options .= "<option value=\"" . attr($category['id']) . "\" $selected>" . text(xl_appt_category($category['name'])) . "</option>";
+        $cat_options .= '<option value="' . attr($category['id']) . "\" $selected>" . text(xl_appt_category($category['name'])) . "</option>";
     }
 
     $tpl->assign_by_ref('CATEGORY_OPTIONS', $cat_options);
@@ -208,7 +209,7 @@ function postcalendar_user_search(): string
             $selected = " SELECTED ";
         }
 
-        $provider_options .= "<option value=\"" . attr($provider['id']) . "\" " . $selected . ">";
+        $provider_options .= '<option value="' . attr($provider['id']) . '" ' . $selected . ">";
         $provider_options .= text($provider['lname']) . ", " . text($provider['fname']) . "</option>";
     }
 
@@ -223,7 +224,7 @@ function postcalendar_user_search(): string
             $selected = " SELECTED ";
         }
 
-        $fac_options .= "<option value=\"" . attr($facility['id']) . "\" " . $selected . ">";
+        $fac_options .= '<option value="' . attr($facility['id']) . '" ' . $selected . ">";
         $fac_options .= text($facility['name']) . "</option>";
     }
 
@@ -300,7 +301,7 @@ function postcalendar_user_search(): string
         $topics = postcalendar_userapi_getTopics();
         $top_options = '';
         foreach ($topics as $topic) {
-            $top_options .= "<option value=\"" . attr($topic['id']) . "\">" . text($topic['text']) . "</option>";
+            $top_options .= '<option value="' . attr($topic['id']) . '">' . text($topic['text']) . "</option>";
         }
 
         $tpl->assign_by_ref('TOPIC_OPTIONS', $top_options);
@@ -415,7 +416,7 @@ function postcalendar_user_search(): string
         // we can limit our search by provider -- JRM March 2008
         if (isset($ProviderID) && $ProviderID != "") { // && $ProviderID != "_ALL_") {
             $searchargs['provider_id'] = [];
-            array_push($searchargs['provider_id'], $ProviderID);
+            $searchargs['provider_id'][] = $ProviderID;
         }
 
         $eventsByDate =& postcalendar_userapi_pcGetEvents($searchargs);

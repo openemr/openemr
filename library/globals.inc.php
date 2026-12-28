@@ -220,6 +220,19 @@ $GLOBALS_METADATA = [
             xl('Search Patient By Any Demographics, Dual additionally lets direct access to Patient Finder, Comprehensive has collapsed input box, Fixed is similar to Dual with fixed size, None is do not show')
         ],
 
+        'gbl_live_patient_search_min_chars' => [
+            xl('Live Patient Search Minimum Characters'),
+            [
+                '1' => '1',
+                '2' => '2',
+                '3' => '3',
+                '4' => '4',
+                '5' => '5',
+            ],
+            '1',                              // default
+            xl("How many characters must be typed in the appointment dialog's Patient box or the Patient Finder popup before the live patient search starts. An SSN search always needs the last 4 digits.")
+        ],
+
         'default_encounter_view' => [
             xl('Default Encounter View'),               // descriptive name
             [
@@ -358,7 +371,7 @@ $GLOBALS_METADATA = [
             xl('Recent Patients Use Patient List Columns'),
             'bool',                           // data type
             '1',                              // default = true
-            xl('Show the Patient Finder\'s Recent Patients tab with the columns of Patient Finder – Patient List Columns. Turn off to choose its columns in Patient Finder – Recent Patients Columns.')
+            xl("Show the Patient Finder's Recent Patients tab with the columns of Patient Finder – Patient List Columns. Turn off to choose its columns in Patient Finder – Recent Patients Columns.")
         ],
 
         'right_justify_labels_demographics' => [
@@ -653,7 +666,7 @@ $GLOBALS_METADATA = [
             xl('Allow Debugging Language'),
             'bool',                           // data type
             '1',                              // default = true during development and false for production releases
-            xl('This will allow selection of the debugging (\'dummy\') language.')
+            xl("This will allow selection of the debugging ('dummy') language.")
         ],
 
         'translate_no_safe_apostrophe' => [
@@ -678,7 +691,7 @@ $GLOBALS_METADATA = [
                 '1' => xl('Always'),
             ],
             'auto',                           // default
-            xl('Load all of a language\'s translations with one query at the start of each request instead of one query per translated string. Auto does this only for languages with few translations, such as English; Always does it for every language, which speeds up heavy pages but slows light pages for fully translated languages.')
+            xl("Load all of a language's translations with one query at the start of each request instead of one query per translated string. Auto does this only for languages with few translations, such as English; Always does it for every language, which speeds up heavy pages but slows light pages for fully translated languages.")
         ],
 
         'translate_layout' => [
@@ -880,7 +893,7 @@ $GLOBALS_METADATA = [
             xl('Disable Tasks'),
             'bool',                           // data type
             '0',                              // default = false: tasks are on
-            xl('Removes the Tasks page, its menu items, tab bar count and dashboard card, stops the background task sweep, and refuses modules\' task requests. The FHIR Task API stays, for referrals and questionnaires.')
+            xl("Removes the Tasks page, its menu items, tab bar count and dashboard card, stops the background task sweep, and refuses modules' task requests. The FHIR Task API stays, for referrals and questionnaires.")
         ],
 
         'disable_chart_tracker' => [
@@ -902,6 +915,13 @@ $GLOBALS_METADATA = [
             'bool',                           // data type
             '0',                              // default = false
             xl('Removes support for prescriptions')
+        ],
+
+        'addrbook_require_npi' => [
+            xl('Require NPI and a main address on External Provider and Specialist'),
+            'bool',
+            '1',
+            xl('Require a valid National Provider Identifier and a street, city, state, and postal code when saving an External Provider or Specialist in the Address Book. Other and Care Coordination are not included. NPI is the US HIPAA identifier issued by CMS/NPPES; it is not used outside the United States and is not tied to UI language. Turn this off for non-US sites. New installs default on. Upgrades insert the setting off and leave it off.')
         ],
 
         'text_templates_enabled' => [
@@ -1125,14 +1145,28 @@ $GLOBALS_METADATA = [
             xl('Allow Opening Patients in a New Window'),
             'bool',                           // data type
             '1',                              // default = true
-            xl('Show the patient bar\'s menu to open the patient in a new window or tab, the Patient Finder\'s Open in New Browser Tab checkbox, and the Flow Board\'s New Window choice. Turn off to hide all three.')
+            xl("Show the patient bar's menu to open the patient in a new window or tab, the Patient Finder's Open in New Browser Tab checkbox, and the Flow Board's New Window choice. Turn off to hide all three.")
         ],
 
         'gbl_appt_followup_interval' => [
             xl('Show Appointment Follow-up'),
             'bool',                           // data type
             '0',                              // default = false
-            xl('Show the Follow-up field in the appointment dialog and on the calendar\'s appointment hover box. Off by default. Follow-ups already saved are kept while it is off and show again when it is turned on.')
+            xl("Show the Follow-up field in the appointment dialog and on the calendar's appointment hover box. Off by default. Follow-ups already saved are kept while it is off and show again when it is turned on.")
+        ],
+
+        'gbl_calendar_hover_box' => [
+            xl('Show the Calendar Hover Box'),
+            'bool',                           // data type
+            '0',                              // default = false
+            xl("Show a box with an appointment's details when the pointer rests on it in the calendar, and allow rescheduling and changing the appointment from that box. Off by default. While it is off, the calendar shows plain tooltips and appointments are changed from the appointment dialog.")
+        ],
+
+        'gbl_calendar_drag_drop' => [
+            xl('Allow Calendar Drag and Drop'),
+            'bool',                           // data type
+            '0',                              // default = false
+            xl('Allow moving appointments, Visit List patients and Visit List blocks by dragging them in the calendar. Off by default. While it is off, appointments are moved from the appointment dialog, and the Calendar setting that asks before saving a drag and drop move has no effect.')
         ],
 
         'gbl_dashboard_scroll_long_lists' => [
@@ -1140,6 +1174,13 @@ $GLOBALS_METADATA = [
             'bool',                           // data type
             '0',                              // default = false
             xl('On the patient dashboard, let a long Medical Problems or Medications list scroll inside its card instead of stretching the top row and pushing the rest of the dashboard down. Allergies always show in full. A printed dashboard shows every row. Off by default.')
+        ],
+
+        'gbl_live_patient_search' => [
+            xl('Live Patient Search'),
+            'bool',                           // data type
+            '0',                              // default = false
+            xl("Search patients as you type in the appointment dialog's Patient box and in the Patient Finder popup. Leave off to use the popup with a Search by menu and Search button instead.")
         ],
 
     ],
@@ -2556,7 +2597,7 @@ $GLOBALS_METADATA = [
             xl('Patient Reminder Sender Email'),
             'text',                           // data type
             '',                               // default
-            xl('Email address of the sender for patient reminders. Replies to patient reminders will be directed to this address. It is important to use an address from your clinic\'s domain to avoid help prevent patient reminders from going to junk mail folders.')
+            xl("Email address of the sender for patient reminders. Replies to patient reminders will be directed to this address. It is important to use an address from your clinic's domain to avoid help prevent patient reminders from going to junk mail folders.")
         ],
 
         'practice_return_email_path' => [
@@ -2885,13 +2926,12 @@ $GLOBALS_METADATA = [
         'user_php_debug' => [
             xl('User Debug PHP Reporting Options'),
             [
-                '0' => xl('Use Server Defaults (Display off)'),
-                '2' => xl('Display Errors Only'),
-                '3' => xl('Display Errors and Warnings Only'),
-                '4' => xl('Display Current Runtime Reporting'),
+                '0' => xl('Use Server Defaults'),
+                '2' => xl('Log Errors Only'),
+                '3' => xl('Log Errors and Warnings Only'),
             ],
             '0',
-            xl('Controls PHP error display/debug behavior without overriding server defaults unless explicitly selected.')
+            xl('Controls which PHP errors, warnings and notices are written to the application log. This setting does not display them on the page.')
         ],
 
         'user_debug' => [
@@ -3372,7 +3412,7 @@ $GLOBALS_METADATA = [
             xl('Track Referrals with FHIR Tasks'),
             'bool',
             '0',
-            xl('When a referral is saved, on the Transactions screen or through the REST API, create a FHIR Task for the one it is sent to (Refer To) if FHIR serves them as a Practitioner or Organization. The receiving system can then accept, reject, complete or cancel it through the FHIR API, or mark it failed, and each of those sends the one who made the referral (Refer By) an inbox message. When the referral records a Reply Date, the reply is filed in the patient\'s documents and completes the recipient\'s Task; clearing the Reply Date on the Transactions screen marks that Task entered in error and, when FHIR serves the recipient, gives them a new one.')
+            xl("When a referral is saved, on the Transactions screen or through the REST API, create a FHIR Task for the one it is sent to (Refer To) if FHIR serves them as a Practitioner or Organization. The receiving system can then accept, reject, complete or cancel it through the FHIR API, or mark it failed, and each of those sends the one who made the referral (Refer By) an inbox message. When the referral records a Reply Date, the reply is filed in the patient's documents and completes the recipient's Task; clearing the Reply Date on the Transactions screen marks that Task entered in error and, when FHIR serves the recipient, gives them a new one.")
         ],
 
         GlobalConnectorsEnum::FHIR_REFERRAL_NOTIFY_RECIPIENT->value => [
@@ -4429,7 +4469,7 @@ $GLOBALS_METADATA = [
             xl('Envelope x-axis starting pt'),
             'num',                           // data type
             '65',
-            xl('Distance from the \'top\' of the envelope in mm')
+            xl("Distance from the 'top' of the envelope in mm")
         ],
 
         'env_y_dist' => [

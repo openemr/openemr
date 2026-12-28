@@ -64,21 +64,18 @@ class FhirQuestionnaireResponseFormService extends FhirServiceBase implements
     IPatientCompartmentResourceService
 {
     /**
-     * A caregiver source: a relative reference to a RelatedPerson by its uuid (group 1). A patient
-     * app's response is held only when it names one of the patient's related persons this way,
-     * and read back with that source.
-     */
-    public const CAREGIVER_SOURCE_REFERENCE = '#^RelatedPerson/([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})$#';
-
-    /**
      * If you'd prefer to keep out the empty methods that are doing nothing uncomment the following helper trait
      */
     use FhirServiceBaseEmptyTrait;
     use PatientSearchTrait;
 
     /**
-     * @var QuestionnaireResponseService
+     * A caregiver source: a relative reference to a RelatedPerson by its uuid (group 1). A patient
+     * app's response is held only when it names one of the patient's related persons this way,
+     * and read back with that source.
      */
+    public const CAREGIVER_SOURCE_REFERENCE = '#^RelatedPerson/([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})$#';
+
     private readonly QuestionnaireResponseService $service;
 
     public function __construct($fhirApiURL = null)
@@ -406,8 +403,6 @@ class FhirQuestionnaireResponseFormService extends FhirServiceBase implements
     public function createProvenanceResource($dataRecord, $encode = false): FHIRProvenance|string|false
     {
         // we don't return any provenance authorship for this custom resource
-        // if we did return it, we would fill out the following record
-//        $provenance = new FHIRProvenance();
         if (!($dataRecord instanceof OpenEMRFhirQuestionnaireResponse)) {
             throw new BadMethodCallException("Data record should be correct instance class");
         }
@@ -431,7 +426,7 @@ class FhirQuestionnaireResponseFormService extends FhirServiceBase implements
         return new FhirProvenanceService();
     }
 
-    public function insertOpenEMRRecord($openEmrRecord): ProcessingResult
+    protected function insertOpenEMRRecord($openEmrRecord): ProcessingResult
     {
         return $this->insertParsedRecord($openEmrRecord, null);
     }
@@ -532,7 +527,7 @@ class FhirQuestionnaireResponseFormService extends FhirServiceBase implements
     /**
      * @param array<array-key, mixed> $updatedOpenEMRRecord
      */
-    public function updateOpenEMRRecord($fhirResourceId, $updatedOpenEMRRecord): ProcessingResult
+    protected function updateOpenEMRRecord($fhirResourceId, $updatedOpenEMRRecord): ProcessingResult
     {
         $processingResult = new ProcessingResult();
         if (!UuidRegistry::isValidStringUUID($fhirResourceId)) {

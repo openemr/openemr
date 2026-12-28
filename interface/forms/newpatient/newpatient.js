@@ -109,12 +109,6 @@ window.NewPatientForm = function(window) {
     function focusOnReasonCode() {
         window.document.addEventListener('DOMContentLoaded', function() {
             $('#reason_code').focus();
-
-            // $('#sensitivity-tooltip').attr({
-            //     "title": xl('If set as high will restrict visibility of encounter to users belonging to certain groups (AROs). By default - Physicians and Administrators'),
-            //     "data-toggle": "tooltip",
-            //     "data-placement": "bottom"
-            // }).tooltip();
         });
     }
 

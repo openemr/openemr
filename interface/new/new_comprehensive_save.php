@@ -63,7 +63,6 @@ $addressFieldsToSave = [];
 while ($frow = sqlFetchArray($fres)) {
     $data_type = $frow['data_type'];
     $field_id  = $frow['field_id'];
-  // $value     = '';
     $colname   = $field_id;
     $tblname   = 'patient_data';
     if (str_starts_with((string) $field_id, 'em_')) {

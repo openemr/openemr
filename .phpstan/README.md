@@ -375,6 +375,7 @@ $data = json_decode($response->getBody()->getContents(), true);
 - `echo`, including `<?= ?>`
 - `print`
 - `printf()`, `vprintf()`, `readfile()`, `fpassthru()`
+- `header()` and `http_response_code()`: set headers and the status on the `Response` instead
 
 The rule reads the whole file, so output after an `exit` or `return`, which PHPStan otherwise skips as unreachable, still counts.
 
@@ -442,6 +443,8 @@ To regenerate the baseline after fixing violations:
 ```bash
 composer phpstan-baseline
 ```
+
+Editing these files by hand makes CI much more likely to fail: the PHPStan check fails when they differ from what this command generates, and a syntax error in any of them stops PHPStan from starting. The command also records any new errors, so check that the diff adds none.
 
 To wipe and rebuild the baseline from scratch (ignoring whatever is currently on disk):
 

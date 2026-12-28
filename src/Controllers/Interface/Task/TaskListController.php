@@ -22,6 +22,7 @@ namespace OpenEMR\Controllers\Interface\Task;
 use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Database\SqlQueryException;
+use OpenEMR\Services\PatientFlags\FlagAccess;
 use OpenEMR\Task\NewTask;
 use OpenEMR\Task\TaskAccess;
 use OpenEMR\Task\TaskAction;
@@ -87,6 +88,10 @@ final readonly class TaskListController
         private TaskSettingsLock $settingsLock,
         // Administration > Config > Features > Disable Tasks (TaskFeature): off, every view says so.
         private bool $enabled = true,
+        // Who may see a patient flag (its ACO), for a flag task's panel; none when not given.
+        private ?FlagAccess $flagAccess = null,
+        // May set up Patient Flags (admin/practice): only then are the practice's flag answers shown and saved here.
+        private bool $managesFlags = false,
     ) {
     }
 
@@ -386,8 +391,14 @@ final readonly class TaskListController
             return new Response('', Response::HTTP_NOT_FOUND);
         }
         $now = $this->clock->now();
+        // A flag task's flag is read now, not copied into the task: a flag limited to some users
+        // since is shown only to them.
+        $flag = $task->source === null ? null : $this->sources->flagForTask($task->source);
+        $flagHidden = $flag !== null && ($this->flagAccess === null || !$this->flagAccess->canSee($flag->acoSpec));
         $html = $this->twig->render(self::DETAIL_TEMPLATE, [
             'row' => $task,
+            'flag' => $flagHidden ? null : $flag,
+            'flagHidden' => $flagHidden,
             'entries' => $this->list->history($uuid),
             'selfQuery' => http_build_query(TaskFilter::fromQuery($request->query)->toQuery()),
             'owners' => $this->list->owners(),
@@ -448,6 +459,9 @@ final readonly class TaskListController
             $this->twig->render(self::QUEUES_TEMPLATE, [
                 'setups' => $this->queueAdmin->queueSetups(),
                 'sources' => $this->sources->sourceSetups(),
+                'flagAnswers' => $this->managesFlags ? $this->sources->flagAnswerChoices() : [],
+                'managesFlags' => $this->managesFlags,
+                'maxLeadDays' => TaskSourceSetup::MAX_LEAD_DAYS,
                 'templates' => $this->settings->templates(true),
                 'priorities' => TaskPriority::cases(),
                 'queues' => $this->list->queues(),
@@ -637,10 +651,12 @@ final readonly class TaskListController
     }
 
     /**
-     * Turns a kind of automatic task on or off, and sets its queue, from the Task queues page.
+     * Turns a kind of automatic task on or off, and sets its queue, from the Task queues page; for
+     * patient flags, also which answers open a task (for those who may set up Patient Flags) and how
+     * many days ahead a lapsing one is renewed.
      *
      * @param InputBag<covariant bool|float|int|string|null> $post
-     * @throws \DomainException for a queue that isn't an active one
+     * @throws \DomainException for a queue that isn't an active one, or days ahead that aren't a whole number in range
      */
     private function saveSourceSetup(InputBag $post): TaskWriteOutcome
     {
@@ -648,8 +664,27 @@ final readonly class TaskListController
         if (!$this->access->manageQueues || $kind === null) {
             return TaskWriteOutcome::NotAllowed;
         }
-        $setup = new TaskSourceSetup($kind, $post->getBoolean('enabled'), self::optional($post->getString('queue')));
-        $this->whileSweepWaits(fn() => $this->sources->saveSourceSetup($setup));
+        $leadDays = null;
+        if ($kind === TaskSourceKind::PatientFlag) {
+            $days = trim($post->getString('lead_days'));
+            if ($days !== '' && !ctype_digit($days)) {
+                throw new \DomainException('Days ahead to renew is a whole number of days');
+            }
+            $leadDays = $days === '' ? null : (int)$days;
+        }
+        // Without Patient Flags setup the answers weren't shown, so they're left as they are.
+        $answers = null;
+        if ($kind === TaskSourceKind::PatientFlag && $this->managesFlags) {
+            $answers = [];
+            foreach ($post->all('answers') as $answer) {
+                if (is_string($answer) && ($id = self::positiveInt($answer)) !== null) {
+                    $answers[] = $id;
+                }
+            }
+        }
+        $setup = new TaskSourceSetup($kind, $post->getBoolean('enabled'), self::optional($post->getString('queue')), $leadDays);
+        // One save, under the settings lock: the setup and its answers together.
+        $this->whileSweepWaits(fn() => $this->sources->saveSourceSetup($setup, $answers));
         return TaskWriteOutcome::Done;
     }
 

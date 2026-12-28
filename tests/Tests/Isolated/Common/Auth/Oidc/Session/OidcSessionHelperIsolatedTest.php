@@ -82,6 +82,36 @@ final class OidcSessionHelperIsolatedTest extends TestCase
     }
 
     #[Test]
+    public function aRevocationOfTheReplacedTokenStillCounts(): void
+    {
+        $checker = $this->createStub(TokenRevocationCheckerInterface::class);
+        $checker->method('isRevoked')->willReturnCallback(static fn (string $key): bool => $key === 'key-1');
+        $this->helper->setTokenMetadata(self::token(1700000000, 'key-1'), 'client');
+
+        $this->helper->updateTokenExpiry(self::token(1700003600, 'key-2'));
+        self::assertTrue($this->helper->isTokenRevoked($checker));
+
+        $this->helper->setTokenMetadata(self::token(1700003600, 'key-3'), 'client');
+        self::assertFalse($this->helper->isTokenRevoked($checker), 'A new sign-in forgets the earlier tokens');
+    }
+
+    #[Test]
+    public function aReplacedTokenCountsUntilItExpires(): void
+    {
+        $checker = $this->createStub(TokenRevocationCheckerInterface::class);
+        $checker->method('isRevoked')->willReturnCallback(static fn (string $key): bool => $key === 'key-1');
+        $this->helper->setTokenMetadata(self::token(1000, 'key-1'), 'client');
+
+        $this->helper->updateTokenExpiry(self::token(2000, 'key-2'));
+        $this->helper->forgetExpiredReplacedTokens(999);
+        $this->helper->updateTokenExpiry(self::token(3000, 'key-3'));
+        self::assertTrue($this->helper->isTokenRevoked($checker), 'A second refresh must not drop an unexpired token');
+
+        $this->helper->forgetExpiredReplacedTokens(1000);
+        self::assertFalse($this->helper->isTokenRevoked($checker));
+    }
+
+    #[Test]
     public function holdsRefreshesForTheCooldown(): void
     {
         $this->helper->recordRefresh(1000);
@@ -95,6 +125,7 @@ final class OidcSessionHelperIsolatedTest extends TestCase
     {
         $this->session->set('authUser', 'doctor');
         $this->helper->setTokenMetadata(self::token(1700000000, 'key-1'), 'client');
+        $this->helper->updateTokenExpiry(self::token(1700003600, 'key-2'));
         $this->helper->recordRefresh(1000);
 
         $this->helper->clearTokenMetadata();

@@ -1863,16 +1863,18 @@ $config = ' . $configMarker . '; /////////////
 
         include("$OE_SITES_BASE/$source_site_id/sqlconf.php");
 
-        if (empty($config)) {
-            $this->die("Source site $source_site_id has not been set up!");
-        }
-
         /**
+         * sqlconf.php sets these.
+         *
          * @var string $login
          * @var string $host
          * @var string $pass
          * @var string $dbase
          */
+        if (empty($config)) {
+            $this->die("Source site $source_site_id has not been set up!");
+        }
+
         $backup_file = $this->get_backup_filename();
         $cmd = "mysqldump -u " . escapeshellarg($login) .
         " -h " . $host .

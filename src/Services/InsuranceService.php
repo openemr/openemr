@@ -26,12 +26,15 @@ use OpenEMR\Events\Services\ServiceSaveEvent;
 use OpenEMR\Services\Insurance\EffectiveInsurance;
 use OpenEMR\Services\Insurance\EffectiveInsuranceRow;
 use OpenEMR\Services\Insurance\EffectiveInsuranceRule;
+use OpenEMR\Services\Insurance\InsuranceLevel;
 use OpenEMR\Services\Search\{
     CompositeSearchField,
     DateSearchField,
     FhirSearchWhereClauseBuilder,
     ISearchField,
+    SearchConfigClauseBuilder,
     SearchModifier,
+    SearchQueryConfig,
     TokenSearchField,
     TokenSearchValue,
 };
@@ -72,7 +75,31 @@ class InsuranceService extends BaseService
         return sqlQuery($sql, [$id, $type]);
     }
 
-    public function search(array $search, $isAndCondition = true): ProcessingResult
+    /**
+     * The patient's policy at a level with the latest effective date, in force or not, with its
+     * company's name as provider_name, for a screen that picks a policy on file (the subscriber
+     * browser copies one). A screen that shows the policy a patient has on a day reads
+     * PoliciesOnDay instead.
+     *
+     * @return array<mixed> the insurance_data row and provider_name, or [] when there is none
+     */
+    public function getNewestPolicy(int $pid, InsuranceLevel $level): array
+    {
+        $sql = <<<'SQL'
+            SELECT
+                insd.*,
+                ic.name AS provider_name
+            FROM insurance_data AS insd
+            LEFT JOIN insurance_companies AS ic ON insd.provider = ic.id
+            WHERE insd.pid = ? AND insd.type = ?
+            ORDER BY insd.date DESC
+            LIMIT 1
+            SQL;
+        $row = QueryUtils::querySingleRow($sql, [$pid, $level->value]);
+        return is_array($row) ? $row : [];
+    }
+
+    public function search(array $search, $isAndCondition = true, ?SearchQueryConfig $config = null): ProcessingResult
     {
         $sql = "SELECT `insurance_data`.*,
                        `puuid`,
@@ -101,13 +128,17 @@ class InsuranceService extends BaseService
             // sort by 1 first then 0
         . ", (`date_end` is null or `date_end` > NOW()) DESC"
         . ", (`date_end` IS NOT NULL AND `date_end` > NOW()) DESC"
-        . ", `date` DESC, `date_end` DESC, `policy_number` ASC";
+        . ", `date` DESC, `date_end` DESC, `policy_number` ASC, `insurance_data`.`id` ASC ";
 
-        $sql .= $whereClause->getFragment() . $orderClause;
+        $pagination = $config?->getPagination();
+        $sql .= $whereClause->getFragment() . $orderClause . SearchConfigClauseBuilder::buildQueryPaginationClause($pagination);
         $sqlBindArray = $whereClause->getBoundValues();
         $statementResults =  QueryUtils::sqlStatementThrowException($sql, $sqlBindArray);
 
         $processingResult = new ProcessingResult();
+        if ($pagination !== null) {
+            $processingResult->setPagination($pagination);
+        }
         while ($row = sqlFetchArray($statementResults)) {
             $resultRecord = $this->createResultRecordFromDatabaseResult($row);
             $processingResult->addData($resultRecord);
