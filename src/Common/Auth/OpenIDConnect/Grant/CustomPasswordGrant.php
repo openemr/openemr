@@ -38,6 +38,24 @@ class CustomPasswordGrant extends PasswordGrant
 
     private readonly LoggerInterface $logger;
 
+    /**
+     * Set to true after validateUser() has run successfully outside the
+     * transaction, so the parent grant's re-call of validateUser() inside
+     * the transaction reuses the already-validated user instead of
+     * re-running credential (and TOTP) checks.
+     *
+     * @var bool
+     */
+    private $userAlreadyValidated = false;
+
+    /**
+     * The user entity returned by the first validateUser() call, reused
+     * by the parent grant's re-call inside the transaction.
+     *
+     * @var UserEntityInterface|null
+     */
+    private $validatedUser = null;
+
     public function __construct(
         private readonly SessionInterface $session,
         UserRepositoryInterface $userRepository,
@@ -77,6 +95,13 @@ class CustomPasswordGrant extends PasswordGrant
 
         if (\is_null($email) && ($userrole == 'patient')) {
             throw OAuthServerException::invalidRequest('email');
+        }
+
+        // Reuse the already-validated user when the parent grant re-calls
+        // validateUser() inside the transaction. This prevents double
+        // credential checks (and double TOTP code consumption).
+        if ($this->userAlreadyValidated && $this->validatedUser !== null) {
+            return $this->validatedUser;
         }
 
         $identifier = $this->getIdentifier();
@@ -150,6 +175,11 @@ class CustomPasswordGrant extends PasswordGrant
         $this->session->set('pass_username', $username);
         $this->session->set('pass_user_role', $userrole);
         $this->session->set('pass_user_email', $email);
+
+        // Mark as validated so the parent grant's re-call inside the
+        // transaction reuses this user instead of re-checking credentials.
+        $this->userAlreadyValidated = true;
+        $this->validatedUser = $user;
 
         return $user;
     }

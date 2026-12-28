@@ -1965,12 +1965,6 @@ class AuthorizationController implements LoggerAwareInterface
             $userUuid = $this->session->get('user_uuid');
             $identityType = $this->session->get('user_identity_type');
             $userTokenVersion = $this->session->get('user_token_version');
-            if (!is_string($userUuid) || !is_string($identityType)) {
-                // Session was restored (e.g. EHR skip-login or code exchange) but no
-                // identity capture exists. Fail closed with invalid_grant rather than
-                // letting runUnlessRevoked() throw an unhandled LogicException.
-                throw OAuthServerException::invalidGrant('No user capture in session; authentication required');
-            }
             UserTokenVersionGuard::capture($userUuid, $identityType, is_numeric($userTokenVersion) ? (int) $userTokenVersion : null);
         }
         $leagueRequest = $this->convertHttpRestRequestToServerRequest($request);
@@ -1985,6 +1979,17 @@ class AuthorizationController implements LoggerAwareInterface
                 // the saved session was not populated as expected
                 $this->logger->error("AuthorizationController->oauthAuthorizeToken() CSRF check failed");
                 throw new OAuthServerException('Bad request', 0, 'invalid_request', Response::HTTP_BAD_REQUEST);
+            }
+            // For authorization_code grants, the capture was set above from the session.
+            // If capture is missing (e.g. session restored without identity), fail closed
+            // with invalid_grant (HTTP 400) rather than letting runUnlessRevoked() throw
+            // an unhandled LogicException that would surface as HTTP 500.
+            if ($this->grantType === 'authorization_code') {
+                $userUuid = $this->session->get('user_uuid');
+                $identityType = $this->session->get('user_identity_type');
+                if (!is_string($userUuid) || !is_string($identityType)) {
+                    throw OAuthServerException::invalidGrant('No user capture in session; authentication required');
+                }
             }
             $result = $server->respondToAccessTokenRequest($leagueRequest, $response);
             // save a password trusted user
