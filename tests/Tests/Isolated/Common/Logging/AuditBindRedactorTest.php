@@ -132,15 +132,15 @@ final class AuditBindRedactorTest extends TestCase
         $this->assertStringNotContainsString('[redacted]', $written);
     }
 
-    public function testAFloatBindStaysQuoted(): void
+    public function testAFloatBindOnSsnIsEncrypted(): void
     {
         $written = AuditBindRedactor::comment(
             'UPDATE patient_data SET ssn = ? WHERE id = ?',
             [123456789.0, 4],
             $this->crypto()
         );
-        $this->assertStringContainsString("'123456789'", $written);
-        $this->assertStringNotContainsString('{ssn}', $written);
+        $this->assertStringContainsString('{ssn}cipher:123456789{/ssn}', $written);
+        $this->assertStringNotContainsString("'123456789'", $written);
     }
 
     public function testTheViewerShowsTheNumberOnlyWhenAllowed(): void
