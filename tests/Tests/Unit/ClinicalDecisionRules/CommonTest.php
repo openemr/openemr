@@ -27,9 +27,6 @@ class CommonTest extends TestCase
         Common::resetRequestCache();
     }
 
-    /**
-     * Test for implode_funcs method
-     */
     public function testImplodeFuncs(): void
     {
         $pieces = ['apple', 'banana', 'cherry'];
@@ -54,9 +51,6 @@ class CommonTest extends TestCase
         $this->assertEquals('defaultValue', $result);
     }
 
-    /**
-     * Test for post method
-     */
     public function testPost(): void
     {
         $_POST['testVar'] = 'testValue';
@@ -109,9 +103,6 @@ class CommonTest extends TestCase
         $this->assertSame('fallback', Common::postString('testVar', 'fallback'));
     }
 
-    /**
-     * Test for base_url method
-     */
     public function testBaseUrl(): void
     {
         $webroot = $GLOBALS['webroot'];
@@ -119,9 +110,6 @@ class CommonTest extends TestCase
         $this->assertEquals($webroot . '/interface/super/rules', $result);
     }
 
-    /**
-     * Test for src_dir method
-     */
     public function testSrcDir(): void
     {
         $srcdir = $GLOBALS['srcdir'];
@@ -129,9 +117,6 @@ class CommonTest extends TestCase
         $this->assertEquals($srcdir, $result);
     }
 
-    /**
-     * Test for base_dir method
-     */
     public function testBaseDir(): void
     {
         $rootdir = $GLOBALS['incdir'];
@@ -139,9 +124,6 @@ class CommonTest extends TestCase
         $this->assertEquals($rootdir . '/super/rules/', $result);
     }
 
-    /**
-     * Test for library_dir method
-     */
     public function testLibraryDir(): void
     {
         $rootdir = $GLOBALS['incdir'];
@@ -149,9 +131,6 @@ class CommonTest extends TestCase
         $this->assertEquals($rootdir . '/super/rules/library', $result);
     }
 
-    /**
-     * Test for library_src method
-     */
     public function testLibrarySrc(): void
     {
         $rootdir = $GLOBALS['incdir'];

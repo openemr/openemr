@@ -17,6 +17,8 @@ declare(strict_types=1);
 
 namespace OpenEMR\Common\LicenseHeaders;
 
+use OpenEMR\Common\Utils\Json;
+
 final class SarifReport
 {
     public const TOOL_NAME = 'openemr-license-headers';
@@ -71,6 +73,6 @@ final class SarifReport
      */
     private function encode(array $document): string
     {
-        return json_encode($document, JSON_THROW_ON_ERROR | JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES) . PHP_EOL;
+        return Json::encode($document, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES) . PHP_EOL;
     }
 }

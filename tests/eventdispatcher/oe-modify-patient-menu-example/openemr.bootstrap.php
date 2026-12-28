@@ -20,7 +20,7 @@ use OpenEMR\Menu\PatientMenuEvent;
 /**
  * Load our custom patient menu JSON
  */
-function oe_module_custom_patient_menu(PatientMenuEvent $menuEvent)
+function oe_module_custom_patient_menu(PatientMenuEvent $menuEvent): PatientMenuEvent
 {
     $menu = file_get_contents(__DIR__ . '/custom_patient_menu.json');
     $menu_parsed = json_decode($menu);

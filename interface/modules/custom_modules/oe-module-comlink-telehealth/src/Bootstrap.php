@@ -55,6 +55,7 @@ class Bootstrap
 
     /**
      * The OpenEMR Twig Environment
+     *
      * @var Environment
      */
     private $twig;

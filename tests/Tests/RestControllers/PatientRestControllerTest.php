@@ -20,6 +20,7 @@ use OpenEMR\Services\Search\SearchQueryConfig;
 use OpenEMR\Tests\Fixtures\FixtureManager;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\HttpFoundation\InputBag;
+use Symfony\Component\HttpFoundation\ParameterBag;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpFoundation\ServerBag;
 
@@ -163,6 +164,7 @@ final class PatientRestControllerTest extends TestCase
         $restRequest->server = $this->createMock(ServerBag::class);
         $restRequest->server->method('get')->with('REDIRECT_URL')->willReturn('http://localhost/');
         $restRequest->query = new InputBag();
+        $restRequest->attributes = new ParameterBag();
         $response = $this->patientController->getAll($restRequest, ["postal_code" => "90210"], new SearchQueryConfig());
 
         $this->assertEquals(Response::HTTP_OK, $response->getStatusCode());

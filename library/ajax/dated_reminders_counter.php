@@ -48,9 +48,9 @@ if (!empty($_POST['isServicesOther'])) {
     $other_count = GetServiceOtherCounts();
     $total_counts = array_merge($total_counts, $other_count);
 }
-//Collect number of due reminders
+// Collect number of due reminders
 $dueReminders = GetDueReminderCount(5, (new DateTimeImmutable('today'))->getTimestamp());
-//Collect number of active messages
+// Collect number of active messages
 $activeMessages = getPnotesByUser("1", "no", $session->get('authUser'), true);
 // Below for Message Button count display.
 $totalNumber = $dueReminders + $activeMessages;

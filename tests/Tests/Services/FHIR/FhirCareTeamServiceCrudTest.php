@@ -17,8 +17,6 @@ use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 
 /**
- * FHIR CareTeam Service CRUD Tests
- *
  * CareTeam is patient-scoped (one team per patient). Practitioner participants
  * are resolved to users.id; non-Practitioner participants are not persisted on
  * write in this implementation.

@@ -229,7 +229,7 @@ class HTML_TreeMenu
 
         return $treeMenu;
     }
-} // HTML_TreeMenu
+}
 
 
 /**
@@ -415,7 +415,7 @@ class HTML_TreeNode
             $this->parent->_ensureVisible();
         }
     }
-} // HTML_TreeNode
+}
 
 
 /**
@@ -642,7 +642,7 @@ class HTML_TreeMenu_DHTML extends HTML_TreeMenu_Presentation
 
         return $html;
     }
-} // End class HTML_TreeMenu_DHTML
+}
 
 
 /**
@@ -753,4 +753,4 @@ class HTML_TreeMenu_Listbox extends HTML_TreeMenu_Presentation
 
         return $html;
     }
-} // End class HTML_TreeMenu_Listbox
+}

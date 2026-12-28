@@ -68,10 +68,10 @@ class Module
     {
         $extend_route_map = [
                         "GET /api/some_route" => fn(): array =>
-                            //RestConfig::authorization_check("some_section", "users");
+                            // RestConfig::authorization_check("some_section", "users");
                             ["1","2","3"],
                         "GET /api/some_route/:rid" => fn($rid): array =>
-                            //RestConfig::authorization_check("some_section", "users");
+                            // RestConfig::authorization_check("some_section", "users");
                             [$rid]
                       ];
 

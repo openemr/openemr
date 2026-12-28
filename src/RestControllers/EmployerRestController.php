@@ -36,6 +36,7 @@ class EmployerRestController
 
     /**
      * Retrieves all employer data for a patient.
+     *
      * @param array<string, mixed> $searchParams - Search parameters including puuid.
      */
     #[OA\Get(

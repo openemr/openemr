@@ -322,18 +322,18 @@ class CoverageValidatorStub extends CoverageValidator
                 return $validationResult;
             }
             return true;
-        } else {
-            // Check if it's a valid integer
-            if (!is_numeric($lookupId) || intval($lookupId) != $lookupId) {
-                $validationResult = new ProcessingResult();
-                $validationMessages = [
-                    $field => ["invalid or nonexisting value" => "value " . $lookupId],
-                ];
-                $validationResult->setValidationMessages($validationMessages);
-                return $validationResult;
-            }
-            return true;
         }
+
+        // Check if it's a valid integer
+        if (!is_numeric($lookupId) || intval($lookupId) != $lookupId) {
+            $validationResult = new ProcessingResult();
+            $validationMessages = [
+                $field => ["invalid or nonexisting value" => "value " . $lookupId],
+            ];
+            $validationResult->setValidationMessages($validationMessages);
+            return $validationResult;
+        }
+        return true;
     }
 
     /**

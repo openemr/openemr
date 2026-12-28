@@ -9,4 +9,4 @@
  # @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  #}
 {% import "tasks/task_macros.html.twig" as task %}
-{{ task.detail(row, selfQuery, csrfToken, owners, queues, today, access, tomorrow, entries) }}
+{{ task.detail(row, selfQuery, csrfToken, owners, queues, today, access, tomorrow, entries, flag ?? null, flagHidden ?? false) }}

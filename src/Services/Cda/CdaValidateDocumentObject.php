@@ -31,11 +31,8 @@ class CdaValidateDocumentObject
         }
 
         $cdaMimeTypes = ['text/xml', 'application/xml'];
-        if (in_array($document->get_mimetype(), $cdaMimeTypes)) {
-            // now we can open the file and check if we actually have a cda document...
-            return true;
-        }
-        return false;
+        // now we can open the file and check if we actually have a cda document...
+        return in_array($document->get_mimetype(), $cdaMimeTypes, true);
     }
 
     public function getValidationErrorsForDocument(Document $document): array

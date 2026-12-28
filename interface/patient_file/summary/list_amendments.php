@@ -22,7 +22,7 @@ use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Core\Header;
 use OpenEMR\Core\OEGlobalsBag;
 
-//ensure user has proper access
+// ensure user has proper access
 if (!AclMain::aclCheckCore('patients', 'amendment')) {
     AccessDeniedHelper::denyWithTemplate("ACL check failed for patients/amendment: Amendment List", xl("Amendment List"));
 }

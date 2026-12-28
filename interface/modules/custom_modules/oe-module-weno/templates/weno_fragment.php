@@ -122,9 +122,9 @@ function getProviderByWenoId($external_id, $provider_id = ''): string
     $provider = sqlQuery("SELECT fname, mname, lname FROM users WHERE weno_prov_id = ? OR id = ?", [$external_id, $provider_id]);
     if ($provider) {
         return $provider['fname'] . " " . $provider['lname'];
-    } else {
-        return xlt("Weno User Id missing.");
     }
+
+    return xlt("Weno User Id missing.");
 }
 
 $defaultUserFacility = sqlQuery("SELECT id,username,lname,fname,weno_prov_id,facility,facility_id FROM `users` WHERE active = 1 AND `username` > '' and id = ?", [$session->get('authUserID') ?? 0]);

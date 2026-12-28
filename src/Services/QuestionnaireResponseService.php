@@ -165,7 +165,7 @@ class QuestionnaireResponseService extends BaseService
                 } else {
                     foreach ($answers as $answer) {
                         $fn = $this->getFieldName($item);
-                        $fieldName = $fieldText; //use "$this->getFieldName($item)" if linkId path is wanted
+                        $fieldName = $fieldText; // use "$this->getFieldName($item)" if linkId path is wanted
                         $value = $this->getTypedValue($answer);
                         $formName = $this->getInstrumentName($parent, $item);
                         $repeatInstrument = '';
@@ -229,8 +229,8 @@ class QuestionnaireResponseService extends BaseService
         }
 
         $question_results = [];
-        //rewind($out);
-        //$question_results['csv_dictionary'] = stream_get_contents($out);
+        // rewind($out);
+        // $question_results['csv_dictionary'] = stream_get_contents($out);
         rewind($out);
         $keys = fgetcsv($out, 1000);
         while (($d = fgetcsv($out, 5000)) !== false) {
@@ -312,9 +312,9 @@ class QuestionnaireResponseService extends BaseService
                 $processingResult->addData($this->createResultRecordFromDatabaseResult($record));
             }
             return $processingResult;
-        } else {
-            return new ProcessingResult();
         }
+
+        return new ProcessingResult();
     }
 
     /**

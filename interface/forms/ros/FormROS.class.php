@@ -10,14 +10,12 @@
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
-/**
- * class
- *
- */
-
 use OpenEMR\Common\ORDataObject\ORDataObject;
 use OpenEMR\Core\OEGlobalsBag;
 
+/**
+ * class
+ */
 class FormROS extends ORDataObject
 {
     /**
@@ -1480,8 +1478,7 @@ class FormROS extends ORDataObject
 
     public function get_options(): array
     {
-        $ret = ["N/A" => xlt('N/A'),"YES" => xlt('YES'),"NO" => xlt('NO')];
-        return $ret;
+        return ["N/A" => xlt('N/A'),"YES" => xlt('YES'),"NO" => xlt('NO')];
     }
 
     public function get_dysphagia()
@@ -1649,4 +1646,4 @@ class FormROS extends ORDataObject
         $string = "\n" . "ID: " . $this->id . "\n";
         return $html ? nl2br($string) : $string;
     }
-}   // end of Form
+}

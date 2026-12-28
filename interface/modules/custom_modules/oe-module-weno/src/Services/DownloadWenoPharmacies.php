@@ -91,14 +91,12 @@ class DownloadWenoPharmacies
     /**
      * Download pharmacy directory payload from Weno and import it.
      *
-     * @return int|false Imported row count, or false on failure
-     */
-    /**
      * @param bool $isFullRebuild true replaces the whole directory (clears the
      *                            table inside the import transaction and plain
      *                            INSERTs); false upserts a daily delta. No
      *                            default - the destructive mode must be asked
      *                            for explicitly.
+     * @return int|false Imported row count, or false on failure
      */
     public function downloadAndImport(string $url, bool $isFullRebuild, string $logContext = 'Pharmacy Directory'): int|false
     {

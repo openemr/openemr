@@ -27,9 +27,6 @@ abstract class MenuRole implements MenuRoleInterface
      */
     protected $menu_update_map;
 
-    /**
-     * Constructor
-     */
     public function __construct()
     {
         // This is where the magic happens to support special menu items.
@@ -46,7 +43,7 @@ abstract class MenuRole implements MenuRoleInterface
             if (!isset($entry->url)) {
                 if (isset($this->menu_update_map[$entry->label])) {
                     $function_temp = $this->menu_update_map[$entry->label];
-                    $this->$function_temp($entry);
+                    $this->{$function_temp}($entry);
                 }
             }
 

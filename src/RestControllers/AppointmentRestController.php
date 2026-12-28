@@ -1,8 +1,6 @@
 <?php
 
 /**
- * AppointmentRestController
- *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
  * @author    Matthew Vita <matthewvita48@gmail.com>
@@ -34,6 +32,7 @@ class AppointmentRestController
 
     /**
      * Fetches a single appointment resource by eid.
+     *
      * @param $eid - The appointment event id.
      */
     #[OA\Get(
@@ -218,6 +217,7 @@ class AppointmentRestController
 
     /**
      * Retrieves all appointments for a patient.
+     *
      * @param $pid - The patient id.
      */
     #[OA\Get(
@@ -265,6 +265,7 @@ class AppointmentRestController
 
     /**
      * Submits a new appointment for a patient.
+     *
      * @param $pid - The patient id.
      * @param $data - The appointment data.
      */
@@ -337,6 +338,7 @@ class AppointmentRestController
 
     /**
      * Deletes an appointment.
+     *
      * @param $eid - The appointment event id.
      */
     #[OA\Delete(

@@ -1,8 +1,6 @@
 <?php
 
 /**
- * FhirRouteAclEnforcementIsolatedTest
- *
  * Coverage for the FHIR route-table ACL sweep. A previous pass swept the
  * standard route table but missed several FHIR routes; the routes covered
  * here now carry ACL gates that match each route's data class.

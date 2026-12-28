@@ -32,10 +32,16 @@ class ModulesApplication
     const MODULE_TYPE_LAMINAS = 1;
 
     /**
+     * Laminas modules OpenEMR no longer ships. Until its database upgrade has run, a site still lists them as
+     * active, and Laminas throws for an active module that has no code. That would stop every page, the upgrade's
+     * included. They also stay off when a site copies a release over its old files and keeps the old folder.
+     */
+    private const RETIRED_LAMINAS_MODULES = ['Ccr'];
+
+    /**
      * The application reference pointer for the zend mvc modules application
      *
      * @var Application
-     *
      */
     private $application;
 
@@ -144,9 +150,22 @@ class ModulesApplication
         $resultSet = sqlStatementNoLog($statement = "SELECT mod_name FROM modules WHERE mod_active = 1 AND type = 1 ORDER BY `mod_ui_order`, `date`");
         $db_modules = [];
         while ($row = sqlFetchArray($resultSet)) {
-            $db_modules[] = $row["mod_name"];
+            if (is_string($row["mod_name"])) {
+                $db_modules[] = $row["mod_name"];
+            }
         }
-        return $db_modules;
+        return self::withoutRetiredLaminasModules($db_modules);
+    }
+
+    /**
+     * Drops the modules OpenEMR no longer ships from a list of active Laminas modules.
+     *
+     * @param array<string> $moduleNames
+     * @return list<string>
+     */
+    public static function withoutRetiredLaminasModules(array $moduleNames): array
+    {
+        return array_values(array_diff($moduleNames, self::RETIRED_LAMINAS_MODULES));
     }
 
     private function bootstrapCustomModules(
@@ -255,12 +274,8 @@ class ModulesApplication
     {
         $realpath = realpath($file);
         $moduleRootLocation = self::getModuleRootRealpath();
-
         // make sure we haven't left our root path ie interface folder
-        if (str_starts_with($realpath, $moduleRootLocation) && file_exists($realpath) && str_contains($realpath, ".php")) {
-            return true;
-        }
-        return false;
+        return str_starts_with($realpath, $moduleRootLocation) && file_exists($realpath) && str_contains($realpath, ".php");
     }
 
     /**
@@ -273,7 +288,7 @@ class ModulesApplication
      */
     public static function filterSafeLocalModuleFiles(array $files): array
     {
-        if (is_array($files) && !empty($files)) {
+        if (!empty($files)) {
             // for safety we only allow the scripts to be from the local filesystem for now
             $globalsBag = OEGlobalsBag::getInstance();
             $projectDir = $globalsBag->getProjectDir();

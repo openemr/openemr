@@ -1,8 +1,6 @@
 <?php
 
 /**
- * AppointmentMove
- *
  * Moves an appointment dragged on the calendar's day or week grid: to another time, day or
  * provider, onto a Visit List or to another place on one, or off a list onto the grid. The
  * date, time and provider change together, as one save.
@@ -166,9 +164,6 @@ final readonly class AppointmentMove
             return RescheduleResult::Unchanged;
         }
         // A visit already begun belongs to its date (see AppointmentReschedule).
-        if ($appointment->seen && !$to->sameDate($appointment->date)) {
-            return RescheduleResult::Seen;
-        }
-        return null;
+        return $to->sameDate($appointment->date) ? null : $appointment->seenRefusal();
     }
 }

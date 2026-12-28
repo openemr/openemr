@@ -3,6 +3,7 @@
 /**
  * AppointmentFilterEvent allows you to filter the patient appointment records and add any additional data elements or
  * properties to appointments that will be sent to the patient appointment templates
+ *
  * @see templates/portal/appointment-item.html.twig for reference
  *
  * @package openemr
@@ -22,7 +23,7 @@ class AppointmentFilterEvent extends Event
 {
     /**
      * ,
-    ['dbRecord' => $row, 'appointment' => $formattedRecord]
+     * ['dbRecord' => $row, 'appointment' => $formattedRecord]
      */
     public const EVENT_NAME = 'home.appointment.filter';
 

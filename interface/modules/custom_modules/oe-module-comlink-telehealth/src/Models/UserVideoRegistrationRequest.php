@@ -17,36 +17,42 @@ class UserVideoRegistrationRequest
     /**
      * The unique user name for a video api user max string length 64 chars.
      * This is typically a UUIDV1 or UUIDV4
+     *
      * @var string
      */
     private $username;
 
     /**
      * The unique password length for the video api user max string length 256 chars
+     *
      * @var string
      */
     private $password;
 
     /**
      * The unique UUID for the OpenEMR installation we are originating users from.  Max chars 64
+     *
      * @var string
      */
     private $instituationId;
 
     /**
      * the Unique institution name for the OpenEMR installation. Max chars 255
+     *
      * @var string
      */
     private $institutionName;
 
     /**
      * The user's first name used for reporting purposes.  Max chars 255
+     *
      * @var string
      */
     private $firstName;
 
     /**
-     *  the User's last name used for reporting purposes.  Max chars 255
+     * the User's last name used for reporting purposes.  Max chars 255
+     *
      * @var string
      */
     private $lastName;

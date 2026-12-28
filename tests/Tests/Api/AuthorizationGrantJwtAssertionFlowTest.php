@@ -66,14 +66,14 @@ final class AuthorizationGrantJwtAssertionFlowTest extends TestCase
         if (getenv('OPENEMR_ALLOW_OAUTH_HTTPS_SKIP') === '1') {
             $this->markTestSkipped(
                 'Skipping per OPENEMR_ALLOW_OAUTH_HTTPS_SKIP=1 — this runner is known to be'
-                . ' unable to serve OpenEMR\'s Secure-cookie OAuth session (typically php -S over HTTP).'
+                . " unable to serve OpenEMR's Secure-cookie OAuth session (typically php -S over HTTP)."
             );
         }
         $probe = $this->buildClient()->get($this->baseUrl . '/');
         if ($probe->getHeaderLine('Server') === '') {
             $message = 'OAuth flow requires a webserver that carries session cookies with the Secure flag'
                 . ' (Apache/nginx). Server did not respond with a Server header, so this looks like'
-                . ' PHP\'s built-in webserver (php -S) or similar stripped-down setup.';
+                . " PHP's built-in webserver (php -S) or similar stripped-down setup.";
             if (getenv('CI') !== false) {
                 self::fail($message . ' In CI this is a hard failure — a real webserver runner unexpectedly'
                     . ' stopped emitting the Server header, which would silently disable this test if we only'
@@ -192,7 +192,7 @@ final class AuthorizationGrantJwtAssertionFlowTest extends TestCase
         // stale token pulled from an earlier session with a different aud).
         $tokenParts = explode('.', $tokens['id_token']);
         $this->assertCount(3, $tokenParts, 'id_token should be a JWT with three segments');
-        $payload = json_decode((string) base64_decode(strtr($tokenParts[1], '-_', '+/'), true), true);
+        $payload = json_decode(\ParagonIE\ConstantTime\Base64::decode(strtr($tokenParts[1], '-_', '+/'), true), true);
         $this->assertIsArray($payload);
         $this->assertSame($this->clientId, $payload['aud'] ?? '', 'id_token aud should match client_id');
         $this->assertSame(self::NONCE, $payload['nonce'] ?? '', 'id_token nonce should match the value sent to /authorize');

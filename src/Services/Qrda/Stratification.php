@@ -14,9 +14,6 @@ namespace OpenEMR\Services\Qrda;
 
 class Stratification
 {
-    /**
-     * Stratification constructor.
-     */
     public function __construct(public $id, public $value, public $observation)
     {
     }

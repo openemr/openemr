@@ -18,7 +18,6 @@ use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Forms\ReasonStatusCodes;
-use OpenEMR\Common\Logging\SystemLoggerAwareTrait;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Common\Uuid\UuidRegistry;
 use OpenEMR\Core\OEGlobalsBag;
@@ -31,6 +30,8 @@ use OpenEMR\Services\Search\SearchModifier;
 use OpenEMR\Services\Search\TokenSearchField;
 use OpenEMR\Services\Search\TokenSearchValue;
 use OpenEMR\Services\Utils\DateFormatterUtils;
+use Psr\Log\LoggerAwareTrait;
+use Psr\Log\LoggerInterface;
 use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -38,7 +39,7 @@ use Twig\Environment;
 
 class ObservationController
 {
-    use SystemLoggerAwareTrait;
+    use LoggerAwareTrait;
 
     const DATE_FORMAT_SAVE = 'Y-m-d H:i:s';
     const DEFAULT_STATUS = 'preliminary';
@@ -154,7 +155,7 @@ class ObservationController
 
             return $this->createResponse($content);
         } catch (\Throwable $e) {
-            $this->getSystemLogger()->error("Error rendering observation form", [
+            $this->logger()->error("Error rendering observation form", [
                 'exception' => $e,
                 'formId' => $formId,
                 'pid' => $pid,
@@ -190,7 +191,7 @@ class ObservationController
             $parentObservation = new TokenSearchField("parent_observation_id", [new TokenSearchValue(null)]);
             $parentObservation->setModifier(SearchModifier::MISSING);
             $result = $this->observationService->searchAndPopulateChildObservations(['pid' => $pid, 'encounter' => $encounter
-                ,'parent_observation_id' => $parentObservation, 'form_id' => $request->query->get('id', null)]); //, 'parent_observation' => $parentObservation]);
+                ,'parent_observation_id' => $parentObservation, 'form_id' => $request->query->get('id', null)]); // , 'parent_observation' => $parentObservation]);
             $observations = $result->getData();
 
             // Prepare template data
@@ -220,7 +221,7 @@ class ObservationController
 
             return $this->createResponse($content);
         } catch (\Throwable $e) {
-            $this->getSystemLogger()->error("Error rendering observation list", [
+            $this->logger()->error("Error rendering observation list", [
                 'exception' => $e,
                 'pid' => $pid,
                 'encounter' => $encounter
@@ -269,7 +270,7 @@ class ObservationController
             // A recorded observation, which is read-only here; nothing was saved.
             return $this->createResponse(xlt(self::RECORDED_READ_ONLY), Response::HTTP_FORBIDDEN);
         } catch (\Throwable $e) {
-            $this->getSystemLogger()->error("Error saving observation", [
+            $this->logger()->error("Error saving observation", [
                 'exception' => $e,
                 'formId' => $formId,
                 'postData' => $postData
@@ -467,7 +468,7 @@ class ObservationController
 
             return $result ? intval($result) : null;
         } catch (\Throwable $e) {
-            $this->getSystemLogger()->error("Error converting FHIR ID to local ID", [
+            $this->logger()->error("Error converting FHIR ID to local ID", [
                 'exception' => $e,
                 'fhir_id' => $fhirId
             ]);
@@ -509,7 +510,7 @@ class ObservationController
                 'questionnaire_data' => $questionnaireData
             ];
         } catch (\Throwable $e) {
-            $this->getSystemLogger()->error("Error getting QuestionnaireResponse details", [
+            $this->logger()->error("Error getting QuestionnaireResponse details", [
                 'exception' => $e,
                 'questionnaire_response_id' => $questionnaireResponseId
             ]);
@@ -615,7 +616,7 @@ class ObservationController
                 $this->buildObservationFormUrl($formId, 'delete_success')
             );
         } catch (\Throwable $e) {
-            $this->getSystemLogger()->error("Error deleting observation", [
+            $this->logger()->error("Error deleting observation", [
                 'exception' => $e,
                 'formId' => $formId
             ]);
@@ -681,9 +682,6 @@ class ObservationController
 
     /**
      * Render observation report (unchanged from original)
-     *
-     * @param int $cols
-     * @param int|null $id
      */
     private function renderReport(int $pid, int $encounter, int $cols, ?int $id): string
     {
@@ -765,10 +763,15 @@ class ObservationController
         } elseif ($request->query->getInt('form_id') <= 0) {
             // if we only have an id(form_id) provided we show the list view as data exists for this form
             return true;
-        } else {
-            // we have either a form_id (new observation) or both id and form_id provided (edit observation)
-            // show the edit view
-            return false;
         }
+
+        // we have either a form_id (new observation) or both id and form_id provided (edit observation)
+        // show the edit view
+        return false;
+    }
+
+    private function logger(): LoggerInterface
+    {
+        return $this->logger ??= ServiceContainer::getLogger();
     }
 }

@@ -335,7 +335,7 @@ class EDI270
         $trcNo = 1234501;
         $refiden = 5432101;
         foreach ($res as $row) {
-            if ($nHlCounter == 1) {
+            if ($nHlCounter === 1) {
                 // create ISA
                 $PATEDI = self::createISA($row, $X12info, $segTer, $compEleSep);
                 // create GS
@@ -447,7 +447,9 @@ class EDI270
         } else {
             return false;
         }
-        $down_accum = $log = $error_accum = '';
+        $down_accum = '';
+        $log = '';
+        $error_accum = '';
         foreach ($res as $row) {
             if (!$X12info) {
                 $X12info = self::getX12Partner($row['partner']);
@@ -984,13 +986,13 @@ HTML;
                         break;
 
                     case 'NM1':
-                        if ($loop['id'] === 1) {//"PR" payer
+                        if ($loop['id'] === 1) {// "PR" payer
                             $in['payer_org'] = $elements[3];
                             $in['payer_member_id'] = $elements[9];
-                        } elseif ($loop['id'] === 2) { //"1P" or "FA"
+                        } elseif ($loop['id'] === 2) { // "1P" or "FA"
                             $in['provider_org'] = $elements[3];
                             $in['provider_member_id'] = $elements[9];
-                        } elseif ($elements[1] == "IL" || $loop['context'] == "TRN") { //"IL"
+                        } elseif ($elements[1] == "IL" || $loop['context'] == "TRN") { // "IL"
                             $in['trace'] = $trace;
                             $in['subscriber_lname'] = $elements[3];
                             $in['subscriber_fname'] = $elements[4];

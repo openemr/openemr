@@ -75,10 +75,8 @@ class EtherFaxClient
 
     /**
      * Get fax account information.
-     *
-     * @return FaxAccount|null
      */
-    public function getFaxAccount()
+    public function getFaxAccount(): ?\OpenEMR\Modules\FaxSMS\EtherFax\FaxAccount
     {
         $account = null;
 
@@ -112,7 +110,7 @@ class EtherFaxClient
                     "exceptions" => false
                 ],
                 'verify' => $httpVerifySsl,
-                //'proxy' => "localhost:8888", // use a proxy for debugging.
+                // 'proxy' => "localhost:8888", // use a proxy for debugging.
             ]);
             // request it
             $response = $client->request('GET', $uri, [
@@ -163,7 +161,7 @@ class EtherFaxClient
         }
         $faxImage = base64_encode((string)$data);
 
-        //use server timezone
+        // use server timezone
         if (empty($tz)) {
             $now = new DateTime();
             $tz = (string)($now->getOffset() / 3600);

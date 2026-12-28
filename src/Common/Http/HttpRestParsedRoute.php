@@ -4,6 +4,7 @@
  * HttpRestParsedRoute represents a parsed http rest api request.  It splits apart an OpenEMR route definition and
  * parses the provided http request against that route definition.  Validates the route definition and extracts the
  * resource name as well as any route parameters defined in the route definition.
+ *
  * @package openemr
  * @link      https://www.open-emr.org
  * @author    Stephen Nielson <stephen@nielson.org>
@@ -13,14 +14,17 @@
 
 namespace OpenEMR\Common\Http;
 
-use OpenEMR\Common\Logging\SystemLoggerAwareTrait;
+use OpenEMR\BC\ServiceContainer;
+use Psr\Log\LoggerAwareTrait;
+use Psr\Log\LoggerInterface;
 
 class HttpRestParsedRoute
 {
-    use SystemLoggerAwareTrait;
+    use LoggerAwareTrait;
 
     /**
      * Whether the route definition is a valid match against the current request
+     *
      * @var bool
      */
     private bool $isValid;
@@ -28,6 +32,7 @@ class HttpRestParsedRoute
     /**
      * The endpoint resource that the api request is for.  Only populated if the route definition
      * matches against the current route
+     *
      * @var ?string
      */
     private ?string $resource = null;
@@ -35,6 +40,7 @@ class HttpRestParsedRoute
     /**
      * The endpoint operation that the api request is for.  Only populated if the route definition
      * matches against the current route
+     *
      * @var ?string
      */
     private ?string $operation = null;
@@ -42,6 +48,7 @@ class HttpRestParsedRoute
     /**
      * The identifier of a resource for an instance level operation ie fhir/Patient/{id} -> id or
      * /api/patient/{id} -> id or /api/patient/{id}/encounter/{encounter_id} -> encounter_id
+     *
      * @var string|null
      */
     private ?string $instanceIdentifier;
@@ -49,6 +56,7 @@ class HttpRestParsedRoute
     /**
      * The endpoint parameters (identifiers, and anything else marked with the :colon param).
      * Only populated if the route definition matches against the current route
+     *
      * @var array
      */
     private array $routeParams = [];
@@ -74,7 +82,7 @@ class HttpRestParsedRoute
             array_shift($matches); // drop request method
             $this->routeParams = $matches;
             $this->parseRouteParams($matches, $this->routeDefinition);
-            $this->getSystemLogger()->debug("HttpRestParsedRoute->__construct() matched", ['routePath' => $this->routeDefinition,
+            $this->logger()->debug("HttpRestParsedRoute->__construct() matched", ['routePath' => $this->routeDefinition,
                 'requestPath' => $this->requestRoute
                 ,'method' => $this->requestMethod, 'routeParams' => $this->routeParams
                 , 'resource' => $this->getResource(), 'operation' => $this->getOperation()]);
@@ -124,6 +132,7 @@ class HttpRestParsedRoute
 
     /**
      * Returns the operation name for the parsed route.  Operations are prefixed with a $
+     *
      * @return string
      */
     public function getOperation(): ?string
@@ -158,6 +167,7 @@ class HttpRestParsedRoute
 
     /**
      * Sets up the operation and resource definitions for this parsed route
+     *
      * @param array<int|string, string> $routeParams
      * @return mixed|void
      */
@@ -194,5 +204,10 @@ class HttpRestParsedRoute
         }
 
         return $finalArg;
+    }
+
+    private function logger(): LoggerInterface
+    {
+        return $this->logger ??= ServiceContainer::getLogger();
     }
 }

@@ -1,8 +1,6 @@
 <?php
 
 /**
- * PatientCreatedEvent
- *
  * This event is fired when a patient is created so modules can
  * listen for creation of a patient and perform additional
  * processing.

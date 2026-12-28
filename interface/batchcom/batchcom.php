@@ -12,7 +12,7 @@
  * @license https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
-//INCLUDES, DO ANY ACTIONS, THEN GET OUR DATA
+// INCLUDES, DO ANY ACTIONS, THEN GET OUR DATA
 require_once("../globals.php");
 require_once("batchcom.inc.php");
 
@@ -40,8 +40,8 @@ $session = SessionWrapperFactory::getInstance()->getActiveSession();
 if (!empty($_POST['form_action']) && ($_POST['form_action'] == 'process')) {
     CsrfUtils::checkCsrfInput(INPUT_POST, dieOnFail: true);
 
-    //validation uses the functions in batchcom.inc.php
-    //validate dates
+    // validation uses the functions in batchcom.inc.php
+    // validate dates
     if (!check_date_format($_POST['app_s'])) {
         $form_err .= xl('Date format for "appointment start" is not valid');
     }
@@ -84,7 +84,7 @@ if (!empty($_POST['form_action']) && ($_POST['form_action'] == 'process')) {
         $form_err .= xl('Error in "Sort By" selection');
     }
 
-    //process sql
+    // process sql
     if (!$form_err) {
         $sql = "select patient_data.*, cal_events.pc_eventDate as next_appt, cal_events.pc_startTime
                     as appt_start_time,cal_date.last_appt,forms.last_visit from patient_data
@@ -96,7 +96,7 @@ if (!empty($_POST['form_action']) && ($_POST['form_action'] == 'process')) {
                     as forms on forms.pid=patient_data.pid where 1=1";
         $params = [];
 
-        //appointment dates
+        // appointment dates
         if ($_POST['app_s'] != 0 and $_POST['app_s'] != '') {
             $sql .= " and cal_events.pc_eventDate >= ?";
             $params[] = $_POST['app_s'];
@@ -149,7 +149,7 @@ if (!empty($_POST['form_action']) && ($_POST['form_action'] == 'process')) {
         // sort by
         $sql .= ' ORDER BY ' . escape_identifier($_POST['sort_by'], array_values($sort_by_choices), true);
         // send query for results.
-        //echo $sql;exit();
+        // echo $sql;exit();
         $res = sqlStatement($sql, $params);
 
         if (sqlNumRows($res) == 0) {

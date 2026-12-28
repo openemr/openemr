@@ -2,6 +2,7 @@
 
 /**
  * FhirObservationVitalsService.php
+ *
  * @package openemr
  * @link      https://www.open-emr.org
  * @author    Stephen Nielson <stephen@nielson.org>
@@ -103,7 +104,7 @@ class FhirObservationVitalsService extends FhirServiceBase implements IPatientCo
     /**
      * @var VitalsService
      */
-    private VitalsService $service;
+    private readonly VitalsService $service;
 
     /**
      * @var VitalsCalculatedService the calculated service that manages calculated vital statistics
@@ -399,6 +400,7 @@ class FhirObservationVitalsService extends FhirServiceBase implements IPatientCo
 
     /**
      * Searches for OpenEMR records using OpenEMR search parameters
+     *
      * @param array<string, \OpenEMR\Services\Search\ISearchField> $openEMRSearchParameters OpenEMR search fields
      * @return ProcessingResult OpenEMR records
      */
@@ -578,7 +580,7 @@ class FhirObservationVitalsService extends FhirServiceBase implements IPatientCo
             }
             $codeMapping = self::COLUMN_MAPPINGS[$code];
             if (!isset($uuidMappings[$code])) {
-                $this->getSystemLogger()->error("Cannot return vital sign record as mapping uuid is missing for code {code}", ['code' => $code]);
+                $this->getLogger()->error("Cannot return vital sign record as mapping uuid is missing for code {code}", ['code' => $code]);
                 continue;
             }
             // uuid mappings are binary values, we need to convert them to string
@@ -735,9 +737,9 @@ class FhirObservationVitalsService extends FhirServiceBase implements IPatientCo
         $observation->setMeta($meta);
         if ($encode) {
             return json_encode($observation);
-        } else {
-            return $observation;
         }
+
+        return $observation;
     }
 
     private function getColumnsForCode(string $code): array
@@ -786,7 +788,8 @@ class FhirObservationVitalsService extends FhirServiceBase implements IPatientCo
         }
         $addComponentsWithMissingData = $this->getHighestCompatibleUSCoreProfileVersion() != self::PROFILE_VERSION_3_1_1;
 
-        if ($this->columnHasPositiveFloatValue('oxygen_flow_rate', $dataRecord)
+        if (
+            $this->columnHasPositiveFloatValue('oxygen_flow_rate', $dataRecord)
             || $addComponentsWithMissingData
         ) {
             $this->populateComponentColumn(
@@ -797,7 +800,8 @@ class FhirObservationVitalsService extends FhirServiceBase implements IPatientCo
                 'Inhaled oxygen flow rate'
             );
         }
-        if ($this->columnHasPositiveFloatValue('inhaled_oxygen_concentration', $dataRecord)
+        if (
+            $this->columnHasPositiveFloatValue('inhaled_oxygen_concentration', $dataRecord)
             || $addComponentsWithMissingData
         ) {
             $this->populateComponentColumn(
@@ -1193,7 +1197,7 @@ class FhirObservationVitalsService extends FhirServiceBase implements IPatientCo
     {
         $fragment = FhirPayloadReader::stringKeyed($quantity);
         $value = $fragment['value'] ?? null;
-        if (!is_int($value) && !is_float($value) && !(is_string($value) && is_numeric($value))) {
+        if (!is_int($value) && !is_float($value) && (!is_string($value) || !is_numeric($value))) {
             return null;
         }
         // Quantity.code is the UCUM symbol and Quantity.unit the human spelling; prefer

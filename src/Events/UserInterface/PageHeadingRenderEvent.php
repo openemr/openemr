@@ -43,7 +43,6 @@ class PageHeadingRenderEvent extends Event
     private string $titleNavContent = '';
 
     /**
-     * UserEditRenderEvent constructor.
      * @param string $page_id The PageID being rendered
      */
     public function __construct(

@@ -25,6 +25,7 @@ use OpenEMR\Events\Patient\Summary\Card\RenderEvent;
 use OpenEMR\Services\CareTeamService;
 use OpenEMR\Services\ContactRelationService;
 use OpenEMR\Services\ContactService;
+use OpenEMR\Services\Globals\UserSettingsService;
 use OpenEMR\Services\ListService;
 use Symfony\Component\HttpFoundation\Request;
 
@@ -71,9 +72,6 @@ class CareTeamViewCard extends CardModel
         $this->careTeamService = $service;
     }
 
-    /**
-     * @return array
-     */
     public function getViewArgs(): string
     {
         return self::TEMPLATE_FILE;
@@ -84,7 +82,7 @@ class CareTeamViewCard extends CardModel
         $initiallyCollapsed = $this->getUserCardSetting(self::CARD_ID_EXPAND) == 0;
         $authCheck = AclMain::aclCheckCore('patients', 'demo', '', 'write');
 
-        $newOpts = [
+        return [
             'acl' => ['patients', 'demo'],
             'initiallyCollapsed' => $initiallyCollapsed,
             'add' => false,
@@ -109,8 +107,6 @@ class CareTeamViewCard extends CardModel
                 'auth' => $authCheck
             ]
         ];
-
-        return $newOpts;
     }
 
     public function getTemplateVariables(): array
@@ -121,8 +117,7 @@ class CareTeamViewCard extends CardModel
         $templateVars['prependedInjection'] = $dispatchResult->getPrependedInjection();
         $templateVars['appendedInjection'] = $dispatchResult->getAppendedInjection();
         $templateVars['hasActiveTeam'] = $this->getCareTeamService()->hasActiveCareTeam($this->pid);
-        $templateVars = array_merge($templateVars, $this->getFormManagementData($this->pid));
-        return $templateVars;
+        return array_merge($templateVars, $this->getFormManagementData($this->pid));
     }
 
     private function handleFormSubmission(): void
@@ -156,7 +151,7 @@ class CareTeamViewCard extends CardModel
 
     private function getUserCardSetting(string $settingName)
     {
-        return \getUserSetting($settingName);
+        return UserSettingsService::getUserSetting($settingName);
     }
 
     /**

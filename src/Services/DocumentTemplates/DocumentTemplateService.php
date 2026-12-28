@@ -255,9 +255,9 @@ class DocumentTemplateService extends QuestionnaireService
                     return $future_date;
                 }
                 return 1;
-            } else {
-                return 0;
             }
+
+            return 0;
         }
         if (!empty($template['recurring'])) {
             if ($future_date > $currentDate) {
@@ -621,7 +621,7 @@ class DocumentTemplateService extends QuestionnaireService
                                 $row['mime'],
                                 $profile
                             );
-                            //$results[$row['pid']][$row['profile']][$tid] = $row;
+                            // $results[$row['pid']][$row['profile']][$tid] = $row;
                         }
                     }
                 }

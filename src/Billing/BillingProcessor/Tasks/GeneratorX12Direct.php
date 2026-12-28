@@ -51,12 +51,14 @@ class GeneratorX12Direct extends AbstractGenerator implements GeneratorInterface
 
     /**
      * For each X12 partner, track edi counts
+     *
      * @var array
      */
     protected $edi_counts = [];
 
     /**
      * For each X12 partner, track patient segment counts
+     *
      * @var array
      */
     protected $pat_segment_counts = [];
@@ -239,7 +241,7 @@ class GeneratorX12Direct extends AbstractGenerator implements GeneratorInterface
             $claim->getSelectedPayerId()
         ))->isSelfOfInsured(0);
 
-        //$is_self_of_insured = $claim->isSelfOfInsured();
+        // $is_self_of_insured = $claim->isSelfOfInsured();
         $segs = explode("~\n", (string) X125010837P::genX12837P(
             $claim->getPid(),
             $claim->getEncounter(),

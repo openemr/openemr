@@ -24,8 +24,6 @@ use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\OEGlobalsBag;
 
 /**
- * Class oeOAuth
- *
  * @package OpenEMR\Common\Http
  */
 class oeOAuth

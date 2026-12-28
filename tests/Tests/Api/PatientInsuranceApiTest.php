@@ -411,7 +411,7 @@ final class PatientInsuranceApiTest extends TestCase
         $this->assertStringStartsWith(
             'TEST-POLICY-',
             $policyNumber,
-            'Insurance policy_number must not have been overwritten through another patient\'s path.'
+            "Insurance policy_number must not have been overwritten through another patient's path."
         );
     }
 

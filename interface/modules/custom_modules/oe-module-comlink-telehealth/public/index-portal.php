@@ -10,7 +10,7 @@
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
-//landing page definition -- where to go if something goes wrong
+// landing page definition -- where to go if something goes wrong
 // this should trim the following path /interface/modules/custom_modules/oe-module-comlink-telehealth/public/
 // this should get us to the main openemr directory and include the webroot path if we have it
 // we have to do this as we don't have access to the globals.php file yet.

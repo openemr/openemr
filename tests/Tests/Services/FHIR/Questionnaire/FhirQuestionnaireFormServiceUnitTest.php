@@ -34,7 +34,7 @@ final class FhirQuestionnaireFormServiceUnitTest extends TestCase
     public function testParseOpenEMRRecord(): void
     {
         $service = new FhirQuestionnaireFormService();
-        $service->setSystemLogger($this->createMock(LoggerInterface::class));
+        $service->setLogger($this->createMock(LoggerInterface::class));
         $jsonQuestionnaire = file_get_contents(__DIR__ . '/../../../data/Services/FHIR/Questionnaire/questionnaire-sdc-pathology.json');
         $dataToParse = [
             'questionnaire' => $jsonQuestionnaire

@@ -14,7 +14,6 @@
  * When the staged files are the same as the instance installed then
  * an appropriate message is rendered
  *
- *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
  * @author    (Mac) Kevin McAloon <mcaloon@patienthealthcareanalytics.com>
@@ -74,8 +73,8 @@ if (!empty($sqlReturn)) {
 }
 
 // See if a database file exist (collect revision and see if upgrade is an option)
-$file_revision_path = ''; //Holds the database file
-$file_revision_date = ''; //Holds the database file revision date
+$file_revision_path = ''; // Holds the database file
+$file_revision_date = ''; // Holds the database file revision date
 $version = '';
 $revisions = [];
 $files_array = [];
@@ -441,11 +440,11 @@ if ($supported_file === 1) {
             } elseif (count($files_array) > 0) {
                 $action = xl("INSTALL");
             } else {
-                //do nothing
+                // do nothing
             }
         }
 
-        if (strlen($action) > 0) {
+        if ($action !== '') {
             $rf = "rf1";
             if (!empty($rf2)) {
                 $rf = "rf2";

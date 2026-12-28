@@ -107,7 +107,7 @@ if ($_POST['form_create'] ?? null) {
         "", // genericval1
         "", // genericname2
         "", // genericval2
-        "", //billing_note
+        "", // billing_note
         "", // phone_cell
         "", // hipaa_mail
         "", // hipaa_voice

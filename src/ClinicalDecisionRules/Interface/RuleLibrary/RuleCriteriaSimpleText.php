@@ -18,8 +18,6 @@ use OpenEMR\ClinicalDecisionRules\Interface\Common;
 use OpenEMR\ClinicalDecisionRules\Interface\RuleLibrary\RuleCriteria;
 
 /**
- * Description of OpenEMR\ClinicalDecisionRules\Interface\RuleLibrary\RuleCriteriaSimpleText
- *
  * @author aron
  */
 abstract class RuleCriteriaSimpleText extends RuleCriteria

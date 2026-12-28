@@ -14,7 +14,6 @@
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  *
  * Portions of this code were developed with assistance from Claude (Anthropic)
- *
  */
 
 use OpenEMR\BC\ServiceContainer;
@@ -60,7 +59,6 @@ try {
 
         // Transfer records to an array
         foreach ($relatedPersonRecords as $record) {
-
             // Get target person's contact record
             $targetId = $record['person_id'];
             $targetContact = $contactService->getOrCreateForEntity('person', $targetId);

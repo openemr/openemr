@@ -26,6 +26,7 @@ interface IOpenEMRCommand
 {
     /**
      * Prints the instructions on how to use this command
+     *
      * @param CommandContext $context All the context about the command environment.
      */
     public function printUsage(CommandContext $context);
@@ -37,6 +38,7 @@ interface IOpenEMRCommand
 
     /**
      * Execute the command and spit any output to STDOUT and errors to STDERR
+     *
      * @param CommandContext $context All the context information needed for the CLI Command to execute
      */
     public function execute(CommandContext $context);

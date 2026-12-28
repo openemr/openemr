@@ -31,9 +31,12 @@ require_once("./gen_hl7_order.inc.php");
 use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
+use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Orders\Hl7OrderGenerationException;
+use OpenEMR\Common\Utils\Json;
 use OpenEMR\Core\Header;
 use OpenEMR\Core\OEGlobalsBag;
+use OpenEMR\Services\Procedure\PatientMatchFormKey;
 
 // Check authorization.
 $thisauth = AclMain::aclCheckCore('patients', 'med');
@@ -55,7 +58,7 @@ $errmsg = '';
 if (!empty($_POST['form_xmit'])) {
     CsrfUtils::checkCsrfInput(INPUT_POST, dieOnFail: true);
     if (!AclMain::aclCheckCore('patients', 'med', '', 'write')) {
-        AccessDeniedHelper::denyWithTemplate("ACL check failed for patients/med write: transmit orders", xl("Procedure Orders and Reports"));
+        AccessDeniedHelper::denyWithTemplate('ACL check failed for patients/med write: transmit orders', xl('Procedure Orders and Reports'));
     }
     foreach ($_POST['form_cb'] as $formid) {
         $row = sqlQuery("SELECT lab_id FROM procedure_order WHERE procedure_order_id = ?", [$formid]);
@@ -184,8 +187,8 @@ function doWait(e){
                     <select name='form_lab_id' id='form_lab_id' class='form-control'>
                         <option value="0"><?php echo xlt('All Labs'); ?></option>
                         <?php
-                        $ppres = sqlStatement("SELECT ppid, name, npi FROM procedure_providers WHERE active = 1 ORDER BY name, ppid");
-                        while ($pprow = sqlFetchArray($ppres)) {
+                        $pprows = QueryUtils::fetchRecords('SELECT ppid, name, npi FROM procedure_providers WHERE active = 1 ORDER BY name, ppid');
+                        foreach ($pprows as $pprow) {
                             echo "<option value='" . attr($pprow['ppid']) . "'";
                             if ($pprow['ppid'] == $processing_lab) {
                                 echo " selected";
@@ -235,7 +238,10 @@ function doWait(e){
         // Get patient matching selections from this form if there are any.
         if (!empty($_POST['select']) && is_array($_POST['select'])) {
             foreach ($_POST['select'] as $selkey => $selval) {
-                $info['select'][urldecode((string) $selkey)] = $selval;
+                $matchkey = PatientMatchFormKey::decode((string) $selkey);
+                if ($matchkey !== null) {
+                    $info['select'][$matchkey] = $selval;
+                }
             }
         }
         // Get file delete requests from this form if there are any.
@@ -271,13 +277,19 @@ function doWait(e){
             $s .= " <tr class='detail'>\n";
             $s .= "  <td>&nbsp;</td>\n";
             $s .= "  <td>&nbsp;</td>\n";
-                        $s .= "  <td><a href='javascript:openPtMatch(" . attr_js($matchkey) . ")'>";
-                        $tmp = is_array($decoded = json_decode($matchkey, true)) ? $decoded : [];
+            $s .= "  <td><a href='javascript:openPtMatch(" . attr_js($matchkey) . ")'>";
+            try {
+                $decoded = Json::decode($matchkey);
+            } catch (\JsonException) {
+                // Show the row with empty names rather than lose the rest of the page.
+                $decoded = [];
+            }
+            $tmp = is_array($decoded) ? $decoded : [];
             $s .= xlt('Click to match patient') . ' "' . text($tmp['lname'] ?? '') . ', ' . text($tmp['fname'] ?? '') . '"';
             $s .= "</a>";
             $s .= "</td>\n";
             $s .= "  <td style='width:1%'><input type='text' name='select[" .
-                attr($matchkey) . "]' size='3' value=0 " .
+                attr(PatientMatchFormKey::encode($matchkey)) . "]' size='3' value=0 " .
                 "style='background-color:transparent' readonly /></td>\n";
             $s .= " </tr>\n";
         }
@@ -491,13 +503,13 @@ function doWait(e){
                 $sqlBindArray[] = $form_lab_search;
             }
 
-            if ($form_reviewed == 2) {
+            if ($form_reviewed === 2) {
                 $where .= " AND pr.procedure_report_id IS NOT NULL AND pr.review_status = 'reviewed'";
-            } elseif ($form_reviewed == 3) {
+            } elseif ($form_reviewed === 3) {
                 $where .= " AND pr.procedure_report_id IS NOT NULL AND pr.review_status != 'reviewed'";
-            } elseif ($form_reviewed == 4) {
+            } elseif ($form_reviewed === 4) {
                 $where .= " AND po.date_transmitted IS NOT NULL AND pr.procedure_report_id IS NULL";
-            } elseif ($form_reviewed == 5) {
+            } elseif ($form_reviewed === 5) {
                 $where .= " AND po.date_transmitted IS NULL AND pr.procedure_report_id IS NULL";
             }
 
@@ -547,7 +559,7 @@ function doWait(e){
                     ++$encount;
                 }
 
-                //$bgcolor = "#" . (($encount & 1) ? "ddddff" : "ffdddd");
+                // $bgcolor = "#" . (($encount & 1) ? "ddddff" : "ffdddd");
                 echo " <tr class='detail'>\n";
 
                 // Generate patient columns.

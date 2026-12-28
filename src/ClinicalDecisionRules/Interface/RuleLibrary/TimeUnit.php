@@ -19,6 +19,7 @@ use OpenEMR\ClinicalDecisionRules\Interface\RuleLibrary\ReminderIntervalType;
 /**
  * todo docs
  * enums
+ *
  * @author aron
  */
 class TimeUnit
@@ -32,7 +33,6 @@ class TimeUnit
     }
 
     /**
-     *
      * @param string $value
      * @return ReminderIntervalType
      */
@@ -50,7 +50,7 @@ class TimeUnit
 
     private static function map(): array
     {
-        $map = [
+        return [
             'minute' => new TimeUnit('minute', xl('Minutes')),
             'hour' => new TimeUnit('hour', xl('Hours')),
             'day' => new TimeUnit('day', xl('Days')),
@@ -59,6 +59,5 @@ class TimeUnit
             'year' => new TimeUnit('year', xl('Years')),
             'flu_season' => new TimeUnit('flu_season', xl('Flu season'))
         ];
-        return $map;
     }
 }

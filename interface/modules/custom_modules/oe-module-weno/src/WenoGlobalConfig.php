@@ -18,7 +18,7 @@ use OpenEMR\Services\Globals\GlobalSetting;
 
 class WenoGlobalConfig
 {
-    //globals variable
+    // globals variable
     const WENO_ENCRYPTION_KEY = 'weno_encryption_key';
     const WENO_ADMIN_USERNAME = 'weno_admin_username';
     const WENO_ADMIN_PASSWORD = 'weno_admin_password';

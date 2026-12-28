@@ -6,7 +6,9 @@
  * @package   OpenEMR
  * @link      https://www.open-emr.org
  * @author    Stephen Nielson <snielson@discoverandchange.com>
+ * @author    Michael A. Smith <michael@opencoreemr.com>
  * @copyright Copyright (c) 2025 Stephen Nielson <snielson@discoverandchange.com>
+ * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
@@ -49,12 +51,10 @@ class ViewRendererListener implements EventSubscriberInterface
             return;
         }
 
-        // Preserve the status previously selected by http_response_code()
-        // — RestControllerHelper::handleProcessingResult() sets it (e.g.
-        // 404 for an empty single-GET lookup, 400 for validation errors)
-        // but the JsonResponse / Response constructors default to 200
-        // and would silently drop it. 12+ `handleProcessingResult(…,
-        // 4xx)` call sites across controllers depend on this.
+        // Preserve the status previously selected by http_response_code().
+        // Controllers that return an array set it that way (e.g. 400 for
+        // validation errors), but the JsonResponse / Response constructors
+        // default to 200 and would silently drop it.
         //
         // http_response_code() returns int when a code has been set and
         // `false` (NOT bool `true` — but PHPStan models it as int|true

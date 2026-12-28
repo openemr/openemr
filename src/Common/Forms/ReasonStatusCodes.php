@@ -3,6 +3,7 @@
 /**
  * ReasonStatusCodes represents the statii that an observation,procedure, and other ccda/cql reportable item's reason code
  * can be.
+ *
  * @package openemr
  * @link      https://www.open-emr.org
  * @author    Stephen Nielson <snielson@discoverandchange.com>

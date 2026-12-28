@@ -40,7 +40,6 @@ parameters:
     - src/FHIR/R4/PHPFHIRParserMap.php
   paths:
   - Documentation
-  - _rest_routes.inc.php
   - acl_upgrade.php
   - admin.php
   - apis

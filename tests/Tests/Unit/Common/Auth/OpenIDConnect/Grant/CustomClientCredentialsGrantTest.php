@@ -2,6 +2,7 @@
 
 /**
  * CustomClientCredentialsGrantTest.php
+ *
  * @package openemr
  * @link      https://www.open-emr.org
  * @author    Stephen Nielson <stephen@nielson.org>
@@ -55,6 +56,7 @@ final class CustomClientCredentialsGrantTest extends TestCase
     /**
      * Tests that we can get a valid response for the client credentials grant using the json web key set inside the
      * client entity (when they choose not to use a jwks_uri)
+     *
      * @throws \Exception
      */
     public function testValidResponseForClientWithRegisteredJwks(): void
@@ -96,6 +98,7 @@ final class CustomClientCredentialsGrantTest extends TestCase
     /**
      * Test that we can get a valid response for a Client Credentials Grant when using a URI for the json web key set
      * to be retrieved from.
+     *
      * @throws \Exception
      */
     public function testValidResponseForClientWithJwksUri(): void
@@ -166,6 +169,7 @@ final class CustomClientCredentialsGrantTest extends TestCase
     /**
      * Test that we can get a valid response for a Client Credentials Grant when using a URI for the json web key set
      * to be retrieved from.
+     *
      * @throws \Exception
      */
     public function testInvalidResponseForClientWithJwksUri(): void
@@ -196,6 +200,7 @@ final class CustomClientCredentialsGrantTest extends TestCase
 
     /**
      * Tests and makes sure the lobocci library for creating a Jwt works which is what we need in our other tests.
+     *
      * @throws \Exception
      */
     public function testCreateJwtForKeys(): void

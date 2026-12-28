@@ -386,7 +386,7 @@ function handleCreatePerson(array $input, PersonService $personService, $contact
 
     // Store email/phone separately for contact_telecom
     $phone = trim($input['phone'] ?? '');
-    /*$email = trim($input['email'] ?? '');*/
+    /* $email = trim($input['email'] ?? ''); */
 
     $logger->debug('Attempting to create person', [
         'has_phone' => $phone !== '' && $phone !== '0'

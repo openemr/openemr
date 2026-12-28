@@ -14,6 +14,7 @@ declare(strict_types=1);
 
 namespace OpenEMR\Tests\Isolated\Common\LicenseHeaders;
 
+use OpenEMR\Common\LicenseHeaders\CopyrightFormatter;
 use OpenEMR\Common\LicenseHeaders\FileType;
 use OpenEMR\Common\LicenseHeaders\Finding;
 use OpenEMR\Common\LicenseHeaders\HeaderChecker;
@@ -68,16 +69,18 @@ final class HeaderCheckerTest extends TestCase
             'empty license counts as missing too' => ['src/a.php', ' * @license', [[Rule::MissingLicense, 1], [Rule::EmptyTag, 3]]],
             'empty author' => ['src/a.php', " * @author\n * @license GPL", [[Rule::EmptyTag, 3]]],
             'empty unrelated tag is fine' => ['src/a.php', " * @see\n * @license GPL", []],
-            'future year' => ['src/a.php', " * @copyright 2027 A\n * @license GPL", [[Rule::CopyrightYear, 3]]],
-            'backward range' => ['src/a.php', " * @copyright 2020 - 2019 A\n * @license GPL", [[Rule::CopyrightYear, 3]]],
-            'comma list is not a range' => ['src/a.php', " * @copyright 2020, 2019 A\n * @license GPL", []],
-            'year after a five-digit number' => ['src/a.php', " * @copyright 12345-2019 A\n * @license GPL", []],
+            'future year' => ['src/a.php', " * @copyright Copyright (c) 2027 A\n * @license GPL", [[Rule::CopyrightYear, 3]]],
+            'backward range' => ['src/a.php', " * @copyright Copyright (c) 2020 - 2019 A\n * @license GPL", [[Rule::CopyrightYear, 3]]],
+            'comma list is not a range' => ['src/a.php', " * @copyright Copyright (c) 2020, 2019 A\n * @license GPL", []],
+            'year after a five-digit number' => ['src/a.php', " * @copyright Copyright (c) 12345-2019 A\n * @license GPL", []],
+            'untagged copyright line' => ['src/a.php', " * Copyright (C) 2019 A\n * @license GPL", [[Rule::CopyrightFormat, 3]]],
+            'copyright tag without the word' => ['src/a.php', " * @copyright 2019 A\n * @license GPL", [[Rule::CopyrightFormat, 3]]],
         ];
     }
 
     public function testFutureYearInBackwardRangeReportsBoth(): void
     {
-        $result = $this->checker()->check('a.php', FileType::Php, "<?php\n/** @copyright 2030-2028 A\n @license GPL */\n");
+        $result = $this->checker()->check('a.php', FileType::Php, "<?php\n/** @copyright Copyright (c) 2030-2028 A\n @license GPL */\n");
         self::assertSame(
             ['Copyright year 2030 is in the future.', 'Copyright year 2028 is in the future.', 'Copyright range 2030-2028 runs backward.'],
             array_map(static fn(Finding $finding): string => $finding->message, $result->findings),
@@ -101,6 +104,7 @@ final class HeaderCheckerTest extends TestCase
 
     private function checker(): HeaderChecker
     {
-        return new HeaderChecker(Policy::fromYaml(self::POLICY), new HeaderExtractor(), 2026);
+        $extractor = new HeaderExtractor();
+        return new HeaderChecker(Policy::fromYaml(self::POLICY), $extractor, new CopyrightFormatter($extractor, 'GPL'), 2026);
     }
 }

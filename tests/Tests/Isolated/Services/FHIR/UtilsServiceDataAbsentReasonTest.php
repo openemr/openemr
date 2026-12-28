@@ -17,6 +17,7 @@ declare(strict_types=1);
 
 namespace OpenEMR\Tests\Isolated\Services\FHIR;
 
+use OpenEMR\Common\Utils\Json;
 use OpenEMR\FHIR\R4\FHIRDomainResource\FHIRObservation;
 use OpenEMR\FHIR\R4\FHIRElement\FHIRReference;
 use OpenEMR\Services\FHIR\FhirCodeSystemConstants;
@@ -64,7 +65,7 @@ final class UtilsServiceDataAbsentReasonTest extends TestCase
      */
     private function toArray(\JsonSerializable $element): array
     {
-        $decoded = json_decode(json_encode($element, JSON_THROW_ON_ERROR), true, 512, JSON_THROW_ON_ERROR);
+        $decoded = Json::decode(Json::encode($element));
         $this->assertIsArray($decoded);
         return $decoded;
     }

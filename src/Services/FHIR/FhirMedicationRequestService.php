@@ -1,8 +1,6 @@
 <?php
 
 /**
- * FhirMedicationRequestService
- *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
  * @author    Jerry Padgett <sjpadgett@gmail.com>
@@ -55,7 +53,6 @@ use OpenEMR\Validators\ProcessingResult;
  * NOTE: when making modifications to this class follow all the guidance in the US Core Medication List guidance
  * here: https://www.hl7.org/fhir/us/core/medication-list-guidance.html
  *
- * Class FhirMedicationRequestService
  * @package OpenEMR\Services\FHIR
  */
 class FhirMedicationRequestService extends FhirServiceBase implements IResourceUSCIGProfileService, IFhirExportableResourceService, IPatientCompartmentResourceService
@@ -94,6 +91,7 @@ class FhirMedicationRequestService extends FhirServiceBase implements IResourceU
 
     /**
      * Returns an array mapping FHIR Patient Resource search parameters to OpenEMR Patient search parameters
+     *
      * @return array The search parameters
      */
     protected function loadSearchParameters(): array
@@ -185,9 +183,9 @@ class FhirMedicationRequestService extends FhirServiceBase implements IResourceU
 
         if ($encode) {
             return json_encode($medRequestResource);
-        } else {
-            return $medRequestResource;
         }
+
+        return $medRequestResource;
     }
 
     /**
@@ -555,6 +553,7 @@ class FhirMedicationRequestService extends FhirServiceBase implements IResourceU
      * Returns the Canonical URIs for the FHIR resource for each of the US Core Implementation Guide Profiles that the
      * resource implements.  Most resources have only one profile, but several like DiagnosticReport and Observation
      * has multiple profiles that must be conformed to.
+     *
      * @see https://www.hl7.org/fhir/us/core/CapabilityStatement-us-core-server.html for the list of profiles
      * @return string[]
      */
@@ -745,7 +744,7 @@ class FhirMedicationRequestService extends FhirServiceBase implements IResourceU
             $orgService = $this->getFhirOrganizationService();
             $primaryBusinessEntity = $orgService->getPrimaryBusinessEntityReference();
             if (empty($primaryBusinessEntity)) {
-                $this->getSystemLogger()->error("No primary organization found for reported field population in MedicationRequest FHIR resource");
+                $this->getLogger()->error("No primary organization found for reported field population in MedicationRequest FHIR resource");
                 // as a fallback we will set reported to true
                 $medRequestResource->setReportedBoolean('0' === ($dataRecord['is_primary_record'] ?? '1'));
             } else {
@@ -788,7 +787,10 @@ class FhirMedicationRequestService extends FhirServiceBase implements IResourceU
         } else {
             // if we have no practitioner we need to default it to the organization
             $fhirOrgService = new FhirOrganizationService();
-            $medRequestResource->setRequester($fhirOrgService->getPrimaryBusinessEntityReference());
+            $orgReference = $fhirOrgService->getPrimaryBusinessEntityReference();
+            if ($orgReference !== null) {
+                $medRequestResource->setRequester($orgReference);
+            }
         }
     }
 
