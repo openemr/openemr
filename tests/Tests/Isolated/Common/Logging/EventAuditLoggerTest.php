@@ -781,7 +781,8 @@ final class EventAuditLoggerTest extends TestCase
                 if ($captured === []) {
                     $captured[] = $event;
                     throw new class ('The audit database is down') extends \RuntimeException implements
-                        \Doctrine\DBAL\Exception {
+                        \Doctrine\DBAL\Exception
+                    {
                     };
                 }
                 $captured[] = $event;
@@ -1976,5 +1977,250 @@ final class EventAuditLoggerTest extends TestCase
         $comments = Base64::decode($captured[0]->comments, true);
         self::assertStringContainsString('selects=2', $comments);
         self::assertStringContainsString('tables=patient_data,insurance_data', $comments);
+    }
+
+    public function testResolveSiteDirFallsBackToOpenemrSiteWhenOeSiteDirIsUnset(): void
+    {
+        $bag = new \OpenEMR\Core\OEGlobalsBag();
+        $resolved = EventAuditLogger::resolveSiteDir($bag, envSite: 'default');
+
+        $this->assertStringEndsWith('/sites/default', $resolved);
+    }
+
+    public function testDisabledCategoryWriteSplitsBufferedReadSummariesAndKeepsFirstReadTime(): void
+    {
+        $captured = [];
+        $sink = $this->createMock(SinkInterface::class);
+        $sink->expects($this->exactly(2))
+            ->method('record')
+            ->willReturnCallback(static function (Event $event) use (&$captured): void {
+                $captured[] = $event;
+            });
+        $this->session->method('get')
+            ->willReturnCallback(static fn (string $key): ?string => match ($key) {
+                'authUser' => 'drwho',
+                'authProvider' => 'default',
+                'pid' => '4',
+                default => null,
+            });
+
+        $times = [
+            new \DateTimeImmutable('2026-12-27 10:00:00'),
+            new \DateTimeImmutable('2026-12-27 10:05:00'),
+            new \DateTimeImmutable('2026-12-27 10:10:00'),
+        ];
+        $idx = 0;
+        $clock = new class ($times, $idx) implements \Psr\Clock\ClockInterface
+        {
+            /** @param list<\DateTimeImmutable> $times */
+            public function __construct(private array $times, private int &$idx)
+            {
+            }
+
+            public function now(): \DateTimeImmutable
+            {
+                $t = $this->times[min($this->idx, count($this->times) - 1)];
+                $this->idx++;
+                return $t;
+            }
+        };
+
+        // PatientRecord enabled; Other (e.g. users/list_options) disabled
+        $logger = new EventAuditLogger(
+            sink: $sink,
+            session: $this->session,
+            config: new AuditConfig(
+                enabled: true,
+                forceBreakglass: false,
+                queryEvents: true,
+                httpRequestEvents: false,
+                enabledEventTypes: [EventCategory::PatientRecord],
+                queryDetail: AuditQueryDetail::Request,
+            ),
+            breakglassChecker: $this->breakglassChecker,
+            clock: $clock,
+        );
+
+        $logger->auditSQLEvent('SELECT id FROM patient_data WHERE pid = 4', true);
+        // Disabled-category write must flush the first read summary
+        $logger->auditSQLEvent('UPDATE list_options SET title = ? WHERE option_id = ?', true, ['X', 'y']);
+        $logger->auditSQLEvent('SELECT fname FROM patient_data WHERE pid = 4', true);
+        $logger->flushPendingQuerySummary();
+
+        $this->assertCount(2, $captured);
+        $this->assertSame('2026-12-27 10:00:00', $captured[0]->current_datetime);
+        $this->assertSame('2026-12-27 10:05:00', $captured[1]->current_datetime);
+    }
+
+    public function testResolveSiteDirIgnoresArraySiteQueryParameterWithoutThrowing(): void
+    {
+        $previous = \OpenEMR\Common\Http\CurrentRequest::get();
+        \OpenEMR\Common\Http\CurrentRequest::set(
+            \OpenEMR\Common\Http\HttpRestRequest::create('/index.php?site[]=evil')
+        );
+        try {
+            $resolved = EventAuditLogger::resolveSiteDir(new \OpenEMR\Core\OEGlobalsBag(), '');
+            self::assertStringEndsWith('/sites/default', $resolved);
+        } finally {
+            \OpenEMR\Common\Http\CurrentRequest::set($previous);
+        }
+    }
+
+    public function testLeadingTriviaAndWithWritesFlushPendingReadSummaryBeforeDisabledWrite(): void
+    {
+        $captured = new \ArrayObject();
+        $sink = $this->createMock(SinkInterface::class);
+        $sink->expects($this->exactly(3))
+            ->method('record')
+            ->willReturnCallback(static function (Event $event) use ($captured): void {
+                $captured->append($event);
+            });
+        $this->session->method('get')
+            ->willReturnCallback(fn (string $key): ?string => match ($key) {
+                'authUser' => 'drwho',
+                'authProvider' => 'default',
+                'pid' => '4',
+                default => null,
+            });
+
+        // Only PatientRecord is enabled; SecurityAdministration writes are disabled.
+        $logger = $this->loggerWith(
+            $sink,
+            AuditQueryDetail::Request,
+            false,
+            [EventCategory::PatientRecord],
+        );
+
+        $logger->auditSQLEvent('SELECT fname FROM patient_data WHERE pid = 4', true);
+        // Leading whitespace write to disabled category must flush the pending read summary.
+        $logger->auditSQLEvent("  UPDATE users SET active = 1 WHERE id = 2", true);
+        self::assertCount(1, $captured);
+
+        $logger->auditSQLEvent('SELECT lname FROM patient_data WHERE pid = 4', true);
+        // Leading comment write to disabled category must flush the pending read summary.
+        $logger->auditSQLEvent('/* note */ UPDATE users SET active = 0 WHERE id = 2', true);
+        self::assertCount(2, $captured);
+
+        $logger->auditSQLEvent('SELECT dob FROM patient_data WHERE pid = 4', true);
+        // WITH CTE write to disabled category must flush the pending read summary.
+        $logger->auditSQLEvent('WITH target AS (SELECT id FROM users WHERE id = 2) UPDATE users SET active = 1 WHERE id IN (SELECT id FROM target)', true);
+        self::assertCount(3, $captured);
+    }
+
+    public function testWithCteWriteRetainsOuterTableAndAuditCategory(): void
+    {
+        /** @var list<Event> $captured */
+        $captured = [];
+        $sink = $this->createMock(SinkInterface::class);
+        $sink->expects($this->once())
+            ->method('record')
+            ->willReturnCallback(static function (Event $event) use (&$captured): void {
+                $captured[] = $event;
+            });
+        $this->session->method('get')
+            ->willReturnCallback(fn (string $key): ?string => match ($key) {
+                'authUser' => 'drwho',
+                'authProvider' => 'default',
+                'pid' => '7',
+                default => null,
+            });
+
+        $logger = $this->loggerWith($sink, AuditQueryDetail::Request, false, [EventCategory::PatientRecord]);
+        $logger->auditSQLEvent(
+            'WITH target AS (SELECT id FROM patient_data WHERE pid = ?) UPDATE patient_data SET fname = ? WHERE id IN (SELECT id FROM target)',
+            true,
+            [7, 'Alice'],
+        );
+
+        self::assertCount(1, $captured);
+        self::assertSame('patient-record-update', $captured[0]->event);
+    }
+
+    public function testLeadingCommentWithParensDoesNotDropWriteTable(): void
+    {
+        /** @var list<Event> $captured */
+        $captured = [];
+        $sink = $this->createMock(SinkInterface::class);
+        $sink->expects($this->once())
+            ->method('record')
+            ->willReturnCallback(static function (Event $event) use (&$captured): void {
+                $captured[] = $event;
+            });
+        $this->session->method('get')
+            ->willReturnCallback(fn (string $key): ?string => match ($key) {
+                'authUser' => 'drwho',
+                'authProvider' => 'default',
+                'pid' => '7',
+                default => null,
+            });
+
+        $logger = $this->loggerWith($sink, AuditQueryDetail::Request, false, [EventCategory::PatientRecord]);
+        $logger->auditSQLEvent(
+            '/* (sync) set values */ UPDATE patient_data SET fname = ? WHERE pid = ?',
+            true,
+            ['Alice', 7],
+        );
+
+        self::assertCount(1, $captured);
+        self::assertSame('patient-record-update', $captured[0]->event);
+    }
+
+    public function testReadOnlyWithCteContainingReplaceFunctionStaysSelect(): void
+    {
+        /** @var list<Event> $captured */
+        $captured = [];
+        $sink = $this->createMock(SinkInterface::class);
+        $sink->expects($this->once())
+            ->method('record')
+            ->willReturnCallback(static function (Event $event) use (&$captured): void {
+                $captured[] = $event;
+            });
+        $this->session->method('get')
+            ->willReturnCallback(fn (string $key): ?string => match ($key) {
+                'authUser' => 'drwho',
+                'authProvider' => 'default',
+                'pid' => '7',
+                default => null,
+            });
+
+        $logger = $this->loggerWith($sink, AuditQueryDetail::Request, false, [EventCategory::PatientRecord]);
+        $logger->auditSQLEvent(
+            'WITH p AS (SELECT REPLACE(phone_home, ?, ?) AS phone FROM patient_data WHERE pid = ?) SELECT * FROM p',
+            true,
+            ['-', '', 7],
+        );
+        $logger->flushAuditWrites();
+
+        self::assertCount(1, $captured);
+        self::assertSame('patient-record-select', $captured[0]->event);
+    }
+
+    public function testFormIdColumnIsNotMisclassifiedAsFormTable(): void
+    {
+        $sink = $this->createMock(SinkInterface::class);
+        $sink->expects($this->never())->method('record');
+        $this->session->method('get')
+            ->willReturnCallback(fn (string $key): ?string => match ($key) {
+                'authUser' => 'drwho',
+                'authProvider' => 'default',
+                'pid' => '7',
+                default => null,
+            });
+
+        $logger = $this->loggerWith($sink, AuditQueryDetail::Request, false, [EventCategory::PatientRecord]);
+        $logger->auditSQLEvent('SELECT form_id, form_name FROM layout_options WHERE group_id = ?', true, [1]);
+        $logger->flushAuditWrites();
+    }
+
+    public function testResolveSiteDirRespectsExplicitEmptyEnvSiteOverride(): void
+    {
+        $previous = getenv('OPENEMR_SITE');
+        putenv('OPENEMR_SITE=env-site');
+        try {
+            $resolved = EventAuditLogger::resolveSiteDir(new \OpenEMR\Core\OEGlobalsBag(), envSite: '', query: []);
+            self::assertStringEndsWith('/sites/default', $resolved);
+        } finally {
+            putenv($previous === false ? 'OPENEMR_SITE' : 'OPENEMR_SITE=' . $previous);
+        }
     }
 }

@@ -24,6 +24,7 @@ final readonly class SelectAuditSummary
         public int $success,
         public string $user = '',
         public string $group = '',
+        public ?string $recordedAt = null,
     ) {
     }
 }

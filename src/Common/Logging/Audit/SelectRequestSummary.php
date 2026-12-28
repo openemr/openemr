@@ -55,6 +55,8 @@ final class SelectRequestSummary
 
     private string $group = '';
 
+    private ?string $firstReadAt = null;
+
     public function isEmpty(): bool
     {
         return $this->count === 0;
@@ -83,10 +85,12 @@ final class SelectRequestSummary
         string $detail = '',
         string $user = '',
         string $group = '',
+        ?string $recordedAt = null,
     ): void {
         if ($this->count === 0) {
             $this->user = $user;
             $this->group = $group;
+            $this->firstReadAt = $recordedAt;
         }
         $this->count++;
         if (!$success) {
@@ -160,6 +164,7 @@ final class SelectRequestSummary
             success: $this->failures === 0 ? 1 : 0,
             user: $this->user,
             group: $this->group,
+            recordedAt: $this->firstReadAt,
         );
     }
 
@@ -174,6 +179,7 @@ final class SelectRequestSummary
         $this->patientId = null;
         $this->user = '';
         $this->group = '';
+        $this->firstReadAt = null;
     }
 
     public function consume(string $label): SelectAuditSummary
