@@ -131,19 +131,25 @@ final class RawPostParser
             return $this->cache = [];
         }
 
-        return $this->cache = self::parseBody($raw);
+        return $this->cache = self::parseBodyWithSeparators($raw);
     }
 
     /**
      * One pair at a time. `parse_str()` stops at `max_input_vars`, which is
      * the limit this parser exists to get past.
      *
+     * @internal Exposed for isolated testing of non-default arg_separator.input values.
+     *
      * @return array<array-key, mixed>
      */
-    private static function parseBody(string $raw): array
+    public static function parseBodyWithSeparators(string $raw, ?string $argSeparatorInput = null): array
     {
+        $rawNul = strpos($raw, "\0");
+        if ($rawNul !== false) {
+            $raw = substr($raw, 0, $rawNul);
+        }
         $parsed = [];
-        foreach (self::pairs($raw) as $pair) {
+        foreach (self::pairs($raw, $argSeparatorInput) as $pair) {
             if ($pair === '') {
                 continue;
             }
@@ -170,9 +176,9 @@ final class RawPostParser
      *
      * @return list<string>
      */
-    private static function pairs(string $raw): array
+    private static function pairs(string $raw, ?string $configuredSeparators = null): array
     {
-        $separators = ini_get('arg_separator.input');
+        $separators = $configuredSeparators ?? ini_get('arg_separator.input');
         if (!is_string($separators) || $separators === '') {
             $separators = '&';
         }
