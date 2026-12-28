@@ -161,7 +161,7 @@ for ($iter = 0; $row = sqlFetchArray($res2); $iter++) {
     $result2[$iter] = $row;
 }
 
-if (count($result2 ?? []) == 1) {
+if (count($result2 ?? []) === 1) {
     $defaultLangID = $result2[0]["lang_id"];
     $defaultLangName = $result2[0]["lang_description"];
     $direction = (int)$result2[0]["lang_is_rtl"] === 1 ? 'rtl' : 'ltr';

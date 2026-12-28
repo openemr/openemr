@@ -15,8 +15,11 @@
 require_once("../globals.php");
 require_once("ub04_codes.inc.php");
 
-$lookup = isset($_GET["code_group"]) ? filter_input(INPUT_GET, 'code_group') : "";
-$term = isset($_GET["term"]) ? filter_input(INPUT_GET, 'term') : '';
+use OpenEMR\Common\Http\CurrentRequest;
+use OpenEMR\Common\Http\InputString;
+
+$lookup = InputString::of(CurrentRequest::get()->query, 'code_group') ?? "";
+$term = InputString::of(CurrentRequest::get()->query, 'term') ?? '';
 if ($lookup != "") {
     lookup_codes($lookup, $term);
     exit();

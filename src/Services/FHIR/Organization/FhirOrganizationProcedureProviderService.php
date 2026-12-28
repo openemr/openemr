@@ -37,7 +37,7 @@ class FhirOrganizationProcedureProviderService extends FhirServiceBase implement
     use FhirServiceBaseEmptyTrait;
 
 
-    private ProcedureProviderService $service;
+    private readonly ProcedureProviderService $service;
 
     public function __construct($fhirApiURL = null)
     {

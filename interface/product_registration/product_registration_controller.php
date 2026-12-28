@@ -138,16 +138,16 @@ if ($method === 'POST') {
         if ($result) {
             // Update the telemetry task if telemetry is enabled
             $backgroundTaskManager = new BackgroundTaskManager();
-            if ($telemetry_disabled === 0) {
+            if ($telemetry_disabled == 0) {
                 $backgroundTaskManager->modifyTelemetryTask();
                 $backgroundTaskManager->enableTelemetryTask();
             } else {
                 $backgroundTaskManager->deleteTelemetryTask();
             }
             if ($allowEmail) {
-                echo json_encode(["success" => true, "email" => $email, "telemetry_enabled" => ($telemetry_disabled === 0)]);
+                echo json_encode(["success" => true, "email" => $email, "telemetry_enabled" => ($telemetry_disabled == 0)]);
             } else {
-                echo json_encode(["success" => true, "telemetry_enabled" => ($telemetry_disabled === 0)]);
+                echo json_encode(["success" => true, "telemetry_enabled" => ($telemetry_disabled == 0)]);
             }
         } else {
             http_response_code(500);

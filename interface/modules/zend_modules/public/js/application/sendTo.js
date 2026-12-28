@@ -532,28 +532,6 @@ function sendToDownloadAll() {
                 $('#downloadqrda3_consolidated').trigger("click");
                 $(".check_pid").prop("checked", false);
             }
-        } else if (download_format == 'ccr') {
-            if ($('#ccda_pid').val()) {
-                const params = new URLSearchParams({
-                    downloadccr: 'download_ccr',
-                    pid_ccr: pid
-                });
-                window.location.assign(baseUrl + params);
-            } else {
-                $('#download_ccr').trigger("click");
-                $(".check_pid").prop("checked", false);
-            }
-        } else if (download_format == 'ccd') {
-            if ($('#ccda_pid').val()) {
-                const params = new URLSearchParams({
-                    downloadccd: 'download_ccd',
-                    pid_ccd: pid
-                });
-                window.location.assign(baseUrl + params);
-            } else {
-                $('#download_ccd').trigger("click");
-                $(".check_pid").prop("checked", false);
-            }
         }
         //$(".check_pid").prop("checked",false);
         $('.ap-st-st-12').fadeOut();
@@ -577,8 +555,6 @@ function send() {
         "display": "block"
     });
     $("#downloadccda").val('');
-    $("#downloadccr").val('');
-    $("#downloadccd").val('');
     $("#latestccda").val('');
     var comp = getComponentsString();
     if (send_to == "printer" || send_to == "fax") {

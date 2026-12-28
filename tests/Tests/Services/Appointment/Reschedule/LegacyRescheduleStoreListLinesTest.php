@@ -1,7 +1,7 @@
 <?php
 
 /**
- * LegacyRescheduleStore Order # and Stop # Database Test
+ * LegacyRescheduleStore Order #, Stop # and Follow-up Interval Database Test
  *
  * The hover box's Order # and Stop # lines against a real database: a first Order # given to a
  * patient with none numbers the whole list, a value the box showed that is no longer stored
@@ -79,7 +79,7 @@ final class LegacyRescheduleStoreListLinesTest extends TestCase
             'INSERT INTO openemr_postcalendar_events (uuid, pc_catid, pc_multiple, pc_aid, pc_pid, pc_title, pc_time, pc_eventDate, pc_endDate,'
             . ' pc_duration, pc_recurrtype, pc_recurrspec, pc_startTime, pc_endTime, pc_eventstatus, pc_facility, pc_apptstatus,'
             . ' pc_visit_list, pc_visit_seq, pc_visit_stop)'
-            . ' VALUES (UNHEX(REPLACE(UUID(), \'-\', \'\')), ?, 0, ?, ?, ?, NOW(), ?, NULL, ?, 0, \'\', \'09:00:00\', ADDTIME(\'09:00:00\', SEC_TO_TIME(?)), 1, 3, \'-\', ?, ?, ?)',
+            . " VALUES (UNHEX(REPLACE(UUID(), '-', '')), ?, 0, ?, ?, ?, NOW(), ?, NULL, ?, 0, '', '09:00:00', ADDTIME('09:00:00', SEC_TO_TIME(?)), 1, 3, '-', ?, ?, ?)",
             [$categoryId, (string) $providerId, $pid, self::MARKER, self::DATE, $duration, $duration, $onList ? 1 : 0, $seq, $stop]
         );
     }
@@ -119,6 +119,35 @@ final class LegacyRescheduleStoreListLinesTest extends TestCase
         $number = filter_var($value, FILTER_VALIDATE_INT);
         self::assertIsInt($number, 'a stored number');
         return $number;
+    }
+
+    public function testAFollowupIntervalIsSavedAndClearedOnlyFromWhatIsStored(): void
+    {
+        $this->assertTrue($this->store->change($this->found('a'), ChangeField::FollowupInterval, '', '4 Wks'));
+        $this->assertSame('4 Wks', $this->found('a')->followupInterval);
+
+        $this->assertFalse($this->store->change($this->found('a'), ChangeField::FollowupInterval, '4 wks', '6 wks'), 'case differs');
+        $this->assertSame('4 Wks', $this->found('a')->followupInterval);
+
+        $this->assertTrue($this->store->change($this->found('a'), ChangeField::FollowupInterval, '4 Wks', ''));
+        $this->assertNull(QueryUtils::fetchSingleValue(
+            'SELECT pc_followup_interval FROM openemr_postcalendar_events WHERE pc_eid = ?',
+            'pc_followup_interval',
+            [$this->eids['a']]
+        ));
+    }
+
+    public function testALineIsNotChangedOnceTheAppointmentIsAnotherPatients(): void
+    {
+        $found = $this->found('a');
+        // Given to another patient after the box read it.
+        QueryUtils::sqlStatementThrowException(
+            'UPDATE openemr_postcalendar_events SET pc_pid = ? WHERE pc_eid = ?',
+            [(string) ($found->patientId + 1), $this->eids['a']]
+        );
+
+        $this->assertFalse($this->store->change($found, ChangeField::FollowupInterval, '', '4 wks'));
+        $this->assertSame('', $this->found('a')->followupInterval);
     }
 
     public function testAFirstOrderNumberNumbersTheWholeList(): void

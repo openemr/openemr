@@ -2,6 +2,8 @@
 
 use Doctrine\DBAL\Connection;
 use OpenEMR\BC\Database;
+use OpenEMR\Common\Http\CurrentRequest;
+use OpenEMR\PostCalendar\RequestInput;
 
 // $Id$
 // ----------------------------------------------------------------------
@@ -32,31 +34,6 @@ use OpenEMR\BC\Database;
  * Defines
  *
  */
-
-/*        Allows Postnuke to work with register_globals set to off
- *        Patch for php 4.2.x or greater
- */
-
-if (ini_get('register_globals') != 1) {
-    $supers = ['_REQUEST',
-                            '_ENV',
-                            '_SERVER',
-                            '_POST',
-                            '_GET',
-                            '_COOKIE',
-                            '_SESSION',
-                            '_FILES',
-                            '_GLOBALS' ];
-
-    foreach ($supers as $__s) {
-        if ((isset(${$__s})) && (is_array(${$__s}))) {
-            extract(${$__s}, EXTR_OVERWRITE);
-        }
-    }
-
-    unset($supers);
-}
-
 
 /*
  * State of modules
@@ -237,56 +214,22 @@ function pnDBGetTables()
 }
 
 /**
- * clean user input
- * <br />
- * Gets a global variable, cleaning it up to try to ensure that
- * hack attacks don't work
- * @param mixed $name of variable to get
- * @param mixed ...$args
- * @return mixed prepared variable if only one variable passed in, otherwise an array of prepared variables
+ * Read request parameters by name.
+ *
+ * Despite the function's name, nothing is cleaned: callers must escape.
+ *
+ * @see RequestInput for where values come from
+ * @return mixed the value when given one name, otherwise a list of values
  */
-function pnVarCleanFromInput()
+function pnVarCleanFromInput(string ...$names): mixed
 {
-    $search = ['|</?\s*SCRIPT.*?>|si',
-                    '|</?\s*FRAME.*?>|si',
-                    '|</?\s*OBJECT.*?>|si',
-                    '|</?\s*META.*?>|si',
-                    '|</?\s*APPLET.*?>|si',
-                    '|</?\s*LINK.*?>|si',
-                    '|</?\s*IFRAME.*?>|si',
-                    '|STYLE\s*=\s*"[^"]*"|si'];
-
-    $replace = [''];
-
-    $resarray = [];
-    foreach (func_get_args() as $var) {
-    // Get var
-        global ${$var};
-        if (empty($var)) {
-            return;
-        }
-
-        $ourvar = ${$var};
-        if (!isset($ourvar)) {
-            array_push($resarray, null);
-            continue;
-        }
-
-        if (empty($ourvar)) {
-            array_push($resarray, $ourvar);
-            continue;
-        }
-
-        // Add to result array
-        array_push($resarray, $ourvar);
+    $input = new RequestInput(CurrentRequest::get());
+    $values = [];
+    foreach ($names as $name) {
+        $values[] = $input->get($name);
     }
 
-    // Return vars
-    if (func_num_args() === 1) {
-        return $resarray[0];
-    } else {
-        return $resarray;
-    }
+    return count($values) === 1 ? $values[0] : $values;
 }
 
 /**

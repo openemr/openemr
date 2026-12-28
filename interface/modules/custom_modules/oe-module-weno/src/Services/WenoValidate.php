@@ -56,7 +56,6 @@ class WenoValidate extends ModuleService
     }
 
     /**
-     * @param $key
      * @return void
      */
     public function setNewEncryptionKey($key): void
@@ -125,7 +124,6 @@ class WenoValidate extends ModuleService
     }
 
     /**
-     * @param        $code
      * @return void
      */
     private function handleValidationFailure($code, string $desc = 'invalid'): void
@@ -135,10 +133,6 @@ class WenoValidate extends ModuleService
         $wenoLog->insertWenoLog($code, $desc);
     }
 
-    /**
-     * @param $response
-     * @return string|bool
-     */
     private function extractValidationResult($response): string|bool
     {
         if (isset($response['Body']['Error'])) {
@@ -176,9 +170,6 @@ class WenoValidate extends ModuleService
         }
     }
 
-    /**
-     * @return bool|int|string
-     */
     public function verifyEncryptionKey(): bool|int|string
     {
         $payload = $this->buildVerifyEncryptionKey();
@@ -217,7 +208,6 @@ class WenoValidate extends ModuleService
     }
 
     /**
-     * @param $payload
      * @return array|false
      */
     private function sendRequest($payload): false|array|string
@@ -251,7 +241,6 @@ class WenoValidate extends ModuleService
     }
 
     /**
-     * @param $resetOnInvalid
      * @return bool
      */
     public function validateAdminCredentials($resetOnInvalid = false, $where = "Sync Report"): bool

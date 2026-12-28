@@ -111,12 +111,12 @@ if ($result = BillingUtilities::getBillingByEncounter($pid, $encounter, "*")) {
             $billing_html[$iter["code_type"]] .= "<tr><td></td>" .
                 "<td><a class='small' href='diagnosis_full.php' onclick='top.restoreSession()'><b>" .
                 text($iter["code"]) . "</b> " . text(ucwords(strtolower((string) $iter["code_text"]))) .
-                "</a><span class=\"small\">";
+                '</a><span class="small">';
             $js = explode(":", (string) $iter['justify']);
             $counter = 0;
             foreach ($js as $j) {
                 if (!empty($j)) {
-                    if ($counter === 0) {
+                    if ($counter == 0) {
                         $billing_html[$iter["code_type"]] .= " (<b>" . text($j) . "</b>)";
                     } else {
                         $billing_html[$iter["code_type"]] .= " (" . text($j) . ")";

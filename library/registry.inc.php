@@ -180,10 +180,7 @@ function getFormsByCategory($state = '1', $lbfonly = false): array
                 if ($a['LBF'] == $b['LBF']) {
                     $name1 = $a['nickname'] ?: $a['name'];
                     $name2 = $b['nickname'] ?: $b['name'];
-                    if ($name1 == $name2) {
-                        return 0;
-                    }
-                    return $name1 < $name2 ? -1 : 1;
+                    return $name1 <=> $name2;
                 } else {
                     // Sort LBF with the same priority after standard forms
                     return $b['LBF'] ? -1 : 1;

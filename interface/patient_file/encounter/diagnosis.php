@@ -243,8 +243,8 @@ function validate(f) {
 
 <?php
 if (!empty($_GET["back"]) || !empty($_POST["back"])) {
-    print "&nbsp;<a href=\"superbill_codes.php\" target=\"" . attr($target) . "\" onclick=\"top.restoreSession()\"><span class='more'>" . text($tback) . "</span></a>";
-    print "<input type=\"hidden\" name=\"back\" value=\"1\">";
+    print '&nbsp;<a href="superbill_codes.php" target="' . attr($target) . "\" onclick=\"top.restoreSession()\"><span class='more'>" . text($tback) . "</span></a>";
+    print '<input type="hidden" name="back" value="1">';
 }
 ?>
 <?php if (!OEGlobalsBag::getInstance()->get('weight_loss_clinic')) { ?>
@@ -292,13 +292,13 @@ if ($result = BillingUtilities::getBillingByEncounter($pid, $encounter, "*")) {
             "href='diagnosis_full.php' onclick='top.restoreSession()'><b>" .
                 text($iter["code"]) . ' ' . text($iter['modifier']) . "</b> " .
                 text(ucwords(strtolower((string) $iter["code_text"]))) . ' ' . text(oeFormatMoney($iter['fee'])) .
-                "</a><span class=\"small\">";
+                '</a><span class="small">';
             $total += $iter['fee'];
             $js = explode(":", (string) $iter['justify']);
             $counter = 0;
             foreach ($js as $j) {
                 if (!empty($j)) {
-                    if ($counter === 0) {
+                    if ($counter == 0) {
                         $billing_html[$iter["code_type"]] .= " (<b>" . text($j) . "</b>)";
                     } else {
                         $billing_html[$iter["code_type"]] .= " (" . text($j) . ")";
@@ -333,7 +333,7 @@ if ($result = BillingUtilities::getBillingByEncounter($pid, $encounter, "*")) {
                       "<select name='ndc[" . attr($ndclino) . "][ndcuom]' class='bg-transparent'>";
                 foreach ($ndc_uom_choices as $key => $value) {
                     $billing_html[$iter["code_type"]] .= "<option value='" . attr($key) . "'";
-                    if ($key === $ndcuom) {
+                    if ($key == $ndcuom) {
                         $billing_html[$iter["code_type"]] .= " selected";
                     }
 

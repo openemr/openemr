@@ -20,11 +20,12 @@
  */
 
 require_once("../globals.php");
-require_once("../../custom/code_types.inc.php");
 
+use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Billing\Invoice\InvoiceLevelClosed;
 use OpenEMR\Billing\InvoiceSummary;
 use OpenEMR\Billing\SLEOB;
+use OpenEMR\Billing\Statement\InvoiceStatementHistory;
 use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
@@ -284,8 +285,13 @@ $ferow = sqlQuery("SELECT e.*, p.fname, p.mname, p.lname FROM form_encounter AS 
 if (empty($ferow)) {
     die("There is no encounter with form_encounter.id = '" . text($trans_id) . "'.");
 }
-$patient_id = (int) $ferow['pid'];
-$encounter_id = (int) $ferow['encounter'];
+$patient_id = is_numeric($ferow['pid'] ?? null) ? intval($ferow['pid']) : 0;
+$encounter_id = is_numeric($ferow['encounter'] ?? null) ? intval($ferow['encounter']) : 0;
+$statementHistory = InvoiceStatementHistory::forVisit(
+    $patient_id,
+    $encounter_id,
+    is_numeric($ferow['stmt_count'] ?? null) ? intval($ferow['stmt_count']) : 0
+);
 $svcdate = substr((string) $ferow['date'], 0, 10);
 $form_payer_id = (!empty($_POST['form_payer_id'])) ? (0 + $_POST['form_payer_id']) : 0;
 $form_reference = $_POST['form_reference'] ?? null;
@@ -544,10 +550,7 @@ $bnrow = sqlQuery("select billing_note from form_encounter where pid = ? AND enc
                     </div>
                 </div>
                 <div class="form-row">
-                    <div class="form-group col-lg">
-                        <label class="col-form-label" for="form_stmt_count"><?php echo xlt('Statements Sent'); ?>:</label>
-                        <input type='text' id='form_stmt_count' class="form-control" value='<?php echo attr((0 + $ferow['stmt_count'])); ?>' disabled />
-                    </div>
+                    <?php echo ServiceContainer::getTwig()->render('billing/invoice_statement_count.html.twig', ['history' => $statementHistory]); ?>
                     <div class="form-group col-lg">
                         <label class="col-form-label" for="form_last_bill"><?php echo xlt('Last Bill Date'); ?>:</label>
                         <input type='text' name="form_last_bill" id='form_last_bill' class="form-control"
@@ -571,6 +574,7 @@ $bnrow = sqlQuery("select billing_note from form_encounter where pid = ? AND enc
                         <input type='hidden' name='form_pay_total' value='' />
                     </div>
                 </div>
+                <?php echo ServiceContainer::getTwig()->render('billing/invoice_statement_history.html.twig', ['history' => $statementHistory, 'pid' => $patient_id]); ?>
                 <div class="form-row">
                     <div class="form-group col-lg">
                         <label class="col-form-label" for="type_code"><?php echo xlt('Now posting for'); ?>:</label>
@@ -669,7 +673,7 @@ $bnrow = sqlQuery("select billing_note from form_encounter where pid = ? AND enc
                             $dispcode = $code;
 
                             // remember the index of the first entry whose code is not "CO-PAY", i.e. it's a legitimate proc code
-                            if ($firstProcCodeIndex === -1 && strcmp((string) $code, "CO-PAY") !== 0) {
+                            if ($firstProcCodeIndex === -1 && strcmp((string) $code, "CO-PAY") != 0) {
                                 $firstProcCodeIndex = $encount;
                             }
 
@@ -745,7 +749,7 @@ $bnrow = sqlQuery("select billing_note from form_encounter where pid = ? AND enc
                                 <td class="last_detail"></td>
                                 <td class="last_detail">
                                     <input name="form_line[<?php echo attr($code); ?>][pay]"
-                                           onkeyup="updateFields(document.forms[0][<?php echo attr_js('form_line[' . $code . '][pay]'); ?>], document.forms[0][<?php echo attr_js('form_line[' . $code . '][adj]'); ?>], document.forms[0][<?php echo attr_js('form_line[' . $code . '][bal]'); ?>], document.forms[0]['form_line[CO-PAY][bal]'], <?php echo ($firstProcCodeIndex === $encount) ? 1 : 0 ?>)"
+                                           onkeyup="updateFields(document.forms[0][<?php echo attr_js('form_line[' . $code . '][pay]'); ?>], document.forms[0][<?php echo attr_js('form_line[' . $code . '][adj]'); ?>], document.forms[0][<?php echo attr_js('form_line[' . $code . '][bal]'); ?>], document.forms[0]['form_line[CO-PAY][bal]'], <?php echo ($firstProcCodeIndex == $encount) ? 1 : 0 ?>)"
                                            onfocus="this.select()" autofocus size="10" type="text" class="form-control"
                                            value="0.00" />
                                 </td>

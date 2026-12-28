@@ -59,7 +59,7 @@ final class GroupExportFhirApiTest extends TestCase
         QueryUtils::sqlStatementThrowException("UPDATE globals SET gl_value = ? WHERE gl_name = 'site_addr_oath'", [$baseUrl]);
     }
 
-    public function tearDown(): void
+    protected function tearDown(): void
     {
         // try/finally so the site_addr_oath restore always runs even if a
         // cleanup HTTP call throws (Guzzle can raise on connection errors).

@@ -37,9 +37,7 @@ final class ClaimProviderRoutingTest extends TestCase
      * only the properties the provider getters read seeded.
      *
      * Claim::$encounterService has no type declaration, so the fallthrough
-     * branches are satisfied by a plain anonymous double. Doubling the real
-     * EncounterService is not an option here: autoloading it pulls in BaseService,
-     * which includes code_types.inc.php and calls sqlStatement() at file scope.
+     * branches are satisfied by a plain anonymous double.
      */
     private function makeClaim(string $qualifier, int|string $mboProviderId = self::MBO_PROVIDER_ID): Claim
     {
@@ -59,8 +57,8 @@ final class ClaimProviderRoutingTest extends TestCase
         $stub->patient_data = ['ref_providerID' => self::DEMOGRAPHICS_REFERRER_ID];
         $stub->encounter = ['provider_id' => 0];
 
-        $encounterService = new class (self::ENCOUNTER_REFERRER_ID, self::ENCOUNTER_ORDERER_ID) {
-            public function __construct(private readonly int $referrerId, private readonly int $ordererId)
+        $encounterService = new readonly class (self::ENCOUNTER_REFERRER_ID, self::ENCOUNTER_ORDERER_ID) {
+            public function __construct(private int $referrerId, private int $ordererId)
             {
             }
 

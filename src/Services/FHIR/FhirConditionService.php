@@ -30,7 +30,7 @@ use Psr\Log\LoggerInterface;
  * @link               https://www.open-emr.org
  * @author             Yash Bothra <yashrajbothra786gmail.com>
  * @author    Jerry Padgett <sjpadgett@gmail.com>
- * @copyright          Copyright (c) 2020 Yash Bothra <yashrajbothra786gmail.com>
+ * @copyright Copyright (c) 2020 Yash Bothra <yashrajbothra786gmail.com>
  * @copyright Copyright (c) 2026 Jerry Padgett <sjpadgett@gmail.com>
  * @license            https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
@@ -42,9 +42,9 @@ class FhirConditionService extends FhirServiceBase implements IResourceUSCIGProf
     use VersionedProfileTrait;
     use MappedServiceCodeTrait;
 
-    private ConditionService $conditionService;
+    private readonly ConditionService $conditionService;
 
-    private FhirConditionProblemListItemService $problemListItemService;
+    private readonly FhirConditionProblemListItemService $problemListItemService;
 
     public function __construct()
     {

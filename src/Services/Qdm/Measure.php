@@ -99,8 +99,8 @@ class Measure extends AbstractType
     {
         parent::__construct($measure);
         // $this->id = ($measure['_id'] ?? [])['oid'] ?? '';
-        // calculation_method is the bundle's own. Every measure in the 2023-2025 bundles is
-        // PATIENT based; forcing EPISODE_OF_CARE here used to change their results.
+        // calculation_method is the bundle's own, which says PATIENT for every measure. MeasureCalculator
+        // does not rely on it: it tells from the CQL whether a measure counts patients or visits.
 
         // $this->_measure = $measure;
         $this->population_sets = [];

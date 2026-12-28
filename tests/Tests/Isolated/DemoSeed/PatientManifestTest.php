@@ -14,6 +14,7 @@ declare(strict_types=1);
 
 namespace OpenEMR\Tests\Isolated\DemoSeed;
 
+use OpenEMR\Common\Utils\Json;
 use OpenEMR\DemoSeed\Import\ImportedPatient;
 use OpenEMR\DemoSeed\Import\ImportException;
 use OpenEMR\DemoSeed\Import\PatientManifest;
@@ -65,7 +66,7 @@ final class PatientManifestTest extends TestCase
     public function testRefusesAnOlderManifestWithoutASite(): void
     {
         $row = ['pid' => 3, ...$this->patient(3)->synthea->toArray()];
-        $this->filesystem->dumpFile($this->path, json_encode([$row], JSON_THROW_ON_ERROR));
+        $this->filesystem->dumpFile($this->path, Json::encode([$row]));
 
         $this->expectException(ImportException::class);
         $this->expectExceptionMessage('is from an older loader');
@@ -78,7 +79,7 @@ final class PatientManifestTest extends TestCase
         $row = ['pid' => 3, ...$this->patient(3)->synthea->toArray()];
         $this->filesystem->dumpFile(
             $this->path,
-            json_encode(['site' => 'default', 'patients' => [$row]], JSON_THROW_ON_ERROR),
+            Json::encode(['site' => 'default', 'patients' => [$row]]),
         );
 
         $this->expectException(ImportException::class);
@@ -92,7 +93,7 @@ final class PatientManifestTest extends TestCase
         $row = ['pid' => 0, 'uuid' => '00000000-0000-4000-8000-000000000000', ...$this->patient(3)->synthea->toArray()];
         $this->filesystem->dumpFile(
             $this->path,
-            json_encode(['site' => 'default', 'patients' => [$row]], JSON_THROW_ON_ERROR),
+            Json::encode(['site' => 'default', 'patients' => [$row]]),
         );
 
         try {

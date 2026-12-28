@@ -543,7 +543,7 @@ function ippfLoadColumnData(string $key, array $row, int $quantity = 1): void
     $areport[$key]['.prp'] = $row['pid'];
 
   // Increment the correct sex category.
-    if (strcasecmp((string) $row['sex'], 'Male') === 0) {
+    if (strcasecmp((string) $row['sex'], 'Male') == 0) {
         $areport[$key]['.men'] += $quantity;
     } else {
         $areport[$key]['.wom'] += $quantity;
@@ -771,7 +771,7 @@ function process_ippf_code($row, string $code, $quantity = 1): void
 
   // OK we now have the reporting key for this issue.
     ippfLoadColumnData($key, $row, $quantity);
-} // end function process_ippf_code()
+}
 
 // This is called for each MA service code that is selected.
 //
@@ -1242,7 +1242,7 @@ if ($_POST['form_submit']) {
         }
 
         if (
-            in_array($askey, ['regdate', 'sex', 'DOB', 'lname', 'fname', 'mname', 'contrastart', 'referral_source'])
+            in_array($askey, ['regdate', 'sex', 'DOB', 'lname', 'fname', 'mname', 'contrastart', 'referral_source'], true)
         ) {
             continue;
         }
@@ -1657,7 +1657,7 @@ selreport();
     <?php if ($form_output == 2) { ?>
  var win = top.printLogPrint ? top : opener.top;
  win.printLogPrint(window);
-<?php } ?>
+    <?php } ?>
 </script>
 
 </body>

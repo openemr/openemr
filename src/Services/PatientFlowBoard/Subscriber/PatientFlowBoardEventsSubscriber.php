@@ -8,7 +8,7 @@
  * @link      https://www.open-emr.org
  * @author    Stephen Nielson <stephen@nielson.org>
  * @author    Terry Hill <terry@lillysystems.com>
- * @copyright Copyright (C) 2015 Terry Hill <terry@lillysystems.com>
+ * @copyright Copyright (c) 2015 Terry Hill <terry@lillysystems.com>
  * @copyright Copyright (c) 2021 Stephen Nielson <stephen@nielson.org>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
@@ -60,11 +60,6 @@ class PatientFlowBoardEventsSubscriber implements EventSubscriberInterface
         }
     }
 
-    /**
-     * @param $tracker_id
-     * @param $percentage
-     * @param $yearly_limit
-     */
     private function random_drug_test($tracker_id, int $percentage, int $yearly_limit): void
     {
 

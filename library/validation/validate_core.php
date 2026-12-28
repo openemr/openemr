@@ -53,7 +53,7 @@ function validateUsingPageRules($fileNamePath): void
     print '<!--Page Form Validations-->';
 // if we would like to get all the page forms rules we need to call collectValidationPageRules($title) this way there is a
     $collectThis = collectValidationPageRules($path);
-    if ($collectThis) {
+    if ($collectThis !== []) {
         print '<!---Start of page  form validation-->';
         print '<!--//include new rules of submitme functionallity-->';
         echo("\r\n");

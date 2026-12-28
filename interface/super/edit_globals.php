@@ -19,7 +19,6 @@
  */
 
 require_once("../globals.php");
-require_once("../../custom/code_types.inc.php");
 require_once(\OpenEMR\Core\OEGlobalsBag::getInstance()->getSrcDir() . "/globals.inc.php");
 
 /** @var array<string,array<string,array<int,mixed>>> $GLOBALS_METADATA */
@@ -30,6 +29,7 @@ use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Auth\AuthHash;
+use OpenEMR\Common\CodeTypes\CodeTypeRegistry;
 use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Http\CurrentRequest;
@@ -489,9 +489,9 @@ function checkBackgroundServices(): void
             <div class="col-sm-12 px-0">
                 <?php if ($userMode) { ?>
                 <form method='post' name='theform' id='theform' class='form-horizontal' action='edit_globals.php?mode=user' onsubmit='return top.restoreSession()'>
-                    <?php } else { ?>
+                <?php } else { ?>
                     <form method='post' name='theform' id='theform' class='form-horizontal' action='edit_globals.php' onsubmit='return top.restoreSession()'>
-                        <?php } ?>
+                <?php } ?>
                         <input type="hidden" name="csrf_token_form" value="<?php echo CsrfUtils::collectCsrfToken(session: $session); ?>" />
                         <div class="clearfix">
                             <div class="btn-group oe-margin-b-10">
@@ -708,7 +708,7 @@ function checkBackgroundServices(): void
 
                                                     echo "  </select>\n";
                                                 } elseif ($fldtype == GlobalSetting::DATA_TYPE_CODE_TYPES) {
-                                                    global $code_types;
+                                                    $code_types = CodeTypeRegistry::codeTypes();
                                                     echo "  <select class='form-control' name='form_$i' id='form_$i'>\n";
                                                     foreach (array_keys($code_types) as $code_key) {
                                                         $codeLabel = is_string($code_types[$code_key]['label'] ?? null) ? $code_types[$code_key]['label'] : '';
@@ -765,6 +765,7 @@ function checkBackgroundServices(): void
                                                         ['card_abrev' => 'card_treatment_preferences', 'card_name' => 'Treatment Intervention Preferences'],
                                                         ['card_abrev' => 'card_care_plan', 'card_name' => 'Care Plan'],
                                                         ['card_abrev' => 'card_patient_flags', 'card_name' => 'Patient Flags'],
+                                                        ['card_abrev' => 'card_tasks', 'card_name' => 'Tasks'],
                                                     ];
                                                     echo "  <select multiple class='form-control' name='form_{$i}[]' id='form_{$i}[]' size='14'>\n";
                                                     foreach ($res as $row) {
@@ -882,7 +883,7 @@ function checkBackgroundServices(): void
                                                         }
 
                                                         echo ">";
-                                                        if ($h === 0) {
+                                                        if ($h == 0) {
                                                             echo "12 AM";
                                                         } elseif ($h < 12) {
                                                             echo "$h AM";
@@ -946,7 +947,7 @@ function checkBackgroundServices(): void
     </div>
     <?php
     $post_srch_desc = $_POST['srch_desc'] ?? '';
-    if (!empty($post_srch_desc) && $srch_item === 0) {
+    if (!empty($post_srch_desc) && $srch_item == 0) {
         echo "<script>alert(" . js_escape($post_srch_desc . " - " . xl('search term was not found, please try another search')) . ");</script>";
     }
     ?>

@@ -72,8 +72,7 @@ class ModuleconfigController extends AbstractActionController
     {
         // these modules need to be activated before this module can be installed
         $dependedModules = [
-            'Ccr'
-            ,'Immunization'
+            'Immunization'
             ,'Syndromicsurveillance'
             , 'Documents'       // Handles the saving and retrieving of embedded documents in this module.
         ];

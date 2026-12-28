@@ -5,7 +5,7 @@
  *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
- * @copyright Copyright Medical Information Integration,LLC <info@mi-squared.com>
+ * @copyright Copyright (c) Medical Information Integration,LLC <info@mi-squared.com>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
@@ -31,13 +31,13 @@ class C_FormPainMap extends C_AbstractClickmap
      *
      * @var string
      */
-    static $FORM_TITLE = "Graphical Pain Map";
+    public static $FORM_TITLE = "Graphical Pain Map";
     /**
      * The 'code' of the form, also used when calling addform().
      *
      * @var string
      */
-    static $FORM_CODE = "painmap";
+    public static $FORM_CODE = "painmap";
 
     /* initializer, just calls parent's initializer. */
     public function __construct()
@@ -48,6 +48,7 @@ class C_FormPainMap extends C_AbstractClickmap
     /**
      * @brief Overrides parent to gate the form load on session-patient ownership
      *  before delegating to parent::view_action().
+     * @param int|string|null $form_id The form's id; anything not numeric opens a new form.
      */
     public function view_action($form_id): string
     {

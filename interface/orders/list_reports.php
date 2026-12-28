@@ -405,7 +405,7 @@ function doWait(e){
                     ] as $key => $value
                 ) {
                     echo "<option value='" . attr($key) . "'";
-                    if ($key === $form_reviewed) {
+                    if ($key == $form_reviewed) {
                         echo " selected";
                     }
                     echo ">" . text($value) . "</option>\n";

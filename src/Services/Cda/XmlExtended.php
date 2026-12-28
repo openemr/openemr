@@ -41,7 +41,7 @@ class XmlExtended extends Xml implements ReaderInterface
         $this->directory = dirname($filename);
 
         set_error_handler(
-            function ($error, $message = '') use ($filename): void {
+            function ($error, $message = '') use ($filename): never {
                 throw new RuntimeException(
                     sprintf('Error reading XML file "%s": %s', $filename, $message),
                     $error
@@ -73,7 +73,7 @@ class XmlExtended extends Xml implements ReaderInterface
         $this->reader->XML($string, null, LIBXML_COMPACT | LIBXML_PARSEHUGE);
         $this->directory = null;
         set_error_handler(
-            function ($error, $message = ''): void {
+            function ($error, $message = ''): never {
                 throw new RuntimeException(
                     sprintf('Error reading XML string: %s', $message),
                     $error

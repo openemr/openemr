@@ -149,7 +149,7 @@ $oemr_ui = new OemrUI($arrOeUiSettings);
                                             <table class="table border-0">
                                                 <tr>
                                                     <td>
-                                                        <span class='font-weight-bold'><?php echo xlt('Enter Recipient\'s Direct Address');?>: </span>
+                                                        <span class='font-weight-bold'><?php echo xlt("Enter Recipient's Direct Address");?>: </span>
                                                         <input type="text" size="64" name="ccr_send_to" id="ccr_send_to" value="" />
                                                         <input type="hidden" name="ccr_sent_by" id="ccr_sent_by" value="user" />
                                                         <button type="button" class="viewCCR_transmit btn btn-primary btn-send-msg btn-sm" value="<?php echo xla('Send CCR'); ?>"><?php echo xlt('Send CCR'); ?></button>
@@ -161,7 +161,7 @@ $oemr_ui = new OemrUI($arrOeUiSettings);
                                             </table>
                                         </div>
                                     </div>
-                                    <?php } ?>
+                                <?php } ?>
                             </div>
                         </fieldset>
                         <hr/>
@@ -182,7 +182,7 @@ $oemr_ui = new OemrUI($arrOeUiSettings);
                                         <div class="form-row mt-3">
                                             <div class="col-12">
                                                 <label for="" class="font-weight-bold">
-                                                    <?php echo xlt('Enter Recipient\'s Direct Address');?>:
+                                                    <?php echo xlt("Enter Recipient's Direct Address");?>:
                                                 </label>
                                             </div>
                                             <div class="col-md">
@@ -382,7 +382,7 @@ $oemr_ui = new OemrUI($arrOeUiSettings);
 
                                         while ($result = sqlFetchArray($res)) {
                                             if ($result["form_name"] == "New Patient Encounter") {
-                                                if ($isfirst === 0) {
+                                                if ($isfirst == 0) {
                                                     foreach ($registry_form_name as $var) {
                                                         if ($toprint = ($html_strings[$var] ?? '')) {
                                                             foreach ($toprint as $var) {

@@ -463,7 +463,7 @@ if ($exclude_policy != "") {
         </form>
 
         <?php
-        if ($res) {
+        if ($res !== []) {
             EDI270::showElig($res, $X12info, $segTer, $compEleSep);
         }
         ?>

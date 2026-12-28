@@ -7,8 +7,8 @@
  * @link       https://www.open-emr.org
  * @author     Stephen Nielson <stephen@nielson.org>
  * @author     Jerry Padgett <sjpadgett@gmail.com>
- * @copyright  Copyright (c) 2021 Stephen Nielson <stephen@nielson.org>
- * @copyright  Copyright (c) 2025 Jerry Padgett <sjpadgett@gmail.com>
+ * @copyright Copyright (c) 2021 Stephen Nielson <stephen@nielson.org>
+ * @copyright Copyright (c) 2025 Jerry Padgett <sjpadgett@gmail.com>
  * @license    https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
@@ -48,7 +48,7 @@ class FhirCarePlanService extends FhirServiceBase implements IResourceUSCIGProfi
     use FhirBulkExportDomainResourceTrait;
     use VersionedProfileTrait;
 
-    private CarePlanService $service;
+    private readonly CarePlanService $service;
 
     const USCGI_PROFILE_URI = 'http://hl7.org/fhir/us/core/StructureDefinition/us-core-careplan';
 
@@ -381,9 +381,9 @@ class FhirCarePlanService extends FhirServiceBase implements IResourceUSCIGProfi
             // Ensure activity status is consistent with CarePlan status
             // If CarePlan is completed/revoked/entered-in-error, activities should not be active
             $carePlanStatus = $dataRecord['plan_status'] ?? '';
-            if (in_array(strtolower($carePlanStatus), ['completed', 'revoked', 'entered-in-error'])) {
+            if (in_array(strtolower($carePlanStatus), ['completed', 'revoked', 'entered-in-error'], true)) {
                 // Override active statuses to match the completed plan
-                if (in_array($activityStatus, ['not-started', 'scheduled', 'in-progress', 'on-hold'])) {
+                if (in_array($activityStatus, ['not-started', 'scheduled', 'in-progress', 'on-hold'], true)) {
                     $activityStatus = 'completed';
                 }
             }

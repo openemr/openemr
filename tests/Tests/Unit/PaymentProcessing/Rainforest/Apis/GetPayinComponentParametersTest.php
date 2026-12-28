@@ -16,6 +16,7 @@ namespace OpenEMR\Tests\Unit\PaymentProcessing\Rainforest\Apis;
 
 use JsonException;
 use Nyholm\Psr7\Factory\Psr17Factory;
+use OpenEMR\Common\Utils\Json;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\PaymentProcessing\Rainforest\Apis\GetPayinComponentParameters;
 use PHPUnit\Framework\TestCase;
@@ -55,11 +56,11 @@ final class GetPayinComponentParametersTest extends TestCase
 
     public function testThrowsOnZeroAmount(): void
     {
-        $request = $this->buildRequest(json_encode([
+        $request = $this->buildRequest(Json::encode([
             'dollars' => '0.00',
             'patientId' => '123',
             'encounters' => [],
-        ], JSON_THROW_ON_ERROR));
+        ]));
         $bag = $this->createMock(OEGlobalsBag::class);
 
         $this->expectException(UnexpectedValueException::class);
@@ -69,11 +70,11 @@ final class GetPayinComponentParametersTest extends TestCase
 
     public function testThrowsOnNegativeAmount(): void
     {
-        $request = $this->buildRequest(json_encode([
+        $request = $this->buildRequest(Json::encode([
             'dollars' => '-5.00',
             'patientId' => '123',
             'encounters' => [],
-        ], JSON_THROW_ON_ERROR));
+        ]));
         $bag = $this->createMock(OEGlobalsBag::class);
 
         $this->expectException(UnexpectedValueException::class);

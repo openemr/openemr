@@ -22,7 +22,7 @@ if (!AclMain::aclCheckCore('admin', 'acl', '', 'write')) {
 @set_time_limit(600);
 
 require_once('../profiler.inc.php');
-$profiler = new Profiler(true,true);
+$profiler = new Profiler(true, true);
 
 require_once("gacl_admin.inc.php");
 
@@ -49,12 +49,12 @@ $query = '
 				d.value AS d_value, d.name AS d_name,
 				e.value AS e_value, e.name AS e_name,
 				f.value AS f_value, f.name AS f_name
-	FROM		'. $gacl_api->_db_table_prefix .'aco_sections a
-	LEFT JOIN	'. $gacl_api->_db_table_prefix .'aco b ON a.value=b.section_value,
-				'. $gacl_api->_db_table_prefix .'aro_sections c
-	LEFT JOIN	'. $gacl_api->_db_table_prefix .'aro d ON c.value=d.section_value,
-				'. $gacl_api->_db_table_prefix .'axo_sections e
-	LEFT JOIN	'. $gacl_api->_db_table_prefix .'axo f ON e.value=f.section_value
+	FROM		' . $gacl_api->_db_table_prefix . 'aco_sections a
+	LEFT JOIN	' . $gacl_api->_db_table_prefix . 'aco b ON a.value=b.section_value,
+				' . $gacl_api->_db_table_prefix . 'aro_sections c
+	LEFT JOIN	' . $gacl_api->_db_table_prefix . 'aro d ON c.value=d.section_value,
+				' . $gacl_api->_db_table_prefix . 'axo_sections e
+	LEFT JOIN	' . $gacl_api->_db_table_prefix . 'axo f ON e.value=f.section_value
 	ORDER BY	a.value, b.value, c.value, d.value, e.value, f.value';
 
 
@@ -87,7 +87,7 @@ foreach ($rows as $row) {
     $acl_check_time = ($acl_check_end_time - $acl_check_begin_time) * 1000;
     $total_acl_check_time += $acl_check_time;
 
-    if ($aco_section_name != $tmp_aco_section_name OR $aco_name != $tmp_aco_name) {
+    if ($aco_section_name != $tmp_aco_section_name or $aco_name != $tmp_aco_name) {
         $display_aco_name = "$aco_section_name > $aco_name";
     } else {
         $display_aco_name = "";
@@ -130,17 +130,16 @@ $smarty->assign("total_acl_check_time", ($total_acl_check_time ?? null));
 if ($total_rows > 0) {
     $avg_acl_check_time = $total_acl_check_time / $total_rows;
 }
-$smarty->assign("avg_acl_check_time", number_format((($avg_acl_check_time ?? 0) + 0) ,2));
+$smarty->assign("avg_acl_check_time", number_format((($avg_acl_check_time ?? 0) + 0), 2));
 
 $smarty->assign("paging_data", $gacl_api->get_paging_data($rs));
 
-$smarty->assign("return_page", $_SERVER['PHP_SELF'] );
+$smarty->assign("return_page", $_SERVER['PHP_SELF']);
 
-$smarty->assign('current','acl_test');
+$smarty->assign('current', 'acl_test');
 $smarty->assign('page_title', '3-dim. ACL Test');
 
-$smarty->assign("phpgacl_version", $gacl_api->get_version() );
-$smarty->assign("phpgacl_schema_version", $gacl_api->get_schema_version() );
+$smarty->assign("phpgacl_version", $gacl_api->get_version());
+$smarty->assign("phpgacl_schema_version", $gacl_api->get_schema_version());
 
 $smarty->display('phpgacl/acl_test3.tpl');
-?>

@@ -680,12 +680,12 @@ if (count($dataSheet) > 0) {
         //All CQM Measures taken here
         foreach ($CQMeausesArr as $cqmKey => $cqmVal) {
             //DENEXCEP(Denominator Exception not needed for some rules are skipping here)
-            if ((in_array($row['cqm_nqf_code'], $denExcepNotNeedRules) ) && ($cqmKey == "exception_patients")) {
+            if ((in_array($row['cqm_nqf_code'], $denExcepNotNeedRules) ) && ($cqmKey === "exception_patients")) {
                 continue;
             }
 
             //get Itemized Data
-            if ($cqmKey == "init_patients") {
+            if ($cqmKey === "init_patients") {
                 $itemPatArr = collectItemizedPatientsCdrReport($report_id, $itemized_test_id, $cqmItemizedArr[$cqmKey]);
             } else {
                 $itemPatArr = collectItemizedPatientsCdrReport($report_id, $itemized_test_id, $cqmItemizedArr[$cqmKey], $numerator_label);
@@ -914,12 +914,12 @@ if (count($dataSheet) > 0) {
         //All CQM Measures taken here
         foreach ($CQMeausesArr as $cqmKey => $cqmVal) {
             //DENEXCEP(Denominator Exception not needed for some rules are skipping here)
-            if ((in_array($row['cqm_nqf_code'], $denExcepNotNeedRules) ) && ($cqmKey == "exception_patients")) {
+            if ((in_array($row['cqm_nqf_code'], $denExcepNotNeedRules) ) && ($cqmKey === "exception_patients")) {
                 continue;
             }
 
             //cqm 0024 alllowing only nuemerator 2 and numerator 3 for ipp1,ipp2 and 1pp3 to avoid repeatation
-            if ($row['cqm_nqf_code'] == '0024' && ($row['numerator_label'] == "Numerator 2" || $row['numerator_label'] == "Numerator 3") && $cqmKey != 'numer_patients') {
+            if ($row['cqm_nqf_code'] == '0024' && ($row['numerator_label'] == "Numerator 2" || $row['numerator_label'] == "Numerator 3") && $cqmKey !== 'numer_patients') {
                 continue;
             }
 
@@ -929,7 +929,7 @@ if (count($dataSheet) > 0) {
 
 
             //get Itemized Data
-            if ($cqmKey == "init_patients") {
+            if ($cqmKey === "init_patients") {
                 $itemPatArr = collectItemizedPatientsCdrReport($report_id, $itemized_test_id, $cqmItemizedArr[$cqmKey]);
             } else {
                 $itemPatArr = collectItemizedPatientsCdrReport($report_id, $itemized_test_id, $cqmItemizedArr[$cqmKey], $numerator_label);

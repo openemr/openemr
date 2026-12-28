@@ -215,7 +215,7 @@ if ($_REQUEST['providerid']) {
     // Actually we could do this in the display loop instead.
     $inoffice = false;
     for ($i = 0; $i < $slotcount; ++$i) {
-        if ($i % $slotsperday === 0) {
+        if (($i % $slotsperday) == 0) {
             $inoffice = false;
         }
 

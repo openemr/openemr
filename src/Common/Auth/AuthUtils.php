@@ -47,18 +47,29 @@ use MyMailer;
 use OpenEMR\Common\Acl\AclExtended;
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Auth\AuthHash;
+use OpenEMR\Common\Auth\Oidc\Identity\ExternalIdentityMapping;
+use OpenEMR\Common\Auth\Oidc\Session\OidcSessionHelper;
 use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Logging\EventAuditLogger;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Common\Utils\RandomGenUtils;
+use OpenEMR\Common\Utils\ValidationUtils;
 use OpenEMR\Common\Uuid\UuidRegistry;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Services\UserService;
 use SensitiveParameter;
 use SodiumException;
+use Symfony\Component\HttpFoundation\Session\SessionInterface;
 
 class AuthUtils
 {
+    /**
+     * Starts the authPass of every OIDC session. Releases that do not check
+     * the session's token compare authPass with the bare password hash, so
+     * they end the session instead of accepting it.
+     */
+    private const OIDC_AUTH_PASS_PREFIX = 'oidc:';
+
     private $loginAuth = false; // standard login authentication
     private $apiAuth = false;   // api login authentication
     private $portalApiAuth = false;   // patient portal api login authentication
@@ -66,7 +77,13 @@ class AuthUtils
 
     private readonly AuthHash $authHashAuth; // Store the private AuthHash instance.
 
-    private $errorMessage; // Error messages (in updatePassword() function)
+    private string $errorMessage = ''; // Error messages (in updatePassword() function)
+
+    /** The force_new_password value an administrator's reset writes, or null to leave it as it is. */
+    private ?bool $requiredAfterReset = null;
+
+    /** The stored hash the last confirmPassword() call verified, or null when it verified none. */
+    private ?string $verifiedHash = null;
 
     private $userId;       // Stores user id for api to retrieve (in confirmPassword() function)
     private $userGroup;    // Stores user group for api to retrieve (in confirmPassword() function)
@@ -456,6 +473,7 @@ class AuthUtils
                 return false;
             }
             // Second, authentication
+            $this->verifiedHash = null;
             if (!AuthHash::passwordVerify($password, $userSecure['password'])) {
                 if ($this->loginAuth || $this->apiAuth) {
                     // Utilize this during logins (and not during standard password checks within openemr such as esign)
@@ -466,6 +484,7 @@ class AuthUtils
                 $this->clearFromMemory($password);
                 return false;
             }
+            $this->verifiedHash = is_string($userSecure['password']) ? $userSecure['password'] : null;
         }
 
         // check for rehash
@@ -474,8 +493,17 @@ class AuthUtils
             if ($this->authHashAuth->passwordNeedsRehash($userSecure['password'])) {
                 // Hash needs updating, so create a new hash, and replace the old one
                 $newHash = $this->rehashPassword($username, $password);
-                // store the rehash
-                QueryUtils::sqlStatementThrowException("UPDATE `users_secure` SET `password` = ? WHERE `id` = ?", [$newHash, $userSecure['id']], noLog: true);
+                // Store the rehash only over the hash just verified, so the update
+                // can't put back a password that changed since (a required change, say).
+                QueryUtils::sqlStatementThrowException('UPDATE `users_secure` SET `password` = ? WHERE `id` = ? AND `password` = ?', [$newHash, $userSecure['id'], $userSecure['password']], noLog: true);
+                if (QueryUtils::affectedRows() !== 1) {
+                    // The password changed after it was verified, so this sign-in used a superseded one.
+                    EventAuditLogger::getInstance()->newEvent($event, $username, $authGroup, 0, $beginLog . ': ' . $ip['ip_string'] . '. user password changed during sign-in');
+                    $this->clearFromMemory($password);
+                    $this->clearFromMemory($newHash);
+                    return false;
+                }
+                $this->verifiedHash = $newHash;
             }
         }
 
@@ -513,6 +541,7 @@ class AuthUtils
                 error_log('OpenEMR Error : OpenEMR is not working because broken function.');
                 die("OpenEMR Error : OpenEMR is not working because broken function.");
             }
+            MfaEnrollmentGate::awaitDecision(SessionWrapperFactory::getInstance()->getActiveSession());
             self::setUserSessionVariables($username, $hash, $userInfo, $authGroup);
             EventAuditLogger::getInstance()->newEvent('login', $username, $authGroup, 1, "success: " . $ip['ip_string']);
         } elseif ($this->apiAuth) {
@@ -524,6 +553,16 @@ class AuthUtils
             EventAuditLogger::getInstance()->newEvent('auth', $username, $authGroup, 1, "Auth success: " . $ip['ip_string']);
         }
         return true;
+    }
+
+    /**
+     * Have the next updatePassword() call, when it is an administrator's reset
+     * of another user's password, also set users_secure.force_new_password to
+     * $required in the same write. A refused reset then changes neither.
+     */
+    public function requireNewPasswordAfterReset(bool $required): void
+    {
+        $this->requiredAfterReset = $required;
     }
 
     /**
@@ -554,9 +593,17 @@ class AuthUtils
             return false;
         }
 
-        $userSQL = "SELECT `password`, `password_history1`, `password_history2`, `password_history3`, `password_history4`" .
-            " FROM `users_secure`" .
-            " WHERE `id` = ?";
+        $userSQL = <<<'SQL'
+            SELECT
+                `password`,
+                `password_history1`,
+                `password_history2`,
+                `password_history3`,
+                `password_history4`,
+                `force_new_password`
+            FROM `users_secure`
+            WHERE `id` = ?
+            SQL;
         $userInfo = QueryUtils::querySingleRow($userSQL, [$targetUser], log: false);
 
         // Verify the active user's password
@@ -752,6 +799,16 @@ class AuthUtils
                 return false;
             }
 
+            // A required change has to replace the password, whatever the
+            // reuse setting below.
+            $requiredChange = $changingOwnPassword && ForcedPasswordChange::isSet($userInfo['force_new_password'] ?? null);
+            if ($requiredChange && AuthHash::passwordVerify($newPwd, $userInfo['password'])) {
+                $this->errorMessage = xl('Choose a password different from your current one.');
+                $this->clearFromMemory($newPwd);
+                EventAuditLogger::getInstance()->newEvent($event, $session->get('authUser'), $session->get('authProvider'), 0, $beginLogFail . ' Required change reused the current password');
+                return false;
+            }
+
             if ((OEGlobalsBag::getInstance()->get('password_history') != 0) && (check_integer(OEGlobalsBag::getInstance()->get('password_history')))) {
                 // password reuse disallowed
                 $pass_reuse_fail = false;
@@ -794,6 +851,16 @@ class AuthUtils
             $updateSQL .= ", `login_fail_counter` = 0";
             $updateSQL .= ", `last_login_fail` = null";
             $updateSQL .= ", `auto_block_emailed` = 0";
+            // The user's own new password meets a change an administrator
+            // required. An administrator's reset writes the requirement set
+            // with requireNewPasswordAfterReset() in this same statement, so
+            // no reader ever sees the password without its requirement.
+            if ($changingOwnPassword) {
+                $updateSQL .= ', `force_new_password` = 0';
+            } elseif ($this->requiredAfterReset !== null) {
+                $updateSQL .= ', `force_new_password` = ?';
+                $updateParams[] = $this->requiredAfterReset ? 1 : 0;
+            }
             $updateSQL .= ", `password` = ?";
             $updateParams[] = $newHash;
             if (OEGlobalsBag::getInstance()->get('password_history') != 0) {
@@ -807,8 +874,15 @@ class AuthUtils
                 $updateParams[] = $userInfo['password_history3'];
             }
 
-            $updateSQL .= " WHERE `id` = ?";
+            // Write only over the row the checks above read. A password or
+            // requirement changed since then, by an administrator's reset
+            // or by another change, makes this write match nothing, so a
+            // stale update can't replace a newer password or clear a newer
+            // requirement.
+            $updateSQL .= ' WHERE `id` = ? AND `password` = ? AND `force_new_password` = ?';
             $updateParams[] = $targetUser;
+            $updateParams[] = $userInfo['password'];
+            $updateParams[] = ForcedPasswordChange::isSet($userInfo['force_new_password'] ?? null) ? 1 : 0;
 
             // Password write + OAuth2 token revocations must succeed or
             // fail together. Without the transaction, a UUID lookup or
@@ -850,6 +924,12 @@ class AuthUtils
                     // calls exit(1) on failure never returns, which
                     // would leave the transaction dangling.
                     QueryUtils::sqlStatementThrowException($updateSQL, $updateParams, noLog: true);
+                    if (QueryUtils::affectedRows() !== 1) {
+                        throw new \RuntimeException(
+                            'The password of user id=' . $targetUserId
+                                . ' changed while this update was checked. Password update rolled back.'
+                        );
+                    }
                     $userUuidRow = QueryUtils::querySingleRow(
                         "SELECT `uuid` FROM `users` WHERE `id` = ?",
                         [$targetUserId]
@@ -871,17 +951,7 @@ class AuthUtils
                                 . ' — users.uuid resolution failed. Password update rolled back.'
                         );
                     }
-                    $userUuidStr = UuidRegistry::uuidToString($userUuidBytes);
-                    QueryUtils::sqlStatementThrowException(
-                        "UPDATE `api_refresh_token` SET `revoked` = 1 "
-                            . "WHERE `user_id` = ? AND `revoked` = 0",
-                        [$userUuidStr]
-                    );
-                    QueryUtils::sqlStatementThrowException(
-                        "UPDATE `api_token` SET `revoked` = 1 "
-                            . "WHERE `user_id` = ? AND `revoked` = 0",
-                        [$userUuidStr]
-                    );
+                    self::revokeOAuthTokensForUserUuid(UuidRegistry::uuidToString($userUuidBytes));
                 });
             } catch (\RuntimeException | \InvalidArgumentException $e) {
                 // Honour updatePassword's bool + errorMessage contract
@@ -907,7 +977,7 @@ class AuthUtils
             // rollback leaves authPass matching the still-persisted
             // old hash.
             if ($changingOwnPassword) {
-                $session->set('authPass', $newHash);
+                $session->set('authPass', self::expectedAuthPass($session, $newHash));
             }
         }
 
@@ -917,10 +987,7 @@ class AuthUtils
         return true;
     }
 
-    /**
-     * @return mixed
-     */
-    public function getErrorMessage()
+    public function getErrorMessage(): string
     {
         return $this->errorMessage;
     }
@@ -971,10 +1038,48 @@ class AuthUtils
                 && is_string($authDB['password']) && $authDB['password'] !== '' && $authDB['password'] !== '0'
                 && is_string($authPass)
                 && $session->get('authUser') === $authDB['username']
-                && hash_equals($authDB['password'], $authPass);
+                && hash_equals(self::expectedAuthPass($session, $authDB['password']), $authPass);
         }
 
         return false;
+    }
+
+    /**
+     * The authPass this session must hold for a user whose stored password hash is $hash.
+     */
+    private static function expectedAuthPass(SessionInterface $session, string $hash): string
+    {
+        return (new OidcSessionHelper($session))->isOidcSession() ? self::OIDC_AUTH_PASS_PREFIX . $hash : $hash;
+    }
+
+    /**
+     * Whether an OAuth sign-in that confirmPassword() just confirmed must be refused
+     * until the user picks a new password. It refuses when a change is required, and
+     * when the password changed after it was verified, so the requirement read always
+     * belongs to the password that was checked. A user whose password lives in a
+     * directory (LDAP) has no local password to change.
+     */
+    public function oauthSignInNeedsPasswordChange(?string $username): bool
+    {
+        if ($username !== null && $username !== '' && self::useActiveDirectory($username)) {
+            return false;
+        }
+        $userId = $this->getUserId();
+        if ($this->verifiedHash === null || (!is_int($userId) && !is_string($userId))) {
+            return true;
+        }
+        $row = QueryUtils::querySingleRow(
+            'SELECT `password`, `force_new_password` FROM `users_secure` WHERE `id` = ?',
+            [$userId],
+            log: false
+        );
+        if (!is_array($row)) {
+            return true;
+        }
+        $stored = $row['password'] ?? null;
+        return !is_string($stored)
+            || !hash_equals($this->verifiedHash, $stored)
+            || ForcedPasswordChange::isSet($row['force_new_password'] ?? null);
     }
 
     /**
@@ -1276,13 +1381,15 @@ class AuthUtils
      * expiry when the first factor was a password. authCheckSession() checks
      * the active flag and password hash at completion. Logs a refusal as a
      * failed login.
+     *
+     * @param ?string $lapsed why the identity provider's token behind the first factor no longer stands
      */
-    public function mayResumeHeldLogin(PendingMfaLogin $pending): bool
+    public function mayResumeHeldLogin(PendingMfaLogin $pending, ?string $lapsed = null): bool
     {
-        if ($this->isLoginIpBlocked($pending->username)) {
+        if ($this->isLoginIpBlocked($pending)) {
             return false;
         }
-        $reason = $this->heldLoginRefusal($pending);
+        $reason = $lapsed ?? $this->heldLoginRefusal($pending);
         if ($reason === null) {
             return true;
         }
@@ -1294,9 +1401,10 @@ class AuthUtils
     /**
      * Whether logins from the caller's IP address are blocked, by hand or by
      * its failed-login count, as confirmPassword() checks. Logs a refusal as a
-     * failed login for $username.
+     * failed login, and counts it as one unless the first factor was OIDC, as
+     * isExternalLoginAllowed() does.
      */
-    private function isLoginIpBlocked(string $username): bool
+    private function isLoginIpBlocked(PendingMfaLogin $pending): bool
     {
         $ip = collectIpAddresses();
         $this->setupIpLoginFailedCounter($ip['ip']);
@@ -1304,11 +1412,13 @@ class AuthUtils
         if ($result['pass']) {
             return false;
         }
-        $this->incrementIpLoginFailedCounter($ip['ip']);
+        if ($pending->firstFactor !== FirstFactor::Oidc) {
+            $this->incrementIpLoginFailedCounter($ip['ip']);
+        }
         $reason = $result['force_block']
             ? 'IP address has been manually blocked'
             : 'IP address exceeded maximum number of failed logins';
-        EventAuditLogger::getInstance()->newEvent('login', $username, '', 0, 'failure: ' . $ip['ip_string'] . '. ' . $reason);
+        EventAuditLogger::getInstance()->newEvent('login', $pending->username, '', 0, 'failure: ' . $ip['ip_string'] . '. ' . $reason);
         if ($result['email_notification']) {
             $this->notifyIpBlock($ip['ip'], $ip['ip_string']);
         }
@@ -1326,8 +1436,8 @@ class AuthUtils
         if (!is_array(AclExtended::aclGetGroupTitles($pending->username))) {
             return 'user not in any phpGACL groups';
         }
-        if ($pending->firstFactor === FirstFactor::GoogleSignIn) {
-            // Google sign-in checks neither the lockout nor password expiry.
+        if ($pending->firstFactor->isExternal()) {
+            // External sign-ins check neither the lockout nor password expiry.
             return null;
         }
         $lockout = $this->checkLoginFailedCounter($pending->username);
@@ -1988,10 +2098,59 @@ class AuthUtils
     }
 
     /**
-     * Validates a google ID token and returns true on success. If validation
-     * fails, return false.
+     * Signs a user in with a Google ID token and reports only success.
+     * Use signInWithGoogle(), which also returns the identity.
      */
     public static function verifyGoogleSignIn(#[\SensitiveParameter] $token): bool
+    {
+        return self::signInWithGoogle(is_string($token) ? $token : '') instanceof GoogleIdentity;
+    }
+
+    /**
+     * Signs a user in with a Google ID token: on success, the token's linked
+     * user becomes the session's user. Returns null when validation fails.
+     * Only the login may call this; to re-confirm the signed-in user, as
+     * e-signing does, use confirmGoogleSignInFor(), which changes no session.
+     */
+    public static function signInWithGoogle(#[\SensitiveParameter] string $token): ?GoogleIdentity
+    {
+        $identity = self::verifyGoogleIdentity($token);
+        if (!$identity instanceof GoogleIdentity) {
+            return null;
+        }
+
+        // drumroll... the user is authenticated by google
+        $ip = collectIpAddresses();
+        EventAuditLogger::getInstance()->newEvent('login', $identity->username, $identity->authGroup, 1, "Auth success via Google LogIn by user with Google mail '" . $identity->email . "' : " . $ip['ip_string']);
+        MfaEnrollmentGate::awaitDecision(SessionWrapperFactory::getInstance()->getActiveSession());
+        AuthUtils::setUserSessionVariables($identity->username, $identity->hash, $identity->user, $identity->authGroup);
+        return $identity;
+    }
+
+    /**
+     * Whether a Google ID token belongs to the given user, the one already
+     * signed in. Re-confirms identity (as e-signing does) without changing
+     * the session, so a token for another account cannot switch users.
+     */
+    public static function confirmGoogleSignInFor(#[\SensitiveParameter] string $token, int $userId): bool
+    {
+        $identity = self::verifyGoogleIdentity($token);
+        if (!$identity instanceof GoogleIdentity) {
+            return false;
+        }
+        if ($identity->userId === $userId) {
+            return true;
+        }
+        $ip = collectIpAddresses();
+        EventAuditLogger::getInstance()->newEvent('login', $identity->username, $identity->authGroup, 0, 'Google Failure: ' . $ip['ip_string'] . " Google mail '" . $identity->email . "' belongs to a different user than the one signed in");
+        return false;
+    }
+
+    /**
+     * Validates a Google ID token and finds the active user linked to it,
+     * logging any failure. Changes no session state.
+     */
+    private static function verifyGoogleIdentity(#[\SensitiveParameter] string $token): ?GoogleIdentity
     {
         $event = 'login';
         $beginLog = 'Google Failure';
@@ -1999,28 +2158,34 @@ class AuthUtils
 
         if (empty($token)) {
             EventAuditLogger::getInstance()->newEvent($event, '', '', 0, $beginLog . ": " . $ip['ip_string'] . " google signin attempt failed because of empty token");
-            return false;
+            return null;
         }
 
         if (empty(OEGlobalsBag::getInstance()->getString('google_signin_client_id'))) {
             EventAuditLogger::getInstance()->newEvent($event, '', '', 0, $beginLog . ": " . $ip['ip_string'] . " google signin attempt failed because of empty app client id");
-            return false;
+            return null;
         }
 
         // Specify the CLIENT_ID of the app that accesses the backend
         $client = new Google_Client(['client_id' => OEGlobalsBag::getInstance()->getString('google_signin_client_id')]);
-        $payload = $client->verifyIdToken($token);
+        try {
+            $payload = $client->verifyIdToken($token);
+        } catch (\UnexpectedValueException) {
+            // The JWT library throws this for a token it cannot decode: not a JWT, or not valid yet.
+            EventAuditLogger::getInstance()->newEvent($event, '', '', 0, $beginLog . ': ' . $ip['ip_string'] . ' google signin verify id attempt failed (token could not be decoded)');
+            return null;
+        }
 
         // ensure verify id token was successful
         if (empty($payload)) {
             EventAuditLogger::getInstance()->newEvent($event, '', '', 0, $beginLog . ": " . $ip['ip_string'] . " google signin verify id attempt failed");
-            return false;
+            return null;
         }
 
         // ensure verify id token returned an email
         if (empty($payload['email'])) {
             EventAuditLogger::getInstance()->newEvent($event, '', '', 0, $beginLog . ": " . $ip['ip_string'] . " google signin verify id attempt failed (empty email)");
-            return false;
+            return null;
         }
 
         // collect user info
@@ -2029,42 +2194,147 @@ class AuthUtils
         // ensure user exists
         if (empty($user['id']) || empty($user['username'])) {
             EventAuditLogger::getInstance()->newEvent($event, '', '', 0, $beginLog . ": " . $ip['ip_string'] . " Google mail '" . $payload['email'] . "' not in user table");
+            return null;
+        }
+
+        $email = $payload['email'];
+        $userId = ValidationUtils::parsePositiveInt($user['id']);
+        if ($userId === null || !is_string($email)) {
+            EventAuditLogger::getInstance()->newEvent($event, '', '', 0, $beginLog . ': ' . $ip['ip_string'] . ' google signin found a user record it could not read');
+            return null;
+        }
+
+        $status = self::checkExternalAccount($user);
+        if ($status->failure !== null) {
+            EventAuditLogger::getInstance()->newEvent($event, $status->username, $status->authGroup, 0, $beginLog . ': ' . $ip['ip_string'] . " user with Google mail '" . $email . "' " . $status->failure);
+            return null;
+        }
+
+        $hd = $payload['hd'] ?? null;
+        return new GoogleIdentity(
+            userId: $userId,
+            username: $status->username,
+            user: $user,
+            authGroup: $status->authGroup,
+            hash: $status->passwordHash,
+            email: $email,
+            hostedDomain: is_string($hd) && $hd !== '' ? $hd : null,
+        );
+    }
+
+    /**
+     * Start a session for the local user an OIDC sign-in names, after the
+     * account checks every external sign-in applies. Writes an audit row
+     * for the outcome either way. Writes the session last, so a failure
+     * before then signs no one in.
+     *
+     * @return bool true when the session was started
+     */
+    public function startOidcSession(ExternalIdentityMapping $identity): bool
+    {
+        $user = QueryUtils::querySingleRow(
+            'SELECT `id`, `username`, `authorized`, `see_auth`, `active` FROM `users` WHERE `id` = ?',
+            [$identity->userId],
+            log: false,
+        );
+        $user = is_array($user) ? $user : [];
+        $status = self::checkExternalAccount($user);
+        $ip = collectIpAddresses();
+        $who = 'user ID ' . $identity->userId . " (subject '" . $identity->externalId . "' at issuer '" . $identity->issuer . "')";
+        if ($status->failure !== null) {
+            EventAuditLogger::getInstance()->newEvent('login', $status->username, $status->authGroup, 0, 'OIDC failure: ' . $ip['ip_string'] . ' ' . $who . ' ' . $status->failure);
             return false;
         }
 
-        // ensure user is active
-        if (empty($user['active'])) {
-            EventAuditLogger::getInstance()->newEvent($event, $user['username'], '', 0, $beginLog . ": " . $ip['ip_string'] . " user with Google mail '" . $payload['email'] . "' is not active");
-            return false;
+        if (self::shouldClearIpCounterOnAuthSuccess()) {
+            $this->resetIpLoginFailedCounter($ip['ip']);
         }
-
-        // Ensure that the user is in an auth group
-        $userService = new UserService();
-        $authGroup = $userService->getAuthGroupForUser($user['username']);
-        if (empty($authGroup)) {
-            EventAuditLogger::getInstance()->newEvent($event, $user['username'], '', 0, $beginLog . ": " . $ip['ip_string'] . " user with Google mail '" . $payload['email'] . "' does not belong to a group ");
-            return false;
-        }
-
-        // Check to ensure user is in a acl group
-        if (AclExtended::aclGetGroupTitles($user['username']) == 0) {
-            EventAuditLogger::getInstance()->newEvent($event, $user['username'], $authGroup, 0, $beginLog . ": " . $ip['ip_string'] . ". user with Google mail '" . $payload['email'] . "' is not in any phpGACL groups");
-            return false;
-        }
-
-        // collect secure user info
-        $userSecure = QueryUtils::querySingleRow("SELECT `password` FROM `users_secure` WHERE BINARY `username` = ?", [$user['username']], log: false);
-
-        // ensure user is configured for login
-        if (empty($userSecure['password'])) {
-            EventAuditLogger::getInstance()->newEvent($event, $user['username'], $authGroup, 0, $beginLog . ": " . $ip['ip_string'] . " user with Google mail '" . $payload['email'] . "' is not configured for login");
-            return false;
-        }
-
-        // drumroll... the user is authenticated by google
-        EventAuditLogger::getInstance()->newEvent($event, $user['username'], $authGroup, 1, "Auth success via Google LogIn by user with Google mail '" . $payload['email'] . "' : " . $ip['ip_string']);
-        AuthUtils::setUserSessionVariables($user['username'], $userSecure['password'], $user, $authGroup);
+        EventAuditLogger::getInstance()->newEvent('login', $status->username, $status->authGroup, 1, 'Auth success via OIDC by ' . $who . ' : ' . $ip['ip_string']);
+        MfaEnrollmentGate::awaitDecision(SessionWrapperFactory::getInstance()->getActiveSession());
+        self::setUserSessionVariables($status->username, self::OIDC_AUTH_PASS_PREFIX . $status->passwordHash, $user, $status->authGroup);
         return true;
+    }
+
+    /**
+     * Whether a sign-in that does not go through confirmPassword(), such as
+     * an OIDC sign-in, may go ahead from the caller's IP address. A blocked
+     * address gets the same audit row, notification and timing delay as a
+     * blocked password attempt, but the refusal is not counted as a failed
+     * login, which would extend the block for passwords too.
+     *
+     * @param string $beginLog audit prefix, such as 'OIDC failure'
+     */
+    public function isExternalLoginAllowed(string $beginLog): bool
+    {
+        $ip = collectIpAddresses();
+        $this->setupIpLoginFailedCounter($ip['ip']);
+        $result = $this->checkIpLoginFailedCounter($ip['ip']);
+        if ($result['pass']) {
+            return true;
+        }
+
+        $reason = $result['force_block']
+            ? 'IP address has been manually blocked'
+            : 'IP address exceeded maximum number of failed logins';
+        $this->logExternalLoginFailure($beginLog, $reason);
+        if ($result['email_notification']) {
+            $this->notifyIpBlock($ip['ip'], $ip['ip_string']);
+        }
+        if (!$result['skip_timing_attack']) {
+            $this->preventTimingAttack();
+        }
+        return false;
+    }
+
+    /**
+     * Audit a sign-in that did not go through confirmPassword() and failed
+     * before it named a user.
+     *
+     * @param string $beginLog audit prefix, such as 'OIDC failure'
+     */
+    public function logExternalLoginFailure(string $beginLog, string $reason): void
+    {
+        $ip = collectIpAddresses();
+        EventAuditLogger::getInstance()->newEvent('login', '', '', 0, $beginLog . ': ' . $ip['ip_string'] . '. ' . $reason);
+    }
+
+    /**
+     * The account checks every external sign-in applies: the account is
+     * active, belongs to an auth group and an access-control group, and is
+     * configured for login.
+     *
+     * @param array<mixed> $user users row with at least username and active
+     */
+    public static function checkExternalAccount(array $user): ExternalAccountStatus
+    {
+        $username = $user['username'] ?? null;
+        if (!is_string($username) || $username === '') {
+            return ExternalAccountStatus::denied('not in user table');
+        }
+
+        if (!in_array($user['active'] ?? null, [1, '1'], true)) {
+            return ExternalAccountStatus::denied('is not active', $username);
+        }
+
+        $group = QueryUtils::querySingleRow('SELECT `name` FROM `groups` WHERE BINARY `user` = ?', [$username], log: false);
+        $authGroup = is_array($group) ? ($group['name'] ?? null) : null;
+        // Password logins treat a group named '0' as no group, and resuming a held login does too.
+        if (!is_string($authGroup) || in_array($authGroup, ['', '0'], true)) {
+            return ExternalAccountStatus::denied('does not belong to a group', $username);
+        }
+
+        $aclGroups = AclExtended::aclGetGroupTitles($username);
+        if (!is_array($aclGroups) || $aclGroups === []) {
+            return ExternalAccountStatus::denied('is not in any phpGACL groups', $username, $authGroup);
+        }
+
+        $userSecure = QueryUtils::querySingleRow('SELECT `password` FROM `users_secure` WHERE BINARY `username` = ?', [$username], log: false);
+        $hash = is_array($userSecure) ? ($userSecure['password'] ?? null) : null;
+        if (!is_string($hash) || $hash === '') {
+            return ExternalAccountStatus::denied('is not configured for login', $username, $authGroup);
+        }
+
+        return ExternalAccountStatus::allowed($username, $authGroup, $hash);
     }
 
     /**
@@ -2089,10 +2359,9 @@ class AuthUtils
 
     /**
      * Revoke every active OAuth2 refresh token and access token for the
-     * given user. Called from account-lifecycle events — admin
-     * deactivation, admin revoke-trusted-user, and (via the inline block
-     * in `updatePassword`) password change — so that a stale refresh
-     * token cannot continue to mint new access tokens after the event.
+     * given user. Called from account-lifecycle events, such as admin
+     * deactivation, so that a stale refresh token cannot continue to
+     * mint new access tokens after the event.
      * Silently no-ops when the user row has no UUID: the token tables
      * cannot hold rows for such a user, so there is nothing to revoke.
      */
@@ -2122,12 +2391,22 @@ class AuthUtils
         if ($userUuidStr === '') {
             return;
         }
+        // Without the index the database may scan the whole table, which locks every user's rows
+        // and can deadlock with a refresh or with ClientTokenVersionGuard::revokeAll().
         QueryUtils::sqlStatementThrowException(
-            "UPDATE `api_refresh_token` SET `revoked` = 1 WHERE `user_id` = ? AND `revoked` = 0",
+            <<<'SQL'
+            UPDATE api_refresh_token FORCE INDEX (api_refresh_token_user_idx)
+            SET revoked = 1
+            WHERE user_id = ? AND revoked = 0
+            SQL,
             [$userUuidStr]
         );
         QueryUtils::sqlStatementThrowException(
-            "UPDATE `api_token` SET `revoked` = 1 WHERE `user_id` = ? AND `revoked` = 0",
+            <<<'SQL'
+            UPDATE api_token FORCE INDEX (api_token_user_idx)
+            SET revoked = 1
+            WHERE user_id = ? AND revoked = 0
+            SQL,
             [$userUuidStr]
         );
     }
@@ -2146,14 +2425,21 @@ class AuthUtils
         if ($userUuidStr === '' || $clientId === '') {
             return;
         }
+        // The indexes are forced for the reason given in revokeOAuthTokensForUserUuid().
         QueryUtils::sqlStatementThrowException(
-            "UPDATE `api_refresh_token` SET `revoked` = 1 "
-                . "WHERE `user_id` = ? AND `client_id` = ? AND `revoked` = 0",
+            <<<'SQL'
+            UPDATE api_refresh_token FORCE INDEX (api_refresh_token_usr_client_idx)
+            SET revoked = 1
+            WHERE user_id = ? AND client_id = ? AND revoked = 0
+            SQL,
             [$userUuidStr, $clientId]
         );
         QueryUtils::sqlStatementThrowException(
-            "UPDATE `api_token` SET `revoked` = 1 "
-                . "WHERE `user_id` = ? AND `client_id` = ? AND `revoked` = 0",
+            <<<'SQL'
+            UPDATE api_token FORCE INDEX (api_token_usr_client_idx)
+            SET revoked = 1
+            WHERE user_id = ? AND client_id = ? AND revoked = 0
+            SQL,
             [$userUuidStr, $clientId]
         );
     }

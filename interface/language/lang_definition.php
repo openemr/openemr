@@ -116,7 +116,7 @@ if (!empty($_POST['load'])) {
             $value = trim((string) $value);
 
             // do not create new blank definitions
-            if ($value === "") {
+            if ($value == "") {
                 continue;
             }
 

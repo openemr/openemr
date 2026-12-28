@@ -21,14 +21,14 @@ use OpenEMR\Gacl\GaclApi;
   </tr>
   <tr>
         <td>
-            <a href="javascript:document.cdralertmgr.submit();" class="btn btn-primary" onclick="top.restoreSession()"><span><?php echo xlt('Save'); ?></span></a><a href="javascript:document.cdralertmgr.reset();" class="btn btn-secondary" onclick="top.restoreSession()"><span><?php echo xlt('Reset'); ?></span></a>
+            <a href="javascript:document.cdralertmgr.requestSubmit();" class="btn btn-primary" onclick="top.restoreSession()"><span><?php echo xlt('Save'); ?></span></a><a href="javascript:document.cdralertmgr.reset();" class="btn btn-secondary" onclick="top.restoreSession()"><span><?php echo xlt('Reset'); ?></span></a>
         </td>
   </tr>
 </table>
 
 &nbsp;
 
-<form name="cdralertmgr" method="post" action="index.php?action=alerts!submitactmgr" onsubmit="return top.restoreSession()">
+<form name="cdralertmgr" method="post" action="index.php?action=alerts!submitactmgr" onsubmit="this.append(Object.assign(document.createElement('input'), {type: 'hidden', name: 'csrf_token_form', value: top.csrf_token_js})); return top.restoreSession()">
 <table cellpadding="1" cellspacing="0" class="table table-bordered">
         <tr class="showborder_head">
                 <th width="250px"><?php echo xlt('Title'); ?></th>

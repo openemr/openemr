@@ -22,6 +22,8 @@ require_once("../globals.php");
 use OpenEMR\Billing\BillingReport;
 use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclMain;
+use OpenEMR\Common\Http\CurrentRequest;
+use OpenEMR\Common\Http\InputInt;
 use OpenEMR\Core\Header;
 use OpenEMR\Core\OEGlobalsBag;
 
@@ -128,7 +130,7 @@ if ($ret = getBillsBetweendayReport($code_type)) {
 // $iter has encounter information
 
     $all4 = array_natsort($ret, 'pid', 'fulname', 'asc');
-    if (filter_input(INPUT_POST, 'end_of_day_totals_only', FILTER_VALIDATE_INT) === 1) {
+    if (InputInt::of(CurrentRequest::get()->request, 'end_of_day_totals_only') === 1) {
         $totals_only = 1;
     }
 
@@ -328,7 +330,7 @@ if ($ret = getBillsBetweendayReport($code_type)) {
 
                 $res_count++;
 
-                if ($res_count === $N) {
+                if ($res_count == $N) {
                       print "</tr><tr>\n";
                       $res_count = 0;
                 }
@@ -348,7 +350,7 @@ if ($ret = getBillsBetweendayReport($code_type)) {
 }
 
 
-if ($anypats === 0) {
+if ($anypats == 0) {
     ?><span><?php echo xlt('No Data to Process')?></span><?php
 }
 

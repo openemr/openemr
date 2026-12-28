@@ -29,5 +29,6 @@ final readonly class ClaimIdentity
         public bool $notFound,
         public bool $ambiguous,
         public bool $lineControlMismatch,
-    ) {}
+    ) {
+    }
 }

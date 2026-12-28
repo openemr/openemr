@@ -17,6 +17,7 @@ declare(strict_types=1);
 namespace OpenEMR\Billing\BillingProcessor;
 
 use OpenEMR\Common\Database\QueryUtils;
+use OpenEMR\Common\Utils\Json;
 use Psr\Clock\ClockInterface;
 
 final readonly class X12RemoteTrackerActions
@@ -141,7 +142,7 @@ final readonly class X12RemoteTrackerActions
             $messages[] = $message;
             QueryUtils::sqlStatementThrowException(
                 'UPDATE `x12_remote_tracker` SET `status` = ?, `messages` = ?, `updated_at` = ? WHERE `id` = ?',
-                [$to, json_encode($messages, JSON_THROW_ON_ERROR), $this->now(), $id]
+                [$to, Json::encode($messages), $this->now(), $id]
             );
             return true;
         }) === true;

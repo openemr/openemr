@@ -20,7 +20,6 @@ $session = \OpenEMR\Common\Session\SessionWrapperFactory::getInstance()->getActi
 $pid = $session->get('pid', 0);
 require_once($srcdir . "/options.inc.php");
 require_once($srcdir . "/report.inc.php");
-require_once(__DIR__ . "/../../../custom/code_types.inc.php");
 require_once $srcdir . '/ESign/Api.php';
 require_once(\OpenEMR\Core\OEGlobalsBag::getInstance()->get("include_root") . "/orders/single_order_results.inc.php");
 require_once($srcdir . "/appointments.inc.php");
@@ -36,6 +35,7 @@ use OpenEMR\Common\Forms\PatientReportFormTitles;
 use OpenEMR\Common\Lists\IssueTypeRegistry;
 use OpenEMR\Core\Header;
 use OpenEMR\Core\OEGlobalsBag;
+use OpenEMR\Documents\ReportImageUrl;
 use OpenEMR\MedicalDevice\MedicalDevice;
 use OpenEMR\Pdf\Config_Mpdf;
 use OpenEMR\Services\EmployerService;
@@ -140,7 +140,7 @@ function getContent()
 <html>
 <head>
     <?php Header::setupHeader(['esign-theme-only', 'search-highlight']); ?>
-    <?php } ?>
+<?php } ?>
 
     <?php // do not show stuff from report.php in forms that is encapsulated
     // by div of navigateLink class. Specifically used for CAMOS, but
@@ -172,7 +172,7 @@ function getContent()
         <?php } ?>
 
 </head>
-<?php } ?>
+    <?php } ?>
 
 <body>
     <div class="container">
@@ -542,7 +542,7 @@ function getContent()
                                 unlink($tempFileName);
                             }
 
-                            if (in_array($extension, [".png", ".jpg", ".jpeg", ".gif"])) {
+                            if (in_array($extension, [".png", ".jpg", ".jpeg", ".gif"], true)) {
                                 if ($PDF_OUTPUT) {
                                     // OK to link to the image file because it will be accessed by the
                                     // mPDF parser and not the browser.
@@ -561,9 +561,8 @@ function getContent()
                                     $tmp_files_remove[] = $from_file_tmp_web_name;
                                     echo " /><br /><br />";
                                 } else {
-                                    echo "<img src='" . OEGlobalsBag::getInstance()->getWebRoot() .
-                                        "/controller.php?document&retrieve&patient_id=&document_id=" .
-                                        attr_url($document_id) . "&as_file=false&original_file=true&disable_exit=false&show_original=true'><br /><br />";
+                                    $imageUrl = ReportImageUrl::original(OEGlobalsBag::getInstance()->getWebRoot(), $pid, (string) $document_id);
+                                    echo "<img src='" . attr($imageUrl) . "'><br /><br />";
                                 }
                             } else {
                                 // Most clinic documents are expected to be PDFs, and in that happy case
@@ -632,7 +631,8 @@ function getContent()
                                         if ($extension === '.pdf' || $extension === '.zip') {
                                             echo "<strong>" . xlt('Available Document') . ":</strong><em> " . text($fname) . "</em><br />";
                                         } else {
-                                            echo "<img src='" . OEGlobalsBag::getInstance()->getWebRoot() . "/controller.php?document&retrieve&patient_id=&document_id=" . attr_url($document_id) . "&as_file=false&original_file=false'><br /><br />";
+                                            $imageUrl = ReportImageUrl::converted(OEGlobalsBag::getInstance()->getWebRoot(), $pid, (string) $document_id);
+                                            echo "<img src='" . attr($imageUrl) . "'><br /><br />";
                                         }
                                     }
                                 }
@@ -864,8 +864,8 @@ function getContent()
             const searchBarHeight = document.querySelectorAll('.report_search_bar')[0].clientHeight;
             document.getElementById('backLink').style.marginTop = `${searchBarHeight}px`;
         </script>
-    <?php } ?>
+        <?php } ?>
 
 </body>
 </html>
-<?php } ?>
+    <?php } ?>

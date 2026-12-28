@@ -22,11 +22,6 @@ final class IcdCodeDescriptionLookupTest extends TestCase
 {
     private int $revision;
 
-    public static function setUpBeforeClass(): void
-    {
-        require_once dirname(__DIR__, 5) . '/custom/code_types.inc.php';
-    }
-
     protected function setUp(): void
     {
         $max = QueryUtils::fetchSingleValue('SELECT COALESCE(MAX(`revision`), 0) AS rev FROM `icd10_dx_order_code`', 'rev');

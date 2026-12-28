@@ -18,6 +18,7 @@ namespace OpenEMR\Tests\Isolated\Services\PatientReview;
 use DateTimeImmutable;
 use OpenEMR\Common\Crypto\CryptoGenException;
 use OpenEMR\Common\Crypto\CryptoInterface;
+use OpenEMR\Common\Utils\Json;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Services\PatientReview\Exception\InvalidReviewTransitionException;
 use OpenEMR\Services\PatientReview\FhirResourceType;
@@ -191,7 +192,7 @@ final class PortalReviewWorkflowsIsolatedTest extends TestCase
     {
         $incomplete = json_decode(self::CARD, true, flags: JSON_THROW_ON_ERROR);
         $incomplete['cardCode'] = ' ';
-        foreach (['', 'not json', '{"note":"x"}', json_encode($incomplete, JSON_THROW_ON_ERROR)] as $card) {
+        foreach (['', 'not json', '{"note":"x"}', Json::encode($incomplete)] as $card) {
             try {
                 $this->workflows->submitPayment(self::PID, '{"1001":"10.00"}', $card, false, $this->patient());
                 $this->fail('accepted ' . $card);

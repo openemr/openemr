@@ -20,6 +20,7 @@ declare(strict_types=1);
 
 namespace OpenEMR\Services\PatientReview\Legacy;
 
+use OpenEMR\Common\Utils\Json;
 use OpenEMR\Services\PatientReview\Portal\PortalReviewWorkflows;
 use OpenEMR\Services\PatientReview\ReviewRequest;
 use OpenEMR\Services\PatientReview\ReviewStatus;
@@ -128,7 +129,7 @@ final readonly class LegacyActivityRow
             'status' => $this->status,
             'narrative' => $this->narrative,
             'tableAction' => $this->tableAction,
-            'tableArgs' => is_string($this->tableArgs) ? $this->tableArgs : json_encode($this->tableArgs, JSON_THROW_ON_ERROR),
+            'tableArgs' => is_string($this->tableArgs) ? $this->tableArgs : Json::encode($this->tableArgs),
             'actionUser' => $this->actionUser,
             'actionTakenTime' => $this->actionTakenTime,
             'checksum' => '',
@@ -178,7 +179,7 @@ final readonly class LegacyActivityRow
     {
         $encounters = $payload[PortalReviewWorkflows::INVOICE_ENCOUNTERS] ?? null;
         if (is_array($encounters)) {
-            return json_encode($encounters, JSON_THROW_ON_ERROR);
+            return Json::encode($encounters);
         }
 
         // Rows migrated from onsite_portal_activity keep the JSON text as it was stored.

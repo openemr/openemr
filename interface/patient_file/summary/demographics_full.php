@@ -529,7 +529,7 @@ $constraints = LBF_Validation::generate_validate_constraints("DEM");
         phonekeyup(f.i1subscriber_phone, mypcc);
         phonekeyup(f.i2subscriber_phone, mypcc);
         phonekeyup(f.i3subscriber_phone, mypcc);
-        <?php } ?>
+            <?php } ?>
 
         <?php }?>
 

@@ -37,6 +37,7 @@ class TextTemplateEditorTypingTest extends PantherTestCase
     use LoginTrait;
 
     private const TYPED_TEXT = 'typed by e2e';
+    private const INSERTED_TEXT = 'inserted by e2e';
     private const EDITOR_IFRAME = '//iframe[contains(@src, "custom_template.php")]';
     private const EDITABLE = '.ck-editor__editable';
 
@@ -86,11 +87,69 @@ class TextTemplateEditorTypingTest extends PantherTestCase
     }
 
     /**
+     * Inserting a template fires input and change on the field, as typing does,
+     * so a form that tracks its fields through those events sees the text.
+     */
+    #[Test]
+    #[Depends('testLoginAuthorized')]
+    public function testInsertedTemplateTextFiresInputAndChange(): void
+    {
+        try {
+            $this->base();
+            $this->login(LoginTestData::username, LoginTestData::password);
+            $this->openTemplateEditor();
+
+            $this->switchToSoapForm();
+            $this->client->executeScript(
+                <<<'JS'
+                    window.templateEvents = [];
+                    const field = document.querySelector('textarea[name="subjective"]');
+                    ['input', 'change'].forEach((type) => field.addEventListener(type, () => window.templateEvents.push(type)));
+                    JS
+            );
+
+            $this->switchToTemplateEditor();
+            $this->client->executeScript(
+                'document.querySelector(arguments[0]).ckeditorInstance.setData(arguments[1]);',
+                [self::EDITABLE, self::INSERTED_TEXT]
+            );
+            $this->client->executeScript(
+                'Array.from(document.querySelectorAll(".btn-transmit")).find((button) => button.offsetParent !== null).click();'
+            );
+
+            $this->switchToSoapForm();
+            $this->client->wait(10)->until(
+                static fn(JavaScriptExecutor $driver): bool => $driver->executeScript(
+                    'return document.querySelector(\'textarea[name="subjective"]\').value.includes(arguments[0]);',
+                    [self::INSERTED_TEXT]
+                ) === true,
+                'The inserted template text never reached the SOAP form'
+            );
+            $this->assertSame(['input', 'change'], $this->client->executeScript('return window.templateEvents;'));
+        } finally {
+            if (isset($this->client)) {
+                $this->client->quit();
+            }
+        }
+    }
+
+    /**
      * Open a SOAP form in the encounter tab, double-click its first textarea,
-     * and wait in the dialog until its editor exists.
+     * and wait until the dialog has finished opening and its editor exists.
      */
     private function openTemplateEditor(): void
     {
+        // Bootstrap fires shown.bs.modal once, so listen before the dialog opens.
+        $this->client->executeScript(
+            <<<'JS'
+                window.templateDialogShown = false;
+                jQuery(document).on('shown.bs.modal', (event) => {
+                    if (event.target.querySelector('iframe[src*="custom_template.php"]')) {
+                        window.templateDialogShown = true;
+                    }
+                });
+                JS
+        );
         $this->client->executeScript(
             'navigateTab(webroot_url + arguments[0], "enc"); activateTabByName("enc", true);',
             ['/interface/patient_file/encounter/load_form.php?formname=soap']
@@ -114,6 +173,12 @@ class TextTemplateEditorTypingTest extends PantherTestCase
         // dlgopen() puts the dialog's iframe in the top window.
         $this->client->switchTo()->defaultContent();
         $this->client->waitFor(self::EDITOR_IFRAME);
+        // The dialog takes focus when its opening fade ends. Typing before then
+        // can send the keys to the dialog instead of the editor.
+        $this->client->wait(10)->until(
+            static fn(JavaScriptExecutor $driver): bool => $driver->executeScript('return window.templateDialogShown;') === true,
+            'The Text Templates dialog did not finish opening'
+        );
         $this->client->switchTo()->frame($this->client->findElement(WebDriverBy::xpath(self::EDITOR_IFRAME)));
         $this->client->wait(30)->until(
             static fn(JavaScriptExecutor $driver): bool => $driver->executeScript(
@@ -134,6 +199,18 @@ class TextTemplateEditorTypingTest extends PantherTestCase
                 'The text-only template warning did not go away when dismissed'
             );
         }
+    }
+
+    private function switchToSoapForm(): void
+    {
+        $this->client->switchTo()->defaultContent();
+        $this->client->switchTo()->frame($this->client->findElement(WebDriverBy::xpath(XpathsConstants::ENCOUNTER_IFRAME)));
+    }
+
+    private function switchToTemplateEditor(): void
+    {
+        $this->client->switchTo()->defaultContent();
+        $this->client->switchTo()->frame($this->client->findElement(WebDriverBy::xpath(self::EDITOR_IFRAME)));
     }
 
     /**

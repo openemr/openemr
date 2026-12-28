@@ -191,7 +191,7 @@ function transaction_end_row(): void
 function transaction_end_group(): void
 {
     global $last_group;
-    if (strlen((string) $last_group) > 0) {
+    if ((string) $last_group !== '') {
         transaction_end_row();
         echo " </table>\n";
         echo "</div>\n";
@@ -537,7 +537,7 @@ $oemr_ui = new OemrUI($arrOeUiSettings);
                         while ($frow = sqlFetchArray($fres)) {
                             $this_group = $frow['group_id'];
                             // Handle a data category (group) change.
-                            if (strcmp((string) $this_group, (string) $last_group) !== 0) {
+                            if (strcmp((string) $this_group, (string) $last_group) != 0) {
                                 $group_seq  = substr((string) $this_group, 0, 1);
                                 $group_name = $grparr[$this_group]['grp_title'];
                                 $last_group = $this_group;
@@ -588,7 +588,7 @@ $oemr_ui = new OemrUI($arrOeUiSettings);
                             }
 
                             // Handle a data category (group) change.
-                            if (strcmp((string) $this_group, (string) $last_group) !== 0) {
+                            if (strcmp((string) $this_group, (string) $last_group) != 0) {
                                 transaction_end_group();
                                 $group_seq  = substr((string) $this_group, 0, 1);
                                 $group_name = $grparr[$this_group]['grp_title'];
@@ -609,7 +609,7 @@ $oemr_ui = new OemrUI($arrOeUiSettings);
                                 echo " <tr>";
                             }
 
-                            if ($item_count === 0 && $titlecols == 0) {
+                            if ($item_count == 0 && $titlecols == 0) {
                                 $titlecols = 1;
                             }
 

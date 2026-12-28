@@ -48,7 +48,7 @@ final class TaskAccessTest extends TestCase
         $access = new TaskAccess(TaskAccessLevel::View, TaskAccessLevel::Change);
         self::assertTrue($access->patientTasks);
         self::assertTrue($access->officeTasks);
-        self::assertFalse($access->mayChange(7), 'a patient\'s task');
+        self::assertFalse($access->mayChange(7), "a patient's task");
         self::assertTrue($access->mayChange(null), 'office work');
         self::assertTrue($access->any());
         self::assertFalse((new TaskAccess(TaskAccessLevel::None, TaskAccessLevel::None))->any());

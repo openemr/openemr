@@ -26,6 +26,10 @@
  * when it would be saved, or the warning or refusal a save would get. A drag that asks before
  * saving checks first, so its question can carry the warning.
  *
+ * What the site has turned off is refused as turned_off: a line change needs the hover box, a
+ * grid drag needs drag and drop, and a move to another date needs either, since the box's
+ * Reschedule and a drag in the month view both post it.
+ *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
  * @author    David Eschelbacher <psoas@tampabay.rr.com>
@@ -49,6 +53,13 @@ final readonly class RescheduleEndpoint
      * @param bool                  $mayOverride whether the user may save despite a warning (a
      *                                           holiday, the provider not available), as the
      *                                           dialog lets only patients/appt write users
+     * @param bool                  $followupIntervalShown whether the box shows follow-up
+     *                                           intervals (gbl_appt_followup_interval); when it
+     *                                           doesn't, a change to one is refused
+     * @param bool                  $hoverBoxOn  whether the site shows the hover box
+     *                                           (gbl_calendar_hover_box)
+     * @param bool                  $dragDropOn  whether the site allows drag and drop
+     *                                           (gbl_calendar_drag_drop)
      */
     public function __construct(
         private AppointmentReschedule $reschedule,
@@ -56,6 +67,9 @@ final readonly class RescheduleEndpoint
         private AppointmentMove $drag,
         private Closure $verifyCsrf,
         private bool $mayOverride,
+        private bool $followupIntervalShown = true,
+        private bool $hoverBoxOn = true,
+        private bool $dragDropOn = true,
     ) {
     }
 
@@ -70,6 +84,15 @@ final readonly class RescheduleEndpoint
         $token = $body['csrf_token_form'] ?? null;
         if (!is_string($token) || !($this->verifyCsrf)($token)) {
             return self::failure('csrf', JsonResponse::HTTP_FORBIDDEN);
+        }
+
+        $turnedOn = match (true) {
+            array_key_exists('pc_change', $body) => $this->hoverBoxOn,
+            array_key_exists('pc_move', $body) => $this->dragDropOn,
+            default => $this->hoverBoxOn || $this->dragDropOn,
+        };
+        if (!$turnedOn) {
+            return self::failure('turned_off', JsonResponse::HTTP_FORBIDDEN);
         }
 
         $eventId = self::eventId($body['eid'] ?? null);
@@ -100,7 +123,8 @@ final readonly class RescheduleEndpoint
     {
         $fieldName = $body['field'] ?? null;
         $field = is_string($fieldName) ? ChangeField::tryFrom($fieldName) : null;
-        if ($field === null) {
+        // A line the box doesn't show can't be changed from it either.
+        if ($field === null || ($field === ChangeField::FollowupInterval && !$this->followupIntervalShown)) {
             return self::failure('request', JsonResponse::HTTP_BAD_REQUEST);
         }
 
@@ -120,7 +144,7 @@ final readonly class RescheduleEndpoint
 
         $expect = $body['expect'] ?? null;
         $value = $body['value'] ?? null;
-        // A comment or Stop # may be empty, before or after. Any other value never is, except an
+        // Typed text or a Stop # may be empty, before or after. Any other value never is, except an
         // Order # the list hasn't numbered yet, before it is given a place.
         $mayStartEmpty = $field->mayBeEmpty() || $field === ChangeField::Order;
         if (
@@ -129,7 +153,11 @@ final readonly class RescheduleEndpoint
         ) {
             return self::failure('request', JsonResponse::HTTP_BAD_REQUEST);
         }
-        return $this->result($this->change->change($eventId, $field, $expect, $value, $this->anyway($body), self::sure($body)));
+        // The patient the box showed it for: a save or Undo doesn't reach an appointment since
+        // given to another patient.
+        $patient = $body['pid'] ?? null;
+        $patientId = is_string($patient) && ctype_digit($patient) ? (int) $patient : null;
+        return $this->result($this->change->change($eventId, $field, $expect, $value, $this->anyway($body), self::sure($body), $patientId));
     }
 
     /**
@@ -176,6 +204,7 @@ final readonly class RescheduleEndpoint
             RescheduleResult::ProviderUnavailable => $this->warning('provider_unavailable'),
             RescheduleResult::SlotTaken => $this->warning('slot_taken'),
             RescheduleResult::Seen => self::failure('seen', JsonResponse::HTTP_CONFLICT),
+            RescheduleResult::HasEncounter => self::failure('has_encounter', JsonResponse::HTTP_CONFLICT),
             // Any user who may move the block may answer this one.
             RescheduleResult::PastBlockDate => self::failure('past_block', JsonResponse::HTTP_CONFLICT, true),
             RescheduleResult::PastBlockProvider => self::failure('past_block_provider', JsonResponse::HTTP_CONFLICT, true),

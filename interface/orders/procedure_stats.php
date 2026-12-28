@@ -16,11 +16,11 @@
  */
 
 require_once("../globals.php");
-require_once("../../custom/code_types.inc.php");
 require_once(\OpenEMR\Core\OEGlobalsBag::getInstance()->getSrcDir() . "/options.inc.php");
 
 use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclMain;
+use OpenEMR\Common\CodeTypes\CodeTypeRegistry;
 use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\Header;
@@ -29,6 +29,8 @@ use OpenEMR\Core\OEGlobalsBag;
 if (!AclMain::aclCheckCore('patients', 'lab')) {
     AccessDeniedHelper::denyWithTemplate("ACL check failed for patients/lab: Procedure Statistics Report", xl("Procedure Statistics Report"));
 }
+
+$code_types = CodeTypeRegistry::codeTypes();
 
 $from_date     = isset($_POST['form_from_date']) ? DateToYYYYMMDD($_POST['form_from_date']) : '0000-00-00';
 $to_date       = isset($_POST['form_to_date']) ? DateToYYYYMMDD($_POST['form_to_date']) : date('Y-m-d');
@@ -190,7 +192,7 @@ function loadColumnData(string $key, array $row): void
     }
 
   // Increment the correct sex category.
-    if (strcasecmp((string) $row['sex'], 'Male') === 0) {
+    if (strcasecmp((string) $row['sex'], 'Male') == 0) {
         ++$areport[$key]['.men'];
     } else {
         ++$areport[$key]['.wom'];
@@ -416,7 +418,7 @@ if (!empty($_POST['form_submit'])) {
         }
 
         if (
-            in_array($askey, ['regdate', 'sex', 'DOB', 'lname', 'fname', 'mname', 'contrastart', 'referral_source'])
+            in_array($askey, ['regdate', 'sex', 'DOB', 'lname', 'fname', 'mname', 'contrastart', 'referral_source'], true)
         ) {
             continue;
         }
@@ -613,7 +615,7 @@ if ($form_output != 3) {
     <?php if ($form_output == 2) { ?>
  var win = top.printLogPrint ? top : opener.top;
  win.printLogPrint(window);
-<?php } ?>
+    <?php } ?>
 </script>
 
 </body>

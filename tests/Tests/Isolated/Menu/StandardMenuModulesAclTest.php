@@ -19,6 +19,7 @@ declare(strict_types=1);
 
 namespace OpenEMR\Tests\Isolated\Menu;
 
+use OpenEMR\Common\Utils\Json;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
@@ -55,7 +56,7 @@ final class StandardMenuModulesAclTest extends TestCase
     {
         $json = file_get_contents(dirname(__DIR__, 4) . '/interface/main/tabs/menu/menus/standard.json');
         self::assertIsString($json);
-        $menu = json_decode($json, true, 512, JSON_THROW_ON_ERROR);
+        $menu = Json::decode($json);
         self::assertIsList($menu);
         return $menu;
     }

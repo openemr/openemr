@@ -39,6 +39,7 @@ use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Database\SqlQueryException;
+use OpenEMR\Common\Utils\Json;
 use OpenEMR\Controllers\Interface\Super\QuestionnaireAvailability\GridCell;
 use OpenEMR\Controllers\Interface\Super\QuestionnaireAvailability\GridRow;
 use OpenEMR\Controllers\Interface\Super\QuestionnaireAvailability\PostOutcome;
@@ -271,7 +272,7 @@ class QuestionnaireAvailabilityController
             $surfaces[] = new SurfaceOption(
                 value: $surface->value,
                 label: $surfaceLabels[$surface->value],
-                scopesJson: json_encode($surface->supportedScopes(), JSON_THROW_ON_ERROR),
+                scopesJson: Json::encode($surface->supportedScopes()),
                 hint: self::scopeHint($surface),
                 isSmart: $surface === QuestionnaireSurface::Smart,
             );

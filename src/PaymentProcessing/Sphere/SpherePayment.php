@@ -45,7 +45,7 @@ class SpherePayment
         // Collect the correct trxcustid and trxcustid_licensekey and url
         $cryptoGen = ServiceContainer::getCrypto();
         try {
-            if ($this->front == 'patient') {
+            if ($this->front === 'patient') {
                 $frontSpecific = 'patient';
                 $trxcustid = $cryptoGen->decryptFromDatabase(OEGlobalsBag::getInstance()->getString('sphere_patientfront_trxcustid'));
                 $trxcustidLicensekey = $cryptoGen->decryptFromDatabase(OEGlobalsBag::getInstance()->getString('sphere_patientfront_trxcustid_licensekey'));
@@ -77,11 +77,11 @@ class SpherePayment
         $session = SessionWrapperFactory::getInstance()->getActiveSession();
         // Calculate the $mainUrl
         $this->mainUrl = $url . '?aggregators=' . urlencode(Sphere::AGGREGATOR_ID) . '&trxcustid=' . urlencode($trxcustid) . '&trxcustid_licensekey=' . urlencode($trxcustidLicensekey) . '&trxcustomfield[1]=' . urlencode($frontSpecific) . '&trxcustomfield[2]=' . urlencode($this->patientIdCc) . '&trxcustomfield[3]=' . urlencode(CsrfUtils::collectCsrfToken($session, 'sphere'));
-        if ($this->front == 'clinic') {
+        if ($this->front === 'clinic') {
             $this->mainUrlRetail = $url . '?aggregators=' . urlencode(Sphere::AGGREGATOR_ID) . '&trxcustid=' . urlencode($trxcustidRetail) . '&trxcustid_licensekey=' . urlencode($trxcustidRetailLicensekey) . '&trxcustomfield[1]=' . urlencode($frontSpecificRetail) . '&trxcustomfield[2]=' . urlencode($this->patientIdCc) . '&trxcustomfield[3]=' . urlencode(CsrfUtils::collectCsrfToken($session, 'sphere'));
         }
 
-        if ($this->front == 'patient') {
+        if ($this->front === 'patient') {
             // Add specific parameters for patient front to the $mainUrl
             $this->mainUrl .= '&hide_ticket=y&cvc_help=y&avs=y&postal=y&fulladdress=y&show_email=y';
         } else { // $this->front == 'clinic'
@@ -99,7 +99,7 @@ class SpherePayment
      */
     public function renderSphereJs(): string
     {
-        if ($this->front == 'patient') {
+        if ($this->front === 'patient') {
             return '<script>' . $this->renderSphereJsPatientFront() . $this->renderSphereJsCore() . '</script>';
         }
 
@@ -235,7 +235,7 @@ class SpherePayment
      */
     public static function renderSphereHtml(string $front): string
     {
-        if ($front == 'patient') {
+        if ($front === 'patient') {
             return '<button type="button" class="btn btn-success btn-transmit mx-1" onclick="paySphere(\'patient\')">' . xlt("Credit Card Pay") . '</button>';
         }
 

@@ -40,7 +40,7 @@ $id = (int) ($_GET['id'] ?? '');
 EncounterFormAccess::assertFormBelongsToSessionPatient($id, 'clinical_instructions');
 $instruction = $_POST["instruction"];
 
-if ($id && $id !== 0) {
+if ($id && $id != 0) {
     sqlStatement("UPDATE form_clinical_instructions SET instruction =? WHERE id = ?", [$instruction, $id]);
 } else {
     $newid = sqlInsert("INSERT INTO form_clinical_instructions (pid,encounter,user,instruction) VALUES (?,?,?,?)", [$pid, $encounter, $session->get('authUser'), $instruction]);

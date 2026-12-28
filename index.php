@@ -6,13 +6,15 @@
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
+use OpenEMR\Common\Http\CurrentRequest;
+use OpenEMR\Common\Http\InputString;
+
 /**
  * Set the site ID if required.
  *
  * This must be done before any database access is attempted.
  * Use an IIFE to ensure no variables leak.
  */
-
 require_once __DIR__ . '/vendor/autoload.php';
 
 (function (): void {
@@ -31,7 +33,7 @@ require_once __DIR__ . '/vendor/autoload.php';
             $site_id = $valid_site_ids[0];
             break;
         default:
-            $site_id = filter_input(INPUT_GET, 'site') ?: (filter_input(INPUT_SERVER, 'HTTP_HOST') ?: 'default');
+            $site_id = InputString::of(CurrentRequest::get()->query, 'site') ?: (CurrentRequest::get()->headers->get('Host') ?: 'default');
             if (!in_array($site_id, $valid_site_ids, true)) {
                 throw new RuntimeException('Invalid site id');
             };

@@ -193,7 +193,7 @@ class AuthorizationListener implements EventSubscriberInterface
             // route holds the write for review and checks the client on every request.
             if (
                 $restRequest->isPatientWriteRequest()
-                && $restRequest->getRequestUserRole() == 'patient'
+                && $restRequest->getRequestUserRole() === 'patient'
                 && !PatientWritePolicy::fromGlobals($this->getGlobalsBag())->opensResource($event->getResource())
             ) {
                 // not allowing patient userrole write for fhir

@@ -21,6 +21,7 @@ use OpenEMR\Billing\BillingProcessor\X12RemoteSendLock;
 use OpenEMR\Billing\BillingProcessor\X12RemoteTracker;
 use OpenEMR\Billing\BillingProcessor\X12RemoteTrackerActions;
 use OpenEMR\Common\Database\QueryUtils;
+use OpenEMR\Common\Utils\Json;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
@@ -71,7 +72,7 @@ final class X12RemoteTrackerActionsTest extends TestCase
                 self::FILE_PREFIX . $status . '.txt',
                 $status,
                 '[]',
-                $messages === null ? null : json_encode($messages, JSON_THROW_ON_ERROR),
+                $messages === null ? null : Json::encode($messages),
                 self::QUEUED_AT,
                 self::QUEUED_AT,
             ]

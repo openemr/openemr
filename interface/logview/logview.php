@@ -20,6 +20,8 @@ use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Crypto\CryptoGenException;
 use OpenEMR\Common\Crypto\KeyVersion;
 use OpenEMR\Common\Csrf\CsrfUtils;
+use OpenEMR\Common\Http\CurrentRequest;
+use OpenEMR\Common\Http\InputString;
 use OpenEMR\Common\Logging\EventAuditLogger;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\Header;
@@ -109,8 +111,7 @@ if (!empty($_GET)) {
 
                         $form_patient = $_GET["form_patient"] ?? '';
                         $form_user = $_REQUEST['form_user'] ?? '';
-                        $form_client_id = filter_input(INPUT_GET, 'form_client_id');
-                        $form_client_id = is_string($form_client_id) ? $form_client_id : '';
+                        $form_client_id = InputString::of(CurrentRequest::get()->query, 'form_client_id') ?? '';
                         $form_pid = $_REQUEST['form_pid'] ?? '';
                         if (empty($form_patient)) {
                             $form_pid = '';
@@ -381,7 +382,7 @@ if (!empty($_GET)) {
                                                     // base64 decode if applicable (note the $encryptVersion is a misnomer here, we have added in base64 encoding
                                                     //  of comments in OpenEMR 6.0.0 and greater when the comments are not encrypted since they hold binary (uuid) elements)
                                                     if ($encryptVersion >= 4) {
-                                                        $iter["comments"] = base64_decode(is_string($iter["comments"]) ? $iter["comments"] : '');
+                                                        $iter["comments"] = \OpenEMR\Common\Utils\LenientBase64::decode(is_string($iter["comments"]) ? $iter["comments"] : '');
                                                     }
                                                     $trans_comments = preg_replace($patterns, $replace, is_string($iter["comments"]) ? $iter["comments"] : '');
                                                 }

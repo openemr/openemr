@@ -335,7 +335,7 @@ class EDI270
         $trcNo = 1234501;
         $refiden = 5432101;
         foreach ($res as $row) {
-            if ($nHlCounter == 1) {
+            if ($nHlCounter === 1) {
                 // create ISA
                 $PATEDI = self::createISA($row, $X12info, $segTer, $compEleSep);
                 // create GS
@@ -447,7 +447,9 @@ class EDI270
         } else {
             return false;
         }
-        $down_accum = $log = $error_accum = '';
+        $down_accum = '';
+        $log = '';
+        $error_accum = '';
         foreach ($res as $row) {
             if (!$X12info) {
                 $X12info = self::getX12Partner($row['partner']);

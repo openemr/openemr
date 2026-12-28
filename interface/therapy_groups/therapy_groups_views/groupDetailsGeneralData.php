@@ -60,10 +60,10 @@ $csrfToken = CsrfUtils::collectCsrfToken(SessionWrapperFactory::getInstance()->g
                             <?php if ($readonly == '') { ?>
                             <button class="btn btn-secondary" onclick="location.href='<?php echo OEGlobalsBag::getInstance()->getKernel()->getRootDir() . '/therapy_groups/index.php?method=groupDetails&group_id=' . attr_url($groupData['group_id']) . '&csrf_token_form=' . attr_url($csrfToken); ?>'"><?php echo xlt('Cancel');?></button>
                             <button class="btn btn-primary" id="saveUpdates"><?php echo xlt('Save');?></button>
-                        <?php } else { ?>
+                            <?php } else { ?>
                             <button class="btn btn-primary" onclick="location.href='<?php echo OEGlobalsBag::getInstance()->getKernel()->getRootDir() . '/therapy_groups/index.php?method=groupDetails&editGroup=1&group_id=' . attr_url($groupData['group_id']) . '&csrf_token_form=' . attr_url($csrfToken); ?>'"><?php echo xlt('Update');?></button>
-                        <?php } ?>
-                      <?php }?>
+                            <?php } ?>
+                        <?php }?>
                     </div>
                 </div>
                 <div class="row">
@@ -190,7 +190,7 @@ $csrfToken = CsrfUtils::collectCsrfToken(SessionWrapperFactory::getInstance()->g
                                               <?php if ($edit) { ?>
                                               <button class="btn btn-secondary" id="cancel-save"><?php echo xlt('cancel') ?></button>
                                               <button type="submit" class="btn btn-primary" value="save_anyway" name="save"><?php echo xlt('Creating anyway') ?></button>
-                                            <?php } ?>
+                                              <?php } ?>
                                             </div>
                                         <?php } ?>
                                         <?php if ($savingStatus == 'success') { ?>

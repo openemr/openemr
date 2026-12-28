@@ -36,6 +36,8 @@ declare(strict_types=1);
 
 namespace OpenEMR\Release;
 
+use OpenEMR\Common\Utils\Json;
+
 final readonly class VendoredFileChecker
 {
     /**
@@ -151,10 +153,7 @@ final readonly class VendoredFileChecker
             throw new \RuntimeException('Invalid JSON in ' . $path . ': ' . $e->getMessage(), 0, $e);
         }
         $this->sortObjectKeys($decoded);
-        return json_encode(
-            $decoded,
-            JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR,
-        );
+        return Json::encode($decoded, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
     }
 
     /**

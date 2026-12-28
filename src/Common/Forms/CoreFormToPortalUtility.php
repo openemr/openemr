@@ -144,7 +144,7 @@ class CoreFormToPortalUtility
                         document.forms[0].submit();
                     }
             ';
-            if (($mode == "update") && $patientPortalOther && !empty($formid)) {
+            if (($mode === "update") && $patientPortalOther && !empty($formid)) {
                 $ret .= 'parent.postMessage({formid:' . js_escape($formid) . '}, window.location.origin);';
             }
             $ret .= '
@@ -195,7 +195,7 @@ class CoreFormToPortalUtility
         $formDirs = scandir(OEGlobalsBag::getInstance()->getKernel()->getSrcDir() . "/../interface/forms/");
         foreach ($formDirs as $formDir) {
             if (
-                !in_array($formDir, [".", "..", "LBF"]) &&
+                !in_array($formDir, [".", "..", "LBF"], true) &&
                 file_exists(OEGlobalsBag::getInstance()->getKernel()->getSrcDir() . "/../interface/forms/" . $formDir . "/patient_portal.php")
             ) {
                 $dirFormNames[] = $formDir;

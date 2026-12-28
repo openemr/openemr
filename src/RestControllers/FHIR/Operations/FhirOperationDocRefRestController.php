@@ -17,6 +17,7 @@ use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Common\Http\HttpRestRequest;
 use OpenEMR\Common\Http\Psr17Factory;
 use OpenEMR\Common\Http\StatusCode;
+use OpenEMR\Common\Utils\Json;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\FHIR\R4\FHIRDomainResource\FHIROperationOutcome;
 use OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept;
@@ -111,7 +112,7 @@ class FhirOperationDocRefRestController
             }
             $bundleSearchResult = $this->fhirService->createBundle('DocumentReference', $bundleEntries, false);
             $response = $this->createResponseForCode(StatusCode::OK);
-            $response->getBody()->write(json_encode($bundleSearchResult, JSON_THROW_ON_ERROR));
+            $response->getBody()->write(Json::encode($bundleSearchResult));
         } catch (SearchFieldException $exception) {
             $systemLogger = ServiceContainer::getLogger();
             $systemLogger->error(static::class . "->getAll() exception thrown", ['message' => $exception->getMessage(),
@@ -119,11 +120,11 @@ class FhirOperationDocRefRestController
             // put our exception information here
             $operationOutcome = $this->createOperationOutcomeError($exception->getMessage(), self::OPERATION_OUTCOME_ISSUE_TYPE_PROCESSING);
             $response = $this->createResponseForCode(StatusCode::BAD_REQUEST);
-            $response->getBody()->write(json_encode($operationOutcome, JSON_THROW_ON_ERROR));
+            $response->getBody()->write(Json::encode($operationOutcome));
         } catch (\Throwable $exception) {
             $response = $this->createResponseForCode(StatusCode::BAD_REQUEST);
             $operationOutcome = $this->createOperationOutcomeError($exception->getMessage(), self::OPERATION_OUTCOME_ISSUE_TYPE_PROCESSING);
-            $response->getBody()->write(json_encode($operationOutcome, JSON_THROW_ON_ERROR));
+            $response->getBody()->write(Json::encode($operationOutcome));
         }
 
         return $response;

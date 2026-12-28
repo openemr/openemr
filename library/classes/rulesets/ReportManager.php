@@ -43,11 +43,7 @@ class ReportManager
         } else {
             throw new Exception("Unknown rule: " . $ruleId);
         }
-
-        $report = null;
-        if ($reportFactory instanceof  RsReportFactoryAbstract) {
-            $report = $reportFactory->createReport(ReportTypes::getClassName($ruleId), $rowRule, $patientData, $dateTarget, $options);
-        }
+        $report = $reportFactory->createReport(ReportTypes::getClassName($ruleId), $rowRule, $patientData, $dateTarget, $options);
 
         $results = [];
         if (

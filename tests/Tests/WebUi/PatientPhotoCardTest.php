@@ -12,6 +12,7 @@ declare(strict_types=1);
 
 namespace OpenEMR\Tests\WebUi;
 
+use ParagonIE\ConstantTime\Base64;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\DomCrawler\Crawler;
 
@@ -26,7 +27,7 @@ final class PatientPhotoCardTest extends TestCase
         $pid = $this->addPatient($admin, $token);
 
         // The stock categories are Patient Photograph (10) and Patient ID card (5).
-        $pixel = base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=');
+        $pixel = Base64::decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=', true);
         $documents = [
             [10, 'portrait.png', $pixel],
             [5, 'card.png', $pixel],

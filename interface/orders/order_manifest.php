@@ -336,7 +336,7 @@ function generate_order_summary($orderid): void
 </form>
 
     <?php
-} // end function generate_order_summary
+}
 
 $orderid = intval($_GET['orderid']);
 ?>

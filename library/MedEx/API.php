@@ -105,13 +105,16 @@ class CurlRequest
     }
     public function setData($postData)
     {
-        $this->postData = $postData; }
+        $this->postData = $postData;
+    }
     public function getResponse()
     {
-        return json_decode((string) $this->response, true);  }
+        return json_decode((string) $this->response, true);
+    }
     public function getRawResponse()
     {
-        return $this->response; }
+        return $this->response;
+    }
 }
 
 class Base
@@ -376,7 +379,7 @@ class Events extends Base
             if (($event['E_language'] > '') && ($event['E_language'] != "all")) {
                 $langs = explode("|", (string) $event['E_language']);
                 foreach ($langs as $lang) {
-                    if ($lang == 'No preference') {
+                    if ($lang === 'No preference') {
                         $build_langs .= "pat.language = '' OR ";
                     } else {
                         $build_langs .= "pat.language=? OR ";
@@ -416,10 +419,10 @@ class Events extends Base
 
                 $timing = (int)$event['E_fire_time'] - 1;
                 $today = date("l");
-                if (($today == "Sunday") || ($today == "Saturday")) {
+                if (($today === "Sunday") || ($today === "Saturday")) {
                     continue;
                 }
-                $timing2 = $today == "Friday" ? ($timing + 3) . ":0:1" : ($timing + 1) . ":1:1";
+                $timing2 = $today === "Friday" ? ($timing + 3) . ":0:1" : ($timing + 1) . ":1:1";
 
                 if (!empty($prefs['ME_facilities'])) {
                     $facilityIds = array_filter(
@@ -464,7 +467,7 @@ class Events extends Base
                         if ($results == false) {
                             continue;
                         }
-                        if (($appt['pc_recurrtype'] != '0') && ($interval == "+")) {
+                        if (($appt['pc_recurrtype'] != '0') && ($interval === "+")) {
                             $recurrents = $this->addRecurrent($appt, $interval, $timing, $timing2, "REMINDER");
                             $count_recurrents += $recurrents;
                             continue;
@@ -1074,7 +1077,7 @@ class Events extends Base
     private function addRecurrent($appt, string $interval, $timing, $timing2, string $M_group = "REMINDER"): int
     {
         // get dates in this request
-        if ($M_group == "REMINDER") {
+        if ($M_group === "REMINDER") {
             $start = explode(':', (string) $timing);
             $end = explode(':', (string) $timing2);
             $start_date = date('Y-m-d', strtotime($interval . $start[0] . ' day'));
@@ -1302,7 +1305,8 @@ class Events extends Base
                 $event_recurrspec = @unserialize($event['pc_recurrspec'], ['allowed_classes' => false]);
 
                 if (checkEvent($event['pc_recurrtype'], $event_recurrspec)) {
-                    break; }
+                    break;
+                }
 
                 $rfreq = $event_recurrspec['event_repeat_on_freq'];
                 // Week 1..5 (5 = last) and day 0..6 (Sunday..Saturday), as RecurrenceSpec defines them.
@@ -1528,10 +1532,16 @@ class Events extends Base
  */
 class Callback extends Base
 {
+    /** None, Reminder done, and the statuses MedEx itself sets. */
+    private const REPLACEABLE_APPT_STATUSES = ['-', '*', 'SMS', 'AVM', 'EMAIL', 'CALL'];
+
     public function receive($data = '')
     {
         if ($data == '') {
             $data = $_POST;
+        }
+        if (!is_array($data)) {
+            return ['success' => 'completed'];
         }
         if (empty($data['campaign_uid'])) {
           //  throw new InvalidDataException("There must be a Campaign to update...");
@@ -1555,10 +1565,10 @@ class Callback extends Base
             sqlQuery($sqlINSERT, [$data['pc_eid'],$data['patient_id'], $data['campaign_uid'], $data['M_type'],$data['msg_reply'],$data['msg_extra'],$data['msg_uid']]);
 
             if ($data['msg_reply'] == "CONFIRMED") {
-                $sqlUPDATE = "UPDATE openemr_postcalendar_events SET pc_apptstatus = ? WHERE pc_eid=?";
-                sqlStatement($sqlUPDATE, [$data['msg_type'],$data['pc_eid']]);
+                $statusChanged = $this->replyMaySetStatus($data['pc_eid'], $data['msg_type']);
                 $query = "SELECT * FROM patient_tracker WHERE eid=?";
-                $tracker = sqlFetchArray(sqlStatement($query, [$data['pc_eid']]));
+                // no Flow Board entry when the office's status was kept
+                $tracker = $statusChanged ? QueryUtils::querySingleRow($query, [$data['pc_eid']]) : false;
                 if (!empty($tracker['id'])) {
                     sqlStatement(
                         "UPDATE `patient_tracker` SET  `lastseq` = ? WHERE eid=?",
@@ -1573,8 +1583,7 @@ class Callback extends Base
                     );
                 }
             } elseif ($data['msg_reply'] == "CALL") {
-                $sqlUPDATE = "UPDATE openemr_postcalendar_events SET pc_apptstatus = 'CALL' WHERE pc_eid=?";
-                sqlQuery($sqlUPDATE, [$data['pc_eid']]);
+                $this->replyMaySetStatus($data['pc_eid'], 'CALL');
                 // this requires attention.  Send up the FLAG!
                 // $this->MedEx->logging->new_message($data);
             } elseif (($data['msg_type'] == "AVM") && ($data['msg_reply'] == "STOP")) {
@@ -1598,6 +1607,36 @@ class Callback extends Base
             $response['success']    = "completed";
         }
         return $response;
+    }
+
+    /**
+     * Sets the appointment status from a patient's reply, unless the office has already
+     * moved the appointment on. Replies can arrive late, in a batch, after the patient has
+     * arrived or canceled; only None, Reminder done and MedEx's own statuses are replaced.
+     *
+     * @return bool whether the status changed
+     */
+    private function replyMaySetStatus(mixed $eid, mixed $status): bool
+    {
+        if (!is_numeric($eid) || !is_string($status) || $status === '') {
+            return false;
+        }
+        // the row stays locked from the read to the update, so staff can't change it in between
+        return QueryUtils::inTransaction(function () use ($eid, $status): bool {
+            $current = QueryUtils::fetchSingleValue(
+                'SELECT pc_apptstatus FROM openemr_postcalendar_events WHERE pc_eid = ? FOR UPDATE',
+                'pc_apptstatus',
+                [$eid]
+            );
+            if (!is_string($current) || $current === $status || !in_array($current, self::REPLACEABLE_APPT_STATUSES, true)) {
+                return false;
+            }
+            QueryUtils::sqlStatementThrowException(
+                'UPDATE openemr_postcalendar_events SET pc_apptstatus = ? WHERE pc_eid = ?',
+                [$status, $eid]
+            );
+            return true;
+        });
     }
 }
 
@@ -1672,7 +1711,8 @@ class Display extends Base
         } ?> menu_arrow" style="position:fixed;left:5px;top:10px;z-index:1200;" id="patient_caret" onclick='toggle_menu();' aria-hidden="true"></i>
 
         <div id="hide_nav" style="<?php if ($setting_bootstrap_submenu == 'hide') {
-                echo "display:none;"; } ?>">
+                echo "display:none;";
+                                  } ?>">
 
             <nav id="navbar_oe" class="navbar navbar-expand-sm p-0 pl-1" name="kiosk_hide" data-role="page banner navigation">
                 <button class="navbar-toggler" type="button" data-toggle="collapse" data-target="#oer-navbar-collapse-1" aria-controls="oer-navbar-collapse-1" aria-expanded="false" aria-label="Toggle navigation">
@@ -1722,7 +1762,7 @@ class Display extends Base
                             if (!OEGlobalsBag::getInstance()->getBoolean('disable_pat_trkr')) {
                                 ?>
                                 <li id="menu_pend_recalls" name="menu_pend_recalls"> <a class="dropdown-item" id="BUTTON_pend_recalls_menu" onclick="tabYourIt('flb','patient_tracker/patient_tracker.php?skip_timeout_reset=1');"> <?php echo xlt("Flow Board"); ?></a></li>
-                                <?php }
+                            <?php }
                             if ($logged_in) {
                                 ?>
                                 <li class="dropdown-divider"></li>
@@ -1877,26 +1917,35 @@ class Display extends Base
                                                     <div class="divTableCell divTableHeading"><?php echo xlt('Labels'); ?></div>
                                                     <div class="divTableCell indent20">
                                                     <input type="checkbox" class="update" name="LABELS_local" id="LABELS_local" value="1" <?php if ($prefs['LABELS_local']) {
-                                                            echo "checked='checked'";} ?> />
+                                                            echo "checked='checked'";
+                                                                                                                                          } ?> />
                                                         <label for="LABELS_local" class="input-helper input-helper--checkbox" data-toggle='tooltip' data-placement='auto' title='<?php echo xla('Check if you plan to use Avery Labels for Reminders or Recalls'); ?>'>
                                                             <?php echo xlt('Use Avery Labels'); ?></label>
                                                         <select class="update form-control ui-selectmenu-button ui-button ui-widget ui-selectmenu-button-closed ui-corner-all" id="chart_label_type" name="chart_label_type">
                                                                         <option value='1' <?php if ($prefs['LABELS_choice'] == '1') {
-                                                                            echo "selected";} ?>>5160</option>
+                                                                            echo "selected";
+                                                                                          } ?>>5160</option>
                                                                         <option value='2' <?php if ($prefs['LABELS_choice'] == '2') {
-                                                                            echo "selected";} ?>>5161</option>
+                                                                            echo "selected";
+                                                                                          } ?>>5161</option>
                                                                         <option value='3' <?php if ($prefs['LABELS_choice'] == '3') {
-                                                                            echo "selected";} ?>>5162</option>
+                                                                            echo "selected";
+                                                                                          } ?>>5162</option>
                                                                         <option value='4' <?php if ($prefs['LABELS_choice'] == '4') {
-                                                                            echo "selected";} ?>>5163</option>
+                                                                            echo "selected";
+                                                                                          } ?>>5163</option>
                                                                         <option value='5' <?php if ($prefs['LABELS_choice'] == '5') {
-                                                                            echo "selected";} ?>>5164</option>
+                                                                            echo "selected";
+                                                                                          } ?>>5164</option>
                                                                         <option value='6' <?php if ($prefs['LABELS_choice'] == '6') {
-                                                                            echo "selected";} ?>>8600</option>
+                                                                            echo "selected";
+                                                                                          } ?>>8600</option>
                                                                         <option value='7' <?php if ($prefs['LABELS_choice'] == '7') {
-                                                                            echo "selected";} ?>>L7163</option>
+                                                                            echo "selected";
+                                                                                          } ?>>L7163</option>
                                                                         <option value='8' <?php if ($prefs['LABELS_choice'] == '8') {
-                                                                            echo "selected";} ?>>3422</option>
+                                                                            echo "selected";
+                                                                                          } ?>>3422</option>
                                                                     </select>
 
                                                     </div>
@@ -1906,10 +1955,12 @@ class Display extends Base
                                                     <div class="divTableCell indent20">
                                                     <!--
                                                         <input type="checkbox" class="update" name="POSTCARDS_local" id="POSTCARDS_local" value="1" <?php if ($prefs['POSTCARDS_local']) {
-                                                            echo "checked='checked'";} ?>" />
+                                                            echo "checked='checked'";
+                                                                                                                                                    } ?>" />
                                                         <label for="POSTCARDS_local" name="POSTCARDS_local" class="input-helper input-helper--checkbox" data-toggle='tooltip' data-placement='auto'  title='<?php echo xla('Check if you plan to print postcards locally'); ?>'><?php echo xlt('Print locally'); ?></label><br />
                                                         <input type="checkbox" class="update" name="POSTCARDS_remote" id="POSTCARDS_remote" value="1" <?php if ($prefs['POSTCARDS_remote']) {
-                                                            echo "checked='checked'";} ?>" />
+                                                            echo "checked='checked'";
+                                                                                                                                                      } ?>" />
                                                         <label for="POSTCARDS_remote" name="POSTCARDS_remote" class="input-helper input-helper--checkbox" data-toggle='tooltip' data-placement='auto'  title='<?php echo xla('Check if you plan to send postcards via MedEx'); ?>'><?php echo xlt('Print remotely'); ?></label>
                                                     -->
                                                         <label for="postcards_top" data-toggle="tooltip" data-placement="auto" title="<?php echo xla('Custom text for Flow Board postcards. After changing text, print samples before printing mass quantities!'); ?>"><u><?php echo xlt('Custom Greeting'); ?>:</u></label><br />
@@ -2086,7 +2137,8 @@ class Display extends Base
                                     $count_provs = count($c ?: []);
                                     ?>
                                     <select class="form-control" id="form_provider" name="form_provider" <?php if ($count_provs < '2') {
-                                        echo "disabled"; } ?> onchange="show_this();">
+                                        echo "disabled";
+                                                                                                         } ?> onchange="show_this();">
                                         <option value="" selected><?php echo xlt('All Providers'); ?></option>
                                         <?php
                                         // Build a drop-down list of ACTIVE providers.
@@ -2383,7 +2435,7 @@ class Display extends Base
                 echo '<td class="divTableCell text-center labels"><input type="checkbox" name="labels" id="labels[]" value="' . attr($recall['pid']) . '" /></td>';
             }
             echo '  <td class="divTableCell text-center msg_manual"><span class="fa fa-fw spaced_icon" >
-                        <input type="checkbox" name="msg_phone" id="msg_phone_' . attr($recall['pid']) . '" onclick="process_this(\'phone\',\'' . attr($recall['pid']) . '\',\'' . attr($recall['r_ID']) . '\')" />
+                        <input type="checkbox" name="msg_phone" id="msg_phone_' . attr($recall['pid']) . '" onclick="process_this(\'phone\',\'' . attr($recall['pid']) . "','" . attr($recall['r_ID']) . '\')" />
                 </span>';
             echo '    <span data-toggle="tooltip" data-placement="auto" title="' . xla('Scheduling') . '" class="fa fa-calendar-check-o fa-fw" onclick="newEvt(\'' . attr($recall['pid']) . '\',\'\');">
                 </span>';
@@ -2391,10 +2443,10 @@ class Display extends Base
 
             echo '  <td class="divTableCell text-left msg_resp">';
             //    if phone call made show each in progress
-            echo '<textarea onblur="process_this(\'notes\',\'' . attr($recall['pid']) . '\',\'' . attr($recall['r_ID']) . '\');" name="msg_notes" id="msg_notes_' . attr($recall['pid']) . '" style="width:90%;height:30px;">' . nl2br(text($recall['NOTES'])) . '</textarea>';
+            echo '<textarea onblur="process_this(\'notes\',\'' . attr($recall['pid']) . "','" . attr($recall['r_ID']) . '\');" name="msg_notes" id="msg_notes_' . attr($recall['pid']) . '" style="width:90%;height:30px;">' . nl2br(text($recall['NOTES'])) . '</textarea>';
             echo '</td>';
             echo '  <td class="divTableCell text-left msg_resp">
-            <i class="top_right_corner fa fa-times" onclick="delete_Recall(\'' . attr($recall['pid']) . '\',\'' . attr($recall['r_ID']) . '\')"></i> ';
+            <i class="top_right_corner fa fa-times" onclick="delete_Recall(\'' . attr($recall['pid']) . "','" . attr($recall['r_ID']) . '\')"></i> ';
             echo $show['progression'];
 
             if ($show['appt']) {
@@ -2786,7 +2838,8 @@ class Display extends Base
                         </div>
                         <div class="form-group col-8 col-md-8 divTableCell indent20">
                             <input class="form-control" type="text" name="new_reason" id="new_reason" value="<?php if ($result_pat['PLAN'] > '') {
-                                 echo attr(rtrim("|", trim(is_string($result_pat['PLAN'] ?? null) ? $result_pat['PLAN'] : ''))); } ?>" />
+                                 echo attr(rtrim("|", trim(is_string($result_pat['PLAN'] ?? null) ? $result_pat['PLAN'] : '')));
+                                                                                                             } ?>" />
                         </div>
                     </div>
                     <div class="row divTableBody prefs">
@@ -3501,11 +3554,13 @@ class MedEx
 
     public function getCookie()
     {
-        return $this->cookie; }
+        return $this->cookie;
+    }
 
     public function getLastError()
     {
-        return $this->lastError; }
+        return $this->lastError;
+    }
 
 
     private function just_login($info)
@@ -3600,7 +3655,8 @@ class MedEx
     }
     public function getUrl($method): string
     {
-        return $this->url . $method; }
+        return $this->url . $method;
+    }
 
     public function checkModality($event, $appt, $icon = ''): array
     {

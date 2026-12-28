@@ -211,7 +211,7 @@ foreach ($ISSUE_TYPES as $key => $arr) {
         ];
 
         $btnLinkBase = "return load_location('" . OEGlobalsBag::getInstance()->getWebRoot() . "/interface/__page__')";
-        if (in_array($key, ["allergy", "medication"]) && OEGlobalsBag::getInstance()->getBoolean("erx_enable")) {
+        if (in_array($key, ["allergy", "medication"], true) && OEGlobalsBag::getInstance()->getBoolean("erx_enable")) {
             $viewArgs['btnLabel'] = "Add";
             $btnLinkPage = "eRx.php?page=medentry";
         } else {
@@ -220,7 +220,7 @@ foreach ($ISSUE_TYPES as $key => $arr) {
         }
         $viewArgs['btnLink'] = str_replace("__page__", $btnLinkPage, $btnLinkBase);
 
-        if (count($listData) === 0) {
+        if (count($listData) == 0) {
             $viewArgs['listTouched'] = (bool) getListTouch($pid, $key);
         }
 
@@ -330,7 +330,7 @@ if ($erx_upload_complete === 1) {
         'label' => $id,
         'initiallyCollapsed' => UserSettingsService::getUserSetting($id) == 0,
         'btnLabel' => 'Edit',
-        'btnLink' => "return load_location(\"" . OEGlobalsBag::getInstance()->getWebRoot() . "/interface/patient_file/summary/stats_full.php?active=all&category=medication\")",
+        'btnLink' => 'return load_location("' . OEGlobalsBag::getInstance()->getWebRoot() . '/interface/patient_file/summary/stats_full.php?active=all&category=medication")',
         'linkMethod' => 'javascript',
         'auth' => true,
         'list' => $rxList,

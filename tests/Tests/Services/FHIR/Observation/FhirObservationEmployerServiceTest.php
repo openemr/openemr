@@ -153,7 +153,7 @@ final class FhirObservationEmployerServiceTest extends TestCase
             [$listId, $optionId]
         );
 
-        if (!$existing) {
+        if ($existing === []) {
             QueryUtils::sqlInsert(
                 "INSERT INTO list_options (list_id, option_id, title, codes, activity) VALUES (?, ?, ?, ?, 1)",
                 [$listId, $optionId, $title, $codes]

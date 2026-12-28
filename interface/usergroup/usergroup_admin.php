@@ -28,15 +28,19 @@ use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclExtended;
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Auth\AuthUtils;
+use OpenEMR\Common\Auth\SignedInUser;
 use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Http\CurrentRequest;
+use OpenEMR\Common\Http\InputInt;
+use OpenEMR\Common\Http\InputString;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Common\Uuid\UuidRegistry;
 use OpenEMR\Core\Header;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Events\User\UserCreatedEvent;
 use OpenEMR\Events\User\UserUpdatedEvent;
+use OpenEMR\Services\User\EditUserPasswordSave;
 use OpenEMR\Services\UserService;
 use OpenEMR\Services\UserTaxonomyService;
 use OpenEMR\Services\Utils\DateFormatterUtils;
@@ -274,13 +278,10 @@ if (isset($_POST["privatemode"]) && $_POST["privatemode"] == "user_admin") {
             sqlStatement("DELETE FROM login_mfa_registrations WHERE user_id = ?", [$_POST['id']]);
         }
 
-        if ($_POST["adminPass"] && $_POST["clearPass"]) {
-            $authUtilsUpdatePassword = new AuthUtils();
-            $success = $authUtilsUpdatePassword->updatePassword($session->get('authUserID'), $_POST['id'], $_POST['adminPass'], $_POST['clearPass']);
-            if (!$success) {
-                error_log(errorLogEscape($authUtilsUpdatePassword->getErrorMessage()));
-                $alertmsg .= $authUtilsUpdatePassword->getErrorMessage();
-            }
+        $passwordError = EditUserPasswordSave::save(CurrentRequest::get()->request, SignedInUser::id($session), new AuthUtils());
+        if ($passwordError !== null) {
+            error_log(errorLogEscape($passwordError));
+            $alertmsg .= $passwordError;
         }
 
         $tqvar  = (!empty($_POST["authorized"])) ? 1 : 0;
@@ -344,12 +345,12 @@ if (isset($_POST["privatemode"]) && $_POST["privatemode"] == "user_admin") {
         }
 
         if (isset($_POST["main_menu_role"])) {
-              $mainMenuRole = filter_input(INPUT_POST, 'main_menu_role');
+              $mainMenuRole = InputString::of(CurrentRequest::get()->request, 'main_menu_role') ?? '';
               sqlStatement("update `users` set `main_menu_role` = ? where `id` = ? ", [$mainMenuRole, $_POST["id"]]);
         }
 
         if (isset($_POST["patient_menu_role"])) {
-            $patientMenuRole = filter_input(INPUT_POST, 'patient_menu_role');
+            $patientMenuRole = InputString::of(CurrentRequest::get()->request, 'patient_menu_role') ?? '';
             sqlStatement("update `users` set `patient_menu_role` = ? where `id` = ? ", [$patientMenuRole, $_POST["id"]]);
         }
 
@@ -382,7 +383,8 @@ if (isset($_POST["privatemode"]) && $_POST["privatemode"] == "user_admin") {
 
         // TODO: why are we sending $user_data here when its overwritten with just the 'username' of the user updated
         // instead of the entire user data?  This makes the pre event data not very useful w/o doing a database hit...
-        $userUpdatedEvent = new UserUpdatedEvent($user_data, $_POST);
+        // Keep both passwords out of the event.
+        $userUpdatedEvent = new UserUpdatedEvent($user_data, array_diff_key($_POST, ['adminPass' => true, 'clearPass' => true]));
         OEGlobalsBag::getInstance()->getKernel()->getEventDispatcher()->dispatch($userUpdatedEvent, UserUpdatedEvent::EVENT_HANDLE);
     }
 }
@@ -439,21 +441,19 @@ if (isset($_POST["mode"])) {
                 'supervisor_id'        => ['supervisor_id', 0],
             ];
 
-            $filters = array_fill_keys(array_keys($stringFields), FILTER_UNSAFE_RAW)
-                + array_fill_keys(array_keys($intFields), FILTER_VALIDATE_INT)
-                + ['google_signin_email' => FILTER_UNSAFE_RAW];
-            $input = filter_input_array(INPUT_POST, $filters);
+            $post = CurrentRequest::get()->request;
 
             $userData = ['password' => 'NoLongerUsed'];
             foreach ($stringFields as $postKey => $column) {
-                $userData[$column] = trim((string) ($input[$postKey] ?? ''));
+                $userData[$column] = trim(InputString::of($post, $postKey) ?? '');
             }
             foreach ($intFields as $postKey => [$column, $default]) {
-                $userData[$column] = (int) ($input[$postKey] ?? $default);
+                // A present but non-integer value saves as 0, as filter_input_array() did.
+                $userData[$column] = $post->has($postKey) ? (InputInt::of($post, $postKey) ?? 0) : $default;
             }
 
             // google_signin_email has a unique key constraint — store NULL for empty
-            $googleSigninEmail = trim((string) ($input['google_signin_email'] ?? ''));
+            $googleSigninEmail = trim(InputString::of($post, 'google_signin_email') ?? '');
             $userData['google_signin_email'] = $googleSigninEmail !== '' ? $googleSigninEmail : null;
 
             // Precomputed integer fields
@@ -741,7 +741,7 @@ function resetMfaCounter(username) {
                             <th><?php echo xlt('MFA'); ?></th>
                             <?php
                             $checkPassExp = false;
-                            if ((OEGlobalsBag::getInstance()->getInt('password_expiration_days') !== 0) && (check_integer(OEGlobalsBag::getInstance()->getInt('password_expiration_days'))) && (check_integer(OEGlobalsBag::getInstance()->getInt('password_grace_time')))) {
+                            if ((OEGlobalsBag::getInstance()->getInt('password_expiration_days') != 0) && (check_integer(OEGlobalsBag::getInstance()->getInt('password_expiration_days'))) && (check_integer(OEGlobalsBag::getInstance()->getInt('password_grace_time')))) {
                                 $checkPassExp = true;
                                 echo '<th>' . xlt('Password Expiration') . '</th>';
                             }
@@ -836,8 +836,8 @@ function resetMfaCounter(username) {
                                     echo ' ' . '<button type="button" class="btn btn-sm btn-danger ml-1" onclick="resetCounter(' . attr_js($iter["username"]) . ')">' . xlt("Reset Counter") . '</button>';
                                     $autoBlocked = false;
                                     $autoBlockEnd = null;
-                                    if (OEGlobalsBag::getInstance()->getInt('password_max_failed_logins') !== 0 && ($queryCounter['login_fail_counter'] > OEGlobalsBag::getInstance()->getInt('password_max_failed_logins'))) {
-                                        if (OEGlobalsBag::getInstance()->getInt('time_reset_password_max_failed_logins') !== 0) {
+                                    if (OEGlobalsBag::getInstance()->getInt('password_max_failed_logins') != 0 && ($queryCounter['login_fail_counter'] > OEGlobalsBag::getInstance()->getInt('password_max_failed_logins'))) {
+                                        if (OEGlobalsBag::getInstance()->getInt('time_reset_password_max_failed_logins') != 0) {
                                             if ($queryCounter['seconds_last_login_fail'] < OEGlobalsBag::getInstance()->getInt('time_reset_password_max_failed_logins')) {
                                                 $autoBlocked = true;
                                                 $autoBlockEnd = date('Y-m-d H:i:s', (time() + (OEGlobalsBag::getInstance()->getInt('time_reset_password_max_failed_logins') - $queryCounter['seconds_last_login_fail'])));

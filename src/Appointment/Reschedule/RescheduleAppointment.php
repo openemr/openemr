@@ -31,10 +31,15 @@ final readonly class RescheduleAppointment
      * @param string $status    the status code (apptstat option_id)
      * @param string $comment   the comment as stored (pc_hometext)
      * @param bool   $isBlock   a Visit List block (the Visit List category), which has no patient
-     * @param bool   $seen      checked in or out (its status), or on the Flow Board, on its date;
-     *                          for a block, a patient on it
+     * @param bool   $seen      checked in or out or in the exam room, now or (unless a later
+     *                          status set it back to none, canceled or no show) earlier on its
+     *                          date, by its Flow Board history; or with an encounter for its
+     *                          patient on its date; for a block, a patient on it
      * @param ?int   $sequence  a Visit List patient's Order # (pc_visit_seq), null when it has none
      * @param ?int   $stop      a Visit List patient's Stop # (pc_visit_stop), null when it has none
+     * @param string $followupInterval the follow-up interval (pc_followup_interval), '' when it has none
+     * @param bool   $checkedIn a seen single appointment held by a check-in (its status, or its
+     *                          Flow Board history), not only by an encounter
      */
     public function __construct(
         public int $eventId,
@@ -56,6 +61,8 @@ final readonly class RescheduleAppointment
         public bool $seen = false,
         public ?int $sequence = null,
         public ?int $stop = null,
+        public string $followupInterval = '',
+        public bool $checkedIn = false,
     ) {
     }
 
@@ -87,7 +94,22 @@ final readonly class RescheduleAppointment
             seen: $this->seen,
             sequence: $onVisitList ? $this->sequence : null,
             stop: $onVisitList ? $this->stop : null,
+            followupInterval: $this->followupInterval,
+            checkedIn: $this->checkedIn,
         );
+    }
+
+    /**
+     * Why it stays on its date: the patient was seen, or null when nobody was. Held only by an
+     * encounter (not $checkedIn), "checked in" would not say why. A block has no status of its
+     * own; its patients' are not told apart.
+     */
+    public function seenRefusal(): ?RescheduleResult
+    {
+        if (!$this->seen) {
+            return null;
+        }
+        return !$this->isBlock && !$this->checkedIn ? RescheduleResult::HasEncounter : RescheduleResult::Seen;
     }
 
     /**
@@ -115,6 +137,7 @@ final readonly class RescheduleAppointment
             ChangeField::Category => (string) $this->categoryId,
             ChangeField::Status => $this->status,
             ChangeField::Comment => $this->comment,
+            ChangeField::FollowupInterval => $this->followupInterval,
         };
     }
 }

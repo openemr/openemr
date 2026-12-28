@@ -25,6 +25,8 @@ use OpenEMR\Common\Crypto\PasswordBasedCrypto;
 use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Documents\UploadErrors;
+use OpenEMR\Common\Http\CurrentRequest;
+use OpenEMR\Common\Http\InputString;
 use OpenEMR\Common\Http\RequestTerminator;
 use OpenEMR\Common\Lists\IssueTypeRegistry;
 use OpenEMR\Common\Logging\EventAuditLogger;
@@ -252,8 +254,9 @@ class C_Document extends Controller
 
             foreach ($_FILES['file']['name'] as $key => $value) {
                 $fname = $value;
-                // the type found for the previous file must not carry over to this one
+                // the type and document found for the previous file must not carry over to this one
                 $mimetype = '';
+                $d = null;
                 $nameForError = is_string($fname) ? $fname : '';
                 if ($_FILES['file']['error'][$key] > 0 || empty($fname) || $_FILES['file']['size'][$key] == 0) {
                     $fname = $value;
@@ -272,7 +275,7 @@ class C_Document extends Controller
                             // Folders and macOS metadata do not count; one non DICOM file makes the zip invalid.
                             $mimetype = DicomZip::normalizeIfDicom($za) ? "application/dicom+zip" : "application/zip";
                             $za->close();
-                            if ($mimetype == "application/dicom+zip") {
+                            if ($mimetype === "application/dicom+zip") {
                                 sleep(1); // Timing insurance in case of re-compression. Only acted on index so...!
                                 $_FILES['file']['size'][$key] = filesize($_FILES['file']['tmp_name'][$key]); // file may have grown.
                             }
@@ -287,7 +290,8 @@ class C_Document extends Controller
                             $filetext = $passwordCrypto->decrypt((string) $filetext, (string) $passphrase);
                         } catch (\OpenEMR\Common\Crypto\CryptoGenException) {
                             error_log("OpenEMR Error: Unable to decrypt a document since decryption failed.");
-                            $filetext = "";
+                            $errors->decryptionFailed($nameForError);
+                            continue;
                         }
                     }
                     if ($_POST['destination'] != '') {
@@ -362,7 +366,7 @@ class C_Document extends Controller
         // document via foreign_id; restrict it to a document the caller can
         // access in the current patient context so an arbitrary document cannot
         // be emailed out or annotated.
-        $documentForeignId = filter_input(INPUT_POST, 'foreign_id');
+        $documentForeignId = InputString::of(CurrentRequest::get()->request, 'foreign_id');
         if (is_string($documentForeignId) && $documentForeignId !== '') {
             $patientContext = is_scalar($patient_id) ? (string) $patient_id : null;
             $this->authorizeDocumentWrite($patientContext, $documentForeignId);
@@ -391,7 +395,7 @@ class C_Document extends Controller
                 // place it in a temporary file and will remove the file below after emailed
                 $temp_couchdb_url = OEGlobalsBag::getInstance()->get('OE_SITE_DIR') . '/documents/temp/couch_' . date("YmdHis") . $d->get_url_file();
                 $fh = fopen($temp_couchdb_url, "w");
-                fwrite($fh, base64_decode((string) $content));
+                fwrite($fh, \OpenEMR\Common\Utils\LenientBase64::decode((string) $content));
                 fclose($fh);
                 $temp_url = $temp_couchdb_url; // doing this ensure hard drive file never deleted in case something weird happens
             } else {
@@ -708,7 +712,7 @@ class C_Document extends Controller
             if ($content == '' && OEGlobalsBag::getInstance()->getBoolean('couchdb_log')) {
                 $this->failCouchDbFetch($d);
             }
-            $filetext = $d->is_encrypted() ? $this->cryptoGen->decryptFromFilesystem($content) : base64_decode((string) $content);
+            $filetext = $d->is_encrypted() ? $this->cryptoGen->decryptFromFilesystem($content) : \OpenEMR\Common\Utils\LenientBase64::decode((string) $content);
             if ($disable_exit == true) {
                 return $filetext;
             }
@@ -719,13 +723,13 @@ class C_Document extends Controller
             header('Pragma: public');
             if ($doEncryption) {
                 $passwordCrypto = new PasswordBasedCrypto(KeyVersion::CURRENT);
-                $ciphertext = $passwordCrypto->encrypt((string) $filetext, (string) $passphrase);
+                $ciphertext = $passwordCrypto->encrypt($filetext, (string) $passphrase);
                 header('Content-Disposition: attachment; filename="' . "/encrypted_aes_" . $d->get_name() . '"');
                 header("Content-Type: application/octet-stream");
                 header("Content-Length: " . strlen($ciphertext));
                 echo $ciphertext;
             } else {
-                header("Content-Disposition: " . ($as_file ? "attachment" : "inline") . "; filename=\"" . $d->get_name() . "\"");
+                header("Content-Disposition: " . ($as_file ? "attachment" : "inline") . '; filename="' . $d->get_name() . '"');
                 header("Content-Type: " . $d->get_mimetype());
                 header("Content-Length: " . strlen($filetext));
                 echo $filetext;
@@ -746,7 +750,7 @@ class C_Document extends Controller
                 if ($d->is_encrypted()) {
                     $contentM = $this->cryptoGen->decryptFromFilesystem($respM->data);
                 } else {
-                    $contentM = base64_decode((string) $respM->data);
+                    $contentM = \OpenEMR\Common\Utils\LenientBase64::decode((string) $respM->data);
                 }
                 if ($contentM == '' && OEGlobalsBag::getInstance()->getBoolean('couchdb_log')) {
                     $this->failCouchDbFetch($d);
@@ -782,14 +786,14 @@ class C_Document extends Controller
                 if ($d->is_encrypted()) {
                     $content = $this->cryptoGen->decryptFromFilesystem($respF->data);
                 } else {
-                    $content = base64_decode((string) $respF->data);
+                    $content = \OpenEMR\Common\Utils\LenientBase64::decode((string) $respF->data);
                 }
             } else {
                 // decrypt/decode when converted jpg already exists
                 if ($d->is_encrypted()) {
                     $content = $this->cryptoGen->decryptFromFilesystem($resp->data);
                 } else {
-                    $content = base64_decode((string) $resp->data);
+                    $content = \OpenEMR\Common\Utils\LenientBase64::decode((string) $resp->data);
                 }
             }
             $filetext = $content;
@@ -799,7 +803,7 @@ class C_Document extends Controller
             header("Pragma: public");
             header("Expires: 0");
             header("Cache-Control: must-revalidate, post-check=0, pre-check=0");
-            header("Content-Disposition: " . ($as_file ? "attachment" : "inline") . "; filename=\"" . $d->get_name() . "\"");
+            header("Content-Disposition: " . ($as_file ? "attachment" : "inline") . '; filename="' . $d->get_name() . '"');
             header("Content-Type: image/jpeg");
             header("Content-Length: " . strlen($filetext));
             echo $filetext;
@@ -897,7 +901,7 @@ class C_Document extends Controller
                 header("Content-Length: " . strlen($ciphertext));
                 echo $ciphertext;
             } else {
-                header("Content-Disposition: " . ($as_file ? "attachment" : "inline") . "; filename=\"" . $d->get_name() . "\"");
+                header("Content-Disposition: " . ($as_file ? "attachment" : "inline") . '; filename="' . $d->get_name() . '"');
                 header("Content-Type: " . $d->get_mimetype());
                 header("Content-Length: " . strlen($filetext ?? ''));
                 echo $filetext ?? '';
@@ -960,7 +964,7 @@ class C_Document extends Controller
         header("Pragma: public");
         header("Expires: 0");
         header("Cache-Control: must-revalidate, post-check=0, pre-check=0");
-        header("Content-Disposition: " . ($as_file ? "attachment" : "inline") . "; filename=\"" . $d->get_name() . "\"");
+        header("Content-Disposition: " . ($as_file ? "attachment" : "inline") . '; filename="' . $d->get_name() . '"');
         header("Content-Type: image/jpeg");
         header("Content-Length: " . strlen($filetext));
         echo $filetext;
@@ -1104,7 +1108,7 @@ class C_Document extends Controller
         }
 
         // move to new patient
-        if (is_numeric($new_patient_id)) {
+        if (is_string($new_patient_id) && is_numeric($new_patient_id)) {
             // $d was already loaded and access-checked by authorizeDocumentWrite() above
             $sql = "SELECT pid from patient_data where pid = ?";
             $result = QueryUtils::querySingleRow($sql, [$new_patient_id]);
@@ -1140,7 +1144,7 @@ class C_Document extends Controller
             if ($d->is_encrypted()) {
                 $content = $this->cryptoGen->decryptFromFilesystem($resp->data);
             } else {
-                $content = base64_decode((string) $resp->data);
+                $content = \OpenEMR\Common\Utils\LenientBase64::decode((string) $resp->data);
             }
         } else {
                 $url =  $d->get_url();
@@ -1191,8 +1195,7 @@ class C_Document extends Controller
         $messages = xl('Current Hash') . ": " . $current_hash . " | ";
         $messages .= xl('Stored Hash') . ": " . $d->get_hash();
         if ($d->get_hash() == '') {
-            $d->hash = $current_hash;
-            $d->persist();
+            $d->saveHash($current_hash);
             $d->populate();
             $messages .= xl('Hash did not exist for this file. A new hash was generated.');
         } elseif ($current_hash != $d->get_hash()) {
@@ -1227,12 +1230,12 @@ class C_Document extends Controller
             $messages = '';
             $file_name = $d->get_name();
             if (
+                is_string($docname) &&
                 $docname != '' &&
                  $docname != $file_name
             ) {
                 // Rename
-                $d->set_name($docname);
-                $d->persist();
+                $d->rename($docname);
                 $d->populate();
                 $messages .= xl('Document successfully renamed.') . "\n";
             }
@@ -1274,8 +1277,8 @@ class C_Document extends Controller
 
         $is_new_referer = !empty($_GET['referer_flag']) ? 1 : 0;
         $is_new = isset($_GET['patient_name']) ? 1 : false;
-        $place_hld = isset($_GET['patient_name']) ? filter_input(INPUT_GET, 'patient_name') : false;
-        $cur_pid = isset($_GET['patient_id']) ? filter_input(INPUT_GET, 'patient_id') : $patient_id;
+        $place_hld = InputString::of(CurrentRequest::get()->query, 'patient_name') ?? false;
+        $cur_pid = InputString::of(CurrentRequest::get()->query, 'patient_id') ?? $patient_id;
         $used_msg = xl('Current patient unavailable here. Use Patient Documents');
         if ($cur_pid == '00') {
             if (!AclMain::aclCheckCore('patients', 'docs', '', ['write', 'addonly'])) {
@@ -1501,11 +1504,11 @@ class C_Document extends Controller
         if (is_numeric($document_id)) {
             $messages = '';
             $file_name = $d->get_url_file();
-            if (!is_numeric($encounter_id)) {
+            if (!is_string($encounter_id) || !is_numeric($encounter_id)) {
                 $encounter_id = 0;
             }
 
-            $encounter_check = ( $encounter_check == 'on') ? 1 : 0;
+            $encounter_check = $encounter_check == 'on';
             if ($encounter_check) {
                 $provider_id = $session->get('authUserID');
 
@@ -1533,14 +1536,10 @@ class C_Document extends Controller
                 $bindArray = [$event_date,$file_name,$facility,$_POST['visit_category_id'],(int)$facility_id,(int)$billingFacilityID,(int)$provider_id,$patient_id,$encounter];
                 $formID = sqlInsert($query, $bindArray);
                 (new FormService())->addForm($encounter, "New Patient Encounter", $formID, "newpatient", $patient_id, "1", date("Y-m-d H:i:s"), $username);
-                $d->set_encounter_id($encounter);
-                $this->image_result_indication($d->id, $encounter);
-            } else {
-                $d->set_encounter_id($encounter_id);
-                $this->image_result_indication($d->id, $encounter_id);
+                $encounter_id = $encounter;
             }
-            $d->set_encounter_check($encounter_check);
-            $d->persist();
+            $this->image_result_indication($d->id, $encounter_id);
+            $d->tagToEncounter($encounter_id, $encounter_check);
 
             $messages .= xlt('Document tagged to Encounter successfully') . "\n";
         }

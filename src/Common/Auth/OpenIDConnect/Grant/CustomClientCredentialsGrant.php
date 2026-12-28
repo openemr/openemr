@@ -18,6 +18,7 @@ use League\OAuth2\Server\Exception\OAuthServerException;
 use League\OAuth2\Server\Grant\ClientCredentialsGrant;
 use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Common\Auth\OpenIDConnect\Entities\ClientEntity;
+use OpenEMR\Common\Utils\Json;
 use OpenEMR\Services\JWTClientAuthenticationService;
 use OpenEMR\Services\TrustedUserService;
 use OpenEMR\Services\UserService;
@@ -98,7 +99,7 @@ class CustomClientCredentialsGrant extends ClientCredentialsGrant
         // gotta remove since binary and will break json_encode (not used for password granttype, so ok to remove)
         $this->session->remove('csrf_private_key');
 
-        $session_cache = json_encode($this->session->all(), JSON_THROW_ON_ERROR);
+        $session_cache = Json::encode($this->session->all());
         $code = null; // code is used only in authorization_code grant types
 
         $scopeList = [];

@@ -202,7 +202,7 @@ trait PatientView
      *
      * @return array|null
      */
-    private function get_ids_for_oids($ids, $oid)
+    private function get_ids_for_oids($ids, $oid): ?array
     {
         if (!empty($ids)) {
             $mappedIds = [];

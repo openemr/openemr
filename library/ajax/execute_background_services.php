@@ -47,10 +47,17 @@
  */
 
 use OpenEMR\Common\Csrf\CsrfUtils;
+use OpenEMR\Common\Http\CurrentRequest;
+use OpenEMR\Common\Http\InputBool;
+use OpenEMR\Common\Http\InputString;
 use OpenEMR\Services\Background\BackgroundServiceRunner;
+use Symfony\Component\HttpFoundation\Request;
 
 // ajax param should be set by calling ajax scripts
-$isAjaxCall = filter_has_var(INPUT_POST, 'ajax');
+// Load the autoloader before globals.php: whether this is a cron run decides how globals.php starts.
+require_once(__DIR__ . "/../../vendor/autoload.php");
+// Build a throwaway request: the cron branch below still writes $_GET before globals.php reads it.
+$isAjaxCall = Request::createFromGlobals()->request->has('ajax');
 
 // if false ajax and this is a called from command line, this is a cron job and set up accordingly
 if (!$isAjaxCall && (php_sapi_name() === 'cli')) {
@@ -89,7 +96,7 @@ if (!$isAjaxCall && (php_sapi_name() === 'cli')) {
     $serviceName = (isset($argv[2]) && $argv[2] !== 'all') ? $argv[2] : null;
     $force = ($argv[3] ?? '0') === '1';
 } else {
-    $serviceName = filter_input(INPUT_POST, 'background_service');
-    $force = filter_var(filter_input(INPUT_POST, 'background_force'), FILTER_VALIDATE_BOOLEAN);
+    $serviceName = InputString::of(CurrentRequest::get()->request, 'background_service');
+    $force = InputBool::of(CurrentRequest::get()->request, 'background_force') ?? false;
 }
 $runner->run(is_string($serviceName) && $serviceName !== '' ? $serviceName : null, $force);

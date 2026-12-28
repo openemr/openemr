@@ -390,12 +390,12 @@ class HttpRestRequest extends Request implements Stringable
                 }
                 $currentContext = $this->resourceScopeContexts[$resource] ?? $scopeContext;
                 // user scope overwrites user and patient
-                if ($context == "user" && $currentContext != 'system') {
+                if ($context == "user" && $currentContext !== 'system') {
                     $scopeContext = "user";
                     // system scope for the resource overwrites everything
                 } elseif ($context == "system") {
                     $scopeContext = "system";
-                } elseif ($currentContext != "patient") {
+                } elseif ($currentContext !== "patient") {
                     // if what we have currently is not a patient context we want to use that value and not overwrite
                     // it with a patient context
                     $scopeContext = $currentContext;
@@ -469,7 +469,7 @@ class HttpRestRequest extends Request implements Stringable
      */
     public function setRequestUserRole(string $requestUserRole): void
     {
-        if (!in_array($requestUserRole, ['patient', 'users', 'system'])) {
+        if (!in_array($requestUserRole, ['patient', 'users', 'system'], true)) {
             throw new InvalidArgumentException("invalid user role found");
         }
         $this->requestUserRole = $requestUserRole;
@@ -523,7 +523,7 @@ class HttpRestRequest extends Request implements Stringable
 
     public function setApiType(string $apiType): void
     {
-        if (!in_array($apiType, ['fhir', 'oemr', 'port'])) {
+        if (!in_array($apiType, ['fhir', 'oemr', 'port'], true)) {
             throw new InvalidArgumentException("invalid api type found");
         }
         $this->apiType = $apiType;
@@ -802,7 +802,8 @@ class HttpRestRequest extends Request implements Stringable
      *
      * @return ScopeEntity The required endpoint scope necessary for the current request to be authorized
      */
-    public function getRequestRequiredScope(): ScopeEntity {
+    public function getRequestRequiredScope(): ScopeEntity
+    {
         return $this->requiredEndpointScope;
     }
 }

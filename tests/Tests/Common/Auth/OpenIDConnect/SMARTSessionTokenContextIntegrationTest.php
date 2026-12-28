@@ -411,12 +411,14 @@ final class SMARTSessionTokenContextIntegrationTest extends TestCase
         $claimSetEntity->method('getClaims')->willReturn(['sub' => 'workflow-user-id']);
 
         $combinedEntity = new class implements UserEntityInterface, ClaimSetInterface {
-            public function getIdentifier()
+            public function getIdentifier(): string
             {
-                return 'workflow-user-id'; }
+                return 'workflow-user-id';
+            }
             public function getClaims(): array
             {
-                return ['sub' => 'workflow-user-id']; }
+                return ['sub' => 'workflow-user-id'];
+            }
         };
 
         $this->identityProvider->method('getUserEntityByIdentifier')
@@ -477,12 +479,14 @@ final class SMARTSessionTokenContextIntegrationTest extends TestCase
 
         // Mock user entity for ID token creation
         $combinedEntity = new class implements UserEntityInterface, ClaimSetInterface {
-            public function getIdentifier()
+            public function getIdentifier(): string
             {
-                return 'standalone-user-id'; }
+                return 'standalone-user-id';
+            }
             public function getClaims(): array
             {
-                return ['sub' => 'standalone-user-id']; }
+                return ['sub' => 'standalone-user-id'];
+            }
         };
 
         $this->identityProvider->method('getUserEntityByIdentifier')
@@ -587,7 +591,7 @@ final class SMARTSessionTokenContextIntegrationTest extends TestCase
             ->method('debug')
             ->with(
                 $this->stringContains('SMARTSessionTokenContextBuilder'),
-                $this->isType('array')
+                $this->isArray()
             );
 
         $scopes = [$this->createMockScope(SmartLaunchController::CLIENT_APP_REQUIRED_LAUNCH_SCOPE)];

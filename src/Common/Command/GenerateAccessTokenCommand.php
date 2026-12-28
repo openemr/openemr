@@ -81,7 +81,7 @@ class GenerateAccessTokenCommand extends Command implements IGlobalsAware
     /**
      * Execute the command and spit any output to STDOUT and errors to STDERR
      */
-    public function execute(InputInterface $input, OutputInterface $output): int
+    protected function execute(InputInterface $input, OutputInterface $output): int
     {
         // going to hit the github api endpoint for the milestone given in the api
         $clientId = $input->getOption('client-id');
@@ -173,6 +173,7 @@ class GenerateAccessTokenCommand extends Command implements IGlobalsAware
                 $token->setIdentifier($this->generateUniqueIdentifier());
                 try {
                     $accessTokenRepository->persistNewAccessToken($token);
+                    break;
                 } catch (UniqueTokenIdentifierConstraintViolationException $e) {
                     if ($maxGenerationAttempts === 0) {
                         throw $e;
@@ -284,8 +285,10 @@ class GenerateAccessTokenCommand extends Command implements IGlobalsAware
             }
         }
 
-        if (in_array(SmartLaunchController::CLIENT_APP_STANDALONE_LAUNCH_SCOPE, $scopeIdentifiers)
-            || in_array(SmartLaunchController::CLIENT_APP_REQUIRED_LAUNCH_SCOPE, $scopeIdentifiers)) {
+        if (
+            in_array(SmartLaunchController::CLIENT_APP_STANDALONE_LAUNCH_SCOPE, $scopeIdentifiers)
+            || in_array(SmartLaunchController::CLIENT_APP_REQUIRED_LAUNCH_SCOPE, $scopeIdentifiers)
+        ) {
             // verify our input has a patient specified in our context
             if (!$input->getOption('patient')) {
                 throw new \InvalidArgumentException("Cannot use launch/patient or launch scope without specifying a patient context via the --patient argument");

@@ -24,6 +24,9 @@ use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Common\Uuid\UuidRegistry;
 use OpenEMR\Core\Header;
 use OpenEMR\Core\OEGlobalsBag;
+use OpenEMR\Services\Insurance\EffectiveInsuranceRule;
+use OpenEMR\Services\Insurance\InsuranceLevel;
+use OpenEMR\Services\InsuranceService;
 
 $session = SessionWrapperFactory::getInstance()->getActiveSession();
 if (!empty($_POST)) {
@@ -93,7 +96,12 @@ if (isset($_GET['set_pid'])) {
 
     $result = getPatientData($_GET['set_pid']);
   // $result2 = getEmployerData($_GET['set_pid']); // not used!
-    $result3 = getInsuranceData($_GET['set_pid'], $insurance);
+    // The newest policy on file at the level, in force or not: the one to copy.
+    $browsedPid = EffectiveInsuranceRule::storedId($_GET['set_pid']);
+    $browsedLevel = is_string($insurance) ? InsuranceLevel::tryFrom($insurance) : null;
+    $result3 = $browsedPid === null || $browsedLevel === null
+        ? []
+        : (new InsuranceService())->getNewestPolicy($browsedPid, $browsedLevel);
     ?>
 
 <script>

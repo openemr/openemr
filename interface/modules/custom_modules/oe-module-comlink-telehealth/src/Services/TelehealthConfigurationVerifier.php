@@ -64,6 +64,9 @@ class TelehealthConfigurationVerifier
                     // provision the user through the normal process
                     $provider = $this->provisioningService->getOrCreateTelehealthProvider($user);
                 }
+                if (!$provider instanceof TeleHealthUser) {
+                    throw new TelehealthProvisioningServiceRequestException('Could not find the telehealth user after provisioning');
+                }
                 $bridgeSettings = $this->getVerifyBridgeSettings($provider);
                 http_response_code(200);
                 $resultObject['message'] = xlt('Settings verified');
@@ -86,7 +89,7 @@ class TelehealthConfigurationVerifier
         return $providerTelehealthSettings instanceof TeleHealthUser;
     }
 
-    private function suspendAndActivateUser(array $user)
+    private function suspendAndActivateUser(array $user): ?\Comlink\OpenEMR\Modules\TeleHealthModule\Models\TeleHealthUser
     {
         $providerTelehealthSettings = $this->userRepository->getUser($user['uuid']);
         $didSuspend = $this->telehealthRegistration->suspendUser($providerTelehealthSettings->getUsername(), $providerTelehealthSettings->getAuthToken());

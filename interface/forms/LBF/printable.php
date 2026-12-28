@@ -18,7 +18,6 @@
 
 require_once(__DIR__ . "/../../globals.php");
 require_once("$srcdir/options.inc.php");
-require_once(\OpenEMR\Core\OEGlobalsBag::getInstance()->getProjectDir() . '/custom/code_types.inc.php');
 
 use Mpdf\Mpdf;
 use OpenEMR\BC\ServiceContainer;
@@ -116,7 +115,7 @@ if (!AclMain::aclCheckCore('admin', 'super') && !empty($LBF_ACO)) {
 // Html2pdf fails to generate checked checkboxes properly, so write plain HTML
 // if we are doing a visit-specific form to be completed.
 // TODO - now use mPDF, so should test if still need this fix
-$PDF_OUTPUT = ($formid && $isblankform) ? false : true;
+$PDF_OUTPUT = !$formid || !$isblankform;
 // $PDF_OUTPUT = false; // debugging
 
 if ($PDF_OUTPUT) {
@@ -383,7 +382,7 @@ while ($frow = sqlFetchArray($fres)) {
     // $i is now the number of initial matching levels.
 
     // If ending a group or starting a subgroup, terminate the current row and its table.
-    if ($group_table_active && ($i !== strlen($group_levels) || $i !== strlen((string) $this_levels))) {
+    if ($group_table_active && ($i != strlen($group_levels) || $i != strlen((string) $this_levels))) {
         lbf_printable_end_row();
         echo " </table>\n";
         $group_table_active = false;
@@ -444,7 +443,7 @@ while ($frow = sqlFetchArray($fres)) {
         }
     }
 
-    if ($item_count === 0 && $titlecols == 0) {
+    if ($item_count == 0 && $titlecols == 0) {
         $titlecols = 1;
     }
 

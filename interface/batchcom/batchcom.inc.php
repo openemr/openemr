@@ -28,12 +28,12 @@ function check_age($age): bool
 {
     $age = trim((string) $age);
     $pat = "/^([0-9]+)$/";
-    return preg_match($pat, $age) or $age === '';
+    return preg_match($pat, $age) or $age == '';
 }
 
 function check_select($select, $array): bool
 {
-    return array_search($select, $array) or 0 === array_search($select, $array);
+    return array_search($select, $array, true) or 0 === array_search($select, $array, true);
 }
 
 function where_or_and($and): string

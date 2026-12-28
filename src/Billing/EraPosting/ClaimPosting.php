@@ -201,6 +201,7 @@ final class ClaimPosting
         // run: another claim payment (CLP) in this ERA may cover the same claim.
         $pendedCodes = [];
         $answeredCodes = [];
+        $skippedLines = 0;
 
         // The invoice's codes split into procedure and modifiers, for matching a
         // line the payer returned without its modifier.
@@ -232,6 +233,17 @@ final class ClaimPosting
                 $prev = $codes[$codekey] ?? null;
             }
             $codetype = '';
+
+            if (!is_array($prev) && self::isZeroLine($svc)) {
+                // A reporting code (e.g. a quality measure G-code) billed at 0.00. The invoice
+                // leaves out lines without a fee, so the code is missing there though it was
+                // billed; there is nothing to post for it, and no reason to refuse the claim.
+                $this->message(ReportStyle::Info, "$codekey has no charge; nothing to post");
+                // It still answers the line if an earlier CLP pended it.
+                $answeredCodes[] = $codekey;
+                $skippedLines++;
+                continue;
+            }
 
             if (is_array($prev) && $prev !== []) {
                 // Report the detail lines already on file for this service item.
@@ -401,6 +413,7 @@ final class ClaimPosting
         // reported by the invoice error path. A CLP in error posted nothing, so its
         // lines don't settle anything.
         $hasClaimIdentity = $pid > 0 && $encounter > 0;
+        $pendedBefore = $hasClaimIdentity ? $this->checkPosting->pendedLineCount($pid, $encounter, $level) : 0;
         if ($hasClaimIdentity) {
             $this->checkPosting->recordClaimPayment($pid, $encounter, $level, $pendedCodes, $error ? [] : $answeredCodes);
         }
@@ -408,7 +421,17 @@ final class ClaimPosting
         // Report any existing service items not mentioned in the ERA, and
         // determine if any of them are still missing an insurance response
         // (if so, then insurance is not yet done with the claim).
-        $insuranceDone = true;
+        // A claim of only lines without a charge posts nothing, so nothing on file would show
+        // it was posted: leave its level alone, or each re-post would queue the secondary
+        // again. Unless it settles a line pended earlier in this run.
+        $nothingToPost = $skippedLines > 0
+            && $skippedLines === count($claim->serviceLines)
+            && $pendedBefore === 0;
+        if ($nothingToPost && !$error) {
+            $this->issue(ClaimIssue::NothingToPost);
+            $this->message(ReportStyle::Error, "$inslabel left as it is: no line of this claim has a charge to post");
+        }
+        $insuranceDone = !$nothingToPost;
         foreach ($codes as $code => $prev) {
             if (!is_array($prev)) {
                 continue;
@@ -488,6 +511,23 @@ final class ClaimPosting
             secondaryQueued: $secondaryQueued,
             lines: $this->lines,
         );
+    }
+
+    /**
+     * Whether the line has no charge, payment or adjustment amount. A line the payer
+     * pended (adjustment reason 133) isn't one: it still waits for an answer.
+     */
+    private static function isZeroLine(ServiceLine $svc): bool
+    {
+        if ($svc->charge !== 0.0 || $svc->paid !== 0.0) {
+            return false;
+        }
+        foreach ($svc->adjustments as $adj) {
+            if ($adj->amount !== 0.0 || $adj->reasonCode === '133') {
+                return false;
+            }
+        }
+        return true;
     }
 
     /**

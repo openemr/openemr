@@ -22,6 +22,7 @@ declare(strict_types=1);
 
 namespace OpenEMR\Common\Auth;
 
+use OpenEMR\Common\Auth\Oidc\Event\OidcLoginRequestEvent;
 use OpenEMR\Common\Http\InputString;
 use Psr\Clock\ClockInterface;
 use Symfony\Component\HttpFoundation\InputBag;
@@ -143,6 +144,7 @@ final readonly class PendingMfaLogin
             || InputString::of($post, 'form_response') === null
             || !self::isBlank($post, 'clearPass')
             || !self::isBlank($post, 'google_signin_token')
+            || !self::isBlank($post, OidcLoginRequestEvent::ID_TOKEN_FIELD)
             || $challengeId === null
         ) {
             return null;
