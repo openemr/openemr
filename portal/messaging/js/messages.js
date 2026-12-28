@@ -157,6 +157,11 @@
      * @returns {Promise<string|null>} null when the message is stored, otherwise what to tell the user
      */
     async function sendMessage(form) {
+        const body = new URLSearchParams(new FormData(form));
+        // A forward is saved as a note in the patient's chart, so it isn't in the sent list.
+        const unconfirmed = body.get('task') === 'forward'
+            ? config.strings.forwardUnconfirmed
+            : config.strings.sendUnconfirmed;
         // Safari 15 and other older browsers don't have AbortSignal.timeout().
         const controller = new AbortController();
         const timer = setTimeout(() => controller.abort(), SEND_TIMEOUT_MS);
@@ -165,17 +170,17 @@
                 method: 'POST',
                 credentials: 'same-origin',
                 signal: controller.signal,
-                body: new URLSearchParams(new FormData(form))
+                body: body
             });
             const text = (await response.text()).trim();
             if (response.ok && text === 'ok') {
                 return null;
             }
             // handle_note.php gives the reason when it refuses a recipient.
-            return (response.status === 403 && htmlToText(text)) || config.strings.sendUnconfirmed;
+            return (response.status === 403 && htmlToText(text)) || unconfirmed;
         } catch (e) {
             console.error('Error sending message:', e);
-            return config.strings.sendUnconfirmed;
+            return unconfirmed;
         } finally {
             clearTimeout(timer);
         }

@@ -59,7 +59,8 @@ global.window.OE_MESSAGES_CONFIG = {
         archiveTitle: 'Archive this',
         composeReplyTitle: 'Reply',
         composeNewTitle: 'Compose',
-        sendUnconfirmed: 'Unconfirmed'
+        sendUnconfirmed: 'Unconfirmed',
+        forwardUnconfirmed: 'Forward unconfirmed'
     }
 };
 
@@ -392,12 +393,12 @@ describe('messages.js sendMessage', () => {
         global.fetch = originalFetch;
     });
 
-    function buildForm() {
+    function buildForm(taskName = 'add') {
         const form = document.createElement('form');
         form.action = 'https://example.test/portal/messaging/handle_note.php';
         const task = document.createElement('input');
         task.name = 'task';
-        task.value = 'add';
+        task.value = taskName;
         const body = document.createElement('textarea');
         body.name = 'inputBody';
         body.value = '<p>my draft & more</p>';
@@ -442,6 +443,14 @@ describe('messages.js sendMessage', () => {
         answer(status, text);
 
         await expect(sendMessage(buildForm())).resolves.toBe('Unconfirmed');
+    });
+
+    test('has its own message for a forward, which is saved in the chart and not the sent list', async () => {
+        answer(500, 'stack trace');
+        await expect(sendMessage(buildForm('forward'))).resolves.toBe('Forward unconfirmed');
+
+        global.fetch = jest.fn().mockRejectedValue(new TypeError('Failed to fetch'));
+        await expect(sendMessage(buildForm('forward'))).resolves.toBe('Forward unconfirmed');
     });
 
     test('gives up on a stalled request and says it is unconfirmed', async () => {
