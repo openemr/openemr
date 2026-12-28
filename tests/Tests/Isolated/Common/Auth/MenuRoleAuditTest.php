@@ -52,4 +52,17 @@ final class MenuRoleAuditTest extends TestCase
             MenuRoleAudit::comment('Main menu role', 'clerk', 'standard', $long)
         );
     }
+
+    public function testQuoteAndBackslashInjectionCannotCollideWithAnotherTransition(): void
+    {
+        $left = MenuRoleAudit::comment('Main menu role', 'clerk', 'a" to "b', 'c');
+        $right = MenuRoleAudit::comment('Main menu role', 'clerk', 'a', 'b" to "c');
+
+        $this->assertNotSame($left, $right);
+        $this->assertSame('Main menu role for clerk changed from "a\" to \"b" to "c"', $left);
+        $this->assertSame('Main menu role for clerk changed from "a" to "b\" to \"c"', $right);
+
+        $backslash = MenuRoleAudit::comment('Main menu role', 'clerk', 'a\\', 'b');
+        $this->assertSame('Main menu role for clerk changed from "a\\\\" to "b"', $backslash);
+    }
 }
