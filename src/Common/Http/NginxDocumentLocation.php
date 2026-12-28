@@ -25,7 +25,7 @@ final class NginxDocumentLocation
 {
     public static function pattern(): string
     {
-        return 'location ~* ^/sites/[^/]+/(documents|edi|era)/ {';
+        return 'location ~* (^|/)sites/[^/]+/(documents|edi|era)(/|$) {';
     }
 
     public static function orderingNote(): string
