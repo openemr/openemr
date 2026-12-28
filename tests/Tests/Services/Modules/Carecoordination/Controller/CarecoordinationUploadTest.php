@@ -20,6 +20,7 @@ use Document;
 use Documents\Controller\DocumentsController;
 use Documents\Model\DocumentsTable;
 use Laminas\Stdlib\Parameters;
+use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\OEGlobalsBag;
@@ -46,19 +47,22 @@ final class CarecoordinationUploadTest extends TestCase
         $this->savedStorageMethod = $globals->get('document_storage_method');
         $globals->set('document_storage_method', Document::STORAGE_METHOD_FILESYSTEM);
         $session = SessionWrapperFactory::getInstance()->getActiveSession();
-        foreach (self::SESSION_VALUES as $key => $value) {
+        foreach ([...array_keys(self::SESSION_VALUES), 'csrf_private_key'] as $key) {
             if ($session->has($key)) {
                 $this->savedSession[$key] = $session->get($key);
             }
+        }
+        foreach (self::SESSION_VALUES as $key => $value) {
             $session->set($key, $value);
         }
+        CsrfUtils::setupCsrfKey($session);
     }
 
     protected function tearDown(): void
     {
         OEGlobalsBag::getInstance()->set('document_storage_method', $this->savedStorageMethod);
         $session = SessionWrapperFactory::getInstance()->getActiveSession();
-        foreach (array_keys(self::SESSION_VALUES) as $key) {
+        foreach ([...array_keys(self::SESSION_VALUES), 'csrf_private_key'] as $key) {
             $session->remove($key);
         }
         foreach ($this->savedSession as $key => $value) {
@@ -184,6 +188,7 @@ final class CarecoordinationUploadTest extends TestCase
         $controller = new CarecoordinationController(new CarecoordinationTable(), $documentsController);
         $controller->getRequest()->setMethod('POST');
         $controller->getRequest()->setPost(new Parameters([
+            'csrf_token_form' => CsrfUtils::collectCsrfToken(SessionWrapperFactory::getInstance()->getActiveSession()),
             'upload' => '1',
             'patient_id' => '00',
             'document_category' => QueryUtils::fetchSingleValue("SELECT id FROM categories WHERE name = 'CCDA'", 'id'),
