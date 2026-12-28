@@ -165,4 +165,4 @@ class FormSOAP extends ORDataObject
             $this->plan = $data;
         }
     }
-}   // end of Form
+}

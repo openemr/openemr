@@ -55,7 +55,6 @@ class BulkPatientExport311APITest extends TestCase
 //    }
 
     /**
-     * @return string
      * @throws GuzzleException
      */
     private function getInfernoJWKS(): \stdClass

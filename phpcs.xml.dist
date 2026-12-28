@@ -28,12 +28,6 @@
     <exclude name="PSR1.Classes.ClassDeclaration.MissingNamespace"/>
     <exclude name="PSR1.Classes.ClassDeclaration.MultipleClasses"/>
     <exclude name="PSR1.Methods.CamelCapsMethodName.NotCamelCaps"/>
-    <exclude name="PSR12.Classes.ClosingBrace.StatementAfter"/>
-    <exclude name="PSR12.Operators.OperatorSpacing.NoSpaceAfter"/>
-    <exclude name="PSR12.Operators.OperatorSpacing.NoSpaceBefore"/>
-    <exclude name="PSR2.Classes.PropertyDeclaration.Multiple"/>
-    <exclude name="PSR2.Classes.PropertyDeclaration.ScopeMissing"/>
-    <exclude name="PSR2.ControlStructures.SwitchDeclaration.TerminatingComment"/>
     <exclude name="PSR2.Methods.MethodDeclaration.Underscore"/>
     <exclude name="Squiz.Classes.ValidClassName.NotPascalCase"/>
   </rule>

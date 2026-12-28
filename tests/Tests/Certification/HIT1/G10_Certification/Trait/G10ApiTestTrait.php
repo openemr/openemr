@@ -59,9 +59,9 @@ trait G10ApiTestTrait
 
     const POLLING_INTERVAL = 5; // seconds
 
-    static array $suiteResponse;
+    public static array $suiteResponse;
 
-    static array $idMap = [];
+    public static array $idMap = [];
 
     public static function setupG10Test(): void
     {

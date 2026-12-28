@@ -9,10 +9,6 @@
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
-//
-// require_once("$srcdir/edihistory/codes/edih_271_code_class.php");
-//
-
 /**
  * Produce an html display of information in
  * the x12 edi 271 eligibility report for a particular patient
