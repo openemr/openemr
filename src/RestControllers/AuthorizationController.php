@@ -1962,10 +1962,12 @@ class AuthorizationController implements LoggerAwareInterface
             // Capture the user_token_version that was read at sign-in (before password
             // confirmation) and stored in the OAuth session. This is checked at token
             // save time to reject tokens issued after a user-wide revocation.
+            // Note: capture() is called inside the try block below so a missing or
+            // null identity produces invalid_grant (HTTP 400) instead of a TypeError
+            // escaping as HTTP 500.
             $userUuid = $this->session->get('user_uuid');
             $identityType = $this->session->get('user_identity_type');
             $userTokenVersion = $this->session->get('user_token_version');
-            UserTokenVersionGuard::capture($userUuid, $identityType, is_numeric($userTokenVersion) ? (int) $userTokenVersion : null);
         }
         $leagueRequest = $this->convertHttpRestRequestToServerRequest($request);
         // TODO: explore why we create the request again...
@@ -1987,9 +1989,11 @@ class AuthorizationController implements LoggerAwareInterface
             if ($this->grantType === 'authorization_code') {
                 $userUuid = $this->session->get('user_uuid');
                 $identityType = $this->session->get('user_identity_type');
+                $userTokenVersion = $this->session->get('user_token_version');
                 if (!is_string($userUuid) || !is_string($identityType)) {
                     throw OAuthServerException::invalidGrant('No user capture in session; authentication required');
                 }
+                UserTokenVersionGuard::capture($userUuid, $identityType, is_numeric($userTokenVersion) ? (int) $userTokenVersion : null);
             }
             $result = $server->respondToAccessTokenRequest($leagueRequest, $response);
             // save a password trusted user
@@ -2376,15 +2380,16 @@ class AuthorizationController implements LoggerAwareInterface
 
         // Preserve the authorized staff identity and token version in the session
         // BEFORE taking the session snapshot, so the saved session cache includes
-        // the capture values for code-exchange validation.
-        $session->set('user_uuid', $userUuid);
-        $session->set('user_identity_type', 'staff');
+        // the capture values for code-exchange validation. Write to $this->session
+        // (the same object whose snapshot is taken below), not $request->getSession().
+        $this->session->set('user_uuid', $userUuid);
+        $this->session->set('user_identity_type', 'staff');
         $versionRow = QueryUtils::querySingleRow(
             'SELECT user_token_version FROM users WHERE uuid = ?',
             [UuidRegistry::uuidToBytes($userUuid)],
             false
         );
-        $session->set('user_token_version', is_array($versionRow) ? (int) ($versionRow['user_token_version'] ?? 0) : 0);
+        $this->session->set('user_token_version', is_array($versionRow) ? (int) ($versionRow['user_token_version'] ?? 0) : 0);
 
         // EHR skip-login must not proceed without a capture. If the staff row or
         // its token version cannot be read, fail closed rather than issuing tokens
