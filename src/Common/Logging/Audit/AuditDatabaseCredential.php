@@ -14,6 +14,8 @@ declare(strict_types=1);
 
 namespace OpenEMR\Common\Logging\Audit;
 
+use Composer\Pcre\Preg;
+
 final readonly class AuditDatabaseCredential
 {
     private function __construct(
@@ -71,6 +73,9 @@ final readonly class AuditDatabaseCredential
      */
     public static function canStore(string $siteDir): bool
     {
+        if (!function_exists('fileowner') || self::currentEffectiveUid() === null) {
+            return false;
+        }
         foreach ([self::path($siteDir), self::legacyPath($siteDir)] as $path) {
             if (file_exists($path)) {
                 return self::writableByThisProcess($path);
@@ -104,18 +109,25 @@ final readonly class AuditDatabaseCredential
         } finally {
             umask($previousUmask);
         }
-        if ($written === false) {
+        if ($written === false || $written !== strlen($body)) {
+            if (is_file($temporary)) {
+                unlink($temporary);
+            }
             throw new \RuntimeException('Unable to store the audit database account.');
         }
         if (!chmod($temporary, 0600)) {
             unlink($temporary);
             throw new \RuntimeException('Unable to store the audit database account.');
         }
-        if (!rename($temporary, self::path($siteDir))) {
+        $target = self::path($siteDir);
+        if (!rename($temporary, $target)) {
             if (is_file($temporary)) {
                 unlink($temporary);
             }
             throw new \RuntimeException('Unable to store the audit database account.');
+        }
+        if (function_exists('opcache_invalidate')) {
+            opcache_invalidate($target, true);
         }
         $legacy = self::legacyPath($siteDir);
         if (is_file($legacy) && self::writableByThisProcess($legacy)) {
@@ -160,11 +172,37 @@ final readonly class AuditDatabaseCredential
 
     private static function ownedByThisProcess(string $path): bool
     {
-        if (!function_exists('posix_geteuid') || !function_exists('fileowner')) {
-            return true;
+        // Fail closed. An ownership check that cannot run must not accept
+        // a credential this process did not verify. The application account
+        // still appends when the credential is refused.
+        if (!function_exists('fileowner')) {
+            return false;
         }
-        $owner = fileowner($path);
+        $euid = self::currentEffectiveUid();
+        if ($euid === null) {
+            return false;
+        }
+        $owner = @fileowner($path);
 
-        return !is_int($owner) || $owner === posix_geteuid();
+        return is_int($owner) && $owner === $euid;
+    }
+
+    /**
+     * Resolve the current process's effective UID. Falls back to Linux
+     * /proc/self/status when ext-posix is absent (e.g. production Docker).
+     */
+    private static function currentEffectiveUid(): ?int
+    {
+        if (function_exists('posix_geteuid')) {
+            return posix_geteuid();
+        }
+        if (is_readable('/proc/self/status')) {
+            $status = @file_get_contents('/proc/self/status');
+            if (is_string($status) && Preg::match('/^Uid:\s+\d+\s+(\d+)/m', $status, $match) === 1 && is_string($match[1] ?? null)) {
+                return (int) $match[1];
+            }
+        }
+
+        return null;
     }
 }

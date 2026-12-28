@@ -162,6 +162,14 @@ final readonly class DatabaseConnectionOptions
     }
 
     /**
+     * Alias of forget() kept so callers across stacked audit PRs stay aligned.
+     */
+    public static function forgetSite(string $siteDir): void
+    {
+        self::forget($siteDir);
+    }
+
+    /**
      * @return array<string, self>
      */
     private static function &siteCache(): array

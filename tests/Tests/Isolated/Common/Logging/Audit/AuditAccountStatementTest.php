@@ -57,10 +57,21 @@ final class AuditAccountStatementTest extends TestCase
         );
         $this->assertStringNotContainsString('UPDATE', $statements[1]);
         $this->assertStringNotContainsString('DELETE', $statements[1]);
-        $tables = AuditLogGrantPlan::tablePrivilegeStatements('openemr', 'app', 'localhost', ['log', 'users', 'api_log', 'log_comment_encrypt']);
+        $tables = AuditLogGrantPlan::tablePrivilegeStatements('openemr', 'app', 'localhost', ['log', 'users', 'api_log', 'log_comment_encrypt', 'log_chain_anchor']);
         $this->assertSame(
             ["GRANT UPDATE, DELETE, DROP ON `openemr`.`users` TO 'app'@'localhost'"],
             $tables,
         );
+    }
+
+    public function testAuditGrantsGateLogChainAnchorOnTablePresence(): void
+    {
+        $plan = new AuditLogGrantPlan('openemr', 'app', 'localhost', 'oe_audit_abc', 'localhost');
+        $withoutAnchor = $plan->grantStatements();
+        $withAnchor = $plan->grantStatements(true);
+
+        $this->assertContains("GRANT SELECT, INSERT ON `openemr`.`log_comment_encrypt` TO 'oe_audit_abc'@'localhost'", $withoutAnchor);
+        $this->assertNotContains("GRANT SELECT, INSERT, UPDATE ON `openemr`.`log_chain_anchor` TO 'oe_audit_abc'@'localhost'", $withoutAnchor);
+        $this->assertContains("GRANT SELECT, INSERT, UPDATE ON `openemr`.`log_chain_anchor` TO 'oe_audit_abc'@'localhost'", $withAnchor);
     }
 }

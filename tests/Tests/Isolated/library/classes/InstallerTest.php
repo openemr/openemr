@@ -3925,6 +3925,7 @@ final class InstallerTest extends TestCase
 
     public function testInstallAuditAccountCreatesTheUserAndStoresTheCredential(): void
     {
+        /** @var Installer&MockObject $installer */
         $installer = $this->createMockInstaller([
             'site' => 'auditacct',
             'loginhost' => 'localhost',
@@ -3937,8 +3938,9 @@ final class InstallerTest extends TestCase
             'user_database_connection',
         ]);
         $previousBase = $GLOBALS['OE_SITES_BASE'] ?? null;
-        $GLOBALS['OE_SITES_BASE'] = sys_get_temp_dir() . '/oe-sites-' . bin2hex(random_bytes(4));
-        $siteDir = $GLOBALS['OE_SITES_BASE'] . '/auditacct';
+        $tmpSitesBase = sys_get_temp_dir() . '/oe-sites-' . bin2hex(random_bytes(4));
+        $GLOBALS['OE_SITES_BASE'] = $tmpSitesBase;
+        $siteDir = $tmpSitesBase . '/auditacct';
         mkdir($siteDir . '/documents/logs_and_misc', 0700, true);
         $sql = [];
         try {
@@ -3962,9 +3964,11 @@ final class InstallerTest extends TestCase
             $this->assertStringNotContainsString('ALTER USER', implode("\n", $sql));
             $grants = array_values(array_filter(
                 $sql,
-                static fn(string $s): bool => str_starts_with($s, 'GRANT INSERT ON') || str_starts_with($s, 'GRANT SELECT ON'),
+                static fn(string $s): bool => str_starts_with($s, 'GRANT INSERT ON') || str_starts_with($s, 'GRANT SELECT ON') || str_starts_with($s, 'GRANT SELECT, INSERT'),
             ));
             $this->assertCount(6, $grants);
+            $this->assertStringNotContainsString('log_chain_anchor', implode("\n", $sql));
+            $this->assertStringNotContainsString('REVOKE ALL PRIVILEGES', implode("\n", $sql));
             $this->assertStringContainsString('INSERT ON `openemr`.`log`', $grants[0]);
             $path = $siteDir . '/documents/logs_and_misc/audit-db.php';
             $this->assertFileExists($path);
@@ -3974,10 +3978,12 @@ final class InstallerTest extends TestCase
             $this->assertSame('oe_audit_' . substr(hash('sha256', 'openemr'), 0, 12), $decoded['user']);
             $this->assertIsString($decoded['password']);
             $this->assertStringContainsString($decoded['password'], $create[0]);
-            $rendered = (string) shell_exec('php ' . escapeshellarg($path));
+            ob_start();
+            include $path;
+            $rendered = (string) ob_get_clean();
             $this->assertSame('', $rendered);
         } finally {
-            (new Filesystem())->remove($GLOBALS['OE_SITES_BASE']);
+            (new Filesystem())->remove($tmpSitesBase);
             if ($previousBase === null) {
                 unset($GLOBALS['OE_SITES_BASE']);
             } else {
@@ -3988,6 +3994,7 @@ final class InstallerTest extends TestCase
 
     public function testInstallAuditAccountLeavesAnExistingAccountUntouched(): void
     {
+        /** @var Installer&MockObject $installer */
         $installer = $this->createMockInstaller([
             'site' => 'auditacct',
             'loginhost' => 'localhost',
@@ -3998,8 +4005,9 @@ final class InstallerTest extends TestCase
             'user_database_connection',
         ]);
         $previousBase = $GLOBALS['OE_SITES_BASE'] ?? null;
-        $GLOBALS['OE_SITES_BASE'] = sys_get_temp_dir() . '/oe-sites-' . bin2hex(random_bytes(4));
-        $siteDir = $GLOBALS['OE_SITES_BASE'] . '/auditacct';
+        $tmpSitesBase = sys_get_temp_dir() . '/oe-sites-' . bin2hex(random_bytes(4));
+        $GLOBALS['OE_SITES_BASE'] = $tmpSitesBase;
+        $siteDir = $tmpSitesBase . '/auditacct';
         mkdir($siteDir . '/documents/logs_and_misc', 0700, true);
         try {
             $installer->method('auditAccountAlreadyExists')->willReturn(true);
@@ -4015,18 +4023,164 @@ final class InstallerTest extends TestCase
             $installer->method('user_database_connection')->willReturn(true);
             $installer->method('disconnect')->willReturn(true);
 
-            $this->assertTrue($installer->installAuditAccount());
+            // The account exists, but this process has no stored credential for it.
+            $this->assertFalse($installer->installAuditAccount());
             $this->assertFileDoesNotExist($siteDir . '/documents/logs_and_misc/audit-db.php');
             $joined = implode("\n", $sql);
             $this->assertStringNotContainsString('CREATE USER', $joined);
             $this->assertStringNotContainsString('REVOKE ALL PRIVILEGES', $joined);
         } finally {
-            (new Filesystem())->remove($GLOBALS['OE_SITES_BASE']);
+            (new Filesystem())->remove($tmpSitesBase);
             if ($previousBase === null) {
                 unset($GLOBALS['OE_SITES_BASE']);
             } else {
                 $GLOBALS['OE_SITES_BASE'] = $previousBase;
             }
         }
+    }
+
+    public function testCreateSiteDirectoryRemovesCopiedAuditCredentialsOnCloneDatabase(): void
+    {
+        $root = sys_get_temp_dir() . '/oe-clone-audit-' . bin2hex(random_bytes(4));
+        $srcSite = $root . '/default';
+        $dstSite = $root . '/cloned';
+        mkdir($srcSite . '/documents/logs_and_misc', 0755, true);
+        file_put_contents($srcSite . '/documents/logs_and_misc/audit-db.php', "<?php return ['user' => 'oe_audit_src', 'password' => 'secret'];\n");
+        file_put_contents($srcSite . '/documents/logs_and_misc/audit-db.json', '{"user":"oe_audit_src","password":"secret"}');
+
+        $prevSitesBase = $GLOBALS['OE_SITES_BASE'] ?? null;
+        $prevSiteDir = $GLOBALS['OE_SITE_DIR'] ?? null;
+        try {
+            $installer = new Installer([
+                'site' => 'cloned',
+                'source_site_id' => 'default',
+                'clone_database' => 'yes',
+            ], new \Psr\Log\NullLogger());
+            $GLOBALS['OE_SITES_BASE'] = $root;
+            $GLOBALS['OE_SITE_DIR'] = $dstSite;
+            $this->assertTrue($installer->create_site_directory());
+            $this->assertFileDoesNotExist($dstSite . '/documents/logs_and_misc/audit-db.php');
+            $this->assertFileDoesNotExist($dstSite . '/documents/logs_and_misc/audit-db.json');
+        } finally {
+            $GLOBALS['OE_SITES_BASE'] = $prevSitesBase;
+            $GLOBALS['OE_SITE_DIR'] = $prevSiteDir;
+            foreach ([$dstSite, $srcSite] as $dir) {
+                @unlink($dir . '/documents/logs_and_misc/audit-db.php');
+                @unlink($dir . '/documents/logs_and_misc/audit-db.json');
+                @rmdir($dir . '/documents/logs_and_misc');
+                @rmdir($dir . '/documents');
+                @rmdir($dir);
+            }
+            @rmdir($root);
+        }
+    }
+
+    public function testInstallAuditAccountReturnsFalseWhenTheCredentialCannotBeStored(): void
+    {
+        /** @var Installer&MockObject $installer */
+        $installer = $this->createMockInstaller([
+            'site' => 'auditacct',
+            'loginhost' => 'localhost',
+            'dbname' => 'openemr',
+            'login' => 'openemr',
+        ], [
+            'auditAccountAlreadyExists',
+            'disconnect',
+            'root_database_connection',
+            'user_database_connection',
+        ]);
+        $previousBase = $GLOBALS['OE_SITES_BASE'] ?? null;
+        $tmpSitesBase = sys_get_temp_dir() . '/oe-sites-' . bin2hex(random_bytes(4));
+        $GLOBALS['OE_SITES_BASE'] = $tmpSitesBase;
+        $siteDir = $tmpSitesBase . '/auditacct';
+        $logs = $siteDir . '/documents/logs_and_misc';
+        mkdir($logs, 0700, true);
+        chmod($logs, 0500);
+        try {
+            if (is_writable($logs)) {
+                self::markTestSkipped('This process can still write a mode 0500 directory.');
+            }
+            $sql = [];
+            $installer->method('execute_sql')->willReturnCallback(
+                static function (string $statement, bool $showError = true) use (&$sql): bool {
+                    $sql[] = $statement;
+
+                    return true;
+                }
+            );
+            $this->assertFalse($installer->installAuditAccount());
+            $this->assertSame([], $sql);
+            $this->assertFileDoesNotExist($logs . '/audit-db.php');
+        } finally {
+            chmod($logs, 0700);
+            (new Filesystem())->remove($tmpSitesBase);
+            if ($previousBase === null) {
+                unset($GLOBALS['OE_SITES_BASE']);
+            } else {
+                $GLOBALS['OE_SITES_BASE'] = $previousBase;
+            }
+        }
+    }
+
+    public function testInstallAuditAccountReturnsTrueWhenTheCredentialIsAlreadyStored(): void
+    {
+        /** @var Installer&MockObject $installer */
+        $installer = $this->createMockInstaller([
+            'site' => 'auditacct',
+            'loginhost' => 'localhost',
+            'dbname' => 'openemr',
+            'login' => 'openemr',
+        ], [
+            'auditAccountAlreadyExists',
+            'disconnect',
+            'root_database_connection',
+            'user_database_connection',
+        ]);
+        $previousBase = $GLOBALS['OE_SITES_BASE'] ?? null;
+        $tmpSitesBase = sys_get_temp_dir() . '/oe-sites-' . bin2hex(random_bytes(4));
+        $GLOBALS['OE_SITES_BASE'] = $tmpSitesBase;
+        $siteDir = $tmpSitesBase . '/auditacct';
+        $logs = $siteDir . '/documents/logs_and_misc';
+        mkdir($logs, 0700, true);
+        $path = $logs . '/audit-db.php';
+        file_put_contents($path, "<?php\n\nreturn ['user' => 'oe_audit_existing', 'password' => 'secret'];\n");
+        chmod($path, 0600);
+        try {
+            $sql = [];
+            $installer->method('execute_sql')->willReturnCallback(
+                static function (string $statement, bool $showError = true) use (&$sql): bool {
+                    $sql[] = $statement;
+
+                    return true;
+                }
+            );
+            $this->assertTrue($installer->installAuditAccount());
+            $this->assertSame([], $sql);
+            $decoded = include $path;
+            $this->assertIsArray($decoded);
+            $this->assertSame('oe_audit_existing', $decoded['user']);
+        } finally {
+            (new Filesystem())->remove($tmpSitesBase);
+            if ($previousBase === null) {
+                unset($GLOBALS['OE_SITES_BASE']);
+            } else {
+                $GLOBALS['OE_SITES_BASE'] = $previousBase;
+            }
+        }
+    }
+
+    public function testSetupReportsWhenTheAuditAccountWasNotCreated(): void
+    {
+        $setup = (string) file_get_contents(dirname(__DIR__, 5) . '/setup.php');
+        $this->assertStringContainsString('$auditAccountReady = $installer->installAuditAccount();', $setup);
+        $this->assertStringContainsString(
+            'The audit database account was not created; the application account still appends.',
+            $setup
+        );
+        $this->assertDoesNotMatchRegularExpression(
+            '/\$installer->installAuditAccount\(\);\s*echo "\$ok\.<br \/>\\n";/',
+            $setup
+        );
+        $this->assertSame(143, substr_count($setup, 'echo '));
     }
 }

@@ -611,4 +611,38 @@ final class LogTablesSinkTest extends TestCase
             self::assertFalse($fallbackCalled);
         }
     }
+
+    public function testLockedAuditAccountErrorCodes4151And3118TriggerFallback(): void
+    {
+        foreach ([4151, 3118] as $code) {
+            $driver = new class ($code) extends \Exception implements \Doctrine\DBAL\Driver\Exception {
+                public function __construct(int $code)
+                {
+                    parent::__construct('Account is locked', $code);
+                }
+
+                public function getSQLState(): string
+                {
+                    return 'HY000';
+                }
+            };
+            $locked = new \Doctrine\DBAL\Exception\DriverException($driver, null);
+            $this->assertTrue(
+                LogTablesSink::isConnectFailure($locked),
+                'Expected account-lock code ' . $code . ' to be treated as a connect failure',
+            );
+        }
+    }
+
+    public function testAdditionalPreExecutionRefusalCodesAreConnectFailures(): void
+    {
+        foreach ([1130, 1203, 1226, 1698, 1820, 1862, 2026, 3159] as $code) {
+            $failure = new class ('refused', $code) extends \RuntimeException implements \Doctrine\DBAL\Exception {
+            };
+            $this->assertTrue(
+                \OpenEMR\Common\Logging\Audit\LogTablesSink::isConnectFailure($failure),
+                'Expected MySQL/MariaDB code ' . $code . ' to be treated as a pre-execution connect failure',
+            );
+        }
+    }
 }

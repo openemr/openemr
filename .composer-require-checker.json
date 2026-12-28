@@ -94,6 +94,7 @@
         "make_statement",
         "note",
         "opcache_invalidate",
+        "posix_geteuid",
         "resolve_rules_sql",
         "setGpRelation",
         "sqlBeginTrans",

@@ -738,6 +738,16 @@ class Installer implements InstallerInterface
                     array_map($this->unlinkFile(...), $files);
                 }
             }
+            // A cloned or copied site must never inherit the source site's audit database credentials.
+            if (is_string($destination_directory)) {
+                foreach (['audit-db.php', 'audit-db.json'] as $auditCredFile) {
+                    $credPath = $destination_directory . '/documents/logs_and_misc/' . $auditCredFile;
+                    if (is_file($credPath) && !$this->unlinkFile($credPath)) {
+                        $this->error_message = "unable to remove copied audit credential: '$credPath'.";
+                        return false;
+                    }
+                }
+            }
         }
 
         return true;
@@ -1490,26 +1500,28 @@ $config = ' . $configMarker . '; /////////////
      */
     public function installAuditAccount(): bool
     {
-        if ($this->no_root_db_access) {
-            return true;
-        }
-        $base = $GLOBALS['OE_SITES_BASE'] ?? '';
-        if (is_string($base) && $base !== '') {
+        $bag = \OpenEMR\Core\OEGlobalsBag::getInstance();
+        $base = $bag->getString('OE_SITES_BASE');
+        if ($base !== '') {
             $siteDir = $base . '/' . $this->site;
         } else {
-            $siteDir = $GLOBALS['OE_SITE_DIR'] ?? '';
-            if (!is_string($siteDir) || $siteDir === '') {
-                return true;
+            $siteDir = $bag->getString('OE_SITE_DIR');
+            if ($siteDir === '') {
+                return false;
             }
         }
-        if (!AuditDatabaseCredential::canStore($siteDir)) {
-            return true;
-        }
+        // Already stored and readable by this process: the dedicated account is usable.
         if (AuditDatabaseCredential::read($siteDir) instanceof AuditDatabaseCredential) {
             return true;
         }
+        if ($this->no_root_db_access) {
+            return false;
+        }
+        if (!AuditDatabaseCredential::canStore($siteDir)) {
+            return false;
+        }
         if (!AuditLogGrantPlan::accepts($this->dbname, $this->login, $this->loginhost)) {
-            return true;
+            return false;
         }
 
         $auditUser = 'oe_audit_' . substr(hash('sha256', $this->dbname), 0, 12);
@@ -1524,43 +1536,15 @@ $config = ' . $configMarker . '; /////////////
         if (!$this->root_database_connection()) {
             $this->user_database_connection();
 
-            return true;
+            return false;
         }
         if ($this->auditAccountAlreadyExists($auditUser, $this->loginhost) !== false) {
             $this->disconnect();
             $this->user_database_connection();
 
-            return true;
+            return false;
         }
-        $tables = $this->applicationTableNames();
-        if ($tables !== []) {
-            $statements = array_merge(
-                \OpenEMR\Common\Logging\Audit\AuditLogGrantPlan::narrowApplicationStatements(
-                    $this->dbname,
-                    $this->login,
-                    $this->loginhost,
-                ),
-                \OpenEMR\Common\Logging\Audit\AuditLogGrantPlan::tablePrivilegeStatements(
-                    $this->dbname,
-                    $this->login,
-                    $this->loginhost,
-                    $tables,
-                ),
-            );
-            $applied = 0;
-            foreach ($statements as $statement) {
-                if ($this->execute_sql($statement, false) === false) {
-                    if ($applied > 0) {
-                        $this->grant_privileges();
-                    }
-                    $this->disconnect();
-                    $this->user_database_connection();
-
-                    return true;
-                }
-                $applied++;
-            }
-        }
+        $includeChainAnchor = in_array('log_chain_anchor', $this->applicationTableNames(), true);
 
         $password = bin2hex(random_bytes(24));
         $requireClause = '';
@@ -1574,27 +1558,29 @@ $config = ' . $configMarker . '; /////////////
             $this->disconnect();
             $this->user_database_connection();
 
-            return true;
+            return false;
         }
-        foreach ($plan->grantStatements() as $statement) {
+        foreach ($plan->grantStatements($includeChainAnchor) as $statement) {
             if ($this->execute_sql($statement, false) === false) {
                 $this->execute_sql($plan->dropAccountStatement(), false);
                 $this->disconnect();
                 $this->user_database_connection();
 
-                return true;
+                return false;
             }
         }
+        $stored = true;
         try {
             AuditDatabaseCredential::create($auditUser, $password)->write($siteDir);
         } catch (\RuntimeException $failure) {
+            $stored = false;
             $this->logger->error('Unable to store the audit database account', ['exception' => $failure]);
             $this->execute_sql($plan->dropAccountStatement(), false);
         }
         $this->disconnect();
         $this->user_database_connection();
 
-        return true;
+        return $stored;
     }
 
     /**
@@ -2033,7 +2019,7 @@ $config = ' . $configMarker . '; /////////////
 
         try {
             while (($file = readdir($dir)) !== false) {
-                if ($file === '.' || $file === '..') {
+                if (in_array($file, ['.', '..', 'audit-db.php', 'audit-db.json'], true)) {
                     continue;
                 }
                 $source = $src . '/' . $file;

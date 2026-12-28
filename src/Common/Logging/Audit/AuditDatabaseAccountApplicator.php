@@ -105,8 +105,9 @@ final class AuditDatabaseAccountApplicator
             return self::unchanged();
         }
         if ($exists) {
-            return self::unchanged(
-                'The audit account already exists. The application account still appends audit rows.',
+            return new AuditAccountResult(
+                false,
+                'The audit database account already exists without a readable credential file. Rotate its password manually and update documents/logs_and_misc/audit-db.php.',
             );
         }
 
@@ -124,7 +125,8 @@ final class AuditDatabaseAccountApplicator
             return self::notCreated();
         }
 
-        foreach ($plan->grantStatements() as $statement) {
+        $hasChainAnchor = self::tableExists($logger, 'log_chain_anchor');
+        foreach ($plan->grantStatements($hasChainAnchor) as $statement) {
             try {
                 QueryUtils::sqlStatementThrowException($statement, [], true);
             } catch (SqlQueryException $failure) {
@@ -160,6 +162,19 @@ final class AuditDatabaseAccountApplicator
     /**
      * Null when the catalog cannot be read. An unknown account is not given a new password.
      */
+    private static function tableExists(LoggerInterface $logger, string $table): bool
+    {
+        try {
+            $row = QueryUtils::querySingleRow('SHOW TABLES LIKE ?', [$table], false);
+        } catch (SqlQueryException $failure) {
+            self::record($logger, $failure);
+
+            return false;
+        }
+
+        return is_array($row);
+    }
+
     private static function auditAccountExists(LoggerInterface $logger, string $user, string $host): ?bool
     {
         try {

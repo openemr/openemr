@@ -190,7 +190,28 @@ class LogTablesSink implements SinkInterface
     {
         // 1142 is a missing table privilege. The server rejects the statement
         // before it writes a row, so the application account can still log it.
-        $codes = ['1044', '1045', '1049', '1142', '2002', '2003'];
+        // 3118 (MySQL) and 4151 (MariaDB 11.8+) are ER_ACCOUNT_HAS_BEEN_LOCKED.
+        // 1130 (host not allowed), 1203/1226 (max user connections), 1698 (auth
+        // plugin), 1820/1862 (expired password), and 2026/3159 (TLS refusal) all
+        // reject the connection or statement before any row is written.
+        $codes = [
+            '1044',
+            '1045',
+            '1049',
+            '1130',
+            '1142',
+            '1203',
+            '1226',
+            '1698',
+            '1820',
+            '1862',
+            '2002',
+            '2003',
+            '2026',
+            '3118',
+            '3159',
+            '4151',
+        ];
         for ($current = $failure; $current !== null; $current = $current->getPrevious()) {
             if ($current instanceof \Doctrine\DBAL\Exception\ConnectionLost) {
                 return false;

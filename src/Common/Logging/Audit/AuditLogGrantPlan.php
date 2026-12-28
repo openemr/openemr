@@ -141,7 +141,7 @@ final readonly class AuditLogGrantPlan
         }
         $account = "'" . $user . "'@'" . $host . "'";
         $schema = '`' . $database . '`';
-        $skip = ['log', 'log_comment_encrypt', 'api_log'];
+        $skip = ['log', 'log_comment_encrypt', 'api_log', 'log_chain_anchor'];
         $statements = [];
         foreach ($tables as $table) {
             if (!Preg::isMatch('/\A[A-Za-z0-9_]+\z/', $table) || in_array($table, $skip, true)) {
@@ -161,19 +161,24 @@ final readonly class AuditLogGrantPlan
     /**
      * @return list<string>
      */
-    public function grantStatements(): array
+    public function grantStatements(bool $includeChainAnchor = false): array
     {
         $audit = $this->account($this->auditUser, $this->auditHost);
         $database = '`' . $this->database . '`';
 
-        return [
+        $statements = [
             'GRANT INSERT ON ' . $database . '.`log` TO ' . $audit,
-            'GRANT INSERT ON ' . $database . '.`log_comment_encrypt` TO ' . $audit,
+            'GRANT SELECT, INSERT ON ' . $database . '.`log_comment_encrypt` TO ' . $audit,
             'GRANT INSERT ON ' . $database . '.`api_log` TO ' . $audit,
-            'GRANT SELECT ON ' . $database . '.`gacl_aro` TO ' . $audit,
-            'GRANT SELECT ON ' . $database . '.`gacl_groups_aro_map` TO ' . $audit,
-            'GRANT SELECT ON ' . $database . '.`gacl_aro_groups` TO ' . $audit,
         ];
+        if ($includeChainAnchor) {
+            $statements[] = 'GRANT SELECT, INSERT, UPDATE ON ' . $database . '.`log_chain_anchor` TO ' . $audit;
+        }
+        $statements[] = 'GRANT SELECT ON ' . $database . '.`gacl_aro` TO ' . $audit;
+        $statements[] = 'GRANT SELECT ON ' . $database . '.`gacl_groups_aro_map` TO ' . $audit;
+        $statements[] = 'GRANT SELECT ON ' . $database . '.`gacl_aro_groups` TO ' . $audit;
+
+        return $statements;
     }
 
     private function account(string $user, string $host): string

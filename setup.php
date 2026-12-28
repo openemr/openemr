@@ -1327,13 +1327,8 @@ STP2TBLBOT;
                         break;
                     }
 
-                    echo "$ok.<br />\n";
-                    flush();
-
-                    echo "Creating the audit database account...\n";
-                    flush();
-                    $installer->installAuditAccount();
-                    echo "$ok.<br />\n";
+                    $auditAccountReady = $installer->installAuditAccount();
+                    echo "$ok.<br />\nCreating the audit database account...\n" . ($auditAccountReady ? "$ok." : 'The audit database account was not created; the application account still appends.') . "<br />\n";
                     flush();
 
                     // Only pertinent if not cloning another installation database
