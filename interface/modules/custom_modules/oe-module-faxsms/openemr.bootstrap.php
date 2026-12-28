@@ -146,7 +146,7 @@ function oe_module_faxsms_add_menu_item(MenuEvent $event): MenuEvent
     $menuItemEmail->requirement = 0;
     $menuItemEmail->target = 'email';
     $menuItemEmail->menu_id = 'email';
-    $menuItemEmail->label = xlt("Clinic Email");
+    $menuItemEmail->label = xl("Clinic Email");
     $menuItemEmail->url = "/interface/modules/custom_modules/oe-module-faxsms/messageUI.php?type=email";
     $menuItemEmail->children = [];
     $menuItemEmail->acl_req = ["patients", "demo"];
@@ -167,7 +167,7 @@ function oe_module_faxsms_add_menu_item(MenuEvent $event): MenuEvent
     $menuItem3->requirement = 0;
     $menuItem3->target = 'fax';
     $menuItem3->menu_id = 'mod1';
-    $menuItem3->label = xlt("Test Email Reminders");
+    $menuItem3->label = xl("Test Email Reminders");
     $menuItem3->url = "/interface/modules/custom_modules/oe-module-faxsms/library/rc_sms_notification.php?dryrun=1&alert=0&type=email&site=" . $session->get('site_id');
     $menuItem3->children = [];
     $menuItem3->acl_req = ["patients", "demo"];
@@ -177,7 +177,7 @@ function oe_module_faxsms_add_menu_item(MenuEvent $event): MenuEvent
     $menuItem4->requirement = 0;
     $menuItem4->target = 'fax';
     $menuItem4->menu_id = 'mod1';
-    $menuItem4->label = xlt("Send Email Reminders");
+    $menuItem4->label = xl("Send Email Reminders");
     $menuItem4->url = "/interface/modules/custom_modules/oe-module-faxsms/library/rc_sms_notification.php?alert=1&type=email&site=" . $session->get('site_id');
     $menuItem4->children = [];
     $menuItem4->acl_req = ["patients", "demo"];
@@ -187,7 +187,7 @@ function oe_module_faxsms_add_menu_item(MenuEvent $event): MenuEvent
     $menuItemSetup->requirement = 0;
     $menuItemSetup->target = 'setup';
     $menuItemSetup->menu_id = 'mod2';
-    $menuItemSetup->label = xlt("Setup Services");
+    $menuItemSetup->label = xl("Setup Services");
     $menuItemSetup->url = "/interface/modules/custom_modules/oe-module-faxsms/library/setup_services.php?module_config=1";
     $menuItemSetup->children = [];
     $menuItemSetup->acl_req = ["admin", "docs"];
@@ -196,7 +196,7 @@ function oe_module_faxsms_add_menu_item(MenuEvent $event): MenuEvent
     $subMenu->requirement = 0;
     $subMenu->target = 'subsrv';
     $subMenu->menu_id = 'reminders';
-    $subMenu->label = xlt("Notifications");
+    $subMenu->label = xl("Notifications");
     $subMenu->children = [$menuItem3, $menuItem4];
     $subMenu->acl_req = [
         "admin",
@@ -208,7 +208,7 @@ function oe_module_faxsms_add_menu_item(MenuEvent $event): MenuEvent
     $topMenu->requirement = 0;
     $topMenu->target = 'serv';
     $topMenu->menu_id = 'service';
-    $topMenu->label = xlt("Services");
+    $topMenu->label = xl("Services");
     $topMenu->children = [$subMenu];
     $topMenu->acl_req = [];
 
