@@ -96,7 +96,7 @@ final class ResourceConstraintFiltererTest extends TestCase
         $this->assertEquals(
             $expectedAccessValue,
             $resourceConstraintFilterer->canAccessResource($observation, $httpRestRequest),
-            "Access should be " .$shouldBeClause . " for Observation with categories " . implode(',', $observationCategories)
+            "Access should be " . $shouldBeClause . " for Observation with categories " . implode(',', $observationCategories)
         );
     }
 
@@ -135,7 +135,7 @@ final class ResourceConstraintFiltererTest extends TestCase
         $this->assertEquals(
             $expectedAccessValue,
             $resourceConstraintFilterer->canAccessResource($condition, $httpRestRequest),
-            "Access should be " .$shouldBeClause . " for Condition with category " . $category
+            "Access should be " . $shouldBeClause . " for Condition with category " . $category
         );
 
         // we need to test that a request to GET /fhir/Condition with category=health-concern is allowed

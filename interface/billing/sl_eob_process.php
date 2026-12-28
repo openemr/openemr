@@ -555,7 +555,7 @@ if (!empty($_GET['original']) && $_GET['original'] === 'original') {
             );
             $pay_amount = $row['sum_pay_amount'];
 
-            if (($pay_total - $pay_amount) <> 0) {
+            if (($pay_total - $pay_amount) != 0) {
                 $StringIssue .= $key . ' ';
                 $StringPrint = 'Yes';
             }

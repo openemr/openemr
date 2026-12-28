@@ -28,7 +28,7 @@ class ActionRouter
     protected $templateRoot;
 
     /**
-     * @param \BaseController $controller
+     * @param BaseController $controller
      */
     public function __construct(protected $controller, protected $action)
     {

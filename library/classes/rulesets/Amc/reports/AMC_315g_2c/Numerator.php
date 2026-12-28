@@ -124,8 +124,6 @@ class AMC_315g_2c_Numerator implements AmcFilterIF, IAmcItemizedReport
 
     /**
      * Returns the itemized data results as a hashmap of action_id => 0|1 where 0 is failed and 1 is passed
-     *
-     * @return array
      */
     public function getItemizedDataForLastTest(): AmcItemizedActionData
     {

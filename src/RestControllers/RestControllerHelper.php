@@ -737,7 +737,7 @@ class RestControllerHelper
                 }
             }
 
-            if (!in_array($resource, self::IGNORE_ENDPOINT_RESOURCES)) {
+            if (!in_array($resource, self::IGNORE_ENDPOINT_RESOURCES, true)) {
                 $service = null;
                 $serviceClass = $this->getFullyQualifiedServiceClassForResource($resource, $serviceClassNameSpace);
                 $serviceClass = self::filterServiceClassForResource($resource, $serviceClass);

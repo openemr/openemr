@@ -313,8 +313,9 @@ function restoreSession() {
                 ?><span>
                     <a href="../summary/demographics.php" onclick="return top.restoreSession()"><?php echo $title; ?></a>
                 </span>
-                <?php } else { ?>
-                    <span><?php echo $title; ?></span><?php } ?>
+            <?php } else { ?>
+                    <span><?php echo $title; ?></span><?php
+            } ?>
             </h3>
         </div>
         <div class="row oe-margin-b-10">
@@ -584,7 +585,7 @@ function restoreSession() {
                         </td>
                     </tr>
                 </table>
-            <?php endif; ?>
+                <?php endif; ?>
 
             <table class="table table-borderless text w-75">
                 <?php

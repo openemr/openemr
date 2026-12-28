@@ -523,7 +523,7 @@ if ($fend > ($count ?? null)) {
             <div class="col-md">
                 <?php if ($mode != "modify") { ?>
                 <select name="code_type" id="code_type" class='form-control form-control-sm'>
-                    <?php } ?>
+                <?php } ?>
 
                     <?php $external_sets = []; ?>
                     <?php foreach ($code_types as $key => $value) { ?>
@@ -543,7 +543,7 @@ if ($fend > ($count ?? null)) {
 
                     <?php if ($mode != "modify") { ?>
                 </select>
-            <?php } ?>
+                    <?php } ?>
                 <?php if ($mode == "modify") { ?>
                     <input type='text' class='form-control form-control-sm' size='4' name='code_type'
                            readonly='readonly' style='display:none' value='<?php echo attr($code_type) ?>'/>
@@ -572,9 +572,9 @@ if ($fend > ($count ?? null)) {
                     <input type='text' size='6' class='form-control form-control-sm' name='modifier'
                            value='<?php echo attr($modifier ?? '') ?>'/>
                 <?php } ?>
-                <?php } else { ?>
+            <?php } else { ?>
                     <input type='hidden' name='modifier' value=''/>
-                <?php } ?>
+            <?php } ?>
             </div>
             <div class="col-md">
                 <input type='checkbox' name='active'

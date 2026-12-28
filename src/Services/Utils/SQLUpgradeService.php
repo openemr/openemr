@@ -864,7 +864,7 @@ class SQLUpgradeService implements ISQLUpgradeService
             $sqlUpgradeEvent = new SQLUpgradeEvent($filename, $path, $this);
             $globalsBag->getKernel()->getEventDispatcher()->dispatch($sqlUpgradeEvent, SQLUpgradeEvent::EVENT_UPGRADE_POST);
         }
-    } // end function
+    }
 
     public function flush_echo($string = '')
     {
@@ -1407,7 +1407,7 @@ class SQLUpgradeService implements ISQLUpgradeService
                         if (!in_array($add_option, $options) && stripos($mode, 'add') !== false) {
                             $options[] = $add_option;
                         } elseif (in_array($add_option, $options) && stripos($mode, 'remove') !== false) {
-                            $key = array_search($add_option, $options);
+                            $key = array_search($add_option, $options, true);
                             unset($options[$key]);
                         } else {
                             continue;

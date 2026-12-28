@@ -56,29 +56,47 @@ class LocalProviderListType implements IOptionFormType
         $this->providerList = $providerList;
     }
 
-    private function getProviderFromId($id)
+    /**
+     * @return array<mixed>|null the provider row, or null when no provider has this id
+     */
+    private function getProviderFromId($id): ?array
     {
-        $urow = null;
         if ($this->providerList != null) {
             $index = array_find_key($this->providerList, static fn(mixed $item): bool => is_array($item) && $item['id'] == $id);
-            if ($index !== null) {
-                $urow = $this->providerList[$index];
-            }
+            $urow = $index === null ? null : $this->providerList[$index];
         } else {
             $urow = sqlQuery("SELECT fname, lname, specialty FROM users " .
                 "WHERE id = ?", [$id]);
         }
-        return $urow;
+        return is_array($urow) ? $urow : null;
     }
+
+    /**
+     * The provider's name, or the id in parentheses when no provider has a name for it.
+     *
+     * Only a numeric id is shown. A stored value that is not a provider id renders as
+     * an empty string, so it never reaches a document such as a downloaded template.
+     */
+    private function providerName(mixed $id): string
+    {
+        $urow = $this->getProviderFromId($id);
+        $fname = $urow['fname'] ?? '';
+        $lname = $urow['lname'] ?? '';
+        $name = trim(ucwords((is_string($fname) ? $fname : '') . ' ' . (is_string($lname) ? $lname : '')));
+        if ($name !== '') {
+            return $name;
+        }
+        if (is_int($id) || (is_string($id) && ctype_digit($id))) {
+            return '(' . $id . ')';
+        }
+        return '';
+    }
+
     public function buildPrintView($frow, $currvalue, $value_allowed = true)
     {
         $tmp = '';
         if ($currvalue) {
-            $urow = $this->getProviderFromId($currvalue);
-            $tmp = ucwords($urow['fname'] . " " . $urow['lname']);
-            if (empty($tmp)) {
-                $tmp = "($currvalue)";
-            }
+            $tmp = $this->providerName($currvalue);
         }
         $tmp = $tmp === '' ? '&nbsp;' : htmlspecialchars($tmp, ENT_QUOTES);
 
@@ -87,8 +105,10 @@ class LocalProviderListType implements IOptionFormType
 
     public function buildPlaintextView($frow, $currvalue): string
     {
-        $urow = $this->getProviderFromId($currvalue);
-        return ucwords($urow['fname'] . " " . $urow['lname']);
+        if (!$currvalue) {
+            return '';
+        }
+        return $this->providerName($currvalue);
     }
     public function buildDisplayView($frow, $currvalue): string
     {

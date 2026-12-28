@@ -246,7 +246,7 @@ class PatientAdvanceDirectiveService extends BaseService
         $observations = [];
         $listService = new ListService();
         $optionId = $listService->getListOption('yes_no_unknown', 'yes');
-        if ( !$optionId ) {
+        if (!$optionId) {
             $this->getLogger()->error('List option "yes" not found in "yes_no_unknown" list.');
             return $observations;
         }

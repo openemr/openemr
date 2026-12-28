@@ -11,15 +11,8 @@
 
 class edih_271_codes
 {
-//
-//public $code271 = array();
     private $code271 = [];
-// the key_match array is a concept of matching code lists to
-// segment elements when different segments are looking for the same
-// code or reference lists
-//  -- a very tedious project and immediately put on hold
-//public $key_match = array('HCR04'=>array('CRC02');
-//
+
     public function __construct(private $ds, private $dr)
     {
         //
@@ -1376,16 +1369,6 @@ class edih_271_codes
         'E' => 'Transfer from Ambulatory Surgical Center',
         'F' => 'Transfer from Hospice and is Under a Hospice Plan of Care or Enrolled in Hospice Program'
         ];
-
-        // release of information indicator code
-        // -- which segment?
-        //$this->code271['CL102'] = array(
-        //'Y'=>'Yes',
-        //'R'=>'Restricted or Modified Release',
-        //'N'=>'No Release'
-        //};
-
-
 
         // patient status code
         $this->code271['CL103'] = [

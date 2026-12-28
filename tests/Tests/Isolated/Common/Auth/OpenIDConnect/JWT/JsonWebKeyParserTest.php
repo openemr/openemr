@@ -39,7 +39,7 @@ final class JsonWebKeyParserTest extends TestCase
     private const ENCRYPTION_KEY = 'def00000-test-encryption-password-32bytesABCD';
 
     /** The parser's clock is frozen here, and every token time is set relative to it. */
-    private const NOW ='2026-06-01T12:00:00+00:00';
+    private const NOW = '2026-06-01T12:00:00+00:00';
 
     /** @var non-empty-string */
     private string $publicKeyFile;

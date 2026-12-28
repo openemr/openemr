@@ -71,6 +71,7 @@ try {
         case 'dl':
         case 'report_ccd_download':
             sendZipDownload($cdaService->generateCCDZip($pid));
+            // sendZipDownload() exits, so this case never falls through.
 
         case 'view':
             echo $cdaService->generateCCDHtml($pid);

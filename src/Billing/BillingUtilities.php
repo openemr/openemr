@@ -1682,7 +1682,7 @@ class BillingUtilities
 
                 $sqlBindArray = [];
                 array_push($sqlBindArray, $patient_id, $encounter_id);
-                if ($crossover <> 1) {
+                if ($crossover != 1) {
                     // heredoc (not nowdoc) because $claimset is a dynamic SQL fragment
                     $sql = <<<SQL
                     INSERT INTO claims SET

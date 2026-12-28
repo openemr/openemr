@@ -427,7 +427,7 @@ final class LockingRedisSessionHandlerIntegrationTest extends TestCase
         $this->assertSame(
             [],
             $this->filterWaitWarnings($logger->records),
-            'waitReplicas=0 must short-circuit before \Redis::wait() can log anything',
+            'waitReplicas=0 must short-circuit before ' . \Redis::class . '::wait() can log anything',
         );
     }
 

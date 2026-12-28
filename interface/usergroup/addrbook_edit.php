@@ -472,7 +472,7 @@ if (!empty($_POST['form_save'])) {
         "city2 = "        . addrbook_invalue('form_city2')        . ", " .
         "state2 = "       . addrbook_invalue('form_state2')       . ", " .
         "zip2 = "         . addrbook_invalue('form_zip2')         . ", " .
-        "country_code2 = ". addrbook_invalue('form_country_code2'). ", " .
+        "country_code2 = " . addrbook_invalue('form_country_code2') . ", " .
         "phone = "        . addrbook_invalue('form_phone')        . ", " .
         "phonew1 = "      . addrbook_invalue('form_phonew1')      . ", " .
         "phonew2 = "      . addrbook_invalue('form_phonew2')      . ", " .

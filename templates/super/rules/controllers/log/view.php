@@ -254,7 +254,7 @@ $session = SessionWrapperFactory::getInstance()->getActiveSession();
                             ?>
                         </td>
                     </tr>
-                    <?php endforeach; ?>
+                <?php endforeach; ?>
                 </tbody>
             </table>
         </div>  <!-- end of search results -->
