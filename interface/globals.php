@@ -81,7 +81,7 @@ if (file_exists("{$webserver_root}/.env")) {
     Dotenv::createImmutable($webserver_root)->load();
 }
 
-if (($_ENV['OPENEMR_DEPRECATION_MODE'] ?? null) === 'error') {
+if (($_ENV['OPENEMR_DEPRECATION_MODE'] ?? getenv('OPENEMR_DEPRECATION_MODE')) === 'error') {
     Deprecation::$mode = DeprecationMode::Error;
 }
 

@@ -67,7 +67,8 @@ class Documents extends AbstractPlugin
         // `foreign_id === 0` check that external callers get. Enforce the
         // unassigned-document precondition at the source so an
         // already-assigned XML can never be re-imported and reclassified by
-        // a later batch pass.
+        // a later batch pass. The import checks it again when it claims the
+        // document, since that can be a while after this list is built.
         $query = "SELECT doc.id, doc.mimetype
 	    FROM categories_to_documents AS cat_doc
 	    JOIN documents AS doc

@@ -615,7 +615,7 @@ if (!empty($_POST['form_submit']) && !empty($_POST['form_line'])) {
 
                         $result_comments = trim((string) $result_comments);
 
-                        if ($result_facility <> "" && !in_array($result_facility, $facilities)) {
+                        if ($result_facility != "" && !in_array($result_facility, $facilities)) {
                             $facilities[] = $result_facility;
                         }
 

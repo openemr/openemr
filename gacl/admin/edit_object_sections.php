@@ -89,7 +89,7 @@ switch ($postAction) {
                 $gacl_api->debug_text("Section ID: $object_section_id");
             }
         }
-        $gacl_api->debug_text("return_page: ". $_POST['return_page']);
+        $gacl_api->debug_text("return_page: " . $_POST['return_page']);
         $gacl_api->return_page($_POST['return_page']);
 
         break;
@@ -114,7 +114,7 @@ switch ($postAction) {
 
         $new_sections = [];
 
-        for ($i=0; $i < 5; $i++) {
+        for ($i = 0; $i < 5; $i++) {
                 $new_sections[] = [
                                                 'id' => $i,
                                                 'value' => null,
@@ -136,8 +136,8 @@ $smarty->assign('object_type_escaped', attr($object_type));
 
 $smarty->assign('return_page', $_SERVER['REQUEST_URI']);
 
-$smarty->assign('current', 'edit_'. $object_type .'_sections');
-$smarty->assign('page_title', 'Edit '. strtoupper($object_type) .' Sections');
+$smarty->assign('current', 'edit_' . $object_type . '_sections');
+$smarty->assign('page_title', 'Edit ' . strtoupper($object_type) . ' Sections');
 
 $smarty->assign("phpgacl_version", $gacl_api->get_version());
 $smarty->assign("phpgacl_schema_version", $gacl_api->get_schema_version());

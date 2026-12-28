@@ -42,8 +42,9 @@ class CcdaImport extends Command
 
     protected function execute(InputInterface $input, OutputInterface $output): int
     {
-        if (empty($input->getOption('document_id'))) {
-            $output->writeln('document_id parameter is missing (required), so exiting');
+        $documentId = $input->getOption('document_id');
+        if (!is_string($documentId) || !ctype_digit($documentId) || (int) $documentId === 0) {
+            $output->writeln('document_id parameter is missing or is not a document id (required), so exiting');
             return 2;
         }
         if (empty($input->getOption('auth_name'))) {
@@ -61,7 +62,11 @@ class CcdaImport extends Command
                 $careCoordinationTable->setCommandLineStyler($symfonyStyler);
                 $careCoordinationTable->getImportService()->setCommandLineStyler($symfonyStyler);
             }
-            $careCoordinationTable->import($input->getOption('document_id'));
+            if (!$careCoordinationTable->import((int) $documentId)) {
+                // A failure, so a script doesn't go on to use the audit record of some other document.
+                $output->writeln('The document was not imported: it has a patient, was deleted or was imported already');
+                return Command::FAILURE;
+            }
         }
         return 0;
     }

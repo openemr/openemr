@@ -525,8 +525,6 @@ function edih_835_text($segments, $delimiter, $err_seg = ''): string
     $idx = 0;
     //
     foreach ($segments as $key => $seg) {
-        // $idx++;
-        //
         if (strncmp('ST' . $de, (string) $seg, 3) === 0) {
             $loopid = 'Header';
             $str_html .= "<tr><td class='btloop'>" . text($loopid) . "</td><td class='btnum'>" . text($key) . "</td><td class='btseg'>" . text($seg) . "</td></tr>" . PHP_EOL;
@@ -647,10 +645,8 @@ function edih_277_text($segments, $delimiter, $stpos = ''): string
     $loopid = "0";
     $lx_ct = 0;
     $stsegct = 0;
-    // $idx = 0;
     //
     foreach ($segments as $idx => $seg) {
-        // $idx++;
         $stsegct++;
         $key = ($stpos) ? $idx - $stpos : $idx;
         // if 276 transactions are parsed, 999 errors may be present
@@ -973,11 +969,7 @@ function edih_997_text($segments, $delimiter): string
     $rspicn = '';
     $rspfile = '';
     //
-    // echo 'edih_997_text() foreach segment count: '.count($segments).PHP_EOL;
-    //
     foreach ($segments as $key => $seg) {
-        //
-        // echo var_dump($seg).PHP_EOL;
         //
         if (strncmp('TA1' . $de, (string) $seg, 4) === 0) {
             $sar = explode($de, (string) $seg);
@@ -1182,39 +1174,39 @@ function edih_display_text($filepath, $filetype = '', $claimid = '', $trace = fa
     // 'HB'=>'271', 'HS'=>'270', 'HR'=>'276', 'HI'=>'278','HN'=>'277', 'HP'=>'835', 'FA'=>'999', 'HC'=>'837');
     switch ((string)$ftype) {
         case 'HC':
-            $capstr = "Claim "; // $cls = "txt837";
+            $capstr = "Claim ";
             $trn_html = edih_837_text($segments, $de, $errs);
             break;
         case 'HP':
-            $capstr = "Payment "; // $cls = "txt835";
+            $capstr = "Payment ";
             $trn_html = edih_835_text($segments, $de);
             break;
         case 'HR':
-            $capstr = "Status Query ";  // $cls = "txt276";
+            $capstr = "Status Query ";
             $trn_html = edih_277_text($segments, $de, $errs);
             break;
         case 'HN':
-            $capstr = "Claim Status "; // $cls = "txt277";
+            $capstr = "Claim Status ";
             $trn_html = edih_277_text($segments, $de, $stsegkey);
             break;
         case 'HS':
-            $capstr = "Eligibility Query "; // $cls = "txt270";
+            $capstr = "Eligibility Query ";
             $trn_html = edih_271_text($segments, $de, $errs);
             break;
         case 'HB':
-            $capstr = "Eligibility Report "; // $cls = "txt271";
+            $capstr = "Eligibility Report ";
             $trn_html = edih_271_text($segments, $de);
             break;
         case 'HI':
-            $capstr = "Authorization "; // $cls = "txt278";
+            $capstr = "Authorization ";
             $trn_html = edih_278_text($segments, $de, $errs);
             break;
         case 'FA':
-            $capstr = "Batch Acknowledgment "; // $cls = "txt997";
+            $capstr = "Batch Acknowledgment ";
             $trn_html = edih_997_text($segments, $de);
             break;
         default:
-            $capstr = "x12 $ftype "; // $cls = "txt_x12";
+            $capstr = "x12 $ftype ";
             $trn_html = edih_segments_text($segments, $de);
             break;
     }

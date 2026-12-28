@@ -132,7 +132,7 @@ function cypReportLineItem(int $patient_id, int $encounter_id, string $descripti
     $grandtotal   += $rowresult;
     $productqty   += $qty;
     $grandqty     += $qty;
-} // end function
+}
 
 if (! AclMain::aclCheckCore('acct', 'rep')) {
     AccessDeniedHelper::denyWithTemplate("ACL check failed for acct/rep: CYP Report", xl("CYP Report"));
