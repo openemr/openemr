@@ -327,6 +327,10 @@ class LbfSavePathTest extends TestCase
         $this->assertSame('ZZ nurse', $row['occupation']);
         $this->assertSame('ZZ mill', $row['industry']);
 
+        QueryUtils::sqlStatementThrowException(
+            'DELETE FROM layout_options WHERE form_id = ? AND field_id = ?',
+            [self::FORM, 'industry']
+        );
         $this->layoutField('city', 'D', 74, 2, '');
         $this->postForm([
             'form_city' => 'Other',
@@ -338,6 +342,67 @@ class LbfSavePathTest extends TestCase
             [self::PID]
         );
         $this->assertSame($this->whole($before) + 1, $this->whole($after));
+        $patientAfter = QueryUtils::querySingleRow(
+            'SELECT industry FROM patient_data WHERE pid = ?',
+            [self::PID]
+        );
+        $this->assertIsArray($patientAfter);
+        $this->assertSame('ZZ mill', $patientAfter['industry']);
+    }
+
+    /**
+     * Clearing an occupation multi-select blanks both patient_data and employer_data.
+     */
+    #[Test]
+    public function testClearingAnOccupationMultiSelectBlanksBothPatientAndEmployer(): void
+    {
+        $this->layoutField('occupation', 'D', 75, 36, '');
+        $this->postForm([
+            'form_occupation' => ['a', 'b'],
+            'bn_save' => 'Save',
+        ]);
+        $this->postForm([
+            'bn_save' => 'Save',
+        ], $this->formId());
+
+        $patient = QueryUtils::querySingleRow(
+            'SELECT occupation FROM patient_data WHERE pid = ?',
+            [self::PID]
+        );
+        $employer = QueryUtils::querySingleRow(
+            'SELECT occupation FROM employer_data WHERE pid = ? ORDER BY date DESC, id DESC LIMIT 1',
+            [self::PID]
+        );
+        $this->assertIsArray($patient);
+        $this->assertIsArray($employer);
+        $this->assertSame('', $patient['occupation']);
+        $this->assertSame('', $employer['occupation']);
+    }
+
+    /**
+     * Two employer fields saved in one form read back their latest values through lbf_current_value().
+     */
+    #[Test]
+    public function testTwoEmployerFieldsReadBackLatestValuesThroughLbfCurrentValue(): void
+    {
+        QueryUtils::sqlStatementThrowException(
+            <<<'SQL'
+            INSERT INTO employer_data (pid, name, city, date)
+            VALUES (?, ?, ?, DATE_SUB(NOW(), INTERVAL 1 DAY))
+            SQL,
+            [self::PID, 'oldname', 'oldcity']
+        );
+        $this->layoutField('em_name', 'D', 76, 2, '');
+        $this->layoutField('em_city', 'D', 77, 2, '');
+        $this->postForm([
+            'form_em_name' => 'newname',
+            'form_em_city' => 'newcity',
+            'bn_save' => 'Save',
+        ]);
+        $GLOBALS['pid'] = self::PID;
+
+        $this->assertSame('newname', \lbf_current_value($this->storedField('em_name', 'D'), 0, self::ENCOUNTER));
+        $this->assertSame('newcity', \lbf_current_value($this->storedField('em_city', 'D'), 0, self::ENCOUNTER));
     }
 
     /**

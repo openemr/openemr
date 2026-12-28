@@ -119,10 +119,7 @@ class EmployerService extends BaseService
         // employer_data keeps a history of changes so by inserting occupation and industry we keep a record
         // of what the patient had at the time of the change. If patientData is passed in, use it to set occupation and industry.
         // at some point we may want to consider moving occupation and industry completely over, but this has the most minimal impact.
-        if ($patientData !== null) {
-            $new['occupation'] = empty($patientData['occupation']) ? '' : $patientData['occupation'];
-            $new['industry'] = empty($patientData['industry']) ? '' : $patientData['industry'];
-        }
+        $new = self::applyPatientFields(is_array($new) ? $new : [], $patientData);
 
         $session = SessionWrapperFactory::getInstance()->getActiveSession();
         $new['pid'] = $pid;
@@ -135,13 +132,7 @@ class EmployerService extends BaseService
         // create does.
         $old = $create ? false : $this->getMostRecentEmployerData($pid);
         if ($old !== false) {
-            $valuesToSave = [];
-            foreach ($old as $key => $oldValue) {
-                // A missing key keeps the previous value. An explicit empty value clears it.
-                $newValue = is_array($new) && array_key_exists($key, $new) ? $new[$key] : $oldValue;
-                $valuesToSave[$key] = strcmp((string) $newValue, (string) $oldValue) != 0 ? $newValue : $oldValue;
-            }
-            $new = $valuesToSave;
+            $new = self::mergeEmployerSnapshot($old, $new);
         }
         // we ignore any date that is passed in, we always set it to now
         if (isset($new['date'])) {
@@ -156,6 +147,59 @@ class EmployerService extends BaseService
         }
 
         return '';
+    }
+
+    /**
+     * Mirror posted occupation and industry fields from patient_data onto an employer update.
+     *
+     * Omitted keys are left absent so mergeEmployerSnapshot() preserves prior values;
+     * explicit values including '0' are kept as-is, and null normalizes to ''.
+     *
+     * @param array<mixed> $new
+     * @param array<mixed>|null $patientData
+     * @return array<mixed>
+     */
+    public static function applyPatientFields(array $new, ?array $patientData): array
+    {
+        if ($patientData === null) {
+            return $new;
+        }
+        foreach (['occupation', 'industry'] as $field) {
+            if (array_key_exists($field, $patientData)) {
+                $new[$field] = $patientData[$field] ?? '';
+            }
+        }
+        return $new;
+    }
+
+    /**
+     * Merge an employer update onto the prior snapshot.
+     *
+     * Omitted keys keep their prior value; explicit empty values clear them.
+     * If start_date is empty and end_date was omitted (not explicitly posted),
+     * clear end_date so FHIR observations never emit an inverted effective period
+     * (start_date ?? date after an older end_date).
+     *
+     * @param array<mixed> $old
+     * @return array<mixed>
+     */
+    public static function mergeEmployerSnapshot(array $old, mixed $new): array
+    {
+        $valuesToSave = [];
+        foreach ($old as $key => $oldValue) {
+            // A missing key keeps the previous value. An explicit empty value clears it.
+            $newValue = is_array($new) && array_key_exists($key, $new) ? $new[$key] : $oldValue;
+            $valuesToSave[$key] = strcmp((string) $newValue, (string) $oldValue) != 0 ? $newValue : $oldValue;
+        }
+
+        $startDate = $valuesToSave['start_date'] ?? null;
+        $endDate = $valuesToSave['end_date'] ?? null;
+        $endDatePosted = is_array($new) && array_key_exists('end_date', $new);
+        if (($startDate === null || $startDate === '') && ($endDate !== null && $endDate !== '') && !$endDatePosted) {
+            $valuesToSave['end_date'] = null;
+        }
+
+        return $valuesToSave;
     }
 
     // To prevent sql injection on this function, if a variable is used for $given parameter, then

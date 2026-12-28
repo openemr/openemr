@@ -290,6 +290,7 @@ if (
 
     $newhistorydata = [];
     $newPatientData = [];
+    $newEmployerData = [];
     $sets = "";
     $fres = sqlStatement("SELECT * FROM layout_options " .
         "WHERE form_id = ? AND uor > 0 AND field_id != '' AND " .
@@ -322,12 +323,18 @@ if (
                 // in the history_data table for a single form save.
                 $newhistorydata[$field_id] = $value;
             } elseif (str_starts_with((string) $field_id, 'em_')) {
+                if (is_string($field_id) && !\OpenEMR\Common\Http\CurrentRequest::get()->request->has('form_' . $field_id)) {
+                    continue;
+                }
                 $field_id = substr((string) $field_id, 3);
-                $new = [$field_id => $value];
-                (new EmployerService())->updateEmployerData($pid, $new);
+                $newEmployerData[$field_id] = $value;
             } else {
                 if (!is_string($field_id)) {
                     throw new \OpenEMR\Common\Database\SqlQueryException('', 'The layout column cannot be saved.');
+                }
+                $posted = \OpenEMR\Common\Http\CurrentRequest::get()->request;
+                if (in_array($field_id, ['occupation', 'industry'], true) && !$posted->has('form_' . $field_id)) {
+                    continue;
                 }
                 $newPatientData[$field_id] = $value;
                 sqlStatement(LayoutColumnUpdate::patientStatement($field_id), [$value, $pid]);
@@ -382,18 +389,15 @@ if (
     // Occupation and industry on the patient form are mirrored onto employer_data.
     // Any other patient field must not blank those columns.
     if (!OEGlobalsBag::getInstance()->getBoolean('omit_employers')) {
-        $employerUpdate = [];
-        // A layout field that was not posted must not blank the previous value.
-        $posted = \OpenEMR\Common\Http\CurrentRequest::get()->request;
-        if ($posted->has('form_occupation') && array_key_exists('occupation', $newPatientData)) {
-            $employerUpdate['occupation'] = $newPatientData['occupation'];
+        if (array_key_exists('occupation', $newPatientData)) {
+            $newEmployerData['occupation'] = $newPatientData['occupation'];
         }
-        if ($posted->has('form_industry') && array_key_exists('industry', $newPatientData)) {
-            $employerUpdate['industry'] = $newPatientData['industry'];
+        if (array_key_exists('industry', $newPatientData)) {
+            $newEmployerData['industry'] = $newPatientData['industry'];
         }
-        if ($employerUpdate !== []) {
-            (new EmployerService())->updateEmployerData($pid, $employerUpdate);
-        }
+    }
+    if ($newEmployerData !== []) {
+        (new EmployerService())->updateEmployerData($pid, $newEmployerData);
     }
 
     if (isset($fs)) {
