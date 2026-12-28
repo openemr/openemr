@@ -54,11 +54,14 @@ document.addEventListener('DOMContentLoaded', () => {
             }
         );
         const { status } = await response.json();
-        if (status !== 'success' && status !== 'error') {
+        const saved = response.status === 200 && status === 'success';
+        // The script reports a failed save with exactly this pair; a proxy's error does not count.
+        const refused = response.status === 500 && status === 'error';
+        if (!saved && !refused) {
             throw new Error(`Unexpected answer with HTTP status ${response.status}`);
         }
         top.restoreSession();
-        return status === 'success';
+        return saved;
     }
 
     async function changePharmacy(span, select, input) {

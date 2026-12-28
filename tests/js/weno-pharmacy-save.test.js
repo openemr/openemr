@@ -86,7 +86,8 @@ test('the previous pharmacy comes back when the server did not save the new one'
 test.each([
     ['the request never completes', () => Promise.reject(new TypeError('Failed to fetch'))],
     ['the answer is a login page', () => Promise.resolve({ status: 200, json: () => Promise.reject(new SyntaxError()) })],
-    ['the answer is not from the script', () => answer(502, {})],
+    ['the answer is not from the script', () => answer(200, {})],
+    ['a proxy reports the error', () => answer(502, { status: 'error' })],
 ])('no further save is possible when %s', async (name, respond) => {
     window.fetch = jest.fn(respond);
 
