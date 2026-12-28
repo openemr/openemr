@@ -182,7 +182,7 @@ class AuthUtils
             }
             $this->clearFromMemory($password);
             if ($returnArray['email_notification']) {
-                $this->notifyIpBlock($ip['ip'], $ip['ip_string']);
+                $this->notifyIpBlock($ip['ip']);
             }
             if (!$returnArray['skip_timing_attack']) {
                 $this->preventTimingAttack();
@@ -343,7 +343,7 @@ class AuthUtils
                 }
                 $this->clearFromMemory($password);
                 if ($returnArray['email_notification']) {
-                    $this->notifyIpBlock($ip['ip'], $ip['ip_string']);
+                    $this->notifyIpBlock($ip['ip']);
                 }
                 if (!$returnArray['skip_timing_attack']) {
                     $this->preventTimingAttack();
@@ -1420,7 +1420,7 @@ class AuthUtils
             : 'IP address exceeded maximum number of failed logins';
         EventAuditLogger::getInstance()->newEvent('login', $pending->username, '', 0, 'failure: ' . $ip['ip'] . '. ' . $reason);
         if ($result['email_notification']) {
-            $this->notifyIpBlock($ip['ip'], $ip['ip_string']);
+            $this->notifyIpBlock($ip['ip']);
         }
         return true;
     }
@@ -2018,29 +2018,34 @@ class AuthUtils
     }
 
     /**
-     * UPDATEs the ip_tracking row keyed on REMOTE_ADDR (the stable counter
-     * key) and sends an admin email naming the full `ip_string` display
-     * identifier so the email text matches what admins see in the audit
-     * log for the same event.
+     * UPDATEs the ip_tracking row keyed on the resolved client address and
+     * sends an admin email naming only that resolved address (never raw
+     * X-Forwarded-For input).
      *
-     * @param string $ip        REMOTE_ADDR — stable counter-row key
-     * @param string $ipDisplay full composite shown in the audit log
+     * @param string $ip resolved client address — stable counter-row key
      */
-    private function notifyIpBlock(string $ip, string $ipDisplay): bool
+    private function notifyIpBlock(string $ip): bool
     {
         sqlStatement("UPDATE `ip_tracking` SET `ip_auto_block_emailed` = 1 WHERE `ip_string` = ?", [$ip]);
 
         if (!empty(OEGlobalsBag::getInstance()->getString('patient_reminder_sender_email')) && !empty(OEGlobalsBag::getInstance()->getString('practice_return_email_path'))) {
-            if (empty(OEGlobalsBag::getInstance()->getInt('ip_time_reset_password_max_failed_logins'))) {
-                $message = "IP address '" . text($ipDisplay) . "' has been blocked.";
-            } else {
-                $message = "IP address '" . text($ipDisplay) . "' has been temporarily blocked.";
-            }
+            $temporary = !empty(OEGlobalsBag::getInstance()->getInt('ip_time_reset_password_max_failed_logins'));
+            $message = self::formatIpBlockMessage($ip, $temporary);
             return MyMailer::emailServiceQueue(OEGlobalsBag::getInstance()->getString('patient_reminder_sender_email'), OEGlobalsBag::getInstance()->getString('practice_return_email_path'), xl('IP Address Block Notification For OpenEMR Admin'), $message);
         }
 
         error_log("Unable to send OpenEMR admin email notification since either patient_reminder_sender_email or practice_return_email_path global was not set");
         return false;
+    }
+
+    /**
+     * Format the admin IP block notification email body using only the
+     * resolved client address.
+     */
+    private static function formatIpBlockMessage(string $ip, bool $temporary): string
+    {
+        $action = $temporary ? 'has been temporarily blocked.' : 'has been blocked.';
+        return "IP address '" . $ip . "' " . $action;
     }
 
     private function notifyUserBlock(string $username): bool
@@ -2278,7 +2283,7 @@ class AuthUtils
             : 'IP address exceeded maximum number of failed logins';
         $this->logExternalLoginFailure($beginLog, $reason);
         if ($result['email_notification']) {
-            $this->notifyIpBlock($ip['ip'], $ip['ip_string']);
+            $this->notifyIpBlock($ip['ip']);
         }
         if (!$result['skip_timing_attack']) {
             $this->preventTimingAttack();
