@@ -46,7 +46,6 @@ if ($reportID === null) {
 
 if ($fileName) {
     $fileList = explode(",", $fileName);
-    // if ( strpos($fileName,",") !== FALSE ) {
     if (count($fileList) > 1) {
         // Multiple files, zip them together
         $zip = new ZipArchive();
@@ -94,8 +93,6 @@ if (!isset($criteriaPatients[$ruleID])) {
     exit(0);
 }
 $patients = $criteriaPatients[$ruleID];
-
-// var_dump($dataSheet);
 
 $from_date = date('Y', strtotime((string) $target_date)) . "-01-01";
 $to_date =  date('Y', strtotime((string) $target_date)) . "-12-31";

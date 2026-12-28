@@ -183,7 +183,6 @@ if ($providerid) {
     $slots = array_pad([], $slotcount, 0);
 
     // Note there is no need to sort the query results.
-    //  echo $sdate." -- ".$edate;
     $query = "SELECT pc_eventDate, pc_endDate, pc_startTime, pc_duration, " .
         "pc_recurrtype, pc_recurrspec, pc_alldayevent, pc_catid, pc_prefcatid, pc_title " .
         "FROM openemr_postcalendar_events " .

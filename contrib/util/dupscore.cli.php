@@ -44,8 +44,6 @@ if (php_sapi_name() !== 'cli') {
 
 $args = getopt('cq', ['webdir:', 'site:', 'maxmins:']);
 
-// print_r($args); // debugging
-
 $args['webdir'] ??= dirname(__DIR__, 2);
 $args['site'] ??= 'default';
 $args['maxmins'] = floatval($args['maxmins'] ?? 60);
@@ -83,8 +81,6 @@ while (!$finished && time() < $endtime) {
         " FROM patient_data AS p1, patient_data AS p2" .
         " WHERE p1.dupscore = -9 AND p2.pid < p1.pid" .
         " GROUP BY p1.pid ORDER BY p1.pid LIMIT ?";
-
-    // echo "$query1\n"; // debugging
 
     $res1 = QueryUtils::fetchRecordsNoLog($query1, [$querylimit]);
     foreach ($res1 as $row1) {
