@@ -381,10 +381,11 @@ class EtherFaxActions extends AppDispatch implements FaxChannelInterface, FaxDoc
             if ($faxNumber) {
                 try {
                     $fax = $this->client->etherFaxSend($faxNumber, $plainPath, null, $facility, $csid, $tag, false);
-                    if (!$fax->FaxResult) {
+                    $sendResult = FaxResult::fromApi($fax->FaxResult);
+                    if ($sendResult !== FaxResult::SUCCESS && $sendResult !== FaxResult::IN_PROGRESS) {
                         return js_escape('Error: ' . $fax->Message . ' ' . FaxResult::tryFrom($fax->Result)?->label());
                     }
-                    if (FaxResult::fromApi($fax->FaxResult) === FaxResult::IN_PROGRESS) {
+                    if ($sendResult === FaxResult::IN_PROGRESS) {
                         while (true) {
                             $status = $this->client->getFaxStatus($fax->JobId);
                             if (!$status || FaxResult::fromApi($status->FaxResult) !== FaxResult::IN_PROGRESS) {
