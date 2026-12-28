@@ -60,6 +60,22 @@ class BillingProcessor
     protected BillingLogger $logger;
 
     /**
+     * Whether each admitted claim already had its Direct billing-provider loop open
+     * during preflight, keyed by spl_object_id($billingClaim).
+     *
+     * @var array<int, bool>
+     */
+    private array $preflightBillingLoopOpen = [];
+
+    private ?string $preparedAction = null;
+
+    private bool $preparedMixedReceivers = false;
+
+    private ?string $preparedFirstReceiver = null;
+
+    private bool $inProcessClaimsAuditScope = false;
+
+    /**
      * The following constants are the options for processing tasks, which are the actions
      * applied to the checked claims on the billing manager screen
      */
@@ -107,8 +123,19 @@ class BillingProcessor
         $session = SessionWrapperFactory::getInstance()->getActiveSession();
         $bn_x12 = $session->get('bn_x12') ?? '';
         $claims = [];
+        $this->preflightBillingLoopOpen = [];
+        $this->preparedAction = is_string($processing_task_action) ? $processing_task_action : null;
+        $this->preparedMixedReceivers = false;
         // Direct writes the billing provider on the first claim of a partner only.
         $billingLoopOpen = [];
+        // In Direct grouping, holding the first claim of a partner refuses the whole
+        // partner group so a later claim cannot silently supply loop 2010AA for others.
+        $heldPartnerGroups = [];
+        $distinctReceivers = [];
+        $firstSelectedReceiver = null;
+        $anyClaimHeld = false;
+        $holdActive = $this->holdEnabled();
+        $directGrouping = $this->directGroupsByPartner();
         // Build the claims we actually want to process from the post
         // The form posts all claims whether they were selected or not, and we
         // just want the claims that were selected by the user, which have 'bill'
@@ -139,22 +166,66 @@ class BillingProcessor
                 }
                 $partnerKey = $billingClaim->getPartner();
                 $partnerKey = is_int($partnerKey) || is_string($partnerKey) ? (string) $partnerKey : '';
-                $billingAlreadySent = $this->directGroupsByPartner() && ($billingLoopOpen[$partnerKey] ?? false);
-                $heldDenial = $this->denialHeldFromBatch($billingClaim, $billingAlreadySent);
+                if ($holdActive && !$directGrouping) {
+                    $receiverKey = $this->partnerReceiverKey($billingClaim);
+                    $distinctReceivers[$receiverKey] = true;
+                    $firstSelectedReceiver ??= $receiverKey;
+                }
+                if (
+                    $holdActive
+                    && $directGrouping
+                    && $processing_task_action !== self::VALIDATE_ONLY
+                    && ($heldPartnerGroups[$partnerKey] ?? false)
+                ) {
+                    $this->logHeldReason($billingClaim, xl('Partner group held because its first claim was held.'));
+                    continue;
+                }
+                $partnerOpened = $directGrouping && ($billingLoopOpen[$partnerKey] ?? false);
+                $preflightKey = spl_object_id($billingClaim);
+                $denial = $holdActive ? $this->zipDenialFor($billingClaim) : null;
+                $heldDenial = ($denial !== null && $denial->willDeny()) ? $denial : null;
                 if ($heldDenial !== null) {
+                    $anyClaimHeld = true;
                     $this->logHeldClaim($billingClaim, $heldDenial);
                     // Validate Only names the claim and still checks it.
                     // The claim is not in the generated file, so it does not
                     // open the billing provider loop for the next claim.
                     if ($processing_task_action !== self::VALIDATE_ONLY) {
+                        if ($directGrouping && !($billingLoopOpen[$partnerKey] ?? false)) {
+                            $heldPartnerGroups[$partnerKey] = true;
+                        }
                         continue;
                     }
-                } elseif ($this->directGroupsByPartner()) {
-                    $billingLoopOpen[$partnerKey] = true;
+                } else {
+                    if ($denial !== null) {
+                        $this->preflightBillingLoopOpen[$preflightKey] = $partnerOpened;
+                    }
+                    if ($directGrouping) {
+                        $billingLoopOpen[$partnerKey] = true;
+                    }
                 }
 
                 $claims[] = $billingClaim;
             }
+        }
+
+        // Standard (non-Direct) 837P batches share the first remaining claim's
+        // ISA/GS interchange receiver. If holding a claim in a mixed-receiver
+        // selection would change which receiver leads the batch, refuse the run
+        // before any claim is marked billed.
+        $this->preparedMixedReceivers = $holdActive && !$directGrouping && count($distinctReceivers) > 1;
+        $this->preparedFirstReceiver = $firstSelectedReceiver;
+        if (
+            $this->preparedMixedReceivers
+            && $processing_task_action !== self::VALIDATE_ONLY
+            && $anyClaimHeld
+            && $claims !== []
+            && $this->partnerReceiverKey($claims[0]) !== $firstSelectedReceiver
+        ) {
+            $message = xl('Batch held: selected claims span X12 partners with different interchange receivers and a claim was held.');
+            $this->logger->printToScreen($message);
+            $this->logger->appendToLog($message . "\n");
+            return [];
         }
 
         return $claims;
@@ -175,17 +246,55 @@ class BillingProcessor
         // Go through each claim and process it while organizing them into batches.
         // Each claim's statements are audited against its own patient, not the
         // chart open in the session.
-        $auditLogger = EventAuditLogger::getInstance();
+        $this->inProcessClaimsAuditScope = true;
         try {
+            $recheckHold = $this->holdEnabled() && $this->preparedAction !== self::VALIDATE_ONLY;
+            $directGrouping = $this->directGroupsByPartner();
+            $heldPartnerGroupsInProcess = [];
+            $anyExecuted = false;
             foreach ($claims as $claim) {
                 $pid = $claim->getPid();
-                $auditLogger->setRequestPatientId(ctype_digit($pid) && (int) $pid > 0 ? (int) $pid : null);
+                $auditPid = ctype_digit($pid) && (int) $pid > 0 ? (int) $pid : null;
+                $this->setAuditRequestPatientId($auditPid);
+                if ($recheckHold) {
+                    $partnerRaw = $claim->getPartner();
+                    $partnerKey = is_int($partnerRaw) || is_string($partnerRaw) ? (string) $partnerRaw : '';
+                    if ($directGrouping && ($heldPartnerGroupsInProcess[$partnerKey] ?? false)) {
+                        $this->logHeldReason($claim, xl('Partner group held because its first claim was held.'));
+                        continue;
+                    }
+                    if ($this->facilitySnapshotChangedToDeny($claim)) {
+                        $preflightKey = spl_object_id($claim);
+                        if ($directGrouping && !($this->preflightBillingLoopOpen[$preflightKey] ?? false)) {
+                            $heldPartnerGroupsInProcess[$partnerKey] = true;
+                        }
+                        continue;
+                    }
+                    if (
+                        $this->preparedMixedReceivers
+                        && !$anyExecuted
+                        && $this->preparedFirstReceiver !== null
+                        && $this->partnerReceiverKey($claim) !== $this->preparedFirstReceiver
+                    ) {
+                        $message = xl('Batch held: selected claims span X12 partners with different interchange receivers and a claim was held.');
+                        $this->logger->printToScreen($message);
+                        $this->logger->appendToLog($message . "\n");
+                        break;
+                    }
+                    $this->setAuditRequestPatientId($auditPid);
+                }
                 // Call the execute method on the task we created below based on user input
                 // If the task is generating a file, one of the Generator* file's execute methods is called
                 $processingTask->execute($claim);
+                $anyExecuted = true;
             }
         } finally {
-            $auditLogger->setRequestPatientId(null);
+            $this->inProcessClaimsAuditScope = false;
+            $this->setAuditRequestPatientId(null);
+        }
+
+        if ($claims !== [] && !$anyExecuted) {
+            return;
         }
 
         // Call the task's complete method so it can produce it's output
@@ -276,28 +385,46 @@ class BillingProcessor
         return new BillingClaim($claimId, $partnerAndPayor, $action);
     }
 
-    /**
-     * The denial a normal batch would leave out of the file, or null when
-     * this claim would be sent. Direct writes loop 2010AA once per partner,
-     * so a later claim does not repeat a billing ZIP that was already sent.
-     */
-    private function denialHeldFromBatch(BillingClaim $billingClaim, bool $billingAlreadySent): ?FacilityZipDenial
+    protected function setAuditRequestPatientId(?int $pid): void
     {
-        if (!$this->x12ProfessionalSelected()) {
-            return null;
+        EventAuditLogger::getInstance()->setRequestPatientId($pid);
+    }
+
+    private function holdEnabled(): bool
+    {
+        return $this->x12ProfessionalSelected()
+            && OEGlobalsBag::getInstance()->getBoolean('gbl_hold_claims_that_will_deny');
+    }
+
+    /**
+     * Re-check the facility ZIP snapshot immediately before executing a claim.
+     * If a concurrent facility edit introduced a denial after preflight, hold the
+     * claim instead of marking it billed or writing a denying ZIP.
+     */
+    private function facilitySnapshotChangedToDeny(BillingClaim $billingClaim): bool
+    {
+        $key = spl_object_id($billingClaim);
+        if (!array_key_exists($key, $this->preflightBillingLoopOpen)) {
+            return false;
         }
-        if (!OEGlobalsBag::getInstance()->getBoolean('gbl_hold_claims_that_will_deny')) {
-            return null;
-        }
-        $denial = $this->zipDenialFor($billingClaim);
-        if ($billingAlreadySent) {
-            $denial = $denial->withoutBillingLoop();
-        }
-        if (!$denial->willDeny()) {
-            return null;
+        $fresh = $this->zipDenialFor($billingClaim);
+        if ($fresh->willDeny()) {
+            $this->logHeldClaim($billingClaim, $fresh);
+            return true;
         }
 
-        return $denial;
+        return false;
+    }
+
+    /**
+     * Receiver identity key for a claim's X12 partner. Defaults to the partner id
+     * so distinct partners are treated as distinct interchange receivers unless
+     * overridden or resolved to the same receiver.
+     */
+    protected function partnerReceiverKey(BillingClaim $billingClaim): string
+    {
+        $partner = $billingClaim->getPartner();
+        return is_int($partner) || is_string($partner) ? (string) $partner : '';
     }
 
     /**
@@ -305,12 +432,17 @@ class BillingProcessor
      */
     private function logHeldClaim(BillingClaim $billingClaim, FacilityZipDenial $denial): void
     {
+        $this->logHeldReason($billingClaim, $denial->logText());
+    }
+
+    private function logHeldReason(BillingClaim $billingClaim, string $reason): void
+    {
         $claimId = str_replace(
             ["\r", "\n"],
             '',
             $billingClaim->getPid() . '-' . $billingClaim->getEncounter(),
         );
-        $line = xl('Claim held') . ' ' . $claimId . ': ' . $denial->logText();
+        $line = xl('Claim held') . ' ' . $claimId . ': ' . $reason;
         $this->logger->printToScreen($line);
         $this->logger->appendToLog($line . "\n");
     }
@@ -347,9 +479,10 @@ class BillingProcessor
 
     protected function zipDenialFor(BillingClaim $billingClaim): FacilityZipDenial
     {
-        $auditLogger = EventAuditLogger::getInstance();
         $pid = $billingClaim->getPid();
-        $auditLogger->setRequestPatientId(ctype_digit($pid) && (int) $pid > 0 ? (int) $pid : null);
+        if (!$this->inProcessClaimsAuditScope) {
+            $this->setAuditRequestPatientId(ctype_digit($pid) && (int) $pid > 0 ? (int) $pid : null);
+        }
         try {
             return FacilityZipDenial::forClaim(new Claim(
                 $billingClaim->getPid(),
@@ -358,7 +491,9 @@ class BillingProcessor
                 $billingClaim->getSelectedPayerId(),
             ));
         } finally {
-            $auditLogger->setRequestPatientId(null);
+            if (!$this->inProcessClaimsAuditScope) {
+                $this->setAuditRequestPatientId(null);
+            }
         }
     }
 }

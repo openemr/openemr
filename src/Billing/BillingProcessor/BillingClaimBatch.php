@@ -30,6 +30,8 @@ class BillingClaimBatch
     protected $bat_content = '';
     protected int $bat_gscount = 0;
     protected int $bat_stcount = 0;
+    private bool $hasOpenTransactionSet = false;
+    private int $openStSegmentCount = 0;
     protected $bat_time;
     protected $bat_hhmm;
     protected $bat_yymmdd;
@@ -228,6 +230,8 @@ class BillingClaimBatch
                 }
 
                 $this->bat_content .= "~";
+                $this->hasOpenTransactionSet = true;
+                $this->openStSegmentCount = 1;
                 continue;
             }
 
@@ -235,11 +239,16 @@ class BillingClaimBatch
                 // needle is set in OpenEMR\Billing\X125010837P
                 $this->bat_content .= substr_replace($seg, '*' . "1" . '*', strpos((string) $seg, '*0123*'), 6);
                 $this->bat_content .= "~";
+                if ($this->hasOpenTransactionSet) {
+                    ++$this->openStSegmentCount;
+                }
                 continue;
             }
 
             if ($elems[0] == 'SE') {
                 $this->bat_content .= sprintf("SE*%d*%04d~", $elems[1], $this->bat_stcount);
+                $this->hasOpenTransactionSet = false;
+                $this->openStSegmentCount = 0;
                 continue;
             }
 
@@ -248,11 +257,21 @@ class BillingClaimBatch
             }
 
             $this->bat_content .= $seg . '~';
+            if ($this->hasOpenTransactionSet) {
+                ++$this->openStSegmentCount;
+            }
         }
     }
 
     public function append_claim_close()
     {
+        if ($this->hasOpenTransactionSet) {
+            ++$this->openStSegmentCount;
+            $this->bat_content = (is_string($this->bat_content) ? $this->bat_content : '') . sprintf("SE*%d*%04d~", $this->openStSegmentCount, $this->bat_stcount);
+            $this->hasOpenTransactionSet = false;
+            $this->openStSegmentCount = 0;
+        }
+
         if ($this->bat_gscount) {
             $this->bat_content .= "GE" . "*" . $this->bat_stcount . "*" . $this->bat_gs06 . "~";
         }

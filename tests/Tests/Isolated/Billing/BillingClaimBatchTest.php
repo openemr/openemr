@@ -188,6 +188,46 @@ final class BillingClaimBatchTest extends TestCase
         $this->assertIsArray($unique);
         $this->assertEmpty($unique);
     }
+
+    public function testAppendClaimCloseEmitsSeWhenLastClaimWasHeld(): void
+    {
+        $batch = new BillingClaimBatchStub('.txt', []);
+        $isa = 'ISA*00*          *00*          *ZZ*SENDER         *ZZ*RECEIVER       *261227*1200*^*00501*000000001*0*P*:';
+        $segs = [
+            $isa,
+            'GS*HC*SENDER*RECEIVER*20261227*1200*1*X*005010X222A1',
+            'ST*837*0001*005010X222A1',
+            'BHT*0019*00*0123*20261227*1200*CH',
+            'NM1*41*2*CLINIC',
+            'CLM*1-1*100',
+        ];
+        $batch->append_claim($segs);
+        $batch->append_claim_close();
+
+        $content = $batch->getBatContent();
+        $this->assertStringContainsString('SE*5*0001~GE*1*', $content);
+        $this->assertStringContainsString('IEA*1*', $content);
+    }
+
+    public function testAppendClaimCloseDoesNotDuplicateSeWhenAlreadyClosed(): void
+    {
+        $batch = new BillingClaimBatchStub('.txt', []);
+        $isa = 'ISA*00*          *00*          *ZZ*SENDER         *ZZ*RECEIVER       *261227*1200*^*00501*000000001*0*P*:';
+        $segs = [
+            $isa,
+            'GS*HC*SENDER*RECEIVER*20261227*1200*1*X*005010X222A1',
+            'ST*837*0001*005010X222A1',
+            'BHT*0019*00*0123*20261227*1200*CH',
+            'NM1*41*2*CLINIC',
+            'SE*4*0001',
+        ];
+        $batch->append_claim($segs);
+        $batch->append_claim_close();
+
+        $content = $batch->getBatContent();
+        $this->assertSame(1, substr_count($content, 'SE*'));
+        $this->assertStringContainsString('SE*4*0001~GE*1*', $content);
+    }
 }
 
 /**

@@ -184,6 +184,485 @@ class ClaimHoldTest extends TestCase
     }
 
 
+    public function testDirectGroupingRefusesPartnerGroupWhenFirstClaimIsHeld(): void
+    {
+        $globals = OEGlobalsBag::getInstance();
+        $key = 'gen_x12_based_on_ins_co';
+        $had = $globals->has($key);
+        $before = $had ? $globals->get($key) : null;
+        $globals->set($key, true);
+        try {
+            OEGlobalsBag::getInstance()->set(self::HOLD_SETTING, true);
+            $c1 = $this->billingClaimWithPartner('10-20', '10', '20', 3);
+            $c2 = $this->billingClaimWithPartner('11-21', '11', '21', 3);
+            $c3 = $this->billingClaimWithPartner('12-22', '12', '22', 3);
+            $probe = $this->customProbe(
+                ['bn_x12' => '1', 'claims' => [
+                    '10-20' => ['bill' => '1', 'partner' => 3, 'payer' => 'P1'],
+                    '11-21' => ['bill' => '1', 'partner' => 3, 'payer' => 'P1'],
+                    '12-22' => ['bill' => '1', 'partner' => 3, 'payer' => 'P1'],
+                ]],
+                ['10-20' => $c1, '11-21' => $c2, '12-22' => $c3],
+                [
+                    '10-20' => [$this->denial('10101')],
+                    '11-21' => [$this->denial('123456789')],
+                    '12-22' => [$this->denial('123456789')],
+                ],
+            );
+
+            $claims = $probe->prepared(BillingProcessor::NORMAL);
+
+            self::assertSame([], $this->ids($claims));
+            self::assertCount(3, $probe->screen());
+            self::assertStringContainsString('Claim held 10-20:', $probe->screen()[0]);
+            self::assertStringContainsString('Claim held 11-21:', $probe->screen()[1]);
+            self::assertStringContainsString('Claim held 12-22:', $probe->screen()[2]);
+        } finally {
+            if ($had) {
+                $globals->set($key, $before);
+            } else {
+                $globals->remove($key);
+            }
+        }
+    }
+
+    public function testALaterDirectClaimIsHeldOnItsOwnBillingZip(): void
+    {
+        $globals = OEGlobalsBag::getInstance();
+        $key = 'gen_x12_based_on_ins_co';
+        $had = $globals->has($key);
+        $before = $had ? $globals->get($key) : null;
+        $globals->set($key, true);
+        try {
+            $globals->set(self::HOLD_SETTING, true);
+            $c1 = $this->billingClaimWithPartner('10-20', '10', '20', 3);
+            $c2 = $this->billingClaimWithPartner('11-21', '11', '21', 3);
+            $probe = $this->customProbe(
+                ['bn_x12' => '1', 'claims' => [
+                    '10-20' => ['bill' => '1', 'partner' => 3, 'payer' => 'P1'],
+                    '11-21' => ['bill' => '1', 'partner' => 3, 'payer' => 'P1'],
+                ]],
+                ['10-20' => $c1, '11-21' => $c2],
+                [
+                    '10-20' => [$this->denial('123456789')],
+                    '11-21' => [$this->denial('10101')],
+                ],
+            );
+
+            $claims = $probe->prepared(BillingProcessor::NORMAL);
+
+            self::assertSame(['10-20'], $this->ids($claims));
+            self::assertSame([self::heldLineFor('11-21')], $probe->screen());
+            self::assertSame(self::heldLineFor('11-21') . "
+", $probe->log());
+        } finally {
+            if ($had) {
+                $globals->set($key, $before);
+            } else {
+                $globals->remove($key);
+            }
+        }
+    }
+
+    public function testStandardBatchRefusedWhenHeldClaimSpansDifferentReceivers(): void
+    {
+        OEGlobalsBag::getInstance()->set(self::HOLD_SETTING, true);
+        $c1 = $this->billingClaimWithPartner('10-20', '10', '20', 3);
+        $c2 = $this->billingClaimWithPartner('11-21', '11', '21', 4);
+        $c3 = $this->billingClaimWithPartner('12-22', '12', '22', 3);
+        $probe = $this->customProbe(
+            ['bn_x12' => '1', 'claims' => [
+                '10-20' => ['bill' => '1', 'partner' => 3, 'payer' => 'P1'],
+                '11-21' => ['bill' => '1', 'partner' => 4, 'payer' => 'P2'],
+                '12-22' => ['bill' => '1', 'partner' => 3, 'payer' => 'P1'],
+            ]],
+            ['10-20' => $c1, '11-21' => $c2, '12-22' => $c3],
+            [
+                '10-20' => [$this->denial('10101')],
+                '11-21' => [$this->denial('123456789')],
+                '12-22' => [$this->denial('123456789')],
+            ],
+        );
+
+        $claims = $probe->prepared(BillingProcessor::NORMAL);
+
+        self::assertSame([], $this->ids($claims));
+        self::assertStringContainsString('different interchange receivers', implode("\n", $probe->screen()));
+    }
+
+    public function testClaimNotExecutedWhenFacilityZipMutatesBetweenPreflightAndProcess(): void
+    {
+        OEGlobalsBag::getInstance()->set(self::HOLD_SETTING, true);
+        $c1 = $this->billingClaimWithPartner('10-20', '10', '20', 3);
+        $probe = $this->customProbe(
+            ['bn_x12' => '1', 'claims' => [
+                '10-20' => ['bill' => '1', 'partner' => 3, 'payer' => 'P1'],
+            ]],
+            ['10-20' => $c1],
+            [
+                // Preflight sees a valid 9-digit ZIP; processClaims() re-check sees a short ZIP.
+                '10-20' => [$this->denial('123456789'), $this->denial('10101')],
+            ],
+        );
+
+        $claims = $probe->prepared(BillingProcessor::NORMAL);
+        self::assertSame(['10-20'], $this->ids($claims));
+
+        $executed = [];
+        $task = new class ($executed) implements \OpenEMR\Billing\BillingProcessor\ProcessingTaskInterface {
+            /**
+             * @param list<string> $executed
+             */
+            public function __construct(private array &$executed)
+            {
+            }
+
+            /**
+             * @param array<mixed> $context
+             */
+            public function setup(array $context): void
+            {
+            }
+
+            public function execute(BillingClaim $claim): void
+            {
+                $id = $claim->getId();
+                $this->executed[] = is_string($id) ? $id : '';
+            }
+
+            /**
+             * @param array<mixed> $context
+             */
+            public function complete(array $context): void
+            {
+            }
+
+            public function getAction(): string
+            {
+                return BillingProcessor::NORMAL;
+            }
+        };
+
+        $probe->runProcess($task, $claims);
+
+        self::assertSame([], $executed);
+        self::assertSame([self::heldLineFor('10-20')], $probe->screen());
+    }
+
+    public function testToctouDirectGroupingHoldsPartnerGroupWhenFirstClaimTurnsDenying(): void
+    {
+        $globals = OEGlobalsBag::getInstance();
+        $key = 'gen_x12_based_on_ins_co';
+        $had = $globals->has($key);
+        $before = $had ? $globals->get($key) : null;
+        $globals->set($key, true);
+        try {
+            $globals->set(self::HOLD_SETTING, true);
+            $c1 = $this->billingClaimWithPartner('10-20', '10', '20', 3);
+            $c2 = $this->billingClaimWithPartner('11-21', '11', '21', 3);
+            $probe = $this->customProbe(
+                ['bn_x12' => '1', 'claims' => [
+                    '10-20' => ['bill' => '1', 'partner' => 3, 'payer' => 'P1'],
+                    '11-21' => ['bill' => '1', 'partner' => 3, 'payer' => 'P1'],
+                ]],
+                ['10-20' => $c1, '11-21' => $c2],
+                [
+                    '10-20' => [$this->denial('123456789'), $this->denial('10101')],
+                    '11-21' => [$this->denial('123456789'), $this->denial('10101')],
+                ],
+            );
+
+            $claims = $probe->prepared(BillingProcessor::NORMAL);
+            self::assertSame(['10-20', '11-21'], $this->ids($claims));
+
+            $executed = [];
+            $task = $this->recordingTask($executed);
+            $probe->runProcess($task, $claims);
+
+            self::assertSame([], $executed);
+            self::assertCount(2, $probe->screen());
+            self::assertStringContainsString('Claim held 10-20:', $probe->screen()[0]);
+            self::assertStringContainsString('Claim held 11-21:', $probe->screen()[1]);
+        } finally {
+            if ($had) {
+                $globals->set($key, $before);
+            } else {
+                $globals->remove($key);
+            }
+        }
+    }
+
+    public function testToctouMixedReceiverBatchProceedsWhenNextClaimHasSameReceiver(): void
+    {
+        $globals = OEGlobalsBag::getInstance();
+        $key = 'gen_x12_based_on_ins_co';
+        $had = $globals->has($key);
+        $before = $had ? $globals->get($key) : null;
+        $globals->set($key, false);
+        try {
+            $globals->set(self::HOLD_SETTING, true);
+            $c1 = $this->billingClaimWithPartner('10-20', '10', '20', 3);
+            $c2 = $this->billingClaimWithPartner('10-21', '10', '21', 3);
+            $c3 = $this->billingClaimWithPartner('11-22', '11', '22', 4);
+            $probe = $this->customProbe(
+                ['bn_x12' => '1', 'claims' => [
+                    '10-20' => ['bill' => '1', 'partner' => 3, 'payer' => 'P1'],
+                    '10-21' => ['bill' => '1', 'partner' => 3, 'payer' => 'P1'],
+                    '11-22' => ['bill' => '1', 'partner' => 4, 'payer' => 'P2'],
+                ]],
+                ['10-20' => $c1, '10-21' => $c2, '11-22' => $c3],
+                [
+                    '10-20' => [$this->denial('123456789'), $this->denial('10101')],
+                    '10-21' => [$this->denial('123456789'), $this->denial('123456789')],
+                    '11-22' => [$this->denial('123456789'), $this->denial('123456789')],
+                ],
+            );
+
+            $claims = $probe->prepared(BillingProcessor::NORMAL);
+            self::assertSame(['10-20', '10-21', '11-22'], $this->ids($claims));
+
+            $executed = [];
+            $task = $this->recordingTask($executed);
+            $probe->runProcess($task, $claims);
+
+            self::assertSame(['10-21', '11-22'], $executed);
+        } finally {
+            if ($had) {
+                $globals->set($key, $before);
+            } else {
+                $globals->remove($key);
+            }
+        }
+    }
+
+    public function testToctouAllHeldSkipsComplete(): void
+    {
+        $globals = OEGlobalsBag::getInstance();
+        $globals->set(self::HOLD_SETTING, true);
+        $c1 = $this->billingClaimWithPartner('10-20', '10', '20', 3);
+        $probe = $this->customProbe(
+            ['bn_x12' => '1', 'claims' => ['10-20' => ['bill' => '1', 'partner' => 3, 'payer' => 'P1']]],
+            ['10-20' => $c1],
+            ['10-20' => [$this->denial('123456789'), $this->denial('10101')]],
+        );
+
+        $claims = $probe->prepared(BillingProcessor::NORMAL);
+        $completed = false;
+        $task = new class ($completed) implements \OpenEMR\Billing\BillingProcessor\ProcessingTaskInterface {
+            public function __construct(private bool &$completed)
+            {
+            }
+
+            /** @param array<mixed> $context */
+            public function setup(array $context): void
+            {
+            }
+
+            public function execute(BillingClaim $claim): void
+            {
+            }
+
+            /** @param array<mixed> $context */
+            public function complete(array $context): void
+            {
+                $this->completed = true;
+            }
+        };
+        $probe->runProcess($task, $claims);
+
+        self::assertFalse($completed);
+    }
+
+    public function testToctouMixedReceiverBatchAbortsWhenLeadingClaimTurnsDenying(): void
+    {
+        $globals = OEGlobalsBag::getInstance();
+        $key = 'gen_x12_based_on_ins_co';
+        $had = $globals->has($key);
+        $before = $had ? $globals->get($key) : null;
+        $globals->set($key, false);
+        try {
+            $globals->set(self::HOLD_SETTING, true);
+            $c1 = $this->billingClaimWithPartner('10-20', '10', '20', 3);
+            $c2 = $this->billingClaimWithPartner('11-21', '11', '21', 4);
+            $probe = $this->customProbe(
+                ['bn_x12' => '1', 'claims' => [
+                    '10-20' => ['bill' => '1', 'partner' => 3, 'payer' => 'P1'],
+                    '11-21' => ['bill' => '1', 'partner' => 4, 'payer' => 'P2'],
+                ]],
+                ['10-20' => $c1, '11-21' => $c2],
+                [
+                    '10-20' => [$this->denial('123456789'), $this->denial('10101')],
+                    '11-21' => [$this->denial('123456789'), $this->denial('123456789')],
+                ],
+            );
+
+            $claims = $probe->prepared(BillingProcessor::NORMAL);
+            self::assertSame(['10-20', '11-21'], $this->ids($claims));
+
+            $executed = [];
+            $task = $this->recordingTask($executed);
+            $probe->runProcess($task, $claims);
+
+            self::assertSame([], $executed);
+            self::assertStringContainsString('Batch held:', implode("\n", $probe->screen()));
+        } finally {
+            if ($had) {
+                $globals->set($key, $before);
+            } else {
+                $globals->remove($key);
+            }
+        }
+    }
+
+    /**
+     * @param list<string> $executed
+     */
+    private function recordingTask(array &$executed): \OpenEMR\Billing\BillingProcessor\ProcessingTaskInterface
+    {
+        return new class ($executed) implements \OpenEMR\Billing\BillingProcessor\ProcessingTaskInterface {
+            /**
+             * @param list<string> $executed
+             */
+            public function __construct(private array &$executed)
+            {
+            }
+
+            /**
+             * @param array<mixed> $context
+             */
+            public function setup(array $context): void
+            {
+            }
+
+            public function execute(BillingClaim $claim): void
+            {
+                $id = $claim->getId();
+                $this->executed[] = is_string($id) ? $id : '';
+            }
+
+            /**
+             * @param array<mixed> $context
+             */
+            public function complete(array $context): void
+            {
+            }
+
+            public function getAction(): string
+            {
+                return BillingProcessor::NORMAL;
+            }
+        };
+    }
+
+    private function billingClaimWithPartner(string $id, string $pid, string $encounter, int $partner): BillingClaim
+    {
+        $claim = $this->createStub(BillingClaim::class);
+        $claim->method('getId')->willReturn($id);
+        $claim->method('getPid')->willReturn($pid);
+        $claim->method('getEncounter')->willReturn($encounter);
+        $claim->method('getPartner')->willReturn($partner);
+
+        return $claim;
+    }
+
+    /**
+     * @param array<string, mixed> $post
+     * @param array<string, BillingClaim> $claimsById
+     * @param array<string, list<FacilityZipDenial>> $denialQueues
+     */
+    private function customProbe(array $post, array $claimsById, array $denialQueues): PreparedClaimProbe
+    {
+        $files = $this->createStub(FilesystemOperator::class);
+        $storage = $this->createStub(ManagerInterface::class);
+        $storage->method('getStorage')->willReturn($files);
+        $logger = new BillingLogger($storage, $this->createStub(CryptoInterface::class));
+
+        return new class ($post, $claimsById, $denialQueues, $logger) extends BillingProcessor implements PreparedClaimProbe {
+            /** @var array<string, int> */
+            private array $readIndex = [];
+
+            /**
+             * @param array<string, mixed> $post
+             * @param array<string, BillingClaim> $claimsById
+             * @param array<string, list<FacilityZipDenial>> $denialQueues
+             */
+            public function __construct(
+                array $post,
+                private readonly array $claimsById,
+                private readonly array $denialQueues,
+                BillingLogger $logger,
+            ) {
+                parent::__construct($post, $logger);
+            }
+
+            /**
+             * @return array<BillingClaim>
+             */
+            public function prepared(?string $action): array
+            {
+                return $this->prepareClaims($action);
+            }
+
+            /**
+             * @param array<BillingClaim> $claims
+             */
+            public function runProcess(\OpenEMR\Billing\BillingProcessor\ProcessingTaskInterface $task, array $claims): void
+            {
+                $this->processClaims($task, $claims);
+            }
+
+            protected function setAuditRequestPatientId(?int $pid): void
+            {
+            }
+
+            /**
+             * @return list<string>
+             */
+            public function screen(): array
+            {
+                $info = $this->logger->bill_info();
+                if (!is_array($info)) {
+                    return [];
+                }
+                $lines = [];
+                foreach ($info as $line) {
+                    if (is_string($line)) {
+                        $lines[] = $line;
+                    }
+                }
+
+                return $lines;
+            }
+
+            public function log(): string
+            {
+                $log = $this->logger->hlog();
+
+                return is_string($log) ? $log : '';
+            }
+
+            /**
+             * @param array<mixed, mixed> $partnerAndPayor
+             */
+            protected function makeBillingClaim(mixed $claimId, array $partnerAndPayor, mixed $action): BillingClaim
+            {
+                $key = is_string($claimId) ? $claimId : (is_int($claimId) ? sprintf('%d', $claimId) : '');
+                return $this->claimsById[$key];
+            }
+
+            protected function zipDenialFor(BillingClaim $billingClaim): FacilityZipDenial
+            {
+                $id = $billingClaim->getId();
+                $key = is_string($id) ? $id : (is_int($id) ? sprintf('%d', $id) : '');
+                $idx = $this->readIndex[$key] ?? 0;
+                $queue = $this->denialQueues[$key];
+                $this->readIndex[$key] = $idx + 1;
+
+                return $queue[min($idx, count($queue) - 1)];
+            }
+        };
+    }
+
     private static function heldLine(): string
     {
         return self::heldLineFor(self::DENYING_ID);
@@ -250,6 +729,14 @@ class ClaimHoldTest extends TestCase
             }
 
             /**
+             * @param array<BillingClaim> $claims
+             */
+            public function runProcess(\OpenEMR\Billing\BillingProcessor\ProcessingTaskInterface $task, array $claims): void
+            {
+                $this->processClaims($task, $claims);
+            }
+
+            /**
              * @return list<string>
              */
             public function screen(): array
@@ -304,7 +791,7 @@ class ClaimHoldTest extends TestCase
 
     private function billingClaim(string $id, string $pid, string $encounter): BillingClaim
     {
-        $claim = $this->createMock(BillingClaim::class);
+        $claim = $this->createStub(BillingClaim::class);
         $claim->method('getId')->willReturn($id);
         $claim->method('getPid')->willReturn($pid);
         $claim->method('getEncounter')->willReturn($encounter);
@@ -372,6 +859,11 @@ interface PreparedClaimProbe
      * @return array<BillingClaim>
      */
     public function prepared(?string $action): array;
+
+    /**
+     * @param array<BillingClaim> $claims
+     */
+    public function runProcess(\OpenEMR\Billing\BillingProcessor\ProcessingTaskInterface $task, array $claims): void;
 
     /**
      * @return list<string>
