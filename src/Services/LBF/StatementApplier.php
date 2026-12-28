@@ -88,7 +88,7 @@ class StatementApplier
             return $existing;
         }
         $joined = $this->joinSentences($missing);
-        if ($existing === '') {
+        if (trim($existing) === '') {
             return $joined;
         }
 
@@ -130,7 +130,7 @@ class StatementApplier
      */
     private function appendText(string $existing, string $add): string
     {
-        $have = $existing === '' ? [] : $this->sentenceTokens($existing);
+        $have = trim($existing) === '' ? [] : $this->sentenceTokens($existing);
         $missing = [];
         foreach ($this->sentenceParts($add) as $part) {
             $norm = $this->normalizeSentence($part);
@@ -144,7 +144,7 @@ class StatementApplier
             return $existing;
         }
         $joined = $this->joinSentences($missing);
-        if ($existing === '') {
+        if (trim($existing) === '') {
             return $joined;
         }
 

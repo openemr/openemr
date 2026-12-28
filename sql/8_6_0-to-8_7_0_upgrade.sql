@@ -625,7 +625,6 @@ INSERT INTO `list_options` (`list_id`, `option_id`, `title`, `seq`, `is_default`
 ALTER TABLE `users_secure` ADD `force_new_password` tinyint(1) NOT NULL DEFAULT 0 COMMENT 'When 1, an administrator requires this user to choose a new password at next sign-in';
 #EndIf
 
-
 -- v_database 609: revoking all of an API client's tokens stops token requests already in flight.
 #IfMissingColumn oauth_clients token_version
 ALTER TABLE `oauth_clients` ADD `token_version` int(10) unsigned NOT NULL DEFAULT 0 COMMENT 'Raised when all of this client''s tokens are revoked, so a token request already in flight can''t save new ones';
@@ -673,6 +672,7 @@ SELECT 'addrbook_require_npi', 0, '0' FROM DUAL
 WHERE EXISTS (SELECT 1 FROM `globals` WHERE `gl_name` = 'language_default');
 #EndIf
 
+-- v_database 614: add LBF statement generation tables.
 -- An upgrade that starts at 8.6.0 does not run the earlier file.
 -- The guards make a second run skip tables that already exist.
 #IfNotTable module_lbf_statement_forms
@@ -680,7 +680,7 @@ CREATE TABLE `module_lbf_statement_forms` (
   `form_id` varchar(31) NOT NULL,
   `paragraph_field_id` varchar(31) NOT NULL,
   PRIMARY KEY (`form_id`)
-) ENGINE=InnoDB;
+) ENGINE=InnoDB COMMENT='Layout-based form registrations enabled for LBF statement generation';
 #EndIf
 
 #IfNotTable module_lbf_statement_rules
@@ -700,7 +700,7 @@ CREATE TABLE `module_lbf_statement_rules` (
   `enabled` tinyint(1) NOT NULL DEFAULT 1,
   PRIMARY KEY (`id`),
   KEY `form_id` (`form_id`)
-) ENGINE=InnoDB;
+) ENGINE=InnoDB COMMENT='Conditional text-generation rules and numeric bands for LBF statements';
 #EndIf
 
 #IfNotTable module_lbf_statement_runs
@@ -714,5 +714,5 @@ CREATE TABLE `module_lbf_statement_runs` (
   `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
   PRIMARY KEY (`id`),
   KEY `pid_instance` (`pid`,`instance_form_id`)
-) ENGINE=InnoDB;
+) ENGINE=InnoDB COMMENT='Audit trail of generated LBF statement paragraphs applied to encounter forms';
 #EndIf

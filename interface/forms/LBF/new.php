@@ -53,8 +53,16 @@ if ($patientPortalSession) {
 }
 
 require_once "../../globals.php";
-$statement = CurrentRequest::get()->query->getString('statement');
+$rawStatement = CurrentRequest::get()->query->all()['statement'] ?? '';
+$statement = is_string($rawStatement) ? $rawStatement : '';
 if ($statement !== '') {
+    if ($patientPortalSession) {
+        (new \Symfony\Component\HttpFoundation\Response(
+            xlt('Access Denied'),
+            \Symfony\Component\HttpFoundation\Response::HTTP_FORBIDDEN
+        ))->send();
+        exit;
+    }
     \OpenEMR\Services\LBF\StatementEntry::dispatch($statement);
     exit;
 }
@@ -252,9 +260,10 @@ $saveRequested =
     !empty($_POST['bn_save_close']);
 $statementField = '';
 $statementLookupFailed = false;
+$statementKept = false;
 $openedStatementField = '';
 if ($saveRequested) {
-    $openedStatementPosted = \OpenEMR\Common\Http\CurrentRequest::get()->request->get('form_statement_field');
+    $openedStatementPosted = \OpenEMR\Common\Http\CurrentRequest::get()->request->all()['form_statement_field'] ?? null;
     $openedStatementField = is_string($openedStatementPosted) ? $openedStatementPosted : '';
 }
 if ($saveRequested && $formid && is_string($formname)) {
@@ -313,7 +322,7 @@ if ($saveRequested && !$statementLookupFailed) {
     $statementLockId = 0;
     $statementKept = false;
     $rejectedStatementText = '';
-    if ($formid && $statementField !== '') {
+    if ($formid && ($statementField !== '' || $openedStatementField !== '')) {
         // The generator and a signature lock forms.id. form_id is the
         // layout row, and locking that does not exclude the other save.
         $formsRow = QueryUtils::querySingleRow(
@@ -362,9 +371,10 @@ if ($saveRequested && !$statementLookupFailed) {
         "WHERE form_id = ? AND uor > 0 AND field_id != '' AND " .
         "edit_options != 'H' AND edit_options NOT LIKE '%0%' " .
         "ORDER BY group_id, seq", [$formname]);
-    while ($frow = sqlFetchArray($fres)) {
-        $field_id = $frow['field_id'];
-        $data_type = $frow['data_type'];
+    try {
+        while ($frow = sqlFetchArray($fres)) {
+            $field_id = $frow['field_id'];
+            $data_type = $frow['data_type'];
         // If the field was not in the web form, skip it.
         // Except if it's checkboxes, if unchecked they are not returned.
         //
@@ -376,148 +386,156 @@ if ($saveRequested && !$statementLookupFailed) {
         // trust that it's OK to clear any field that is defined in the layout but not returned
         // by the form.
         //
-        if ($data_type == 31) {
-            continue; // skip static text fields
-        }
-        $value = get_layout_form_value($frow);
+            if ($data_type == 31) {
+                continue; // skip static text fields
+            }
+            $value = get_layout_form_value($frow);
         // If edit option P or Q, save to the appropriate different table and skip the rest.
-        $source = $frow['source'];
-        if ($source == 'D' || $source == 'H') {
-            // Save to patient_data, employer_data or history_data.
-            if ($source == 'H') {
-                // Do not call updateHistoryData() here! That would create multiple rows
-                // in the history_data table for a single form save.
-                $newhistorydata[$field_id] = $value;
-            } elseif (str_starts_with((string) $field_id, 'em_')) {
-                $field_id = substr((string) $field_id, 3);
-                $newEmployerData[$field_id] = $value;
-            } else {
+            $source = $frow['source'];
+            if ($source == 'D' || $source == 'H') {
+                // Save to patient_data, employer_data or history_data.
+                if ($source == 'H') {
+                    // Do not call updateHistoryData() here! That would create multiple rows
+                    // in the history_data table for a single form save.
+                    $newhistorydata[$field_id] = $value;
+                } elseif (str_starts_with((string) $field_id, 'em_')) {
+                    $field_id = substr((string) $field_id, 3);
+                    $new = [$field_id => $value];
+                    (new EmployerService())->updateEmployerData($pid, $new);
+                } else {
+                    if (!is_string($field_id)) {
+                        throw new \OpenEMR\Common\Database\SqlQueryException('', 'The layout column cannot be saved.');
+                    }
+                    $newPatientData[$field_id] = $value;
+                    sqlStatement(LayoutColumnUpdate::patientStatement($field_id), [$value, $pid]);
+                }
+
+                continue;
+            }
+            if ($source == 'E') {
+                // Save to shared_attributes. Can't delete entries for empty fields because with the P option
+                // it's important to know when a current empty value overrides a previous value.
+                sqlStatement(
+                    "REPLACE INTO shared_attributes SET " .
+                    "pid = ?, encounter = ?, field_id = ?, last_update = NOW(), " .
+                    "user_id = ?, field_value = ?",
+                    [$pid, $visitid, $field_id, $session->get('authUserID'), $value]
+                );
+                continue;
+            }
+            if ($source == 'V') {
+                // Save to form_encounter.
                 if (!is_string($field_id)) {
                     throw new \OpenEMR\Common\Database\SqlQueryException('', 'The layout column cannot be saved.');
                 }
-                $newPatientData[$field_id] = $value;
-                sqlStatement(LayoutColumnUpdate::patientStatement($field_id), [$value, $pid]);
+                sqlStatement(LayoutColumnUpdate::encounterStatement($field_id), [$value, $pid, $visitid]);
+                continue;
             }
-            continue;
-        }
-        if ($source == 'E') {
-            // Save to shared_attributes. Can't delete entries for empty fields because with the P option
-            // it's important to know when a current empty value overrides a previous value.
-            sqlStatement(
-                "REPLACE INTO shared_attributes SET " .
-                "pid = ?, encounter = ?, field_id = ?, last_update = NOW(), " .
-                "user_id = ?, field_value = ?",
-                [$pid, $visitid, $field_id, $session->get('authUserID'), $value]
-            );
-            continue;
-        }
-        if ($source == 'V') {
-            // Save to form_encounter.
-            if (!is_string($field_id)) {
-                throw new \OpenEMR\Common\Database\SqlQueryException('', 'The layout column cannot be saved.');
-            }
-            sqlStatement(LayoutColumnUpdate::encounterStatement($field_id), [$value, $pid, $visitid]);
-            continue;
-        }
 
         // It's a normal form field, save to lbf_data.
         // Generation may have written the previous destination after this
         // form opened. Leave that stored text when it no longer matches
         // the copy the editor loaded.
-        if (
-            $formid
-            && $openedStatementField !== ''
-            && $field_id === $openedStatementField
-            && $openedStatementField !== $statementField
-        ) {
-            $openedStored = '';
-            $openedRow = QueryUtils::querySingleRow(
-                <<<'SQL'
-                SELECT field_value
-                FROM lbf_data
-                WHERE
-                    form_id = ?
-                    AND field_id = ?
-                SQL,
-                [$formid, $field_id]
-            );
-            if (is_array($openedRow)) {
-                $rawOpened = $openedRow['field_value'] ?? '';
-                $openedStored = is_scalar($rawOpened) ? (string) $rawOpened : '';
-            }
-            $openedBaseline = \OpenEMR\Common\Http\CurrentRequest::get()->request->getString('form_statement_baseline');
             if (
-                !GenerateController::paragraphIsCurrent(
-                    $openedBaseline,
-                    (int) $my_form_id,
-                    $openedStatementField,
-                    $openedStored
-                )
+                $formid
+                && $openedStatementField !== ''
+                && $field_id === $openedStatementField
+                && $openedStatementField !== $statementField
             ) {
-                continue;
+                $openedStored = '';
+                $openedRow = QueryUtils::querySingleRow(
+                    <<<'SQL'
+                    SELECT field_value
+                    FROM lbf_data
+                    WHERE
+                        form_id = ?
+                        AND field_id = ?
+                    SQL,
+                    [$formid, $field_id]
+                );
+                if (is_array($openedRow)) {
+                    $rawOpened = $openedRow['field_value'] ?? '';
+                    $openedStored = is_scalar($rawOpened) ? (string) $rawOpened : '';
+                }
+                $rawOpenedBaseline = \OpenEMR\Common\Http\CurrentRequest::get()->request->all()['form_statement_baseline'] ?? null;
+                $openedBaseline = is_string($rawOpenedBaseline) ? $rawOpenedBaseline : '';
+                if (
+                    !$statementLocked
+                    || !GenerateController::paragraphIsCurrent(
+                        $openedBaseline,
+                        (int) $my_form_id,
+                        $openedStatementField,
+                        $openedStored
+                    )
+                ) {
+                    $statementKept = true;
+                    $rejectedStatementText = is_scalar($value) ? (string) $value : '';
+                    continue;
+                }
             }
-        }
-        // A statement paragraph opened before generate ran must not replace that text.
-        // A destination chosen after the form opened is an ordinary field on this post.
-        if (
-            $formid
-            && $field_id === $statementField
-            && $statementField !== ''
-            && ($openedStatementField === '' || $openedStatementField === $statementField)
-        ) {
-            $storedText = '';
-            $storedRow = QueryUtils::querySingleRow(
-                <<<'SQL'
-                SELECT field_value
-                FROM lbf_data
-                WHERE
-                    form_id = ?
-                    AND field_id = ?
-                SQL,
-                [$formid, $field_id]
-            );
-            if (is_array($storedRow)) {
-                $rawStored = $storedRow['field_value'] ?? '';
-                $storedText = is_scalar($rawStored) ? (string) $rawStored : '';
-            }
-            $postedBaseline = CurrentRequest::get()->request->getString('form_statement_baseline');
+        // A statement paragraph opened before generate ran must not replace that text,
+        // including when the configured destination switched after this form opened.
             if (
-                !$statementLocked
-                || !GenerateController::paragraphIsCurrent(
+                $formid
+                && $field_id === $statementField
+                && $statementField !== ''
+            ) {
+                $storedText = '';
+                $storedRow = QueryUtils::querySingleRow(
+                    <<<'SQL'
+                    SELECT field_value
+                    FROM lbf_data
+                    WHERE
+                        form_id = ?
+                        AND field_id = ?
+                    SQL,
+                    [$formid, $field_id]
+                );
+                if (is_array($storedRow)) {
+                    $rawStored = $storedRow['field_value'] ?? '';
+                    $storedText = is_scalar($rawStored) ? (string) $rawStored : '';
+                }
+                $rawPostedBaseline = CurrentRequest::get()->request->all()['form_statement_baseline'] ?? null;
+                $postedBaseline = is_string($rawPostedBaseline) ? $rawPostedBaseline : '';
+                $destinationSwitched = $openedStatementField !== '' && $openedStatementField !== $statementField;
+                $staleDestination = $destinationSwitched
+                ? ($storedText !== '' && (is_scalar($value) ? (string) $value : '') !== $storedText)
+                : !GenerateController::paragraphIsCurrent(
                     $postedBaseline,
                     (int) $my_form_id,
                     $statementField,
                     $storedText
-                )
-            ) {
-                $statementKept = true;
-                $rejectedStatementText = is_scalar($value) ? (string) $value : '';
-                continue;
-            }
-        }
-        if ($formid) { // existing form
-            if ($value === '') {
-                $query = "DELETE FROM lbf_data WHERE " .
-                    "form_id = ? AND field_id = ?";
-                sqlStatement($query, [$formid, $field_id]);
-            } else {
-                $query = "REPLACE INTO lbf_data SET field_value = ?, " .
-                    "form_id = ?, field_id = ?";
-                sqlStatement($query, [$value, $formid, $field_id]);
-            }
-        } else { // new form
-            if ($value !== '') {
-                sqlStatement(
-                    "INSERT INTO lbf_data " .
-                    "( form_id, field_id, field_value ) VALUES ( ?, ?, ? )",
-                    [$newid, $field_id, $value]
                 );
+                if (!$statementLocked || $staleDestination) {
+                    $statementKept = true;
+                    $rejectedStatementText = is_scalar($value) ? (string) $value : '';
+                    continue;
+                }
             }
+            if ($formid) { // existing form
+                if ($value === '') {
+                    $query = "DELETE FROM lbf_data WHERE " .
+                    "form_id = ? AND field_id = ?";
+                    sqlStatement($query, [$formid, $field_id]);
+                } else {
+                    $query = "REPLACE INTO lbf_data SET field_value = ?, " .
+                    "form_id = ?, field_id = ?";
+                    sqlStatement($query, [$value, $formid, $field_id]);
+                }
+            } else { // new form
+                if ($value !== '') {
+                    sqlStatement(
+                        "INSERT INTO lbf_data " .
+                        "( form_id, field_id, field_value ) VALUES ( ?, ?, ? )",
+                        [$newid, $field_id, $value]
+                    );
+                }
+            }
+        } // end while save
+    } finally {
+        if ($statementLocked) {
+            SignatureWriteLock::release('forms', $statementLockId);
         }
-    } // end while save
-
-    if ($statementLocked) {
-        SignatureWriteLock::release('forms', $statementLockId);
     }
 
     // Save any history data that was collected above.
@@ -1137,18 +1155,21 @@ if ($saveRequested && !$statementLookupFailed) {
                     $renderedStatementText = is_scalar($rawRendered) ? (string) $rawRendered : '';
                 }
                 $renderedStatementLoaded = true;
-                $baselineValue = GenerateController::paragraphBaseline((int) $formid, $renderedStatementField, $renderedStatementText);
                 if ($statementLookupFailed) {
-                    $postedBaseline = \OpenEMR\Common\Http\CurrentRequest::get()->request->all()['form_statement_baseline'] ?? null;
-                    if (is_string($postedBaseline)) {
-                        $baselineValue = $postedBaseline;
-                    }
+                    $postedStatement = \OpenEMR\Common\Http\CurrentRequest::get()->request->all();
+                    $postedBaseline = $postedStatement['form_statement_baseline'] ?? null;
+                    $postedField = $postedStatement['form_statement_field'] ?? null;
+                    $baselineValue = is_string($postedBaseline) ? $postedBaseline : '';
+                    $baselineFieldValue = is_string($postedField) ? $postedField : '';
+                } else {
+                    $baselineValue = GenerateController::paragraphBaseline((int) $formid, $renderedStatementField, $renderedStatementText);
+                    $baselineFieldValue = $renderedStatementField;
                 }
                 $statementBaselineInput = "<input type='hidden' name='form_statement_baseline' value='"
                     . attr($baselineValue)
                     . "' />\n";
                 $statementBaselineInput .= "<input type='hidden' name='form_statement_field' value='"
-                    . attr($renderedStatementField)
+                    . attr($baselineFieldValue)
                     . "' />\n";
             } elseif ($statementLookupFailed) {
                 $postedStatement = \OpenEMR\Common\Http\CurrentRequest::get()->request->all();
@@ -1320,7 +1341,7 @@ if ($saveRequested && !$statementLookupFailed) {
                         if ($statementLookupFailed && is_string($field_id)) {
                             $posted = \OpenEMR\Common\Http\CurrentRequest::get()->request->all();
                             $omittedWhenEmpty = in_array(
-                                (string) $data_type,
+                                is_scalar($data_type) ? (string) $data_type : '',
                                 ['21', '33', '36', '44', '45', '52'],
                                 true
                             );
@@ -2199,7 +2220,7 @@ if ($saveRequested && !$statementLookupFailed) {
                         });
                     });
                     <?php }
-                    if (empty($is_core) && !empty($_POST['bn_save_continue'])) { ?>
+                    if (empty($is_core) && !empty($_POST['bn_save_continue']) && !$statementLookupFailed && !$statementKept) { ?>
                     /* post event to portal with current formid from save/edit action */
                     parent.postMessage({formid:<?php echo attr($formid) ?>}, window.location.origin);
                     <?php } ?>

@@ -93,6 +93,9 @@
 
     document.querySelectorAll('.lbf-stmt-pick-inst').forEach(function (a) {
         a.addEventListener('click', function (e) {
+            if (e.ctrlKey || e.metaKey || e.shiftKey || e.button !== 0) {
+                return;
+            }
             e.preventDefault();
             if (typeof top !== 'undefined' && typeof top.restoreSession === 'function') {
                 top.restoreSession();

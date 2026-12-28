@@ -104,5 +104,32 @@ namespace OpenEMR\Tests\Isolated\Services\LBF {
             );
             $this->assertSame("No. No\nstenosis.", $out['note']);
         }
+
+        public function testAppendTreatsWhitespaceOnlyParagraphAsEmpty(): void
+        {
+            $applier = new StatementApplier();
+            $out = $applier->apply(
+                ['note' => "   \n "],
+                [
+                    ['sentence' => 'Normal sinus rhythm.'],
+                ],
+                'append',
+                'note'
+            );
+            $this->assertSame('Normal sinus rhythm.', $out['note']);
+        }
+
+        public function testAppendTextTreatsWhitespaceOnlyParagraphAsEmpty(): void
+        {
+            $applier = new StatementApplier();
+            $out = $applier->apply(
+                ['summary' => '   '],
+                [],
+                'append',
+                'summary',
+                'Normal sinus rhythm.'
+            );
+            $this->assertSame('Normal sinus rhythm.', $out['summary']);
+        }
     }
 }

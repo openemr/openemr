@@ -40,9 +40,9 @@ namespace OpenEMR\Tests\Isolated\Services\LBF {
     use OpenEMR\Services\LBF\LayoutCatalog;
     use OpenEMR\Services\LBF\LbfReader;
     use OpenEMR\Services\LBF\LbfWriter;
-    use OpenEMR\Services\LBF\StatementRepository;
     use OpenEMR\Services\LBF\OpenForm;
     use OpenEMR\Services\LBF\ScreenAccess;
+    use OpenEMR\Services\LBF\StatementRepository;
     use PHPUnit\Framework\TestCase;
     use Symfony\Component\HttpFoundation\Request;
 
@@ -217,7 +217,7 @@ namespace OpenEMR\Tests\Isolated\Services\LBF {
                     ]];
                 }
 
-                public function instanceRow(int $instanceId, string $formDir): ?array
+                public function instanceRow(int $instanceId, string $formDir): array
                 {
                     return [
                         'id' => 3,
@@ -234,7 +234,7 @@ namespace OpenEMR\Tests\Isolated\Services\LBF {
                     return true;
                 }
 
-                public function encounterPolicy(int $pid, int $encounter): ?array
+                public function encounterPolicy(int $pid, int $encounter): array
                 {
                     return [
                         'sensitivity' => '',
@@ -276,10 +276,7 @@ namespace OpenEMR\Tests\Isolated\Services\LBF {
                     if ($section === 'encounters' && $value === 'notes_a' && $permission === '') {
                         return true;
                     }
-                    if ($section === 'encounters' && $value === 'notes' && $permission === 'write') {
-                        return true;
-                    }
-                    return false;
+                    return $section === 'encounters' && $value === 'notes' && $permission === 'write';
                 },
                 csrf: static fn (int $type): bool => true,
             );

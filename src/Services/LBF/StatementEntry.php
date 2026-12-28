@@ -39,6 +39,6 @@ final class StatementEntry
             (new OpenForm())->run($request);
             return;
         }
-        (new Response(xlt('That page was not found.'), 404))->send();
+        (new Response(xlt('That page was not found.'), \Symfony\Component\HttpFoundation\Response::HTTP_NOT_FOUND))->send();
     }
 }

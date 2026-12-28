@@ -53,7 +53,7 @@ final readonly class ScreenAccess
         if ($this->csrf !== null) {
             return ($this->csrf)($type);
         }
-        if (!in_array($type, [0, 1, 2, 4, 5], true)) {
+        if (!in_array($type, [0, 1, 2, 5], true)) {
             return false;
         }
 

@@ -625,6 +625,7 @@ namespace OpenEMR\Tests\Isolated\Services\LBF {
             ]);
             $expected = StatementRepository::bandLockName('LBFecho', 'n');
             $layout = LayoutCatalog::layoutLockName('LBFecho');
+            /** @var list<array{op: string, name: string}> $held */
             $held = [
                 ['op' => 'get', 'name' => $layout],
                 ['op' => 'get', 'name' => $expected],
@@ -1239,6 +1240,5 @@ namespace OpenEMR\Tests\Isolated\Services\LBF {
             $this->expectException(\OpenEMR\Common\Database\SqlQueryException::class);
             $catalog->protectedParagraphField('LBFecho');
         }
-
     }
 }

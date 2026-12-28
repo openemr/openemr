@@ -16246,7 +16246,7 @@ CREATE TABLE `module_lbf_statement_forms` (
   `form_id` varchar(31) NOT NULL,
   `paragraph_field_id` varchar(31) NOT NULL,
   PRIMARY KEY (`form_id`)
-) ENGINE=InnoDB;
+) ENGINE=InnoDB COMMENT='Layout-based form registrations enabled for LBF statement generation';
 
 CREATE TABLE `module_lbf_statement_rules` (
   `id` int(11) NOT NULL AUTO_INCREMENT,
@@ -16264,7 +16264,7 @@ CREATE TABLE `module_lbf_statement_rules` (
   `enabled` tinyint(1) NOT NULL DEFAULT 1,
   PRIMARY KEY (`id`),
   KEY `form_id` (`form_id`)
-) ENGINE=InnoDB;
+) ENGINE=InnoDB COMMENT='Conditional text-generation rules and numeric bands for LBF statements';
 
 CREATE TABLE `module_lbf_statement_runs` (
   `id` int(11) NOT NULL AUTO_INCREMENT,
@@ -16276,4 +16276,4 @@ CREATE TABLE `module_lbf_statement_runs` (
   `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
   PRIMARY KEY (`id`),
   KEY `pid_instance` (`pid`,`instance_form_id`)
-) ENGINE=InnoDB;
+) ENGINE=InnoDB COMMENT='Audit trail of generated LBF statement paragraphs applied to encounter forms';

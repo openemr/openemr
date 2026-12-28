@@ -16,6 +16,7 @@ namespace OpenEMR\Services\LBF;
 
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
+use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Services\LBF\Controller\GenerateController;
@@ -42,17 +43,44 @@ final readonly class OpenForm
             return;
         }
 
-        $pid = Values::asInt($request->query->getString('pid'));
-        $instanceId = Values::asInt($request->query->getString('instance_id'));
-        $formId = $request->query->getString('form_id');
-        $dest = $request->query->getString('dest', 'form');
+        $query = $request->query->all();
+        $pid = Values::asInt($query['pid'] ?? null);
+        $instanceId = Values::asInt($query['instance_id'] ?? null);
+        $formId = Values::asString($query['form_id'] ?? null);
+        $dest = Values::asString($query['dest'] ?? 'form');
         if ($dest !== 'print') {
             $dest = 'form';
         }
 
-        if ($pid <= 0 || $instanceId <= 0 || !Identifiers::isLayoutId($formId)) {
+        if (
+            $pid <= 0
+            || $instanceId <= 0
+            || !Identifiers::isLayoutId($formId)
+            || (!str_starts_with($formId, 'LBF') && !str_starts_with($formId, 'HIS'))
+        ) {
             $this->sendText(xlt('Select a patient and form instance.'), 400);
             return;
+        }
+
+        $hasNotesAccess = $this->access->allows('admin', 'super')
+            || $this->access->allows('encounters', 'notes')
+            || $this->access->allows('encounters', 'notes_a');
+        if (!$hasNotesAccess) {
+            $this->sendText(xlt('Access Denied'), 401);
+            return;
+        }
+
+        if (!$this->access->allows('admin', 'super')) {
+            $layoutRule = GenerateController::categoryRule((new LayoutCatalog())->acoSpec($formId));
+            $layoutAllowed = $layoutRule === null || (is_array($layoutRule) && $this->access->allows($layoutRule['section'], $layoutRule['value']));
+            $registryRow = QueryUtils::querySingleRow('SELECT aco_spec FROM registry WHERE directory = ?', [$formId]);
+            $registrySpec = is_array($registryRow) && is_string($registryRow['aco_spec'] ?? null) ? $registryRow['aco_spec'] : '';
+            $registryRule = GenerateController::categoryRule($registrySpec);
+            $registryAllowed = $registryRule === null || (is_array($registryRule) && $this->access->allows($registryRule['section'], $registryRule['value']));
+            if (!$layoutAllowed || !$registryAllowed) {
+                $this->sendText(xlt('Access Denied'), 401);
+                return;
+            }
         }
 
         $reader = new LbfReader();
@@ -64,23 +92,14 @@ final readonly class OpenForm
 
         $encounter = Values::rowInt($row, 'encounter');
         if ($encounter <= 0 || !$reader->encounterOwnedBy($pid, $encounter)) {
-            $this->sendText(xlt('Encounter does not belong to this patient.'), 404);
+            $this->sendText(xlt('Form instance not found.'), 404);
             return;
         }
 
         $policy = $reader->encounterPolicy($pid, $encounter);
         if (!is_array($policy) || !self::mayOpenEncounter($policy)) {
-            $this->sendText(xlt('Access Denied'), 401);
+            $this->sendText(xlt('Form instance not found.'), 404);
             return;
-        }
-
-        if (!$this->access->allows('admin', 'super')) {
-            $rule = GenerateController::categoryRule((new LayoutCatalog())->acoSpec($formId));
-            $allowed = $rule === null || (is_array($rule) && $this->access->allows($rule['section'], $rule['value']));
-            if (!$allowed) {
-                $this->sendText(xlt('Access Denied'), 401);
-                return;
-            }
         }
 
         $webroot = OEGlobalsBag::getInstance()->getWebRoot();

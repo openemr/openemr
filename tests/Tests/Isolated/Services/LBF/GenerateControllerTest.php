@@ -189,9 +189,6 @@ namespace OpenEMR\Tests\Isolated\Services\LBF {
             $this->assertTrue(GenerateController::maySaveParagraph(true, true));
         }
 
-        /**
-         * An inactive layout is refused before its access rule.
-         */
         public function testAnInactiveLayoutIsRefusedBeforeItsAccessRule(): void
         {
             $this->assertFalse(GenerateController::activeLayoutMayBeWritten(false, '', true, true));
@@ -332,6 +329,61 @@ namespace OpenEMR\Tests\Isolated\Services\LBF {
             $reduced = GenerateController::actionsForValues($engine, 'LBFecho', ['ef' => '40'], $rules, null);
             $this->assertSame('EF is normal.', $normal[0]['sentence']);
             $this->assertSame('EF is reduced.', $reduced[0]['sentence']);
+        }
+
+        public function testRulesWithListsDropsRulesWhoseSourceFieldIsMissingFromMetadata(): void
+        {
+            $controller = (new \ReflectionClass(GenerateController::class))->newInstanceWithoutConstructor();
+            $method = new \ReflectionMethod(GenerateController::class, 'rulesWithLists');
+            $resolved = $method->invoke(
+                $controller,
+                [
+                    ['source_field_id' => 'ef', 'statement_text' => 'Kept'],
+                    ['source_field_id' => 'deleted_field', 'statement_text' => 'Dropped'],
+                ],
+                [
+                    'ef' => ['list_id' => 'ef_list', 'data_type' => 1],
+                ]
+            );
+            $this->assertIsArray($resolved);
+            $this->assertCount(1, $resolved);
+            $first = $resolved[0];
+            $this->assertIsArray($first);
+            $this->assertSame('ef', $first['source_field_id']);
+            $this->assertSame('ef_list', $first['source_list_id']);
+        }
+
+        public function testMeasurementBaselineHandlesAllDigitFieldIds(): void
+        {
+            $baseline = GenerateController::measurementBaseline(['123' => 'x']);
+            $this->assertSame(64, strlen($baseline));
+            $this->assertTrue(GenerateController::measurementsAreCurrent($baseline, ['123' => 'x']));
+        }
+
+        public function testMeasurementBaselineUsesStringKeyOrderForNumericEquivalents(): void
+        {
+            $a = GenerateController::measurementBaseline(['1' => 'alpha', '01' => 'beta']);
+            $b = GenerateController::measurementBaseline(['01' => 'beta', '1' => 'alpha']);
+            $this->assertSame($a, $b);
+        }
+
+        public function testRulesWithListsDropsRulesWhoseSecondSourceFieldIsInactive(): void
+        {
+            $controller = (new \ReflectionClass(GenerateController::class))->newInstanceWithoutConstructor();
+            $method = new \ReflectionMethod(GenerateController::class, 'rulesWithLists');
+            $resolved = $method->invoke(
+                $controller,
+                [
+                    ['source_field_id' => 'num', 'source_field_id_2' => 'den', 'statement_text' => 'Kept'],
+                    ['source_field_id' => 'num', 'source_field_id_2' => 'inactive_den', 'statement_text' => 'Dropped'],
+                ],
+                [
+                    'num' => ['list_id' => '', 'data_type' => 1],
+                    'den' => ['list_id' => '', 'data_type' => 1],
+                ]
+            );
+            $this->assertIsArray($resolved);
+            $this->assertCount(1, $resolved);
         }
     }
 }

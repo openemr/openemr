@@ -253,10 +253,10 @@ class GenerateController
                 }
             } elseif ($formId !== '' && $instances === []) {
                 $instances = $this->visibleInstances(
-                $reader->instancesForPatient($formId, $pid),
-                $notesAny,
-                $notesOwn,
-                $authUser
+                    $reader->instancesForPatient($formId, $pid),
+                    $notesAny,
+                    $notesOwn,
+                    $authUser
                 );
             }
         }
@@ -266,18 +266,34 @@ class GenerateController
             if (!$csrfOk) {
                 $error = xl('Invalid CSRF token');
             }
-            if ($csrfOk && !self::maySaveParagraph(
-                $this->access->allows('encounters', 'notes', '', 'write')
+            if (
+                $csrfOk && !self::maySaveParagraph(
+                    $this->access->allows('encounters', 'notes', '', 'write')
                     || $this->access->allows('encounters', 'notes_a', '', 'write'),
-                $this->layoutWriteAllowed($catalog, $formId)
-            )) {
+                    $this->layoutWriteAllowed($catalog, $formId)
+                )
+            ) {
                 $error = xl('Access Denied');
             } elseif ($csrfOk && ($instanceId <= 0 || $pid <= 0 || $formId === '')) {
-                $error = xl('Select a patient and form instance.');
+                if ($error === '') {
+                    $error = xl('Select a patient and form instance.');
+                }
+                $postedParagraph = $request->request->get('paragraph_text');
+                if (is_string($postedParagraph)) {
+                    $keptDraft = $postedParagraph;
+                    $keepSubmission = true;
+                }
             } elseif ($csrfOk && !in_array($formId, $ruleFormIds, true)) {
-                $error = xl('This form has no statement rules.');
+                if ($error === '') {
+                    $error = xl('This form has no statement rules.');
+                }
+                $postedParagraph = $request->request->get('paragraph_text');
+                if (is_string($postedParagraph)) {
+                    $keptDraft = $postedParagraph;
+                    $keepSubmission = true;
+                }
             } elseif ($csrfOk && $paragraphField === '') {
-                $owner = $instanceId > 0 && $formId !== '' ? $reader->instanceRow($instanceId, $formId) : null;
+                $owner = $reader->instanceRow($instanceId, $formId);
                 if ($owner === null || Values::rowInt($owner, 'pid') !== $pid) {
                     $error = xl('That form does not belong to this patient.');
                     $instanceId = 0;
@@ -295,21 +311,25 @@ class GenerateController
                     $instanceId = 0;
                 } elseif (!$reader->encounterOwnedBy(Values::rowInt($row, 'pid'), Values::rowInt($row, 'encounter'))) {
                     $error = xl('Encounter does not belong to this patient.');
-                } elseif (!$this->mayReadEncounter(
-                    $reader,
-                    Values::rowInt($row, 'pid'),
-                    Values::rowInt($row, 'encounter'),
-                    $notesAny,
-                    $notesOwn,
-                    $authUser
-                )) {
+                } elseif (
+                    !$this->mayReadEncounter(
+                        $reader,
+                        Values::rowInt($row, 'pid'),
+                        Values::rowInt($row, 'encounter'),
+                        $notesAny,
+                        $notesOwn,
+                        $authUser
+                    )
+                ) {
                     $error = xl('Access Denied');
-                } elseif (!$this->mayWriteEncounter(
-                    $reader,
-                    Values::rowInt($row, 'pid'),
-                    Values::rowInt($row, 'encounter'),
-                    $authUser
-                )) {
+                } elseif (
+                    !$this->mayWriteEncounter(
+                        $reader,
+                        Values::rowInt($row, 'pid'),
+                        Values::rowInt($row, 'encounter'),
+                        $authUser
+                    )
+                ) {
                     $error = xl('Access Denied');
                 } elseif (!$this->categoryAllows($this->categoryId($reader, Values::rowInt($row, 'pid'), Values::rowInt($row, 'encounter')), true)) {
                     $error = xl('Access Denied');
@@ -337,16 +357,20 @@ class GenerateController
                     $after = $this->stringParam($request, 'after');
                     if (!in_array($after, ['', 'print', 'form'], true)) {
                         $error = xl('Choose save, the encounter, or print.');
-                    } elseif (!self::proposalIsCurrent(
-                        $proposalBaseline,
-                        self::proposalSentences($actions)
-                    )) {
+                    } elseif (
+                        !self::proposalIsCurrent(
+                            $proposalBaseline,
+                            self::proposalSentences($actions)
+                        )
+                    ) {
                         $error = xl('The statement rules changed after this page was opened. Reload it and try again.');
                         $keptDraft = $edited;
-                    } elseif (!self::measurementsAreCurrent(
-                        $measurementBaseline,
-                        $values
-                    )) {
+                    } elseif (
+                        !self::measurementsAreCurrent(
+                            $measurementBaseline,
+                            $values
+                        )
+                    ) {
                         $error = xl('The measurements changed after this page was opened. Reload it and try again.');
                         $keptDraft = $edited;
                     } elseif ($this->paragraphExceedsMaxLength($meta, $paragraphField, $edited)) {
@@ -422,10 +446,12 @@ class GenerateController
                                             $liveRules,
                                             $reader->patientSex($pid)
                                         );
-                                        if (!self::proposalIsCurrent(
-                                            $proposalBaseline,
-                                            self::proposalSentences($liveActions)
-                                        )) {
+                                        if (
+                                            !self::proposalIsCurrent(
+                                                $proposalBaseline,
+                                                self::proposalSentences($liveActions)
+                                            )
+                                        ) {
                                             throw new StaleProposalException('The statement rules changed after this page was opened.');
                                         }
                                         $hasParagraph = array_key_exists($paragraphField, $live);
@@ -1089,11 +1115,10 @@ class GenerateController
         if ($rule === false) {
             return false;
         }
-        $permitted = $write
+
+        return $write
             ? AclMain::aclCheckCore($rule['section'], $rule['value'], '', 'write')
             : AclMain::aclCheckCore($rule['section'], $rule['value']);
-
-        return $permitted;
     }
 
     /**
@@ -1165,13 +1190,14 @@ class GenerateController
     /**
      * Hash of the measurements the editor was built from.
      *
-     * @param array<string, string> $values
+     * @param array<array-key, string> $values
      */
     public static function measurementBaseline(array $values): string
     {
-        ksort($values);
+        ksort($values, SORT_STRING);
         $parts = [];
         foreach ($values as $id => $value) {
+            $id = (string) $id;
             $parts[] = strlen($id) . ':' . $id . "\n" . strlen($value) . ':' . $value;
         }
 
@@ -1181,7 +1207,7 @@ class GenerateController
     /**
      * True when the posted hash still matches these measurements.
      *
-     * @param array<string, string> $values
+     * @param array<array-key, string> $values
      */
     public static function measurementsAreCurrent(string $baseline, array $values): bool
     {
@@ -1258,25 +1284,32 @@ class GenerateController
 
     /**
      * Copy each source field's list id onto the rule so list values match exactly.
+     * Drop rules whose source field is missing from active layout metadata.
      *
      * @param list<array<string, mixed>> $rules
-     * @param array<string, array{list_id: string}> $meta
+     * @param array<string, array{list_id: string, data_type?: int}> $meta
      * @return list<array<string, mixed>>
      */
     private function rulesWithLists(array $rules, array $meta): array
     {
-        foreach ($rules as $index => $rule) {
+        $resolved = [];
+        foreach ($rules as $rule) {
             $source = Values::asString($rule['source_field_id'] ?? '');
-            $rule['source_list_id'] = $source !== '' && isset($meta[$source])
-                ? $meta[$source]['list_id']
-                : '';
-            $rule['source_data_type'] = $source !== '' && isset($meta[$source])
+            if ($source !== '' && !isset($meta[$source])) {
+                continue;
+            }
+            $source2 = Values::asString($rule['source_field_id_2'] ?? '');
+            if ($source2 !== '' && !isset($meta[$source2])) {
+                continue;
+            }
+            $rule['source_list_id'] = $source !== '' ? $meta[$source]['list_id'] : '';
+            $rule['source_data_type'] = $source !== ''
                 ? Values::asInt($meta[$source]['data_type'] ?? 0)
                 : 0;
-            $rules[$index] = $rule;
+            $resolved[] = $rule;
         }
 
-        return $rules;
+        return $resolved;
     }
 
     /**

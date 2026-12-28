@@ -40,22 +40,24 @@ $FONTSIZE = 9;
 
 // The form name is passed to us as a GET parameter.
 $formname = $_GET['formname'] ?? '';
-$formid = isset($_REQUEST['formid']) ? (int) $_REQUEST['formid'] : 0;
-$visitid = isset($_REQUEST['visitid']) ? (int) $_REQUEST['visitid'] : 0;
+$rawFormId = $_REQUEST['formid'] ?? 0;
+$formid = is_scalar($rawFormId) ? intval($rawFormId) : 0;
+$rawVisitId = $_REQUEST['visitid'] ?? 0;
+$visitid = is_scalar($rawVisitId) ? intval($rawVisitId) : 0;
 
 // A saved form is authorized from its own row. The address bar's patient id is not used,
 // and this request does not change the session chart.
 if ($formid > 0) {
     $formOwner = QueryUtils::querySingleRow(
-        "SELECT pid, encounter, formdir FROM forms WHERE form_id = ? AND formdir LIKE 'LBF%' AND deleted = 0",
+        "SELECT pid, encounter, formdir FROM forms WHERE form_id = ? AND (formdir LIKE 'LBF%' OR formdir = 'HIS') AND deleted = 0",
         [$formid]
     );
-    $ownerPid = is_array($formOwner) ? (int) $formOwner['pid'] : 0;
-    $ownerEncounter = is_array($formOwner) ? (int) $formOwner['encounter'] : 0;
+    $ownerPid = is_array($formOwner) ? \OpenEMR\Services\LBF\Values::asInt($formOwner['pid'] ?? 0) : 0;
+    $ownerEncounter = is_array($formOwner) ? \OpenEMR\Services\LBF\Values::asInt($formOwner['encounter'] ?? 0) : 0;
     $reader = new \OpenEMR\Services\LBF\LbfReader();
     $layoutAllowed = true;
     if (is_array($formOwner) && !AclMain::aclCheckCore('admin', 'super')) {
-        $layoutSpec = (new \OpenEMR\Services\LBF\LayoutCatalog())->acoSpec((string) $formOwner['formdir']);
+        $layoutSpec = (new \OpenEMR\Services\LBF\LayoutCatalog())->acoSpec(\OpenEMR\Services\LBF\Values::asString($formOwner['formdir'] ?? ''));
         if ($layoutSpec !== '') {
             $layoutRule = \OpenEMR\Services\LBF\Controller\GenerateController::categoryRule($layoutSpec);
             $layoutAllowed = is_array($layoutRule)
@@ -68,13 +70,20 @@ if ($formid > 0) {
             && is_array($policy)
             && \OpenEMR\Services\LBF\OpenForm::mayOpenEncounter($policy);
     } else {
-        // Saved portal LBF forms have encounter 0; keep them scoped to the session patient.
-        $encounterAllowed = $ownerPid === (int) $pid
-            && $visitid === 0
+        // Saved portal LBF/HIS forms have encounter 0. Portal Dashboard staff may chart/download
+        // them without opening the patient's chart in the core session, so authorize via portal/docs
+        // or session-scoped encounter notes ACL.
+        $encounterAllowed = $visitid === 0
             && (
                 AclMain::aclCheckCore('admin', 'super')
-                || AclMain::aclCheckCore('encounters', 'notes')
-                || AclMain::aclCheckCore('encounters', 'notes_a')
+                || AclMain::aclCheckCore('patientportal', 'portal')
+                || (
+                    $ownerPid === (int) $pid
+                    && (
+                        AclMain::aclCheckCore('encounters', 'notes')
+                        || AclMain::aclCheckCore('encounters', 'notes_a')
+                    )
+                )
             );
     }
     $mayPrint = is_array($formOwner)
@@ -104,7 +113,7 @@ if ($formid > 0) {
     $formname = (string) $formOwner['formdir'];
     $dateofservice = $visitid > 0 ? fetchDateService($visitid) : '';
 } else {
-    $patientid = (int) $pid;
+    $patientid = is_scalar($pid) ? intval($pid) : 0;
     if ($visitid <= 0) {
         $visitid = (int) $encounter;
     }
@@ -332,7 +341,7 @@ if (is_file("$webserver_root/$ma_logo_path")) {
 echo genFacilityTitle($formtitle, -1, $logo);
 
 if ($PDF_OUTPUT) {
-    echo genPatientHeaderFooter($patientid, $DOS = $dateofservice);
+    echo genPatientHeaderFooter(intval($patientid), $DOS = $dateofservice);
 }
 ?>
 
@@ -639,7 +648,7 @@ if ($fs && isset($LBF_DIAGS_SECTION)) {
 ?>
 
 <p style='text-align:center' class='small'>
-  <?php echo text(xl('Rev.') . ' ' . substr((string) $grp_last_update, 0, 10)); ?>
+  <?php echo text(xl('Rev.') . ' ' . substr(is_scalar($grp_last_update) ? (string) $grp_last_update : '', 0, 10)); ?>
 </p>
 
 </form>

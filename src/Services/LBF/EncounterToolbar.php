@@ -107,6 +107,6 @@ class EncounterToolbar
             return false;
         }
 
-        return $this->access->allows($section, $value);
+        return $this->access->allows($section, $value, '', 'write');
     }
 }

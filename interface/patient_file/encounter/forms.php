@@ -709,11 +709,6 @@ if (OEGlobalsBag::getInstance()->getBoolean('google_signin_enabled') && !empty(O
     $menu = $eventDispatcher->dispatch($encounterMenuEvent, EncounterMenuEvent::MENU_RENDER);
 
     $t = ServiceContainer::getTwig();
-    $dispatcher = OEGlobalsBag::getInstance()->getKernel()->getEventDispatcher();
-    $formsListPre = new EncounterFormsListRenderEvent($session->get('encounter'), $attendant_type);
-    $formsListPre->setGroupId($groupId ?? null);
-    $formsListPre->setPid($pid ?? null);
-    $dispatcher->dispatch($formsListPre, EncounterFormsListRenderEvent::EVENT_SECTION_RENDER_PRE);
     echo $t->render('encounter/forms/navbar.html.twig', [
         'encounterDate' => oeFormatShortDate($encounter_date),
         'patientName' => $patientName,
@@ -726,48 +721,44 @@ if (OEGlobalsBag::getInstance()->getBoolean('google_signin_enabled') && !empty(O
         'pid' => $pid,
         'encounterLocked' => $encounterLocked,
     ])
-        . "<div id=\"encounter_forms\" class=\"container-xl\">"
-        . "<div class='encounter-summary-container'>"
-        . $formsListPre->getMarkup();
+        . '<div id="encounter_forms" class="container-xl">'
+        . "<div class='encounter-summary-container'>";
+    $dispatcher = OEGlobalsBag::getInstance()->getKernel()->getEventDispatcher();
+    $formsListPre = new EncounterFormsListRenderEvent($session->get('encounter'), $attendant_type);
+    $formsListPre->setGroupId($groupId ?? null);
+    $formsListPre->setPid($pid ?? null);
+    $dispatcher->dispatch($formsListPre, EncounterFormsListRenderEvent::EVENT_SECTION_RENDER_PRE);
+    $pass_sens_squad = true;
+    // fetch acl for category of given encounter
+    $pc_catid = fetchCategoryIdByEncounter($encounter);
+    $postCalendarCategoryACO = AclMain::fetchPostCalendarCategoryACO($pc_catid);
+    if ($postCalendarCategoryACO) {
+        $postCalendarCategoryACO = explode('|', (string) $postCalendarCategoryACO);
+        $authPostCalendarCategory = AclMain::aclCheckCore($postCalendarCategoryACO[0], $postCalendarCategoryACO[1]);
+        $authPostCalendarCategoryWrite = AclMain::aclCheckCore($postCalendarCategoryACO[0], $postCalendarCategoryACO[1], '', 'write');
+    } else { // if no aco is set for category
+        $authPostCalendarCategory = true;
+        $authPostCalendarCategoryWrite = true;
+    }
+
+    // Check for no access to the encounter's sensitivity level.
+    // Use appropriate table based on whether this is a patient or group encounter
+    if ($attendant_type === 'pid') {
+        $sensitivity = (new EncounterService())->getSensitivity($pid, $encounter);
+    } else {
+        $sensitivityResult = sqlQuery("SELECT sensitivity FROM form_groups_encounter WHERE encounter = ?", [$encounter]);
+        $sensitivity = $sensitivityResult['sensitivity'] ?? null;
+    }
+    if (($sensitivity && !AclMain::aclCheckCore('sensitivities', $sensitivity)) || (!$authPostCalendarCategory ?? '')) {
+        $pass_sens_squad = false;
+    }
+    // ESign for entire encounter
+    $esign = $esignApi->createEncounterESign($encounter);
+    $esignHtml = $esign->isButtonViewable() ? $esign->buttonHtml() : '';
+    echo $formsListPre->getMarkup()
+        . "<div class='encounter-summary-column'><div></div><div style='margin-top: 8px;'>"
+        . (is_string($esignHtml) ? $esignHtml : '');
     ?>
-
-            <div class='encounter-summary-column'>
-                <div>
-                    <?php
-                    $pass_sens_squad = true;
-                    // fetch acl for category of given encounter
-                    $pc_catid = fetchCategoryIdByEncounter($encounter);
-                    $postCalendarCategoryACO = AclMain::fetchPostCalendarCategoryACO($pc_catid);
-                    if ($postCalendarCategoryACO) {
-                        $postCalendarCategoryACO = explode('|', (string) $postCalendarCategoryACO);
-                        $authPostCalendarCategory = AclMain::aclCheckCore($postCalendarCategoryACO[0], $postCalendarCategoryACO[1]);
-                        $authPostCalendarCategoryWrite = AclMain::aclCheckCore($postCalendarCategoryACO[0], $postCalendarCategoryACO[1], '', 'write');
-                    } else { // if no aco is set for category
-                        $authPostCalendarCategory = true;
-                        $authPostCalendarCategoryWrite = true;
-                    }
-
-                    // Check for no access to the encounter's sensitivity level.
-                    // Use appropriate table based on whether this is a patient or group encounter
-                    if ($attendant_type === 'pid') {
-                        $sensitivity = (new EncounterService())->getSensitivity($pid, $encounter);
-                    } else {
-                        $sensitivityResult = sqlQuery("SELECT sensitivity FROM form_groups_encounter WHERE encounter = ?", [$encounter]);
-                        $sensitivity = $sensitivityResult['sensitivity'] ?? null;
-                    }
-                    if (($sensitivity && !AclMain::aclCheckCore('sensitivities', $sensitivity)) || (!$authPostCalendarCategory ?? '')) {
-                        $pass_sens_squad = false;
-                    }
-                    ?>
-                </div>
-                <div style='margin-top: 8px;'>
-                    <?php
-                    // ESign for entire encounter
-                    $esign = $esignApi->createEncounterESign($encounter);
-                    if ($esign->isButtonViewable()) {
-                        echo $esign->buttonHtml();
-                    }
-                    ?>
 
                 </div>
             </div>

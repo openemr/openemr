@@ -163,8 +163,8 @@ class LbfReader
             "(SELECT np.user FROM forms np WHERE np.pid = f.pid AND np.encounter = f.encounter " .
             "AND np.formdir = 'newpatient' AND np.deleted = 0 ORDER BY np.id LIMIT 1) AS encounter_user " .
             "FROM forms f " .
-            "LEFT JOIN form_encounter fe ON fe.pid = f.pid AND fe.encounter = f.encounter " .
-            "WHERE f.formdir = ? AND f.pid = ? AND f.deleted = 0 " .
+            "INNER JOIN form_encounter fe ON fe.pid = f.pid AND fe.encounter = f.encounter " .
+            "WHERE f.formdir = ? AND f.pid = ? AND f.encounter > 0 AND f.deleted = 0 " .
             "ORDER BY COALESCE(fe.date, f.date) DESC, f.form_id DESC",
             [$formId, $pid]
         );
@@ -321,8 +321,8 @@ class LbfReader
             "(SELECT np.user FROM forms np WHERE np.pid = f.pid AND np.encounter = f.encounter " .
             "AND np.formdir = 'newpatient' AND np.deleted = 0 ORDER BY np.id LIMIT 1) AS encounter_user " .
             "FROM forms f " .
-            "LEFT JOIN form_encounter fe ON fe.pid = f.pid AND fe.encounter = f.encounter " .
-            "WHERE f.pid = ? AND f.deleted = 0 AND f.formdir IN (" .
+            "INNER JOIN form_encounter fe ON fe.pid = f.pid AND fe.encounter = f.encounter " .
+            "WHERE f.pid = ? AND f.encounter > 0 AND f.deleted = 0 AND f.formdir IN (" .
             implode(',', array_fill(0, count($safe), '?')) .
             ") ORDER BY f.date DESC, f.form_id DESC",
             $bind
