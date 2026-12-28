@@ -7318,7 +7318,7 @@ $ignoreErrors[] = [
 ];
 $ignoreErrors[] = [
     'message' => '#^header\\(\\) sends response headers directly and is forbidden\\. Set headers on a Symfony Response \\(\\$response\\-\\>headers\\-\\>set\\(\\), HeaderUtils\\:\\:makeDisposition\\(\\) for Content\\-Disposition\\)\\.$#',
-    'count' => 24,
+    'count' => 16,
     'path' => __DIR__ . '/../../src/Cqm/QrdaControllers/QrdaReportController.php',
 ];
 $ignoreErrors[] = [
@@ -7328,7 +7328,7 @@ $ignoreErrors[] = [
 ];
 $ignoreErrors[] = [
     'message' => '#^readfile\\(\\) writes output directly and is forbidden\\. Send files with a Symfony BinaryFileResponse\\.$#',
-    'count' => 2,
+    'count' => 1,
     'path' => __DIR__ . '/../../src/Cqm/QrdaControllers/QrdaReportController.php',
 ];
 $ignoreErrors[] = [
