@@ -409,7 +409,6 @@ function snomedRF2_import(): bool
 
     // set up paths
     $dir_snomed = OEGlobalsBag::getInstance()->getString('temporary_files_dir') . "/SNOMED/";
-    // $sub_path="Terminology/Content/";
     $sub_path = "Full/Terminology/";
     $dir = $dir_snomed;
     $dir = str_replace('\\', '/', $dir);
@@ -755,7 +754,6 @@ function update_tracker_table($type, $revision, $version, $file_checksum): bool
         return true;
     }
 
-    // $type == 'ICD10')
     sqlStatement("INSERT INTO `standardized_tables_track` (`imported_date`,`name`,`revision_date`, `revision_version`, `file_checksum`) VALUES (NOW(),'ICD10',?,?,?)", [$revision, $version, $file_checksum]);
     return true;
 

@@ -33,8 +33,6 @@ class AmcResult implements RsResultIF
     {
         $rowFormat = [
             'is_main' => true, // TO DO: figure out way to do this when multiple groups.
-//            'population_label' => $this->populationLabel,
-//            'numerator_label' => $this->numeratorLabel,
             'total_patients' => $this->totalPatients,
             'excluded' => $this->patientsExcluded,
             'pass_filter' => $this->patientsInPopulation,

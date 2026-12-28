@@ -343,7 +343,7 @@ class Events extends Base
     {
         global $info;
         if (empty($events)) {
-            return false; // throw new InvalidDataException("You have no Campaign Events on MedEx at this time.");
+            return false;
         }
         $appt3 = [];
         $count_appts = 0;
@@ -1127,7 +1127,6 @@ class Events extends Base
             $args['form_repeat'] = "0";
             $args['recurrspec'] = $noRecurrspec;
             $args['form_enddate'] = null;
-            // $args['prefcatid'] = (int)$appt['prefcatid'];
 
             $sql = "INSERT INTO openemr_postcalendar_events ( " .
             "pc_catid, pc_multiple, pc_aid, pc_pid, pc_gid, pc_title, " .
@@ -1164,7 +1163,7 @@ class Events extends Base
         foreach ($haystack as $key => $value) {
             $current_key = $key;
             if ($needle === $value or (is_array($value) && $this->recursive_array_search($needle, $value))) {
-                return true; // $current_key;
+                return true;
             }
         }
         return false;
@@ -1544,7 +1543,6 @@ class Callback extends Base
             return ['success' => 'completed'];
         }
         if (empty($data['campaign_uid'])) {
-          //  throw new InvalidDataException("There must be a Campaign to update...");
             $response['success'] = "No campaigns to process.";
         }
         if (!$data['patient_id']) {
@@ -1585,7 +1583,6 @@ class Callback extends Base
             } elseif ($data['msg_reply'] == "CALL") {
                 $this->replyMaySetStatus($data['pc_eid'], 'CALL');
                 // this requires attention.  Send up the FLAG!
-                // $this->MedEx->logging->new_message($data);
             } elseif (($data['msg_type'] == "AVM") && ($data['msg_reply'] == "STOP")) {
                 $sqlUPDATE = "UPDATE patient_data SET hipaa_voice = 'NO' WHERE pid=?";
                 sqlQuery($sqlUPDATE, [$data['patient_id']]);
@@ -2404,11 +2401,9 @@ class Display extends Base
             echo '<td class="divTableCell phones">';
             if ($recall['phone_cell'] > '') {
                 echo 'C: ' . text($recall['phone_cell']) . "<br />";
-                //    echo 'C:'.substr($recall['phone_cell'], 0, 2).'-XXX-XXXX<br />';
             }
             if ($recall['phone_home'] > '') {
                 echo 'H: ' . text($recall['phone_home']) . "<br />";
-                // echo 'H:'.substr($recall['phone_home'], 0, 2).'-XXX-XXXX<br />';
             }
             if ($recall['email'] > '') {
                 $mailto = $recall['email'];
@@ -3507,7 +3502,7 @@ class Setup extends Base
     public function autoReg($data)
     {
         if (empty($data)) {
-            return false; // throw new InvalidDataException("We need to actually send some data...");
+            return false;
         }
         $this->curl->setUrl($this->MedEx->getUrl('custom/signUp'));
         $this->curl->setData($data);

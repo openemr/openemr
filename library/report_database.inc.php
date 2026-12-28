@@ -234,7 +234,6 @@ function getStatusReportDatabase($report_id): string
     }
 
     if ($final_array['progress'] == "complete") {
-        // return COMPLETE
         return "COMPLETE";
     } else {
         $final_array['progress_items'] = $final_array['progress_items'] ?: 0;

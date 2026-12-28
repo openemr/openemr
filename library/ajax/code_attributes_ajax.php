@@ -97,8 +97,6 @@ function write_code_info($codetype, $code, $selector, $pricelevel): void
         }
     }
 
-  // error_log("Warehouse string is: " . $wh); // debugging
-
     echo "code_attributes_handler(" .
     js_escape($codetype) . "," .
     js_escape($code) . "," .

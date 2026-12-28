@@ -423,7 +423,6 @@ function generateReceiptArray($patient_id, $encounter = 0, $billtime = '')
         if ($billtime && $arow['post_time'] != $billtime) {
             continue;
         }
-        // $payer = empty($arow['payer_type']) ? 'Pt' : ('Ins' . $arow['payer_type']);
         receiptArrayDetailLine(
             $aReceipt,
             '',
