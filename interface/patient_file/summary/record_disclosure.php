@@ -114,7 +114,7 @@ $(function () {
             data: form_data
         }).done(function (response) {
             if (String(response || "").trim() !== "") { alert(response); return; } dlgclose("refreshme", false);
-        });
+        }).fail(function () { alert(xl("Unable to save disclosure. Please try again.")); });
     });
 
     $('.datepicker').datetimepicker({

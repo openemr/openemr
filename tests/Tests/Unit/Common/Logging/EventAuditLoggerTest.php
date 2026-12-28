@@ -1649,17 +1649,14 @@ final class EventAuditLoggerTest extends TestCase
         $deleted = false;
         $seen = $this->captureDisclosureSql(1, function () use (&$updated, &$deleted): void {
             $currentDate = date('Y-m-d H:i:s');
-            try {
-                $this->eventAuditLogger->recordDisclosure(
-                    $currentDate,
-                    'disclosure',
-                    123,
-                    'test recipient',
-                    'Test disclosure description',
-                    'testuser'
-                );
-            } catch (\InvalidArgumentException) {
-            }
+            $this->eventAuditLogger->recordDisclosure(
+                $currentDate,
+                'disclosure',
+                123,
+                'test recipient',
+                'Test disclosure description',
+                'testuser'
+            );
             $updated = $this->eventAuditLogger->updateRecordedDisclosure(
                 $currentDate,
                 'disclosure-update',
@@ -1669,10 +1666,21 @@ final class EventAuditLoggerTest extends TestCase
                 123,
             );
             $deleted = $this->eventAuditLogger->deleteDisclosure(789, 123);
-        });
+        }, 123);
 
         $this->assertTrue($updated);
         $this->assertTrue($deleted);
+        $inserted = false;
+        foreach ($seen as [$sql, $binds]) {
+            if (!str_contains($sql, 'INSERT INTO extended_log')) {
+                continue;
+            }
+            $this->assertIsArray($binds);
+            $this->assertSame(123, $binds[4] ?? null);
+            $inserted = true;
+            break;
+        }
+        $this->assertTrue($inserted, 'The disclosure insert was not sent');
         $this->assertPatientPredicate($seen, 'UPDATE extended_log', 456, 123);
         $this->assertPatientPredicate($seen, 'DELETE FROM extended_log', 789, 123);
     }
@@ -2369,16 +2377,22 @@ final class EventAuditLoggerTest extends TestCase
      * @param callable(): void $action
      * @return list<array{0: string, 1: array<mixed>|false}>
      */
-    private function captureDisclosureSql(int $affected, callable $action): array
+    private function captureDisclosureSql(int $affected, callable $action, ?int $chartPid = null): array
     {
         $seen = [];
         $result = $this->createMock(MockAdodbResultSet::class);
         $result->EOF = true;
         $result->method('FetchRow')->willReturn(false);
+        $chart = $this->createMock(MockAdodbResultSet::class);
+        $chart->EOF = false;
+        $chart->method('FetchRow')->willReturn(['pid' => $chartPid]);
         $mock = $this->createMock(MockAdodbConnection::class);
         $mock->method('ExecuteNoLog')->willReturnCallback(
-            function (string $sql, array|false $binds = false) use (&$seen, $result): MockAdodbResultSet {
+            function (string $sql, array|false $binds = false) use (&$seen, $result, $chart, $chartPid): MockAdodbResultSet {
                 $seen[] = [$sql, $binds];
+                if ($chartPid !== null && str_contains($sql, 'FROM patient_data')) {
+                    return $chart;
+                }
 
                 return $result;
             }
