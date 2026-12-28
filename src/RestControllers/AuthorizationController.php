@@ -66,6 +66,7 @@ use OpenEMR\Common\Auth\OpenIDConnect\Repositories\JWTRepository;
 use OpenEMR\Common\Auth\OpenIDConnect\Repositories\RefreshTokenRepository;
 use OpenEMR\Common\Auth\OpenIDConnect\Repositories\ScopeRepository;
 use OpenEMR\Common\Auth\OpenIDConnect\Repositories\UserRepository;
+use OpenEMR\Common\Auth\OpenIDConnect\Repositories\UserTokenVersionGuard;
 use OpenEMR\Common\Auth\OpenIDConnect\SMARTSessionTokenContextBuilder;
 use OpenEMR\Common\Auth\PasswordChangeGate;
 use OpenEMR\Common\Auth\UuidUserAccount;
@@ -1480,11 +1481,48 @@ class AuthorizationController implements LoggerAwareInterface
     private function verifyLogin(string|int|float|bool|null $username, #[\SensitiveParameter] string|int|float|bool|null $password, string|int|float|bool|null $email = '', string $type = 'api'): bool
     {
         $session = $this->session;
+
+        // Clear any captured values from a previous attempt.
+        $session->remove('user_uuid');
+        $session->remove('user_identity_type');
+        $session->remove('user_token_version');
+
+        // Capture user_token_version before password verification,
+        // so any revocation during this request invalidates token issuance.
+        // Staff users are looked up in the users table; patient users in the
+        // patient_data table. No UUID means no token — do not backfill.
+        $isPatient = ($type === 'patient');
+        $table = $isPatient ? 'patient_data' : 'users';
+
+        $uuidRow = QueryUtils::querySingleRow(
+            'SELECT uuid' . ($isPatient ? '' : ', user_token_version') . ' FROM ' . $table . ' WHERE BINARY username = ?',
+            [$username],
+            false
+        );
+        $userUuid = null;
+        $identityType = $isPatient ? 'patient' : 'staff';
+        $userTokenVersion = null;
+        if (is_array($uuidRow) && is_string($uuidRow['uuid'] ?? null) && $uuidRow['uuid'] !== '') {
+            $userUuid = UuidRegistry::uuidToString($uuidRow['uuid']);
+            if (!$isPatient) {
+                $userTokenVersion = (int) ($uuidRow['user_token_version'] ?? 0);
+            }
+        }
+
         $auth = new AuthUtils($type);
         $is_true = $auth->confirmPassword($username, $password, $email);
         if (!$is_true) {
             $this->logger->debug("AuthorizationController->verifyLogin() login attempt failed", ['username' => $username, 'email' => $email, 'type' => $type]);
             return false;
+        }
+
+        // Password verified — store captured values in the session for use at token-save time.
+        if ($userUuid !== null) {
+            $session->set('user_uuid', $userUuid);
+            $session->set('user_identity_type', $identityType);
+            if (!$isPatient) {
+                $session->set('user_token_version', $userTokenVersion);
+            }
         }
 
         $this->logger->debug("AuthorizationController->verifyLogin() login attempt passed", ['username' => $username, 'email' => $email, 'type' => $type]);
@@ -1906,6 +1944,16 @@ class AuthorizationController implements LoggerAwareInterface
                 'AuthorizationController->oauthAuthorizeToken() restored session user from code',
                 OAuthLogContext::forSession($this->session),
             );
+
+            // Capture the user_token_version that was read at sign-in (before password
+            // confirmation) and stored in the OAuth session. This is checked at token
+            // save time to reject tokens issued after a user-wide revocation.
+            $userUuid = $this->session->get('user_uuid');
+            $identityType = $this->session->get('user_identity_type');
+            $userTokenVersion = $this->session->get('user_token_version');
+            if (is_string($userUuid) && is_string($identityType)) {
+                UserTokenVersionGuard::capture($userUuid, $identityType, is_numeric($userTokenVersion) ? (int) $userTokenVersion : null);
+            }
         }
         $leagueRequest = $this->convertHttpRestRequestToServerRequest($request);
         // TODO: explore why we create the request again...

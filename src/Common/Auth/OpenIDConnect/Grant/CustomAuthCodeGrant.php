@@ -21,7 +21,6 @@ use League\OAuth2\Server\Repositories\RefreshTokenRepositoryInterface;
 use League\OAuth2\Server\RequestTypes\AuthorizationRequest;
 use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Common\Auth\OpenIDConnect\Entities\ClientEntity;
-use OpenEMR\Common\Auth\OpenIDConnect\Repositories\UserTokenVersionGuard;
 use OpenEMR\FHIR\SMART\SMARTLaunchToken;
 use OpenEMR\Services\JWTClientAuthenticationService;
 use Psr\Http\Message\ServerRequestInterface;
@@ -119,7 +118,6 @@ class CustomAuthCodeGrant extends AuthCodeGrant
         if (!($client instanceof ClientEntity)) {
             throw OAuthServerException::invalidClient($request);
         }
-        UserTokenVersionGuard::capture($authorizationRequest->getUserIdentifier());
         $this->assertClientMayUseGrant($client, $this->getIdentifier(), $logger, $authorizationRequest->getRedirectUri());
         $logger->debug("CustomAuthCodeGrant::validateAuthorizationRequest: validateAuthorizationRequest exit");
         return $authorizationRequest;

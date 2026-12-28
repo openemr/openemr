@@ -163,6 +163,7 @@ namespace OpenEMR\Common\Database;
  * @phpstan-type UsersRow array{
  *   id: numeric-string,
  *   uuid: ?string,
+ *   user_token_version: numeric-string,
  *   username: ?string,
  *   password: ?string,
  *   authorized: ?numeric-string,

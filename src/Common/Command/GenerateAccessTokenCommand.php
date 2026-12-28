@@ -30,6 +30,7 @@ use OpenEMR\Common\Auth\OpenIDConnect\Entities\ServerScopeListEntity;
 use OpenEMR\Common\Auth\OpenIDConnect\Repositories\AccessTokenRepository;
 use OpenEMR\Common\Auth\OpenIDConnect\Repositories\ClientRepository;
 use OpenEMR\Common\Auth\OpenIDConnect\Repositories\RefreshTokenRepository;
+use OpenEMR\Common\Auth\OpenIDConnect\Repositories\UserTokenVersionGuard;
 use OpenEMR\Common\Http\Psr17Factory;
 use OpenEMR\FHIR\Config\ServerConfig;
 use OpenEMR\FHIR\SMART\SmartLaunchController;
@@ -121,6 +122,15 @@ class GenerateAccessTokenCommand extends Command implements IGlobalsAware
 
             $userService = new UserService();
             $user = $userService->getUserByUsername($username);
+            if ($user === false) {
+                $symfonyStyler->error("User $username not found.");
+                return Command::FAILURE;
+            }
+
+            // Capture the user_token_version before saving any token, so a
+            // user-wide revocation invalidates in-flight issuance. The user
+            // authenticated via password is a staff user with a users row.
+            UserTokenVersionGuard::capture($user['uuid'], 'staff');
 
             $clientRepository = new ClientRepository();
             $client = $clientRepository->getClientEntity($clientId);

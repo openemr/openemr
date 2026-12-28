@@ -12,6 +12,7 @@
 
 namespace OpenEMR\Common\Auth\OpenIDConnect\Grant;
 
+use DateInterval;
 use League\OAuth2\Server\Entities\ClientEntityInterface;
 use League\OAuth2\Server\Entities\UserEntityInterface;
 use League\OAuth2\Server\Exception\OAuthServerException;
@@ -19,6 +20,7 @@ use League\OAuth2\Server\Grant\PasswordGrant;
 use League\OAuth2\Server\Repositories\RefreshTokenRepositoryInterface;
 use League\OAuth2\Server\Repositories\UserRepositoryInterface;
 use League\OAuth2\Server\RequestEvent;
+use League\OAuth2\Server\ResponseTypes\ResponseTypeInterface;
 use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Common\Auth\OpenIDConnect\Entities\ClientEntity;
 use OpenEMR\Common\Auth\OpenIDConnect\Repositories\UserTokenVersionGuard;
@@ -76,19 +78,25 @@ class CustomPasswordGrant extends PasswordGrant
             throw OAuthServerException::invalidRequest('email');
         }
 
-
         $identifier = $this->getIdentifier();
 
-        // Capture user_token_version before password verification,
+        // Capture the user's token version before password verification,
         // so any revocation during this request invalidates token issuance.
+        // Staff users are looked up in the users table; patient users in the
+        // patient_data table. No UUID means no token — do not backfill.
+        $isPatient = ($userrole === 'patient');
+        $table = $isPatient ? 'patient_data' : 'users';
+
         $uuidRow = QueryUtils::querySingleRow(
-            'SELECT uuid FROM users WHERE username = ?',
+            'SELECT uuid FROM ' . $table . ' WHERE BINARY username = ?',
             [$username],
             false
         );
-        if ($uuidRow && !empty($uuidRow['uuid'])) {
-            UserTokenVersionGuard::capture(UuidRegistry::uuidToString($uuidRow['uuid']));
+        if (!is_array($uuidRow) || !is_string($uuidRow['uuid'] ?? null) || $uuidRow['uuid'] === '') {
+            throw OAuthServerException::invalidGrant('Failed Authentication');
         }
+        $userUuid = UuidRegistry::uuidToString($uuidRow['uuid']);
+        UserTokenVersionGuard::capture($userUuid, $isPatient ? 'patient' : 'staff');
 
         $user = $this->userRepository->getCustomUserEntityByUserCredentials(
             $userrole,
@@ -111,8 +119,7 @@ class CustomPasswordGrant extends PasswordGrant
 
             $this->logger->debug(
                 "CustomPasswordGrant->validateUser() Failed to find user for request",
-                ['userrole' => $userrole,'username' => $username, 'email' => $email, 'identifier' => $identifier
-                ,
+                ['userrole' => $userrole, 'username' => $username, 'email' => $email, 'identifier' => $identifier,
                 'client' => $clientVars]
             );
             throw OAuthServerException::invalidGrant('Failed Authentication');
@@ -122,8 +129,6 @@ class CustomPasswordGrant extends PasswordGrant
         $this->session->set('pass_username', $username);
         $this->session->set('pass_user_role', $userrole);
         $this->session->set('pass_user_email', $email);
-
-        UserTokenVersionGuard::capture($user->getIdentifier());
 
         return $user;
     }
@@ -150,5 +155,22 @@ class CustomPasswordGrant extends PasswordGrant
         }
         $this->assertClientMayUseGrant($client, $this->getIdentifier(), $this->logger);
         return $client;
+    }
+
+    /**
+     * Save the access token and refresh token in a single grant-level transaction,
+     * so if the refresh guard fails the access token rolls back too. Lock order:
+     * client first, then user (each repository nests ClientTokenVersionGuard outside
+     * UserTokenVersionGuard, so the client row lock is taken before the user row lock).
+     * The refresh grant's own transaction is left untouched.
+     */
+    public function respondToAccessTokenRequest(
+        ServerRequestInterface $request,
+        ResponseTypeInterface $responseType,
+        DateInterval $accessTokenTTL
+    ): ResponseTypeInterface {
+        return QueryUtils::inOuterTransaction(function () use ($request, $responseType, $accessTokenTTL): ResponseTypeInterface {
+            return parent::respondToAccessTokenRequest($request, $responseType, $accessTokenTTL);
+        });
     }
 }

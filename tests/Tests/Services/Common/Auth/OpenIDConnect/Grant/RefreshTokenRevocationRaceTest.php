@@ -33,6 +33,7 @@ use OpenEMR\Common\Auth\OpenIDConnect\Repositories\ClientRepository;
 use OpenEMR\Common\Auth\OpenIDConnect\Repositories\RefreshTokenRepository;
 use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Utils\Json;
+use OpenEMR\Common\Uuid\UuidRegistry;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\FHIR\Config\ServerConfig;
 use OpenEMR\Tests\Services\Common\Auth\OpenIDConnect\Repositories\RevocationProcess;
@@ -51,6 +52,7 @@ final class RefreshTokenRevocationRaceTest extends TestCase
     private string $clientId;
     private string $otherClientId;
     private string $userUuid;
+    private int $userId;
     private string $accessTokenId;
     private string $refreshTokenId;
     private Connection $other;
@@ -64,6 +66,11 @@ final class RefreshTokenRevocationRaceTest extends TestCase
         $this->accessTokenId = bin2hex(random_bytes(32)) . 'f';
         $this->refreshTokenId = bin2hex(random_bytes(32)) . 'f';
         $this->createClient($this->clientId);
+        QueryUtils::sqlStatementThrowException(
+            'INSERT INTO users (username, uuid, user_token_version) VALUES (?, ?, 0)',
+            ['refreshracetest', UuidRegistry::uuidToBytes($this->userUuid)]
+        );
+        $this->userId = (int) QueryUtils::fetchSingleValue('SELECT LAST_INSERT_ID() AS id', 'id');
         QueryUtils::sqlStatementThrowException(
             'INSERT INTO api_token (client_id, user_id, token, expiry) VALUES (?, ?, ?, DATE_ADD(NOW(), INTERVAL 1 HOUR))',
             [$this->clientId, $this->userUuid, $this->accessTokenId]
@@ -85,6 +92,7 @@ final class RefreshTokenRevocationRaceTest extends TestCase
             QueryUtils::sqlStatementThrowException('DELETE FROM api_refresh_token WHERE client_id = ?', [$clientId]);
             QueryUtils::sqlStatementThrowException('DELETE FROM oauth_clients WHERE client_id = ?', [$clientId]);
         }
+        QueryUtils::sqlStatementThrowException('DELETE FROM users WHERE id = ?', [$this->userId]);
     }
 
     /**

@@ -48,7 +48,11 @@ final readonly class RevocationProcess
     public function waitUntilBlocked(Connection $connection): void
     {
         // Matched by connection, because MariaDB lists the statement without its bound values.
-        $statement = $this->what === 'client' ? '%FROM oauth_clients%FOR UPDATE%' : 'UPDATE%api_refresh_token%';
+        $statement = match ($this->what) {
+            'client' => '%FROM oauth_clients%FOR UPDATE%',
+            'user' => 'UPDATE%users%user_token_version%',
+            default => 'UPDATE%api_refresh_token%',
+        };
         $deadline = microtime(true) + 30;
         while (microtime(true) < $deadline && $this->process->isRunning()) {
             if (Preg::isMatch('/^connection=(\d+)$/m', $this->process->getOutput(), $matches)) {
