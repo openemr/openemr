@@ -555,7 +555,10 @@ class PatientService extends BaseService
             }
 
             // now we are going to keep track of our address information
-            if (!empty($record['contact_address_id']) && empty($alreadySeenContactAddressIds[$record['contact_address_id']])) {
+            // the joins repeat each address once per patient history row
+            $contactAddressId = $record['contact_address_id'] ?? null;
+            if (is_numeric($contactAddressId) && !isset($alreadySeenContactAddressIds[(int) $contactAddressId])) {
+                $alreadySeenContactAddressIds[(int) $contactAddressId] = true;
                 $patient['addresses'][] = $this->hydratePatientAdditionalAddressInformation($record);
             }
 
@@ -582,7 +585,7 @@ class PatientService extends BaseService
             ,'period_end' => $record['contact_address_period_end'] ?? null
             ,'type' => $record['contact_address_type'] ?? ContactAddress::DEFAULT_TYPE
             ,'use' => $record['contact_address_use'] ?? ContactAddress::DEFAULT_USE
-            ,'priority' => $record['contact_address_address_priority'] ?? 0
+            ,'priority' => $record['contact_address_priority'] ?? 0
             ,'line1' => $record['contact_address_line1'] ?? ''
             ,'line2' => $record['contact_address_line2'] ?? ''
             ,'city' => $record['contact_address_city'] ?? ''
