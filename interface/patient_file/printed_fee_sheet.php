@@ -527,13 +527,13 @@ foreach ($pid_list as $pid) {
 </tr>
 <tr>
 <td colspan='4' valign='top' class='fshead' style='height:{$lheight}pt'>";
-            $html .= xlt('Today\'s Charges');
+            $html .= xlt("Today's Charges");
             $html .= ":<br />
 </td>
 </tr>
 <tr>
 <td colspan='4' valign='top' class='fshead' style='height:{$lheight}pt'>";
-            $html .= xlt('Today\'s Balance');
+            $html .= xlt("Today's Balance");
             $html .= ":<br />
 </td>
 </tr>

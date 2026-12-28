@@ -681,7 +681,7 @@ final class RescheduleEndpointTest extends TestCase
             'a line change, both off' => [$change, false, false, false],
             'a line change, only the hover box on' => [$change, true, false, true],
             'a line change, only drag and drop on' => [$change, false, true, false],
-            'a line\'s choices, only drag and drop on' => [$options, false, true, false],
+            "a line's choices, only drag and drop on" => [$options, false, true, false],
             'a drag, both off' => [$drag, false, false, false],
             'a drag, only the hover box on' => [$drag, true, false, false],
             'a drag, only drag and drop on' => [$drag, false, true, true],

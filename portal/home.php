@@ -107,8 +107,8 @@ $current_date2 = date('Y-m-d');
 $apptLimit = 10;
 $appts = fetchNextXAppts($current_date2, $pid, $apptLimit);
 $past_appts = fetchXPastAppts($pid, 10);
-
-$appointments = $past_appointments = [];
+$appointments = [];
+$past_appointments = [];
 if ($appts !== []) {
     $stringCM = '(' . xl('Comments field entry present') . ')';
     $stringR = '(' . xl('Recurring appointment') . ')';

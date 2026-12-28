@@ -19,33 +19,15 @@
  */
 
 use OpenEMR\ClinicalDecisionRules\Interface\Common;
+use OpenEMR\Core\Header;
 use OpenEMR\Core\OEGlobalsBag;
 
-// TODO: Look at moving js_src and css_src values into our config.yaml files as we should centralize these assets to
-// keep things up to date / consistent across the application
+$globals = OEGlobalsBag::getInstance();
+$pickerUrl = $globals->getWebRoot() . '/public/js/cdr_rule_picker.js?v=' . urlencode($globals->getString('v_js_includes'));
+echo Header::setupAssets(['select2', 'select2-translated'])
+    . '<script type="module" src="' . attr($pickerUrl) . '"></script>';
 ?>
-
-<link rel="stylesheet" href="<?php echo OEGlobalsBag::getInstance()->get('assets_static_relative') . '/jquery-ui-themes/themes/ui-lightness/jquery-ui.min.css'; ?>" />
-<link rel="stylesheet" href="<?php Common::css_src('cdr-multiselect/common.css') ?>" />
-<link rel="stylesheet" href="<?php Common::css_src('cdr-multiselect/ui.multiselect.css') ?>" />
 <link rel="stylesheet" href="<?php Common::css_src('cdr-multiselect/plans_config.css') ?>" />
-
-<script src="<?php Common::js_src('cdr-multiselect/jquery.min.js') ?>"></script>
-<script src="<?php Common::js_src('cdr-multiselect/jquery-ui.min.js') ?>"></script>
-<script src="<?php Common::js_src('cdr-multiselect/plugins/localisation/jquery.localisation-min.js') ?>"></script>
-<script src="<?php Common::js_src('cdr-multiselect/plugins/scrollTo/jquery.scrollTo-min.js') ?>"></script>
-<script src="<?php Common::js_src('cdr-multiselect/ui.multiselect.js?v=' . OEGlobalsBag::getInstance()->get('v_js_includes')) ?>"></script>
-<script>
-    // Below variables are to be used in the javascript for the cdr-multiselect(from cdr-multiselect/locale/ui-multiselect-cdr.js)
-    $.extend($.ui.multiselect.locale, {
-        addAll:<?php echo xlj('Add all rules to plan'); ?>,
-        removeAll:<?php echo xlj('Remove all rules from plan'); ?>,
-        itemsCount:<?php echo xlj('rules already in plan'); ?>
-    });
-</script>
-
-<script src="<?php Common::js_src('list.js') ?>"></script>
-<script src="<?php Common::js_src('jQuery.fn.sortElements.js') ?>"></script>
 
 <script>
     $(function () {
@@ -122,21 +104,10 @@ use OpenEMR\Core\OEGlobalsBag;
                 is_new_plan = true;
             }
 
-            var new_selected = new Array;
-            var new_unselected = new Array;
-
-            $('#cdr_rules_select option').each(function () {
-                if ($(this).attr('selected') && ($(this).attr('init_value') == 'not-selected')) {
-                    new_selected.push($(this).val());
-
-                } else if (!$(this).attr('selected') && ($(this).attr('init_value') == 'selected')) {
-                    new_unselected.push($(this).val());
-                }
-
-            });
+            const ruleChanges = window.cdrRulePicker.getChanges(document.getElementById('cdr_rules'));
 
             //Validate
-            if (new_selected.length == 0 && new_unselected.length == 0) {
+            if (ruleChanges.added.length === 0 && ruleChanges.removed.length === 0) {
                 alert(<?php echo xlj('No Changes Detected'); ?>);
                 return;
             } else if (is_new_plan && plan_name.length == 0) {
@@ -154,8 +125,8 @@ use OpenEMR\Core\OEGlobalsBag;
             var postData =
                 {
                     "plan_id": plan_id,
-                    "added_rules": new_selected,
-                    "removed_rules": new_unselected,
+                    "added_rules": ruleChanges.added,
+                    "removed_rules": ruleChanges.removed,
                     "plan_name": plan_name
                 }
             var dataString = JSON.stringify(postData);
@@ -166,7 +137,7 @@ use OpenEMR\Core\OEGlobalsBag;
                 if (obj.status_code == '000') {
                     //Success
                     if (is_new_plan) {
-                        $('<option id="' + jsAttr(obj.plan_id) + '" value="' + jsAttr(obj.plan_id) + '">' + jsText(obj.plan_title) + '</option>').insertAfter('#select_plan').insertBefore('#divider').attr("selected", "selected");
+                        $('<option id="' + jsAttr(obj.plan_id) + '" value="' + jsAttr(obj.plan_id) + '">' + jsText(obj.plan_title) + '</option>').insertAfter('#select_plan').insertBefore('#divider').prop('selected', $('#cdr-plans-select').val() === 'add_new_plan');
                         plan_id = obj.plan_id;
 
                         alert(<?php echo xlj('Plan Added Successfully'); ?>);
@@ -175,8 +146,11 @@ use OpenEMR\Core\OEGlobalsBag;
                         alert(<?php echo xlj('Plan Updated Successfully'); ?>);
                     }
 
-                    $loadRules(plan_id, 0);
-
+                    // Leave the page alone if another plan was selected while this one saved.
+                    if ($('#cdr-plans-select').find('option:selected').attr('id') === plan_id) {
+                        $loadRules(plan_id, 0);
+                        return;
+                    }
                 } else if (obj.status_code == '001') {
                     alert(<?php echo xlj('Unknown Error'); ?>);
 
@@ -212,7 +186,8 @@ use OpenEMR\Core\OEGlobalsBag;
     });
 
     $loadRules = function (selected_plan, selected_plan_pid) {
-        $("#cdr_rules").empty(selected_plan);
+        const container = document.getElementById('cdr_rules');
+        const isLatest = window.cdrRulePicker.startLoad(container);
         $('#new_plan_container').empty();
 
         if (selected_plan != 'select_plan') {
@@ -228,54 +203,37 @@ use OpenEMR\Core\OEGlobalsBag;
                 $newPlan();
 
             } else {
-                $loadPlanStatus(selected_plan, selected_plan_pid);
+                $loadPlanStatus(selected_plan, selected_plan_pid, isLatest);
             }
 
-            $.post
-            (
+            $.post(
                 'index.php?action=ajax!getRulesInAndNotInPlan&plan_id=' + encodeURIComponent(selected_plan)
             ).done(function (data) {
-                $('#cdr_rules').append('<select id="cdr_rules_select" class="multiselect" multiple="multiple" name="cdr_rules_select[]"/>');
-
-                $.each(data, function (idx, obj) {
-                    if (obj.selected == "true") {
-                        $("#cdr_rules_select").append(
-                            $('<option value="' + jsAttr(obj.rule_id) + '" selected="selected" init_value="selected">' + jsText(obj.rule_title) + '</option>')
-                        );
-                    } else {
-                        $("#cdr_rules_select").append(
-                            $('<option value="' + jsAttr(obj.rule_id) + '" init_value="not-selected">' + jsText(obj.rule_title) + '</option>')
-                        );
-                    }
-                });
-
-                $("#cdr_rules_select").multiselect({dividerLocation: 0.45});
-                $("body").removeClass("loading");
+                if (isLatest()) { window.cdrRulePicker.mount(container, data); }
+            }).fail(function (jqXHR, textStatus) { if (isLatest()) { $reportError(jqXHR, textStatus); } }).always(function () {
+                if (isLatest()) { $("body").removeClass("loading"); }
             });
         } else {
+            $("body").removeClass("loading");
             $("#cdr_hide_show-div").hide();
             $("#delete_plan").hide();
         }
     }
 
-    $loadPlanStatus = function (selected_plan, selected_plan_pid) {
-        $.post
-        (
+    $reportError = function (jqXHR, textStatus) {
+        console.log(textStatus);
+        alert(<?php echo xlj('Error'); ?>);
+    }
+
+    $loadPlanStatus = function (selected_plan, selected_plan_pid, isLatest) {
+        $.post(
             'index.php?action=ajax!getPlanStatus&plan_id=' + encodeURIComponent(selected_plan)
             + '&plan_pid=' + encodeURIComponent(selected_plan_pid)
         ).done(function (obj) {
-
-            if (obj.is_plan_active) {
-                $activatePlan();
-            } else {
-                $deactivatePlan();
+            if (isLatest()) {
+                if (obj.is_plan_active) { $activatePlan(); } else { $deactivatePlan(); }
             }
-
-        }).fail(function (jqXHR, textStatus) {
-            console.log(textStatus);
-            alert(<?php echo xlj('Error'); ?>);
-        });
-
+        }).fail(function (jqXHR, textStatus) { if (isLatest()) { $reportError(jqXHR, textStatus); } });
     }
 
     $newPlan = function () {
@@ -314,10 +272,7 @@ use OpenEMR\Core\OEGlobalsBag;
             if (obj == '002') {
                 alert(<?php echo xlj('Plan Status Failed to Change'); ?>);
             }
-        }).fail(function (jqXHR, textStatus) {
-            console.log(textStatus);
-            alert(<?php echo xlj('Error'); ?>);
-        });
+        }).fail($reportError);
     }
 
     $activatePlan = function () {
@@ -366,7 +321,7 @@ use OpenEMR\Core\OEGlobalsBag;
             </div>
             <br />
             <div id="cdr-rules_cont">
-                <div id="cdr_rules" class="cdr-rules-class"></div>
+                <div id="cdr_rules" class="cdr-rules-class" data-add-all="<?php echo xla('Add all rules to plan'); ?>" data-remove-all="<?php echo xla('Remove all rules from plan'); ?>" data-count-label="<?php echo xla('rules already in plan'); ?>"></div>
                 <div id="cdr_buttons_div" class="cdr-buttons-class btn-group my-1">
                     <button id='cdr-button-cancel' class="btn btn-secondary"><?php echo xlt('Cancel'); ?></button>
                     <button id='cdr-button-submit' class="btn btn-primary"><?php echo xlt('Submit'); ?></button>

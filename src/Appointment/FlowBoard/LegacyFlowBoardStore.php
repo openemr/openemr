@@ -137,7 +137,7 @@ final readonly class LegacyFlowBoardStore implements FlowBoardStore
     public function createArrivalEncounter(FlowBoardAppointment $appointment): int
     {
         if ($this->encounterCheck === null) {
-            throw new \LogicException('Creating the arrival encounter needs the calendar\'s encounter check');
+            throw new \LogicException("Creating the arrival encounter needs the calendar's encounter check");
         }
         $encounter = ($this->encounterCheck)(
             $appointment->patientId,

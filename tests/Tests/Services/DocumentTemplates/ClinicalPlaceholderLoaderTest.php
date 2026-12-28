@@ -214,7 +214,7 @@ final class ClinicalPlaceholderLoaderTest extends TestCase
 
     public function testRendererEncodesQuotesInClinicalValues(): void
     {
-        $primary = $this->user('', 'Pat', '', 'O\'Neil', 'Say "Ah"');
+        $primary = $this->user('', 'Pat', '', "O'Neil", 'Say "Ah"');
         $this->patient($primary);
 
         $html = $this->renderer($primary)->doRender(

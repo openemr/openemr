@@ -104,6 +104,7 @@
     "react": "15.7.0",
     "react-dom": "15.7.0",
     "select2": "4.2.0",
+    "signature_pad": "4.0.4",
     "sortablejs": "1.15.7",
     "summernote": "0.9.1",
     "utif2": "4.1.0",

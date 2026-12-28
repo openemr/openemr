@@ -83,7 +83,7 @@ class FhirQuestionnaireResponseService extends FhirServiceBase implements
     /**
      * @param mixed $openEmrRecord
      */
-    public function insertOpenEMRRecord($openEmrRecord): ProcessingResult
+    protected function insertOpenEMRRecord($openEmrRecord): ProcessingResult
     {
         return $this->getWriteService()->insertOpenEMRRecord($openEmrRecord);
     }
@@ -91,7 +91,7 @@ class FhirQuestionnaireResponseService extends FhirServiceBase implements
     /**
      * @param array<array-key, mixed> $updatedOpenEMRRecord
      */
-    public function updateOpenEMRRecord($fhirResourceId, $updatedOpenEMRRecord): ProcessingResult
+    protected function updateOpenEMRRecord($fhirResourceId, $updatedOpenEMRRecord): ProcessingResult
     {
         return $this->getWriteService()->updateOpenEMRRecord($fhirResourceId, $updatedOpenEMRRecord);
     }

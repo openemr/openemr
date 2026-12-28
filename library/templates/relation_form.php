@@ -59,7 +59,6 @@ try {
 
         // Transfer records to an array
         foreach ($relatedPersonRecords as $record) {
-
             // Get target person's contact record
             $targetId = $record['person_id'];
             $targetContact = $contactService->getOrCreateForEntity('person', $targetId);

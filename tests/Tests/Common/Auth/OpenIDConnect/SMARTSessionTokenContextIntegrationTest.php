@@ -413,10 +413,12 @@ final class SMARTSessionTokenContextIntegrationTest extends TestCase
         $combinedEntity = new class implements UserEntityInterface, ClaimSetInterface {
             public function getIdentifier(): string
             {
-                return 'workflow-user-id'; }
+                return 'workflow-user-id';
+            }
             public function getClaims(): array
             {
-                return ['sub' => 'workflow-user-id']; }
+                return ['sub' => 'workflow-user-id'];
+            }
         };
 
         $this->identityProvider->method('getUserEntityByIdentifier')
@@ -479,10 +481,12 @@ final class SMARTSessionTokenContextIntegrationTest extends TestCase
         $combinedEntity = new class implements UserEntityInterface, ClaimSetInterface {
             public function getIdentifier(): string
             {
-                return 'standalone-user-id'; }
+                return 'standalone-user-id';
+            }
             public function getClaims(): array
             {
-                return ['sub' => 'standalone-user-id']; }
+                return ['sub' => 'standalone-user-id'];
+            }
         };
 
         $this->identityProvider->method('getUserEntityByIdentifier')

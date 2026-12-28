@@ -52,14 +52,14 @@ final class AuthorizationLogoutFullFlowTest extends TestCase
         if (getenv('OPENEMR_ALLOW_OAUTH_HTTPS_SKIP') === '1') {
             $this->markTestSkipped(
                 'Skipping per OPENEMR_ALLOW_OAUTH_HTTPS_SKIP=1 — this runner is known to be'
-                . ' unable to serve OpenEMR\'s Secure-cookie OAuth session (typically php -S over HTTP).'
+                . " unable to serve OpenEMR's Secure-cookie OAuth session (typically php -S over HTTP)."
             );
         }
         $probe = $this->buildClient()->get($this->baseUrl . '/');
         if ($probe->getHeaderLine('Server') === '') {
             $message = 'OAuth flow requires a webserver that carries session cookies with the Secure flag'
                 . ' (Apache/nginx). Server did not respond with a Server header, so this looks like'
-                . ' PHP\'s built-in webserver (php -S) or similar stripped-down setup.';
+                . " PHP's built-in webserver (php -S) or similar stripped-down setup.";
             if (getenv('CI') !== false) {
                 self::fail($message . ' In CI this is a hard failure — a real webserver runner unexpectedly'
                     . ' stopped emitting the Server header, which would silently disable this test if we only'
@@ -289,7 +289,7 @@ final class AuthorizationLogoutFullFlowTest extends TestCase
             // the property is untestable here — flag it so the gap is visible.
             self::fail(
                 'Token response did not include a refresh_token even though offline_access was requested.'
-                . ' Verify the OAuth server\'s offline_access support or drop the refresh_token assertion.'
+                . " Verify the OAuth server's offline_access support or drop the refresh_token assertion."
             );
         }
     }

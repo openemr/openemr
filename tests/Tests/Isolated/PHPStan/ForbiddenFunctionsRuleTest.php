@@ -43,7 +43,7 @@ final class ForbiddenFunctionsRuleTest extends RuleTestCase
 
     public function testFlagsBase64DecodeAndLeavesBase64ClassAlone(): void
     {
-        $message = 'Use ParagonIE\ConstantTime\Base64::decode() instead of base64_decode(), which returns false on bad input in strict mode and silently drops invalid characters otherwise.';
+        $message = 'Use ' . \ParagonIE\ConstantTime\Base64::class . '::decode() instead of base64_decode(), which returns false on bad input in strict mode and silently drops invalid characters otherwise.';
         $tip = 'Base64::decode($s, true) throws RangeException on bad input, including whitespace, which base64_decode() skips.';
         $this->analyse(
             [__DIR__ . '/data/forbidden_functions_base64_usage.php'],
@@ -66,17 +66,17 @@ final class ForbiddenFunctionsRuleTest extends RuleTestCase
             [__DIR__ . '/data/forbidden_functions_preg_usage.php'],
             [
                 [
-                    'Use Composer\Pcre\Preg::split() instead of preg_split(), which signals errors by returning false or null.',
+                    'Use ' . \Composer\Pcre\Preg::class . '::split() instead of preg_split(), which signals errors by returning false or null.',
                     30,
                     $tip,
                 ],
                 [
-                    'Use Composer\Pcre\Preg::replace() instead of preg_replace(), which signals errors by returning false or null.',
+                    'Use ' . \Composer\Pcre\Preg::class . '::replace() instead of preg_replace(), which signals errors by returning false or null.',
                     31,
                     $tip,
                 ],
                 [
-                    'Use Composer\Pcre\Preg::match() instead of preg_match(), which signals errors by returning false or null.',
+                    'Use ' . \Composer\Pcre\Preg::class . '::match() instead of preg_match(), which signals errors by returning false or null.',
                     32,
                     $tip,
                 ],
@@ -86,7 +86,7 @@ final class ForbiddenFunctionsRuleTest extends RuleTestCase
 
     public function testFlagsFilterInputFunctionsAndLeavesRequestBagsAlone(): void
     {
-        $tip = 'Get the request with OpenEMR\Common\Http\CurrentRequest::get(), or take one as a constructor parameter. INPUT_GET -> $request->query, INPUT_POST -> $request->request, INPUT_COOKIE -> $request->cookies, INPUT_SERVER -> $request->server. getInt() and getString() throw BadRequestException on an array or a malformed value.';
+        $tip = 'Get the request with ' . \OpenEMR\Common\Http\CurrentRequest::class . '::get(), or take one as a constructor parameter. INPUT_GET -> $request->query, INPUT_POST -> $request->request, INPUT_COOKIE -> $request->cookies, INPUT_SERVER -> $request->server. getInt() and getString() throw BadRequestException on an array or a malformed value.';
         $this->analyse(
             [__DIR__ . '/data/forbidden_functions_filter_input_usage.php'],
             [

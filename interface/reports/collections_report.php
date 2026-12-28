@@ -1049,47 +1049,47 @@ if (!empty($_POST['form_refresh']) || !empty($_POST['form_export']) || !empty($_
    <thead class='thead-light'>
         <?php if ($show_insurance) { ?>
     <th>&nbsp;<?php echo xlt('Insurance')?></th>
-    <?php } ?>
+        <?php } ?>
         <?php if (!$is_ins_summary) { ?>
     <th>&nbsp;<?php echo xlt('Name')?></th>
-    <?php } ?>
+        <?php } ?>
         <?php if ($form_cb_ssn) { ?>
     <th>&nbsp;<?php echo xlt('SSN')?></th>
-    <?php } ?>
+        <?php } ?>
         <?php if ($form_cb_dob) { ?>
     <th>&nbsp;<?php echo xlt('DOB')?></th>
-    <?php } ?>
+        <?php } ?>
         <?php if ($form_cb_pubpid) { ?>
     <th>&nbsp;<?php echo xlt('ID')?></th>
-    <?php } ?>
+        <?php } ?>
         <?php if ($form_cb_policy) { ?>
     <th>&nbsp;<?php echo xlt('Policy')?></th>
-    <?php } ?>
+        <?php } ?>
         <?php if ($form_cb_group_number) { ?>
     <th>&nbsp;<?php echo xlt('Group Number')?></th>
-    <?php } ?>
+        <?php } ?>
         <?php if ($form_cb_phone) { ?>
     <th>&nbsp;<?php echo xlt('Phone')?></th>
-    <?php } ?>
+        <?php } ?>
         <?php if ($form_cb_city) { ?>
     <th>&nbsp;<?php echo xlt('City')?></th>
-    <?php } ?>
+        <?php } ?>
         <?php if ($show_primary) { ?>
     <th>&nbsp;<?php echo xlt('Primary Ins')?></th>
-    <?php } ?>
+        <?php } ?>
         <?php if ($form_provider) { ?>
     <th>&nbsp;<?php echo xlt('Provider')?></th>
-    <?php } ?>
+        <?php } ?>
         <?php if ($form_cb_referrer) { ?>
     <th>&nbsp;<?php echo xlt('Referrer')?></th>
-    <?php } ?>
+        <?php } ?>
         <?php if (!$is_ins_summary) { ?>
     <th>&nbsp;<?php echo xlt('Invoice') ?></th>
     <th>&nbsp;<?php echo xlt('Svc Date') ?></th>
             <?php if ($form_cb_adate) { ?>
     <th>&nbsp;<?php echo xlt('Act Date')?></th>
-    <?php } ?>
-    <?php } ?>
+            <?php } ?>
+        <?php } ?>
         <th align="right"><?php echo xlt('Charge') ?>&nbsp;</th>
         <th align="right"><?php echo xlt('Adjust') ?>&nbsp;</th>
         <th align="right"><?php echo xlt('Paid') ?>&nbsp;</th>
@@ -1114,14 +1114,14 @@ if (!empty($_POST['form_refresh']) || !empty($_POST['form_export']) || !empty($_
         ?>
         <?php if ($form_cb_idays) { ?>
   <th align="right"><?php echo xlt('Aging Days')?>&nbsp;</th>
-    <?php } ?>
+        <?php } ?>
         <?php if (!$is_ins_summary) { ?>
   <th align="center"><?php echo xlt('Prv') ?></th>
   <th align="center"><?php echo xlt('Sel') ?></th>
-<?php } ?>
+        <?php } ?>
         <?php if ($form_cb_err) { ?>
   <th>&nbsp;<?php echo xlt('Error')?></th>
-<?php } ?>
+        <?php } ?>
  </thead>
 
         <?php
@@ -1257,7 +1257,7 @@ if (!empty($_POST['form_refresh']) || !empty($_POST['form_export']) || !empty($_
   <td class='detail'>
    &nbsp;<?php echo text(oeFormatShortDate($row['aging_date'])); ?>
   </td>
-<?php } // end $form_cb_adate ?>
+            <?php } // end $form_cb_adate ?>
   <td class="detail" align="left">
             <?php echo text(FormatMoney::getBucks($row['charges'])) ?>&nbsp;
   </td>

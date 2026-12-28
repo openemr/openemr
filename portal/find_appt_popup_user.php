@@ -174,7 +174,6 @@ $slotsperday = (int)(60 * 60 * 24 / $slotsecs);
 //
 $providerid = $_REQUEST['providerid'] ?? '';
 if ($providerid) {
-
     // Create and initialize the slot array. Values are bit-mapped:
     //   bit 0 = in-office occurs here
     //   bit 1 = out-of-office occurs here
@@ -349,13 +348,15 @@ if ($providerid) {
 
                         $utime = ($slotbase + $i) * $slotsecs;
                         // Honor Admin -> Config -> Calendar start/end hours.
-                        if (!ConfiguredScheduleHours::containsSlot(
-                            $utime,
-                            $catslots,
-                            $slotsecs,
-                            $scheduleStartHour,
-                            $scheduleEndHour
-                        )) {
+                        if (
+                            !ConfiguredScheduleHours::containsSlot(
+                                $utime,
+                                $catslots,
+                                $slotsecs,
+                                $scheduleStartHour,
+                                $scheduleEndHour
+                            )
+                        ) {
                             continue;
                         }
                         $thisdate = date("Y-m-d", $utime);

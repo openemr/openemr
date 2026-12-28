@@ -75,8 +75,9 @@ if (IS_DASHBOARD) {
 
 function getAuthPortalUsers(): array
 {
-    $resultpd = $resultusers = $resultpatients = [];
-
+    $resultpd = [];
+    $resultusers = [];
+    $resultpatients = [];
     if (IS_DASHBOARD) { // admin can mail anyone
         $authusers = sqlStatement("SELECT users.username as userid,
  CONCAT(users.fname,' ',users.lname) as username, 'user' as type FROM users WHERE active = 1 AND portal_user = 1");

@@ -64,7 +64,8 @@ class HttpRestRouteHandlerTest extends TestCase
         $restRouteHandler = new HttpRestRouteHandler($kernel);
         $controller = static fn(HttpRestRequest $request): HttpRestRequest => $request;
         $restRouteHandler->dispatch([
-            'GET /' . $resource . '-2' => function (): void {}
+            'GET /' . $resource . '-2' => function (): void {
+            }
             ,'GET /' . $resource => $controller
         ], $request);
         $dispatchedController = $request->attributes->get("_controller");
@@ -72,7 +73,8 @@ class HttpRestRouteHandlerTest extends TestCase
         $this->assertSame($request, $dispatchedController(), "Controller should be set correctly for the route");
     }
 
-    public function testDispatchWithOperation(): void {
+    public function testDispatchWithOperation(): void
+    {
         $resource = '';
         $path = '$bulkdata-status';
         $request = HttpRestRequest::create('/' . $path, 'GET');

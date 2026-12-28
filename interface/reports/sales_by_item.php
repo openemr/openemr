@@ -108,7 +108,7 @@ function salesByItemLineItem(int $patient_id, int $encounter_id, string $rowcat,
   <td>
   &nbsp;
   </td>
-    <?php } ?>
+                <?php } ?>
   <td class="text-right">
    &nbsp;
   </td>
@@ -147,7 +147,7 @@ function salesByItemLineItem(int $patient_id, int $encounter_id, string $rowcat,
   <td>
    &nbsp;
   </td>
-    <?php } ?>
+                <?php } ?>
   <td class="text-right">
    &nbsp;
   </td>
@@ -208,17 +208,17 @@ function salesByItemLineItem(int $patient_id, int $encounter_id, string $rowcat,
   <td>
    &nbsp;
   </td>
-        <?php } ?>
+            <?php } ?>
             <?php if (OEGlobalsBag::getInstance()->get('sales_report_invoice') == 1 || OEGlobalsBag::getInstance()->get('sales_report_invoice') == 2) { ?>
   <td>
                 <?php echo text($pat_name); ?>
   </td>
-        <?php } ?>
+            <?php } ?>
   <td class="detail">
             <?php if (OEGlobalsBag::getInstance()->get('sales_report_invoice') == 0 || OEGlobalsBag::getInstance()->get('sales_report_invoice') == 2) { ?>
    <a href='../patient_file/pos_checkout.php?ptid=<?php echo attr_url($patient_id); ?>&enc=<?php echo attr_url($encounter_id); ?>' target='_blank' rel='noopener'>
                 <?php echo text($invnumber); ?></a>
-    <?php }
+            <?php }
 
             if (OEGlobalsBag::getInstance()->get('sales_report_invoice') == 1) {
                 echo text($patient_id);
@@ -229,7 +229,7 @@ function salesByItemLineItem(int $patient_id, int $encounter_id, string $rowcat,
   <td>
    &nbsp;
   </td>
-        <?php } ?>
+            <?php } ?>
       <td class="text-right">
             <?php echo text($qty); ?>
       </td>
@@ -473,7 +473,7 @@ if (!empty($_POST['form_csvexport'])) {
   <th>
    &nbsp;
   </th>
-    <?php } ?>
+        <?php } ?>
  <th>
         <?php
         if (OEGlobalsBag::getInstance()->get('sales_report_invoice') == 0) {
@@ -639,7 +639,7 @@ if (!empty($_POST['form_refresh']) || !empty($_POST['form_csvexport'])) {
   <td>
    &nbsp;
   </td>
-    <?php } ?>
+        <?php } ?>
   <td class="text-right">
    &nbsp;
   </td>
@@ -663,7 +663,7 @@ if (!empty($_POST['form_refresh']) || !empty($_POST['form_csvexport'])) {
   <td>
    &nbsp;
   </td>
-    <?php } ?>
+        <?php } ?>
   <td class="text-right">
    &nbsp;
   </td>
@@ -683,7 +683,7 @@ if (!empty($_POST['form_refresh']) || !empty($_POST['form_csvexport'])) {
   <td>
    &nbsp;
   </td>
-    <?php } ?>
+        <?php } ?>
   <td class="text-right">
    &nbsp;
   </td>

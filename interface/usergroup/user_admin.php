@@ -196,7 +196,7 @@ function submitform() {
       alert(alertMsg);
       return false;
     }
-    <?php } ?>
+        <?php } ?>
 
     if (flag === 0) {
         let post_url = $("#user_form").attr("action");
@@ -327,7 +327,7 @@ function toggle_password() {
 <TR>
     <TD style="width:180px;"><span class=text></span></TD>
     <TD style="width:270px;"></td>
-    <TD style="width:200px;"><span class=text><?php echo xlt('User\'s New Password'); ?>: </span></TD>
+    <TD style="width:200px;"><span class=text><?php echo xlt("User's New Password"); ?>: </span></TD>
     <TD class='text' style="width:280px;">
         <input type='password' id=clearPass name=clearPass style="width:150px;"  class="form-control" value="">
         <input type="checkbox" id="togglePass" name="togglePass" onclick="toggle_password()" style="margin: .5rem 0 1rem;">

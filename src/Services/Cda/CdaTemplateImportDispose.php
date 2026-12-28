@@ -1081,8 +1081,9 @@ class CdaTemplateImportDispose
         if (empty($pres_array)) {
             return;
         }
-
-        $oid_route = $unit_option_id = $oidu_unit = '';
+        $oid_route = '';
+        $unit_option_id = '';
+        $oidu_unit = '';
         foreach ($pres_array as $value) {
             $provider_id = null;
             $res_query_sel_users = [];
@@ -1214,8 +1215,8 @@ class CdaTemplateImportDispose
                 $q_insert = "INSERT INTO list_options (list_id,option_id,title,activity) VALUES (?,?,?,?)";
                 QueryUtils::sqlStatementThrowException($q_insert, ['drug_form', $oidu_unit, $value['dose_unit'], 1]);
             }
-
-            $res_q_sel_pres_cnt = $res_q_sel_pres_r_cnt = null; // to avoid php8 warnings
+            $res_q_sel_pres_cnt = null;
+            $res_q_sel_pres_r_cnt = null; // to avoid php8 warnings
             if (!empty($value['extension'])) {
                 $q_sel_pres = "SELECT *
                          FROM prescriptions
@@ -2188,7 +2189,7 @@ class CdaTemplateImportDispose
         $stored = $insuranceData->search(['type' => 'primary', 'pid' => $pid])->getData()[0] ?? null;
         if (is_array($stored) && self::hasEnteredDetails($stored)) {
             // Someone entered or completed this policy: the document's payer doesn't replace theirs.
-            ServiceContainer::getLogger()->info('QRDA import: the patient\'s primary policy was entered in OpenEMR, so it is kept', ['pid' => $pid]);
+            ServiceContainer::getLogger()->info("QRDA import: the patient's primary policy was entered in OpenEMR, so it is kept", ['pid' => $pid]);
             return;
         }
 

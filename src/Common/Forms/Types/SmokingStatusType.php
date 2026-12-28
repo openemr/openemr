@@ -21,8 +21,8 @@ namespace OpenEMR\Common\Forms\Types;
 
 use OpenEMR\Common\Layouts\LayoutsUtils;
 
-class SmokingStatusType implements IOptionFormType {
-
+class SmokingStatusType implements IOptionFormType
+{
     const OPTIONS_TYPE_INDEX = 32;
 
 
@@ -375,7 +375,7 @@ class SmokingStatusType implements IOptionFormType {
 
     protected function smokingDetailsDisabled(string $restype, string $field_id): bool
     {
-        return in_array($restype, ["never" . $field_id, "not_applicable" . $field_id]);
+        return in_array($restype, ["never" . $field_id, "not_applicable" . $field_id], true);
     }
 
     private function buildFormViewSmokerPacksPerDay(string $defaultDisplayClassname, int $smokingQuantity, string $field_id, ?string $smallform, string $lbfonchange, string $disabled): string|false
@@ -441,5 +441,4 @@ class SmokingStatusType implements IOptionFormType {
         $smokingQuantity = intval($tmp[self::COLUMN_TOBACCO_INDEX_SMOKING_PACK_COUNT] ?? 0);
         return [$smokingQuantity, $resnote, $restype, $resdate, $reslist];
     }
-
 }

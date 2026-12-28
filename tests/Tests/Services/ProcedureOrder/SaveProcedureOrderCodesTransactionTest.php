@@ -95,17 +95,28 @@ class SaveProcedureOrderCodesTransactionTest extends TestCase
             . "BEGIN IF NEW.procedure_order_id = " . self::ORDER_ID . " THEN "
             . "SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Injected order update failure'; END IF; END"
         );
+        $this->expectException(SqlQueryException::class);
         try {
-            $this->expectException(SqlQueryException::class);
-            try {
-                saveProcedureOrderCodes(self::ORDER_ID, $this->post('8 hours', '21'));
-            } finally {
-                $this->assertSame(['FAST=12 hours', 'GEST=143'], $this->savedAnswers());
-                $this->assertFalse(QueryUtils::isInTransaction(), 'Rollback must finish before returning to the caller');
-            }
+            saveProcedureOrderCodes(self::ORDER_ID, $this->post('8 hours', '21'));
         } finally {
-            QueryUtils::sqlStatementThrowException('DROP TRIGGER test_qoe_txn_failure');
+            $this->assertSame(['FAST=12 hours', 'GEST=143'], $this->savedAnswers());
+            $this->assertFalse(QueryUtils::isInTransaction(), 'Rollback must finish before returning to the caller');
         }
+    }
+
+    #[Test]
+    public function setupRecoversATriggerLeftByAnInterruptedRun(): void
+    {
+        QueryUtils::sqlStatementThrowException(
+            "CREATE TRIGGER test_qoe_txn_failure BEFORE UPDATE ON procedure_order_code FOR EACH ROW "
+            . "SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Leftover interrupted-run trigger'"
+        );
+
+        $this->setUp();
+        saveProcedureOrderCodes(self::ORDER_ID, $this->post('8 hours', '21'));
+
+        $this->assertSame(['FAST=8 hours', 'GEST=150'], $this->savedAnswers());
+        $this->assertFalse(QueryUtils::isInTransaction());
     }
 
     /**
@@ -145,6 +156,7 @@ class SaveProcedureOrderCodesTransactionTest extends TestCase
 
     private function removeRows(): void
     {
+        QueryUtils::sqlStatementThrowException('DROP TRIGGER IF EXISTS test_qoe_txn_failure');
         foreach (['procedure_answers', 'procedure_specimen', 'procedure_order_code'] as $table) {
             QueryUtils::sqlStatementThrowException("DELETE FROM $table WHERE procedure_order_id = ?", [self::ORDER_ID]);
         }

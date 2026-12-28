@@ -780,6 +780,14 @@ When an operation is scoped to a facility or tenant, encode that scope in the
 type (e.g., a scoped repository) rather than relying on runtime checks scattered
 through the codebase.
 
+## Clinical Changes
+
+Keep a change to what clinical information people see, enter, exchange, or act on
+out of a pull request that fixes other bugs or refactors. Clinical changes wait
+for a medical informatics reviewer, and a mixed pull request makes everything in
+it wait too. See
+[Keep Clinical Changes Separate](CONTRIBUTING.md#keep-clinical-changes-separate).
+
 ## Commit Messages
 
 Follow [Conventional Commits](https://www.conventionalcommits.org/):

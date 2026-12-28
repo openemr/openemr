@@ -23,7 +23,6 @@
 
 require_once("../globals.php");
 require_once(\OpenEMR\Core\OEGlobalsBag::getInstance()->getSrcDir() . "/options.inc.php");
-require_once("../../custom/code_types.inc.php");
 
 use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclMain;
@@ -334,11 +333,13 @@ $form_proc_code = $tmp_code_array[1] ?? null;
                 dlgopen(url,'','modal-full',700,false,'', {
                 sizeHeight: 'full',
                 onClosed: 'reSubmit'
-            }); <?php } else { // keep era page up so can check on other remits ?>
+            });
+            <?php } else { // keep era page up so can check on other remits ?>
                 dlgopen(url,'','modal-full',700,false,'', {
                 sizeHeight: 'full',
                 onClosed: ''
-            }); <?php } ?>
+            });
+            <?php } ?>
         }
     </script>
 </head>

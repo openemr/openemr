@@ -126,7 +126,7 @@ if ($_POST !== []) {
         } else {
       // --------- echo javascript
             echo '<html><body>'
-            . "<script src=\"" . OEGlobalsBag::getInstance()->getWebRoot() . "/interface/main/tabs/js/include_opener.js?v=" . attr_url(OEGlobalsBag::getInstance()->getString('v_js_includes')) . "\"></script>"
+            . '<script src="' . OEGlobalsBag::getInstance()->getWebRoot() . "/interface/main/tabs/js/include_opener.js?v=" . attr_url(OEGlobalsBag::getInstance()->getString('v_js_includes')) . '"></script>'
             . '<script>';
       // ------------ 1) refresh parent window this updates if sent to self
             echo '  if (opener && !opener.closed && opener.updateme) opener.updateme("new");';

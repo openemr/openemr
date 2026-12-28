@@ -13,6 +13,7 @@
 use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Common\Uuid\UuidRegistry;
+use OpenEMR\Services\ProcedureOrder\ProcedureOrderAnswerReplacement;
 
 /**
  * Save or update procedure order codes with UUID preservation and sequence tracking,
@@ -24,13 +25,7 @@ use OpenEMR\Common\Uuid\UuidRegistry;
  */
 function saveProcedureOrderCodes($formid, $postData): array
 {
-    // The answers are deleted and written again, so the delete and every write
-    // after it commit together: statements throw on failure so the rollback
-    // finishes before the request ends. The transactions saveProcedureAnswers()
-    // opens join this one instead of committing it.
-    return QueryUtils::inOuterTransaction(function () use ($formid, $postData): array {
-        QueryUtils::sqlStatementThrowException("DELETE FROM procedure_answers WHERE procedure_order_id = ?", [$formid]);
-
+    return (new ProcedureOrderAnswerReplacement())->save($formid, function () use ($formid, $postData): array {
         // Track existing order codes by sequence
         $existingCodes = [];
         $existingQuery = QueryUtils::sqlStatementThrowException(
@@ -110,13 +105,17 @@ function saveProcedureOrderCodes($formid, $postData): array
                 $order_seq = $existing_seq;
             } else {
                 // INSERT new record - get next sequence
-                $order_seq = (int) QueryUtils::fetchSingleValue(
+                $next_seq = QueryUtils::fetchSingleValue(
                     "SELECT IFNULL(MAX(procedure_order_seq), 0) + 1 AS seq
                      FROM procedure_order_code
                      WHERE procedure_order_id = ?",
                     'seq',
                     [$formid]
                 );
+                if (!is_numeric($next_seq)) {
+                    throw new \UnexpectedValueException('Could not read the next procedure order sequence');
+                }
+                $order_seq = (int) $next_seq;
 
                 insertProcedureOrderCode($formid, $order_seq, $orderCodeData, $ptid);
                 $processedSequences[] = $order_seq;

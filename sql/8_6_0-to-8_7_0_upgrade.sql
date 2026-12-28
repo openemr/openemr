@@ -624,3 +624,38 @@ INSERT INTO `list_options` (`list_id`, `option_id`, `title`, `seq`, `is_default`
 #IfMissingColumn users_secure force_new_password
 ALTER TABLE `users_secure` ADD `force_new_password` tinyint(1) NOT NULL DEFAULT 0 COMMENT 'When 1, an administrator requires this user to choose a new password at next sign-in';
 #EndIf
+
+-- v_database 609: revoking all of an API client's tokens stops token requests already in flight.
+#IfMissingColumn oauth_clients token_version
+ALTER TABLE `oauth_clients` ADD `token_version` int(10) unsigned NOT NULL DEFAULT 0 COMMENT 'Raised when all of this client''s tokens are revoked, so a token request already in flight can''t save new ones';
+#EndIf
+
+#IfNotIndex api_token api_token_usr_client_idx
+CREATE INDEX `api_token_usr_client_idx` ON `api_token` (`client_id`, `user_id`);
+#EndIf
+
+#IfNotIndex api_token api_token_user_idx
+CREATE INDEX `api_token_user_idx` ON `api_token` (`user_id`);
+#EndIf
+
+#IfNotIndex api_refresh_token api_refresh_token_user_idx
+CREATE INDEX `api_refresh_token_user_idx` ON `api_refresh_token` (`user_id`);
+#EndIf
+
+-- v_database 610: the CCR import module is gone. Its row in modules goes last, and only once nothing
+-- refers to it, so running the upgrade again finishes a cleanup that stopped or failed part way.
+-- CCR and CCD imports that still wait for review keep their audit_master rows (types 11 and 13). The import
+-- screen lists their documents.
+#IfRow modules mod_name Ccr
+DELETE FROM `module_acl_group_settings` WHERE `module_id` IN (SELECT `mod_id` FROM `modules` WHERE `mod_name` = 'Ccr');
+DELETE FROM `module_acl_user_settings` WHERE `module_id` IN (SELECT `mod_id` FROM `modules` WHERE `mod_name` = 'Ccr');
+DELETE FROM `module_acl_sections` WHERE `module_id` IN (SELECT `mod_id` FROM `modules` WHERE `mod_name` = 'Ccr');
+DELETE FROM `modules_hooks_settings` WHERE `mod_id` IN (SELECT `mod_id` FROM `modules` WHERE `mod_name` = 'Ccr');
+DELETE FROM `modules_settings` WHERE `mod_id` IN (SELECT `mod_id` FROM `modules` WHERE `mod_name` = 'Ccr');
+DELETE FROM `modules` WHERE `mod_name` = 'Ccr'
+  AND NOT EXISTS (SELECT 1 FROM `module_acl_group_settings` AS `g` WHERE `g`.`module_id` = `modules`.`mod_id`)
+  AND NOT EXISTS (SELECT 1 FROM `module_acl_user_settings` AS `u` WHERE `u`.`module_id` = `modules`.`mod_id`)
+  AND NOT EXISTS (SELECT 1 FROM `module_acl_sections` AS `s` WHERE `s`.`module_id` = `modules`.`mod_id`)
+  AND NOT EXISTS (SELECT 1 FROM `modules_hooks_settings` AS `h` WHERE `h`.`mod_id` = `modules`.`mod_id`)
+  AND NOT EXISTS (SELECT 1 FROM `modules_settings` AS `m` WHERE `m`.`mod_id` = `modules`.`mod_id`);
+#EndIf

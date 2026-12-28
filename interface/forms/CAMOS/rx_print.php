@@ -523,7 +523,7 @@ return count_turnoff;
 
     <?php if (InputString::of(CurrentRequest::get()->query, 'letterhead')) { ?>
 <input type=submit name='print_pdf' value='<?php echo xla('Print (PDF)'); ?>'>
-<?php } ?>
+    <?php } ?>
 
 <input type=submit name='print_html' value='<?php echo xla('Print (HTML)'); ?>'>
     <?php
@@ -568,7 +568,7 @@ return count_turnoff;
 
     <?php if (InputString::of(CurrentRequest::get()->query, 'letterhead')) { ?>
 <input type=submit name='print_pdf' value='<?php echo xla('Print (PDF)'); ?>'>
-<?php } ?>
+    <?php } ?>
 
 <input type=submit name='print_html' value='<?php echo xla('Print (HTML)'); ?>'>
 </form>

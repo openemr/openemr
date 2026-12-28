@@ -628,15 +628,15 @@ if (!empty($_REQUEST['go'])) { ?>
                             $start = 0;
                         }
                         if ($prev >= 0) {
-                            $prevlink = "<a href=\"messages.php?show_all=" . attr($showall) . "&sortby=" . attr($sortby) . "&sortorder=" . attr($sortorder) . "&begin=" . attr($prev) . "&$activity_string_html\" onclick=\"top.restoreSession()\"><i class=\"fa " . $chevron_icon_left . " chevron_color\" aria-hidden=\"true\"></i></a>";
+                            $prevlink = '<a href="messages.php?show_all=' . attr($showall) . "&sortby=" . attr($sortby) . "&sortorder=" . attr($sortorder) . "&begin=" . attr($prev) . "&$activity_string_html\" onclick=\"top.restoreSession()\"><i class=\"fa " . $chevron_icon_left . ' chevron_color" aria-hidden="true"></i></a>';
                         } else {
-                            $prevlink = "<i class=\"fa " . $chevron_icon_left . " text-muted\" aria-hidden=\"true\" title=\"" . xla("On first page") . "\"></i>";
+                            $prevlink = '<i class="fa ' . $chevron_icon_left . ' text-muted" aria-hidden="true" title="' . xla("On first page") . '"></i>';
                         }
 
                         if ($next < $total) {
-                            $nextlink = "<a href=\"messages.php?show_all=" . attr($showall) . "&sortby=" . attr($sortby) . "&sortorder=" . attr($sortorder) . "&begin=" . attr($next) . "&$activity_string_html\" onclick=\"top.restoreSession()\"><i class=\"fa . $chevron_icon_right . chevron_color\" aria-hidden=\"true\"></i></a>";
+                            $nextlink = '<a href="messages.php?show_all=' . attr($showall) . "&sortby=" . attr($sortby) . "&sortorder=" . attr($sortorder) . "&begin=" . attr($next) . "&$activity_string_html\" onclick=\"top.restoreSession()\"><i class=\"fa . $chevron_icon_right . chevron_color\" aria-hidden=\"true\"></i></a>";
                         } else {
-                            $nextlink = "<i class=\"fa " . $chevron_icon_right . " text-muted\" aria-hidden=\"true\" title=\"" . xla("On first page") . "\"></i>";
+                            $nextlink = '<i class="fa ' . $chevron_icon_right . ' text-muted" aria-hidden="true" title="' . xla("On first page") . '"></i>';
                         }
                         // Display the Messages table header.
                         echo "
@@ -677,8 +677,8 @@ if (!empty($_REQUEST['go'])) { ?>
                             echo "
                                 <tr id=\"row" . attr($count) . "\" height='24' class='messages-item-row' role='button'>
                                     <td align='center'>
-                                        <input type='checkbox' id=\"check" . attr($count) . "\" name=\"delete_id[]\" value=\"" .
-                                        attr($myrow['id']) . "\" onclick=\"if(this.checked==true){ selectRow(" . attr(js_escape('row' . $count)) . "); }else{ deselectRow(" . attr(js_escape('row' . $count)) . "); }\"></td>
+                                        <input type='checkbox' id=\"check" . attr($count) . '" name="delete_id[]" value="' .
+                                        attr($myrow['id']) . '" onclick="if(this.checked==true){ selectRow(' . attr(js_escape('row' . $count)) . "); }else{ deselectRow(" . attr(js_escape('row' . $count)) . "); }\"></td>
                                     <td>
                                         <div>" . text($name) . "</div>
                                     </td>
@@ -705,7 +705,7 @@ if (!empty($_REQUEST['go'])) { ?>
                                         <div class='row oe-margin-t-10'>
 
                                             <div class=\"col-12 col-md-12 col-lg-12\"><a href=\"messages.php?showall=" . attr_url($showall) . "&sortby=" . attr_url($sortby) . "&sortorder=" . attr_url($sortorder) . "&begin=" . attr_url($begin) . "&task=addnew&$activity_string_html\" class=\"btn btn-primary btn-add\" onclick=\"top.restoreSession()\">" .
-                                            xlt('Add New{{Message}}') . "</a> &nbsp; <a href=\"javascript:confirmDeleteSelected()\" class=\"btn btn-danger btn-delete\" onclick=\"top.restoreSession()\">" .
+                                            xlt('Add New{{Message}}') . '</a> &nbsp; <a href="javascript:confirmDeleteSelected()" class="btn btn-danger btn-delete" onclick="top.restoreSession()">' .
                                             xlt('Delete') . "</a>";
 
                         if (OEGlobalsBag::getInstance()->getBoolean('phimail_enable')) {

@@ -20,7 +20,6 @@ $session = \OpenEMR\Common\Session\SessionWrapperFactory::getInstance()->getActi
 $pid = $session->get('pid', 0);
 require_once($srcdir . "/options.inc.php");
 require_once($srcdir . "/report.inc.php");
-require_once(__DIR__ . "/../../../custom/code_types.inc.php");
 require_once $srcdir . '/ESign/Api.php';
 require_once(\OpenEMR\Core\OEGlobalsBag::getInstance()->get("include_root") . "/orders/single_order_results.inc.php");
 require_once($srcdir . "/appointments.inc.php");
@@ -140,7 +139,7 @@ function getContent()
 <html>
 <head>
     <?php Header::setupHeader(['esign-theme-only', 'search-highlight']); ?>
-    <?php } ?>
+<?php } ?>
 
     <?php // do not show stuff from report.php in forms that is encapsulated
     // by div of navigateLink class. Specifically used for CAMOS, but
@@ -172,7 +171,7 @@ function getContent()
         <?php } ?>
 
 </head>
-<?php } ?>
+    <?php } ?>
 
 <body>
     <div class="container">
@@ -542,7 +541,7 @@ function getContent()
                                 unlink($tempFileName);
                             }
 
-                            if (in_array($extension, [".png", ".jpg", ".jpeg", ".gif"])) {
+                            if (in_array($extension, [".png", ".jpg", ".jpeg", ".gif"], true)) {
                                 if ($PDF_OUTPUT) {
                                     // OK to link to the image file because it will be accessed by the
                                     // mPDF parser and not the browser.
@@ -864,8 +863,8 @@ function getContent()
             const searchBarHeight = document.querySelectorAll('.report_search_bar')[0].clientHeight;
             document.getElementById('backLink').style.marginTop = `${searchBarHeight}px`;
         </script>
-    <?php } ?>
+        <?php } ?>
 
 </body>
 </html>
-<?php } ?>
+    <?php } ?>

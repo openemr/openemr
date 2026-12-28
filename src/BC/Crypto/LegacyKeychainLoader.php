@@ -194,5 +194,4 @@ final class LegacyKeychainLoader
             return null;
         }
     }
-
 }
