@@ -28,7 +28,7 @@ function phq9_report($pid, $encounter, $cols, $id): void
 
     $data = formFetch("form_phq9", $id);
 
-    if ($data) {
+    if (is_array($data)) {
         print "<table><tr>";
         foreach ($data as $key => $value) {
 // include scores_array and total for backward compatibility
@@ -54,7 +54,7 @@ function phq9_report($pid, $encounter, $cols, $id): void
         if ($summary->showsItemNineNote()) {
             $item_nine_note = "<td><span class=bold>" . text(xl('Item 9')) . ": </span><span class=text>" . text(xl('Suicidal Thoughts item is positive')) . "</span></td>";
         }
-        print "<td><span class=bold>" . text($str_issues["total"]) . ": </span><span class=text>" . text($summary->total) . " - " . text($exp) . "</span></td>" . $item_nine_note;
+        print "<td><span class=bold>" . text($str_issues["total"]) . ": </span><span class=text>" . text((string) $summary->total) . " - " . text($exp) . "</span></td>" . $item_nine_note;
     }
     print "</tr></table>";
 }

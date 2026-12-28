@@ -14,17 +14,17 @@ declare(strict_types=1);
 
 namespace OpenEMR\Forms\Phq9;
 
-final class Phq9ReportSummary
+final readonly class Phq9ReportSummary
 {
     private function __construct(
-        public readonly int $total,
-        public readonly float $itemNineScore,
-        public readonly Phq9Severity $severity,
+        public int $total,
+        public float $itemNineScore,
+        public Phq9Severity $severity,
     ) {
     }
 
     /**
-     * @param array<string, mixed> $row
+     * @param array<mixed> $row
      */
     public static function fromRow(array $row): self
     {
