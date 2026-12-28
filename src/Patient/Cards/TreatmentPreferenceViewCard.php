@@ -177,7 +177,6 @@ class TreatmentPreferenceViewCard extends CardModel
     {
         return true;
     }
-    // public function canCollapse(): bool { return true; }
     public function getTitle(): string
     {
         return xl('Treatment Intervention Preferences');

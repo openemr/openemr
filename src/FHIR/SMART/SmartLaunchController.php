@@ -169,7 +169,6 @@ class SmartLaunchController
                     $pid = $appointment[0]['pid'];
                     $puuid = UuidRegistry::uuidToString($patientService->getUuid($pid));
                     // at some point if the appointment has a link to encounters we could grab that here.
-//                    $euuid = UuidRegistry::uuidToString(EncounterService::getUuidById($appointment['encounter'], 'form_encounter', 'encounter'));
                 }
             }
         }
