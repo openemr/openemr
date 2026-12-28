@@ -117,6 +117,9 @@
     Standard and direct 837P generators collect optional presentation values for each selected
     claim before billing writes. Use the patient, encounter and selected payer identifiers to
     prepare patient or subscriber display text. Subscriber overrides are keyed by insurance_data.id.
+    When the patient is the subscriber, the claim uses subscriber text for the name and address.
+    A listener must also set the subscriber fields; patient text alone has no effect on these claims,
+    even if the overrides are logged.
     requestCliaNumber() requests the service facility's configured certificate. Listener failure
     during preparation stops the batch before native billing begins. Listeners must be side-effect-free
     because validation and retries also dispatch the event. This event targets 837P presentation only;
