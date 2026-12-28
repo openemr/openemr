@@ -24,8 +24,11 @@ use OpenEMR\BC\{
 };
 use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Database\SqlQueryException;
+use OpenEMR\Common\Http\RequestTerminator;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Common\System\MissingSiteException;
+use OpenEMR\Core\OEGlobalsBag;
+use Symfony\Component\HttpFoundation\Response;
 
 $session = SessionWrapperFactory::getInstance()->getActiveSession();
 
@@ -358,36 +361,39 @@ function sqlNumRows($r)
 /**
  * Error function for OpenEMR sql functions
  *
+ * Responds with HTTP 500, unless output has already been sent.
+ *
  * @param string $statement
  * @param string $sqlerr
  */
 function HelpfulDie($statement, $sqlerr = ''): never
 {
-    echo "<h2><font color='red'>" . xlt('Query Error') . "</font></h2>";
-    if (!($GLOBALS['sql_string_no_show_screen'] ?? '')) {
-        echo "<p><font color='red'>ERROR:</font> " . text($statement) . "</p>";
+    $showDetails = !OEGlobalsBag::getInstance()->getBoolean('sql_string_no_show_screen');
+    $body = "<h2><font color='red'>" . xlt('Query Error') . "</font></h2>";
+    if ($showDetails) {
+        $body .= "<p><font color='red'>ERROR:</font> " . text($statement) . "</p>";
     }
     $logMsg = "SQL Error with statement:" . $statement;
     if ($sqlerr) {
-        if (!($GLOBALS['sql_string_no_show_screen'] ?? '')) {
-            echo "<p>Error: <font color='red'>" . text($sqlerr) . "</font></p>";
+        if ($showDetails) {
+            $body .= "<p>Error: <font color='red'>" . text($sqlerr) . "</font></p>";
         }
         $logMsg .= "--" . $sqlerr;
     }// if error
     $backtrace = debug_backtrace();
-    if (!($GLOBALS['sql_string_no_show_screen'] ?? '')) {
+    if ($showDetails) {
         for ($level = 1; $level < count($backtrace); $level++) {
             $info = $backtrace[$level];
-            echo "<br />" . text($info["file"] . " at " . $info["line"] . ":" . $info["function"]);
+            $body .= "<br />" . text(($info["file"] ?? "") . " at " . ($info["line"] ?? "") . ":" . $info["function"]);
             if ($level > 1) {
                 $args = array_map(get_debug_type(...), $info["args"]);
-                echo "(" . text(implode(", ", $args)) . ")";
+                $body .= "(" . text(implode(", ", $args)) . ")";
             }
         }
     }
     $logMsg .= "==>" . $backtrace[1]["file"] . " at " . $backtrace[1]["line"] . ":" . $backtrace[1]["function"];
     error_log(errorLogEscape($logMsg));
-    exit(1);
+    (new RequestTerminator())->error(Response::HTTP_INTERNAL_SERVER_ERROR, $body);
 }
 
 /**
