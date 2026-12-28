@@ -58,7 +58,7 @@ class SphereRevert
     {
         $this->logger = $logger ?? ServiceContainer::getLogger();
 
-        if (!in_array($front, ['patient', 'clinic-phone', 'clinic-retail'])) {
+        if (!in_array($front, ['patient', 'clinic-phone', 'clinic-retail'], true)) {
             $this->logger->error("SphereRevert getToken front needs to be patient or clinic-phone or clinic-retail. Exiting.");
             exit;
         }

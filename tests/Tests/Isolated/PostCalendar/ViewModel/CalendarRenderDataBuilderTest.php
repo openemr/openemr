@@ -319,9 +319,9 @@ final class CalendarRenderDataBuilderTest extends TestCase
         $builder = $this->builder(ViewType::DayPrint);
         $events = [
             '2026-03-15' => [
-                $this->makeEvent(eid: 10, aid: 0,  startTime: '09:00:00'),
+                $this->makeEvent(eid: 10, aid: 0, startTime: '09:00:00'),
                 $this->makeEvent(eid: 11, aid: 99, startTime: '09:30:00'),
-                $this->makeEvent(eid: 12, aid: 1,  startTime: '10:00:00'),
+                $this->makeEvent(eid: 12, aid: 1, startTime: '10:00:00'),
             ],
         ];
 

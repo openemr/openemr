@@ -71,7 +71,7 @@ final class FhirTaskWriteRulesTest extends TestCase
         $this->assertSame(['Organization', self::ORG], [$fields['owner_type'], $fields['owner_uuid']]);
         $this->assertSame(['Practitioner', self::ORG], [$fields['requester_type'], $fields['requester_uuid']]);
         $this->assertSame(self::PARENT, $fields['part_of_uuid']);
-        $this->assertMatchesRegularExpression('/^2026-10-1[67] \d\d:\d\d:\d\d$/', (string)$fields['authored_on'], 'in the server\'s time zone');
+        $this->assertMatchesRegularExpression('/^2026-10-1[67] \d\d:\d\d:\d\d$/', (string)$fields['authored_on'], "in the server's time zone");
     }
 
     /**
@@ -125,7 +125,7 @@ final class FhirTaskWriteRulesTest extends TestCase
 
             $dateTime = FhirTaskWriteRules::read(self::task(['restriction' => ['period' => ['end' => '2026-12-10T15:00:00Z']]]));
             $this->assertSame([], $dateTime['errors']);
-            $this->assertSame('2026-12-10 20:30:00', $dateTime['fields']['due_date'], 'in the server\'s time zone, half hours included');
+            $this->assertSame('2026-12-10 20:30:00', $dateTime['fields']['due_date'], "in the server's time zone, half hours included");
         } finally {
             date_default_timezone_set($zone);
         }

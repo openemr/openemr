@@ -82,7 +82,8 @@ if ($form_active) {
     if ($form_inactive) {
         $active = '0';
     } else {
-        $form_active = $form_inactive = '1';
+        $form_active = '1';
+        $form_inactive = '1';
     }
 }
 

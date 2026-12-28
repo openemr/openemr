@@ -241,7 +241,7 @@ abstract class BaseCodeTypeImporter
 
     /**
      * Resolve a ct_key to its ct_id. Replaces the legacy `global $code_types` lookup; the filter on
-     * ct_active matches how custom/code_types.inc.php builds that array.
+     * ct_active matches how CodeTypeRegistry builds that array.
      *
      * @throws CodeImportException when the code type is not defined or not active.
      */

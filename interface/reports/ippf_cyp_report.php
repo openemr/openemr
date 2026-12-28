@@ -255,7 +255,7 @@ if ($_POST['form_csvexport']) {
   <td class="dehead">
         <?php echo xlt('Invoice') ?>
   </td>
-<?php } ?>
+    <?php } ?>
   <td class="dehead" align="right">
     <?php echo xlt('Qty') ?>
   </td>

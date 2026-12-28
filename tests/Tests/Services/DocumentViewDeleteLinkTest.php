@@ -131,7 +131,7 @@ final class DocumentViewDeleteLinkTest extends TestCase
 
         // deleter.php denies the delete unless document_pid matches documents.foreign_id.
         $this->assertStringContainsString(
-            "deleter.php?document=' + encodeURIComponent(docid) + '&document_pid=' + encodeURIComponent(\"" . self::DOC_PATIENT_ID . "\")",
+            "deleter.php?document=' + encodeURIComponent(docid) + '&document_pid=' + encodeURIComponent(\"" . self::DOC_PATIENT_ID . '")',
             $html
         );
         // In deleter.php a `patient` parameter selects the patient itself for deletion.

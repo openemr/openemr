@@ -16,18 +16,31 @@ use InvalidArgumentException;
 final class PatientReminderScope
 {
     /** @throws InvalidArgumentException when the update scope is not a single patient or the clinic */
-    public static function validateSinglePatientId(mixed $patientId): void
+    public static function parseLegacyPatientId(mixed $patientId): ?int
     {
-        if ($patientId === '' || $patientId === null) {
-            return;
-        }
-        if (
-            !is_int($patientId) && !is_string($patientId)
-            || !ctype_digit((string) $patientId)
-            || (int) $patientId <= 0
-        ) {
+        if (!is_int($patientId) && !is_string($patientId) && $patientId !== null) {
             throw new InvalidArgumentException('Expected one positive patient ID');
         }
+        return self::parseSinglePatientId($patientId);
+    }
+
+    /** @throws InvalidArgumentException when the update scope is not a single patient or the clinic */
+    public static function parseSinglePatientId(int|string|null $patientId): ?int
+    {
+        if ($patientId === '' || $patientId === null) {
+            return null;
+        }
+        if (is_string($patientId)) {
+            if (!ctype_digit($patientId)) {
+                throw new InvalidArgumentException('Expected one positive patient ID');
+            }
+            $patientId = ltrim($patientId, '0');
+        }
+        $parsed = filter_var($patientId, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+        if ($parsed === false) {
+            throw new InvalidArgumentException('Expected one positive patient ID');
+        }
+        return $parsed;
     }
 
     /** @return array<string, int> */

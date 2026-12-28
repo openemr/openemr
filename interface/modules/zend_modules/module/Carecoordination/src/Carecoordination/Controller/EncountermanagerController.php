@@ -369,7 +369,7 @@ class EncountermanagerController extends AbstractActionController
         header("Cache-Control: public");
         header("Content-Description: File Transfer");
         // Sanitize filename for Content-Disposition header
-        header("Content-Disposition: attachment; filename=\"" . $this->sanitizeFilename($zip_name) . "\"");
+        header('Content-Disposition: attachment; filename="' . $this->sanitizeFilename($zip_name) . '"');
         header("Content-Type: application/download");
         header("Content-Transfer-Encoding: binary");
         readfile($zip_dir . $zip_name);
@@ -465,7 +465,7 @@ class EncountermanagerController extends AbstractActionController
             header("Cache-Control: public");
             header("Content-Description: File Transfer");
             // Sanitize filename for Content-Disposition header
-            header("Content-Disposition: attachment; filename=\"" . $this->sanitizeFilename($zip_name) . "\"");
+            header('Content-Disposition: attachment; filename="' . $this->sanitizeFilename($zip_name) . '"');
             header("Content-Type: application/download");
             header("Content-Transfer-Encoding: binary");
             readfile($zip_dir . $zip_name);

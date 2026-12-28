@@ -263,9 +263,11 @@ table, th, td {
                         <?php echo "/"; ?><br />
                         <?php echo "/"; ?><br />
                         <?php if (!empty($responsibleParty)) {
-                            echo 'self';}
+                            echo 'self';
+                        }
                         if (!empty($ins[0]['subscriber_relationship']) && $ins[0]['subscriber_relationship'] == 'child') {
-                            echo xlt("Parent");}
+                            echo xlt("Parent");
+                        }
 
                         ?><br />
 
@@ -285,7 +287,7 @@ table, th, td {
                         <?php echo xlt('City,St,Zip') ?>:<br />
                         <?php echo xlt('Subscriber/Policy') ?>#:<br />
                         <?php echo xlt('Group') ?> #:<br />
-                        <?php echo xlt('Physician\'s UPIN') ?>:<br />
+                        <?php echo xlt("Physician's UPIN") ?>:<br />
                         <?php echo xlt('Employer') ?>:<br />
                         <?php echo xlt('Relationship') ?>:<br />
                       </div>
@@ -293,7 +295,8 @@ table, th, td {
                         <?php if (empty($ins[0]['name'])) {
                             echo "Patient Bill";
                         } else {
-                            echo xlt("Insurance");} ?><br />
+                            echo xlt("Insurance");
+                        } ?><br />
                         <?php echo "/"; ?><br />
                         <?php echo text($ins[0]['name']); ?><br />
                         <?php echo text($ins[0]['line1']); ?><br />
@@ -317,7 +320,7 @@ table, th, td {
                         <?php echo xlt('City,St,Zip') ?>:<br />
                         <?php echo xlt('Subscriber/Policy') ?>#:<br />
                         <?php echo xlt('Group') ?> #:<br />
-                        <?php echo xlt('Physician\'s UPIN') ?>:<br />
+                        <?php echo xlt("Physician's UPIN") ?>:<br />
                         <?php echo xlt('Employer') ?>:<br />
                         <?php echo xlt('Relationship') ?>:<br />
                        </div>

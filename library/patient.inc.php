@@ -348,7 +348,7 @@ function getHistoryData($pid, $given = "*", $dateStart = '', $dateEnd = '')
  */
 function getInsuranceData($pid, $type = "primary", $given = "insd.*, ic.name as provider_name")
 {
-    Deprecation::emit('getInsuranceData() is deprecated; use OpenEMR\Services\Insurance\PoliciesOnDay::read() or InsuranceService::getNewestPolicy().');
+    Deprecation::emit('getInsuranceData() is deprecated; use ' . \OpenEMR\Services\Insurance\PoliciesOnDay::class . '::read() or InsuranceService::getNewestPolicy().');
     $sql = "select $given from insurance_data as insd " .
     "left join insurance_companies as ic on ic.id = insd.provider " .
     "where pid = ? and type = ? order by date DESC limit 1";
@@ -393,7 +393,7 @@ function getInsuranceDataByDate(
     $type,
     $given = "insd.*, DATE_FORMAT(subscriber_DOB,'%m/%d/%Y') as subscriber_DOB, ic.name as provider_name"
 ) {
-    Deprecation::emit('getInsuranceDataByDate() is deprecated; use OpenEMR\Services\Insurance\PoliciesOnDay::read().');
+    Deprecation::emit('getInsuranceDataByDate() is deprecated; use ' . \OpenEMR\Services\Insurance\PoliciesOnDay::class . '::read().');
   /*
    This must take the date in the following manner: YYYY-MM-DD.
    This function recalls the insurance value that was most recently entered from the
@@ -1179,7 +1179,21 @@ function updatePatientData($pid, $new, $create = false)
         }
         $new['pid'] = $pid;
         $result = $patientService->databaseUpdate($new);
-        return $result['pid'];
+        $updatedPid = $result['pid'];
+        // The duplicate report rescores every chart when it opens, unless this setting is off.
+        $reportRescores = OEGlobalsBag::getInstance()->getBoolean('duplicate_patient_rescore_on_load', true);
+        if (!$reportRescores && is_numeric($updatedPid)) {
+            try {
+                (new DuplicatePatientService(ServiceContainer::getClock()))->recalculateScoreUnlessUnique((int) $updatedPid);
+            } catch (SqlQueryException $e) {
+                // The demographics are already saved, so let the caller save the rest of the form.
+                ServiceContainer::getLogger()->error('Failed to update the duplicate score after a demographics save', [
+                    'pid' => $updatedPid,
+                    'exception' => $e,
+                ]);
+            }
+        }
+        return $updatedPid;
     }
 
     // From the returned patient data array

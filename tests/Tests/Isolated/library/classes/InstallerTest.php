@@ -3370,8 +3370,8 @@ final class InstallerTest extends TestCase
         // Verify extractFileName correctly parsed the theme names
         $this->assertStringContainsString('Modern Light', $output);  // theme_modern_light.png -> Modern Light
         $this->assertStringContainsString('Bootstrap Blue Dark', $output);  // theme_bootstrap_blue_dark.png -> Bootstrap Blue Dark
-        $this->assertStringContainsString('value=\'modern_light\'', $output);
-        $this->assertStringContainsString('value=\'bootstrap_blue_dark\'', $output);
+        $this->assertStringContainsString("value='modern_light'", $output);
+        $this->assertStringContainsString("value='bootstrap_blue_dark'", $output);
     }
 
     // Test listThemes method with mocked scanDir
@@ -3439,15 +3439,15 @@ final class InstallerTest extends TestCase
         $output = ob_get_clean();
 
         // Verify the output contains expected elements from real extractFileName
-        $this->assertStringContainsString('<div class=\'row\'>', $output);
+        $this->assertStringContainsString("<div class='row'>", $output);
         $this->assertStringContainsString('Modern Light', $output);
         $this->assertStringContainsString('Classic Dark', $output);
 
         // Verify radio button structure
-        $this->assertStringContainsString('name=\'stylesheet\'', $output);
-        $this->assertStringContainsString('type=\'radio\'', $output);
-        $this->assertStringContainsString('value=\'modern_light\'', $output);
-        $this->assertStringContainsString('value=\'classic_dark\'', $output);
+        $this->assertStringContainsString("name='stylesheet'", $output);
+        $this->assertStringContainsString("type='radio'", $output);
+        $this->assertStringContainsString("value='modern_light'", $output);
+        $this->assertStringContainsString("value='classic_dark'", $output);
 
         // Verify image paths
         $this->assertStringContainsString('public/images/stylesheets/theme_modern_light.png', $output);
@@ -3491,12 +3491,12 @@ final class InstallerTest extends TestCase
         $output = ob_get_clean();
 
         // Should have one complete row that starts and ends properly
-        $this->assertStringContainsString('<div class=\'row\'>', $output);
+        $this->assertStringContainsString("<div class='row'>", $output);
         $this->assertStringContainsString('</div>', $output);
         $this->assertStringContainsString('<br />', $output);
 
         // Should have 6 radio buttons
-        $this->assertEquals(6, substr_count($output, 'type=\'radio\''));
+        $this->assertEquals(6, substr_count($output, "type='radio'"));
     }
 
     // Test displayThemesDivs with 7 themes (partial second row)
@@ -3519,11 +3519,11 @@ final class InstallerTest extends TestCase
         $output = ob_get_clean();
 
         // Should have two row starts (positions 0 and 6)
-        $this->assertEquals(2, substr_count($output, '<div class=\'row\'>'));
+        $this->assertEquals(2, substr_count($output, "<div class='row'>"));
         // Should have multiple </div> tags (one per theme div + row ending divs)
         $this->assertGreaterThan(0, substr_count($output, '</div>'));
         // Should have 7 radio buttons
-        $this->assertEquals(7, substr_count($output, 'type=\'radio\''));
+        $this->assertEquals(7, substr_count($output, "type='radio'"));
     }
 
     // Test getCurrentTheme method

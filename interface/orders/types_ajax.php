@@ -29,7 +29,7 @@ $labid = ($_GET['labid'] ?? '') + 0;
 
 $render = '';
 
-$render .= "<table class=\"table\">";
+$render .= '<table class="table">';
 // Determine indentation level for this container.
 $level = 0;
 $parentid = $id;
@@ -72,25 +72,25 @@ while ($row = sqlFetchArray($res)) {
     }
 
     $render .= "<tr>";
-    $render .= "<td id=\"td" . attr($chid) . "\"";
-    $render .= " onclick=\"toggle(" . attr_js($chid) . ")\"";
-    $render .= " class=\"" . attr($classes) . "\">";
-    $render .= "<span style=\"margin: 0 4 0 " . round(($level * 9) * 1.3333) . "px\" class=\"plusminus\">";
-    $render .= "<span class=\"plusminus\">";
+    $render .= '<td id="td' . attr($chid) . '"';
+    $render .= ' onclick="toggle(' . attr_js($chid) . ')"';
+    $render .= ' class="' . attr($classes) . '">';
+    $render .= '<span style="margin: 0 4 0 ' . round(($level * 9) * 1.3333) . 'px" class="plusminus">';
+    $render .= '<span class="plusminus">';
     $render .= $iscontainer ? "+ " : '| ';
     $render .= "</span>";
     if ($isOrder === 'ord') {
-        $render .= "<mark class=\"oe-patient-background\">" . text($row['name']) . "</mark></td>";
+        $render .= '<mark class="oe-patient-background">' . text($row['name']) . "</mark></td>";
     } elseif ($isOrder === 'for') {
-        $render .= "<mark class=\"oe-pink-background\">" . text($row['name']) . "</mark></td>";
+        $render .= '<mark class="oe-pink-background">' . text($row['name']) . "</mark></td>";
     } else {
         $render .= text($row['name']) . "</td>";
     }
   //
-    $render .= "<td class=\"col2\">";
+    $render .= '<td class="col2">';
     if ($isOrder === 'ord' || $isOrder === 'for') {
         if ($order && ($labid == 0 || $row['lab_id'] == $labid)) {
-            $render .= "<input type=\"radio\" name=\"form_order\" value=\"" . attr($chid) . "\"";
+            $render .= '<input type="radio" name="form_order" value="' . attr($chid) . '"';
             if ($chid == $order) {
                 $render .= " checked";
             }
@@ -98,9 +98,9 @@ while ($row = sqlFetchArray($res)) {
             $render .= " />";
         } else {
             if ($isOrder === 'ord') {
-                $render .= "<mark class=\"oe-patient-background\">" . xlt('Order') . "</mark>";
+                $render .= '<mark class="oe-patient-background">' . xlt('Order') . "</mark>";
             } elseif ($isOrder === 'for') {
-                $render .= "<mark class=\"oe-pink-background\">" . xlt('Custom Order') . "</mark>";
+                $render .= '<mark class="oe-pink-background">' . xlt('Custom Order') . "</mark>";
             }
         }
     } else {
@@ -108,11 +108,11 @@ while ($row = sqlFetchArray($res)) {
         if ($isOrder === 'grp' && $row['parent'] == 0) {
             $render .=  xlt('Top Group');
         } elseif ($isOrder === 'fgp' && $row['parent'] == 0) {
-            $render .= "<mark class=\"oe-pink-background\">" . xlt('Custom Top Group') . "</mark>";
+            $render .= '<mark class="oe-pink-background">' . xlt('Custom Top Group') . "</mark>";
         } elseif ($isOrder === 'grp') {
              $render .=  xlt('Sub Group');
         } elseif ($isOrder === 'fgp') {
-            $render .= "<mark class=\"oe-pink-background\">" . xlt('Custom Sub Group') . "</mark>";
+            $render .= '<mark class="oe-pink-background">' . xlt('Custom Sub Group') . "</mark>";
         } elseif ($isOrder === 'res') {
             $render .=  xlt('Result');
         } elseif ($isOrder === 'rec') {
@@ -122,13 +122,13 @@ while ($row = sqlFetchArray($res)) {
 
     $render .= "</td>";
     if (($isOrder !== 'grp' && $isOrder !== 'fgp') &&  !empty($row['procedure_code'])) {
-        $render .= "<td class=\"col3\">" . text($row['procedure_code']) . "</td>";
+        $render .= '<td class="col3">' . text($row['procedure_code']) . "</td>";
     } elseif (($isOrder !== 'grp' && $isOrder !== 'fgp') &&  empty($row['procedure_code'])) {
-        $render .= "<td class=\"col3\" style=\"padding-left: 15px\"><span class=\"required-tooltip\" title=\"" .
+        $render .= '<td class="col3" style="padding-left: 15px"><span class="required-tooltip" title="' .
             xla("Missing Identifying Code") .
-            "\"><i class=\"fa fa-exclamation-triangle text-center text-danger\" aria-hidden=\"true\" ></i></span></td>";
+            '"><i class="fa fa-exclamation-triangle text-center text-danger" aria-hidden="true" ></i></span></td>';
     } elseif ($isOrder === 'grp' || $isOrder === 'fgp') {
-        $render .= "<td class=\"col3\">" . text($row['procedure_code']) . "</td>";
+        $render .= '<td class="col3">' . text($row['procedure_code']) . "</td>";
     }
     $typeIs = 0;
     $thislab = $row['lab_id'] ? $row['lab_id'] + 0 : 0;
@@ -137,18 +137,18 @@ while ($row = sqlFetchArray($res)) {
     } elseif ($isOrder === 'for') {
         $typeIs = 2;
     }
-    $render .= "<td class=\"col6\">" . text($level + 1) . "</td>";
-    $render .= "<td class=\"col4\">" . text($row['description']) . "</td>";
-    $render .= "<td class=\"col5\">";
-    $render .= "<span onclick=\"handleNode(" . attr_js($chid) . "," .
+    $render .= '<td class="col6">' . text($level + 1) . "</td>";
+    $render .= '<td class="col4">' . text($row['description']) . "</td>";
+    $render .= '<td class="col5">';
+    $render .= '<span onclick="handleNode(' . attr_js($chid) . "," .
         attr_js($typeIs) . ",false," . attr_js($thislab) .
-        ")\" class=\"text-body haskids fa fa-pencil-alt fa-lg\" title=" . xla("Edit") . "></span>";
+        ')" class="text-body haskids fa fa-pencil-alt fa-lg" title=' . xla("Edit") . "></span>";
     $render .= "</td>";
-    $render .= "<td class=\"col5\">";
+    $render .= '<td class="col5">';
     // if ($isOrder != 'for') {//RP_MODIFIED 2018-08-03 to allow for manual lab entry
-        $render .= "<span style=\"margin-left: 30px\" onclick=\"handleNode(" .
+        $render .= '<span style="margin-left: 30px" onclick="handleNode(' .
         attr_js($chid) . "," . attr_js($typeIs) . ",true," . attr_js($thislab) .
-        ")\" class=\"haskids text-body fa fa-plus fa-lg\" title=" . xla("Add") . " ></span>";
+        ')" class="haskids text-body fa fa-plus fa-lg" title=' . xla("Add") . " ></span>";
     // }//RP_MODIFIED 2018-08-03
     $render .= "</td>";
     $render .= "</tr>";

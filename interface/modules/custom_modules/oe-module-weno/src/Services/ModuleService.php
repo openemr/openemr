@@ -77,7 +77,7 @@ class ModuleService
         $vendors['weno_provider_email'] = '';
         $vendors['weno_provider_password'] = '';
 
-        $us = $gl = [];
+        $us = [];
 
         $gl = sqlStatementNoLog(
             "SELECT gl_name, gl_value FROM `globals` WHERE `gl_name` IN(?, ?, ?, ?, ?)",

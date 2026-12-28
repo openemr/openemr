@@ -94,7 +94,7 @@ function patient_reminder_widget($patient_id, $dateTarget = ''): void
  * @param bool $also_send if TRUE, then will also call send_reminder when done
  * @return array                 see above for data structure of returned array
  */
-function update_reminders_batch_method($dateTarget = '', $batchSize = 25, $report_id = null, $also_send = false): array
+function update_reminders_batch_method($dateTarget = '', $batchSize = 25, $report_id = null, $also_send = false)
 {
 
   // Default to a batchsize, if empty
@@ -122,7 +122,6 @@ function update_reminders_batch_method($dateTarget = '', $batchSize = 25, $repor
     setTotalItemsReportDatabase($report_id, $totalNumPatients);
 
     $patient_counter = 0;
-    $update_rem_log = [];
     for ($i = 0; $i < $totalNumberBatches; $i++) {
         $patient_counter = $batchSize * ($i + 1);
         if ($patient_counter > $totalNumPatients) {
@@ -130,6 +129,7 @@ function update_reminders_batch_method($dateTarget = '', $batchSize = 25, $repor
         }
 
         $update_rem_log_batch = update_reminders($dateTarget, '', (($batchSize * $i) + 1), $batchSize);
+        $update_rem_log = [];
         if ($i == 0) {
             // For first cycle, simply copy it to update_rem_log
             $update_rem_log = $update_rem_log_batch;
@@ -186,7 +186,7 @@ function update_reminders_batch_method($dateTarget = '', $batchSize = 25, $repor
  * </pre>
  *
  * @param  string   $dateTarget  target date (format Y-m-d H:i:s). If blank then will test with current date as target.
- * @param int $patient_id pid of patient. If blank then will check all patients.
+ * @param mixed $patient_id legacy patient input, validated as one positive integer or a blank clinic scope.
  * @param int $start applicable patient to start at (when batching process)
  * @param int $batchSize number of patients to batch (when batching process)
  * @return array                 see above for data structure of returned array
@@ -195,7 +195,7 @@ function update_reminders_batch_method($dateTarget = '', $batchSize = 25, $repor
 function update_reminders($dateTarget = '', $patient_id = '', $start = null, $batchSize = null): array
 {
 
-    PatientReminderScope::validateSinglePatientId($patient_id);
+    $patient_id = PatientReminderScope::parseLegacyPatientId($patient_id);
     $logging = PatientReminderScope::emptyUpdateLog();
 
   // Set date to current if not set
@@ -208,7 +208,7 @@ function update_reminders($dateTarget = '', $patient_id = '', $start = null, $ba
   //  we instead need to pass in each patient_id separately.
     $collectedReminders = [];
     $patient_id_complete = "";
-    if (!(empty($patient_id))) {
+    if ($patient_id !== null) {
         // only one patient id, so run the function
         $collectedReminders = test_rules_clinic('', 'patient_reminder', $dateTarget, 'reminders-due', $patient_id);
         $patient_id_complete = $patient_id;

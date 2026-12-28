@@ -481,7 +481,9 @@ function edih_csv_to_html($file_type, $csv_type, $period = '', $datestart = '', 
     //
     // given dates should be in CCYY-MM-DD or CCYY/MM/DD format
     // edih_view.php is supposed to use CCYY-MM-DD
-    $dts = $dt4 = $dte = '';
+    $dts = '';
+    $dt4 = '';
+    $dte = '';
     $dtpd2 = '';
     $dtpdlbl = '';
     if (preg_match('/(19|20)\d{2}\D[01][0-9]\D[0-3][0-9]/', $datestart)) {

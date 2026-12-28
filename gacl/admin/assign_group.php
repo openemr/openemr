@@ -121,7 +121,7 @@ switch ($postAction) {
         $query = 'SELECT section_value,value,name FROM '. $table .' ORDER BY section_value,order_value,name';
         $rs = $db->SelectLimit($query, $gacl_api->_max_select_box_items);
 
-        $js_array_name = 'options[\''. $group_type .'\']';
+        $js_array_name = "options['". $group_type ."']";
     //Init the main aro js array.
         $js_array = 'var options = new Array();' . "\n";
         $js_array .= $js_array_name .' = new Array();' . "\n";
@@ -139,7 +139,7 @@ switch ($postAction) {
 
                 //Prepare javascript code for dynamic select box.
                 //Init the javascript sub-array.
-                if (!isset($tmp_section_value) OR $section_value != $tmp_section_value) {
+                if (!isset($tmp_section_value) or $section_value != $tmp_section_value) {
                     $i = 0;
                     $js_array .= $js_array_name . '[' . js_escape($section_value) . '] = new Array();' . "\n";
                 }
@@ -195,21 +195,20 @@ switch ($postAction) {
         $smarty->assign('group_id', $_GET['group_id']);
         $smarty->assign('group_id_escaped', attr($_GET['group_id']));
 
-    break;
+        break;
 }
 
 $smarty->assign('group_type', $group_type);
 $smarty->assign('group_type_escaped', attr($group_type));
 $smarty->assign('object_type', $object_type);
-$smarty->assign('return_page', $_SERVER['REQUEST_URI'] );
+$smarty->assign('return_page', $_SERVER['REQUEST_URI']);
 
-$smarty->assign('current','assign_group_'. $group_type);
+$smarty->assign('current', 'assign_group_'. $group_type);
 $smarty->assign('page_title', 'Assign Group - '. strtoupper($group_type));
 
-$smarty->assign('phpgacl_version', $gacl_api->get_version() );
-$smarty->assign('phpgacl_schema_version', $gacl_api->get_schema_version() );
+$smarty->assign('phpgacl_version', $gacl_api->get_version());
+$smarty->assign('phpgacl_schema_version', $gacl_api->get_schema_version());
 
 $smarty->assign("CSRF_TOKEN_FORM", CsrfUtils::collectCsrfToken(session: $session));
 
 $smarty->display('phpgacl/assign_group.tpl');
-?>

@@ -65,7 +65,7 @@ $patientid = InputInt::of(CurrentRequest::get()->query, 'patid') ?: 0;
 // did someone tamper with eid?
 $checkEidInAppt = false;
 $patient_appointments = fetchAppointments('1970-01-01', '2382-12-31', $pid);
-$checkEidInAppt = array_search($eid, array_column($patient_appointments, 'pc_eid'));
+$checkEidInAppt = array_search((string) $eid, array_column($patient_appointments, 'pc_eid'), true);
 
 if ($eid !== 0 && $checkEidInAppt === false) {
     echo xlt("Error: Invalid Event ID");

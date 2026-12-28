@@ -139,7 +139,7 @@ function user_role($doc, $r): void
     $userRole['newcrop_user_role'] = preg_replace('/erx/', '', (string) $userRole['newcrop_user_role']);
     if ($userRole['newcrop_user_role'] == 'doctor') {
         $userRole['eRxUser'] = 'LicensedPrescriber';
-    } elseif (in_array($userRole['newcrop_user_role'], ['admin', 'manager', 'nurse'])) {
+    } elseif (in_array($userRole['newcrop_user_role'], ['admin', 'manager', 'nurse'], true)) {
         $userRole['eRxUser'] = 'Staff';
     } elseif ($userRole['newcrop_user_role'] == 'midlevelPrescriber') {
         $userRole['eRxUser'] = 'MidlevelPrescriber';

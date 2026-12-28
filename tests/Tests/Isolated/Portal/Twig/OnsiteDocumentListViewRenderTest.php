@@ -172,7 +172,7 @@ final class OnsiteDocumentListViewRenderTest extends TestCase
                     'is_module' => '1',
                     'doc_edit' => '1',
                     'recid' => '9',
-                    'docid' => "Consent \"A\" </script>",
+                    'docid' => 'Consent "A" </script>',
                     'save_catid' => '5&x=1',
                     'category_name' => "Lab <Results> & 'Notes'",
                     'new_filename' => 'Intake',

@@ -21,7 +21,6 @@
 
 
 require_once("../globals.php");
-require_once("../../custom/code_types.inc.php");
 use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclMain;
@@ -670,7 +669,7 @@ $ResultSearchSub = sqlStatement(
                 <?php
                 require_once("payment_master.inc.php");  // Check/cash details are entered here.
                 ?>
-                <?php }// End of if($payment_id*1>0) ?>
+            <?php }// End of if($payment_id*1>0) ?>
                 <?php
                 if (!empty($payment_id)) {// Distribution rows already in the database are displayed.
                     ?>

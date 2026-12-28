@@ -86,7 +86,8 @@ $session = SessionWrapperFactory::getInstance()->getActiveSession();
     <div class="col-12">
         <h3><?php echo text($str_form_name); ?></h3>
         <form method=post action="<?php echo $rootdir; ?>/forms/phq9/save.php?mode=<?php echo attr_url($viewmode); ?>&id=<?php echo attr_url($_GET['id'] ?? 0); ?>" name="my_form"<?php if (!$obj) {
-            ?> onSubmit="return(check_all());"<?php }?>>
+            ?> onSubmit="return(check_all());"<?php
+                                  }?>>
             <input type="hidden" name="csrf_token_form" value="<?php echo CsrfUtils::collectCsrfToken(session: $session); ?>" />
             <div class="title"><?php echo xlt('How often have you been bothered by the following over the past 2 weeks?'); ?></div>
             <hr />
@@ -96,7 +97,8 @@ $session = SessionWrapperFactory::getInstance()->getActiveSession();
                         <span class="label"><?php echo ++$qno . ". " . xlt('Little interest or pleasure in doing things'); ?></span>
                         <select class="form-input" name="interest_score" onchange="update_score(0, my_form.interest_score.value);">
                             <?php if (!$obj) { ?>
-                                <option value="undef"><?php echo text($str_default); ?></option> <?php } ?>
+                                <option value="undef"><?php echo text($str_default); ?></option> <?php
+                            } ?>
                             <option value="0"><?php echo text($str_not); ?></option>
                             <option value="1"><?php echo text($str_several); ?></option>
                             <option value="2"><?php echo text($str_more); ?></option>
@@ -109,7 +111,8 @@ $session = SessionWrapperFactory::getInstance()->getActiveSession();
                             var i = <?php echo js_escape($obj['interest_score']); ?>; //the value from last time
                             phq9_score += parseInt (i);
                             all_scores[0] = i;
-                        </script><?php } ?>
+                        </script>
+                        <?php } ?>
                     </td>
                 </tr>
             </table>
@@ -119,7 +122,8 @@ $session = SessionWrapperFactory::getInstance()->getActiveSession();
                         <span class="label"><?php echo ++$qno . ". " . xlt('Feeling down, depressed, or hopeless'); ?></span>
                         <select class="input-sm my-1" name="hopeless_score" onchange="update_score(1, my_form.hopeless_score.value);">
                             <?php if (!$obj) {
-                                ?><option value="undef"><?php echo text($str_default); ?></option><?php } ?>
+                                ?><option value="undef"><?php echo text($str_default); ?></option><?php
+                            } ?>
                             <option value="0"><?php echo text($str_not); ?></option>
                             <option value="1"><?php echo text($str_several); ?></option>
                             <option value="2"><?php echo text($str_more); ?></option>
@@ -132,7 +136,8 @@ $session = SessionWrapperFactory::getInstance()->getActiveSession();
                             document.my_form.hopeless_score.options[i].defaultSelected=true;
                             phq9_score += parseInt (i);
                             all_scores[1] = i;
-                        </script><?php } ?>
+                        </script>
+                        <?php } ?>
                     </td>
                 </tr>
             </table>
@@ -142,7 +147,8 @@ $session = SessionWrapperFactory::getInstance()->getActiveSession();
                         <span class="label"><?php echo ++$qno . ". " . xlt('Trouble falling or staying asleep, or sleeping too much'); ?></span>
                         <select class="input-sm my-1" name="sleep_score" onchange="update_score(2, my_form.sleep_score.value);">
                             <?php if (!$obj) {
-                                ?><option value="undef"><?php echo text($str_default); ?></option><?php } ?>
+                                ?><option value="undef"><?php echo text($str_default); ?></option><?php
+                            } ?>
                             <option value="0"><?php echo text($str_not); ?></option>
                             <option value="1"><?php echo text($str_several); ?></option>
                             <option value="2"><?php echo text($str_more); ?></option>
@@ -155,7 +161,8 @@ $session = SessionWrapperFactory::getInstance()->getActiveSession();
                             document.my_form.sleep_score.options[i].defaultSelected=true;
                             phq9_score += parseInt (i);
                             all_scores[2] = i;
-                        </script><?php } ?>
+                        </script>
+                        <?php } ?>
                     </td>
                 </tr>
             </table>
@@ -165,7 +172,8 @@ $session = SessionWrapperFactory::getInstance()->getActiveSession();
                         <span class="label"><?php echo ++$qno . ". " . xlt('Feeling tired or having little energy'); ?></span>
                         <select class="input-sm my-1" name="fatigue_score" onchange="update_score(3, my_form.fatigue_score.value);">
                             <?php if (!$obj) {
-                                ?><option value="undef"><?php echo text($str_default); ?></option><?php } ?>
+                                ?><option value="undef"><?php echo text($str_default); ?></option><?php
+                            } ?>
                             <option value="0"><?php echo text($str_not); ?></option>
                             <option value="1"><?php echo text($str_several); ?></option>
                             <option value="2"><?php echo text($str_more); ?></option>
@@ -178,7 +186,8 @@ $session = SessionWrapperFactory::getInstance()->getActiveSession();
                             document.my_form.fatigue_score.options[i].defaultSelected=true;
                             phq9_score += parseInt (i);
                             all_scores[3] = i;
-                        </script><?php } ?>
+                        </script>
+                        <?php } ?>
                     </td>
                 </tr>
             </table>
@@ -188,7 +197,8 @@ $session = SessionWrapperFactory::getInstance()->getActiveSession();
                         <span class="label"><?php echo ++$qno . ". " . xlt('Poor appetite or overeating'); ?></span>
                         <select class="input-sm my-1" name="appetite_score" onchange="update_score(4, my_form.appetite_score.value);">
                             <?php if (!$obj) {
-                                ?><option value="undef"><?php echo text($str_default); ?></option><?php } ?>
+                                ?><option value="undef"><?php echo text($str_default); ?></option><?php
+                            } ?>
                             <option value="0"><?php echo text($str_not); ?></option>
                             <option value="1"><?php echo text($str_several); ?></option>
                             <option value="2"><?php echo text($str_more); ?></option>
@@ -201,7 +211,8 @@ $session = SessionWrapperFactory::getInstance()->getActiveSession();
                             document.my_form.appetite_score.options[i].defaultSelected=true;
                             phq9_score += parseInt (i);
                             all_scores[4] = i;
-                        </script><?php } ?>
+                        </script>
+                        <?php } ?>
                     </td>
                 </tr>
             </table>
@@ -211,7 +222,8 @@ $session = SessionWrapperFactory::getInstance()->getActiveSession();
                         <span class="label"><?php echo ++$qno . ". " . xlt('Feeling bad about yourself - or that you are a failure or have let yourself or your family down'); ?></span>
                         <select class="input-sm my-1" name="failure_score" onchange="update_score(5, my_form.failure_score.value);">
                             <?php if (!$obj) {
-                                ?><option value="undef"><?php echo text($str_default); ?></option><?php } ?>
+                                ?><option value="undef"><?php echo text($str_default); ?></option><?php
+                            } ?>
                             <option value="0"><?php echo text($str_not); ?></option>
                             <option value="1"><?php echo text($str_several); ?></option>
                             <option value="2"><?php echo text($str_more); ?></option>
@@ -224,7 +236,8 @@ $session = SessionWrapperFactory::getInstance()->getActiveSession();
                             document.my_form.failure_score.options[i].defaultSelected=true;
                             phq9_score += parseInt (i);
                             all_scores[5] = i;
-                        </script><?php } ?>
+                        </script>
+                        <?php } ?>
                     </td>
             </table>
             </tr>
@@ -234,7 +247,8 @@ $session = SessionWrapperFactory::getInstance()->getActiveSession();
                         <span class="label"><?php echo ++$qno . ". " . xlt('Trouble concentrating on things, such as reading an article or watching videos'); ?></span>
                         <select class="input-sm my-1" name="focus_score" onchange="update_score(6, my_form.focus_score.value);">
                             <?php if (!$obj) {
-                                ?><option value="undef"><?php echo text($str_default); ?></option><?php } ?>
+                                ?><option value="undef"><?php echo text($str_default); ?></option><?php
+                            } ?>
                             <option value="0"><?php echo text($str_not); ?></option>
                             <option value="1"><?php echo text($str_several); ?></option>
                             <option value="2"><?php echo text($str_more); ?></option>
@@ -247,7 +261,8 @@ $session = SessionWrapperFactory::getInstance()->getActiveSession();
                             document.my_form.focus_score.options[i].defaultSelected=true;
                             phq9_score += parseInt (i);
                             all_scores[6] = i;
-                        </script><?php } ?>
+                        </script>
+                        <?php } ?>
                     </td>
                 </tr>
             </table>
@@ -257,7 +272,8 @@ $session = SessionWrapperFactory::getInstance()->getActiveSession();
                         <span class="label"><?php echo ++$qno . ". " . xlt('Moving or speaking slowly noted by others or fidgety or restless more than usual'); ?></span>
                         <select class="input-sm my-1" name="psychomotor_score" onchange="update_score(7, my_form.psychomotor_score.value);">
                             <?php if (!$obj) {
-                                ?><option value="undef"><?php echo text($str_default); ?></option><?php } ?>
+                                ?><option value="undef"><?php echo text($str_default); ?></option><?php
+                            } ?>
                             <option value="0"><?php echo text($str_not); ?></option>
                             <option value="1"><?php echo text($str_several); ?></option>
                             <option value="2"><?php echo text($str_more); ?></option>
@@ -270,7 +286,8 @@ $session = SessionWrapperFactory::getInstance()->getActiveSession();
                             document.my_form.psychomotor_score.options[i].defaultSelected=true;
                             phq9_score += parseInt (i);
                             all_scores[7] = i;
-                        </script><?php } ?>
+                        </script>
+                        <?php } ?>
                     </td>
                 </tr>
             </table>
@@ -280,7 +297,8 @@ $session = SessionWrapperFactory::getInstance()->getActiveSession();
                         <span class="label"><?php echo ++$qno . ". " . xlt('Thoughts that you would be better off dead, or of hurting yourself'); ?></span>
                         <select class="input-sm my-1" name="suicide_score" onchange="update_score(8, my_form.suicide_score.value);">
                             <?php if (!$obj) {
-                                ?><option value="undef"><?php echo text($str_default); ?></option><?php } ?>
+                                ?><option value="undef"><?php echo text($str_default); ?></option><?php
+                            } ?>
                             <option value="0"><?php echo text($str_not); ?></option>
                             <option value="1"><?php echo text($str_several); ?></option>
                             <option value="2"><?php echo text($str_more); ?></option>
@@ -293,7 +311,8 @@ $session = SessionWrapperFactory::getInstance()->getActiveSession();
                             document.my_form.suicide_score.options[i].defaultSelected=true;
                             phq9_score += parseInt (i);
                             all_scores[8] = i;
-                        </script><?php } ?>
+                        </script>
+                        <?php } ?>
                     </td>
                 </tr>
             </table>

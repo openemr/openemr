@@ -40,7 +40,7 @@ class NetworkUtils
         $host = trim($host, '[]');
 
         // Check for localhost variations (not IP addresses)
-        if (in_array(strtolower($host), ['localhost', 'localhost.localdomain'])) {
+        if (in_array(strtolower($host), ['localhost', 'localhost.localdomain'], true)) {
             return true;
         }
 

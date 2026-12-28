@@ -20,16 +20,19 @@ final class PatientReminderScopeTest extends TestCase
 {
     /**
      * @return array<string, array{mixed}>
-     * @codeCoverageIgnore
+     * @codeCoverageIgnore Data providers run before coverage instrumentation starts.
      */
     public static function invalidPatientIdProvider(): array
     {
         return [
             'multiple patients' => ['1,2'],
             'non-numeric patient' => ['1 OR 1=1'],
-            'array' => [[1, 2]],
             'zero' => [0],
+            'string zero' => ['0'],
             'negative' => [-1],
+            'overflow' => [PHP_INT_MAX . '0'],
+            'request array' => [[5]],
+            'boolean' => [true],
         ];
     }
 
@@ -37,7 +40,29 @@ final class PatientReminderScopeTest extends TestCase
     public function testSinglePatientUpdatesRejectInvalidScope(mixed $patientId): void
     {
         $this->expectException(InvalidArgumentException::class);
-        PatientReminderScope::validateSinglePatientId($patientId);
+        PatientReminderScope::parseLegacyPatientId($patientId);
+    }
+
+    /**
+     * @return array<string, array{int|string|null, ?int}>
+     * @codeCoverageIgnore Data providers run before coverage instrumentation starts.
+     */
+    public static function acceptedPatientIdProvider(): array
+    {
+        return [
+            'integer' => [5, 5],
+            'numeric string' => ['5', 5],
+            'leading zeros' => ['005', 5],
+            'blank clinic' => ['', null],
+            'null clinic' => [null, null],
+        ];
+    }
+
+    #[DataProvider('acceptedPatientIdProvider')]
+    public function testSinglePatientScopeIsParsed(int|string|null $patientId, ?int $expected): void
+    {
+        self::assertSame($expected, PatientReminderScope::parseSinglePatientId($patientId));
+        self::assertSame($expected, PatientReminderScope::parseLegacyPatientId($patientId));
     }
 
     public function testArrayKeysDoNotBecomeNamedSqlBindArguments(): void
