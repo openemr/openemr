@@ -416,7 +416,7 @@ function postcalendar_user_search(): string
         // we can limit our search by provider -- JRM March 2008
         if (isset($ProviderID) && $ProviderID != "") { // && $ProviderID != "_ALL_") {
             $searchargs['provider_id'] = [];
-            array_push($searchargs['provider_id'], $ProviderID);
+            $searchargs['provider_id'][] = $ProviderID;
         }
 
         $eventsByDate =& postcalendar_userapi_pcGetEvents($searchargs);

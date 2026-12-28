@@ -331,7 +331,7 @@ class X12RemoteTracker extends BaseService
         $sql = "UPDATE x12_remote_tracker SET ";
         $sql .= $query['set'];
         $sql .= "WHERE id = ?";
-        array_push($query['bind'], $fields['id']);
+        $query['bind'][] = $fields['id'];
         return sqlStatement($sql, $query['bind']);
     }
 

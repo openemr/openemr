@@ -25,7 +25,7 @@ function getEncounters($pid, $dateStart = '', $dateEnd = '', $encounterRuleType 
         // Only collect certain type of encounters (list_options item from the rule_enc_types list that is mapped via enc_category_map table)
         $from = "form_encounter LEFT JOIN enc_category_map ON (form_encounter.pc_catid = enc_category_map.main_cat_id)";
         $where = "enc_category_map.rule_enc_id = ? and ";
-        array_push($arraySqlBind, $encounterRuleType);
+        $arraySqlBind[] = $encounterRuleType;
     } else {
         // Collect all encounters
         $from = "form_encounter";
@@ -42,7 +42,7 @@ function getEncounters($pid, $dateStart = '', $dateEnd = '', $encounterRuleType 
         array_push($arraySqlBind, $pid, $dateEnd);
     } else {
         $where .= "form_encounter.pid = ?";
-        array_push($arraySqlBind, $pid);
+        $arraySqlBind[] = $pid;
     }
 
     //Not table escaping $from since this is hard-coded above and can include more than just a table name

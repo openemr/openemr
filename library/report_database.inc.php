@@ -421,10 +421,10 @@ function collectItemizedPatientsCdrReport($report_id, $itemized_test_id, $pass =
             $sql_where .= " AND patient_data.pid NOT IN(" . add_escape_custom($exlPids) . ") ";
         }
 
-        array_push($sqlParameters, $pass_sql);
+        $sqlParameters[] = $pass_sql;
     } else {
         $sql_where = " WHERE `report_itemized`.`report_id` = ? AND `report_itemized`.`itemized_test_id` = ? AND `report_itemized`.`numerator_label` = ? AND `report_itemized`.`pass` = ? ";
-        array_push($sqlParameters, $pass_sql);
+        $sqlParameters[] = $pass_sql;
     }
 
     $sql_query = "SELECT " . $given . " FROM `patient_data` JOIN `report_itemized` ON `patient_data`.`pid` = `report_itemized`.`pid` " . $sql_where . " ORDER BY " . $orderby;
