@@ -56,7 +56,7 @@ class IppfUpgradePageTest extends PantherTestCase
     {
         try {
             $this->base();
-            $this->login(LoginTestData::username, LoginTestData::password);
+            $this->login(LoginTestData::USERNAME, LoginTestData::PASSWORD);
             $this->client->request('GET', self::PAGE);
             $this->client->waitFor('button[name="form_submit"]', 30);
 
@@ -73,7 +73,7 @@ class IppfUpgradePageTest extends PantherTestCase
     {
         try {
             $this->base();
-            $this->login(LoginTestData::username, LoginTestData::password);
+            $this->login(LoginTestData::USERNAME, LoginTestData::PASSWORD);
             $status = $this->client->executeAsyncScript(
                 <<<'JS'
                 const done = arguments[arguments.length - 1];
@@ -120,7 +120,7 @@ class IppfUpgradePageTest extends PantherTestCase
         $this->insertGcacFixture();
         try {
             $this->base();
-            $this->login(LoginTestData::username, LoginTestData::password);
+            $this->login(LoginTestData::USERNAME, LoginTestData::PASSWORD);
             $this->client->request('GET', self::PAGE);
             $this->client->waitFor('button[name="form_submit"]', 30);
             $this->client->findElement(WebDriverBy::cssSelector('button[name="form_submit"]'))->click();

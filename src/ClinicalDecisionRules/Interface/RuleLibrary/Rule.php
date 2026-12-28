@@ -292,12 +292,12 @@ class Rule
 
     public function isActiveAlert()
     {
-        return $this->hasRuleType(RuleType::from(RuleType::ActiveAlert));
+        return $this->hasRuleType(RuleType::from(RuleType::ACTIVE_ALERT));
     }
 
     public function isPassiveAlert()
     {
-        return $this->hasRuleType(RuleType::from(RuleType::PassiveAlert));
+        return $this->hasRuleType(RuleType::from(RuleType::PASSIVE_ALERT));
     }
 
     public function isCqm()
@@ -312,7 +312,7 @@ class Rule
 
     public function isReminder()
     {
-        return $this->hasRuleType(RuleType::from(RuleType::PatientReminder));
+        return $this->hasRuleType(RuleType::from(RuleType::PATIENT_REMINDER));
     }
 
     /**
@@ -373,11 +373,11 @@ class Rule
     {
         return [
             'id' => $this->id,
-            'active_alert_flag' => in_array(RuleType::ActiveAlert, $this->ruleTypes) ? 1 : 0,
-            'passive_alert_flag' => in_array(RuleType::PassiveAlert, $this->ruleTypes) ? 1 : 0,
+            'active_alert_flag' => in_array(RuleType::ACTIVE_ALERT, $this->ruleTypes) ? 1 : 0,
+            'passive_alert_flag' => in_array(RuleType::PASSIVE_ALERT, $this->ruleTypes) ? 1 : 0,
             'cqm_flag' => in_array(RuleType::CQM, $this->ruleTypes) ? 1 : 0,
             'amc_flag' => in_array(RuleType::AMC, $this->ruleTypes) ? 1 : 0,
-            'patient_reminder_flag' => in_array(RuleType::PatientReminder, $this->ruleTypes) ? 1 : 0,
+            'patient_reminder_flag' => in_array(RuleType::PATIENT_REMINDER, $this->ruleTypes) ? 1 : 0,
             'developer' => $this->developer,
             'funding_source' => $this->funding_source,
             'release_version' => $this->release,
