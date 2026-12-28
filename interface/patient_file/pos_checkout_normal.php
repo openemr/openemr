@@ -547,7 +547,6 @@ function normal_generate_receipt($patient_id, $encounter = 0): void
         // Modifying prices requires the acct/disc permission.
         // if ($code_type == 'TAX' || ($code_type != 'COPAY' && !AclMain::aclCheckCore('acct','disc')))
         echo "  readonly";
-        // else echo " style='text-align:right' onkeyup='computeTotals()'";
         echo "></td>\n";
         echo " </tr>\n";
         ++$lino;
@@ -1121,7 +1120,6 @@ function normal_generate_receipt($patient_id, $encounter = 0): void
                                         // Accumulate taxes for this product.
                                         $tmp = sqlQuery("SELECT taxrates FROM drug_templates WHERE drug_id = ? " .
                                           " ORDER BY selector LIMIT 1", [$drow['drug_id']]);
-                                        // accumTaxes($drow['fee'], $tmp['taxrates']);
                                         $taxrates = $tmp['taxrates'];
                                         markTaxes($taxrates);
 

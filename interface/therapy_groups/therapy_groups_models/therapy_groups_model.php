@@ -74,8 +74,6 @@ class Therapy_Groups
             $conditions[] = $groupId;
         }
 
-//        $result = sqlStatement($sql, $conditions);
-//        $count = sqlFetchArray($result);
         $count = sqlQuery($sql, $conditions);
         return$count['count'] > 0;
     }

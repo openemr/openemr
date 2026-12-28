@@ -25,7 +25,7 @@ use OpenEMR\OeUI\OemrUI;
 use OpenEMR\Services\Globals\UserSettingsService;
 
 // https is required, and with a proxy the server might not see it.
-$scheme = "https://"; // isset($_SERVER['HTTPS']) ? "https://" : "http://";
+$scheme = "https://";
 $appId = $scheme . $_SERVER['HTTP_HOST'];
 $u2f = new u2flib_server\U2F($appId);
 

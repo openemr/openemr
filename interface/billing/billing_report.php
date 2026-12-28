@@ -45,7 +45,6 @@ if (!AclMain::aclCheckCore('acct', 'eob', '', 'write') && !AclMain::aclCheckCore
 $code_types = CodeTypeRegistry::codeTypes();
 
 $EXPORT_INC = OEGlobalsBag::getInstance()->getString('webserver_root') . '/custom/BillingExport.php';
-// echo $GLOBALS['daysheet_provider_totals'];
 
 $daysheet = false;
 $daysheet_total = false;
