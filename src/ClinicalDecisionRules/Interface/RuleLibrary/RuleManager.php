@@ -435,7 +435,6 @@ class RuleManager
                 $criteria->groupId = $groupId;
             }
 
-            // else
             $criterion[] = $criteria;
         }
 

@@ -506,8 +506,6 @@ class Gacl
                 break;
         }
 
-        // $profiler->startTimer( "acl_get_groups()");
-
             // Make sure we get the groups
             $query = '
 					SELECT 		DISTINCT g2.id';
@@ -549,7 +547,6 @@ class Gacl
 
             $query .= $where;
 
-            // $this->debug_text($query);
             $rs = $this->db->Execute($query);
 
         if (!is_object($rs)) {
