@@ -122,7 +122,6 @@ function priors_select($zone, $orig_id, $id_to_show, $pid, $type = 'text')
         }
     } else {
         // priors[] exists, containing the visits data AND the priors[earlier] field at the end, so iterate through all but the last one.
-        // $visit_count = count($priors) - 1;
         for ($i = 0; $i < count($priors); $i++) {
             if ($form_id == $priors[$i]['id']) {
                 $selected = 'selected=selected';
@@ -2088,7 +2087,6 @@ function build_PMSFH($pid): array
     // Thinking this might be a good place to put in last_retinal exam and last_HbA1C?
     // I don't know enough about the reporting parameters - it is probably something already in OpenEMR?
     // Pull it in if it is and put it where?
-    // $PMSFH['SOCH'][$field_id]['resnote'] = nl2br(htmlspecialchars($currvalue,ENT_NOQUOTES));
 
     // Build ROS into $PMSFH['ROS'] also for this patient.
     // ROS is not static and is directly linked to each encounter
@@ -3185,8 +3183,6 @@ function canvas_select($zone, $encounter, $pid): string
     if (!empty($canvi)) {
         if ($canvi[0]['encounter_id'] != $encounter) {
             // put today on the front as current, item "0"
-            // echo "<pre style='text-align:left;'>".$canvi[0]['id'] ." and ". $encounter['encounter_id'];var_dump($canvi);echo "</pre>";
-            // $today_doc = ["Hi"];
             $today_doc['encounter_date'] = 'New';
             array_unshift($canvi, $today_doc);
         }
@@ -3258,7 +3254,6 @@ function display_draw_section($zone, $encounter, $pid, $side = 'OU', $counter = 
     $base_name = $pid . "_" . $encounter . "_" . $side . "_" . $zone . "_VIEW";
 
     $file_history =  $filepath . $base_name;
-    // $file_store = $file_history . ".jpg";
 
     ?>
     <div id="Draw_<?php echo attr($zone); ?>" name="Draw_<?php echo attr($zone); ?>" class="Draw_class canvas">
@@ -3936,11 +3931,6 @@ function report_header($pid, $direction = 'shell')
     global $visit_date;
     global $OE_SITE_DIR;
 
-    /*******************************************************************
-    $titleres = getPatientData($pid, "fname,lname,providerID");
-    $sql = "SELECT * FROM facility ORDER BY billing_location DESC LIMIT 1";
-    *******************************************************************/
-    // $titleres = getPatientData($pid, "fname,lname,providerID,DATE_FORMAT(DOB,'%m/%d/%Y') as DOB_TS");
     $titleres = getPatientData($pid, "fname,lname,providerID,DOB");
     $session = SessionWrapperFactory::getInstance()->getActiveSession();
     $pc_facility = $session->get('pc_facility');
@@ -4314,7 +4304,6 @@ function start_your_engines($FIELDS)
                             }
 
                             if (($term == "CSME") && ($hit_RVO[$location] == '1')) {
-                                // $code = "H35.81";
                                 $code_found = coding_carburetor("retinal", "edema");
                                 $terms = "Vein occlusion and macular edema";
                                 if (isset($code_found)) { // there are matches, present them to the Builder
@@ -4336,8 +4325,6 @@ function start_your_engines($FIELDS)
                             $surgDate = QueryUtils::fetchSingleValue($query, 'surg_date', [$pid, "%" . $side1 . "%"]);
                             if ($surgDate > '') {
                                 $date1 = date('Y-m-d');
-                                // $date2 = (DateTime($surgDate));
-                                // echo $term."\n".$date."\n";continue;
                                 $date_diff = strtotime($date1) - strtotime((string) $surgDate);
                                 $interval = $date_diff / (60 * 60 * 24);
                                 // $interval was 180, now = 90;
@@ -5372,7 +5359,6 @@ function display_VisualAcuities($pid = 0): string
             $dateB = strtotime((string) $b['visit_date']);
 
             return $dateB - $dateA; // Sort in descending order
-            // return $b['visit_date'] <=> $a['visit_date'];
         });
         $flip_priors = new ArrayIterator(array_reverse($priors));
         $array_va_dates = [];
@@ -6203,7 +6189,6 @@ function display_refractive_data($encounter_data): void
                 <td ><?php echo xlt('Acuity'); ?></td>
             </tr>
             <?php
-               // $count_rx++;
             for ($i = 1; $i <= $count_rx; $i++) {
                 if (${"RX_TYPE_$i"} == "0") {
                     $RX_TYPE = '';
