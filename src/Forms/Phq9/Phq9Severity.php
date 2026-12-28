@@ -58,7 +58,7 @@ enum Phq9Severity
      * need it, because their label could otherwise read as an
      * all clear. The item itself is always printed in the report.
      */
-    public function showsItemNineNote(int $suicideScore): bool
+    public function showsItemNineNote(int|float $suicideScore): bool
     {
         return $suicideScore > 0
             && ($this === self::None || $this === self::Minimal);
