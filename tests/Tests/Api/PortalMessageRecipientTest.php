@@ -173,6 +173,18 @@ final class PortalMessageRecipientTest extends TestCase
         $this->assertRefused($this->send('reply', $this->otherPatient), $this->otherPatient);
     }
 
+    /** The other patient could read it, because mailboxes are found by login. */
+    #[Test]
+    #[TestWith(['add'])]
+    #[TestWith(['reply'])]
+    public function offeredStaffWhoShareALoginWithAnotherPatientAreRefused(string $task): void
+    {
+        $this->installStaff($this->otherPatient, 1);
+
+        $this->assertRefused($this->send($task, $this->otherPatient), $this->otherPatient);
+        $this->assertStringNotContainsString($this->otherPatient, $this->messagesPage(), 'nor are they offered');
+    }
+
     #[Test]
     public function aPatientCannotSendAsStaffWhoseLoginIsTheSameNumber(): void
     {

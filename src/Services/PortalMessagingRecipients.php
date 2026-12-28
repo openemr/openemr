@@ -23,6 +23,9 @@ final readonly class PortalMessagingRecipients
     /**
      * Active portal users, or the first user when there are none.
      *
+     * Mailboxes are found by login, so staff who share one with a patient are left out: the
+     * patient could read the message.
+     *
      * @return list<array{userid: string, username: string}> the login name and the display name
      */
     public function offeredStaff(): array
@@ -32,7 +35,14 @@ final readonly class PortalMessagingRecipients
             username AS userid,
             CONCAT(fname, ' ', lname) AS username
         FROM users
-        WHERE active = 1 AND portal_user = 1
+        WHERE
+            active = 1
+            AND portal_user = 1
+            AND NOT EXISTS (
+                SELECT 1
+                FROM patient_access_onsite
+                WHERE portal_username = users.username
+            )
         SQL);
         if ($staff !== []) {
             return $staff;
@@ -43,7 +53,13 @@ final readonly class PortalMessagingRecipients
             username AS userid,
             CONCAT(fname, ' ', lname) AS username
         FROM users
-        WHERE id = 1
+        WHERE
+            id = 1
+            AND NOT EXISTS (
+                SELECT 1
+                FROM patient_access_onsite
+                WHERE portal_username = users.username
+            )
         SQL);
     }
 
@@ -68,7 +84,7 @@ final readonly class PortalMessagingRecipients
     /**
      * Patients post `sender_id`, so `user`, the login that sent the message, must match too.
      * Messages record only logins, so if a patient has the same login as the staff member, nothing
-     * shows which of them wrote. Those replies are refused.
+     * shows which of them wrote, and either could read the reply. Those replies are refused.
      */
     private function findStaffWhoWroteTo(string $patientUsername, string $staffUsername): ?string
     {

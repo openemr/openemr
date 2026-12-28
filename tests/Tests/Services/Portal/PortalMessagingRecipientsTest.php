@@ -61,6 +61,27 @@ final class PortalMessagingRecipientsTest extends TestCase
         });
     }
 
+    /** A patient with the same login could read the message. */
+    #[Test]
+    public function staffWhoShareALoginWithAPatientAreNotOffered(): void
+    {
+        $this->withoutTheSitesPortalUsers(function (): void {
+            $firstUser = QueryUtils::fetchSingleValue('SELECT username FROM users WHERE id = 1', 'username');
+            $this->assertIsString($firstUser);
+            $this->installUser('phpunit-offered', 1, 1);
+            $this->installUser('phpunit-shared', 1, 1);
+            $this->installPatientLogin(999951, 'phpunit-shared');
+
+            $this->assertSame(['phpunit-offered'], array_column($this->recipients->offeredStaff(), 'userid'));
+            $this->assertNull($this->recipients->findForNewMessage('phpunit-shared'));
+            $this->assertNull($this->recipients->findForReply('phpunit-shared', 'phpunit-patient'));
+
+            QueryUtils::sqlStatementThrowException("UPDATE users SET portal_user = 0 WHERE username = 'phpunit-offered'");
+            $this->installPatientLogin(999952, $firstUser);
+            $this->assertSame([], $this->recipients->offeredStaff(), 'the first user is left out too');
+        });
+    }
+
     /**
      * Never commits, so the site's own users are unchanged even if the test run is killed.
      *
@@ -80,6 +101,14 @@ final class PortalMessagingRecipientsTest extends TestCase
                 throw $e;
             }
         }
+    }
+
+    private function installPatientLogin(int $pid, string $username): void
+    {
+        QueryUtils::sqlInsert(
+            'INSERT INTO patient_access_onsite (pid, portal_username, portal_login_username) VALUES (?, ?, ?)',
+            [$pid, $username, $username]
+        );
     }
 
     private function installUser(string $username, int $active, int $portalUser): void
