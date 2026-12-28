@@ -45,6 +45,10 @@ final readonly class StatementEnvelope
     private const FIT_SLOP_IN = 1.0e-5;
 
     /** 12 pt Courier descenders extend this far below the baseline. */
+    public const TEXT_BODY_MARGIN_COLUMNS = 5;
+
+    public const TEXT_BODY_MARGIN_LINES = 3;
+
     private const TEXT_DESCENDER_IN = 2.5 / 72.0;
 
     /** US #9 double-window carton, flap-up height. */
@@ -571,7 +575,7 @@ final readonly class StatementEnvelope
         $cfg['margin_left'] = 0;
         $cfg['margin_right'] = 0;
         $cfg['margin_top'] = 0;
-        $cfg['margin_bottom'] = 0;
+        $cfg['margin_bottom'] = 12.7;
         $cfg['margin_header'] = 0;
         $cfg['margin_footer'] = 0;
         $cfg['format'] = $this->explicitPaper() ?? self::sheetFormat();
@@ -609,9 +613,15 @@ final readonly class StatementEnvelope
         }
         $sheet = $this->explicitPaper() ?? self::sheetFormat();
         return '<style>
-@page { sheet-size: ' . $sheet . '; margin: 0; }
+@page { sheet-size: ' . $sheet . '; margin: 0.5in 0 0.5in 0; }
+@page stmt-a { sheet-size: ' . $sheet . '; margin: 0.5in 0 0.5in 0; }
+@page stmt-a :first { sheet-size: ' . $sheet . '; margin: 0 0 0.5in 0; }
+@page stmt-b { sheet-size: ' . $sheet . '; margin: 0.5in 0 0.5in 0; }
+@page stmt-b :first { sheet-size: ' . $sheet . '; margin: 0 0 0.5in 0; }
 body { margin: 0; padding: 0; }
 .stmt-env-sheet { margin: 0; padding: 0; }
+.stmt-env-sheet-a { page: stmt-a; }
+.stmt-env-sheet-b { page: stmt-b; }
 .stmt-env-windows td { font-family: ' . self::WINDOW_FONT . '; }
 .stmt-env-body { margin: 0; padding: 0.15in 0.40in 0.08in 0.40in; }
 .stmt-env-stub { margin: 0; padding: 0.08in 0.40in 0.10in 0.40in; }
@@ -1086,22 +1096,22 @@ body { margin: 0; padding: 0; }
             Preg::match('/^(\d+)\s*-\s*(\d+)\s*\/\s*(\d+)$/', $s, $m) === 1
             && isset($m[1], $m[2], $m[3])
         ) {
-            $den = (int) $m[3];
-            return $den === 0 ? null : (float) $m[1] + ((float) $m[2] / $den);
+            $den = (float) $m[3];
+            return $den === 0.0 ? null : (float) $m[1] + ((float) $m[2] / $den);
         }
         if (
             Preg::match('/^(\d+)\s+(\d+)\s*\/\s*(\d+)$/', $s, $m) === 1
             && isset($m[1], $m[2], $m[3])
         ) {
-            $den = (int) $m[3];
-            return $den === 0 ? null : (float) $m[1] + ((float) $m[2] / $den);
+            $den = (float) $m[3];
+            return $den === 0.0 ? null : (float) $m[1] + ((float) $m[2] / $den);
         }
         if (
             Preg::match('/^(\d+)\s*\/\s*(\d+)$/', $s, $m) === 1
             && isset($m[1], $m[2])
         ) {
-            $den = (int) $m[2];
-            return $den === 0 ? null : (float) $m[1] / $den;
+            $den = (float) $m[2];
+            return $den === 0.0 ? null : (float) $m[1] / $den;
         }
         if (is_numeric($s)) {
             return (float) $s;
@@ -1260,7 +1270,7 @@ body { margin: 0; padding: 0; }
     private static function textRowsInWindow(float $top, float $height): int
     {
         $start = self::textWindowStartLine($top);
-        $bottom = $top + $height - self::TEXT_DESCENDER_IN;
+        $bottom = $top + $height - self::WINDOW_INSET_IN;
         $last = (int) floor(($bottom * 6.0) + 1e-9) - 1;
         if ($last < $start) {
             return 0;
@@ -1502,6 +1512,71 @@ body { margin: 0; padding: 0; }
     }
 
     /**
+     * Left and right body margin in Courier columns (0.5 in on Letter).
+     */
+    public static function textBodyMarginColumns(): int
+    {
+        return min(self::TEXT_BODY_MARGIN_COLUMNS, max(0, (int) floor((self::textPageColumns() - 25) / 2)));
+    }
+
+    /**
+     * Leading spaces applied to every body line below the address windows.
+     */
+    public static function textBodyIndent(): string
+    {
+        return str_repeat(' ', self::textBodyMarginColumns());
+    }
+
+    /**
+     * Usable Courier columns for windowed body lines between left and right margins.
+     */
+    public static function textBodyColumns(): int
+    {
+        return max(1, self::textPageColumns() - (2 * self::textBodyMarginColumns()));
+    }
+
+    /**
+     * Usable Courier lines on a windowed sheet, leaving a bottom printer margin.
+     */
+    public static function textBodyPageLines(): int
+    {
+        return max(1, self::textPageLines() - self::TEXT_BODY_MARGIN_LINES);
+    }
+
+    /**
+     * Wrap one body line to $bodyColumns and prefix each non-empty wrapped row with $indent.
+     */
+    public static function formatTextBodyLine(string $line, int $bodyColumns, string $indent): string
+    {
+        if ($line === '') {
+            return '';
+        }
+        $wrapped = self::plainTextLines($line, $bodyColumns);
+        $out = [];
+        foreach ($wrapped as $row) {
+            $out[] = $row === '' ? '' : $indent . $row;
+        }
+
+        return implode("\n", $out);
+    }
+
+    /**
+     * Wrap and indent every line of a multi-line body block, preserving any trailing newline.
+     */
+    public static function formatTextBodyBlock(string $text, int $bodyColumns, string $indent): string
+    {
+        $endsWithNewline = str_ends_with($text, "\n");
+        $body = $endsWithNewline ? substr($text, 0, -1) : $text;
+        $lines = explode("\n", $body);
+        $out = [];
+        foreach ($lines as $line) {
+            $out[] = self::formatTextBodyLine($line, $bodyColumns, $indent);
+        }
+
+        return implode("\n", $out) . ($endsWithNewline ? "\n" : '');
+    }
+
+    /**
      * Column heading for one windowed plain-text charge row.
      *
      * The visit, description, and amount use the same widths as a detail
@@ -1540,7 +1615,7 @@ body { margin: 0; padding: 0; }
      */
     public static function textHeaderRows(int $addressLines, string $cityAmountLine): int
     {
-        return $addressLines + 17 + count(self::plainTextLines($cityAmountLine, self::textPageColumns()));
+        return $addressLines + 17 + count(self::plainTextLines($cityAmountLine, self::textBodyColumns()));
     }
 
     /**
@@ -1619,7 +1694,9 @@ body { margin: 0; padding: 0; }
         string $footer,
         string $heading,
         string $continued,
-        int $columns
+        int $columns,
+        string $indent = '',
+        int $topMarginLines = 0
     ): string {
         $total = count($lines);
         $reserved = $pageLines > 0 ? StatementEnvelope::textDetailRoom($padTo, $count) : $total;
@@ -1629,7 +1706,7 @@ body { margin: 0; padding: 0; }
                 $count += $rowCounts[$shown];
             }
             if (StatementEnvelope::textFooterContinues($count, $footerRows, $pageLines)) {
-                $out .= "\014";
+                $out .= "\014" . ($topMarginLines > 0 ? str_repeat("\n", $topMarginLines) : '');
             } else {
                 while ($count < $padTo) {
                     $out .= "\n";
@@ -1645,14 +1722,16 @@ body { margin: 0; padding: 0; }
         while ($index < $total && $guard < $total + 2) {
             ++$guard;
             if ($index > 0) {
-                $out .= "\014";
-                $banner = $continued . "\n\n" . $heading . "\n\n";
-                $out .= $banner;
-                $pieces = explode("\n", $banner);
+                $out .= "\014" . ($topMarginLines > 0 ? str_repeat("\n", $topMarginLines) : '');
+                $bannerRaw = $continued . "\n\n" . $heading . "\n\n";
+                $out .= $indent !== ''
+                    ? self::formatTextBodyBlock($bannerRaw, $columns, $indent)
+                    : $bannerRaw;
+                $pieces = explode("\n", $bannerRaw);
                 if ($pieces[array_key_last($pieces)] === '') {
                     array_pop($pieces);
                 }
-                $count = 0;
+                $count = $topMarginLines;
                 foreach ($pieces as $piece) {
                     $count += $piece === '' ? 1 : count(StatementEnvelope::plainTextLines($piece, $columns));
                 }
@@ -1695,65 +1774,10 @@ body { margin: 0; padding: 0; }
             $index += $fit;
         }
         if (StatementEnvelope::textFooterContinues($count, $footerRows, $pageLines)) {
-            $out .= "\014";
+            $out .= "\014" . ($topMarginLines > 0 ? str_repeat("\n", $topMarginLines) : '');
         }
 
         return $out . $footer;
-    }
-
-    /**
-     * A page marker the text PDF reads and does not draw.
-     */
-    public static function markTextPage(string $page, bool $windowed): string
-    {
-        return ($windowed ? "\x1eW\n" : "\x1eS\n") . $page;
-    }
-
-    /**
-     * True for a windowed page, false for a stock page, null when unmarked.
-     */
-    public static function textPageWindowed(string $page): ?bool
-    {
-        if (str_starts_with($page, "\x1eW\n")) {
-            return true;
-        }
-        if (str_starts_with($page, "\x1eS\n")) {
-            return false;
-        }
-
-        return null;
-    }
-
-    public static function stripTextPageMark(string $page): string
-    {
-        if (str_starts_with($page, "\x1eW\n") || str_starts_with($page, "\x1eS\n")) {
-            return substr($page, 3);
-        }
-
-        return $page;
-    }
-
-    /**
-     * The page marker is for the text PDF. A download, a print, and a
-     * portal copy do not include it.
-     */
-    public static function stripTextBatchMarks(string $batch): string
-    {
-        $pieces = Preg::split("/\014/", $batch);
-        $ends = str_ends_with($batch, "\014");
-        if ($ends && $pieces !== []) {
-            array_pop($pieces);
-        }
-        if ($pieces === []) {
-            return '';
-        }
-        $pages = [];
-        foreach ($pieces as $piece) {
-            $pages[] = self::stripTextPageMark($piece);
-        }
-        $joined = implode("\014", $pages);
-
-        return $ends ? $joined . "\014" : $joined;
     }
 
     /**
@@ -1939,16 +1963,6 @@ body { margin: 0; padding: 0; }
     private static function pageFormatIsKnown(string $format): bool
     {
         return in_array(strtoupper($format), self::PAGE_FORMATS, true);
-    }
-
-    /**
-     * The mPDF paper name, or LETTER when this site cannot construct the size.
-     */
-    public static function mpdfFormatName(string $paper): string
-    {
-        $name = strtoupper($paper);
-
-        return self::pageFormatIsKnown($name) ? $name : 'LETTER';
     }
 
     private static function measurePdf(string $format): ?\Mpdf\Mpdf

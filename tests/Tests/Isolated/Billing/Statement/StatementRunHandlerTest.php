@@ -117,37 +117,6 @@ final class StatementRunHandlerTest extends TestCase
         ], $this->output->calls);
     }
 
-    public function testATextDownloadDropsThePageMark(): void
-    {
-        $this->steps->mark = "\x1eS\n";
-
-        try {
-            $this->handle([self::invoice(1, 11)], StatementDelivery::Download);
-            $this->fail('a download ends the request');
-        } catch (DownloadSent) {
-        }
-
-        $stored = file_get_contents($this->batchFile);
-        $this->assertIsString($stored);
-        $this->assertStringNotContainsString("\x1e", $stored);
-        $this->assertStringContainsString('statement 1|', $stored);
-    }
-
-    public function testAPdfBatchKeepsThePageMark(): void
-    {
-        $this->steps->mark = "\x1eW\n";
-
-        try {
-            $this->handle([self::invoice(1, 11)], StatementDelivery::Pdf);
-            $this->fail('a download ends the request');
-        } catch (DownloadSent) {
-        }
-
-        $stored = file_get_contents($this->batchFile);
-        $this->assertIsString($stored);
-        $this->assertStringContainsString("\x1eW\n", $stored);
-    }
-
     public function testAPartialDownloadStillSendsTheFile(): void
     {
         $this->steps->addressFailsFor = [1];
@@ -178,6 +147,77 @@ final class StatementRunHandlerTest extends TestCase
 
         $this->assertSame([['download', $this->batchFile]], $this->output->calls);
         $this->assertSame('statement 2|', file_get_contents($this->batchFile));
+    }
+
+    public function testPerRunPathCapsLongRunIdToSafeFilenameLength(): void
+    {
+        $longId = str_repeat('a1b2c3d4', 40); // 320 chars > NAME_MAX (255)
+        $path = StatementRunHandler::perRunPath('/tmp/openemr_statements.txt', $longId);
+        $this->assertLessThanOrEqual(255, strlen(basename($path)));
+        $this->assertSame('/tmp/openemr_statements-' . substr($longId, 0, 64) . '.txt', $path);
+    }
+
+    public function testOverlappingRunsWithDifferentRunIdsWriteDistinctBatchFiles(): void
+    {
+        $pathA = StatementRunHandler::perRunPath($this->batchFile . '.txt', 'run-alpha-1');
+        $pathB = StatementRunHandler::perRunPath($this->batchFile . '.txt', 'run-beta-2');
+        $this->assertNotSame($pathA, $pathB);
+        $this->assertStringEndsWith('-run-alpha-1.txt', $pathA);
+        $this->assertStringEndsWith('-run-beta-2.txt', $pathB);
+
+        try {
+            $handlerA = new StatementRunHandler(new StatementRun($this->steps, new NullLogger()), $this->output, $pathA);
+            $handlerB = new StatementRunHandler(new StatementRun($this->steps, new NullLogger()), $this->output, $pathB);
+            $handlerA->handle([self::invoice(1, 11)], StatementDelivery::Print, false, false, false, self::TODAY);
+            $handlerB->handle([self::invoice(2, 21)], StatementDelivery::Print, false, false, false, self::TODAY);
+
+            $this->assertSame('statement 1|', file_get_contents($pathA));
+            $this->assertSame('statement 2|', file_get_contents($pathB));
+        } finally {
+            @unlink($pathA);
+            @unlink($pathB);
+        }
+    }
+
+    #[RunInSeparateProcess]
+    public function testRefusedBadGeometryRunDoesNotConsumeRunId(): void
+    {
+        require_once __DIR__ . '/fixtures/StatementSiteTemplate.php';
+        $bag = OEGlobalsBag::getInstance();
+        $priorProfile = $bag->has('statement_envelope') ? $bag->get('statement_envelope') : null;
+        $priorHeight = $bag->has('statement_envelope_height') ? $bag->get('statement_envelope_height') : null;
+        $session = new \Symfony\Component\HttpFoundation\Session\Session(
+            new \Symfony\Component\HttpFoundation\Session\Storage\MockArraySessionStorage()
+        );
+        $runOnce = new \OpenEMR\Billing\Statement\StatementRunOnce($session);
+        $runId = \OpenEMR\Billing\Statement\StatementRunOnce::newId();
+
+        try {
+            $bag->set('statement_envelope', 'custom');
+            $bag->set('statement_envelope_height', '0');
+
+            $refused = \OpenEMR\Billing\Statement\StatementEnvelopeDocuments::refusalMessage(StatementDelivery::Print);
+            $this->assertNotNull($refused);
+
+            // Because refusal is checked before claim(), the runId remains unclaimed.
+            $bag->set('statement_envelope', '');
+            $this->assertNull(\OpenEMR\Billing\Statement\StatementEnvelopeDocuments::refusalMessage(StatementDelivery::Print));
+            $this->assertTrue($runOnce->claim($runId));
+
+            $message = $this->handle([self::invoice(1, 11)], StatementDelivery::Print);
+            $this->assertSame('Now printing 1 statements and updating invoices.', $message);
+        } finally {
+            if ($priorProfile === null) {
+                $bag->remove('statement_envelope');
+            } else {
+                $bag->set('statement_envelope', $priorProfile);
+            }
+            if ($priorHeight === null) {
+                $bag->remove('statement_envelope_height');
+            } else {
+                $bag->set('statement_envelope_height', $priorHeight);
+            }
+        }
     }
 
     public function testAPrintRunNamesAnAddressThatDidNotFit(): void
@@ -365,6 +405,30 @@ final class StatementRunHandlerTest extends TestCase
             'The paper is too short for a US #9 envelope. No statements were printed.',
             $this->handle([self::invoice(1, 11)], StatementDelivery::Print)
         );
+    }
+
+
+    public function testLastPrintFailedTracksFailureAndResetsOnSuccess(): void
+    {
+        $handler = new StatementRunHandler(new StatementRun($this->steps, new NullLogger()), $this->output, $this->batchFile);
+        $this->output->printWorks = false;
+        $handler->handle([self::invoice(1, 11)], StatementDelivery::Print, false, false, true, self::TODAY);
+        $this->assertTrue($handler->lastPrintFailed());
+
+        $this->output->printWorks = true;
+        $handler->handle([self::invoice(1, 11)], StatementDelivery::Print, false, false, true, self::TODAY);
+        $this->assertFalse($handler->lastPrintFailed());
+    }
+
+    public function testPostedGlobalIdMatchesRejectsMissingIdWhenRequired(): void
+    {
+        $this->assertTrue(\OpenEMR\Billing\StatementEnvelopeGlobalConfig::postedGlobalIdMatches('foo', null, false));
+        $this->assertFalse(\OpenEMR\Billing\StatementEnvelopeGlobalConfig::postedGlobalIdMatches('foo', null, true));
+        $this->assertFalse(\OpenEMR\Billing\StatementEnvelopeGlobalConfig::postedGlobalIdMatches('foo', '', true));
+        $this->assertTrue(\OpenEMR\Billing\StatementEnvelopeGlobalConfig::postedGlobalIdMatches('foo', 'foo', true));
+        $this->assertFalse(\OpenEMR\Billing\StatementEnvelopeGlobalConfig::postedGlobalIdMatches('foo', 'bar', true));
+        $this->assertTrue(\OpenEMR\Billing\StatementEnvelopeGlobalConfig::hasPostedGlobalIds(['form_save', 'global_id_0']));
+        $this->assertFalse(\OpenEMR\Billing\StatementEnvelopeGlobalConfig::hasPostedGlobalIds(['form_save', 'form_0']));
     }
 
     /**

@@ -17,15 +17,41 @@ declare(strict_types=1);
 
 namespace OpenEMR\Billing\Statement;
 
-use OpenEMR\Billing\StatementEnvelope;
+use Composer\Pcre\Preg;
 
-final readonly class StatementRunHandler
+final class StatementRunHandler
 {
+    /**
+     * Derive a per-run batch or PDF filename so concurrent statement runs do not
+     * overwrite each other's temporary file between write and read/download.
+     */
+    public static function perRunPath(string $basePath, string $runId): string
+    {
+        $safeId = substr(Preg::replace('/[^A-Za-z0-9_-]/', '', $runId), 0, 64);
+        if ($safeId === '') {
+            return $basePath;
+        }
+        $dot = strrpos($basePath, '.');
+        $slash = strrpos($basePath, '/');
+        if ($dot !== false && ($slash === false || $dot > $slash)) {
+            return substr($basePath, 0, $dot) . '-' . $safeId . substr($basePath, $dot);
+        }
+
+        return $basePath . '-' . $safeId;
+    }
+
     /**
      * @param string $batchFile where the batch is written ($STMT_TEMP_FILE in the site's statement.inc.php)
      */
-    public function __construct(private StatementRun $run, private StatementOutput $output, private string $batchFile)
+    private bool $lastPrintFailed = false;
+
+    public function __construct(private readonly StatementRun $run, private readonly StatementOutput $output, private readonly string $batchFile)
     {
+    }
+
+    public function lastPrintFailed(): bool
+    {
+        return $this->lastPrintFailed;
     }
 
     /**
@@ -42,6 +68,13 @@ final readonly class StatementRunHandler
      */
     public function handle(array $invoices, StatementDelivery $delivery, bool $withoutUpdate, bool $test, bool $skipNothingDue, string $today): string
     {
+        $this->lastPrintFailed = false;
+        if (class_exists('StatementSiteTemplate')) {
+            $reflection = new \ReflectionClass('StatementSiteTemplate');
+            if ($reflection->hasMethod('reset')) {
+                $reflection->getMethod('reset')->invoke(null);
+            }
+        }
         // Portal and email are read on screen, not in an envelope window.
         if ($delivery !== StatementDelivery::Portal && $delivery !== StatementDelivery::Email) {
             $refused = StatementEnvelopeDocuments::refusalMessage($delivery);
@@ -51,11 +84,7 @@ final readonly class StatementRunHandler
         }
 
         $result = $this->run->run($invoices, $delivery, !$test && !$withoutUpdate, $skipNothingDue, $today);
-        $written = $result->output;
-        if ($delivery !== StatementDelivery::Pdf) {
-            $written = StatementEnvelope::stripTextBatchMarks($written);
-        }
-        file_put_contents($this->batchFile, $written);
+        file_put_contents($this->batchFile, $result->output);
 
         // Patients who got no statement: nothing due after their credits, or under the print minimum.
         $skipped = $result->skippedNothingDue === [] ? '' : xl('No statement for') . ' ' . implode(', ', $result->skippedNothingDue)
@@ -100,6 +129,7 @@ final readonly class StatementRunHandler
             return self::join(xl('Printing skipped; see test output in') . ' ' . $this->batchFile, $skipped);
         }
         if (!$this->output->print($this->batchFile)) {
+            $this->lastPrintFailed = true;
             // The run already wrote the batch, and updated the invoices unless told not to.
             return self::join(
                 xl('Printing failed; the details are in the error log.') . ' ' . xl('The statements are in') . ' ' . $this->batchFile . '.'

@@ -15,7 +15,6 @@ declare(strict_types=1);
 
 namespace OpenEMR\Billing\Statement;
 
-use OpenEMR\Billing\StatementEnvelope;
 use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Session\SessionUtil;
 use OpenEMR\Services\PatientReview\Portal\SessionReviewActor;
@@ -106,7 +105,7 @@ final readonly class StatementPortal
         if (!is_dir($patientDir) && !mkdir($patientDir, 0755, true) && !is_dir($patientDir)) {
             return false;
         }
-        if (file_put_contents($patientDir . '/invoice' . $invoiceId . '.tpl', StatementEnvelope::stripTextBatchMarks($statement)) === false) {
+        if (file_put_contents($patientDir . '/invoice' . $invoiceId . '.tpl', $statement) === false) {
             return false;
         }
 

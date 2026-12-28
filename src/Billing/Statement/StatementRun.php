@@ -14,7 +14,6 @@ declare(strict_types=1);
 
 namespace OpenEMR\Billing\Statement;
 
-use OpenEMR\Billing\StatementEnvelope;
 use Psr\Log\LoggerInterface;
 
 /**
@@ -136,7 +135,7 @@ final readonly class StatementRun
                 ]);
                 continue;
             }
-            $visible = StatementEnvelope::stripTextBatchMarks($statement);
+            $visible = $statement;
             if ($delivery === StatementDelivery::Email) {
                 try {
                     $this->steps->email($pid, $visible);

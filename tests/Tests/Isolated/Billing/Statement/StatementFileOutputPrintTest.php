@@ -14,7 +14,6 @@ declare(strict_types=1);
 
 namespace OpenEMR\Tests\Isolated\Billing\Statement;
 
-use Composer\Pcre\Preg;
 use OpenEMR\Billing\Statement\StatementFileOutput;
 use OpenEMR\Billing\StatementEnvelope;
 use OpenEMR\Core\OEGlobalsBag;
@@ -85,28 +84,78 @@ final class StatementFileOutputPrintTest extends TestCase
     }
 
 
-    public function testAStockFallbackPageUsesLetterWhileAWindowedPageKeepsItsPaper(): void
+    public function testWindowedTextPdfIndentsBodyAndStartsContinuationBelowTopMargin(): void
     {
         $bag = OEGlobalsBag::getInstance();
         $had = $bag->has('pdf_size');
         $previous = $had ? $bag->get('pdf_size') : null;
         try {
-            OEGlobalsBag::getInstance()->set('pdf_size', 'A5');
-            $batch = StatementEnvelope::markTextPage("Windowed clinic\n", true)
-                . "\014"
-                . StatementEnvelope::markTextPage("Stock clinic street\n", false)
-                . "\014";
-            $pdf = (new \ReflectionMethod(StatementFileOutput::class, 'textPdf'))->invoke(null, $batch);
+            $bag->set('pdf_size', 'LETTER');
+            $env = new StatementEnvelope(StatementEnvelope::PROFILE_HASH9);
+            $block = $env->textAddressBlock('Clinic Name', '100 Main St', 'Fargo, ND 58102', ['Jane Doe', '200 Oak Ave', 'Fargo, ND 58103']);
+            $bodyCols = StatementEnvelope::textBodyColumns();
+            $bodyIndent = StatementEnvelope::textBodyIndent();
+            $pageLines = StatementEnvelope::textBodyPageLines();
+            $this->assertSame(5, StatementEnvelope::textBodyMarginColumns());
+            $this->assertSame(75, $bodyCols);
+
+            $out = $block['text'];
+            $out .= StatementEnvelope::formatTextBodyLine('Clinic Name                    Jane Doe 2026-12-28', $bodyCols, $bodyIndent) . "\n";
+            $heading = StatementEnvelope::textChargeHeading('Visit Date', 'Description', 'Amount', $bodyCols);
+            $out .= StatementEnvelope::formatTextBodyLine($heading, $bodyCols, $bodyIndent) . "\n\n";
+            $count = $block['lines'] + 3;
+
+            $lines = [];
+            $rows = [];
+            for ($i = 1; $i <= 40; ++$i) {
+                $detail = StatementEnvelope::textDetailLine('12/01/2026', 'Office Visit #' . $i, sprintf('%.2f', 100 + $i), $bodyCols) . "\n";
+                $lines[] = StatementEnvelope::formatTextBodyBlock($detail, $bodyCols, $bodyIndent);
+                $rows[] = 1;
+            }
+            $footer = StatementEnvelope::formatTextBodyBlock("\nName: Jane Doe  Amount Due: 4820.00\n", $bodyCols, $bodyIndent);
+            $batch = StatementEnvelope::windowedDetail(
+                $out,
+                $count,
+                $lines,
+                $rows,
+                42,
+                $pageLines,
+                2,
+                $footer,
+                $heading,
+                'Continued',
+                $bodyCols,
+                $bodyIndent,
+                StatementEnvelope::TEXT_BODY_MARGIN_LINES
+            );
+
+            $pages = explode("\014", $batch);
+            $this->assertGreaterThanOrEqual(2, count($pages));
+            $sheet1Lines = explode("\n", $pages[0]);
+            foreach (array_slice($sheet1Lines, $block['lines']) as $line) {
+                if ($line === '') {
+                    continue;
+                }
+                $this->assertStringStartsWith('     ', $line);
+                $this->assertLessThanOrEqual(80, mb_strwidth($line, 'UTF-8'));
+            }
+            $sheet2Lines = explode("\n", $pages[1]);
+            for ($m = 0; $m < StatementEnvelope::TEXT_BODY_MARGIN_LINES; ++$m) {
+                $this->assertSame('', $sheet2Lines[$m]);
+            }
+            $this->assertStringStartsWith($bodyIndent . 'Continued', $sheet2Lines[StatementEnvelope::TEXT_BODY_MARGIN_LINES]);
+            foreach ($sheet2Lines as $line) {
+                if ($line === '') {
+                    continue;
+                }
+                $this->assertStringStartsWith('     ', $line);
+                $this->assertLessThanOrEqual(80, mb_strwidth($line, 'UTF-8'));
+            }
+
+            $pdf = (new \ReflectionMethod(StatementFileOutput::class, 'drawTextPdf'))->invoke(null, $pages, true);
             $this->assertIsString($pdf);
-            $this->assertMatchesRegularExpression('/MediaBox \[0 0 419\.530 595\.280\]/', $pdf);
-            $this->assertMatchesRegularExpression('/MediaBox \[0 0 612\.000 792\.000\]/', $pdf);
-            $bag = OEGlobalsBag::getInstance();
-            $bag->set('pdf_size', 'EXECUTIVE');
-            $pdf = (new \ReflectionMethod(StatementFileOutput::class, 'textPdf'))->invoke(null, $batch);
-            $this->assertIsString($pdf);
-            $this->assertMatchesRegularExpression('/MediaBox \[0 0 521\.860 756\.000\]/', $pdf);
+            $this->assertStringStartsWith('%PDF-', $pdf);
         } finally {
-            $bag = OEGlobalsBag::getInstance();
             if (!$had) {
                 $bag->remove('pdf_size');
             } else {
@@ -115,207 +164,32 @@ final class StatementFileOutputPrintTest extends TestCase
         }
     }
 
-    public function testAWindowedTextPageKeepsLedgerWhenTheNamedSizeIsUnknownToCezpdf(): void
+    public function testWindowedHtmlOverflowPagesHaveTopAndBottomMarginsAcrossBatch(): void
     {
-        $bag = OEGlobalsBag::getInstance();
-        $had = $bag->has('pdf_size');
-        $previous = $had ? $bag->get('pdf_size') : null;
-        try {
-            OEGlobalsBag::getInstance()->set('pdf_size', 'LEDGER');
-            $batch = StatementEnvelope::markTextPage("Windowed clinic\n", true) . "\014";
-            $pdf = (new \ReflectionMethod(StatementFileOutput::class, 'textPdf'))->invoke(null, $batch);
-            $this->assertIsString($pdf);
-            $this->assertStringContainsString('1224.000 792.000', $pdf);
-            $this->assertStringNotContainsString('595.280 841.890', $pdf);
-        } finally {
-            $bag = OEGlobalsBag::getInstance();
-            if (!$had) {
-                $bag->remove('pdf_size');
-            } else {
-                $bag->set('pdf_size', $previous);
-            }
+        $env = new StatementEnvelope(StatementEnvelope::PROFILE_HASH9);
+        $css = $env->windowCss();
+        $this->assertStringContainsString('@page stmt-a { sheet-size:', $css);
+        $this->assertStringContainsString('margin: 0.5in 0 0.5in 0;', $css);
+        $this->assertStringContainsString('@page stmt-a :first { sheet-size:', $css);
+        $this->assertStringContainsString('margin: 0 0 0.5in 0;', $css);
+        $this->assertStringContainsString('@page stmt-b :first { sheet-size:', $css);
+
+        $cfg = $env->mpdfConfig();
+        $this->assertSame(0, $cfg['margin_top']);
+        $this->assertSame(12.7, $cfg['margin_bottom']);
+
+        $cfg['tempDir'] = sys_get_temp_dir();
+        $mpdf = new \Mpdf\Mpdf($cfg);
+        $winHtml = $env->windowHtml('Clinic Name', '100 Main St', 'Fargo, ND 58102', ['Jane Doe', '200 Oak Ave', 'Fargo, ND 58103']);
+        $rows = '';
+        for ($i = 1; $i <= 40; ++$i) {
+            $rows .= '<tr><td>2026-12-01</td><td>Office Visit #' . $i . '</td><td align="right">100.00</td></tr>';
         }
-    }
-
-    public function testAFullWindowedPageOnATightSheetDoesNotOpenABlankPage(): void
-    {
-        $bag = OEGlobalsBag::getInstance();
-        $had = $bag->has('pdf_size');
-        $previous = $had ? $bag->get('pdf_size') : null;
-        try {
-            OEGlobalsBag::getInstance()->set('pdf_size', 'B4');
-            $lines = StatementEnvelope::textPageLines();
-            $body = str_repeat("charge line\n", $lines);
-            $batch = StatementEnvelope::markTextPage($body, true) . "\014"
-                . StatementEnvelope::markTextPage("Stock clinic\n", false) . "\014";
-            $pdf = (new \ReflectionMethod(StatementFileOutput::class, 'textPdf'))->invoke(null, $batch);
-            $this->assertIsString($pdf);
-            Preg::matchAll('/\/Type\s*\/Page(?!s)/', $pdf, $pages);
-            $this->assertCount(2, $pages[0]);
-        } finally {
-            $bag = OEGlobalsBag::getInstance();
-            if (!$had) {
-                $bag->remove('pdf_size');
-            } else {
-                $bag->set('pdf_size', $previous);
-            }
-        }
-    }
-
-    public function testPrintStripsThePageMarkAndLeavesTheBatchIntact(): void
-    {
-        $batch = $this->dir . '/batch.txt';
-        $marked = StatementEnvelope::markTextPage("Clinic street\n", false) . "\014";
-        file_put_contents($batch, $marked);
-        $script = $this->dir . '/print.sh';
-        file_put_contents($script, "#!/bin/sh\ncp \"\$1\" " . escapeshellarg($this->dir . '/printed') . "\n");
-        chmod($script, 0700);
-        $output = new StatementFileOutput('', $this->dir, false, false, $script, $this->logger);
-        $this->assertTrue($output->print($batch));
-        $printed = file_get_contents($this->dir . '/printed');
-        $this->assertIsString($printed);
-        $this->assertStringNotContainsString("\x1e", $printed);
-        $this->assertStringContainsString('Clinic street', $printed);
-        $this->assertSame($marked, file_get_contents($batch));
-    }
-
-    public function testATextDownloadBodyDropsThePageMark(): void
-    {
-        $marked = StatementEnvelope::markTextPage("Clinic street\n", false) . "\014";
-        $body = (new \ReflectionMethod(StatementFileOutput::class, 'textDownloadBody'))->invoke(null, $marked);
-        $this->assertIsString($body);
-        $this->assertStringNotContainsString("\x1e", $body);
-        $this->assertStringContainsString('Clinic street', $body);
-    }
-
-    public function testACleanedCopyIsCreatedOwnerOnly(): void
-    {
-        $output = new StatementFileOutput('', $this->dir, false, false, '', $this->logger);
-        $copy = (new \ReflectionMethod(StatementFileOutput::class, 'writeCleanCopy'))
-            ->invoke($output, "cleaned\n", 'stmt-print-');
-        $this->assertIsString($copy);
-        try {
-            $perms = fileperms($copy);
-            $this->assertIsInt($perms);
-            $this->assertSame(0600, $perms & 0777);
-            $this->assertSame("cleaned\n", file_get_contents($copy));
-        } finally {
-            if (is_file($copy)) {
-                unlink($copy);
-            }
-        }
-    }
-
-    public function testAMixedTextPageKeepsSpaceRuns(): void
-    {
-        $method = new \ReflectionMethod(StatementFileOutput::class, 'textPageHtml');
-        $html = $method->invoke(null, "  City   ST\n", false);
-        $this->assertIsString($html);
-        $this->assertStringContainsString('&#160;&#160;City&#160;&#160;&#160;ST', $html);
-        $this->assertStringContainsString('font-family: ccourier', $html);
-        $this->assertStringContainsString('line-height: 12pt', $html);
-        $windowed = $method->invoke(null, "  City   ST\n", true);
-        $this->assertIsString($windowed);
-        $this->assertStringContainsString('line-height: 12pt', $windowed);
-        $wide = $method->invoke(null, str_repeat('A', 200) . "\n", true);
-        $this->assertIsString($wide);
-        $this->assertGreaterThan(1, substr_count($wide, '<br />'));
-    }
-
-    public function testAnEmptyTextBatchUsesLetterPaper(): void
-    {
-        $bag = OEGlobalsBag::getInstance();
-        $had = $bag->has('pdf_size');
-        $previous = $had ? $bag->get('pdf_size') : null;
-        try {
-            OEGlobalsBag::getInstance()->set('pdf_size', 'A5');
-            $pdf = (new \ReflectionMethod(StatementFileOutput::class, 'textPdf'))->invoke(null, '');
-            $this->assertIsString($pdf);
-            $this->assertStringContainsString('612.000 792.000', $pdf);
-            $this->assertStringNotContainsString('419.530 595.280', $pdf);
-        } finally {
-            $bag = OEGlobalsBag::getInstance();
-            if (!$had) {
-                $bag->remove('pdf_size');
-            } else {
-                $bag->set('pdf_size', $previous);
-            }
-        }
-    }
-
-    public function testAWindowedRa4PageIsNotDrawnOnLetter(): void
-    {
-        $bag = OEGlobalsBag::getInstance();
-        $had = $bag->has('pdf_size');
-        $previous = $had ? $bag->get('pdf_size') : null;
-        try {
-            OEGlobalsBag::getInstance()->set('pdf_size', 'RA4');
-            $batch = StatementEnvelope::markTextPage("Windowed clinic\n", true)
-                . "\014"
-                . StatementEnvelope::markTextPage("Stock clinic street\n", false)
-                . "\014";
-            $pdf = (new \ReflectionMethod(StatementFileOutput::class, 'textPdf'))->invoke(null, $batch);
-            $this->assertIsString($pdf);
-            $this->assertStringContainsString('609.450 864.570', $pdf);
-            $this->assertStringContainsString('612.000 792.000', $pdf);
-        } finally {
-            $bag = OEGlobalsBag::getInstance();
-            if (!$had) {
-                $bag->remove('pdf_size');
-            } else {
-                $bag->set('pdf_size', $previous);
-            }
-        }
-    }
-
-    public function testAWindowedFolioPageKeepsFolioBesideAStockLetterPage(): void
-    {
-        $bag = OEGlobalsBag::getInstance();
-        $had = $bag->has('pdf_size');
-        $previous = $had ? $bag->get('pdf_size') : null;
-        try {
-            OEGlobalsBag::getInstance()->set('pdf_size', 'FOLIO');
-            $batch = StatementEnvelope::markTextPage("Windowed clinic\n", true)
-                . "\014"
-                . StatementEnvelope::markTextPage("Stock clinic street\n", false)
-                . "\014";
-            $pdf = (new \ReflectionMethod(StatementFileOutput::class, 'textPdf'))->invoke(null, $batch);
-            $this->assertIsString($pdf);
-            $this->assertMatchesRegularExpression('/MediaBox \[0 0 612\.000 936\.000\]/', $pdf);
-            $this->assertMatchesRegularExpression('/MediaBox \[0 0 612\.000 792\.000\]/', $pdf);
-        } finally {
-            $bag = OEGlobalsBag::getInstance();
-            if (!$had) {
-                $bag->remove('pdf_size');
-            } else {
-                $bag->set('pdf_size', $previous);
-            }
-        }
-    }
-
-    public function testAWindowedB5PageKeepsB5BesideAStockLetterPage(): void
-    {
-        $bag = OEGlobalsBag::getInstance();
-        $had = $bag->has('pdf_size');
-        $previous = $had ? $bag->get('pdf_size') : null;
-        try {
-            OEGlobalsBag::getInstance()->set('pdf_size', 'B5');
-            $batch = StatementEnvelope::markTextPage("Windowed clinic\n", true)
-                . "\014"
-                . StatementEnvelope::markTextPage("Stock clinic street\n", false)
-                . "\014";
-            $pdf = (new \ReflectionMethod(StatementFileOutput::class, 'textPdf'))->invoke(null, $batch);
-            $this->assertIsString($pdf);
-            $this->assertMatchesRegularExpression('/MediaBox \[0 0 498\.900 708\.660\]/', $pdf);
-            $this->assertMatchesRegularExpression('/MediaBox \[0 0 612\.000 792\.000\]/', $pdf);
-        } finally {
-            $bag = OEGlobalsBag::getInstance();
-            if (!$had) {
-                $bag->remove('pdf_size');
-            } else {
-                $bag->set('pdf_size', $previous);
-            }
-        }
+        $html = $css
+            . '<div class="stmt-env-sheet stmt-env-sheet-a">' . $winHtml . '<div class="stmt-env-body"><table>' . $rows . '</table></div></div>'
+            . '<div class="stmt-env-sheet stmt-env-sheet-b">' . $winHtml . '<div class="stmt-env-body"><table>' . $rows . '</table></div></div>';
+        $mpdf->WriteHTML($html);
+        $this->assertGreaterThanOrEqual(4, $mpdf->page);
     }
 
     private function fileOutput(string $printCommand): StatementFileOutput

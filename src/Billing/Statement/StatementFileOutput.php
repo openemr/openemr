@@ -19,10 +19,7 @@ namespace OpenEMR\Billing\Statement;
 use Composer\Pcre\Preg;
 use Mpdf\Mpdf;
 use OpenEMR\Billing\StatementEnvelope;
-use OpenEMR\Services\Storage\CacheDirectory;
 use Psr\Log\LoggerInterface;
-use Symfony\Component\HttpFoundation\HeaderUtils;
-use Symfony\Component\HttpFoundation\StreamedResponse;
 use Symfony\Component\Process\Exception\ExceptionInterface as ProcessException;
 use Symfony\Component\Process\Process;
 
@@ -47,35 +44,45 @@ final readonly class StatementFileOutput implements StatementOutput
 
     public function download(string $batchFile): never
     {
-        if ($this->htmlStatements || !is_file($batchFile)) {
-            self::send($batchFile);
-        }
-        $raw = file_get_contents($batchFile);
-        if (!is_string($raw) || !str_contains($raw, "\x1e")) {
-            self::send($batchFile);
-        }
-        self::sendBody(self::textDownloadBody($raw), basename($batchFile));
+        self::send($batchFile);
     }
 
     public function downloadPdf(string $batchFile, ?array $onlyPatient): never
     {
         $safeName = $onlyPatient === null ? '' : convert_safe_file_dir_name($onlyPatient['firstName']);
-        $pdfFile = $onlyPatient === null
-            ? $this->pdfFile
-            : $this->temporaryDir . '/Stmt_' . $safeName . '_' . $onlyPatient['pid'] . '.pdf';
-        $batch = file_get_contents($batchFile);
-        $batch = $batch === false ? '' : $batch;
-        if ($this->htmlStatements) {
-            $pdf = new Mpdf(StatementEnvelopeDocuments::pdfConfig());
-            if ($this->rightToLeft) {
-                $pdf->SetDirectionality('rtl');
+        $downloadName = $onlyPatient === null
+            ? ($this->pdfFile !== '' ? basename($this->pdfFile) : 'openemr_statements.pdf')
+            : 'Stmt_' . $safeName . '_' . $onlyPatient['pid'] . '.pdf';
+        $tempDir = $this->temporaryDir !== '' && is_dir($this->temporaryDir)
+            ? rtrim($this->temporaryDir, '/\\')
+            : sys_get_temp_dir();
+        $pdfFile = $tempDir . '/stmt-' . bin2hex(random_bytes(8)) . '.pdf';
+        try {
+            $batch = file_get_contents($batchFile);
+        } finally {
+            if (is_file($batchFile)) {
+                unlink($batchFile);
             }
-            $pdf->WriteHTML($batch);
-            $pdf->Output($pdfFile, 'F');
-        } else {
-            file_put_contents($pdfFile, self::textPdf($batch));
         }
-        self::send($pdfFile);
+        $batch = $batch === false ? '' : $batch;
+        try {
+            if ($this->htmlStatements) {
+                $pdf = new Mpdf(StatementEnvelopeDocuments::pdfConfig());
+                if ($this->rightToLeft) {
+                    $pdf->SetDirectionality('rtl');
+                }
+                $pdf->WriteHTML($batch);
+                $pdf->Output($pdfFile, 'F');
+            } else {
+                file_put_contents($pdfFile, self::textPdf($batch));
+            }
+            self::send($pdfFile, $downloadName);
+        } catch (\Throwable $e) {
+            if (is_file($pdfFile)) {
+                unlink($pdfFile);
+            }
+            throw $e;
+        }
     }
 
     /**
@@ -90,29 +97,12 @@ final readonly class StatementFileOutput implements StatementOutput
             $this->logger->error("Statements not printed: no print command is set (OPENEMR_PRINT_COMMAND in the site's config.php)");
             return false;
         }
-        $printFile = $batchFile;
-        $remove = null;
-        if (!$this->htmlStatements) {
-            $raw = is_file($batchFile) ? file_get_contents($batchFile) : false;
-            if (is_string($raw) && str_contains($raw, "\x1e")) {
-                $remove = $this->writeCleanCopy(StatementEnvelope::stripTextBatchMarks($raw), 'stmt-print-');
-                if ($remove === null) {
-                    $this->logger->error('Statements not printed: the print copy could not be written');
-                    return false;
-                }
-                $printFile = $remove;
-            }
-        }
-        $process = new Process([...$words, $printFile]);
+        $process = new Process([...$words, $batchFile]);
         try {
             $process->run();
         } catch (ProcessException $e) {
             $this->logger->error('Statements not printed: the print command could not run', ['command' => $words[0], 'exception' => $e]);
             return false;
-        } finally {
-            if (is_string($remove) && is_file($remove)) {
-                unlink($remove);
-            }
         }
         if ($process->isSuccessful()) {
             return true;
@@ -127,38 +117,24 @@ final readonly class StatementFileOutput implements StatementOutput
 
     /**
      * The text batch in Courier. A form feed starts a page. A windowed
-     * page uses the configured paper and no margin. A stock page, including
-     * one whose return address did not fit the window, uses letter paper
-     * and the stock margins. A mixed batch keeps each page on its own paper.
+     * run uses the configured paper and zero Cezpdf margins so the window
+     * positions stay measured from the sheet corner.
      */
     private static function textPdf(string $batch): string
     {
         $pieces = Preg::split("/\014/", $batch);
         $pages = [];
-        $windowed = [];
         foreach ($pieces as $piece) {
             if ($piece === '') {
                 continue;
             }
-            $flag = StatementEnvelope::textPageWindowed($piece);
-            $pages[] = StatementEnvelope::stripTextPageMark($piece);
-            $windowed[] = $flag;
+            $pages[] = $piece;
         }
         if ($pages === []) {
             return self::drawTextPdf([], false);
         }
-        $known = array_values(array_filter(
-            $windowed,
-            static fn (?bool $flag): bool => $flag !== null,
-        ));
-        $uniform = $known === [] || count(array_unique($known, SORT_REGULAR)) === 1;
-        if ($uniform) {
-            $useWindow = $known[0] ?? StatementEnvelopeDocuments::textMarginsAreZero();
 
-            return self::drawTextPdf($pages, $useWindow);
-        }
-
-        return self::drawMixedTextPdf($pages, $windowed);
+        return self::drawTextPdf($pages, StatementEnvelopeDocuments::textMarginsAreZero());
     }
 
     /**
@@ -213,118 +189,6 @@ final readonly class StatementFileOutput implements StatementOutput
         return $pdf->ezOutput();
     }
 
-    /**
-     * @param list<string> $pages
-     * @param list<bool|null> $windowed
-     */
-    private static function drawMixedTextPdf(array $pages, array $windowed): string
-    {
-        $firstWindow = ($windowed[0] ?? false) === true;
-        $pdf = new Mpdf(self::textMpdfConfig($firstWindow));
-        foreach ($pages as $index => $page) {
-            $useWindow = ($windowed[$index] ?? false) === true;
-            if ($index > 0) {
-                $pdf->AddPageByArray(self::textMpdfPage($useWindow));
-            }
-            $pdf->WriteHTML(self::textPageHtml($page, $useWindow));
-        }
-        $binary = $pdf->Output('', 'S');
-        if (!is_string($binary)) {
-            throw new \RuntimeException('The statement PDF was not produced.');
-        }
-
-        return $binary;
-    }
-
-    /**
-     * @return array<string, mixed>
-     */
-    private static function textMpdfConfig(bool $windowed): array
-    {
-        $page = self::textMpdfPage($windowed);
-
-        return [
-            'mode' => 'utf-8',
-            'format' => $page['sheet-size'],
-            'margin_left' => $page['margin-left'],
-            'margin_right' => $page['margin-right'],
-            'margin_top' => $page['margin-top'],
-            'margin_bottom' => $page['margin-bottom'],
-            'tempDir' => (new CacheDirectory())->for('openemr-mpdf'),
-        ];
-    }
-
-    /**
-     * @return array<string, float|string>
-     */
-    private static function textMpdfPage(bool $windowed): array
-    {
-        if ($windowed) {
-            return [
-                'orientation' => 'P',
-                'sheet-size' => self::mpdfPaper(StatementEnvelope::sheetFormat()),
-                'margin-left' => 0.0,
-                'margin-right' => 0.0,
-                'margin-top' => 0.0,
-                'margin-bottom' => 0.0,
-            ];
-        }
-        $mm = static fn (float $pt): float => $pt * 25.4 / 72.0;
-
-        return [
-            'orientation' => 'P',
-            'sheet-size' => 'Letter',
-            'margin-top' => $mm(45.0),
-            'margin-bottom' => $mm(9.0),
-            'margin-left' => $mm(36.0),
-            'margin-right' => $mm(10.0),
-        ];
-    }
-
-    private static function mpdfPaper(string $paper): string
-    {
-        return StatementEnvelope::mpdfFormatName($paper);
-    }
-
-    private static function textPageHtml(string $page, bool $windowed): string
-    {
-        $html = '';
-        $lines = Preg::split("/\r\n|\n|\r/", $page);
-        if ($lines !== [] && $lines[array_key_last($lines)] === '') {
-            array_pop($lines);
-        }
-        if ($windowed) {
-            $columns = StatementEnvelope::textPageColumns();
-            $wrapped = [];
-            foreach ($lines as $line) {
-                foreach (StatementEnvelope::plainTextLines($line, $columns) as $piece) {
-                    $wrapped[] = $piece;
-                }
-            }
-            $lines = $wrapped;
-        }
-        $last = array_key_last($lines);
-        foreach ($lines as $index => $line) {
-            $escaped = str_replace(' ', '&#160;', htmlspecialchars($line, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'));
-            $bold = stristr($line, 'REMIT TO') !== false
-                || stristr($line, 'Visit Date') !== false
-                || stristr($line, 'Future Appointments') !== false
-                || stristr($line, 'Current') !== false;
-            $html .= $bold ? '<b>' . $escaped . '</b>' : $escaped;
-            // A break after the last line is another line. On a full sheet it opens a blank page.
-            if ($index !== $last) {
-                $html .= '<br />';
-            }
-        }
-
-        $leading = '12pt';
-
-        return '<div style="font-family: ccourier; font-size: 12pt; line-height: ' . $leading . ';">' . $html . '</div>';
-    }
-
-    /**
-     * Where text starts on a page: its height less the top margin.
-     */
     private static function pageTop(\Cezpdf $pdf): float
     {
         $page = $pdf->ez;
@@ -343,93 +207,17 @@ final readonly class StatementFileOutput implements StatementOutput
         return max(0.0, $width - $left - $right);
     }
 
-    /**
-     * A cleaned copy of the batch. The original file stays marked.
-     *
-     * The site temporary directory is tried first. The process temporary
-     * directory is the fallback. A failed write is removed, including a
-     * partial file, and is not returned.
-     */
-    private function writeCleanCopy(string $cleaned, string $prefix): ?string
-    {
-        $dirs = [];
-        if ($this->temporaryDir !== '') {
-            $dirs[] = $this->temporaryDir;
-        }
-        $fallback = sys_get_temp_dir();
-        if (!in_array($fallback, $dirs, true)) {
-            $dirs[] = $fallback;
-        }
-        foreach ($dirs as $dir) {
-            if (!is_dir($dir) || !is_writable($dir)) {
-                continue;
-            }
-            // tempnam() creates the file exclusively with 0600 permissions.
-            $copy = tempnam($dir, $prefix);
-            if ($copy === false) {
-                continue;
-            }
-            register_shutdown_function(static function () use ($copy): void {
-                if (is_file($copy)) {
-                    unlink($copy);
-                }
-            });
-            if (file_put_contents($copy, $cleaned) === strlen($cleaned)) {
-                return $copy;
-            }
-            if (is_file($copy)) {
-                unlink($copy);
-            }
-        }
-
-        return null;
-    }
-
-    /**
-     * A text download does not keep the page marker, and it does not
-     * write a second file to do that.
-     */
-    private static function textDownloadBody(string $raw): string
-    {
-        if (!str_contains($raw, "\x1e")) {
-            return $raw;
-        }
-
-        return StatementEnvelope::stripTextBatchMarks($raw);
-    }
-
     private static function send(string $file, ?string $downloadName = null): never
     {
-        self::sendHeaders((int) filesize($file), $downloadName ?? basename($file));
-        readfile($file);
-        flush();
-        exit;
-    }
-
-    private static function sendBody(string $body, string $filename): never
-    {
-        $response = new StreamedResponse(static function () use ($body): void {
-            $out = fopen('php://output', 'wb');
-            if ($out === false) {
-                throw new \RuntimeException('The statement copy could not be written');
+        try {
+            self::sendHeaders((int) filesize($file), $downloadName ?? basename($file));
+            readfile($file);
+            flush();
+        } finally {
+            if (is_file($file)) {
+                unlink($file);
             }
-            $written = fwrite($out, $body);
-            fclose($out);
-            if ($written === false || $written !== strlen($body)) {
-                throw new \RuntimeException('The statement copy could not be written');
-            }
-        });
-        $response->headers->set('Pragma', 'public');
-        $response->headers->set('Expires', '0');
-        $response->headers->set('Cache-Control', 'must-revalidate, post-check=0, pre-check=0');
-        $response->headers->set('Content-Type', 'application/force-download');
-        $response->headers->set('Content-Length', (string) strlen($body));
-        $response->headers->set('Content-Disposition', HeaderUtils::makeDisposition(
-            HeaderUtils::DISPOSITION_ATTACHMENT,
-            $filename
-        ));
-        $response->headers->set('Content-Description', 'File Transfer');
-        $response->send();
+        }
         exit;
     }
 

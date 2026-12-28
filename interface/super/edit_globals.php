@@ -182,12 +182,21 @@ function checkBackgroundServices(): void
     if (array_key_exists('form_save', $_POST) && $_POST['form_save'] && $userMode) {
         CsrfUtils::checkCsrfInput(INPUT_POST, dieOnFail: true);
 
+        $postedUserGlobals = CurrentRequest::get()->request;
+        $userGlobalIdMap = \OpenEMR\Billing\StatementEnvelopeGlobalConfig::decodeGlobalIdMap($postedUserGlobals->get('global_id_map'));
+        $userTruncated = \OpenEMR\Billing\StatementEnvelopeGlobalConfig::isTruncatedGlobalPost($postedUserGlobals->has('global_id_map_expected'), $postedUserGlobals->get('global_id_map'));
+        $userHasLegacyIds = $userGlobalIdMap === null && \OpenEMR\Billing\StatementEnvelopeGlobalConfig::hasPostedGlobalIds($postedUserGlobals->keys());
         $i = 0;
         $authUserID = $session->get('authUserID');
-        foreach ($GLOBALS_METADATA as $grpname => $grparr) {
+        foreach ($userTruncated ? [] : $GLOBALS_METADATA as $grpname => $grparr) {
             if (in_array($grpname, $USER_SPECIFIC_TABS)) {
                 foreach ($grparr as $fldid => $fldarr) {
                     if (in_array($fldid, $USER_SPECIFIC_GLOBALS)) {
+                        $postedId = $userGlobalIdMap !== null ? ($userGlobalIdMap[$i] ?? null) : $postedUserGlobals->get("global_id_$i");
+                        if (!\OpenEMR\Billing\StatementEnvelopeGlobalConfig::postedGlobalIdMatches((string) $fldid, $postedId, $userGlobalIdMap !== null || $userHasLegacyIds)) {
+                            ++$i;
+                            continue;
+                        }
                         [$fldname, $fldtype, $flddef, $flddesc] = $fldarr;
                         $label = "global:" . $fldid;
                         if ($fldtype == "encrypted") {
@@ -260,10 +269,21 @@ function checkBackgroundServices(): void
         // Get all the globals from DB
         $old_globals = sqlGetAssoc('SELECT gl_name, gl_index, gl_value FROM `globals` ORDER BY gl_name, gl_index', [], true);
         $postedGlobals = CurrentRequest::get()->request;
-        QueryUtils::inTransaction(function () use ($GLOBALS_METADATA, $old_globals, $cryptoGen, $postedGlobals): void {
+        $globalIdMap = \OpenEMR\Billing\StatementEnvelopeGlobalConfig::decodeGlobalIdMap($postedGlobals->get('global_id_map'));
+        $globalsTruncated = \OpenEMR\Billing\StatementEnvelopeGlobalConfig::isTruncatedGlobalPost($postedGlobals->has('global_id_map_expected'), $postedGlobals->get('global_id_map'));
+        $hasPostedGlobalIds = $globalIdMap === null && \OpenEMR\Billing\StatementEnvelopeGlobalConfig::hasPostedGlobalIds($postedGlobals->keys());
+        QueryUtils::inTransaction(function () use ($GLOBALS_METADATA, $old_globals, $cryptoGen, $postedGlobals, $globalIdMap, $globalsTruncated, $hasPostedGlobalIds): void {
+            if ($globalsTruncated) {
+                return;
+            }
             $i = 0;
             foreach ($GLOBALS_METADATA as $grparr) {
                 foreach ($grparr as $fldid => $fldarr) {
+                    $postedId = $globalIdMap !== null ? ($globalIdMap[$i] ?? null) : $postedGlobals->get("global_id_$i");
+                    if (!\OpenEMR\Billing\StatementEnvelopeGlobalConfig::postedGlobalIdMatches((string) $fldid, $postedId, $globalIdMap !== null || $hasPostedGlobalIds)) {
+                        ++$i;
+                        continue;
+                    }
                     [$fldname, $fldtype, $flddef, $flddesc] = $fldarr;
                     /* Multiple choice fields - do not compare , overwrite */
                     if (!is_array($fldtype) && str_starts_with((string)$fldtype, 'm_')) {
@@ -493,7 +513,8 @@ function checkBackgroundServices(): void
                 <?php } else { ?>
                     <form method='post' name='theform' id='theform' class='form-horizontal' action='edit_globals.php' onsubmit='return top.restoreSession()'>
                 <?php } ?>
-                        <input type="hidden" name="csrf_token_form" value="<?php echo CsrfUtils::collectCsrfToken(session: $session); ?>" />
+                        <?php $renderedGlobalIds = []; ?>
+                        <input type="hidden" name="csrf_token_form" value="<?php echo CsrfUtils::collectCsrfToken(session: $session); ?>" /><input type="hidden" name="global_id_map_expected" value="1" />
                         <div class="clearfix">
                             <div class="btn-group oe-margin-b-10">
                                 <button type='submit' class='btn btn-primary btn-save oe-pull-toward' name='form_save' value='<?php echo xla('Save'); ?>'><?php echo xlt('Save'); ?></button>
@@ -598,6 +619,7 @@ function checkBackgroundServices(): void
                                                         $settingDefault = "";
                                                     }
                                                 }
+                                                $renderedGlobalIds[(string) $i] = (string) $fldid;
                                                 if ($fldtype == GlobalSetting::DATA_TYPE_HTML_DISPLAY_SECTION) {
                                                     // if the field is an html display box we want to take over the entire real estate so we will continue from here.
                                                     include 'templates/field_html_display_section.php';
@@ -921,12 +943,11 @@ function checkBackgroundServices(): void
                                             }
                                         }
 
-                                        echo "<div class='btn-group oe-margin-b-10'>" .
-                                            "<button type='submit' class='btn btn-primary btn-save oe-pull-toward' name='form_save'" .
-                                            "value='" . xla('Save') . "'>" . xlt('Save') . "</button></div>";
                                         // @phpstan-ignore argument.type (legacy on-the-fly translation of dynamic value; migration tracked in #11498)
                                         $tabFooter = xlt($grpnameStr);
-                                        echo <<<HTML
+                                        echo "<div class='btn-group oe-margin-b-10'>" .
+                                            "<button type='submit' class='btn btn-primary btn-save oe-pull-toward' name='form_save'" .
+                                            "value='" . xla('Save') . "'>" . xlt('Save') . "</button></div>" . <<<HTML
                                             <div class="oe-pull-away oe-margin-t-10">
                                                 {$tabFooter} &nbsp;
                                                 <a href="#" class="text-dark text-decoration-none fa fa-lg fa-arrow-circle-up oe-help-redirect scroll" aria-hidden="true"></a>
@@ -940,6 +961,7 @@ function checkBackgroundServices(): void
                                 ?>
                             </div><!--End of tabContainer div-->
                         </div><!--End of globals-div div-->
+                        <?php echo '<input type="hidden" name="global_id_map" value="' . attr(\OpenEMR\Common\Utils\Json::encode($renderedGlobalIds)) . '" />'; ?>
                     </form>
             </div>
         </div>

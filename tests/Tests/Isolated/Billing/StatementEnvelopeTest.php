@@ -801,7 +801,7 @@ final class StatementEnvelopeTest extends TestCase
         $this->assertMatchesRegularExpression('/^ *P/m', $block['text']);
         $inset = StatementEnvelope::WINDOW_INSET_IN;
         $checked = 0;
-        foreach (explode("\n", $block['text']) as $line) {
+        foreach (explode("\n", $block['text']) as $lineIndex => $line) {
             $content = ltrim($line);
             $isReturn = str_starts_with($content, 'R') || $content === 'Clinic' || $content === 'Town';
             $isRecipient = str_starts_with($content, 'P');
@@ -814,6 +814,8 @@ final class StatementEnvelopeTest extends TestCase
             $right = ($box->left + $box->w - $inset) * 10.0;
             $this->assertGreaterThanOrEqual($left - 0.001, $pad);
             $this->assertLessThanOrEqual($right + 0.001, $pad + mb_strlen($content, 'UTF-8'));
+            $baselineIn = ($lineIndex + 1) / 6.0;
+            $this->assertLessThanOrEqual($box->top + $box->h - $inset + 1e-6, $baselineIn);
             ++$checked;
         }
         $this->assertGreaterThan(0, $checked);
@@ -1022,7 +1024,7 @@ final class StatementEnvelopeTest extends TestCase
         try {
             OEGlobalsBag::getInstance()->set('pdf_size', 'A5');
             $long = sprintf('%-30s %-s: %-s', str_repeat('Cityname ', 8), 'Total amount due', '100.00');
-            $rows = count(StatementEnvelope::plainTextLines($long, StatementEnvelope::textPageColumns()));
+            $rows = count(StatementEnvelope::plainTextLines($long, StatementEnvelope::textBodyColumns()));
             $this->assertGreaterThan(1, $rows);
             $this->assertSame(2 + 17 + $rows, StatementEnvelope::textHeaderRows(2, $long));
         } finally {
@@ -1188,21 +1190,6 @@ final class StatementEnvelopeTest extends TestCase
         $this->assertLessThan(strpos($out, "FOOTER\n"), strpos($out, "\014"));
     }
 
-    public function testATextPageMarkIsNotPartOfTheStatement(): void
-    {
-        $page = StatementEnvelope::markTextPage("Clinic\n", true);
-        $this->assertTrue(StatementEnvelope::textPageWindowed($page));
-        $this->assertSame("Clinic\n", StatementEnvelope::stripTextPageMark($page));
-        $stock = StatementEnvelope::markTextPage("Clinic\n", false);
-        $this->assertFalse(StatementEnvelope::textPageWindowed($stock));
-        $this->assertNull(StatementEnvelope::textPageWindowed("Clinic\n"));
-        $batch = $page . "\014" . $stock . "\014";
-        $visible = StatementEnvelope::stripTextBatchMarks($batch);
-        $this->assertStringNotContainsString("\x1e", $visible);
-        $this->assertStringContainsString("Clinic\n", $visible);
-        $this->assertStringEndsWith("\014", $visible);
-    }
-
     public function testALongPatientMessageWrapsOntoTheNextLine(): void
     {
         $message = 'Please call the billing office about this balance before the end of the month so we can help.';
@@ -1235,12 +1222,6 @@ final class StatementEnvelopeTest extends TestCase
         $this->assertSame($line, StatementEnvelope::fitPlainTextLine($line, 80));
         $amount = str_repeat(' ', 38) . '12.50';
         $this->assertSame($amount, StatementEnvelope::fitPlainTextLine($amount, 20));
-    }
-
-    public function testABlankFormFeedStaysInTheDownload(): void
-    {
-        $batch = "First\f\fThird\f";
-        $this->assertSame("First\f\fThird\f", StatementEnvelope::stripTextBatchMarks($batch));
     }
 
     public function testAnAccentedNameKeepsTheIndentTheWindowAccepted(): void
@@ -1360,5 +1341,30 @@ final class StatementEnvelopeTest extends TestCase
             return;
         }
         $bag->set('pdf_size', $previous);
+    }
+
+    public function testHugeFractionDenominatorDoesNotSaturateAtPhpIntMax(): void
+    {
+        $parsed = StatementEnvelope::parseInch('1/99999999999999999999');
+        $this->assertNotNull($parsed);
+        $this->assertGreaterThan(0.0, $parsed);
+        $this->assertLessThan(1e-18, $parsed);
+    }
+
+    public function testShiftedPostedGlobalIdIsRejected(): void
+    {
+        $this->assertTrue(\OpenEMR\Billing\StatementEnvelopeGlobalConfig::postedGlobalIdMatches('statement_envelope_profile', 'statement_envelope_profile'));
+        $this->assertTrue(\OpenEMR\Billing\StatementEnvelopeGlobalConfig::postedGlobalIdMatches('statement_envelope_profile', null));
+        $this->assertFalse(\OpenEMR\Billing\StatementEnvelopeGlobalConfig::postedGlobalIdMatches('statement_envelope_profile', 'other_shifted_global'));
+    }
+
+    public function testGlobalIdMapDetectsTruncationAndMatchesIndices(): void
+    {
+        $map = \OpenEMR\Billing\StatementEnvelopeGlobalConfig::decodeGlobalIdMap('{"0":"language_default","1":"statement_envelope"}');
+        $this->assertSame([0 => 'language_default', 1 => 'statement_envelope'], $map);
+        $this->assertFalse(\OpenEMR\Billing\StatementEnvelopeGlobalConfig::isTruncatedGlobalPost(true, '{"0":"language_default"}'));
+        $this->assertTrue(\OpenEMR\Billing\StatementEnvelopeGlobalConfig::isTruncatedGlobalPost(true, null));
+        $this->assertTrue(\OpenEMR\Billing\StatementEnvelopeGlobalConfig::isTruncatedGlobalPost(true, '{broken'));
+        $this->assertFalse(\OpenEMR\Billing\StatementEnvelopeGlobalConfig::isTruncatedGlobalPost(false, null));
     }
 }

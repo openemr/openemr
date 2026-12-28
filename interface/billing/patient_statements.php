@@ -22,9 +22,12 @@ use OpenEMR\Billing\Invoice\InvoiceListRow;
 use OpenEMR\Billing\Invoice\InvoiceSearchCriteria;
 use OpenEMR\Billing\InvoiceServiceDates;
 use OpenEMR\Billing\Statement\PatientNetDue;
+use OpenEMR\Billing\Statement\StatementDelivery;
+use OpenEMR\Billing\Statement\StatementEnvelopeDocuments;
 use OpenEMR\Billing\Statement\StatementInvoices;
 use OpenEMR\Billing\Statement\StatementListRows;
 use OpenEMR\Billing\Statement\StatementPageServices;
+use OpenEMR\Billing\Statement\StatementRunHandler;
 use OpenEMR\Billing\Statement\StatementRunOnce;
 use OpenEMR\Billing\Statement\StatementRunRequest;
 use OpenEMR\Common\Acl\AccessDeniedHelper;
@@ -55,12 +58,20 @@ if ($globals->getBoolean('portal_onsite_two_enable')) {
 $session = SessionWrapperFactory::getInstance()->getActiveSession();
 $post = CurrentRequest::get()->request;
 $today = date('Y-m-d');
+$runId = $post->getString(StatementRunOnce::FORM_FIELD) ?: StatementRunOnce::newId();
+$tempRunId = StatementRunOnce::newId();
+$runBatchFile = isset($STMT_TEMP_FILE) && is_string($STMT_TEMP_FILE) && $STMT_TEMP_FILE !== ''
+    ? StatementRunHandler::perRunPath($STMT_TEMP_FILE, $tempRunId)
+    : ($STMT_TEMP_FILE ?? null);
+$runPdfFile = isset($STMT_TEMP_FILE_PDF) && is_string($STMT_TEMP_FILE_PDF) && $STMT_TEMP_FILE_PDF !== ''
+    ? StatementRunHandler::perRunPath($STMT_TEMP_FILE_PDF, $tempRunId)
+    : ($STMT_TEMP_FILE_PDF ?? null);
 $services = StatementPageServices::forSite(
     $globals,
     $session,
     ServiceContainer::getLogger(),
-    $STMT_TEMP_FILE ?? null,
-    $STMT_TEMP_FILE_PDF ?? null,
+    $runBatchFile,
+    $runPdfFile,
     $today
 );
 
@@ -91,21 +102,40 @@ if ($run !== null || $searched) {
     CsrfUtils::checkCsrfInput(INPUT_POST, dieOnFail: true);
 }
 if ($run !== null) {
+    $refused = ($run->delivery !== StatementDelivery::Portal && $run->delivery !== StatementDelivery::Email)
+        ? StatementEnvelopeDocuments::refusalMessage($run->delivery)
+        : null;
     if ($run->checkedInvoices === []) {
         $message = xl('No invoices were checked.');
-    } elseif (!$services->runOnce->claim($post->getString(StatementRunOnce::FORM_FIELD) ?: StatementRunOnce::newId())) {
+    } elseif ($refused !== null) {
+        $message = $refused;
+    } elseif (!$services->runOnce->claim($runId)) {
         // A refresh or Back resubmitted a run that was already done.
         $message = xl('These statements were already sent. Search again to send more.');
     } else {
         // A download hands the file to the browser and ends the request here.
-        $message = $services->runHandler->handle(
-            StatementInvoices::forRun($run->checkedInvoices),
-            $run->delivery,
-            $run->withoutUpdate,
-            false,
-            $category === InvoiceCategory::DuePt,
-            $today
-        );
+        try {
+            $message = $services->runHandler->handle(
+                StatementInvoices::forRun($run->checkedInvoices),
+                $run->delivery,
+                $run->withoutUpdate,
+                false,
+                $category === InvoiceCategory::DuePt,
+                $today
+            );
+        } finally {
+            if (
+                !$services->runHandler->lastPrintFailed()
+                && is_string($runBatchFile)
+                && $runBatchFile !== ($STMT_TEMP_FILE ?? null)
+                && is_file($runBatchFile)
+            ) {
+                unlink($runBatchFile);
+            }
+            if (is_string($runPdfFile) && $runPdfFile !== ($STMT_TEMP_FILE_PDF ?? null) && is_file($runPdfFile)) {
+                unlink($runPdfFile);
+            }
+        }
     }
     // List again after a run, as the biller left it.
     $searched = true;
