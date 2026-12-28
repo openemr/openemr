@@ -1,6 +1,14 @@
 <?php
 
 /**
+ * Document category tree
+ *
+ * @package   OpenEMR
+ * @link      https://www.open-emr.org
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+ */
+
+/**
  * class CategoryTree
  * This is a class for storing document categories using the MPTT implementation
  */
@@ -51,7 +59,6 @@ class CategoryTree extends Tree
 
         $sql .= " ORDER BY c.id ASC, d.docdate DESC, d.url ASC";
 
-        //echo $sql;
         $result = $this->_db->Execute($sql, $sqlArray);
 
         while ($result && !$result->EOF) {

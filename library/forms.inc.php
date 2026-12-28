@@ -60,7 +60,6 @@ function getEncounterDateByEncounter($encounter)
 {
     global $attendant_type;
     $table = $attendant_type == 'pid' ? 'form_encounter' : 'form_groups_encounter';
-    // $sql = "select date from forms where encounter='$encounter' order by date";
     $sql = "SELECT date FROM " . escape_table_name($table) . " WHERE encounter = ? ORDER BY date";
     return sqlQuery($sql, [$encounter]);
 }

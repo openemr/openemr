@@ -201,7 +201,6 @@ function TemplateSentence(val) {
 }
 
 function delete_item(id) {
-    //alert(id);
     if (confirm("Do you really wants to delete this?")) {
         $.ajax({
             type: "POST",
