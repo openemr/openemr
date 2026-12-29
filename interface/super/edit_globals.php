@@ -33,8 +33,8 @@ use OpenEMR\Common\CodeTypes\CodeTypeRegistry;
 use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Http\CurrentRequest;
-use OpenEMR\Common\Http\QueryString;
 use OpenEMR\Common\Http\InputString;
+use OpenEMR\Common\Http\QueryString;
 use OpenEMR\Common\Logging\EventAuditLogger;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Common\Utils\Json;
@@ -194,6 +194,7 @@ function checkBackgroundServices(): void
         $userTruncated = $postedUserGlobals->has('global_id_map_expected') && $userGlobalIdMap === null;
         $userHasLegacyIds = $userGlobalIdMap === null && GlobalsSaveGuard::hasPostedGlobalIds($postedUserGlobals->keys());
         $i = 0;
+        $userSkippedMismatches = 0;
         $authUserID = $session->get('authUserID');
         foreach ($userTruncated ? [] : $GLOBALS_METADATA as $grpname => $grparr) {
             if (in_array($grpname, $USER_SPECIFIC_TABS)) {
@@ -201,6 +202,7 @@ function checkBackgroundServices(): void
                     if (in_array($fldid, $USER_SPECIFIC_GLOBALS)) {
                         $postedId = $userGlobalIdMap !== null ? ($userGlobalIdMap[$i] ?? null) : InputString::of($postedUserGlobals, "global_id_$i");
                         if (!GlobalsSaveGuard::postedGlobalIdMatches((string) $fldid, $postedId, $userGlobalIdMap !== null || $userHasLegacyIds)) {
+                            ++$userSkippedMismatches;
                             ++$i;
                             continue;
                         }
@@ -242,7 +244,10 @@ function checkBackgroundServices(): void
             }
         }
 
-        echo "<script>" . ($userTruncated ? "alert(" . xlj("The settings were not saved because the form was incomplete. Save again.") . ");" : "");
+        $userMismatchAlert = (!$userTruncated && $userSkippedMismatches > 0)
+            ? "alert(" . xlj("Some settings were not saved because they no longer matched the form. Enter those settings again.") . ");"
+            : "";
+        echo "<script>" . ($userTruncated ? "alert(" . xlj("The settings were not saved because the form was incomplete. Save again.") . ");" : $userMismatchAlert);
         if (!$userTruncated) {
             echo "if (parent.left_nav.location) {";
             echo "  parent.left_nav.location.reload();";
@@ -269,6 +274,7 @@ function checkBackgroundServices(): void
         $rawGlobalIdMap = InputString::of($postedGlobals, 'global_id_map');
         $globalIdMap = GlobalsSaveGuard::decodeGlobalIdMap($rawGlobalIdMap);
         $globalsTruncated = $postedGlobals->has('global_id_map_expected') && $globalIdMap === null;
+        $skippedMismatches = 0;
         $hasPostedGlobalIds = $globalIdMap === null && GlobalsSaveGuard::hasPostedGlobalIds($postedGlobals->keys());
 
         if (!$globalsTruncated) {
@@ -284,12 +290,13 @@ function checkBackgroundServices(): void
 
             // Get all the globals from DB
             $old_globals = sqlGetAssoc('SELECT gl_name, gl_index, gl_value FROM `globals` ORDER BY gl_name, gl_index', [], true);
-            QueryUtils::inTransaction(function () use ($GLOBALS_METADATA, $old_globals, $cryptoGen, $postedGlobals, $globalIdMap, $hasPostedGlobalIds): void {
+            QueryUtils::inTransaction(function () use ($GLOBALS_METADATA, $old_globals, $cryptoGen, $postedGlobals, $globalIdMap, $hasPostedGlobalIds, &$skippedMismatches): void {
                 $i = 0;
                 foreach ($GLOBALS_METADATA as $grparr) {
                     foreach ($grparr as $fldid => $fldarr) {
                         $postedId = $globalIdMap !== null ? ($globalIdMap[$i] ?? null) : InputString::of($postedGlobals, "global_id_$i");
                         if (!GlobalsSaveGuard::postedGlobalIdMatches((string) $fldid, $postedId, $globalIdMap !== null || $hasPostedGlobalIds)) {
+                            ++$skippedMismatches;
                             ++$i;
                             continue;
                         }
@@ -378,7 +385,10 @@ function checkBackgroundServices(): void
             }
         }
 
-        echo "<script>" . ($globalsTruncated ? "alert(" . xlj("The settings were not saved because the form was incomplete. Save again.") . ");" : "");
+        $mismatchAlert = (!$globalsTruncated && $skippedMismatches > 0)
+            ? "alert(" . xlj("Some settings were not saved because they no longer matched the form. Enter those settings again.") . ");"
+            : "";
+        echo "<script>" . ($globalsTruncated ? "alert(" . xlj("The settings were not saved because the form was incomplete. Save again.") . ");" : $mismatchAlert);
         if (!$globalsTruncated) {
             echo "if (parent.left_nav.location) {";
             echo "  parent.left_nav.location.reload();";
