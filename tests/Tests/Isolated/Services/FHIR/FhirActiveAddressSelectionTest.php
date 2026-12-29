@@ -26,7 +26,11 @@ use ReflectionClass;
 
 final class FhirActiveAddressSelectionTest extends TestCase
 {
-    /** @return array<string, mixed> */
+    /**
+     * @return array<string, mixed>
+     *
+     * @codeCoverageIgnore Only the data provider calls this.
+     */
     private static function address(string $city, ?string $start = null, ?string $end = null): array
     {
         $address = ['line' => ['100 Main St'], 'city' => $city, 'state' => 'WI', 'postalCode' => '54301'];
@@ -36,7 +40,11 @@ final class FhirActiveAddressSelectionTest extends TestCase
         return $address;
     }
 
-    /** @return array<string, array{string, list<array<string, mixed>>, string}> */
+    /**
+     * @return array<string, array{string, list<array<string, mixed>>, string}>
+     *
+     * @codeCoverageIgnore Data providers run before coverage instrumentation starts.
+     */
     public static function cases(): array
     {
         $first = self::address('Madison', '2015-01-01', '2018-01-01');
