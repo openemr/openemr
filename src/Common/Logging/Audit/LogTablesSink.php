@@ -160,9 +160,31 @@ class LogTablesSink implements SinkInterface
             if (!$failure instanceof LockWaitTimeoutException && !$failure instanceof DeadlockException) {
                 throw $failure;
             }
-            $this->storeUnlinked($event, $key);
-            $this->logger()->warning('The audit chain was busy, so this event waits for the next write to link it');
+            $sealed = $this->storeUnlinked($event, $key);
+            $this->logger()->warning($sealed
+                ? 'The audit chain was busy, so this event waits for the next write to link it'
+                : 'The audit chain key changed or is unavailable, so this event was stored without a chain link');
         }
+    }
+
+    /**
+     * The key to seal a busy write with. This process may hold a key that
+     * was lost or replaced since it was read, and a seal made with a lost
+     * key would look like a break in the chain that follows a restart.
+     */
+    private function sealKey(string $key): string
+    {
+        if ($this->chainKey !== '' || $this->siteDir === null) {
+            return $key;
+        }
+        $current = AuditChainReader::currentKey(new AuditChainConnectionRows($this->conn), $this->readChainKey(), $this->siteDir);
+        $keyId = self::text($this->conn->fetchOne('SELECT key_id FROM log_chain_epoch ORDER BY epoch_no DESC LIMIT 1'));
+        if ($current !== '' && $keyId !== '' && $keyId !== AuditChainEpoch::keyId($current)) {
+            $current = '';
+        }
+        $this->resolvedKey = $current === '' ? null : $current;
+
+        return $current;
     }
 
     /**
@@ -225,13 +247,14 @@ class LogTablesSink implements SinkInterface
      * With a key the row is sealed for later linking. Without one it has
      * only its checksum.
      */
-    private function storeUnlinked(Event $event, string $key): void
+    private function storeUnlinked(Event $event, string $key): bool
     {
         $logId = '';
+        $seal = '';
         $committing = false;
         try {
             $this->conn->beginTransaction();
-            [$logId] = $this->write($event, '', $key, $key === '' ? '6' : '7');
+            [$logId, $seal] = $this->write($event, '', $key, $key === '' ? '6' : '7');
             $committing = true;
             $this->conn->commit();
         } catch (DbalException $failure) {
@@ -241,6 +264,8 @@ class LogTablesSink implements SinkInterface
             }
             $this->confirmCommit($event, $logId, $failure);
         }
+
+        return $seal !== '';
     }
 
     /**
@@ -318,6 +343,12 @@ class LogTablesSink implements SinkInterface
         ];
         $this->conn->insert('log', $logData);
         $lastLogId = (string) $this->conn->lastInsertId();
+        if ($version === '7') {
+            // Checked after the id is taken, so a key change that committed
+            // before this row cannot leave it sealed with the earlier key.
+            $key = $this->sealKey($key);
+            $version = $key === '' ? '6' : '7';
+        }
 
         $checksum = AuditChain::boundedChecksum(array_values($logData));
 

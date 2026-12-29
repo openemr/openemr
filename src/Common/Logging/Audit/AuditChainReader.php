@@ -315,6 +315,7 @@ final class AuditChainReader
         LEFT JOIN log_comment_encrypt c ON c.log_id = l.id
         WHERE
             ((l.date >= ? AND l.date <= ?) OR l.date IS NULL)
+            AND l.id >= ?
             AND (
                 (c.version = 5 AND (c.chain IS NULL OR c.chain = ''))
                 OR (
@@ -354,20 +355,6 @@ final class AuditChainReader
         }
 
         $siteDir = OEGlobalsBag::getInstance()->getString('OE_SITE_DIR');
-        try {
-            $key = AuditChainKey::fromSiteDirectory($siteDir, false)->value();
-        } catch (\RuntimeException) {
-            $key = '';
-        }
-        try {
-            $key = self::currentKey(new AuditChainDatabaseRows(), $key, $siteDir);
-        } catch (SqlQueryException $failure) {
-            return ['failures' => self::reported($failure), 'anchored' => false];
-        }
-        if ($key === '') {
-            return ['failures' => [new AuditChainFailureItem(AuditChainFailure::Key)], 'anchored' => false];
-        }
-        $lookup = static fn (string $id): string => AuditChainKey::archived($siteDir, $id);
 
         // One snapshot, so a row committed while the report runs cannot
         // appear after the anchor and look like a deleted tail.
@@ -377,19 +364,68 @@ final class AuditChainReader
         $opened = !QueryUtils::isInTransaction();
         try {
             if (!$opened) {
-                return self::check(new AuditChainDatabaseRows(), $start, $end, $key, $lookup);
+                return self::checkSite($siteDir, $start, $end);
             }
 
             QueryUtils::sqlStatementThrowException(self::repeatableReadStatement(), [], true);
             /** @var array{failures: list<AuditChainFailureItem>, anchored: bool} $result */
             $result = QueryUtils::inTransaction(
-                static fn (): array => self::check(new AuditChainDatabaseRows(), $start, $end, $key, $lookup),
+                static fn (): array => self::checkSite($siteDir, $start, $end),
             );
 
             return $result;
         } catch (SqlQueryException $failure) {
             return ['failures' => self::reported($failure), 'anchored' => false];
         }
+    }
+
+    /**
+     * Runs inside the report's transaction, so the key belongs to the
+     * same epoch as the rows that are checked.
+     *
+     * @return array{failures: list<AuditChainFailureItem>, anchored: bool}
+     */
+    private static function checkSite(string $siteDir, string $start, string $end): array
+    {
+        $rows = new AuditChainDatabaseRows();
+        // A key change archives the new key before it commits and replaces
+        // the key file after. Reading the file before the snapshot keeps the
+        // first key, and currentKey() finds a later one in the archive.
+        try {
+            $key = AuditChainKey::fromSiteDirectory($siteDir, false)->value();
+        } catch (\RuntimeException) {
+            $key = '';
+        }
+        $rows->one('SELECT epoch_no FROM log_chain_epoch ORDER BY epoch_no DESC LIMIT 1', []);
+        $key = self::currentKey($rows, $key, $siteDir);
+        if ($key === '') {
+            return ['failures' => [new AuditChainFailureItem(AuditChainFailure::Key)], 'anchored' => false];
+        }
+
+        return self::check($rows, $start, $end, $key, static fn (string $id): string => AuditChainKey::archived($siteDir, $id));
+    }
+
+    /**
+     * Whether $key signed the link stored on $logId. Damage elsewhere in
+     * the chain does not change the answer.
+     */
+    public static function signedLink(AuditChainRows $rows, string $logId, string $key): bool
+    {
+        $row = $rows->one(self::WALK_SQL, [$logId, $logId]);
+        if (!is_array($row)) {
+            return false;
+        }
+        $earlier = $rows->one(self::EARLIER_SQL, [$logId]);
+        $previous = is_array($earlier) ? self::scalar($earlier['chain'] ?? null) : '';
+        $expected = AuditChain::link(
+            $previous === '' ? AuditChain::genesis() : $previous,
+            $logId,
+            self::scalar($row['checksum'] ?? null),
+            $key,
+            self::scalar($row['checksum_api'] ?? null),
+        );
+
+        return hash_equals($expected, self::scalar($row['chain'] ?? null));
     }
 
     /**
@@ -714,7 +750,8 @@ final class AuditChainReader
             $firstId = $since;
         }
         // With no link at all, only version 5 rows can be gaps.
-        $gaps = $rows->many(self::GAP_SQL, [$start, $end, $firstId === '' ? null : $firstId]);
+        // The outer bound also keeps a cleared version 5 row of a closed epoch out.
+        $gaps = $rows->many(self::GAP_SQL, [$start, $end, $since === '' ? '0' : $since, $firstId === '' ? null : $firstId]);
         foreach ($gaps as $gap) {
             $checker->add(self::scalar($gap['log_id'] ?? null), '', null);
         }

@@ -97,7 +97,7 @@ final readonly class AuditChainKeyManager
             }
 
             $previousKeyId = $opened->keyId ?? '';
-            if ($opened === null && $key !== '' && ($state !== AuditChainState::AnchorInvalid && $state !== AuditChainState::AnchorMissing || $this->keyMatches($last, $history, $key, $rows))) {
+            if ($opened === null && $key !== '' && ($state !== AuditChainState::AnchorInvalid && $state !== AuditChainState::AnchorMissing || ($last !== false && AuditChainReader::signedLink($rows, $previousId, $key)))) {
                 $previousKeyId = AuditChainEpoch::keyId($key);
             }
             if ($stored !== '') {
@@ -224,21 +224,6 @@ final readonly class AuditChainKeyManager
         $found = AuditChainReader::failuresSince($rows, $history->start(count($history->epochs)), $key, $history);
 
         return $found === [] ? AuditChainState::Verified : AuditChainState::ChainDamaged;
-    }
-
-    /**
-     * Whether $key signed the last link of the epoch being closed.
-     *
-     * @param array<string, mixed>|false $last
-     */
-    private function keyMatches(array|false $last, AuditChainHistory $history, string $key, AuditChainRows $rows): bool
-    {
-        if ($last === false) {
-            return false;
-        }
-        $found = AuditChainReader::failuresSince($rows, '0', $key, $history);
-
-        return !in_array(AuditChainFailure::Break, array_map(static fn (AuditChainFailureItem $item): AuditChainFailure => $item->kind, $found), true);
     }
 
     private static function text(mixed $value): string

@@ -395,6 +395,7 @@ $check_sum = isset($_GET['check_sum']);
     $clearMessage = $chainReport['anchored']
         ? xlt('The chained rows in this date range match the anchor. An older anchor saved earlier and put back is not visible here.')
         : xlt('No chained audit records exist yet.');
+    echo $chainRows;
     if ($chainClear) {?>
      <TR class="oneresult">
                 <?php
@@ -403,11 +404,7 @@ $check_sum = isset($_GET['check_sum']);
                     $colspan = 6;
                 }
                 ?>
-        <TD class="text" colspan="<?php echo attr($colspan);?>" align="center"><?php
-    }
-    echo $chainRows . ($chainClear ? $clearMessage : '');
-    if ($chainClear) {
-        ?></TD>
+        <TD class="text" colspan="<?php echo attr($colspan) . '" align="center">' . $clearMessage; ?></TD>
      </TR>
         <?php
     } elseif (count($dispArr) > 0) {?>

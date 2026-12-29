@@ -2406,6 +2406,9 @@ final class InstallerTest extends TestCase
         $key = $source . '/documents/logs_and_misc/audit-chain.key';
         file_put_contents($key, 'chain-key');
         chmod($key, 0644);
+        $archived = '/documents/logs_and_misc/audit-chain.' . str_repeat('a', 64) . '.key';
+        file_put_contents($source . $archived, 'old-key');
+        chmod($source . $archived, 0644);
         $installer = new class (['clone_database' => '1', 'source_site_id' => 'source', 'site' => 'unused'], new NullLogger()) extends Installer {
             public bool $publishedDuringStaging = true;
             public int $stagedMode = 0;
@@ -2432,6 +2435,7 @@ final class InstallerTest extends TestCase
             $this->assertFalse($installer->publishedDuringStaging);
             $this->assertSame(0600, $installer->stagedMode);
             $this->assertSame(0600, fileperms($dest . '/documents/logs_and_misc/audit-chain.key') & 0777);
+            $this->assertSame(0600, fileperms($dest . $archived) & 0777);
         } finally {
             (new Filesystem())->remove($root);
         }
@@ -2445,6 +2449,8 @@ final class InstallerTest extends TestCase
         mkdir($source . '/documents/logs_and_misc/methods', 0777, true);
         file_put_contents($source . '/documents/logs_and_misc/audit-chain.key', 'chain-key');
         file_put_contents($source . '/documents/logs_and_misc/methods/a.key', 'method');
+        $archived = '/documents/logs_and_misc/audit-chain.' . str_repeat('a', 64) . '.key';
+        file_put_contents($source . $archived, 'old-key');
         $installer = new class (['clone_database' => '', 'source_site_id' => 'source', 'site' => 'unused'], new NullLogger()) extends Installer {
             public bool $publishedDuringStaging = true;
             public bool $keyRemained = true;
@@ -2469,6 +2475,7 @@ final class InstallerTest extends TestCase
             $this->assertFalse($installer->publishedDuringStaging);
             $this->assertFalse($installer->keyRemained);
             $this->assertFileDoesNotExist($dest . '/documents/logs_and_misc/audit-chain.key');
+            $this->assertFileDoesNotExist($dest . $archived);
             $this->assertFileDoesNotExist($dest . '/documents/logs_and_misc/methods/a.key');
         } finally {
             (new Filesystem())->remove($root);

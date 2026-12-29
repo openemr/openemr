@@ -178,6 +178,14 @@ final readonly class AuditChainKey
     }
 
     /**
+     * @return list<string>|false
+     */
+    public static function archiveFiles(string $siteDir): array|false
+    {
+        return glob($siteDir . '/documents/logs_and_misc/audit-chain.*.key');
+    }
+
+    /**
      * The current key, or an empty string when there is no key file.
      * A file that exists but cannot be used is an error, not a loss.
      */

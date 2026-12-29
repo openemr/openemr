@@ -31,8 +31,10 @@ chained, because a new key cannot verify the existing links.
 
 To recover:
 
-1. Restore `audit-chain.key` from the backup to the path above.
-2. Give the file to the web server user and set mode `0600`.
+1. Restore `audit-chain.key` from the backup to the path above. Restore
+   every `audit-chain.<fingerprint>.key` file from that backup beside it,
+   so rows from before a restart or rotation can be checked.
+2. Give each restored file to the web server user and set mode `0600`.
 3. Run the Audit Log Tamper Report.
 
 New audit rows are chained again from then on. Rows written while the key
@@ -90,7 +92,9 @@ treat it as a break.
 
 Either command reads the whole current chain while it holds the chain
 lock, so run it at a quiet time. Audit rows written meanwhile are kept,
-and some may stay sealed without a link.
+and some may stay sealed without a link. A busy write reads the key again
+before it seals a row. If that key is gone or no longer belongs to the
+current chain, the row is stored with a checksum and no seal.
 
 After either command, back up the key files and copy them to every web
 server that shares the database. Running processes pick up the new key on
@@ -113,7 +117,10 @@ outside the database.
 
 An audit write waits up to one second for the chain. If the chain is still
 busy, the row is stored with its own keyed seal, and the next chained write
-links it into the chain. Until then the report counts these rows.
+usually links it into the chain. The report counts these rows while they
+have no link. A row whose id is lower than a link committed while that row
+was being stored is not linked later. It keeps its seal, and the report
+goes on checking that seal and counting the row.
 
 That link is appended to the `log_chain_link` table. OpenEMR never
 updates or deletes a stored row in `log`, `log_comment_encrypt`, `api_log`,

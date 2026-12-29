@@ -56,6 +56,14 @@ final class AuditChainDatabaseTest extends TestCase
     /** @var array<string, mixed>|false */
     private array|false $savedAnchor = false;
 
+    /** @var list<array<string, mixed>> */
+    private array $savedEpochs = [];
+
+    private string $linkFloor = '0';
+
+    /** @var list<int> */
+    private array $savedLinks = [];
+
     protected function setUp(): void
     {
         $site = OEGlobalsBag::getInstance()->getString('OE_SITE_DIR');
@@ -63,10 +71,22 @@ final class AuditChainDatabaseTest extends TestCase
         $this->conn = self::connect();
         $this->savedAnchor = $this->conn->fetchAssociative('SELECT * FROM log_chain_anchor WHERE id = 1');
         $this->floor = self::int($this->conn->fetchOne('SELECT COALESCE(MAX(id), 0) FROM log'));
+        $this->savedEpochs = $this->conn->fetchAllAssociative('SELECT * FROM log_chain_epoch');
+        $this->conn->executeStatement('DELETE FROM log_chain_epoch');
+        // Linking only adds records above the anchor the test started with.
+        $this->linkFloor = (string) self::int($this->savedAnchor === false ? 0 : ($this->savedAnchor['log_id'] ?? 0));
+        $this->savedLinks = array_map(self::int(...), $this->conn->fetchFirstColumn('SELECT log_id FROM log_chain_link WHERE log_id > ?', [$this->linkFloor]));
         $this->sink = new LogTablesSink(conn: $this->conn, chainKey: $this->key, logger: new NullLogger());
         // The first row absorbs any damage an earlier test left in the shared chain.
         if ($this->savedAnchor === false) {
             $this->conn->executeStatement(AuditChain::genesisAnchorStatement(), AuditChain::genesisAnchorValues($this->key));
+        } elseif ($this->savedEpochs !== []) {
+            // Without its epochs the anchor needs the first epoch's signature.
+            $chain = $this->savedAnchor['chain'] ?? '';
+            $this->conn->executeStatement(
+                'UPDATE log_chain_anchor SET mac = ? WHERE id = 1',
+                [AuditChain::anchorMac($this->linkFloor, is_string($chain) ? $chain : '', $this->key)],
+            );
         }
         $this->write('2091-05-01 00:00:00');
     }
@@ -77,10 +97,18 @@ final class AuditChainDatabaseTest extends TestCase
             $this->conn->rollBack();
         }
         $this->conn->executeStatement('DELETE FROM log_chain_epoch');
+        foreach ($this->savedEpochs as $epoch) {
+            $this->conn->insert('log_chain_epoch', $epoch);
+        }
         if ($this->site !== '') {
             (new Filesystem())->remove($this->site);
         }
         $this->conn->executeStatement('DELETE FROM log_chain_link WHERE log_id > ?', [$this->floor]);
+        foreach ($this->conn->fetchFirstColumn('SELECT log_id FROM log_chain_link WHERE log_id > ?', [$this->linkFloor]) as $link) {
+            if (!in_array(self::int($link), $this->savedLinks, true)) {
+                $this->conn->executeStatement('DELETE FROM log_chain_link WHERE log_id = ?', [self::int($link)]);
+            }
+        }
         $this->conn->executeStatement('DELETE FROM log_comment_encrypt WHERE log_id > ?', [$this->floor]);
         $this->conn->executeStatement('DELETE FROM log WHERE id > ?', [$this->floor]);
         $this->conn->executeStatement('DELETE FROM log_chain_anchor');
@@ -244,6 +272,73 @@ final class AuditChainDatabaseTest extends TestCase
         self::assertSame(AuditChainState::AnchorMissing, $epoch->previousState);
         self::assertSame(AuditChainEpoch::keyId($this->key), $epoch->previousKeyId);
         self::assertSame([AuditChainFailure::Restart], self::kinds($this->siteFailures()));
+    }
+
+    public function testARestartKeepsTheOldKeyAfterAnEarlierBreak(): void
+    {
+        $gone = $this->write();
+        $this->write();
+        $this->write();
+        $manager = $this->manager(true);
+        $this->conn->executeStatement('DELETE FROM log_comment_encrypt WHERE log_id = ?', [$gone]);
+        $this->conn->executeStatement('DELETE FROM log WHERE id = ?', [$gone]);
+        $this->conn->executeStatement('DELETE FROM log_chain_anchor');
+        $epoch = $manager->apply(self::change(AuditChainEpochKind::Restart));
+        self::assertSame(AuditChainEpoch::keyId($this->key), $epoch->previousKeyId);
+        self::assertContains(AuditChainFailure::Break, self::kinds($this->siteFailures()));
+    }
+
+    public function testARestartDoesNotKeepAKeyThatDidNotSignTheChain(): void
+    {
+        $this->write();
+        $manager = $this->manager(false);
+        AuditChainKey::activate($this->site, AuditChainKey::generate());
+        $this->conn->executeStatement('DELETE FROM log_chain_anchor');
+        $epoch = $manager->apply(self::change(AuditChainEpochKind::Restart));
+        self::assertSame('', $epoch->previousKeyId);
+    }
+
+    public function testAClearedLinkBeforeARestartDoesNotBlockARotation(): void
+    {
+        $cleared = $this->write();
+        $this->conn->executeStatement('UPDATE log_comment_encrypt SET chain = NULL WHERE log_id = ?', [$cleared]);
+        $manager = $this->cleanManager();
+        $this->write();
+        $epoch = $manager->apply(self::change(AuditChainEpochKind::Rotation));
+        self::assertSame(AuditChainState::Verified, $epoch->previousState);
+        self::assertContains(AuditChainFailure::Missing, self::kinds($this->siteFailures()));
+    }
+
+    public function testABusyWriteIsNotSealedWithALostKey(): void
+    {
+        $manager = $this->manager(true);
+        $this->sink = new LogTablesSink(conn: $this->conn, siteDir: $this->site, logger: new NullLogger());
+        $this->write();
+        (new Filesystem())->remove($this->site . '/documents/logs_and_misc/audit-chain.key');
+        [$busy] = $this->writeWhileBusy(1);
+        self::assertSame(6, self::int($this->conn->fetchOne('SELECT version FROM log_comment_encrypt WHERE log_id = ?', [$busy])));
+
+        $manager->apply(self::change(AuditChainEpochKind::Restart));
+        [$next] = $this->writeWhileBusy(1);
+        self::assertSame(7, self::int($this->conn->fetchOne('SELECT version FROM log_comment_encrypt WHERE log_id = ?', [$next])));
+        $epoch = $manager->apply(self::change(AuditChainEpochKind::Rotation));
+        self::assertSame(AuditChainState::Verified, $epoch->previousState);
+    }
+
+    public function testABusyWriteIsNotSealedWithAReplacedKey(): void
+    {
+        $this->manager(true);
+        $other = $this->site;
+        $this->sink = new LogTablesSink(conn: $this->conn, siteDir: $other, logger: new NullLogger());
+        $this->write();
+        try {
+            // Another web server restarts the chain and this one still has the old key.
+            $this->manager(false)->apply(self::change(AuditChainEpochKind::Restart));
+            [$busy] = $this->writeWhileBusy(1);
+            self::assertSame(6, self::int($this->conn->fetchOne('SELECT version FROM log_comment_encrypt WHERE log_id = ?', [$busy])));
+        } finally {
+            (new Filesystem())->remove($other);
+        }
     }
 
     public function testARotationContinuesTheChain(): void

@@ -1738,6 +1738,17 @@ $config = ' . $configMarker . '; /////////////
             if ($result instanceof \mysqli_result) {
                 $result->free();
             }
+            if (!$alreadyChained) {
+                // A key without its starting anchor cannot chain any row.
+                $result = $this->dbh->query('SELECT 1 FROM log_chain_anchor WHERE id = 1');
+                $anchored = $result instanceof \mysqli_result && $result->fetch_row() !== null;
+                if ($result instanceof \mysqli_result) {
+                    $result->free();
+                }
+                if (!$anchored) {
+                    return false;
+                }
+            }
         } catch (\mysqli_sql_exception) {
             return false;
         }
@@ -1911,6 +1922,21 @@ $config = ' . $configMarker . '; /////////////
     protected function releaseCopiedSecrets(string $directory): bool
     {
         $chainKey = $directory . '/documents/logs_and_misc/audit-chain.key';
+        $archivedKeys = \OpenEMR\Common\Logging\Audit\AuditChainKey::archiveFiles($directory);
+        if ($archivedKeys === false) {
+            $this->error_message = "unable to list copied chain keys in '$directory'";
+            return false;
+        }
+        foreach ($archivedKeys as $archivedKey) {
+            if (!$this->clone_database && !$this->unlinkFile($archivedKey)) {
+                $this->error_message = "unable to remove copied chain key: '$archivedKey'";
+                return false;
+            }
+            if ($this->clone_database && !$this->chmodFile($archivedKey, 0600)) {
+                $this->error_message = "unable to restrict copied chain key: '$archivedKey'";
+                return false;
+            }
+        }
         if (!$this->clone_database) {
             $files = $this->globPattern($directory . '/documents/logs_and_misc/methods/*');
             if ($files === false) {
