@@ -194,7 +194,7 @@ class GeneratorX12 extends AbstractGenerator implements GeneratorInterface, Gene
             }
         } else {
             $this->printToScreen(xl('Error Generating Batch File'));
-            if (!empty($this->batch->getClaims())) {
+            if ($this->batch->getClaims() !== []) {
                 $this->printToScreen(xl('Note: Claims in this batch were already marked as billed before the write failed.'));
             }
             return;

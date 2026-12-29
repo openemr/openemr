@@ -40,14 +40,14 @@ class BillingClaimBatch
     protected $bat_yymmdd;
     protected $bat_yyyymmdd;
     protected $bat_icn;
-    protected $bat_filename;
+    protected string $bat_filename;
     protected $bat_filedir;
     protected $bat_gs06;
 
     private const EDI_PREFIX = 'edi/';
     private const EDI_TMP_PREFIX = 'edi/tmp/';
 
-    private ?ManagerInterface $storageManager = null;
+    private ?ManagerInterface $storageManager;
     private ?string $exportError = null;
 
     /**
@@ -163,15 +163,16 @@ class BillingClaimBatch
      *
      * Never overwrites or merges an existing batch file.
      */
-    public function write_batch_file()
+    public function write_batch_file(): bool
     {
         $this->exportError = null;
         $filesystem = $this->getStorageManager()->getStorage(Location::Documents);
         $this->bat_filename = $this->ensureUniqueFilename($filesystem, $this->bat_filename);
         $storagePath = self::EDI_PREFIX . $this->bat_filename;
+        $content = $this->getBatContent();
 
         try {
-            $filesystem->write($storagePath, (string) $this->bat_content);
+            $filesystem->write($storagePath, $content);
         } catch (FilesystemException $e) {
             ServiceContainer::getLogger()->error(
                 'Failed to write claim batch file to shared storage',
@@ -183,7 +184,7 @@ class BillingClaimBatch
         // Optional local directory export copy (e.g. X12 Partner's SFTP Local Directory).
         // Failure here does not invalidate the stored batch or block SFTP sending.
         if (is_string($this->bat_filedir) && $this->bat_filedir !== '') {
-            $this->writeExportCopy($this->bat_filedir, $this->bat_filename, (string) $this->bat_content);
+            $this->writeExportCopy($this->bat_filedir, $this->bat_filename, $content);
         }
 
         // If we are automatically uploading claims to X12 partners, do that here right after we

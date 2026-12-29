@@ -278,6 +278,7 @@ class GeneratorX12Direct extends AbstractGenerator implements GeneratorInterface
         $this->finish($context, function ($context): void {
 
             // Get the created_batches from the finish method
+            /** @var array<int|string, BillingClaimBatch> $created_batches */
             $created_batches = $context['created_batches'];
 
             $session = SessionWrapperFactory::getInstance()->getActiveSession();

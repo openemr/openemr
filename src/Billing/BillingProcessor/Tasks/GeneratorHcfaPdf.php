@@ -25,7 +25,6 @@ use OpenEMR\Billing\BillingProcessor\LoggerInterface;
 use OpenEMR\Billing\BillingProcessor\Traits\WritesToBillingLog;
 use OpenEMR\Billing\BillingUtilities;
 use OpenEMR\Billing\Hcfa1500;
-use OpenEMR\Core\OEGlobalsBag;
 
 class GeneratorHcfaPdf extends AbstractGenerator implements
     GeneratorInterface,
@@ -45,7 +44,7 @@ class GeneratorHcfaPdf extends AbstractGenerator implements
      * Our billing claim batch for tracking the filename and other
      * generic claim batch things
      *
-     * @BillingClaimBatch
+     * @var BillingClaimBatch
      */
     protected $batch;
 
@@ -177,7 +176,8 @@ class GeneratorHcfaPdf extends AbstractGenerator implements
     {
         // Write preview PDF to temporary shared storage so any server can serve
         // and delete it after download.
-        if (!$this->batch->writeTempPreview((string) $this->pdf->ezOutput())) {
+        $pdfOutput = $this->pdf->ezOutput();
+        if (!is_string($pdfOutput) || !$this->batch->writeTempPreview($pdfOutput)) {
             $this->printToScreen(xl('Error Generating Batch File'));
             return;
         }
@@ -198,13 +198,14 @@ class GeneratorHcfaPdf extends AbstractGenerator implements
      */
     public function completeToFile(array $context)
     {
-        $this->batch->setBatContent((string) $this->pdf->ezOutput());
+        $pdfOutput = $this->pdf->ezOutput();
+        $this->batch->setBatContent(is_string($pdfOutput) ? $pdfOutput : '');
         $success = $this->batch->write_batch_file();
         if ($success) {
             $this->printToScreen(xl('HCFA PDF Generated Successfully'));
         } else {
             $this->printToScreen(xl('Error Generating Batch File'));
-            if (!empty($this->batch->getClaims())) {
+            if ($this->batch->getClaims() !== []) {
                 $this->printToScreen(xl('Note: Claims in this batch were already marked as billed before the write failed.'));
             }
             return;

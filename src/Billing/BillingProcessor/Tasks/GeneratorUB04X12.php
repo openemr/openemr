@@ -35,6 +35,9 @@ class GeneratorUB04X12 extends AbstractGenerator implements GeneratorInterface, 
     protected $template = [];
     protected $ub04id = [];
 
+    /**
+     * @var BillingClaimBatch
+     */
     protected $batch;
 
     protected function updateBatch(BillingClaim $claim)
@@ -145,7 +148,7 @@ class GeneratorUB04X12 extends AbstractGenerator implements GeneratorInterface, 
             $this->printToScreen(xl('X-12 Generated Successfully'));
         } else {
             $this->printToScreen(xl('Error Generating Batch File'));
-            if (!empty($this->batch->getClaims())) {
+            if ($this->batch->getClaims() !== []) {
                 $this->printToScreen(xl('Note: Claims in this batch were already marked as billed before the write failed.'));
             }
             return;

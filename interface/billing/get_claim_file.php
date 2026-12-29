@@ -20,7 +20,7 @@ use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Session\SessionWrapperFactory;
-use OpenEMR\Core\OEGlobalsBag;
+use Symfony\Component\HttpFoundation\Response;
 
 if (!AclMain::aclCheckCore('acct', 'eob', '', 'write') && !AclMain::aclCheckCore('acct', 'bill', '', 'write')) {
     AccessDeniedHelper::denyWithTemplate("ACL check failed for acct/eob or acct/bill: Billing Manager", xl("Billing Manager"));
@@ -41,14 +41,15 @@ $result = $locator->read($fname, $location, $partnerId, $deleteTemp);
 if ($result === null) {
     echo xlt("The claim file: ") . text($_GET['key']) . xlt(" could not be accessed.");
 } else {
-    header("Pragma: public");
-    header("Expires: 0");
-    header("Cache-Control: must-revalidate, post-check=0, pre-check=0");
-    header("Content-Type: " . $result['contentType']);
-    header("Content-Length: " . strlen($result['contents']));
-    header("Content-Disposition: attachment; filename=" . basename($fname));
-
-    echo $result['contents'];
+    $response = new Response($result['contents'], Response::HTTP_OK, [
+        'Pragma' => 'public',
+        'Expires' => '0',
+        'Cache-Control' => 'must-revalidate, post-check=0, pre-check=0',
+        'Content-Type' => $result['contentType'],
+        'Content-Length' => (string) strlen($result['contents']),
+        'Content-Disposition' => 'attachment; filename=' . basename($fname),
+    ]);
+    $response->send();
 }
 
 exit;

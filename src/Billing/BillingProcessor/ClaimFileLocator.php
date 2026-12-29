@@ -15,6 +15,7 @@ declare(strict_types=1);
 
 namespace OpenEMR\Billing\BillingProcessor;
 
+use Composer\Pcre\Preg;
 use League\Flysystem\FilesystemException;
 use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Common\Database\QueryUtils;
@@ -46,7 +47,7 @@ class ClaimFileLocator
         if ($location === 'tmp') {
             // Only serve temporary filenames matching BillingClaimBatch's pattern so a
             // billing user cannot pull unrelated tmp artifacts by basename.
-            if (preg_match(self::TEMP_BATCH_PATTERN, $filename) === 1) {
+            if (Preg::isMatch(self::TEMP_BATCH_PATTERN, $filename)) {
                 $tmpStoragePath = 'edi/tmp/' . $filename;
                 try {
                     if ($filesystem->fileExists($tmpStoragePath)) {
