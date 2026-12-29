@@ -3,6 +3,7 @@
 /**
  * SearchQueryConfig represents a configuration for a search query.  It handles both the pagination and the search field order
  * for a given search query request.
+ *
  * @package openemr
  * @link      https://www.open-emr.org
  * @author    Stephen Nielson <snielson@discoverandchange.com>
@@ -25,17 +26,11 @@ class SearchQueryConfig
         $this->pagination = new QueryPagination();
     }
 
-    /**
-     * @return QueryPagination
-     */
     public function getPagination(): QueryPagination
     {
         return $this->pagination;
     }
 
-    /**
-     * @return array
-     */
     public function getSearchFieldOrders(): array
     {
         return $this->searchFieldOrders;
@@ -61,12 +56,22 @@ class SearchQueryConfig
         return $config;
     }
 
-    public static function createConfigFromQueryParams($queryParams): SearchQueryConfig
+    /**
+     * @param array<string, mixed> $queryParams
+     */
+    public static function createConfigFromQueryParams(array $queryParams): SearchQueryConfig
     {
         $config = new SearchQueryConfig();
         // some clients use _limit, but currently FHIR TU uses _maxresults for the same purpose, so we will handle both
-        $limit = $queryParams['_maxresults'] ?? $queryParams['_limit'] ?? 0;
-        $config->pagination = new QueryPagination(intval($limit), intval($queryParams['_offset'] ?? 0));
+        // the links from QueryPagination::getLinks() carry the page size as _count
+        // the first page size is used, but all of them must be valid
+        $limits = [];
+        foreach (['_maxresults', '_limit', '_count'] as $name) {
+            if (isset($queryParams[$name])) {
+                $limits[] = self::pageNumber($queryParams, $name);
+            }
+        }
+        $config->pagination = new QueryPagination($limits[0] ?? 0, self::pageNumber($queryParams, '_offset'));
 
         if (!empty($queryParams['_sort'])) {
             $fields = explode(",", (string) $queryParams['_sort']);
@@ -80,5 +85,24 @@ class SearchQueryConfig
             }
         }
         return $config;
+    }
+
+    /**
+     * @param array<string, mixed> $queryParams
+     * @throws \InvalidArgumentException when the parameter is not a whole number in range
+     */
+    private static function pageNumber(array $queryParams, string $name): int
+    {
+        $value = $queryParams[$name] ?? '';
+        if ($value === '') {
+            return 0;
+        }
+        // the upper bound leaves room for QueryPagination to add a page to the offset
+        $range = ['min_range' => 0, 'max_range' => PHP_INT_MAX - QueryPagination::MAX_LIMIT];
+        $number = filter_var($value, FILTER_VALIDATE_INT, ['options' => $range]);
+        if ($number === false) {
+            throw new \InvalidArgumentException($name . " must be a whole number from 0 to " . $range['max_range']);
+        }
+        return $number;
     }
 }

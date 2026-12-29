@@ -15,6 +15,7 @@
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Session\SessionWrapperFactory;
+use OpenEMR\Common\Utils\Json;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Modules\WenoModule\Services\PharmacyService;
 use OpenEMR\Modules\WenoModule\Services\TransmitProperties;
@@ -122,9 +123,9 @@ function getProviderByWenoId($external_id, $provider_id = ''): string
     $provider = sqlQuery("SELECT fname, mname, lname FROM users WHERE weno_prov_id = ? OR id = ?", [$external_id, $provider_id]);
     if ($provider) {
         return $provider['fname'] . " " . $provider['lname'];
-    } else {
-        return xlt("Weno User Id missing.");
     }
+
+    return xlt("Weno User Id missing.");
 }
 
 $defaultUserFacility = sqlQuery("SELECT id,username,lname,fname,weno_prov_id,facility,facility_id FROM `users` WHERE active = 1 AND `username` > '' and id = ?", [$session->get('authUserID') ?? 0]);
@@ -137,9 +138,11 @@ while ($row = sqlFetchArray($list)) {
 // get weno drugs for patient
 $resDrugs = sqlStatement("SELECT * FROM prescriptions WHERE patient_id = ? AND indication IS NOT NULL ORDER BY `date_added` DESC", [$pid]);
 
-?>
-<script
-    src="<?php echo OEGlobalsBag::getInstance()->getWebRoot() ?>/interface/modules/custom_modules/oe-module-weno/public/assets/js/synch.js?v=<?php echo attr_url(OEGlobalsBag::getInstance()->getString('v_js_includes')); ?>"></script>
+$scriptBase = OEGlobalsBag::getInstance()->getWebRoot() . '/interface/modules/custom_modules/oe-module-weno/public/assets/js/';
+$scriptVersion = '?v=' . urlencode(OEGlobalsBag::getInstance()->getString('v_js_includes'));
+foreach (['synch.js', 'pharmacy-select.js'] as $script) { ?>
+<script src="<?php echo attr($scriptBase . $script . $scriptVersion); ?>"></script>
+<?php } ?>
 <style>
     .dialog-alert {
         font-size: 14px;
@@ -171,7 +174,7 @@ $resDrugs = sqlStatement("SELECT * FROM prescriptions WHERE patient_id = ? AND i
            onclick="top.restoreSession(); setPrescribeLocation();">
             <span><i class="fa fa-pencil-alt mr-1"></i><?php echo xlt("Prescribe"); ?></span>
         </a>
-        <a role="button" class="text-primary" onclick="top.restoreSession(); sync_weno();">
+        <a role="button" id="sync-button" class="text-primary" onclick="top.restoreSession(); sync_weno();">
             <span><i id="sync-icon" class="fa-solid fa-refresh mr-1"></i><?php echo xlt("Sync"); ?></span>
         </a>
         <a role="button" class="text-primary" onclick="refreshDemographics();">
@@ -216,7 +219,12 @@ if ($hasErrors) { ?>
     $titleLocation = xla("Use Location Assignment");
     $popoverLocation = xla("If desired, select a different location other than your default. Remember that the selected location must have been assigned to you in your Weno account. If it hasn't been assigned to you, you will not be able to prescribe from that location.");
     ?>
-    <div id="trigger-debug" class="form-group mb-0">
+    <div id="trigger-debug" class="form-group mb-0"
+         data-pid="<?php echo attr(is_scalar($pid) ? (string) $pid : ''); ?>"
+         data-messages="<?php echo attr(Json::encode([
+             'failed' => xl('The pharmacy was not saved. The previous selection has been restored. Please try again.'),
+             'unconfirmed' => xl('Not confirmed. Reload the chart to see which pharmacy is saved.'),
+         ])); ?>">
         <div class="input-group small">
             <label role="button" id="label-primary" class="text-primary mb-0 mr-2" for="select-primary"
                    title="<?php echo $titleMessage ?>" data-toggle="popover"
@@ -310,104 +318,6 @@ if ($hasErrors) { ?>
         top.restoreSession();
         window.location.href = './demographics.php';
     }
-
-    document.addEventListener("DOMContentLoaded", function () {
-        const csrfToken = document.getElementById('csrf_token_form').value;
-        const pid = <?php echo $pid; ?>;
-        const url = `${top.webroot_url}/interface/modules/custom_modules/oe-module-weno/scripts/update_pharmacy.php`;
-
-        // Function to handle label click
-        function handleLabelClick(span, select) {
-            span.classList.add("d-none");
-            select.classList.remove("d-none");
-            select.focus();
-        }
-
-        // Function to handle select change and auto-save
-        async function handleSelectChange(span, select, input) {
-            const selectedOption = select.options[select.selectedIndex].text;
-            const selectedValue = select.value;
-
-            span.textContent = selectedOption;
-            span.classList.remove("d-none");
-            select.classList.add("d-none");
-            input.value = selectedValue;
-            top.restoreSession();
-            // Auto-save the selected option
-            try {
-                const response = await fetch(url, {
-                    method: 'POST',
-                    headers: {
-                        'Content-Type': 'application/json'
-                    },
-                    body: JSON.stringify({
-                        csrf_token_form: csrfToken,
-                        pid: pid,
-                        primary: document.getElementById('prim_ncpdp').value,
-                        alternate: document.getElementById('alt_ncpdp').value
-                    })
-                });
-
-                if (!response.ok) {
-                    throw new Error('Network response was not ok');
-                }
-
-                const result = await response.json();
-                top.restoreSession();
-                console.log('Save successful:', result);
-                if (!document.getElementById('prim_ncpdp').value) {
-                    document.getElementById('widget-button-set').classList.add('d-none');
-                } else {
-                    document.getElementById('widget-button-set').classList.remove('d-none');
-                }
-            } catch (error) {
-                console.error('Error saving selection:', error);
-            }
-        }
-
-        // Function to handle select blur (losing focus) to restore the span
-        function handleSelectBlur(span, select) {
-            span.classList.remove("d-none");
-            select.classList.add("d-none");
-        }
-
-        function addEventListeners(labelId, spanId, selectId, inputId) {
-            const label = document.getElementById(labelId);
-            const span = document.getElementById(spanId);
-            const select = document.getElementById(selectId);
-            const input = document.getElementById(inputId);
-
-            if (!span || !select) {
-                console.warn("Unable to initialize field listeners:", {
-                    labelId,
-                    spanId,
-                    selectId,
-                    inputId,
-                    missingSpan: !span,
-                    missingSelect: !select
-                });
-                return;
-            }
-
-            label?.addEventListener("click", function () {
-                handleLabelClick(span, select);
-            });
-            span.addEventListener("click", function () {
-                handleLabelClick(span, select);
-            });
-            select.addEventListener("change", function () {
-                if (input) {
-                    handleSelectChange(span, select, input);
-                }
-            });
-            select.addEventListener("blur", function () {
-                handleSelectBlur(span, select);
-            });
-        }
-
-        addEventListeners("label-primary", "primary-pharmacy", "select-primary", "prim_ncpdp");
-        addEventListeners("label-alternate", "alternate-pharmacy", "select-alternate", "alt_ncpdp");
-    });
 </script>
 
 <div class="table-responsive drug-table" style="max-height: 175px; overflow-y: auto;">

@@ -33,7 +33,7 @@ use Symfony\Component\HttpFoundation\Session\Storage\MockArraySessionStorage;
  * @copyright Copyright (c) 2026 Jerry Padgett <sjpadgett@gmail.com>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
-class FhirObservationVitalsServiceCrudTest extends TestCase
+final class FhirObservationVitalsServiceCrudTest extends TestCase
 {
     private FixtureManager $fixtureManager;
     private FhirObservationService $fhirObservationService;
@@ -461,7 +461,7 @@ class FhirObservationVitalsServiceCrudTest extends TestCase
             $originalPulse,
             $this->currentPulse(),
             0.001,
-            'the rejected update must not have reached the first patient\'s record'
+            "the rejected update must not have reached the first patient's record"
         );
     }
 

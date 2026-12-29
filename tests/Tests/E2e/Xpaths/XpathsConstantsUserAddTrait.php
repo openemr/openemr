@@ -3,10 +3,8 @@
 /**
  * XpathsConstantsUserAddTrait class
  *
- *
  * TODO when no longer supporting PHP 8.1
  * THIS class is needed since unable to add constants directly to the UserAddTrait in PHP 8.1
- *
  *
  * @package   OpenEMR
  * @link      https://www.open-emr.org

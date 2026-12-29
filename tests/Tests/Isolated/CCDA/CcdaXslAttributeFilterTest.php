@@ -21,7 +21,7 @@ declare(strict_types=1);
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
-class CcdaXslAttributeFilterTest extends TestCase
+final class CcdaXslAttributeFilterTest extends TestCase
 {
     private const XSL_DIR = __DIR__ . '/../../../../interface/modules/zend_modules/public/xsl';
 

@@ -20,7 +20,7 @@ use PHPUnit\Framework\TestCase;
 use ReflectionClass;
 use ReflectionMethod;
 
-class ClinicalNotesServiceTest extends TestCase
+final class ClinicalNotesServiceTest extends TestCase
 {
     public static function setUpBeforeClass(): void
     {

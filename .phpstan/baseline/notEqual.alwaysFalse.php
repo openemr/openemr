@@ -11,10 +11,5 @@ $ignoreErrors[] = [
     'count' => 2,
     'path' => __DIR__ . '/../../interface/reports/audit_log_tamper_report.php',
 ];
-$ignoreErrors[] = [
-    'message' => '#^Loose comparison using \\!\\= between 1 and 1 will always evaluate to false\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../src/Common/Auth/AuthHash.php',
-];
 
 return ['parameters' => ['ignoreErrors' => $ignoreErrors]];

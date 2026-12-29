@@ -29,7 +29,6 @@ function ta_report_getCheckedBoxes(chkboxName) {
 // this function is located here, as now all data-arrays are ready
 //-----------------------------------------------------------------
 function ta_report_plot_graph(formid,ofc_name,the_track_name,ofc_date,ofc_value){
-        //alert("get graph");
         top.restoreSession();
         var checkedBoxes = JSON.stringify(ta_report_getCheckedBoxes("check_col" + formid));
         var theitems = JSON.stringify(ofc_name);
@@ -62,7 +61,6 @@ function ta_report_plot_graph(formid,ofc_name,the_track_name,ofc_date,ofc_value)
                         },
                         error: function (XMLHttpRequest, textStatus, errorThrown) {
                                 alert(XMLHttpRequest.responseText);
-                                //alert("XMLHttpRequest="+XMLHttpRequest.responseText+"\ntextStatus="+textStatus+"\nerrorThrown="+errorThrown);
                         }
 
         }); // end ajax query

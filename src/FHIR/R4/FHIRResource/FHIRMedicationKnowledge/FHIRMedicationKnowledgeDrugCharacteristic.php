@@ -73,27 +73,27 @@ class FHIRMedicationKnowledgeDrugCharacteristic extends FHIRBackboneElement impl
      * A code specifying which characteristic of the medicine is being described (for example, colour, shape, imprint).
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $type = null;
+    public $type;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $valueCodeableConcept = null;
+    public $valueCodeableConcept;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $valueString = null;
+    public $valueString;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRQuantity
      */
-    public $valueQuantity = null;
+    public $valueQuantity;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRBase64Binary
      */
-    public $valueBase64Binary = null;
+    public $valueBase64Binary;
 
     /**
      * @var string

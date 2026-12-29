@@ -2,12 +2,17 @@
 
 /**
  * CustomClientCredentialsGrantTest.php
+ *
  * @package openemr
  * @link      https://www.open-emr.org
  * @author    Stephen Nielson <stephen@nielson.org>
+ * @author    Michael A. Smith <michael@opencoreemr.com>
  * @copyright Copyright (c) 2021 Stephen Nielson <stephen@nielson.org>
+ * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
+
+declare(strict_types=1);
 
 namespace OpenEMR\Tests\Unit\Common\Auth\OpenIDConnect\Grant;
 
@@ -15,9 +20,9 @@ use GuzzleHttp\Client;
 use GuzzleHttp\Handler\MockHandler;
 use GuzzleHttp\HandlerStack;
 use GuzzleHttp\Psr7\Response;
+use Lcobucci\Clock\FrozenClock;
 use Lcobucci\JWT\Configuration;
 use Lcobucci\JWT\Signer\Key\InMemory;
-use Lcobucci\JWT\Signer\Key\LocalFileReference;
 use Lcobucci\JWT\Signer\Rsa\Sha384;
 use League\OAuth2\Server\CryptKey;
 use League\OAuth2\Server\Exception\OAuthServerException;
@@ -32,12 +37,16 @@ use OpenEMR\Common\Auth\OpenIDConnect\Repositories\JWTRepository;
 use OpenEMR\Common\Http\SsrfSafeUrlValidator;
 use OpenEMR\Services\JWTClientAuthenticationService;
 use OpenEMR\Services\UserService;
+use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
+use Psr\Http\Client\ClientInterface;
 use Psr\Http\Message\ServerRequestInterface;
+use Psr\Log\NullLogger;
 use Ramsey\Uuid\Uuid;
+use Symfony\Component\Filesystem\Filesystem;
 use Symfony\Component\HttpFoundation\Session\SessionInterface;
 
-class CustomClientCredentialsGrantTest extends TestCase
+final class CustomClientCredentialsGrantTest extends TestCase
 {
     const OAUTH_INVALID_CLIENT_MESSAGE = 'Client authentication failed';
     const TEST_CLIENT_ID = 'gCz3kd1r322a8yffyNgVj-nglCBRU4yVwRsXq9ScEvo';
@@ -47,13 +56,14 @@ class CustomClientCredentialsGrantTest extends TestCase
     /**
      * Tests that we can get a valid response for the client credentials grant using the json web key set inside the
      * client entity (when they choose not to use a jwks_uri)
+     *
      * @throws \Exception
      */
     public function testValidResponseForClientWithRegisteredJwks(): void
     {
 
         $clientEntity = $this->getClientEntityForTest();
-        $jwt = $this->createJWTForKeys($clientEntity->getIdentifier(), self::AUDIENCE);
+        $jwt = $this->createJWTForKeys(self::TEST_CLIENT_ID, self::AUDIENCE);
         $clientEntity->setJwks($this->loadJSONFile("jwk-public-valid.json"));
         // setup our fake access token & our repo
         $accessToken = new AccessTokenEntity();
@@ -62,13 +72,13 @@ class CustomClientCredentialsGrantTest extends TestCase
 
         $ttl = new \DateInterval('PT300S');
         $clientRepository = $this->getMockClientRepository($clientEntity);
-        $grant = new CustomClientCredentialsGrant($this->createMock(SessionInterface::class), self::AUDIENCE);
+        $grant = new CustomClientCredentialsGrant($this->createMock(SessionInterface::class));
         $grant->setUserService($this->getMockUserService());
         $grant->setPrivateKey($this->createMock(CryptKey::class));
         $grant->setClientRepository($clientRepository);
         $grant->setAccessTokenRepository($this->getMockAccessTokenRepository($accessToken));
         $grant->setScopeRepository($this->getMockScopeRepository());
-        $jwtAuthservice = new JWTClientAuthenticationService(self::AUDIENCE, $clientRepository, $this->getMockJwtRepository());
+        $jwtAuthservice = $this->createJwtAuthService($clientRepository);
         $grant->setJWTAuthenticationService($jwtAuthservice);
         $response = $this->createMock(ResponseTypeInterface::class);
 
@@ -88,12 +98,13 @@ class CustomClientCredentialsGrantTest extends TestCase
     /**
      * Test that we can get a valid response for a Client Credentials Grant when using a URI for the json web key set
      * to be retrieved from.
+     *
      * @throws \Exception
      */
     public function testValidResponseForClientWithJwksUri(): void
     {
         $clientEntity = $this->getClientEntityForTest();
-        $jwt = $this->createJWTForKeys($clientEntity->getIdentifier(), self::AUDIENCE);
+        $jwt = $this->createJWTForKeys(self::TEST_CLIENT_ID, self::AUDIENCE);
 
         $jwks = $this->loadJSONFile("jwk-public-valid.json");
         $jwkUri = 'https://localhost:9000/some-jwk-uri';
@@ -113,13 +124,13 @@ class CustomClientCredentialsGrantTest extends TestCase
 
         $ttl = new \DateInterval('PT300S');
         $clientRepository = $this->getMockClientRepository($clientEntity);
-        $grant = new CustomClientCredentialsGrant($this->createMock(SessionInterface::class), self::AUDIENCE);
+        $grant = new CustomClientCredentialsGrant($this->createMock(SessionInterface::class));
         $grant->setUserService($this->getMockUserService());
         $grant->setPrivateKey($this->createMock(CryptKey::class));
         $grant->setClientRepository($clientRepository);
         $grant->setAccessTokenRepository($this->getMockAccessTokenRepository($accessToken));
         $grant->setScopeRepository($this->getMockScopeRepository());
-        $jwtAuthservice = new JWTClientAuthenticationService(self::AUDIENCE, $clientRepository, $this->getMockJwtRepository(), $httpClient);
+        $jwtAuthservice = $this->createJwtAuthService($clientRepository, $httpClient);
         // The read-path outbound-URL validator rejects the mock localhost jwks_uri used in this test.
         // Inject a no-op validator so the unit test can exercise the JWT flow without needing
         // a publicly-resolvable URL; the write-path validator (exercised elsewhere) is what
@@ -158,6 +169,7 @@ class CustomClientCredentialsGrantTest extends TestCase
     /**
      * Test that we can get a valid response for a Client Credentials Grant when using a URI for the json web key set
      * to be retrieved from.
+     *
      * @throws \Exception
      */
     public function testInvalidResponseForClientWithJwksUri(): void
@@ -170,13 +182,13 @@ class CustomClientCredentialsGrantTest extends TestCase
 
         $ttl = new \DateInterval('PT300S');
         $clientRepository = $this->getMockClientRepository($clientEntity);
-        $grant = new CustomClientCredentialsGrant($this->createMock(SessionInterface::class), self::AUDIENCE);
+        $grant = new CustomClientCredentialsGrant($this->createMock(SessionInterface::class));
         $grant->setUserService($this->getMockUserService());
         $grant->setPrivateKey($this->createMock(CryptKey::class));
         $grant->setClientRepository($clientRepository);
         $grant->setAccessTokenRepository($this->getMockAccessTokenRepository($accessToken));
         $grant->setScopeRepository($this->getMockScopeRepository());
-        $grant->setJWTAuthenticationService(new JWTClientAuthenticationService(self::AUDIENCE, $clientRepository, $this->getMockJwtRepository()));
+        $grant->setJWTAuthenticationService($this->createJwtAuthService($clientRepository));
         $response = $this->createMock(ResponseTypeInterface::class);
 
         // if the issuer is invalid than we get a client authentication failed message
@@ -188,6 +200,7 @@ class CustomClientCredentialsGrantTest extends TestCase
 
     /**
      * Tests and makes sure the lobocci library for creating a Jwt works which is what we need in our other tests.
+     *
      * @throws \Exception
      */
     public function testCreateJwtForKeys(): void
@@ -196,8 +209,8 @@ class CustomClientCredentialsGrantTest extends TestCase
         $configuration = Configuration::forAsymmetricSigner(
         // You may use RSA or ECDSA and all their variations (256, 384, and 512)
             new Sha384(),
-            InMemory::file(__DIR__ . "/../../../../../data/Unit/Common/Auth/Grant/openemr-rsa384-private.key"),
-            InMemory::file(__DIR__ . "/../../../../../data/Unit/Common/Auth/Grant/openemr-rsa384-public.pem")
+            InMemory::file(__DIR__ . '/../../../../../data/Unit/Common/Auth/Grant/openemr-rsa384-private.key'),
+            InMemory::file(__DIR__ . '/../../../../../data/Unit/Common/Auth/Grant/openemr-rsa384-public.pem')
             // You may also override the JOSE encoder/decoder if needed by providing extra arguments here
         );
 
@@ -233,13 +246,28 @@ class CustomClientCredentialsGrantTest extends TestCase
         return $repo;
     }
 
-    public function getMockJwtRepository(): \PHPUnit\Framework\MockObject\MockObject
+    public function getMockJwtRepository(): JWTRepository&MockObject
     {
         $repo = $this->createMock(JWTRepository::class);
+        $repo->method('saveJwtHistory')->willReturn(true);
         return $repo;
     }
 
-    private function getMockServerRequestForJWT($jwt): \PHPUnit\Framework\MockObject\MockObject
+    private function createJwtAuthService(
+        ClientRepositoryInterface $clientRepository,
+        ?ClientInterface $httpClient = null,
+    ): JWTClientAuthenticationService {
+        return new JWTClientAuthenticationService(
+            self::AUDIENCE,
+            $clientRepository,
+            $this->getMockJwtRepository(),
+            new FrozenClock(new \DateTimeImmutable()),
+            new NullLogger(),
+            $httpClient,
+        );
+    }
+
+    private function getMockServerRequestForJWT(string $jwt): \PHPUnit\Framework\MockObject\MockObject
     {
         $request = $this->createMock(ServerRequestInterface::class);
         $request->method('getParsedBody')
@@ -281,7 +309,7 @@ class CustomClientCredentialsGrantTest extends TestCase
         return $userService;
     }
 
-    private function getMockClientRepository(ClientEntity $clientEntity): \PHPUnit\Framework\MockObject\MockObject
+    private function getMockClientRepository(ClientEntity $clientEntity): ClientRepositoryInterface&MockObject
     {
         $clientRepo = $this->createMock(ClientRepositoryInterface::class);
         $clientRepo->method('getClientEntity')
@@ -291,21 +319,22 @@ class CustomClientCredentialsGrantTest extends TestCase
         return $clientRepo;
     }
 
-    private function loadJSONFile($fileName)
+    private function loadJSONFile(string $fileName): string
     {
-        $filePath = __DIR__ . "/../../../../../data/Unit/Common/Auth/Grant/" . $fileName;
-        $jsonData = file_get_contents($filePath);
-        return $jsonData;
+        return (new Filesystem())->readFile(__DIR__ . '/../../../../../data/Unit/Common/Auth/Grant/' . $fileName);
     }
 
-    private function createJWTForKeys($iss, $aud): string
+    /**
+     * @param non-empty-string $iss
+     * @param non-empty-string $aud
+     */
+    private function createJWTForKeys(string $iss, string $aud): string
     {
-
         $configuration = Configuration::forAsymmetricSigner(
         // You may use RSA or ECDSA and all their variations (256, 384, and 512)
             new Sha384(),
-            LocalFileReference::file(__DIR__ . "/../../../../../data/Unit/Common/Auth/Grant/openemr-rsa384-private.key"),
-            LocalFileReference::file(__DIR__ . "/../../../../../data/Unit/Common/Auth/Grant/openemr-rsa384-public.pem")
+            InMemory::file(__DIR__ . '/../../../../../data/Unit/Common/Auth/Grant/openemr-rsa384-private.key'),
+            InMemory::file(__DIR__ . '/../../../../../data/Unit/Common/Auth/Grant/openemr-rsa384-public.pem')
             // You may also override the JOSE encoder/decoder if needed by providing extra arguments here
         );
 

@@ -3,7 +3,6 @@
 /**
  * How to present clinical parameter.
  *
- *
  * this script needs $pid to run...
  *
  * if you copy this file to another place,
@@ -28,10 +27,14 @@
  * @link      https://www.open-emr.org
  * @author    Joe Slam <trackanything@produnis.de>
  * @author    Brady Miller <brady.g.miller@gmail.com>
+ * @author    Michael A. Smith <michael@opencoreemr.com>
  * @copyright Copyright (c) 2014 Joe Slam <trackanything@produnis.de>
  * @copyright Copyright (c) 2018 Brady Miller <brady.g.miller@gmail.com>
+ * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
+
+declare(strict_types=1);
 
 require_once("../../globals.php");
 $session = \OpenEMR\Common\Session\SessionWrapperFactory::getInstance()->getActiveSession();
@@ -191,7 +194,7 @@ function checkAll(bx) {
                                         // Select which items to view...
                                         $i = 0;
                                         while ($myrow = sqlFetchArray($query)) {
-                                            echo "<input type='checkbox' name='value_code[]' value=" . attr($myrow['value_code']) . " ";
+                                            echo "<input type='checkbox' name='value_code[]' value='" . attr($myrow['value_code']) . "' ";
                                             if ($value_select) {
                                                 if (in_array($myrow['value_code'], $value_select)) {
                                                     echo "checked='checked' ";
@@ -202,7 +205,7 @@ function checkAll(bx) {
                                             $value_list[$i]['value_code'] = $myrow['value_code'];
                                             $i++;
                                             $tab++;
-                                            if ($tab == 10) {
+                                            if ($tab === 10) {
                                                 echo "</td><td>";
                                                 $tab = 0;
                                             }
@@ -259,7 +262,6 @@ function checkAll(bx) {
                         $rowspan = count($value_select);
                         echo "<div class='table-responsive'><table class='border table'>";
                         echo "<tr>";
-                        #echo "<th class='list'>Item</td>";
                         echo "<th class='list'>" . xlt('Name') . "</th> ";
                         echo "<th class='list'>&nbsp;" . xlt('Result') . "&nbsp;</th> ";
                         echo "<th class='list'>" . xlt('Range') . "</th> ";
@@ -267,7 +269,6 @@ function checkAll(bx) {
                         echo "<th class='list'>" . xlt('Date') . "</th> ";
                         echo "<th class='list'>" . xlt('Review') . "</th> ";
                         echo "<th class='list'>" . xlt('Enc') . "</th> ";
-                        #echo "<th class='list'>resultID</th> ";
                         echo "</tr>";
                         // get complete data of each item
                         foreach ($value_select as $this_value) {
@@ -306,14 +307,14 @@ function checkAll(bx) {
 
                                 echo "<td class='list_item'>" . text($myrow['range'])       . "</td>";
 
-                                // echo "<td class='list_item'>" . generate_display_field(array('data_type'=>'1','list_id'=>'proc_unit'),$myrow['units']) . "</td>";
                                 echo "<td class='list_item'>" . text($myrow['units']) . "</td>";
 
                                 echo "<td class='list_log'>"  . text($myrow['date_collected']) . "</td>";
                                 echo "<td class='list_log'>"  . text($myrow['review_status']) . "</td>";
                                 echo "<td class='list_log'>";
                                 if (!$printable) {
-                                    echo "<a href='../../patient_file/encounter/encounter_top.php?set_encounter=" . attr_url($myrow['encounter_id']) . "' target='RBot'>";
+                                    $encounterQuery = http_build_query(['set_encounter' => $myrow['encounter_id'], 'csrf_token_form' => CsrfUtils::collectCsrfToken(session: $session)]);
+                                    echo "<a href='../../patient_file/encounter/encounter_top.php?" . attr($encounterQuery) . "' target='RBot'>";
                                     echo text($myrow['encounter_id']);
                                     echo "</a>";
                                 } else {
@@ -327,7 +328,7 @@ function checkAll(bx) {
 
                             if ($value_count > 1 && !$printable) {
                                 echo "<tr><td colspan='7' class='text-center'>";
-                                echo "<input type='button' class='graph_button btn btn-secondary' onclick='get_my_graph" . attr($item_graph) . "()' name='' value='" . xla('Plot item') . " \"" . attr($the_item) . "\"'>";
+                                echo "<input type='button' class='graph_button btn btn-secondary' onclick='get_my_graph" . attr($item_graph) . "()' name='' value='" . xla('Plot item') . ' "' . attr($the_item) . "\"'>";
                                 echo "</td></tr>";
                             }
                             ?>
@@ -394,7 +395,6 @@ function checkAll(bx) {
                                 $value_matrix[$i]['result_code']          = $myrow['result_code'];
                                 $value_matrix[$i]['result_text']          = $myrow['result_text'];
                                 $value_matrix[$i]['result']               = $myrow['result'];
-                                // $value_matrix[$i]['units']                 = generate_display_field(array('data_type'=>'1','list_id'=>'proc_unit'),$myrow['units']) ;
                                 $value_matrix[$i]['units']                = $myrow['units'];
                                 $value_matrix[$i]['range']                = $myrow['range'];
                                 $value_matrix[$i]['abnormal']             = $myrow['abnormal'];
@@ -428,7 +428,6 @@ function checkAll(bx) {
                         // print matrix
                         echo "<div class='table-responsive'><table class='border table' cellpadding='2'>";
                         echo "<tr>";
-                        #echo "<th class='matrix'>Item</th>";
                         echo "<th class='matrix'>" . xlt('Name') . "</th>";
                         echo "<th class='matrix'>" . xlt('Range') . "</th>";
                         echo "<th class='matrix'>" . xlt('Unit') . "</th>";
@@ -441,9 +440,8 @@ function checkAll(bx) {
 
                         $i = 0;
                         $a = true;
-                        while ($a == true) {
+                        while ($a) {
                             echo "<tr>";
-                            #echo "<td class='matrix_item'>" . text($value_matrix[$i]['result_code']) . "</td>";
                             echo "<td class='matrix_item'>" . text($value_matrix[$i]['result_text']) . "</td>";
                             echo "<td class='matrix_item'>" . text($value_matrix[$i]['range']) . "</td>";
                             echo "<td class='matrix_item'>" . text($value_matrix[$i]['units']) . "</td>";

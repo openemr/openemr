@@ -73,7 +73,7 @@ class FHIRCoverageEligibilityResponseError extends FHIRBackboneElement implement
      * An error code,from a specified code system, which details why the eligibility check could not be performed.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $code = null;
+    public $code;
 
     /**
      * @var string

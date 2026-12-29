@@ -37,7 +37,7 @@ class SessionWrapperFactory
      * @param string $webRoot The deployment root; i.e. the cookie path
      */
     public function __construct(
-        private string $webRoot,
+        private readonly string $webRoot,
     ) {
     }
 

@@ -1,12 +1,13 @@
 <?php
 
 /**
- * package   OpenEMR
- *  link      http://www.open-emr.org
- *  author    Sherwin Gaddis <sherwingaddis@gmail.com>
- *  copyright Copyright (c )2021. Sherwin Gaddis <sherwingaddis@gmail.com>
- *  license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+ * Comlink telehealth module welcome page.
  *
+ * @package   OpenEMR
+ * @link      https://www.open-emr.org
+ * @author    Sherwin Gaddis <sherwingaddis@gmail.com>
+ * @copyright Copyright (c) 2021 Sherwin Gaddis <sherwingaddis@gmail.com>
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
 use Comlink\OpenEMR\Modules\TeleHealthModule\Bootstrap;
@@ -20,7 +21,7 @@ $kernel = OEGlobalsBag::getInstance()->getKernel();
 $bootstrap = new Bootstrap($kernel->getEventDispatcher(), $kernel);
 $globalConfig = $bootstrap->getGlobalConfig();
 $subscriptionId = $globalConfig->getGlobalSetting(TelehealthGlobalConfig::COMLINK_TELEHEALTH_PAYMENT_SUBSCRIPTION_ID) ?? '';
-$isCoreConfigured = $globalConfig->isTelehealthCoreSettingsConfigured() === true;
+$isCoreConfigured = $globalConfig->isTelehealthCoreSettingsConfigured();
 
 ?>
 <!DOCTYPE html>
@@ -83,7 +84,8 @@ $isCoreConfigured = $globalConfig->isTelehealthCoreSettingsConfigured() === true
             <p><?php echo xlt("To get your telehealth configuration information you must first signup for a subscription trial and then setup your telehealth credentials"); ?>,
                 <?php echo xlt("Please select the subscription button below."); ?></p>
             <div id="step-1-subscription-signup" class="<?php if (!empty($subscriptionId)) {
-                echo 'd-none';} ?>">
+                echo 'd-none';
+                                                        } ?>">
                 <h2><?php echo xlt("Step 1 - Subscription Signup"); ?></h2>
                 <p>
                     <?php echo xlt("There is a 14 day free trial period included with the subscription"); ?>
@@ -92,10 +94,12 @@ $isCoreConfigured = $globalConfig->isTelehealthCoreSettingsConfigured() === true
                 <script src="https://www.paypal.com/sdk/js?client-id=AU0Ql21fQp5jd-Vn2jPU1dCdTse_DFpGiBjfBAsrBW9lEeNNBmEm7NpKim6W3vt3RxOVH-Wa_VFwz3mw&vault=true&intent=subscription" data-sdk-integration-source="button-factory"></script>
             </div>
             <div id="step-1-subscription-signup-complete" class="<?php if (empty($subscriptionId)) {
-                echo 'd-none';} ?>">
+                echo 'd-none';
+                                                                 } ?>">
                 <h2><?php echo xlt("Step 1 - Subscription Signup"); ?> - <span class="text-success"><?php echo xlt("Complete"); ?></span></h2>
                 <div class="alert alert-success <?php if (empty($subscriptionId)) {
-                    echo 'd-none';} ?>">
+                    echo 'd-none';
+                                                } ?>">
                     <h3><?php echo xlt("Your payment subscription has been created."); ?></h3>
                     <p><?php echo xlt("Your Subscription ID / Profile ID is the following"); ?></p>
                     <h3><input type="text" disabled="disabled" id="paypal-subscription-id" value="<?php echo attr($subscriptionId); ?>" /><i class="ml-2 fa fa-copy" id="btnCopy"></i></h3>
@@ -168,12 +172,14 @@ $isCoreConfigured = $globalConfig->isTelehealthCoreSettingsConfigured() === true
                 }).render('#paypal-button-container-P-4FU17140CF274883DMREHHFA'); // Renders the PayPal button
             </script>
             <div class="<?php if ($isCoreConfigured) {
-                echo 'd-none';} ?>">
+                echo 'd-none';
+                        } ?>">
                 <h2><?php echo xlt("Step 2 - Credentials Signup"); ?></h2>
                 <p><h3><a id='signupLink' href="https://credentials.affordablecustomehr.com/customer"><?php echo xlt("Click Here to get credentials after subscribing"); ?></a></h3></p>
             </div>
             <div class="<?php if (!$isCoreConfigured) {
-                echo 'd-none';} ?>">
+                echo 'd-none';
+                        } ?>">
                 <h2><?php echo xlt("Step 2 - Credentials Signup"); ?> - <span class="text-success"><?php echo xlt("Complete"); ?></span></h2>
                 <p><?php echo xlt("Your credentials have been setup and saved in the Telehealth configuration"); ?></p>
             </div>

@@ -33,7 +33,7 @@ use Twig\TwigFunction;
 
 #[Group('isolated')]
 #[Group('twig')]
-class TwigTemplateCompilationTest extends TestCase
+final class TwigTemplateCompilationTest extends TestCase
 {
     private static ?Environment $twig = null;
 

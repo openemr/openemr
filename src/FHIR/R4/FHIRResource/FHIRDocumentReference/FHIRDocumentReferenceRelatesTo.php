@@ -73,13 +73,13 @@ class FHIRDocumentReferenceRelatesTo extends FHIRBackboneElement implements \Jso
      * The type of relationship that this document has with anther document.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRDocumentRelationshipType
      */
-    public $code = null;
+    public $code;
 
     /**
      * The target document of this relationship.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $target = null;
+    public $target;
 
     /**
      * @var string

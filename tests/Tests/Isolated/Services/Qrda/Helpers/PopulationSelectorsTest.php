@@ -12,35 +12,11 @@
 
 namespace OpenEMR\Tests\Isolated\Services\Qrda\Helpers;
 
-use OpenEMR\Services\Qrda\Helpers\PopulationSelectors;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
 
-class PopulationRecord
-{
-    public function __construct(
-        public readonly string $type,
-        public readonly string $id = '',
-        public readonly int $value = 0,
-    ) {
-    }
-}
-
-/**
- * Concrete class to host the PopulationSelectors trait for testing.
- */
-class PopulationSelectorsHost
-{
-    use PopulationSelectors;
-
-    /** @param list<PopulationRecord> $populations */
-    public function __construct(public array $populations)
-    {
-    }
-}
-
 #[Group('isolated')]
-class PopulationSelectorsTest extends TestCase
+final class PopulationSelectorsTest extends TestCase
 {
     /** @param list<PopulationRecord> $populations */
     private function makeHost(array $populations): PopulationSelectorsHost

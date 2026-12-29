@@ -1,12 +1,14 @@
 <?php
 
 /**
- * FhirMedicationRequestService
- *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
  * @author    Jerry Padgett <sjpadgett@gmail.com>
+ * @author    Syed Muhammad Minhal Rizvi <154814405+Minhal128@users.noreply.github.com>
+ * @author    Michael A. Smith <michael@opencoreemr.com>
  * @copyright Copyright (c) 2026 Jerry Padgett <sjpadgett@gmail.com>
+ * @copyright Copyright (c) 2026 Syed Muhammad Minhal Rizvi
+ * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
@@ -24,8 +26,10 @@ use OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept;
 use OpenEMR\FHIR\R4\FHIRElement\FHIRDateTime;
 use OpenEMR\FHIR\R4\FHIRElement\FHIRExtension;
 use OpenEMR\FHIR\R4\FHIRElement\FHIRId;
+use OpenEMR\FHIR\R4\FHIRElement\FHIRInstant;
 use OpenEMR\FHIR\R4\FHIRElement\FHIRMeta;
 use OpenEMR\FHIR\R4\FHIRElement\FHIRReference;
+use OpenEMR\FHIR\R4\FHIRElement\FHIRString;
 use OpenEMR\FHIR\R4\FHIRResource\FHIRDomainResource;
 use OpenEMR\FHIR\R4\FHIRResource\FHIRDosage\FHIRDosageDoseAndRate;
 use OpenEMR\FHIR\R4\FHIRResource\FHIRMedicationRequest\FHIRMedicationRequestDispenseRequest;
@@ -49,7 +53,6 @@ use OpenEMR\Validators\ProcessingResult;
  * NOTE: when making modifications to this class follow all the guidance in the US Core Medication List guidance
  * here: https://www.hl7.org/fhir/us/core/medication-list-guidance.html
  *
- * Class FhirMedicationRequestService
  * @package OpenEMR\Services\FHIR
  */
 class FhirMedicationRequestService extends FhirServiceBase implements IResourceUSCIGProfileService, IFhirExportableResourceService, IPatientCompartmentResourceService
@@ -59,32 +62,6 @@ class FhirMedicationRequestService extends FhirServiceBase implements IResourceU
     use BulkExportSupportAllOperationsTrait;
     use FhirBulkExportDomainResourceTrait;
     use VersionedProfileTrait;
-
-    /**
-     * @deprecated use FHIRMedicationStatusEnum::STATUS_COMPLETED
-     */
-    const MEDICATION_REQUEST_STATUS_COMPLETED = "completed";
-    /**
-     * @deprecated use FHIRMedicationStatusEnum::STATUS_STOPPED
-     */
-    const MEDICATION_REQUEST_STATUS_STOPPED = "stopped";
-    /**
-     * @deprecated use FHIRMedicationStatusEnum::STATUS_ACTIVE
-     */
-    const MEDICATION_REQUEST_STATUS_ACTIVE = "active";
-    /**
-     * @deprecated use FHIRMedicationStatusEnum::STATUS_UNKNOWN
-     */
-    const MEDICATION_REQUEST_STATUS_UNKNOWN = "unknown";
-
-    /**
-     * @deprecated use FHIRMedicationStatusEnum::STATUS_PLAN
-     */
-    const MEDICATION_REQUEST_INTENT_PLAN = "plan";
-    /**
-     * @deprecated use FHIRMedicationStatusEnum::STATUS_ORDER
-     */
-    const MEDICATION_REQUEST_INTENT_ORDER = "order";
 
     const MEDICATION_REQUEST_REPORTED_PRIMARY_SOURCE = false;
 
@@ -97,14 +74,7 @@ class FhirMedicationRequestService extends FhirServiceBase implements IResourceU
 
 
     const USCGI_PROFILE_URI = "http://hl7.org/fhir/us/core/StructureDefinition/us-core-medicationrequest";
-    /**
-     * @deprecated use USCGI_PROFILE_URI
-     */
-    const PROFILE_URI = self::USCGI_PROFILE_URI;
 
-    /**
-     * @var PrescriptionService
-     */
     private PrescriptionService $prescriptionService;
 
     private CodeTypesService $codeTypesService;
@@ -118,6 +88,7 @@ class FhirMedicationRequestService extends FhirServiceBase implements IResourceU
 
     /**
      * Returns an array mapping FHIR Patient Resource search parameters to OpenEMR Patient search parameters
+     *
      * @return array The search parameters
      */
     protected function loadSearchParameters(): array
@@ -141,7 +112,6 @@ class FhirMedicationRequestService extends FhirServiceBase implements IResourceU
      *
      * @param array $dataRecord The source OpenEMR data record
      * @param bool $encode Indicates if the returned resource is encoded into a string. Defaults to false.
-     * @return FHIRMedicationRequest|string
      */
     public function parseOpenEMRRecord($dataRecord = [], $encode = false): FHIRMedicationRequest|string
     {
@@ -210,16 +180,15 @@ class FhirMedicationRequestService extends FhirServiceBase implements IResourceU
 
         if ($encode) {
             return json_encode($medRequestResource);
-        } else {
-            return $medRequestResource;
         }
+
+        return $medRequestResource;
     }
 
     /**
      * Searches for OpenEMR records using OpenEMR search parameters
      *
      * @param array<string, ISearchField> $openEMRSearchParameters OpenEMR search fields
-     * @return ProcessingResult
      */
     protected function searchForOpenEMRRecords($openEMRSearchParameters): ProcessingResult
     {
@@ -237,7 +206,6 @@ class FhirMedicationRequestService extends FhirServiceBase implements IResourceU
      * Subject/encounter/requester references are left as uuid strings here; they are
      * resolved to numeric ids inside insertOpenEMRRecord/updateOpenEMRRecord.
      *
-     * @param FHIRDomainResource $fhirResource
      * @return array<string, mixed>
      */
     public function parseFhirResource(FHIRDomainResource $fhirResource): array
@@ -410,7 +378,6 @@ class FhirMedicationRequestService extends FhirServiceBase implements IResourceU
      * Inserts a prescriptions row from a parsed FHIR MedicationRequest.
      *
      * @param mixed $openEmrRecord The parsed record from parseFhirResource()
-     * @return ProcessingResult
      */
     protected function insertOpenEMRRecord($openEmrRecord): ProcessingResult
     {
@@ -452,7 +419,6 @@ class FhirMedicationRequestService extends FhirServiceBase implements IResourceU
      *
      * @param string $fhirResourceId The OpenEMR record's FHIR Resource ID (uuid)
      * @param array<array-key, mixed> $updatedOpenEMRRecord
-     * @return ProcessingResult
      */
     protected function updateOpenEMRRecord($fhirResourceId, $updatedOpenEMRRecord): ProcessingResult
     {
@@ -498,7 +464,6 @@ class FhirMedicationRequestService extends FhirServiceBase implements IResourceU
      * null on success.
      *
      * @param array<array-key, mixed> $record (mutated in place)
-     * @return ProcessingResult|null
      */
     private function resolveReferences(array &$record): ?ProcessingResult
     {
@@ -585,6 +550,7 @@ class FhirMedicationRequestService extends FhirServiceBase implements IResourceU
      * Returns the Canonical URIs for the FHIR resource for each of the US Core Implementation Guide Profiles that the
      * resource implements.  Most resources have only one profile, but several like DiagnosticReport and Observation
      * has multiple profiles that must be conformed to.
+     *
      * @see https://www.hl7.org/fhir/us/core/CapabilityStatement-us-core-server.html for the list of profiles
      * @return string[]
      */
@@ -622,11 +588,13 @@ class FhirMedicationRequestService extends FhirServiceBase implements IResourceU
             // TODO: @adunsulag if we have a SIG text should we just return it even if we might have some structured data?
         }
         // Dose and Rate
-        if (!empty($dataRecord['interval_codes'])) {
+        $intervalCode = $dataRecord['interval_codes'] ?? null;
+        if (is_string($intervalCode) && $intervalCode !== '') {
             $intervalConcept = UtilsService::createCodeableConcept([
-                $dataRecord['interval_codes'] => [
-                    'code' => $dataRecord['interval_codes'],
-                    'description' => $dataRecord['interval_notes'],
+                $intervalCode => [
+                    'code' => $intervalCode,
+                    // the list's notes are free text, so they go in text, not the coding's display
+                    'description' => FhirCodeSystemConstants::HL7_TIMING_ABBREVIATION_DISPLAYS[$intervalCode] ?? '',
                     'system' => FhirCodeSystemConstants::HL7_TIMING_ABBREVIATION
                 ]
             ]);
@@ -644,11 +612,15 @@ class FhirMedicationRequestService extends FhirServiceBase implements IResourceU
         }
 
         if (!empty($dataRecord['prescription_drug_size']) && is_numeric($dataRecord['prescription_drug_size'])) {
-            $quantity = intval($dataRecord['prescription_drug_size']); // should be an integer value for dosage
-            $doseQuantity = UtilsService::createQuantity($quantity, $dataRecord['unit_title'] ?? '', $dataRecord['unit_title'] ?? '');
-            $doseAndRate = new FHIRDosageDoseAndRate();
-            $doseAndRate->setDoseQuantity($doseQuantity);
-            $dosage->addDoseAndRate($doseAndRate);
+            // Adding 0 keeps the strength's value: "10" stays an int and "2.5" a float, where intval() made it 2.
+            $quantity = $dataRecord['prescription_drug_size'] + 0;
+            // A strength past float range ("1e309") becomes INF, which json_encode() refuses, so leave it out.
+            if (is_finite($quantity)) {
+                $doseQuantity = UtilsService::createQuantity($quantity, $dataRecord['unit_title'] ?? '', $dataRecord['unit_title'] ?? '');
+                $doseAndRate = new FHIRDosageDoseAndRate();
+                $doseAndRate->setDoseQuantity($doseQuantity);
+                $dosage->addDoseAndRate($doseAndRate);
+            }
         }
 
         // Route if available
@@ -674,10 +646,17 @@ class FhirMedicationRequestService extends FhirServiceBase implements IResourceU
         $dispenseRequest->setNumberOfRepeatsAllowed($dataRecord['refills'] ?? 0);
         if (!empty($dataRecord['quantity']) && is_numeric($dataRecord['quantity'])) {
             $quantity = intval($dataRecord['quantity']);
+            // dispenseRequest.quantity is the amount one fill dispenses, which the prescription counts
+            // in its form (30 tablet), not in the dose unit (10 mg). Fall back to the dose unit only
+            // when the prescription has no form, so those prescriptions keep their earlier output.
+            $formTitle = $dataRecord['drug_form_title'] ?? null;
+            $dispenseUnit = is_string($formTitle) && trim($formTitle) !== ''
+                ? $formTitle
+                : ($dataRecord['unit_title'] ?? '');
             $dispenseRequest->setQuantity(UtilsService::createQuantity(
                 $quantity,
-                $dataRecord['unit_title'] ?? '',
-                $dataRecord['unit_title'] ?? ''
+                $dispenseUnit,
+                $dispenseUnit
             ));
         }
         $medRequestResource->setDispenseRequest($dispenseRequest);
@@ -721,7 +700,7 @@ class FhirMedicationRequestService extends FhirServiceBase implements IResourceU
         // empty date
         if (!Utilities::isDateEmpty($dateAsserted)) {
             $formattedDate = UtilsService::getLocalDateAsUTC($dataRecord['medication_adherence_date_asserted']);
-            $dateExtension->setValueDateTime($formattedDate);
+            $dateExtension->setValueDateTime(new FHIRDateTime($formattedDate));
             $extension->addExtension($dateExtension);
         }
 
@@ -762,7 +741,7 @@ class FhirMedicationRequestService extends FhirServiceBase implements IResourceU
             $orgService = $this->getFhirOrganizationService();
             $primaryBusinessEntity = $orgService->getPrimaryBusinessEntityReference();
             if (empty($primaryBusinessEntity)) {
-                $this->getSystemLogger()->error("No primary organization found for reported field population in MedicationRequest FHIR resource");
+                $this->getLogger()->error("No primary organization found for reported field population in MedicationRequest FHIR resource");
                 // as a fallback we will set reported to true
                 $medRequestResource->setReportedBoolean('0' === ($dataRecord['is_primary_record'] ?? '1'));
             } else {
@@ -777,7 +756,7 @@ class FhirMedicationRequestService extends FhirServiceBase implements IResourceU
             $medRequestResource->setSubject(UtilsService::createRelativeReference('Patient', $dataRecord['puuid']));
         } else {
             $fhirReference = new FHIRReference();
-            $fhirReference->addExtension(UtilsService::createDataMissingExtension());
+            $fhirReference->addExtension(UtilsService::createDataAbsentReasonExtension());
             $medRequestResource->setSubject($fhirReference);
         }
     }
@@ -805,7 +784,10 @@ class FhirMedicationRequestService extends FhirServiceBase implements IResourceU
         } else {
             // if we have no practitioner we need to default it to the organization
             $fhirOrgService = new FhirOrganizationService();
-            $medRequestResource->setRequester($fhirOrgService->getPrimaryBusinessEntityReference());
+            $orgReference = $fhirOrgService->getPrimaryBusinessEntityReference();
+            if ($orgReference !== null) {
+                $medRequestResource->setRequester($orgReference);
+            }
         }
     }
 
@@ -823,28 +805,37 @@ class FhirMedicationRequestService extends FhirServiceBase implements IResourceU
 
     public function populateCategory(FHIRMedicationRequest $medRequestResource, array $dataRecord)
     {
-        if (isset($dataRecord['category'])) {
+        // The coding's display must be the code system's; OpenEMR's own (translated) title goes in text.
+        $categoryCode = $dataRecord['category'] ?? null;
+        if (is_string($categoryCode) && $categoryCode !== '') {
             $categoryTitle = is_string($dataRecord['category_title'] ?? null) ? $dataRecord['category_title'] : '';
-            $medRequestResource->addCategory(UtilsService::createCodeableConcept(
+            $category = UtilsService::createCodeableConcept(
                 [
-                    $dataRecord['category'] =>
-                        // @phpstan-ignore argument.type (legacy on-the-fly translation of dynamic value; migration tracked in #11498)
-                        ['code' => $dataRecord['category'], 'description' => xl($categoryTitle)
-                            ,'system' => FhirCodeSystemConstants::HL7_MEDICATION_REQUEST_CATEGORY]
+                    $categoryCode => [
+                        'code' => $categoryCode,
+                        'description' => FhirCodeSystemConstants::HL7_MEDICATION_REQUEST_CATEGORY_DISPLAYS[$categoryCode] ?? '',
+                        'system' => FhirCodeSystemConstants::HL7_MEDICATION_REQUEST_CATEGORY
+                    ]
                 ]
-            ));
+            );
+            if ($categoryTitle !== '') {
+                // @phpstan-ignore argument.type (legacy on-the-fly translation of dynamic value; migration tracked in #11498)
+                $category->setText(new FHIRString(xl($categoryTitle)));
+            }
         } else {
             // if no category has been sent then the default is home usage
-            $medRequestResource->addCategory(UtilsService::createCodeableConcept(
+            $category = UtilsService::createCodeableConcept(
                 [
                     self::MEDICATION_REQUEST_CATEGORY_COMMUNITY => [
                         'code' => self::MEDICATION_REQUEST_CATEGORY_COMMUNITY,
-                        'description' => xlt(self::MEDICATION_REQUEST_CATEGORY_COMMUNITY_TITLE),
+                        'description' => FhirCodeSystemConstants::HL7_MEDICATION_REQUEST_CATEGORY_DISPLAYS[self::MEDICATION_REQUEST_CATEGORY_COMMUNITY],
                         'system' => FhirCodeSystemConstants::HL7_MEDICATION_REQUEST_CATEGORY
                     ]
                 ],
-            ));
+            );
+            $category->setText(new FHIRString(xl(self::MEDICATION_REQUEST_CATEGORY_COMMUNITY_TITLE)));
         }
+        $medRequestResource->addCategory($category);
     }
 
     public function populateIntent(FHIRMedicationRequest $medRequestResource, array $dataRecord)
@@ -874,9 +865,9 @@ class FhirMedicationRequestService extends FhirServiceBase implements IResourceU
         $meta = new FHIRMeta();
         $meta->setVersionId('1');
         if (!empty($dataRecord['date_modified'])) {
-            $meta->setLastUpdated(UtilsService::getLocalDateAsUTC($dataRecord['date_modified']));
+            $meta->setLastUpdated(new FHIRInstant(UtilsService::getLocalDateAsUTC($dataRecord['date_modified'])));
         } else {
-            $meta->setLastUpdated(UtilsService::getDateFormattedAsUTC());
+            $meta->setLastUpdated(new FHIRInstant(UtilsService::getDateFormattedAsUTC()));
         }
         $medRequestResource->setMeta($meta);
     }
@@ -903,26 +894,17 @@ class FhirMedicationRequestService extends FhirServiceBase implements IResourceU
         return $this->codeTypesService;
     }
 
-    /**
-     * @param CodeTypesService $codeTypesService
-     */
     public function setCodeTypesService(CodeTypesService $codeTypesService): void
     {
         $this->codeTypesService = $codeTypesService;
     }
 
-    /**
-     * @return PrescriptionService
-     */
     public function getPrescriptionService(): PrescriptionService
     {
         $this->prescriptionService ??= new PrescriptionService();
         return $this->prescriptionService;
     }
 
-    /**
-     * @param PrescriptionService $prescriptionService
-     */
     public function setPrescriptionService(PrescriptionService $prescriptionService): void
     {
         $this->prescriptionService = $prescriptionService;
@@ -934,9 +916,6 @@ class FhirMedicationRequestService extends FhirServiceBase implements IResourceU
         return $this->fhirOrganizationService;
     }
 
-    /**
-     * @param FhirOrganizationService $fhirOrganizationService
-     */
     public function setFhirOrganizationService(FhirOrganizationService $fhirOrganizationService): void
     {
         $this->fhirOrganizationService = $fhirOrganizationService;

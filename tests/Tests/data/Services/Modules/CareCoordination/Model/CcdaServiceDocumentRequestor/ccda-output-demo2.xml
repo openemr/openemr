@@ -308,7 +308,7 @@
                             <high nullFlavor="UNK"/>
                         </effectiveTime>
                         <effectiveTime xsi:type="PIVL_TS" institutionSpecified="true" operator="A">
-                            <period value="1" unit="Daily"/>
+                            <period value="1" unit="d"/>
                         </effectiveTime>
                         <routeCode code="C38288" displayName="Per Oris" codeSystem="2.16.840.1.113883.3.26.1.1"
                                    codeSystemName="Medication Route FDA"/>
@@ -755,7 +755,9 @@
                                 <templateId root="2.16.840.1.113883.10.20.22.4.61"/>
                                 <id root="a208621d-2f4f-4c60-940a-1ebfd6289ef0" extension="44"/>
                                 <code code="72" displayName="PPO" codeSystem="2.16.840.1.113883.3.221.5"
-                                      codeSystemName="Insurance Type Code"/>
+                                      codeSystemName="Insurance Type Code">
+                                    <translation nullFlavor="UNK"/>
+                                </code>
                                 <statusCode code="completed"/>
                                 <performer typeCode="PRF">
                                     <templateId root="2.16.840.1.113883.10.20.22.4.87"/>

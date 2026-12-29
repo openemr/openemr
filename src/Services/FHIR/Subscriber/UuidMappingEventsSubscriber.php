@@ -52,7 +52,7 @@ class UuidMappingEventsSubscriber implements EventSubscriberInterface
      */
     private array $fhirPatientDataObservationResourcePaths = [];
 
-    public static function getSubscribedEvents()
+    public static function getSubscribedEvents(): array
     {
         return [
             ServiceSaveEvent::EVENT_POST_SAVE => 'onServicePostSaveEvent',
@@ -85,7 +85,6 @@ class UuidMappingEventsSubscriber implements EventSubscriberInterface
     /**
      * Receives all of the save events from the OpenEMR services (that support the event) and populates any mapping uuids
      * that are needed.
-     * @param ServiceSaveEvent $event
      */
     public function onServicePostSaveEvent(ServiceSaveEvent $event, $eventName)
     {
@@ -102,7 +101,7 @@ class UuidMappingEventsSubscriber implements EventSubscriberInterface
         };
     }
 
-    private function createMappingRecordsForService($targetUuid, $resource, $table, $keysToCreate)
+    private function createMappingRecordsForService($targetUuid, string $resource, string $table, $keysToCreate): void
     {
         // uuid_mapping.target_uuid is NOT NULL, so a save event carrying no uuid used to
         // abort the save with a SQL error rather than simply having nothing to map.
@@ -170,7 +169,7 @@ class UuidMappingEventsSubscriber implements EventSubscriberInterface
         return $this->fhirVitalObservationResourcePaths;
     }
 
-    private function getFhirPatientObservationResourcePaths()
+    private function getFhirPatientObservationResourcePaths(): array
     {
         if (empty($this->fhirPatientDataObservationResourcePaths)) {
             $resourcePaths = [];
@@ -184,12 +183,12 @@ class UuidMappingEventsSubscriber implements EventSubscriberInterface
         return $this->fhirPatientDataObservationResourcePaths;
     }
 
-    private function getSocialResourcePathForCode($code): string
+    private function getSocialResourcePathForCode(string $code): string
     {
         return "category=" . FhirObservationSocialHistoryService::CATEGORY . "&code=" . $code;
     }
 
-    private function getVitalsResourcePathForCode($code): string
+    private function getVitalsResourcePathForCode(string $code): string
     {
         return "category=" . FhirObservationVitalsService::CATEGORY . "&code=" . $code;
     }

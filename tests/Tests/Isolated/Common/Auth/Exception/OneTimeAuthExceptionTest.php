@@ -23,7 +23,7 @@ use OpenEMR\Common\Auth\Exception\OneTimeAuthException;
 use OpenEMR\Common\Auth\Exception\OneTimeAuthExpiredException;
 use PHPUnit\Framework\TestCase;
 
-class OneTimeAuthExceptionTest extends TestCase
+final class OneTimeAuthExceptionTest extends TestCase
 {
     public function testConstructorAcceptsAThrowableAsPrevious(): void
     {

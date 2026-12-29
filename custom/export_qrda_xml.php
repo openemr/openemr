@@ -1,25 +1,13 @@
 <?php
 
 /**
- *
  * EXPORT QRDA
- *
- * Copyright (C) 2015 Ensoftek, Inc
- *
- * LICENSE: This program is free software; you can redistribute it and/or
- * modify it under the terms of the GNU General Public License
- * as published by the Free Software Foundation; either version 2
- * of the License, or (at your option) any later version.
- * This program is distributed in the hope that it will be useful,
- * but WITHOUT ANY WARRANTY; without even the implied warranty of
- * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
- * GNU General Public License for more details.
- * You should have received a copy of the GNU General Public License
- * along with this program. If not, see <http://opensource.org/licenses/gpl-license.php>;.
  *
  * @package OpenEMR
  * @author  Ensoftek
  * @link    https://www.open-emr.org
+ * @copyright Copyright (c) 2015 Ensoftek, Inc
+ * @license https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
 use OpenEMR\BC\ServiceContainer;
@@ -375,8 +363,6 @@ if ($form_provider != "") {
     $facility_id = $userRow['facility_id'];
 }
 
-//$xml->self_customTag('telecom', array('value' => $userRow['phone'], 'use'=>'WP'));
-
 //assignedAuthoringDevice Start
 $xml->open_customTag('assignedAuthoringDevice');
 
@@ -388,7 +374,6 @@ $xml->close_customTag();
 //Facility Address
 $facilResRow = $facilityService->getById($facility_id);
 $xml->add_authReprestOrginisation($facilResRow);
-//$xml->add_facilAddress($facilResRow);
 $xml->close_assignAuthor();
 $xml->close_author();
 
@@ -398,13 +383,6 @@ $xml->open_assgnCustodian();
 $xml->add_represtCustodianOrginisation($facilResRow);
 $xml->close_assgnCustodian();
 $xml->close_custodian();
-
-/*
-############### Information Recipient #######################
-$xml->open_infoRecipient();
-$xml->add_indententRecipient();
-$xml->close_infoRecipient();
-*/
 
 ############### Legal Authenticator #######################
 $xml->open_legalAuthenticator();
@@ -430,32 +408,6 @@ $xml->add_authReprestOrginisation($facilResRow);
 $xml->close_assignedEntity();
 
 $xml->close_legalAuthenticator();
-
-/*
-############### Participant is Device(optional)  #######################
-$participentDevArr = array();
-$xml->open_participant_data('DEV');//DEV -- Device
-$xml->open_assocEntityData('RGPR');//RGPR -- Regulated Product
-$participentDevArr['root'] = '2.16.840.1.113883.3.2074.1';
-$participentDevArr['extension'] = '1a2b3c';
-$xml->self_particpantIdInfo($participentDevArr);
-$xml->self_participantCodeDevice();
-$xml->close_assocEntityData();
-$xml->close_participant_data();
-
-############### Participant is Location(optional)  #######################
-$participentLocArr = array();
-$xml->open_participant_data('LOC');//LOC -- Location
-$xml->open_assocEntityData('SDLOC');//SDLOC -- Service Delivery Location
-$participentLocArr['root'] = '2.16.840.1.113883.3.249.5.1';
-$participentLocArr['extension'] = 'OK666333';
-$xml->self_particpantIdInfo($participentLocArr);
-$xml->self_participantCodeLocation();
-
-$xml->add_facilAddress($facilResRow);
-$xml->close_assocEntityData();
-$xml->close_participant_data();
-*/
 
 ############### documentationOf  START  #######################
 $xml->open_customTag('documentationOf');
@@ -692,12 +644,12 @@ if (count($dataSheet) > 0) {
         //All CQM Measures taken here
         foreach ($CQMeausesArr as $cqmKey => $cqmVal) {
             //DENEXCEP(Denominator Exception not needed for some rules are skipping here)
-            if ((in_array($row['cqm_nqf_code'], $denExcepNotNeedRules) ) && ($cqmKey == "exception_patients")) {
+            if ((in_array($row['cqm_nqf_code'], $denExcepNotNeedRules) ) && ($cqmKey === "exception_patients")) {
                 continue;
             }
 
             //get Itemized Data
-            if ($cqmKey == "init_patients") {
+            if ($cqmKey === "init_patients") {
                 $itemPatArr = collectItemizedPatientsCdrReport($report_id, $itemized_test_id, $cqmItemizedArr[$cqmKey]);
             } else {
                 $itemPatArr = collectItemizedPatientsCdrReport($report_id, $itemized_test_id, $cqmItemizedArr[$cqmKey], $numerator_label);
@@ -781,12 +733,6 @@ if (count($dataSheet) > 0) {
     foreach ($dataSheet as $row) {
         $itemized_test_id = $row['itemized_test_id'];
         $numerator_label = $row['numerator_label'];
-        //Skip section
-        //if($row['cqm_nqf_code'] == "0028a") continue;
-
-        //if($row['cqm_nqf_code'] == "0038"){
-        //  if(in_array($row['numerator_label'], $NQF38NumArr)) continue;
-        //}
 
         if (in_array($row['cqm_nqf_code'], $multNumNQFArr)) {
             $dataChkArr[$row['cqm_nqf_code']]++;
@@ -825,8 +771,6 @@ if (count($dataSheet) > 0) {
             $tempID = "2.16.840.1.113883.10.20.27.3.1";
             $xml->self_templateid($tempID);
 
-            //$tempID = "2.16.840.1.113883.10.20.27.3.17";
-            //$xml->self_templateid($tempID);
             $actId = ServiceContainer::getUuidFactory()->uuid4()->toString();
             $xml->self_customId($actId);
 
@@ -841,9 +785,7 @@ if (count($dataSheet) > 0) {
             $arr = ['classCode' => 'DOC', 'moodCode' => 'EVN'];
             $xml->open_customTag('externalDocument', $arr);
 
-            //$exDocID = ServiceContainer::getUuidFactory()->uuid4()->toString();
             $exDocID = $uniqIdArr[$innrCnt];
-            //$xml->self_customId($exDocID);
             $xml->self_customTag('id', ['root' => '2.16.840.1.113883.4.738', 'extension' => $exDocID]);
 
             $arr = ['code' => '57024-2', 'displayName' => 'Health Quality Measure Document', 'codeSystem' => '2.16.840.1.113883.6.1', 'codeSystemName' => 'LOINC'];
@@ -889,9 +831,6 @@ if (count($dataSheet) > 0) {
             $arr = ['classCode' => 'OBS', 'moodCode' => 'EVN'];
             $xml->open_customTag('externalObservation', $arr);
 
-            //Modified HQMF_ID
-            //$exDocID = ServiceContainer::getUuidFactory()->uuid4()->toString();
-
 
             if (($row['cqm_nqf_code'] == "0421" )) {
                 $exDocID = $preDefPopIdArr[$row['cqm_nqf_code']][$row['numerator_label']]["NUMER"];
@@ -926,12 +865,12 @@ if (count($dataSheet) > 0) {
         //All CQM Measures taken here
         foreach ($CQMeausesArr as $cqmKey => $cqmVal) {
             //DENEXCEP(Denominator Exception not needed for some rules are skipping here)
-            if ((in_array($row['cqm_nqf_code'], $denExcepNotNeedRules) ) && ($cqmKey == "exception_patients")) {
+            if ((in_array($row['cqm_nqf_code'], $denExcepNotNeedRules) ) && ($cqmKey === "exception_patients")) {
                 continue;
             }
 
             //cqm 0024 alllowing only nuemerator 2 and numerator 3 for ipp1,ipp2 and 1pp3 to avoid repeatation
-            if ($row['cqm_nqf_code'] == '0024' && ($row['numerator_label'] == "Numerator 2" || $row['numerator_label'] == "Numerator 3") && $cqmKey != 'numer_patients') {
+            if ($row['cqm_nqf_code'] == '0024' && ($row['numerator_label'] == "Numerator 2" || $row['numerator_label'] == "Numerator 3") && $cqmKey !== 'numer_patients') {
                 continue;
             }
 
@@ -941,7 +880,7 @@ if (count($dataSheet) > 0) {
 
 
             //get Itemized Data
-            if ($cqmKey == "init_patients") {
+            if ($cqmKey === "init_patients") {
                 $itemPatArr = collectItemizedPatientsCdrReport($report_id, $itemized_test_id, $cqmItemizedArr[$cqmKey]);
             } else {
                 $itemPatArr = collectItemizedPatientsCdrReport($report_id, $itemized_test_id, $cqmItemizedArr[$cqmKey], $numerator_label);
@@ -988,9 +927,6 @@ if (count($dataSheet) > 0) {
 
             $arr = ['code' => 'MSRAGG', 'displayName' => 'rate aggregation', 'codeSystem' => '2.16.840.1.113883.5.4', 'codeSystemName' => 'ActCode'];
             $xml->self_codeCustom($arr);
-
-            //$arr = array('code'=>'completed');
-            //$xml->self_customTag('statusCode', $arr);
 
             $arr = ['xsi:type' => 'INT', 'value' => count($fullPatArr)];
             $xml->self_customTag('value', $arr);
@@ -1075,8 +1011,6 @@ if (count($dataSheet) > 0) {
                         $arr = ['classCode' => 'OBS', 'moodCode' => 'EVN'];
                         $xml->open_customTag('externalObservation', $arr);
 
-                        //Modified HQMF_ID for CQM IDS
-                        //$refID = $preDefPopIdArr[$row['cqm_nqf_code']][$row['population_label']][$row['numerator_label']]['STRAT'];
                         $refID = $preDefPopIdArr[$row['cqm_nqf_code']]['STRAT' . $strat_count];
 
                         $xml->self_customId($refID);
@@ -1139,9 +1073,6 @@ if (count($dataSheet) > 0) {
 
                 $arr = ['code' => 'MSRAGG', 'displayName' => 'rate aggregation', 'codeSystem' => '2.16.840.1.113883.5.4', 'codeSystemName' => 'ActCode'];
                 $xml->self_codeCustom($arr);
-
-                //$arr = array('code'=>'completed');
-                //$xml->self_customTag('statusCode', $arr);
 
                 $arr = ['xsi:type' => 'INT', 'value' => $detailsArr['gender'][$GVal]];
                 $xml->self_customTag('value', $arr);
@@ -1211,9 +1142,6 @@ if (count($dataSheet) > 0) {
 
                 $arr = ['code' => 'MSRAGG', 'displayName' => 'rate aggregation', 'codeSystem' => '2.16.840.1.113883.5.4', 'codeSystemName' => 'ActCode'];
                 $xml->self_codeCustom($arr);
-
-                //$arr = array('code'=>'completed');
-                //$xml->self_customTag('statusCode', $arr);
 
                 $arr = ['xsi:type' => 'INT', 'value' => $detailsArr['ethnicity'][$ethVal]];
                 $xml->self_customTag('value', $arr);
@@ -1285,9 +1213,6 @@ if (count($dataSheet) > 0) {
                 $arr = ['code' => 'MSRAGG', 'displayName' => 'rate aggregation', 'codeSystem' => '2.16.840.1.113883.5.4', 'codeSystemName' => 'ActCode'];
                 $xml->self_codeCustom($arr);
 
-                //$arr = array('code'=>'completed');
-                //$xml->self_customTag('statusCode', $arr);
-
                 $arr = ['xsi:type' => 'INT', 'value' => $detailsArr['race'][$RVal]];
                 $xml->self_customTag('value', $arr);
 
@@ -1348,16 +1273,6 @@ if (count($dataSheet) > 0) {
                 $timeArr = ['low' => date('Ymd', strtotime($from_date))];
                 $xml->add_entryEffectTime($timeArr);
 
-                /*
-                //Value Tag Open
-                $xml->open_customTag('value', array('xsi:type'=>'CD', 'nullFlavor'=>'OTH'));
-
-                $xml->self_customTag('translation', array('code'=>$PKey, 'displayName'=>$PVal, 'codeSystem'=>'2.16.840.1.113883.3.249.12', 'codeSystemName'=>'CMS Clinical Codes'));
-
-                //Value Tag Close
-                $xml->close_customTag();
-                */
-
                 //Value Tag
                 $xml->self_customTag('value', ['xsi:type' => 'CD', 'code' => $mainQrdaPayerCodeSendArr[$PKey], 'codeSystem' => '2.16.840.1.113883.3.221.5' , 'codeSystemName' => 'SOP', 'displayName' => $PVal]);
 
@@ -1375,9 +1290,6 @@ if (count($dataSheet) > 0) {
 
                 $arr = ['code' => 'MSRAGG', 'displayName' => 'rate aggregation', 'codeSystem' => '2.16.840.1.113883.5.4', 'codeSystemName' => 'ActCode'];
                 $xml->self_codeCustom($arr);
-
-                //$arr = array('code'=>'completed');
-                //$xml->self_customTag('statusCode', $arr);
 
                 $arr = ['xsi:type' => 'INT', 'value' => $payerCheckArr[$PVal]];
                 $xml->self_customTag('value', $arr);

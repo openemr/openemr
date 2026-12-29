@@ -73,7 +73,7 @@ class FHIRMedicationKnowledgeSchedule extends FHIRBackboneElement implements \Js
      * Specifies the specific drug schedule.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $schedule = null;
+    public $schedule;
 
     /**
      * @var string

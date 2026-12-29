@@ -73,19 +73,19 @@ class FHIRCapabilityStatementSoftware extends FHIRBackboneElement implements \Js
      * Name the software is known by.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $name = null;
+    public $name;
 
     /**
      * The version identifier for the software covered by this statement.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $version = null;
+    public $version;
 
     /**
      * Date this version of the software was released.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRDateTime
      */
-    public $releaseDate = null;
+    public $releaseDate;
 
     /**
      * @var string

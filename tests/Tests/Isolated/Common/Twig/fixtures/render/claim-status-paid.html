@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+            <!-- setupHeader stub -->
+
+    <title>Claim Status</title>
+</head>
+<body>
+        <div id="container_div" class="container-fluid">
+                <div class="mt-2">
+            <p class="mb-2">
+            Primary:
+            <strong>Example &lt;Blue&gt; &amp; Co</strong>,
+            Date of Service 2026-11-03<br />
+            <span class="text-muted small">Tracking Number 000000102</span>
+        </p>
+
+
+            <table class="table table-sm table-striped" id="claim-status-lines">
+            <thead>
+                <tr>
+                    <th scope="col">Category</th>
+                    <th scope="col">Status</th>
+                    <th scope="col">Effective</th>
+                    <th scope="col" class="text-right">Billed</th>
+                    <th scope="col" class="text-right">Paid</th>
+                    <th scope="col">Paid Date</th>
+                    <th scope="col">Check</th>
+                </tr>
+            </thead>
+            <tbody>
+                                    <tr>
+                        <td>F1 Finalized/Payment</td>
+                        <td>65 Claim/line has been paid.</td>
+                        <td>20261120</td>
+                        <td class="text-right">150.00</td>
+                        <td class="text-right">98.50</td>
+                        <td>20261120</td>
+                        <td>EFT&lt;123&gt;</td>
+                    </tr>
+                                    <tr>
+                        <td>F1 </td>
+                        <td>107 Processed according to contract</td>
+                        <td>20261120</td>
+                        <td class="text-right">150.00</td>
+                        <td class="text-right">98.50</td>
+                        <td>20261120</td>
+                        <td>EFT&lt;123&gt;</td>
+                    </tr>
+                            </tbody>
+        </table>
+
+
+            <p class="small mb-0">
+            Check with:
+                            <a href="claim_status.php?encounter=42&amp;payer_level=1&amp;csrf_token_form=test-csrf-token" onclick="top.restoreSession()">Primary</a> |                            <a href="claim_status.php?encounter=42&amp;payer_level=2&amp;csrf_token_form=test-csrf-token" onclick="top.restoreSession()">Secondary</a> |                            <a href="claim_status.php?encounter=42&amp;payer_level=3&amp;csrf_token_form=test-csrf-token" onclick="top.restoreSession()">Tertiary</a>                    </p>
+    </div>
+                            </div>
+</body>
+</html>

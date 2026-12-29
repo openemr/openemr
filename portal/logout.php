@@ -22,10 +22,10 @@ $session = SessionWrapperFactory::getInstance()->getPortalSession();
 $logit = new ApplicationTable();
 $logit->portalLog('logout', $session->get('pid'), ($session->get('portal_username') . ': ' . $session->get('ptName') . ':success'));
 
-//log out by killing the session
+// log out by killing the session
 SessionWrapperFactory::getInstance()->destroyPortalSession();
 
-//redirect to pretty login/logout page
+// redirect to pretty login/logout page
 // $landingpage is defined in above verify_session.php script
 header('Location: ' . $landingpage . '&logout');
 //

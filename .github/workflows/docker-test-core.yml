@@ -96,33 +96,153 @@ jobs:
       DOCKER_BUILDKIT: "1"
     steps:
     - uses: actions/checkout@v7
+    - name: Pick the services tests the pinned binary release cannot run
+      # The binary image does not test this checkout: it runs the released
+      # v${OPENEMR_VERSION} PHAR, with tests/ and phpunit*.xml cloned from
+      # that same tag (see docker/binary/Dockerfile). So which tests can pass
+      # depends on that pin, not on the branch.
+      #
+      # This file is byte-identical on master and every rel branch, and the
+      # pin is not: each branch has its own. Read the pin here instead of
+      # hard-coding the answer, so one file is right for all of them and a
+      # branch starts running these tests when its pin is bumped.
+      #
+      # Releases before 8.5.0 ship ccdaservice's source without its Node
+      # dependencies, so CCDA validation and generation cannot reach the
+      # schematron/ccda service and QRDA cannot find oe-cqm-parsers' measure
+      # JSON. 8.5.0 is the first release with the pure-PHP validators
+      # (#14470, #14524), which need no Node. Release and flex install the
+      # Node dependencies themselves, so they always run these tests.
+      id: binary-skip
+      if: ${{ matrix.docker_dir == 'binary' }}
+      env:
+        FIRST_WITHOUT_NODE: '8.5.0'
+        NEEDS_NODE: CdaValidateDocumentsTest|QrdaReportServiceTest|CcdaGeneratorTest|CcdaServiceDocumentRequestorTest
+      run: |
+        pinned=$(sed -n 's/^ARG OPENEMR_VERSION=\([0-9][0-9_]*\)$/\1/p' docker/binary/Dockerfile | tr _ .)
+        if [[ ! "$pinned" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+          echo "::error file=docker/binary/Dockerfile::Could not read the ARG OPENEMR_VERSION pin (got '${pinned}')"
+          exit 1
+        fi
+        oldest=$(printf '%s\n' "$FIRST_WITHOUT_NODE" "$pinned" | sort -V | head -n 1)
+        if [[ "$oldest" == "$FIRST_WITHOUT_NODE" ]]; then
+          echo "Pinned release ${pinned} is ${FIRST_WITHOUT_NODE} or later: running every services test"
+          exit 0
+        fi
+        echo "Pinned release ${pinned} is before ${FIRST_WITHOUT_NODE}: skipping ${NEEDS_NODE}"
+        echo "filter=${NEEDS_NODE}" >> "$GITHUB_OUTPUT"
+    - name: Pick the build target for the PHPUnit runs
+      # The shipped stage, `final`, leaves out tests/ and the phpunit
+      # configs, like the release tarball. A Dockerfile that has a `test`
+      # stage adds them back there, so build that one. Rel branches cut
+      # before a Dockerfile gained the stage ship their tests in `final`;
+      # the compose file builds `final` when this sets nothing. For release
+      # and binary, the export-ignore check below fails on any other branch
+      # whose Dockerfile lacks the stage, so this cannot quietly test
+      # `final`. Flex fetches OpenEMR at run time and has no test stage.
+      env:
+        DOCKERFILE: docker/${{ matrix.docker_dir }}/Dockerfile
+      run: |
+        if grep -Eqi '^[[:space:]]*FROM[[:space:]]+[^[:space:]]+[[:space:]]+AS[[:space:]]+test[[:space:]]*$' "$DOCKERFILE"; then
+          echo "OPENEMR_BUILD_TARGET=test" >> "$GITHUB_ENV"
+          echo "${DOCKERFILE} has a test stage: building it for PHPUnit"
+        else
+          echo "${DOCKERFILE} has no test stage: building final"
+        fi
     - uses: ./.github/actions/test-actions-core
       with:
         is_production_docker: ${{ inputs.is_production_docker }}
-        # The binary image does not test this checkout: it runs the released
-        # v${OPENEMR_VERSION} PHAR, with tests/ and phpunit*.xml cloned from
-        # that same tag (see docker/binary/Dockerfile). Only this filter comes
-        # from the PR, so it has to match what that release does, not what
-        # the branch does.
-        #
-        # That release ships ccdaservice's source but never installs its
-        # dependencies, so everything that shells out to that service fails
-        # there: CCDA validation and generation cannot reach the
-        # schematron/ccda service on port 6662, and QRDA cannot find
-        # oe-cqm-parsers' measure JSON. Release installs those deps in its
-        # Dockerfile and flex does it at container start, so both must keep
-        # running these tests -- weakening the assertions for everybody
-        # would hide a real gap. That gap is tracked in openemr/openemr#13851.
-        #
-        # CdaValidateDocumentsTest can come off this list once the pinned
-        # binary release includes the pure-PHP schematron validator, which
-        # no longer needs Node. Until then it would test the old Node path.
-        # These all live in tests/Tests/Services, hence the services
-        # suite rather than the unit one.
-        services_exclude_filter: >-
-          ${{ matrix.docker_dir == 'binary'
-          && 'CdaValidateDocumentsTest|QrdaReportServiceTest|CcdaGeneratorTest|CcdaServiceDocumentRequestorTest'
-          || '' }}
+        # Empty for every image but a binary one pinned before 8.5.0.
+        services_exclude_filter: ${{ steps.binary-skip.outputs.filter }}
+    - name: Check the shipped release image leaves out the export-ignored files
+      # The tests above run in the `test` (or `kcov`) stage, which adds
+      # tests/, tools/ and the phpunit configs back. The published image is
+      # the last stage, `final`, and must carry only what `git archive`
+      # exports, like the release tarball. The script builds `final` from
+      # the cached layers above, takes the export-ignored file list from a
+      # clone of the source ref, and fails on any of them in the image.
+      # Only releases older than the test stage (by version.php) may skip;
+      # see the script header.
+      if: ${{ matrix.docker_dir == 'release' }}
+      env:
+        IMAGE: openemr-release-final
+        BUILD_CONTEXT: docker/release
+      run: .github/scripts/check-release-image-export-ignore.sh
+    # The release image and the release tarball are built by separate code
+    # (docker/release/Dockerfile and tools/release/src/PackageAssembler.php).
+    # Build the tarball from the commit the image was built from and
+    # compare the two trees file by file. Releases from before the
+    # Dockerfile matched the tarball build skip; see the script header.
+    - name: Decide whether to compare the release image with the tarball
+      id: parity-gate
+      if: ${{ matrix.docker_dir == 'release' }}
+      env:
+        GATE_ONLY: 'true'
+      run: .github/scripts/check-release-image-tarball-parity.sh >> "$GITHUB_OUTPUT"
+    - name: Read the commit the release image was built from
+      id: image-source
+      if: ${{ steps.parity-gate.outputs.run == 'true' }}
+      run: |
+        commit=$(docker run --rm --entrypoint cat openemr-release-final /root/openemr-source-commit)
+        if [[ ! "$commit" =~ ^[0-9a-f]{40}$ ]]; then
+          echo "::error::openemr-release-final records no source commit (got '${commit}')"
+          exit 1
+        fi
+        echo "commit=${commit}" >> "$GITHUB_OUTPUT"
+    - name: Check out the release image's source commit
+      if: ${{ steps.parity-gate.outputs.run == 'true' }}
+      uses: actions/checkout@v7
+      with:
+        # The Dockerfile's default OPENEMR_GIT, which CI builds from.
+        repository: openemr/openemr
+        ref: ${{ steps.image-source.outputs.commit }}
+        path: parity-source
+        persist-credentials: false
+    - name: Set up PHP + composer for PackageAssembler
+      if: ${{ steps.parity-gate.outputs.run == 'true' }}
+      uses: ./.github/actions/setup-php-composer
+      with:
+        # Same toolchain as acceptance-package.yml's build-tarball job.
+        php-version: '8.5'
+        extensions: curl, dom, mbstring, tokenizer, xml, zip
+        no-scripts: 'true'
+    - name: Set up Node for the tarball build
+      if: ${{ steps.parity-gate.outputs.run == 'true' }}
+      uses: actions/setup-node@v7
+      with:
+        node-version: '24'
+    - name: Build the release tarball from the image's source commit
+      if: ${{ steps.parity-gate.outputs.run == 'true' }}
+      # The version is only the archive's name.
+      run: |
+        php tools/release/bin/package-assemble.php \
+          --release-version=99.99.99 \
+          --openemr-dir=parity-source \
+          --output-dir=/tmp/parity-output
+    - name: Check the release image matches the tarball
+      if: ${{ steps.parity-gate.outputs.run == 'true' }}
+      env:
+        IMAGE: openemr-release-final
+        TARBALL: /tmp/parity-output/openemr-99.99.99.tar.gz
+      run: .github/scripts/check-release-image-tarball-parity.sh
+    - name: Check the binary image leaves out the export-ignored files
+      # The binary image runs a PHAR built from the pinned release tag, so
+      # the export-ignore list comes from that tag. The PHAR trims docs and
+      # other files the tarball carries, so only version.php and the build
+      # outputs must be present; no export-ignored path may be.
+      if: ${{ matrix.docker_dir == 'binary' }}
+      env:
+        IMAGE: openemr-binary-final
+        BUILD_CONTEXT: docker/binary
+        DOCKERFILE: docker/binary/Dockerfile
+        CHECK_ARCHIVED: 'false'
+      run: |
+        pinned=$(sed -n 's/^ARG OPENEMR_VERSION=\([0-9][0-9_]*\)$/\1/p' "$DOCKERFILE")
+        if [[ ! "$pinned" =~ ^[0-9]+(_[0-9]+)+$ ]]; then
+          echo "::error file=${DOCKERFILE}::Could not read the ARG OPENEMR_VERSION pin (got '${pinned}')"
+          exit 1
+        fi
+        SOURCE_REF="refs/tags/v${pinned}" .github/scripts/check-release-image-export-ignore.sh
 
   development-test:
     name: "Development Docker Alpine-${{ inputs.alpine_version }} (PHP ${{ matrix.php_version }}, ${{ matrix.mode }})"

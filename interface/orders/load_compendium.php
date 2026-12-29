@@ -1,27 +1,16 @@
 <?php
 
 /**
-* Administrative loader for lab compendium data.
-*
-* Supports loading of lab order codes and related order entry questions from CSV
-* format into the procedure_order and procedure_questions tables, respectively.
-*
-* Copyright (C) 2012-2013 Rod Roark <rod@sunsetsystems.com>
-*
-* LICENSE: This program is free software; you can redistribute it and/or
-* modify it under the terms of the GNU General Public License
-* as published by the Free Software Foundation; either version 2
-* of the License, or (at your option) any later version.
-* This program is distributed in the hope that it will be useful,
-* but WITHOUT ANY WARRANTY; without even the implied warranty of
-* MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-* GNU General Public License for more details.
-* You should have received a copy of the GNU General Public License
-* along with this program.  If not, see <http://opensource.org/licenses/gpl-license.php>.
-*
-* @package   OpenEMR
-* @author    Rod Roark <rod@sunsetsystems.com>
-*/
+ * Administrative loader for lab compendium data.
+ *
+ * Supports loading of lab order codes and related order entry questions from CSV
+ * format into the procedure_order and procedure_questions tables, respectively.
+ *
+ * @package   OpenEMR
+ * @author    Rod Roark <rod@sunsetsystems.com>
+ * @copyright Copyright (c) 2012-2013 Rod Roark <rod@sunsetsystems.com>
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+ */
 
 set_time_limit(0);
 
@@ -29,6 +18,9 @@ require_once("../globals.php");
 
 use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclMain;
+use OpenEMR\Common\Csrf\CsrfUtils;
+use OpenEMR\Common\Http\CurrentRequest;
+use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\Header;
 use OpenEMR\Core\OEGlobalsBag;
 
@@ -64,6 +56,11 @@ function getLabID($npi): int
 
 if (!AclMain::aclCheckCore('admin', 'super')) {
     AccessDeniedHelper::denyWithTemplate("ACL check failed for admin/super: Load Compendium", xl("Load Compendium"));
+}
+
+$session = SessionWrapperFactory::getInstance()->getActiveSession();
+if (CurrentRequest::get()->isMethod('POST')) {
+    CsrfUtils::checkCsrfInput(INPUT_POST, dieOnFail: true);
 }
 
 $form_step   = isset($_POST['form_step']) ? trim((string) $_POST['form_step']) : '0';
@@ -182,7 +179,7 @@ $EXPORT_FILE = OEGlobalsBag::getInstance()->getString('temporary_files_dir') . "
                             // Vendor = Pathgroup
                             //
                             if ($form_vendor == '1235186800') {
-                                if ($form_action == 1) { // load compendium
+                                if ($form_action === 1) { // load compendium
                                     // Mark all "ord" rows having the indicated parent as inactive.
                                     sqlStatement(
                                         "UPDATE procedure_type SET activity = 0 WHERE " .
@@ -266,7 +263,7 @@ $EXPORT_FILE = OEGlobalsBag::getInstance()->getString('temporary_files_dir') . "
                                         } // end if
                                     } // end while
                                     // end SFTP
-                                } elseif ($form_action == 2) { // load questions
+                                } elseif ($form_action === 2) { // load questions
                                     // Delete the vendor's current questions.
                                     sqlStatement(
                                         "DELETE FROM procedure_questions WHERE lab_id = ?",
@@ -349,7 +346,7 @@ $EXPORT_FILE = OEGlobalsBag::getInstance()->getString('temporary_files_dir') . "
                                         }
                                     } // end while
                                     // end load questions
-                                } elseif ($form_action == 3) { // load question options
+                                } elseif ($form_action === 3) { // load question options
                                     // What should be uploaded is the "AOE Options" spreadsheet provided
                                     // by YPMG, saved in "Text CSV" format from OpenOffice, using its
                                     // default settings.  Values for each row are:
@@ -378,18 +375,18 @@ $EXPORT_FILE = OEGlobalsBag::getInstance()->getString('temporary_files_dir') . "
                                         );
                                         if (empty($qrow['procedure_code'])) {
                                                     continue; // should not happen
-                                        } else {
-                                            if ($qrow['activity'] == '1' && $qrow['options'] !== '') {
-                                                $options = $qrow['options'] . ';' . $options;
-                                            }
-
-                                                    sqlStatement(
-                                                        "UPDATE procedure_questions SET " .
-                                                        "options = ? WHERE " .
-                                                        "lab_id = ? AND procedure_code = ? AND question_code = ?",
-                                                        [$options, $lab_id, $pcode, $qcode]
-                                                    );
                                         }
+
+                                        if ($qrow['activity'] == '1' && $qrow['options'] !== '') {
+                                            $options = $qrow['options'] . ';' . $options;
+                                        }
+
+                                                sqlStatement(
+                                                    "UPDATE procedure_questions SET " .
+                                                    "options = ? WHERE " .
+                                                    "lab_id = ? AND procedure_code = ? AND question_code = ?",
+                                                    [$options, $lab_id, $pcode, $qcode]
+                                                );
                                     } // end while
                                 } // end load questions
                             } // End Pathgroup
@@ -397,7 +394,7 @@ $EXPORT_FILE = OEGlobalsBag::getInstance()->getString('temporary_files_dir') . "
                             // Vendor = YPMG or DPMG
                             //
                             if ($form_vendor == '1598760985' || $form_vendor == '1235138868') {
-                                if ($form_action == 1) { // load compendium
+                                if ($form_action === 1) { // load compendium
                                     // Mark all "ord" rows having the indicated parent as inactive.
                                     sqlStatement(
                                         "UPDATE procedure_type SET activity = 0 WHERE " .
@@ -415,7 +412,7 @@ $EXPORT_FILE = OEGlobalsBag::getInstance()->getString('temporary_files_dir') . "
                                     while (!feof($fhcsv)) {
                                             $acsv = fgetcsv($fhcsv, 4096);
                                             $ordercode = trim((string) $acsv[0]);
-                                        if (count($acsv) < 2 || $ordercode == "Order Code") {
+                                        if (count($acsv) < 2 || $ordercode === "Order Code") {
                                             continue;
                                         }
 
@@ -444,7 +441,7 @@ $EXPORT_FILE = OEGlobalsBag::getInstance()->getString('temporary_files_dir') . "
                                                                 );
                                         }
                                     }
-                                } elseif ($form_action == 2) { // load questions
+                                } elseif ($form_action === 2) { // load questions
                                     // Mark the vendor's current questions inactive.
                                     sqlStatement(
                                         "DELETE FROM procedure_questions WHERE lab_id = ?",
@@ -473,7 +470,7 @@ $EXPORT_FILE = OEGlobalsBag::getInstance()->getString('temporary_files_dir') . "
 
                                         $pcode   = trim((string) $acsv[0]);
                                         $qcode   = trim((string) $acsv[1]);
-                                        $required = strtolower(substr($acsv[3], 0, 1)) == 't' ? 1 : 0;
+                                        $required = strtolower(substr($acsv[3], 0, 1)) === 't' ? 1 : 0;
                                         $options = trim((string) $acsv[5]);
                                         if (empty($pcode) || empty($qcode)) {
                                             continue;
@@ -552,6 +549,7 @@ $EXPORT_FILE = OEGlobalsBag::getInstance()->getString('temporary_files_dir') . "
         </table>
     <input type='hidden' name='form_step' value='<?php echo attr($form_step); ?>' />
     <input type='hidden' name='form_status' value='<?php echo attr($form_status); ?>' />
+    <input type='hidden' name='csrf_token_form' value='<?php echo CsrfUtils::collectCsrfToken(session: $session); ?>' />
 </form>
 
 <?php

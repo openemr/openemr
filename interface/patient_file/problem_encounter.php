@@ -33,15 +33,11 @@ use OpenEMR\Services\PatientIssuesService;
 $pid ??= null;
 $webroot = OEGlobalsBag::getInstance()->getWebRoot();
 $ISSUE_TYPES = IssueTypeRegistry::issueTypes();
-$patdata = getPatientData($pid, "fname,lname,squad");
+$patdata = getPatientData($pid, "fname,lname");
 
 $thisauth = ((AclMain::aclCheckCore('encounters', 'notes', '', 'write') ||
             AclMain::aclCheckCore('encounters', 'notes_a', '', 'write')) &&
             AclMain::aclCheckCore('patients', 'med', '', 'write'));
-
-if ($patdata['squad'] && ! AclMain::aclCheckCore('squads', $patdata['squad'])) {
-     $thisauth = 0;
-}
 
 if (!$thisauth) {
     AccessDeniedHelper::denyWithTemplate("ACL check failed for encounters/notes or patients/med: Issues and Encounters", xl("Issues and Encounters"));
@@ -56,7 +52,6 @@ if (!empty($_POST['form_save'])) {
 
     $form_pid = $_POST['form_pid'];
     $form_pelist = $_POST['form_pelist'];
-    // $pattern = '|/(\d+),(\d+),([YN])|';
     $pattern = '|/(\d+),(\d+)|';
 
     preg_match_all($pattern, (string) $form_pelist, $matches);
@@ -73,7 +68,7 @@ if (!empty($_POST['form_save'])) {
 
 
     echo "<html><body>"
-    . "<script type=\"text/javascript\" src=\"" . $webroot . "/interface/main/tabs/js/include_opener.js\"></script>"
+    . '<script type="text/javascript" src="' . $webroot . "/interface/main/tabs/js/include_opener.js?v=" . attr_url(OEGlobalsBag::getInstance()->getString('v_js_includes')) . '"></script>'
     . "<script>\n";
     if ($alertmsg) {
         echo " alert(" . js_escape($alertmsg) . ");\n";
@@ -271,8 +266,6 @@ function doclick(pfx, id) {
             // pelist looks like /problem,encounter/problem,encounter/[...].
             echo "<input type='hidden' name='form_pelist' value='/";
             while ($row = sqlFetchArray($peres)) {
-                // echo $row['list_id'] . "," . $row['encounter'] . "," .
-                //  ($row['resolved'] ? "Y" : "N") . "/";
                 echo attr($row['list_id']) . "," . attr($row['encounter']) . "/";
             }
             echo "' />\n";

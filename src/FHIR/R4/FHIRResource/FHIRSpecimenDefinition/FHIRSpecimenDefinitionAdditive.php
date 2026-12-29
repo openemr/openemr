@@ -72,12 +72,12 @@ class FHIRSpecimenDefinitionAdditive extends FHIRBackboneElement implements \Jso
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $additiveCodeableConcept = null;
+    public $additiveCodeableConcept;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $additiveReference = null;
+    public $additiveReference;
 
     /**
      * @var string

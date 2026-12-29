@@ -15,7 +15,9 @@
  * @package   OpenEMR
  * @link      https://www.open-emr.org
  * @author    Brady Miller <brady.g.miller@gmail.com>
+ * @author    Michael A. Smith <michael@opencoreemr.com>
  * @copyright Copyright (c) 2026 Brady Miller <brady.g.miller@gmail.com>
+ * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
@@ -97,6 +99,21 @@ class SsrfSafeUrlValidator
         '192.168.0.0/16', // RFC1918
         'fc00::/7',       // IPv6 unique-local (ULA)
     ];
+
+    /**
+     * IPv6 transition prefixes that carry an IPv4 address the validator
+     * cannot place, so the address under them is never classified.
+     *
+     * @var list<string>
+     */
+    private const IPV4_EMBEDDING_RANGES = [
+        '64:ff9b:1::/48', // RFC 8215 local-use NAT64; the operator picks where the IPv4 sits
+        '2002::/16',      // RFC 3056 6to4
+        '2001::/32',      // RFC 4380 Teredo
+    ];
+
+    /** RFC 6052 well-known NAT64 prefix; the IPv4 address is the last 32 bits. */
+    private const NAT64_WELL_KNOWN_RANGE = '64:ff9b::/96';
 
     /**
      * @param list<string> $allowedSchemes Lowercase scheme names.
@@ -251,16 +268,16 @@ class SsrfSafeUrlValidator
      *
      * Delegates range membership to `IpUtils::checkIp` for each audit-reason
      * category so all v4/v6 CIDR matching lives in one battle-tested Symfony
-     * primitive. `filter_var(FILTER_FLAG_NO_RES_RANGE)` remains the fallback
-     * for reserved ranges (documentation, 6to4 relay, etc.) that Symfony's
-     * `isPrivateIp` does not cover.
+     * primitive. `filter_var(FILTER_FLAG_GLOBAL_RANGE)` remains the fallback
+     * for the other RFC 6890 special-purpose ranges (documentation, shared
+     * address space, benchmarking, etc.) that the lists do not name.
      */
     private function classifyIp(string $ip): ?string
     {
         // Canonicalize (drops leading zeros in v4, expands v6 shortcuts) and
-        // unwrap IPv4-mapped IPv6 (`::ffff:x.x.x.x`) so a mapped-v4 loopback
-        // gets classified against the v4 CIDR lists below rather than falling
-        // through as a public v6 address.
+        // unwrap IPv4-mapped (`::ffff:x.x.x.x`) and NAT64 (`64:ff9b::x.x.x.x`)
+        // IPv6 so the embedded v4 address gets classified against the v4 CIDR
+        // lists below rather than falling through as a public v6 address.
         $normalized = $this->normalizeIp($ip);
         if ($normalized === null) {
             return null;
@@ -278,12 +295,16 @@ class SsrfSafeUrlValidator
         if (IpUtils::checkIp($normalized, self::PRIVATE_RANGES)) {
             return self::REASON_PRIVATE_NETWORK;
         }
+        if (IpUtils::checkIp($normalized, self::IPV4_EMBEDDING_RANGES)) {
+            return self::REASON_RESERVED;
+        }
 
-        // Reserved ranges (documentation, 6to4 relay, broadcast, etc.) aren't
-        // covered by any of the above CIDR lists. The address has already
-        // survived the RFC1918/ULA/loopback/link-local checks, so if it still
-        // fails the built-in reserved-range filter it is a reserved slice.
-        $flags = FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE;
+        // Other special-purpose ranges (documentation, shared address space,
+        // benchmarking, broadcast, etc.) aren't covered by any of the above
+        // CIDR lists. The address has already survived the
+        // RFC1918/ULA/loopback/link-local checks, so if it is still not
+        // globally reachable it is a reserved slice.
+        $flags = FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE | FILTER_FLAG_GLOBAL_RANGE;
         if (filter_var($normalized, FILTER_VALIDATE_IP, $flags) === false) {
             return self::REASON_RESERVED;
         }
@@ -291,9 +312,9 @@ class SsrfSafeUrlValidator
     }
 
     /**
-     * Canonicalize an IP literal and unwrap IPv4-mapped IPv6. Returns null
-     * when `inet_pton` cannot parse the input (which means the caller passed
-     * something that wasn't an IP literal after all).
+     * Canonicalize an IP literal and unwrap IPv4-mapped and NAT64 IPv6.
+     * Returns null when `inet_pton` cannot parse the input (which means the
+     * caller passed something that wasn't an IP literal after all).
      */
     private function normalizeIp(string $ip): ?string
     {
@@ -301,8 +322,11 @@ class SsrfSafeUrlValidator
         if ($packed === false) {
             return null;
         }
-        // IPv4-mapped IPv6 (`::ffff:0:0/96`): unwrap so the v4 CIDR lists match.
-        if (strlen($packed) === 16 && str_starts_with($packed, "\0\0\0\0\0\0\0\0\0\0\xff\xff")) {
+        // IPv4-mapped (`::ffff:0:0/96`) and NAT64 (`64:ff9b::/96`) IPv6 carry
+        // the v4 address in their last 32 bits: unwrap so the v4 CIDR lists match.
+        $embedsIpv4 = str_starts_with($packed, "\0\0\0\0\0\0\0\0\0\0\xff\xff")
+            || IpUtils::checkIp($ip, self::NAT64_WELL_KNOWN_RANGE);
+        if (strlen($packed) === 16 && $embedsIpv4) {
             $v4 = inet_ntop(substr($packed, 12));
             return is_string($v4) ? $v4 : null;
         }

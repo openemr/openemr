@@ -52,20 +52,35 @@ class BackgroundServiceRegistry
      * explicitly from a migration step, so the decision is reviewable at
      * the call site rather than buried in package defaults.
      *
+     * With no explicit schedule override, callers can keep a positive interval
+     * from the row at write time, including an edit made after registration began.
+     *
      * @see BackgroundServiceRegistry::setActive()
      */
-    public function register(BackgroundServiceDefinition $definition): void
+    public function register(BackgroundServiceDefinition $definition, bool $preservePositiveInterval = false): void
     {
         $sql = <<<'SQL'
             INSERT INTO `background_services`
-                (`name`, `title`, `function`, `require_once`, `execute_interval`, `sort_order`, `active`)
+            (
+                `name`,
+                `title`,
+                `function`,
+                `require_once`,
+                `execute_interval`,
+                `sort_order`,
+                `active`
+            )
             VALUES (?, ?, ?, ?, ?, ?, ?)
             ON DUPLICATE KEY UPDATE
-                `title` = VALUES(`title`),
-                `function` = VALUES(`function`),
-                `require_once` = VALUES(`require_once`),
-                `execute_interval` = VALUES(`execute_interval`),
-                `sort_order` = VALUES(`sort_order`)
+            `title` = VALUES (`title`),
+            `function` = VALUES (`function`),
+            `require_once` = VALUES (`require_once`),
+            `execute_interval` = IF(
+                ? = 1 AND `execute_interval` > 0,
+                `execute_interval`,
+                VALUES (`execute_interval`)
+            ),
+            `sort_order` = VALUES (`sort_order`)
             SQL;
 
         QueryUtils::sqlStatementThrowException($sql, [
@@ -76,6 +91,7 @@ class BackgroundServiceRegistry
             $definition->executeInterval,
             $definition->sortOrder,
             $definition->active ? 1 : 0,
+            $preservePositiveInterval ? 1 : 0,
         ], true);
     }
 
@@ -99,9 +115,11 @@ class BackgroundServiceRegistry
      * projection without duplicating the expression.
      */
     public const SELECT_WITH_LEASE_LIVE = <<<'SQL'
-        SELECT `background_services`.*,
-               (`lock_expires_at` IS NOT NULL AND `lock_expires_at` > NOW()) AS `lease_is_live`
-          FROM `background_services`
+        SELECT
+            `background_services`.*,
+            (`lock_expires_at` IS NOT NULL AND `lock_expires_at` > NOW())
+                AS `lease_is_live`
+        FROM `background_services`
         SQL;
 
     /**

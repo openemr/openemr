@@ -30,6 +30,8 @@ use OpenEMR\Billing\X125010837P;
 use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\OEGlobalsBag;
+use Symfony\Component\Filesystem\Exception\IOException;
+use Symfony\Component\Filesystem\Filesystem;
 
 class GeneratorX12Direct extends AbstractGenerator implements GeneratorInterface, GeneratorCanValidateInterface, LoggerInterface
 {
@@ -51,15 +53,25 @@ class GeneratorX12Direct extends AbstractGenerator implements GeneratorInterface
 
     /**
      * For each X12 partner, track edi counts
+     *
      * @var array
      */
     protected $edi_counts = [];
 
     /**
      * For each X12 partner, track patient segment counts
+     *
      * @var array
      */
     protected $pat_segment_counts = [];
+
+    /**
+     * For each x-12 partner, whether the subscriber of its most recent claim
+     * is the patient, for the payer that claim was generated for
+     *
+     * @var array<int|string, bool>
+     */
+    protected array $prior_self_of_insured = [];
 
     /**
      * @param mixed $action
@@ -67,7 +79,8 @@ class GeneratorX12Direct extends AbstractGenerator implements GeneratorInterface
      */
     public function __construct(
         $action,
-        protected $encounter_claim = false
+        protected $encounter_claim = false,
+        private readonly Filesystem $filesystem = new Filesystem()
     ) {
         parent::__construct($action);
     }
@@ -79,8 +92,6 @@ class GeneratorX12Direct extends AbstractGenerator implements GeneratorInterface
      *
      * We also set up a BillingClaimBatch for each x-12 partner in case
      * we have any claims to write to them in this group of claims.
-     *
-     * @param $context
      */
     public function setup(array $context)
     {
@@ -89,18 +100,18 @@ class GeneratorX12Direct extends AbstractGenerator implements GeneratorInterface
         // directories to write to for them
         $result = sqlStatement("SELECT * from x12_partners");
         while ($row = sqlFetchArray($result)) {
-            $has_dir = true;
-            if (!isset($row['x12_sftp_local_dir'])) {
+            $partnerDir = $row['x12_sftp_local_dir'];
+            if (!is_string($partnerDir)) {
                 // Local Directory not set
-                $has_dir = false;
+                $partnerDir = null;
                 $this->printToScreen(xl("No directory for X12 partner " . $row['name']));
-            } elseif (
-                isset($row['x12_sftp_local_dir']) &&
-                !is_dir($row['x12_sftp_local_dir'])
-            ) {
-                // If the local directory doesn't exist, attempt to create it
-                $has_dir = mkdir($row['x12_sftp_local_dir'], '644', true);
-                if (false === $has_dir) {
+            } elseif (!is_dir($partnerDir)) {
+                // If the local directory doesn't exist, attempt to create it.
+                // Claim files hold patient data, so other users get no access.
+                try {
+                    $this->filesystem->mkdir($partnerDir, 0750);
+                } catch (IOException) {
+                    $partnerDir = null;
                     $this->printToScreen(xl("Could not create directory for X12 partner " . $row['name']));
                 }
             }
@@ -111,8 +122,8 @@ class GeneratorX12Direct extends AbstractGenerator implements GeneratorInterface
             $batch->setBatFilename($filename);
 
             // Only set the batch file directory if we have a valid directory
-            if ($has_dir) {
-                $batch->setBatFiledir($row['x12_sftp_local_dir']);
+            if ($partnerDir !== null) {
+                $batch->setBatFiledir($partnerDir);
             }
 
             // Store the x-12 partner's data in case we need to reference it (like need the Name or something)
@@ -144,8 +155,6 @@ class GeneratorX12Direct extends AbstractGenerator implements GeneratorInterface
     /**
      * In validate-only mode, we just build the batch and print to screen,
      * the claim remains unaltered in the database.
-     *
-     * @param BillingClaim $claim
      */
     public function validateOnly(BillingClaim $claim)
     {
@@ -157,7 +166,6 @@ class GeneratorX12Direct extends AbstractGenerator implements GeneratorInterface
      * In validate-and-clear mode, we mark the claim as 'billed'
      * and build the batch file.
      *
-     * @param BillingClaim $claim
      * @return mixed
      */
     public function validateAndClear(BillingClaim $claim)
@@ -182,8 +190,6 @@ class GeneratorX12Direct extends AbstractGenerator implements GeneratorInterface
     /**
      * This is the 'normal' mode, where we validate and clear each claim,
      * and also complete it and write the batch file to the database.
-     *
-     * @param BillingClaim $claim
      */
     public function generate(BillingClaim $claim)
     {
@@ -202,7 +208,6 @@ class GeneratorX12Direct extends AbstractGenerator implements GeneratorInterface
      * uses the TR3 format which has a different claim loop than the other
      * gen_x12 function.
      *
-     * @param BillingClaim $claim
      * @return mixed
      */
     protected function updateBatchFile(BillingClaim $claim)
@@ -222,22 +227,23 @@ class GeneratorX12Direct extends AbstractGenerator implements GeneratorInterface
         $log = 'X12Direct ' . $claim->action . ' ';
         $is_last_claim = $claim->getIsLast();
         $HLCount = count($batch->getClaims());
-        if ($HLCount > 1) {
-            $idx = $HLCount - 2;
-            $prior_claim = $batch->getClaims()[$idx];
-            $priorX12ClaimSelfInsured = (
-                new Claim(
-                    $prior_claim->getPid(),
-                    $prior_claim->getEncounter(),
-                    $prior_claim->getPartner()
-                )
-                )->isSelfOfInsured($prior_claim->getPayorType() - 1);
-            if (!$priorX12ClaimSelfInsured) {
-                $patSegmentCount++;
-            }
+        $partner = $claim->getPartner();
+        $partnerKey = is_int($partner) || is_string($partner) ? $partner : '';
+        // The preceding claim's flag was worked out while that claim was being
+        // processed, so its reads were audited against its own patient.
+        if ($HLCount > 1 && !($this->prior_self_of_insured[$partnerKey] ?? true)) {
+            $patSegmentCount++;
         }
+        // Build this claim for the payer it's generated for; that payer is at
+        // index 0, so its subscriber relationship is the one this claim's
+        // hierarchy uses. The next claim for this partner reads it.
+        $this->prior_self_of_insured[$partnerKey] = (new Claim(
+            $claim->getPid(),
+            $claim->getEncounter(),
+            $partner,
+            $claim->getSelectedPayerId()
+        ))->isSelfOfInsured(0);
 
-        //$is_self_of_insured = $claim->isSelfOfInsured();
         $segs = explode("~\n", (string) X125010837P::genX12837P(
             $claim->getPid(),
             $claim->getEncounter(),
@@ -247,7 +253,8 @@ class GeneratorX12Direct extends AbstractGenerator implements GeneratorInterface
             $is_last_claim,
             $HLCount,
             $edicount,
-            $patSegmentCount
+            $patSegmentCount,
+            $claim->getSelectedPayerId()
         ));
         // edi count is passed by reference and incremented in the genX12837P function, and we need to set it back here
         $this->edi_counts[$claim->getPartner()] = $edicount;
@@ -266,8 +273,6 @@ class GeneratorX12Direct extends AbstractGenerator implements GeneratorInterface
      * by AbstractGenerator's complete() method.
      *
      * We call finish with a closure that
-     *
-     * @param array $context
      */
     public function completeToFile(array $context)
     {
@@ -333,9 +338,6 @@ class GeneratorX12Direct extends AbstractGenerator implements GeneratorInterface
      * This uses the generator's 'action' attribute to decide whether
      * to generate the edi file or not. If we're in NORMAL mode, generate the
      * file.
-     *
-     * @param array $context
-     * @param callable $callback
      */
     protected function finish(array $context, callable $callback)
     {

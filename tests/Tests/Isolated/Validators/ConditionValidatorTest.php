@@ -16,10 +16,9 @@ declare(strict_types=1);
 namespace OpenEMR\Tests\Isolated\Validators;
 
 use OpenEMR\Validators\BaseValidator;
-use OpenEMR\Validators\ConditionValidator;
 use PHPUnit\Framework\TestCase;
 
-class ConditionValidatorTest extends TestCase
+final class ConditionValidatorTest extends TestCase
 {
     private ConditionValidatorStub $validator;
 
@@ -198,20 +197,5 @@ class ConditionValidatorTest extends TestCase
         $result = $this->validator->validate($invalidData, BaseValidator::DATABASE_UPDATE_CONTEXT);
 
         $this->assertFalse($result->isValid(), 'Invalid UUID format should fail validation');
-    }
-}
-
-/**
- * Test stub that overrides database-dependent methods
- */
-class ConditionValidatorStub extends ConditionValidator
-{
-    /**
-     * Override validateId to avoid database calls
-     */
-    public static function validateId($field, $table, $lookupId, $isUuid = false): bool
-    {
-        // For testing purposes, assume all IDs are valid
-        return true;
     }
 }

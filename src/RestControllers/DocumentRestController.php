@@ -1,8 +1,6 @@
 <?php
 
 /**
- * DocumentRestController
- *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
  * @author    Matthew Vita <matthewvita48@gmail.com>
@@ -252,7 +250,7 @@ class DocumentRestController
             ? $storedFilename
             : 'document';
         $downloadName = basename($storedName);
-        if ($downloadName === '' || $downloadName === '.' || $downloadName === '..') {
+        if (in_array($downloadName, ['', '.', '..'], true)) {
             $downloadName = 'document';
         }
 
