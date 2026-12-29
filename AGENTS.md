@@ -933,6 +933,11 @@ inside prose, such as a BSD notice kept with ported code. An untagged line
 counts as a header credit only when it starts its comment or follows a blank
 line, a tag, or another copyright line.
 
+The `Dependency Licenses` check covers the Composer and npm packages OpenEMR
+ships. Each needs a GPL-3.0-compatible license that `.licensed.yml` allows. See
+[`tools/licensed/README.md`](tools/licensed/README.md) before you add a
+dependency or when the check fails.
+
 ## Common Gotchas
 
 - Multiple template engines: check extension (.twig, .html, .php)
