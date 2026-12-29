@@ -20,6 +20,7 @@ use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\CodeTypes\CodeTypeRegistry;
 use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Session\SessionWrapperFactory;
+use OpenEMR\Common\Utils\CsvRowReader;
 use OpenEMR\Core\Header;
 
 if (!AclMain::aclCheckCore('admin', 'super')) {
@@ -83,10 +84,9 @@ if (!empty($_POST['bn_upload'])) {
       // 1 - Code type, e.g. IPPF2
       // 2 - Code
       //
-        while (!feof($fhcsv)) {
+        foreach (CsvRowReader::rows($fhcsv, 1024) as $acsv) {
             $codecount = 0;
             $tmp = '';
-            $acsv = fgetcsv($fhcsv, 1024);
             if (count($acsv) < 3) {
                 continue;
             }

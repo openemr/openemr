@@ -21,6 +21,7 @@ use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Http\CurrentRequest;
 use OpenEMR\Common\Session\SessionWrapperFactory;
+use OpenEMR\Common\Utils\CsvRowReader;
 use OpenEMR\Core\Header;
 use OpenEMR\Core\OEGlobalsBag;
 
@@ -195,8 +196,7 @@ $EXPORT_FILE = OEGlobalsBag::getInstance()->getString('temporary_files_dir') . "
                                     //   2: Result Code : mapped to procedure_code of result type
                                     //   3: Result Name : mapped to name of result type
                                     //
-                                    while (!feof($fhcsv)) {
-                                            $acsv = fgetcsv($fhcsv, 4096);
+                                    foreach (CsvRowReader::rows($fhcsv, 4096) as $acsv) {
                                         if (count($acsv) < 4 || $acsv[0] == "Order Code") {
                                             continue;
                                         }
@@ -283,8 +283,7 @@ $EXPORT_FILE = OEGlobalsBag::getInstance()->getString('temporary_files_dir') . "
                                     //
                                     $seq = 0;
                                     $last_code = '';
-                                    while (!feof($fhcsv)) {
-                                        $acsv = fgetcsv($fhcsv, 4096);
+                                    foreach (CsvRowReader::rows($fhcsv, 4096) as $acsv) {
                                         if (count($acsv) < 7 || $acsv[4] == "Required") {
                                             continue;
                                         }
@@ -355,8 +354,7 @@ $EXPORT_FILE = OEGlobalsBag::getInstance()->getString('temporary_files_dir') . "
                                     //   2: Option1 (option text)
                                     //   3: Optioncode (the row is duplicated for each possible value)
                                     //
-                                    while (!feof($fhcsv)) {
-                                        $acsv = fgetcsv($fhcsv, 4096);
+                                    foreach (CsvRowReader::rows($fhcsv, 4096) as $acsv) {
                                         if (count($acsv) < 4 || ($acsv[0] == "OBXCode")) {
                                             continue;
                                         }
@@ -409,8 +407,7 @@ $EXPORT_FILE = OEGlobalsBag::getInstance()->getString('temporary_files_dir') . "
                                     //   2: Result Code   : ignored (will cause multiple occurrences of the same order code)
                                     //   3: Result Name   : ignored
                                     //
-                                    while (!feof($fhcsv)) {
-                                            $acsv = fgetcsv($fhcsv, 4096);
+                                    foreach (CsvRowReader::rows($fhcsv, 4096) as $acsv) {
                                             $ordercode = trim((string) $acsv[0]);
                                         if (count($acsv) < 2 || $ordercode === "Order Code") {
                                             continue;
@@ -462,8 +459,7 @@ $EXPORT_FILE = OEGlobalsBag::getInstance()->getString('temporary_files_dir') . "
                                     //
                                     $seq = 0;
                                     $last_code = '';
-                                    while (!feof($fhcsv)) {
-                                        $acsv = fgetcsv($fhcsv, 4096);
+                                    foreach (CsvRowReader::rows($fhcsv, 4096) as $acsv) {
                                         if (count($acsv) < 5 || ($acsv[3] !== "false" && $acsv[3] !== "true")) {
                                             continue;
                                         }
