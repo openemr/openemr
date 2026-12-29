@@ -123,38 +123,16 @@ final readonly class DatabaseConnectionOptions
      *
      * @param string $siteDir Site directory path (e.g., OE_SITE_DIR)
      */
-    /**
-     * Drop the cached copy after sqlconf.php is rewritten.
-     *
-     * The installer writes that file, then Gacl opens a connection from it.
-     * A copy cached before the write would keep the previous password.
-     */
-    public static function forgetSite(string $siteDir): void
-    {
-        $sites = &self::sites();
-        unset($sites[$siteDir]);
-    }
-
     public static function forSite(
         string $siteDir,
     ): self {
-        $sites = &self::sites();
+        /** @var array<string, self> $bySite */
+        static $bySite = [];
 
-        return $sites[$siteDir] ??= self::fromSqlconf(
+        return $bySite[$siteDir] ??= self::fromSqlconf(
             self::loadSqlconf($siteDir),
             self::inferSslPaths($siteDir),
         );
-    }
-
-    /**
-     * @return array<string, self>
-     */
-    private static function &sites(): array
-    {
-        /** @var array<string, self> $sites */
-        static $sites = [];
-
-        return $sites;
     }
 
     /**
