@@ -223,6 +223,8 @@ class EventAuditLogger implements AuditLoggerInterface
     /** @var ?positive-int */
     private ?int $requestPatientId = null;
 
+    private ?AuditCrypto $auditCrypto = null;
+
     /**
      * Attribute this request's patient-record SQL events to $pid instead of
      * the session's open chart. Entry points that act on a patient other than

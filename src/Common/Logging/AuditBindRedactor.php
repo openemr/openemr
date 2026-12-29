@@ -128,8 +128,9 @@ final class AuditBindRedactor
             } else {
                 try {
                     $decrypted = $crypto->decryptFromDatabase($payload);
-                    if ($decrypted !== '' && $decrypted !== $payload && self::isSsnShape($decrypted)) {
-                        $out .= $decrypted;
+                    $prefix = 'audit-ssn:';
+                    if ($decrypted !== '' && $decrypted !== $payload && str_starts_with($decrypted, $prefix)) {
+                        $out .= substr($decrypted, strlen($prefix));
                     } else {
                         $out .= '[redacted]';
                     }
@@ -525,6 +526,16 @@ final class AuditBindRedactor
                     $i++;
                     continue;
                 }
+                if (in_array($two, ['<=', '>='], true)) {
+                    $items[] = ['kind' => 'op', 'text' => $two, 'tokenIndex' => $tokenIndex, 'bindIndex' => -1];
+                    $i += 2;
+                    continue;
+                }
+                if (in_array($ch, ['<', '>'], true)) {
+                    $items[] = ['kind' => 'op', 'text' => $ch, 'tokenIndex' => $tokenIndex, 'bindIndex' => -1];
+                    $i++;
+                    continue;
+                }
                 $items[] = ['kind' => 'sym', 'text' => $ch, 'tokenIndex' => $tokenIndex, 'bindIndex' => -1];
                 $i++;
             }
@@ -556,18 +567,49 @@ final class AuditBindRedactor
                             $sensitiveBinds[$val['bindIndex']] = true;
                         } elseif ($val['kind'] === 'lit') {
                             $sensitiveLiterals[$val['tokenIndex']] = true;
+                        } else {
+                            $scan = $next + 1;
+                            if ($scan < $count && $items[$scan]['kind'] === 'ident' && $scan + 1 < $count && $items[$scan + 1]['text'] === '(') {
+                                $scan++;
+                            }
+                            if ($scan < $count && $items[$scan]['text'] === '(') {
+                                $depth = 0;
+                                for ($k = $scan; $k < $count; $k++) {
+                                    if ($items[$k]['text'] === '(') {
+                                        $depth++;
+                                    } elseif ($items[$k]['text'] === ')') {
+                                        $depth--;
+                                        if ($depth <= 0) {
+                                            break;
+                                        }
+                                    } elseif ($items[$k]['kind'] === 'qmark') {
+                                        $sensitiveBinds[$items[$k]['bindIndex']] = true;
+                                    } elseif ($items[$k]['kind'] === 'lit') {
+                                        $sensitiveLiterals[$items[$k]['tokenIndex']] = true;
+                                    }
+                                }
+                            }
                         }
                     } elseif ($op['kind'] === 'ident' && $op['text'] === 'between' && $next + 1 < $count) {
                         $seenAnd = false;
+                        $betweenDepth = 0;
                         for ($k = $next + 1; $k < $count; $k++) {
-                            if ($items[$k]['kind'] === 'ident' && $items[$k]['text'] === 'and') {
+                            if ($items[$k]['text'] === '(') {
+                                $betweenDepth++;
+                            } elseif ($items[$k]['text'] === ')') {
+                                $betweenDepth--;
+                                if ($betweenDepth < 0) {
+                                    break;
+                                }
+                            }
+                            if ($betweenDepth === 0 && $items[$k]['kind'] === 'ident' && $items[$k]['text'] === 'and') {
                                 if ($seenAnd) {
                                     break;
                                 }
                                 $seenAnd = true;
                                 continue;
                             }
-                            if ($seenAnd && $items[$k]['kind'] === 'ident' && in_array($items[$k]['text'], ['and', 'or', 'order', 'limit', 'group'], true)) {
+                            if ($betweenDepth === 0 && $seenAnd && $items[$k]['kind'] === 'ident' && in_array($items[$k]['text'], ['or', 'order', 'limit', 'group'], true)) {
                                 break;
                             }
                             if ($items[$k]['kind'] === 'qmark') {
@@ -575,7 +617,10 @@ final class AuditBindRedactor
                             } elseif ($items[$k]['kind'] === 'lit') {
                                 $sensitiveLiterals[$items[$k]['tokenIndex']] = true;
                             }
-                            if ($seenAnd && ($items[$k]['kind'] === 'qmark' || $items[$k]['kind'] === 'lit')) {
+                            if ($betweenDepth === 0 && ($items[$k]['text'] === ';' || $items[$k]['text'] === ',')) {
+                                break;
+                            }
+                            if ($betweenDepth === 0 && $items[$k]['kind'] === 'ident' && in_array($items[$k]['text'], ['having', 'where', 'set', 'union', 'on'], true)) {
                                 break;
                             }
                         }
@@ -589,7 +634,7 @@ final class AuditBindRedactor
                                 if ($depth <= 0) {
                                     break;
                                 }
-                            } elseif ($depth === 1) {
+                            } elseif ($depth >= 1) {
                                 if ($items[$k]['kind'] === 'qmark') {
                                     $sensitiveBinds[$items[$k]['bindIndex']] = true;
                                 } elseif ($items[$k]['kind'] === 'lit') {
@@ -603,6 +648,9 @@ final class AuditBindRedactor
 
             // Pattern C: INSERT/REPLACE [INTO] tbl (col1, ss, ...) VALUES (?, ?, ...)
             if ($item['kind'] === 'ident' && in_array($item['text'], ['insert', 'replace'], true)) {
+                if ($i + 1 < $count && $items[$i + 1]['text'] === '(') {
+                    continue;
+                }
                 $k = $i + 1;
                 while ($k < $count && $items[$k]['text'] !== '(' && $items[$k]['text'] !== 'values' && $items[$k]['text'] !== 'set' && $items[$k]['text'] !== ';') {
                     $k++;
@@ -642,21 +690,59 @@ final class AuditBindRedactor
                 if ($insertSelect) {
                     $valSlot = 0;
                     $depth = 0;
+                    $sawStar = false;
+                    $inSelectList = true;
                     while ($k < $count && $items[$k]['text'] !== ';') {
-                        if ($items[$k]['kind'] === 'ident' && $items[$k]['text'] === 'from' && $depth === 0) {
-                            break;
+                        $current = $items[$k];
+                        if ($depth === 0 && $current['kind'] === 'ident') {
+                            $word = $current['text'];
+                            $following = $k + 1 < $count ? $items[$k + 1]['text'] : '';
+                            if ($word === 'returning' || ($word === 'on' && $following === 'duplicate')) {
+                                break;
+                            }
+                            if ($word === 'union') {
+                                $valSlot = 0;
+                                $sawStar = false;
+                                $inSelectList = true;
+                                $k++;
+                                while ($k < $count) {
+                                    $unionPart = $items[$k];
+                                    $skipPart = $unionPart['text'] === '('
+                                        || ($unionPart['kind'] === 'ident' && in_array($unionPart['text'], ['all', 'distinct'], true));
+                                    if (!$skipPart) {
+                                        break;
+                                    }
+                                    $k++;
+                                }
+                                if ($k < $count && $items[$k]['kind'] === 'ident' && $items[$k]['text'] === 'select') {
+                                    $k++;
+                                }
+                                continue;
+                            }
+                            if (in_array($word, ['from', 'where', 'order', 'limit', 'having', 'group'], true)) {
+                                $inSelectList = false;
+                            }
                         }
-                        if ($items[$k]['text'] === '(') {
+                        if ($current['text'] === '(') {
                             $depth++;
-                        } elseif ($items[$k]['text'] === ')') {
-                            $depth--;
-                        } elseif ($depth === 0 && $items[$k]['text'] === ',') {
-                            $valSlot++;
-                        } elseif (isset($colSlots[$valSlot])) {
-                            if ($items[$k]['kind'] === 'qmark') {
-                                $sensitiveBinds[$items[$k]['bindIndex']] = true;
-                            } elseif ($items[$k]['kind'] === 'lit') {
-                                $sensitiveLiterals[$items[$k]['tokenIndex']] = true;
+                        } elseif ($current['text'] === ')') {
+                            if ($depth > 0) {
+                                $depth--;
+                            }
+                        } elseif ($inSelectList) {
+                            if ($depth === 0 && $current['text'] === ',') {
+                                $valSlot++;
+                            } elseif ($depth === 0 && $current['text'] === '*') {
+                                $prev = $items[$k - 1];
+                                if ($prev['text'] === ',' || $prev['text'] === '.' || ($prev['kind'] === 'ident' && in_array($prev['text'], ['select', 'distinct', 'all'], true))) {
+                                    $sawStar = true;
+                                }
+                            } elseif (isset($colSlots[$valSlot]) || $sawStar) {
+                                if ($current['kind'] === 'qmark') {
+                                    $sensitiveBinds[$current['bindIndex']] = true;
+                                } elseif ($current['kind'] === 'lit') {
+                                    $sensitiveLiterals[$current['tokenIndex']] = true;
+                                }
                             }
                         }
                         $k++;
@@ -749,7 +835,7 @@ final class AuditBindRedactor
             }
 
             $out .= Preg::replaceCallbackStrictGroups(
-                '/\b(' . self::SSN_CORE . ')\b/',
+                '/(?<![\w.])(\d{9})(?![\w.])/',
                 /**
                  * @param array<int|string, string> $match
                  */
@@ -842,11 +928,12 @@ final class AuditBindRedactor
     private static function encryptToken(string $plain, ?CryptoInterface $crypto, ?LoggerInterface $logger): string
     {
         $plain = self::ssnText($plain);
-        if ($crypto === null) {
+        if ($crypto === null || $plain === '') {
             return '[redacted]';
         }
+        $payload = 'audit-ssn:' . $plain;
         try {
-            $cipher = $crypto->encryptForDatabase($plain);
+            $cipher = $crypto->encryptForDatabase($payload);
         } catch (CryptoGenException $cryptoGenException) {
             $logger?->error('Could not encrypt a social security number for the audit comment', [
                 'exception' => $cryptoGenException,
@@ -854,7 +941,7 @@ final class AuditBindRedactor
 
             return '[redacted]';
         }
-        if ($cipher === '' || $cipher === $plain) {
+        if ($cipher === '' || $cipher === $plain || $cipher === $payload) {
             $logger?->error('Could not encrypt a social security number for the audit comment');
 
             return '[redacted]';
