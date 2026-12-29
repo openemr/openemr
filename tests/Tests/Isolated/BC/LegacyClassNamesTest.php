@@ -16,8 +16,10 @@ namespace OpenEMR\Tests\Isolated\BC;
 
 use OpenEMR\BC\Deprecation;
 use OpenEMR\BC\DeprecationMode;
+use OpenEMR\BC\LegacyClassNames;
 use OpenEMR\Common\Http\OeHttpResponse;
 use PdfLabel;
+use PHPUnit\Framework\Attributes\RunInSeparateProcess;
 use PHPUnit\Framework\TestCase;
 
 final class LegacyClassNamesTest extends TestCase
@@ -54,11 +56,41 @@ final class LegacyClassNamesTest extends TestCase
         self::assertTrue(is_a(self::unresolved('PDF_Label'), PdfLabel::class, true));
     }
 
+    /**
+     * On a case-sensitive filesystem, Composer finds a PSR-4 file only under
+     * the exact spelling. The stand-in loader below does the same, so the
+     * test behaves alike on any filesystem.
+     */
+    #[RunInSeparateProcess]
     public function testOldCaseLoadsTheClassWithoutDeprecation(): void
     {
         // Split so tooling doesn't rewrite the old spelling as a class constant.
         $oldName = 'OpenEMR\\Common\\Http\\' . 'oeHttpResponse';
-        self::assertTrue(class_exists(self::unresolved($oldName)));
+        $loaders = spl_autoload_functions();
+        foreach ($loaders as $loader) {
+            spl_autoload_unregister($loader);
+        }
+        spl_autoload_register(static function (string $class) use ($loaders): void {
+            if ($class !== OeHttpResponse::class) {
+                return;
+            }
+            foreach ($loaders as $loader) {
+                $loader($class);
+            }
+        });
+        spl_autoload_register(LegacyClassNames::load(...));
+        try {
+            $exists = class_exists(self::unresolved($oldName));
+        } finally {
+            foreach (spl_autoload_functions() as $loader) {
+                spl_autoload_unregister($loader);
+            }
+            foreach ($loaders as $loader) {
+                spl_autoload_register($loader);
+            }
+        }
+
+        self::assertTrue($exists);
         self::assertTrue(is_a(self::unresolved($oldName), OeHttpResponse::class, true));
     }
 

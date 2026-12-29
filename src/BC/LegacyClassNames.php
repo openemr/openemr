@@ -72,10 +72,18 @@ final class LegacyClassNames
     public static function load(string $class): void
     {
         foreach (self::RECASED as $new) {
-            if (strcasecmp($class, $new) === 0) {
-                class_exists($new);
+            if (strcasecmp($class, $new) !== 0) {
+                continue;
+            }
+            // The new spelling missed too; there is nothing else to try.
+            if ($class === $new) {
                 return;
             }
+            // class_exists() can't load the new spelling from here: PHP guards
+            // against recursive autoloading by the lowercased name, which both
+            // spellings share. spl_autoload_call() runs the loaders directly.
+            spl_autoload_call($new);
+            return;
         }
         foreach (self::RENAMED as $new => $old) {
             if (strcasecmp($class, $old) !== 0) {
