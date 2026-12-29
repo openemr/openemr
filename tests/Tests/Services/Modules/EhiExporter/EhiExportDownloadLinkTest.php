@@ -18,6 +18,7 @@ use Composer\Autoload\ClassLoader;
 use Document;
 use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Session\SessionWrapperFactory;
+use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Modules\EhiExporter\Bootstrap;
 use OpenEMR\Modules\EhiExporter\Models\EhiExportJob;
 use OpenEMR\Modules\EhiExporter\Models\EhiExportJobTask;
@@ -33,10 +34,16 @@ final class EhiExportDownloadLinkTest extends TestCase
     private const ROOT = __DIR__ . '/../../../../..';
     private const MODULE = self::ROOT . '/interface/modules/custom_modules/oe-module-ehi-exporter';
 
+    private const SCHEMA = '/docs/openemr.openemr.xml';
+    private const META = '/schemaspy/schemas/openemr.meta.xml';
+
     /** @var array{int, int}|null the root category's rght and the category sequence, if this test installed the module */
     private static ?array $installedOver = null;
+    private static ?int $createdCategory = null;
+    private static string $schemaDir = '';
 
     private mixed $savedUserId = null;
+    private mixed $savedStorage = null;
     private int $pid = 0;
     private int $jobId = 0;
     private ?int $documentId = null;
@@ -48,9 +55,21 @@ final class EhiExportDownloadLinkTest extends TestCase
         self::assertInstanceOf(ClassLoader::class, $loader);
         $loader->addPsr4('OpenEMR\\Modules\\EhiExporter\\', self::MODULE . '/src/');
 
+        // A schema without relations keeps the export away from tables that other tests leave behind.
+        self::$schemaDir = sys_get_temp_dir() . '/ehi-link-' . bin2hex(random_bytes(6));
+        mkdir(self::$schemaDir . '/docs', 0700, true);
+        mkdir(self::$schemaDir . '/schemaspy/schemas', 0700, true);
+        file_put_contents(
+            self::$schemaDir . self::SCHEMA,
+            '<database><tables><table name="patient_data"><column name="pid"/>'
+            . '<primaryKey column="id" sequenceNumberInPK="1"/></table></tables></database>'
+        );
+        file_put_contents(self::$schemaDir . self::META, '<schemaMeta><tables/></schemaMeta>');
+
         if (QueryUtils::existsTable('ehi_export_job')) {
             return;
         }
+        $categoryExisted = self::category() !== 0;
         self::$installedOver = [
             self::number("SELECT rght AS n FROM categories WHERE name = 'Categories'"),
             self::number('SELECT id AS n FROM categories_seq'),
@@ -60,10 +79,21 @@ final class EhiExportDownloadLinkTest extends TestCase
             ->setThrowExceptionOnError(true)
             ->upgradeFromSqlFile('table.sql', self::MODULE);
         QueryUtils::clearSchemaCache();
+        if (!$categoryExisted) {
+            self::$createdCategory = self::category();
+        }
     }
 
     public static function tearDownAfterClass(): void
     {
+        if (self::$schemaDir !== '') {
+            unlink(self::$schemaDir . self::SCHEMA);
+            unlink(self::$schemaDir . self::META);
+            foreach (['/docs', '/schemaspy/schemas', '/schemaspy', ''] as $dir) {
+                rmdir(self::$schemaDir . $dir);
+            }
+            self::$schemaDir = '';
+        }
         if (self::$installedOver === null) {
             return;
         }
@@ -71,9 +101,15 @@ final class EhiExportDownloadLinkTest extends TestCase
             'DROP TABLE IF EXISTS ehi_export_job_task_patients, ehi_export_job_tasks, ehi_export_job_patients, ehi_export_job'
         );
         QueryUtils::clearSchemaCache();
-        QueryUtils::sqlStatementThrowException('DELETE FROM categories WHERE name = ?', [EhiExporter::EHI_DOCUMENT_CATEGORY]);
-        QueryUtils::sqlStatementThrowException("UPDATE categories SET rght = ? WHERE name = 'Categories'", [self::$installedOver[0]]);
-        QueryUtils::sqlStatementThrowException('UPDATE categories_seq SET id = ?', [self::$installedOver[1]]);
+        if (self::$createdCategory !== null) {
+            QueryUtils::sqlStatementThrowException('DELETE FROM categories WHERE id = ?', [self::$createdCategory]);
+            QueryUtils::sqlStatementThrowException(
+                "UPDATE categories SET rght = ? WHERE name = 'Categories'",
+                [self::$installedOver[0]]
+            );
+            QueryUtils::sqlStatementThrowException('UPDATE categories_seq SET id = ?', [self::$installedOver[1]]);
+            self::$createdCategory = null;
+        }
         self::$installedOver = null;
     }
 
@@ -82,6 +118,10 @@ final class EhiExportDownloadLinkTest extends TestCase
         $session = SessionWrapperFactory::getInstance()->getActiveSession();
         $this->savedUserId = $session->get('authUserID');
         $session->set('authUserID', 1);
+        // Teardown removes the zip from the filesystem.
+        $globals = OEGlobalsBag::getInstance();
+        $this->savedStorage = $globals->get('document_storage_method');
+        $globals->set('document_storage_method', Document::STORAGE_METHOD_FILESYSTEM);
 
         $this->pid = self::number('SELECT COALESCE(MAX(pid), 0) + 1 AS n FROM patient_data');
         QueryUtils::sqlStatementThrowException(
@@ -104,6 +144,7 @@ final class EhiExportDownloadLinkTest extends TestCase
             }
         }
 
+        OEGlobalsBag::getInstance()->set('document_storage_method', $this->savedStorage);
         $session = SessionWrapperFactory::getInstance()->getActiveSession();
         if ($this->savedUserId === null) {
             $session->remove('authUserID');
@@ -115,7 +156,7 @@ final class EhiExportDownloadLinkTest extends TestCase
     public function testDownloadLinkCarriesThePatientIdTheDocumentIsStoredUnder(): void
     {
         $exporter = new EhiExporter(
-            self::ROOT . '/Documentation/EHI_Export',
+            self::$schemaDir,
             (new Bootstrap(new EventDispatcher()))->getTwig(),
             new NullLogger()
         );
@@ -146,6 +187,14 @@ final class EhiExportDownloadLinkTest extends TestCase
             // C_Document::retrieve_action() refuses a link without digits here or with another id.
             $this->assertSame((string) $stored, $params['patient_id'] ?? null);
         }
+    }
+
+    private static function category(): int
+    {
+        return self::number(
+            'SELECT COALESCE(MAX(id), 0) AS n FROM categories WHERE name = ?',
+            [EhiExporter::EHI_DOCUMENT_CATEGORY]
+        );
     }
 
     /** @param list<mixed> $binds */
