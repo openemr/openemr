@@ -867,6 +867,8 @@ class FhirPatientService extends FhirServiceBase implements IFhirExportableResou
                 }
                 $addressPeriod = UtilsService::getPeriodTimestamps($address->getPeriod());
                 if (empty($addressPeriod['end'])) {
+                    // a current address is kept, so remember its open period to stop later expired ones replacing it
+                    $mostRecentPeriods = $addressPeriod;
                     $activeAddress = $address;
                 } elseif (!empty($mostRecentPeriods['end']) && $addressPeriod['end'] > $mostRecentPeriods['end']) {
                     // if our current period is more recent than our most recent address we want to grab that one
