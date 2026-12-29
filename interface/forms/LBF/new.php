@@ -14,7 +14,6 @@
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
-use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Billing\FeeSheet;
 use OpenEMR\Billing\FeeSheetHtml;
 use OpenEMR\Common\Acl\AccessDeniedHelper;
@@ -23,14 +22,10 @@ use OpenEMR\Common\CodeTypes\CodeTypeRegistry;
 use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Database\LayoutColumnUpdate;
 use OpenEMR\Common\Database\QueryUtils;
-use OpenEMR\Common\Database\SqlQueryException;
-use OpenEMR\Common\ESign\SignatureWriteLock;
 use OpenEMR\Common\Forms\CoreFormToPortalUtility;
 use OpenEMR\Common\Forms\EncounterFormAccess;
 use OpenEMR\Common\Http\CurrentRequest;
-use OpenEMR\Common\Http\InputString;
 use OpenEMR\Common\Http\QueryString;
-use OpenEMR\Common\Http\CurrentRequest;
 use OpenEMR\Common\Layouts\LayoutsUtils;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\Header;
@@ -38,9 +33,7 @@ use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Services\CodeTypesService;
 use OpenEMR\Services\EmployerService;
 use OpenEMR\Services\FormService;
-use OpenEMR\Services\LBF\Controller\GenerateController;
-use OpenEMR\Services\LBF\LayoutCatalog;
-use OpenEMR\Services\LBF\Queries;
+use OpenEMR\Services\LBF\ParagraphSave;
 
 // block of code to securely support use by the patient portal
 // Need access to classes, so run autoloader now instead of in globals.php.
@@ -259,59 +252,13 @@ $saveRequested =
     !empty($_POST['bn_save_continue']) ||
     !empty($_POST['bn_save_checkout']) ||
     !empty($_POST['bn_save_close']);
-$statementField = '';
-$statementLookupFailed = false;
-$rejectedStatementTexts = [];
-$statementKept = false;
-$openedStatementField = '';
-if ($saveRequested) {
-    $openedStatementPosted = \OpenEMR\Common\Http\CurrentRequest::get()->request->all()['form_statement_field'] ?? null;
-    $openedStatementField = is_string($openedStatementPosted) ? $openedStatementPosted : '';
-}
-$layoutLockHeld = false;
-$layoutLockName = '';
-if ($saveRequested && $formid && is_string($formname)) {
-    $layoutLockName = LayoutCatalog::layoutLockName($formname);
-    try {
-        $layoutLockHeld = (new Queries())->acquireLock($layoutLockName);
-    } catch (SqlQueryException $layoutLockError) {
-        ServiceContainer::getLogger()->error('Could not lock the LBF layout before saving the form', [
-            'exception' => $layoutLockError,
-        ]);
-        $layoutLockHeld = false;
-    }
-    if (!$layoutLockHeld) {
-        $statementLookupFailed = true;
-        $alertmsg = xl('Could not check the statement paragraph, so this form was not saved. Try again.');
-    }
-}
-if ($saveRequested && !$statementLookupFailed && $formid && is_string($formname)) {
-    try {
-        $statementField = (new LayoutCatalog())->protectedParagraphField($formname);
-    } catch (\InvalidArgumentException) {
-        $statementField = '';
-    } catch (SqlQueryException $statementLookupError) {
-        ServiceContainer::getLogger()->error('Could not check statement paragraph field before saving LBF form', [
-            'exception' => $statementLookupError,
-        ]);
-        $statementLookupFailed = true;
-        $alertmsg = xl('Could not check the statement paragraph, so this form was not saved. Try again.');
-    }
-    if ($statementLookupFailed && $layoutLockHeld) {
-        try {
-            (new Queries())->releaseLock($layoutLockName);
-        } catch (SqlQueryException $layoutUnlockError) {
-            ServiceContainer::getLogger()->error('Could not release the LBF layout lock.', [
-                'exception' => $layoutUnlockError,
-            ]);
-        }
-        $layoutLockHeld = false;
-    }
+$paragraphForm = new ParagraphSave();
+$paragraphForm->begin($saveRequested, $formid, $formname);
+if ($paragraphForm->error !== '') {
+    $alertmsg = $paragraphForm->error;
 }
 
-if ($saveRequested && !$statementLookupFailed) {
-    $statementLocked = false;
-    $statementLockId = 0;
+if ($saveRequested && !$paragraphForm->lookupFailed) {
     try {
         $columnRows = QueryUtils::fetchRecords(
             "SELECT field_id, source, data_type FROM layout_options "
@@ -350,32 +297,7 @@ if ($saveRequested && !$statementLookupFailed) {
 
         $my_form_id = $formid ?: $newid;
 
-        $statementKept = false;
-        $rejectedStatementTexts = [];
-        if ($formid && ($statementField !== '' || $openedStatementField !== '')) {
-            // The generator and a signature lock forms.id. form_id is the
-            // layout row, and locking that does not exclude the other save.
-            $formsRow = QueryUtils::querySingleRow(
-                <<<'SQL'
-                SELECT id
-                FROM forms
-                WHERE
-                    form_id = ?
-                    AND formdir = ?
-                    AND deleted = 0
-                SQL,
-                [$my_form_id, $formname]
-            );
-            $formsId = is_array($formsRow) ? ($formsRow['id'] ?? null) : null;
-            if (is_int($formsId)) {
-                $statementLockId = $formsId;
-            } elseif (is_string($formsId) && ctype_digit($formsId)) {
-                $statementLockId = (int) $formsId;
-            }
-            if ($statementLockId > 0) {
-                $statementLocked = SignatureWriteLock::acquire('forms', $statementLockId);
-            }
-        }
+        $paragraphForm->lock($formid, $my_form_id, $formname);
 
         // If there is an issue ID, update it in the forms table entry.
         if (isset($_POST['form_issue_id'])) {
@@ -461,89 +383,8 @@ if ($saveRequested && !$statementLookupFailed) {
             }
 
         // It's a normal form field, save to lbf_data.
-        // Generation may have written the previous destination after this
-        // form opened. Leave that stored text when it no longer matches
-        // the copy the editor loaded.
-            if (
-                $formid
-                && $openedStatementField !== ''
-                && $field_id === $openedStatementField
-                && $openedStatementField !== $statementField
-            ) {
-                $openedStored = '';
-                $openedRow = QueryUtils::querySingleRow(
-                    <<<'SQL'
-                    SELECT field_value
-                    FROM lbf_data
-                    WHERE
-                        form_id = ?
-                        AND field_id = ?
-                    SQL,
-                    [$formid, $field_id]
-                );
-                if (is_array($openedRow)) {
-                    $rawOpened = $openedRow['field_value'] ?? '';
-                    $openedStored = is_scalar($rawOpened) ? (string) $rawOpened : '';
-                }
-                $rawOpenedBaseline = \OpenEMR\Common\Http\CurrentRequest::get()->request->all()['form_statement_baseline'] ?? null;
-                $openedBaseline = is_string($rawOpenedBaseline) ? $rawOpenedBaseline : '';
-                if (
-                    !$statementLocked
-                    || !GenerateController::paragraphIsCurrent(
-                        $openedBaseline,
-                        (int) $my_form_id,
-                        $openedStatementField,
-                        $openedStored
-                    )
-                ) {
-                    $statementKept = true;
-                    $rejectedStatementTexts[$field_id] = is_scalar($value) ? (string) $value : '';
-                    continue;
-                }
-            }
-        // A statement paragraph opened before generate ran must not replace that text,
-        // including when the configured destination switched after this form opened.
-            if (
-                $formid
-                && $field_id === $statementField
-                && $statementField !== ''
-            ) {
-                $storedText = '';
-                $storedRow = QueryUtils::querySingleRow(
-                    <<<'SQL'
-                    SELECT field_value
-                    FROM lbf_data
-                    WHERE
-                        form_id = ?
-                        AND field_id = ?
-                    SQL,
-                    [$formid, $field_id]
-                );
-                if (is_array($storedRow)) {
-                    $rawStored = $storedRow['field_value'] ?? '';
-                    $storedText = is_scalar($rawStored) ? (string) $rawStored : '';
-                }
-                $rawPostedBaseline = CurrentRequest::get()->request->all()['form_statement_baseline'] ?? null;
-                $postedBaseline = is_string($rawPostedBaseline) ? $rawPostedBaseline : '';
-                $postedText = is_scalar($value) ? (string) $value : '';
-                $destinationSwitched = $openedStatementField !== '' && $openedStatementField !== $statementField;
-                if ($postedText === $storedText) {
-                    $staleDestination = false;
-                } elseif ($destinationSwitched) {
-                    $staleDestination = $storedText !== '';
-                } else {
-                    $staleDestination = !GenerateController::paragraphIsCurrent(
-                        $postedBaseline,
-                        (int) $my_form_id,
-                        $statementField,
-                        $storedText
-                    );
-                }
-                if (!$statementLocked || $staleDestination) {
-                    $statementKept = true;
-                    $rejectedStatementTexts[$field_id] = is_scalar($value) ? (string) $value : '';
-                    continue;
-                }
+            if (!$paragraphForm->mayWrite($formid, $my_form_id, $field_id, $value)) {
+                continue;
             }
             if ($formid) { // existing form
                 if ($value === '') {
@@ -566,19 +407,7 @@ if ($saveRequested && !$statementLookupFailed) {
             }
         } // end while save
     } finally {
-        if ($statementLocked) {
-            SignatureWriteLock::release('forms', $statementLockId);
-        }
-        if ($layoutLockHeld) {
-            try {
-                (new Queries())->releaseLock($layoutLockName);
-            } catch (SqlQueryException $layoutUnlockError) {
-                ServiceContainer::getLogger()->error('Could not release the LBF layout lock.', [
-                    'exception' => $layoutUnlockError,
-                ]);
-            }
-            $layoutLockHeld = false;
-        }
+        $paragraphForm->release();
     }
 
     // Save any history data that was collected above.
@@ -612,15 +441,11 @@ if ($saveRequested && !$statementLookupFailed) {
         }
     }
 
-    if (!$alertmsg && !$statementKept && !empty($_POST['bn_save_close'])) {
+    if (!$alertmsg && !$paragraphForm->kept && !empty($_POST['bn_save_close'])) {
         $alertmsg = FeeSheet::closeVisit($pid, $visitid);
     }
 
-    if ($statementKept) {
-        $kept = xl('The statement paragraph changed after this form was opened, so that field was not saved.');
-
-        $alertmsg = is_string($alertmsg) && $alertmsg !== '' ? $alertmsg . ' ' . $kept : $kept;
-    }
+    $alertmsg = $paragraphForm->appendConflictMessage($alertmsg);
 
     if (!$formid) {
         $formid = $newid;
@@ -1168,83 +993,16 @@ if ($saveRequested && !$statementLookupFailed) {
         // form-inline is more consistent with the fact that LBFs are not designed for
         // small devices. In particular we prefer horizontal arrangement of multiple
         // items in the same row and column.
-        $statementBaselineInput = '';
-        $renderedStatementField = '';
-        $renderedStatementText = '';
-        $renderedStatementLoaded = false;
-        if ($formid) {
-            try {
-                $renderedStatementField = is_string($formname)
-                    ? (new LayoutCatalog())->protectedParagraphField($formname)
-                    : '';
-            } catch (SqlQueryException | \InvalidArgumentException) {
-                $renderedStatementField = '';
-            }
-            if ($renderedStatementField !== '') {
-                $renderedStored = QueryUtils::querySingleRow(
-                    <<<'SQL'
-                    SELECT field_value
-                    FROM lbf_data
-                    WHERE
-                        form_id = ?
-                        AND field_id = ?
-                    SQL,
-                    [$formid, $renderedStatementField]
-                );
-                if (is_array($renderedStored)) {
-                    $rawRendered = $renderedStored['field_value'] ?? '';
-                    $renderedStatementText = is_scalar($rawRendered) ? (string) $rawRendered : '';
-                }
-                $renderedStatementLoaded = true;
-                if ($statementLookupFailed) {
-                    $postedStatement = \OpenEMR\Common\Http\CurrentRequest::get()->request->all();
-                    $postedBaseline = $postedStatement['form_statement_baseline'] ?? null;
-                    $postedField = $postedStatement['form_statement_field'] ?? null;
-                    $baselineValue = is_string($postedBaseline) ? $postedBaseline : '';
-                    $baselineFieldValue = is_string($postedField) ? $postedField : '';
-                } else {
-                    $baselineValue = GenerateController::paragraphBaseline((int) $formid, $renderedStatementField, $renderedStatementText);
-                    $baselineFieldValue = $renderedStatementField;
-                }
-                $statementBaselineInput = "<input type='hidden' name='form_statement_baseline' value='"
-                    . attr($baselineValue)
-                    . "' />\n";
-                $statementBaselineInput .= "<input type='hidden' name='form_statement_field' value='"
-                    . attr($baselineFieldValue)
-                    . "' />\n";
-            } elseif ($statementLookupFailed) {
-                $postedStatement = \OpenEMR\Common\Http\CurrentRequest::get()->request->all();
-                $postedBaseline = $postedStatement['form_statement_baseline'] ?? null;
-                $postedField = $postedStatement['form_statement_field'] ?? null;
-                if (is_string($postedBaseline)) {
-                    $statementBaselineInput = "<input type='hidden' name='form_statement_baseline' value='"
-                        . attr($postedBaseline)
-                        . "' />\n";
-                }
-                if (is_string($postedField) && $postedField !== '') {
-                    $statementBaselineInput .= "<input type='hidden' name='form_statement_field' value='"
-                        . attr($postedField)
-                        . "' />\n";
-                }
-            }
-        }
-        $rejectedStatementHtml = '';
-        if ($rejectedStatementTexts !== []) {
-            $rejectedStatementHtml = "<div class='alert alert-warning'>"
-                . text(xl('The statement paragraph was not saved. Copy this draft before leaving the page.'));
-            foreach ($rejectedStatementTexts as $rejectedDraft) {
-                $rejectedStatementHtml .= "<pre>" . text($rejectedDraft) . "</pre>";
-            }
-            $rejectedStatementHtml .= "</div>";
-        }
-        echo $rejectedStatementHtml . "<form method='post' class='form-inline' " .
+        $paragraphRender = $paragraphForm->render($formid, $formname);
+
+        echo $paragraphRender['rejected'] . "<form method='post' class='form-inline' " .
             "action='" . attr($rootdir . '/forms/LBF/new.php?' . QueryString::buildUntyped([
                 'formname' => $formname,
                 'id' => $formid,
                 'formOrigin' => $form_origin,
                 'isPortal' => $patient_portal,
             ])) . "' " .
-            "onsubmit='return validate(this)'>\n" . $statementBaselineInput;
+            "onsubmit='return validate(this)'>\n" . $paragraphRender['inputs'];
         ?>
         <!-- row width will size to col content width -->
         <!-- We need all possible viewport width sjp w-100 -->
@@ -1382,13 +1140,13 @@ if ($saveRequested && !$statementLookupFailed) {
                             $currvalue = $shrow[$field_id];
                         }
                     } else {
-                        if ($renderedStatementLoaded && $field_id === $renderedStatementField) {
-                            $currvalue = $renderedStatementText;
+                        if ($paragraphForm->isRenderedField($field_id, $paragraphRender)) {
+                            $currvalue = $paragraphRender['text'];
                         } else {
                             $currvalue = lbf_current_value($frow, $formid, (!empty($is_lbf)) ? 0 : $encounter);
                         }
 
-                        if ($statementLookupFailed && is_string($field_id)) {
+                        if ($paragraphForm->lookupFailed && is_string($field_id)) {
                             $posted = \OpenEMR\Common\Http\CurrentRequest::get()->request->all();
                             $omittedWhenEmpty = in_array(
                                 is_scalar($data_type) ? (string) $data_type : '',
@@ -2280,7 +2038,7 @@ if ($saveRequested && !$statementLookupFailed) {
                         });
                     });
                     <?php }
-                    if (empty($is_core) && !empty($_POST['bn_save_continue']) && !$statementLookupFailed && !$statementKept) { ?>
+                    if (empty($is_core) && !empty($_POST['bn_save_continue']) && !$paragraphForm->lookupFailed && !$paragraphForm->kept) { ?>
                     /* post event to portal with current formid from save/edit action */
                     parent.postMessage({formid:<?php echo attr($formid) ?>}, window.location.origin);
                     <?php } ?>
