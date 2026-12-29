@@ -15,6 +15,7 @@ declare(strict_types=1);
 namespace OpenEMR\FHIR\SMART;
 
 use OpenEMR\Common\Csrf\CsrfUtils;
+use OpenEMR\Common\Http\QueryString;
 use Symfony\Component\HttpFoundation\Session\SessionInterface;
 
 class ActionUrlBuilder
@@ -28,7 +29,7 @@ class ActionUrlBuilder
         if (\is_array($action)) {
             $action = implode("/", $action);
         }
-        $url = $this->actionURL . "?action=" . urlencode($action) . "&csrf_token=" . urlencode($this->getCSRFToken());
+        $url = $this->actionURL . "?" . QueryString::build(['action' => $action, 'csrf_token' => $this->getCSRFToken()]);
         if (!empty($options['queryParams'])) {
             foreach ($options['queryParams'] as $key => $param) {
                 $url .= "&" . urlencode((string) $key) . "=" . urlencode((string) $param);

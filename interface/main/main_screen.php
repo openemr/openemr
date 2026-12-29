@@ -45,6 +45,7 @@ use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Http\CurrentRequest;
 use OpenEMR\Common\Http\InputString;
+use OpenEMR\Common\Http\QueryString;
 use OpenEMR\Common\Logging\EventAuditLogger;
 use OpenEMR\Common\Session\SessionTracker;
 use OpenEMR\Common\Session\SessionUtil;
@@ -331,7 +332,7 @@ if (isset($_POST['new_login_session_management'])) {
 
                 echo '<div class="row">';
                 echo '  <div class="col-sm-12">';
-                echo '      <form method="post" action="main_screen.php?auth=login&site=' . attr_url($_GET['site']) . '" target="_top" name="challenge_form" id="challenge_form">';
+                echo '      <form method="post" action="main_screen.php?' . QueryString::buildUntyped(['auth' => 'login', 'site' => $_GET['site']]) . '" target="_top" name="challenge_form" id="challenge_form">';
                 echo '              <fieldset>';
                 echo '                  <legend>' . xlt('Provide TOTP code') . '</legend>';
                 echo '                  <div class="form-group">';
@@ -372,7 +373,7 @@ if (isset($_POST['new_login_session_management'])) {
                 }
                 echo '<div class="row">';
                 echo '  <div class="col-sm-12">';
-                echo '          <form method="post" name="u2fform" id="u2fform" action="main_screen.php?auth=login&site=' . attr_url($_GET['site']) . '" target="_top">';
+                echo '          <form method="post" name="u2fform" id="u2fform" action="main_screen.php?' . QueryString::buildUntyped(['auth' => 'login', 'site' => $_GET['site']]) . '" target="_top">';
                 echo '              <fieldset>';
                 echo '                  <legend>' . xlt('Insert U2F Key') . '</legend>';
                 echo '                  <div class="form-group">';
@@ -519,7 +520,7 @@ $session->remove('open_patient_tab');
 if ($is_expired) {
     // display the php file containing the password expiration message.
     array_unshift($_tabs, [
-        'notes' => "interface/main/pwd_expires_alert.php?csrf_token_form=" . CsrfUtils::collectCsrfToken(session: $session),
+        'notes' => "interface/main/pwd_expires_alert.php?" . QueryString::build(['csrf_token_form' => CsrfUtils::collectCsrfToken(session: $session)]),
         'id' => "adm",
         "label" => xl("Password Reset"),
     ]);
@@ -544,7 +545,7 @@ if ($is_expired) {
     ]);
 } elseif (isset($_GET['mode']) && $_GET['mode'] == "loadcalendar") {
     // Load the calendar, at the end
-    $_notes = "calendar/index.php?pid=" . attr_url($_GET['pid']);
+    $_notes = "calendar/index.php?" . QueryString::buildUntyped(['pid' => $_GET['pid']]);
     $_notes = (isset($_GET['date'])) ? $_notes . "&date=" . attr_url($_GET['date']) : $_notes;
     $_tabs[] = [
         'notes' => $_notes,
@@ -567,9 +568,7 @@ $session->set('token_main_php', $tokenMainPhp);
 SessionUtil::unsetSession('token_main_php_at');
 $siteId = $session->get('site_id');
 header(
-    'Location: ' . OEGlobalsBag::getInstance()->getWebRoot() .
-    "/interface/main/tabs/main.php?token_main=" . urlencode($tokenMainPhp) .
-    "&site=" . urlencode(is_string($siteId) ? $siteId : '')
+    'Location: ' . OEGlobalsBag::getInstance()->getWebRoot() . "/interface/main/tabs/main.php?" . QueryString::build(['token_main' => $tokenMainPhp, 'site' => is_string($siteId) ? $siteId : ''])
 );
 exit();
 ?>

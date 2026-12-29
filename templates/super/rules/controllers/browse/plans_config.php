@@ -19,11 +19,12 @@
  */
 
 use OpenEMR\ClinicalDecisionRules\Interface\Common;
+use OpenEMR\Common\Http\QueryString;
 use OpenEMR\Core\Header;
 use OpenEMR\Core\OEGlobalsBag;
 
 $globals = OEGlobalsBag::getInstance();
-$pickerUrl = $globals->getWebRoot() . '/public/js/cdr_rule_picker.js?v=' . urlencode($globals->getString('v_js_includes'));
+$pickerUrl = $globals->getWebRoot() . '/public/js/cdr_rule_picker.js?' . QueryString::build(['v' => $globals->getString('v_js_includes')]);
 echo Header::setupAssets(['select2', 'select2-translated'])
     . '<script type="module" src="' . attr($pickerUrl) . '"></script>';
 ?>

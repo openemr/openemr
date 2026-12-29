@@ -18,6 +18,7 @@ use Comlink\OpenEMR\Modules\TeleHealthModule\TelehealthGlobalConfig;
 use MyMailer;
 use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Common\Auth\OneTimeAuth;
+use OpenEMR\Common\Http\QueryString;
 use OpenEMR\Services\LogoService;
 use Symfony\Component\EventDispatcher\EventDispatcherInterface;
 use Twig\Environment;
@@ -114,8 +115,7 @@ class TeleHealthParticipantInvitationMailerService
         if ($this->config->isOneTimePasswordLoginEnabled()) {
             $parameters = [
                 'pid' => $patient['pid']
-                ,'redirect_link' => $this->publicPathFQDN . "index-portal.php?action=" . urlencode((string) $thirdPartyLaunchAction)
-                    . "&pc_eid=" . urlencode((string) $session['pc_eid'])
+                ,'redirect_link' => $this->publicPathFQDN . "index-portal.php?" . QueryString::build(['action' => (string) $thirdPartyLaunchAction, 'pc_eid' => (string) $session['pc_eid']])
                 ,'email' => $patient['email']
                 ,'expiry_interval' => $this->config->getOneTimePasswordTimeoutSetting()
             ];
@@ -130,8 +130,7 @@ class TeleHealthParticipantInvitationMailerService
         }
 
         // the index-portal will redirect the person to login before completing the action
-        return $this->publicPathFQDN . "index-portal.php?action=" . urlencode((string) $thirdPartyLaunchAction)
-            . "&pc_eid=" . urlencode((string) $session['pc_eid']);
+        return $this->publicPathFQDN . "index-portal.php?" . QueryString::build(['action' => (string) $thirdPartyLaunchAction, 'pc_eid' => (string) $session['pc_eid']]);
 
         return $oneTime;
     }

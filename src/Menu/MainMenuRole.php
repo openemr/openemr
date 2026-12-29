@@ -15,6 +15,7 @@
 namespace OpenEMR\Menu;
 
 use OpenEMR\BC\ServiceContainer;
+use OpenEMR\Common\Http\QueryString;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Services\UserService;
 use Symfony\Component\EventDispatcher\EventDispatcherInterface;
@@ -139,7 +140,7 @@ class MainMenuRole extends MenuRole
             2,
             static function (string $directory, array $row): \stdClass {
                 $formEntry = new \stdClass();
-                $formEntry->url = '/interface/patient_file/encounter/load_form.php?formname=' . urlencode($directory);
+                $formEntry->url = '/interface/patient_file/encounter/load_form.php?' . QueryString::build(['formname' => $directory]);
                 $formEntry->requirement = 2;
                 $formEntry->target = 'enc';
                 // Plug in ACO attribute, if any, of this form.
@@ -167,7 +168,7 @@ class MainMenuRole extends MenuRole
                 0,
                 static function (string $directory): \stdClass {
                     $formEntry = new \stdClass();
-                    $formEntry->url = '/interface/forms/LBF/printable.php?isform=1&formname=' . urlencode($directory);
+                    $formEntry->url = '/interface/forms/LBF/printable.php?' . QueryString::build(['isform' => '1', 'formname' => $directory]);
                     $formEntry->requirement = 0;
                     $formEntry->target = 'pop';
                     return $formEntry;

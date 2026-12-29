@@ -19,6 +19,7 @@ declare(strict_types=1);
 
 namespace OpenEMR\Common\Auth;
 
+use OpenEMR\Common\Http\QueryString;
 use Symfony\Component\HttpFoundation\Session\SessionInterface;
 
 final class PasswordChangeGate
@@ -106,6 +107,6 @@ final class PasswordChangeGate
             return null;
         }
         $siteId = $session->get('site_id');
-        return '../logout.php?site=' . urlencode(is_string($siteId) ? $siteId : '');
+        return '../logout.php?' . QueryString::build(['site' => is_string($siteId) ? $siteId : '']);
     }
 }

@@ -20,6 +20,7 @@ require_once($srcdir . "/options.inc.php");
 
 use OpenEMR\BC\Utilities;
 use OpenEMR\Common\Csrf\CsrfUtils;
+use OpenEMR\Common\Http\QueryString;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Common\Uuid\UuidRegistry;
 use OpenEMR\Core\Header;
@@ -320,30 +321,15 @@ function auto_populate_employer_address(){
                 break;
             }
 
-            print "<tr><td><a class='text' target='_top' href='browse.php?browsenum=" .
-                    attr_url($browsenum) . "&set_pid=" .
-                    attr_url($iter["pid"]) . "'>" .
-                    text($iter["lname"] . ", " . $iter["fname"]) .
-                    "</td></a>\n";
-            print "<td><a class='text' target='_top' href='browse.php?browsenum=" .
-                    attr_url($browsenum) . "&set_pid=" .
-                    attr_url($iter["pid"]) . "'>" .
-                    text($iter["ss"]) . "</a></td>";
+            print "<tr><td><a class='text' target='_top' href='browse.php?" . QueryString::buildUntyped(['browsenum' => $browsenum, 'set_pid' => $iter["pid"]]) . "'>" . text($iter["lname"] . ", " . $iter["fname"]) . "</td></a>\n";
+            print "<td><a class='text' target='_top' href='browse.php?" . QueryString::buildUntyped(['browsenum' => $browsenum, 'set_pid' => $iter["pid"]]) . "'>" . text($iter["ss"]) . "</a></td>";
             if (!Utilities::isDateEmpty($iter["DOB"])) {
-                print "<td><a class='text' target='_top' href='browse.php?browsenum=" .
-                        attr_url($browsenum) . "&set_pid=" .
-                        attr_url($iter["pid"]) . "'>" .
-                        text(oeFormatShortDate($iter["DOB"])) . "</a></td>";
+                print "<td><a class='text' target='_top' href='browse.php?" . QueryString::buildUntyped(['browsenum' => $browsenum, 'set_pid' => $iter["pid"]]) . "'>" . text(oeFormatShortDate($iter["DOB"])) . "</a></td>";
             } else {
-                print "<td><a class='text' target='_top' href='browse.php?browsenum=" .
-                        attr_url($browsenum) . "&set_pid=" .
-                        attr_url($iter["pid"]) . "'>&nbsp;</a></td>";
+                print "<td><a class='text' target='_top' href='browse.php?" . QueryString::buildUntyped(['browsenum' => $browsenum, 'set_pid' => $iter["pid"]]) . "'>&nbsp;</a></td>";
             }
 
-            print "<td><a class='text' target='_top' href='browse.php?browsenum=" .
-                    attr_url($browsenum) . "&set_pid=" .
-                    attr_url($iter["pid"]) . "'>" .
-                    text($iter["pubpid"]) . "</a></td>";
+            print "<td><a class='text' target='_top' href='browse.php?" . QueryString::buildUntyped(['browsenum' => $browsenum, 'set_pid' => $iter["pid"]]) . "'>" . text($iter["pubpid"]) . "</a></td>";
 
             $total++;
         }
@@ -355,30 +341,15 @@ function auto_populate_employer_address(){
                 break;
             }
 
-            print "<tr><td><a class='text' target='_top' href='browse.php?browsenum=" .
-                    attr_url($browsenum) . "&set_pid=" .
-                    attr_url($iter["pid"]) . "'>" .
-                    text($iter["lname"] . ", " . $iter["fname"]) .
-                    "</td></a>\n";
-            print "<td><a class='text' target='_top' href='browse.php?browsenum=" .
-                    attr_url($browsenum) . "&set_pid=" .
-                    attr_url($iter["pid"]) . "'>" .
-                    text($iter["ss"]) . "</a></td>";
+            print "<tr><td><a class='text' target='_top' href='browse.php?" . QueryString::buildUntyped(['browsenum' => $browsenum, 'set_pid' => $iter["pid"]]) . "'>" . text($iter["lname"] . ", " . $iter["fname"]) . "</td></a>\n";
+            print "<td><a class='text' target='_top' href='browse.php?" . QueryString::buildUntyped(['browsenum' => $browsenum, 'set_pid' => $iter["pid"]]) . "'>" . text($iter["ss"]) . "</a></td>";
             if (!Utilities::isDateEmpty($iter["DOB"])) {
-                print "<td><a class='text' target='_top' href='browse.php?browsenum=" .
-                        attr_url($browsenum) . "&set_pid=" .
-                        attr_url($iter["pid"]) . "'>" .
-                        text(oeFormatShortDate($iter["DOB"])) . "</a></td>";
+                print "<td><a class='text' target='_top' href='browse.php?" . QueryString::buildUntyped(['browsenum' => $browsenum, 'set_pid' => $iter["pid"]]) . "'>" . text(oeFormatShortDate($iter["DOB"])) . "</a></td>";
             } else {
-                print "<td><a class='text' target='_top' href='browse.php?browsenum=" .
-                        attr_url($browsenum) . "&set_pid=" .
-                        attr_url($iter["pid"]) . "'>&nbsp;</a></td>";
+                print "<td><a class='text' target='_top' href='browse.php?" . QueryString::buildUntyped(['browsenum' => $browsenum, 'set_pid' => $iter["pid"]]) . "'>&nbsp;</a></td>";
             }
 
-            print "<td><a class='text' target='_top' href='browse.php?browsenum=" .
-                    attr_url($browsenum) . "&set_pid=" .
-                    attr_url($iter["pid"]) . "'>" .
-                    text($iter["pubpid"]) . "</a></td>";
+            print "<td><a class='text' target='_top' href='browse.php?" . QueryString::buildUntyped(['browsenum' => $browsenum, 'set_pid' => $iter["pid"]]) . "'>" . text($iter["pubpid"]) . "</a></td>";
 
             $total++;
         }
@@ -390,30 +361,15 @@ function auto_populate_employer_address(){
                 break;
             }
 
-                print "<tr><td><a class='text' target='_top' href='browse.php?browsenum=" .
-                        attr_url($browsenum) . "&set_pid=" .
-                        attr_url($iter["pid"]) . "'>" .
-                        text($iter["lname"] . ", " . $iter["fname"]) .
-                        "</td></a>\n";
-                print "<td><a class='text' target='_top' href='browse.php?browsenum=" .
-                        attr_url($browsenum) . "&set_pid=" .
-                        attr_url($iter["pid"]) . "'>" .
-                        text($iter["ss"]) . "</a></td>";
+                print "<tr><td><a class='text' target='_top' href='browse.php?" . QueryString::buildUntyped(['browsenum' => $browsenum, 'set_pid' => $iter["pid"]]) . "'>" . text($iter["lname"] . ", " . $iter["fname"]) . "</td></a>\n";
+                print "<td><a class='text' target='_top' href='browse.php?" . QueryString::buildUntyped(['browsenum' => $browsenum, 'set_pid' => $iter["pid"]]) . "'>" . text($iter["ss"]) . "</a></td>";
             if (!Utilities::isDateEmpty($iter["DOB"])) {
-                print "<td><a class='text' target='_top' href='browse.php?browsenum=" .
-                attr_url($browsenum) . "&set_pid=" .
-                attr_url($iter["pid"]) . "'>" .
-                text(oeFormatShortDate($iter["DOB"])) . "</a></td>";
+                print "<td><a class='text' target='_top' href='browse.php?" . QueryString::buildUntyped(['browsenum' => $browsenum, 'set_pid' => $iter["pid"]]) . "'>" . text(oeFormatShortDate($iter["DOB"])) . "</a></td>";
             } else {
-                print "<td><a class='text' target='_top' href='browse.php?browsenum=" .
-                attr_url($browsenum) . "&set_pid=" .
-                attr_url($iter["pid"]) . "'>&nbsp;</a></td>";
+                print "<td><a class='text' target='_top' href='browse.php?" . QueryString::buildUntyped(['browsenum' => $browsenum, 'set_pid' => $iter["pid"]]) . "'>&nbsp;</a></td>";
             }
 
-                print "<td><a class='text' target='_top' href='browse.php?browsenum=" .
-                    attr_url($browsenum) . "&set_pid=" .
-                    attr_url($iter["pid"]) . "'>" .
-                    text($iter["pubpid"]) . "</a></td>";
+                print "<td><a class='text' target='_top' href='browse.php?" . QueryString::buildUntyped(['browsenum' => $browsenum, 'set_pid' => $iter["pid"]]) . "'>" . text($iter["pubpid"]) . "</a></td>";
 
             $total++;
         }
@@ -425,30 +381,15 @@ function auto_populate_employer_address(){
                 break;
             }
 
-                print "<tr><td><a class='text' target='_top' href='browse.php?browsenum=" .
-                        attr_url($browsenum) . "&set_pid=" .
-                        attr_url($iter["pid"]) . "'>" .
-                        text($iter["lname"] . ", " . $iter["fname"]) .
-                        "</td></a>\n";
-                print "<td><a class='text' target='_top' href='browse.php?browsenum=" .
-                        attr_url($browsenum) . "&set_pid=" .
-                        attr_url($iter["pid"]) . "'>" .
-                        text($iter["ss"]) . "</a></td>";
+                print "<tr><td><a class='text' target='_top' href='browse.php?" . QueryString::buildUntyped(['browsenum' => $browsenum, 'set_pid' => $iter["pid"]]) . "'>" . text($iter["lname"] . ", " . $iter["fname"]) . "</td></a>\n";
+                print "<td><a class='text' target='_top' href='browse.php?" . QueryString::buildUntyped(['browsenum' => $browsenum, 'set_pid' => $iter["pid"]]) . "'>" . text($iter["ss"]) . "</a></td>";
             if (!Utilities::isDateEmpty($iter["DOB"])) {
-                print "<td><a class='text' target='_top' href='browse.php?browsenum=" .
-                attr_url($browsenum) . "&set_pid=" .
-                attr_url($iter["pid"]) . "'>" .
-                text(oeFormatShortDate($iter["DOB"])) . "</a></td>";
+                print "<td><a class='text' target='_top' href='browse.php?" . QueryString::buildUntyped(['browsenum' => $browsenum, 'set_pid' => $iter["pid"]]) . "'>" . text(oeFormatShortDate($iter["DOB"])) . "</a></td>";
             } else {
-                print "<td><a class='text' target='_top' href='browse.php?browsenum=" .
-                attr_url($browsenum) . "&set_pid=" .
-                attr_url($iter["pid"]) . "'>&nbsp;</a></td>";
+                print "<td><a class='text' target='_top' href='browse.php?" . QueryString::buildUntyped(['browsenum' => $browsenum, 'set_pid' => $iter["pid"]]) . "'>&nbsp;</a></td>";
             }
 
-                print "<td><a class='text' target='_top' href='browse.php?browsenum=" .
-                    attr_url($browsenum) . "&set_pid=" .
-                    attr_url($iter["pid"]) . "'>" .
-                    text($iter["pubpid"]) . "</a></td>";
+                print "<td><a class='text' target='_top' href='browse.php?" . QueryString::buildUntyped(['browsenum' => $browsenum, 'set_pid' => $iter["pid"]]) . "'>" . text($iter["pubpid"]) . "</a></td>";
 
             $total++;
         }
