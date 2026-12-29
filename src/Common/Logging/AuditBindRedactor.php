@@ -941,7 +941,7 @@ final class AuditBindRedactor
 
             return '[redacted]';
         }
-        if ($cipher === '' || $cipher === $plain || $cipher === $payload) {
+        if (in_array($cipher, ['', $plain, $payload], true)) {
             $logger?->error('Could not encrypt a social security number for the audit comment');
 
             return '[redacted]';
