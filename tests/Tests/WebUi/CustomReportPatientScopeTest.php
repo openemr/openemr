@@ -21,6 +21,7 @@ namespace OpenEMR\Tests\WebUi;
 
 use GuzzleHttp\Client;
 use GuzzleHttp\Cookie\CookieJar;
+use OpenEMR\Common\Http\QueryString;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
@@ -140,7 +141,7 @@ final class CustomReportPatientScopeTest extends TestCase
             ],
             'multipart' => [['name' => 'file', 'filename' => $filename, 'contents' => self::$documentText]],
         ]);
-        $list = (string) $this->client()->get($this->baseUrl . '/controller.php?document&list&patient_id=' . self::$otherPatient)->getBody();
+        $list = (string) $this->client()->get($this->baseUrl . '/controller.php?document&list&' . QueryString::build(['patient_id' => self::$otherPatient]))->getBody();
         $id = u($list)->match('/' . preg_quote($filename, '/') . '-(\d+)/')[1] ?? null;
         $this->assertIsString($id, $filename . ' uploaded');
         self::$document = $id;
