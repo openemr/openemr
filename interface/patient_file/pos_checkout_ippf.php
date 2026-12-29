@@ -70,6 +70,7 @@ use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\OeUI\OemrUI;
 use OpenEMR\PaymentProcessing\LinePosting;
 use OpenEMR\PaymentProcessing\Recorder;
+use OpenEMR\Services\AppointmentStatusService;
 use OpenEMR\Services\FacilityService;
 
 $recorder = new Recorder();
@@ -1706,7 +1707,9 @@ if (!empty($_POST['form_save']) && !$alertmsg) {
 
     // If appropriate, update the status of the related appointment to
     // "Checked out".
-    updateAppointmentStatus($patient_id, $dosdate, '>');
+    if (is_int($patient_id) || is_string($patient_id)) {
+        AppointmentStatusService::updateAppointmentStatus($patient_id, $dosdate, '>');
+    }
 
     ippf_generate_receipt($patient_id, $encounter_id);
     exit();

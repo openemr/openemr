@@ -42,6 +42,7 @@ use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\Header;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\OeUI\OemrUI;
+use OpenEMR\Services\AppointmentStatusService;
 
 // acl check
 if (!AclMain::aclCheckForm('fee_sheet')) { ?>
@@ -635,7 +636,9 @@ if (!$alertmsg && $saveFeeSheet) {
     } elseif (!isset($_POST['bn_save_stay'])) { // not running as ajax
         // If appropriate, update the status of the related appointment to
         // "In exam room".
-        updateAppointmentStatus($fs->pid, $fs->visit_date, '<');
+        if ((is_int($fs->pid) || is_string($fs->pid)) && is_string($fs->visit_date)) {
+            AppointmentStatusService::updateAppointmentStatus($fs->pid, $fs->visit_date, '<');
+        }
 
         // More Family Planning stuff.
         if (isset($_POST['ippfconmeth'])) {
