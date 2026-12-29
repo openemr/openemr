@@ -30,13 +30,17 @@ final class QueryUtilsRejectedStatementIsolatedTest extends TestCase
 {
     private const SQL = 'INSERT INTO `patient_data` (`ss`) VALUES (?)';
     private const BOUND_VALUE = '123-45-6789';
-    private const SQL_ERROR = "Duplicate entry '" . self::BOUND_VALUE . "' for key 'ss'";
+    // A server whose lc_messages is es_ES: the wording must not matter.
+    public const SQL_ERROR = "Entrada duplicada '" . self::BOUND_VALUE . "' para la clave 'ss'";
+    public const SQL_ERROR_NUMBER = 1062;
 
     private RecordingLogger $logger;
 
     private mixed $previousAdodb;
 
     private mixed $previousLastError;
+
+    private mixed $previousLastErrorNumber;
 
     public static function setUpBeforeClass(): void
     {
@@ -51,8 +55,10 @@ final class QueryUtilsRejectedStatementIsolatedTest extends TestCase
         $bag = OEGlobalsBag::getInstance();
         $this->previousAdodb = $bag->get('adodb');
         $this->previousLastError = $bag->get('last_mysql_error');
+        $this->previousLastErrorNumber = $bag->get('last_mysql_error_no');
         $bag->set('adodb', ['db' => new RejectingConnection()]);
         $bag->set('last_mysql_error', self::SQL_ERROR);
+        $bag->set('last_mysql_error_no', self::SQL_ERROR_NUMBER);
         $this->logger = new RecordingLogger();
         ServiceContainer::override(LoggerInterface::class, $this->logger);
     }
@@ -63,6 +69,7 @@ final class QueryUtilsRejectedStatementIsolatedTest extends TestCase
         $bag = OEGlobalsBag::getInstance();
         $bag->set('adodb', $this->previousAdodb);
         $bag->set('last_mysql_error', $this->previousLastError);
+        $bag->set('last_mysql_error_no', $this->previousLastErrorNumber);
     }
 
     /**
@@ -101,45 +108,32 @@ final class QueryUtilsRejectedStatementIsolatedTest extends TestCase
         $this->assertSame(self::SQL_ERROR, $caught->sqlError);
 
         // Log formatters and stack traces print the previous exception's message.
-        $details = $caught->getPrevious()?->getMessage() ?? '';
-        $this->assertStringContainsString(self::SQL, $details);
-        $this->assertStringContainsString("Duplicate entry '[value removed]' for key 'ss'", $details);
-        $this->assertStringNotContainsString(self::BOUND_VALUE, $details);
+        $this->assertSame(
+            'SQL error number: 1062. Statement: ' . self::SQL,
+            $caught->getPrevious()?->getMessage(),
+        );
 
         $this->assertSame([['warning', $caught]], $this->logger->entries);
     }
 
-    /**
-     * @return array<string, array{string, string}>
-     *
-     * @codeCoverageIgnore Data providers run before coverage instrumentation starts.
-     */
-    public static function databaseErrors(): array
+    public function testStackTracesWithArgumentsLeaveOutTheErrorText(): void
     {
-        return [
-            'duplicate with a quote in the value' => [
-                "Duplicate entry 'O'Brien' for key 'users.name'",
-                "Duplicate entry '[value removed]' for key 'users.name'",
-            ],
-            'wrong type' => [
-                "Incorrect date value: '1980-13-45' for column `openemr`.`patient_data`.`DOB` at row 1",
-                "Incorrect date value: '[value removed]' for column `openemr`.`patient_data`.`DOB` at row 1",
-            ],
-            'truncated' => ["Truncated incorrect DOUBLE value: 'Smith'", "Truncated incorrect DOUBLE value: '[value removed]'"],
-            'unknown column, which names no value' => [
-                "Unknown column 'nope' in 'field list'",
-                "Unknown column 'nope' in 'field list'",
-            ],
-        ];
-    }
+        $previousIgnoreArgs = ini_set('zend.exception_ignore_args', '0');
+        $previousMaxLength = ini_set('zend.exception_string_param_max_len', '1000');
+        try {
+            QueryUtils::sqlInsert(self::SQL, [self::BOUND_VALUE]);
+            $this->fail('Expected SqlQueryException');
+        } catch (SqlQueryException $e) {
+            $printed = (string) $e;
+        } finally {
+            ini_set('zend.exception_ignore_args', (string) $previousIgnoreArgs);
+            ini_set('zend.exception_string_param_max_len', (string) $previousMaxLength);
+        }
 
-    #[DataProvider('databaseErrors')]
-    public function testTheLoggedErrorLeavesOutSubmittedValues(string $sqlError, string $logged): void
-    {
-        $exception = SqlQueryException::forRejectedStatement(self::SQL, $sqlError);
-
-        $this->assertSame($sqlError, $exception->sqlError);
-        $this->assertStringContainsString("SQL error: $logged Statement:", $exception->getPrevious()?->getMessage() ?? '');
+        // The statement proves that the trace has arguments.
+        $this->assertStringContainsString("sqlInsert('" . self::SQL, $printed);
+        $this->assertStringContainsString('SensitiveParameterValue', $printed);
+        $this->assertStringNotContainsString(self::BOUND_VALUE, $printed);
     }
 
     public function testAMissingTableIsAnAnswerNotALoggedFailure(): void
@@ -172,6 +166,16 @@ final class RejectingConnection
     {
         $this->statements[] = $sql;
         return false;
+    }
+
+    public function ErrorMsg(): string
+    {
+        return QueryUtilsRejectedStatementIsolatedTest::SQL_ERROR;
+    }
+
+    public function ErrorNo(): int
+    {
+        return QueryUtilsRejectedStatementIsolatedTest::SQL_ERROR_NUMBER;
     }
 }
 

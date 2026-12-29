@@ -13,7 +13,7 @@
 
 namespace OpenEMR\Common\Database;
 
-use Composer\Pcre\Preg;
+use SensitiveParameter;
 use Throwable;
 
 class SqlQueryException extends \RuntimeException
@@ -28,7 +28,7 @@ class SqlQueryException extends \RuntimeException
         $message = "",
         $code = 0,
         ?Throwable $previous = null,
-        public readonly string $sqlError = "",
+        #[SensitiveParameter] public readonly string $sqlError = "",
     ) {
         parent::__construct($message, $code, $previous);
     }
@@ -37,35 +37,24 @@ class SqlQueryException extends \RuntimeException
      * A statement the database rejected.
      *
      * Many callers show getMessage() to the user, so it holds neither the SQL
-     * nor the database error. Both are in getSqlStatement() and $sqlError, and
-     * in the message of the previous exception, so that logs and stack traces
-     * include them. That message leaves out the values MySQL quotes in the
-     * error; $sqlError keeps them, so don't log it.
+     * nor the database error. Both are in getSqlStatement() and $sqlError.
+     *
+     * The previous exception's message has the SQL and the error number, so
+     * that logs and stack traces include them. It leaves out the error text,
+     * which can quote a submitted value ("Duplicate entry 'x' for key 'ss'")
+     * and whose wording depends on the server's version and language. $sqlError
+     * holds that text, so don't log it.
      */
-    public static function forRejectedStatement(string $sqlStatement, string $sqlError): self
-    {
-        $loggableError = self::withoutValues($sqlError);
+    public static function forRejectedStatement(
+        string $sqlStatement,
+        #[SensitiveParameter] string $sqlError,
+        int $sqlErrorNumber,
+    ): self {
         return new self(
             sqlStatement: $sqlStatement,
             message: 'The database rejected a query.',
-            previous: new \RuntimeException("SQL error: $loggableError Statement: $sqlStatement"),
+            previous: new \RuntimeException("SQL error number: $sqlErrorNumber. Statement: $sqlStatement"),
             sqlError: $sqlError,
-        );
-    }
-
-    /**
-     * Removes the submitted value from errors such as "Duplicate entry 'x' for
-     * key 'pid'" and "Incorrect date value: 'x' for column 'DOB' at row 1".
-     *
-     * The match runs to the last quote that can end the value, because MySQL
-     * does not escape quotes inside it.
-     */
-    private static function withoutValues(string $sqlError): string
-    {
-        return Preg::replace(
-            "/(Duplicate entry|\\bvalue:?) (?:'.*'(?= for (?:key|column|function)\\b)|'.*'\$)/is",
-            "$1 '[value removed]'",
-            $sqlError,
         );
     }
 

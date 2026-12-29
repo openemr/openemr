@@ -35,5 +35,7 @@ final class QueryUtilsRejectedStatementTest extends TestCase
         $this->assertStringContainsString('Duplicate entry', $caught->sqlError);
         $this->assertStringNotContainsString('Duplicate entry', $caught->getMessage());
         $this->assertStringNotContainsString('globals', $caught->getMessage());
+        // 1062 is MySQL's number for a duplicate key.
+        $this->assertStringContainsString('SQL error number: 1062.', $caught->getPrevious()?->getMessage() ?? '');
     }
 }

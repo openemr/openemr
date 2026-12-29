@@ -194,7 +194,7 @@ class QueryUtils
         $recordset = self::getADODB()->ExecuteNoLog($sqlStatement, $binds);
 
         if ($recordset === false) {
-            throw self::rejectedStatement($sqlStatement);
+            throw self::rejectedStatement($sqlStatement, noLog: true);
         }
         $list = [];
         while ($record = self::fetchArrayFromResultSet($recordset)) {
@@ -330,7 +330,7 @@ class QueryUtils
             $recordset = self::getADODB()->Execute($statement, $binds, true);
         }
         if ($recordset === false) {
-            throw self::rejectedStatement($statement);
+            throw self::rejectedStatement($statement, $noLog);
         }
         return $recordset;
     }
@@ -340,12 +340,24 @@ class QueryUtils
      *
      * The log entry is written here because many callers log only the
      * exception's message, which does not say what failed. It leaves out the
-     * bound values, which can be patient data or secrets, and any value MySQL
-     * quotes in its error.
+     * bound values, which can be patient data or secrets, and the database
+     * error text, which can quote one of them.
+     *
+     * @param bool $noLog Whether the statement ran through ExecuteNoLog(). Only
+     *     Execute() saves its error in the globals, so after ExecuteNoLog() they
+     *     can hold an earlier statement's error; the connection has the right one.
      */
-    private static function rejectedStatement(string $statement): SqlQueryException
+    private static function rejectedStatement(string $statement, bool $noLog = false): SqlQueryException
     {
-        $exception = SqlQueryException::forRejectedStatement($statement, self::getLastError());
+        if ($noLog) {
+            $connection = self::getADODB();
+            $error = (string) $connection->ErrorMsg();
+            $errorNumber = (int) $connection->ErrorNo();
+        } else {
+            $error = self::getLastError();
+            $errorNumber = OEGlobalsBag::getInstance()->getInt('last_mysql_error_no');
+        }
+        $exception = SqlQueryException::forRejectedStatement($statement, $error, $errorNumber);
         // A warning, because some callers expect a failure and retry.
         ServiceContainer::getLogger()->warning('The database rejected a query', ['exception' => $exception]);
         return $exception;
