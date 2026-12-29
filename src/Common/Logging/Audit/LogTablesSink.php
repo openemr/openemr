@@ -281,6 +281,10 @@ class LogTablesSink implements SinkInterface
                 'events' => [$event->committedContext()],
                 'exceptionClass' => $failure::class,
             ]);
+            if ($event->committedWrite) {
+                // The caller keeps the full event. Nothing writes it again.
+                throw new \RuntimeException('The audit log may not have been written', 0, $failure);
+            }
 
             return;
         }

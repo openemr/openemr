@@ -395,6 +395,13 @@ $check_sum = isset($_GET['check_sum']);
     $clearMessage = $chainReport['anchored']
         ? xlt('The chained rows in this date range match the anchor. An older anchor saved earlier and put back is not visible here.')
         : xlt('No chained audit records exist yet.');
+    $chainFiltered = false;
+    foreach ([$form_pid, $form_user, $gev] as $chainFilter) {
+        $chainFiltered = $chainFiltered || (is_string($chainFilter) && $chainFilter !== '');
+    }
+    if ($chainRows !== '' && $chainFiltered) {
+        $chainRows = '<tr><th colspan="6" class="text">' . xlt('Audit chain findings for the whole site. The filters above do not apply to them.') . '</th></tr>' . $chainRows;
+    }
     echo $chainRows;
     if ($chainClear) {?>
      <TR class="oneresult">

@@ -685,6 +685,10 @@ ALTER TABLE `log_comment_encrypt` ADD COLUMN `chain` char(128) DEFAULT NULL COMM
 CREATE INDEX `log_id` ON `log_comment_encrypt` (`log_id`);
 #EndIf
 
+#IfNotIndex api_log log_id
+CREATE INDEX `log_id` ON `api_log` (`log_id`);
+#EndIf
+
 #IfNotTable log_chain_anchor
 CREATE TABLE `log_chain_anchor` (
   `id` tinyint(3) NOT NULL COMMENT 'Always 1. This table has one row',

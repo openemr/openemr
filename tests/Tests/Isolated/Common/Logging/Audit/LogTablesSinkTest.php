@@ -655,6 +655,24 @@ final class LogTablesSinkTest extends TestCase
         self::assertSame([], $logger->records);
     }
 
+    public function testAnUnclearCommitIsRaisedOnlyForACommittedWrite(): void
+    {
+        $logger = new RecordingAuditLogger();
+        $connection = $this->createStub(Connection::class);
+        $connection->method('lastInsertId')->willReturn('15');
+        $driver = PdoDriverException::new(new \PDOException('lost', 2006));
+        $connection->method('commit')->willThrowException(new ConnectionException($driver, null));
+        $connection->method('fetchAssociative')->willThrowException(new ConnectionException($driver, null));
+        $sink = new LogTablesSink(conn: $connection, chainKey: '', logger: $logger);
+
+        $sink->record($this->createEvent());
+        self::assertSame('unknown', $logger->records[0]['context']['outcome']);
+
+        $this->expectException(\RuntimeException::class);
+        $this->expectExceptionMessage('The audit log may not have been written');
+        $sink->record($this->createEvent(committedWrite: true));
+    }
+
     public function testMissingChainKeyWritesWithoutTouchingTheAnchor(): void
     {
         $this->connection->expects($this->never())->method('executeStatement');
