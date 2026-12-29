@@ -54,6 +54,14 @@ final class ActiveMedicationPrintPageTest extends TestCase
         $this->assertStringContainsString('printLogPrint(window);', $script);
     }
 
+    public function testResponseIsNotStored(): void
+    {
+        $response = ActiveMedicationPrintPage::response('<p>list</p>');
+
+        $this->assertSame('<p>list</p>', $response->getContent());
+        $this->assertTrue($response->headers->hasCacheControlDirective('no-store'));
+    }
+
     public function testNormalizePatientRowHandlesMissingAndMixedKeyRows(): void
     {
         $this->assertSame([], ActiveMedicationPrintPage::normalizePatientRow(false));

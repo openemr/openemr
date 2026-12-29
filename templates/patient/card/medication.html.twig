@@ -34,7 +34,11 @@ focus and is named, so a keyboard can scroll it. The card can print that list.
     <div class="list-group-item p-0 pl-1 text-muted">{{ "(prescriptions not shown)"|xlt }}</div>
 {% endif %}
 {% if list|length == 0 %}
-    {% if listTouched == true %}
+    {% if inactiveCount is defined and inactiveCount > 0 %}
+        <div class="list-group-item p-0 pl-1">
+            {{ "No active medications"|xlt }}
+        </div>
+    {% elseif listTouched == true %}
         <div class="list-group-item p-0 pl-1">
             {{ "None{{Issues}}"|xlt }}
         </div>

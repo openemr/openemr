@@ -124,8 +124,19 @@ final class ActiveMedicationPrintPage
                 ),
             ]
         );
-        (new Response($html))->send();
+        self::response($html)->send();
         exit;
+    }
+
+    /**
+     * The list is patient data, so the browser must not store it.
+     */
+    public static function response(string $html): Response
+    {
+        $response = new Response($html);
+        $response->headers->set('Cache-Control', 'no-store, no-cache, must-revalidate');
+
+        return $response;
     }
 
     /**

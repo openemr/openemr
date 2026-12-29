@@ -1925,6 +1925,20 @@ final class TwigTemplateRenderTest extends TestCase
             $fixtureDir . '/medication-card-scroll.html',
         ];
 
+        yield 'patient/card medication, only inactive medications' => [
+            'patient/card/medication.html.twig',
+            ['listTouched' => false] + $issueCard + [
+                'title' => 'Medications',
+                'id' => 'medication_ps_expand',
+                'btnLink' => "return load_location('/interface/patient_file/summary/stats_full.php?active=all&category=medication')",
+                'list' => [],
+                'printPid' => 42,
+                'showPrint' => false,
+                'inactiveCount' => 1,
+            ],
+            $fixtureDir . '/medication-card-inactive-only.html',
+        ];
+
         // Questionnaire availability manager. The view comes from the controller itself,
         // fed by in-memory fakes, so the fixtures cover the real view model as well as the
         // markup: the grid alone, the limits panel open, a limit being edited, and an empty
