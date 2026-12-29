@@ -23,9 +23,6 @@ final class PractitionerRestControllerTest extends TestCase
     const PRACTITIONER_API_URL = "/apis/api/practitioner";
 
     private $practitionerData;
-    /**
-     * @var PractitionerRestController
-     */
     private PractitionerRestController $practitionerController;
     private PractitionerFixtureManager $fixtureManager;
 

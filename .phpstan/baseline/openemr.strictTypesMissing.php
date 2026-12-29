@@ -2649,16 +2649,6 @@ $ignoreErrors[] = [
 $ignoreErrors[] = [
     'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../interface/modules/custom_modules/oe-module-faxsms/src/EtherFax/FaxResult.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../interface/modules/custom_modules/oe-module-faxsms/src/EtherFax/FaxState.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',
-    'count' => 1,
     'path' => __DIR__ . '/../../interface/modules/custom_modules/oe-module-faxsms/src/EtherFax/FaxStatus.php',
 ];
 $ignoreErrors[] = [
@@ -5230,81 +5220,6 @@ $ignoreErrors[] = [
     'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/class.Parser_HL7v2.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../library/classes/fpdf/font/courier.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../library/classes/fpdf/font/courierb.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../library/classes/fpdf/font/courierbi.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../library/classes/fpdf/font/courieri.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../library/classes/fpdf/font/helvetica.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../library/classes/fpdf/font/helveticab.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../library/classes/fpdf/font/helveticabi.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../library/classes/fpdf/font/helveticai.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../library/classes/fpdf/font/symbol.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../library/classes/fpdf/font/times.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../library/classes/fpdf/font/timesb.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../library/classes/fpdf/font/timesbi.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../library/classes/fpdf/font/timesi.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../library/classes/fpdf/font/zapfdingbats.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../library/classes/fpdf/fpdf.php',
 ];
 $ignoreErrors[] = [
     'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',

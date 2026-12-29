@@ -58,7 +58,7 @@ class RuleCriteriaLifestyle extends RuleCriteria
             $id = $row['field_id'];
             $label = xl_layout_label($row['title']);
             $option = ["id" => $id, "label" => $label];
-            array_push($options, $option);
+            $options[] = $option;
         }
 
         return $options;

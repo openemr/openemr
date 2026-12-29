@@ -185,7 +185,6 @@ function salesByItemLineItem(int $patient_id, int $encounter_id, string $rowcat,
                 echo csvEscape($patient_id) . ',';
             }
 
-           // echo '"' . display_desc($invnumber) . '",';
             echo csvEscape(display_desc($qty)) . ',';
             echo csvEscape(FormatMoney::getBucks($rowamount));
             echo "\n";

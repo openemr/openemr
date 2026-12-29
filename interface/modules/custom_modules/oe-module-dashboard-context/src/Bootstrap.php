@@ -145,7 +145,7 @@ class Bootstrap
                 $contextMenuItem->requirement = 0;
                 $contextMenuItem->target = 'adm0';
                 $contextMenuItem->menu_id = 'dashctx0';
-                $contextMenuItem->label = xlt("Dashboard Contexts");
+                $contextMenuItem->label = xl("Dashboard Contexts");
                 $contextMenuItem->url = self::MODULE_INSTALLATION_PATH . "/public/admin.php";
                 $contextMenuItem->children = [];
                 $contextMenuItem->acl_req = ["admin", "users"];

@@ -243,14 +243,14 @@ class EtherFaxActions extends AppDispatch implements FaxChannelInterface, FaxDoc
                 $isDocuments,
                 $fileName
             );
-            // FaxResult::Success = 0, FaxResult::InProgress = 2
-            if (!is_object($fax) || !property_exists($fax, 'FaxResult')) {
+            if (!property_exists($fax, 'FaxResult')) {
                 return 'Error: ' . json_encode(xlt('Unable to send fax (no response)'));
             }
             $status = $fax;
+            $result = FaxResult::fromApi($fax->FaxResult);
             // If InProgress, poll for a short time to catch early failure/success,
             // but do NOT block indefinitely.
-            if (!empty($fax->JobId) && ($fax->FaxResult == FaxResult::InProgress)) {
+            if (!empty($fax->JobId) && $result === FaxResult::IN_PROGRESS) {
                 $jobId = $fax->JobId;
                 $maxSeconds = 15; // keep short to avoid blocking request
                 $deadline = time() + $maxSeconds;
@@ -262,8 +262,9 @@ class EtherFaxActions extends AppDispatch implements FaxChannelInterface, FaxDoc
                     $http = (int)($this->client->getHttpCode() ?? 0);
                     if (!empty($polled) && isset($polled->FaxResult)) {
                         $status = $polled;
+                        $result = FaxResult::fromApi($polled->FaxResult);
                         $nullCount = 0;
-                        if ($status->FaxResult != FaxResult::InProgress) {
+                        if ($result !== FaxResult::IN_PROGRESS) {
                             break;
                         }
                     } else {
@@ -300,13 +301,9 @@ class EtherFaxActions extends AppDispatch implements FaxChannelInterface, FaxDoc
                 $emailPath
             );
         }
-        $resultName = FaxResult::getFaxResult($status->FaxResult ?? null);
-        // Treat InProgress as non-error (queued for tracking)
-        if (($status->FaxResult ?? null) === FaxResult::InProgress) {
-            return json_encode($resultName);
-        }
-        // Success => OK
-        if (($status->FaxResult ?? null) === FaxResult::Success) {
+        $resultName = $result?->label();
+        // InProgress (queued for tracking) and Success are not errors.
+        if ($result === FaxResult::IN_PROGRESS || $result === FaxResult::SUCCESS) {
             return json_encode($resultName);
         }
         // Everything else => Error (include mapped name)
@@ -385,12 +382,12 @@ class EtherFaxActions extends AppDispatch implements FaxChannelInterface, FaxDoc
                 try {
                     $fax = $this->client->etherFaxSend($faxNumber, $plainPath, null, $facility, $csid, $tag, false);
                     if (!$fax->FaxResult) {
-                        return js_escape('Error: ' . $fax->Message . ' ' . FaxResult::getFaxResult($fax->Result));
+                        return js_escape('Error: ' . $fax->Message . ' ' . FaxResult::tryFrom($fax->Result)?->label());
                     }
-                    if ($fax->FaxResult == FaxResult::InProgress) {
+                    if (FaxResult::fromApi($fax->FaxResult) === FaxResult::IN_PROGRESS) {
                         while (true) {
                             $status = $this->client->getFaxStatus($fax->JobId);
-                            if (!$status || $status->FaxResult != FaxResult::InProgress) {
+                            if (!$status || FaxResult::fromApi($status->FaxResult) !== FaxResult::IN_PROGRESS) {
                                 break;
                             }
                             sleep(5);
@@ -741,8 +738,8 @@ SQL;
         $details->CalledNumber = $dialNumber;
         $details->CallingNumber = $callerId;
         $details->Tag = $tag;
-        $details->FaxResult = $faxStatus->FaxResult ?? FaxResult::InProgress;
-        $details->FaxResultText = FaxResult::getFaxResult($details->FaxResult);
+        $details->FaxResult = $faxStatus->FaxResult ?? FaxResult::IN_PROGRESS->value;
+        $details->FaxResultText = FaxResult::fromApi($details->FaxResult)?->label();
         $details->SentOn = date('c'); // ISO 8601 format
         $details->CompletedOn = $faxStatus->CompletedOn ?? '';
         $details->PagesDelivered = $faxStatus->PagesDelivered ?? 0;

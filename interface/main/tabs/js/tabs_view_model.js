@@ -422,7 +422,8 @@ function loadCurrentEncounter()
 
 function popMenuDialog(url, title) {
     let notlike = title.toLowerCase();
-    dlgopen(url, 'menupopup', 'modal-mlg', 500, '', title, {
+    // dlgopen() inserts the title as HTML.
+    dlgopen(url, 'menupopup', 'modal-mlg', 500, '', jsText(title), {
         sizeHeight: notlike.search('label') !== -1 ? 'full' : 'auto'
     });
 }

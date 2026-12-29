@@ -43,7 +43,7 @@ if (!$thisauth) {
 
 // Check authorization for pending review.
 $reviewauth = AclMain::aclCheckCore('patients', 'sign');
-if ($form_review and !$reviewauth and !$thisauth) {
+if ($form_review && !$reviewauth) {
     AccessDeniedHelper::denyWithTemplate("ACL check failed for patients/sign: Procedure Results", xl("Procedure Results"));
 }
 

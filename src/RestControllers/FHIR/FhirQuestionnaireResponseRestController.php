@@ -32,9 +32,6 @@ use Psr\Http\Message\ResponseInterface;
 
 class FhirQuestionnaireResponseRestController
 {
-    /**
-     * @var FhirResourcesService
-     */
     private readonly FhirResourcesService $fhirService;
 
     public function __construct(private readonly ?FhirQuestionnaireResponseService $resourceService = null)

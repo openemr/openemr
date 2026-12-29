@@ -841,7 +841,7 @@ class Date_Calc
             } else {
                 return 28;
             }
-        } elseif ($month == 4 or $month == 6 or $month == 9 or $month == 11) {
+        } elseif (in_array($month, [4, 6, 9, 11])) {
             return 30;
         } else {
             return 31;

@@ -65,13 +65,6 @@ function writeTemplateLine($selector, $dosage, $period, $quantity, $refills, $pr
     echo "<input class='form-control' name='form_tmpl[" . attr($tmpl_line_no) . "][refills]' value='" . attr($refills) . "' size='3' maxlength='5'>";
     echo "</td>\n";
 
-    /******************************************************************
-    echo "  <td class='tmplcell drugsonly'>";
-    echo "<input type='text' class='form-control' name='form_tmpl[" . attr($tmpl_line_no) .
-        "][pkgqty]' value='" . attr($pkgqty) . "' size='3' maxlength='5'>";
-    echo "</td>\n";
-    ******************************************************************/
-
     foreach ($prices as $pricelevel => $price) {
         echo "  <td class='tmplcell'>";
         echo "<input class='form-control' name='form_tmpl[" . attr($tmpl_line_no) . "][price][" . attr($pricelevel) . "]' value='" . attr($price) . "' size='6' maxlength='12'>";
@@ -417,7 +410,6 @@ if ((!empty($_POST['form_save']) || !empty($_POST['form_delete'])) && !$alertmsg
                         trim((string) $iter['quantity']),
                         trim((string) $iter['refills']),
                         $taxrates,
-                        // floatval(trim($iter['pkgqty']))
                         1.0
                     ]
                 );

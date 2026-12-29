@@ -975,7 +975,6 @@ if (OEGlobalsBag::getInstance()->getBoolean('google_signin_enabled') && !empty(O
                     }
                 }
 
-                // $form_info = getFormInfoById($iter['id']);
                 $form_class_list = (strtolower(substr((string) $iter['form_name'], 0, 5)) === 'camos') ? "" : "text onerow";
                 echo '<div id="' . attr($formdir) . '~' . attr($iter['form_id']) . '" title="' . xla("Edit Form") . '" class="form-holder ' . $form_class_list . '">';
 
@@ -1028,8 +1027,8 @@ if (OEGlobalsBag::getInstance()->getBoolean('google_signin_enabled') && !empty(O
                     echo "<a href='#' class='btn btn-text btn-sm form-edit-button-locked' id='form-edit-button-" . attr($formdir) . "-" . attr($iter['id']) . "'><i class='fa fa-lock fa-fw'></i>&nbsp;" . xlt('Locked') . "</a>";
                 } else {
                     if (
-                        (!$aco_spec || AclMain::aclCheckCore($aco_spec[0], $aco_spec[1], '', 'write') and $is_group == 0 and $authPostCalendarCategoryWrite)
-                        or (((!$aco_spec || AclMain::aclCheckCore($aco_spec[0], $aco_spec[1], '', 'write')) and $is_group and AclMain::aclCheckCore("groups", "glog", false, 'write')) and $authPostCalendarCategoryWrite)
+                        ((!$aco_spec || AclMain::aclCheckCore($aco_spec[0], $aco_spec[1], '', 'write')) && $is_group == 0 && $authPostCalendarCategoryWrite)
+                        || (((!$aco_spec || AclMain::aclCheckCore($aco_spec[0], $aco_spec[1], '', 'write')) && $is_group && AclMain::aclCheckCore("groups", "glog", false, 'write')) && $authPostCalendarCategoryWrite)
                     ) {
                         echo "<a class='btn btn-text btn-sm form-edit-button btn-edit' " .
                             "id='form-edit-button-" . attr($formdir) . "-" . attr($iter['id']) . "' " .
@@ -1041,7 +1040,7 @@ if (OEGlobalsBag::getInstance()->getBoolean('google_signin_enabled') && !empty(O
                     }
                 }
 
-                if (($esign->isButtonViewable() and $is_group == 0 and $authPostCalendarCategoryWrite) or ($esign->isButtonViewable() and $is_group and AclMain::aclCheckCore("groups", "glog", false, 'write') and $authPostCalendarCategoryWrite)) {
+                if (($esign->isButtonViewable() && $is_group == 0 && $authPostCalendarCategoryWrite) || ($esign->isButtonViewable() && $is_group && AclMain::aclCheckCore("groups", "glog", false, 'write') && $authPostCalendarCategoryWrite)) {
                     if (!$aco_spec || AclMain::aclCheckCore($aco_spec[0], $aco_spec[1], '', 'write')) {
                         echo $esign->buttonHtml();
                     }

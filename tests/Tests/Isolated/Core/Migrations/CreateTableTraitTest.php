@@ -27,22 +27,6 @@ use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\NullLogger;
 
-interface TestableCreateTableMigration
-{
-    public function runCreateTable(Table $table): void;
-
-    /**
-     * @param non-empty-string $column
-     * @param non-empty-string ...$otherColumns
-     */
-    public function runAddPrimaryKey(Table $table, string $column, string ...$otherColumns): Table;
-
-    /**
-     * @return list<\Doctrine\Migrations\Query\Query>
-     */
-    public function getSql(): array;
-}
-
 #[Group('isolated')]
 #[Group('core')]
 #[Group('migrations')]

@@ -133,10 +133,6 @@ function update_reminders_batch_method($dateTarget = '', $batchSize = 25, $repor
             // For first cycle, simply copy it to update_rem_log
             $update_rem_log = $update_rem_log_batch;
         } else {
-            // Debug statements
-            //error_log("CDR: ".print_r($update_rem_log,TRUE),0);
-            //error_log("CDR: ".($batchSize*$i). " records",0);
-
             // Integrate batch results into main update_rem_log
             $update_rem_log['total_active_actions'] += $update_rem_log_batch['total_active_actions'];
             $update_rem_log['total_pre_active_reminders'] += $update_rem_log_batch['total_pre_active_reminders'];

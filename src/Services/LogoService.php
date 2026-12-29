@@ -44,8 +44,6 @@ class LogoService
 
     /**
      * Filesystem class
-     *
-     * @var Filesystem
      */
     private readonly Filesystem $fs;
 

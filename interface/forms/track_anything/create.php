@@ -372,9 +372,9 @@ echo "<input type='button' name='stop' value='" . xla('Back') . "' ";
 if ($encounter) {
     ?> onclick="top.restoreSession();location='<?php echo $web_root ?>/interface/forms/track_anything/new.php'"<?php
 // if not in an encounter, go back to "demographics"
-} elseif (!$encounter and $pid) {
+} elseif (!$encounter && $pid) {
     ?> onclick="top.restoreSession();location='<?php echo $web_root ?>/interface/patient_file/summary/demographics.php'"<?php
-} elseif (!$encounter and !$pid) {
+} elseif (!$encounter && !$pid) {
     ?> onclick="top.restoreSession();location='<?php echo $web_root ?>/interface/new/new.php'"<?php
 }
 

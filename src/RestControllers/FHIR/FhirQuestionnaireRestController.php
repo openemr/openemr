@@ -29,9 +29,6 @@ use Psr\Log\LoggerInterface;
 
 class FhirQuestionnaireRestController
 {
-    /**
-     * @var FhirResourcesService
-     */
     private readonly FhirResourcesService $fhirService;
 
     public function __construct(private readonly LoggerInterface $logger, private readonly FhirQuestionnaireService $questionnaireResourceService)

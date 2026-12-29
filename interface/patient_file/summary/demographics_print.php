@@ -74,7 +74,6 @@ if ($patientid) {
     if (!$thisauth) {
         AccessDeniedHelper::deny('Demographics access not authorized');
     }
-  // $irow = getInsuranceProviders(); // needed?
 }
 
 // Load array of properties for this layout and its groups.
@@ -322,12 +321,6 @@ while ($frow = sqlFetchArray($fres)) {
     if ($datacols > 0) {
         demographics_end_cell();
         echo "<td colspan='" . attr($datacols) . "' class='dcols" . attr($datacols) . " stuff under'";
-        /*****************************************************************
-        // Underline is wanted only for fill-in-the-blank data types.
-        if ($data_type < 21 && $data_type != 1 && $data_type != 3) {
-          echo " class='under'";
-        }
-        *****************************************************************/
         if ($cell_count > 0) {
             echo " style='padding-left:5pt;'";
         }

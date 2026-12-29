@@ -35,9 +35,6 @@ class CareTeamViewCard extends CardModel
     private const CARD_ID_EXPAND = 'careteam_ps_expand';
     private const CARD_ID = 'care_team';
 
-    /**
-     * @var CareTeamService
-     */
     private CareTeamService $careTeamService;
 
     private ListService $listService;

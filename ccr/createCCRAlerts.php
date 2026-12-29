@@ -21,8 +21,6 @@ $row = sqlFetchArray($result);
  */
 
 do {
-//while ($row = sqlFetchArray($result)) {
-
     $e_Alert = $ccr->createElement('Alert');
     $e_Alerts->appendChild($e_Alert);
 
@@ -92,7 +90,7 @@ do {
     $e_Code = $ccr->createElement('Code');
     $e_Description->appendChild($e_Code);
 
-    $e_Value = $ccr->createElement('Value');//,$row['codetext']
+    $e_Value = $ccr->createElement('Value');
     $e_Code->appendChild($e_Value);
 
     $e_Status = $ccr->createElement('Status');
@@ -118,4 +116,3 @@ do {
     $e_Text = $ccr->createElement('Text', 'None');
     $e_Status->appendChild($e_Text);
 } while ($row = sqlFetchArray($result));
-    //}

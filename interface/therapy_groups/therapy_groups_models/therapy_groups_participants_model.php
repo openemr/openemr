@@ -74,15 +74,12 @@ class Therapy_groups_participants
 
         $sql = "SELECT COUNT(*) AS count FROM " . self::TABLE . " WHERE pid = ? AND group_id = ?";
 
-//        $result = sqlStatement($sql, array($pid, $groupId));
-//        $count = sqlFetchArray($result);
         $count = sqlQuery($sql, [$pid, $groupId]);
         return$count['count'] > 0;
     }
 
     public function saveParticipant($participantData): bool
     {
-           // print_r($participantData);die;
         $sql = "INSERT INTO " . self::TABLE . " VALUES(?,?,?,?,?,?);";
         $data[] = $participantData['group_id'];
         $data[] = $participantData['pid'];

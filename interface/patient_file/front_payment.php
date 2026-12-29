@@ -1981,7 +1981,6 @@ function make_insurance() {
 
         <?php
         if (OEGlobalsBag::getInstance()->get('payment_gateway') == 'Sphere') {
-            /** @var int $sanitizedPid */
             $sanitizedPid = is_numeric($pid) ? (int) $pid : 0;
             echo (new SpherePayment('clinic', $sanitizedPid))->renderSphereJs();
         }

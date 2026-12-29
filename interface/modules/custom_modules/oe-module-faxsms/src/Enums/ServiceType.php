@@ -102,10 +102,10 @@ enum ServiceType: int
     public function getSmsMenuLabel(): string
     {
         return match ($this) {
-            self::RINGCENTRAL => xlt('RingCentral SMS'),
-            self::TWILIO_SMS => xlt('Twilio SMS'),
-            self::CLICKATELL_SMS => xlt('Clickatell SMS'),
-            default => xlt('SMS'),
+            self::RINGCENTRAL => xl('RingCentral SMS'),
+            self::TWILIO_SMS => xl('Twilio SMS'),
+            self::CLICKATELL_SMS => xl('Clickatell SMS'),
+            default => xl('SMS'),
         };
     }
 
@@ -115,10 +115,10 @@ enum ServiceType: int
     public function getFaxMenuLabel(): string
     {
         return match ($this) {
-            self::RINGCENTRAL => xlt('RingCentral Fax'),
-            self::ETHERFAX => xlt('Manage etherFAX'),
-            self::SIGNALWIRE => xlt('SignalWire Fax'),
-            default => xlt('FAX'),
+            self::RINGCENTRAL => xl('RingCentral Fax'),
+            self::ETHERFAX => xl('Manage etherFAX'),
+            self::SIGNALWIRE => xl('SignalWire Fax'),
+            default => xl('FAX'),
         };
     }
 

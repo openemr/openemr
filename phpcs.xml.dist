@@ -24,11 +24,8 @@
       the order are tracked in https://github.com/openemr/openemr/issues/16816.
   -->
   <rule ref="PSR12">
-    <exclude name="Generic.NamingConventions.UpperCaseConstantName.ClassConstantNotUpperCase"/>
     <exclude name="PSR1.Classes.ClassDeclaration.MissingNamespace"/>
-    <exclude name="PSR1.Classes.ClassDeclaration.MultipleClasses"/>
     <exclude name="PSR1.Methods.CamelCapsMethodName.NotCamelCaps"/>
-    <exclude name="PSR2.Methods.MethodDeclaration.Underscore"/>
     <exclude name="Squiz.Classes.ValidClassName.NotPascalCase"/>
   </rule>
 
@@ -57,10 +54,8 @@
     <exclude-pattern>*/src/Common/Database/TableTypes.php</exclude-pattern>
     <exclude-pattern>*/gacl/*</exclude-pattern>
     <exclude-pattern>*/library/smarty/*</exclude-pattern>
-    <exclude-pattern>*/library/classes/fpdf/*</exclude-pattern>
     <exclude-pattern>*/library/classes/smtp/*</exclude-pattern>
     <exclude-pattern>*/library/classes/TreeMenu.php</exclude-pattern>
-    <exclude-pattern>*/library/classes/PDF_Label.php</exclude-pattern>
     <exclude-pattern>*/library/classes/NumberToText.class.php</exclude-pattern>
     <exclude-pattern>*/interface/main/calendar/config.php</exclude-pattern>
     <exclude-pattern>*/interface/main/calendar/includes/*</exclude-pattern>
@@ -82,10 +77,8 @@
     <exclude-pattern>*/src/Common/Database/TableTypes.php</exclude-pattern>
     <exclude-pattern>*/gacl/*</exclude-pattern>
     <exclude-pattern>*/library/smarty/*</exclude-pattern>
-    <exclude-pattern>*/library/classes/fpdf/*</exclude-pattern>
     <exclude-pattern>*/library/classes/smtp/*</exclude-pattern>
     <exclude-pattern>*/library/classes/TreeMenu.php</exclude-pattern>
-    <exclude-pattern>*/library/classes/PDF_Label.php</exclude-pattern>
     <exclude-pattern>*/library/classes/NumberToText.class.php</exclude-pattern>
     <exclude-pattern>*/interface/main/calendar/config.php</exclude-pattern>
     <exclude-pattern>*/interface/main/calendar/includes/*</exclude-pattern>

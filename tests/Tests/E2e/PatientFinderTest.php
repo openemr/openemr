@@ -55,7 +55,7 @@ class PatientFinderTest extends PantherTestCase
         $this->seedPatient();
         try {
             $this->base();
-            $this->login(LoginTestData::username, LoginTestData::password);
+            $this->login(LoginTestData::USERNAME, LoginTestData::PASSWORD);
 
             // (1) The finder page renders its table with column headers.
             $this->client->request('GET', '/interface/main/finder/dynamic_finder.php');
