@@ -16,8 +16,8 @@
  * bare value is an int or a CSRF token. A value not typed string|int makes it
  * emit buildUntyped(), which coerces as urlencode() does. It leaves a query
  * alone rather than convert part of it, including one appended to with `.=`,
- * and one where a later value runs code that could change an earlier object
- * before build() reads it.
+ * and one where a later value runs code that could change how an earlier
+ * object or float converts before build() reads it.
  *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
@@ -238,7 +238,7 @@ CODE_SAMPLE
         $pairs = [];
         $keys = [];
         $hasDynamicValue = false;
-        $mayHoldObject = false;
+        $convertsLate = false;
         $text = array_shift($segments);
 
         while (true) {
@@ -260,11 +260,13 @@ CODE_SAMPLE
                 if ($value === null) {
                     return self::BLOCKED;
                 }
-                if ($mayHoldObject && $this->mayRunCode($value[0])) {
+                if ($convertsLate && $this->mayRunCode($value[0])) {
                     return self::BLOCKED;
                 }
-                // urlencode() read an object at once; build() reads it after every value is evaluated.
-                $mayHoldObject = $mayHoldObject || !$this->getType($value[0])->isObject()->no();
+                // urlencode() converted an object or float at once; build() does it after every value
+                // is evaluated, when the object or the precision setting may have changed.
+                $type = $this->getType($value[0]);
+                $convertsLate = $convertsLate || !$type->isObject()->no() || !$type->isFloat()->no();
                 $pairs[] = [$key, ...$value];
                 $hasDynamicValue = true;
                 $remainder = '';
@@ -309,8 +311,8 @@ CODE_SAMPLE
     }
 
     /**
-     * Whether evaluating a value could change an object read by an earlier
-     * one. Treats a property or array read as a plain read, though a magic
+     * Whether evaluating a value could change how an earlier one converts.
+     * Treats a property or array read as a plain read, though a magic
      * accessor could do more.
      */
     private function mayRunCode(Expr $value): bool

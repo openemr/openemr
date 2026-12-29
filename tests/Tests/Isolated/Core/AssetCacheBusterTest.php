@@ -99,24 +99,40 @@ final class AssetCacheBusterTest extends TestCase
     private const ATTR_PATTERN = '/\b(?:src|href)\s*=\s*(?:"([^"]*)"|\'([^\']*)\'|([^\s>]+))/i';
 
     /**
-     * A literal `?v=` / `&v=`, or a `v` key handed to a QueryString build or
-     * append call. flattenPhp() strips quotes and turns `=>` into `= `, so
-     * `QueryString::build(['v' => $v])` reads as `QueryString::build([v =  $v])`.
-     * The key must open the array or follow a comma, so `cache-v` doesn't count.
+     * Stand-in for a `'v' =>` array key. flattenPhp() strips quotes, so text
+     * alone cannot tell that key from a value that contains `v =`.
      */
-    private const CACHE_BUSTER_PATTERN = '/[?&]v=|QueryString::(?:build|append)(?:Untyped)?\(\[(?:[^\]]*,)?\s*v\s*=\s/';
+    private const V_KEY = "\x02";
+
+    /**
+     * A literal `?v=` / `&v=`, or a `v` key handed to a QueryString call.
+     */
+    private const CACHE_BUSTER_PATTERN = '/[?&]v=|QueryString::\w+\(.*' . self::V_KEY . '/s';
 
     #[Test]
     #[TestWith(["['v' => \$v]", true])]
     #[TestWith(["['a' => \$a, 'v' => \$v]", true])]
+    #[TestWith(["['a' => \$row['a'], 'v' => \$v]", true])]
     #[TestWith(["[\n    'v' => \$v,\n]", true])]
     #[TestWith(["['x' => \$v]", false])]
     #[TestWith(["['cache-v' => \$v]", false])]
     #[TestWith(["['x' => 'v = 1']", false])]
+    #[TestWith(["['x' => 'foo, v = 1']", false])]
     public function cacheBusterPatternNeedsAnExactKey(string $params, bool $expected): void
     {
-        $stream = self::markupStream('x.php', "<?php echo 'x.js?' . QueryString::build($params);");
-        self::assertSame($expected, Preg::isMatch(self::CACHE_BUSTER_PATTERN, $stream));
+        foreach (["'x.js?' . QueryString::build($params)", "QueryString::append('x.js', $params)"] as $call) {
+            $url = self::markupStream('x.php', "<?php echo $call ?>");
+            self::assertTrue(self::isAssetUrl($url), $url);
+            self::assertSame($expected, Preg::isMatch(self::CACHE_BUSTER_PATTERN, $url), $url);
+        }
+    }
+
+    #[Test]
+    #[TestWith(['x.php?file=a.js'])]
+    #[TestWith(['a.json'])]
+    public function nonAssetUrlIsNotScanned(string $url): void
+    {
+        self::assertFalse(self::isAssetUrl($url));
     }
 
     #[Test]
@@ -190,7 +206,7 @@ final class AssetCacheBusterTest extends TestCase
                     continue;
                 }
                 $url = self::firstNonEmpty($attr);
-                if (!preg_match('/\.(?:js|css)$/i', rtrim(explode('?', $url, 2)[0]))) {
+                if (!self::isAssetUrl($url)) {
                     continue;
                 }
                 $url = str_replace(self::ARROW, '->', $url);
@@ -198,6 +214,16 @@ final class AssetCacheBusterTest extends TestCase
                 yield ["$path:$line", $url, self::isFilesystemPath($url)];
             }
         }
+    }
+
+    /**
+     * Whether a flattened URL names a .js or .css file, either before its
+     * query string or as the first argument of QueryString::append().
+     */
+    private static function isAssetUrl(string $url): bool
+    {
+        $path = explode('?', $url, 2)[0];
+        return (bool) preg_match('/\.(?:js|css)\s*$|QueryString::append\w*\([^,]*\.(?:js|css)\s*,/i', $path);
     }
 
     /**
@@ -268,7 +294,8 @@ final class AssetCacheBusterTest extends TestCase
     private static function flattenPhp(string $code): string
     {
         $out = '';
-        foreach (token_get_all($code) as $token) {
+        $tokens = token_get_all($code);
+        foreach ($tokens as $index => $token) {
             if (!is_array($token)) {
                 $out .= str_replace(['"', "'", '<', '>'], ' ', $token);
                 continue;
@@ -277,7 +304,8 @@ final class AssetCacheBusterTest extends TestCase
             if ($id === T_INLINE_HTML || $id === T_ENCAPSED_AND_WHITESPACE) {
                 $out .= $text;
             } elseif ($id === T_CONSTANT_ENCAPSED_STRING) {
-                $out .= substr($text, 1, -1);
+                $body = substr($text, 1, -1);
+                $out .= $body === 'v' && self::isArrayKey($tokens, $index) ? self::V_KEY : $body;
             } elseif (in_array($id, [T_OPEN_TAG, T_OPEN_TAG_WITH_ECHO, T_CLOSE_TAG, T_START_HEREDOC, T_END_HEREDOC], true)) {
                 $out .= str_repeat("\n", substr_count($text, "\n"));
             } else {
@@ -286,6 +314,17 @@ final class AssetCacheBusterTest extends TestCase
             }
         }
         return $out;
+    }
+
+    /** @param list<array{int, string, int}|string> $tokens */
+    private static function isArrayKey(array $tokens, int $index): bool
+    {
+        do {
+            $index++;
+            $id = $tokens[$index][0] ?? null;
+        } while (in_array($id, [T_WHITESPACE, T_COMMENT, T_DOC_COMMENT], true));
+
+        return $id === T_DOUBLE_ARROW;
     }
 
     /** @param array<int, string> $attr */
