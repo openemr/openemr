@@ -27,9 +27,11 @@ declare(strict_types=1);
 
 namespace OpenEMR\Tests\Isolated\Core;
 
+use Composer\Pcre\Preg;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
+use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Process\Process;
 
@@ -100,8 +102,22 @@ final class AssetCacheBusterTest extends TestCase
      * A literal `?v=` / `&v=`, or a `v` key handed to a QueryString build or
      * append call. flattenPhp() strips quotes and turns `=>` into `= `, so
      * `QueryString::build(['v' => $v])` reads as `QueryString::build([v =  $v])`.
+     * The key must open the array or follow a comma, so `cache-v` doesn't count.
      */
-    private const CACHE_BUSTER_PATTERN = '/[?&]v=|QueryString::(?:build|append)(?:Untyped)?\(\[[^\]]*\bv\s*=\s/';
+    private const CACHE_BUSTER_PATTERN = '/[?&]v=|QueryString::(?:build|append)(?:Untyped)?\(\[(?:[^\]]*,)?\s*v\s*=\s/';
+
+    #[Test]
+    #[TestWith(["['v' => \$v]", true])]
+    #[TestWith(["['a' => \$a, 'v' => \$v]", true])]
+    #[TestWith(["[\n    'v' => \$v,\n]", true])]
+    #[TestWith(["['x' => \$v]", false])]
+    #[TestWith(["['cache-v' => \$v]", false])]
+    #[TestWith(["['x' => 'v = 1']", false])]
+    public function cacheBusterPatternNeedsAnExactKey(string $params, bool $expected): void
+    {
+        $stream = self::markupStream('x.php', "<?php echo 'x.js?' . QueryString::build($params);");
+        self::assertSame($expected, Preg::isMatch(self::CACHE_BUSTER_PATTERN, $stream));
+    }
 
     #[Test]
     #[DataProvider('webReferenceProvider')]

@@ -15,7 +15,9 @@
  * urlencode(), every value is wrapped in urlencode() or attr_url(), and every
  * bare value is an int or a CSRF token. A value not typed string|int makes it
  * emit buildUntyped(), which coerces as urlencode() does. It leaves a query
- * alone rather than convert part of it, including one appended to with `.=`.
+ * alone rather than convert part of it, including one appended to with `.=`,
+ * and one where a later value runs code that could change an earlier object
+ * before build() reads it.
  *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
@@ -40,6 +42,7 @@ use PhpParser\Node\Expr\AssignOp;
 use PhpParser\Node\Expr\AssignRef;
 use PhpParser\Node\Expr\BinaryOp;
 use PhpParser\Node\Expr\BinaryOp\Concat;
+use PhpParser\Node\Expr\CallLike;
 use PhpParser\Node\Expr\FuncCall;
 use PhpParser\Node\Expr\Include_;
 use PhpParser\Node\Expr\Print_;
@@ -47,6 +50,7 @@ use PhpParser\Node\Expr\StaticCall;
 use PhpParser\Node\Expr\Ternary;
 use PhpParser\Node\Name\FullyQualified;
 use PhpParser\Node\Scalar\String_;
+use PhpParser\NodeFinder;
 use PHPStan\Type\IntegerType;
 use PHPStan\Type\StringType;
 use PHPStan\Type\UnionType;
@@ -234,6 +238,7 @@ CODE_SAMPLE
         $pairs = [];
         $keys = [];
         $hasDynamicValue = false;
+        $mayHoldObject = false;
         $text = array_shift($segments);
 
         while (true) {
@@ -255,6 +260,11 @@ CODE_SAMPLE
                 if ($value === null) {
                     return self::BLOCKED;
                 }
+                if ($mayHoldObject && $this->mayRunCode($value[0])) {
+                    return self::BLOCKED;
+                }
+                // urlencode() read an object at once; build() reads it after every value is evaluated.
+                $mayHoldObject = $mayHoldObject || !$this->getType($value[0])->isObject()->no();
                 $pairs[] = [$key, ...$value];
                 $hasDynamicValue = true;
                 $remainder = '';
@@ -299,6 +309,25 @@ CODE_SAMPLE
     }
 
     /**
+     * Whether evaluating a value could change an object read by an earlier
+     * one. Treats a property or array read as a plain read, though a magic
+     * accessor could do more.
+     */
+    private function mayRunCode(Expr $value): bool
+    {
+        if ($this->isCsrfToken($value)) {
+            return false;
+        }
+        return (new NodeFinder())->findFirst([$value], static fn (Node $node): bool => $node instanceof CallLike
+            || $node instanceof Assign
+            || $node instanceof AssignOp
+            || $node instanceof AssignRef
+            || $node instanceof Include_) instanceof Node;
+    }
+
+    /**
+     * Drops an empty literal, except in first place, where it is the text the query starts with.
+     *
      * @param non-empty-list<string|Expr> $segments
      * @return non-empty-list<string|Expr>
      */
@@ -310,6 +339,9 @@ CODE_SAMPLE
                 $segment = $segment->value;
             }
             $last = array_key_last($merged);
+            if ($segment === '' && $last !== null) {
+                continue;
+            }
             if (is_string($segment) && $last !== null && is_string($merged[$last])) {
                 $merged[$last] .= $segment;
                 continue;
