@@ -184,3 +184,8 @@ $sqlUpgradeService = new SQLUpgradeService();
 </div>
 </body>
 </html>
+<?php
+// Tell a command-line caller that the patch still has to be applied.
+if (PHP_SAPI === 'cli' && $failureCount > 0) {
+    exit(1);
+}

@@ -14,6 +14,7 @@ declare(strict_types=1);
 
 namespace OpenEMR\Tests\Isolated\Services;
 
+use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Services\AddressBookReferrerFields;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
@@ -21,6 +22,28 @@ use PHPUnit\Framework\TestCase;
 #[Group('isolated')]
 class AddressBookReferrerFieldsIsolatedTest extends TestCase
 {
+    /**
+     * A site that has not finished its upgrade has no stored value, and the
+     * rule must not turn on there.
+     */
+    public function testNpiIsRequiredOnlyWhenTheSettingIsStoredOn(): void
+    {
+        $globals = OEGlobalsBag::getInstance();
+        $globals->remove('addrbook_require_npi');
+
+        try {
+            $this->assertFalse(AddressBookReferrerFields::npiRequired());
+
+            $globals->set('addrbook_require_npi', '0');
+            $this->assertFalse(AddressBookReferrerFields::npiRequired());
+
+            $globals->set('addrbook_require_npi', '1');
+            $this->assertTrue(AddressBookReferrerFields::npiRequired());
+        } finally {
+            $globals->remove('addrbook_require_npi');
+        }
+    }
+
     /**
      * Local login users and company types skip the referring-provider save guard.
      */
