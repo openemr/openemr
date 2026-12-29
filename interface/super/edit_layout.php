@@ -28,6 +28,7 @@ use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Http\CurrentRequest;
 use OpenEMR\Common\Http\QueryString;
+use OpenEMR\Common\Http\InputString;
 use OpenEMR\Common\Http\RawPostParser;
 use OpenEMR\Common\Http\RawPostParserException;
 use OpenEMR\Common\Logging\EventAuditLogger;
@@ -610,8 +611,8 @@ if (!empty($_POST['formaction']) && ($_POST['formaction'] == "save") && $layout_
     // Copy field(s) to the specified group in another layout.
     // It's important to skip any duplicate field names.
     $posted = CurrentRequest::get()->request;
-    $tlayout = trim($posted->getString('targetlayout'));
-    $tgroup = trim($posted->getString('targetgroup'));
+    $tlayout = trim(InputString::of($posted, 'targetlayout') ?? '');
+    $tgroup = trim(InputString::of($posted, 'targetgroup') ?? '');
     $targetGroup = ($tlayout !== '' && $tgroup !== '' && isset($layouts[$tlayout]))
         ? QueryUtils::querySingleRow(
             "SELECT 1 AS ok FROM layout_group_properties WHERE grp_form_id = ? AND grp_group_id = ?",
@@ -622,7 +623,7 @@ if (!empty($_POST['formaction']) && ($_POST['formaction'] == "save") && $layout_
         $saveError = xl('Invalid target layout or group.');
     } else {
         $selectedFields = array_filter(
-            explode(' ', trim($posted->getString('selectedfields'))),
+            explode(' ', trim(InputString::of($posted, 'selectedfields') ?? '')),
             static fn (string $field): bool => $field !== ''
         );
         foreach ($selectedFields as $onefield) {
