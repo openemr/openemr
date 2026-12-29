@@ -361,6 +361,18 @@ class LbfSavePathTest extends TestCase
             'form_occupation' => ['a', 'b'],
             'bn_save' => 'Save',
         ]);
+        $patientBefore = QueryUtils::querySingleRow(
+            'SELECT occupation FROM patient_data WHERE pid = ?',
+            [self::PID]
+        );
+        $employerBefore = QueryUtils::querySingleRow(
+            'SELECT occupation FROM employer_data WHERE pid = ? ORDER BY date DESC, id DESC LIMIT 1',
+            [self::PID]
+        );
+        $this->assertIsArray($patientBefore);
+        $this->assertIsArray($employerBefore);
+        $this->assertSame('a|b', $patientBefore['occupation']);
+        $this->assertSame('a|b', $employerBefore['occupation']);
         $this->postForm([
             'bn_save' => 'Save',
         ], $this->formId());

@@ -120,8 +120,14 @@ class EmployerService extends BaseService
         // of what the patient had at the time of the change. If patientData is passed in, use it to set occupation and industry.
         // at some point we may want to consider moving occupation and industry completely over, but this has the most minimal impact.
         if ($patientData !== null) {
-            $new['occupation'] = empty($patientData['occupation']) ? '' : $patientData['occupation'];
-            $new['industry'] = empty($patientData['industry']) ? '' : $patientData['industry'];
+            // A layout that leaves occupation or industry out does not submit the key.
+            // Copy only a submitted key, so an omitted field keeps the stored employer value.
+            if (array_key_exists('occupation', $patientData)) {
+                $new['occupation'] = empty($patientData['occupation']) ? '' : $patientData['occupation'];
+            }
+            if (array_key_exists('industry', $patientData)) {
+                $new['industry'] = empty($patientData['industry']) ? '' : $patientData['industry'];
+            }
         }
 
         $session = SessionWrapperFactory::getInstance()->getActiveSession();
