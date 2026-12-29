@@ -25,6 +25,7 @@ use OpenEMR\Modules\FaxSMS\Contracts\FaxChannelInterface;
 use OpenEMR\Modules\FaxSMS\Contracts\FaxDocumentDisposalInterface;
 use OpenEMR\Modules\FaxSMS\EtherFax\EtherFaxClient;
 use OpenEMR\Modules\FaxSMS\EtherFax\FaxResult;
+use OpenEMR\Modules\FaxSMS\EtherFax\FaxStatus;
 use OpenEMR\Modules\FaxSMS\Exception\FaxDocumentAccessException;
 use OpenEMR\Modules\FaxSMS\Service\FaxMailer;
 use OpenEMR\Modules\FaxSMS\Service\FaxUploadStaging;
@@ -35,7 +36,7 @@ class EtherFaxActions extends AppDispatch implements FaxChannelInterface, FaxDoc
 {
     use FaxDocumentDisposalTrait;
 
-    // Poll a forwarded fax three times, five seconds apart: about the 15 seconds sendFax() waits.
+    // Poll a forwarded fax three times, five seconds apart. See waitForForwardedFax() for the worst case.
     private const FORWARD_POLL_ATTEMPTS = 3;
     private const FORWARD_POLL_SECONDS = 5;
 
@@ -387,7 +388,9 @@ class EtherFaxActions extends AppDispatch implements FaxChannelInterface, FaxDoc
                     $fax = $this->client->etherFaxSend($faxNumber, $plainPath, null, $facility, $csid, $tag, false);
                     $sendResult = FaxResult::fromApi($fax->FaxResult);
                     if ($sendResult === FaxResult::IN_PROGRESS && is_string($fax->JobId)) {
-                        $sendResult = $this->waitForForwardedFax($fax->JobId);
+                        // Report a finished fax from the status that finished it.
+                        $fax = $this->waitForForwardedFax($fax->JobId) ?? $fax;
+                        $sendResult = FaxResult::fromApi($fax->FaxResult);
                     }
                     if ($sendResult === FaxResult::IN_PROGRESS) {
                         $statusMsg .= xlt("Fax forward is still in progress to") . ' ' . text($faxNumber) . "<br />";
@@ -412,24 +415,27 @@ class EtherFaxActions extends AppDispatch implements FaxChannelInterface, FaxDoc
     }
 
     /**
-     * Poll a forwarded fax that EtherFax accepted as in progress, for about as
-     * long as sendFax() waits, and return the result it reaches. A fax still
-     * in progress, or one whose status can't be read, stays InProgress.
+     * Poll a forwarded fax that EtherFax accepted as in progress, and return
+     * the status that ends it. Return null when the fax is still in progress
+     * after the last poll, or its status can't be read.
+     *
+     * Each status request can take up to EtherFaxClient::DEFAULT_TIMEOUT, so
+     * the worst case is FORWARD_POLL_ATTEMPTS * (FORWARD_POLL_SECONDS +
+     * DEFAULT_TIMEOUT) seconds, about 105.
      */
-    protected function waitForForwardedFax(string $jobId): ?FaxResult
+    protected function waitForForwardedFax(string $jobId): ?FaxStatus
     {
         for ($attempt = 1; $attempt <= self::FORWARD_POLL_ATTEMPTS; $attempt++) {
             $this->pauseBeforePoll(self::FORWARD_POLL_SECONDS);
             $status = $this->client->getFaxStatus($jobId);
-            if (!$status) {
-                break;
+            if (!$status instanceof FaxStatus) {
+                return null;
             }
-            $result = FaxResult::fromApi($status->FaxResult);
-            if ($result !== FaxResult::IN_PROGRESS) {
-                return $result;
+            if (FaxResult::fromApi($status->FaxResult) !== FaxResult::IN_PROGRESS) {
+                return $status;
             }
         }
-        return FaxResult::IN_PROGRESS;
+        return null;
     }
 
     protected function pauseBeforePoll(int $seconds): void

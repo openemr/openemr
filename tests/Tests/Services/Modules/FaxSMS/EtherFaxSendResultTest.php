@@ -167,13 +167,37 @@ final class EtherFaxSendResultTest extends TestCase
 
     public function testForwardReportsAFailureFoundByPolling(): void
     {
+        $accepted = $this->faxStatus(2);
+        $accepted->Message = 'accepted';
+        $busy = $this->faxStatus(3);
+        $busy->Message = 'remote busy';
         $client = $this->createMock(EtherFaxClient::class);
-        $client->method('etherFaxSend')->willReturn($this->faxStatus(2));
+        $client->method('etherFaxSend')->willReturn($accepted);
         $client->expects($this->exactly(2))->method('getFaxStatus')
-            ->willReturnOnConsecutiveCalls($this->faxStatus(2), $this->faxStatus(3));
+            ->willReturnOnConsecutiveCalls($this->faxStatus(2), $busy);
 
         $this->assertSame(
-            js_escape(self::FORWARD_HEADER . 'Error: LineBusy'),
+            js_escape(self::FORWARD_HEADER . 'Error: remote busy LineBusy'),
+            $this->forwarder($client)->forwardFax()
+        );
+    }
+
+    public function testForwardStopsPollingAnUnreadableStatus(): void
+    {
+        $client = $this->createMock(EtherFaxClient::class);
+        $client->method('etherFaxSend')->willReturn($this->faxStatus(2));
+        $client->expects($this->once())->method('getFaxStatus')->willReturn(null);
+
+        $this->assertStringContainsString('Fax forward is still in progress to', $this->forwarder($client)->forwardFax());
+    }
+
+    public function testForwardKeepsTheStatusLinesWhenTheSendThrows(): void
+    {
+        $client = $this->createMock(EtherFaxClient::class);
+        $client->method('etherFaxSend')->willThrowException(new \RuntimeException('connection reset'));
+
+        $this->assertSame(
+            js_escape(self::FORWARD_HEADER . 'Error: fax operation failed'),
             $this->forwarder($client)->forwardFax()
         );
     }

@@ -6,7 +6,9 @@
  * @package   OpenEMR
  * @link      https://www.open-emr.org
  * @author    Jerry Padgett <sjpadgett@gmail.com>
+ * @author    Michael A. Smith <michael@opencoreemr.com>
  * @copyright Copyright (c) 2023 Jerry Padgett <sjpadgett@gmail.com>
+ * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
@@ -243,16 +245,11 @@ class EtherFaxClient
      */
     public function getFaxStatus($id): ?FaxStatus
     {
-        // create fax status
-        $status = null;
-        // get fax status for specified id
         $response = $this->clientHttpGet('/status?id=' . $id);
-        if ($response && $this->isOK()) {
-            $status = new FaxStatus();
-            $status->set(json_decode($response));
+        if ($response === '' || !$this->isOK()) {
+            return null;
         }
-        // return status
-        return $status;
+        return FaxStatus::fromStatusResponse($response);
     }
 
     /**
