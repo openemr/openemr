@@ -870,7 +870,8 @@ class FeeSheet
                 $pricelevel = $iter['pricelevel'] ?? '';
                 $revenue_code  = empty($iter['revenue_code']) ? '' : trim((string) $iter['revenue_code']);
                 $modifier  = empty($iter['mod']) ? '' : trim((string) $iter['mod']);
-                $justify   = empty($iter['justify'  ]) ? '' : trim((string) $iter['justify']);
+                // A deleted line keeps no justification, so it is not copied from.
+                $justify   = ($del || empty($iter['justify'  ])) ? '' : trim((string) $iter['justify']);
                 $notecodes = empty($iter['notecodes']) ? '' : trim((string) $iter['notecodes']);
                 $provid    = empty($iter['provid'   ]) ? 0 : intval($iter['provid']);
 

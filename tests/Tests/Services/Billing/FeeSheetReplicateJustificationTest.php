@@ -48,18 +48,19 @@ final class FeeSheetReplicateJustificationTest extends TestCase
      * Saves the fee sheet lines in order and returns the justification stored for each.
      *
      * @param list<array{string, string, string}> $lines code type, code and posted justification
+     * @param int|null $deleted index of the line to delete
      * @return list<mixed>
      */
-    private function save(array $lines): array
+    private function save(array $lines, ?int $deleted = null): array
     {
         $bill = [];
-        foreach ($lines as [$codeType, $code, $justify]) {
+        foreach ($lines as $index => [$codeType, $code, $justify]) {
             $id = QueryUtils::sqlInsert(
                 'INSERT INTO billing (date, code_type, code, pid, provider_id, authorized, encounter, billed, activity, units, fee, justify)'
                 . " VALUES (NOW(), ?, ?, ?, 1, 1, ?, 0, 1, 1, '100.00', '')",
                 [$codeType, $code, self::PID, self::ENCOUNTER]
             );
-            $bill[] = ['id' => $id, 'code_type' => $codeType, 'code' => $code, 'justify' => $justify, 'auth' => '1'];
+            $bill[] = ['id' => $id, 'code_type' => $codeType, 'code' => $code, 'justify' => $justify, 'auth' => '1', 'del' => $index === $deleted];
         }
 
         $feeSheet = (new ReflectionClass(FeeSheet::class))->newInstanceWithoutConstructor();
@@ -80,6 +81,15 @@ final class FeeSheetReplicateJustificationTest extends TestCase
             ['CPT4', '99215', 'ICD10|I10'],
             ['HCPCS', 'G0101', ''],
         ]));
+    }
+
+    public function testDeletedLineIsNotCopiedFrom(): void
+    {
+        $this->assertSame(['ICD10|E11.9:', '', 'ICD10|E11.9:'], $this->save([
+            ['CPT4', '99213', 'ICD10|E11.9'],
+            ['CPT4', '99214', 'ICD10|I10'],
+            ['CPT4', '99215', ''],
+        ], 1));
     }
 
     public function testBlankJustificationAboveEveryOtherStaysBlank(): void
