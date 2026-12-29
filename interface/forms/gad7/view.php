@@ -16,16 +16,20 @@ require_once("gad7.inc.php");  // common strings, require_once(globals.php), oth
 
 use OpenEMR\Common\Csrf\CsrfUtils;    // security module
 use OpenEMR\Common\Forms\FormActionBarSettings;
+use OpenEMR\Common\Forms\Gad7Labels;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\Header;
 use OpenEMR\Core\OEGlobalsBag;
+
+$rootdir = OEGlobalsBag::getInstance()->getString('rootdir');
+$labels = new Gad7Labels();
 
 $form_folder = "gad7";
 $session = SessionWrapperFactory::getInstance()->getActiveSession();
 ?>
 <html><head>
  <head>
-    <title><?php echo text($str_form_title); ?> </title>
+    <title><?php echo text($labels->formTitle); ?> </title>
     <?php Header::setupHeader(); ?>
 </head>
 <body class="body_top">
@@ -46,23 +50,23 @@ var changes_made = false;
 
 function create_q8(question, menu){
  // create the question - the second part is italicised
-       var text = document.createTextNode(jsAttr(<?php echo js_escape($str_q8); ?>));
+       var text = document.createTextNode(jsAttr(<?php echo js_escape($labels->q8); ?>));
        question.appendChild(text);
        var new_line = document.createElement("br"); // second part is in italics
        var ital = document.createElement("i"); // second part is in italics
-       var question_2 = document.createTextNode(jsAttr(<?php echo js_escape($str_q8_2); ?>));
+       var question_2 = document.createTextNode(jsAttr(<?php echo js_escape($labels->q8Optional); ?>));
        ital.appendChild(question_2) ;
        question.name = "eighth";
        question.appendChild(new_line);
        question.appendChild(ital);
 
 // populate the   the menu
-         menu.options[0] = new Option ( <?php echo js_escape($str_default);  ?>, "undef");
-         menu.options[1] = new Option ( <?php echo js_escape($str_not); ?>, "0");
-         menu.options[2] = new Option ( <?php echo js_escape($str_somewhat); ?>, "1");
-         menu.options[3] = new Option ( <?php echo js_escape($str_very); ?>, "2");
-         menu.options[4] = new Option ( <?php echo js_escape($str_extremely);?>, "3");
-        /*  menu.options[5] = new Option ( <?php echo js_escape($str_default);  ?>, "4"); */
+         menu.options[0] = new Option ( <?php echo js_escape($labels->default);  ?>, "undef");
+         menu.options[1] = new Option ( <?php echo js_escape($labels->not); ?>, "0");
+         menu.options[2] = new Option ( <?php echo js_escape($labels->somewhat); ?>, "1");
+         menu.options[3] = new Option ( <?php echo js_escape($labels->very); ?>, "2");
+         menu.options[4] = new Option ( <?php echo js_escape($labels->extremely);?>, "3");
+        /*  menu.options[5] = new Option ( <?php echo js_escape($labels->default);  ?>, "4"); */
 
 }
 // check user really wants to exit without saving new answers
@@ -71,7 +75,7 @@ var conf = true;
 
 /* if there have been no changes, just exit other wise get user to confirm exit without saving changes */
 if (changes_made) {
-    conf = confirm ( <?php echo js_escape($str_nosave_confirm); ?> );
+    conf = confirm ( <?php echo js_escape($labels->nosaveConfirm); ?> );
     }
 if (conf) {
     window.location.href="<?php echo FormActionBarSettings::EXIT_URL; ?>";
@@ -83,23 +87,23 @@ return ( conf );
 <form method=post action="<?php echo $rootdir;?>/forms/gad7/save.php?mode=update&id=<?php echo attr_url($_GET["id"]); ?>" name="my_form" >
 <input type="hidden" name="csrf_token_form" value="<?php echo CsrfUtils::collectCsrfToken(session: $session); ?>" />
 <br></br>
-<span   ><font size=4><?php echo text($str_form_name); ?></font></span>
+<span   ><font size=4><?php echo text($labels->formName); ?></font></span>
 <br></br>
 <input type="Submit" value="<?php echo xla('Save Form'); ?>" style="color: #483D8B" >
 &nbsp &nbsp
-<input type="button" value="<?php echo attr($str_nosave_exit);?>" onclick="top.restoreSession();return( nosave_exit());" style="color: #483D8B">
+<input type="button" value="<?php echo attr($labels->nosaveExit);?>" onclick="top.restoreSession();return( nosave_exit());" style="color: #483D8B">
  <br><br>
 <span class="text"><h2><?php echo xlt('How often have you been bothered by the following over the past 2 weeks?'); ?></h2></span>
 <br>
 <table>
 <tr>
 <td>
-<span class="text"><?php echo  text($str_nervous); ?></span>
+<span class="text"><?php echo  text($labels->nervous); ?></span>
 <select name="nervous_score" onchange="update_score(0, my_form.nervous_score.value);changes_made=true">
-     <option value="0"><?php echo text($str_not); ?></option>
-    <option value="1"><?php echo text($str_several); ?></option>
-    <option value="2"><?php echo text($str_more); ?></option>
-    <option value="3"><?php echo text($str_nearly); ?></option>
+     <option value="0"><?php echo text($labels->not); ?></option>
+    <option value="1"><?php echo text($labels->several); ?></option>
+    <option value="2"><?php echo text($labels->more); ?></option>
+    <option value="3"><?php echo text($labels->nearly); ?></option>
     </select>
 <script>
      // set the default to the previous value - so it is displayed in the menu box
@@ -114,12 +118,12 @@ return ( conf );
  </table>
   <table>
   <tr> <td>
-<span class="text" ><?php echo text($str_control_worry); ?></span>
+<span class="text" ><?php echo text($labels->controlWorry); ?></span>
 <select name="control_worry_score" onchange="update_score(1, my_form.control_worry_score.value);changes_made=true" >
-    <option value="0"><?php echo text($str_not); ?></option>
-    <option value="1"><?php echo text($str_several); ?></option>
-    <option value="2"><?php echo text($str_more); ?></option>
-    <option value="3"><?php echo text($str_nearly); ?></option>
+    <option value="0"><?php echo text($labels->not); ?></option>
+    <option value="1"><?php echo text($labels->several); ?></option>
+    <option value="2"><?php echo text($labels->more); ?></option>
+    <option value="3"><?php echo text($labels->nearly); ?></option>
  </select>
 <script>
      // set the default to the previous value - so it is displayed in the menu box
@@ -134,12 +138,12 @@ return ( conf );
   <table>
   <tr>
   <td>
-<span class="text" ><?php echo text($str_worry); ?></span>
+<span class="text" ><?php echo text($labels->worry); ?></span>
 <select name="worry_score" onchange="update_score(2, my_form.worry_score.value);changes_made=true" >
-    <option value="0"><?php echo text($str_not); ?></option>
-    <option value="1"><?php echo text($str_several); ?></option>
-    <option value="2"><?php echo text($str_more); ?></option>
-    <option value="3"><?php echo text($str_nearly); ?></option>
+    <option value="0"><?php echo text($labels->not); ?></option>
+    <option value="1"><?php echo text($labels->several); ?></option>
+    <option value="2"><?php echo text($labels->more); ?></option>
+    <option value="3"><?php echo text($labels->nearly); ?></option>
     </select>
        <script>
      // set the previous value to the default - so it is displayed in the menu box
@@ -153,12 +157,12 @@ return ( conf );
  </table>
  <table>
  <tr><td>
-<span class="text" ><?php echo text($str_relax); ?></span>
+<span class="text" ><?php echo text($labels->relax); ?></span>
 <select name="relax_score" onchange="update_score(3, my_form.relax_score.value);changes_made=true">
-    <option value="0"><?php echo text($str_not); ?></option>
-    <option value="1"><?php echo text($str_several); ?></option>
-    <option value="2"><?php echo text($str_more); ?></option>
-    <option value="3"><?php echo text($str_nearly); ?></option>
+    <option value="0"><?php echo text($labels->not); ?></option>
+    <option value="1"><?php echo text($labels->several); ?></option>
+    <option value="2"><?php echo text($labels->more); ?></option>
+    <option value="3"><?php echo text($labels->nearly); ?></option>
  </select>
 <script>
      // set the previous value to the default - so it is displayed in the menu box
@@ -172,12 +176,12 @@ return ( conf );
  </table>
   <table>
   <tr><td>
-<span class="text" ><?php echo text($str_restless); ?></span>
+<span class="text" ><?php echo text($labels->restless); ?></span>
 <select name="restless_score" onchange="update_score(4, my_form.restless_score.value);changes_made=true">
-    <option value="0"><?php echo text($str_not); ?></option>
-    <option value="1"><?php echo text($str_several); ?></option>
-    <option value="2"><?php echo text($str_more); ?></option>
-    <option value="3"><?php echo text($str_nearly); ?></option>
+    <option value="0"><?php echo text($labels->not); ?></option>
+    <option value="1"><?php echo text($labels->several); ?></option>
+    <option value="2"><?php echo text($labels->more); ?></option>
+    <option value="3"><?php echo text($labels->nearly); ?></option>
     </select>
 <script>
      // set the previous value to the default - so it is displayed in the menu box
@@ -191,12 +195,12 @@ return ( conf );
  </table>
  <table>
  <tr><td>
-<span class="text" ><?php echo text($str_annoyed); ?></span>
+<span class="text" ><?php echo text($labels->annoyed); ?></span>
 <select name="irritable_score" onchange="update_score(5, my_form.irritable_score.value);changes_made=true">
-    <option value="0"><?php echo text($str_not); ?></option>
-    <option value="1"><?php echo text($str_several); ?></option>
-    <option value="2"><?php echo text($str_more); ?></option>
-    <option value="3"><?php echo text($str_nearly); ?></option>
+    <option value="0"><?php echo text($labels->not); ?></option>
+    <option value="1"><?php echo text($labels->several); ?></option>
+    <option value="2"><?php echo text($labels->more); ?></option>
+    <option value="3"><?php echo text($labels->nearly); ?></option>
     </select>
 <script>
      // set the previous value to the default - so it is displayed in the menu box
@@ -210,12 +214,12 @@ return ( conf );
  </table>
   <table>
   <tr><td>
-<span class="text" ><?php echo text($str_afraid); ?></span>
+<span class="text" ><?php echo text($labels->afraid); ?></span>
 <select name="fear_score" onchange="update_score(6, my_form.fear_score.value);changes_made=true">
-    <option value="0"><?php echo text($str_not); ?></option>
-    <option value="1"><?php echo text($str_several); ?></option>
-    <option value="2"><?php echo text($str_more); ?></option>
-    <option value="3"><?php echo text($str_nearly); ?></option>
+    <option value="0"><?php echo text($labels->not); ?></option>
+    <option value="1"><?php echo text($labels->several); ?></option>
+    <option value="2"><?php echo text($labels->more); ?></option>
+    <option value="3"><?php echo text($labels->nearly); ?></option>
     </select>
 <script>
      // set the previous value to the default - so it is displayed in the menu box
@@ -254,7 +258,7 @@ update_score ("undef",gad7_score); //display total from last time
  <br>
 <input type="Submit" value="<?php echo xla('Save Form'); ?>" style="color: #483D8B"   >
 &nbsp &nbsp
-<input type="button" value="<?php echo attr($str_nosave_exit);?>" onclick="top.restoreSession();return( nosave_exit());" style="color: #483D8B">
+<input type="button" value="<?php echo attr($labels->nosaveExit);?>" onclick="top.restoreSession();return( nosave_exit());" style="color: #483D8B">
  <br><br><br>
 </form>
 
