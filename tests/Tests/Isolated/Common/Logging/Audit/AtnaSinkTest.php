@@ -537,6 +537,26 @@ final class AtnaSinkTest extends TestCase
                 '/a.php?next=' . rawurlencode('/b.php?redirect=' . rawurlencode('/login.php?token=live-secret')),
                 '/a.php?next=' . rawurlencode('/b.php?redirect=' . rawurlencode('/login.php?token=REDACTED')),
             ],
+            'directly twice-encoded nested query string' => [
+                '/a.php?redirect=' . rawurlencode(rawurlencode('/login.php?password=live-secret')),
+                '/a.php?redirect=' . rawurlencode(rawurlencode('/login.php?password=REDACTED')),
+            ],
+            'twice-encoded segment beside a once-encoded one' => [
+                '/a.php?redirect=' . rawurlencode(rawurlencode('password=live-secret') . '&page=1'),
+                '/a.php?redirect=' . rawurlencode(rawurlencode('password=REDACTED') . '&page=1'),
+            ],
+            'direct encoding past the limit is redacted' => [
+                '/a.php?a=' . rawurlencode(rawurlencode(rawurlencode(rawurlencode('password=live-secret')))),
+                '/a.php?a=' . rawurlencode(rawurlencode(rawurlencode('REDACTED'))),
+            ],
+            'whitespace after a question mark' => [
+                '/a.php? password=live-secret',
+                '/a.php? password=REDACTED',
+            ],
+            'whitespace after a later question mark' => [
+                '/a.php?foo=1&bar? csrf_token_form=live-secret',
+                '/a.php?foo=1&bar? csrf_token_form=REDACTED',
+            ],
             'encoded nested query without a credential stays' => [
                 '/a.php?redirect=%2fb.php%3fcode%3d99213',
                 '/a.php?redirect=%2fb.php%3fcode%3d99213',

@@ -292,11 +292,14 @@ MSG;
             return $plain;
         }
 
-        // A run that has no equals sign is consumed and kept as it is, so
-        // later question marks in that run do not scan it again.
+        // A run that has no equals sign is consumed whole, so later question
+        // marks in that run do not scan it again. A question mark before
+        // whitespace still starts the next segment.
         return Preg::replaceCallback(
-            '/((?:\A|[?]|(?i:&amp;)|[&;])\s*)([^=&#;\s]++(?:=[^&#;\s]*+)?)/',
-            fn (array $match): string => str_contains($match[2], '=') ? $match[1] . $this->redactQuerySegment($match[2], $depth) : $match[0],
+            '/((?:\A|[?]|(?i:&amp;)|[&;])\s*)((?:[^=&#;\s?]++|\?(?!\s))++(?:=[^&#;\s]*+)?)/',
+            fn (array $match): string => $match[1] . (str_contains($match[2], '=')
+                ? $this->redactQuerySegment($match[2], $depth)
+                : ($depth > 0 ? $this->redactEncodedValue($match[2], $depth) : $match[2])),
             $plain,
         );
     }
@@ -314,7 +317,9 @@ MSG;
             return 'REDACTED';
         }
         $decoded = urldecode($value);
-        $redacted = $this->redactSensitiveQuery($decoded, $depth + 1);
+        $redacted = str_contains($decoded, '=')
+            ? $this->redactSensitiveQuery($decoded, $depth + 1)
+            : $this->redactEncodedValue($decoded, $depth + 1);
 
         return $redacted === $decoded ? $value : rawurlencode($redacted);
     }
