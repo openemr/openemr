@@ -1,8 +1,8 @@
 <?php
 
 /**
- * Thin delegators kept for the existing call sites of library/transactions.inc.php.
- * The bodies live in PatientTransactionService; see the migration tracker, openemr/openemr#11674.
+ * Transaction functions: rows of `transactions` with their form fields in `lbt_data`. All are
+ * deprecated in favor of PatientTransactionService; see the migration tracker, openemr/openemr#11674.
  *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
@@ -11,65 +11,97 @@
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
+use OpenEMR\BC\Deprecation;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Services\PatientTransactionService;
 
 /**
- * Transaction row plus its lbt_data fields, by id; null when $id is not int|string or unmatched.
+ * The transaction with this id, with its `lbt_data` fields, or false when there is none.
+ *
+ * @deprecated since 8.7.0; use OpenEMR\Services\PatientTransactionService::getTransById(), which
+ *             returns null when there is none. A service can't take the raw SQL column list in
+ *             $cols. Nothing in OpenEMR calls it. Scheduled for removal no earlier than 8.8.0.
  */
 function getTransById($id, $cols = "*")
 {
-    if (!is_int($id) && !is_string($id)) {
-        return null;
+    Deprecation::emit('getTransById() is deprecated; use ' . PatientTransactionService::class . '::getTransById().');
+    $row = sqlQuery("SELECT " . escape_sql_column_name(process_cols_escape($cols), ['transactions']) . " FROM transactions WHERE id = ?", [$id]);
+    $fres = sqlStatement("SELECT field_id, field_value FROM lbt_data WHERE form_id = ?", [$id]);
+    while ($frow = sqlFetchArray($fres)) {
+        $row[$frow['field_id']] = $frow['field_value'];
     }
-    $cols = is_scalar($cols) ? (string) $cols : '*';
 
-    return PatientTransactionService::getTransById($id, $cols);
+    return $row;
 }
 
 /**
- * Transactions for a patient plus their lbt_data fields; empty array when $pid is not int|string.
+ * The patient's transactions, most recent date first, each with its `lbt_data` fields.
+ *
+ * @deprecated since 8.7.0; use OpenEMR\Services\PatientTransactionService::getTransByPid(). A
+ *             service can't take the raw SQL column list in $cols. Nothing in OpenEMR calls it.
+ *             Scheduled for removal no earlier than 8.8.0.
  */
 function getTransByPid($pid, $cols = "*"): array
 {
-    if (!is_int($pid) && !is_string($pid)) {
-        return [];
-    }
-    $cols = is_scalar($cols) ? (string) $cols : '*';
+    Deprecation::emit('getTransByPid() is deprecated; use ' . PatientTransactionService::class . '::getTransByPid().');
+    $res = sqlStatement("select " . escape_sql_column_name(process_cols_escape($cols), ['transactions']) . " from transactions where pid = ? " .
+    "order by date DESC", [$pid]);
 
-    return PatientTransactionService::getTransByPid($pid, $cols);
+    $all = [];
+
+    for ($iter = 0; $row = sqlFetchArray($res); $iter++) {
+        $fres = sqlStatement(
+            "SELECT field_id, field_value FROM lbt_data WHERE form_id = ?",
+            [$row['id']]
+        );
+        while ($frow = sqlFetchArray($fres)) {
+              $row[$frow['field_id']] = $frow['field_value'];
+        }
+
+        $all[$iter] = $row;
+    }
+
+    return $all;
 }
 
 /**
- * Creates a transaction using the current session's user/groupname; $status and $assigned_to
- * are accepted for backward compatibility but were already unused by the original function.
- * Returns 0 without touching the database when $pid or $authorized is not int|string.
+ * Creates a transaction and its `body` field for the session's user and group, and returns its id.
+ * $status and $assigned_to have no effect.
+ *
+ * @deprecated since 8.7.0; use OpenEMR\Services\PatientTransactionService::insert(), which also
+ *             saves atomically and creates a referral's FHIR Task. Nothing in OpenEMR calls it.
+ *             Scheduled for removal no earlier than 8.8.0.
  */
-function newTransaction($pid, $body, $title, $authorized = "0", $status = "1", $assigned_to = "*"): int
-{
-    if ((!is_int($pid) && !is_string($pid)) || (!is_int($authorized) && !is_string($authorized))) {
-        return 0;
-    }
-    $body = is_scalar($body) ? (string) $body : '';
-    $title = is_scalar($title) ? (string) $title : '';
-
+function newTransaction(
+    $pid,
+    $body,
+    $title,
+    $authorized = "0",
+    $status = "1",
+    $assigned_to = "*"
+) {
+    Deprecation::emit('newTransaction() is deprecated; use ' . PatientTransactionService::class . '::insert().');
     $session = SessionWrapperFactory::getInstance()->getActiveSession();
-    $user = $session->get('authUser');
-    $user = is_string($user) ? $user : '';
-    $groupname = $session->get('authProvider');
-    $groupname = is_string($groupname) ? $groupname : '';
-
-    return PatientTransactionService::newTransaction($pid, $body, $title, $user, $groupname, $authorized);
+    $id = sqlInsert(
+        "INSERT INTO transactions (date, title, pid, user, groupname, authorized) VALUES (NOW(), ?, ?, ?, ?, ?)",
+        [$title ?? '', $pid, $session->get('authUser') ?? '', $session->get('authProvider') ?? '', $authorized]
+    );
+    sqlStatement(
+        "INSERT INTO lbt_data (form_id, field_id, field_value) VALUES (?, ?, ?)",
+        [$id, 'body', $body]
+    );
+    return $id;
 }
 
 /**
- * Sets a transaction's authorized flag; does nothing when $id or $authorized is not int|string.
+ * Sets the `authorized` flag of a transaction.
+ *
+ * @deprecated since 8.7.0, with no replacement: nothing in OpenEMR calls it, and the authorizations
+ *             screens set the flag themselves. Scheduled for removal no earlier than 8.8.0.
  */
 function authorizeTransaction($id, $authorized = "1"): void
 {
-    if ((!is_int($id) && !is_string($id)) || (!is_int($authorized) && !is_string($authorized))) {
-        return;
-    }
-
-    PatientTransactionService::authorizeTransaction($id, $authorized);
+    Deprecation::emit('authorizeTransaction() is deprecated and has no replacement.');
+    sqlQuery("update transactions set authorized = ? where " .
+    "id = ?", [$authorized, $id]);
 }
