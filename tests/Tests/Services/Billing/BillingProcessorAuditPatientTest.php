@@ -196,6 +196,9 @@ final class BillingProcessorAuditPatientTest extends TestCase
     {
         $this->setGlobal('gen_x12_based_on_ins_co', '1');
         $this->setGlobal('audit_events_query', '1');
+        // The check reads each SELECT back out of the log. The default request
+        // detail stores one summary instead, so the statement text is absent.
+        $this->setGlobal('audit_events_query_mode', 'statement');
         $this->setGlobal('gbl_hold_claims_that_will_deny', '1');
         self::resetAuditLogger();
         $this->insertX12Claims();
