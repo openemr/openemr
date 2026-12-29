@@ -691,17 +691,14 @@ class ClientAdminController
         if (is_array($action)) {
             $action = implode("/", $action);
         }
-        $csrfToken = $this->getCSRFToken();
-        $url = $this->actionURL . "?" . QueryString::build(['action' => $action, 'csrf_token' => $csrfToken !== false ? $csrfToken : '']);
+        $params = ['action' => $action, 'csrf_token' => $this->getCSRFToken()];
         if (isset($options['queryParams']) && is_array($options['queryParams'])) {
             /** @var array<string, string> $queryParams */
             $queryParams = $options['queryParams'];
-            foreach ($queryParams as $key => $param) {
-                $url .= "&" . urlencode($key) . "=" . urlencode($param);
-            }
+            $params = [...$params, ...$queryParams];
         }
 
-        return $url;
+        return $this->actionURL . '?' . QueryString::build($params);
     }
 
     /**

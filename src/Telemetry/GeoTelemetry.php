@@ -25,6 +25,7 @@
 namespace OpenEMR\Telemetry;
 
 use OpenEMR\BC\ServiceContainer;
+use OpenEMR\Common\Http\QueryString;
 use OpenEMR\Common\Utils\ValidationUtils;
 
 class GeoTelemetry implements GeoTelemetryInterface
@@ -116,7 +117,7 @@ class GeoTelemetry implements GeoTelemetryInterface
      */
     private function tryGeoPlugin(string $ip): array
     {
-        $data = $this->fetchJson("http://www.geoplugin.net/json.gp?ip={$ip}");
+        $data = $this->fetchJson('http://www.geoplugin.net/json.gp?' . QueryString::build(['ip' => $ip]));
         if (isset($data['geoplugin_countryName']) && $data['geoplugin_countryName'] !== null) {
             return [
                 'country' => $data['geoplugin_countryName'] ?? null,

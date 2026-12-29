@@ -13,6 +13,7 @@
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Database\QueryUtils;
+use OpenEMR\Common\Http\QueryString;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Services\LanguageService;
 
@@ -66,7 +67,7 @@ if (!empty($_POST['add'])) {
 
 ?>
 
-<form name="cons_form" method="post" action="?m=constant&csrf_token_form=<?php echo CsrfUtils::collectCsrfToken(session: $session); ?>" onsubmit="return top.restoreSession()">
+<form name="cons_form" method="post" action="<?php echo attr('?' . QueryString::build(['m' => 'constant', 'csrf_token_form' => CsrfUtils::collectCsrfToken(session: $session)])); ?>" onsubmit="return top.restoreSession()">
     <input type="hidden" name="csrf_token_form" value="<?php echo CsrfUtils::collectCsrfToken(session: $session); ?>" />
     <!-- Constant Name -->
     <div class="form-group">

@@ -12,6 +12,7 @@
 
 namespace OpenEMR\Services\FHIR\Observation;
 
+use OpenEMR\Common\Http\QueryString;
 use OpenEMR\Common\Utils\ValidationUtils;
 use OpenEMR\FHIR\R4\FHIRDomainResource\FHIRObservation;
 use OpenEMR\FHIR\R4\FHIRDomainResource\FHIRProvenance;
@@ -77,7 +78,7 @@ class FhirObservationLaboratoryService extends FhirServiceBase implements IPatie
 
     public function getResourcePathForCode($code): string
     {
-        return "category=" . self::CATEGORY . "&code=" . $code;
+        return QueryString::buildUntyped(['category' => self::CATEGORY, 'code' => $code]);
     }
 
     public function getCodeFromResourcePath($resourcePath)

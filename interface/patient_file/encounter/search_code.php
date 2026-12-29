@@ -46,7 +46,7 @@ $code_type = $_GET['type'];
 
 <td class="align-top">
 
-<form name="search_form" id="search_form" method="post" action="search_code.php?type=<?php echo attr_url($code_type); ?>">
+<form name="search_form" id="search_form" method="post" action="<?php echo attr('search_code.php?' . QueryString::buildUntyped(['type' => $code_type])); ?>">
 <input type="hidden" name="csrf_token_form" value="<?php echo CsrfUtils::collectCsrfToken(session: $session); ?>" />
 
 <input type="hidden" name="mode" value="search" />
