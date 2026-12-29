@@ -60802,11 +60802,6 @@ $ignoreErrors[] = [
     'path' => __DIR__ . '/../../src/Services/Qdm/Services/EncounterService.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Parameter \\#1 \\$recordObj of method OpenEMR\\\\Services\\\\Qdm\\\\Services\\\\ImmunizationAdministeredService\\:\\:makeQdmModel\\(\\) expects OpenEMR\\\\Services\\\\Qdm\\\\QdmRecord, mixed given\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../src/Services/Qdm/Services/ImmunizationAdministeredService.php',
-];
-$ignoreErrors[] = [
     'message' => '#^Parameter \\#3 \\$subject of function str_replace expects array\\<string\\>\\|string, mixed given\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../src/Services/Qdm/Services/ImmunizationAdministeredService.php',
