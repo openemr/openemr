@@ -68,6 +68,7 @@ $pprow = [];
 
 $alertmsg = '';
 $postedNewFormValues = [];
+$postedChartValues = [];
 
 /**
  * After a refused clinical field, show the fee sheet lines that were posted
@@ -341,6 +342,7 @@ if (
     $newid = 0;
     $postedNewFormValues = [];
     $deferredNewFormWrites = [];
+    $postedChartValues = [];
 
     $my_form_id = $formid ?: $newid;
 
@@ -477,6 +479,10 @@ if (
         }
         // If edit option P or Q, save to the appropriate different table and skip the rest.
         $source = $frow['source'];
+        if (!$formid && $fieldKey !== '' && in_array($source, ['D', 'H', 'E', 'V'], true)) {
+            // Shown again if another field is refused. Nothing is saved from here.
+            $postedChartValues[$fieldKey] = $value;
+        }
         if ($source == 'D' || $source == 'H') {
             // Save to patient_data, employer_data or history_data.
             if ($source == 'H') {
@@ -1384,6 +1390,7 @@ if (
                     accumActionConditions($frow, $condition_str);
 
                     $currvalue = '';
+                    $keptPosted = false;
 
                     if (LayoutsUtils::isOption($edit_options, 'H')) {
                         // This data comes from static history
@@ -1394,6 +1401,10 @@ if (
                         $currvalue = lbf_current_value($frow, $formid, (!empty($is_lbf)) ? 0 : $encounter);
                         if (!$formid && ($layoutRuleRejected ?? false) === true && is_string($field_id) && array_key_exists($field_id, $postedNewFormValues)) {
                             $currvalue = $postedNewFormValues[$field_id];
+                            $keptPosted = true;
+                        } elseif (!$formid && ($layoutRuleRejected ?? false) === true && is_string($field_id) && $currvalue !== false && array_key_exists($field_id, $postedChartValues)) {
+                            $currvalue = $postedChartValues[$field_id];
+                            $keptPosted = true;
                         }
 
                         if ($currvalue === false) {
@@ -1401,7 +1412,7 @@ if (
                         }
 
                         // Handle "P" edit option to default to the previous value of a form field.
-                        if (!$from_trend_form && empty($currvalue) && LayoutsUtils::isOption($edit_options, 'P')) {
+                        if (!$keptPosted && !$from_trend_form && empty($currvalue) && LayoutsUtils::isOption($edit_options, 'P')) {
                             if ($source == 'F' && !$formid) {
                                 // Form attribute for new form, get value from most recent form instance.
                                 // Form attributes of existing forms are expected to have existing values.
@@ -1444,7 +1455,7 @@ if (
                     // stays cleared.
                     $is_form_field = !in_array($source, ['D', 'H', 'E', 'V'], true);
                     $default_value = is_array($frow) ? ($frow['default_value'] ?? '') : '';
-                    if (!$formid && $is_form_field && $default_value !== '' && ($currvalue === '' || $currvalue === null)) {
+                    if (!$keptPosted && !$formid && $is_form_field && $default_value !== '' && ($currvalue === '' || $currvalue === null)) {
                         $currvalue = $default_value;
                     }
 

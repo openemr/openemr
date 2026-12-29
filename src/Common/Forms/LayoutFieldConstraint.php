@@ -354,6 +354,8 @@ function lbfConstraintBad(v, rule, dateFormat, today) {
         }
         if (body === "[A-Za-z]+(?:[ '\\s-][A-Za-z]+)*" || body === "[A-Za-z]+(?:[ '-][A-Za-z]+)*") {
             v = v.replace(/\s/g, ' ');
+        } else {
+            body = lbfAsciiSpace(body);
         }
         try {
             if (!(new RegExp('^(?:' + body + ')$', flags)).test(v)) {
@@ -417,6 +419,34 @@ function lbfConstraintBad(v, rule, dateFormat, today) {
         bad = true;
     }
     return bad;
+}
+// The server matches \s and \S against ASCII whitespace only.
+function lbfAsciiSpace(body) {
+    var space = '\\t\\n\\v\\f\\r ';
+    var other = '\\x00-\\x08\\x0E-\\x1F\\x21-\\uFFFF';
+    var out = '';
+    var inClass = false;
+    for (var i = 0; i < body.length; i++) {
+        var ch = body.charAt(i);
+        if (ch === '\\' && i + 1 < body.length) {
+            var next = body.charAt(++i);
+            if (next === 's') {
+                out += inClass ? space : '[' + space + ']';
+            } else if (next === 'S') {
+                out += inClass ? other : '[^' + space + ']';
+            } else {
+                out += ch + next;
+            }
+            continue;
+        }
+        if (ch === '[') {
+            inClass = true;
+        } else if (ch === ']') {
+            inClass = false;
+        }
+        out += ch;
+    }
+    return out;
 }
 function lbfTrim(text) {
     return String(text).replace(/^[ \t\n\r\0\x0B]+|[ \t\n\r\0\x0B]+$/g, '');

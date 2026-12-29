@@ -370,6 +370,14 @@ final class LayoutFieldConstraintTest extends TestCase
         $this->assertStringContainsString('lbfConstraintBad(v, rule, dateFormat, today)', $source);
         $this->assertStringNotContainsString('typeof payload.today === \'string\' ? payload.today : \'\';\n            if (rule.pastDate)', $source);
     }
+    public function testACustomPatternUsesAsciiWhitespaceOnBothSides(): void
+    {
+        $this->assertSame('pattern', LayoutFieldConstraint::rejects("A\u{00A0}B", ['format' => 'A\sB']));
+        $this->assertNull(LayoutFieldConstraint::rejects('A B', ['format' => 'A\sB']));
+        $this->assertNull(LayoutFieldConstraint::rejects("A\u{00A0}B", ['format' => '\S+']));
+        $this->assertStringContainsString('body = lbfAsciiSpace(body);', LayoutFieldConstraint::checkerSource());
+    }
+
     public function testStringFormatRulesAreEnforced(): void
     {
         $rules = ['format' => '[A-Z]+'];
