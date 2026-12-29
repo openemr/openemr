@@ -76,7 +76,7 @@ final class CsvRowReaderTest extends TestCase
     public function testLoopOverRowsWithCountDoesNotThrowOnFinalNewline(): void
     {
         // Same shape as the legacy loops that call count() on each row.
-        $handle = $this->streamOf("A,B,C\nD,E,F\n");
+        $handle = $this->streamOf("A,B,C\nshort\nD,E,F\n");
         $kept = 0;
         foreach (CsvRowReader::rows($handle, 1024) as $acsv) {
             if (count($acsv) < 3) {
