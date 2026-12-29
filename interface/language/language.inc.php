@@ -32,7 +32,7 @@ function check_pattern($data, $pat): bool
 
 /**
  * Inserts or modifies items in the language log table, lang_custom; see
- * LanguageService::insertLanguageLog(). Does nothing when an argument is not a string.
+ * LanguageService::insertLanguageLog(). Does nothing when an argument is null or an array.
  *
  * @deprecated since 8.7.0; use OpenEMR\Services\LanguageService::insertLanguageLog().
  *             Nothing in OpenEMR calls it. Scheduled for removal no earlier than 8.8.0.
@@ -40,8 +40,8 @@ function check_pattern($data, $pat): bool
 function insert_language_log($lang_desc, $lang_code, $cons_name, $def): void
 {
     Deprecation::emit('insert_language_log() is deprecated; use ' . LanguageService::class . '::insertLanguageLog().');
-    if (!is_string($lang_desc) || !is_string($lang_code) || !is_string($cons_name) || !is_string($def)) {
+    if (!is_scalar($lang_desc) || !is_scalar($lang_code) || !is_scalar($cons_name) || !is_scalar($def)) {
         return;
     }
-    LanguageService::insertLanguageLog($lang_desc, $lang_code, $cons_name, $def);
+    LanguageService::insertLanguageLog((string) $lang_desc, (string) $lang_code, (string) $cons_name, (string) $def);
 }

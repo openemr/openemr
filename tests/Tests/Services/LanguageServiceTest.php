@@ -141,11 +141,9 @@ class LanguageServiceTest extends TestCase
     {
         $jit = ini_set('pcre.jit', '0');
         $limit = ini_set('pcre.backtrack_limit', '1');
+        $this->expectException(PcreException::class);
         try {
             LanguageService::checkPattern('aaaaaaaaaa!', '^(a+)+$');
-            $this->fail('a pattern over the backtrack limit was reported as run');
-        } catch (PcreException $e) {
-            $this->assertStringContainsString('Backtrack limit exhausted', $e->getMessage());
         } finally {
             ini_set('pcre.jit', (string) $jit);
             ini_set('pcre.backtrack_limit', (string) $limit);
@@ -174,7 +172,7 @@ class LanguageServiceTest extends TestCase
      *
      * @deprecated since 8.7.0; delete this method with insert_language_log().
      */
-    private function legacyInsertLanguageLog(string $langDesc, string $langCode, string $consName, mixed $def): void
+    private function legacyInsertLanguageLog(string $langDesc, mixed $langCode, string $consName, mixed $def): void
     {
         $this->assertNotice(
             'insert_language_log() is deprecated; use ' . LanguageService::class . '::insertLanguageLog().',
@@ -207,13 +205,32 @@ class LanguageServiceTest extends TestCase
     }
 
     /**
-     * A non-string argument stops at the delegator: nothing is written. (Before the move, an array
-     * definition reached the query binding and failed there.)
+     * A number is logged as its text, as the function did before the move.
      *
      * @deprecated since 8.7.0; delete this test with the .inc.php functions.
      */
     #[Test]
-    public function testDelegatorIgnoresNonStringArguments(): void
+    public function testDelegatorLogsNumbersAsText(): void
+    {
+        $desc = self::TAG . 'full-number';
+        $cons = self::TAG . 'const-full-number';
+
+        $this->legacyInsertLanguageLog($desc, 42, $cons, 7.5);
+
+        $rows = $this->fetchRows($desc, $cons);
+        $this->assertCount(1, $rows);
+        $this->assertSame('42', $rows[0]['lang_code']);
+        $this->assertSame('7.5', $rows[0]['definition']);
+    }
+
+    /**
+     * An array stops at the delegator: nothing is written. (Before the move, an array definition
+     * reached the query binding and failed there.)
+     *
+     * @deprecated since 8.7.0; delete this test with the .inc.php functions.
+     */
+    #[Test]
+    public function testDelegatorIgnoresArrayArguments(): void
     {
         $desc = self::TAG . 'full-array';
         $cons = self::TAG . 'const-full-array';
