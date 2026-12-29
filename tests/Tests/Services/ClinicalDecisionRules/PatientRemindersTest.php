@@ -1,8 +1,13 @@
 <?php
 
 /**
- * @package OpenEMR
- * @license https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+ * Batch processing of patient reminders keeps each patient's due reminders.
+ *
+ * @package   OpenEMR
+ * @link      https://www.open-emr.org
+ * @author    Yezheng Li <16505983+yezhengli-Mr9@users.noreply.github.com>
+ * @copyright Copyright (c) 2026 Yezheng Li <16505983+yezhengli-Mr9@users.noreply.github.com>
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
 declare(strict_types=1);

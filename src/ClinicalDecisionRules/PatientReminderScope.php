@@ -1,10 +1,13 @@
 <?php
 
 /**
- * @package OpenEMR
- * @author Yezheng Li <16505983+yezhengli-Mr9@users.noreply.github.com>
+ * Parses the patient scope of a patient reminder update.
+ *
+ * @package   OpenEMR
+ * @link      https://www.open-emr.org
+ * @author    Yezheng Li <16505983+yezhengli-Mr9@users.noreply.github.com>
  * @copyright Copyright (c) 2026 Yezheng Li <16505983+yezhengli-Mr9@users.noreply.github.com>
- * @license https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
 declare(strict_types=1);
