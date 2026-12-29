@@ -44,7 +44,10 @@ class CarecoordinationTable
     public $is_unstructured_import = false;
     public $validationIsDisabled = false;
     protected $documentData;
-    protected $validateDocument;
+    protected CdaValidateDocuments $validateDocument;
+
+    /** @var ?array<mixed> what validating the last parsed document found, saved once the document is claimed */
+    private ?array $validationLog;
     private $parseTemplates;
     private $importService;
     public $conditionedXmlContent;
@@ -123,6 +126,7 @@ class CarecoordinationTable
             d.couch_revid,
             d.url AS file_url,
             d.id AS document_id,
+            d.foreign_id AS document_pid,
             d.document_data,
             am.is_qrda_document,
             am.is_unstructured_document,
@@ -282,7 +286,6 @@ class CarecoordinationTable
             $this->documentData['field_name_value_array']['patient_data'][1]['pubpid'] = $xml['recordTarget']['patientRole']['id']['extension'] ?? null;
         }
         $this->documentData['field_name_value_array']['patient_data'][1]['referrerID'] = $xml['recordTarget']['patientRole']['id']['extension'] ?? '';
-        // $this->documentData['field_name_value_array']['patient_data'][1]['ss'] = $xml['recordTarget']['patientRole']['id'][1]['extension'] ?? null;
         if (is_array($xml['recordTarget']['patientRole']['addr'] ?? null) && !empty($xml['recordTarget']['patientRole']['addr'][0]['streetAddressLine'][0] ?? null)) {
             // Since we don't have easy way to do additional addresses we'll grab the first.
             $xml['recordTarget']['patientRole']['addr'] = $xml['recordTarget']['patientRole']['addr'][0];
@@ -443,9 +446,7 @@ class CarecoordinationTable
                 }
             }
         }
-        if (!empty($doc_id)) {
-            $this->validateDocument->saveValidationLog($doc_id, $validation_log);
-        }
+        $this->validationLog = $validation_log;
     }
 
     /*
@@ -455,10 +456,16 @@ class CarecoordinationTable
      */
 
     /**
-     * @return void
+     * Creates a patient from a staged document, unless the document has a patient already.
+     *
+     * @return bool false if the document has a patient, and nothing was changed
      */
-    public function insert_patient($audit_master_id, $document_id)
+    public function insert_patient($audit_master_id, $document_id): bool
     {
+        if ($this->documentPatientId(self::toId($document_id)) > 0) {
+            return false;
+        }
+
         $pid = 0;
         $a = 1;
         $b = 1;
@@ -972,7 +979,36 @@ class CarecoordinationTable
                        WHERE id =? ", [$pid,
                 $document_id]);
         }
-    } // insert_patient
+        return true;
+    }
+
+    /** The patient a document was given to, or 0 for none. */
+    private function documentPatientId(int $documentId): int
+    {
+        $pid = QueryUtils::fetchSingleValue('SELECT foreign_id FROM documents WHERE id = ?', 'foreign_id', [$documentId]);
+        return self::toId($pid);
+    }
+
+    /** An ID from a form, a command option or the database, or 0 if it isn't one. */
+    private static function toId(mixed $id): int
+    {
+        return is_numeric($id) ? (int) $id : 0;
+    }
+
+    /**
+     * Gives a document to a patient, unless another patient has it. One statement decides, so someone who gives it to
+     * another patient at the same moment can't be overwritten.
+     *
+     * @return bool whether the patient has the document now
+     */
+    private function giveDocumentToPatient(int $documentId, int $pid): bool
+    {
+        QueryUtils::sqlStatementThrowException(
+            'UPDATE documents SET foreign_id = ? WHERE id = ? AND (foreign_id = 0 OR foreign_id IS NULL)',
+            [$pid, $documentId]
+        );
+        return $this->documentPatientId($documentId) === $pid;
+    }
 
     public function formatDate($unformatted_date, $ymd = 1): string
     {
@@ -1073,23 +1109,76 @@ class CarecoordinationTable
     // hmm, can't find where this is used.
 
     /**
-     * @return void
-     * @throws Exception
+     * Stages a document for review, unless it has a patient, was deleted or was imported already.
+     *
+     * @param int|string $document_id
+     * @return bool false if the document was skipped, and nothing was changed
+     * @throws XmlParseException if the document can't be read as a C-CDA
+     * @throws Exception if the import fails for another reason
      */
-    public function import($document_id)
+    public function import($document_id): bool
+    {
+        return $this->parseAndStage((int) $document_id, null);
+    }
+
+    /**
+     * Does what import() does, and moves the document to a category if it was staged.
+     *
+     * @throws XmlParseException if the document can't be read as a C-CDA
+     * @throws Exception if the import fails for another reason
+     */
+    public function importIntoCategory(int $documentId, int $categoryId): bool
+    {
+        return $this->parseAndStage($documentId, $categoryId);
+    }
+
+    private function parseAndStage(int $documentId, ?int $categoryId): bool
     {
         $this->resetData();
-        $xml_content = static::getDocument($document_id);
+        $xml_content = static::getDocument($documentId);
         try {
-            $this->importCore($xml_content, $document_id);
+            $this->importCore($xml_content, $documentId);
         } catch (\TypeError $e) {
             // The document has text where the parser needs elements, or lacks some it relies on.
             throw new XmlParseException('The document does not have the structure of a C-CDA', 0, $e);
         }
-        $audit_master_approval_status = 1;
-        $documentationOf = $this->documentData['field_name_value_array']['documentationOf'][1]['assignedPerson'];
-        $audit_master_id = CommonPlugin::insert_ccr_into_audit_data($this->documentData, $this->is_qrda_import, $this->is_unstructured_import);
-        $this->update_document_table($document_id, $audit_master_id, $audit_master_approval_status, $documentationOf);
+
+        // Someone can give the document to a patient while it is parsed. The claim locks its row until the
+        // commit, so that can't happen between the claim and the writes that depend on it.
+        return QueryUtils::inOuterTransaction(function () use ($documentId, $categoryId): bool {
+            if (!$this->claimForImport($documentId)) {
+                return false;
+            }
+            $this->validateDocument->saveValidationLog($documentId, $this->validationLog);
+            $audit_master_approval_status = 1;
+            $documentationOf = $this->documentData['field_name_value_array']['documentationOf'][1]['assignedPerson'];
+            $audit_master_id = CommonPlugin::insert_ccr_into_audit_data($this->documentData, $this->is_qrda_import, $this->is_unstructured_import);
+            $this->update_document_table($documentId, $audit_master_id, $audit_master_approval_status, $documentationOf);
+            if ($categoryId !== null) {
+                (new DocumentsTable())->updateDocumentCategory($categoryId, $documentId);
+            }
+            return true;
+        });
+    }
+
+    /**
+     * Marks a document as imported if it still has no patient and nobody else imported it. Only one caller can succeed.
+     */
+    private function claimForImport(int $documentId): bool
+    {
+        QueryUtils::sqlStatementThrowException(
+            <<<'SQL'
+            UPDATE documents
+            SET imported = 1
+            WHERE
+                id = ?
+                AND deleted = 0
+                AND (imported = 0 OR imported IS NULL)
+                AND (foreign_id = 0 OR foreign_id IS NULL)
+            SQL,
+            [$documentId]
+        );
+        return QueryUtils::affectedRows() === 1;
     }
 
     public static function getDocument($document_id): string
@@ -1295,10 +1384,17 @@ class CarecoordinationTable
     }
 
     /**
-     * @return void
+     * Saves what the reviewer approved to the patient's chart, unless another patient has the document.
+     * It gives the document to the patient first, so call it in a transaction.
+     *
+     * @return bool false if another patient has the document, and nothing was changed
      */
-    public function insertApprovedData($data)
+    public function insertApprovedData($data): bool
     {
+        if (!$this->giveDocumentToPatient(self::toId($data['document_id']), self::toId($data['pid']))) {
+            return false;
+        }
+
         $patient_data_fields = '';
         $patient_data_values = [];
         $j = 1;
@@ -1844,10 +1940,6 @@ class CarecoordinationTable
             QueryUtils::sqlStatementThrowException($query, $patient_data_values);
         }
 
-        QueryUtils::sqlStatementThrowException("UPDATE documents
-                       SET foreign_id = ?
-                       WHERE id =? ", [$data['pid'],
-            $data['document_id']]);
         QueryUtils::sqlStatementThrowException("UPDATE audit_master
                        SET approval_status = '2'
                        WHERE id=?", [$data['amid']]);
@@ -1867,6 +1959,7 @@ class CarecoordinationTable
         $this->importService->InsertCarePlan($arr_care_plan['care_plan'], $data['pid'], $this, 1);
         $this->importService->InsertFunctionalCognitiveStatus($arr_functional_cognitive_status['functional_cognitive_status'], $data['pid'], $this, 1);
         $this->importService->InsertReferrals($arr_referral['referral'], $data['pid'], 1);
+        return true;
     }
 
     /**
@@ -2056,6 +2149,7 @@ class CarecoordinationTable
         $this->documentData = [];
         $this->is_qrda_import = false;
         $this->is_unstructured_import = false;
+        $this->validationLog = null;
         $this->parseTemplates = new CdaTemplateParse();
     }
 
@@ -2098,120 +2192,3 @@ class CarecoordinationTable
         return $dom->saveXML();
     }
 }
-// Below was removed as couldn't find it used anywhere! Will keep for a minute or two...
-// Maybe used to create methods in CdaTemplateParse class
-/*
-        $patient_role = $xml['recordTarget']['patientRole'] ?? null;
-        $patient_pub_pid = $patient_role['id'][0]['extension'] ?? null;
-        $patient_ssn = $patient_role['id'][1]['extension'] ?? null;
-        $patient_address = $patient_role['addr']['streetAddressLine'] ?? null;
-        $patient_city = $patient_role['addr']['city'] ?? null;
-        $patient_state = $patient_role['addr']['state'] ?? null;
-        $patient_postalcode = $patient_role['addr']['postalCode'] ?? null;
-        $patient_country = $patient_role['addr']['country'] ?? null;
-        $patient_phone_type = $patient_role['telecom']['use'] ?? null;
-        $patient_phone_no = $patient_role['telecom']['value'] ?? null;
-        $patient_fname = $patient_role['patient']['name']['given'][0] ?? null;
-        $patient_lname = $patient_role['patient']['name']['given'][1] ?? null;
-        $patient_family_name = $patient_role['patient']['name']['family'] ?? null;
-        $patient_gender_code = $patient_role['patient']['administrativeGenderCode']['code'] ?? null;
-        if (empty($patient_role['patient']['administrativeGenderCode']['displayName'])) {
-            if ($patient_role['patient']['administrativeGenderCode']['code'] == 'F') {
-                $patient_role['patient']['administrativeGenderCode']['displayName'] = 'Female';
-                $xml['recordTarget']['patientRole']['patient']['administrativeGenderCode']['displayName'] = 'Female';
-            } elseif ($patient_role['patient']['administrativeGenderCode']['code'] == 'M') {
-                $patient_role['patient']['administrativeGenderCode']['displayName'] = 'Male';
-                $xml['recordTarget']['patientRole']['patient']['administrativeGenderCode']['displayName'] = 'Male';
-            }
-        }
-        $patient_gender_name = $patient_role['patient']['administrativeGenderCode']['displayName'] ?? null;
-        $patient_dob = $patient_role['patient']['birthTime']['value'] ?? null;
-        $patient_marital_status = $patient_role['patient']['religiousAffiliationCode']['code'] ?? null;
-        $patient_marital_status_display = $patient_role['patient']['religiousAffiliationCode']['displayName'] ?? null;
-        $patient_race = $patient_role['patient']['raceCode']['code'] ?? null;
-        $patient_race_display = $patient_role['patient']['raceCode']['displayName'] ?? null;
-        $patient_ethnicity = $patient_role['patient']['ethnicGroupCode']['code'] ?? null;
-        $patient_ethnicity_display = $patient_role['patient']['ethnicGroupCode']['displayName'] ?? null;
-        $patient_language = $patient_role['patient']['languageCommunication']['languageCode']['code'] ?? null;
-
-        $author = $xml['recordTarget']['author']['assignedAuthor'] ?? null;
-        $author_id = $author['id']['extension'] ?? null;
-        $author_address = $author['addr']['streetAddressLine'] ?? null;
-        $author_city = $author['addr']['city'] ?? null;
-        $author_state = $author['addr']['state'] ?? null;
-        $author_postalCode = $author['addr']['postalCode'] ?? null;
-        $author_country = $author['addr']['country'] ?? null;
-        $author_phone_use = $author['telecom']['use'] ?? null;
-        $author_phone = $author['telecom']['value'] ?? null;
-        $author_name_given = $author['assignedPerson']['name']['given'] ?? null;
-        $author_name_family = $author['assignedPerson']['name']['family'] ?? null;
-
-        $data_enterer = $xml['recordTarget']['dataEnterer']['assignedEntity'] ?? null;
-        $data_enterer_id = $data_enterer['id']['extension'] ?? null;
-        $data_enterer_address = $data_enterer['addr']['streetAddressLine'] ?? null;
-        $data_enterer_city = $data_enterer['addr']['city'] ?? null;
-        $data_enterer_state = $data_enterer['addr']['state'] ?? null;
-        $data_enterer_postalCode = $data_enterer['addr']['postalCode'] ?? null;
-        $data_enterer_country = $data_enterer['addr']['country'] ?? null;
-        $data_enterer_phone_use = $data_enterer['telecom']['use'] ?? null;
-        $data_enterer_phone = $data_enterer['telecom']['value'] ?? null;
-        $data_enterer_name_given = $data_enterer['assignedPerson']['name']['given'] ?? null;
-        $data_enterer_name_family = $data_enterer['assignedPerson']['name']['family'] ?? null;
-
-        $informant = $xml['recordTarget']['informant'][0]['assignedEntity'] ?? null;
-        $informant_id = $informant['id']['extension'] ?? null;
-        $informant_address = $informant['addr']['streetAddressLine'] ?? null;
-        $informant_city = $informant['addr']['city'] ?? null;
-        $informant_state = $informant['addr']['state'] ?? null;
-        $informant_postalCode = $informant['addr']['postalCode'] ?? null;
-        $informant_country = $informant['addr']['country'] ?? null;
-        $informant_phone_use = $informant['telecom']['use'] ?? null;
-        $informant_phone = $informant['telecom']['value'] ?? null;
-        $informant_name_given = $informant['assignedPerson']['name']['given'] ?? null;
-        $informant_name_family = $informant['assignedPerson']['name']['family'] ?? null;
-
-        $personal_informant = $xml['recordTarget']['informant'][1]['relatedEntity'] ?? null;
-        $personal_informant_name = $personal_informant['relatedPerson']['name']['given'] ?? null;
-        $personal_informant_family = $personal_informant['relatedPerson']['name']['family'] ?? null;
-
-        $custodian = $xml['recordTarget']['custodian']['assignedCustodian']['representedCustodianOrganization'] ?? null;
-        $custodian_name = $custodian['name'] ?? null;
-        $custodian_address = $custodian['addr']['streetAddressLine'] ?? null;
-        $custodian_city = $custodian['addr']['city'] ?? null;
-        $custodian_state = $custodian['addr']['state'] ?? null;
-        $custodian_postalCode = $custodian['addr']['postalCode'] ?? null;
-        $custodian_country = $custodian['addr']['country'] ?? null;
-        $custodian_phone = $custodian['telecom']['value'] ?? null;
-        $custodian_phone_use = $custodian['telecom']['use'] ?? null;
-
-        $informationRecipient = $xml['recordTarget']['informationRecipient']['intendedRecipient'] ?? null;
-        $informationRecipient_name = $informationRecipient['informationRecipient']['name']['given'] ?? null;
-        $informationRecipient_name = $informationRecipient['informationRecipient']['name']['family'] ?? null;
-        $informationRecipient_org = $informationRecipient['receivedOrganization']['name'] ?? null;
-
-        $legalAuthenticator = $xml['recordTarget']['legalAuthenticator'] ?? null;
-        $legalAuthenticator_signatureCode = $legalAuthenticator['signatureCode']['code'] ?? null;
-        $legalAuthenticator_id = $legalAuthenticator['assignedEntity']['id']['extension'] ?? null;
-        $legalAuthenticator_address = $legalAuthenticator['assignedEntity']['addr']['streetAddressLine'] ?? null;
-        $legalAuthenticator_city = $legalAuthenticator['assignedEntity']['addr']['city'] ?? null;
-        $legalAuthenticator_state = $legalAuthenticator['assignedEntity']['addr']['state'] ?? null;
-        $legalAuthenticator_postalCode = $legalAuthenticator['assignedEntity']['addr']['postalCode'] ?? null;
-        $legalAuthenticator_country = $legalAuthenticator['assignedEntity']['addr']['country'] ?? null;
-        $legalAuthenticator_phone = $legalAuthenticator['assignedEntity']['telecom']['value'] ?? null;
-        $legalAuthenticator_phone_use = $legalAuthenticator['assignedEntity']['telecom']['use'] ?? null;
-        $legalAuthenticator_name_given = $legalAuthenticator['assignedEntity']['assignedPerson']['name']['given'] ?? null;
-        $legalAuthenticator_name_family = $legalAuthenticator['assignedEntity']['assignedPerson']['name']['family'] ?? null;
-
-        $authenticator = $xml['recordTarget']['authenticator'] ?? null;
-        $authenticator_signatureCode = $authenticator['signatureCode']['code'] ?? null;
-        $authenticator_id = $authenticator['assignedEntity']['id']['extension'] ?? null;
-        $authenticator_address = $authenticator['assignedEntity']['addr']['streetAddressLine'] ?? null;
-        $authenticator_city = $authenticator['assignedEntity']['addr']['city'] ?? null;
-        $authenticator_state = $authenticator['assignedEntity']['addr']['state'] ?? null;
-        $authenticator_postalCode = $authenticator['assignedEntity']['addr']['postalCode'] ?? null;
-        $authenticator_country = $authenticator['assignedEntity']['addr']['country'] ?? null;
-        $authenticator_phone = $authenticator['assignedEntity']['telecom']['value'] ?? null;
-        $authenticator_phone_use = $authenticator['assignedEntity']['telecom']['use'] ?? null;
-        $authenticator_name_given = $authenticator['assignedEntity']['assignedPerson']['name']['given'] ?? null;
-        $authenticator_name_family = $authenticator['assignedEntity']['assignedPerson']['name']['family'] ?? null;
-*/

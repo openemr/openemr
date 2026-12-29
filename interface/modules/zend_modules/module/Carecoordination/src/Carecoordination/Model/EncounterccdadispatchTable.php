@@ -185,7 +185,8 @@ class EncounterccdadispatchTable
                             'Asian',
                             'Black or African American',
                             'Native Hawaiian or Other Pacific Islander',
-                            'White']
+                            'White'],
+                        true
                     )
                 ) {
                     $option['race']['title'] = $r['title'];
@@ -751,16 +752,6 @@ class EncounterccdadispatchTable
     public function getAdvanceDirectives($pid, $encounter = null): string
     {
         $advanceDirectiveService = new PatientAdvanceDirectiveService();
-        // Get all FHIR resources for a patient test for FHIR bundle generation
-        /*
-         $bundle = $advanceDirectiveService->getFhirBundle($pid);
-        $docRefs = $advanceDirectiveService->getFhirDocumentReferences($pid);
-        $results = $advanceDirectiveService->searchFhirResources([
-            'patient' => 'Patient/' . $pid,
-            'type' => '75320-2' // Living Will
-        ]);*/
-        // $validation = $advanceDirectiveService->validateFhirResource($resource, 'DocumentReference');
-
         $data = $advanceDirectiveService->getPatientAdvanceDirectives($pid);
 
         return $this->convertAdvanceDirectivesToXml($data, $pid);
@@ -1559,7 +1550,8 @@ class EncounterccdadispatchTable
             $start_date_formatted = '';
             if ($row['start_date']) {
                 $start_date = str_replace('-', '', $row['start_date']);
-                $start_date_formatted = \Application\Model\ApplicationTable::fixDate($row['start_date'], OEGlobalsBag::getInstance()->get('date_display_format'), 'yyyy-mm-dd');;
+                $start_date_formatted = \Application\Model\ApplicationTable::fixDate($row['start_date'], OEGlobalsBag::getInstance()->get('date_display_format'), 'yyyy-mm-dd');
+                ;
             }
 
             $medications .= "<medication>" . $provenanceXml . "

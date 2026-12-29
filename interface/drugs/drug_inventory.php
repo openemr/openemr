@@ -385,10 +385,12 @@ foreach (
   </td>
   <td>
    <input type='checkbox' name='form_show_empty' value='1'<?php if ($form_show_empty) {
-        echo " checked";} ?> />
+        echo " checked";
+                                                          } ?> />
    <?php echo xlt('Show empty lots'); ?><br />
    <input type='checkbox' name='form_show_inactive' value='1'<?php if ($form_show_inactive) {
-        echo " checked";} ?> />
+        echo " checked";
+                                                             } ?> />
    <?php echo xlt('Show inactive'); ?>
   </td>
   <td>

@@ -52,7 +52,6 @@ if (!empty($_POST['form_save'])) {
 
     $form_pid = $_POST['form_pid'];
     $form_pelist = $_POST['form_pelist'];
-    // $pattern = '|/(\d+),(\d+),([YN])|';
     $pattern = '|/(\d+),(\d+)|';
 
     preg_match_all($pattern, (string) $form_pelist, $matches);
@@ -267,8 +266,6 @@ function doclick(pfx, id) {
             // pelist looks like /problem,encounter/problem,encounter/[...].
             echo "<input type='hidden' name='form_pelist' value='/";
             while ($row = sqlFetchArray($peres)) {
-                // echo $row['list_id'] . "," . $row['encounter'] . "," .
-                //  ($row['resolved'] ? "Y" : "N") . "/";
                 echo attr($row['list_id']) . "," . attr($row['encounter']) . "/";
             }
             echo "' />\n";

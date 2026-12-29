@@ -31,12 +31,12 @@
 
 
 // Include standard libraries/classes
-require_once(__DIR__.'/../../vendor/autoload.php');
+require_once(__DIR__ . '/../../vendor/autoload.php');
 
 use OpenEMR\Gacl\GaclAdminApi;
 use OpenEMR\Services\Storage\CacheDirectory;
 
-$config_file ??= __DIR__.'/../gacl.ini.php';
+$config_file ??= __DIR__ . '/../gacl.ini.php';
 
 //Values supplied in $gacl_options array overwrite those in the config file.
 if (file_exists($config_file)) {
@@ -69,4 +69,3 @@ $author_email = 'ipso@snappymail.ca';
  */
 //commented out below to instead have php decide which errors to show.
 //error_reporting (E_ALL ^ E_NOTICE);
-?>

@@ -75,8 +75,6 @@ class EtherFaxClient
 
     /**
      * Get fax account information.
-     *
-     * @return FaxAccount|null
      */
     public function getFaxAccount(): ?\OpenEMR\Modules\FaxSMS\EtherFax\FaxAccount
     {
@@ -153,7 +151,7 @@ class EtherFaxClient
         if (is_file($file) && !$isDocument) {
             $data = file_get_contents($file);
             if (empty($data)) {
-                $status->Result = FaxResult::InvalidOrMissingFile;
+                $status->Result = FaxResult::INVALID_OR_MISSING_FILE;
                 return $status;
             }
             unlink($file);
@@ -192,7 +190,7 @@ class EtherFaxClient
 
         $post['HeaderString'] = "  {date:d-MMM-yyyy}  {time}   FROM: {csid}  TO: {number}   P. {page}";
         // set error default
-        $status->Result = FaxResult::Error;
+        $status->Result = FaxResult::ERROR;
         // send fax
         $response = $this->clientHttpPost('/outbox', $post);
         if ($response && $this->isOK()) {

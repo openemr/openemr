@@ -37,7 +37,8 @@
                             <?php foreach ($reasonCodeStatii as $code => $codeDesc) : ?>
                                 <option value="<?php echo attr($code); ?>"
                                     <?php if (($oprow['reason_status'] ?? "") == $code) {
-                                        echo "selected";} ?> >
+                                        echo "selected";
+                                    } ?> >
                                     <?php echo text($codeDesc['description']); ?>
                                 </option>
                             <?php endforeach; ?>

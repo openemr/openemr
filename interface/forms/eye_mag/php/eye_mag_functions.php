@@ -122,7 +122,6 @@ function priors_select($zone, $orig_id, $id_to_show, $pid, $type = 'text')
         }
     } else {
         // priors[] exists, containing the visits data AND the priors[earlier] field at the end, so iterate through all but the last one.
-        // $visit_count = count($priors) - 1;
         for ($i = 0; $i < count($priors); $i++) {
             if ($form_id == $priors[$i]['id']) {
                 $selected = 'selected=selected';
@@ -253,40 +252,159 @@ function display_PRIOR_section($zone, $orig_id, $id_to_show, $pid, $report = '0'
                     form_eye_base.id=?";
     $result = sqlQuery($query, [$pid,$id_to_show]);
     @extract($result);
-    $ACT ??= null; $ACT10CCDIST ??= null; $ACT10CCNEAR ??= null; $ACT10SCDIST ??= null;
-    $ACT10SCNEAR ??= null; $ACT11CCDIST ??= null; $ACT11CCNEAR ??= null; $ACT11SCDIST ??= null;
-    $ACT11SCNEAR ??= null; $ACT1CCDIST ??= null; $ACT1CCNEAR ??= null; $ACT1SCDIST ??= null;
-    $ACT1SCNEAR ??= null; $ACT2CCDIST ??= null; $ACT2CCNEAR ??= null; $ACT2SCDIST ??= null;
-    $ACT2SCNEAR ??= null; $ACT3CCDIST ??= null; $ACT3CCNEAR ??= null; $ACT3SCDIST ??= null;
-    $ACT3SCNEAR ??= null; $ACT4CCDIST ??= null; $ACT4CCNEAR ??= null; $ACT4SCDIST ??= null;
-    $ACT4SCNEAR ??= null; $ACT5CCDIST ??= null; $ACT5CCNEAR ??= null; $ACT5SCDIST ??= null;
-    $ACT5SCNEAR ??= null; $ACT6CCDIST ??= null; $ACT6CCNEAR ??= null; $ACT6SCDIST ??= null;
-    $ACT6SCNEAR ??= null; $ACT7CCDIST ??= null; $ACT7CCNEAR ??= null; $ACT7SCDIST ??= null;
-    $ACT7SCNEAR ??= null; $ACT8CCDIST ??= null; $ACT8CCNEAR ??= null; $ACT8SCDIST ??= null;
-    $ACT8SCNEAR ??= null; $ACT9CCDIST ??= null; $ACT9CCNEAR ??= null; $ACT9SCDIST ??= null;
-    $ACT9SCNEAR ??= null; $ANTSEG_COMMENTS ??= null; $ATROPINE ??= null; $CACCDIST ??= null;
-    $CACCNEAR ??= null; $CYCLOGYL ??= null; $CYCLOMYDRIL ??= null; $DACCDIST ??= null; $DACCNEAR ??= null;
-    $DIL_MEDS ??= null; $EXT_COMMENTS ??= null; $HERTELBASE ??= null; $LADNEXA ??= null; $LBROW ??= null;
-    $LCAROTID ??= null; $LCNV ??= null; $LCNVII ??= null; $LLF ??= null; $LLL ??= null; $LMCT ??= null;
-    $LMRD ??= null; $LTEMPART ??= null; $LUL ??= null; $LVFISSURE ??= null; $MOTILITYNORMAL ??= null;
-    $MOTILITY_LI ??= null; $MOTILITY_LL ??= null; $MOTILITY_LLIO ??= null; $MOTILITY_LLSO ??= null;
-    $MOTILITY_LR ??= null; $MOTILITY_LRIO ??= null; $MOTILITY_LRSO ??= null; $MOTILITY_LS ??= null;
-    $MOTILITY_RI ??= null; $MOTILITY_RL ??= null; $MOTILITY_RLIO ??= null; $MOTILITY_RLSO ??= null;
-    $MOTILITY_RR ??= null; $MOTILITY_RRIO ??= null; $MOTILITY_RRSO ??= null; $MOTILITY_RS ??= null;
-    $NEO25 ??= null; $NEURO_COMMENTS ??= null; $NPC ??= null; $ODAC ??= null; $ODCMT ??= null;
-    $ODCOINS ??= null; $ODCOLOR ??= null; $ODCONJ ??= null; $ODCORNEA ??= null; $ODCUP ??= null;
-    $ODDISC ??= null; $ODGONIO ??= null; $ODHERTEL ??= null; $ODIRIS ??= null; $ODKTHICKNESS ??= null;
-    $ODLENS ??= null; $ODMACULA ??= null; $ODNPA ??= null; $ODPERIPH ??= null; $ODREDDESAT ??= null;
-    $ODSCHIRMER1 ??= null; $ODSCHIRMER2 ??= null; $ODTBUT ??= null; $ODVESSELS ??= null;
-    $ODVITREOUS ??= null; $OSAC ??= null; $OSCMT ??= null; $OSCOINS ??= null; $OSCOLOR ??= null;
-    $OSCONJ ??= null; $OSCORNEA ??= null; $OSCUP ??= null; $OSDISC ??= null; $OSGONIO ??= null;
-    $OSHERTEL ??= null; $OSIRIS ??= null; $OSKTHICKNESS ??= null; $OSLENS ??= null; $OSMACULA ??= null;
-    $OSNPA ??= null; $OSPERIPH ??= null; $OSREDDESAT ??= null; $OSSCHIRMER1 ??= null; $OSSCHIRMER2 ??= null;
-    $OSTBUT ??= null; $OSVESSELS ??= null; $OSVITREOUS ??= null; $RADNEXA ??= null; $RBROW ??= null;
-    $RCAROTID ??= null; $RCNV ??= null; $RCNVII ??= null; $RETINA_COMMENTS ??= null; $RLF ??= null;
-    $RLL ??= null; $RMCT ??= null; $RMRD ??= null; $RTEMPART ??= null; $RUL ??= null; $RVFISSURE ??= null;
-    $STEREOPSIS ??= null; $TROPICAMIDE ??= null; $VERTFUSAMPS ??= null; $display_PMSFH ??= null;
-    $here ??= null; $i ??= null; $k ??= null; $output ??= null;
+    $ACT ??= null;
+    $ACT10CCDIST ??= null;
+    $ACT10CCNEAR ??= null;
+    $ACT10SCDIST ??= null;
+    $ACT10SCNEAR ??= null;
+    $ACT11CCDIST ??= null;
+    $ACT11CCNEAR ??= null;
+    $ACT11SCDIST ??= null;
+    $ACT11SCNEAR ??= null;
+    $ACT1CCDIST ??= null;
+    $ACT1CCNEAR ??= null;
+    $ACT1SCDIST ??= null;
+    $ACT1SCNEAR ??= null;
+    $ACT2CCDIST ??= null;
+    $ACT2CCNEAR ??= null;
+    $ACT2SCDIST ??= null;
+    $ACT2SCNEAR ??= null;
+    $ACT3CCDIST ??= null;
+    $ACT3CCNEAR ??= null;
+    $ACT3SCDIST ??= null;
+    $ACT3SCNEAR ??= null;
+    $ACT4CCDIST ??= null;
+    $ACT4CCNEAR ??= null;
+    $ACT4SCDIST ??= null;
+    $ACT4SCNEAR ??= null;
+    $ACT5CCDIST ??= null;
+    $ACT5CCNEAR ??= null;
+    $ACT5SCDIST ??= null;
+    $ACT5SCNEAR ??= null;
+    $ACT6CCDIST ??= null;
+    $ACT6CCNEAR ??= null;
+    $ACT6SCDIST ??= null;
+    $ACT6SCNEAR ??= null;
+    $ACT7CCDIST ??= null;
+    $ACT7CCNEAR ??= null;
+    $ACT7SCDIST ??= null;
+    $ACT7SCNEAR ??= null;
+    $ACT8CCDIST ??= null;
+    $ACT8CCNEAR ??= null;
+    $ACT8SCDIST ??= null;
+    $ACT8SCNEAR ??= null;
+    $ACT9CCDIST ??= null;
+    $ACT9CCNEAR ??= null;
+    $ACT9SCDIST ??= null;
+    $ACT9SCNEAR ??= null;
+    $ANTSEG_COMMENTS ??= null;
+    $ATROPINE ??= null;
+    $CACCDIST ??= null;
+    $CACCNEAR ??= null;
+    $CYCLOGYL ??= null;
+    $CYCLOMYDRIL ??= null;
+    $DACCDIST ??= null;
+    $DACCNEAR ??= null;
+    $DIL_MEDS ??= null;
+    $EXT_COMMENTS ??= null;
+    $HERTELBASE ??= null;
+    $LADNEXA ??= null;
+    $LBROW ??= null;
+    $LCAROTID ??= null;
+    $LCNV ??= null;
+    $LCNVII ??= null;
+    $LLF ??= null;
+    $LLL ??= null;
+    $LMCT ??= null;
+    $LMRD ??= null;
+    $LTEMPART ??= null;
+    $LUL ??= null;
+    $LVFISSURE ??= null;
+    $MOTILITYNORMAL ??= null;
+    $MOTILITY_LI ??= null;
+    $MOTILITY_LL ??= null;
+    $MOTILITY_LLIO ??= null;
+    $MOTILITY_LLSO ??= null;
+    $MOTILITY_LR ??= null;
+    $MOTILITY_LRIO ??= null;
+    $MOTILITY_LRSO ??= null;
+    $MOTILITY_LS ??= null;
+    $MOTILITY_RI ??= null;
+    $MOTILITY_RL ??= null;
+    $MOTILITY_RLIO ??= null;
+    $MOTILITY_RLSO ??= null;
+    $MOTILITY_RR ??= null;
+    $MOTILITY_RRIO ??= null;
+    $MOTILITY_RRSO ??= null;
+    $MOTILITY_RS ??= null;
+    $NEO25 ??= null;
+    $NEURO_COMMENTS ??= null;
+    $NPC ??= null;
+    $ODAC ??= null;
+    $ODCMT ??= null;
+    $ODCOINS ??= null;
+    $ODCOLOR ??= null;
+    $ODCONJ ??= null;
+    $ODCORNEA ??= null;
+    $ODCUP ??= null;
+    $ODDISC ??= null;
+    $ODGONIO ??= null;
+    $ODHERTEL ??= null;
+    $ODIRIS ??= null;
+    $ODKTHICKNESS ??= null;
+    $ODLENS ??= null;
+    $ODMACULA ??= null;
+    $ODNPA ??= null;
+    $ODPERIPH ??= null;
+    $ODREDDESAT ??= null;
+    $ODSCHIRMER1 ??= null;
+    $ODSCHIRMER2 ??= null;
+    $ODTBUT ??= null;
+    $ODVESSELS ??= null;
+    $ODVITREOUS ??= null;
+    $OSAC ??= null;
+    $OSCMT ??= null;
+    $OSCOINS ??= null;
+    $OSCOLOR ??= null;
+    $OSCONJ ??= null;
+    $OSCORNEA ??= null;
+    $OSCUP ??= null;
+    $OSDISC ??= null;
+    $OSGONIO ??= null;
+    $OSHERTEL ??= null;
+    $OSIRIS ??= null;
+    $OSKTHICKNESS ??= null;
+    $OSLENS ??= null;
+    $OSMACULA ??= null;
+    $OSNPA ??= null;
+    $OSPERIPH ??= null;
+    $OSREDDESAT ??= null;
+    $OSSCHIRMER1 ??= null;
+    $OSSCHIRMER2 ??= null;
+    $OSTBUT ??= null;
+    $OSVESSELS ??= null;
+    $OSVITREOUS ??= null;
+    $RADNEXA ??= null;
+    $RBROW ??= null;
+    $RCAROTID ??= null;
+    $RCNV ??= null;
+    $RCNVII ??= null;
+    $RETINA_COMMENTS ??= null;
+    $RLF ??= null;
+    $RLL ??= null;
+    $RMCT ??= null;
+    $RMRD ??= null;
+    $RTEMPART ??= null;
+    $RUL ??= null;
+    $RVFISSURE ??= null;
+    $STEREOPSIS ??= null;
+    $TROPICAMIDE ??= null;
+    $VERTFUSAMPS ??= null;
+    $display_PMSFH ??= null;
+    $here ??= null;
+    $i ??= null;
+    $k ??= null;
+    $output ??= null;
     ob_start();
     if ($zone == "REFRACTIONS") {
         // TODO maybe just sql _refraction+acuity
@@ -1969,7 +2087,6 @@ function build_PMSFH($pid): array
     // Thinking this might be a good place to put in last_retinal exam and last_HbA1C?
     // I don't know enough about the reporting parameters - it is probably something already in OpenEMR?
     // Pull it in if it is and put it where?
-    // $PMSFH['SOCH'][$field_id]['resnote'] = nl2br(htmlspecialchars($currvalue,ENT_NOQUOTES));
 
     // Build ROS into $PMSFH['ROS'] also for this patient.
     // ROS is not static and is directly linked to each encounter
@@ -3066,8 +3183,6 @@ function canvas_select($zone, $encounter, $pid): string
     if (!empty($canvi)) {
         if ($canvi[0]['encounter_id'] != $encounter) {
             // put today on the front as current, item "0"
-            // echo "<pre style='text-align:left;'>".$canvi[0]['id'] ." and ". $encounter['encounter_id'];var_dump($canvi);echo "</pre>";
-            // $today_doc = ["Hi"];
             $today_doc['encounter_date'] = 'New';
             array_unshift($canvi, $today_doc);
         }
@@ -3139,7 +3254,6 @@ function display_draw_section($zone, $encounter, $pid, $side = 'OU', $counter = 
     $base_name = $pid . "_" . $encounter . "_" . $side . "_" . $zone . "_VIEW";
 
     $file_history =  $filepath . $base_name;
-    // $file_store = $file_history . ".jpg";
 
     ?>
     <div id="Draw_<?php echo attr($zone); ?>" name="Draw_<?php echo attr($zone); ?>" class="Draw_class canvas">
@@ -3734,13 +3848,15 @@ function menu_overhaul_left($pid, $encounter): void
                     <tr>
                         <td class="right"><span style="font-weight:bold;"><?php echo xlt("PCP"); ?>:</span>&nbsp;</td>
                         <td class="left"> <span id="pcp_name"><?php echo text($pcp_data['fname'] ?? '') . " " . text($pcp_data['lname'] ?? ''); ?><?php if ($pcp_data['suffix'] ?? '') {
-                                    echo ", " . text($pcp_data['suffix']);} ?></span></td>
+                                    echo ", " . text($pcp_data['suffix']);
+                                                              } ?></span></td>
                         </td>
                     </tr>
 
                     <tr><td class="right" nowrap><span style="font-weight:bold;"><?php echo xlt("Referred By"); ?>:</span>&nbsp;</td>
                         <td class="left"> <span id="ref_name"><?php echo text($ref_data['fname'] ?? '') . " " . text($ref_data['lname'] ?? ''); ?><?php if ($ref_data['suffix'] ?? '') {
-                                    echo ", " . text($ref_data['suffix']);} ?></span></td>
+                                    echo ", " . text($ref_data['suffix']);
+                                                              } ?></span></td>
                         </tr>
                     <tr><td class="right"><span style="font-weight:bold;"><?php echo xlt("Insurance"); ?>:</span>&nbsp;</td><td class="left">&nbsp;<?php echo text($ins_coA); ?></td></tr>
                     <tr><td class="right"><span style="font-weight:bold;"><?php echo xlt("Secondary"); ?>:</span>&nbsp;</td><td class="left">&nbsp;<?php echo text($ins_coB); ?></td></tr>
@@ -3815,11 +3931,6 @@ function report_header($pid, $direction = 'shell')
     global $visit_date;
     global $OE_SITE_DIR;
 
-    /*******************************************************************
-    $titleres = getPatientData($pid, "fname,lname,providerID");
-    $sql = "SELECT * FROM facility ORDER BY billing_location DESC LIMIT 1";
-    *******************************************************************/
-    // $titleres = getPatientData($pid, "fname,lname,providerID,DATE_FORMAT(DOB,'%m/%d/%Y') as DOB_TS");
     $titleres = getPatientData($pid, "fname,lname,providerID,DOB");
     $session = SessionWrapperFactory::getInstance()->getActiveSession();
     $pc_facility = $session->get('pc_facility');
@@ -4193,7 +4304,6 @@ function start_your_engines($FIELDS)
                             }
 
                             if (($term == "CSME") && ($hit_RVO[$location] == '1')) {
-                                // $code = "H35.81";
                                 $code_found = coding_carburetor("retinal", "edema");
                                 $terms = "Vein occlusion and macular edema";
                                 if (isset($code_found)) { // there are matches, present them to the Builder
@@ -4215,8 +4325,6 @@ function start_your_engines($FIELDS)
                             $surgDate = QueryUtils::fetchSingleValue($query, 'surg_date', [$pid, "%" . $side1 . "%"]);
                             if ($surgDate > '') {
                                 $date1 = date('Y-m-d');
-                                // $date2 = (DateTime($surgDate));
-                                // echo $term."\n".$date."\n";continue;
                                 $date_diff = strtotime($date1) - strtotime((string) $surgDate);
                                 $interval = $date_diff / (60 * 60 * 24);
                                 // $interval was 180, now = 90;
@@ -4389,15 +4497,39 @@ function display_GlaucomaFlowSheet($pid, $bywhat = 'byday'): string
     global $encounter_data;
     global $dated;
     global $visit_date;
-    $OCT_date = []; $VF_date = []; $VISITS_date = []; $time_OU = []; $GONIO_date = [];
-    $GONIO = []; $ODIOP = []; $OSIOP = []; $ODIOPTARGETS = []; $OSIOPTARGETS = [];
-    $GONIO_values = []; $OCT_values = []; $VF_values = []; $OD_values = []; $OS_values = [];
-    $OD_methods = []; $OS_methods = []; $ODIOPTARGET_values = []; $OSIOPTARGET_values = [];
-    $OD_time_values = []; $OS_time_values = [];
-    $current_OCT = ''; $current_VF = ''; $old_OCTs = ''; $old_VFs = '';
-    $FAILED_drug = ''; $FAILED_drugs = ''; $gonios = ''; $hideme = ''; $time = '';
+    $OCT_date = [];
+    $VF_date = [];
+    $VISITS_date = [];
+    $time_OU = [];
+    $GONIO_date = [];
+    $GONIO = [];
+    $ODIOP = [];
+    $OSIOP = [];
+    $ODIOPTARGETS = [];
+    $OSIOPTARGETS = [];
+    $GONIO_values = [];
+    $OCT_values = [];
+    $VF_values = [];
+    $OD_values = [];
+    $OS_values = [];
+    $OD_methods = [];
+    $OS_methods = [];
+    $ODIOPTARGET_values = [];
+    $OSIOPTARGET_values = [];
+    $OD_time_values = [];
+    $OS_time_values = [];
+    $current_OCT = '';
+    $current_VF = '';
+    $old_OCTs = '';
+    $old_VFs = '';
+    $FAILED_drug = '';
+    $FAILED_drugs = '';
+    $gonios = '';
+    $hideme = '';
+    $time = '';
     $count = 0;
-    $ODIOPTARGET = ''; $OSIOPTARGET = '';
+    $ODIOPTARGET = '';
+    $OSIOPTARGET = '';
 
     if (!$documents) {
         [$documents] = document_engine($pid);
@@ -4611,9 +4743,11 @@ function display_GlaucomaFlowSheet($pid, $bywhat = 'byday'): string
         for ($k = 0; $k < count($VISITS_date); $k++) {
             if ($date_OU[$a] == $VISITS_date[$k]) {
                 if (preg_match('/[a-z]/i', ($ODIOP[$k]['IOP'] ?? ''))) {
-                    $ODIOP[$k]['IOP'] = '';}
+                    $ODIOP[$k]['IOP'] = '';
+                }
                 if (preg_match('/[a-z]/i', ($OSIOP[$k]['IOP'] ?? ''))) {
-                    $OSIOP[$k]['IOP'] = '';}
+                    $OSIOP[$k]['IOP'] = '';
+                }
                 $OD_values[$a] = ($ODIOP[$k]['IOP'] ?? '');
                 $OD_methods[$a] = $ODIOP[$k]['method'] ?? '';
                 $OS_values[$a] = $OSIOP[$k]['IOP'] ?? '';
@@ -5225,7 +5359,6 @@ function display_VisualAcuities($pid = 0): string
             $dateB = strtotime((string) $b['visit_date']);
 
             return $dateB - $dateA; // Sort in descending order
-            // return $b['visit_date'] <=> $a['visit_date'];
         });
         $flip_priors = new ArrayIterator(array_reverse($priors));
         $array_va_dates = [];
@@ -5346,7 +5479,7 @@ function display_VisualAcuities($pid = 0): string
                         }
                         if ($VA_CTLODVA || $VA_CTLOSVA) { ?>
                                 <th colspan="2" class="vactl_class"><?php echo xlt('CTL{{abbr Contact Lens Refraction acuity}}'); ?></th>
-                            <?php  }  ?>
+                        <?php  }  ?>
                     </tr>
                     <tr class="bold underline text-center">
                         <td><?php echo xlt('Date'); ?></td>
@@ -5412,7 +5545,7 @@ function display_VisualAcuities($pid = 0): string
                                 }
                                 if ($VA_CTLODVA || $VA_CTLOSVA) { ?>
                                             <td class="vactl_class"><?php echo text($prior['CTLODVA']); ?></td><td class="vactl_class"><?php echo text($prior['CTLOSVA']); ?></td>
-                                        <?php } ?>
+                                <?php } ?>
                                 </tr>
 
                                 <?php
@@ -5810,7 +5943,8 @@ function generate_specRx($W)
                           <td rowspan="2"><?php echo xlt('Dist{{distance}}'); ?></td>
                           <td style="font-weight:bold;"><?php echo xlt('OD{{right eye}}'); ?>:</td>
                           <td><?php if (!empty(${"ODSPH_$W"})) {
-                                echo ${"ODSPH_$W"};} ?><input type="text" class="sphere" id="ODSPH_<?php echo attr($W); ?>" name="ODSPH_<?php echo attr($W); ?>"  value="<?php echo attr($ODSPH ?? ''); ?>" tabindex="<?php echo attr($W); ?>0100"></td>
+                                echo ${"ODSPH_$W"};
+                              } ?><input type="text" class="sphere" id="ODSPH_<?php echo attr($W); ?>" name="ODSPH_<?php echo attr($W); ?>"  value="<?php echo attr($ODSPH ?? ''); ?>" tabindex="<?php echo attr($W); ?>0100"></td>
                           <td><input type="text" class="cylinder" id="ODCYL_<?php echo attr($W); ?>" name="ODCYL_<?php echo attr($W); ?>"  value="<?php echo attr($ODCYL ?? ''); ?>" tabindex="<?php echo attr($W); ?>0101"></td>
                           <td><input type="text" class="axis" id="ODAXIS_<?php echo attr($W); ?>" name="ODAXIS_<?php echo attr($W); ?>" value="<?php echo attr($ODAXIS ?? ''); ?>" tabindex="<?php echo attr($W); ?>0102"></td>
                           <td><input type="text" class="acuity" id="ODVA_<?php echo attr($W); ?>" name="ODVA_<?php echo attr($W); ?>" value="<?php echo attr($ODVA ?? ''); ?>" tabindex="<?php echo attr($W); ?>0108"></td>
@@ -5911,26 +6045,105 @@ function generate_specRx($W)
 function display_refractive_data($encounter_data): void
 {
     @extract($encounter_data);
-    $ARNEARODVA ??= null; $ARNEAROSVA ??= null; $ARODADD ??= null; $ARODAXIS ??= null; $ARODCYL ??= null;
-    $ARODPRISM ??= null; $ARODSPH ??= null; $ARODVA ??= null; $AROSADD ??= null; $AROSAXIS ??= null;
-    $AROSCYL ??= null; $AROSPRISM ??= null; $AROSSPH ??= null; $AROSVA ??= null; $CONTRASTODVA ??= null;
-    $CRNEARODVA ??= null; $CRNEAROSVA ??= null; $CRODADD ??= null; $CRODAXIS ??= null; $CRODCYL ??= null;
-    $CRODPRISM ??= null; $CRODSPH ??= null; $CRODVA ??= null; $CROSADD ??= null; $CROSAXIS ??= null;
-    $CROSCYL ??= null; $CROSPRISM ??= null; $CROSSPH ??= null; $CROSVA ??= null; $CTLBRANDOD ??= null;
-    $CTLBRANDOS ??= null; $CTLMANUFACTUREROD ??= null; $CTLMANUFACTUREROS ??= null; $CTLODADD ??= null;
-    $CTLODAXIS ??= null; $CTLODBC ??= null; $CTLODCYL ??= null; $CTLODDIAM ??= null; $CTLODSPH ??= null;
-    $CTLODVA ??= null; $CTLOSADD ??= null; $CTLOSAXIS ??= null; $CTLOSBC ??= null; $CTLOSCYL ??= null;
-    $CTLOSDIAM ??= null; $CTLOSSPH ??= null; $CTLOSVA ??= null; $CTLSUPPLIEROD ??= null;
-    $CTLSUPPLIEROS ??= null; $GLAREODVA ??= null; $GLAREOSVA ??= null; $LIODVA ??= null; $LIOSVA ??= null;
-    $MRNEARODVA ??= null; $MRNEAROSVA ??= null; $MRODADD ??= null; $MRODAXIS ??= null; $MRODCYL ??= null;
-    $MRODPRISM ??= null; $MRODSPH ??= null; $MRODVA ??= null; $MROSADD ??= null; $MROSAXIS ??= null;
-    $MROSCYL ??= null; $MROSPRISM ??= null; $MROSSPH ??= null; $MROSVA ??= null; $ODACD ??= null;
-    $ODAXIALLENGTH ??= null; $ODECL ??= null; $ODK1 ??= null; $ODK2 ??= null; $ODK2AXIS ??= null;
-    $ODLT ??= null; $ODPDMeasured ??= null; $ODVA ??= null; $ODW2W ??= null; $OSACD ??= null;
-    $OSAXIALLENGTH ??= null; $OSECL ??= null; $OSK1 ??= null; $OSK2 ??= null; $OSK2AXIS ??= null;
-    $OSLT ??= null; $OSPDMeasured ??= null; $OSVA ??= null; $OSW2W ??= null; $PAMODBA ??= null;
-    $PAMODVA ??= null; $PAMOSVA ??= null; $PHODVA ??= null; $PHOSVA ??= null; $RX_TYPE ??= null;
-    $VABINOC ??= null; $date ??= null; $display_Add ??= null; $i ??= null; $id ??= null; $pend ??= null;
+    $ARNEARODVA ??= null;
+    $ARNEAROSVA ??= null;
+    $ARODADD ??= null;
+    $ARODAXIS ??= null;
+    $ARODCYL ??= null;
+    $ARODPRISM ??= null;
+    $ARODSPH ??= null;
+    $ARODVA ??= null;
+    $AROSADD ??= null;
+    $AROSAXIS ??= null;
+    $AROSCYL ??= null;
+    $AROSPRISM ??= null;
+    $AROSSPH ??= null;
+    $AROSVA ??= null;
+    $CONTRASTODVA ??= null;
+    $CRNEARODVA ??= null;
+    $CRNEAROSVA ??= null;
+    $CRODADD ??= null;
+    $CRODAXIS ??= null;
+    $CRODCYL ??= null;
+    $CRODPRISM ??= null;
+    $CRODSPH ??= null;
+    $CRODVA ??= null;
+    $CROSADD ??= null;
+    $CROSAXIS ??= null;
+    $CROSCYL ??= null;
+    $CROSPRISM ??= null;
+    $CROSSPH ??= null;
+    $CROSVA ??= null;
+    $CTLBRANDOD ??= null;
+    $CTLBRANDOS ??= null;
+    $CTLMANUFACTUREROD ??= null;
+    $CTLMANUFACTUREROS ??= null;
+    $CTLODADD ??= null;
+    $CTLODAXIS ??= null;
+    $CTLODBC ??= null;
+    $CTLODCYL ??= null;
+    $CTLODDIAM ??= null;
+    $CTLODSPH ??= null;
+    $CTLODVA ??= null;
+    $CTLOSADD ??= null;
+    $CTLOSAXIS ??= null;
+    $CTLOSBC ??= null;
+    $CTLOSCYL ??= null;
+    $CTLOSDIAM ??= null;
+    $CTLOSSPH ??= null;
+    $CTLOSVA ??= null;
+    $CTLSUPPLIEROD ??= null;
+    $CTLSUPPLIEROS ??= null;
+    $GLAREODVA ??= null;
+    $GLAREOSVA ??= null;
+    $LIODVA ??= null;
+    $LIOSVA ??= null;
+    $MRNEARODVA ??= null;
+    $MRNEAROSVA ??= null;
+    $MRODADD ??= null;
+    $MRODAXIS ??= null;
+    $MRODCYL ??= null;
+    $MRODPRISM ??= null;
+    $MRODSPH ??= null;
+    $MRODVA ??= null;
+    $MROSADD ??= null;
+    $MROSAXIS ??= null;
+    $MROSCYL ??= null;
+    $MROSPRISM ??= null;
+    $MROSSPH ??= null;
+    $MROSVA ??= null;
+    $ODACD ??= null;
+    $ODAXIALLENGTH ??= null;
+    $ODECL ??= null;
+    $ODK1 ??= null;
+    $ODK2 ??= null;
+    $ODK2AXIS ??= null;
+    $ODLT ??= null;
+    $ODPDMeasured ??= null;
+    $ODVA ??= null;
+    $ODW2W ??= null;
+    $OSACD ??= null;
+    $OSAXIALLENGTH ??= null;
+    $OSECL ??= null;
+    $OSK1 ??= null;
+    $OSK2 ??= null;
+    $OSK2AXIS ??= null;
+    $OSLT ??= null;
+    $OSPDMeasured ??= null;
+    $OSVA ??= null;
+    $OSW2W ??= null;
+    $PAMODBA ??= null;
+    $PAMODVA ??= null;
+    $PAMOSVA ??= null;
+    $PHODVA ??= null;
+    $PHOSVA ??= null;
+    $RX_TYPE ??= null;
+    $VABINOC ??= null;
+    $date ??= null;
+    $display_Add ??= null;
+    $i ??= null;
+    $id ??= null;
+    $pend ??= null;
     $pid ??= null;
     $count_rx = '0';
 
@@ -5976,7 +6189,6 @@ function display_refractive_data($encounter_data): void
                 <td ><?php echo xlt('Acuity'); ?></td>
             </tr>
             <?php
-               // $count_rx++;
             for ($i = 1; $i <= $count_rx; $i++) {
                 if (${"RX_TYPE_$i"} == "0") {
                     $RX_TYPE = '';
@@ -6191,7 +6403,7 @@ function display_refractive_data($encounter_data): void
                                 <td></td>
                                 <td colspan="8" class="text-left" style="font-size:10px;"><?php echo text($COMMENTS); ?></td>
                             </tr>
-                                        <?php }
+                    <?php }
             }
             ?>
             <tr><td colspan="10">--------------------------------------------------------</td></tr>

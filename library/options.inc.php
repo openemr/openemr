@@ -62,6 +62,7 @@ use OpenEMR\Common\Acl\AclExtended;
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Forms\Types\BillingCodeType;
 use OpenEMR\Common\Forms\Types\LocalProviderListType;
+use OpenEMR\Common\Forms\Types\ProviderIdList;
 use OpenEMR\Common\Forms\Types\SmokingStatusType;
 use OpenEMR\Common\Layouts\LayoutsUtils;
 use OpenEMR\Common\Layouts\SignerHead;
@@ -1051,7 +1052,6 @@ function generate_form_field($frow, $currvalue): void
             for ($count = 0; $lrow = sqlFetchArray($lres); ++$count) {
                 $option_id = $lrow['option_id'];
                 $option_id_esc = htmlspecialchars((string) $option_id, ENT_QUOTES);
-                // if ($count) echo "<br />";
                 if ($count % $cols == 0) {
                     if ($count) {
                         echo "</tr>";
@@ -1185,7 +1185,6 @@ function generate_form_field($frow, $currvalue): void
         $query = "SELECT title, comments FROM lists WHERE " .
         "pid = ? AND type = 'allergy' AND enddate IS NULL " .
         "ORDER BY begdate";
-        // echo "<!-- $query -->\n"; // debugging
         $lres = sqlStatement($query, [OEGlobalsBag::getInstance()->get('pid')]);
         $count = 0;
         while ($lrow = sqlFetchArray($lres)) {
@@ -1471,7 +1470,6 @@ function generate_form_field($frow, $currvalue): void
     } elseif ($data_type == 34) {
         // $data_type == 33
         // Race and Ethnicity. After added support for backup lists, this is now the same as datatype 36; so have migrated it there.
-        // $data_type == 33
 
         $arr = explode("|*|*|*|", (string) $currvalue);
         echo "<div>"; // wrapper for myHideOrShow()
@@ -1571,9 +1569,9 @@ function generate_form_field($frow, $currvalue): void
             $uname = text($urow['fname'] . ' ' . $urow['lname']);
             $optionId = attr($urow['id']);
             echo "<option value='$optionId'";
-            $selectedValues = explode("|", (string) $currvalue);
+            $selectedValues = ProviderIdList::fromStoredValue((string) $currvalue);
 
-            if (in_array($optionId, $selectedValues)) {
+            if (in_array($optionId, $selectedValues, true)) {
                 echo " selected";
                 $got_selected = true;
             }
@@ -2548,8 +2546,6 @@ function generate_display_field($frow, $currvalue): string
             $s .= "<tr><td class='font-weight-bold align-top'>" . htmlspecialchars(xl_list_label($lrow['title']), ENT_NOQUOTES) . "&nbsp;</td>";
 
             $restype = ($restype == '1') ? xl('Normal') : (($restype == '2') ? xl('Abnormal') : xl('N/A'));
-            // $s .= "<td class='text align-top'>$restype</td></tr>";
-            // $s .= "<td class='text align-top'>$resnote</td></tr>";
             $s .= "<td class='text align-top'>" . htmlspecialchars($restype, ENT_NOQUOTES) . "&nbsp;</td>";
             $s .= "<td class='text align-top'>" . htmlspecialchars($resnote, ENT_NOQUOTES) . "</td>";
             $s .= "</tr>";
@@ -2560,7 +2556,6 @@ function generate_display_field($frow, $currvalue): string
         $query = "SELECT title, comments FROM lists WHERE " .
         "pid = ? AND type = 'allergy' AND enddate IS NULL " .
         "ORDER BY begdate";
-        // echo "<!-- $query -->\n"; // debugging
         $lres = sqlStatement($query, [OEGlobalsBag::getInstance()->get('pid')]);
         $count = 0;
         while ($lrow = sqlFetchArray($lres)) {
@@ -2697,8 +2692,6 @@ function generate_display_field($frow, $currvalue): string
             $res = xl('N/A');
         }
 
-        // $s .= "<td class='text align-top'>$restype</td></tr>";
-        // $s .= "<td class='text align-top'>$resnote</td></tr>";
         if ($data_type == 28) {
             if (!empty($resnote)) {
                 $s .= "<td class='text align-top'>" . htmlspecialchars($resnote, ENT_NOQUOTES) . "&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</td>";

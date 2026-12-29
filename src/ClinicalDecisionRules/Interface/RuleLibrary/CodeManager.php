@@ -52,7 +52,7 @@ class CodeManager
 
         for ($iter = 0; $row = sqlFetchArray($stmt); $iter++) {
             $code = new Code($row['id'], $row['code'], $row['code_text'], $row['code_type']);
-            array_push($codes, $code);
+            $codes[] = $code;
         }
 
         return $codes;

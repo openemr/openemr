@@ -16,7 +16,7 @@ namespace OpenEMR\Tests\E2e\Login;
 
 class LoginTestData
 {
-    public const username = "admin";
+    public const USERNAME = "admin";
 
-    public const password = "pass";
+    public const PASSWORD = "pass";
 }

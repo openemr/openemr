@@ -21,7 +21,6 @@ declare(strict_types=1);
 
 namespace OpenEMR\Services;
 
-use OpenEMR\Common\Database\QueryPagination;
 use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Database\SqlQueryException;
 use OpenEMR\Common\Uuid\UuidRegistry;
@@ -115,7 +114,7 @@ class TaskService extends BaseService implements TaskStore
             [$records, $parameters, $notes] = QueryUtils::inTransaction(static function () use ($where, $pagination): array {
                 $records = QueryUtils::fetchRecords(
                     'SELECT tasks.* FROM (' . self::SELECT . ') AS tasks ' . $where->getFragment() . ' ORDER BY tasks.id '
-                        . self::pagingClause($pagination),
+                        . SearchConfigClauseBuilder::buildQueryPaginationClause($pagination),
                     $where->getBoundValues()
                 );
                 $ids = array_map(static fn(array $row): mixed => $row['id'] ?? null, $records);
@@ -487,20 +486,5 @@ class TaskService extends BaseService implements TaskStore
             }
         }
         return $out;
-    }
-
-    /**
-     * The page as SQL: SearchConfigClauseBuilder's LIMIT and OFFSET for _count (with or without _offset).
-     * It writes nothing when there is no limit, so _offset alone gets its own clause here; MySQL takes
-     * an OFFSET only after a LIMIT, hence the largest one.
-     */
-    private static function pagingClause(?QueryPagination $pagination): string
-    {
-        $clause = SearchConfigClauseBuilder::buildQueryPaginationClause($pagination);
-        $offset = $pagination?->getCurrentOffsetId();
-        if ($clause === '' && is_numeric($offset) && (int)$offset > 0) {
-            $clause = 'LIMIT 18446744073709551615 OFFSET ' . (int)$offset;
-        }
-        return $clause;
     }
 }

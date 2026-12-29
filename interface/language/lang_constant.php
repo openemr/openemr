@@ -60,10 +60,6 @@ if (!empty($_POST['add'])) {
 
         echo xlt('Constant') . ' ' . text($_POST['constant_name']) . ' ' . xlt('added') . '<br />';
     }
-
-
-
-// echo "$sql here ";
 }
 
 ?>

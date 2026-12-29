@@ -118,6 +118,7 @@
         "ringcentral/ringcentral-php": "^3.0.4",
         "robthree/twofactorauth": "^3.0.2",
         "rospdf/pdf-php": "^0.12.67",
+        "setasign/fpdf": "^1.9.0",
         "smarty/smarty": "^4.5.6",
         "stripe/stripe-php": "^16.6.0",
         "symfony/cache": "^7.3",

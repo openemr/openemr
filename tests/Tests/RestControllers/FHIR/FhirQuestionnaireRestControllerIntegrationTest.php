@@ -148,7 +148,6 @@ final class FhirQuestionnaireRestControllerIntegrationTest extends TestCase
         $this->assertNotEmpty($content, "Response content should be returned");
         $jsonObj = json_decode($content, true);
         $this->assertNotFalse($jsonObj, "Json response should be decodeable");
-//        var_dump($jsonObj);
 
         $this->assertEquals("Bundle", $jsonObj['resourceType']);
         $this->assertCount(1, $jsonObj['entry']);

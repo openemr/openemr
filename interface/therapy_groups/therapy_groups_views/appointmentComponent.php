@@ -44,7 +44,7 @@ use OpenEMR\Core\OEGlobalsBag;
     <div class="col-md-5">
         <?php if ($edit) { ?>
         <button id="addEvent" class="float-right"><?php echo xlt('Adding')?></button>
-      <?php }?>
+        <?php }?>
     </div>
 </div>
 <div id="component-border" class="appt-widget">

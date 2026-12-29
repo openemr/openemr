@@ -858,7 +858,6 @@ function limit_query_string($limit = null, $start = null, $number = null, $retur
 function recursive_related_code($related_code, $typewanted = 'IPPF2', $depth = 0)
 {
     $code_types = CodeTypeRegistry::codeTypes();
-    // echo "<!-- related_code = '$related_code' depth = '$depth' -->\n"; // debugging
     if (++$depth > 4 || empty($related_code)) {
         return false; // protects against relation loops
     }
@@ -869,7 +868,6 @@ function recursive_related_code($related_code, $typewanted = 'IPPF2', $depth = 0
         }
         [$codetype, $code] = explode(':', $codestring);
         if ($codetype === $typewanted) {
-            // echo "<!-- returning '$code' -->\n"; // debugging
             return $code;
         }
         $row = sqlQuery(

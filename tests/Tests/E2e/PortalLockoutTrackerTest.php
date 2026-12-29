@@ -59,7 +59,7 @@ class PortalLockoutTrackerTest extends PantherTestCase
 
         $this->base();
         try {
-            $this->login(LoginTestData::username, LoginTestData::password);
+            $this->login(LoginTestData::USERNAME, LoginTestData::PASSWORD);
             $this->goToMainMenuLink('Reports||Services||Portal Lockout Tracker');
             $this->assertActiveTab('Portal Lockout Tracker');
 

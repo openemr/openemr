@@ -422,7 +422,7 @@ final class FaxDocumentSendAuthorizationTest extends TestCase
         $vendor->method('readAuthorizedFaxDocument')->willReturn(['content' => self::CONTENT, 'name' => 'letter.pdf']);
 
         $status = new FaxStatus();
-        $status->FaxResult = FaxResult::Success;
+        $status->FaxResult = FaxResult::SUCCESS;
         $client = $this->createMock(EtherFaxClient::class);
         $client->expects($this->once())
             ->method('etherFaxSend')
@@ -439,7 +439,7 @@ final class FaxDocumentSendAuthorizationTest extends TestCase
             'email' => '',
         ]);
 
-        $this->assertSame(json_encode(FaxResult::getFaxResult(FaxResult::Success)), $vendor->sendFax());
+        $this->assertSame(json_encode(FaxResult::getFaxResult(FaxResult::SUCCESS)), $vendor->sendFax());
     }
 
     /**

@@ -132,7 +132,7 @@ $csrfToken = CsrfUtils::collectCsrfToken(SessionWrapperFactory::getInstance()->g
                 <div class="col-md-3">
                     <?php if ($edit) { ?>
                     <button type="submit" class="btn btn-primary" name="save" value="save" <?php echo $savingStatus == 'success' ? 'disabled' : '';?>><?php echo xlt('Add group');?></button>
-                  <?php } ?>
+                    <?php } ?>
                 </div>
                 <div class="col-md-9 col-sm 12">
                     <?php if ($edit) { ?>
@@ -142,14 +142,14 @@ $csrfToken = CsrfUtils::collectCsrfToken(SessionWrapperFactory::getInstance()->g
                           <button id="cancel-save" class="btn btn-secondary"><?php echo xlt('cancel'); ?></button>
                           <button type="submit" class="btn btn-primary" value="save_anyway" name="save"><?php echo xlt('Creating anyway'); ?></button>
                         </div>
-                    <?php } ?>
+                        <?php } ?>
                         <?php if ($savingStatus == 'success') { ?>
                         <h4 class="group-success-msg"><?php echo text($message); ?></h4>
-                    <?php } ?>
+                        <?php } ?>
                         <?php if ($savingStatus == 'failed') { ?>
                         <h4 class="group-serror-msg"><?php echo text($message); ?></h4>
+                        <?php } ?>
                     <?php } ?>
-                  <?php } ?>
                 </div>
             <div>
             <?php } ?>

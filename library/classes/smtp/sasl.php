@@ -20,7 +20,7 @@ class sasl_interact_class
     public $prompt;
     public $default_result;
     public $result;
-};
+}
 
 /*
 {metadocument}<?xml version="1.0" encoding="UTF-8" ?>
@@ -77,7 +77,7 @@ class sasl_client_class
     </variable>
 {/metadocument}
 */
-    public $error='';
+    public $error = '';
 
 /*
 {metadocument}
@@ -93,7 +93,7 @@ class sasl_client_class
     </variable>
 {/metadocument}
 */
-    public $mechanism='';
+    public $mechanism = '';
 
 /*
 {metadocument}
@@ -111,12 +111,12 @@ class sasl_client_class
     </variable>
 {/metadocument}
 */
-    public $encode_response=1;
+    public $encode_response = 1;
 
     /* Private variables */
 
     public $driver;
-    public $drivers=[
+    public $drivers = [
         "Digest"   => ["digest_sasl_client_class",   "digest_sasl_client.php"   ],
         "CRAM-MD5" => ["cram_md5_sasl_client_class", "cram_md5_sasl_client.php" ],
         "LOGIN"    => ["login_sasl_client_class",    "login_sasl_client.php"    ],
@@ -124,7 +124,7 @@ class sasl_client_class
         "PLAIN"    => ["plain_sasl_client_class",    "plain_sasl_client.php"    ],
         "Basic"    => ["basic_sasl_client_class",    "basic_sasl_client.php"    ]
     ];
-    public $credentials=[];
+    public $credentials = [];
 
     /* Public functions */
 
@@ -161,7 +161,7 @@ class sasl_client_class
 */
     public function SetCredential($key, $value)
     {
-        $this->credentials[$key]=$value;
+        $this->credentials[$key] = $value;
     }
 /*
 {metadocument}
@@ -216,20 +216,20 @@ class sasl_client_class
     public function GetCredentials(&$credentials, $defaults, &$interactions): int
     {
         Reset($credentials);
-        $end=(GetType($key=Key($credentials)) !== "string");
+        $end = (GetType($key = Key($credentials)) !== "string");
         for (; !$end;) {
-            if (!IsSet($this->credentials[$key])) {
-                if (IsSet($defaults[$key])) {
-                    $credentials[$key]=$defaults[$key];
+            if (!isset($this->credentials[$key])) {
+                if (isset($defaults[$key])) {
+                    $credentials[$key] = $defaults[$key];
                 } else {
-                    $this->error="the requested credential ".$key." is not defined";
+                    $this->error = "the requested credential " . $key . " is not defined";
                     return(SASL_NOMECH);
                 }
             } else {
-                $credentials[$key]=$this->credentials[$key];
+                $credentials[$key] = $this->credentials[$key];
             }
             Next($credentials);
-            $end=(GetType($key=Key($credentials)) !== "string");
+            $end = (GetType($key = Key($credentials)) !== "string");
         }
         return(SASL_CONTINUE);
     }
@@ -300,46 +300,46 @@ class sasl_client_class
         if (strlen((string) $this->error)) {
             return(SASL_FAIL);
         }
-        if (IsSet($this->driver)) {
+        if (isset($this->driver)) {
             return($this->driver->Start($this, $message, $interactions));
         }
-        $no_mechanism_error="";
-        for ($m=0; $m<count($mechanisms); $m++) {
-            $mechanism=$mechanisms[$m];
-            if (IsSet($this->drivers[$mechanism])) {
+        $no_mechanism_error = "";
+        for ($m = 0; $m < count($mechanisms); $m++) {
+            $mechanism = $mechanisms[$m];
+            if (isset($this->drivers[$mechanism])) {
                 if (!class_exists($this->drivers[$mechanism][0])) {
-                    require(__DIR__."/".$this->drivers[$mechanism][1]);
+                    require(__DIR__ . "/" . $this->drivers[$mechanism][1]);
                 }
-                $this->driver=new $this->drivers[$mechanism][0]();
+                $this->driver = new $this->drivers[$mechanism][0]();
                 if ($this->driver->Initialize($this)) {
-                    $this->encode_response=1;
-                    $status=$this->driver->Start($this, $message, $interactions);
+                    $this->encode_response = 1;
+                    $status = $this->driver->Start($this, $message, $interactions);
                     switch ($status) {
                         case SASL_NOMECH:
                             $this->driver = null;
-                            if (strlen((string) $no_mechanism_error)==0) {
-                                $no_mechanism_error=$this->error;
+                            if (strlen((string) $no_mechanism_error) == 0) {
+                                $no_mechanism_error = $this->error;
                             }
-                            $this->error="";
+                            $this->error = "";
                             break;
                         case SASL_CONTINUE:
-                            $this->mechanism=$mechanism;
+                            $this->mechanism = $mechanism;
                             return($status);
                         default:
                             $this->driver = null;
-                            $this->error="";
+                            $this->error = "";
                             return($status);
                     }
                 } else {
                     $this->driver = null;
-                    if (strlen((string) $no_mechanism_error)==0) {
-                        $no_mechanism_error=$this->error;
+                    if (strlen((string) $no_mechanism_error) == 0) {
+                        $no_mechanism_error = $this->error;
                     }
-                    $this->error="";
+                    $this->error = "";
                 }
             }
         }
-        $this->error=(strlen((string) $no_mechanism_error) ? $no_mechanism_error : "it was not requested any of the authentication mechanisms that are supported");
+        $this->error = (strlen((string) $no_mechanism_error) ? $no_mechanism_error : "it was not requested any of the authentication mechanisms that are supported");
         return(SASL_NOMECH);
     }
 /*
@@ -406,7 +406,7 @@ class sasl_client_class
     </function>
 {/metadocument}
 */
-};
+}
 
 /*
 
@@ -415,5 +415,3 @@ class sasl_client_class
 {/metadocument}
 
 */
-
-?>

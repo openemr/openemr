@@ -708,7 +708,6 @@ class TeleconferenceRoomController
                 throw new AccessDeniedException("patients", "appt", "Cannot update appointment that belongs to different user");
             }
 
-//            if (!$this->appointmentService->isValidAppointmentStatus($status)) {
             if (!$this->isValidAppointmentStatus($status)) {
                 throw new InvalidArgumentException("Invalid appointment status received");
             }
@@ -780,6 +779,9 @@ class TeleconferenceRoomController
      */
     public function getTeleHealthFrontendSettingsAction($queryVars)
     {
+        // Pages load this with a script tag, and browsers refuse to run a script
+        // served as HTML when the response says X-Content-Type-Options: nosniff.
+        (new Response(headers: ['Content-Type' => 'text/javascript; charset=utf-8']))->sendHeaders();
         echo $this->settingsController->renderFrontendSettings($this->isPatient);
     }
 
@@ -891,13 +893,6 @@ class TeleconferenceRoomController
                     }
 
                     $result['session']['participantList'] = $participantList;
-
-//                    // in the event that we never change the login credentials we grab it from the session here...
-//                    $telehealthCredentials = $this->telehealthUserRepo->getUser($user['uuid']);
-//                    if (empty($telehealthCredentials)) {
-//                        throw new InvalidArgumentException("Failed to get telehealth credentials with username " . $user['username']);
-//                    }
-//                    $result['session']['calleeUuid'] = $telehealthCredentials->getUsername();
                 }
             }
             echo json_encode(textArray($result));
@@ -1261,8 +1256,6 @@ class TeleconferenceRoomController
     public function renderConferenceRoom($queryVars): string
     {
         $data = $this->isPatient ? $this->getPatientSettings($queryVars) : $this->getProviderSettings($queryVars);
-//        $apptRepo = new AppointmentService();
-//        $statuses = $apptRepo->getAppointmentStatuses();
         $statuses = $this->getAppointmentStatuses();
 
         $data['statuses'] = $statuses;
@@ -1447,7 +1440,6 @@ class TeleconferenceRoomController
     {
         $convertedPid = intval($pid);
         $related_session_pid = intval($session['pid_related'] ?? 0);
-        // $related_session_pid = $session['pid_related'] ?? null;
         $sessionPid = intval($session['pid'] ?? 0);
         return 0 !== $convertedPid && ($convertedPid === $sessionPid || $convertedPid === $related_session_pid);
     }
@@ -1463,7 +1455,6 @@ class TeleconferenceRoomController
 
     /**
      * @param $user - a user as returned from UserService
-     * @return \Comlink\OpenEMR\Modules\TeleHealthModule\Models\TeleHealthUser|null
      * @throws TelehealthProvisioningServiceRequestException
      */
     private function getOrCreateTelehealthProvider($user): ?\Comlink\OpenEMR\Modules\TeleHealthModule\Models\TeleHealthUser
@@ -1472,7 +1463,6 @@ class TeleconferenceRoomController
     }
 
     /**
-     * @return \Comlink\OpenEMR\Modules\TeleHealthModule\Models\TeleHealthUser|null
      * @throws TelehealthProvisioningServiceRequestException
      */
     private function getOrCreateTelehealthPatient($patient): ?\Comlink\OpenEMR\Modules\TeleHealthModule\Models\TeleHealthUser

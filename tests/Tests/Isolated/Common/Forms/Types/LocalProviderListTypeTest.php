@@ -39,6 +39,48 @@ final class LocalProviderListTypeTest extends TestCase
         self::assertSame('Grace Hopper', $type->buildPlaintextView([], '2'));
     }
 
+    public function testBuildPlaintextViewShowsTheIdWhenNoProviderMatches(): void
+    {
+        $type = new LocalProviderListType();
+        $type->setProviderList([['id' => '1', 'fname' => 'ada', 'lname' => 'lovelace']]);
+
+        self::assertSame('(9)', $type->buildPlaintextView([], '9'));
+    }
+
+    public function testBuildPlaintextViewIsEmptyForANonNumericUnknownValue(): void
+    {
+        $type = new LocalProviderListType();
+        $type->setProviderList([['id' => '1', 'fname' => 'ada', 'lname' => 'lovelace']]);
+
+        self::assertSame('', $type->buildPlaintextView([], '{\\par x}'));
+    }
+
+    public function testBuildPlaintextViewIsEmptyWithoutAValue(): void
+    {
+        $type = new LocalProviderListType();
+        $type->setProviderList([['id' => '1', 'fname' => 'ada', 'lname' => 'lovelace']]);
+
+        self::assertSame('', $type->buildPlaintextView([], ''));
+    }
+
+    public function testBuildPrintViewShowsTheIdWhenNoProviderMatches(): void
+    {
+        $type = new LocalProviderListType();
+        $type->setProviderList([['id' => '1', 'fname' => 'ada', 'lname' => 'lovelace']]);
+
+        $this->expectOutputString('(9)');
+        $type->buildPrintView([], '9');
+    }
+
+    public function testBuildPrintViewShowsTheNameWhenAProviderMatches(): void
+    {
+        $type = new LocalProviderListType();
+        $type->setProviderList([['id' => '1', 'fname' => 'ada', 'lname' => 'lovelace']]);
+
+        $this->expectOutputString('Ada Lovelace');
+        $type->buildPrintView([], '1');
+    }
+
     public function testGetProviderListQueryDefaultsToTheActiveProviderQuery(): void
     {
         self::assertSame(

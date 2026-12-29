@@ -131,7 +131,8 @@ function postcalendar_user_search(): string
     $tpl->assign('keywords_value', $k);
     $tpl->assign('keywords_andor', $k_andor);
     $pc_category = pnVarCleanFromInput('pc_category');
-    $pc_facility = pnVarCleanFromInput('pc_facility');
+    // index.php resolves the facility into the session, and the event query filters by it.
+    $pc_facility = SessionWrapperFactory::getInstance()->getActiveSession()->get('pc_facility');
     $pc_topic = pnVarCleanFromInput('pc_topic');
     $submit = pnVarCleanFromInput('submit');
     $event_dur_hours = pnVarCleanFromInput('event_dur_hours');
@@ -415,7 +416,7 @@ function postcalendar_user_search(): string
         // we can limit our search by provider -- JRM March 2008
         if (isset($ProviderID) && $ProviderID != "") { // && $ProviderID != "_ALL_") {
             $searchargs['provider_id'] = [];
-            array_push($searchargs['provider_id'], $ProviderID);
+            $searchargs['provider_id'][] = $ProviderID;
         }
 
         $eventsByDate =& postcalendar_userapi_pcGetEvents($searchargs);

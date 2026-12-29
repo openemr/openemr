@@ -36,7 +36,7 @@ class ControllerAjax extends BaseController
 
         foreach ($rules as $key => $value) {
             $rule_info = ['rule_id' => $key, 'rule_title' => $value];
-            array_push($rules_list, $rule_info);
+            $rules_list[] = $rule_info;
         }
 
         $this->emit_json($rules_list);
@@ -49,7 +49,7 @@ class ControllerAjax extends BaseController
 
         foreach ($rules as $key => $value) {
             $rule_info = ['rule_id' => $key, 'rule_title' => $value];
-            array_push($rules_list, $rule_info);
+            $rules_list[] = $rule_info;
         }
 
         $this->emit_json($rules_list);
@@ -63,13 +63,13 @@ class ControllerAjax extends BaseController
 
         foreach ($rules as $key => $value) {
             $rule_info = ['rule_id' => $key, 'rule_title' => $value, 'selected' => 'true'];
-            array_push($rules_list, $rule_info);
+            $rules_list[] = $rule_info;
         }
 
         $rules = RulesPlanMappingEventHandlers::getRulesNotInPlan($plan_id);
         foreach ($rules as $key => $value) {
             $rule_info = ['rule_id' => $key, 'rule_title' => $value, 'selected' => 'false'];
-            array_push($rules_list, $rule_info);
+            $rules_list[] = $rule_info;
         }
 
         $this->emit_json($rules_list);

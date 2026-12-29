@@ -207,7 +207,7 @@ $bigdata = getRegistered("%") or $bigdata = false;
 
                         for ($i = 0; false != ($fname = readdir($dp)); $i++) {
                             if (
-                                !in_array($fname, [".", "..", "CVS", "LBF"]) &&
+                                !in_array($fname, [".", "..", "CVS", "LBF"], true) &&
                                 (is_dir($dpath . $fname) || stristr($fname, ".tar.gz") ||
                                 stristr($fname, ".tar") || stristr($fname, ".zip") ||
                                 stristr($fname, ".gz"))
@@ -219,7 +219,7 @@ $bigdata = getRegistered("%") or $bigdata = false;
                         // ballards 11/05/2005 fixed bug in removing registered form from the list
                         if ($bigdata != false) {
                             foreach ($bigdata as $registry) {
-                                $key = array_search($registry['directory'], $inDir) ;  /* returns integer or FALSE */
+                                $key = array_search($registry['directory'], $inDir, true) ;  /* returns integer or FALSE */
                                 unset($inDir[$key]);
                             }
                         }

@@ -23,24 +23,11 @@ class HttpRestRouteHandlerTest extends TestCase
     public function testCheckSecurityWithNoRequestUserRole(): void
     {
         $this->markTestIncomplete("This test is incomplete and needs to be implemented properly.");
-//        $kernel = $this->createMock(OEHttpKernel::class);
-//        $kernel->method('getSystemLogger')
-//            ->willReturn(new SystemLogger());
-//        $restRouteHandler = new HttpRestRouteHandler($kernel);
-//        $restRouteHandler->checkSecurity($kernel, HttpRestRequest::create('/test-route', 'GET'));
-//        $this->expectException(AccessDeniedException::class, "AccessDeniedException should be thrown when request user role is not set");
     }
 
     public function testCheckSecurityWithInvalidEventReturned(): void
     {
         $this->markTestIncomplete("This test is incomplete and needs to be implemented properly.");
-//        $this->expectException(AccessDeniedException::class, "AccessDeniedException should be thrown when request user role is invalid");
-//
-//        $kernel = $this->createMock(OEHttpKernel::class);
-//        $eventDispatcher = $this->createMock(EventDispatcher::class);
-//        $eventDispatcher->method('dispatch')
-//            ->willReturn($this->createMock(Event::class)); // needs to be a RestApiSecurityCheckEvent
-//        $this->expectException(AccessDeniedException::class, "AccessDeniedException should be thrown when event is not RestApiSecurityCheckEvent");
     }
 
     public function testDispatch(): void
@@ -64,7 +51,8 @@ class HttpRestRouteHandlerTest extends TestCase
         $restRouteHandler = new HttpRestRouteHandler($kernel);
         $controller = static fn(HttpRestRequest $request): HttpRestRequest => $request;
         $restRouteHandler->dispatch([
-            'GET /' . $resource . '-2' => function (): void {}
+            'GET /' . $resource . '-2' => function (): void {
+            }
             ,'GET /' . $resource => $controller
         ], $request);
         $dispatchedController = $request->attributes->get("_controller");

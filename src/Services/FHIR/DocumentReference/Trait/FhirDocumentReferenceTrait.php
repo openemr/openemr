@@ -146,7 +146,7 @@ trait FhirDocumentReferenceTrait
         $invalidMimetypes = [
             'application/fhir+ndjson'
         ];
-        return !in_array($mimetype, $invalidMimetypes);
+        return !in_array($mimetype, $invalidMimetypes, true);
     }
 
     public function populateSubject(FHIRDocumentReference $docReference, array $dataRecord): void

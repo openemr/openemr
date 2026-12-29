@@ -76,7 +76,7 @@ class PortalPaymentStaffReviewTest extends PantherTestCase
         $this->insertFixtureData();
         try {
             $this->base();
-            $this->login(LoginTestData::username, LoginTestData::password);
+            $this->login(LoginTestData::USERNAME, LoginTestData::PASSWORD);
             if ($openAnotherChart) {
                 $this->client->request('GET', $this->dashboardUrl($this->openPid));
             }
@@ -158,7 +158,7 @@ class PortalPaymentStaffReviewTest extends PantherTestCase
         $this->insertFixtureData();
         try {
             $this->base();
-            $this->login(LoginTestData::username, LoginTestData::password);
+            $this->login(LoginTestData::USERNAME, LoginTestData::PASSWORD);
             $this->client->request('GET', $this->dashboardUrl($this->openPid));
             $this->openPaymentFromPortalActivity();
 
@@ -196,7 +196,7 @@ class PortalPaymentStaffReviewTest extends PantherTestCase
         $this->insertFixtureData();
         try {
             $this->base();
-            $this->login(LoginTestData::username, LoginTestData::password);
+            $this->login(LoginTestData::USERNAME, LoginTestData::PASSWORD);
             $this->openPaymentFromPortalActivity();
 
             // Clear the amount and submit the form itself, past the page's validate(), as a

@@ -29,8 +29,13 @@
  * no user authentication.
  */
 
+use Dotenv\Dotenv;
+use OpenEMR\Common\Http\SecurityHeaders\LegacySecurityHeaders;
+use OpenEMR\Common\Http\SecurityHeaders\SecurityHeaderPolicy;
+use OpenEMR\Core\OEEnvBag;
+
 // getenv() also sees Apache SetEnv and FastCGI parameters, so it covers all three ways above.
-// This script loads no autoloader, so it cannot read the Request object.
+// The autoloader is not loaded yet, so this check cannot read the Request object.
 if ((getenv('OPENEMR_ADMIN_PHP_ENABLED') ?: '') !== '1') {
     http_response_code(403);
     header('Content-Type: text/plain');
@@ -44,6 +49,13 @@ $response = OpenEMR\Common\Compatibility\Checker::checkPhpVersion();
 if ($response !== true) {
     die(htmlspecialchars($response));
 }
+
+require_once __DIR__ . '/vendor/autoload.php';
+
+if (file_exists(__DIR__ . '/.env')) {
+    Dotenv::createImmutable(__DIR__)->load();
+}
+(new LegacySecurityHeaders(SecurityHeaderPolicy::fromEnvironment(OEEnvBag::getInstance())))->register();
 
 require_once "version.php";
 

@@ -31,7 +31,7 @@ switch ($getAction) {
             $_GET['axo_value'],
             $_GET['root_aro_group_id'],
             $_GET['root_axo_group_id'],
-            TRUE
+            true
         );
 
         //Grab all relevant columns
@@ -109,4 +109,3 @@ $smarty->assign('phpgacl_version', $gacl_api->get_version());
 $smarty->assign('phpgacl_schema_version', $gacl_api->get_schema_version());
 
 $smarty->display('phpgacl/acl_debug.tpl');
-?>
