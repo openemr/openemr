@@ -27,8 +27,8 @@ use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Http\CurrentRequest;
-use OpenEMR\Common\Http\QueryString;
 use OpenEMR\Common\Http\InputString;
+use OpenEMR\Common\Http\QueryString;
 use OpenEMR\Common\Http\RawPostParser;
 use OpenEMR\Common\Http\RawPostParserException;
 use OpenEMR\Common\Logging\EventAuditLogger;
@@ -611,7 +611,8 @@ if (!empty($_POST['formaction']) && ($_POST['formaction'] == "save") && $layout_
     // Copy field(s) to the specified group in another layout.
     // It's important to skip any duplicate field names.
     $posted = CurrentRequest::get()->request;
-    $tlayout = trim(InputString::of($posted, 'targetlayout') ?? '');
+    // Keep the stored layout ID exactly. A layout ID may end with a space.
+    $tlayout = InputString::of($posted, 'targetlayout') ?? '';
     $tgroup = trim(InputString::of($posted, 'targetgroup') ?? '');
     $targetGroup = ($tlayout !== '' && $tgroup !== '' && isset($layouts[$tlayout]))
         ? QueryUtils::querySingleRow(
