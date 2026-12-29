@@ -325,12 +325,10 @@ function addrbook_invalue(string $name): string
         if (isOrg) {
             // Organization
             $('#form_organization').val(basic.organization_name || '');
-            if (basic.authorized_official_first_name) {
-                $('#form_director_fname').val(basic.authorized_official_first_name);
-                $('#form_director_lname').val(basic.authorized_official_last_name || '');
-                $('#form_director_mname').val(basic.authorized_official_middle_name || '');
-                $('#form_director_title').val(basic.authorized_official_title_or_position || '');
-            }
+            $('#form_director_fname').val(basic.authorized_official_first_name || '');
+            $('#form_director_lname').val(basic.authorized_official_last_name || '');
+            $('#form_director_mname').val(basic.authorized_official_middle_name || '');
+            $('#form_director_title').val(basic.authorized_official_title_or_position || '');
         } else {
             // Individual
             $('#form_fname').val(basic.first_name || '');

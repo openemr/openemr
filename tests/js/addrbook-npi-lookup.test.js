@@ -117,3 +117,36 @@ test('a later batch is appended and the clicked index is that result', async () 
     expect(chosen).toHaveLength(2);
     expect(chosen[1].basic.last_name).toBe('Person51');
 });
+
+test('an organization without an official clears the previous director', () => {
+    const fields = ['fname', 'lname', 'mname', 'title'].map((name) => 'form_director_' + name);
+    document.body.innerHTML = fields.map((id) => '<input id="' + id + '">').join('');
+    const jquery = require('jquery');
+    const start = source.indexOf('    function fillNPIData');
+    const end = source.indexOf('    // Close results when clicking outside');
+    if (start < 0 || end < start) {
+        throw new Error('NPI fill function was not found');
+    }
+    const fill = new Function(
+        '$',
+        'alert',
+        source.slice(start, end).replace(/<\?php.*?\?>/g, "''") + 'return fillNPIData;'
+    )(jquery, () => {});
+    const values = () => fields.map((id) => jquery('#' + id).val());
+
+    fill({
+        enumeration_type: 'NPI-2',
+        number: '1987654321',
+        basic: {
+            organization_name: 'First Clinic',
+            authorized_official_first_name: 'Ada',
+            authorized_official_last_name: 'Lovelace',
+            authorized_official_middle_name: 'B',
+            authorized_official_title_or_position: 'Director',
+        },
+    });
+    expect(values()).toEqual(['Ada', 'Lovelace', 'B', 'Director']);
+
+    fill({ enumeration_type: 'NPI-2', number: '1987654322', basic: { organization_name: 'Second Clinic' } });
+    expect(values()).toEqual(['', '', '', '']);
+});
