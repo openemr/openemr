@@ -278,7 +278,7 @@ function addrbook_invalue(string $name): string
         // Show Load More button if there are more results (either cached or on server)
         if (displayOffset < allResults.length || displayOffset < totalResultCount) {
             html += `<div class="npi-load-more" style="padding: 10px; text-align: center;">
-                <button type="button" class="btn btn-sm btn-secondary" onclick="lookupNPI(true)">
+                <button type="button" class="btn btn-sm btn-secondary">
                     ${jsXlt('Load More Results')} (${jsXlt('showing')} ${jsText(displayOffset)} ${jsXlt('of')} ${jsText(totalResultCount)})
                 </button>
             </div>`;
@@ -298,10 +298,14 @@ function addrbook_invalue(string $name): string
                 fillNPIData(allResults[idx]);
             }
         });
+        $('#npi-lookup-results').on('click', '.npi-load-more button', function (e) {
+            e.stopPropagation();
+            lookupNPI(true);
+        });
     });
 
     function fillNPIData(result) {
-        const basic = result.basic;
+        const basic = result.basic || {};
         const isOrg = result.enumeration_type === 'NPI-2';
         const location = result.addresses?.find(a => a.address_purpose === 'LOCATION') || result.addresses?.[0];
         const mailing = result.addresses?.find(a => a.address_purpose === 'MAILING');
@@ -315,7 +319,7 @@ function addrbook_invalue(string $name): string
         }
 
         // Fill NPI
-        $('#form_npi').val(result.number);
+        $('#form_npi').val(result.number || '');
 
         // Fill name fields based on type
         if (isOrg) {
@@ -323,7 +327,7 @@ function addrbook_invalue(string $name): string
             $('#form_organization').val(basic.organization_name || '');
             if (basic.authorized_official_first_name) {
                 $('#form_director_fname').val(basic.authorized_official_first_name);
-                $('#form_director_lname').val(basic.authorized_official_last_name);
+                $('#form_director_lname').val(basic.authorized_official_last_name || '');
                 $('#form_director_mname').val(basic.authorized_official_middle_name || '');
                 $('#form_director_title').val(basic.authorized_official_title_or_position || '');
             }
@@ -336,31 +340,25 @@ function addrbook_invalue(string $name): string
             $('#form_organization').val(basic.organization_name || '');
         }
 
-        // Fill taxonomy/specialty
-        if (taxonomy) {
-            $('#form_taxonomy').val(taxonomy.code || '');
-            $('#form_specialty').val(taxonomy.desc || '');
-        }
+        // Fill taxonomy/specialty, clearing values left by a previous selection.
+        $('#form_taxonomy').val(taxonomy?.code || '');
+        $('#form_specialty').val(taxonomy?.desc || '');
 
-        // Fill location address (main address)
-        if (location) {
-            $('#form_street').val(location.address_1 || '');
-            $('#form_streetb').val(location.address_2 || '');
-            $('#form_city').val(location.city || '');
-            $('#form_state').val(location.state || '').trigger('change');
-            $('#form_zip').val(location.postal_code || '');
-            $('#form_phonew1').val(location.telephone_number || '');
-            $('#form_fax').val(location.fax_number || '');
-        }
+        // Fill location address (main address), clearing values left by a previous selection.
+        $('#form_street').val(location?.address_1 || '');
+        $('#form_streetb').val(location?.address_2 || '');
+        $('#form_city').val(location?.city || '');
+        $('#form_state').val(location?.state || '').trigger('change');
+        $('#form_zip').val(location?.postal_code || '');
+        $('#form_phonew1').val(location?.telephone_number || '');
+        $('#form_fax').val(location?.fax_number || '');
 
-        // Fill mailing address (alt address) if different
-        if (mailing) {
-            $('#form_street2').val(mailing.address_1 || '');
-            $('#form_streetb2').val(mailing.address_2 || '');
-            $('#form_city2').val(mailing.city || '');
-            $('#form_state2').val(mailing.state || '').trigger('change');
-            $('#form_zip2').val(mailing.postal_code || '');
-        }
+        // Fill mailing address (alt address), clearing values left by a previous selection.
+        $('#form_street2').val(mailing?.address_1 || '');
+        $('#form_streetb2').val(mailing?.address_2 || '');
+        $('#form_city2').val(mailing?.city || '');
+        $('#form_state2').val(mailing?.state || '').trigger('change');
+        $('#form_zip2').val(mailing?.postal_code || '');
 
         // Hide results
         $('#npi-lookup-results').hide();

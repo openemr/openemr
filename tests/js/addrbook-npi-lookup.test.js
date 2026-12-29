@@ -37,7 +37,8 @@ async function render(results, total) {
     const jquery = require('jquery');
     const start = source.indexOf('    function displayNextBatch()');
     const end = source.indexOf('    function fillNPIData');
-    if (start < 0 || end < start) {
+    const readyStart = source.indexOf("    $(function () {");
+    if (start < 0 || readyStart < start || end < readyStart) {
         throw new Error('NPI result renderer was not found');
     }
     const chosen = [];
@@ -51,21 +52,18 @@ async function render(results, total) {
         `let allResults = results;
         let displayOffset = 0;
         let totalResultCount = total;
-        ${source.slice(start, end)}
+        ${source.slice(start, readyStart)}
         displayNextBatch();
         displayNextBatch();
-        $('#npi-lookup-results').off('click').on('click', '.npi-result-item', function () {
-            const idx = Number($(this).attr('data-result-index'));
-            if (Number.isInteger(idx) && idx >= 0 && idx < allResults.length) {
-                fillNPIData(allResults[idx]);
-            }
-        });
-        $('#npi-lookup-results .npi-result-item').eq(0).trigger('click');
-        $('#npi-lookup-results .npi-result-item').eq(51).trigger('click');`
+        ${source.slice(readyStart, end)}
+`
     );
     run(results, total, jsText, (value) => String(value), jquery, (row) => {
         chosen.push(row);
     });
+    await new Promise((resolve) => jquery(resolve));
+    jquery('#npi-lookup-results .npi-result-item').eq(0).trigger('click');
+    jquery('#npi-lookup-results .npi-result-item').eq(51).trigger('click');
 
     return {
         html: jquery('#npi-lookup-results').html(),
