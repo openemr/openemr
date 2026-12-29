@@ -257,21 +257,24 @@ function getContent()
                                 }
                             }
 
+                            $rows = [];
                             if ($patientId > 0 && $form_id_arr !== []) {
-                                $idPlaceholders = implode(', ', array_fill(0, count($form_id_arr), '?'));
-                                $dirPlaceholders = implode(', ', array_fill(0, count($form_dir_arr), '?'));
                                 $rows = QueryUtils::fetchRecords(
-                                    "SELECT DISTINCT form_name, formdir FROM forms WHERE pid = ? AND deleted = 0 AND form_id IN ($idPlaceholders) AND formdir IN ($dirPlaceholders)",
+                                    'SELECT DISTINCT form_name, formdir FROM forms WHERE pid = ? AND deleted = 0 AND form_id IN ('
+                                    . implode(', ', array_fill(0, count($form_id_arr), '?'))
+                                    . ') AND formdir IN ('
+                                    . implode(', ', array_fill(0, count($form_dir_arr), '?'))
+                                    . ')',
                                     array_merge([$patientId], $form_id_arr, $form_dir_arr)
                                 );
-                                echo "<select multiple size='4' class='form-control' id='forms_to_search' onchange='clear_last_visit();remove_mark_all();find_all();' >";
-                                foreach ($rows as $res_forms_ids) {
-                                    $directory = is_string($res_forms_ids['formdir'] ?? null) ? $res_forms_ids['formdir'] : '';
-                                    $storedName = is_string($res_forms_ids['form_name'] ?? null) ? $res_forms_ids['form_name'] : null;
-                                    echo "<option value='" . attr($directory) . "' selected>" . text($formTitles->title($directory, $storedName)) . "</option>";
-                                }
-                                echo "</select>";
                             }
+                            echo "<select multiple size='4' class='form-control' id='forms_to_search' onchange='clear_last_visit();remove_mark_all();find_all();' >";
+                            foreach ($rows as $res_forms_ids) {
+                                $directory = is_string($res_forms_ids['formdir'] ?? null) ? $res_forms_ids['formdir'] : '';
+                                $storedName = is_string($res_forms_ids['form_name'] ?? null) ? $res_forms_ids['form_name'] : null;
+                                echo "<option value='" . attr($directory) . "' selected>" . text($formTitles->title($directory, $storedName)) . "</option>";
+                            }
+                            echo "</select>";
                             ?>
                         </div>
                         <div class="col-md">
@@ -673,12 +676,16 @@ function getContent()
                             echo "<hr />";
                             echo "<div class='text documents'>";
                             foreach ($val as $poid) {
-                                if (!is_numeric($poid)) {
+                                if (!is_int($poid) && (!is_string($poid) || !ctype_digit($poid))) {
+                                    continue;
+                                }
+                                $orderId = (int) $poid;
+                                if ($orderId <= 0) {
                                     continue;
                                 }
                                 $ownedOrder = QueryUtils::querySingleRow(
                                     "SELECT 1 AS owned FROM `procedure_order` WHERE `procedure_order_id` = ? AND `patient_id` = ?",
-                                    [(int) $poid, $patientId]
+                                    [$orderId, $patientId]
                                 );
                                 if (!is_array($ownedOrder)) {
                                     continue;
@@ -686,7 +693,7 @@ function getContent()
                                 if (!OEGlobalsBag::getInstance()->getBoolean('esign_report_show_only_signed')) {
                                     echo '<h4>' . xlt('Procedure Order') . ':</h4>';
                                     echo "<br />\n";
-                                    generate_order_report($poid, false, !$PDF_OUTPUT);
+                                    generate_order_report($orderId, false, !$PDF_OUTPUT);
                                     echo "<br />\n";
                                 }
                             }

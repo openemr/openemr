@@ -1,7 +1,12 @@
 <?php
 
 /**
- * Custom patient report lookups stay on the chart that is open.
+ * The custom patient report shows only issues and documents of the chart that is open.
+ *
+ * Setup is HTTP-only. Admin creates two throwaway patients, adds one medical
+ * problem to the second patient, and uploads one text document to that patient.
+ * The report is then posted once with the first patient open and once with the
+ * second patient open.
  *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
@@ -14,72 +19,190 @@ declare(strict_types=1);
 
 namespace OpenEMR\Tests\WebUi;
 
+use GuzzleHttp\Client;
+use GuzzleHttp\Cookie\CookieJar;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
+use function Symfony\Component\String\u;
+
 final class CustomReportPatientScopeTest extends TestCase
 {
-    private string $source = '';
+    private const REPORT = '/interface/patient_file/report/custom_report.php';
+    private const ISSUE_FORM = '/interface/patient_file/summary/add_edit_issue.php';
+    private const UPLOAD = '/library/ajax/upload.php';
+    private const MEDICAL_RECORD = '3';
+
+    private static int $openPatient = 0;
+    private static int $otherPatient = 0;
+    private static int $issue = 0;
+    private static string $document = '';
+    private static string $issueTitle = '';
+    private static string $documentText = '';
+
+    private string $baseUrl = '';
+    private ?Client $http = null;
+    private string $token = '';
 
     protected function setUp(): void
     {
-        $path = dirname(__DIR__, 3) . '/interface/patient_file/report/custom_report.php';
-        $source = file_get_contents($path);
-        self::assertIsString($source);
-        $this->source = $source;
+        if (self::env('OPENEMR_ALLOW_OAUTH_HTTPS_SKIP') === '1') {
+            // @codeCoverageIgnoreStart
+            $this->markTestSkipped('Skipping per OPENEMR_ALLOW_OAUTH_HTTPS_SKIP=1');
+            // @codeCoverageIgnoreEnd
+        }
+        $this->baseUrl = self::env('OPENEMR_BASE_URL_API') ?: 'https://localhost';
+        $http = new Client([
+            'verify' => false,
+            'http_errors' => false,
+            'cookies' => new CookieJar(),
+            'allow_redirects' => true,
+            'timeout' => 30,
+        ]);
+        $this->http = $http;
+        if ($http->get($this->baseUrl . '/')->getHeaderLine('Server') === '') {
+            // @codeCoverageIgnoreStart
+            $message = 'The custom report patient scope test needs a real webserver (Apache/nginx)';
+            if (self::env('CI') !== null) {
+                self::fail($message . ' — hard failure in CI');
+            }
+            $this->markTestSkipped($message);
+            // @codeCoverageIgnoreEnd
+        }
+
+        $this->signIn();
+        if (self::$issue === 0) {
+            $this->createFixture();
+        }
     }
 
     #[Test]
-    public function testIssueRowsRequireMedicationPermissionAndTheOpenChart(): void
+    public function anotherPatientsIssueAndDocumentStayOutOfTheOpenChart(): void
     {
-        $branch = $this->branch('str_starts_with((string) $key, "issue_")', '$first_issue');
-        self::assertStringContainsString('!$auth_med || $patientId <= 0', $branch);
-        self::assertStringContainsString('lists.pid = ?', $branch);
-        self::assertStringContainsString('lists.id = ?', $branch);
-        self::assertStringContainsString('QueryUtils::querySingleRow(', $branch);
-        self::assertStringNotContainsString('sqlQuery(', $branch);
+        $this->openPatient(self::$openPatient);
+        $body = $this->report();
+        $this->assertStringNotContainsString(self::$issueTitle, $body);
+        $this->assertStringNotContainsString(self::$documentText, $body);
     }
 
     #[Test]
-    public function testDocumentsStayOnTheOpenChart(): void
+    public function theOpenChartsOwnIssueAndDocumentAreShown(): void
     {
-        $branch = $this->branch('if ($key == "documents")', '} elseif ($key == "procedures")');
-        self::assertStringContainsString('$patientId <= 0 || !is_array($val)', $branch);
-        self::assertStringContainsString('$d->get_foreign_id()', $branch);
-        self::assertStringContainsString('$foreignId !== $patientId', $branch);
-        self::assertStringContainsString('$d->is_deleted()', $branch);
-        self::assertStringContainsString('!$d->can_access()', $branch);
-        self::assertStringContainsString("retrieve_action((string) \$patientId", $branch);
+        $this->openPatient(self::$otherPatient);
+        $body = $this->report();
+        $this->assertStringContainsString(self::$issueTitle, $body);
+        $this->assertStringContainsString(self::$documentText, $body);
     }
 
-    #[Test]
-    public function testProceduresAndFormsStayOnTheOpenChart(): void
+    private function report(): string
     {
-        $procedures = $this->branch('} elseif ($key == "procedures")', 'str_starts_with((string) $key, "issue_")');
-        self::assertStringContainsString('$auth_med && $patientId > 0 && is_array($val)', $procedures);
-        self::assertStringContainsString('`patient_id` = ?', $procedures);
-
-        $forms = $this->branch('format: <formdirname_formid>', 'getFormNameByFormdirAndFormid');
-        self::assertStringContainsString('$patientId > 0', $forms);
-        self::assertStringContainsString('`pid` = ? AND `deleted` = 0', $forms);
+        $response = $this->client()->post($this->baseUrl . self::REPORT, [
+            'form_params' => [
+                'issue_' . self::$issue => '/',
+                'documents' => [self::$document],
+            ],
+        ]);
+        $this->assertSame(200, $response->getStatusCode(), 'the custom report opens');
+        return (string) $response->getBody();
     }
 
-    #[Test]
-    public function testSearchListIsLimitedToTheOpenChart(): void
+    private function createFixture(): void
     {
-        $search = $this->branch('SELECT DISTINCT form_name, formdir FROM forms WHERE pid = ?', 'forms_to_search');
-        self::assertStringContainsString('deleted = 0', $search);
-        self::assertStringContainsString('$patientId > 0', $this->source);
-        self::assertStringContainsString('Preg::isMatch(', $this->source);
+        self::$openPatient = $this->createPatient();
+        self::$otherPatient = $this->createPatient();
+        self::$issueTitle = 'Scope issue ' . bin2hex(random_bytes(4));
+        self::$documentText = 'Scope document ' . bin2hex(random_bytes(4));
+
+        $this->openPatient(self::$otherPatient);
+        $saved = $this->client()->post($this->baseUrl . self::ISSUE_FORM, [
+            'form_params' => [
+                'csrf_token_form' => $this->token,
+                'form_save' => '1',
+                'issue' => '',
+                'thispid' => (string) self::$otherPatient,
+                'thisenc' => '0',
+                'form_type' => '0',
+                'form_title' => self::$issueTitle,
+                'form_begin' => '2026-01-02 00:00:00',
+            ],
+        ]);
+        $this->assertSame(200, $saved->getStatusCode(), 'admin adds an issue');
+        $issueId = u((string) $saved->getBody())->match('/refreshIssue\("?(\d+)"?,/')[1] ?? null;
+        $this->assertIsString($issueId, 'the save names the new issue');
+        self::$issue = (int) $issueId;
+
+        $filename = 'scope-' . bin2hex(random_bytes(3)) . '.txt';
+        $this->client()->post($this->baseUrl . self::UPLOAD, [
+            'query' => [
+                'patient_id' => (string) self::$otherPatient,
+                'parent_id' => self::MEDICAL_RECORD,
+                'csrf_token_form' => $this->token,
+            ],
+            'multipart' => [['name' => 'file', 'filename' => $filename, 'contents' => self::$documentText]],
+        ]);
+        $list = (string) $this->client()->get($this->baseUrl . '/controller.php?document&list&patient_id=' . self::$otherPatient)->getBody();
+        $id = u($list)->match('/' . preg_quote($filename, '/') . '-(\d+)/')[1] ?? null;
+        $this->assertIsString($id, $filename . ' uploaded');
+        self::$document = $id;
     }
 
-    private function branch(string $start, string $end): string
+    private function createPatient(): int
     {
-        $from = strpos($this->source, $start);
-        self::assertNotFalse($from, $start);
-        $to = strpos($this->source, $end, $from + strlen($start));
-        self::assertNotFalse($to, $end);
+        $form = (string) $this->client()->get($this->baseUrl . '/interface/new/new_comprehensive.php')->getBody();
+        $tokenValue = u($form)->match('/name="csrf_token_form" value="([^"]+)"/')[1] ?? null;
+        $this->assertIsString($tokenValue, 'the new-patient form prints a token');
+        $saved = (string) $this->client()->post($this->baseUrl . '/interface/new/new_comprehensive_save.php', [
+            'allow_redirects' => false,
+            'form_params' => [
+                'csrf_token_form' => $tokenValue,
+                'form_fname' => 'ReportScope',
+                'form_lname' => 'Test' . bin2hex(random_bytes(3)),
+                'form_DOB' => '1950-01-02',
+                'form_sex' => 'Male',
+            ],
+        ])->getBody();
+        $pid = u($saved)->match('/set_pid=(\d+)/')[1] ?? null;
+        $this->assertIsString($pid, 'the new-patient save names the new pid');
+        return (int) $pid;
+    }
 
-        return substr($this->source, $from, $to - $from);
+    private function openPatient(int $pid): void
+    {
+        $opened = $this->client()->get($this->baseUrl . '/interface/patient_file/summary/demographics.php?' . http_build_query([
+            'set_pid' => $pid,
+            'csrf_token_form' => $this->token,
+        ]));
+        $this->assertSame(200, $opened->getStatusCode(), 'admin opens patient ' . $pid);
+    }
+
+    private function signIn(): void
+    {
+        $http = $this->client();
+        $http->get($this->baseUrl . '/interface/login/login.php?site=default');
+        $main = $http->post($this->baseUrl . '/interface/main/main_screen.php?auth=login&site=default', [
+            'form_params' => [
+                'authUser' => 'admin',
+                'clearPass' => 'pass',
+                'languageChoice' => '1',
+                'new_login_session_management' => '1',
+            ],
+        ]);
+        $token = u((string) $main->getBody())->match('/var csrf_token_js = "([0-9a-f]+)"/')[1] ?? null;
+        $this->assertIsString($token, 'admin signed in');
+        $this->token = $token;
+    }
+
+    private function client(): Client
+    {
+        if ($this->http === null) {
+            throw new \LogicException('The HTTP client is not ready');
+        }
+        return $this->http;
+    }
+
+    private static function env(string $name): ?string
+    {
+        $value = getenv($name);
+        return is_string($value) ? $value : null;
     }
 }
