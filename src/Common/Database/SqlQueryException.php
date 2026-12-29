@@ -33,6 +33,24 @@ class SqlQueryException extends \RuntimeException
     }
 
     /**
+     * A statement the database rejected.
+     *
+     * Many callers show getMessage() to the user, so it holds neither the SQL
+     * nor the database error. Both are in getSqlStatement() and $sqlError, and
+     * in the message of the previous exception, so that logs and stack traces
+     * include them.
+     */
+    public static function forRejectedStatement(string $sqlStatement, string $sqlError): self
+    {
+        return new self(
+            sqlStatement: $sqlStatement,
+            message: 'The database rejected a query.',
+            previous: new \RuntimeException("SQL error: $sqlError Statement: $sqlStatement"),
+            sqlError: $sqlError,
+        );
+    }
+
+    /**
      * @return string The statement that was attempted to execute
      */
     public function getSqlStatement()

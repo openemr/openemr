@@ -193,12 +193,7 @@ class QueryUtils
         $recordset = self::getADODB()->ExecuteNoLog($sqlStatement, $binds);
 
         if ($recordset === false) {
-            $error = self::getLastError();
-            throw new SqlQueryException(
-                sqlStatement: $sqlStatement,
-                message: "Failed to execute statement. Error: " . $error . " Statement: " . $sqlStatement,
-                sqlError: $error,
-            );
+            throw self::rejectedStatement($sqlStatement);
         }
         $list = [];
         while ($record = self::fetchArrayFromResultSet($recordset)) {
@@ -334,14 +329,24 @@ class QueryUtils
             $recordset = self::getADODB()->Execute($statement, $binds, true);
         }
         if ($recordset === false) {
-            $error = self::getLastError();
-            throw new SqlQueryException(
-                sqlStatement: $statement,
-                message: "Failed to execute statement. Error: " . $error . " Statement: " . $statement,
-                sqlError: $error,
-            );
+            throw self::rejectedStatement($statement);
         }
         return $recordset;
+    }
+
+    /**
+     * Logs the statement the database just rejected and returns the exception to throw.
+     *
+     * The log entry is written here because many callers log only the
+     * exception's message, which does not say what failed. Bound values are
+     * left out: they can be patient data or secrets.
+     */
+    private static function rejectedStatement(string $statement): SqlQueryException
+    {
+        $exception = SqlQueryException::forRejectedStatement($statement, self::getLastError());
+        // A warning, because some callers expect a failure and retry.
+        ServiceContainer::getLogger()->warning('The database rejected a query', ['exception' => $exception]);
+        return $exception;
     }
 
     /**
@@ -349,26 +354,11 @@ class QueryUtils
      */
     public static function existsTable($tableName): bool
     {
-
-        try {
-            if (preg_match("/^[a-zA-Z_]{1}[a-zA-Z0-9_]{1,63}$/", (string) $tableName) === false) {
-                return false; // don't allow invalid table names
-            }
-            // escape table name just DIES if the table name is not valid so we need to handle that here
-            // to determine if it exists
-            // normally we'd skip throwing the exception but default OpenEMR behavior is to die if the exception isn't
-            // thrown which doesn't help us at all.
-
-            $query = "SELECT 1 as id FROM " . $tableName . " LIMIT 1";
-            $statement = self::sqlStatementThrowException($query, [], noLog: true);
-            if ($statement !== false) {
-                unset($statement); // free the resource
-                return true;
-            }
-        } catch (SqlQueryException) {
-            // do nothing as we know the table doesn't exist
+        if (preg_match("/^[a-zA-Z_]{1}[a-zA-Z0-9_]{1,63}$/", (string) $tableName) === false) {
+            return false; // don't allow invalid table names
         }
-        return false;
+        // Ask the connection directly: a missing table is an answer here, not a failure to log.
+        return self::getADODB()->ExecuteNoLog("SELECT 1 as id FROM " . $tableName . " LIMIT 1") !== false;
     }
 
     /**
@@ -400,12 +390,7 @@ class QueryUtils
         //   Execute function.
         $recordset = self::getADODB()->Execute($statement, $binds, true);
         if ($recordset === false) {
-            $error = self::getLastError();
-            throw new SqlQueryException(
-                sqlStatement: $statement,
-                message: "Insert failed. SQL error " . $error . " Query: " . $statement,
-                sqlError: $error,
-            );
+            throw self::rejectedStatement($statement);
         }
 
         // Return the correct last id generated using function
