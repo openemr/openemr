@@ -25,6 +25,7 @@ use OpenEMR\Common\Http\QueryString;
 use OpenEMR\Common\Lists\IssueTypeRegistry;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Services\ActiveMedicationListService;
+use OpenEMR\Services\ActiveMedicationPrintPage;
 use OpenEMR\Services\Globals\UserSettingsService;
 use OpenEMR\Services\PatientIssuesService;
 
@@ -237,7 +238,7 @@ foreach ($ISSUE_TYPES as $key => $arr) {
             $viewArgs['list'] = $activeMeds;
             $viewArgs['inactiveCount'] = count($medSnapshot['inactive']);
             $viewArgs['printPid'] = $medPid;
-            $viewArgs['showPrint'] = OEGlobalsBag::getInstance()->getInt('gbl_print_log_option') !== 1;
+            $viewArgs['showPrint'] = ActiveMedicationPrintPage::mayOpen();
             $viewArgs['prescriptionsHidden'] = !$includePrescriptions;
             echo $t->render('patient/card/medication.html.twig', $viewArgs);
         } else {
