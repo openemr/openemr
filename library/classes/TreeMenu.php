@@ -1,5 +1,7 @@
 <?php
 
+// phpcs:disable PSR1.Classes.ClassDeclaration.MultipleClasses -- bundled HTML_TreeMenu, kept whole until #16804 adopts or replaces it
+
 // +-----------------------------------------------------------------------+
 // | Copyright (c) 2002-2003, Richard Heyes, Harald Radi                        |
 // | All rights reserved.                                                  |

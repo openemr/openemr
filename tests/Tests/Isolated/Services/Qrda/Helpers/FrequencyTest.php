@@ -13,17 +13,8 @@
 namespace OpenEMR\Tests\Isolated\Services\Qrda\Helpers;
 
 use Mustache_Context;
-use OpenEMR\Services\Qrda\Helpers\Frequency;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
-
-/**
- * Concrete class to host the Frequency trait for testing.
- */
-class FrequencyHost
-{
-    use Frequency;
-}
 
 #[Group('isolated')]
 final class FrequencyTest extends TestCase
