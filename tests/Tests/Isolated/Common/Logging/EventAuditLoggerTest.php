@@ -26,6 +26,7 @@ use OpenEMR\Common\Logging\BreakglassCheckerInterface;
 use OpenEMR\Common\Logging\EventAuditLogger;
 use OpenEMR\Common\Logging\EventCategory;
 use ParagonIE\ConstantTime\Base64;
+use PHPUnit\Framework\Attributes\BackupGlobals;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
@@ -2067,5 +2068,67 @@ final class EventAuditLoggerTest extends TestCase
         } finally {
             putenv($previous === false ? 'OPENEMR_SITE' : 'OPENEMR_SITE=' . $previous);
         }
+    }
+
+    public function testResolveSiteDirReadsOpenemrSiteFromEnvArray(): void
+    {
+        $hadEnv = array_key_exists('OPENEMR_SITE', $_ENV);
+        $previousEnv = $_ENV['OPENEMR_SITE'] ?? null;
+        $previous = getenv('OPENEMR_SITE');
+        $_ENV['OPENEMR_SITE'] = 'env-array-site';
+        putenv('OPENEMR_SITE=getenv-site');
+        try {
+            $resolved = EventAuditLogger::resolveSiteDir(new \OpenEMR\Core\OEGlobalsBag());
+            self::assertStringEndsWith('/sites/env-array-site', $resolved);
+        } finally {
+            if ($hadEnv) {
+                $_ENV['OPENEMR_SITE'] = $previousEnv;
+            } else {
+                unset($_ENV['OPENEMR_SITE']);
+            }
+            if ($previous === false) {
+                putenv('OPENEMR_SITE');
+            } else {
+                putenv('OPENEMR_SITE=' . $previous);
+            }
+        }
+    }
+
+    #[BackupGlobals(true)]
+    public function testFailedCliSettingsReadDoesNotCacheInstallDefaults(): void
+    {
+        $bag = new \OpenEMR\Core\OEGlobalsBag();
+        $bag->remove('audit_events_query');
+        $bag->remove('enable_auditlog');
+        $conn = $this->createMock(\Doctrine\DBAL\Connection::class);
+        $conn->method('fetchAllAssociative')->willThrowException(
+            new class ('settings read failed') extends \Exception implements \Doctrine\DBAL\Exception {
+            }
+        );
+        $method = new \ReflectionMethod(EventAuditLogger::class, 'loadAuditGlobalsFromSite');
+        try {
+            $method->invoke(null, $bag, $conn);
+            self::fail('A failed settings read must be rethrown');
+        } catch (\Doctrine\DBAL\Exception) {
+            self::assertFalse($bag->has('audit_events_query'));
+            self::assertFalse($bag->has('enable_auditlog'));
+        }
+    }
+
+    #[BackupGlobals(true)]
+    public function testLoadAuditGlobalsFromSitePrefersStoredValuesAndDefaultsMissingRows(): void
+    {
+        $bag = new \OpenEMR\Core\OEGlobalsBag();
+        $bag->remove('audit_events_scheduling');
+        $bag->remove('audit_events_patient-record');
+        $conn = $this->createStub(\Doctrine\DBAL\Connection::class);
+        $conn->method('fetchAllAssociative')->willReturn([
+            ['gl_name' => 'audit_events_scheduling', 'gl_value' => '0'],
+        ]);
+        $method = new \ReflectionMethod(EventAuditLogger::class, 'loadAuditGlobalsFromSite');
+        $method->invoke(null, $bag, $conn);
+
+        self::assertSame('0', $bag->getString('audit_events_scheduling'));
+        self::assertSame('1', $bag->getString('audit_events_patient-record'));
     }
 }

@@ -56,7 +56,9 @@ class EventAuditLogger implements AuditLoggerInterface
         $sitesRoot = dirname(__DIR__, 3) . '/sites/';
         $candidate = $envSite;
         if ($candidate === null) {
-            $fromEnv = getenv('OPENEMR_SITE');
+            $fromEnv = array_key_exists('OPENEMR_SITE', $_ENV)
+                ? $_ENV['OPENEMR_SITE']
+                : getenv('OPENEMR_SITE');
             $candidate = is_string($fromEnv) && $fromEnv !== '' ? $fromEnv : null;
         } elseif ($candidate === '') {
             $candidate = null;
@@ -116,10 +118,10 @@ class EventAuditLogger implements AuditLoggerInterface
             }
         } catch (DbalException $e) {
             // A failed read must not cache auditing as disabled for this process.
-            // Fall through to the install defaults.
             ServiceContainer::getLogger()->error('Unable to load site audit settings for the CLI logger', [
                 'exception' => $e,
             ]);
+            throw $e;
         }
         foreach ($defaults as $name => $default) {
             if (!$bag->has($name)) {

@@ -39,7 +39,10 @@ return [
 
     // One logger for both database drivers, so a request-mode summary
     // covers legacy queries and DBAL queries together.
-    AuditLoggerInterface::class => fn (): AuditLoggerInterface => EventAuditLogger::getInstance(),
+    // Build the logger on first use. Creating it while ./cli lists commands,
+    // before install writes sqlconf.php, caches the shipped database login.
+    AuditLoggerInterface::class => fn (): AuditLoggerInterface => (new \ReflectionClass(EventAuditLogger::class))
+        ->newLazyProxy(EventAuditLogger::getInstance(...)),
     EventAuditLogger::class => fn (): EventAuditLogger => EventAuditLogger::getInstance(),
 
     Audit\SinkInterface::class => Audit\MultiSink::class,
