@@ -4092,19 +4092,19 @@ $ignoreErrors[] = [
     'path' => __DIR__ . '/../../library/ESign/Abstract/Controller.php',
 ];
 $ignoreErrors[] = [
+    'message' => '#^Method ESign\\\\Abstract_Model\\:\\:pushArgs\\(\\) has no return type specified\\.$#',
+    'count' => 1,
+    'path' => __DIR__ . '/../../library/ESign/Abstract/Model.php',
+];
+$ignoreErrors[] = [
     'message' => '#^Method ESign\\\\Request\\:\\:getParam\\(\\) has no return type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../library/ESign/Abstract/Controller.php',
+    'path' => __DIR__ . '/../../library/ESign/Abstract/Request.php',
 ];
 $ignoreErrors[] = [
     'message' => '#^Method ESign\\\\Request\\:\\:parseParams\\(\\) has no return type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../library/ESign/Abstract/Controller.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^Method ESign\\\\Abstract_Model\\:\\:pushArgs\\(\\) has no return type specified\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../library/ESign/Abstract/Model.php',
+    'path' => __DIR__ . '/../../library/ESign/Abstract/Request.php',
 ];
 $ignoreErrors[] = [
     'message' => '#^Method ESign\\\\Api\\:\\:encounterConfigToJson\\(\\) has no return type specified\\.$#',
@@ -5372,11 +5372,6 @@ $ignoreErrors[] = [
     'path' => __DIR__ . '/../../library/classes/PDF_Label.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method eFPDF\\:\\:TextWithRotation\\(\\) has no return type specified\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../library/classes/PDF_Label.php',
-];
-$ignoreErrors[] = [
     'message' => '#^Method PQRIXml\\:\\:add_file_audit_data\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/PQRIXml.class.php',
@@ -6490,6 +6485,11 @@ $ignoreErrors[] = [
     'message' => '#^Method XmlWriterOemr\\:\\:push\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/XmlWriterOemr.class.php',
+];
+$ignoreErrors[] = [
+    'message' => '#^Method eFPDF\\:\\:TextWithRotation\\(\\) has no return type specified\\.$#',
+    'count' => 1,
+    'path' => __DIR__ . '/../../library/classes/eFPDF.php',
 ];
 $ignoreErrors[] = [
     'message' => '#^Method AbstractAmcReport\\:\\:executeForPatientObjects\\(\\) has no return type specified\\.$#',
@@ -14234,42 +14234,42 @@ $ignoreErrors[] = [
 $ignoreErrors[] = [
     'message' => '#^Method OpenEMR\\\\Tests\\\\Isolated\\\\Billing\\\\BillingClaimBatchStub\\:\\:extractUniqueX12PartnersPublic\\(\\) has no return type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../tests/Tests/Isolated/Billing/BillingClaimBatchTest.php',
+    'path' => __DIR__ . '/../../tests/Tests/Isolated/Billing/BillingClaimBatchStub.php',
 ];
 $ignoreErrors[] = [
     'message' => '#^Method OpenEMR\\\\Tests\\\\Isolated\\\\Telemetry\\\\BackgroundTaskManagerStub\\:\\:fetchSingleValue\\(\\) has no return type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../tests/Tests/Isolated/Telemetry/BackgroundTaskManagerTest.php',
+    'path' => __DIR__ . '/../../tests/Tests/Isolated/Telemetry/BackgroundTaskManagerStub.php',
 ];
 $ignoreErrors[] = [
     'message' => '#^Method OpenEMR\\\\Tests\\\\Isolated\\\\Validators\\\\BaseValidatorCustomStub\\:\\:isValidContextPublic\\(\\) has no return type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../tests/Tests/Isolated/Validators/BaseValidatorTest.php',
+    'path' => __DIR__ . '/../../tests/Tests/Isolated/Validators/BaseValidatorCustomStub.php',
 ];
 $ignoreErrors[] = [
     'message' => '#^Method OpenEMR\\\\Tests\\\\Isolated\\\\Validators\\\\BaseValidatorTestStub\\:\\:getInnerValidatorPublic\\(\\) has no return type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../tests/Tests/Isolated/Validators/BaseValidatorTest.php',
+    'path' => __DIR__ . '/../../tests/Tests/Isolated/Validators/BaseValidatorTestStub.php',
 ];
 $ignoreErrors[] = [
     'message' => '#^Method OpenEMR\\\\Tests\\\\Isolated\\\\Validators\\\\BaseValidatorTestStub\\:\\:isValidContextPublic\\(\\) has no return type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../tests/Tests/Isolated/Validators/BaseValidatorTest.php',
+    'path' => __DIR__ . '/../../tests/Tests/Isolated/Validators/BaseValidatorTestStub.php',
 ];
 $ignoreErrors[] = [
     'message' => '#^Method OpenEMR\\\\Tests\\\\Isolated\\\\Validators\\\\BaseValidatorTestStub\\:\\:validateCodePublic\\(\\) has no return type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../tests/Tests/Isolated/Validators/BaseValidatorTest.php',
+    'path' => __DIR__ . '/../../tests/Tests/Isolated/Validators/BaseValidatorTestStub.php',
 ];
 $ignoreErrors[] = [
     'message' => '#^Method OpenEMR\\\\Tests\\\\Isolated\\\\Validators\\\\CoverageValidatorStub\\:\\:getInnerValidatorPublic\\(\\) has no return type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../tests/Tests/Isolated/Validators/CoverageValidatorTest.php',
+    'path' => __DIR__ . '/../../tests/Tests/Isolated/Validators/CoverageValidatorStub.php',
 ];
 $ignoreErrors[] = [
     'message' => '#^Method OpenEMR\\\\Tests\\\\Isolated\\\\Validators\\\\CoverageValidatorStub\\:\\:isValidContextPublic\\(\\) has no return type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../tests/Tests/Isolated/Validators/CoverageValidatorTest.php',
+    'path' => __DIR__ . '/../../tests/Tests/Isolated/Validators/CoverageValidatorStub.php',
 ];
 $ignoreErrors[] = [
     'message' => '#^Method OpenEMR\\\\Tests\\\\Unit\\\\Common\\\\Forms\\\\FormVitalsTest\\:\\:getVitalFormRecords\\(\\) has no return type specified\\.$#',

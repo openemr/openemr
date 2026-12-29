@@ -15784,52 +15784,52 @@ $ignoreErrors[] = [
 $ignoreErrors[] = [
     'message' => '#^Method OpenEMR\\\\Tests\\\\Isolated\\\\Billing\\\\BillingClaimBatchStub\\:\\:__construct\\(\\) has parameter \\$context with no value type specified in iterable type array\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../tests/Tests/Isolated/Billing/BillingClaimBatchTest.php',
+    'path' => __DIR__ . '/../../tests/Tests/Isolated/Billing/BillingClaimBatchStub.php',
 ];
 $ignoreErrors[] = [
     'message' => '#^Method OpenEMR\\\\Tests\\\\Isolated\\\\Billing\\\\SimpleBillingClaimMock\\:\\:__construct\\(\\) has parameter \\$partnerAndPayor with no value type specified in iterable type array\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../tests/Tests/Isolated/Billing/BillingClaimBatchTest.php',
+    'path' => __DIR__ . '/../../tests/Tests/Isolated/Billing/SimpleBillingClaimMock.php',
 ];
 $ignoreErrors[] = [
     'message' => '#^Method OpenEMR\\\\Tests\\\\Isolated\\\\Common\\\\Utils\\\\PaginationUtilsStub\\:\\:__construct\\(\\) has parameter \\$stubDefaultRequestParams with no value type specified in iterable type array\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../tests/Tests/Isolated/Common/Utils/PaginationUtilsTest.php',
+    'path' => __DIR__ . '/../../tests/Tests/Isolated/Common/Utils/PaginationUtilsStub.php',
 ];
 $ignoreErrors[] = [
     'message' => '#^Method OpenEMR\\\\Tests\\\\Isolated\\\\Common\\\\Utils\\\\PaginationUtilsStub\\:\\:buildQueryParams\\(\\) has parameter \\$excludeParams with no value type specified in iterable type array\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../tests/Tests/Isolated/Common/Utils/PaginationUtilsTest.php',
+    'path' => __DIR__ . '/../../tests/Tests/Isolated/Common/Utils/PaginationUtilsStub.php',
 ];
 $ignoreErrors[] = [
     'message' => '#^Method OpenEMR\\\\Tests\\\\Isolated\\\\Common\\\\Utils\\\\PaginationUtilsStub\\:\\:buildQueryParams\\(\\) has parameter \\$requestParams with no value type specified in iterable type array\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../tests/Tests/Isolated/Common/Utils/PaginationUtilsTest.php',
+    'path' => __DIR__ . '/../../tests/Tests/Isolated/Common/Utils/PaginationUtilsStub.php',
 ];
 $ignoreErrors[] = [
     'message' => '#^Method OpenEMR\\\\Tests\\\\Isolated\\\\Common\\\\Utils\\\\PaginationUtilsStub\\:\\:buildQueryParams\\(\\) return type has no value type specified in iterable type array\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../tests/Tests/Isolated/Common/Utils/PaginationUtilsTest.php',
+    'path' => __DIR__ . '/../../tests/Tests/Isolated/Common/Utils/PaginationUtilsStub.php',
 ];
 $ignoreErrors[] = [
     'message' => '#^Method OpenEMR\\\\Tests\\\\Isolated\\\\Common\\\\Utils\\\\PaginationUtilsStub\\:\\:buildQueryString\\(\\) has parameter \\$additionalParams with no value type specified in iterable type array\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../tests/Tests/Isolated/Common/Utils/PaginationUtilsTest.php',
+    'path' => __DIR__ . '/../../tests/Tests/Isolated/Common/Utils/PaginationUtilsStub.php',
 ];
 $ignoreErrors[] = [
     'message' => '#^Method OpenEMR\\\\Tests\\\\Isolated\\\\Common\\\\Utils\\\\PaginationUtilsStub\\:\\:buildQueryString\\(\\) has parameter \\$baseParams with no value type specified in iterable type array\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../tests/Tests/Isolated/Common/Utils/PaginationUtilsTest.php',
+    'path' => __DIR__ . '/../../tests/Tests/Isolated/Common/Utils/PaginationUtilsStub.php',
 ];
 $ignoreErrors[] = [
     'message' => '#^Method OpenEMR\\\\Tests\\\\Isolated\\\\Common\\\\Utils\\\\PaginationUtilsStub\\:\\:render\\(\\) has parameter \\$excludeParams with no value type specified in iterable type array\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../tests/Tests/Isolated/Common/Utils/PaginationUtilsTest.php',
+    'path' => __DIR__ . '/../../tests/Tests/Isolated/Common/Utils/PaginationUtilsStub.php',
 ];
 $ignoreErrors[] = [
     'message' => '#^Method OpenEMR\\\\Tests\\\\Isolated\\\\Common\\\\Utils\\\\PaginationUtilsStub\\:\\:render\\(\\) has parameter \\$requestParams with no value type specified in iterable type array\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../tests/Tests/Isolated/Common/Utils/PaginationUtilsTest.php',
+    'path' => __DIR__ . '/../../tests/Tests/Isolated/Common/Utils/PaginationUtilsStub.php',
 ];
 $ignoreErrors[] = [
     'message' => '#^Method OpenEMR\\\\Tests\\\\Isolated\\\\Common\\\\Utils\\\\ValidationUtilsIsolatedTest\\:\\:e164Provider\\(\\) return type has no value type specified in iterable type iterable\\.$#',
@@ -15944,37 +15944,37 @@ $ignoreErrors[] = [
 $ignoreErrors[] = [
     'message' => '#^Method OpenEMR\\\\Tests\\\\Isolated\\\\Telemetry\\\\BackgroundTaskManagerStub\\:\\:getLastBinds\\(\\) return type has no value type specified in iterable type array\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../tests/Tests/Isolated/Telemetry/BackgroundTaskManagerTest.php',
+    'path' => __DIR__ . '/../../tests/Tests/Isolated/Telemetry/BackgroundTaskManagerStub.php',
 ];
 $ignoreErrors[] = [
     'message' => '#^Method OpenEMR\\\\Tests\\\\Isolated\\\\USPS\\\\TestableUSPSAddressVerifyV3\\:\\:doRequest\\(\\) has parameter \\$query with no value type specified in iterable type array\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../tests/Tests/Isolated/USPS/USPSAddressVerifyV3Test.php',
+    'path' => __DIR__ . '/../../tests/Tests/Isolated/USPS/TestableUSPSAddressVerifyV3.php',
 ];
 $ignoreErrors[] = [
     'message' => '#^Method OpenEMR\\\\Tests\\\\Isolated\\\\USPS\\\\TestableUSPSAddressVerifyV3\\:\\:doRequest\\(\\) return type has no value type specified in iterable type array\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../tests/Tests/Isolated/USPS/USPSAddressVerifyV3Test.php',
+    'path' => __DIR__ . '/../../tests/Tests/Isolated/USPS/TestableUSPSAddressVerifyV3.php',
 ];
 $ignoreErrors[] = [
     'message' => '#^Method OpenEMR\\\\Tests\\\\Isolated\\\\USPS\\\\TestableUSPSAddressVerifyV3\\:\\:getLastQuery\\(\\) return type has no value type specified in iterable type array\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../tests/Tests/Isolated/USPS/USPSAddressVerifyV3Test.php',
+    'path' => __DIR__ . '/../../tests/Tests/Isolated/USPS/TestableUSPSAddressVerifyV3.php',
 ];
 $ignoreErrors[] = [
     'message' => '#^Method OpenEMR\\\\Tests\\\\Isolated\\\\USPS\\\\TestableUSPSAddressVerifyV3\\:\\:setMockResponse\\(\\) has parameter \\$response with no value type specified in iterable type array\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../tests/Tests/Isolated/USPS/USPSAddressVerifyV3Test.php',
+    'path' => __DIR__ . '/../../tests/Tests/Isolated/USPS/TestableUSPSAddressVerifyV3.php',
 ];
 $ignoreErrors[] = [
     'message' => '#^Property OpenEMR\\\\Tests\\\\Isolated\\\\USPS\\\\TestableUSPSAddressVerifyV3\\:\\:\\$lastQuery type has no value type specified in iterable type array\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../tests/Tests/Isolated/USPS/USPSAddressVerifyV3Test.php',
+    'path' => __DIR__ . '/../../tests/Tests/Isolated/USPS/TestableUSPSAddressVerifyV3.php',
 ];
 $ignoreErrors[] = [
     'message' => '#^Property OpenEMR\\\\Tests\\\\Isolated\\\\USPS\\\\TestableUSPSAddressVerifyV3\\:\\:\\$mockResponse type has no value type specified in iterable type array\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../tests/Tests/Isolated/USPS/USPSAddressVerifyV3Test.php',
+    'path' => __DIR__ . '/../../tests/Tests/Isolated/USPS/TestableUSPSAddressVerifyV3.php',
 ];
 $ignoreErrors[] = [
     'message' => '#^Method InstallerTest\\:\\:createMockInstallerWithoutExecuteSql\\(\\) has parameter \\$config with no value type specified in iterable type array\\.$#',
@@ -16334,17 +16334,17 @@ $ignoreErrors[] = [
 $ignoreErrors[] = [
     'message' => '#^Method OpenEMR\\\\Tests\\\\Unit\\\\Common\\\\Logging\\\\MockAdodbConnection\\:\\:ExecuteNoLog\\(\\) has parameter \\$inputarr with no value type specified in iterable type array\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../tests/Tests/Unit/Common/Logging/EventAuditLoggerTest.php',
+    'path' => __DIR__ . '/../../tests/Tests/Unit/Common/Logging/MockAdodbConnection.php',
 ];
 $ignoreErrors[] = [
     'message' => '#^Method OpenEMR\\\\Tests\\\\Unit\\\\Common\\\\Logging\\\\MockAdodbConnection\\:\\:Execute\\(\\) has parameter \\$inputarr with no value type specified in iterable type array\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../tests/Tests/Unit/Common/Logging/EventAuditLoggerTest.php',
+    'path' => __DIR__ . '/../../tests/Tests/Unit/Common/Logging/MockAdodbConnection.php',
 ];
 $ignoreErrors[] = [
     'message' => '#^Method OpenEMR\\\\Tests\\\\Unit\\\\Common\\\\Logging\\\\MockAdodbResultSet\\:\\:FetchRow\\(\\) return type has no value type specified in iterable type array\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../tests/Tests/Unit/Common/Logging/EventAuditLoggerTest.php',
+    'path' => __DIR__ . '/../../tests/Tests/Unit/Common/Logging/MockAdodbResultSet.php',
 ];
 $ignoreErrors[] = [
     'message' => '#^Method OpenEMR\\\\Tests\\\\Unit\\\\FHIR\\\\SMART\\\\ClientAdminControllerTest\\:\\:actionDataProvider\\(\\) return type has no value type specified in iterable type array\\.$#',

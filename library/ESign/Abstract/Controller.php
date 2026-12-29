@@ -20,6 +20,8 @@ use OpenEMR\Core\OEGlobalsBag;
 
 require_once OEGlobalsBag::getInstance()->getSrcDir() . '/ESign/Viewer.php';
 require_once OEGlobalsBag::getInstance()->getSrcDir() . '/ESign/ViewableIF.php';
+require_once OEGlobalsBag::getInstance()->getSrcDir() . '/ESign/Abstract/Request.php';
+require_once OEGlobalsBag::getInstance()->getSrcDir() . '/ESign/Abstract/Response.php';
 
 abstract class Abstract_Controller implements ViewableIF
 {
@@ -95,40 +97,5 @@ abstract class Abstract_Controller implements ViewableIF
     public function render()
     {
         return $this->_view->render($this);
-    }
-}
-
-class Request
-{
-    protected $_params = [];
-
-    public function __construct()
-    {
-        $this->parseParams();
-    }
-
-    public function getParam($key, $default = '')
-    {
-        return $this->_params[$key] ?? $default;
-    }
-
-    protected function parseParams()
-    {
-        foreach ($_REQUEST as $key => $value) {
-            $this->_params[$key] = $value;
-        }
-    }
-}
-
-class Response
-{
-    public $formId;
-    public $formDir;
-    public $encounterId;
-    public $locked;
-    public $editButtonHtml;
-
-    public function __construct(public $status, public $message)
-    {
     }
 }

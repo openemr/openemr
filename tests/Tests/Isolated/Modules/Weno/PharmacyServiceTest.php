@@ -226,47 +226,4 @@ namespace OpenEMR\Tests\Isolated\Modules\Weno {
             return $connection;
         }
     }
-
-    /**
-     * Stands in for the ADOdb connection: reads always work, writes work only when told to.
-     */
-    final class FakePharmacyConnection
-    {
-        /** @var list<array{string, mixed}> */
-        public array $writes = [];
-
-        public function __construct(private readonly bool $existingRow, private readonly bool $writesSucceed)
-        {
-        }
-
-        public function Execute(string $sql, mixed $inputarr = false, bool $insertNeedReturn = false): FakePharmacyRows|false
-        {
-            if (str_starts_with($sql, 'SELECT')) {
-                return new FakePharmacyRows($this->existingRow ? ['pid' => 5] : false);
-            }
-            $this->writes[] = [$sql, $inputarr];
-            return $this->writesSucceed ? new FakePharmacyRows(false) : false;
-        }
-    }
-
-    final readonly class FakePharmacyRows
-    {
-        public bool $EOF;
-
-        /**
-         * @param array<string, int>|false $row
-         */
-        public function __construct(private array|false $row)
-        {
-            $this->EOF = $row === false;
-        }
-
-        /**
-         * @return array<string, int>|false
-         */
-        public function FetchRow(): array|false
-        {
-            return $this->row;
-        }
-    }
 }

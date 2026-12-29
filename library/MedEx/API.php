@@ -12,6 +12,8 @@
  * @license https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
+// phpcs:disable PSR1.Classes.ClassDeclaration.MultipleClasses -- MedEx leaves core in #15990; splitting this file would conflict with the open MedEx PRs
+
 namespace MedExApi;
 
 use OpenEMR\Common\Csrf\CsrfUtils;
