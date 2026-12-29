@@ -150,19 +150,17 @@ final class ClientRepositoryAdminTest extends TestCase
         self::assertEquals($settings, ClientConnectionSettings::fromClient($this->reload($repository)));
     }
 
-    public function testPublicClientCannotReadOrRotateAPreviouslyStoredSecret(): void
+    public function testPublicClientCannotReadAPreviouslyStoredSecret(): void
     {
         $repository = new ClientRepository();
         $this->storeSecret($repository);
-        $version = $repository->getClientSecretVersion($this->clientId);
-        self::assertNotNull($version);
+        self::assertTrue($repository->hasClientSecret($this->clientId));
         QueryUtils::sqlStatementThrowException(
             'UPDATE oauth_clients SET is_confidential = 0 WHERE client_id = ?',
             [$this->clientId]
         );
         self::assertNull($repository->readClientSecret($this->clientId));
-        self::assertNull($repository->getClientSecretVersion($this->clientId));
-        self::assertFalse($repository->rotateClientSecret($this->clientId, $version));
+        self::assertFalse($repository->hasClientSecret($this->clientId));
     }
 
     private function storeSecret(ClientRepository $repository): string
@@ -176,28 +174,15 @@ final class ClientRepositoryAdminTest extends TestCase
         return $secret;
     }
 
-    public function testSecretRotationRejectsStaleVersionAndRevokesOnlyThisClientsTokens(): void
+    public function testConfidentialClientCanReadASecretOnlyWhenStored(): void
     {
         $repository = new ClientRepository();
-        $secret = $this->storeSecret($repository);
-        self::assertSame($secret, $repository->readClientSecret($this->clientId));
-        $version = $repository->getClientSecretVersion($this->clientId);
-        self::assertNotNull($version);
-        self::assertFalse($repository->rotateClientSecret($this->clientId, 'stale'));
-        self::assertSame(0, $this->revokedCount('api_token', $this->clientId));
-        self::assertSame(0, $this->revokedCount('api_refresh_token', $this->clientId));
+        self::assertFalse($repository->hasClientSecret($this->clientId));
+        self::assertNull($repository->readClientSecret($this->clientId));
 
-        self::assertTrue($repository->rotateClientSecret($this->clientId, $version));
-        $rotated = $repository->readClientSecret($this->clientId);
-        self::assertNotNull($rotated);
-        self::assertNotSame('', $rotated);
-        self::assertNotSame($secret, $rotated);
-        self::assertFalse($repository->rotateClientSecret($this->clientId, $version));
-        self::assertSame($rotated, $repository->readClientSecret($this->clientId));
-        self::assertSame(1, $this->revokedCount('api_token', $this->clientId));
-        self::assertSame(1, $this->revokedCount('api_refresh_token', $this->clientId));
-        self::assertSame(0, $this->revokedCount('api_token', $this->otherClientId));
-        self::assertSame(0, $this->revokedCount('api_refresh_token', $this->otherClientId));
+        $secret = $this->storeSecret($repository);
+        self::assertTrue($repository->hasClientSecret($this->clientId));
+        self::assertSame($secret, $repository->readClientSecret($this->clientId));
     }
 
     public function testAddingAScopeStoresTheListAndLeavesTokensAlone(): void

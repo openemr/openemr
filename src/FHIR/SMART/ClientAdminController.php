@@ -211,7 +211,6 @@ class ClientAdminController
                 ,'connection-settings' => $this->connectionSettingsAction($mainActionChild, $request)
                 ,'client-id' => $this->clientIdAction($mainActionChild, $request)
                 ,'client-secret' => $this->clientSecretAction($mainActionChild, $request)
-                ,'rotate-secret' => $this->rotateSecretAction($mainActionChild, $request)
                 ,'scopes' => $this->scopesAction($mainActionChild, $request)
                 ,'grant-types' => $this->grantTypesAction($mainActionChild, $request)
                 ,'enable-authorization-flow-skip' => $this->enableAuthorizationFlowSkipAction($mainActionChild)
@@ -596,8 +595,7 @@ class ClientAdminController
             ,'connectionSettingsLink' => $this->getActionUrl(['edit', $client->getIdentifier(), 'connection-settings'])
             ,'clientIdLink' => $this->getActionUrl(['edit', $client->getIdentifier(), 'client-id'])
             ,'clientSecretLink' => $this->getActionUrl(['edit', $client->getIdentifier(), 'client-secret'])
-            ,'rotateSecretLink' => $this->getActionUrl(['edit', $client->getIdentifier(), 'rotate-secret'])
-            ,'secretVersion' => $client->isConfidential() ? $this->clientRepo->getClientSecretVersion($client->getIdentifier()) : null
+            ,'hasClientSecret' => $client->isConfidential() && $this->clientRepo->hasClientSecret($client->getIdentifier())
             ,'scopes' => $client->getScopes()
             ,'scopesLink' => $this->getActionUrl(['edit', $client->getIdentifier(), 'scopes'])
             ,'addableScopes' => (new ClientScopeEditPolicy($this->getScopeRepository()))
@@ -1105,29 +1103,6 @@ class ClientAdminController
         }
         $this->auditClientAction($clientId, 'read_client_secret');
         return new JsonResponse(['value' => $secret], Response::HTTP_OK, $headers);
-    }
-
-    private function rotateSecretAction(string $clientId, Request $request): Response
-    {
-        if (!$request->isMethod('POST')) {
-            return new Response('', Response::HTTP_METHOD_NOT_ALLOWED, ['Allow' => 'POST']);
-        }
-        $client = $this->clientRepo->getClientEntity($clientId);
-        if ($client === false) {
-            return $this->notFoundAction();
-        }
-        $version = $request->request->all()['secretVersion'] ?? null;
-        try {
-            $rotated = is_string($version) && $this->clientRepo->rotateClientSecret($clientId, $version);
-        } catch (SqlQueryException | CryptoGenException) {
-            $this->logger?->error('Failed to rotate OAuth client secret', ['client' => $clientId]);
-            return $this->redirectToEdit($client, xl('The client secret could not be rotated. Check system logs.'));
-        }
-        if (!$rotated) {
-            return $this->redirectToEdit($client, xl('The client secret has changed or is unavailable. Review the current credentials.'));
-        }
-        $this->auditClientAction($clientId, 'rotate_client_secret');
-        return $this->redirectToEdit($client, xl('Rotated the client secret and revoked existing access and refresh tokens. Copy the new secret to the client application.'));
     }
 
     /** @return array<string, string|null> */

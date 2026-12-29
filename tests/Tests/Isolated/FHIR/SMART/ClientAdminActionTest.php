@@ -87,7 +87,6 @@ final class ClientAdminActionTest extends TestCase
             'connection' => ['connectionSettingsAction'],
             'identifier' => ['clientIdAction'],
             'secret' => ['clientSecretAction'],
-            'rotation' => ['rotateSecretAction'],
         ];
     }
 
@@ -224,18 +223,6 @@ final class ClientAdminActionTest extends TestCase
         $repository->expects($this->once())->method('readClientSecret')->with('test-client')->willReturn('test-secret');
         $controller = $this->controller($repository, $this->audit('read_client_secret'));
         self::assertPrivateValue($this->invoke($controller, Request::create('/', 'POST'), 'clientSecretAction'), 'test-secret');
-    }
-
-    public function testSecretRotationIsAuditedOnlyOnSuccess(): void
-    {
-        $repository = $this->createMock(ClientRepository::class);
-        $repository->method('getClientEntity')->willReturn(self::client([]));
-        $repository->expects($this->exactly(2))->method('rotateClientSecret')->with('test-client', 'version')->willReturn(true, false);
-        $request = Request::create('/', 'POST', ['secretVersion' => 'version']);
-        $controller = $this->controller($repository, $this->audit('rotate_client_secret'));
-        self::assertEditMessage($this->invoke($controller, $request, 'rotateSecretAction'), 'Rotated the client secret');
-        $stale = $this->controller($repository, $this->noAudit());
-        self::assertEditMessage($this->invoke($stale, $request, 'rotateSecretAction'), 'secret has changed');
     }
 
     private static function assertPrivateValue(Response $response, string $value): void

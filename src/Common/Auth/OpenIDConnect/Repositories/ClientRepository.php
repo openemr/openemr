@@ -466,15 +466,13 @@ class ClientRepository implements ClientRepositoryInterface
         return true;
     }
 
-    public function getClientSecretVersion(string $clientId): ?string
+    public function hasClientSecret(string $clientId): bool
     {
-        $version = QueryUtils::fetchRecords(
-            "SELECT SHA2(client_secret, 256) AS secret_version FROM oauth_clients
-             WHERE client_id = ? AND is_confidential = 1 AND client_secret <> ''",
+        return QueryUtils::fetchRecords(
+            "SELECT 1 FROM oauth_clients WHERE client_id = ? AND is_confidential = 1 AND client_secret <> ''",
             [$clientId],
             noLog: true
-        )[0]['secret_version'] ?? null;
-        return is_string($version) ? $version : null;
+        ) !== [];
     }
 
     public function readClientSecret(string $clientId): ?string
@@ -485,40 +483,6 @@ class ClientRepository implements ClientRepositoryInterface
             noLog: true
         )[0]['client_secret'] ?? null;
         return is_string($stored) && $stored !== '' ? $this->cryptoGen->decryptFromDatabase($stored) : null;
-    }
-
-    public function rotateClientSecret(string $clientId, string $expectedVersion): bool
-    {
-        return QueryUtils::inTransaction(function () use ($clientId, $expectedVersion): bool {
-            $stored = QueryUtils::fetchRecords(
-                'SELECT client_secret FROM oauth_clients WHERE client_id = ? AND is_confidential = 1 FOR UPDATE',
-                [$clientId],
-                noLog: true
-            )[0]['client_secret'] ?? null;
-            if (!is_string($stored) || $stored === '' || !hash_equals(hash('sha256', $stored), $expectedVersion)) {
-                return false;
-            }
-            $secret = $this->cryptoGen->encryptForDatabase($this->generateClientSecret());
-            QueryUtils::sqlStatementThrowException(
-                'UPDATE oauth_clients SET client_secret = ? WHERE client_id = ?',
-                [$secret, $clientId],
-                noLog: true
-            );
-            self::revokeClientTokens($clientId);
-            return true;
-        });
-    }
-
-    private static function revokeClientTokens(string $clientId): void
-    {
-        QueryUtils::sqlStatementThrowException(
-            'UPDATE api_token SET revoked = 1 WHERE client_id = ? AND revoked = 0',
-            [$clientId]
-        );
-        QueryUtils::sqlStatementThrowException(
-            'UPDATE api_refresh_token SET revoked = 1 WHERE client_id = ? AND revoked = 0',
-            [$clientId]
-        );
     }
 
     /**

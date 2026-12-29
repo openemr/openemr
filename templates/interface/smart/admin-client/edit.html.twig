@@ -52,15 +52,6 @@
                     }
                 });
             }
-
-            const rotation = document.getElementById('rotate-client-secret');
-            rotation?.addEventListener('submit', (event) => {
-                if (!window.confirm(rotation.dataset.confirm)) {
-                    event.preventDefault();
-                    return;
-                }
-                top.restoreSession();
-            });
         });
     </script>
 {% endblock %}
@@ -145,19 +136,12 @@
                         <button type="button" class="btn btn-outline-secondary btn-sm" data-credential-url="{{ clientIdLink|attr }}">
                             {{ "Copy Client ID"|xlt }}
                         </button>
-                        {% if secretVersion is defined and secretVersion is not null %}
+                        {% if hasClientSecret %}
                             <button type="button" class="btn btn-outline-secondary btn-sm" data-credential-url="{{ clientSecretLink|attr }}">
                                 {{ "Copy Client Secret"|xlt }}
                             </button>
                         {% endif %}
                     </div>
-                    {% if secretVersion is defined and secretVersion is not null %}
-                        <form method="post" action="{{ rotateSecretLink|safe_href }}" id="rotate-client-secret" class="mb-2"
-                              data-confirm="{{ 'Rotate this client secret? The old secret will stop working and existing access and refresh tokens will be revoked.'|xla }}">
-                            <input type="hidden" name="secretVersion" value="{{ secretVersion|attr }}">
-                            <button type="submit" class="btn btn-sm btn-danger">{{ "Rotate Client Secret"|xlt }}</button>
-                        </form>
-                    {% endif %}
                     <div id="credential-status" role="status" class="form-text mb-2"
                          data-copied="{{ 'Copied to clipboard.'|xla }}"
                          data-copy-error="{{ 'Could not copy the credential. Check your clipboard permissions and try again.'|xla }}"></div>
