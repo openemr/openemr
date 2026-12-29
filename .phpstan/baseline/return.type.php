@@ -32,72 +32,72 @@ $ignoreErrors[] = [
     'path' => __DIR__ . '/../../interface/eRxGlobals.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method ERxSOAP\\:\\:getAccountStatus\\(\\) should return object but returns mixed\\.$#',
+    'message' => '#^Method ERxSoap\\:\\:getAccountStatus\\(\\) should return object but returns mixed\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/eRxSOAP.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method ERxSOAP\\:\\:getAuthUserDetails\\(\\) should return array but returns mixed\\.$#',
+    'message' => '#^Method ERxSoap\\:\\:getAuthUserDetails\\(\\) should return array but returns mixed\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/eRxSOAP.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method ERxSOAP\\:\\:getAuthUserId\\(\\) should return int but returns mixed\\.$#',
+    'message' => '#^Method ERxSoap\\:\\:getAuthUserId\\(\\) should return int but returns mixed\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/eRxSOAP.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method ERxSOAP\\:\\:getGlobals\\(\\) should return ERxGlobals but returns ERxGlobals\\|null\\.$#',
+    'message' => '#^Method ERxSoap\\:\\:getGlobals\\(\\) should return ERxGlobals but returns ERxGlobals\\|null\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/eRxSOAP.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method ERxSOAP\\:\\:getPatientAllergyHistoryV3\\(\\) should return object but returns mixed\\.$#',
+    'message' => '#^Method ERxSoap\\:\\:getPatientAllergyHistoryV3\\(\\) should return object but returns mixed\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/eRxSOAP.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method ERxSOAP\\:\\:getPatientFreeFormAllergyHistory\\(\\) should return object but returns mixed\\.$#',
+    'message' => '#^Method ERxSoap\\:\\:getPatientFreeFormAllergyHistory\\(\\) should return object but returns mixed\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/eRxSOAP.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method ERxSOAP\\:\\:getPatientFullMedicationHistory6\\(\\) should return object but returns mixed\\.$#',
+    'message' => '#^Method ERxSoap\\:\\:getPatientFullMedicationHistory6\\(\\) should return object but returns mixed\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/eRxSOAP.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method ERxSOAP\\:\\:getPatientId\\(\\) should return int but returns mixed\\.$#',
+    'message' => '#^Method ERxSoap\\:\\:getPatientId\\(\\) should return int but returns mixed\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/eRxSOAP.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method ERxSOAP\\:\\:getSiteId\\(\\) should return string but returns mixed\\.$#',
+    'message' => '#^Method ERxSoap\\:\\:getSiteId\\(\\) should return string but returns mixed\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/eRxSOAP.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method ERxSOAP\\:\\:getSoapClient\\(\\) should return SoapClient but returns mixed\\.$#',
+    'message' => '#^Method ERxSoap\\:\\:getSoapClient\\(\\) should return SoapClient but returns mixed\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/eRxSOAP.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method ERxSOAP\\:\\:getSoapSettings\\(\\) should return array but returns mixed\\.$#',
+    'message' => '#^Method ERxSoap\\:\\:getSoapSettings\\(\\) should return array but returns mixed\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/eRxSOAP.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method ERxSOAP\\:\\:getStore\\(\\) should return ERxStore but returns ERxStore\\|null\\.$#',
+    'message' => '#^Method ERxSoap\\:\\:getStore\\(\\) should return ERxStore but returns ERxStore\\|null\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/eRxSOAP.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method ERxSOAP\\:\\:htmlFixXmlToArray\\(\\) should return array\\|bool but returns mixed\\.$#',
+    'message' => '#^Method ERxSoap\\:\\:htmlFixXmlToArray\\(\\) should return array\\|bool but returns mixed\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/eRxSOAP.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method ERxSOAP\\:\\:initializeSoapClient\\(\\) should return SoapClient but returns ERxSOAP\\.$#',
+    'message' => '#^Method ERxSoap\\:\\:initializeSoapClient\\(\\) should return SoapClient but returns ERxSoap\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/eRxSOAP.php',
 ];

@@ -3,7 +3,7 @@
 /**
  * The Ensora eRx settings the launch page reads.
  *
- * interface/ERxGlobals.php implements this, so code in src/ never names a
+ * interface/eRxGlobals.php implements this, so code in src/ never names a
  * class that only interface/ pages load.
  *
  * @package   OpenEMR

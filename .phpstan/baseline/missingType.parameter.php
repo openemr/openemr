@@ -1412,12 +1412,12 @@ $ignoreErrors[] = [
     'path' => __DIR__ . '/../../interface/drugs/drugs.inc.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method ERxSOAP\\:\\:fixHtmlEntities\\(\\) has parameter \\$array with no type specified\\.$#',
+    'message' => '#^Method ERxSoap\\:\\:fixHtmlEntities\\(\\) has parameter \\$array with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/eRxSOAP.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method ERxSOAP\\:\\:fixHtmlEntities\\(\\) has parameter \\$xmltoarray with no type specified\\.$#',
+    'message' => '#^Method ERxSoap\\:\\:fixHtmlEntities\\(\\) has parameter \\$xmltoarray with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/eRxSOAP.php',
 ];
@@ -13372,52 +13372,52 @@ $ignoreErrors[] = [
     'path' => __DIR__ . '/../../library/classes/OFX.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method PDFLabel\\:\\:Add_Label\\(\\) has parameter \\$text with no type specified\\.$#',
+    'message' => '#^Method PdfLabel\\:\\:Add_Label\\(\\) has parameter \\$text with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/PDF_Label.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method PDFLabel\\:\\:Set_Font_Size\\(\\) has parameter \\$pt with no type specified\\.$#',
+    'message' => '#^Method PdfLabel\\:\\:Set_Font_Size\\(\\) has parameter \\$pt with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/PDF_Label.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method PDFLabel\\:\\:__construct\\(\\) has parameter \\$format with no type specified\\.$#',
+    'message' => '#^Method PdfLabel\\:\\:__construct\\(\\) has parameter \\$format with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/PDF_Label.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method PDFLabel\\:\\:__construct\\(\\) has parameter \\$posX with no type specified\\.$#',
+    'message' => '#^Method PdfLabel\\:\\:__construct\\(\\) has parameter \\$posX with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/PDF_Label.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method PDFLabel\\:\\:__construct\\(\\) has parameter \\$posY with no type specified\\.$#',
+    'message' => '#^Method PdfLabel\\:\\:__construct\\(\\) has parameter \\$posY with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/PDF_Label.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method PDFLabel\\:\\:__construct\\(\\) has parameter \\$unit with no type specified\\.$#',
+    'message' => '#^Method PdfLabel\\:\\:__construct\\(\\) has parameter \\$unit with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/PDF_Label.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method PDFLabel\\:\\:convertMetric\\(\\) has parameter \\$src with no type specified\\.$#',
+    'message' => '#^Method PdfLabel\\:\\:convertMetric\\(\\) has parameter \\$src with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/PDF_Label.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method PDFLabel\\:\\:convertMetric\\(\\) has parameter \\$value with no type specified\\.$#',
+    'message' => '#^Method PdfLabel\\:\\:convertMetric\\(\\) has parameter \\$value with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/PDF_Label.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method PDFLabel\\:\\:getHeightChars\\(\\) has parameter \\$pt with no type specified\\.$#',
+    'message' => '#^Method PdfLabel\\:\\:getHeightChars\\(\\) has parameter \\$pt with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/PDF_Label.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method PDFLabel\\:\\:setFormat\\(\\) has parameter \\$format with no type specified\\.$#',
+    'message' => '#^Method PdfLabel\\:\\:setFormat\\(\\) has parameter \\$format with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/PDF_Label.php',
 ];
@@ -14267,37 +14267,37 @@ $ignoreErrors[] = [
     'path' => __DIR__ . '/../../library/classes/XmlWriterOemr.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method HandlerHL7v2\\:\\:__construct\\(\\) has parameter \\$parser with no type specified\\.$#',
+    'message' => '#^Method HandlerHl7V2\\:\\:__construct\\(\\) has parameter \\$parser with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/class.Handler_HL7v2.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method HandlerHL7v2\\:\\:stripToNumeric\\(\\) has parameter \\$string with no type specified\\.$#',
+    'message' => '#^Method HandlerHl7V2\\:\\:stripToNumeric\\(\\) has parameter \\$string with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/class.Handler_HL7v2.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method EFPDF\\:\\:TextWithRotation\\(\\) has parameter \\$font_angle with no type specified\\.$#',
+    'message' => '#^Method EFpdf\\:\\:TextWithRotation\\(\\) has parameter \\$font_angle with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/eFPDF.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method EFPDF\\:\\:TextWithRotation\\(\\) has parameter \\$txt with no type specified\\.$#',
+    'message' => '#^Method EFpdf\\:\\:TextWithRotation\\(\\) has parameter \\$txt with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/eFPDF.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method EFPDF\\:\\:TextWithRotation\\(\\) has parameter \\$txt_angle with no type specified\\.$#',
+    'message' => '#^Method EFpdf\\:\\:TextWithRotation\\(\\) has parameter \\$txt_angle with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/eFPDF.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method EFPDF\\:\\:TextWithRotation\\(\\) has parameter \\$x with no type specified\\.$#',
+    'message' => '#^Method EFpdf\\:\\:TextWithRotation\\(\\) has parameter \\$x with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/eFPDF.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method EFPDF\\:\\:TextWithRotation\\(\\) has parameter \\$y with no type specified\\.$#',
+    'message' => '#^Method EFpdf\\:\\:TextWithRotation\\(\\) has parameter \\$y with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/eFPDF.php',
 ];
@@ -19872,7 +19872,7 @@ $ignoreErrors[] = [
     'path' => __DIR__ . '/../../library/translation.inc.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method LBFValidation\\:\\:generate_validate_constraints\\(\\) has parameter \\$form_id with no type specified\\.$#',
+    'message' => '#^Method LbfValidation\\:\\:generate_validate_constraints\\(\\) has parameter \\$form_id with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/validation/LBF_Validation.php',
 ];
@@ -20487,16 +20487,6 @@ $ignoreErrors[] = [
     'path' => __DIR__ . '/../../src/Billing/BillingProcessor/Tasks/GeneratorHcfaPdf.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method OpenEMR\\\\Billing\\\\BillingProcessor\\\\Tasks\\\\GeneratorUB04FormPdf\\:\\:appendToLog\\(\\) has parameter \\$message with no type specified\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../src/Billing/BillingProcessor/Tasks/GeneratorUB04FormPdf.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^Method OpenEMR\\\\Billing\\\\BillingProcessor\\\\Tasks\\\\GeneratorUB04FormPdf\\:\\:printToScreen\\(\\) has parameter \\$message with no type specified\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../src/Billing/BillingProcessor/Tasks/GeneratorUB04FormPdf.php',
-];
-$ignoreErrors[] = [
     'message' => '#^Method OpenEMR\\\\Billing\\\\BillingProcessor\\\\Tasks\\\\GeneratorUB04NoForm\\:\\:appendToLog\\(\\) has parameter \\$message with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../src/Billing/BillingProcessor/Tasks/GeneratorUB04NoForm.php',
@@ -20515,6 +20505,16 @@ $ignoreErrors[] = [
     'message' => '#^Method OpenEMR\\\\Billing\\\\BillingProcessor\\\\Tasks\\\\GeneratorUB04X12\\:\\:printToScreen\\(\\) has parameter \\$message with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../src/Billing/BillingProcessor/Tasks/GeneratorUB04X12.php',
+];
+$ignoreErrors[] = [
+    'message' => '#^Method OpenEMR\\\\Billing\\\\BillingProcessor\\\\Tasks\\\\GeneratorUb04FormPdf\\:\\:appendToLog\\(\\) has parameter \\$message with no type specified\\.$#',
+    'count' => 1,
+    'path' => __DIR__ . '/../../src/Billing/BillingProcessor/Tasks/GeneratorUb04FormPdf.php',
+];
+$ignoreErrors[] = [
+    'message' => '#^Method OpenEMR\\\\Billing\\\\BillingProcessor\\\\Tasks\\\\GeneratorUb04FormPdf\\:\\:printToScreen\\(\\) has parameter \\$message with no type specified\\.$#',
+    'count' => 1,
+    'path' => __DIR__ . '/../../src/Billing/BillingProcessor/Tasks/GeneratorUb04FormPdf.php',
 ];
 $ignoreErrors[] = [
     'message' => '#^Method OpenEMR\\\\Billing\\\\BillingProcessor\\\\Tasks\\\\GeneratorX12\\:\\:appendToLog\\(\\) has parameter \\$message with no type specified\\.$#',

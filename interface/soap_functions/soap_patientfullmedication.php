@@ -28,7 +28,7 @@ require_once(OEGlobalsBag::getInstance()->getProjectDir() . '/interface/eRx_xml.
 set_time_limit(0);
 
 $session = SessionWrapperFactory::getInstance()->getActiveSession();
-$eRxSOAP = new ERxSOAP();
+$eRxSOAP = new ERxSoap();
 $GLOBALS_REF = $GLOBALS;
 $eRxSOAP->setGlobals(new ERxGlobals($GLOBALS_REF))
     ->setStore(new ERxStore())
@@ -43,8 +43,8 @@ if (array_key_exists('patient', $_REQUEST)) {
 if (
     (array_key_exists('refresh', $_REQUEST)
         && $_REQUEST['refresh'] == 'true')
-    || $eRxSOAP->elapsedTTL(ERxSOAP::ACTION_MEDICATIONS)
-    || $eRxSOAP->checkPatientImportStatus(ERxSOAP::FLAG_PRESCRIPTION_PRESS)
+    || $eRxSOAP->elapsedTTL(ERxSoap::ACTION_MEDICATIONS)
+    || $eRxSOAP->checkPatientImportStatus(ERxSoap::FLAG_PRESCRIPTION_PRESS)
 ) {
     $insertedRows = $eRxSOAP->insertUpdateMedications();
 
@@ -52,8 +52,8 @@ if (
         ? xl('Prescription History import successfully completed')
         : xl('Nothing to import for Prescription');
 
-    $eRxSOAP->updatePatientImportStatus(ERxSOAP::FLAG_PRESCRIPTION_IMPORT)
-        ->updateTTL(ERxSOAP::ACTION_MEDICATIONS);
+    $eRxSOAP->updatePatientImportStatus(ERxSoap::FLAG_PRESCRIPTION_IMPORT)
+        ->updateTTL(ERxSoap::ACTION_MEDICATIONS);
 } else {
     $message = xl('Import deferred for time-to-live');
 }

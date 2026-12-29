@@ -1,7 +1,7 @@
 <?php
 
 /**
- * interface/ERxSOAP.php Functions for interacting with Ensora eRx SOAP calls.
+ * interface/eRxSOAP.php Functions for interacting with Ensora eRx SOAP calls.
  *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
@@ -11,7 +11,7 @@
  */
 
 
-class ERxSOAP
+class ERxSoap
 {
     const ACTION_ALLERGIES      = 'allergies';
     const ACTION_MEDICATIONS    = 'medications';
@@ -72,7 +72,7 @@ class ERxSOAP
      * Set Globals for retrieving eRx global configurations
      *
      * @param  ERxGlobals $globals The eRx Globals object to use for processing
-     * @return ERxSOAP             This object is returned for method chaining
+     * @return ERxSoap             This object is returned for method chaining
      */
     public function setGlobals($globals)
     {
@@ -95,7 +95,7 @@ class ERxSOAP
      * Set Store to handle eRx cashed data
      *
      * @param  ERxStore $store The eRx Store object to use for processing
-     * @return ERxSOAP          This object is returned for method chaining
+     * @return ERxSoap          This object is returned for method chaining
      */
     public function setStore($store)
     {
@@ -128,7 +128,7 @@ class ERxSOAP
      * Set SiteId for SOAP communications with Ensora
      *
      * @param  string  $id The Site Id to send with SOAP requests to Ensora
-     * @return ERxSOAP     This object is returned for method chaining
+     * @return ERxSoap     This object is returned for method chaining
      */
     public function setSiteId($id)
     {
@@ -167,7 +167,7 @@ class ERxSOAP
      * Set the Id of the authenticated user
      *
      * @param int $user The Id for the authenticated user
-     * @return ERxSOAP       This object is returned for method chaining
+     * @return ERxSoap       This object is returned for method chaining
      */
     public function setAuthUserId($user)
     {
@@ -190,7 +190,7 @@ class ERxSOAP
      * Set the Id of the current patient
      *
      * @param int $id The Id of the current patient
-     * @return ERxSOAP     This object is returned for method chaining
+     * @return ERxSoap     This object is returned for method chaining
      */
     public function setPatientId($id)
     {
@@ -226,7 +226,7 @@ class ERxSOAP
      * Set SOAP client for communication with Ensora
      *
      * @param  SoapClient $client SOAP client for communication with Ensora
-     * @return ERxSOAP            This object is returned for method chaining
+     * @return ERxSoap            This object is returned for method chaining
      */
     public function setSoapClient(SoapClient $client)
     {
@@ -249,7 +249,7 @@ class ERxSOAP
      * Set SOAP call settings for calls to Ensora
      *
      * @param  array   $settings [optional] Setting to send with SOAP call to Ensora
-     * @return ERxSOAP           This object is returned for method chaining
+     * @return ERxSoap           This object is returned for method chaining
      */
     public function setSoapSettings($settings = [])
     {
@@ -308,7 +308,7 @@ class ERxSOAP
      * Update provided SOAP process TTL timestamp of current patient
      *
      * @param  string  $process SOAP process to update TTL of current patient
-     * @return ERxSOAP          This object is returned for method chaining
+     * @return ERxSoap          This object is returned for method chaining
      */
     public function updateTTL($process)
     {
@@ -335,7 +335,7 @@ class ERxSOAP
 
     /**
      * @param  string  $status SOAP process to update import status of current patient
-     * @return ERxSOAP         This object is returned for method chaining
+     * @return ERxSoap         This object is returned for method chaining
      */
     public function updatePatientImportStatus($status)
     {
@@ -351,7 +351,7 @@ class ERxSOAP
     /**
      * Initialize SOAP settings with the credentials currently set
      *
-     * @return ERxSOAP This object is returned for method chaining
+     * @return ERxSoap This object is returned for method chaining
      */
     public function initializeCredentials()
     {
@@ -369,7 +369,7 @@ class ERxSOAP
     /**
      * Initialize SOAP settings with the NewCrop account and site Ids
      *
-     * @return ERxSOAP This object is returned for method chaining
+     * @return ERxSoap This object is returned for method chaining
      */
     public function initializeAccountRequest()
     {
@@ -384,7 +384,7 @@ class ERxSOAP
     /**
      * Initialize SOAP settings with patient information
      *
-     * @return ERxSOAP This object is returned for method chaining
+     * @return ERxSoap This object is returned for method chaining
      */
     public function initializePatientInformationRequester()
     {
@@ -581,7 +581,7 @@ class ERxSOAP
      * Iterate through provided list of allergies and update records with end dates
      *
      * @param  array   $allergyArray List of allergies
-     * @return ERxSOAP               This object is returned for method chaining
+     * @return ERxSoap               This object is returned for method chaining
      */
     public function updatePatientAllergyEndDate($allergyArray)
     {

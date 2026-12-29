@@ -17,7 +17,7 @@ namespace OpenEMR\Tests\Isolated\BC;
 use OpenEMR\BC\Deprecation;
 use OpenEMR\BC\DeprecationMode;
 use OpenEMR\Common\Http\OeHttpResponse;
-use PDFLabel;
+use PdfLabel;
 use PHPUnit\Framework\TestCase;
 
 final class LegacyClassNamesTest extends TestCase
@@ -50,8 +50,8 @@ final class LegacyClassNamesTest extends TestCase
         }
 
         self::assertTrue($exists);
-        self::assertSame('Deprecated: Class PDF_Label is renamed to PDFLabel.', $triggered);
-        self::assertTrue(is_a(self::unresolved('PDF_Label'), PDFLabel::class, true));
+        self::assertSame('Deprecated: Class PDF_Label is renamed to PdfLabel.', $triggered);
+        self::assertTrue(is_a(self::unresolved('PDF_Label'), PdfLabel::class, true));
     }
 
     public function testOldCaseLoadsTheClassWithoutDeprecation(): void

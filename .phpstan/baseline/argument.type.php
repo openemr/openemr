@@ -612,7 +612,7 @@ $ignoreErrors[] = [
     'path' => __DIR__ . '/../../controllers/C_DocumentCategory.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Parameter \\#1 \\$message of class ParserHL7v2 constructor expects string, mixed given\\.$#',
+    'message' => '#^Parameter \\#1 \\$message of class ParserHl7V2 constructor expects string, mixed given\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_Hl7.class.php',
 ];
@@ -2437,7 +2437,7 @@ $ignoreErrors[] = [
     'path' => __DIR__ . '/../../interface/eRxSOAP.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Parameter \\#1 \\$xml of static method ERxSOAP\\:\\:htmlFixXmlToArray\\(\\) expects string, mixed given\\.$#',
+    'message' => '#^Parameter \\#1 \\$xml of static method ERxSoap\\:\\:htmlFixXmlToArray\\(\\) expects string, mixed given\\.$#',
     'count' => 2,
     'path' => __DIR__ . '/../../interface/eRxSOAP.php',
 ];
@@ -2487,7 +2487,7 @@ $ignoreErrors[] = [
     'path' => __DIR__ . '/../../interface/eRxSOAP.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Parameter \\#2 \\$title of method ERxSOAP\\:\\:insertMissingListOptions\\(\\) expects string, mixed given\\.$#',
+    'message' => '#^Parameter \\#2 \\$title of method ERxSoap\\:\\:insertMissingListOptions\\(\\) expects string, mixed given\\.$#',
     'count' => 5,
     'path' => __DIR__ . '/../../interface/eRxSOAP.php',
 ];
@@ -14962,32 +14962,32 @@ $ignoreErrors[] = [
     'path' => __DIR__ . '/../../interface/smart/register-app.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Parameter \\#1 \\$id of method ERxSOAP\\:\\:setPatientId\\(\\) expects int, mixed given\\.$#',
+    'message' => '#^Parameter \\#1 \\$id of method ERxSoap\\:\\:setPatientId\\(\\) expects int, mixed given\\.$#',
     'count' => 2,
     'path' => __DIR__ . '/../../interface/soap_functions/soap_accountStatusDetails.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Parameter \\#1 \\$user of method ERxSOAP\\:\\:setAuthUserId\\(\\) expects int, mixed given\\.$#',
+    'message' => '#^Parameter \\#1 \\$user of method ERxSoap\\:\\:setAuthUserId\\(\\) expects int, mixed given\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/soap_functions/soap_accountStatusDetails.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Parameter \\#1 \\$id of method ERxSOAP\\:\\:setPatientId\\(\\) expects int, mixed given\\.$#',
+    'message' => '#^Parameter \\#1 \\$id of method ERxSoap\\:\\:setPatientId\\(\\) expects int, mixed given\\.$#',
     'count' => 2,
     'path' => __DIR__ . '/../../interface/soap_functions/soap_allergy.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Parameter \\#1 \\$user of method ERxSOAP\\:\\:setAuthUserId\\(\\) expects int, mixed given\\.$#',
+    'message' => '#^Parameter \\#1 \\$user of method ERxSoap\\:\\:setAuthUserId\\(\\) expects int, mixed given\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/soap_functions/soap_allergy.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Parameter \\#1 \\$id of method ERxSOAP\\:\\:setPatientId\\(\\) expects int, mixed given\\.$#',
+    'message' => '#^Parameter \\#1 \\$id of method ERxSoap\\:\\:setPatientId\\(\\) expects int, mixed given\\.$#',
     'count' => 2,
     'path' => __DIR__ . '/../../interface/soap_functions/soap_patientfullmedication.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Parameter \\#1 \\$user of method ERxSOAP\\:\\:setAuthUserId\\(\\) expects int, mixed given\\.$#',
+    'message' => '#^Parameter \\#1 \\$user of method ERxSoap\\:\\:setAuthUserId\\(\\) expects int, mixed given\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/soap_functions/soap_patientfullmedication.php',
 ];
@@ -17102,7 +17102,7 @@ $ignoreErrors[] = [
     'path' => __DIR__ . '/../../library/classes/class.Parser_HL7v2.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Parameter \\#2 \\$array of method ParserHL7v2\\:\\:implode_recursive\\(\\) expects array, mixed given\\.$#',
+    'message' => '#^Parameter \\#2 \\$array of method ParserHl7V2\\:\\:implode_recursive\\(\\) expects array, mixed given\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/class.Parser_HL7v2.php',
 ];

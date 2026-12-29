@@ -38,16 +38,16 @@ $dob = oeFormatShortDate($patdata['DOB']);
 // get label type and number of labels on sheet
 //
 
-$pdf = new PDFLabel('5160');
+$pdf = new PdfLabel('5160');
 $last = 30;
 
 if (OEGlobalsBag::getInstance()->get('chart_label_type') == '2') {
-    $pdf = new PDFLabel('5161');
+    $pdf = new PdfLabel('5161');
     $last = 20;
 }
 
 if (OEGlobalsBag::getInstance()->get('chart_label_type') == '3') {
-    $pdf = new PDFLabel('5162');
+    $pdf = new PdfLabel('5162');
     $last = 14;
 }
 

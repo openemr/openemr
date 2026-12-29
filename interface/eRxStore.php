@@ -1,7 +1,7 @@
 <?php
 
 /**
- * interface/ERxStore.php Functions for interacting with Ensora eRx database.
+ * interface/eRxStore.php Functions for interacting with Ensora eRx database.
  *
  * @package   OpenEMR
  * @link      https://www.open-emr.org

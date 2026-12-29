@@ -25,7 +25,7 @@ use OpenEMR\Billing\BillingUtilities;
 
 require_once __DIR__ . '/../../../../interface/billing/ub04_dispose.php';
 
-class GeneratorUB04FormPdf extends AbstractGenerator implements GeneratorInterface, LoggerInterface
+class GeneratorUb04FormPdf extends AbstractGenerator implements GeneratorInterface, LoggerInterface
 {
     use WritesToBillingLog;
 

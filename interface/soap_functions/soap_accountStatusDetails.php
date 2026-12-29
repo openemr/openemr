@@ -28,7 +28,7 @@ use OpenEMR\Core\OEGlobalsBag;
 set_time_limit(0);
 $GLOBALS_REF = $GLOBALS;
 $session = SessionWrapperFactory::getInstance()->getActiveSession();
-$eRxSOAP = new ERxSOAP();
+$eRxSOAP = new ERxSoap();
 $eRxSOAP->setGlobals(new ERxGlobals($GLOBALS_REF))
     ->setStore(new ERxStore())
     ->setAuthUserId($session->get('authUserID'));

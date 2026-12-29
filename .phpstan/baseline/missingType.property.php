@@ -232,32 +232,32 @@ $ignoreErrors[] = [
     'path' => __DIR__ . '/../../interface/eRxGlobals.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Property ERxSOAP\\:\\:\\$authUserDetails has no type specified\\.$#',
+    'message' => '#^Property ERxSoap\\:\\:\\$authUserDetails has no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/eRxSOAP.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Property ERxSOAP\\:\\:\\$authUserId has no type specified\\.$#',
+    'message' => '#^Property ERxSoap\\:\\:\\$authUserId has no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/eRxSOAP.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Property ERxSOAP\\:\\:\\$patientId has no type specified\\.$#',
+    'message' => '#^Property ERxSoap\\:\\:\\$patientId has no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/eRxSOAP.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Property ERxSOAP\\:\\:\\$siteId has no type specified\\.$#',
+    'message' => '#^Property ERxSoap\\:\\:\\$siteId has no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/eRxSOAP.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Property ERxSOAP\\:\\:\\$soapClient has no type specified\\.$#',
+    'message' => '#^Property ERxSoap\\:\\:\\$soapClient has no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/eRxSOAP.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Property ERxSOAP\\:\\:\\$soapSettings has no type specified\\.$#',
+    'message' => '#^Property ERxSoap\\:\\:\\$soapSettings has no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/eRxSOAP.php',
 ];
@@ -2827,72 +2827,72 @@ $ignoreErrors[] = [
     'path' => __DIR__ . '/../../library/classes/OFX.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Property PDFLabel\\:\\:\\$_Avery_Labels has no type specified\\.$#',
+    'message' => '#^Property PdfLabel\\:\\:\\$_Avery_Labels has no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/PDF_Label.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Property PDFLabel\\:\\:\\$_COUNTX has no type specified\\.$#',
+    'message' => '#^Property PdfLabel\\:\\:\\$_COUNTX has no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/PDF_Label.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Property PDFLabel\\:\\:\\$_COUNTY has no type specified\\.$#',
+    'message' => '#^Property PdfLabel\\:\\:\\$_COUNTY has no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/PDF_Label.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Property PDFLabel\\:\\:\\$_Height has no type specified\\.$#',
+    'message' => '#^Property PdfLabel\\:\\:\\$_Height has no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/PDF_Label.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Property PDFLabel\\:\\:\\$_Line_Height has no type specified\\.$#',
+    'message' => '#^Property PdfLabel\\:\\:\\$_Line_Height has no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/PDF_Label.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Property PDFLabel\\:\\:\\$_Margin_Left has no type specified\\.$#',
+    'message' => '#^Property PdfLabel\\:\\:\\$_Margin_Left has no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/PDF_Label.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Property PDFLabel\\:\\:\\$_Margin_Top has no type specified\\.$#',
+    'message' => '#^Property PdfLabel\\:\\:\\$_Margin_Top has no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/PDF_Label.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Property PDFLabel\\:\\:\\$_Metric_Doc has no type specified\\.$#',
+    'message' => '#^Property PdfLabel\\:\\:\\$_Metric_Doc has no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/PDF_Label.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Property PDFLabel\\:\\:\\$_Padding has no type specified\\.$#',
+    'message' => '#^Property PdfLabel\\:\\:\\$_Padding has no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/PDF_Label.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Property PDFLabel\\:\\:\\$_Width has no type specified\\.$#',
+    'message' => '#^Property PdfLabel\\:\\:\\$_Width has no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/PDF_Label.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Property PDFLabel\\:\\:\\$_X_Number has no type specified\\.$#',
+    'message' => '#^Property PdfLabel\\:\\:\\$_X_Number has no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/PDF_Label.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Property PDFLabel\\:\\:\\$_X_Space has no type specified\\.$#',
+    'message' => '#^Property PdfLabel\\:\\:\\$_X_Space has no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/PDF_Label.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Property PDFLabel\\:\\:\\$_Y_Number has no type specified\\.$#',
+    'message' => '#^Property PdfLabel\\:\\:\\$_Y_Number has no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/PDF_Label.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Property PDFLabel\\:\\:\\$_Y_Space has no type specified\\.$#',
+    'message' => '#^Property PdfLabel\\:\\:\\$_Y_Space has no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/PDF_Label.php',
 ];
@@ -3257,7 +3257,7 @@ $ignoreErrors[] = [
     'path' => __DIR__ . '/../../library/classes/XmlWriterOemr.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Property HandlerHL7v2\\:\\:\\$parser has no type specified\\.$#',
+    'message' => '#^Property HandlerHl7V2\\:\\:\\$parser has no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/class.Handler_HL7v2.php',
 ];
@@ -3732,26 +3732,6 @@ $ignoreErrors[] = [
     'path' => __DIR__ . '/../../src/Billing/BillingProcessor/Tasks/GeneratorHcfaPdf.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Property OpenEMR\\\\Billing\\\\BillingProcessor\\\\Tasks\\\\GeneratorUB04FormPdf\\:\\:\\$batch has no type specified\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../src/Billing/BillingProcessor/Tasks/GeneratorUB04FormPdf.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^Property OpenEMR\\\\Billing\\\\BillingProcessor\\\\Tasks\\\\GeneratorUB04FormPdf\\:\\:\\$logger has no type specified\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../src/Billing/BillingProcessor/Tasks/GeneratorUB04FormPdf.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^Property OpenEMR\\\\Billing\\\\BillingProcessor\\\\Tasks\\\\GeneratorUB04FormPdf\\:\\:\\$template has no type specified\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../src/Billing/BillingProcessor/Tasks/GeneratorUB04FormPdf.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^Property OpenEMR\\\\Billing\\\\BillingProcessor\\\\Tasks\\\\GeneratorUB04FormPdf\\:\\:\\$ub04id has no type specified\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../src/Billing/BillingProcessor/Tasks/GeneratorUB04FormPdf.php',
-];
-$ignoreErrors[] = [
     'message' => '#^Property OpenEMR\\\\Billing\\\\BillingProcessor\\\\Tasks\\\\GeneratorUB04NoForm\\:\\:\\$batch has no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../src/Billing/BillingProcessor/Tasks/GeneratorUB04NoForm.php',
@@ -3790,6 +3770,26 @@ $ignoreErrors[] = [
     'message' => '#^Property OpenEMR\\\\Billing\\\\BillingProcessor\\\\Tasks\\\\GeneratorUB04X12\\:\\:\\$ub04id has no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../src/Billing/BillingProcessor/Tasks/GeneratorUB04X12.php',
+];
+$ignoreErrors[] = [
+    'message' => '#^Property OpenEMR\\\\Billing\\\\BillingProcessor\\\\Tasks\\\\GeneratorUb04FormPdf\\:\\:\\$batch has no type specified\\.$#',
+    'count' => 1,
+    'path' => __DIR__ . '/../../src/Billing/BillingProcessor/Tasks/GeneratorUb04FormPdf.php',
+];
+$ignoreErrors[] = [
+    'message' => '#^Property OpenEMR\\\\Billing\\\\BillingProcessor\\\\Tasks\\\\GeneratorUb04FormPdf\\:\\:\\$logger has no type specified\\.$#',
+    'count' => 1,
+    'path' => __DIR__ . '/../../src/Billing/BillingProcessor/Tasks/GeneratorUb04FormPdf.php',
+];
+$ignoreErrors[] = [
+    'message' => '#^Property OpenEMR\\\\Billing\\\\BillingProcessor\\\\Tasks\\\\GeneratorUb04FormPdf\\:\\:\\$template has no type specified\\.$#',
+    'count' => 1,
+    'path' => __DIR__ . '/../../src/Billing/BillingProcessor/Tasks/GeneratorUb04FormPdf.php',
+];
+$ignoreErrors[] = [
+    'message' => '#^Property OpenEMR\\\\Billing\\\\BillingProcessor\\\\Tasks\\\\GeneratorUb04FormPdf\\:\\:\\$ub04id has no type specified\\.$#',
+    'count' => 1,
+    'path' => __DIR__ . '/../../src/Billing/BillingProcessor/Tasks/GeneratorUb04FormPdf.php',
 ];
 $ignoreErrors[] = [
     'message' => '#^Property OpenEMR\\\\Billing\\\\BillingProcessor\\\\Tasks\\\\GeneratorX12\\:\\:\\$logger has no type specified\\.$#',

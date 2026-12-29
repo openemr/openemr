@@ -1,7 +1,7 @@
 <?php
 
 ////////////////////////////////////////////////////////////////////////////////////////////////
-// PDFLabel
+// PdfLabel
 //
 // Class to print labels in Avery or custom formats
 //
@@ -33,7 +33,7 @@
 // Modified to function in Open-emr 8-19-2014 Terry Hill terry@lillysystems.com
 
 /**
- * PDFLabel - PDF label editing
+ * PdfLabel - PDF label editing
  *
  * @package PDF_Label
  * @author Laurent PASSEBECQ
@@ -41,10 +41,10 @@
  * @license http://www.fpdf.org/en/FAQ.php FPDF License
  */
 
-// An autoloader built before EFPDF moved to its own file maps it here.
+// An autoloader built before EFpdf moved to its own file maps it here.
 require_once __DIR__ . '/eFPDF.php';
 
-class PDFLabel extends FPDF
+class PdfLabel extends FPDF
 {
     // Private properties
     public $_Margin_Left;           // Left margin of labels

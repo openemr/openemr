@@ -1,7 +1,7 @@
 <?php
 
 /**
- * interface/ERxGlobals.php Functions for retrieving Ensora eRx global configurations.
+ * interface/eRxGlobals.php Functions for retrieving Ensora eRx global configurations.
  *
  * @package   OpenEMR
  * @link      https://www.open-emr.org

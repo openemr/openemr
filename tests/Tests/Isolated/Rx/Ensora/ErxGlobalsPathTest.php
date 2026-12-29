@@ -3,7 +3,7 @@
 /**
  * Isolated tests for the Ensora address ERxGlobals hands out.
  *
- * interface/ERxGlobals.php declares nothing but the class, so it can be
+ * interface/eRxGlobals.php declares nothing but the class, so it can be
  * required on its own and given a plain configuration array.
  *
  * @package   OpenEMR

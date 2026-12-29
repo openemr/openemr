@@ -29,31 +29,31 @@ $pid_list = $session->get('pidList');
 #
 
 if (OEGlobalsBag::getInstance()->get('chart_label_type') == '1') {
-    $pdf = new PDFLabel('5160');
+    $pdf = new PdfLabel('5160');
     $last = 30;
 } elseif (OEGlobalsBag::getInstance()->get('chart_label_type') == '2') {
-    $pdf = new PDFLabel('5161');
+    $pdf = new PdfLabel('5161');
     $last = 20;
 } elseif (OEGlobalsBag::getInstance()->get('chart_label_type') == '3') {
-    $pdf = new PDFLabel('5162');
+    $pdf = new PdfLabel('5162');
     $last = 14;
 } elseif (OEGlobalsBag::getInstance()->get('chart_label_type') == '4') {
-    $pdf = new PDFLabel('5163');
+    $pdf = new PdfLabel('5163');
     $last = 14; // not sure about $last from here on down
 } elseif (OEGlobalsBag::getInstance()->get('chart_label_type') == '5') {
-    $pdf = new PDFLabel('5164');
+    $pdf = new PdfLabel('5164');
     $last = 14;
 } elseif (OEGlobalsBag::getInstance()->get('chart_label_type') == '6') {
-    $pdf = new PDFLabel('8600');
+    $pdf = new PdfLabel('8600');
     $last = 14;
 } elseif (OEGlobalsBag::getInstance()->get('chart_label_type') == '7') {
-    $pdf = new PDFLabel('L7163');
+    $pdf = new PdfLabel('L7163');
     $last = 14;
 } elseif (OEGlobalsBag::getInstance()->get('chart_label_type') == '8') {
-    $pdf = new PDFLabel('3422');
+    $pdf = new PdfLabel('3422');
     $last = 14;
 } else {
-    $pdf = new PDFLabel('5160');
+    $pdf = new PdfLabel('5160');
     $last = 30;
 }
 $pdf->AddPage();
