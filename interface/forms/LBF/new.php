@@ -333,7 +333,8 @@ if (
                 $employerCol = substr($rawFieldId, 3);
                 // Unchecked checkboxes and empty multi-selects omit the POST key.
                 $clearsWhenAbsent = in_array($data_type, [21, '21', 33, '33', 36, '36', 44, '44', 45, '45', 52, '52'], true);
-                if ($employerCol !== '' && ($posted->has('form_' . $rawFieldId) || $clearsWhenAbsent)) {
+                $hiddenFromPortal = $patient_portal && LayoutsUtils::isOption(is_string($frow['edit_options']) ? $frow['edit_options'] : null, 'EP');
+                if ($employerCol !== '' && !$hiddenFromPortal && ($posted->has('form_' . $rawFieldId) || $clearsWhenAbsent)) {
                     $newEmployerData[$employerCol] = $value;
                     $submittedEmployerFields[$rawFieldId] = $value;
                 }
@@ -343,6 +344,14 @@ if (
                 }
                 $clearsWhenAbsent = in_array($data_type, [21, '21', 33, '33', 36, '36', 44, '44', 45, '45', 52, '52'], true);
                 if (($field_id === 'occupation' || $field_id === 'industry') && !$posted->has('form_' . $field_id) && !$clearsWhenAbsent) {
+                    continue;
+                }
+                // A portal save does not show fields marked EP, so it must not clear them.
+                if (
+                    ($field_id === 'occupation' || $field_id === 'industry')
+                    && $patient_portal
+                    && LayoutsUtils::isOption(is_string($frow['edit_options']) ? $frow['edit_options'] : null, 'EP')
+                ) {
                     continue;
                 }
                 $newPatientData[$field_id] = $value;

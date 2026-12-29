@@ -186,7 +186,7 @@ if (OEGlobalsBag::getInstance()->getBoolean('enable_cdr')) {
 if (OEGlobalsBag::getInstance()->getBoolean('employer_not_saved')) {
     OEGlobalsBag::getInstance()->remove('employer_not_saved');
     $allergyWarningMessage = '<script>alert('
-        . js_escape(xl('Employer information was not saved. Save the chart again.'))
+        . js_escape(xl('Employer information was not saved. Open Edit and enter the employer information again.'))
         . ');</script>' . $allergyWarningMessage;
 }
 if ($allergyWarningMessage !== '') {
