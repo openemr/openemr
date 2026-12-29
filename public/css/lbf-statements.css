@@ -20,6 +20,21 @@
   cursor: pointer;
 }
 
+/* These rows keep a light background in every theme. */
+.lbf-stmt-inst tbody td {
+  padding: 0;
+}
+
+.lbf-stmt-inst tr.lbf-stmt-current,
+.lbf-stmt-inst tr.lbf-stmt-current td {
+  color: #212529;
+}
+
+.lbf-stmt-inst tbody tr:hover,
+.lbf-stmt-inst tbody tr:hover td {
+  color: #212529;
+}
+
 .lbf-stmt-inst tbody tr:hover {
   background-color: #f4f6f8;
 }
@@ -30,18 +45,6 @@
 
 .lbf-stmt-inst tr.lbf-stmt-current:hover {
   background-color: #dce7f2;
-}
-
-/* These rows keep a light background in every theme. */
-.lbf-stmt-inst tbody tr:hover,
-.lbf-stmt-inst tbody tr:hover td,
-.lbf-stmt-inst tr.lbf-stmt-current,
-.lbf-stmt-inst tr.lbf-stmt-current td {
-  color: #212529;
-}
-
-.lbf-stmt-inst tbody td {
-  padding: 0;
 }
 
 .lbf-stmt-inst tbody td a {
