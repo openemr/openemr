@@ -65,6 +65,8 @@ $CPR = 4; // cells per row
 $pprow = [];
 
 $alertmsg = '';
+$employerNotSaved = false;
+$submittedEmployerFields = [];
 
 function lbf_new_end_cell(): void
 {
@@ -329,14 +331,18 @@ if (
             } elseif (str_starts_with((string) $field_id, 'em_')) {
                 $rawFieldId = (string) $field_id;
                 $employerCol = substr($rawFieldId, 3);
-                if ($employerCol !== '' && $posted->has('form_' . $rawFieldId)) {
+                // Unchecked checkboxes and empty multi-selects omit the POST key.
+                $clearsWhenAbsent = in_array($data_type, [21, '21', 33, '33', 36, '36', 44, '44', 45, '45', 52, '52'], true);
+                if ($employerCol !== '' && ($posted->has('form_' . $rawFieldId) || $clearsWhenAbsent)) {
                     $newEmployerData[$employerCol] = $value;
+                    $submittedEmployerFields[$rawFieldId] = $value;
                 }
             } else {
                 if (!is_string($field_id)) {
                     throw new \OpenEMR\Common\Database\SqlQueryException('', 'The layout column cannot be saved.');
                 }
-                if (($field_id === 'occupation' || $field_id === 'industry') && !$posted->has('form_' . $field_id)) {
+                $clearsWhenAbsent = in_array($data_type, [21, '21', 33, '33', 36, '36', 44, '44', 45, '45', 52, '52'], true);
+                if (($field_id === 'occupation' || $field_id === 'industry') && !$posted->has('form_' . $field_id) && !$clearsWhenAbsent) {
                     continue;
                 }
                 $newPatientData[$field_id] = $value;
@@ -393,14 +399,13 @@ if (
     // Merge into $newEmployerData so a layout with both em_* and occupation/industry
     // writes a single employer_data history row.
     if (!OEGlobalsBag::getInstance()->getBoolean('omit_employers')) {
-        if ($posted->has('form_occupation') && array_key_exists('occupation', $newPatientData)) {
+        if (array_key_exists('occupation', $newPatientData)) {
             $newEmployerData['occupation'] = $newPatientData['occupation'];
         }
-        if ($posted->has('form_industry') && array_key_exists('industry', $newPatientData)) {
+        if (array_key_exists('industry', $newPatientData)) {
             $newEmployerData['industry'] = $newPatientData['industry'];
         }
     }
-    $employerNotSaved = false;
     if ($newEmployerData !== []) {
         try {
             (new EmployerService())->updateEmployerData($pid, $newEmployerData);
@@ -427,7 +432,7 @@ if (
     }
 
     if ($employerNotSaved) {
-        $held = xl('The employer record was not saved because another save is using it.');
+        $held = xl('Employer information was not saved. Save the form again.');
         $alertmsg = isset($alertmsg) && is_string($alertmsg) && $alertmsg !== '' ? $alertmsg . ' ' . $held : $held;
     }
     if (!$alertmsg && !empty($_POST['bn_save_close'])) {
@@ -1129,6 +1134,16 @@ if (
 
                         if ($currvalue === false) {
                             continue; // column does not exist, should not happen
+                        }
+
+                        if (
+                            $employerNotSaved
+                            && $source === 'D'
+                            && is_string($field_id)
+                            && $currvalue !== '*?*'
+                            && array_key_exists($field_id, $submittedEmployerFields)
+                        ) {
+                            $currvalue = $submittedEmployerFields[$field_id];
                         }
 
                         // Handle "P" edit option to default to the previous value of a form field.
