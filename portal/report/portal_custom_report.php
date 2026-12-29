@@ -20,6 +20,7 @@ use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Forms\FormLocator;
 use OpenEMR\Common\Forms\FormReportRenderer;
+use OpenEMR\Common\Http\QueryString;
 use OpenEMR\Common\Lists\IssueTypeRegistry;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\OEGlobalsBag;
@@ -35,7 +36,7 @@ $session = SessionWrapperFactory::getInstance()->getActiveSession();
 // kick out if patient not authenticated
 if (empty($session->get('pid')) || empty($session->get('patient_portal_onsite_two'))) {
     // landing page definition -- where to go if something goes wrong
-    $landingpage = "../index.php?site=" . urlencode((string) $session->get('site_id'));
+    $landingpage = "../index.php?" . QueryString::build(['site' => (string) $session->get('site_id')]);
 
     SessionWrapperFactory::getInstance()->destroyPortalSession();
     header('Location: ' . $landingpage . '&w');

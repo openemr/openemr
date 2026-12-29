@@ -28,6 +28,7 @@ use OpenEMR\Billing\BillingUtilities;
 use OpenEMR\Billing\Claim;
 use OpenEMR\Billing\X125010837P;
 use OpenEMR\Common\Csrf\CsrfUtils;
+use OpenEMR\Common\Http\QueryString;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\OEGlobalsBag;
 use Symfony\Component\Filesystem\Exception\IOException;
@@ -304,10 +305,11 @@ class GeneratorX12Direct extends AbstractGenerator implements GeneratorInterface
                 }
                 // For the modal, build a list of downloads
                 $file = $created_batch->getBatFilename();
-                $url = OEGlobalsBag::getInstance()->getKernel()->getWebRoot() . '/interface/billing/get_claim_file.php?' .
-                    'key=' . urlencode($file) .
-                    '&partner=' . urlencode($x12_partner_id) .
-                    '&csrf_token_form=' . urlencode(CsrfUtils::collectCsrfToken(session: $session));
+                $url = OEGlobalsBag::getInstance()->getKernel()->getWebRoot() . '/interface/billing/get_claim_file.php?' . QueryString::buildUntyped([
+                    'key' => $file,
+                    'partner' => $x12_partner_id,
+                    'csrf_token_form' => CsrfUtils::collectCsrfToken(session: $session),
+                ]);
                 $listItemsHtml .=
                     "<li class='list-group-item d-flex justify-content-between align-items-center'>
                         <a href='" . attr($url) . "'>" . text($file) . "</a>
