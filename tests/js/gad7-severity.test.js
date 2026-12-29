@@ -37,8 +37,8 @@ const cases = [
     [4, 'No anxiety disorder'],
     [5, 'Mild anxiety disorder'],
     [9, 'Mild anxiety disorder'],
-    [10, 'Mild anxiety disorder'],
-    [14, 'Mild anxiety disorder'],
+    [10, 'Moderate anxiety disorder'],
+    [14, 'Moderate anxiety disorder'],
     [15, 'Severe anxiety disorder'],
     [21, 'Severe anxiety disorder'],
 ];
