@@ -48,8 +48,8 @@ class BillingClaimBatchStub extends BillingClaimBatch
             $this->bat_gs06 = '12345';
         }
 
-        $this->bat_filename = date("Y-m-d-His", $this->bat_time) . "-batch" . $ext;
-        $this->bat_filedir = '/tmp/edi';
+        $this->bat_filename = date("Y-m-d-His", $this->bat_time) . "-batch-" . bin2hex(random_bytes(4)) . $ext;
+        $this->bat_filedir = '';
     }
 
     // Expose protected method for testing

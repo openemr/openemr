@@ -16,11 +16,14 @@
 
 namespace OpenEMR\Billing\BillingProcessor;
 
+use League\Flysystem\FilesystemException;
 use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Common\Crypto\CryptoInterface;
 use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Services\BaseService;
+use OpenEMR\Services\Storage\Location;
+use OpenEMR\Services\Storage\ManagerInterface;
 use phpseclib3\Net\SFTP;
 
 class X12RemoteTracker extends BaseService
@@ -52,7 +55,6 @@ class X12RemoteTracker extends BaseService
         'x12_sftp_login' => 'X12 SFTP Login',
         'x12_sftp_pass' => 'X12 SFTP Password',
         'x12_sftp_remote_dir' => 'X12 SFTP Remote Dir',
-        'x12_sftp_local_dir' => 'X12 SFTP Local Dir',
     ];
 
     const SELECT = "SELECT R.id, R.x12_filename, R.status, R.messages, R.claims, R.created_at, R.updated_at,
@@ -106,12 +108,12 @@ class X12RemoteTracker extends BaseService
             return $x12_remote;
         }
 
-        // Make sure local claim file exists and can we have permission to read it
-        $claim_file = self::localClaimFile($x12_remote);
-        $claim_file_contents = file_get_contents($claim_file);
-        if (false === $claim_file_contents) {
+        // Read claim file from shared storage first, falling back to partner/local edi dirs
+        $filename = is_string($x12_remote['x12_filename'] ?? null) ? $x12_remote['x12_filename'] : '';
+        $claim_file_contents = self::readClaimFileContents($x12_remote);
+        if ($claim_file_contents === null) {
             $x12_remote['status'] = self::STATUS_CLAIM_FILE_ERROR;
-            $x12_remote['messages'][] = "Could not open local claim file: `$claim_file`";
+            $x12_remote['messages'][] = "Could not open local claim file: `$filename`";
             return $x12_remote;
         }
 
@@ -164,6 +166,41 @@ class X12RemoteTracker extends BaseService
             // Disconnect from the remote server
             $sftp->disconnect();
         }
+    }
+
+    /**
+     * Read a tracked claim file's contents from shared site storage (edi/ under
+     * Location::Documents) first, falling back to the partner's local directory
+     * or the site's documents/edi directory for legacy files.
+     *
+     * @param array<mixed> $x12_remote A tracker row joined to its x12_partners row
+     */
+    public static function readClaimFileContents(array $x12_remote, ?ManagerInterface $storageManager = null): ?string
+    {
+        $filename = is_string($x12_remote['x12_filename'] ?? null) ? $x12_remote['x12_filename'] : '';
+        if ($filename === '') {
+            return null;
+        }
+
+        try {
+            $filesystem = ($storageManager ?? ServiceContainer::getStorageManager())->getStorage(Location::Documents);
+            $storagePath = 'edi/' . $filename;
+            if ($filesystem->fileExists($storagePath)) {
+                return $filesystem->read($storagePath);
+            }
+        } catch (FilesystemException $e) {
+            ServiceContainer::getLogger()->warning(
+                'Failed reading claim file from shared storage; falling back to local filesystem',
+                ['filename' => $filename, 'exception' => $e]
+            );
+        }
+
+        $claim_file = self::localClaimFile($x12_remote);
+        if (!is_file($claim_file) || !is_readable($claim_file)) {
+            return null;
+        }
+        $contents = file_get_contents($claim_file);
+        return $contents === false ? null : $contents;
     }
 
     /**

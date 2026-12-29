@@ -15,7 +15,11 @@ declare(strict_types=1);
 
 namespace OpenEMR\Tests\Isolated\Billing;
 
+use League\Flysystem\Filesystem as Flysystem;
+use League\Flysystem\InMemory\InMemoryFilesystemAdapter;
 use OpenEMR\Billing\BillingProcessor\X12RemoteTracker;
+use OpenEMR\Services\Storage\Location;
+use OpenEMR\Services\Storage\ManagerInterface;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Filesystem\Filesystem;
@@ -71,5 +75,55 @@ final class X12RemoteTrackerLocalClaimFileTest extends TestCase
 
         $this->assertStringEndsWith('/documents/edi/missing.txt', $file);
         $this->assertStringNotContainsString($this->root, $file);
+    }
+
+    public function testReadClaimFileContentsReadsSharedStorageFirst(): void
+    {
+        $flysystem = new Flysystem(new InMemoryFilesystemAdapter());
+        $flysystem->write('edi/' . self::FILENAME, 'SHARED-CONTENT');
+
+        $storageManager = $this->createMock(ManagerInterface::class);
+        $storageManager->method('getStorage')
+            ->with(Location::Documents)
+            ->willReturn($flysystem);
+
+        $contents = X12RemoteTracker::readClaimFileContents([
+            'x12_sftp_local_dir' => $this->root . '/partner',
+            'x12_filename' => self::FILENAME,
+        ], $storageManager);
+
+        $this->assertSame('SHARED-CONTENT', $contents);
+    }
+
+    public function testReadClaimFileContentsFallsBackToPartnerDirectory(): void
+    {
+        $flysystem = new Flysystem(new InMemoryFilesystemAdapter());
+        $storageManager = $this->createMock(ManagerInterface::class);
+        $storageManager->method('getStorage')
+            ->with(Location::Documents)
+            ->willReturn($flysystem);
+
+        $contents = X12RemoteTracker::readClaimFileContents([
+            'x12_sftp_local_dir' => $this->root . '/partner',
+            'x12_filename' => self::FILENAME,
+        ], $storageManager);
+
+        $this->assertSame('ISA', $contents);
+    }
+
+    public function testReadClaimFileContentsReturnsNullWhenMissingEverywhere(): void
+    {
+        $flysystem = new Flysystem(new InMemoryFilesystemAdapter());
+        $storageManager = $this->createMock(ManagerInterface::class);
+        $storageManager->method('getStorage')
+            ->with(Location::Documents)
+            ->willReturn($flysystem);
+
+        $contents = X12RemoteTracker::readClaimFileContents([
+            'x12_sftp_local_dir' => $this->root . '/partner',
+            'x12_filename' => 'missing.txt',
+        ], $storageManager);
+
+        $this->assertNull($contents);
     }
 }

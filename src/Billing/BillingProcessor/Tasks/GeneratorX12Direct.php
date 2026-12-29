@@ -101,12 +101,11 @@ class GeneratorX12Direct extends AbstractGenerator implements GeneratorInterface
         $result = sqlStatement("SELECT * from x12_partners");
         while ($row = sqlFetchArray($result)) {
             $partnerDir = $row['x12_sftp_local_dir'];
-            if (!is_string($partnerDir)) {
-                // Local Directory not set
+            if (!is_string($partnerDir) || $partnerDir === '') {
+                // Local Directory is optional
                 $partnerDir = null;
-                $this->printToScreen(xl("No directory for X12 partner " . $row['name']));
             } elseif (!is_dir($partnerDir)) {
-                // If the local directory doesn't exist, attempt to create it.
+                // If the optional local directory doesn't exist, attempt to create it.
                 // Claim files hold patient data, so other users get no access.
                 try {
                     $this->filesystem->mkdir($partnerDir, 0750);
@@ -281,36 +280,51 @@ class GeneratorX12Direct extends AbstractGenerator implements GeneratorInterface
             // Get the created_batches from the finish method
             $created_batches = $context['created_batches'];
 
-            // In the "normal" operation, we have written the batch files to disk above, and
-            // need to build a presentation for the user to download them.
-            $html = "<!DOCTYPE html><html><head></head><body><div style='overflow: hidden;'>";
-
-            // If the global is enabled to SFTP claim files, tell the user
-            if (OEGlobalsBag::getInstance()->getBoolean('auto_sftp_claims_to_x12_partner')) {
-                $html .= "<div class='alert alert-primary' role='alert'>" . xlt("Sending Claims via STFP. Check status on the `Claim File Tracker`") . "</div>";
-            }
-
             $session = SessionWrapperFactory::getInstance()->getActiveSession();
-            // Build the download URLs for our claim files so we can present them to the
-            // user for download.
-            $html .= "<ul class='list-group'>";
+            $listItemsHtml = '';
+            $warningsHtml = '';
+            $anyWritten = false;
             foreach ($created_batches as $x12_partner_id => $created_batch) {
-                // This is the final, validated claim, write to the edi location for this x12 partner
-                $created_batch->write_batch_file($x12_partner_id);
                 $x12_partner_name = text($this->x12_partners[$x12_partner_id]['name']);
+                $written = $created_batch->write_batch_file();
+                if (!$written) {
+                    $warningsHtml .= "<div class='alert alert-danger' role='alert'>"
+                        . xlt("Error Generating Batch File") . " (" . $x12_partner_name . "). "
+                        . xlt("Note: Claims in this batch were already marked as billed before the write failed.")
+                        . "</div>";
+                    continue;
+                }
+                $anyWritten = true;
+                if ($created_batch->getExportError() !== null) {
+                    $warningsHtml .= "<div class='alert alert-warning' role='alert'>"
+                        . xlt("Optional local export copy failed; the batch file was saved to shared storage.")
+                        . " (" . $x12_partner_name . ")"
+                        . "</div>";
+                }
                 // For the modal, build a list of downloads
                 $file = $created_batch->getBatFilename();
                 $url = OEGlobalsBag::getInstance()->getKernel()->getWebRoot() . '/interface/billing/get_claim_file.php?' .
                     'key=' . urlencode($file) .
                     '&partner=' . urlencode($x12_partner_id) .
                     '&csrf_token_form=' . urlencode(CsrfUtils::collectCsrfToken(session: $session));
-                $html .=
+                $listItemsHtml .=
                     "<li class='list-group-item d-flex justify-content-between align-items-center'>
                         <a href='" . attr($url) . "'>" . text($file) . "</a>
-                        <span class='badge badge-primary badge-pill'>" . text($x12_partner_name) . "</span>
+                        <span class='badge badge-primary badge-pill'>" . $x12_partner_name . "</span>
                     </li>";
             }
-            $html .= "</ul>";
+
+            // In the "normal" operation, we have written the batch files to shared storage above,
+            // and need to build a presentation for the user to download them.
+            $html = "<!DOCTYPE html><html><head></head><body><div style='overflow: hidden;'>";
+
+            // If the global is enabled to SFTP claim files and at least one batch was written, tell the user
+            if ($anyWritten && OEGlobalsBag::getInstance()->getBoolean('auto_sftp_claims_to_x12_partner')) {
+                $html .= "<div class='alert alert-primary' role='alert'>" . xlt("Sending Claims via STFP. Check status on the `Claim File Tracker`") . "</div>";
+            }
+
+            $html .= $warningsHtml;
+            $html .= "<ul class='list-group'>" . $listItemsHtml . "</ul>";
             $html .= "</div></body></html>";
 
             echo $html;

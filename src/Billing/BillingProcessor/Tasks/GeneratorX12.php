@@ -189,8 +189,15 @@ class GeneratorX12 extends AbstractGenerator implements GeneratorInterface, Gene
         $success = $this->batch->write_batch_file();
         if ($success) {
             $this->printToScreen(xl('X-12 Generated Successfully'));
+            if ($this->batch->getExportError() !== null) {
+                $this->printToScreen(xl('Warning: Optional local export copy failed; the batch file was saved to shared storage.'));
+            }
         } else {
             $this->printToScreen(xl('Error Generating Batch File'));
+            if (!empty($this->batch->getClaims())) {
+                $this->printToScreen(xl('Note: Claims in this batch were already marked as billed before the write failed.'));
+            }
+            return;
         }
 
         // Tell the billing_process.php script to initiate a download of this file

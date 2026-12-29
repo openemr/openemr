@@ -62,6 +62,7 @@ class GeneratorHCFA extends AbstractGenerator implements GeneratorInterface, Gen
         $lines = $hcfa->genHcfa1500($claim->getPid(), $claim->getEncounter(), $log, $claim->getSelectedPayerId());
         $this->appendToLog($log);
         $this->batch->append_claim($lines, true);
+        $this->batch->addClaim($claim);
     }
 
     /**
@@ -151,6 +152,10 @@ class GeneratorHCFA extends AbstractGenerator implements GeneratorInterface, Gen
             $this->printToScreen(xl('HCFA Generated Successfully'));
         } else {
             $this->printToScreen(xl('Error Generating Batch File'));
+            if (!empty($this->batch->getClaims())) {
+                $this->printToScreen(xl('Note: Claims in this batch were already marked as billed before the write failed.'));
+            }
+            return;
         }
 
         // Tell the billing_process.php script to initiate a download of this file
