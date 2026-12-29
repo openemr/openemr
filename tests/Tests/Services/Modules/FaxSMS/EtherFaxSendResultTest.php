@@ -20,6 +20,7 @@ declare(strict_types=1);
 namespace OpenEMR\Tests\Services\Modules\FaxSMS;
 
 use Composer\Autoload\ClassLoader;
+use OpenEMR\Common\Database\SqlQueryException;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Modules\FaxSMS\Controller\AppDispatch;
 use OpenEMR\Modules\FaxSMS\Controller\EtherFaxActions;
@@ -231,10 +232,58 @@ final class EtherFaxSendResultTest extends TestCase
             $this->anything(),
             $this->anything(),
             'Forwarded',
-            'referral.pdf'
+            'referral.pdf',
+            'application/pdf'
         );
 
         $forwarder->forwardFax();
+    }
+
+    public function testForwardRecordsTheFinishingStatusWithTheSubmittedImage(): void
+    {
+        $accepted = $this->faxStatus(2);
+        $accepted->FaxImage = 'image';
+        $client = $this->createMock(EtherFaxClient::class);
+        $client->method('etherFaxSend')->willReturn($accepted);
+        $client->method('getFaxStatus')->willReturn($this->faxStatus(0));
+        $forwarder = $this->forwarder($client);
+        $forwarder->expects($this->once())->method('insertSentFaxQueue')->with(
+            $this->callback(fn(FaxStatus $status): bool => $status !== $accepted
+                && $status->FaxResult === 0
+                && $status->FaxImage === 'image'),
+        );
+
+        $this->assertStringContainsString('Successfully forwarded fax to', $forwarder->forwardFax());
+    }
+
+    public function testForwardRecordsATiffWithItsOwnType(): void
+    {
+        $client = $this->createMock(EtherFaxClient::class);
+        $client->method('etherFaxSend')->willReturn($this->faxStatus(0));
+        $forwarder = $this->forwarder($client, 'image/tiff');
+        $forwarder->expects($this->once())->method('insertSentFaxQueue')->with(
+            $this->anything(),
+            $this->anything(),
+            $this->anything(),
+            $this->anything(),
+            $this->anything(),
+            'image/tiff'
+        );
+
+        $forwarder->forwardFax();
+    }
+
+    public function testForwardStillReportsTheSendWhenRecordingFails(): void
+    {
+        $client = $this->createMock(EtherFaxClient::class);
+        $client->method('etherFaxSend')->willReturn($this->faxStatus(0));
+        $forwarder = $this->forwarder($client);
+        $forwarder->method('insertSentFaxQueue')->willThrowException(new SqlQueryException('INSERT', 'database gone'));
+
+        $result = $forwarder->forwardFax();
+
+        $this->assertStringContainsString('Successfully forwarded fax to', $result);
+        $this->assertStringNotContainsString('Error', $result);
     }
 
     public function testForwardRecordsAFailedFaxInTheSentList(): void
@@ -272,12 +321,12 @@ final class EtherFaxSendResultTest extends TestCase
      * An EtherFaxActions that forwards a queued PDF to a fax number through
      * the client given.
      */
-    private function forwarder(EtherFaxClient $client): EtherFaxActions&MockObject
+    private function forwarder(EtherFaxClient $client, string $mimeType = 'application/pdf'): EtherFaxActions&MockObject
     {
         $queued = new \stdClass();
         $queued->FaxImage = base64_encode(self::CONTENT);
         $queued->DocumentParams = new \stdClass();
-        $queued->DocumentParams->Type = 'application/pdf';
+        $queued->DocumentParams->Type = $mimeType;
         $queued->DocumentParams->Name = 'referral.pdf';
 
         $actions = $this->getMockBuilder(EtherFaxActions::class)

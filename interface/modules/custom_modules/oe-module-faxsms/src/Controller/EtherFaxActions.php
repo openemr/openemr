@@ -18,6 +18,8 @@ use Document;
 use Exception;
 use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Common\Crypto\CryptoInterface;
+use OpenEMR\Common\Database\QueryUtils;
+use OpenEMR\Common\Database\SqlQueryException;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Common\Utils\Json;
 use OpenEMR\Core\OEGlobalsBag;
@@ -294,7 +296,7 @@ class EtherFaxActions extends AppDispatch implements FaxChannelInterface, FaxDoc
                 if (!empty($fax->FaxImage)) {
                     $status->FaxImage = $fax->FaxImage;
                 }
-                $this->insertSentFaxQueue($status, $phone, $csid, $tag, $fileName);
+                $this->recordSentFax($status, $phone, $csid, is_string($tag) ? $tag : '', $fileName);
             }
         } catch (\Throwable $e) {
             error_log('EtherFaxActions: ' . $e->getMessage());
@@ -400,7 +402,7 @@ class EtherFaxActions extends AppDispatch implements FaxChannelInterface, FaxDoc
                     if (is_string($sent->JobId) && $sent->JobId !== '') {
                         $fax->JobId ??= $sent->JobId;
                         $fax->FaxImage ??= $sent->FaxImage;
-                        $this->insertSentFaxQueue($fax, $faxNumber, $csid, $tag, $fileName);
+                        $this->recordSentFax($fax, $faxNumber, $csid, $tag, $fileName, $c_header);
                     }
                     if ($sendResult === FaxResult::IN_PROGRESS) {
                         $statusMsg .= xlt("Fax forward is still in progress to") . ' ' . text($faxNumber) . "<br />";
@@ -769,9 +771,11 @@ SQL;
      * @param string $callerId   The sender's caller ID
      * @param string $tag        Optional tag for the fax
      * @param string $fileName   Original filename
+     * @param string $mimeType   The MIME type of the fax image
      * @return int The inserted record ID
+     * @throws SqlQueryException when the insert fails
      */
-    public function insertSentFaxQueue($faxStatus, string $dialNumber, string $callerId, string $tag = '', string $fileName = ''): int
+    public function insertSentFaxQueue($faxStatus, string $dialNumber, string $callerId, string $tag = '', string $fileName = '', string $mimeType = 'application/pdf'): int
     {
         $account = $this->credentials['account'];
         $session = SessionWrapperFactory::getInstance()->getActiveSession();
@@ -795,17 +799,45 @@ SQL;
         // DocumentParams for consistency
         $details->DocumentParams = new \stdClass();
         $details->DocumentParams->Name = $fileName;
-        $details->DocumentParams->Type = 'application/pdf';
+        $details->DocumentParams->Type = $mimeType;
         $details->DocumentParams->Length = strlen($details->FaxImage);
 
         $details_encoded = json_encode($details);
         $sentDate = date('Y-m-d H:i:s');
 
         // direction defaults to 'inbound', so a sent fax must say so.
-        $sql = "INSERT INTO `oe_faxsms_queue` (`id`, `uid`, `account`, `job_id`, `date`, `receive_date`, `calling_number`, `called_number`, `mime`, `details_json`, `direction`)
-        VALUES (NULL, ?, ?, ?, current_timestamp(), ?, ?, ?, 'application/pdf', ?, 'outbound')";
+        $sql = <<<'SQL'
+            INSERT INTO `oe_faxsms_queue` (
+                `id`,
+                `uid`,
+                `account`,
+                `job_id`,
+                `date`,
+                `receive_date`,
+                `calling_number`,
+                `called_number`,
+                `mime`,
+                `details_json`,
+                `direction`
+            )
+            VALUES (NULL, ?, ?, ?, CURRENT_TIMESTAMP(), ?, ?, ?, ?, ?, 'outbound')
+            SQL;
 
-        return sqlInsert($sql, [$uid, $account, $jobId, $sentDate, $callerId, $dialNumber, $details_encoded]);
+        return QueryUtils::sqlInsert($sql, [$uid, $account, $jobId, $sentDate, $callerId, $dialNumber, $mimeType, $details_encoded]);
+    }
+
+    /**
+     * Record a fax EtherFax accepted in the sent list. The fax has already
+     * gone out, so a failed insert is logged and the request carries on to
+     * report the send and clean up its files.
+     */
+    private function recordSentFax(FaxStatus $status, string $dialNumber, string $callerId, string $tag, string $fileName, string $mimeType = 'application/pdf'): void
+    {
+        try {
+            $this->insertSentFaxQueue($status, $dialNumber, $callerId, $tag, $fileName, $mimeType);
+        } catch (SqlQueryException $e) {
+            ServiceContainer::getLogger()->error('EtherFaxActions: failed to record sent fax', ['jobId' => $status->JobId, 'exception' => $e]);
+        }
     }
 
     /**
