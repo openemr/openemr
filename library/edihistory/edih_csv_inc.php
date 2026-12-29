@@ -1109,6 +1109,8 @@ function csv_table_header($file_type, $csv_type)
     if ($ct === 'file') {
         switch ($ft) {
             case 'f837':
+            case 'f276':
+            case 'f270':
                 $hdr = ['Date', 'FileName', 'Control', 'Claim_ct', 'x12Partner'];
                 break;
             case 'ta1':
@@ -1117,14 +1119,8 @@ function csv_table_header($file_type, $csv_type)
             case 'f997':
                 $hdr = ['Date', 'FileName', 'Control', 'Trace', 'RspType', 'RejCt'];
                 break;
-            case 'f276':
-                $hdr = ['Date', 'FileName', 'Control', 'Claim_ct', 'x12Partner'];
-                break;
             case 'f277':
                 $hdr = ['Date', 'FileName', 'Control', 'Accept', 'AccAmt', 'Reject', 'RejAmt'];
-                break;
-            case 'f270':
-                $hdr = ['Date', 'FileName', 'Control', 'Claim_ct', 'x12Partner'];
                 break;
             case 'f271':
                 $hdr = ['Date', 'FileName', 'Control', 'Claim_ct', 'Reject', 'Payer'];
