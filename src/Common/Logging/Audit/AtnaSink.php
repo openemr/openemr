@@ -294,14 +294,49 @@ MSG;
 
         // A run that has no equals sign is consumed whole, so later question
         // marks in that run do not scan it again. A question mark before
-        // whitespace still starts the next segment.
-        return Preg::replaceCallback(
-            '/((?:\A|[?]|(?i:&amp;)|[&;])\s*)((?:[^=&#;\s?]++|\?(?!\s))++(?:=[^&#;\s]*+)?)/',
-            fn (array $match): string => $match[1] . (str_contains($match[2], '=')
-                ? $this->redactQuerySegment($match[2], $depth)
-                : ($depth > 0 ? $this->redactEncodedValue($match[2], $depth) : $match[2])),
-            $plain,
-        );
+        // whitespace still starts the next segment. A decoded nested value is
+        // one URL, so whitespace and semicolons inside it stay in the value.
+        $pattern = $depth > 0
+            ? '/((?:\A|[?]|[&;]))((?:[^=&#?]++|\?(?=[^&#]))*+(?:=[^&#]*+)?)/'
+            : '/((?:\A|[?]|(?i:&amp;)|[&;])\s*)((?:[^=&#;\s?]++|\?(?!\s))++(?:=[^&#;\s]*+)?)/';
+
+        $out = '';
+        $cursor = 0;
+        $length = strlen($plain);
+        $offset = 0;
+        while ($offset <= $length && Preg::matchWithOffsets($pattern, $plain, $match, 0, $offset)) {
+            $start = $match[0][1];
+            $segment = $match[2][0] ?? '';
+            $out .= substr($plain, $cursor, $start - $cursor) . ($match[1][0] ?? '');
+            $end = $start + strlen($match[0][0] ?? '');
+            if (str_contains($segment, '=')) {
+                $redacted = $this->redactQuerySegment($segment, $depth);
+                // A semicolon ends a sensitive value only when another pair follows it.
+                while (
+                    $depth === 0
+                    && $redacted !== $segment
+                    && str_ends_with($redacted, '=REDACTED')
+                    && $end < $length
+                    && $plain[$end] === ';'
+                ) {
+                    $next = $end + 1;
+                    $stop = strcspn($plain, "&#\n\r\t ", $next);
+                    $piece = substr($plain, $next, $stop);
+                    if ($piece === '' || str_contains($piece, '=')) {
+                        break;
+                    }
+                    $end = $next + $stop;
+                }
+            } else {
+                $redacted = $depth > 0 ? $this->redactEncodedValue($segment, $depth) : $segment;
+            }
+            $out .= $redacted;
+            $cursor = $end;
+            $offset = $end > $start ? $end : $start + 1;
+        }
+        $out .= substr($plain, $cursor);
+
+        return $out;
     }
 
     /**
@@ -376,8 +411,11 @@ MSG;
 
             $nestedQ = strpos($body, '?', $eq + 1);
             $out .= substr($body, $pos, $eq - $pos + 1);
-            if ($nestedQ === false) {
-                $out .= $this->redactEncodedValue(substr($body, $eq + 1), $depth);
+            $rest = substr($body, $eq + 1);
+            // A literal question mark can sit before an encoded equals sign, as in
+            // /b.php?password%3Dsecret. Decode the whole value in that case.
+            if ($nestedQ === false || Preg::isMatch('/%(?:25)*3d/i', $rest)) {
+                $out .= $this->redactEncodedValue($rest, $depth);
                 break;
             }
             $out .= $this->redactEncodedValue(substr($body, $eq + 1, $nestedQ - $eq - 1), $depth) . '?';

@@ -569,6 +569,26 @@ final class AtnaSinkTest extends TestCase
                 str_repeat('?', 2000) . ' x=1&token=live-secret',
                 str_repeat('?', 2000) . ' x=1&token=REDACTED',
             ],
+            'literal question mark before an encoded credential' => [
+                '/a.php?redirect=/b.php?password%3Dlive-secret',
+                '/a.php?redirect=%2Fb.php%3Fpassword%3DREDACTED',
+            ],
+            'semicolon inside a sensitive value' => [
+                '/a.php?password=abc;live-secret',
+                '/a.php?password=REDACTED',
+            ],
+            'semicolon inside a sensitive value before another pair' => [
+                '/a.php?password=abc;live-secret&page=1',
+                '/a.php?password=REDACTED&page=1',
+            ],
+            'encoded space inside a decoded nested credential' => [
+                '/a.php?next=%2Fp%3Fpassword%3Dabc%20live-secret',
+                '/a.php?next=%2Fp%3Fpassword%3DREDACTED',
+            ],
+            'plus sign inside a decoded nested credential' => [
+                '/a.php?next=%2Fp%3Fpassword%3Dabc+live-secret',
+                '/a.php?next=%2Fp%3Fpassword%3DREDACTED',
+            ],
             'registration binds are not exported' => [
                 "INSERT INTO `oauth_clients` (`client_id`, `registration_token`) VALUES (?, ?) ('abc','live-secret')",
                 "INSERT INTO `oauth_clients` (`client_id`, `registration_token`) VALUES (?, ?) ('REDACTED')",
