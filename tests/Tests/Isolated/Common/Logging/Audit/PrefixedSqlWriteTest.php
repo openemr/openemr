@@ -113,6 +113,7 @@ patient_data SET fname = 'a' WHERE pid = 7", 'patient-record-update'],
             'mariadb executable comment' => ['/*M!100201 */ UPDATE t SET a = 1'],
             'executable comment inside cte' => ["WITH x AS (SELECT 1 /*!99999 ) UPDATE patient_data SET fname = 'a' */) SELECT * FROM x"],
             'mariadb executable comment inside cte' => ["WITH x AS (SELECT 1 /*M!999999 ) UPDATE patient_data SET fname = 'a' */) SELECT * FROM x"],
+            'executable comment before cte body' => ["WITH /*!99999 x AS (SELECT 1) UPDATE patient_data SET fname = 'a' */ x AS (SELECT 1) SELECT * FROM x"],
         ];
     }
 
@@ -129,6 +130,23 @@ patient_data SET fname = 'a' WHERE pid = 7", 'patient-record-update'],
         self::assertNotNull($write);
         self::assertSame('delete', $write->verb);
         self::assertSame('DELETE FROM t', $write->statement);
+    }
+
+    public function testUnprefixedWriteKeepsCommentParenthesisTruncation(): void
+    {
+        $events = $this->audit("UPDATE /* batch (1) */ patient_data SET fname = 'a' WHERE pid = 7", false);
+
+        self::assertCount(1, $events);
+        self::assertSame('other-update', $events[0]->event);
+    }
+
+    public function testCommentTextDoesNotChooseTheTableForAPrefixedWrite(): void
+    {
+        $sql = "/* trace */ UPDATE /* billing (1) */ patient_data SET fname = 'a' WHERE pid = 7";
+        $events = $this->audit($sql, false);
+
+        self::assertCount(1, $events);
+        self::assertSame('patient-record-update', $events[0]->event);
     }
 
     /**

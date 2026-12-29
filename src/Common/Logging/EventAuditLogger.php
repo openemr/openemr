@@ -659,8 +659,9 @@ class EventAuditLogger implements AuditLoggerInterface
          * removing any WHERE, SET, or VALUE clauses.
          */
         $truncated_sql = $prefixedWrite->statement ?? $statement;
-        // Mask comments before newlines become spaces, so a line comment still ends at its newline.
-        $boundary_sql = self::maskOrdinaryComments($truncated_sql);
+        // Only writes this branch newly classifies skip comments when finding clause boundaries.
+        // Statements that already start with a verb keep the previous truncation.
+        $boundary_sql = $prefixedWrite !== null ? self::maskOrdinaryComments($truncated_sql) : $truncated_sql;
         $truncated_sql = str_replace("\n", " ", $truncated_sql);
         $boundary_sql = str_replace("\n", " ", $boundary_sql);
         if ($querytype === "select") {
@@ -686,13 +687,17 @@ class EventAuditLogger implements AuditLoggerInterface
             }
         }
 
+        $match_sql = $truncated_sql;
+        if ($prefixedWrite !== null) {
+            $match_sql = substr($boundary_sql, 0, strlen($truncated_sql));
+        }
         foreach (self::LOG_TABLES as $table => $eventCategoryMatch) {
-            if (str_contains($truncated_sql, $table)) {
+            if (str_contains($match_sql, $table)) {
                 $eventCategory = $eventCategoryMatch;
                 $category = $this->eventCategoryFinder($comments, $eventCategory->value, $table);
                 $matchedTable = $table;
                 break;
-            } elseif (str_contains($truncated_sql, "form_")) {
+            } elseif (str_contains($match_sql, "form_")) {
                 $eventCategory = EventCategory::PatientRecord;
                 $category = $this->eventCategoryFinder($comments, $eventCategory->value, $table);
                 $matchedTable = '';
