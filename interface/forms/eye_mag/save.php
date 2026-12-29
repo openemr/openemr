@@ -334,7 +334,7 @@ if ($request->request->getString('unlock') === '1') {
     // The page releases the form as it closes, or when the user clicks ACTIVE FORM. It sends the
     // LOCKEDBY it holds, so a lock that another page has taken since then stays in place.
     QueryUtils::sqlStatementThrowException(
-        "UPDATE form_eye_locking SET LOCKED = '', LOCKEDBY = '' WHERE id = ? AND LOCKEDBY IN (?, '')",
+        "UPDATE form_eye_locking SET LOCKED = '', LOCKEDBY = '' WHERE id = ? AND COALESCE(LOCKEDBY, '') IN (?, '')",
         [(int) $form_id, $request->request->getString('LOCKEDBY')]
     );
 
