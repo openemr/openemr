@@ -181,9 +181,13 @@ final class RawPostParserIsolatedTest extends TestCase
         );
         $parsed = $parser->parse();
 
-        $expected = [];
-        parse_str($body, $expected);
-        $this->assertSame($expected, $parsed);
+        $this->assertSame([
+            'formaction' => 'save',
+            'fld' => [
+                1 => ['id' => 'field_a', 'type' => 'text'],
+                2 => ['id' => 'field_b'],
+            ],
+        ], $parsed);
     }
 
     public function testThrowsWhenBodyShorterThanContentLength(): void

@@ -50,6 +50,8 @@ use OpenEMR\Common\Utils\ValidationUtils;
 
 final class RawPostParser
 {
+    private static int $arraysCreated = 0;
+
     /**
      * Cached parsed result. `array-key` because `parse_str()` coerces numeric
      * top-level keys to integers (e.g. a body containing `42=foo` yields
@@ -150,6 +152,7 @@ final class RawPostParser
             $raw = substr($raw, 0, $rawNul);
         }
         $parsed = [];
+        self::$arraysCreated = 0;
         foreach (self::pairs($raw, $argSeparatorInput) as $pair) {
             if ($pair === '') {
                 continue;
@@ -185,7 +188,12 @@ final class RawPostParser
         }
         // A restored patient form can be large, but a body made of separators
         // must not allocate one pair per byte and exhaust memory.
-        if (substr_count($raw, '&') > 10000) {
+        $separatorCount = 0;
+        $sepLen = strlen($separators);
+        for ($j = 0; $j < $sepLen; $j++) {
+            $separatorCount += substr_count($raw, $separators[$j]);
+        }
+        if ($separatorCount > self::pairBudget()) {
             throw new RawPostParserException('Raw POST body has too many field separators.');
         }
         if ($separators === '&') {
@@ -203,6 +211,52 @@ final class RawPostParser
         $parts[] = substr($raw, $start);
 
         return $parts;
+    }
+
+
+
+    private static function noteArray(): void
+    {
+        self::$arraysCreated++;
+        if (self::$arraysCreated > self::arrayBudget()) {
+            throw new RawPostParserException('Raw POST body nests too many arrays.');
+        }
+    }
+
+    private static function arrayBudget(): int
+    {
+        return max(1000, intdiv(self::remainingMemoryBytes(), 4096));
+    }
+
+    private static function pairBudget(): int
+    {
+        // Each pair becomes strings and array entries, and the request rebuild copies them.
+        return max(1000, intdiv(self::remainingMemoryBytes(), 2048));
+    }
+
+    private static function memoryLimitBytes(): int
+    {
+        $raw = ini_get('memory_limit');
+        if ($raw === '' || $raw === '-1') {
+            return 256 * 1024 * 1024;
+        }
+        $unit = strtolower(substr($raw, -1));
+        $value = (int) $raw;
+        return match ($unit) {
+            'g' => $value * 1024 * 1024 * 1024,
+            'm' => $value * 1024 * 1024,
+            'k' => $value * 1024,
+            default => max($value, 1),
+        };
+    }
+
+    private static function remainingMemoryBytes(): int
+    {
+        $limit = self::memoryLimitBytes();
+        if ($limit <= 0) {
+            return 256 * 1024 * 1024;
+        }
+        return min(256 * 1024 * 1024, max(0, $limit - memory_get_usage(true)));
     }
 
     /**
@@ -251,6 +305,7 @@ final class RawPostParser
         $name = self::topLevelName(substr($trimmed, 0, $bracket));
         if (!isset($parsed[$name]) || !is_array($parsed[$name])) {
             $parsed[$name] = [];
+            self::noteArray();
         }
         self::assignRest($parsed[$name], $trimmed, $value, $bracket);
     }
@@ -298,6 +353,7 @@ final class RawPostParser
             if (!self::appendValue($node, [])) {
                 return;
             }
+            self::noteArray();
             $slot = array_key_last($node);
             if (!is_int($slot) || !is_array($node[$slot])) {
                 return;
@@ -312,6 +368,7 @@ final class RawPostParser
         }
         if (!isset($node[$stored]) || !is_array($node[$stored])) {
             $node[$stored] = [];
+            self::noteArray();
         }
         self::assignRest($node[$stored], $key, $value, $next);
     }

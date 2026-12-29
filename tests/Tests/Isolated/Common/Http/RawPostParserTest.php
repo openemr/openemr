@@ -130,17 +130,16 @@ final class RawPostParserTest extends TestCase
     public function testANulEndsTheFieldName(): void
     {
         $body = 'a%00x=1&b=2&%00a=1&ab%5Bc%00d%5D=1&a%00%5Bb%5D=1';
-        parse_str($body, $native);
 
-        $this->assertSame($native, $this->parse($body));
+        $this->assertSame(['a' => '1', 'b' => '2', 'ab_c' => '1'], $this->parse($body));
     }
 
     public function testASpaceOnlyIndexAppends(): void
     {
-        foreach (['a[%20]=1&a[%20]=2', 'a[%09]=1&a[%09]=2', 'a[%20%20]=1&a[%20%20]=2', 'a[%20][x]=1'] as $body) {
-            parse_str($body, $native);
-            $this->assertSame($native, $this->parse($body), $body);
-        }
+        $this->assertSame(['a' => ['1', '2']], $this->parse('a[%20]=1&a[%20]=2'));
+        $this->assertSame(['a' => ['1', '2']], $this->parse('a[%09]=1&a[%09]=2'));
+        $this->assertSame(['a' => ['  ' => '2']], $this->parse('a[%20%20]=1&a[%20%20]=2'));
+        $this->assertSame(['a' => [['x' => '1']]], $this->parse('a[%20][x]=1'));
     }
 
     public function testNestingPastTheLimitDropsThatField(): void
@@ -150,11 +149,13 @@ final class RawPostParserTest extends TestCase
         $depth = (int) $configured;
         $kept = 'a' . str_repeat('[b]', $depth) . '=1&c=2';
         $dropped = 'a' . str_repeat('[b]', $depth + 1) . '=1&c=2';
-        parse_str($kept, $nativeKept);
-        parse_str($dropped, $nativeDropped);
+        $expected = '1';
+        for ($i = 0; $i < $depth; $i++) {
+            $expected = ['b' => $expected];
+        }
 
-        $this->assertSame($nativeKept, $this->parse($kept));
-        $this->assertSame($nativeDropped, $this->parse($dropped));
+        $this->assertSame(['a' => $expected, 'c' => '2'], $this->parse($kept));
+        $this->assertSame(['c' => '2'], $this->parse($dropped));
         $this->assertArrayNotHasKey('a', $this->parse($dropped));
         $this->assertSame('2', $this->parse($dropped)['c']);
     }
@@ -162,25 +163,22 @@ final class RawPostParserTest extends TestCase
     public function testABracketInsideAnIndexIsNotAnotherLevel(): void
     {
         $body = 'a[' . str_repeat('[', 64) . ']=1';
-        parse_str($body, $native);
 
-        $this->assertSame($native, $this->parse($body));
+        $this->assertSame(['a' => [str_repeat('[', 64) => '1']], $this->parse($body));
     }
 
     public function testAnUnclosedBracketIsStillAName(): void
     {
         $body = 'a' . str_repeat('[', 65) . '=1';
-        parse_str($body, $native);
 
-        $this->assertSame($native, $this->parse($body));
+        $this->assertSame(['a' . str_repeat('_', 65) => '1'], $this->parse($body));
     }
 
     public function testTextBetweenBracketsEndsTheChain(): void
     {
         $body = 'a[b]x' . str_repeat('[c]', 64) . '=1';
-        parse_str($body, $native);
 
-        $this->assertSame($native, $this->parse($body));
+        $this->assertSame(['a' => ['b' => '1']], $this->parse($body));
     }
 
     public function testADeepNameDoesNotEraseAnEarlierField(): void
@@ -199,11 +197,13 @@ final class RawPostParserTest extends TestCase
         $depth = (int) $configured;
         $kept = 'a' . str_repeat('[b]', $depth - 1) . '[c=1&d=2';
         $dropped = 'a' . str_repeat('[b]', $depth) . '[c=1&d=2';
-        parse_str($kept, $nativeKept);
-        parse_str($dropped, $nativeDropped);
+        $expected = '1';
+        for ($i = 0; $i < $depth - 1; $i++) {
+            $expected = ['b' => $expected];
+        }
 
-        $this->assertSame($nativeKept, $this->parse($kept));
-        $this->assertSame($nativeDropped, $this->parse($dropped));
+        $this->assertSame(['a' => $expected, 'd' => '2'], $this->parse($kept));
+        $this->assertSame(['d' => '2'], $this->parse($dropped));
     }
 
     public function testAShortBodyIsRefused(): void
@@ -224,16 +224,44 @@ final class RawPostParserTest extends TestCase
     public function testALongIndexAtTheNestingLimitIsKept(): void
     {
         $index = str_repeat('z', 200_000);
-        $name = 'a' . str_repeat('[b]', 63) . '[' . $index . ']';
+        $configured = ini_get('max_input_nesting_level');
+        $this->assertIsString($configured);
+        $depth = (int) $configured;
+        $name = 'a' . str_repeat('[b]', $depth - 1) . '[' . $index . ']';
         $parsed = $this->parse($name . '=1');
 
         $node = $parsed['a'] ?? null;
-        for ($level = 0; $level < 63; $level++) {
+        for ($level = 0; $level < $depth - 1; $level++) {
             $this->assertIsArray($node);
             $node = $node['b'] ?? null;
         }
         $this->assertIsArray($node);
         $this->assertSame('1', $node[$index] ?? null);
+    }
+
+    public function testTooManySeparatorsAreRefused(): void
+    {
+        $body = str_repeat('a=1&', 200000) . 'b=2';
+        $this->expectException(RawPostParserException::class);
+        RawPostParser::parseBodyWithSeparators($body, '&');
+    }
+
+    public function testTooManySemicolonSeparatorsAreRefused(): void
+    {
+        $body = str_repeat('a=1;', 200000) . 'b=2';
+        $this->expectException(RawPostParserException::class);
+        RawPostParser::parseBodyWithSeparators($body, ';');
+    }
+
+    public function testTooManyNestedArraysAreRefused(): void
+    {
+        $parts = [];
+        for ($i = 0; $i < 5000; $i++) {
+            $parts[] = 'a' . $i . str_repeat('[b]', 20) . '=1';
+        }
+        $body = implode('&', $parts);
+        $this->expectException(RawPostParserException::class);
+        RawPostParser::parseBodyWithSeparators($body, '&');
     }
 
     /**
