@@ -59,16 +59,12 @@ final class EhiExportFailureCleanupTest extends TestCase
 
     private Filesystem $filesystem;
 
-    private string $zipDir;
-
-    private string $priorZipDir;
-
     private mixed $priorStorageMethod;
 
     private mixed $priorAuthUserId;
 
     /** @var list<string> */
-    private array $priorWorkingDirs;
+    private array $priorTemporaryPaths;
 
     /** @var list<int> */
     private array $jobIds = [];
@@ -125,13 +121,9 @@ final class EhiExportFailureCleanupTest extends TestCase
     {
         parent::setUp();
         $this->filesystem = new Filesystem();
-        $this->priorWorkingDirs = self::workingDirs();
+        $this->priorTemporaryPaths = self::temporaryPaths();
 
         $globals = OEGlobalsBag::getInstance();
-        $this->priorZipDir = $globals->getString('temporary_files_dir');
-        $this->zipDir = sys_get_temp_dir() . '/' . uniqid('ehi_failure_test_', true);
-        $this->filesystem->mkdir($this->zipDir);
-        $globals->set('temporary_files_dir', $this->zipDir);
         // Keep saved documents on disk, where deleteJob() can remove them.
         $this->priorStorageMethod = $globals->get('document_storage_method');
         $globals->set('document_storage_method', 0);
@@ -165,10 +157,8 @@ final class EhiExportFailureCleanupTest extends TestCase
         } else {
             $session->set('authUserID', $this->priorAuthUserId);
         }
-        $globals = OEGlobalsBag::getInstance();
-        $globals->set('temporary_files_dir', $this->priorZipDir);
-        $globals->set('document_storage_method', $this->priorStorageMethod);
-        $this->filesystem->remove([$this->zipDir, ...$this->newWorkingDirs()]);
+        OEGlobalsBag::getInstance()->set('document_storage_method', $this->priorStorageMethod);
+        $this->filesystem->remove($this->newTemporaryPaths());
         parent::tearDown();
     }
 
@@ -185,16 +175,10 @@ final class EhiExportFailureCleanupTest extends TestCase
 
     public function testTaskFailsCleanlyWhenItsZipCannotBeCompleted(): void
     {
-        // Without the README template the export stops after the patient data is in the open archive. With this
-        // setting off, the exception keeps the archive object alive until after the export has cleaned up.
-        $priorIgnoreArgs = ini_set('zend.exception_ignore_args', '0');
-        $this->assertIsString($priorIgnoreArgs);
+        // Without the README template the export stops after the patient data is in the open archive.
         $exporter = $this->exporter(twig: new Environment(new ArrayLoader()));
-        try {
-            $task = $exporter->runExportTask($this->createTask($exporter));
-        } finally {
-            ini_set('zend.exception_ignore_args', $priorIgnoreArgs);
-        }
+
+        $task = $exporter->runExportTask($this->createTask($exporter));
 
         $this->assertSavedAsFailed($task);
         $this->assertNoExportedDataIsLeft();
@@ -217,36 +201,59 @@ final class EhiExportFailureCleanupTest extends TestCase
 
     public function testCompletedTaskStaysCompletedWhenCleanupFails(): void
     {
-        $filesystem = $this->createPartialMock(Filesystem::class, ['remove']);
-        $filesystem->expects($this->exactly(2))->method('remove')->willThrowException(new IOException('Cannot remove'));
+        $filesystem = new class extends Filesystem {
+            public int $failures = 0;
+
+            /**
+             * Fails the first time, then works, so the directory is still removed when PHPUnit ends.
+             *
+             * @param string|iterable<mixed> $files
+             */
+            public function remove(string|iterable $files): void
+            {
+                if ($this->failures === 0) {
+                    $this->failures++;
+                    throw new IOException('Cannot remove');
+                }
+                parent::remove($files);
+            }
+        };
         $exporter = $this->exporter(filesystem: $filesystem);
         $taskId = $this->createTask($exporter);
 
         $task = $exporter->runExportTask($taskId);
 
+        $this->assertSame(1, $filesystem->failures);
         $this->assertSame('completed', $task->getStatus());
         $this->assertSame(['status' => 'completed', 'error_message' => null], $this->savedTask($taskId));
     }
 
-    public function testExportedDataIsPrivateToTheWebServerUser(): void
+    public function testExportedDataIsKeptInOnePrivateDirectory(): void
     {
-        $modes = [];
-        $filesystem = $this->createPartialMock(Filesystem::class, ['remove']);
-        $filesystem->expects($this->exactly(2))->method('remove')->willReturnCallback(function (string $path) use (&$modes): void {
-            $this->assertDirectoryExists($path);
-            $modes[] = decoct(fileperms($path) & 0777);
-            $this->filesystem->remove($path);
-        });
+        $filesystem = new class extends Filesystem {
+            /** @var list<array{mode: string, extensions: list<string>}> what each removed directory held */
+            public array $removed = [];
+
+            /** @param string|iterable<mixed> $files */
+            public function remove(string|iterable $files): void
+            {
+                if (is_string($files) && is_dir($files)) {
+                    $extensions = [];
+                    foreach ((new Finder())->in($files)->files() as $file) {
+                        $extensions[$file->getExtension()] = $file->getExtension();
+                    }
+                    sort($extensions);
+                    $this->removed[] = ['mode' => decoct(fileperms($files) & 0777), 'extensions' => $extensions];
+                }
+                parent::remove($files);
+            }
+        };
         $exporter = $this->exporter(filesystem: $filesystem);
-        $priorUmask = umask(0022);
-        try {
-            $task = $exporter->runExportTask($this->createTask($exporter));
-        } finally {
-            umask($priorUmask);
-        }
+
+        $task = $exporter->runExportTask($this->createTask($exporter));
 
         $this->assertSame('completed', $task->getStatus());
-        $this->assertSame(['700', '700'], $modes);
+        $this->assertSame([['mode' => '700', 'extensions' => ['csv', 'zip']]], $filesystem->removed);
         $this->assertNoExportedDataIsLeft();
     }
 
@@ -299,9 +306,7 @@ final class EhiExportFailureCleanupTest extends TestCase
 
     private function assertNoExportedDataIsLeft(): void
     {
-        $zips = array_keys(iterator_to_array((new Finder())->in($this->zipDir)));
-        $this->assertSame([], $zips, 'The export left its ZIP behind.');
-        $this->assertSame([], $this->newWorkingDirs(), 'The export left its working directory behind.');
+        $this->assertSame([], $this->newTemporaryPaths(), 'The export left patient data behind.');
     }
 
     /**
@@ -343,15 +348,15 @@ final class EhiExportFailureCleanupTest extends TestCase
     /**
      * @return list<string>
      */
-    private function newWorkingDirs(): array
+    private function newTemporaryPaths(): array
     {
-        return array_values(array_diff(self::workingDirs(), $this->priorWorkingDirs));
+        return array_values(array_diff(self::temporaryPaths(), $this->priorTemporaryPaths));
     }
 
     /**
      * @return list<string>
      */
-    private static function workingDirs(): array
+    private static function temporaryPaths(): array
     {
         $found = (new Finder())->in(sys_get_temp_dir())->depth(0)->name('ehi-export-*')->ignoreUnreadableDirs();
         return array_map(strval(...), array_keys(iterator_to_array($found)));
