@@ -386,4 +386,141 @@ final class LayoutFieldConstraintTest extends TestCase
         $script = LayoutFieldConstraint::javascript(['form_code' => $rules], 'Check the code');
         $this->assertStringContainsString('[A-Z]+', $script);
     }
+
+    public function testEmailLocalPartRejectsAComma(): void
+    {
+        $this->assertSame('email', LayoutFieldConstraint::rejects('a,b@example.com', ['email' => true]));
+        $this->assertNull(LayoutFieldConstraint::rejects('ada.lovelace+notes@example.com', ['email' => true]));
+        $this->assertNull(LayoutFieldConstraint::rejects("jos\u{00E9}@example.com", ['email' => true]));
+    }
+
+    public function testSavedUrlSchemesAreEnforced(): void
+    {
+        $https = ['url' => ['schemes' => ['https']]];
+        $this->assertSame('url', LayoutFieldConstraint::rejects('http://example.com', $https));
+        $this->assertNull(LayoutFieldConstraint::rejects('https://example.com', $https));
+        $this->assertNull(LayoutFieldConstraint::rejects('http://example.com', ['url' => true]));
+        $this->assertNull(LayoutFieldConstraint::rejects('https://example.com', ['url' => true]));
+    }
+
+    public function testSavedDateBoundsAreInclusive(): void
+    {
+        $rule = ['date' => ['dateOnly' => true, 'earliest' => '2025-01-01', 'latest' => '2025-12-31']];
+        $this->assertSame('date', LayoutFieldConstraint::rejects('2020-01-02', $rule));
+        $this->assertSame('date', LayoutFieldConstraint::rejects('2026-01-01', $rule));
+        $this->assertNull(LayoutFieldConstraint::rejects('2025-01-01', $rule));
+        $this->assertNull(LayoutFieldConstraint::rejects('2025-12-31', $rule));
+        $this->assertNull(LayoutFieldConstraint::rejects('2020-01-02', ['date' => ['dateOnly' => true]]));
+    }
+
+    public function testCustomPatternCountsUnicodeCodePoints(): void
+    {
+        $rule = ['format' => ['pattern' => '.{1,10}']];
+        $this->assertNull(LayoutFieldConstraint::rejects('漢字漢字', $rule));
+        $this->assertNull(LayoutFieldConstraint::rejects("\u{1F600}\u{1F600}", $rule));
+        $this->assertSame('pattern', LayoutFieldConstraint::rejects('abcdefghijk', $rule));
+        $this->assertSame('pattern', LayoutFieldConstraint::rejects("A\u{00A0}B", ['format' => 'A\\sB']));
+    }
+
+    public function testBrowserCheckerMatchesTheServerOnSavedOptions(): void
+    {
+        $node = trim((string) shell_exec('command -v node'));
+        if ($node === '') {
+            $this->markTestSkipped('node is not installed');
+        }
+        $cases = [
+            ['a,b@example.com', ['email' => true], 1],
+            ['ada@example.com', ['email' => true], 0],
+            ['http://example.com', ['url' => ['schemes' => ['https']]], 1],
+            ['https://example.com', ['url' => ['schemes' => ['https']]], 0],
+            ['http://example.com', ['url' => true], 0],
+            ['2020-01-02', ['date' => ['dateOnly' => true, 'earliest' => '2025-01-01', 'latest' => '2025-12-31']], 1],
+            ['2025-01-01', ['date' => ['dateOnly' => true, 'earliest' => '2025-01-01', 'latest' => '2025-12-31']], 0],
+            ['2025-12-31', ['date' => ['dateOnly' => true, 'earliest' => '2025-01-01', 'latest' => '2025-12-31']], 0],
+            ['漢字漢字', ['format' => ['pattern' => '.{1,10}']], 0],
+            ["\u{1F600}\u{1F600}", ['format' => ['pattern' => '.{1,10}']], 0],
+        ];
+        $payload = [];
+        foreach ($cases as $case) {
+            $payload[] = ['value' => $case[0], 'rule' => $case[1], 'bad' => $case[2]];
+            $server = LayoutFieldConstraint::rejects($case[0], $case[1]);
+            $this->assertSame($case[2] === 1, $server !== null, 'server ' . $case[0]);
+        }
+        $dir = sys_get_temp_dir() . '/lbf-constraint-' . bin2hex(random_bytes(4));
+        mkdir($dir);
+        file_put_contents($dir . '/checker.js', LayoutFieldConstraint::checkerSource());
+        file_put_contents($dir . '/cases.json', json_encode($payload, JSON_UNESCAPED_UNICODE));
+        $js = <<<'JS'
+const fs = require('fs');
+const src = fs.readFileSync(process.argv[2] + '/checker.js', 'utf8');
+const cases = JSON.parse(fs.readFileSync(process.argv[2] + '/cases.json', 'utf8'));
+eval(src);
+let failed = 0;
+for (const c of cases) {
+  const bad = lbfConstraintBad(c.value, c.rule, 1, '2026-12-29') ? 1 : 0;
+  if (bad !== c.bad) {
+    failed++;
+    console.log('MISMATCH ' + JSON.stringify(c.value) + ' got ' + bad + ' want ' + c.bad);
+  }
+}
+process.exit(failed === 0 ? 0 : 1);
+JS;
+        file_put_contents($dir . '/run.js', $js);
+        exec(escapeshellarg($node) . ' ' . escapeshellarg($dir . '/run.js') . ' ' . escapeshellarg($dir) . ' 2>&1', $out, $code);
+        foreach (['checker.js', 'cases.json', 'run.js'] as $file) {
+            unlink($dir . '/' . $file);
+        }
+        rmdir($dir);
+        $this->assertSame(0, $code, implode("\n", $out));
+    }
+
+    public function testRejectedNewFormInputIsKeptForRedisplayOnly(): void
+    {
+        $save = (string) file_get_contents(dirname(__DIR__, 5) . '/interface/forms/LBF/new.php');
+        $this->assertSame(3, substr_count($save, '$rememberRejected();'));
+        $this->assertStringContainsString('array_key_exists($field_id, $redisplayOnlyValues)', $save);
+        $this->assertStringNotContainsString('$postedNewFormValues[$fieldKey] = $redisplayOnlyValues', $save);
+    }
+
+    public function testExtraFieldPanelStaysInsideTheViewport(): void
+    {
+        $node = trim((string) shell_exec('command -v node'));
+        if ($node === '') {
+            $this->markTestSkipped('node is not installed');
+        }
+        $panel = dirname(__DIR__, 5) . '/library/js/layout_ext_panel.js';
+        $js = <<<'JS'
+const fs = require('fs');
+eval(fs.readFileSync(process.argv[2], 'utf8'));
+function place(viewportWidth, viewH, barBottom) {
+  global.window = {innerHeight: viewH, pageXOffset: 0, pageYOffset: 0};
+  global.document = {
+    documentElement: {scrollLeft: 0, scrollTop: 0},
+    querySelector: () => barBottom === null ? null : {getBoundingClientRect: () => ({bottom: barBottom})},
+  };
+  const panel = {style: {}, offsetWidth: 0, offsetHeight: 200};
+  const anchor = {offsetHeight: 10};
+  const placed = oeLayoutExtPlace(panel, anchor, viewportWidth, () => 0);
+  return {width: panel.style.width, maxWidth: panel.style.maxWidth, maxHeight: panel.style.maxHeight, y: placed.y};
+}
+const narrow = place(200, 800, null);
+const wide = place(900, 800, null);
+const short = place(600, 180, 80);
+const tall = place(600, 800, null);
+const result = {narrow, wide, short, tall};
+console.log(JSON.stringify(result));
+JS;
+        $file = tempnam(sys_get_temp_dir(), 'panel');
+        file_put_contents($file, $js);
+        exec(escapeshellarg($node) . ' ' . escapeshellarg($file) . ' ' . escapeshellarg($panel) . ' 2>&1', $out, $code);
+        unlink($file);
+        $this->assertSame(0, $code, implode("\n", $out));
+        $result = json_decode(implode("\n", $out), true);
+        $this->assertIsArray($result);
+        $this->assertSame('200px', $result['narrow']['width']);
+        $this->assertSame('200px', $result['narrow']['maxWidth']);
+        $this->assertSame('750px', $result['wide']['width']);
+        $this->assertSame('84px', $result['short']['maxHeight']);
+        $this->assertSame('784px', $result['tall']['maxHeight']);
+    }
 }

@@ -69,6 +69,8 @@ $pprow = [];
 $alertmsg = '';
 $postedNewFormValues = [];
 $postedChartValues = [];
+// Submitted text of refused fields, shown again for correction. Never saved.
+$redisplayOnlyValues = [];
 
 /**
  * After a refused clinical field, show the fee sheet lines that were posted
@@ -343,6 +345,8 @@ if (
     $postedNewFormValues = [];
     $deferredNewFormWrites = [];
     $postedChartValues = [];
+    // Submitted text of refused fields, shown again for correction. Never saved.
+    $redisplayOnlyValues = [];
 
     $my_form_id = $formid ?: $newid;
 
@@ -392,6 +396,15 @@ if (
             continue; // skip static text fields
         }
         $fieldKey = is_string($field_id) ? $field_id : '';
+        $rememberRejected = static function () use (&$redisplayOnlyValues, $fieldKey): void {
+            if ($fieldKey === '') {
+                return;
+            }
+            $posted = \OpenEMR\Common\Http\CurrentRequest::get()->request->all()['form_' . $fieldKey] ?? null;
+            if (is_scalar($posted)) {
+                $redisplayOnlyValues[$fieldKey] = trim((string) $posted);
+            }
+        };
         $layoutRule = $fieldKey !== '' ? ($layoutRules['form_' . $fieldKey] ?? null) : null;
         if (($data_type === 4 || $data_type === '4') && is_array($layoutRule)) {
             $postedDate = \OpenEMR\Common\Http\CurrentRequest::get()->request->all()['form_' . $fieldKey] ?? null;
@@ -411,6 +424,7 @@ if (
                 } elseif (!str_contains($alertmsg, $skippedRule)) {
                     $alertmsg .= ' ' . $skippedRule;
                 }
+                $rememberRejected();
                 continue;
             }
         }
@@ -424,6 +438,7 @@ if (
             } elseif (!str_contains($alertmsg, $skippedRule)) {
                 $alertmsg .= ' ' . $skippedRule;
             }
+            $rememberRejected();
             continue;
         }
         if (is_array($layoutRule) && is_scalar($value)) {
@@ -466,6 +481,7 @@ if (
                 } elseif (!str_contains($alertmsg, $skippedRule)) {
                     $alertmsg .= ' ' . $skippedRule;
                 }
+                $rememberRejected();
                 continue;
             }
             $editOptions = is_string($frow['edit_options'] ?? null) ? $frow['edit_options'] : '';
@@ -1399,7 +1415,10 @@ if (
                         }
                     } else {
                         $currvalue = lbf_current_value($frow, $formid, (!empty($is_lbf)) ? 0 : $encounter);
-                        if (!$formid && ($layoutRuleRejected ?? false) === true && is_string($field_id) && array_key_exists($field_id, $postedNewFormValues)) {
+                        if (!$formid && ($layoutRuleRejected ?? false) === true && is_string($field_id) && array_key_exists($field_id, $redisplayOnlyValues)) {
+                            $currvalue = $redisplayOnlyValues[$field_id];
+                            $keptPosted = true;
+                        } elseif (!$formid && ($layoutRuleRejected ?? false) === true && is_string($field_id) && array_key_exists($field_id, $postedNewFormValues)) {
                             $currvalue = $postedNewFormValues[$field_id];
                             $keptPosted = true;
                         } elseif (!$formid && ($layoutRuleRejected ?? false) === true && is_string($field_id) && $currvalue !== false && array_key_exists($field_id, $postedChartValues)) {

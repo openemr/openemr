@@ -9,7 +9,8 @@
  */
 
 function oeLayoutExtPlace(panel, anchor, viewportWidth, topOf) {
-    var width = viewportWidth < 240 ? 240 : viewportWidth;
+    // Never widen the panel past the viewport. A floor of 240px pushed it off a narrow screen.
+    var width = viewportWidth;
     panel.style.width = Math.min(750, width) + 'px';
     panel.style.maxWidth = width + 'px';
     panel.style.boxSizing = 'border-box';
@@ -27,7 +28,8 @@ function oeLayoutExtPlace(panel, anchor, viewportWidth, topOf) {
     if (bar) {
         clearance = Math.max(8, Math.round(bar.getBoundingClientRect().bottom) + 8);
     }
-    var available = Math.max(120, viewH - clearance - 8);
+    // Keep the height inside the space below the toolbar, even when that space is under 120px.
+    var available = Math.max(0, viewH - clearance - 8);
     panel.style.maxHeight = available + 'px';
     var panelH = panel.offsetHeight || 200;
     if (y + panelH > scrollY + viewH - 8) {

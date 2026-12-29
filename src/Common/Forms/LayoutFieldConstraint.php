@@ -25,7 +25,7 @@ final class LayoutFieldConstraint
      * A consecutive dot is not an address, and a trailing newline is not the end of it.
      * The server uses Unicode whitespace, matching the browser.
      */
-    private const EMAIL_BODY = '^(?:[^\\s@.]+(?:\\.[^\\s@.]+)*)@(?:[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?\\.)+[A-Za-z]{2,}$';
+    private const EMAIL_BODY = '^(?:(?:(?!\s)[A-Za-z0-9\\x{007F}-\\x{FFFF}!#$%&\'*+\\/=?^_`{|}~-])+(?:\\.(?:(?!\s)[A-Za-z0-9\\x{007F}-\\x{FFFF}!#$%&\'*+\\/=?^_`{|}~-])+)*)@(?:[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?\\.)+[A-Za-z]{2,}$';
 
     /**
      * The names rule was stored with a class that includes the characters
@@ -78,7 +78,7 @@ final class LayoutFieldConstraint
             return 'email';
         }
 
-        if (self::enabled($rule['url'] ?? null) && !self::isUrl($value)) {
+        if (self::enabled($rule['url'] ?? null) && !self::isUrl($value, $rule['url'])) {
             return 'url';
         }
 
@@ -98,6 +98,11 @@ final class LayoutFieldConstraint
                     } catch (PcreException) {
                         $patternValue = $value;
                     }
+                }
+                // u mode makes PCRE \s match Unicode spaces. Rewrite \s and \S to ASCII first,
+                // the same way the browser checker does, unless this is the stock names rule.
+                if (self::repairPattern($pattern) !== self::NAMES_PATTERN && $pattern !== "[A-Za-z]+(?:[ '-][A-Za-z]+)*") {
+                    $pattern = self::asciiSpace($pattern);
                 }
                 $pattern = self::anchored($pattern);
                 if (!self::matches($pattern, $patternValue, self::patternFlags($format['flags'] ?? null))) {
@@ -167,8 +172,11 @@ final class LayoutFieldConstraint
             }
         }
 
-        if (self::enabled($rule['date'] ?? null) && self::calendarDay($value, !self::dateOnly($rule['date']), $dateFormat) === null) {
-            return 'date';
+        if (self::enabled($rule['date'] ?? null)) {
+            $day = self::calendarDay($value, !self::dateOnly($rule['date']), $dateFormat);
+            if ($day === null || !self::withinDateBounds($day, $rule['date'], $dateFormat)) {
+                return 'date';
+            }
         }
 
         if (self::enabled($rule['luhn'] ?? null) && !self::luhn($value)) {
@@ -329,10 +337,10 @@ function lbfApplyLayoutConstraints(f) {
 }
 function lbfConstraintBad(v, rule, dateFormat, today) {
     var bad = false;
-    if (rule.email && !/^(?:[^\s@.]+(?:\.[^\s@.]+)*)@(?:[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?\.)+[A-Za-z]{2,}$/.test(v)) {
+    if (rule.email && !/^(?:(?:(?!\s)[A-Za-z0-9\u007F-\uFFFF!#$%&'*+\/=?^_`{|}~-])+(?:\.(?:(?!\s)[A-Za-z0-9\u007F-\uFFFF!#$%&'*+\/=?^_`{|}~-])+)*)@(?:[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?\.)+[A-Za-z]{2,}$/.test(v)) {
         bad = true;
     }
-    if (rule.url && !lbfUrl(v)) {
+    if (rule.url && !lbfUrl(v, rule.url)) {
         bad = true;
     }
     var format = rule.format;
@@ -348,6 +356,7 @@ function lbfConstraintBad(v, rule, dateFormat, today) {
                 flags += flag;
             }
         }
+        flags += 'u';
         var body = format.pattern;
         if (body === "[a-zA-z]+([ '-\\s][a-zA-Z]+)*") {
             body = "[A-Za-z]+(?:[ '\\s-][A-Za-z]+)*";
@@ -401,7 +410,14 @@ function lbfConstraintBad(v, rule, dateFormat, today) {
         var day = lbfConstraintDay(v, allowTime, dateFormat);
         if (day === '') {
             bad = true;
-        } else if (rule.pastDate || rule.futureDate) {
+        } else if (rule.date && typeof rule.date === 'object') {
+            var earliest = typeof rule.date.earliest === 'string' ? lbfConstraintDay(rule.date.earliest, true, dateFormat) : '';
+            var latest = typeof rule.date.latest === 'string' ? lbfConstraintDay(rule.date.latest, true, dateFormat) : '';
+            if ((earliest !== '' && day < earliest) || (latest !== '' && day > latest)) {
+                bad = true;
+            }
+        }
+        if (!bad && day !== '' && (rule.pastDate || rule.futureDate)) {
             today = typeof today === 'string' ? today : '';
             if (rule.pastDate) {
                 if (rule.pastDate.onlyYear === true ? day.slice(0, 4) >= today.slice(0, 4) : day >= today) {
@@ -451,7 +467,7 @@ function lbfAsciiSpace(body) {
 function lbfTrim(text) {
     return String(text).replace(/^[ \t\n\r\0\x0B]+|[ \t\n\r\0\x0B]+$/g, '');
 }
-function lbfUrl(value) {
+function lbfUrl(value, rule) {
     var host = '(?:[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?\\.)*'
         + '[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?';
     var ipv6 = '\\[(?:[0-9A-Fa-f:.]*[0-9A-Fa-f][0-9A-Fa-f:.]*:[0-9A-Fa-f:.]*'
@@ -464,10 +480,29 @@ function lbfUrl(value) {
         return false;
     }
     if (match[2] == null) {
-        return true;
+        return lbfSchemeAllowed(value, rule);
     }
     var port = Number(match[2]);
-    return port >= 1 && port <= 65535 && match[2] === String(port);
+    if (!(port >= 1 && port <= 65535 && match[2] === String(port))) {
+        return false;
+    }
+    return lbfSchemeAllowed(value, rule);
+}
+function lbfSchemeAllowed(value, rule) {
+    var schemes = ['http', 'https'];
+    if (rule && typeof rule === 'object' && rule.schemes && typeof rule.schemes.length === 'number') {
+        schemes = [];
+        for (var si = 0; si < rule.schemes.length; si++) {
+            if (typeof rule.schemes[si] === 'string' && rule.schemes[si] !== '') {
+                schemes.push(rule.schemes[si].toLowerCase());
+            }
+        }
+    }
+    var cut = value.indexOf('://');
+    if (cut < 0) {
+        return false;
+    }
+    return schemes.indexOf(value.slice(0, cut).toLowerCase()) >= 0;
 }
 function lbfConstraintDay(text, allowTime, dateFormat) {
     text = lbfTrim(text);
@@ -529,6 +564,40 @@ function lbfLuhn(value) {
     return sum % 10 === 0;
 }
 JS;
+    }
+
+    /**
+     * Replace \\s and \\S with ASCII whitespace, including inside a character class.
+     */
+    private static function asciiSpace(string $body): string
+    {
+        $space = '\\t\\n\\v\\f\\r ';
+        $other = '\\x00-\\x08\\x0E-\\x1F\\x21-\\x{10FFFF}';
+        $out = '';
+        $inClass = false;
+        $len = strlen($body);
+        for ($i = 0; $i < $len; $i++) {
+            $ch = $body[$i];
+            if ($ch === '\\' && $i + 1 < $len) {
+                $next = $body[++$i];
+                if ($next === 's') {
+                    $out .= $inClass ? $space : '[' . $space . ']';
+                } elseif ($next === 'S') {
+                    $out .= $inClass ? $other : '[^' . $space . ']';
+                } else {
+                    $out .= $ch . $next;
+                }
+                continue;
+            }
+            if ($ch === '[') {
+                $inClass = true;
+            } elseif ($ch === ']') {
+                $inClass = false;
+            }
+            $out .= $ch;
+        }
+
+        return $out;
     }
 
     private static function matches(string $pattern, string $value, string $flags = ''): bool
@@ -602,7 +671,7 @@ JS;
     private static function patternFlags(mixed $flags): string
     {
         if (!is_string($flags)) {
-            return '';
+            return 'u';
         }
 
         $unique = [];
@@ -611,6 +680,9 @@ JS;
                 $unique[$flag] = true;
             }
         }
+
+        // Unicode mode counts code points, matching the browser's u flag.
+        $unique['u'] = true;
 
         return implode('', array_keys($unique));
     }
@@ -673,7 +745,7 @@ JS;
         return [(int) $first, (int) $second, (int) $third];
     }
 
-    private static function isUrl(string $value): bool
+    private static function isUrl(string $value, mixed $rule = true): bool
     {
         try {
             $matched = Preg::isMatch(
@@ -694,14 +766,70 @@ JS;
         }
         $port = $match['port'] ?? null;
         if (!is_string($port) || $port === '') {
-            return true;
+            return self::schemeAllowed($value, $rule);
         }
         if (!ctype_digit($port)) {
             return false;
         }
         $number = (int) $port;
+        if (!($number >= 1 && $number <= 65535 && (string) $number === $port)) {
+            return false;
+        }
 
-        return $number >= 1 && $number <= 65535 && (string) $number === $port;
+        return self::schemeAllowed($value, $rule);
+    }
+
+    /**
+     * Stock URL rules are true and keep http and https. A saved schemes list replaces that default.
+     */
+    private static function schemeAllowed(string $value, mixed $rule): bool
+    {
+        $schemes = ['http', 'https'];
+        if (is_array($rule) && isset($rule['schemes']) && is_array($rule['schemes'])) {
+            $schemes = [];
+            foreach ($rule['schemes'] as $scheme) {
+                if (is_string($scheme) && $scheme !== '') {
+                    $schemes[] = strtolower($scheme);
+                }
+            }
+        }
+        $cut = strpos($value, '://');
+        if ($cut === false) {
+            return false;
+        }
+
+        return in_array(strtolower(substr($value, 0, $cut)), $schemes, true);
+    }
+
+    /**
+     * Saved earliest and latest bounds are inclusive. A bound that is not a day is ignored.
+     */
+    private static function withinDateBounds(string $day, mixed $rule, int $dateFormat): bool
+    {
+        if (!is_array($rule)) {
+            return true;
+        }
+        foreach (['earliest' => -1, 'latest' => 1] as $key => $side) {
+            $bound = $rule[$key] ?? null;
+            if (!is_string($bound) || trim($bound) === '') {
+                continue;
+            }
+            $boundDay = self::calendarDay(trim($bound), true, $dateFormat);
+            if ($boundDay === null) {
+                $boundDay = self::calendarDay(trim($bound), true, 1);
+            }
+            if ($boundDay === null) {
+                continue;
+            }
+            if ($side < 0 && $day < $boundDay) {
+                return false;
+            }
+            if ($side > 0 && $day > $boundDay) {
+                return false;
+            }
+        }
+
+        return true;
     }
 
     private static function isEmail(string $value): bool
