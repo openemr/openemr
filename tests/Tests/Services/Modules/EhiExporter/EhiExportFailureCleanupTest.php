@@ -1,0 +1,346 @@
+<?php
+
+/**
+ * A failed EHI export task is saved as failed and leaves no exported patient
+ * data in the server's temporary directories.
+ *
+ * @package   OpenEMR
+ * @link      https://www.open-emr.org
+ * @author    Michael A. Smith <michael@opencoreemr.com>
+ * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+ */
+
+declare(strict_types=1);
+
+namespace OpenEMR\Tests\Services\Modules\EhiExporter;
+
+use Composer\Autoload\ClassLoader;
+use OpenEMR\Common\Database\QueryUtils;
+use OpenEMR\Common\Session\SessionWrapperFactory;
+use OpenEMR\Core\OEGlobalsBag;
+use OpenEMR\Modules\EhiExporter\Bootstrap;
+use OpenEMR\Modules\EhiExporter\Models\EhiExportJob;
+use OpenEMR\Modules\EhiExporter\Models\EhiExportJobTask;
+use OpenEMR\Modules\EhiExporter\Services\EhiExporter;
+use OpenEMR\Services\Utils\SQLUpgradeService;
+use OpenEMR\Tests\Fixtures\FixtureManager;
+use PHPUnit\Framework\TestCase;
+use Psr\Log\NullLogger;
+use Symfony\Component\EventDispatcher\EventDispatcher;
+use Symfony\Component\Filesystem\Exception\IOException;
+use Symfony\Component\Filesystem\Filesystem;
+use Symfony\Component\Finder\Finder;
+use Twig\Environment;
+use Twig\Loader\ArrayLoader;
+
+final class EhiExportFailureCleanupTest extends TestCase
+{
+    private const MODULE_DIR = '/interface/modules/custom_modules/oe-module-ehi-exporter';
+
+    private const DOCUMENT_CATEGORY = 'EHI Export Zip File';
+
+    private const HIDDEN_CATEGORY = 'EHI Export Zip File (hidden by a test)';
+
+    /** Children first, so they can be dropped in this order. */
+    private const MODULE_TABLES = ['ehi_export_job_task_patients', 'ehi_export_job_tasks', 'ehi_export_job_patients', 'ehi_export_job'];
+
+    /** @var list<string> the tables setUpBeforeClass() created */
+    private static array $createdTables = [];
+
+    /**
+     * What table.sql's category insert changes, or null if the category was already there.
+     *
+     * @var array{rght: int, seq: int}|null
+     */
+    private static ?array $categoryState = null;
+
+    private FixtureManager $fixtures;
+
+    private Filesystem $filesystem;
+
+    private string $zipDir;
+
+    private string $priorZipDir;
+
+    private mixed $priorAuthUserId;
+
+    /** @var list<string> */
+    private array $priorWorkingDirs;
+
+    /** @var list<int> */
+    private array $jobIds = [];
+
+    private int $pid;
+
+    public static function setUpBeforeClass(): void
+    {
+        parent::setUpBeforeClass();
+        $loaders = ClassLoader::getRegisteredLoaders();
+        $loader = reset($loaders);
+        self::assertInstanceOf(ClassLoader::class, $loader);
+        $loader->addPsr4('OpenEMR\\Modules\\EhiExporter\\', self::root() . self::MODULE_DIR . '/src/');
+
+        // table.sql is what installing the module runs, and every statement in it is guarded.
+        $missing = array_values(array_filter(self::MODULE_TABLES, static fn(string $table): bool => !QueryUtils::existsTable($table)));
+        if ($missing === []) {
+            return;
+        }
+        if (self::countCategories() === 0) {
+            self::$categoryState = [
+                'rght' => self::fetchInt('SELECT `rght` AS `n` FROM `categories` WHERE `name` = ?', ['Categories']),
+                'seq' => self::fetchInt('SELECT `id` AS `n` FROM `categories_seq`'),
+            ];
+        }
+        self::$createdTables = $missing;
+
+        $install = new SQLUpgradeService();
+        $install->setRenderOutputToScreen(false);
+        $install->setThrowExceptionOnError(true);
+        $install->upgradeFromSqlFile('table.sql', self::root() . self::MODULE_DIR);
+        QueryUtils::clearSchemaCache();
+    }
+
+    public static function tearDownAfterClass(): void
+    {
+        foreach (self::$createdTables as $table) {
+            QueryUtils::sqlStatementThrowException('DROP TABLE IF EXISTS ' . QueryUtils::escapeTableName($table));
+        }
+        self::$createdTables = [];
+        QueryUtils::clearSchemaCache();
+
+        $state = self::$categoryState;
+        if ($state !== null) {
+            QueryUtils::sqlStatementThrowException('DELETE FROM `categories` WHERE `name` = ?', [self::DOCUMENT_CATEGORY]);
+            QueryUtils::sqlStatementThrowException('UPDATE `categories` SET `rght` = ? WHERE `name` = ?', [$state['rght'], 'Categories']);
+            QueryUtils::sqlStatementThrowException('UPDATE `categories_seq` SET `id` = ?', [$state['seq']]);
+        }
+        self::$categoryState = null;
+        parent::tearDownAfterClass();
+    }
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->filesystem = new Filesystem();
+        $this->priorWorkingDirs = self::workingDirs();
+
+        $globals = OEGlobalsBag::getInstance();
+        $this->priorZipDir = $globals->getString('temporary_files_dir');
+        $this->zipDir = sys_get_temp_dir() . '/' . uniqid('ehi_failure_test_', true);
+        $this->filesystem->mkdir($this->zipDir);
+        $globals->set('temporary_files_dir', $this->zipDir);
+
+        $session = SessionWrapperFactory::getInstance()->getActiveSession();
+        $this->priorAuthUserId = $session->get('authUserID');
+        $session->set('authUserID', self::fetchInt('SELECT MIN(`id`) AS `n` FROM `users`'));
+
+        $this->fixtures = new FixtureManager();
+        $this->fixtures->installPatientFixtures();
+        $this->pid = self::fetchInt(
+            'SELECT MIN(`pid`) AS `n` FROM `patient_data` WHERE `pubpid` LIKE ?',
+            [FixtureManager::PATIENT_FIXTURE_PUBPID_PREFIX . '%'],
+        );
+    }
+
+    protected function tearDown(): void
+    {
+        QueryUtils::sqlStatementThrowException(
+            'UPDATE `categories` SET `name` = ? WHERE `name` = ?',
+            [self::DOCUMENT_CATEGORY, self::HIDDEN_CATEGORY],
+        );
+        foreach ($this->jobIds as $jobId) {
+            $this->deleteJob($jobId);
+        }
+        $this->fixtures->removePatientFixtures();
+
+        $session = SessionWrapperFactory::getInstance()->getActiveSession();
+        if ($this->priorAuthUserId === null) {
+            $session->remove('authUserID');
+        } else {
+            $session->set('authUserID', $this->priorAuthUserId);
+        }
+        OEGlobalsBag::getInstance()->set('temporary_files_dir', $this->priorZipDir);
+        $this->filesystem->remove([$this->zipDir, ...$this->newWorkingDirs()]);
+        parent::tearDown();
+    }
+
+    public function testTaskFailsCleanlyWhenItsDocumentCannotBeSaved(): void
+    {
+        $this->hideDocumentCategory();
+        $exporter = $this->exporter();
+
+        $task = $exporter->runExportTask($this->createTask($exporter));
+
+        $this->assertSavedAsFailed($task);
+        $this->assertNoExportedDataIsLeft();
+    }
+
+    public function testTaskFailsCleanlyWhenItsZipCannotBeCompleted(): void
+    {
+        // Without the README template the export stops after the patient data is in the open archive. With this
+        // setting off, the exception keeps the archive object alive until after the export has cleaned up.
+        $priorIgnoreArgs = ini_set('zend.exception_ignore_args', '0');
+        $this->assertIsString($priorIgnoreArgs);
+        $exporter = $this->exporter(twig: new Environment(new ArrayLoader()));
+        try {
+            $task = $exporter->runExportTask($this->createTask($exporter));
+        } finally {
+            ini_set('zend.exception_ignore_args', $priorIgnoreArgs);
+        }
+
+        $this->assertSavedAsFailed($task);
+        $this->assertNoExportedDataIsLeft();
+    }
+
+    public function testRetryOfAFailedTaskCompletesAndClearsTheError(): void
+    {
+        $this->hideDocumentCategory();
+        $exporter = $this->exporter();
+        $taskId = $this->createTask($exporter);
+        $this->assertSavedAsFailed($exporter->runExportTask($taskId));
+        $this->showDocumentCategory();
+
+        $task = $exporter->runExportTask($taskId);
+
+        $this->assertSame('completed', $task->getStatus());
+        $this->assertSame(['status' => 'completed', 'error_message' => null], $this->savedTask($taskId));
+        $this->assertNoExportedDataIsLeft();
+    }
+
+    public function testCompletedTaskStaysCompletedWhenCleanupFails(): void
+    {
+        $filesystem = $this->createStub(Filesystem::class);
+        $filesystem->method('remove')->willThrowException(new IOException('Cannot remove'));
+        $exporter = $this->exporter(filesystem: $filesystem);
+        $taskId = $this->createTask($exporter);
+
+        $task = $exporter->runExportTask($taskId);
+
+        $this->assertSame('completed', $task->getStatus());
+        $this->assertSame(['status' => 'completed', 'error_message' => null], $this->savedTask($taskId));
+    }
+
+    private function exporter(?Environment $twig = null, ?Filesystem $filesystem = null): EhiExporter
+    {
+        return new EhiExporter(
+            self::root() . '/Documentation/EHI_Export',
+            $twig ?? (new Bootstrap(new EventDispatcher()))->getTwig(),
+            new NullLogger(),
+            $filesystem ?? $this->filesystem,
+        );
+    }
+
+    private function createTask(EhiExporter $exporter): int
+    {
+        $job = $exporter->createExportPatientJob($this->pid, false, 500);
+        $this->assertInstanceOf(EhiExportJob::class, $job);
+        $jobId = $job->getId();
+        $this->assertIsInt($jobId);
+        $this->jobIds[] = $jobId;
+        return self::fetchInt('SELECT `ehi_task_id` AS `n` FROM `ehi_export_job_tasks` WHERE `ehi_export_job_id` = ?', [$jobId]);
+    }
+
+    private function hideDocumentCategory(): void
+    {
+        $this->assertGreaterThan(0, self::countCategories());
+        QueryUtils::sqlStatementThrowException(
+            'UPDATE `categories` SET `name` = ? WHERE `name` = ?',
+            [self::HIDDEN_CATEGORY, self::DOCUMENT_CATEGORY],
+        );
+    }
+
+    private function showDocumentCategory(): void
+    {
+        QueryUtils::sqlStatementThrowException(
+            'UPDATE `categories` SET `name` = ? WHERE `name` = ?',
+            [self::DOCUMENT_CATEGORY, self::HIDDEN_CATEGORY],
+        );
+    }
+
+    private function assertSavedAsFailed(EhiExportJobTask $task): void
+    {
+        $this->assertSame('failed', $task->getStatus());
+        $this->assertIsString($task->error_message);
+        $this->assertNotSame('', $task->error_message);
+        $taskId = $task->getId();
+        $this->assertIsInt($taskId);
+        $this->assertSame(['status' => 'failed', 'error_message' => $task->error_message], $this->savedTask($taskId));
+    }
+
+    private function assertNoExportedDataIsLeft(): void
+    {
+        $zips = array_keys(iterator_to_array((new Finder())->in($this->zipDir)));
+        $this->assertSame([], $zips, 'The export left its ZIP behind.');
+        $this->assertSame([], $this->newWorkingDirs(), 'The export left its working directory behind.');
+    }
+
+    /**
+     * @return array<mixed>
+     */
+    private function savedTask(int $taskId): array
+    {
+        $rows = QueryUtils::fetchRecords('SELECT `status`, `error_message` FROM `ehi_export_job_tasks` WHERE `ehi_task_id` = ?', [$taskId]);
+        $this->assertCount(1, $rows);
+        return $rows[0];
+    }
+
+    private function deleteJob(int $jobId): void
+    {
+        $documentIds = QueryUtils::fetchTableColumn(
+            'SELECT `export_document_id` FROM `ehi_export_job_tasks` WHERE `ehi_export_job_id` = ? AND `export_document_id` IS NOT NULL',
+            'export_document_id',
+            [$jobId],
+        );
+        QueryUtils::sqlStatementThrowException('DELETE FROM `ehi_export_job_tasks` WHERE `ehi_export_job_id` = ?', [$jobId]);
+        QueryUtils::sqlStatementThrowException('DELETE FROM `ehi_export_job` WHERE `ehi_export_job_id` = ?', [$jobId]);
+        foreach ($documentIds as $documentId) {
+            $url = QueryUtils::fetchSingleValue('SELECT `url` FROM `documents` WHERE `id` = ?', 'url', [$documentId]);
+            $this->assertIsString($url);
+            $file = str_replace('file://', '', $url);
+            $this->filesystem->remove($file);
+            if (!(new Finder())->in(dirname($file))->hasResults()) {
+                $this->filesystem->remove(dirname($file));
+            }
+            QueryUtils::sqlStatementThrowException('DELETE FROM `categories_to_documents` WHERE `document_id` = ?', [$documentId]);
+            QueryUtils::sqlStatementThrowException('DELETE FROM `documents` WHERE `id` = ?', [$documentId]);
+        }
+    }
+
+    /**
+     * @return list<string>
+     */
+    private function newWorkingDirs(): array
+    {
+        return array_values(array_diff(self::workingDirs(), $this->priorWorkingDirs));
+    }
+
+    /**
+     * @return list<string>
+     */
+    private static function workingDirs(): array
+    {
+        $found = (new Finder())->in(sys_get_temp_dir())->depth(0)->name('ehi-export-*')->ignoreUnreadableDirs();
+        return array_map(strval(...), array_keys(iterator_to_array($found)));
+    }
+
+    private static function countCategories(): int
+    {
+        return self::fetchInt('SELECT COUNT(*) AS `n` FROM `categories` WHERE `name` = ?', [self::DOCUMENT_CATEGORY]);
+    }
+
+    /**
+     * @param list<int|string> $binds
+     */
+    private static function fetchInt(string $sql, array $binds = []): int
+    {
+        $value = QueryUtils::fetchSingleValue($sql, 'n', $binds);
+        self::assertIsNumeric($value);
+        return (int) $value;
+    }
+
+    private static function root(): string
+    {
+        return dirname(__DIR__, 5);
+    }
+}

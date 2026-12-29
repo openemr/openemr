@@ -80,6 +80,11 @@ class ExportState
         return $this->tempDir;
     }
 
+    public function hasTempSysDir(): bool
+    {
+        return isset($this->tempDir);
+    }
+
     public function getJobTask()
     {
         return $this->jobTask;
@@ -94,7 +99,7 @@ class ExportState
         $this->logger->debug("Adding export result table ", ['table' => $tableName, 'count' => $recordCount]);
     }
 
-    public function getExportResult()
+    public function getExportResult(): Models\ExportResult
     {
         return $this->result;
     }

@@ -42,6 +42,8 @@ use OpenEMR\Modules\EhiExporter\TableDefinitions\ExportTrackAnythingFormTableDef
 use OpenEMR\Services\DocumentService;
 use Psr\Log\LoggerInterface;
 use Ramsey\Uuid\Rfc4122\UuidV4;
+use Symfony\Component\Filesystem\Exception\IOException;
+use Symfony\Component\Filesystem\Filesystem;
 use Symfony\Component\HttpFoundation\Session\Session;
 use Twig\Environment;
 
@@ -86,8 +88,12 @@ class EhiExporter
 
     private ?Session $session = null;
 
-    public function __construct(private readonly string $xmlConfigPath, private Environment $twig, ?LoggerInterface $logger = null)
-    {
+    public function __construct(
+        private readonly string $xmlConfigPath,
+        private Environment $twig,
+        ?LoggerInterface $logger = null,
+        private readonly Filesystem $filesystem = new Filesystem(),
+    ) {
         $this->logger = $logger ?? ServiceContainer::getLogger();
         $this->taskService = new EhiExportJobTaskService();
         $this->jobService = new EhiExportJobService();
@@ -337,16 +343,21 @@ class EhiExporter
         return $tasks;
     }
 
-    private function processJobTask(EhiExportJobTask $jobTask)
+    private function processJobTask(EhiExportJobTask $jobTask): EhiExportJobTask
     {
         $updatedJobTask = $jobTask;
         try {
-            $updatedJobTask = $this->exportBreadthAlgorithm($jobTask);
+            $updatedJobTask = $this->exportJobTask($jobTask);
             $updatedJobTask->setStatus("completed"); // we've finished the task
             $updatedJobTask = $this->taskService->update($updatedJobTask);
         } catch (\Throwable $exception) {
+            $this->logger->error('EhiExporter: Export task {taskId} failed', [
+                'taskId' => $updatedJobTask->getId(),
+                'exception' => $exception,
+            ]);
             $updatedJobTask->error_message = $exception->getMessage();
             $updatedJobTask->setStatus('failed');
+            $updatedJobTask = $this->taskService->update($updatedJobTask);
         }
         return $updatedJobTask;
     }
@@ -360,14 +371,24 @@ class EhiExporter
         return XmlUtils::loadString($contents);
     }
 
-    private function exportBreadthAlgorithm(EhiExportJobTask $jobTask): EhiExportJobTask
+    private function exportJobTask(EhiExportJobTask $jobTask): EhiExportJobTask
     {
-        $patientPids = $jobTask->getPatientIds();
         $xmlTableStructure = $this->getXmlNode($this->xmlConfigPath . DIRECTORY_SEPARATOR . 'docs' . DIRECTORY_SEPARATOR . 'openemr.openemr.xml');
         $xmlMetaStructure = $this->getXmlNode($this->xmlConfigPath . DIRECTORY_SEPARATOR . 'schemaspy'
             . DIRECTORY_SEPARATOR . 'schemas' . DIRECTORY_SEPARATOR . 'openemr.meta.xml');
         $exportState = new Models\ExportState($this->logger, $xmlTableStructure, $xmlMetaStructure, $jobTask);
+        try {
+            return $this->exportBreadthAlgorithm($jobTask, $exportState);
+        } finally {
+            if ($exportState->hasTempSysDir()) {
+                $this->removeTemporaryPath($exportState->getTempSysDir());
+            }
+        }
+    }
 
+    private function exportBreadthAlgorithm(EhiExportJobTask $jobTask, ExportState $exportState): EhiExportJobTask
+    {
+        $patientPids = $jobTask->getPatientIds();
         $pidKey = new Models\ExportKeyDefinition();
         $pidKey->foreignKeyTable = "patient_data";
         $pidKey->foreignKeyColumn = "pid";
@@ -486,10 +507,8 @@ class EhiExporter
         return $jobTask;
     }
 
-    private function generateZipfile(EhiExportJobTask $jobTask, $exportedResult, ExportState $exportState): \Document
+    private function generateZipfile(EhiExportJobTask $jobTask, ExportResult $exportedResult, ExportState $exportState): \Document
     {
-        $zip = new \ZipArchive();
-
         $tempDir = OEGlobalsBag::getInstance()->getString('temporary_files_dir');
         if (!file_exists($tempDir)) {
             throw new \RuntimeException("Could not access globals temporary_files_dir location. Verify the property is set correctly and the webserver has write access to the location.");
@@ -497,54 +516,61 @@ class EhiExporter
 
         $zipName = uniqid('ehi-export-') . '.zip';
         $zipOutput = $tempDir . DIRECTORY_SEPARATOR . $zipName;
-        $openStatus = $zip->open($zipOutput, \ZipArchive::CREATE | \ZipArchive::OVERWRITE);
-        if ($openStatus == false) {
-            throw new \RuntimeException("Failed to open zip archive at location " . $zipOutput);
+        try {
+            $this->writeZipFile($jobTask, $exportedResult, $exportState, $zipOutput);
+            return $this->createDatabaseDocumentFromZip($jobTask, $zipOutput, $zipName);
+        } finally {
+            $this->removeTemporaryPath($zipOutput);
         }
-        foreach ($exportedResult->exportedTables as $result) {
-            if ($this->shouldExportAdditionalAssets($result->tableName)) {
-                $this->exportAdditionalAssets($zip, $result->tableName);
-            }
-            $taskResultContents = $this->getCsvFileContents($exportState, $result->tableName);
-            $addedToZip = $zip->addFromString($result->tableName . '.csv', $taskResultContents);
-            if (!$addedToZip) {
-                $this->logger->error("EhiExporter: Failed to add {tableName} to zip file", ['tableName' => $result->tableName]);
-                throw new \Exception("Failed to add " . $result->tableName . " to zip file");
-            }
-        }
-        if ($jobTask->ehiExportJob->include_patient_documents) {
-            $this->addPatientDocuments($exportState, $exportedResult, $zip, $jobTask->getPatientIds());
-        }
-        $this->addDocumentationReadme($zip);
-        $saved = $zip->close();
-        if (!$saved) {
-            $this->logger->error("EhiExporter: Failed to save zip file {zipName}", ['zipName' => $zipName]);
-            throw new \Exception("Failed to generate zip file for job " . $jobTask->ehi_task_id . " zip status is " . $zip->status);
-        }
-        unset($zip);
-        $document = $this->createDatabaseDocumentFromZip($jobTask, $zipOutput, $zipName);
-        // now we remove the zip file
-        if (!unlink($zipOutput)) {
-            $this->logger->error("EhiExporter: Failed to unlink EHI zip file {zipName}", ['zipName' => $zipOutput]);
-        }
-        $this->clearResultFilesForJob($jobTask, $exportState);
-        return $document;
     }
 
-    private function clearResultFilesForJob(EhiExportJobTask $jobTask, ExportState $state): void
+    private function writeZipFile(EhiExportJobTask $jobTask, ExportResult $exportedResult, ExportState $exportState, string $zipOutput): void
     {
-        $tempDir = $state->getTempSysDir();
-        // grab list of files in the directory
-        // unlink each file
-        $files = glob($tempDir . '/*'); // get all file names
-        if ($files === false) {
-            $this->logger->error("EhiExporter: Failed to retrieve file list from temporary directory {tempDir}", ['tempDir' => $tempDir]);
-            return;
+        $zip = new \ZipArchive();
+        $openStatus = $zip->open($zipOutput, \ZipArchive::CREATE | \ZipArchive::OVERWRITE);
+        if ($openStatus !== true) {
+            throw new \RuntimeException("Failed to open zip archive at location " . $zipOutput);
         }
-        foreach ($files as $file) { // iterate files
-            if (is_file($file)) {
-                unlink($file); // delete file
+        try {
+            foreach ($exportedResult->exportedTables as $result) {
+                if ($this->shouldExportAdditionalAssets($result->tableName)) {
+                    $this->exportAdditionalAssets($zip, $result->tableName);
+                }
+                $taskResultContents = $this->getCsvFileContents($exportState, $result->tableName);
+                $addedToZip = $zip->addFromString($result->tableName . '.csv', $taskResultContents);
+                if (!$addedToZip) {
+                    $this->logger->error("EhiExporter: Failed to add {tableName} to zip file", ['tableName' => $result->tableName]);
+                    throw new \Exception("Failed to add " . $result->tableName . " to zip file");
+                }
             }
+            if ($jobTask->ehiExportJob->include_patient_documents) {
+                $this->addPatientDocuments($exportState, $exportedResult, $zip, $jobTask->getPatientIds());
+            }
+            $this->addDocumentationReadme($zip);
+        } finally {
+            // PHP writes an archive that is still open to disk when it destroys the object, which on a
+            // failure can be after the caller has removed the file. Close it here so that can't happen.
+            $saved = $zip->close();
+        }
+        if (!$saved) {
+            $this->logger->error('EhiExporter: Failed to save zip file at {path}', ['path' => $zipOutput]);
+            throw new \Exception("Failed to generate zip file for job " . $jobTask->ehi_task_id . " zip status is " . $zip->status);
+        }
+    }
+
+    /**
+     * Removes a file or directory that holds exported patient data. A failure is logged, not thrown: it must not
+     * replace the error that ended the export, or fail an export whose document is already saved.
+     */
+    private function removeTemporaryPath(string $path): void
+    {
+        try {
+            $this->filesystem->remove($path);
+        } catch (IOException $exception) {
+            $this->logger->error('EhiExporter: Failed to remove temporary export data at {path}', [
+                'path' => $path,
+                'exception' => $exception,
+            ]);
         }
     }
 
@@ -850,6 +876,7 @@ class EhiExporter
             return $task;
         }
         $task->setStatus('processing');
+        $task->error_message = null; // a retry starts without the last attempt's error
         $updatedTask  = $this->taskService->update($task);
         return $this->processJobTask($updatedTask);
     }
