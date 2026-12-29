@@ -27,18 +27,24 @@ final class PhiAccessDisclosureService
     /** @var callable(string, list<int|string>): (array<mixed>|false) */
     private $queryRow;
 
+    /** @var callable(string, list<int|string>): (array<mixed>|false) */
+    private $readRow;
+
     /** @var callable(string, list<int|string>): int */
     private $executeWrite;
 
     /**
      * @param (callable(string, list<int|string>): (array<mixed>|false))|null $queryRow
      * @param (callable(string, list<int|string>): int)|null                  $executeWrite
+     * @param (callable(string, list<int|string>): (array<mixed>|false))|null $readRow
      */
     public function __construct(
         ?callable $queryRow = null,
         ?callable $executeWrite = null,
+        ?callable $readRow = null,
     ) {
         $this->queryRow = $queryRow ?? static fn (string $sql, array $binds): array|false => QueryUtils::querySingleRow($sql, $binds, log: false);
+        $this->readRow = $readRow ?? $queryRow ?? static fn (string $sql, array $binds): array|false => QueryUtils::querySingleRow($sql, $binds);
         $this->executeWrite = $executeWrite ?? static function (string $sql, array $binds): int {
             QueryUtils::sqlStatementThrowException($sql, $binds, noLog: true);
             $affected = QueryUtils::affectedRows();
@@ -110,7 +116,7 @@ final class PhiAccessDisclosureService
         if ($idValue === null || $patientValue === null) {
             return null;
         }
-        $row = ($this->queryRow)(
+        $row = ($this->readRow)(
             <<<'SQL'
             SELECT
                 date,

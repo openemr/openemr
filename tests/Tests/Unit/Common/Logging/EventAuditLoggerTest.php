@@ -853,6 +853,7 @@ final class EventAuditLoggerTest extends TestCase
     public function testUpdateRecordedDisclosure(): void
     {
         $saved = false;
+        $audited = [];
         $seen = $this->captureDisclosureSql(1, function () use (&$saved): void {
             $saved = $this->eventAuditLogger->updateRecordedDisclosure(
                 '2025-01-01 12:00:00',
@@ -862,21 +863,26 @@ final class EventAuditLoggerTest extends TestCase
                 456,
                 123,
             );
-        });
+        }, null, $audited);
 
         $this->assertTrue($saved);
         $this->assertPatientPredicate($seen, 'UPDATE extended_log', 456, 123);
+        $this->assertNotSame([], $audited);
+        $this->assertSame([false], array_values(array_unique($audited)));
     }
 
     public function testDeleteDisclosure(): void
     {
         $removed = false;
+        $audited = [];
         $seen = $this->captureDisclosureSql(1, function () use (&$removed): void {
             $removed = $this->eventAuditLogger->deleteDisclosure(789, 123);
-        });
+        }, null, $audited);
 
         $this->assertTrue($removed);
         $this->assertPatientPredicate($seen, 'DELETE FROM extended_log', 789, 123);
+        $this->assertNotSame([], $audited);
+        $this->assertSame([false], array_values(array_unique($audited)));
     }
 
     /**
@@ -1056,13 +1062,15 @@ final class EventAuditLoggerTest extends TestCase
 
     public function testAnEditLoadsOnlyThisPatientsDisclosure(): void
     {
+        $audited = [];
         $seen = $this->captureDisclosureSql(0, function (): void {
             $row = (new \OpenEMR\Common\Logging\PhiAccessDisclosureService())->find(456, 10);
             $this->assertNull($row);
             $this->assertNull((new \OpenEMR\Common\Logging\PhiAccessDisclosureService())->find(456, 0));
-        });
+        }, null, $audited);
 
         $this->assertCount(1, $seen);
+        $this->assertSame([true], $audited);
         $this->assertStringContainsString('AND patient_id = ?', $seen[0][0]);
         $this->assertSame([456, 10], $seen[0][1]);
     }
@@ -1647,6 +1655,7 @@ final class EventAuditLoggerTest extends TestCase
     {
         $updated = false;
         $deleted = false;
+        $audited = [];
         $seen = $this->captureDisclosureSql(1, function () use (&$updated, &$deleted): void {
             $currentDate = date('Y-m-d H:i:s');
             $this->eventAuditLogger->recordDisclosure(
@@ -1666,7 +1675,7 @@ final class EventAuditLoggerTest extends TestCase
                 123,
             );
             $deleted = $this->eventAuditLogger->deleteDisclosure(789, 123);
-        }, 123);
+        }, 123, $audited);
 
         $this->assertTrue($updated);
         $this->assertTrue($deleted);
@@ -1683,6 +1692,8 @@ final class EventAuditLoggerTest extends TestCase
         $this->assertTrue($inserted, 'The disclosure insert was not sent');
         $this->assertPatientPredicate($seen, 'UPDATE extended_log', 456, 123);
         $this->assertPatientPredicate($seen, 'DELETE FROM extended_log', 789, 123);
+        $this->assertNotSame([], $audited);
+        $this->assertSame([false], array_values(array_unique($audited)));
     }
 
     /**
@@ -2375,11 +2386,14 @@ final class EventAuditLoggerTest extends TestCase
 
     /**
      * @param callable(): void $action
+     * @param list<bool>|null $audited
+     * @param-out list<bool> $audited
      * @return list<array{0: string, 1: array<mixed>|false}>
      */
-    private function captureDisclosureSql(int $affected, callable $action, ?int $chartPid = null): array
+    private function captureDisclosureSql(int $affected, callable $action, ?int $chartPid = null, ?array &$audited = null): array
     {
         $seen = [];
+        $audited = [];
         $result = $this->createMock(MockAdodbResultSet::class);
         $result->EOF = true;
         $result->method('FetchRow')->willReturn(false);
@@ -2387,15 +2401,20 @@ final class EventAuditLoggerTest extends TestCase
         $chart->EOF = false;
         $chart->method('FetchRow')->willReturn(['pid' => $chartPid]);
         $mock = $this->createMock(MockAdodbConnection::class);
-        $mock->method('ExecuteNoLog')->willReturnCallback(
-            function (string $sql, array|false $binds = false) use (&$seen, $result, $chart, $chartPid): MockAdodbResultSet {
-                $seen[] = [$sql, $binds];
-                if ($chartPid !== null && str_contains($sql, 'FROM patient_data')) {
-                    return $chart;
-                }
-
-                return $result;
+        $capture = function (string $sql, array|false $binds = false, bool $wasAudited = false) use (&$seen, &$audited, $result, $chart, $chartPid): MockAdodbResultSet {
+            $seen[] = [$sql, $binds];
+            $audited[] = $wasAudited;
+            if ($chartPid !== null && str_contains($sql, 'FROM patient_data')) {
+                return $chart;
             }
+
+            return $result;
+        };
+        $mock->method('ExecuteNoLog')->willReturnCallback(
+            static fn (string $sql, array|false $binds = false): MockAdodbResultSet => $capture($sql, $binds, false)
+        );
+        $mock->method('Execute')->willReturnCallback(
+            static fn (string $sql, array|false $binds = false, bool $ignored = false): MockAdodbResultSet => $capture($sql, $binds, true)
         );
         $mock->method('Affected_Rows')->willReturn($affected);
         $this->setGlobalAdodbMock($mock);
