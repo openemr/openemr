@@ -248,11 +248,17 @@ final class PhiAccessDisclosureService
     private static function normalizeDate(mixed $value): string
     {
         $text = trim(self::text($value));
-        if (Preg::isMatch('/\A\d{4}-\d{2}-\d{2} \d{2}:\d{2}\z/', $text)) {
-            return $text . ':00';
-        }
-        if (Preg::isMatch('/\A\d{4}-\d{2}-\d{2}\z/', $text)) {
-            return $text . ' 00:00:00';
+        $pattern = '/\A(\d{4})-(\d{1,2})-(\d{1,2})(?:[ T](\d{1,2}):(\d{1,2})(?::(\d{1,2}))?)?\z/';
+        if (Preg::match($pattern, $text, $parts) === 1) {
+            return sprintf(
+                '%s-%02d-%02d %02d:%02d:%02d',
+                $parts[1] ?? '',
+                (int) ($parts[2] ?? 0),
+                (int) ($parts[3] ?? 0),
+                (int) ($parts[4] ?? 0),
+                (int) ($parts[5] ?? 0),
+                (int) ($parts[6] ?? 0),
+            );
         }
 
         return $text;

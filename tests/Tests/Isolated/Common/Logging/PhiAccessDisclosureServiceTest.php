@@ -63,6 +63,24 @@ final class PhiAccessDisclosureServiceTest extends TestCase
         ));
     }
 
+    public function testEquivalentDateFormsAffectingZeroRowsReturnTrue(): void
+    {
+        $service = new PhiAccessDisclosureService(
+            queryRow: static fn (string $sql, array $binds): array => [
+                'date' => '2026-12-01 09:00:00',
+                'event' => 'phi-disclosure',
+                'recipient' => 'Clinic A',
+                'description' => 'Referral',
+            ],
+            executeWrite: static fn (string $sql, array $binds): int => 0,
+        );
+
+        foreach (['2026-12-01T09:00', '2026-12-1 9:00', '2026-12-01T9:0:0'] as $date) {
+            $this->assertTrue($service->update($date, 'phi-disclosure', 'Clinic A', 'Referral', 10, 42), $date);
+        }
+        $this->assertFalse($service->update('2026-12-1 9:01', 'phi-disclosure', 'Clinic A', 'Referral', 10, 42));
+    }
+
     public function testUpdateAndDeleteRejectNonPositivePatientId(): void
     {
         $service = new PhiAccessDisclosureService(
