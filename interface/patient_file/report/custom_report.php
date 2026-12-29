@@ -557,26 +557,13 @@ function getContent()
                                 echo "</table></div>";
                             }
 
-                            // adding support for .txt MDM-TXA interface/orders/receive_hl7_results.inc.php
-                            if ($extension != (".pdf" || ".txt")) {
-                                $tempCDoc = new C_Document();
-                                $tempCDoc->onReturnRetrieveKey();
-                                $tempFile = $tempCDoc->retrieve_action((string) $patientId, $document_id, false, true, true, true);
-                                // tmp file in temporary_files_dir
-                                $tempFileName = tempnam(OEGlobalsBag::getInstance()->getString('temporary_files_dir'), "oer");
-                                file_put_contents($tempFileName, $tempFile);
-                                $image_data = getimagesize($tempFileName);
-                                $extension = image_type_to_extension($image_data[2]);
-                                unlink($tempFileName);
-                            }
-
                             if (in_array($extension, [".png", ".jpg", ".jpeg", ".gif"], true)) {
                                 if ($PDF_OUTPUT) {
                                     // OK to link to the image file because it will be accessed by the
                                     // mPDF parser and not the browser.
                                     $tempDocC = new DocumentController();
                                     $tempDocC->onReturnRetrieveKey();
-                                    $fileTemp = $tempDocC->retrieve_action((string) $patientId, $document_id, false, true, true, true);
+                                    $fileTemp = $documentContent ?? $tempDocC->retrieve_action((string) $patientId, $document_id, false, true, true, true);
                                     // tmp file in ../documents/temp since need to be available via webroot
                                     $from_file_tmp_web_name = tempnam(OEGlobalsBag::getInstance()->get('OE_SITE_DIR') . '/documents/temp', "oer");
                                     file_put_contents($from_file_tmp_web_name, $fileTemp);
@@ -607,7 +594,7 @@ function getContent()
                                         $pg_header = "<span>" . xlt('Document') . " " . text($fname) . "-" . text($d->get_id()) . "</span>";
                                         $tempDocC = new DocumentController();
                                         $tempDocC->onReturnRetrieveKey();
-                                        $pdfTemp = $tempDocC->retrieve_action((string) $patientId, $document_id, false, true, true, true);
+                                        $pdfTemp = $documentContent ?? $tempDocC->retrieve_action((string) $patientId, $document_id, false, true, true, true);
                                         // tmp file in temporary_files_dir
                                         $from_file_tmp_name = (new Filesystem())->tempnam(OEGlobalsBag::getInstance()->getString('temporary_files_dir'), 'oer');
                                         file_put_contents($from_file_tmp_name, $pdfTemp);
