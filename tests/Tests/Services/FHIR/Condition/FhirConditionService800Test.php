@@ -1,7 +1,7 @@
 <?php
 
 /**
- * FhirConditionService8_0_0Test.php
+ * FhirConditionService800Test.php
  * Unit tests for US Core 8.0.0 Condition Profile compliance
  *
  * @package   OpenEMR
@@ -35,7 +35,7 @@ use Psr\Log\LoggerInterface;
  * - US Core Encounter Diagnosis Profile
  * - US Core Problems and Health Concerns Profile
  */
-final class FhirConditionService8_0_0Test extends TestCase
+final class FhirConditionService800Test extends TestCase
 {
     private FhirConditionService $fhirConditionService;
 

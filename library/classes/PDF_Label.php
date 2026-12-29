@@ -33,7 +33,7 @@
 // Modified to function in Open-emr 8-19-2014 Terry Hill terry@lillysystems.com
 
 /**
- * PDF_Label - PDF label editing
+ * PdfLabel - PDF label editing
  *
  * @package PDF_Label
  * @author Laurent PASSEBECQ
@@ -41,10 +41,7 @@
  * @license http://www.fpdf.org/en/FAQ.php FPDF License
  */
 
-// An autoloader built before eFPDF moved to its own file maps it here.
-require_once __DIR__ . '/eFPDF.php';
-
-class PDF_Label extends FPDF
+class PdfLabel extends FPDF
 {
     // Private properties
     public $_Margin_Left;           // Left margin of labels
@@ -173,3 +170,6 @@ class PDF_Label extends FPDF
         $this->_put('/ViewerPreferences <</PrintScaling /None>>');
     }
 }
+
+// Keep the old name working for a release; see OpenEMR\BC\LegacyClassNames.
+class_alias(PdfLabel::class, 'PDF_Label');

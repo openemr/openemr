@@ -19,7 +19,7 @@ use OpenEMR\Rx\Ensora\ErxStoreInterface;
 use OpenEMR\Rx\Ensora\SentAllergy;
 use OpenEMR\Rx\Ensora\SentMedication;
 
-class eRxStore implements ErxStoreInterface
+class ERxStore implements ErxStoreInterface
 {
     public function __construct(private readonly ErxIssueStore $issues = new ErxIssueStore())
     {

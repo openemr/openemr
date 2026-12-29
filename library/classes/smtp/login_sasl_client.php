@@ -1,5 +1,7 @@
 <?php
 
+// phpcs:disable Squiz.Classes.ValidClassName.NotPascalCase -- bundled SASL class, removed by #16801
+
 /*
  * login_sasl_client.php
  *

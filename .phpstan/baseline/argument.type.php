@@ -612,7 +612,7 @@ $ignoreErrors[] = [
     'path' => __DIR__ . '/../../controllers/C_DocumentCategory.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Parameter \\#1 \\$message of class Parser_HL7v2 constructor expects string, mixed given\\.$#',
+    'message' => '#^Parameter \\#1 \\$message of class ParserHl7V2 constructor expects string, mixed given\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_Hl7.class.php',
 ];
@@ -2382,42 +2382,42 @@ $ignoreErrors[] = [
     'path' => __DIR__ . '/../../interface/eRxGlobals.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Parameter \\#1 \\$listId of method eRxStore\\:\\:updateErxUploadedByListId\\(\\) expects int, mixed given\\.$#',
+    'message' => '#^Parameter \\#1 \\$listId of method ERxStore\\:\\:updateErxUploadedByListId\\(\\) expects int, mixed given\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/eRxSOAP.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Parameter \\#1 \\$name of method eRxStore\\:\\:insertAllergy\\(\\) expects string, mixed given\\.$#',
+    'message' => '#^Parameter \\#1 \\$name of method ERxStore\\:\\:insertAllergy\\(\\) expects string, mixed given\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/eRxSOAP.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Parameter \\#1 \\$name of method eRxStore\\:\\:selectUserIdByUserName\\(\\) expects string, mixed given\\.$#',
+    'message' => '#^Parameter \\#1 \\$name of method ERxStore\\:\\:selectUserIdByUserName\\(\\) expects string, mixed given\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/eRxSOAP.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Parameter \\#1 \\$outcome of method eRxStore\\:\\:updateAllergyOutcomeByPatientIdExternalIdName\\(\\) expects int, string given\\.$#',
+    'message' => '#^Parameter \\#1 \\$outcome of method ERxStore\\:\\:updateAllergyOutcomeByPatientIdExternalIdName\\(\\) expects int, string given\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/eRxSOAP.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Parameter \\#1 \\$outcome of method eRxStore\\:\\:updateAllergyOutcomeExternalIdByPatientIdName\\(\\) expects int, string given\\.$#',
+    'message' => '#^Parameter \\#1 \\$outcome of method ERxStore\\:\\:updateAllergyOutcomeExternalIdByPatientIdName\\(\\) expects int, string given\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/eRxSOAP.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Parameter \\#1 \\$prescriptionData of method eRxStore\\:\\:insertPrescriptions\\(\\) expects array, mixed given\\.$#',
+    'message' => '#^Parameter \\#1 \\$prescriptionData of method ERxStore\\:\\:insertPrescriptions\\(\\) expects array, mixed given\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/eRxSOAP.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Parameter \\#1 \\$prescriptionData of method eRxStore\\:\\:updatePrescriptions\\(\\) expects array, mixed given\\.$#',
+    'message' => '#^Parameter \\#1 \\$prescriptionData of method ERxStore\\:\\:updatePrescriptions\\(\\) expects array, mixed given\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/eRxSOAP.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Parameter \\#1 \\$prescriptionGuid of method eRxStore\\:\\:selectPrescriptionIdByGuidPatientId\\(\\) expects string, mixed given\\.$#',
+    'message' => '#^Parameter \\#1 \\$prescriptionGuid of method ERxStore\\:\\:selectPrescriptionIdByGuidPatientId\\(\\) expects string, mixed given\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/eRxSOAP.php',
 ];
@@ -2437,12 +2437,12 @@ $ignoreErrors[] = [
     'path' => __DIR__ . '/../../interface/eRxSOAP.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Parameter \\#1 \\$xml of static method eRxSOAP\\:\\:htmlFixXmlToArray\\(\\) expects string, mixed given\\.$#',
+    'message' => '#^Parameter \\#1 \\$xml of static method ERxSoap\\:\\:htmlFixXmlToArray\\(\\) expects string, mixed given\\.$#',
     'count' => 2,
     'path' => __DIR__ . '/../../interface/eRxSOAP.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Parameter \\#2 \\$allergyId of method eRxStore\\:\\:insertAllergy\\(\\) expects int, mixed given\\.$#',
+    'message' => '#^Parameter \\#2 \\$allergyId of method ERxStore\\:\\:insertAllergy\\(\\) expects int, mixed given\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/eRxSOAP.php',
 ];
@@ -2452,117 +2452,117 @@ $ignoreErrors[] = [
     'path' => __DIR__ . '/../../interface/eRxSOAP.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Parameter \\#2 \\$encounter of method eRxStore\\:\\:insertPrescriptions\\(\\) expects int, mixed given\\.$#',
+    'message' => '#^Parameter \\#2 \\$encounter of method ERxStore\\:\\:insertPrescriptions\\(\\) expects int, mixed given\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/eRxSOAP.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Parameter \\#2 \\$externalId of method eRxStore\\:\\:updateAllergyOutcomeExternalIdByPatientIdName\\(\\) expects int, mixed given\\.$#',
+    'message' => '#^Parameter \\#2 \\$externalId of method ERxStore\\:\\:updateAllergyOutcomeExternalIdByPatientIdName\\(\\) expects int, mixed given\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/eRxSOAP.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Parameter \\#2 \\$listId of method eRxStore\\:\\:updateAllergyEndDateByPatientIdListId\\(\\) expects int, mixed given\\.$#',
+    'message' => '#^Parameter \\#2 \\$listId of method ERxStore\\:\\:updateAllergyEndDateByPatientIdListId\\(\\) expects int, mixed given\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/eRxSOAP.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Parameter \\#2 \\$name of method eRxStore\\:\\:selectAllergyErxSourceByPatientIdName\\(\\) expects string, mixed given\\.$#',
+    'message' => '#^Parameter \\#2 \\$name of method ERxStore\\:\\:selectAllergyErxSourceByPatientIdName\\(\\) expects string, mixed given\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/eRxSOAP.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Parameter \\#2 \\$optionId of method eRxStore\\:\\:insertListOptions\\(\\) expects string, int given\\.$#',
+    'message' => '#^Parameter \\#2 \\$optionId of method ERxStore\\:\\:insertListOptions\\(\\) expects string, int given\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/eRxSOAP.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Parameter \\#2 \\$patientId of method eRxStore\\:\\:selectPrescriptionIdByGuidPatientId\\(\\) expects int, mixed given\\.$#',
+    'message' => '#^Parameter \\#2 \\$patientId of method ERxStore\\:\\:selectPrescriptionIdByGuidPatientId\\(\\) expects int, mixed given\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/eRxSOAP.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Parameter \\#2 \\$status of method eRxStore\\:\\:updatePatientImportStatusByPatientId\\(\\) expects int, string given\\.$#',
+    'message' => '#^Parameter \\#2 \\$status of method ERxStore\\:\\:updatePatientImportStatusByPatientId\\(\\) expects int, string given\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/eRxSOAP.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Parameter \\#2 \\$title of method eRxSOAP\\:\\:insertMissingListOptions\\(\\) expects string, mixed given\\.$#',
+    'message' => '#^Parameter \\#2 \\$title of method ERxSoap\\:\\:insertMissingListOptions\\(\\) expects string, mixed given\\.$#',
     'count' => 5,
     'path' => __DIR__ . '/../../interface/eRxSOAP.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Parameter \\#3 \\$authUserId of method eRxStore\\:\\:updatePrescriptions\\(\\) expects string, int given\\.$#',
+    'message' => '#^Parameter \\#3 \\$authUserId of method ERxStore\\:\\:updatePrescriptions\\(\\) expects string, int given\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/eRxSOAP.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Parameter \\#3 \\$externalId of method eRxStore\\:\\:updateAllergyOutcomeByPatientIdExternalIdName\\(\\) expects int, mixed given\\.$#',
+    'message' => '#^Parameter \\#3 \\$externalId of method ERxStore\\:\\:updateAllergyOutcomeByPatientIdExternalIdName\\(\\) expects int, mixed given\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/eRxSOAP.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Parameter \\#4 \\$authUserId of method eRxStore\\:\\:insertPrescriptions\\(\\) expects string, int given\\.$#',
+    'message' => '#^Parameter \\#4 \\$authUserId of method ERxStore\\:\\:insertPrescriptions\\(\\) expects string, int given\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/eRxSOAP.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Parameter \\#4 \\$formOptionId of method eRxStore\\:\\:updatePrescriptions\\(\\) expects int, string\\|null given\\.$#',
+    'message' => '#^Parameter \\#4 \\$formOptionId of method ERxStore\\:\\:updatePrescriptions\\(\\) expects int, string\\|null given\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/eRxSOAP.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Parameter \\#4 \\$name of method eRxStore\\:\\:updateAllergyOutcomeByPatientIdExternalIdName\\(\\) expects string, mixed given\\.$#',
+    'message' => '#^Parameter \\#4 \\$name of method ERxStore\\:\\:updateAllergyOutcomeByPatientIdExternalIdName\\(\\) expects string, mixed given\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/eRxSOAP.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Parameter \\#4 \\$name of method eRxStore\\:\\:updateAllergyOutcomeExternalIdByPatientIdName\\(\\) expects string, mixed given\\.$#',
+    'message' => '#^Parameter \\#4 \\$name of method ERxStore\\:\\:updateAllergyOutcomeExternalIdByPatientIdName\\(\\) expects string, mixed given\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/eRxSOAP.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Parameter \\#5 \\$formOptionId of method eRxStore\\:\\:insertPrescriptions\\(\\) expects int, string\\|null given\\.$#',
+    'message' => '#^Parameter \\#5 \\$formOptionId of method ERxStore\\:\\:insertPrescriptions\\(\\) expects int, string\\|null given\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/eRxSOAP.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Parameter \\#5 \\$outcome of method eRxStore\\:\\:insertAllergy\\(\\) expects int, string given\\.$#',
+    'message' => '#^Parameter \\#5 \\$outcome of method ERxStore\\:\\:insertAllergy\\(\\) expects int, string given\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/eRxSOAP.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Parameter \\#5 \\$routeOptionId of method eRxStore\\:\\:updatePrescriptions\\(\\) expects int, string\\|null given\\.$#',
+    'message' => '#^Parameter \\#5 \\$routeOptionId of method ERxStore\\:\\:updatePrescriptions\\(\\) expects int, string\\|null given\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/eRxSOAP.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Parameter \\#6 \\$routeOptionId of method eRxStore\\:\\:insertPrescriptions\\(\\) expects int, string\\|null given\\.$#',
+    'message' => '#^Parameter \\#6 \\$routeOptionId of method ERxStore\\:\\:insertPrescriptions\\(\\) expects int, string\\|null given\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/eRxSOAP.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Parameter \\#6 \\$unitsOptionId of method eRxStore\\:\\:updatePrescriptions\\(\\) expects int, string\\|null given\\.$#',
+    'message' => '#^Parameter \\#6 \\$unitsOptionId of method ERxStore\\:\\:updatePrescriptions\\(\\) expects int, string\\|null given\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/eRxSOAP.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Parameter \\#7 \\$intervalOptionId of method eRxStore\\:\\:updatePrescriptions\\(\\) expects int, string\\|null given\\.$#',
+    'message' => '#^Parameter \\#7 \\$intervalOptionId of method ERxStore\\:\\:updatePrescriptions\\(\\) expects int, string\\|null given\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/eRxSOAP.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Parameter \\#7 \\$unitsOptionId of method eRxStore\\:\\:insertPrescriptions\\(\\) expects int, string\\|null given\\.$#',
+    'message' => '#^Parameter \\#7 \\$unitsOptionId of method ERxStore\\:\\:insertPrescriptions\\(\\) expects int, string\\|null given\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/eRxSOAP.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Parameter \\#8 \\$intervalOptionId of method eRxStore\\:\\:insertPrescriptions\\(\\) expects int, string\\|null given\\.$#',
+    'message' => '#^Parameter \\#8 \\$intervalOptionId of method ERxStore\\:\\:insertPrescriptions\\(\\) expects int, string\\|null given\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/eRxSOAP.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Parameter \\#1 \\$value of static method eRxStore\\:\\:sanitizeNumber\\(\\) expects string, mixed given\\.$#',
+    'message' => '#^Parameter \\#1 \\$value of static method ERxStore\\:\\:sanitizeNumber\\(\\) expects string, mixed given\\.$#',
     'count' => 2,
     'path' => __DIR__ . '/../../interface/eRxStore.php',
 ];
@@ -14957,32 +14957,32 @@ $ignoreErrors[] = [
     'path' => __DIR__ . '/../../interface/smart/register-app.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Parameter \\#1 \\$id of method eRxSOAP\\:\\:setPatientId\\(\\) expects int, mixed given\\.$#',
+    'message' => '#^Parameter \\#1 \\$id of method ERxSoap\\:\\:setPatientId\\(\\) expects int, mixed given\\.$#',
     'count' => 2,
     'path' => __DIR__ . '/../../interface/soap_functions/soap_accountStatusDetails.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Parameter \\#1 \\$user of method eRxSOAP\\:\\:setAuthUserId\\(\\) expects int, mixed given\\.$#',
+    'message' => '#^Parameter \\#1 \\$user of method ERxSoap\\:\\:setAuthUserId\\(\\) expects int, mixed given\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/soap_functions/soap_accountStatusDetails.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Parameter \\#1 \\$id of method eRxSOAP\\:\\:setPatientId\\(\\) expects int, mixed given\\.$#',
+    'message' => '#^Parameter \\#1 \\$id of method ERxSoap\\:\\:setPatientId\\(\\) expects int, mixed given\\.$#',
     'count' => 2,
     'path' => __DIR__ . '/../../interface/soap_functions/soap_allergy.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Parameter \\#1 \\$user of method eRxSOAP\\:\\:setAuthUserId\\(\\) expects int, mixed given\\.$#',
+    'message' => '#^Parameter \\#1 \\$user of method ERxSoap\\:\\:setAuthUserId\\(\\) expects int, mixed given\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/soap_functions/soap_allergy.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Parameter \\#1 \\$id of method eRxSOAP\\:\\:setPatientId\\(\\) expects int, mixed given\\.$#',
+    'message' => '#^Parameter \\#1 \\$id of method ERxSoap\\:\\:setPatientId\\(\\) expects int, mixed given\\.$#',
     'count' => 2,
     'path' => __DIR__ . '/../../interface/soap_functions/soap_patientfullmedication.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Parameter \\#1 \\$user of method eRxSOAP\\:\\:setAuthUserId\\(\\) expects int, mixed given\\.$#',
+    'message' => '#^Parameter \\#1 \\$user of method ERxSoap\\:\\:setAuthUserId\\(\\) expects int, mixed given\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/soap_functions/soap_patientfullmedication.php',
 ];
@@ -16997,6 +16997,11 @@ $ignoreErrors[] = [
     'path' => __DIR__ . '/../../library/classes/QRDAXml.class.php',
 ];
 $ignoreErrors[] = [
+    'message' => '#^Parameter \\#8 \\.\\.\\.\\$values of function sprintf expects bool\\|float\\|int\\|string\\|null, mixed given\\.$#',
+    'count' => 1,
+    'path' => __DIR__ . '/../../library/classes/RotatedTextPdf.php',
+];
+$ignoreErrors[] = [
     'message' => '#^Parameter \\#1 \\$secret of method RobThree\\\\Auth\\\\TwoFactorAuth\\:\\:verifyCode\\(\\) expects string, string\\|true given\\.$#',
     'count' => 2,
     'path' => __DIR__ . '/../../library/classes/Totp.class.php',
@@ -17097,14 +17102,9 @@ $ignoreErrors[] = [
     'path' => __DIR__ . '/../../library/classes/class.Parser_HL7v2.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Parameter \\#2 \\$array of method Parser_HL7v2\\:\\:implode_recursive\\(\\) expects array, mixed given\\.$#',
+    'message' => '#^Parameter \\#2 \\$array of method ParserHl7V2\\:\\:implode_recursive\\(\\) expects array, mixed given\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/class.Parser_HL7v2.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^Parameter \\#8 \\.\\.\\.\\$values of function sprintf expects bool\\|float\\|int\\|string\\|null, mixed given\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../library/classes/eFPDF.php',
 ];
 $ignoreErrors[] = [
     'message' => '#^Parameter \\#1 \\$address of method PHPMailer\\\\PHPMailer\\\\PHPMailer\\:\\:addAddress\\(\\) expects string, mixed given\\.$#',
@@ -19977,7 +19977,7 @@ $ignoreErrors[] = [
     'path' => __DIR__ . '/../../library/xmltoarray_parser_htmlfix.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Parameter \\#1 \\$values of method xmltoarray_parser_htmlfix\\:\\:structToArray\\(\\) expects array, mixed given\\.$#',
+    'message' => '#^Parameter \\#1 \\$values of method XmlToArrayParserHtmlFix\\:\\:structToArray\\(\\) expects array, mixed given\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/xmltoarray_parser_htmlfix.php',
 ];
@@ -21219,12 +21219,12 @@ $ignoreErrors[] = [
 $ignoreErrors[] = [
     'message' => '#^Parameter \\#1 \\$top of method Cezpdf\\:\\:ezSetMargins\\(\\) expects float, mixed given\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../src/Billing/BillingProcessor/Tasks/GeneratorHCFA_PDF.php',
+    'path' => __DIR__ . '/../../src/Billing/BillingProcessor/Tasks/GeneratorHcfaPdf.php',
 ];
 $ignoreErrors[] = [
     'message' => '#^Parameter \\#3 \\$left of method Cezpdf\\:\\:ezSetMargins\\(\\) expects float, mixed given\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../src/Billing/BillingProcessor/Tasks/GeneratorHCFA_PDF.php',
+    'path' => __DIR__ . '/../../src/Billing/BillingProcessor/Tasks/GeneratorHcfaPdf.php',
 ];
 $ignoreErrors[] = [
     'message' => '#^Parameter \\#3 \\$subject of function str_replace expects array\\<string\\>\\|string, mixed given\\.$#',
@@ -22604,52 +22604,52 @@ $ignoreErrors[] = [
 $ignoreErrors[] = [
     'message' => '#^Parameter \\#1 \\$string of function parse_str expects string, string\\|false\\|null given\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../src/Common/Http/oeHttpRequest.php',
+    'path' => __DIR__ . '/../../src/Common/Http/OeHttpRequest.php',
 ];
 $ignoreErrors[] = [
     'message' => '#^Parameter \\#1 \\.\\.\\.\\$arrays of function array_merge expects array, mixed given\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../src/Common/Http/oeHttpRequest.php',
+    'path' => __DIR__ . '/../../src/Common/Http/OeHttpRequest.php',
 ];
 $ignoreErrors[] = [
     'message' => '#^Parameter \\#2 \\.\\.\\.\\$arrays of function array_merge expects array, mixed given\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../src/Common/Http/oeHttpRequest.php',
+    'path' => __DIR__ . '/../../src/Common/Http/OeHttpRequest.php',
 ];
 $ignoreErrors[] = [
     'message' => '#^Parameter \\#2 \\.\\.\\.\\$arrays of function array_merge_recursive expects array, mixed given\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../src/Common/Http/oeHttpRequest.php',
+    'path' => __DIR__ . '/../../src/Common/Http/OeHttpRequest.php',
 ];
 $ignoreErrors[] = [
     'message' => '#^Parameter \\#1 \\$config of class GuzzleHttp\\\\Client constructor expects array, mixed given\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../src/Common/Http/oeOAuth.php',
+    'path' => __DIR__ . '/../../src/Common/Http/OeOAuth.php',
 ];
 $ignoreErrors[] = [
     'message' => '#^Parameter \\#1 \\$json of function json_decode expects string, string\\|false given\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../src/Common/Http/oeOAuth.php',
+    'path' => __DIR__ . '/../../src/Common/Http/OeOAuth.php',
 ];
 $ignoreErrors[] = [
     'message' => '#^Parameter \\#1 \\.\\.\\.\\$arrays of function array_merge expects array, mixed given\\.$#',
     'count' => 3,
-    'path' => __DIR__ . '/../../src/Common/Http/oeOAuth.php',
+    'path' => __DIR__ . '/../../src/Common/Http/OeOAuth.php',
 ];
 $ignoreErrors[] = [
     'message' => '#^Parameter \\#1 \\.\\.\\.\\$arrays of function array_merge_recursive expects array, mixed given\\.$#',
     'count' => 2,
-    'path' => __DIR__ . '/../../src/Common/Http/oeOAuth.php',
+    'path' => __DIR__ . '/../../src/Common/Http/OeOAuth.php',
 ];
 $ignoreErrors[] = [
     'message' => '#^Parameter \\#2 \\$config of class kamermans\\\\OAuth2\\\\GrantType\\\\AuthorizationCode constructor expects array, mixed given\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../src/Common/Http/oeOAuth.php',
+    'path' => __DIR__ . '/../../src/Common/Http/OeOAuth.php',
 ];
 $ignoreErrors[] = [
     'message' => '#^Parameter \\#2 \\.\\.\\.\\$arrays of function array_merge_recursive expects array, mixed given\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../src/Common/Http/oeOAuth.php',
+    'path' => __DIR__ . '/../../src/Common/Http/OeOAuth.php',
 ];
 $ignoreErrors[] = [
     'message' => '#^Parameter \\#1 \\$s of function escape_sort_order expects string, mixed given\\.$#',
@@ -62789,17 +62789,17 @@ $ignoreErrors[] = [
 $ignoreErrors[] = [
     'message' => '#^Parameter \\#2 \\$array of method PHPUnit\\\\Framework\\\\Assert\\:\\:assertArrayHasKey\\(\\) expects array\\<mixed\\>\\|ArrayAccess\\<\\*, \\*\\>, mixed given\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../tests/Tests/Services/FHIR/Condition/FhirConditionService3_1_1Test.php',
+    'path' => __DIR__ . '/../../tests/Tests/Services/FHIR/Condition/FhirConditionService311Test.php',
 ];
 $ignoreErrors[] = [
     'message' => '#^Parameter \\#1 \\$pid of method OpenEMR\\\\Tests\\\\Fixtures\\\\ConditionFixtureManager\\:\\:createTestEncounter\\(\\) expects int, mixed given\\.$#',
     'count' => 9,
-    'path' => __DIR__ . '/../../tests/Tests/Services/FHIR/Condition/FhirConditionService8_0_0Test.php',
+    'path' => __DIR__ . '/../../tests/Tests/Services/FHIR/Condition/FhirConditionService800Test.php',
 ];
 $ignoreErrors[] = [
     'message' => '#^Parameter \\#2 \\$array of method PHPUnit\\\\Framework\\\\Assert\\:\\:assertArrayHasKey\\(\\) expects array\\<mixed\\>\\|ArrayAccess\\<\\*, \\*\\>, mixed given\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../tests/Tests/Services/FHIR/Condition/FhirConditionService8_0_0Test.php',
+    'path' => __DIR__ . '/../../tests/Tests/Services/FHIR/Condition/FhirConditionService800Test.php',
 ];
 $ignoreErrors[] = [
     'message' => '#^Parameter \\#1 \\$docReference of method OpenEMR\\\\Tests\\\\Services\\\\FHIR\\\\DocumentReference\\\\FhirDocumentReferenceAdvanceCareDirectiveServiceUSCore8Test\\:\\:findExtensionByUrl\\(\\) expects OpenEMR\\\\FHIR\\\\R4\\\\FHIRDomainResource\\\\FHIRDocumentReference, OpenEMR\\\\FHIR\\\\R4\\\\FHIRDomainResource\\\\FHIRDocumentReference\\|string given\\.$#',

@@ -212,82 +212,82 @@ $ignoreErrors[] = [
     'path' => __DIR__ . '/../../interface/drugs/drug_inventory.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method eRxGlobals\\:\\:__construct\\(\\) has parameter \\$configuration with no value type specified in iterable type array\\.$#',
+    'message' => '#^Method ERxGlobals\\:\\:__construct\\(\\) has parameter \\$configuration with no value type specified in iterable type array\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/eRxGlobals.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method eRxGlobals\\:\\:getCredentials\\(\\) return type has no value type specified in iterable type array\\.$#',
+    'message' => '#^Method ERxGlobals\\:\\:getCredentials\\(\\) return type has no value type specified in iterable type array\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/eRxGlobals.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method eRxGlobals\\:\\:getSoapPaths\\(\\) return type has no value type specified in iterable type array\\.$#',
+    'message' => '#^Method ERxGlobals\\:\\:getSoapPaths\\(\\) return type has no value type specified in iterable type array\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/eRxGlobals.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method eRxGlobals\\:\\:setGlobals\\(\\) has parameter \\$configuration with no value type specified in iterable type array\\.$#',
+    'message' => '#^Method ERxGlobals\\:\\:setGlobals\\(\\) has parameter \\$configuration with no value type specified in iterable type array\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/eRxGlobals.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method eRxSOAP\\:\\:checkPatientImportStatus\\(\\) has parameter \\$status with no value type specified in iterable type array\\.$#',
+    'message' => '#^Method ERxSoap\\:\\:checkPatientImportStatus\\(\\) has parameter \\$status with no value type specified in iterable type array\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/eRxSOAP.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method eRxSOAP\\:\\:getAuthUserDetails\\(\\) return type has no value type specified in iterable type array\\.$#',
+    'message' => '#^Method ERxSoap\\:\\:getAuthUserDetails\\(\\) return type has no value type specified in iterable type array\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/eRxSOAP.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method eRxSOAP\\:\\:getSoapSettings\\(\\) return type has no value type specified in iterable type array\\.$#',
+    'message' => '#^Method ERxSoap\\:\\:getSoapSettings\\(\\) return type has no value type specified in iterable type array\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/eRxSOAP.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method eRxSOAP\\:\\:htmlFixXmlToArray\\(\\) return type has no value type specified in iterable type array\\.$#',
+    'message' => '#^Method ERxSoap\\:\\:htmlFixXmlToArray\\(\\) return type has no value type specified in iterable type array\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/eRxSOAP.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method eRxSOAP\\:\\:setSoapSettings\\(\\) has parameter \\$settings with no value type specified in iterable type array\\.$#',
+    'message' => '#^Method ERxSoap\\:\\:setSoapSettings\\(\\) has parameter \\$settings with no value type specified in iterable type array\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/eRxSOAP.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method eRxSOAP\\:\\:updatePatientAllergyEndDate\\(\\) has parameter \\$allergyArray with no value type specified in iterable type array\\.$#',
+    'message' => '#^Method ERxSoap\\:\\:updatePatientAllergyEndDate\\(\\) has parameter \\$allergyArray with no value type specified in iterable type array\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/eRxSOAP.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method eRxStore\\:\\:getFacilityPrimary\\(\\) return type has no value type specified in iterable type array\\.$#',
+    'message' => '#^Method ERxStore\\:\\:getFacilityPrimary\\(\\) return type has no value type specified in iterable type array\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/eRxStore.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method eRxStore\\:\\:getPatientByPatientId\\(\\) return type has no value type specified in iterable type array\\.$#',
+    'message' => '#^Method ERxStore\\:\\:getPatientByPatientId\\(\\) return type has no value type specified in iterable type array\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/eRxStore.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method eRxStore\\:\\:getUserById\\(\\) return type has no value type specified in iterable type array\\.$#',
+    'message' => '#^Method ERxStore\\:\\:getUserById\\(\\) return type has no value type specified in iterable type array\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/eRxStore.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method eRxStore\\:\\:getUserFacility\\(\\) return type has no value type specified in iterable type array\\.$#',
+    'message' => '#^Method ERxStore\\:\\:getUserFacility\\(\\) return type has no value type specified in iterable type array\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/eRxStore.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method eRxStore\\:\\:insertPrescriptions\\(\\) has parameter \\$prescriptionData with no value type specified in iterable type array\\.$#',
+    'message' => '#^Method ERxStore\\:\\:insertPrescriptions\\(\\) has parameter \\$prescriptionData with no value type specified in iterable type array\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/eRxStore.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method eRxStore\\:\\:updatePrescriptions\\(\\) has parameter \\$prescriptionData with no value type specified in iterable type array\\.$#',
+    'message' => '#^Method ERxStore\\:\\:updatePrescriptions\\(\\) has parameter \\$prescriptionData with no value type specified in iterable type array\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/eRxStore.php',
 ];
@@ -2192,52 +2192,52 @@ $ignoreErrors[] = [
     'path' => __DIR__ . '/../../interface/therapy_groups/therapy_groups_controllers/therapy_groups_controller.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method Therapy_Groups_Counselors\\:\\:getAllCounselorsNames\\(\\) return type has no value type specified in iterable type array\\.$#',
+    'message' => '#^Method TherapyGroupsCounselors\\:\\:getAllCounselorsNames\\(\\) return type has no value type specified in iterable type array\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/therapy_groups/therapy_groups_models/therapy_groups_counselors_model.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method Therapy_Groups_Counselors\\:\\:getAllCounselors\\(\\) return type has no value type specified in iterable type array\\.$#',
+    'message' => '#^Method TherapyGroupsCounselors\\:\\:getAllCounselors\\(\\) return type has no value type specified in iterable type array\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/therapy_groups/therapy_groups_models/therapy_groups_counselors_model.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method Therapy_Groups_Counselors\\:\\:getCounselors\\(\\) return type has no value type specified in iterable type array\\.$#',
+    'message' => '#^Method TherapyGroupsCounselors\\:\\:getCounselors\\(\\) return type has no value type specified in iterable type array\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/therapy_groups/therapy_groups_models/therapy_groups_counselors_model.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method Therapy_Groups_Events\\:\\:getGroupEvents\\(\\) return type has no value type specified in iterable type array\\.$#',
+    'message' => '#^Method TherapyGroupsEvents\\:\\:getGroupEvents\\(\\) return type has no value type specified in iterable type array\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/therapy_groups/therapy_groups_models/therapy_groups_events_model.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method Therapy_Groups\\:\\:getAllGroups\\(\\) return type has no value type specified in iterable type array\\.$#',
+    'message' => '#^Method TherapyGroups\\:\\:getAllGroups\\(\\) return type has no value type specified in iterable type array\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/therapy_groups/therapy_groups_models/therapy_groups_model.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method Therapy_Groups\\:\\:getGroupData\\(\\) return type has no value type specified in iterable type array\\.$#',
+    'message' => '#^Method TherapyGroups\\:\\:getGroupData\\(\\) return type has no value type specified in iterable type array\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/therapy_groups/therapy_groups_models/therapy_groups_model.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method Therapy_Groups\\:\\:saveNewGroup\\(\\) has parameter \\$groupData with no value type specified in iterable type array\\.$#',
+    'message' => '#^Method TherapyGroups\\:\\:saveNewGroup\\(\\) has parameter \\$groupData with no value type specified in iterable type array\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/therapy_groups/therapy_groups_models/therapy_groups_model.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method Therapy_Groups\\:\\:updateGroup\\(\\) has parameter \\$groupData with no value type specified in iterable type array\\.$#',
+    'message' => '#^Method TherapyGroups\\:\\:updateGroup\\(\\) has parameter \\$groupData with no value type specified in iterable type array\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/therapy_groups/therapy_groups_models/therapy_groups_model.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method Therapy_groups_participants\\:\\:getParticipants\\(\\) return type has no value type specified in iterable type array\\.$#',
+    'message' => '#^Method TherapyGroupsParticipants\\:\\:getParticipants\\(\\) return type has no value type specified in iterable type array\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/therapy_groups/therapy_groups_models/therapy_groups_participants_model.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method Therapy_groups_participants\\:\\:updateParticipant\\(\\) has parameter \\$participant with no value type specified in iterable type array\\.$#',
+    'message' => '#^Method TherapyGroupsParticipants\\:\\:updateParticipant\\(\\) has parameter \\$participant with no value type specified in iterable type array\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/therapy_groups/therapy_groups_models/therapy_groups_participants_model.php',
 ];
@@ -2562,12 +2562,12 @@ $ignoreErrors[] = [
     'path' => __DIR__ . '/../../library/classes/X12Partner.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method Parser_HL7v2\\:\\:implode_recursive\\(\\) has parameter \\$array with no value type specified in iterable type array\\.$#',
+    'message' => '#^Method ParserHl7V2\\:\\:implode_recursive\\(\\) has parameter \\$array with no value type specified in iterable type array\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/class.Parser_HL7v2.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method Parser_HL7v2\\:\\:parse\\(\\) return type has no value type specified in iterable type array\\.$#',
+    'message' => '#^Method ParserHl7V2\\:\\:parse\\(\\) return type has no value type specified in iterable type array\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/class.Parser_HL7v2.php',
 ];
@@ -3637,17 +3637,17 @@ $ignoreErrors[] = [
     'path' => __DIR__ . '/../../library/validation/validate_core.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method xmltoarray_parser_htmlfix\\:\\:createArray\\(\\) return type has no value type specified in iterable type array\\.$#',
+    'message' => '#^Method XmlToArrayParserHtmlFix\\:\\:createArray\\(\\) return type has no value type specified in iterable type array\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/xmltoarray_parser_htmlfix.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method xmltoarray_parser_htmlfix\\:\\:structToArray\\(\\) has parameter \\$values with no value type specified in iterable type array\\.$#',
+    'message' => '#^Method XmlToArrayParserHtmlFix\\:\\:structToArray\\(\\) has parameter \\$values with no value type specified in iterable type array\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/xmltoarray_parser_htmlfix.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method xmltoarray_parser_htmlfix\\:\\:structToArray\\(\\) return type has no value type specified in iterable type array\\.$#',
+    'message' => '#^Method XmlToArrayParserHtmlFix\\:\\:structToArray\\(\\) return type has no value type specified in iterable type array\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/xmltoarray_parser_htmlfix.php',
 ];
@@ -3787,29 +3787,19 @@ $ignoreErrors[] = [
     'path' => __DIR__ . '/../../src/Billing/BillingProcessor/Tasks/GeneratorHCFA.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method OpenEMR\\\\Billing\\\\BillingProcessor\\\\Tasks\\\\GeneratorHCFA_PDF\\:\\:completeToFile\\(\\) has parameter \\$context with no value type specified in iterable type array\\.$#',
+    'message' => '#^Method OpenEMR\\\\Billing\\\\BillingProcessor\\\\Tasks\\\\GeneratorHcfaPdf\\:\\:completeToFile\\(\\) has parameter \\$context with no value type specified in iterable type array\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../src/Billing/BillingProcessor/Tasks/GeneratorHCFA_PDF.php',
+    'path' => __DIR__ . '/../../src/Billing/BillingProcessor/Tasks/GeneratorHcfaPdf.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method OpenEMR\\\\Billing\\\\BillingProcessor\\\\Tasks\\\\GeneratorHCFA_PDF\\:\\:completeToScreen\\(\\) has parameter \\$context with no value type specified in iterable type array\\.$#',
+    'message' => '#^Method OpenEMR\\\\Billing\\\\BillingProcessor\\\\Tasks\\\\GeneratorHcfaPdf\\:\\:completeToScreen\\(\\) has parameter \\$context with no value type specified in iterable type array\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../src/Billing/BillingProcessor/Tasks/GeneratorHCFA_PDF.php',
+    'path' => __DIR__ . '/../../src/Billing/BillingProcessor/Tasks/GeneratorHcfaPdf.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method OpenEMR\\\\Billing\\\\BillingProcessor\\\\Tasks\\\\GeneratorHCFA_PDF\\:\\:setup\\(\\) has parameter \\$context with no value type specified in iterable type array\\.$#',
+    'message' => '#^Method OpenEMR\\\\Billing\\\\BillingProcessor\\\\Tasks\\\\GeneratorHcfaPdf\\:\\:setup\\(\\) has parameter \\$context with no value type specified in iterable type array\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../src/Billing/BillingProcessor/Tasks/GeneratorHCFA_PDF.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^Method OpenEMR\\\\Billing\\\\BillingProcessor\\\\Tasks\\\\GeneratorUB04Form_PDF\\:\\:completeToFile\\(\\) has parameter \\$context with no value type specified in iterable type array\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../src/Billing/BillingProcessor/Tasks/GeneratorUB04Form_PDF.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^Method OpenEMR\\\\Billing\\\\BillingProcessor\\\\Tasks\\\\GeneratorUB04Form_PDF\\:\\:setup\\(\\) has parameter \\$context with no value type specified in iterable type array\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../src/Billing/BillingProcessor/Tasks/GeneratorUB04Form_PDF.php',
+    'path' => __DIR__ . '/../../src/Billing/BillingProcessor/Tasks/GeneratorHcfaPdf.php',
 ];
 $ignoreErrors[] = [
     'message' => '#^Method OpenEMR\\\\Billing\\\\BillingProcessor\\\\Tasks\\\\GeneratorUB04NoForm\\:\\:completeToFile\\(\\) has parameter \\$context with no value type specified in iterable type array\\.$#',
@@ -3835,6 +3825,16 @@ $ignoreErrors[] = [
     'message' => '#^Method OpenEMR\\\\Billing\\\\BillingProcessor\\\\Tasks\\\\GeneratorUB04X12\\:\\:setup\\(\\) has parameter \\$context with no value type specified in iterable type array\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../src/Billing/BillingProcessor/Tasks/GeneratorUB04X12.php',
+];
+$ignoreErrors[] = [
+    'message' => '#^Method OpenEMR\\\\Billing\\\\BillingProcessor\\\\Tasks\\\\GeneratorUb04FormPdf\\:\\:completeToFile\\(\\) has parameter \\$context with no value type specified in iterable type array\\.$#',
+    'count' => 1,
+    'path' => __DIR__ . '/../../src/Billing/BillingProcessor/Tasks/GeneratorUb04FormPdf.php',
+];
+$ignoreErrors[] = [
+    'message' => '#^Method OpenEMR\\\\Billing\\\\BillingProcessor\\\\Tasks\\\\GeneratorUb04FormPdf\\:\\:setup\\(\\) has parameter \\$context with no value type specified in iterable type array\\.$#',
+    'count' => 1,
+    'path' => __DIR__ . '/../../src/Billing/BillingProcessor/Tasks/GeneratorUb04FormPdf.php',
 ];
 $ignoreErrors[] = [
     'message' => '#^Method OpenEMR\\\\Billing\\\\BillingProcessor\\\\Tasks\\\\GeneratorX12\\:\\:completeToFile\\(\\) has parameter \\$context with no value type specified in iterable type array\\.$#',
@@ -4617,79 +4617,79 @@ $ignoreErrors[] = [
     'path' => __DIR__ . '/../../src/Common/Http/HttpRestRouteHandler.php',
 ];
 $ignoreErrors[] = [
+    'message' => '#^Class OpenEMR\\\\Common\\\\Http\\\\OeHttp has PHPDoc tag @method for method delete\\(\\) parameter \\#2 \\$params with no value type specified in iterable type array\\.$#',
+    'count' => 1,
+    'path' => __DIR__ . '/../../src/Common/Http/OeHttp.php',
+];
+$ignoreErrors[] = [
+    'message' => '#^Class OpenEMR\\\\Common\\\\Http\\\\OeHttp has PHPDoc tag @method for method getCurlOptions\\(\\) parameter \\#2 \\$queryParams with no value type specified in iterable type array\\.$#',
+    'count' => 1,
+    'path' => __DIR__ . '/../../src/Common/Http/OeHttp.php',
+];
+$ignoreErrors[] = [
+    'message' => '#^Class OpenEMR\\\\Common\\\\Http\\\\OeHttp has PHPDoc tag @method for method getCurlOptions\\(\\) parameter \\#3 \\$curlOptions with no value type specified in iterable type array\\.$#',
+    'count' => 1,
+    'path' => __DIR__ . '/../../src/Common/Http/OeHttp.php',
+];
+$ignoreErrors[] = [
+    'message' => '#^Class OpenEMR\\\\Common\\\\Http\\\\OeHttp has PHPDoc tag @method for method get\\(\\) parameter \\#2 \\$queryParams with no value type specified in iterable type array\\.$#',
+    'count' => 1,
+    'path' => __DIR__ . '/../../src/Common/Http/OeHttp.php',
+];
+$ignoreErrors[] = [
+    'message' => '#^Class OpenEMR\\\\Common\\\\Http\\\\OeHttp has PHPDoc tag @method for method patch\\(\\) parameter \\#2 \\$params with no value type specified in iterable type array\\.$#',
+    'count' => 1,
+    'path' => __DIR__ . '/../../src/Common/Http/OeHttp.php',
+];
+$ignoreErrors[] = [
+    'message' => '#^Class OpenEMR\\\\Common\\\\Http\\\\OeHttp has PHPDoc tag @method for method post\\(\\) parameter \\#2 \\$params with no value type specified in iterable type array\\.$#',
+    'count' => 1,
+    'path' => __DIR__ . '/../../src/Common/Http/OeHttp.php',
+];
+$ignoreErrors[] = [
+    'message' => '#^Class OpenEMR\\\\Common\\\\Http\\\\OeHttp has PHPDoc tag @method for method put\\(\\) parameter \\#2 \\$params with no value type specified in iterable type array\\.$#',
+    'count' => 1,
+    'path' => __DIR__ . '/../../src/Common/Http/OeHttp.php',
+];
+$ignoreErrors[] = [
+    'message' => '#^Class OpenEMR\\\\Common\\\\Http\\\\OeHttp has PHPDoc tag @method for method setOptions\\(\\) parameter \\#1 \\$options with no value type specified in iterable type array\\.$#',
+    'count' => 1,
+    'path' => __DIR__ . '/../../src/Common/Http/OeHttp.php',
+];
+$ignoreErrors[] = [
+    'message' => '#^Class OpenEMR\\\\Common\\\\Http\\\\OeHttp has PHPDoc tag @method for method setParams\\(\\) parameter \\#1 \\$params with no value type specified in iterable type array\\.$#',
+    'count' => 1,
+    'path' => __DIR__ . '/../../src/Common/Http/OeHttp.php',
+];
+$ignoreErrors[] = [
+    'message' => '#^Class OpenEMR\\\\Common\\\\Http\\\\OeHttp has PHPDoc tag @method for method usingHeaders\\(\\) parameter \\#1 \\$headers with no value type specified in iterable type array\\.$#',
+    'count' => 1,
+    'path' => __DIR__ . '/../../src/Common/Http/OeHttp.php',
+];
+$ignoreErrors[] = [
+    'message' => '#^Method OpenEMR\\\\Common\\\\Http\\\\OeHttpRequest\\:\\:mergeOptions\\(\\) return type has no value type specified in iterable type array\\.$#',
+    'count' => 1,
+    'path' => __DIR__ . '/../../src/Common/Http/OeHttpRequest.php',
+];
+$ignoreErrors[] = [
+    'message' => '#^Method OpenEMR\\\\Common\\\\Http\\\\OeHttpRequest\\:\\:send\\(\\) has parameter \\$options with no value type specified in iterable type array\\.$#',
+    'count' => 1,
+    'path' => __DIR__ . '/../../src/Common/Http/OeHttpRequest.php',
+];
+$ignoreErrors[] = [
+    'message' => '#^Method OpenEMR\\\\Common\\\\Http\\\\OeHttpRequest\\:\\:setOptions\\(\\) has parameter \\$options with no value type specified in iterable type array\\.$#',
+    'count' => 1,
+    'path' => __DIR__ . '/../../src/Common/Http/OeHttpRequest.php',
+];
+$ignoreErrors[] = [
+    'message' => '#^Property OpenEMR\\\\Common\\\\Http\\\\OeHttpRequest\\:\\:\\$options type has no value type specified in iterable type array\\.$#',
+    'count' => 1,
+    'path' => __DIR__ . '/../../src/Common/Http/OeHttpRequest.php',
+];
+$ignoreErrors[] = [
     'message' => '#^Method OpenEMR\\\\Common\\\\Http\\\\Psr17Factory\\:\\:createServerRequest\\(\\) has parameter \\$serverParams with no value type specified in iterable type array\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../src/Common/Http/Psr17Factory.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^Class OpenEMR\\\\Common\\\\Http\\\\oeHttp has PHPDoc tag @method for method delete\\(\\) parameter \\#2 \\$params with no value type specified in iterable type array\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../src/Common/Http/oeHttp.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^Class OpenEMR\\\\Common\\\\Http\\\\oeHttp has PHPDoc tag @method for method getCurlOptions\\(\\) parameter \\#2 \\$queryParams with no value type specified in iterable type array\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../src/Common/Http/oeHttp.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^Class OpenEMR\\\\Common\\\\Http\\\\oeHttp has PHPDoc tag @method for method getCurlOptions\\(\\) parameter \\#3 \\$curlOptions with no value type specified in iterable type array\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../src/Common/Http/oeHttp.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^Class OpenEMR\\\\Common\\\\Http\\\\oeHttp has PHPDoc tag @method for method get\\(\\) parameter \\#2 \\$queryParams with no value type specified in iterable type array\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../src/Common/Http/oeHttp.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^Class OpenEMR\\\\Common\\\\Http\\\\oeHttp has PHPDoc tag @method for method patch\\(\\) parameter \\#2 \\$params with no value type specified in iterable type array\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../src/Common/Http/oeHttp.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^Class OpenEMR\\\\Common\\\\Http\\\\oeHttp has PHPDoc tag @method for method post\\(\\) parameter \\#2 \\$params with no value type specified in iterable type array\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../src/Common/Http/oeHttp.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^Class OpenEMR\\\\Common\\\\Http\\\\oeHttp has PHPDoc tag @method for method put\\(\\) parameter \\#2 \\$params with no value type specified in iterable type array\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../src/Common/Http/oeHttp.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^Class OpenEMR\\\\Common\\\\Http\\\\oeHttp has PHPDoc tag @method for method setOptions\\(\\) parameter \\#1 \\$options with no value type specified in iterable type array\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../src/Common/Http/oeHttp.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^Class OpenEMR\\\\Common\\\\Http\\\\oeHttp has PHPDoc tag @method for method setParams\\(\\) parameter \\#1 \\$params with no value type specified in iterable type array\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../src/Common/Http/oeHttp.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^Class OpenEMR\\\\Common\\\\Http\\\\oeHttp has PHPDoc tag @method for method usingHeaders\\(\\) parameter \\#1 \\$headers with no value type specified in iterable type array\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../src/Common/Http/oeHttp.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^Method OpenEMR\\\\Common\\\\Http\\\\oeHttpRequest\\:\\:mergeOptions\\(\\) return type has no value type specified in iterable type array\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../src/Common/Http/oeHttpRequest.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^Method OpenEMR\\\\Common\\\\Http\\\\oeHttpRequest\\:\\:send\\(\\) has parameter \\$options with no value type specified in iterable type array\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../src/Common/Http/oeHttpRequest.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^Method OpenEMR\\\\Common\\\\Http\\\\oeHttpRequest\\:\\:setOptions\\(\\) has parameter \\$options with no value type specified in iterable type array\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../src/Common/Http/oeHttpRequest.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^Property OpenEMR\\\\Common\\\\Http\\\\oeHttpRequest\\:\\:\\$options type has no value type specified in iterable type array\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../src/Common/Http/oeHttpRequest.php',
 ];
 $ignoreErrors[] = [
     'message' => '#^Method OpenEMR\\\\Common\\\\Logging\\\\EventAuditLogger\\:\\:auditSQLEvent\\(\\) has parameter \\$binds with no value type specified in iterable type array\\.$#',
@@ -16027,29 +16027,29 @@ $ignoreErrors[] = [
     'path' => __DIR__ . '/../../tests/Tests/Services/FHIR/Condition/FhirConditionProblemsHealthConcernServiceTest.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method OpenEMR\\\\Tests\\\\Services\\\\FHIR\\\\FhirConditionService3_1_1Test\\:\\:createConditionWithCategory\\(\\) return type has no value type specified in iterable type array\\.$#',
+    'message' => '#^Method OpenEMR\\\\Tests\\\\Services\\\\FHIR\\\\FhirConditionService311Test\\:\\:createConditionWithCategory\\(\\) return type has no value type specified in iterable type array\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../tests/Tests/Services/FHIR/Condition/FhirConditionService3_1_1Test.php',
+    'path' => __DIR__ . '/../../tests/Tests/Services/FHIR/Condition/FhirConditionService311Test.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method OpenEMR\\\\Tests\\\\Services\\\\FHIR\\\\FhirConditionService3_1_1Test\\:\\:createConditionWithClinicalStatus\\(\\) return type has no value type specified in iterable type array\\.$#',
+    'message' => '#^Method OpenEMR\\\\Tests\\\\Services\\\\FHIR\\\\FhirConditionService311Test\\:\\:createConditionWithClinicalStatus\\(\\) return type has no value type specified in iterable type array\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../tests/Tests/Services/FHIR/Condition/FhirConditionService3_1_1Test.php',
+    'path' => __DIR__ . '/../../tests/Tests/Services/FHIR/Condition/FhirConditionService311Test.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method OpenEMR\\\\Tests\\\\Services\\\\FHIR\\\\FhirConditionService3_1_1Test\\:\\:createConditionWithCode\\(\\) return type has no value type specified in iterable type array\\.$#',
+    'message' => '#^Method OpenEMR\\\\Tests\\\\Services\\\\FHIR\\\\FhirConditionService311Test\\:\\:createConditionWithCode\\(\\) return type has no value type specified in iterable type array\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../tests/Tests/Services/FHIR/Condition/FhirConditionService3_1_1Test.php',
+    'path' => __DIR__ . '/../../tests/Tests/Services/FHIR/Condition/FhirConditionService311Test.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method OpenEMR\\\\Tests\\\\Services\\\\FHIR\\\\FhirConditionService3_1_1Test\\:\\:createConditionWithVerificationStatus\\(\\) return type has no value type specified in iterable type array\\.$#',
+    'message' => '#^Method OpenEMR\\\\Tests\\\\Services\\\\FHIR\\\\FhirConditionService311Test\\:\\:createConditionWithVerificationStatus\\(\\) return type has no value type specified in iterable type array\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../tests/Tests/Services/FHIR/Condition/FhirConditionService3_1_1Test.php',
+    'path' => __DIR__ . '/../../tests/Tests/Services/FHIR/Condition/FhirConditionService311Test.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method OpenEMR\\\\Tests\\\\Services\\\\FHIR\\\\FhirConditionService3_1_1Test\\:\\:createValidConditionRecord\\(\\) return type has no value type specified in iterable type array\\.$#',
+    'message' => '#^Method OpenEMR\\\\Tests\\\\Services\\\\FHIR\\\\FhirConditionService311Test\\:\\:createValidConditionRecord\\(\\) return type has no value type specified in iterable type array\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../tests/Tests/Services/FHIR/Condition/FhirConditionService3_1_1Test.php',
+    'path' => __DIR__ . '/../../tests/Tests/Services/FHIR/Condition/FhirConditionService311Test.php',
 ];
 $ignoreErrors[] = [
     'message' => '#^Method OpenEMR\\\\Tests\\\\Services\\\\FHIR\\\\DocumentReference\\\\FhirDocumentReferenceAdvanceCareDirectiveServiceUSCore8Test\\:\\:advanceDirectiveDataProvider\\(\\) return type has no value type specified in iterable type array\\.$#',

@@ -17,7 +17,7 @@ namespace OpenEMR\Pdf;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Services\Storage\CacheDirectory;
 
-class Config_Mpdf
+class ConfigMpdf
 {
     /**
      * @return array<string, mixed>
@@ -45,3 +45,6 @@ class Config_Mpdf
         ];
     }
 }
+
+// Keep the old name working for a release; see OpenEMR\BC\LegacyClassNames.
+class_alias(ConfigMpdf::class, 'OpenEMR\\Pdf\\Config_Mpdf');

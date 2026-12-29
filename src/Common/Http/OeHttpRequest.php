@@ -17,7 +17,7 @@ namespace OpenEMR\Common\Http;
 use GuzzleHttp\ClientInterface;
 use OpenEMR\Core\OEGlobalsBag;
 
-class oeHttpRequest extends oeHttp
+class OeHttpRequest extends OeHttp
 {
     private string $bodyFormat;
     private array $options;
@@ -141,14 +141,14 @@ class oeHttpRequest extends oeHttp
         ]));
     }
 
-    public function get(string $url, $queryParams = []): oeHttpResponse
+    public function get(string $url, $queryParams = []): OeHttpResponse
     {
         return $this->send('GET', $url, [
             'query' => $queryParams,
         ]);
     }
 
-    public function send(string $method, string $url, array $options = []): oeHttpResponse
+    public function send(string $method, string $url, array $options = []): OeHttpResponse
     {
         if ($this->apiOAuth) {
             $this->setOptions([
@@ -157,7 +157,7 @@ class oeHttpRequest extends oeHttp
             ]);
         }
 
-        return new oeHttpResponse($this->client->request($method, $url, $this->mergeOptions([
+        return new OeHttpResponse($this->client->request($method, $url, $this->mergeOptions([
             'query' => $this->parseQueryParams($url),
         ], $options)));
     }
@@ -185,7 +185,7 @@ class oeHttpRequest extends oeHttp
      * apparently still used by the CMS server.  Once CMS updates their encryption it may be possible to
      * remove this additional function.
      */
-    public function getCurlOptions(string $url, $queryParams = [], $curlOptions = []): oeHttpResponse
+    public function getCurlOptions(string $url, $queryParams = [], $curlOptions = []): OeHttpResponse
     {
         return $this->send('GET', $url, [
             'query' => $queryParams,
@@ -193,28 +193,28 @@ class oeHttpRequest extends oeHttp
         ]);
     }
 
-    public function post(string $url, $params = []): oeHttpResponse
+    public function post(string $url, $params = []): OeHttpResponse
     {
         return $this->send('POST', $url, [
             $this->bodyFormat => $params,
         ]);
     }
 
-    public function patch(string $url, $params = []): oeHttpResponse
+    public function patch(string $url, $params = []): OeHttpResponse
     {
         return $this->send('PATCH', $url, [
             $this->bodyFormat => $params,
         ]);
     }
 
-    public function put(string $url, $params = []): oeHttpResponse
+    public function put(string $url, $params = []): OeHttpResponse
     {
         return $this->send('PUT', $url, [
             $this->bodyFormat => $params,
         ]);
     }
 
-    public function delete(string $url, $params = []): oeHttpResponse
+    public function delete(string $url, $params = []): OeHttpResponse
     {
         return $this->send('DELETE', $url, [
             $this->bodyFormat => $params,

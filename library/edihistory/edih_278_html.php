@@ -13,7 +13,7 @@
  * HTML display of x12 278 file
  *  SV3 and TOO segments (Dental) are ignored
  *
- * @uses edih_271_codes()
+ * @uses Edih271Codes()
  *
  * @param object   edih_x12_file
  * $param string   BHT03 value to identify transaction
@@ -32,7 +32,7 @@ function edih_278_transaction_html($obj278, $bht03)
     $dr = $obj278->edih_delimiters()['r'];
     $fn = $obj278->edih_filename();
     //
-    $cd27x = new edih_271_codes($ds, $dr);
+    $cd27x = new Edih271Codes($ds, $dr);
     //
     $cls = '';
     $capstr = 'Services Review (Cert/Auth)';

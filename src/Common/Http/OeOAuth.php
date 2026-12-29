@@ -26,7 +26,7 @@ use OpenEMR\Core\OEGlobalsBag;
 /**
  * @package OpenEMR\Common\Http
  */
-class oeOAuth
+class OeOAuth
 {
     public $token_storage;
     public $apiOAuth = false;
@@ -90,8 +90,8 @@ class oeOAuth
             }
         }
         /*
-         * Maintain an oauth client. oeOAuth has it's own guzzle client to manage tokens
-         * whereas a static oeHttp client instantiates an oeHttpRequest which wraps a guzzle request.
+         * Maintain an oauth client. OeOAuth has it's own guzzle client to manage tokens
+         * whereas a static OeHttp client instantiates an OeHttpRequest which wraps a guzzle request.
          */
         $this->auth_client = new Client($this->auth_options);
 

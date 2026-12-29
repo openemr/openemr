@@ -15,7 +15,7 @@
 use Mpdf\Mpdf;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\OEGlobalsBag;
-use OpenEMR\Pdf\Config_Mpdf;
+use OpenEMR\Pdf\ConfigMpdf;
 use OpenEMR\Services\FacilityService;
 
 $facilityService = new FacilityService();
@@ -353,7 +353,7 @@ function make_document($task)
         sqlQuery($sql, ["%" . $filename]);
     }
 
-    $config_mpdf = Config_Mpdf::getConfigMpdf();
+    $config_mpdf = ConfigMpdf::getConfigMpdf();
     $pdf = new mPDF($config_mpdf);
     $session = SessionWrapperFactory::getInstance()->getActiveSession();
     if ($session->get('language_direction') === 'rtl') {

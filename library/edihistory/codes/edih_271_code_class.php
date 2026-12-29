@@ -9,7 +9,7 @@
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
-class edih_271_codes
+class Edih271Codes
 {
     private $code271 = [];
 
@@ -2355,7 +2355,7 @@ class edih_271_codes
     }
 // end code271  array
 //
-    // edih_271_codes
+    // Edih271Codes
     public function get_271_code($elem, $code)
     {
         //
@@ -2399,3 +2399,6 @@ class edih_271_codes
         return array_keys($this->code271);
     }
 }
+
+// Keep the old name working for a release; see OpenEMR\BC\LegacyClassNames.
+class_alias(Edih271Codes::class, 'edih_271_codes');

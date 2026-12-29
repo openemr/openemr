@@ -12,7 +12,7 @@
 
 namespace OpenEMR\Common\Http;
 
-class oeHttpResponse
+class OeHttpResponse
 {
     public function __construct(
         private readonly object $response

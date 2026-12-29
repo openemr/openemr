@@ -1,7 +1,7 @@
 <?php
 
 /**
- * FhirConditionService3_1_1Test.php
+ * FhirConditionService311Test.php
  * Unit tests for US Core 3.1.1 Condition Profile compliance
  *
  * @package   OpenEMR
@@ -28,7 +28,7 @@ use PHPUnit\Framework\TestCase;
  * http://hl7.org/fhir/us/core/STU3.1.1/StructureDefinition-us-core-condition.html
  * This class was generated with the assistance of Claude.AI and Microsoft Copilot
  */
-final class FhirConditionService3_1_1Test extends TestCase
+final class FhirConditionService311Test extends TestCase
 {
     private FhirConditionProblemListItemService $fhirConditionService;
 

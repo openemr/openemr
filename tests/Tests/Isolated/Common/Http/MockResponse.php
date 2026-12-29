@@ -1,7 +1,7 @@
 <?php
 
 /**
- * Simple mock for PSR-7-like response used by oeHttpResponse tests
+ * Simple mock for PSR-7-like response used by OeHttpResponse tests
  *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
@@ -15,7 +15,7 @@ declare(strict_types=1);
 namespace OpenEMR\Tests\Isolated\Common\Http;
 
 /**
- * Simple mock for PSR-7-like response used by oeHttpResponse tests
+ * Simple mock for PSR-7-like response used by OeHttpResponse tests
  */
 class MockResponse
 {

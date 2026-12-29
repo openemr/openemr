@@ -27,7 +27,7 @@ use OpenEMR\Billing\BillingUtilities;
 use OpenEMR\Billing\Hcfa1500;
 use OpenEMR\Core\OEGlobalsBag;
 
-class GeneratorHCFA_PDF extends AbstractGenerator implements
+class GeneratorHcfaPdf extends AbstractGenerator implements
     GeneratorInterface,
     GeneratorCanValidateInterface,
     LoggerInterface
@@ -218,3 +218,6 @@ class GeneratorHCFA_PDF extends AbstractGenerator implements
         });
     }
 }
+
+// Keep the old name working for a release; see OpenEMR\BC\LegacyClassNames.
+class_alias(GeneratorHcfaPdf::class, 'OpenEMR\\Billing\\BillingProcessor\\Tasks\\GeneratorHCFA_PDF');

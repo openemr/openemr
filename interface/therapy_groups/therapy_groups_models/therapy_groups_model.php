@@ -14,7 +14,7 @@
  * @license https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
-class Therapy_Groups
+class TherapyGroups
 {
     const TABLE = 'therapy_groups';
 
@@ -111,3 +111,6 @@ class Therapy_Groups
         return $final_result;
     }
 }
+
+// Keep the old name working for a release; see OpenEMR\BC\LegacyClassNames.
+class_alias(TherapyGroups::class, 'Therapy_Groups');
