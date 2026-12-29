@@ -28,6 +28,7 @@ use OpenEMR\Modules\FaxSMS\EtherFax\FaxResult;
 use OpenEMR\Modules\FaxSMS\EtherFax\FaxStatus;
 use OpenEMR\Modules\FaxSMS\Service\FaxUploadStaging;
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Filesystem\Filesystem;
 use Symfony\Component\HttpFoundation\Request;
@@ -214,6 +215,51 @@ final class EtherFaxSendResultTest extends TestCase
         $this->assertStringNotContainsString('Error', $result);
     }
 
+    public function testForwardRecordsAFaxStillInProgressInTheSentList(): void
+    {
+        $accepted = $this->faxStatus(2);
+        $accepted->FaxImage = 'image';
+        $client = $this->createMock(EtherFaxClient::class);
+        $client->method('etherFaxSend')->willReturn($accepted);
+        // The status responses carry no image, so the recorded fax keeps the submitted one.
+        $client->method('getFaxStatus')->willReturnCallback(fn(): FaxStatus => $this->faxStatus(2));
+        $forwarder = $this->forwarder($client);
+        $forwarder->expects($this->once())->method('insertSentFaxQueue')->with(
+            $this->callback(fn(FaxStatus $status): bool => $status->JobId === self::JOB_ID
+                && $status->FaxResult === 2
+                && $status->FaxImage === 'image'),
+            $this->anything(),
+            $this->anything(),
+            'Forwarded',
+            'referral.pdf'
+        );
+
+        $forwarder->forwardFax();
+    }
+
+    public function testForwardRecordsAFailedFaxInTheSentList(): void
+    {
+        $busy = $this->faxStatus(3);
+        $client = $this->createMock(EtherFaxClient::class);
+        $client->method('etherFaxSend')->willReturn($busy);
+        $forwarder = $this->forwarder($client);
+        $forwarder->expects($this->once())->method('insertSentFaxQueue')->with($busy);
+
+        $forwarder->forwardFax();
+    }
+
+    public function testForwardRecordsNothingWithoutAJobId(): void
+    {
+        $refused = $this->faxStatus(9);
+        $refused->JobId = null;
+        $client = $this->createMock(EtherFaxClient::class);
+        $client->method('etherFaxSend')->willReturn($refused);
+        $forwarder = $this->forwarder($client);
+        $forwarder->expects($this->never())->method('insertSentFaxQueue');
+
+        $forwarder->forwardFax();
+    }
+
     private function faxStatus(int $faxResult): FaxStatus
     {
         $status = new FaxStatus();
@@ -226,16 +272,17 @@ final class EtherFaxSendResultTest extends TestCase
      * An EtherFaxActions that forwards a queued PDF to a fax number through
      * the client given.
      */
-    private function forwarder(EtherFaxClient $client): EtherFaxActions
+    private function forwarder(EtherFaxClient $client): EtherFaxActions&MockObject
     {
         $queued = new \stdClass();
         $queued->FaxImage = base64_encode(self::CONTENT);
         $queued->DocumentParams = new \stdClass();
         $queued->DocumentParams->Type = 'application/pdf';
+        $queued->DocumentParams->Name = 'referral.pdf';
 
         $actions = $this->getMockBuilder(EtherFaxActions::class)
             ->disableOriginalConstructor()
-            ->onlyMethods(['authenticate', 'fetchFaxFromQueue', 'pauseBeforePoll'])
+            ->onlyMethods(['authenticate', 'fetchFaxFromQueue', 'pauseBeforePoll', 'insertSentFaxQueue'])
             ->getMock();
         $actions->method('authenticate')->willReturn(1);
         $actions->method('fetchFaxFromQueue')->willReturn($queued);

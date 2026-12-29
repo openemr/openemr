@@ -385,12 +385,22 @@ class EtherFaxActions extends AppDispatch implements FaxChannelInterface, FaxDoc
 
             if ($faxNumber) {
                 try {
-                    $fax = $this->client->etherFaxSend($faxNumber, $plainPath, null, $facility, $csid, $tag, false);
-                    $sendResult = FaxResult::fromApi($fax->FaxResult);
-                    if ($sendResult === FaxResult::IN_PROGRESS && is_string($fax->JobId)) {
+                    $params = $fax instanceof \stdClass ? ($fax->DocumentParams ?? null) : null;
+                    $fileName = $params instanceof \stdClass && is_string($params->Name ?? null) ? $params->Name : '';
+                    $sent = $this->client->etherFaxSend($faxNumber, $plainPath, null, $facility, $csid, $tag, false);
+                    $fax = $sent;
+                    $sendResult = FaxResult::fromApi($sent->FaxResult);
+                    if ($sendResult === FaxResult::IN_PROGRESS && is_string($sent->JobId)) {
                         // Report a finished fax from the status that finished it.
-                        $fax = $this->waitForForwardedFax($fax->JobId) ?? $fax;
+                        $fax = $this->waitForForwardedFax($sent->JobId) ?? $sent;
                         $sendResult = FaxResult::fromApi($fax->FaxResult);
+                    }
+                    // Record the forward in the sent list, as sendFax() does, so an
+                    // outcome the poll didn't reach still shows up there.
+                    if (is_string($sent->JobId) && $sent->JobId !== '') {
+                        $fax->JobId ??= $sent->JobId;
+                        $fax->FaxImage ??= $sent->FaxImage;
+                        $this->insertSentFaxQueue($fax, $faxNumber, $csid, $tag, $fileName);
                     }
                     if ($sendResult === FaxResult::IN_PROGRESS) {
                         $statusMsg .= xlt("Fax forward is still in progress to") . ' ' . text($faxNumber) . "<br />";
