@@ -197,12 +197,27 @@ class EmployerService extends BaseService
         $endDatePosted = is_array($new) && array_key_exists('end_date', $new);
         $startEmpty = $startDate === null || $startDate === '';
         $endPresent = $endDate !== null && $endDate !== '';
-        $startAfterEnd = is_string($startDate) && is_string($endDate) && $startDate > $endDate;
-        if (!$endDatePosted && $endPresent && ($startEmpty || $startAfterEnd)) {
+        if (!$endDatePosted && $endPresent && ($startEmpty || self::isDateAfter($startDate, $endDate))) {
             $valuesToSave['end_date'] = null;
         }
 
         return $valuesToSave;
+    }
+
+    private static function isDateAfter(mixed $startDate, mixed $endDate): bool
+    {
+        if (!is_string($startDate) || !is_string($endDate)) {
+            return false;
+        }
+        $start = trim($startDate);
+        $end = trim($endDate);
+        if ($start === '' || $end === '') {
+            return false;
+        }
+        $startTime = date_create_immutable($start);
+        $endTime = date_create_immutable($end);
+
+        return $startTime !== false && $endTime !== false && $startTime > $endTime;
     }
 
     // To prevent sql injection on this function, if a variable is used for $given parameter, then

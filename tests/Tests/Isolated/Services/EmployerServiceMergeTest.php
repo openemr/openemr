@@ -121,6 +121,74 @@ final class EmployerServiceMergeTest extends TestCase
         $this->assertSame('2020-01-01', $merged['end_date']);
     }
 
+    public function testMixedDatetimeAndDateFormatsPreserveValidRange(): void
+    {
+        $sameDay = EmployerService::mergeEmployerSnapshot(
+            [
+                'occupation' => 'Old',
+                'start_date' => '2019-01-01 00:00:00',
+                'end_date' => '2020-01-01',
+            ],
+            [
+                'start_date' => '2020-01-01 00:00:00',
+            ]
+        );
+        $this->assertSame('2020-01-01', $sameDay['end_date']);
+
+        $isoVsMysql = EmployerService::mergeEmployerSnapshot(
+            [
+                'occupation' => 'Old',
+                'start_date' => '2019-01-01 00:00:00',
+                'end_date' => '2020-01-01 12:00:00',
+            ],
+            [
+                'start_date' => '2020-01-01T08:00:00',
+            ]
+        );
+        $this->assertSame('2020-01-01 12:00:00', $isoVsMysql['end_date']);
+
+        $unpadded = EmployerService::mergeEmployerSnapshot(
+            [
+                'occupation' => 'Old',
+                'start_date' => '2019-01-01',
+                'end_date' => '2020-10-01',
+            ],
+            [
+                'start_date' => '2020-6-1',
+            ]
+        );
+        $this->assertSame('2020-10-01', $unpadded['end_date']);
+    }
+
+    public function testLaterDateClearsEarlierDatetimeEndDate(): void
+    {
+        $merged = EmployerService::mergeEmployerSnapshot(
+            [
+                'occupation' => 'Old',
+                'start_date' => '2019-01-01 00:00:00',
+                'end_date' => '2020-01-01 00:00:00',
+            ],
+            [
+                'start_date' => '2021-06-01',
+            ]
+        );
+
+        $this->assertSame('2021-06-01', $merged['start_date']);
+        $this->assertNull($merged['end_date']);
+
+        $localized = EmployerService::mergeEmployerSnapshot(
+            [
+                'occupation' => 'Old',
+                'start_date' => '01/01/2020',
+                'end_date' => '12/01/2020',
+            ],
+            [
+                'start_date' => '01/15/2021',
+            ]
+        );
+        $this->assertNull($localized['end_date']);
+    }
+
     public function testBatchedEmployerSavePreservesExplicitEndDateWithEmptyStartDate(): void
     {
         $old = ['name' => 'Acme', 'start_date' => '2025-01-01', 'end_date' => null];
