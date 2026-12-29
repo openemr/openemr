@@ -474,9 +474,11 @@ messages), [PSR-15](https://www.php-fig.org/psr/psr-15/) (middleware),
   SELECT summary: when SELECT logging is on and the detail is one summary per
   user action, that summary is held until the request ends. A worker killed
   before shutdown loses the summary. It does not lose a write, and it does not
-  lose a row recorded in the every-statement detail. A schedule, order, or lab
-  read is not attributed to the chart left open in the session. Only a
-  patient-record read is.
+  lose a row recorded in the every-statement detail. Only a read classified as
+  a patient-record read is attributed to the chart left open in the session; a
+  read classified as a schedule, order, or lab read is not. The category comes
+  from the first matching table, so a schedule query that joins `patient_data`
+  counts as a patient-record read.
 - **Global settings:** Use `OEGlobalsBag` (extends Symfony `ParameterBag`) instead
   of `$GLOBALS`. Prefer typed getters over `get()` + cast:
   - `getString($key)` instead of `(string) get($key)`
