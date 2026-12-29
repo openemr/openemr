@@ -174,8 +174,8 @@ describe('layout statement scripts', () => {
             return tabs.map((tab) => tab.name());
         };
 
-        expect(run('mod', '1')).toEqual(['mod', 'enc', 'bil']);
-        expect(navigated).toEqual([['/openemr/interface/patient_file/history/encounters.php', 'enc']]);
+        expect(run('mod', '1')).toEqual(['mod', 'bil']);
+        expect(navigated).toEqual([]);
         expect(run('enc', '1')).toEqual(['mod', 'enc', 'bil']);
         expect(navigated).toEqual([]);
         expect(run('mod', '2')).toEqual(['mod', 'enc', 'rev', 'ens', 'gdg', 'bil']);

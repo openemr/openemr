@@ -307,13 +307,13 @@
         return '';
     }
 
+    // The draft last warned about an overlap with the rules loaded with the page.
+    let warnedDraft = '';
+
     /**
      * Load one rule into the editor. A numeric 0 bound is not treated as empty.
      * @param {object} rule
      */
-    // The draft last warned about an overlap with the rules loaded with the page.
-    let warnedDraft = '';
-
     function fill(rule) {
         warnedDraft = '';
         showOverlap('');

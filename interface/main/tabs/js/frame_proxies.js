@@ -57,18 +57,16 @@ left_nav.setPatient = function(pname, pid, pubpid, frname, str_dob, hasPicture)
 };
 
 // An encounter opened in the tab hostTab switched the header to another patient.
-// Clear what the previous patient's chart left open, as setPatient does, but
-// leave the tab that shows the new encounter.
+// Close what the previous patient's chart left open, but leave the tab that
+// shows the new encounter. The encounter tab is closed rather than navigated,
+// because navigateTab would bring it in front of the new encounter.
 left_nav.clearPreviousPatientTabs = function(hostTab)
 {
-    ['rev', visitHistoryTab, 'gdg'].forEach(function (name) {
+    ['enc', 'rev', visitHistoryTab, 'gdg'].forEach(function (name) {
         if (name !== hostTab) {
             tabCloseByName(name);
         }
     });
-    if (hostTab !== 'enc' && app_view_model.application_data.tabs.tabsList().some(function (tab) { return tab.name() === 'enc'; })) {
-        navigateTab(webroot_url+"/interface/patient_file/history/encounters.php","enc");
-    }
 };
 
 left_nav.setTherapyGroup = function(group_id, group_name){
