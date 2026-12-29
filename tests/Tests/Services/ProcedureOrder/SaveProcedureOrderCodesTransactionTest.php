@@ -40,6 +40,9 @@ class SaveProcedureOrderCodesTransactionTest extends TestCase
 
     private const int ORDER_ID = 987654322;
 
+    /** The server's error number for a statement that gave up waiting for a lock. */
+    private const int LOCK_WAIT_TIMEOUT = 1205;
+
     private int $procedureTypeId = 0;
 
     public static function setUpBeforeClass(): void
@@ -198,9 +201,15 @@ class SaveProcedureOrderCodesTransactionTest extends TestCase
     #[Test]
     public function aSaveReadsNothingBeforeItHoldsTheOrderLock(): void
     {
+        $rollbackOnTimeout = QueryUtils::fetchSingleValue('SELECT @@GLOBAL.innodb_rollback_on_timeout AS setting', 'setting');
+        self::assertIsNumeric($rollbackOnTimeout);
+        self::assertSame(0, (int) $rollbackOnTimeout, 'A timeout that ends the transaction would hide an early read');
+        $sessionTimeout = QueryUtils::fetchSingleValue('SELECT @@SESSION.innodb_lock_wait_timeout AS seconds', 'seconds');
+        self::assertIsNumeric($sessionTimeout);
+
         $specimensSeen = [];
-        $timedOut = false;
-        $this->withSecondConnection(function (Connection $other) use (&$specimensSeen, &$timedOut): void {
+        $saveError = null;
+        $this->withSecondConnection(function (Connection $other) use (&$specimensSeen, &$saveError, $sessionTimeout): void {
             // The other save holds the order row and has not committed its new specimen.
             $other->fetchOne(
                 'SELECT procedure_order_id FROM procedure_order WHERE procedure_order_id = ? FOR UPDATE',
@@ -216,11 +225,11 @@ class SaveProcedureOrderCodesTransactionTest extends TestCase
             try {
                 // The save joins this transaction. A lock timeout undoes only the statement that waited, so the
                 // transaction stays open and keeps the view of anything the save read before it.
-                QueryUtils::inOuterTransaction(function () use ($other, &$specimensSeen, &$timedOut): void {
+                QueryUtils::inOuterTransaction(function () use ($other, &$specimensSeen, &$saveError): void {
                     try {
                         (new ProcedureOrderAnswerReplacement())->save(self::ORDER_ID, static fn(): array => []);
                     } catch (SqlQueryException) {
-                        $timedOut = true;
+                        $saveError = OEGlobalsBag::getInstance()->getInt('last_mysql_error_no');
                     }
                     $other->commit();
                     $other->beginTransaction();
@@ -229,11 +238,11 @@ class SaveProcedureOrderCodesTransactionTest extends TestCase
             } catch (\RuntimeException) {
                 // The failed save makes the outer transaction roll back and throw.
             } finally {
-                QueryUtils::sqlStatementThrowException('SET SESSION innodb_lock_wait_timeout = DEFAULT');
+                QueryUtils::sqlStatementThrowException('SET SESSION innodb_lock_wait_timeout = ' . (int) $sessionTimeout);
             }
         });
 
-        $this->assertTrue($timedOut, 'The save must wait for the order row');
+        $this->assertSame(self::LOCK_WAIT_TIMEOUT, $saveError, 'The save must wait for the order row');
         $this->assertSame(['other save'], $specimensSeen);
     }
 
