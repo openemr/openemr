@@ -23,6 +23,7 @@ use OpenEMR\Rector\Rules\SafeIdenticalOverEqualRector;
 use OpenEMR\Rector\Rules\StrictBase64DecodeToConstantTimeRector;
 use Rector\Caching\ValueObject\Storage\FileCacheStorage;
 use Rector\CodeQuality\Rector\Equal\UseIdenticalOverEqualWithSameTypeRector;
+use Rector\CodeQuality\Rector\Expression\InlineIfToExplicitIfRector;
 use Rector\CodeQuality\Rector\FuncCall\ChangeArrayPushToArrayAssignRector;
 use Rector\CodeQuality\Rector\LogicalAnd\LogicalToBooleanRector;
 use Rector\CodeQuality\Rector\NotEqual\CommonNotEqualRector;
@@ -50,6 +51,7 @@ use Rector\TypeDeclaration\Rector\ClassMethod\NarrowObjectReturnTypeRector;
 use Rector\TypeDeclaration\Rector\ClassMethod\ReturnTypeFromStrictTypedPropertyRector;
 use Rector\TypeDeclaration\Rector\Closure\AddClosureNeverReturnTypeRector;
 use Rector\TypeDeclaration\Rector\Closure\ClosureReturnTypeRector;
+use Rector\TypeDeclaration\Rector\FunctionLike\AddClosureParamTypeForArrayReduceRector;
 use Rector\TypeDeclaration\Rector\FunctionLike\AddReturnTypeDeclarationFromYieldsRector;
 use Rector\TypeDeclaration\Rector\Property\TypedPropertyFromStrictSetUpRector;
 use Rector\ValueObject\PhpVersion;
@@ -242,6 +244,7 @@ return RectorConfig::configure()
     ->withPhpVersion(PhpVersion::PHP_83)
     ->withRules([
         AddClosureNeverReturnTypeRector::class,
+        AddClosureParamTypeForArrayReduceRector::class,
         AddMethodCallBasedStrictParamTypeRector::class,
         AddParamTypeBasedOnPHPUnitDataProviderRector::class,
         AddReturnTypeDeclarationFromYieldsRector::class,
@@ -252,6 +255,7 @@ return RectorConfig::configure()
         ConsolidateImportsRector::class,
         FilterInputToRequestRector::class,
         IfElseIfChainToMatchRector::class,
+        InlineIfToExplicitIfRector::class,
         JsonThrowOnErrorToJsonWrapperRector::class,
         KnownMagicClassMethodTypeRector::class,
         LogicalToBooleanRector::class,

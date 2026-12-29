@@ -10547,29 +10547,29 @@ $ignoreErrors[] = [
     'path' => __DIR__ . '/../../library/ESign/Abstract/Controller.php',
 ];
 $ignoreErrors[] = [
+    'message' => '#^Method ESign\\\\Abstract_Model\\:\\:pushArgs\\(\\) has parameter \\$force with no type specified\\.$#',
+    'count' => 1,
+    'path' => __DIR__ . '/../../library/ESign/Abstract/Model.php',
+];
+$ignoreErrors[] = [
     'message' => '#^Method ESign\\\\Request\\:\\:getParam\\(\\) has parameter \\$default with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../library/ESign/Abstract/Controller.php',
+    'path' => __DIR__ . '/../../library/ESign/Abstract/Request.php',
 ];
 $ignoreErrors[] = [
     'message' => '#^Method ESign\\\\Request\\:\\:getParam\\(\\) has parameter \\$key with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../library/ESign/Abstract/Controller.php',
+    'path' => __DIR__ . '/../../library/ESign/Abstract/Request.php',
 ];
 $ignoreErrors[] = [
     'message' => '#^Method ESign\\\\Response\\:\\:__construct\\(\\) has parameter \\$message with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../library/ESign/Abstract/Controller.php',
+    'path' => __DIR__ . '/../../library/ESign/Abstract/Response.php',
 ];
 $ignoreErrors[] = [
     'message' => '#^Method ESign\\\\Response\\:\\:__construct\\(\\) has parameter \\$status with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../library/ESign/Abstract/Controller.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^Method ESign\\\\Abstract_Model\\:\\:pushArgs\\(\\) has parameter \\$force with no type specified\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../library/ESign/Abstract/Model.php',
+    'path' => __DIR__ . '/../../library/ESign/Abstract/Response.php',
 ];
 $ignoreErrors[] = [
     'message' => '#^Method ESign\\\\Api\\:\\:createEncounterESign\\(\\) has parameter \\$encounterId with no type specified\\.$#',
@@ -11345,6 +11345,21 @@ $ignoreErrors[] = [
     'message' => '#^Method MedExApi\\\\Setup\\:\\:autoReg\\(\\) has parameter \\$data with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/MedEx/API.php',
+];
+$ignoreErrors[] = [
+    'message' => '#^Method RestResponse\\:\\:__construct\\(\\) has parameter \\$HttpStatus with no type specified\\.$#',
+    'count' => 1,
+    'path' => __DIR__ . '/../../library/RestResponse.php',
+];
+$ignoreErrors[] = [
+    'message' => '#^Method RestResponse\\:\\:__construct\\(\\) has parameter \\$ResponseText with no type specified\\.$#',
+    'count' => 1,
+    'path' => __DIR__ . '/../../library/RestResponse.php',
+];
+$ignoreErrors[] = [
+    'message' => '#^Method RestResponse\\:\\:__construct\\(\\) has parameter \\$url with no type specified\\.$#',
+    'count' => 1,
+    'path' => __DIR__ . '/../../library/RestResponse.php',
 ];
 $ignoreErrors[] = [
     'message' => '#^Function error_xml\\(\\) has parameter \\$err with no type specified\\.$#',
@@ -13412,31 +13427,6 @@ $ignoreErrors[] = [
     'path' => __DIR__ . '/../../library/classes/PDF_Label.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method eFPDF\\:\\:TextWithRotation\\(\\) has parameter \\$font_angle with no type specified\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../library/classes/PDF_Label.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^Method eFPDF\\:\\:TextWithRotation\\(\\) has parameter \\$txt with no type specified\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../library/classes/PDF_Label.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^Method eFPDF\\:\\:TextWithRotation\\(\\) has parameter \\$txt_angle with no type specified\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../library/classes/PDF_Label.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^Method eFPDF\\:\\:TextWithRotation\\(\\) has parameter \\$x with no type specified\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../library/classes/PDF_Label.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^Method eFPDF\\:\\:TextWithRotation\\(\\) has parameter \\$y with no type specified\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../library/classes/PDF_Label.php',
-];
-$ignoreErrors[] = [
     'message' => '#^Method POSRef\\:\\:__construct\\(\\) has parameter \\$state with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/POSRef.class.php',
@@ -14290,6 +14280,31 @@ $ignoreErrors[] = [
     'message' => '#^Method Handler_HL7v2\\:\\:stripToNumeric\\(\\) has parameter \\$string with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/class.Handler_HL7v2.php',
+];
+$ignoreErrors[] = [
+    'message' => '#^Method eFPDF\\:\\:TextWithRotation\\(\\) has parameter \\$font_angle with no type specified\\.$#',
+    'count' => 1,
+    'path' => __DIR__ . '/../../library/classes/eFPDF.php',
+];
+$ignoreErrors[] = [
+    'message' => '#^Method eFPDF\\:\\:TextWithRotation\\(\\) has parameter \\$txt with no type specified\\.$#',
+    'count' => 1,
+    'path' => __DIR__ . '/../../library/classes/eFPDF.php',
+];
+$ignoreErrors[] = [
+    'message' => '#^Method eFPDF\\:\\:TextWithRotation\\(\\) has parameter \\$txt_angle with no type specified\\.$#',
+    'count' => 1,
+    'path' => __DIR__ . '/../../library/classes/eFPDF.php',
+];
+$ignoreErrors[] = [
+    'message' => '#^Method eFPDF\\:\\:TextWithRotation\\(\\) has parameter \\$x with no type specified\\.$#',
+    'count' => 1,
+    'path' => __DIR__ . '/../../library/classes/eFPDF.php',
+];
+$ignoreErrors[] = [
+    'message' => '#^Method eFPDF\\:\\:TextWithRotation\\(\\) has parameter \\$y with no type specified\\.$#',
+    'count' => 1,
+    'path' => __DIR__ . '/../../library/classes/eFPDF.php',
 ];
 $ignoreErrors[] = [
     'message' => '#^Method MyMailer\\:\\:__construct\\(\\) has parameter \\$throwExceptions with no type specified\\.$#',
@@ -17683,21 +17698,6 @@ $ignoreErrors[] = [
 ];
 $ignoreErrors[] = [
     'message' => '#^Method MaviqClient\\:\\:sendRequest\\(\\) has parameter \\$vars with no type specified\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../library/maviq_phone_api.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^Method RestResponse\\:\\:__construct\\(\\) has parameter \\$HttpStatus with no type specified\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../library/maviq_phone_api.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^Method RestResponse\\:\\:__construct\\(\\) has parameter \\$ResponseText with no type specified\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../library/maviq_phone_api.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^Method RestResponse\\:\\:__construct\\(\\) has parameter \\$url with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/maviq_phone_api.php',
 ];
@@ -33569,7 +33569,7 @@ $ignoreErrors[] = [
 $ignoreErrors[] = [
     'message' => '#^Method OpenEMR\\\\Tests\\\\Isolated\\\\Billing\\\\BillingClaimBatchStub\\:\\:extractUniqueX12PartnersPublic\\(\\) has parameter \\$claims with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../tests/Tests/Isolated/Billing/BillingClaimBatchTest.php',
+    'path' => __DIR__ . '/../../tests/Tests/Isolated/Billing/BillingClaimBatchStub.php',
 ];
 $ignoreErrors[] = [
     'message' => '#^Function OpenEMR\\\\Tests\\\\Isolated\\\\Common\\\\Utils\\\\attr\\(\\) has parameter \\$text with no type specified\\.$#',
@@ -33594,297 +33594,297 @@ $ignoreErrors[] = [
 $ignoreErrors[] = [
     'message' => '#^Method OpenEMR\\\\Tests\\\\Isolated\\\\Telemetry\\\\BackgroundTaskManagerStub\\:\\:setMockFetchSingleValue\\(\\) has parameter \\$value with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../tests/Tests/Isolated/Telemetry/BackgroundTaskManagerTest.php',
+    'path' => __DIR__ . '/../../tests/Tests/Isolated/Telemetry/BackgroundTaskManagerStub.php',
 ];
 $ignoreErrors[] = [
     'message' => '#^Method OpenEMR\\\\Tests\\\\Isolated\\\\Validators\\\\AllergyIntoleranceValidatorStub\\:\\:validateId\\(\\) has parameter \\$field with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../tests/Tests/Isolated/Validators/AllergyIntoleranceValidatorTest.php',
+    'path' => __DIR__ . '/../../tests/Tests/Isolated/Validators/AllergyIntoleranceValidatorStub.php',
 ];
 $ignoreErrors[] = [
     'message' => '#^Method OpenEMR\\\\Tests\\\\Isolated\\\\Validators\\\\AllergyIntoleranceValidatorStub\\:\\:validateId\\(\\) has parameter \\$isUuid with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../tests/Tests/Isolated/Validators/AllergyIntoleranceValidatorTest.php',
+    'path' => __DIR__ . '/../../tests/Tests/Isolated/Validators/AllergyIntoleranceValidatorStub.php',
 ];
 $ignoreErrors[] = [
     'message' => '#^Method OpenEMR\\\\Tests\\\\Isolated\\\\Validators\\\\AllergyIntoleranceValidatorStub\\:\\:validateId\\(\\) has parameter \\$lookupId with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../tests/Tests/Isolated/Validators/AllergyIntoleranceValidatorTest.php',
+    'path' => __DIR__ . '/../../tests/Tests/Isolated/Validators/AllergyIntoleranceValidatorStub.php',
 ];
 $ignoreErrors[] = [
     'message' => '#^Method OpenEMR\\\\Tests\\\\Isolated\\\\Validators\\\\AllergyIntoleranceValidatorStub\\:\\:validateId\\(\\) has parameter \\$table with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../tests/Tests/Isolated/Validators/AllergyIntoleranceValidatorTest.php',
+    'path' => __DIR__ . '/../../tests/Tests/Isolated/Validators/AllergyIntoleranceValidatorStub.php',
 ];
 $ignoreErrors[] = [
     'message' => '#^Method OpenEMR\\\\Tests\\\\Isolated\\\\Validators\\\\BaseValidatorCustomStub\\:\\:isValidContextPublic\\(\\) has parameter \\$context with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../tests/Tests/Isolated/Validators/BaseValidatorTest.php',
+    'path' => __DIR__ . '/../../tests/Tests/Isolated/Validators/BaseValidatorCustomStub.php',
 ];
 $ignoreErrors[] = [
     'message' => '#^Method OpenEMR\\\\Tests\\\\Isolated\\\\Validators\\\\BaseValidatorTestStub\\:\\:isValidContextPublic\\(\\) has parameter \\$context with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../tests/Tests/Isolated/Validators/BaseValidatorTest.php',
+    'path' => __DIR__ . '/../../tests/Tests/Isolated/Validators/BaseValidatorTestStub.php',
 ];
 $ignoreErrors[] = [
     'message' => '#^Method OpenEMR\\\\Tests\\\\Isolated\\\\Validators\\\\BaseValidatorTestStub\\:\\:validateCodePublic\\(\\) has parameter \\$code with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../tests/Tests/Isolated/Validators/BaseValidatorTest.php',
+    'path' => __DIR__ . '/../../tests/Tests/Isolated/Validators/BaseValidatorTestStub.php',
 ];
 $ignoreErrors[] = [
     'message' => '#^Method OpenEMR\\\\Tests\\\\Isolated\\\\Validators\\\\BaseValidatorTestStub\\:\\:validateCodePublic\\(\\) has parameter \\$table with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../tests/Tests/Isolated/Validators/BaseValidatorTest.php',
+    'path' => __DIR__ . '/../../tests/Tests/Isolated/Validators/BaseValidatorTestStub.php',
 ];
 $ignoreErrors[] = [
     'message' => '#^Method OpenEMR\\\\Tests\\\\Isolated\\\\Validators\\\\BaseValidatorTestStub\\:\\:validateCodePublic\\(\\) has parameter \\$valueset with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../tests/Tests/Isolated/Validators/BaseValidatorTest.php',
+    'path' => __DIR__ . '/../../tests/Tests/Isolated/Validators/BaseValidatorTestStub.php',
 ];
 $ignoreErrors[] = [
     'message' => '#^Method OpenEMR\\\\Tests\\\\Isolated\\\\Validators\\\\BaseValidatorTestStub\\:\\:validateCode\\(\\) has parameter \\$code with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../tests/Tests/Isolated/Validators/BaseValidatorTest.php',
+    'path' => __DIR__ . '/../../tests/Tests/Isolated/Validators/BaseValidatorTestStub.php',
 ];
 $ignoreErrors[] = [
     'message' => '#^Method OpenEMR\\\\Tests\\\\Isolated\\\\Validators\\\\BaseValidatorTestStub\\:\\:validateCode\\(\\) has parameter \\$table with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../tests/Tests/Isolated/Validators/BaseValidatorTest.php',
+    'path' => __DIR__ . '/../../tests/Tests/Isolated/Validators/BaseValidatorTestStub.php',
 ];
 $ignoreErrors[] = [
     'message' => '#^Method OpenEMR\\\\Tests\\\\Isolated\\\\Validators\\\\BaseValidatorTestStub\\:\\:validateCode\\(\\) has parameter \\$valueset with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../tests/Tests/Isolated/Validators/BaseValidatorTest.php',
+    'path' => __DIR__ . '/../../tests/Tests/Isolated/Validators/BaseValidatorTestStub.php',
 ];
 $ignoreErrors[] = [
     'message' => '#^Method OpenEMR\\\\Tests\\\\Isolated\\\\Validators\\\\BaseValidatorTestStub\\:\\:validateId\\(\\) has parameter \\$field with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../tests/Tests/Isolated/Validators/BaseValidatorTest.php',
+    'path' => __DIR__ . '/../../tests/Tests/Isolated/Validators/BaseValidatorTestStub.php',
 ];
 $ignoreErrors[] = [
     'message' => '#^Method OpenEMR\\\\Tests\\\\Isolated\\\\Validators\\\\BaseValidatorTestStub\\:\\:validateId\\(\\) has parameter \\$isUuid with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../tests/Tests/Isolated/Validators/BaseValidatorTest.php',
+    'path' => __DIR__ . '/../../tests/Tests/Isolated/Validators/BaseValidatorTestStub.php',
 ];
 $ignoreErrors[] = [
     'message' => '#^Method OpenEMR\\\\Tests\\\\Isolated\\\\Validators\\\\BaseValidatorTestStub\\:\\:validateId\\(\\) has parameter \\$lookupId with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../tests/Tests/Isolated/Validators/BaseValidatorTest.php',
+    'path' => __DIR__ . '/../../tests/Tests/Isolated/Validators/BaseValidatorTestStub.php',
 ];
 $ignoreErrors[] = [
     'message' => '#^Method OpenEMR\\\\Tests\\\\Isolated\\\\Validators\\\\BaseValidatorTestStub\\:\\:validateId\\(\\) has parameter \\$table with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../tests/Tests/Isolated/Validators/BaseValidatorTest.php',
+    'path' => __DIR__ . '/../../tests/Tests/Isolated/Validators/BaseValidatorTestStub.php',
 ];
 $ignoreErrors[] = [
     'message' => '#^Method OpenEMR\\\\Tests\\\\Isolated\\\\Validators\\\\ConditionValidatorStub\\:\\:validateId\\(\\) has parameter \\$field with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../tests/Tests/Isolated/Validators/ConditionValidatorTest.php',
+    'path' => __DIR__ . '/../../tests/Tests/Isolated/Validators/ConditionValidatorStub.php',
 ];
 $ignoreErrors[] = [
     'message' => '#^Method OpenEMR\\\\Tests\\\\Isolated\\\\Validators\\\\ConditionValidatorStub\\:\\:validateId\\(\\) has parameter \\$isUuid with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../tests/Tests/Isolated/Validators/ConditionValidatorTest.php',
+    'path' => __DIR__ . '/../../tests/Tests/Isolated/Validators/ConditionValidatorStub.php',
 ];
 $ignoreErrors[] = [
     'message' => '#^Method OpenEMR\\\\Tests\\\\Isolated\\\\Validators\\\\ConditionValidatorStub\\:\\:validateId\\(\\) has parameter \\$lookupId with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../tests/Tests/Isolated/Validators/ConditionValidatorTest.php',
+    'path' => __DIR__ . '/../../tests/Tests/Isolated/Validators/ConditionValidatorStub.php',
 ];
 $ignoreErrors[] = [
     'message' => '#^Method OpenEMR\\\\Tests\\\\Isolated\\\\Validators\\\\ConditionValidatorStub\\:\\:validateId\\(\\) has parameter \\$table with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../tests/Tests/Isolated/Validators/ConditionValidatorTest.php',
+    'path' => __DIR__ . '/../../tests/Tests/Isolated/Validators/ConditionValidatorStub.php',
 ];
 $ignoreErrors[] = [
     'message' => '#^Method OpenEMR\\\\Tests\\\\Isolated\\\\Validators\\\\CoverageValidatorStub\\:\\:isValidContextPublic\\(\\) has parameter \\$context with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../tests/Tests/Isolated/Validators/CoverageValidatorTest.php',
+    'path' => __DIR__ . '/../../tests/Tests/Isolated/Validators/CoverageValidatorStub.php',
 ];
 $ignoreErrors[] = [
     'message' => '#^Method OpenEMR\\\\Tests\\\\Isolated\\\\Validators\\\\CoverageValidatorStub\\:\\:validateId\\(\\) has parameter \\$field with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../tests/Tests/Isolated/Validators/CoverageValidatorTest.php',
+    'path' => __DIR__ . '/../../tests/Tests/Isolated/Validators/CoverageValidatorStub.php',
 ];
 $ignoreErrors[] = [
     'message' => '#^Method OpenEMR\\\\Tests\\\\Isolated\\\\Validators\\\\CoverageValidatorStub\\:\\:validateId\\(\\) has parameter \\$isUuid with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../tests/Tests/Isolated/Validators/CoverageValidatorTest.php',
+    'path' => __DIR__ . '/../../tests/Tests/Isolated/Validators/CoverageValidatorStub.php',
 ];
 $ignoreErrors[] = [
     'message' => '#^Method OpenEMR\\\\Tests\\\\Isolated\\\\Validators\\\\CoverageValidatorStub\\:\\:validateId\\(\\) has parameter \\$lookupId with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../tests/Tests/Isolated/Validators/CoverageValidatorTest.php',
+    'path' => __DIR__ . '/../../tests/Tests/Isolated/Validators/CoverageValidatorStub.php',
 ];
 $ignoreErrors[] = [
     'message' => '#^Method OpenEMR\\\\Tests\\\\Isolated\\\\Validators\\\\CoverageValidatorStub\\:\\:validateId\\(\\) has parameter \\$table with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../tests/Tests/Isolated/Validators/CoverageValidatorTest.php',
+    'path' => __DIR__ . '/../../tests/Tests/Isolated/Validators/CoverageValidatorStub.php',
 ];
 $ignoreErrors[] = [
     'message' => '#^Method OpenEMR\\\\Tests\\\\Isolated\\\\Validators\\\\EncounterValidatorStub\\:\\:validateCode\\(\\) has parameter \\$code with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../tests/Tests/Isolated/Validators/EncounterValidatorTest.php',
+    'path' => __DIR__ . '/../../tests/Tests/Isolated/Validators/EncounterValidatorStub.php',
 ];
 $ignoreErrors[] = [
     'message' => '#^Method OpenEMR\\\\Tests\\\\Isolated\\\\Validators\\\\EncounterValidatorStub\\:\\:validateCode\\(\\) has parameter \\$table with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../tests/Tests/Isolated/Validators/EncounterValidatorTest.php',
+    'path' => __DIR__ . '/../../tests/Tests/Isolated/Validators/EncounterValidatorStub.php',
 ];
 $ignoreErrors[] = [
     'message' => '#^Method OpenEMR\\\\Tests\\\\Isolated\\\\Validators\\\\EncounterValidatorStub\\:\\:validateCode\\(\\) has parameter \\$valueset with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../tests/Tests/Isolated/Validators/EncounterValidatorTest.php',
+    'path' => __DIR__ . '/../../tests/Tests/Isolated/Validators/EncounterValidatorStub.php',
 ];
 $ignoreErrors[] = [
     'message' => '#^Method OpenEMR\\\\Tests\\\\Isolated\\\\Validators\\\\EncounterValidatorStub\\:\\:validateId\\(\\) has parameter \\$field with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../tests/Tests/Isolated/Validators/EncounterValidatorTest.php',
+    'path' => __DIR__ . '/../../tests/Tests/Isolated/Validators/EncounterValidatorStub.php',
 ];
 $ignoreErrors[] = [
     'message' => '#^Method OpenEMR\\\\Tests\\\\Isolated\\\\Validators\\\\EncounterValidatorStub\\:\\:validateId\\(\\) has parameter \\$isUuid with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../tests/Tests/Isolated/Validators/EncounterValidatorTest.php',
+    'path' => __DIR__ . '/../../tests/Tests/Isolated/Validators/EncounterValidatorStub.php',
 ];
 $ignoreErrors[] = [
     'message' => '#^Method OpenEMR\\\\Tests\\\\Isolated\\\\Validators\\\\EncounterValidatorStub\\:\\:validateId\\(\\) has parameter \\$lookupId with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../tests/Tests/Isolated/Validators/EncounterValidatorTest.php',
+    'path' => __DIR__ . '/../../tests/Tests/Isolated/Validators/EncounterValidatorStub.php',
 ];
 $ignoreErrors[] = [
     'message' => '#^Method OpenEMR\\\\Tests\\\\Isolated\\\\Validators\\\\EncounterValidatorStub\\:\\:validateId\\(\\) has parameter \\$table with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../tests/Tests/Isolated/Validators/EncounterValidatorTest.php',
+    'path' => __DIR__ . '/../../tests/Tests/Isolated/Validators/EncounterValidatorStub.php',
 ];
 $ignoreErrors[] = [
     'message' => '#^Method OpenEMR\\\\Tests\\\\Isolated\\\\Validators\\\\FacilityValidatorStub\\:\\:validateId\\(\\) has parameter \\$field with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../tests/Tests/Isolated/Validators/FacilityValidatorTest.php',
+    'path' => __DIR__ . '/../../tests/Tests/Isolated/Validators/FacilityValidatorStub.php',
 ];
 $ignoreErrors[] = [
     'message' => '#^Method OpenEMR\\\\Tests\\\\Isolated\\\\Validators\\\\FacilityValidatorStub\\:\\:validateId\\(\\) has parameter \\$isUuid with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../tests/Tests/Isolated/Validators/FacilityValidatorTest.php',
+    'path' => __DIR__ . '/../../tests/Tests/Isolated/Validators/FacilityValidatorStub.php',
 ];
 $ignoreErrors[] = [
     'message' => '#^Method OpenEMR\\\\Tests\\\\Isolated\\\\Validators\\\\FacilityValidatorStub\\:\\:validateId\\(\\) has parameter \\$lookupId with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../tests/Tests/Isolated/Validators/FacilityValidatorTest.php',
+    'path' => __DIR__ . '/../../tests/Tests/Isolated/Validators/FacilityValidatorStub.php',
 ];
 $ignoreErrors[] = [
     'message' => '#^Method OpenEMR\\\\Tests\\\\Isolated\\\\Validators\\\\FacilityValidatorStub\\:\\:validateId\\(\\) has parameter \\$table with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../tests/Tests/Isolated/Validators/FacilityValidatorTest.php',
+    'path' => __DIR__ . '/../../tests/Tests/Isolated/Validators/FacilityValidatorStub.php',
 ];
 $ignoreErrors[] = [
     'message' => '#^Method OpenEMR\\\\Tests\\\\Isolated\\\\Validators\\\\ImmunizationValidatorStub\\:\\:validateId\\(\\) has parameter \\$field with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../tests/Tests/Isolated/Validators/ImmunizationValidatorTest.php',
+    'path' => __DIR__ . '/../../tests/Tests/Isolated/Validators/ImmunizationValidatorStub.php',
 ];
 $ignoreErrors[] = [
     'message' => '#^Method OpenEMR\\\\Tests\\\\Isolated\\\\Validators\\\\ImmunizationValidatorStub\\:\\:validateId\\(\\) has parameter \\$isUuid with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../tests/Tests/Isolated/Validators/ImmunizationValidatorTest.php',
+    'path' => __DIR__ . '/../../tests/Tests/Isolated/Validators/ImmunizationValidatorStub.php',
 ];
 $ignoreErrors[] = [
     'message' => '#^Method OpenEMR\\\\Tests\\\\Isolated\\\\Validators\\\\ImmunizationValidatorStub\\:\\:validateId\\(\\) has parameter \\$lookupId with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../tests/Tests/Isolated/Validators/ImmunizationValidatorTest.php',
+    'path' => __DIR__ . '/../../tests/Tests/Isolated/Validators/ImmunizationValidatorStub.php',
 ];
 $ignoreErrors[] = [
     'message' => '#^Method OpenEMR\\\\Tests\\\\Isolated\\\\Validators\\\\ImmunizationValidatorStub\\:\\:validateId\\(\\) has parameter \\$table with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../tests/Tests/Isolated/Validators/ImmunizationValidatorTest.php',
+    'path' => __DIR__ . '/../../tests/Tests/Isolated/Validators/ImmunizationValidatorStub.php',
 ];
 $ignoreErrors[] = [
     'message' => '#^Method OpenEMR\\\\Tests\\\\Isolated\\\\Validators\\\\InsuranceCompanyValidatorStub\\:\\:validateId\\(\\) has parameter \\$field with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../tests/Tests/Isolated/Validators/InsuranceCompanyValidatorTest.php',
+    'path' => __DIR__ . '/../../tests/Tests/Isolated/Validators/InsuranceCompanyValidatorStub.php',
 ];
 $ignoreErrors[] = [
     'message' => '#^Method OpenEMR\\\\Tests\\\\Isolated\\\\Validators\\\\InsuranceCompanyValidatorStub\\:\\:validateId\\(\\) has parameter \\$isUuid with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../tests/Tests/Isolated/Validators/InsuranceCompanyValidatorTest.php',
+    'path' => __DIR__ . '/../../tests/Tests/Isolated/Validators/InsuranceCompanyValidatorStub.php',
 ];
 $ignoreErrors[] = [
     'message' => '#^Method OpenEMR\\\\Tests\\\\Isolated\\\\Validators\\\\InsuranceCompanyValidatorStub\\:\\:validateId\\(\\) has parameter \\$lookupId with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../tests/Tests/Isolated/Validators/InsuranceCompanyValidatorTest.php',
+    'path' => __DIR__ . '/../../tests/Tests/Isolated/Validators/InsuranceCompanyValidatorStub.php',
 ];
 $ignoreErrors[] = [
     'message' => '#^Method OpenEMR\\\\Tests\\\\Isolated\\\\Validators\\\\InsuranceCompanyValidatorStub\\:\\:validateId\\(\\) has parameter \\$table with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../tests/Tests/Isolated/Validators/InsuranceCompanyValidatorTest.php',
+    'path' => __DIR__ . '/../../tests/Tests/Isolated/Validators/InsuranceCompanyValidatorStub.php',
 ];
 $ignoreErrors[] = [
     'message' => '#^Method OpenEMR\\\\Tests\\\\Isolated\\\\Validators\\\\PatientValidatorStub\\:\\:isExistingUuid\\(\\) has parameter \\$uuid with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../tests/Tests/Isolated/Validators/PatientValidatorTest.php',
+    'path' => __DIR__ . '/../../tests/Tests/Isolated/Validators/PatientValidatorStub.php',
 ];
 $ignoreErrors[] = [
     'message' => '#^Method OpenEMR\\\\Tests\\\\Isolated\\\\Validators\\\\PatientValidatorStub\\:\\:validateId\\(\\) has parameter \\$field with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../tests/Tests/Isolated/Validators/PatientValidatorTest.php',
+    'path' => __DIR__ . '/../../tests/Tests/Isolated/Validators/PatientValidatorStub.php',
 ];
 $ignoreErrors[] = [
     'message' => '#^Method OpenEMR\\\\Tests\\\\Isolated\\\\Validators\\\\PatientValidatorStub\\:\\:validateId\\(\\) has parameter \\$isUuid with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../tests/Tests/Isolated/Validators/PatientValidatorTest.php',
+    'path' => __DIR__ . '/../../tests/Tests/Isolated/Validators/PatientValidatorStub.php',
 ];
 $ignoreErrors[] = [
     'message' => '#^Method OpenEMR\\\\Tests\\\\Isolated\\\\Validators\\\\PatientValidatorStub\\:\\:validateId\\(\\) has parameter \\$lookupId with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../tests/Tests/Isolated/Validators/PatientValidatorTest.php',
+    'path' => __DIR__ . '/../../tests/Tests/Isolated/Validators/PatientValidatorStub.php',
 ];
 $ignoreErrors[] = [
     'message' => '#^Method OpenEMR\\\\Tests\\\\Isolated\\\\Validators\\\\PatientValidatorStub\\:\\:validateId\\(\\) has parameter \\$table with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../tests/Tests/Isolated/Validators/PatientValidatorTest.php',
+    'path' => __DIR__ . '/../../tests/Tests/Isolated/Validators/PatientValidatorStub.php',
 ];
 $ignoreErrors[] = [
     'message' => '#^Method OpenEMR\\\\Tests\\\\Isolated\\\\Validators\\\\PatientValidatorTestStub\\:\\:isExistingUuid\\(\\) has parameter \\$uuid with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../tests/Tests/Isolated/Validators/PatientValidatorTest.php',
+    'path' => __DIR__ . '/../../tests/Tests/Isolated/Validators/PatientValidatorTestStub.php',
 ];
 $ignoreErrors[] = [
     'message' => '#^Method OpenEMR\\\\Tests\\\\Isolated\\\\Validators\\\\PatientValidatorTestStub\\:\\:validateId\\(\\) has parameter \\$field with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../tests/Tests/Isolated/Validators/PatientValidatorTest.php',
+    'path' => __DIR__ . '/../../tests/Tests/Isolated/Validators/PatientValidatorTestStub.php',
 ];
 $ignoreErrors[] = [
     'message' => '#^Method OpenEMR\\\\Tests\\\\Isolated\\\\Validators\\\\PatientValidatorTestStub\\:\\:validateId\\(\\) has parameter \\$isUuid with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../tests/Tests/Isolated/Validators/PatientValidatorTest.php',
+    'path' => __DIR__ . '/../../tests/Tests/Isolated/Validators/PatientValidatorTestStub.php',
 ];
 $ignoreErrors[] = [
     'message' => '#^Method OpenEMR\\\\Tests\\\\Isolated\\\\Validators\\\\PatientValidatorTestStub\\:\\:validateId\\(\\) has parameter \\$lookupId with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../tests/Tests/Isolated/Validators/PatientValidatorTest.php',
+    'path' => __DIR__ . '/../../tests/Tests/Isolated/Validators/PatientValidatorTestStub.php',
 ];
 $ignoreErrors[] = [
     'message' => '#^Method OpenEMR\\\\Tests\\\\Isolated\\\\Validators\\\\PatientValidatorTestStub\\:\\:validateId\\(\\) has parameter \\$table with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../tests/Tests/Isolated/Validators/PatientValidatorTest.php',
+    'path' => __DIR__ . '/../../tests/Tests/Isolated/Validators/PatientValidatorTestStub.php',
 ];
 $ignoreErrors[] = [
     'message' => '#^Method OpenEMR\\\\Tests\\\\Isolated\\\\Validators\\\\PractitionerValidatorStub\\:\\:validateId\\(\\) has parameter \\$field with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../tests/Tests/Isolated/Validators/PractitionerValidatorTest.php',
+    'path' => __DIR__ . '/../../tests/Tests/Isolated/Validators/PractitionerValidatorStub.php',
 ];
 $ignoreErrors[] = [
     'message' => '#^Method OpenEMR\\\\Tests\\\\Isolated\\\\Validators\\\\PractitionerValidatorStub\\:\\:validateId\\(\\) has parameter \\$isUuid with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../tests/Tests/Isolated/Validators/PractitionerValidatorTest.php',
+    'path' => __DIR__ . '/../../tests/Tests/Isolated/Validators/PractitionerValidatorStub.php',
 ];
 $ignoreErrors[] = [
     'message' => '#^Method OpenEMR\\\\Tests\\\\Isolated\\\\Validators\\\\PractitionerValidatorStub\\:\\:validateId\\(\\) has parameter \\$lookupId with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../tests/Tests/Isolated/Validators/PractitionerValidatorTest.php',
+    'path' => __DIR__ . '/../../tests/Tests/Isolated/Validators/PractitionerValidatorStub.php',
 ];
 $ignoreErrors[] = [
     'message' => '#^Method OpenEMR\\\\Tests\\\\Isolated\\\\Validators\\\\PractitionerValidatorStub\\:\\:validateId\\(\\) has parameter \\$table with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../tests/Tests/Isolated/Validators/PractitionerValidatorTest.php',
+    'path' => __DIR__ . '/../../tests/Tests/Isolated/Validators/PractitionerValidatorStub.php',
 ];
 $ignoreErrors[] = [
     'message' => '#^Method OpenEMR\\\\Tests\\\\Services\\\\FHIR\\\\FhirAllergyIntoleranceServiceQueryTest\\:\\:assertGetAllSearchResults\\(\\) has parameter \\$isExpectedToHaveAResult with no type specified\\.$#',

@@ -363,12 +363,3 @@ final class OEGlobalsBagIsolatedTest extends TestCase
         $bag->has($key);
     }
 }
-
-/**
- * Backed enum fixture for the getEnum() cases above.
- */
-enum OEGlobalsBagTestSuit: string
-{
-    case Hearts = 'hearts';
-    case Spades = 'spades';
-}

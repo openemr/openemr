@@ -15,7 +15,6 @@ declare(strict_types=1);
 
 namespace OpenEMR\Tests\Services\Background;
 
-use OpenEMR\Common\Command\BackgroundServicesCommand;
 use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Services\Background\BackgroundServiceDefinition;
 use PHPUnit\Framework\Attributes\Group;
@@ -133,35 +132,5 @@ final class BackgroundServicesCommandIntegrationTest extends TestCase
         $this->assertContains(self::TEST_SERVICE . 'active', $names);
         $this->assertNotContains(self::TEST_SERVICE . 'inactive', $names);
         $this->assertNotContains(self::TEST_SERVICE . 'manual', $names);
-    }
-}
-
-/**
- * Exposes the protected command methods for integration testing.
- *
- * @phpstan-import-type BackgroundServicesQueryRow from BackgroundServiceDefinition
- */
-class CommandMethodExposer extends BackgroundServicesCommand
-{
-    public function __construct()
-    {
-        parent::__construct();
-    }
-
-    public function callClearLease(string $name): bool
-    {
-        return $this->clearLease($name);
-    }
-
-    /** @return list<BackgroundServicesQueryRow> */
-    public function callFetchServices(): array
-    {
-        return $this->fetchServices();
-    }
-
-    /** @return list<BackgroundServicesQueryRow> */
-    public function callFetchActiveServices(): array
-    {
-        return $this->fetchActiveServices();
     }
 }

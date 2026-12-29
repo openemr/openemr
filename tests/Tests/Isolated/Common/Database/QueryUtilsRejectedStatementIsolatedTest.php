@@ -19,10 +19,10 @@ use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Database\SqlQueryException;
 use OpenEMR\Core\OEGlobalsBag;
+use OpenEMR\Tests\Isolated\Services\Background\RecordingLogger;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
-use Psr\Log\AbstractLogger;
 use Psr\Log\LoggerInterface;
 
 #[Group('isolated')]
@@ -31,8 +31,10 @@ final class QueryUtilsRejectedStatementIsolatedTest extends TestCase
     private const SQL = 'INSERT INTO `patient_data` (`ss`) VALUES (?)';
     private const BOUND_VALUE = '123-45-6789';
     // A server whose lc_messages is es_ES: the wording must not matter.
-    public const SQL_ERROR = "Entrada duplicada '" . self::BOUND_VALUE . "' para la clave 'ss'";
-    public const SQL_ERROR_NUMBER = 1062;
+    private const SQL_ERROR = "Entrada duplicada '" . self::BOUND_VALUE . "' para la clave 'ss'";
+    private const SQL_ERROR_NUMBER = 1062;
+
+    private FakeAuditedConnection $connection;
 
     private RecordingLogger $logger;
 
@@ -56,7 +58,10 @@ final class QueryUtilsRejectedStatementIsolatedTest extends TestCase
         $this->previousAdodb = $bag->get('adodb');
         $this->previousLastError = $bag->get('last_mysql_error');
         $this->previousLastErrorNumber = $bag->get('last_mysql_error_no');
-        $bag->set('adodb', ['db' => new RejectingConnection()]);
+        $this->connection = new FakeAuditedConnection();
+        $this->connection->error = self::SQL_ERROR;
+        $this->connection->errorNumber = self::SQL_ERROR_NUMBER;
+        $bag->set('adodb', ['db' => $this->connection]);
         $bag->set('last_mysql_error', self::SQL_ERROR);
         $bag->set('last_mysql_error_no', self::SQL_ERROR_NUMBER);
         $this->logger = new RecordingLogger();
@@ -113,8 +118,8 @@ final class QueryUtilsRejectedStatementIsolatedTest extends TestCase
             $caught->getPrevious()?->getMessage(),
         );
 
-        $this->assertCount(1, $this->logger->entries);
-        [$level, $context] = $this->logger->entries[0];
+        $this->assertCount(1, $this->logger->records);
+        ['level' => $level, 'context' => $context] = $this->logger->records[0];
         $this->assertSame('warning', $level);
         $this->assertSame(self::SQL, $context['sql'] ?? null);
         $this->assertSame(self::SQL_ERROR_NUMBER, $context['errorNumber'] ?? null);
@@ -143,67 +148,17 @@ final class QueryUtilsRejectedStatementIsolatedTest extends TestCase
 
         // PHP records the caller's own argument, so the log entry must not have the trace.
         $this->assertStringContainsString('caller argument', $printed);
-        $logged = print_r($this->logger->entries, true);
+        $logged = print_r($this->logger->records, true);
         $this->assertStringContainsString(self::SQL, $logged);
         $this->assertStringNotContainsString('caller argument', $logged);
     }
 
     public function testAMissingTableIsAnAnswerNotALoggedFailure(): void
     {
-        $connection = new RejectingConnection();
-        OEGlobalsBag::getInstance()->set('adodb', ['db' => $connection]);
-
         $this->assertFalse(QueryUtils::existsTable('no_such_table'));
         $this->assertFalse(QueryUtils::existsTable('users; DROP TABLE users'));
-        $this->assertSame(['SELECT 1 as id FROM no_such_table LIMIT 1'], $connection->statements);
-        $this->assertSame([], $this->logger->entries);
-    }
-}
-
-/**
- * Rejects every statement, as ADODB does by returning false.
- */
-final class RejectingConnection
-{
-    /** @var list<string> */
-    public array $statements = [];
-
-    public function Execute(string $sql, mixed $inputarr = false, bool $insertNeedReturn = false): false
-    {
-        $this->statements[] = $sql;
-        return false;
-    }
-
-    public function ExecuteNoLog(string $sql, mixed $inputarr = false): false
-    {
-        $this->statements[] = $sql;
-        return false;
-    }
-
-    public function ErrorMsg(): string
-    {
-        return QueryUtilsRejectedStatementIsolatedTest::SQL_ERROR;
-    }
-
-    public function ErrorNo(): int
-    {
-        return QueryUtilsRejectedStatementIsolatedTest::SQL_ERROR_NUMBER;
-    }
-}
-
-/**
- * Keeps the level and context of each log entry.
- */
-final class RecordingLogger extends AbstractLogger
-{
-    /** @var list<array{mixed, array<mixed>}> */
-    public array $entries = [];
-
-    /**
-     * @param array<mixed> $context
-     */
-    public function log(mixed $level, string|\Stringable $message, array $context = []): void
-    {
-        $this->entries[] = [$level, $context];
+        $this->assertSame([['SELECT 1 as id FROM no_such_table LIMIT 1', false]], $this->connection->noLogCalls);
+        $this->assertSame([], $this->connection->auditedCalls);
+        $this->assertSame([], $this->logger->records);
     }
 }
