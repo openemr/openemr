@@ -292,6 +292,19 @@ MSG;
             return $plain;
         }
 
+        // A semicolon inside key brackets belongs to the key, as in password[;].
+        // Hide it while scanning, then put it back.
+        if (str_contains($plain, ';') && !str_contains($plain, "")) {
+            $hidden = Preg::replaceCallback(
+                '/\[[^\][]*\]|%5b(?:(?!%5d).)*+%5d/i',
+                static fn (array $m): string => str_replace(';', "", $m[0]),
+                $plain,
+            );
+            if ($hidden !== $plain) {
+                return str_replace("", ';', $this->redactSensitiveQuery($hidden, $depth));
+            }
+        }
+
         // A run that has no equals sign is consumed whole, so later question
         // marks in that run do not scan it again. A question mark before
         // whitespace still starts the next segment. A decoded nested value is
