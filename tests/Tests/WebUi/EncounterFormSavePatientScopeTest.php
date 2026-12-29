@@ -105,10 +105,8 @@ final class EncounterFormSavePatientScopeTest extends TestCase
             'encounter' => $encounter, 'form_id' => $form, 'acquire_lock' => '1', 'uniqueID' => '1',
         ]]);
         self::assertSame(404, $locked->getStatusCode(), 'locking the eye exam of another patient');
-        $released = $admin->post($this->baseUrl . self::EYE_SAVE . '?mode=update', ['form_params' => [
-            'encounter' => $encounter, 'form_id' => $form, 'unlock' => '1',
-        ]]);
-        self::assertSame(200, $released->getStatusCode(), 'a closing page releases its lock');
+        $closed = $this->releaseEyeExam($admin, $encounter, $form, '2');
+        self::assertSame(200, $closed->getStatusCode(), 'a page may close after another chart opens');
 
         $ownForm = $this->addEyeExam($admin);
         $this->eyePost($admin, $encounter, $ownForm, ['issue' => $issue] + self::issueFields($overwrite));
@@ -119,6 +117,8 @@ final class EncounterFormSavePatientScopeTest extends TestCase
         $this->eyePost($admin, $encounter, $ownForm, ['issue' => $issue, 'deletion' => '1', 'form_type' => 'POH']);
 
         $this->openEncounter($admin, $token, $owner, $ownerEncounter);
+        $second = ['uniqueID' => '3', 'ownership' => '3'];
+        self::assertSame('Code 400', $this->eyePost($admin, $ownerEncounter, $form, $second), 'the lock stays with the page that holds it');
         $page = $this->eyePage($admin, $owner, $ownerEncounter, $form);
         self::assertStringContainsString($comment, $page, 'the exam keeps its text');
         self::assertStringContainsString($title, $page, 'the issue keeps its title');
@@ -139,6 +139,9 @@ final class EncounterFormSavePatientScopeTest extends TestCase
         self::assertStringContainsString($code, $coded, "the open patient's issue is coded");
         $relisted = $this->eyePost($admin, $ownerEncounter, $form, ['issue' => $issue, 'deletion' => '1', 'form_type' => 'POH']);
         self::assertStringNotContainsString($title, $relisted, "the open patient's issue is deleted");
+
+        $this->releaseEyeExam($admin, $ownerEncounter, $form, '1');
+        self::assertNotSame('Code 400', $this->eyePost($admin, $ownerEncounter, $form, $second), 'a closing page releases its lock');
     }
 
     /**
@@ -219,6 +222,16 @@ final class EncounterFormSavePatientScopeTest extends TestCase
         return $http->post($this->baseUrl . self::EYE_SAVE . '?PMSFH_save=1&mode=update', [
             'form_params' => $posted + ['encounter' => $encounter, 'form_id' => $form, 'form_type' => 'ROS', 'uniqueID' => '1', 'LOCKEDBY' => '1', 'ownership' => '1'],
         ]);
+    }
+
+    /**
+     * Releases the eye exam the way a closing page does, sending the lock that page holds.
+     */
+    private function releaseEyeExam(Client $http, string $encounter, string $form, string $lock): ResponseInterface
+    {
+        return $http->post($this->baseUrl . self::EYE_SAVE . '?mode=update', ['form_params' => [
+            'action' => 'unlock', 'unlock' => '1', 'encounter' => $encounter, 'form_id' => $form, 'LOCKEDBY' => $lock,
+        ]]);
     }
 
     /**

@@ -330,15 +330,13 @@ if ($providerID == '0') {
 // If the DB shows a uniqueID ie. an owner, and the save request uniqueID does not = the uniqueID in the DB,
 // ask if the new user wishes to take ownership?
 // If yes, any other's attempt to save fields/form are denied and the return code says you are not the owner...
-if (($_REQUEST['unlock'] ?? null) === '1') {
-    // we are releasing the form, by closing the page or clicking on ACTIVE FORM, so unlock it.
-    // if it's locked and they own it ($REQUEST[LOCKEDBY] == LOCKEDBY), they can unlock it
-    $query = "SELECT LOCKED,LOCKEDBY,LOCKEDDATE from form_eye_locking WHERE ID=?";
-    $lock = sqlQuery($query, [$form_id]);
-    if (($lock['LOCKED'] > '')) { // && ($_REQUEST['LOCKEDBY'] == $lock['LOCKEDBY'])) {
-        $query = "update form_eye_locking set LOCKED='',LOCKEDBY='' where id=?";
-        sqlQuery($query, [$form_id]);
-    }
+if ($request->request->getString('unlock') === '1') {
+    // The page releases the form as it closes, or when the user clicks ACTIVE FORM. It sends the
+    // LOCKEDBY it holds, so a lock that another page has taken since then stays in place.
+    QueryUtils::sqlStatementThrowException(
+        "UPDATE form_eye_locking SET LOCKED = '', LOCKEDBY = '' WHERE id = ? AND LOCKEDBY IN (?, '')",
+        [(int) $form_id, $request->request->getString('LOCKEDBY')]
+    );
 
     exit;
 }
