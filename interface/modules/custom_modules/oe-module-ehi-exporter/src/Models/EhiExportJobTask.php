@@ -117,7 +117,7 @@ class EhiExportJobTask
             $data['downloadLink'] = $this->exportedResult->downloadLink;
             $data['downloadName'] = $this->document->get_name();
         } elseif ($this->status == 'failed') {
-            $data['errorMessage'] = $this->error_message;
+            $data['error_message'] = $this->error_message;
         }
         return $data;
     }
