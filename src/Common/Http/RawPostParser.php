@@ -225,13 +225,17 @@ final class RawPostParser
 
     private static function arrayBudget(): int
     {
-        return max(1000, intdiv(self::remainingMemoryBytes(), 4096));
+        $limit = min(256 * 1024 * 1024, self::memoryLimitBytes());
+        return max(1000, intdiv($limit, 4096));
     }
 
     private static function pairBudget(): int
     {
         // Each pair becomes strings and array entries, and the request rebuild copies them.
-        return max(1000, intdiv(self::remainingMemoryBytes(), 2048));
+        // Use the configured limit, not the memory still free. Earlier work in the
+        // same process, including coverage, must not reject a restored patient form.
+        $limit = min(256 * 1024 * 1024, self::memoryLimitBytes());
+        return max(1000, intdiv($limit, 2048));
     }
 
     private static function memoryLimitBytes(): int
@@ -248,15 +252,6 @@ final class RawPostParser
             'k' => $value * 1024,
             default => max($value, 1),
         };
-    }
-
-    private static function remainingMemoryBytes(): int
-    {
-        $limit = self::memoryLimitBytes();
-        if ($limit <= 0) {
-            return 256 * 1024 * 1024;
-        }
-        return min(256 * 1024 * 1024, max(0, $limit - memory_get_usage(true)));
     }
 
     /**
