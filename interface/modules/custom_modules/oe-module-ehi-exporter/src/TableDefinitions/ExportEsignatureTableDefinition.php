@@ -35,8 +35,6 @@ class ExportEsignatureTableDefinition extends ExportTableDefinition
         $encounterSql = "SELECT $selectQuery FROM `" . self::TABLE_NAME . "` WHERE `table`='form_encounter' AND `tid` IN (select `encounter` FROM `form_encounter` WHERE `pid` IN ( "
             . str_repeat("?, ", $patientIdsCount - 1) . "? ) )";
         $encounterRecords = QueryUtils::fetchRecords($encounterSql, $patientPids);
-
-        $combinedRecords = array_merge($records, $encounterRecords);
-        return $combinedRecords;
+        return array_merge($records, $encounterRecords);
     }
 }

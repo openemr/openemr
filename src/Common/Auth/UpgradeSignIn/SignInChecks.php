@@ -33,7 +33,7 @@ interface SignInChecks
      *
      * @return ?int the user's id, or null when the sign-in failed
      */
-    public function verifyPassword(string $username, string $password): ?int;
+    public function verifyPassword(string $username, #[\SensitiveParameter] string $password): ?int;
 
     public function isAdministrator(string $username): bool;
 

@@ -5,6 +5,7 @@
  * For backwards compatibility it extends ORDataObject (which implements the a form of the Active record data pattern),
  * but the preferred mechanism is to use this as a POPO (Plain old PHP object) and save / retrieve data using
  * the VitalsService class.
+ *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
  * @author    Stephen Nielson <stephen@nielson.org>
@@ -15,11 +16,6 @@
  */
 
 namespace OpenEMR\Common\Forms;
-
-/**
- * class FormVitals
- *
- */
 
 use OpenEMR\Common\Forms\BmiCategory;
 use OpenEMR\Common\ORDataObject\ORDataObject;
@@ -82,7 +78,6 @@ class FormVitals extends ORDataObject
      */
     private $encounter;
 
-    // public $temp_methods;
     /**
      * Constructor sets all Form attributes to their default value
      */
@@ -107,7 +102,6 @@ class FormVitals extends ORDataObject
     public function populate()
     {
         parent::populate();
-        //$this->temp_methods = parent::_load_enum("temp_locations",false);
     }
 
     public function toString($html = false): string
@@ -272,9 +266,6 @@ class FormVitals extends ORDataObject
     {
         $this->temp_method = $tm;
     }
-    // public function get_temp_methods() {
-    //  return $this->temp_methods;
-    // }
     public function get_pulse()
     {
         return $this->pulse;
@@ -420,6 +411,7 @@ class FormVitals extends ORDataObject
 
     /**
      * Returns the binary uuid string
+     *
      * @return string
      */
     public function get_uuid()
@@ -429,6 +421,7 @@ class FormVitals extends ORDataObject
 
     /**
      * Set the binary uuid string.
+     *
      * @param $uuid string
      */
     public function set_uuid($uuid)
@@ -442,9 +435,9 @@ class FormVitals extends ORDataObject
     {
         if (empty($this->uuid)) {
             return "";
-        } else {
-            return UuidRegistry::uuidToString($this->uuid);
         }
+
+        return UuidRegistry::uuidToString($this->uuid);
     }
 
     public function get_details_for_column($column)
@@ -476,7 +469,7 @@ class FormVitals extends ORDataObject
         $warnings = [];
 
         foreach (VitalsFieldRanges::getRanges() as $fieldName => $field) {
-            $value = $this->$fieldName;
+            $value = $this->{$fieldName};
             if ($value === null || $value === '') {
                 continue;
             }
@@ -532,8 +525,7 @@ class FormVitals extends ORDataObject
                 if (is_callable([$this,$func])) {
                     // if we have a number 0 we want to let it through.  Originally this failed due to the empty check.
                     if (is_numeric($field) || !empty($field)) {
-                        //echo "s: $field_name to: $field <br />";
-                        $this->$func($field);
+                        $this->{$func}($field);
                     }
                 }
             }
@@ -599,4 +591,4 @@ class FormVitals extends ORDataObject
         $this->authorized = $authorized;
         return $this;
     }
-}   // end of Form
+}

@@ -14,8 +14,6 @@ use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 
 /**
- * FHIR Allergy Intolerance Service Query Tests
- *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
  * @author    Stephen Nielson <stephen@nielson.org>
@@ -37,8 +35,7 @@ final class FhirAllergyIntoleranceServiceQueryTest extends TestCase
     private static function getFhirUrl(): string
     {
         $baseUrl = getenv("OPENEMR_BASE_URL_API", true) ?: "https://localhost";
-        $fhirUrl =  $baseUrl . self::FHIR_BASE_URL;
-        return $fhirUrl;
+        return $baseUrl . self::FHIR_BASE_URL;
     }
 
     public static function setUpBeforeClass(): void
@@ -53,7 +50,7 @@ final class FhirAllergyIntoleranceServiceQueryTest extends TestCase
         $this->fixtureManager = new FixtureManager();
         $this->fixtureManager->installAllergyIntoleranceFixtures();
         $this->fhirService = new FhirAllergyIntoleranceService(self::$apiBaseURL);
-        $this->fhirService->setSystemLogger($this->createMock(LoggerInterface::class));
+        $this->fhirService->setLogger($this->createMock(LoggerInterface::class));
     }
 
     protected function tearDown(): void
@@ -63,6 +60,7 @@ final class FhirAllergyIntoleranceServiceQueryTest extends TestCase
 
     /**
      * Executes assertions against a 'GetAll' AllergyIntolerance Search processing result
+     *
      * @param $processingResult The OpenEMR Processing Result
      * @param $isExpectedToHaveAResult Indicates if the result is expected to have at least one search result
      */
@@ -79,8 +77,7 @@ final class FhirAllergyIntoleranceServiceQueryTest extends TestCase
 
     private static function getReferenceURL(string $reference): string
     {
-        $url = self::getFhirUrl() . $reference;
-        return $url;
+        return self::getFhirUrl() . $reference;
     }
 
     /**

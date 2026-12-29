@@ -17,6 +17,7 @@ namespace OpenEMR\Tests\Api;
 use GuzzleHttp\Client;
 use GuzzleHttp\Cookie\CookieJar;
 use OpenEMR\Common\Database\QueryUtils;
+use OpenEMR\Common\Http\QueryString;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
@@ -99,7 +100,7 @@ final class StoredTextOutputTest extends TestCase
     #[Test]
     public function theSavedPaymentFieldsAreShownAsText(): void
     {
-        $page = $this->page('/interface/billing/new_payment.php?payment_id=' . $this->paymentId);
+        $page = $this->page('/interface/billing/new_payment.php?' . QueryString::build(['payment_id' => $this->paymentId]));
 
         $this->assertShownAsText($page, 3);
     }

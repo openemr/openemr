@@ -1,8 +1,6 @@
 <?php
 
 /**
- * BeforePatientUpdatedEvent
- *
  * This event is fired before a patient is updated so modules can
  * listen for changes in patient data and perform additional
  * processing.

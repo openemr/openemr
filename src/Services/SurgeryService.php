@@ -1,8 +1,6 @@
 <?php
 
 /**
- * SurgeryService
- *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
  * @author    Shubham Pandey <shubham.pandey1706gmail.com>
@@ -25,9 +23,6 @@ class SurgeryService extends BaseService
     private const ENCOUNTER_TABLE = "form_encounter";
     private const SURGERY_LIST_PATIENT = "lists";
 
-    /**
-     * Default constructor.
-     */
     public function __construct()
     {
         parent::__construct(self::SURGERY_LIST_PATIENT);
@@ -222,6 +217,7 @@ class SurgeryService extends BaseService
 
     /**
      * Returns a single surgery record by id.
+     *
      * @param $uuid - The procedure uuid identifier in string format.
      */
     public function getOne($uuid, $puuidBind = null): ProcessingResult

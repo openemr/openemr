@@ -83,9 +83,6 @@ final class EncounterFormAccessTest extends TestCase
         ];
     }
 
-    /**
-     * @param bool $expected
-     */
     #[DataProvider('positiveFormIdCasesProvider')]
     public function testIsPositiveFormId(int|false|null $formId, bool $expected): void
     {

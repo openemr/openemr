@@ -23,7 +23,6 @@ class BasicSearchField implements ISearchField, \Stringable
     private $type;
 
     /**
-     * BasicSearchField constructor.
      * @param $name The documented name of this search field.  Can be the same as field name but is not required to be.
      * @param $type The type of
      * @param ?string $modifier

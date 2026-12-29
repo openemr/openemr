@@ -1,8 +1,6 @@
 <?php
 
 /**
- * PatientFinderQueryService
- *
  * Orchestrates the Patient Finder's server-side endpoint, replacing the body of
  * dynamic_finder_ajax.php. It:
  *

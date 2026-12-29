@@ -2,6 +2,7 @@
 
 /**
  * StatusCode  Way to enumerate common HTTP Status Codes
+ *
  * @package openemr
  * @link      https://www.open-emr.org
  * @author    Stephen Nielson <stephen@nielson.org>

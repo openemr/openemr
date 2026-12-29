@@ -16,7 +16,7 @@ clone_files() {
 
     if [[ -d "${INFERNO_FILES_DIR}" ]] && ls -A "${INFERNO_FILES_DIR}" 2>/dev/null; then
         echo "Copying files from ${INFERNO_FILES_DIR} to ${TARGET_DIR}..."
-        cp -r "${INFERNO_FILES_DIR}/"* "${TARGET_DIR}/"
+        cp -R "${INFERNO_FILES_DIR}/"* "${TARGET_DIR}/"
         return 0
     fi
 
@@ -66,6 +66,19 @@ initialize_inferno() {
     echo 'Inferno lit'
 }
 
+##
+# The snapshot restore (devtools resetOpenemr) deletes sites/* and copies a
+# clean tree back from /openemr/sites. The flex image creates that copy only
+# in its easy and insane dev modes, which this compose file uses neither of,
+# so give it the committed sites tree. Without it the reinstall finds no
+# sites/default and the installer refuses to create one (#16673).
+stage_pristine_sites() {
+    local repo_root=$1
+    git -C "${repo_root}" archive HEAD sites |
+        docker compose exec -T openemr sh -c 'rm -rf /openemr && mkdir /openemr && tar -x -f - -C /openemr'
+    docker compose exec -T openemr test -f /openemr/sites/default/sqlconf.php
+}
+
 initialize_openemr() {
     echo 'Initializing OpenEMR'
     local -x DOCKER_DIR=inferno
@@ -80,6 +93,7 @@ initialize_openemr() {
     cd -
     dockers_env_start
     install_configure
+    stage_pristine_sites "${repo_root}"
     "${HOME}/bin/openemr-cmd" pc inferno-files/files/resources/openemr-snapshots/2026-10-16-inferno-baseline.tgz
     "${HOME}/bin/openemr-cmd" rs 2026-10-16-inferno-baseline
     # Snapshot is from 8.5.0-dev (database 550). Upgrading from 8.4.1 re-runs
@@ -194,7 +208,7 @@ main() {
     # skips locally built services (inferno, worker, terminology_builder),
     # which the build step below handles.
     # shellcheck disable=SC2310  # with_retry's own exit status drives the error path here
-    if ! with_retry 4 5 docker compose pull --ignore-buildable; then
+    if ! with_registry_fallback docker compose pull --ignore-buildable; then
         echo 'ERROR: Failed to pull Docker images'
         exit 1
     fi

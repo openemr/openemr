@@ -15,13 +15,11 @@ namespace OpenEMR\Tests\Isolated\Services\Background;
 
 use OpenEMR\Common\Database\SqlQueryException;
 use OpenEMR\Common\Database\TableTypes;
-use OpenEMR\Services\Background\BackgroundServiceProcessSpawner;
+use OpenEMR\Services\Background\BackgroundServiceDeferredException;
 use OpenEMR\Services\Background\BackgroundServiceRunner;
 use OpenEMR\Services\Background\SymfonyBackgroundServiceSpawner;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
-use Psr\Log\AbstractLogger;
-use Psr\Log\LoggerInterface;
 use Psr\Log\LogLevel;
 use Psr\Log\NullLogger;
 
@@ -101,6 +99,21 @@ final class BackgroundServiceRunnerTest extends TestCase
         $results = $runner->run('svc1');
 
         $this->assertSame('error', $results[0]['status']);
+        $this->assertContains('svc1', $runner->releasedLocks);
+    }
+
+    /** A service that defers its work is reported as deferred, not executed or an error, and lets its lock go. */
+    public function testRunReportsADeferredService(): void
+    {
+        $runner = new BackgroundServiceRunnerStub(
+            services: [self::makeService('svc1')],
+            executeCallback: function (array $service): never {
+                throw new BackgroundServiceDeferredException('Its settings are being changed');
+            },
+        );
+        $results = $runner->run('svc1');
+
+        $this->assertSame('deferred', $results[0]['status']);
         $this->assertContains('svc1', $runner->releasedLocks);
     }
 
@@ -457,141 +470,6 @@ final class BackgroundServiceRunnerTest extends TestCase
             'require_once' => null,
             'sort_order' => '100',
             'lock_expires_at' => $lockExpiresAt,
-        ];
-    }
-}
-
-/**
- * Test stub that overrides DB and execution methods.
- *
- * @phpstan-import-type BackgroundServicesRow from TableTypes
- */
-class BackgroundServiceRunnerStub extends BackgroundServiceRunner
-{
-    /** @var list<string> */
-    public array $releasedLocks = [];
-
-    public int $orchestratorLockAcquires = 0;
-
-    public int $orchestratorLockReleases = 0;
-
-    /**
-     * @param list<BackgroundServicesRow> $services
-     * @param string|null $lockFailureReason Null means lock acquired; a string is the failure reason returned to run()
-     * @param (\Closure(BackgroundServicesRow): void)|null $executeCallback
-     * @param bool $orchestratorLockAcquirable False simulates a second concurrent orchestrator attempt
-     * @param \Throwable|null $acquireLockThrows Exception to throw from acquireLock()
-     *        (simulates DB errors during lease acquire). When non-null, takes
-     *        precedence over $lockFailureReason.
-     */
-    public function __construct(
-        private readonly array $services = [],
-        private readonly ?string $lockFailureReason = null,
-        private readonly ?\Closure $executeCallback = null,
-        ?BackgroundServiceProcessSpawner $spawner = null,
-        private readonly bool $orchestratorLockAcquirable = true,
-        private readonly ?\Throwable $acquireLockThrows = null,
-        ?LoggerInterface $logger = null,
-    ) {
-        parent::__construct($logger ?? new NullLogger(), $spawner);
-    }
-
-    protected function getServices(?string $serviceName, bool $force): array
-    {
-        if ($serviceName !== null) {
-            return array_values(array_filter(
-                $this->services,
-                fn(array $s): bool => $s['name'] === $serviceName,
-            ));
-        }
-        return $this->services;
-    }
-
-    protected function acquireLock(array $service, bool $force): ?string
-    {
-        if ($this->acquireLockThrows !== null) {
-            throw $this->acquireLockThrows;
-        }
-        return $this->lockFailureReason;
-    }
-
-    protected function releaseLock(string $serviceName): void
-    {
-        $this->releasedLocks[] = $serviceName;
-    }
-
-    protected function executeService(array $service): void
-    {
-        if ($this->executeCallback !== null) {
-            ($this->executeCallback)($service);
-        }
-    }
-
-    protected function acquireOrchestratorLock(): bool
-    {
-        $this->orchestratorLockAcquires++;
-        return $this->orchestratorLockAcquirable;
-    }
-
-    protected function releaseOrchestratorLock(): void
-    {
-        $this->orchestratorLockReleases++;
-    }
-}
-
-/**
- * Test double for BackgroundServiceProcessSpawner that returns canned
- * per-service statuses from a fixture map and records each invocation.
- *
- * Tests use this to exercise the run-all-due orchestrator without
- * spawning actual PHP subprocesses.
- */
-class RecordingSpawner implements BackgroundServiceProcessSpawner
-{
-    /** @var list<string> */
-    public array $spawnedNames = [];
-
-    /** @var list<bool> */
-    public array $forceArgs = [];
-
-    /** @var list<int> */
-    public array $timeoutArgs = [];
-
-    /**
-     * @param array<string, string> $statusByName
-     */
-    public function __construct(private readonly array $statusByName)
-    {
-    }
-
-    public function spawn(string $name, bool $force, int $timeoutSeconds): array
-    {
-        $this->spawnedNames[] = $name;
-        $this->forceArgs[] = $force;
-        $this->timeoutArgs[] = $timeoutSeconds;
-        return ['name' => $name, 'status' => $this->statusByName[$name] ?? 'error'];
-    }
-}
-
-/**
- * Minimal PSR-3 logger that records every log call so tests can assert
- * on level, message, and context without bringing in a Monolog handler.
- */
-class RecordingLogger extends AbstractLogger
-{
-    // PSR-3 leaves the context array open: any keys, any values. Mirror
-    // that here so PHPStan doesn't reject callers that pass mixed-keyed
-    // context (which is legal under the interface even if our own call
-    // sites use string keys).
-    /** @var list<array{level: mixed, message: string|\Stringable, context: array<mixed>}> */
-    public array $records = [];
-
-    public function log($level, string|\Stringable $message, array $context = []): void
-    {
-        $this->records[] = [
-            'level' => $level,
-            'message' => $message,
-            'context' => $context,
         ];
     }
 }

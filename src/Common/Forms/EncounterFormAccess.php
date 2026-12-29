@@ -32,7 +32,9 @@ declare(strict_types=1);
 namespace OpenEMR\Common\Forms;
 
 use OpenEMR\Common\Acl\AccessDeniedHelper;
+use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Database\QueryUtils;
+use OpenEMR\Common\Session\EncounterSessionUtil;
 use OpenEMR\Common\Session\PatientSessionUtil;
 use Symfony\Component\HttpFoundation\InputBag;
 use Symfony\Component\HttpFoundation\Response;
@@ -96,18 +98,45 @@ final class EncounterFormAccess
         $sessionPid ??= PatientSessionUtil::getPid();
         $owner = self::fetchFormOwner($formId, $formDir);
 
-        if (!self::isFormOwnedBySession(
-            $owner['pid'] ?? null,
-            $sessionPid,
-            $owner['encounter'] ?? null,
-            $sessionEncounter,
-        )) {
+        if (
+            !self::isFormOwnedBySession(
+                $owner['pid'] ?? null,
+                $sessionPid,
+                $owner['encounter'] ?? null,
+                $sessionEncounter,
+            )
+        ) {
             AccessDeniedHelper::deny(
                 sprintf('Form %d/%s not accessible by session pid %d', $formId, $formDir, $sessionPid),
                 'security-access',
                 Response::HTTP_NOT_FOUND,
             );
         }
+    }
+
+    /**
+     * For a page that shows one saved form at its own URL: apply the checks view_form.php makes
+     * before it shows that form, and return the form's id. The user needs the form's permission,
+     * the form must belong to the session patient, and the user must hold the sensitivity of the
+     * session's encounter and the form's. Ends the request with an audited 403 or 404 otherwise.
+     *
+     * @param InputBag<string> $query
+     */
+    public static function requireViewableForm(InputBag $query, string $idKey, string $formDir, string $pageTitle): int
+    {
+        if (!AclMain::aclCheckForm($formDir)) {
+            AccessDeniedHelper::denyWithTemplate('ACL check failed for form: ' . $formDir, $pageTitle);
+        }
+
+        $formId = self::requirePositiveFormId(self::requestId($query, $idKey), $formDir);
+        $pid = PatientSessionUtil::getPid();
+        self::assertFormBelongsToSessionPatient($formId, $formDir, $pid);
+
+        $sensitivityGuard = new EncounterSensitivityGuard();
+        $sensitivityGuard->requireMayOpen($pid, EncounterSessionUtil::getEncounter());
+        $sensitivityGuard->requireMayOpenForm($pid, $formId, self::fetchFormOwner($formId, $formDir)['encounter'] ?? null, 0);
+
+        return $formId;
     }
 
     /**

@@ -54,19 +54,21 @@
 $webserver_root = \OpenEMR\Core\OEGlobalsBag::getInstance()->getProjectDir();
 $srcdir = \OpenEMR\Core\OEGlobalsBag::getInstance()->getSrcDir();
 require_once($srcdir . "/options.inc.php");
-require_once("../../custom/code_types.inc.php");
 require_once($srcdir . "/appointment_status.inc.php");
 
 use OpenEMR\Billing\BillingUtilities;
+use OpenEMR\Billing\ContraceptionBillingScan;
 use OpenEMR\Billing\IppfCheckoutPermission;
-use OpenEMR\Billing\SLEOB;
 use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclMain;
+use OpenEMR\Common\CodeTypes\CodeTypeRegistry;
 use OpenEMR\Common\Csrf\CsrfUtils;
+use OpenEMR\Common\Http\QueryString;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\Header;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\OeUI\OemrUI;
+use OpenEMR\PaymentProcessing\LinePosting;
 use OpenEMR\PaymentProcessing\Recorder;
 use OpenEMR\Services\FacilityService;
 
@@ -242,7 +244,7 @@ function load_taxes($patient_id, $encounter): void
     // What's in play here are columns for Qty, Price, the optionals, and Total.
     $rcpt_num_method_columns = 1;
     $rcpt_num_ref_columns = 1;
-    if ($num_optional_columns == 1) {
+    if ($num_optional_columns === 1) {
         $rcpt_num_method_columns = 2;
     } elseif ($num_optional_columns > 1) {
         $rcpt_num_method_columns = 3;
@@ -288,8 +290,6 @@ function pull_tax($lineid, &$aTaxes)
 
 /**
  * Output HTML for a receipt line item.
- *
- * @param string &$aTotals
  */
 function ippfReceiptDetailLine(
     string $code_type,
@@ -485,11 +485,12 @@ function invoiceChecksum($pid, $encounter): int
 function ippf_generate_receipt($patient_id, $encounter = 0): void
 {
     global $details, $rapid_data_entry, $aAdjusts;
-    global $web_root, $webserver_root, $code_types;
+    global $web_root, $webserver_root;
     global $aTaxNames, $aInvTaxes, $checkout_times, $current_checksum;
     global $num_optional_columns, $rcpt_num_method_columns, $rcpt_num_ref_columns, $rcpt_num_amount_columns;
     global $TAXES_AFTER_ADJUSTMENT;
     global $alertmsg;
+    $code_types = CodeTypeRegistry::codeTypes();
 
     $session = SessionWrapperFactory::getInstance()->getActiveSession();
 
@@ -553,13 +554,13 @@ function ippf_generate_receipt($patient_id, $encounter = 0): void
             + '&enc=' + <?php echo js_url($encounter); ?>
             + '&pdf=1&coid=' + encodeURIComponent(checkout_id),
             '_blank', 'width=750,height=550,resizable=1,scrollbars=1');
-<?php } else { ?>
+    <?php } else { ?>
         var divstyle = document.getElementById('hideonprint').style;
         divstyle.display = 'none';
         if (checkout_id != '*') {
             window.print();
         }
-<?php } ?>
+    <?php } ?>
         return false;
     }
 
@@ -762,7 +763,7 @@ function ippf_generate_receipt($patient_id, $encounter = 0): void
                         <td class='font-weight-bold text-right'><?php echo $details ? xlt('Price') : '&nbsp;'; ?></td>
         <?php if (!empty(OEGlobalsBag::getInstance()->get('gbl_checkout_charges'))) { ?>
                         <td class='font-weight-bold text-right'><?php echo xlt('Charge'); ?></td>
-    <?php } ?>
+        <?php } ?>
         <?php
         if (!$TAXES_AFTER_ADJUSTMENT) {
             foreach ($aTaxNames as $taxname) {
@@ -772,11 +773,11 @@ function ippf_generate_receipt($patient_id, $encounter = 0): void
         ?>
         <?php if (!empty(OEGlobalsBag::getInstance()->get('gbl_charge_categories'))) { ?>
                         <td class='font-weight-bold text-right'><?php echo xlt('Customer'); ?></td>
-<?php } ?>
+        <?php } ?>
         <?php if (!empty(OEGlobalsBag::getInstance()->get('gbl_checkout_line_adjustments'))) { ?>
                         <td class='font-weight-bold text-right'><?php echo xlt('Adj Type'); ?></td>
                         <td class='font-weight-bold text-right'><?php echo xlt('Adj Amt'); ?></td>
-<?php } ?>
+        <?php } ?>
         <?php
         if ($TAXES_AFTER_ADJUSTMENT) {
             foreach ($aTaxNames as $taxname) {
@@ -787,7 +788,7 @@ function ippf_generate_receipt($patient_id, $encounter = 0): void
                         <td class='font-weight-bold text-right'><?php echo xlt('Total'); ?></td>
                     </tr>
 
-<?php } // end if details ?>
+    <?php } // end if details ?>
 
                     <tr>
                         <td colspan='<?php echo 6 + $num_optional_columns; ?>'
@@ -1005,7 +1006,7 @@ function ippf_generate_receipt($patient_id, $encounter = 0): void
         $payer = empty($inrow['payer_type']) ? 'Pt' : ('Ins' . $inrow['payer_type']);
         $payments += formatMoneyNumber($inrow['pay_amount']);
         // Compute invoice number with payment suffix.
-        $tmp = array_search($inrow['post_time'], $checkout_times);
+        $tmp = array_search($inrow['post_time'], $checkout_times, true);
         $tmp = $tmp === false ? 0 : ($tmp + 1);
         $refno = $invoice_refno ? "$invoice_refno-$tmp" : "$encounter-$tmp";
         receiptPaymentLineIppf(
@@ -1302,7 +1303,7 @@ function write_form_line_ippf(
     $arates = explode(':', (string) $taxrates);
     foreach ($taxes as $taxid => $taxarr) {
         $rate = $taxarr[1];
-        if (empty($arates) || !in_array($taxid, $arates)) {
+        if (!in_array($taxid, $arates)) {
             $rate = 0;
         }
         $taxnumrates .= $rate . ':';
@@ -1676,18 +1677,14 @@ if (!empty($_POST['form_save']) && !$alertmsg) {
                 if ($method !== '' && $refno !== '') {
                     $method .= " $refno";
                 }
+                // Store an absent method as an empty memo, as arPostPayment() did.
+                $method ??= '';
                 $session_id = 0; // Is this OK?
-                SLEOB::arPostPayment(
-                    $patient_id,
-                    $encounter_id,
-                    $session_id,
-                    $amount,
-                    '',
-                    0,
-                    $method,
-                    '',
-                    $postdate
-                );
+                $postUser = $session->get('authUserID');
+                if ((!is_int($patient_id) && !is_string($patient_id)) || !is_string($method) || (!is_int($postUser) && !is_string($postUser))) {
+                    throw new \UnexpectedValueException('A checkout payment needs a patient id, a method string and a signed-in user id');
+                }
+                (new Recorder())->recordActivity(LinePosting::payment($patient_id, $encounter_id, $session_id, $amount, '', 0, $method, '', $postUser, $postdate));
             }
         }
     }
@@ -2271,10 +2268,10 @@ while ($urow = sqlFetchArray($ures)) {
         'heading_title' => xl('Patient Checkout'),
         'include_patient_name' => true,// use only in appropriate pages
         'expandable' => false,
-        'expandable_files' => [],//all file names need suffix _xpd
-        'action' => "",//conceal, reveal, search, reset, link or back
+        'expandable_files' => [],// all file names need suffix _xpd
+        'action' => "",// conceal, reveal, search, reset, link or back
         'action_title' => "",
-        'action_href' => "",//only for actions - reset, link or back
+        'action_href' => "",// only for actions - reset, link or back
         'show_help_icon' => false,
         'help_file_name' => ""
     ];
@@ -2285,7 +2282,7 @@ while ($urow = sqlFetchArray($ures)) {
 <body>
 
 <?php
-echo "<form method='post' action='pos_checkout.php?rde=" . attr_url($rapid_data_entry);
+echo "<form method='post' action='pos_checkout.php?" . QueryString::build(['rde' => $rapid_data_entry]);
 if ($encounter_id) {
     echo "&enid=" . attr_url($encounter_id);
 }
@@ -2749,13 +2746,13 @@ foreach ($aCellHTML as $ix => $html) {
     if ($ix == 0) {
         echo "    cell.colSpan = $form_num_type_columns;\n";
     }
-    if ($ix == 1) {
+    if ($ix === 1) {
         echo "    cell.colSpan = $form_num_method_columns;\n";
     }
-    if ($ix == 2) {
+    if ($ix === 2) {
         echo "    cell.colSpan = $form_num_ref_columns;\n";
     }
-    if ($ix == 3) {
+    if ($ix === 3) {
         echo "    cell.colSpan = $form_num_amount_columns;\n";
     }
     echo "    cell.innerHTML = html.replace(/%d/, paylino);\n";
@@ -2829,9 +2826,12 @@ if (OEGlobalsBag::getInstance()->get('ippf_specific')) {
     // o If there is an initial contraceptive consult, make sure a LBFccicon form exists with that method on it.
     // o If a LBFccicon form exists with a new method on it, make sure the TS initial consult exists.
 
-    require_once(\OpenEMR\Core\OEGlobalsBag::getInstance()->getSrcDir() . "/contraception_billing_scan.inc.php");
-    contraception_billing_scan($patient_id, $encounter_id);
-    $contraception_billing_code = OEGlobalsBag::getInstance()->get('contraception_billing_code', '');
+    $contraception_billing_code = ContraceptionBillingScan::fromDatabase()
+        ->forEncounter(
+            is_numeric($patient_id) ? (int) $patient_id : 0,
+            is_numeric($encounter_id) ? (int) $encounter_id : 0,
+        )
+        ->methodCode;
 
     $csrow = sqlQuery(
         "SELECT field_value FROM shared_attributes WHERE pid = ? AND encounter = ? AND field_id = 'cgen_MethAdopt'",

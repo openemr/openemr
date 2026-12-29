@@ -4,6 +4,7 @@
  * FhirServiceBaseEmptyTrait is used to provide default empty service methods for when a FHIR service class is implementing
  * only a single or subset of service methods.  At some point we may want to consider refactoring the FHIRServiceBase
  * class to make these methods not required.
+ *
  * @package openemr
  * @link      https://www.open-emr.org
  * @author    Stephen Nielson <stephen@nielson.org>
@@ -26,6 +27,7 @@ trait FhirServiceBaseEmptyTrait
     }
     /**
      * Searches for OpenEMR records using OpenEMR search parameters
+     *
      * @param array<string, ISearchField> $openEMRSearchParameters OpenEMR search fields
      * @return ProcessingResult OpenEMR records
      */

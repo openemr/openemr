@@ -19,6 +19,7 @@
 use OpenEMR\BC\Utilities;
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
+use OpenEMR\Common\Http\QueryString;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\OEGlobalsBag;
 
@@ -50,7 +51,7 @@ $csrfToken = CsrfUtils::collectCsrfToken(SessionWrapperFactory::getInstance()->g
     <!---------- FILTERS SECTION ------------->
     <?php if ($edit) { ?>
     <button id="clear_filters" class="btn btn-danger"><?php echo xlt("Clear Filters"); ?></button>
-  <?php } ?>
+    <?php } ?>
 
     <br  /><br  /><br  />
     <div id="filters">
@@ -136,7 +137,7 @@ $csrfToken = CsrfUtils::collectCsrfToken(SessionWrapperFactory::getInstance()->g
             <tbody>
             <?php foreach ($therapyGroups as $group) { ?>
                 <tr>
-                    <td><a href="<?php echo OEGlobalsBag::getInstance()->getKernel()->getRootDir() . '/therapy_groups/index.php?method=groupDetails&group_id=' . attr_url($group['group_id']) . '&csrf_token_form=' . attr_url($csrfToken); ?>"><?php echo text($group['group_name']);?></a></td>
+                    <td><a href="<?php echo OEGlobalsBag::getInstance()->getKernel()->getRootDir() . '/therapy_groups/index.php?' . QueryString::buildUntyped(['method' => 'groupDetails', 'group_id' => $group['group_id'], 'csrf_token_form' => $csrfToken]); ?>"><?php echo text($group['group_name']);?></a></td>
                     <td><?php echo text($group['group_id']);?></td>
                     <td><?php echo xlt($group_types[$group['group_type']]);?></td>
                     <td><?php echo xlt($statuses[$group['group_status']]);?></td>
@@ -150,9 +151,9 @@ $csrfToken = CsrfUtils::collectCsrfToken(SessionWrapperFactory::getInstance()->g
                     <td><?php echo text($group['group_notes']);?></td>
                     <td>
                         <?php
-                        //Enable deletion only for groups that weren't yet deleted.
+                        // Enable deletion only for groups that weren't yet deleted.
                         if ($group['group_status'] == 10) { ?>
-                            <a href="<?php echo OEGlobalsBag::getInstance()->getKernel()->getRootDir() . '/therapy_groups/index.php?method=listGroups&deleteGroup=1&group_id=' . attr_url($group['group_id']) . '&csrf_token_form=' . attr_url($csrfToken); ?>"><?php
+                            <a href="<?php echo OEGlobalsBag::getInstance()->getKernel()->getRootDir() . '/therapy_groups/index.php?' . QueryString::buildUntyped(['method' => 'listGroups', 'deleteGroup' => '1', 'group_id' => $group['group_id'], 'csrf_token_form' => $csrfToken]); ?>"><?php
                             if ($edit) { ?>
                                 <button class="btn btn-danger">&times;</button><?php
                             } ?>
@@ -174,7 +175,7 @@ $csrfToken = CsrfUtils::collectCsrfToken(SessionWrapperFactory::getInstance()->g
     /* ========= Initialise Data Table & Filters ========= */
     $(function () {
 
-//        var lang = '<?php //echo $lang ?>//';//get language support for filters
+//        var lang = '<?php // echo $lang ?>//';//get language support for filters
 
         /* Initialise Date Picker */
         $('.datepicker').datetimepicker({

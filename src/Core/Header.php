@@ -19,8 +19,6 @@ use Symfony\Component\Yaml\Exception\ParseException;
 use Symfony\Component\Yaml\Yaml;
 
 /**
- * Class Header.
- *
  * Helper class to generate some `<script>` and `<link>` elements based on a
  * configuration file. This file would be a good place to include other helpers
  * for creating a `<head>` element, but for now it sufficiently handles the
@@ -135,8 +133,7 @@ class Header
     public static function getFavIcon(): string
     {
         $logoService = new LogoService();
-        $icon = $logoService->getLogo("core/favicon/", "favicon.ico");
-        return $icon;
+        return $logoService->getLogo("core/favicon/", "favicon.ico");
     }
 
     /**
@@ -195,7 +192,6 @@ class Header
      * Parse assets from config file
      *
      * @param array $map Assets to parse into self::$scripts and self::$links
-     * @param array $selectedAssets
      * @return void
      */
     private static function parseConfigFile($map, array $selectedAssets = []): void
@@ -369,10 +365,10 @@ class Header
         foreach ($nodeAttributes as $k => $v) {
             $attrs .= " " . $k . '="' . attr($v) . '"';
         }
-        $script = "<script src=\"%path%\"" . $attrs . "></script>\n";
-        $link = "<link rel=\"stylesheet\" " . $attrs . " href=\"%path%\" />\n";
+        $script = '<script src="%path%"' . $attrs . "></script>\n";
+        $link = '<link rel="stylesheet" ' . $attrs . " href=\"%path%\" />\n";
 
-        $template = ($type == 'script') ? $script : $link;
+        $template = ($type === 'script') ? $script : $link;
         if (!$alreadyBuilt) {
             $v = OEGlobalsBag::getInstance()->get('v_js_includes');
             // need to handle header elements that may already have a ? in the parameter.

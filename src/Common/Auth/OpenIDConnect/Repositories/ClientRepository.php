@@ -25,16 +25,17 @@ use OpenEMR\Common\Auth\OpenIDConnect\JWT\JWKValidatorException;
 use OpenEMR\Common\Crypto\CryptoGenException;
 use OpenEMR\Common\Crypto\CryptoInterface;
 use OpenEMR\Common\Database\QueryUtils;
-use OpenEMR\Common\Logging\SystemLoggerAwareTrait;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Common\Utils\HttpUtils;
 use OpenEMR\Common\Uuid\UuidRegistry;
 use OpenEMR\Core\OEGlobalsBag;
+use Psr\Log\LoggerAwareTrait;
+use Psr\Log\LoggerInterface;
 use Psr\SimpleCache\CacheInterface;
 
 class ClientRepository implements ClientRepositoryInterface
 {
-    use SystemLoggerAwareTrait;
+    use LoggerAwareTrait;
 
     private CryptoInterface $cryptoGen;
 
@@ -83,7 +84,7 @@ class ClientRepository implements ClientRepositoryInterface
 
         if (
             $scopeRepo->hasScopesThatRequireManualApproval(
-                $is_confidential_client == 1,
+                $is_confidential_client === 1,
                 $scopes,
                 OEGlobalsBag::getInstance()->get('oauth_app_manual_approval') ?? '0'
             )
@@ -176,14 +177,14 @@ class ClientRepository implements ClientRepositoryInterface
 
         // Check if client is registered
         if ($clients === false) {
-            $this->getSystemLogger()->error(
+            $this->logger()->error(
                 "ClientRepository->getClientEntity() no client found for identifier ",
                 ["client" => $clientIdentifier]
             );
             return false;
         }
 
-        $this->getSystemLogger()->debug(
+        $this->logger()->debug(
             "ClientRepository->getClientEntity() client found",
             [
                 "client" => [
@@ -198,7 +199,7 @@ class ClientRepository implements ClientRepositoryInterface
 
     public function validateClient($clientIdentifier, $clientSecret, $grantType): bool
     {
-        $this->getSystemLogger()->debug(
+        $this->logger()->debug(
             "ClientRepository->validateClient() checking client validation",
             ["client" => $clientIdentifier, "grantType" => $grantType]
         );
@@ -223,7 +224,7 @@ class ClientRepository implements ClientRepositoryInterface
 
         // Check if client is registered
         if ($client === false) {
-            $this->getSystemLogger()->error(
+            $this->logger()->error(
                 "ClientRepository->validateClient() no client found for identifier ",
                 ["client" => $clientIdentifier]
             );
@@ -240,7 +241,7 @@ class ClientRepository implements ClientRepositoryInterface
         // Confidential client. A missing client_secret is a failed
         // validation, not a permit-with-no-check.
         if (empty($clientSecret)) {
-            $this->getSystemLogger()->error(
+            $this->logger()->error(
                 "ClientRepository->validateClient() Confidential client did not present client secret. Validation failed",
                 ["client" => $clientIdentifier, "grantType" => $grantType]
             );
@@ -257,7 +258,7 @@ class ClientRepository implements ClientRepositoryInterface
         }
         $secretMatches = hash_equals(is_string($clientSecret) ? $clientSecret : '', $secret);
         if (!$secretMatches) {
-            $this->getSystemLogger()->error(
+            $this->logger()->error(
                 "ClientRepository->validateClient() Confidential client sent invalid client secret.  Validation failed",
                 ["client" => $clientIdentifier, "grantType" => $grantType]
             );
@@ -267,6 +268,7 @@ class ClientRepository implements ClientRepositoryInterface
 
     /**
      * Set a client in the database to be enabled if $isEnabled is true or disabled if $isEnabled is false.
+     *
      * @return bool True if it succeeded
      * @throws \RuntimeException If there is a database error in saving.
      */
@@ -318,6 +320,8 @@ class ClientRepository implements ClientRepositoryInterface
         $client->setAddressBookUuid(is_string($addressBookUuid) && $addressBookUuid !== '' ? UuidRegistry::uuidToString($addressBookUuid) : null);
         $grantTypes = is_array($client_record) ? ($client_record['grant_types'] ?? null) : null;
         $client->setGrantTypes(is_string($grantTypes) || is_array($grantTypes) ? $grantTypes : null);
+        $tokenVersion = is_array($client_record) ? ($client_record['token_version'] ?? null) : null;
+        $client->setTokenVersion(ClientTokenVersionGuard::fromColumn($tokenVersion));
         return $client;
     }
 
@@ -507,8 +511,8 @@ class ClientRepository implements ClientRepositoryInterface
     /**
      * Replaces a client's scopes, provided the stored list still equals $previous. With
      * $revokeTokens, every unrevoked access and refresh token the client holds is revoked in the
-     * same transaction, so a removed scope can't outlive the edit through a refresh. Users then
-     * authorize the client again.
+     * same transaction, so a removed scope can't outlive the edit through a refresh, not even one
+     * already in flight (see ClientTokenVersionGuard). Users then authorize the client again.
      *
      * The stored list is read under a row lock, so two edits of one client can't both start from
      * the same list and lose one of their changes.
@@ -520,6 +524,9 @@ class ClientRepository implements ClientRepositoryInterface
     public function saveScopes(ClientEntity $client, array $previous, array $scopes, bool $revokeTokens): bool
     {
         $clientId = $client->getIdentifier();
+        if (!is_string($clientId)) {
+            throw new \LogicException('Scopes can only be saved for a client with an identifier');
+        }
         $saved = QueryUtils::inTransaction(static function () use ($clientId, $previous, $scopes, $revokeTokens): bool {
             $stored = QueryUtils::fetchRecords(
                 'SELECT scope, jwks, jwks_uri FROM oauth_clients WHERE client_id = ? FOR UPDATE',
@@ -542,7 +549,7 @@ class ClientRepository implements ClientRepositoryInterface
                 [implode(' ', $scopes), $clientId]
             );
             if ($revokeTokens) {
-                self::revokeClientTokens($clientId);
+                ClientTokenVersionGuard::revokeAll($clientId);
             }
             return true;
         });
@@ -576,5 +583,10 @@ class ClientRepository implements ClientRepositoryInterface
                 ['jwks_uri' => $jwksUri, 'exception' => $exception],
             );
         }
+    }
+
+    private function logger(): LoggerInterface
+    {
+        return $this->logger ??= ServiceContainer::getLogger();
     }
 }

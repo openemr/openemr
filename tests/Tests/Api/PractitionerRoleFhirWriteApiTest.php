@@ -102,7 +102,7 @@ final class PractitionerRoleFhirWriteApiTest extends TestCase
             $this->practitionerFixtureManager->removePractitionerFixtures();
         }
         if (isset($this->facilityFixtureManager)) {
-            $this->facilityFixtureManager->removeInstalledFixtures();
+            $this->facilityFixtureManager->removeFixtures();
         }
         // cleanupClient() goes in finally. setAuthTokenOrFail() can fail after getClient()
         // has already registered the OAuth client, and id_token is still null at that point,

@@ -1,8 +1,6 @@
 <?php
 
 /**
- * VisitListPostedBlock
- *
  * Where the appointment editor was told to save a Visit List block: its provider(s), date and
  * start time as posted. After the save, only events there are taken as the ones the save
  * added, so a block someone else saves at the same moment is never mistaken for this one.

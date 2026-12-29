@@ -49,7 +49,6 @@ export class InsuranceEditMainController {
             this.setupControlButtons();
             this.setupEditScreen();
             this.setupSaveDataAlert();
-            // this.setupNewPolicyScreen()
         })
         .catch(error => {
             window.top.xl("Failed to load insurance policies, contact a system administrator");

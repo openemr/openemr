@@ -1,8 +1,6 @@
 <?php
 
 /**
- * PatientFinderColumn
- *
  * Immutable description of a single column shown in the Patient Finder
  * (dynamic_finder.php) and its server-side DataTables endpoint
  * (dynamic_finder_ajax.php).

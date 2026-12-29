@@ -9,7 +9,7 @@
  * @package   OpenEMR
  * @link      https://www.open-emr.org
  * @author    Stephen Nielson <snielson@discoverandchange.com>
- * @copyright Copyright (C) 2026 Open Plan IT Ltd. <support@openplanit.com>
+ * @copyright Copyright (c) 2026 Open Plan IT Ltd. <support@openplanit.com>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
@@ -18,7 +18,6 @@ declare(strict_types=1);
 namespace OpenEMR\Tests\Isolated\Services\CodeTypes\Importer;
 
 use OpenEMR\Services\CodeTypes\CodeImportException;
-use OpenEMR\Services\CodeTypes\Importer\BaseCodeTypeImporter;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
 
@@ -163,60 +162,5 @@ final class BaseCodeTypeImporterTest extends TestCase
         file_put_contents($path, $contents);
         $this->tempFiles[] = $path;
         return $path;
-    }
-}
-
-/**
- * Minimal importer exercising the inherited defaults, with the opened handle exposed so tests can
- * assert it was closed.
- */
-class TestCommaImporter extends BaseCodeTypeImporter
-{
-    /** @var resource|null */
-    public mixed $openedHandle = null;
-
-    public function getCodeType(): string
-    {
-        return 'TEST-COMMA';
-    }
-
-    public function openFile(string $filePath): mixed
-    {
-        return $this->openedHandle = parent::openFile($filePath);
-    }
-}
-
-/**
- * Stubs out the only database access that precedes the replace-mode DELETE, so a test can pin the
- * order of "parse the file" against "delete the existing code set".
- */
-class TestImporterWithStubbedCodeType extends BaseCodeTypeImporter
-{
-    public function getCodeType(): string
-    {
-        return 'TEST-STUBBED';
-    }
-
-    protected function resolveCodeTypeId(string $codeTypeKey): int
-    {
-        return 1;
-    }
-}
-
-class TestPercentImporter extends BaseCodeTypeImporter
-{
-    public function getCodeType(): string
-    {
-        return 'TEST-PERCENT';
-    }
-
-    public function getDelimiter(): string
-    {
-        return '%';
-    }
-
-    public function getMappingForFile(mixed $file): array
-    {
-        return ['code' => 0, 'code_text' => 1, 'code_text_short' => 1];
     }
 }

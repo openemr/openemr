@@ -4,7 +4,6 @@
  * Encounter list.
  *  rm: print button to print page & generate pdf; include patients name, id and dob on the page. issue #7270
  *
- *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
  * @author    Roberto Vasquez <robertogagliotta@gmail.com>
@@ -20,7 +19,6 @@
 
 require_once(__DIR__ . "/../../globals.php");
 $srcdir = \OpenEMR\Core\OEGlobalsBag::getInstance()->getSrcDir();
-require_once(__DIR__ . "/../../../custom/code_types.inc.php");
 if (\OpenEMR\Core\OEGlobalsBag::getInstance()->getBoolean('enable_group_therapy')) {
     require_once($srcdir . "/group.inc.php");
 }
@@ -35,11 +33,16 @@ use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Forms\FormLocator;
 use OpenEMR\Common\Forms\FormReportRenderer;
 use OpenEMR\Common\Http\CurrentRequest;
+use OpenEMR\Common\Http\QueryString;
 use OpenEMR\Common\Lists\IssueTypeRegistry;
 use OpenEMR\Common\Session\PatientSessionUtil;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\Header;
 use OpenEMR\Core\OEGlobalsBag;
+use OpenEMR\Services\FormService;
+use OpenEMR\Services\Insurance\InsuranceLevel;
+use OpenEMR\Services\Insurance\PoliciesOnDay;
+use OpenEMR\Services\InsuranceService;
 
 $session = SessionWrapperFactory::getInstance()->getActiveSession();
 $pid = $session->get('pid', 0);
@@ -63,11 +66,8 @@ if ($requestPid > 0 && $requestPid !== PatientSessionUtil::getPid()) {
 // case we only display encounters that are linked to the specified issue.
 $issue = empty($_GET['issue']) ? 0 : 0 + $_GET['issue'];
 
- //maximum number of encounter entries to display on this page:
- // $N = 12;
-
- //Get the default encounter from Globals
- $default_encounter = OEGlobalsBag::getInstance()->get('default_encounter_view'); //'0'=clinical, '1' = billing
+ // Get the default encounter from Globals
+ $default_encounter = OEGlobalsBag::getInstance()->get('default_encounter_view'); // '0'=clinical, '1' = billing
 
 // Get relevant ACL info.
 $auth_notes_a = AclMain::aclCheckCore('encounters', 'notes_a');
@@ -98,14 +98,14 @@ $logger = ServiceContainer::getLogger();
 $formLocator = new FormLocator($logger);
 $formReportRenderer = new FormReportRenderer($formLocator, $logger);
 
-//Get Document List by Encounter ID
+// Get Document List by Encounter ID
 function getDocListByEncID($encounter, $raw_encounter_date, $pid): void
 {
     global $auth_med;
     $ISSUE_TYPES = IssueTypeRegistry::issueTypes();
 
     $documents = getDocumentsByEncounter($pid, $encounter);
-    if (!empty($documents) && count($documents) > 0) {
+    if ($documents !== null && $documents !== []) {
         foreach ($documents as $documentrow) {
             if ($auth_med) {
                 $irow = sqlQuery("SELECT type, title, begdate FROM lists WHERE id = ? LIMIT 1", [$documentrow['list_id']]);
@@ -129,7 +129,7 @@ function getDocListByEncID($encounter, $raw_encounter_date, $pid): void
             }
             $docTitle = $note ?: xl("View document");
 
-            $docHref = OEGlobalsBag::getInstance()->getWebRoot() . "/controller.php?document&view&patient_id=" . attr_url($pid) . "&doc_id=" . attr_url($documentrow['id']);
+            $docHref = OEGlobalsBag::getInstance()->getWebRoot() . "/controller.php?document&view&" . QueryString::buildUntyped(['patient_id' => $pid, 'doc_id' => $documentrow['id']]);
             echo "<div class='text docrow' id='" . attr($documentrow['id']) . "'data-toggle='tooltip' data-placement='top' title='" . attr($docTitle) . "'>\n";
             echo "<a href='$docHref' onclick='top.restoreSession()' >" . xlt('Document') . ": " . text($documentrow['document_name'])  . '-' . $documentrow['id'] . ' (' . text(xl_document_category($documentrow['name'])) . ')' . "</a>";
             echo "</div>";
@@ -189,7 +189,7 @@ function generatePageElement($start, $pagesize, $billing, $issue, $text): void
     if ($start < 0) {
         $start = 0;
     }
-    $url = "encounters.php?pagestart=" . attr_url($start) . "&pagesize=" . attr_url($pagesize);
+    $url = "encounters.php?" . QueryString::buildUntyped(['pagestart' => $start, 'pagesize' => $pagesize]);
     $url .= "&billing=" . attr_url($billing);
     $url .= "&issue=" . attr_url($issue);
 
@@ -302,7 +302,7 @@ window.onload = function() {
                 echo text($issueTitle);
             }
         } else {
-            //There isn't documents for therapy group yet
+            // There isn't documents for therapy group yet
             echo $attendant_type == 'pid' ? xlt('Visit History') : xlt('Past Therapy Group Encounters');
         }
         ?>
@@ -493,17 +493,18 @@ window.onload = function() {
 
 
             $res4 = sqlStatement($query, $sqlBindArray);
+            // Reads each visit's policies in force; one service for the whole list.
+            $insuranceService = new InsuranceService();
 
 
             while ($result4 = sqlFetchArray($res4)) {
-                    // $href = "javascript:window.toencounter(" . $result4['encounter'] . ")";
                     $reason_string = "";
                     $auth_sensitivity = true;
 
                     $raw_encounter_date = date("Y-m-d", strtotime((string) $result4["date"]));
                     $encounter_date = date("D F jS", strtotime((string) $result4["date"]));
 
-                    //fetch acl for given pc_catid
+                    // fetch acl for given pc_catid
                     $postCalendarCategoryACO = AclMain::fetchPostCalendarCategoryACO($result4['pc_catid']);
                 if ($postCalendarCategoryACO) {
                     $postCalendarCategoryACO = explode('|', (string) $postCalendarCategoryACO);
@@ -515,9 +516,6 @@ window.onload = function() {
                 if (!empty($result4["reason"])) {
                     $reason_string .= text($result4["reason"]) . "<br />\n";
                 }
-
-                    // else
-                    //   $reason_string = "(No access)";
 
                 if ($result4['sensitivity']) {
                     $auth_sensitivity = AclMain::aclCheckCore('sensitivities', $result4['sensitivity']);
@@ -541,7 +539,7 @@ window.onload = function() {
                         ($auth_notes_a || ($auth_notes && $result4['user'] == $session->get('authUser')))
                 ) {
                     $attendant_id = $attendant_type == 'pid' ? $pid : $therapy_group;
-                    $encarr = getFormByEncounter($attendant_id, $result4['encounter'], "formdir, user, form_name, form_id, deleted");
+                    $encarr = (new FormService())->getFormByEncounter($attendant_id, $result4['encounter'], "formdir, user, form_name, form_id, deleted");
                     $encounter_rows = count($encarr);
                 }
 
@@ -593,7 +591,7 @@ window.onload = function() {
                     // show encounter reason/title
                     echo "<td>" . $reason_string;
 
-                    //Display the documents tagged to this encounter
+                    // Display the documents tagged to this encounter
                     getDocListByEncID($result4['encounter'], $raw_encounter_date, $pid);
 
                     echo "<div class='pl-2'>";
@@ -684,7 +682,7 @@ window.onload = function() {
                     }
                 } // end not billing view
 
-                    //this is where we print out the text of the billing that occurred on this encounter
+                    // this is where we print out the text of the billing that occurred on this encounter
                     $thisauth = $auth_coding_a;
                 if (!$thisauth && $auth_coding) {
                     if ($result4['user'] == $session->get('authUser')) {
@@ -706,8 +704,6 @@ window.onload = function() {
                                 $arid = (int) $tmp['id'];
                             if ($arid) {
                                 $arinvoice = InvoiceSummary::arGetInvoiceSummary($pid, $result4['encounter'], true);
-                            }
-                            if ($arid) {
                                 $arlinkbeg = "<a onclick='editInvoice(event, " . attr_js($arid) . ")" . "'" . " class='text' style='color:#00cc00'>";
                                 $arlinkend = "</a>";
                             }
@@ -821,7 +817,7 @@ window.onload = function() {
                             $binfo[0] .= "<br /><a href='#' class='claim-status-link small' data-encounter='" .
                                 attr((string) (int) $result4['encounter']) . "' data-title='" . xla('Claim Status') .
                                 "' onclick='event.preventDefault(); event.stopPropagation(); top.restoreSession(); " .
-                                "dlgopen(\"../../billing/claim_status.php?\" + new URLSearchParams({encounter: this.dataset.encounter, " .
+                                'dlgopen("../../billing/claim_status.php?" + new URLSearchParams({encounter: this.dataset.encounter, ' .
                                 "csrf_token_form: top.csrf_token_js}), \"\", \"modal-lg\", 450, false, this.dataset.title);'>" .
                                 xlt('Claim Status') . "</a>";
                         }
@@ -843,25 +839,27 @@ window.onload = function() {
                         if ($arid) {
                                 $responsible = InvoiceSummary::arResponsibleParty($pid, $result4['encounter']);
                         }
-                        $subresult5 = getInsuranceDataByDate($pid, $raw_encounter_date, "primary");
-                        if (!empty($subresult5["provider_name"])) {
+                        // The policies in force on the visit date.
+                        $policies = PoliciesOnDay::read($insuranceService, $pid, $raw_encounter_date);
+                        $primaryName = $policies->companyName(InsuranceLevel::Primary);
+                        if ($primaryName !== '') {
                             $style = $responsible == 1 ? " style='color: var(--danger)'" : "";
                             $insured = "<span class='text'$style>&nbsp;" . xlt('Primary') . ": " .
-                                text($subresult5["provider_name"]) . "</span><br />\n";
+                                text($primaryName) . "</span><br />\n";
                         } else {
                             $insured = "<span class='text'>&nbsp;" . xlt('Primary') . ": </span><br />\n";
                         }
-                        $subresult6 = getInsuranceDataByDate($pid, $raw_encounter_date, "secondary");
-                        if (!empty($subresult6["provider_name"])) {
+                        $secondaryName = $policies->companyName(InsuranceLevel::Secondary);
+                        if ($secondaryName !== '') {
                             $style = $responsible == 2 ? " style='color: var(--danger)'" : "";
                             $insured .= "<span class='text'$style>&nbsp;" . xlt('Secondary') . ": " .
-                                text($subresult6["provider_name"]) . "</span><br />\n";
+                                text($secondaryName) . "</span><br />\n";
                         }
-                        $subresult7 = getInsuranceDataByDate($pid, $raw_encounter_date, "tertiary");
-                        if ($subresult6 && !empty($subresult7["provider_name"])) {
+                        $tertiaryName = $policies->companyName(InsuranceLevel::Tertiary);
+                        if ($policies->has(InsuranceLevel::Secondary) && $tertiaryName !== '') {
                             $style = $responsible == 3 ? " style='color: var(--danger)'" : "";
                             $insured .= "<span class='text'$style>&nbsp;" . xlt('Tertiary') . ": " .
-                                text($subresult7["provider_name"]) . "</span><br />\n";
+                                text($tertiaryName) . "</span><br />\n";
                         }
                         if ($responsible == 0) {
                             $insured .= "<span class='text' style='color: var(--danger)'>&nbsp;" . xlt('Patient') .

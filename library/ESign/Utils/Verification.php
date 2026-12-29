@@ -55,10 +55,6 @@ class Utils_Verification implements VerificationIF
         } else {
             $currentHash = $this->hash($data);
         }
-        if (hash_equals($currentHash, $hash)) {
-            return true;
-        }
-
-        return false;
+        return hash_equals($currentHash, $hash);
     }
 }

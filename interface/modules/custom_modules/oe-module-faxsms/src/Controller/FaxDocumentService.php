@@ -18,8 +18,8 @@ use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Common\Crypto\CryptoGenException;
 use OpenEMR\Common\Crypto\CryptoInterface;
 use OpenEMR\Common\Database\QueryUtils;
-use OpenEMR\Common\Http\oeHttp;
-use OpenEMR\Common\Http\oeHttpRequest;
+use OpenEMR\Common\Http\OeHttp;
+use OpenEMR\Common\Http\OeHttpRequest;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Common\Utils\FileUtils;
 use OpenEMR\Common\ValueObjects\PhoneNumber;
@@ -123,23 +123,23 @@ class FaxDocumentService
                     'media_path' => $mediaPath,
                     'patient_id' => $patientId
                 ];
-            } else {
-                // Store in unassigned directory, honoring the drive_encryption
-                // global the same way Document::createDocument does for the
-                // patient-matched branch above. encryptForFilesystem is a
-                // no-op when drive_encryption is off.
-                $mediaPath = $this->receivedFaxesPath . '/unassigned/' . $filename;
-                file_put_contents($mediaPath, $this->crypto->encryptForFilesystem($mediaContent));
-
-                error_log("FaxDocumentService: Stored unassigned fax {$faxSid} at {$mediaPath}");
-
-                return [
-                    'success' => true,
-                    'document_id' => null,
-                    'media_path' => $mediaPath,
-                    'patient_id' => 0
-                ];
             }
+
+            // Store in unassigned directory, honoring the drive_encryption
+            // global the same way Document::createDocument does for the
+            // patient-matched branch above. encryptForFilesystem is a
+            // no-op when drive_encryption is off.
+            $mediaPath = $this->receivedFaxesPath . '/unassigned/' . $filename;
+            file_put_contents($mediaPath, $this->crypto->encryptForFilesystem($mediaContent));
+
+            error_log("FaxDocumentService: Stored unassigned fax {$faxSid} at {$mediaPath}");
+
+            return [
+                'success' => true,
+                'document_id' => null,
+                'media_path' => $mediaPath,
+                'patient_id' => 0
+            ];
         } catch (FaxDocumentException $e) {
             error_log("FaxDocumentService: Error storing fax document: " . $e->getMessage());
             throw $e;
@@ -415,7 +415,7 @@ class FaxDocumentService
             }
 
             // Decode binary fax content
-            $mediaContent = !empty($faxImage) ? base64_decode((string)$faxImage) : '';
+            $mediaContent = !empty($faxImage) ? \OpenEMR\Common\Utils\LenientBase64::decode((string)$faxImage) : '';
 
             // Attempt to match patient by phone number
             $patientId = $this->findPatientByPhone($fromNumber);
@@ -567,14 +567,14 @@ class FaxDocumentService
     /**
      * Perform the media HTTP GET and return a normalized result. Isolated as a
      * protected seam so downloadAndStoreFromUrl() can be unit tested without the
-     * oeHttp transport: tests override this to feed canned responses.
+     * OeHttp transport: tests override this to feed canned responses.
      *
      * @return array{status: int, body: string, contentType: string}|null Null on transport failure.
      */
     protected function fetchMediaBytes(string $mediaUrl, string $projectId, string $apiToken, bool $useBearer): ?array
     {
         try {
-            $httpRequest = new oeHttpRequest(oeHttp::client());
+            $httpRequest = new OeHttpRequest(OeHttp::client());
 
             if ($useBearer) {
                 $httpRequest->usingHeaders(['Authorization' => 'Bearer ' . $apiToken]);

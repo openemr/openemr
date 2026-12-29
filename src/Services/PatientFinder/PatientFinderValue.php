@@ -1,8 +1,6 @@
 <?php
 
 /**
- * PatientFinderValue
- *
  * Small internal helper for coercing the `mixed` values that come out of the
  * request array and untyped database rows into the scalars the Patient Finder
  * works with. Centralising the narrowing keeps the finder services free of

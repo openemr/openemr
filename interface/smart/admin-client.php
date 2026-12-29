@@ -4,6 +4,7 @@
  * admin-client.php  Main entry point for the OpenEMR OAUTH2 / SMART client registration management page
  * Provides functionality to see the list of registered client's and the ability to enable / disable
  * client registrations.
+ *
  * @package openemr
  * @link      https://www.open-emr.org
  * @author    Stephen Nielson <stephen@nielson.org>

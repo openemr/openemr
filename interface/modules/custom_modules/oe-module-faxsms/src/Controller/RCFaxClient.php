@@ -220,7 +220,7 @@ class RCFaxClient extends AppDispatch implements FaxChannelInterface, SmsChannel
                 continue;
             }
             $id = $attachment['id'] ?? null;
-            if (!(is_string($id) || is_int($id)) || (string)$id !== $attachmentId) {
+            if (!is_string($id) && !is_int($id) || (string)$id !== $attachmentId) {
                 continue;
             }
             // RingCentral documents text/plain as the default content type.
@@ -324,7 +324,7 @@ class RCFaxClient extends AppDispatch implements FaxChannelInterface, SmsChannel
                 $this->uploadStaging->removeStagedArtifacts($stagedPath, $plainPath);
             }
             return js_escape($statusMsg);
-        } catch (ApiException|\Throwable $e) {
+        } catch (ApiException | \Throwable $e) {
             return js_escape('Error: ' . text($e->getMessage()));
         }
     }
@@ -530,7 +530,6 @@ class RCFaxClient extends AppDispatch implements FaxChannelInterface, SmsChannel
                 $stem = pathinfo((string)$fileName, PATHINFO_FILENAME);
                 $fileName = ($stem !== '' ? $stem : 'fax') . '.' . $wantExt;
             }
-            //error_log($phone . ' ' . $fileName . ' ' . $type . ' ' . $name);
             $request = $this->rcsdk->createMultipartBuilder()
                 ->setBody([
                     'to' => [['phoneNumber' => $phone, 'name' => $name]],
@@ -953,54 +952,6 @@ class RCFaxClient extends AppDispatch implements FaxChannelInterface, SmsChannel
     }
 
     /**
-     * @return false|string
-     */
-    /*public function getPending(): false|string
-    {
-        // Authenticate and refresh token if needed
-        $authErrorMsg = $this->authenticate();
-        if ($authErrorMsg !== 1) {
-            return json_encode(['error' => js_escape($authErrorMsg)]);
-        }
-
-        // Get the date range and service type from the request
-        $dateFrom = $this->getRequest('datefrom');
-        $dateTo = $this->getRequest('dateto');
-        $serviceType = $this->getRequest('type', '');
-
-        try {
-            $dateFrom .= 'T00:00:01.000Z';
-            $dateTo .= 'T23:59:59.000Z';
-            $serviceType = strtolower($serviceType);
-            // Fetch the message store list based on the service type
-            if ($serviceType == 'sms') {
-                $messageStoreList = $this->platform->get('/account/~/extension/~/message-store', [
-                    'dateFrom' => $dateFrom,
-                    'dateTo' => $dateTo,
-                    'messageType' => 'SMS',
-                ])->json()->records;
-            } elseif ($serviceType == 'fax') {
-                $messageStoreList = $this->platform->get('/account/~/extension/~/message-store', [
-                    'dateFrom' => $dateFrom,
-                    'dateTo' => $dateTo,
-                    'messageType' => 'Fax',
-                ])->json()->records;
-            } else {
-                throw new Exception(
-                    xlt('Invalid service type. Please use "sms" or "fax".')
-                );
-            }
-
-            $responseMsg = $this->processMessageStoreList($messageStoreList, $serviceType);
-        } catch (ApiException $e) {
-            $responseMsg = "<tr><td>" . text($e->getMessage()) . " : " . xlt('Report to Administration.') . "</td></tr>";
-            return json_encode(['error' => $responseMsg]);
-        }
-
-        return json_encode($responseMsg ?: [xlt("Nothing to report"), xlt("Nothing to report"), xlt("Nothing to report")]);
-    }*/
-
-    /**
      * @param array<mixed> $messageStoreList
      */
     private function processMessageStoreList(array $messageStoreList, string $serviceType): false|array|string
@@ -1119,9 +1070,6 @@ class RCFaxClient extends AppDispatch implements FaxChannelInterface, SmsChannel
         ];
     }
 
-    /**
-     * @return string|null
-     */
     protected function index(): ?string
     {
         $this->openRequestedPatient();

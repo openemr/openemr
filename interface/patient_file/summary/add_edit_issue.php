@@ -17,12 +17,12 @@
 require_once '../../globals.php';
 $srcdir = \OpenEMR\Core\OEGlobalsBag::getInstance()->getSrcDir();
 require_once $srcdir . '/options.inc.php';
-require_once \OpenEMR\Core\OEGlobalsBag::getInstance()->getProjectDir() . '/custom/code_types.inc.php';
 
 use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
+use OpenEMR\Common\Http\QueryString;
 use OpenEMR\Common\Lists\IssueTypeRegistry;
 use OpenEMR\Common\Session\PatientSessionUtil;
 use OpenEMR\Common\Session\SessionWrapperFactory;
@@ -163,7 +163,7 @@ function ActiveIssueCodeRecycleFn($thispid2, $ISSUE_TYPES2): void
         }
     }
 
-    if ($codeList2) {
+    if ($codeList2 !== []) {
         $codeList2 = array_unique($codeList2);
         sort($codeList2);
     }
@@ -173,10 +173,11 @@ function ActiveIssueCodeRecycleFn($thispid2, $ISSUE_TYPES2): void
     $memberCodes[1] = [];
     $memberCodes[2] = [];
 
+    $codeTypesService = new CodeTypesService();
     $allowedCodes2 = [];
-    $allowedCodes2[0] = collect_codetypes("medical_problem");
-    $allowedCodes2[1] = collect_codetypes("diagnosis");
-    $allowedCodes2[2] = collect_codetypes("drug");
+    $allowedCodes2[0] = $codeTypesService->collectCodeTypes("medical_problem");
+    $allowedCodes2[1] = $codeTypesService->collectCodeTypes("diagnosis");
+    $allowedCodes2[2] = $codeTypesService->collectCodeTypes("drug");
 
     // Test membership of codes to each code type set
     foreach ($allowedCodes2 as $akey1 => $allowCodes2) {
@@ -310,7 +311,9 @@ if (!empty($_POST['form_save'])) {
     }
 
     // For record/reporting purposes, place entry in lists_touch table.
-    setListTouch($thispid, $text_type);
+    if (is_int($thispid) || is_string($thispid)) {
+        PatientIssuesService::setListTouch($thispid, $text_type);
+    }
 
     if ($text_type == 'ippf_gcac') {
         issue_ippf_gcac_save($issue);
@@ -612,11 +615,11 @@ function getCodeText($code)
         <?php
         $url = '../encounter/select_codes.php?codetype=';
         if (!empty($irow['type']) && ($irow['type'] == 'medical_problem')) {
-            $url .= urlencode((string) collect_codetypes("medical_problem", "csv"));
+            $url .= urlencode((string) $codeTypesService->collectCodeTypes("medical_problem", "csv"));
         } else {
-            $url .= urlencode((string) collect_codetypes("diagnosis", "csv"));
-            $tmp_csv = collect_codetypes("drug", "csv");
-            $tmp_csv .= "," . collect_codetypes("clinical_term", "csv");
+            $url .= urlencode((string) $codeTypesService->collectCodeTypes("diagnosis", "csv"));
+            $tmp_csv = $codeTypesService->collectCodeTypes("drug", "csv");
+            $tmp_csv .= "," . $codeTypesService->collectCodeTypes("clinical_term", "csv");
             $tmp = explode(",", $tmp_csv);
             if (!empty($irow['type']) && ($irow['type'] == 'allergy')) {
                 foreach ($tmp as $item) {
@@ -782,9 +785,7 @@ function getCodeText($code)
                     echo " <li><a href='#'>" . text(oeFormatShortDate(substr((string) $vrow['date'], 0, 10))) . ' ' .
                         text($vrow['form_name']) . "</a></li>\n";
                     $tabcontents .= "<div class='tab' style='height:90%;width:98%;'>\n";
-                    $tabcontents .= "<iframe frameborder='0' class='h-100 w-100' " .
-                        "src='../../forms/LBF/new.php?formname=" . attr_url($formdir) . "&id=" . attr_url($formid) . "&visitid=" . attr_url($visitid) . "&from_issue_form=1'" .
-                        ">Oops</iframe>\n";
+                    $tabcontents .= "<iframe frameborder='0' class='h-100 w-100' src='../../forms/LBF/new.php?" . QueryString::buildUntyped(['formname' => $formdir, 'id' => $formid, 'visitid' => $visitid, 'from_issue_form' => '1']) . "'>Oops</iframe>\n";
                     $tabcontents .= "</div>\n";
                 }
             }
@@ -819,7 +820,7 @@ function getCodeText($code)
                                             $str = '<input type="radio" name="form_type" value="%s" onclick="newtype(%s)" %s %s>';
                                             if ($key != 'medical_device') { /* rm/brady millr - medical device does not work correctly */
                                                 echo vsprintf($str, [attr($index), attr_js($index), $checked, $disabled]);
-                                                echo text($value[1] . " "); /*rm - display issue type name */
+                                                echo text($value[1] . " "); /* rm - display issue type name */
                                             }
                                         }
 

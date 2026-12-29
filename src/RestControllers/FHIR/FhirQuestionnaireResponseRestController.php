@@ -32,9 +32,6 @@ use Psr\Http\Message\ResponseInterface;
 
 class FhirQuestionnaireResponseRestController
 {
-    /**
-     * @var FhirResourcesService
-     */
     private readonly FhirResourcesService $fhirService;
 
     public function __construct(private readonly ?FhirQuestionnaireResponseService $resourceService = null)
@@ -53,7 +50,6 @@ class FhirQuestionnaireResponseRestController
      * that was found for the given request.  Any query search parameters are processed by this method.  If the method
      * is run in the patient context (as a logged in patient) it restricts the search to just that patient.
      *
-     * @param  HttpRestRequest $request
      * @param  list<array<array-key, mixed>> $held the patient app's own writes held for review that
      *                                             the search matches, listed after the chart's records
      * @return ResponseInterface
@@ -132,7 +128,6 @@ class FhirQuestionnaireResponseRestController
      *
      * @see    HttpRestRouteHandler::dispatch to see how this parsing is done.
      * @param  string          $id      The unique id of the resource to be returned.
-     * @param  HttpRestRequest $request
      * @return ResponseInterface
      */
     #[OA\Get(
@@ -238,6 +233,7 @@ class FhirQuestionnaireResponseRestController
     // TODO: @adunsulag create is defined in the private assessment module but depends on the symfony object deserializer...
     // before we can bring this into core we need to check w/ admin team on adding dependency
 
+    // @codeCoverageIgnoreStart
     /**
      * Creates a new FHIR QuestionnaireResponse resource.
      * Routed via FhirGenericRestController::post(). This method exists only
@@ -245,7 +241,6 @@ class FhirQuestionnaireResponseRestController
      *
      * @param array<string, mixed> $fhirJson
      */
-    // @codeCoverageIgnoreStart
     #[OA\Post(
         path: '/fhir/QuestionnaireResponse',
         description: 'Creates a new QuestionnaireResponse resource.',

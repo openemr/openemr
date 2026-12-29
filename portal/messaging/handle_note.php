@@ -14,9 +14,13 @@
 
 use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Database\QueryUtils;
+use OpenEMR\Common\Http\CurrentRequest;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\OEGlobalsBag;
+use OpenEMR\Services\PortalMessageDelivery;
+use OpenEMR\Services\PortalMessagingRecipients;
 use OpenEMR\Services\PortalMessagingSender;
+use Symfony\Component\HttpFoundation\Response;
 
 // Will start the (patient) portal OpenEMR session/cookie.
 // Need access to classes, so run autoloader now instead of in globals.php.
@@ -50,12 +54,13 @@ if ($session->has('pid') && $session->has('patient_portal_onsite_two')) {
         SessionWrapperFactory::getInstance()->destroyPortalSession();
         exit;
     }
-    if (!empty($_POST['sender_id'])) {
-        if ($_POST['sender_id'] != $owner) {
-            echo xlt("illegal Action");
-            SessionWrapperFactory::getInstance()->destroyPortalSession();
-            exit;
-        }
+    // Strict, because a loose comparison treats usernames such as '1000' and '1e3' as equal.
+    $claimedSenderId = CurrentRequest::get()->request->getString('sender_id');
+    if ($claimedSenderId !== '' && $claimedSenderId !== $owner) {
+        $refusal = new Response(xlt('illegal Action'), Response::HTTP_FORBIDDEN);
+        SessionWrapperFactory::getInstance()->destroyPortalSession();
+        $refusal->send();
+        exit;
     }
     if (!empty($_POST['sender_name'])) {
         $nameCheck = sqlQuery("SELECT `fname`, `lname` FROM `patient_data` WHERE `pid` = ?", [$session->get('pid')]);
@@ -75,7 +80,7 @@ if ($session->has('pid') && $session->has('patient_portal_onsite_two')) {
         header('Location: ' . $landingpage);
         exit();
     }
-    //owner is the user authUser
+    // owner is the user authUser
     $owner = $session->get('authUser');
 
     // For staff/dashboard sessions, derive sender identity from authenticated
@@ -134,6 +139,24 @@ $resolvedStaffSenderName = $staffSenderName ?? null;
     is_string($postedSenderName) ? $postedSenderName : null,
 );
 
+if (in_array($task, ['add', 'reply'], true)) {
+    $postedRecipientId = is_string($rid) ? $rid : '';
+    if ($resolvedStaffSenderId === null) {
+        $recipients = new PortalMessagingRecipients();
+        $patientUsername = is_string($owner) ? $owner : '';
+        $rid = $task === 'reply'
+            ? $recipients->findForReply($postedRecipientId, $patientUsername)
+            : $recipients->findForNewMessage($postedRecipientId);
+    } else {
+        // Only the staff branch above sets a staff sender. Staff may write to any patient or user.
+        $rid = $postedRecipientId !== '' ? $postedRecipientId : null;
+    }
+    if ($rid === null) {
+        (new Response(xlt('You cannot send a message to this recipient.'), Response::HTTP_FORBIDDEN))->send();
+        exit;
+    }
+}
+
 switch ($task) {
     case "forward":
         $pid = $_POST['pid'] ?? 0;
@@ -145,16 +168,13 @@ switch ($task) {
 
         break;
     case "add":
-        // each user has their own copy of message
-        sendMail($owner, $note, $title, $header, $noteid, $sid, $sn, $rid, $rn, 'New');
-        sendMail($rid, $note, $title, $header, $noteid, $sid, $sn, $rid, $rn, 'New', $reply_noteid);
-        if (empty($_POST["submit"])) {
-            echo 'ok';
-        }
-        break;
     case "reply":
-        sendMail($owner, $note, $title, $header, $noteid, $sid, $sn, $rid, $rn, 'Reply', '');
-        sendMail($rid, $note, $title, $header, $noteid, $sid, $sn, $rid, $rn, 'New', $reply_noteid);
+        // Each user has their own copy of the message. Store both or neither: when a send can't be
+        // confirmed, the compose page tells the sender to look for the message in their sent list.
+        $delivery = new PortalMessageDelivery(SessionWrapperFactory::getInstance()->getActiveSession());
+        if ($delivery->send($owner, $note, $title, $header, $noteid, $sid, $sn, $rid, $rn, $task === 'reply' ? 'Reply' : 'New', $reply_noteid) !== 1) {
+            throw new \RuntimeException('The portal message was not stored');
+        }
         if (empty($_POST["submit"])) {
             echo 'ok';
         }

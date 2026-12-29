@@ -111,6 +111,14 @@ rules:
   - pattern: genGroupSelector(...)
       # JSON encoding - safe for HTML context (encodes special chars)
   - pattern: json_encode(...)
+  - pattern: OpenEMR\Common\Utils\Json::encode(...)
+  - pattern: \OpenEMR\Common\Utils\Json::encode(...)
+      # Percent-encodes every key and value (src/Common/Http/QueryString.php). append() is
+      # not listed: it returns its base URL as given.
+  - pattern: OpenEMR\Common\Http\QueryString::build(...)
+  - pattern: \OpenEMR\Common\Http\QueryString::build(...)
+  - pattern: OpenEMR\Common\Http\QueryString::buildUntyped(...)
+  - pattern: \OpenEMR\Common\Http\QueryString::buildUntyped(...)
       # CSRF token - returns 40-char hex substring of HMAC-SHA256 (src/Common/Csrf/CsrfUtils.php)
   - pattern: CsrfUtils::collectCsrfToken(...)
   metadata:

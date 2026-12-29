@@ -150,9 +150,9 @@ class ScopeEntity implements ScopeEntityInterface
                 return $this->context . '/' . $this->resource;
             }
             return $this->context; // if no resource, just return context
-        } else {
-            return $this->getIdentifier();
         }
+
+        return $this->getIdentifier();
     }
 
     /**

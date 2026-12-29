@@ -15,6 +15,8 @@
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
+// PasswordChangeGate sends a held user here, outside the tab shell
+$allowedDuringPasswordChange = true;
 require_once("../globals.php");
 
 use OpenEMR\Common\Auth\AuthUtils;
@@ -23,6 +25,7 @@ use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\Header;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\OeUI\OemrUI;
+use OpenEMR\Services\Globals\UserSettingsService;
 
 if (AuthUtils::useActiveDirectory()) {
     exit();
@@ -30,7 +33,7 @@ if (AuthUtils::useActiveDirectory()) {
 
 $session = SessionWrapperFactory::getInstance()->getActiveSession();
 $userid = $session->get('authUserID');
-$user_name = getUserIDInfo($userid);
+$user_name = UserSettingsService::getUserIDInfo($userid);
 $user_full_name = $user_name['fname'] . " " . $user_name['lname'];
 ?>
 <html>
@@ -45,7 +48,7 @@ $user_full_name = $user_name['fname'] . " " . $user_name['lname'];
 var webroot=<?php echo js_escape(OEGlobalsBag::getInstance()->getWebRoot()); ?>;
 function update_password()
 {
-    top.restoreSession();
+    if (typeof top.restoreSession === 'function') top.restoreSession();
     // Not Empty
     // Strong if required
     // Matches
@@ -73,10 +76,10 @@ $arrOeUiSettings = [
     'heading_title' => xl('Change Password'),
     'include_patient_name' => false,
     'expandable' => false,
-    'expandable_files' => [],//all file names need suffix _xpd
-    'action' => "",//conceal, reveal, search, reset, link or back
+    'expandable_files' => [],// all file names need suffix _xpd
+    'action' => "",// conceal, reveal, search, reset, link or back
     'action_title' => "",
-    'action_href' => "",//only for actions - reset, link or back
+    'action_href' => "",// only for actions - reset, link or back
     'show_help_icon' => false,
     'help_file_name' => ""
 ];

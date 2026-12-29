@@ -37,6 +37,7 @@ final readonly class TaskSummary
      * @param ?string $requesterName  that user's name
      * @param ?int    $updatedBy    users.id of who last changed it (task.updated_by); null for an API client or OpenEMR
      * @param bool    $queueActive  whether its queue is still in use (not turned off or deleted in Lists)
+     * @param ?int    $recurrenceDay the day of the month its series is due on (task.recurrence_day)
      */
     public function __construct(
         public string $uuid,
@@ -69,6 +70,7 @@ final readonly class TaskSummary
         public ?string $requesterName = null,
         public ?int $updatedBy = null,
         public bool $queueActive = true,
+        public ?int $recurrenceDay = null,
     ) {
     }
 
@@ -141,7 +143,7 @@ final readonly class TaskSummary
      */
     public function mayReassign(): bool
     {
-        return !($this->isReferralTask() && $this->focusIsReferral);
+        return !$this->isReferralTask() || !$this->focusIsReferral;
     }
 
     /**

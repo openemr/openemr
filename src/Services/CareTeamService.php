@@ -1,8 +1,6 @@
 <?php
 
 /**
- * CareTeamService
- *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
  * @author    Yash Bothra <yashrajbothra786gmail.com>
@@ -31,14 +29,11 @@ class CareTeamService extends BaseService
     private const PATIENT_TABLE = "patient_data";
     private const PRACTITIONER_TABLE = "users";
     private const FACILITY_TABLE = "facility";
-    private const PATIENT_HISTORY_TABLE = "patient_history"; //Legacy
+    private const PATIENT_HISTORY_TABLE = "patient_history"; // Legacy
     private const CARE_TEAM_TABLE = "care_teams";
     private const CARE_TEAM_MEMBER_TABLE = "care_team_member";
     public const MAPPING_RESOURCE_NAME = "CareTeam";
 
-    /**
-     * Default constructor.
-     */
     public function __construct()
     {
         UuidRegistry::createMissingUuidsForTables(
@@ -47,7 +42,8 @@ class CareTeamService extends BaseService
             self::PRACTITIONER_TABLE,
             self::FACILITY_TABLE,
             self::CARE_TEAM_TABLE
-            ]);
+            ]
+        );
         parent::__construct(self::CARE_TEAM_TABLE);
     }
 
@@ -158,7 +154,7 @@ class CareTeamService extends BaseService
         return $this->search($newSearch, $isAndCondition);
     }
 
-    public function createResultRecordFromDatabaseResult($row): array
+    protected function createResultRecordFromDatabaseResult($row): array
     {
         $row = parent::createResultRecordFromDatabaseResult($row);
         $row['team_name'] ??= '';
@@ -476,16 +472,16 @@ class CareTeamService extends BaseService
                 [$teamName, $status, $createdBy, $existingTeamId]
             );
             return $existingTeamId;
-        } else {
-            // Create new team
-            $uuid = UuidRegistry::getRegistryForTable(self::CARE_TEAM_TABLE)->createUuid();
-            return QueryUtils::sqlInsert(
-                "INSERT INTO " . self::CARE_TEAM_TABLE . "
+        }
+
+        // Create new team
+        $uuid = UuidRegistry::getRegistryForTable(self::CARE_TEAM_TABLE)->createUuid();
+        return QueryUtils::sqlInsert(
+            "INSERT INTO " . self::CARE_TEAM_TABLE . "
                  (uuid, pid, team_name, status, created_by, date_created)
                  VALUES (?, ?, ?, ?, ?, NOW())",
-                [$uuid, $pid, $teamName, $status, $createdBy]
-            );
-        }
+            [$uuid, $pid, $teamName, $status, $createdBy]
+        );
     }
 
     /**
@@ -681,6 +677,7 @@ class CareTeamService extends BaseService
 
     /**
      * Get existing care team members keyed by user_id
+     *
      * @return mixed[]
      */
     private function getExistingCareTeamMembers(int $careTeamId): array

@@ -120,8 +120,8 @@ final class UserApiTest extends TestCase
         $this->assertEquals(200, $response->getStatusCode());
         $body = json_decode((string) $response->getBody(), true);
         $this->assertIsArray($body);
-        // UserRestController::getOne calls handleProcessingResult without
-        // the multi-result flag, so `data` is the single-row object, not
+        // UserRestController::getOne builds its response without the
+        // multi-result flag, so `data` is the single-row object, not
         // a one-element list (unlike getAll).
         $data = $body['data'];
         $this->assertIsArray($data);

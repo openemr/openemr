@@ -33,7 +33,7 @@ class Pharmacy extends ORDataObject
     public $address;
     public $transmit_method;
     public $email;
-    public $transmit_method_array; //set in constructor
+    public $transmit_method_array; // set in constructor
     public $pageno;
     public $state;
     public $npi;

@@ -19,20 +19,28 @@ use OpenEMR\ClinicalDecisionRules\Interface\RuleLibrary\ReminderIntervalType;
 /**
  * todo docs
  * enums
+ *
  * @author aron
  */
 class TimeUnit
 {
-    const Week = "week";
-    const Month = "month";
-    const Year = "year";
+    public const WEEK = "week";
+    public const MONTH = "month";
+    public const YEAR = "year";
+
+    // Deprecated aliases for the old constant names.
+    #[\Deprecated('use TimeUnit::WEEK; a release no earlier than 8.8.0 removes it', since: '8.7.0')]
+    public const Week = self::WEEK; // phpcs:ignore Generic.NamingConventions.UpperCaseConstantName.ClassConstantNotUpperCase -- deprecated alias
+    #[\Deprecated('use TimeUnit::MONTH; a release no earlier than 8.8.0 removes it', since: '8.7.0')]
+    public const Month = self::MONTH; // phpcs:ignore Generic.NamingConventions.UpperCaseConstantName.ClassConstantNotUpperCase -- deprecated alias
+    #[\Deprecated('use TimeUnit::YEAR; a release no earlier than 8.8.0 removes it', since: '8.7.0')]
+    public const Year = self::YEAR; // phpcs:ignore Generic.NamingConventions.UpperCaseConstantName.ClassConstantNotUpperCase -- deprecated alias
 
     public function __construct(public string $code, public string $lbl)
     {
     }
 
     /**
-     *
      * @param string $value
      * @return ReminderIntervalType
      */
@@ -50,7 +58,7 @@ class TimeUnit
 
     private static function map(): array
     {
-        $map = [
+        return [
             'minute' => new TimeUnit('minute', xl('Minutes')),
             'hour' => new TimeUnit('hour', xl('Hours')),
             'day' => new TimeUnit('day', xl('Days')),
@@ -59,6 +67,5 @@ class TimeUnit
             'year' => new TimeUnit('year', xl('Years')),
             'flu_season' => new TimeUnit('flu_season', xl('Flu season'))
         ];
-        return $map;
     }
 }

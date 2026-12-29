@@ -43,11 +43,11 @@ set_time_limit(0);
 $session = SessionWrapperFactory::getInstance()->getActiveSession();
 
 $GLOBALS_REF = $GLOBALS;
-$eRxGlobals = new eRxGlobals($GLOBALS_REF);
+$eRxGlobals = new ERxGlobals($GLOBALS_REF);
 $eRxPage = new ErxPage(
     new ErxXmlBuilder(
         $eRxGlobals,
-        new eRxStore(),
+        new ERxStore(),
         ServiceContainer::getGuzzle(),
         OEGlobalsBag::getInstance()->getBoolean('http_verify_ssl', true),
     ),
@@ -101,7 +101,7 @@ if (count($missingExtensions) > 0) {
     if ($blocked instanceof ErxLaunchBlock) {
         echo match ($blocked) {
             ErxLaunchBlock::UnauthorizedRole => xlt('Unauthorized access to ePrescription'),
-            ErxLaunchBlock::MissingTaxId => xlt('Please select a Primary Business Entity facility with \'Tax ID\' as your facility Tax ID. If you are an individual practitioner, use your tax id. This is used for identifying you in the NewCrop system.'),
+            ErxLaunchBlock::MissingTaxId => xlt("Please select a Primary Business Entity facility with 'Tax ID' as your facility Tax ID. If you are an individual practitioner, use your tax id. This is used for identifying you in the NewCrop system."),
             ErxLaunchBlock::InvalidId => xlt('Ensora eRx cannot open because a value it needs, such as an NPI or username, holds &, <, > or a control character. Correct it, or contact your systems administrator.'),
         };
     } elseif (count($messages['demographics']) > 0) {

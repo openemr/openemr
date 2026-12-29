@@ -31,9 +31,6 @@ class PatientMenuRole extends MenuRole
      */
     protected $dispatcher;
 
-    /**
-     * Constructor
-     */
     public function __construct()
     {
         // This is where the magic happens to support special menu items.
@@ -181,8 +178,7 @@ class PatientMenuRole extends MenuRole
                 $subEntry->target = 'main';
                 $subEntry->menu_id = $hookrow['mod_id'];
                 // Assign the raw module menu name; MenuRole::menuUpdateEntries()
-                // will translate and HTML-escape it via xlt() during the
-                // recursive pass over children.
+                // will translate it during the recursive pass over children.
                 $subEntry->label = $mod_nick_name;
                 $subEntry->url = $relative_link;
                 $subEntry->on_click = 'top.restoreSession()';
@@ -303,7 +299,7 @@ class PatientMenuRole extends MenuRole
      */
     public function setPatientMenuUrl($menu_parsed)
     {
-        //to make the url absolute to web root and to account for external urls i.e. those beginning with http or https
+        // to make the url absolute to web root and to account for external urls i.e. those beginning with http or https
         foreach ($menu_parsed as $menu_obj) {
             if (property_exists($menu_obj, 'url')) {
                 $menu_obj->url = $this->getAbsoluteWebRoot($menu_obj->url);

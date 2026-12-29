@@ -21,7 +21,6 @@ use Symfony\Contracts\EventDispatcher\Event;
  *
  * @package OpenEMR\Events
  * @subpackage PatientDemographics
- *
  */
 class RenderPharmacySectionEvent extends Event
 {
@@ -42,5 +41,6 @@ class RenderPharmacySectionEvent extends Event
     const RENDER_AFTER_SELECTED_PHARMACY_SECTION = 'patientDemographics.render.after.selected.pharmacy';
 
     public function __construct()
-    {}
+    {
+    }
 }

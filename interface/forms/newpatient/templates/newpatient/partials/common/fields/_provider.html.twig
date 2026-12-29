@@ -1,9 +1,17 @@
+{#
+# @package   OpenEMR
+# @link      https://www.open-emr.org
+# @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+#}
 {# Provider Selection #}
 <div class="col-sm">
     <div class="form-group">
         <label for="provider_id" class="text-right">{{ "Encounter Provider"|xlt }}:</label>
         {# Note provider_id change will update facility info in javascript #}
-        <select name="provider_id" id="provider_id" class="form-control">
+        <select name="provider_id" id="provider_id" class="form-control" required>
+            {% if providers|filter(provider => provider.selected)|length == 0 %}
+                <option value="" selected>-- {{ "Select a provider"|xlt }} --</option>
+            {% endif %}
             {% for provider in providers %}
                 <option value="{{ provider.id|attr }}" {{ provider.selected ? 'selected' : '' }}>
                     {{ provider.name|text }}

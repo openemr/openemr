@@ -16,13 +16,14 @@ final class FixtureManagerTest extends TestCase
 {
     private FixtureManager $fixtureManager;
 
-    public function setUp(): void
+    protected function setUp(): void
     {
         $this->fixtureManager = new FixtureManager();
     }
 
     /**
      * Executes assertions on Patient Fixture Fields
+     *
      * @param $patientFixture - The patient fixture to validate
      */
     private function assertPatientFields($patientFixture): void
@@ -46,6 +47,7 @@ final class FixtureManagerTest extends TestCase
 
     /**
      * Executes assertions on FHIR Patient resource fields
+     *
      * @param $fhirPatientFixture The FHIR patient fixture to validate
      */
     private function assertFhirPatientFields($fhirPatientFixture): void

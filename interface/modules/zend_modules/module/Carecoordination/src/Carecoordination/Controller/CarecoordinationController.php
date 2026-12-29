@@ -20,6 +20,7 @@ use Application\Plugin\CommonPlugin;
 use Carecoordination\Model\CarecoordinationTable;
 use Document;
 use Documents\Controller\DocumentsController;
+use Laminas\Http\Response;
 use Laminas\Mvc\Controller\AbstractActionController;
 use Laminas\Stdlib\Parameters;
 use Laminas\View\Model\JsonModel;
@@ -27,15 +28,22 @@ use Laminas\View\Model\ViewModel;
 use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Csrf\CsrfUtils;
+use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Logging\EventAuditLogger;
 use OpenEMR\Common\Session\SessionWrapperFactory;
+use OpenEMR\Common\Utils\ValidationUtils;
+use OpenEMR\Common\Utils\XmlParseException;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Services\Cda\CdaValidateDocuments;
+use OpenEMR\Services\Cda\ClinicalDocumentImportGuard;
+use OpenEMR\Services\Cda\ClinicalDocumentType;
+use OpenEMR\Services\Cda\UnimportedClinicalDocumentService;
 
 /**
  * @method \Application\Plugin\CommonPlugin CommonPlugin()
  * @method \Documents\Plugin\Documents Documents()
  * @method \Laminas\Http\Request getRequest()
+ * @method \Laminas\Http\Response getResponse()
  */
 class CarecoordinationController extends AbstractActionController
 {
@@ -64,9 +72,12 @@ class CarecoordinationController extends AbstractActionController
      */
     private ?int $internalBatchDocId = null;
 
+    private readonly UnimportedClinicalDocumentService $unimportedDocuments;
+
     public function __construct(private readonly CarecoordinationTable $carecoordinationTable, private readonly DocumentsController $documentsController)
     {
         $this->listenerObject = new Listener();
+        $this->unimportedDocuments = new UnimportedClinicalDocumentService(ServiceContainer::getLogger());
         $this->date_format = ApplicationTable::dateFormat(OEGlobalsBag::getInstance()->get('date_display_format'));
     }
 
@@ -108,29 +119,38 @@ class CarecoordinationController extends AbstractActionController
         }
         $category_details = $this->getCarecoordinationTable()->fetch_cat_id('CCDA');
         $records = $this->getCarecoordinationTable()->document_fetch(['cat_title' => 'CCDA', 'type' => '12']);
-        $view = new ViewModel([
+
+        return new ViewModel([
             'records' => $records,
             'category_id' => $category_details[0]['id'],
             'file_location' => basename($_FILES['file']['name'] ?? ''),
             'patient_id' => '00',
             'listenerObject' => $this->listenerObject
         ]);
-
-        return $view;
     }
 
-    /*
-    * Upload CCDA file
-    */
-    public function uploadAction(): ViewModel
+    /**
+     * Shows the C-CDA import page, and handles the uploads and list actions it posts back.
+     */
+    public function uploadAction(): ViewModel|Response
     {
         $request = $this->getRequest();
+        // Even a plain GET imports the documents that wait, so check before anything else.
+        $guard = new ClinicalDocumentImportGuard(SessionWrapperFactory::getInstance()->getActiveSession());
+        $refusal = $guard->refusal($request->isPost(), $request->getPost('csrf_token_form'));
+        if ($refusal !== null) {
+            $response = $this->getResponse()->setStatusCode(Response::STATUS_CODE_403);
+            $response->setContent($refusal);
+            return $response;
+        }
         $action = $request->getPost('action');
         $am_id = $request->getPost('am_id');
         $document_id = $request->getPost('document_id');
 
+        // Set by the redirect after an approval that was refused. The page's own form posts back to the same address.
+        $hasOtherPatient = $request->isGet() && $request->getQuery('has_other_patient') === '1';
         if ($action == 'add_new_patient') {
-            $this->getCarecoordinationTable()->insert_patient($am_id, $document_id);
+            $hasOtherPatient = !$this->getCarecoordinationTable()->insert_patient($am_id, $document_id);
         }
         if (($request->getPost('chart_all_imports') ?? null) === 'true' && empty($action)) {
             $records = $this->getCarecoordinationTable()->document_fetch(['cat_title' => 'CCDA', 'type' => '12']);
@@ -141,6 +161,7 @@ class CarecoordinationController extends AbstractActionController
                     // meantime make user approve changes.
                     continue;
                 }
+                // Skips a document that has a patient. The list shows whose it is.
                 $this->getCarecoordinationTable()->insert_patient($record['amid'], $record['document_id']);
             }
         }
@@ -155,41 +176,28 @@ class CarecoordinationController extends AbstractActionController
         $category_details = $this->getCarecoordinationTable()->fetch_cat_id('CCDA');
 
         if ($upload == 1) {
-            $time_start = date('Y-m-d H:i:s');
             $obj_doc = $this->documentsController;
             if ($obj_doc->isZipUpload($request)) {
                 $this->importZipUpload($request);
             } else {
-                $cdoc = $obj_doc->uploadAction($request);
-                $session = SessionWrapperFactory::getInstance()->getActiveSession();
-                $uploaded_documents = $this->getCarecoordinationTable()->fetch_uploaded_documents(
-                    ['user' => $session->get('authUserID'), 'time_start' => $time_start, 'time_end' => date('Y-m-d H:i:s')]
-                );
-                if ($uploaded_documents[0]['id'] > 0) {
-                    $this->internalBatchContext = true;
-                    $this->internalBatchDocId = (int) $uploaded_documents[0]['id'];
-                    try {
-                        $this->importAction();
-                    } finally {
-                        $this->internalBatchContext = false;
-                        $this->internalBatchDocId = null;
-                    }
+                $obj_doc->uploadAction($request);
+                foreach ($obj_doc->uploadStore->storedIds() as $documentId) {
+                    $this->importInBatch($documentId);
                 }
             }
+            if ($obj_doc->uploadStore->hasFailure()) {
+                // The page sends each file in the background and sees only the status.
+                $this->getResponse()->setStatusCode(500);
+            }
         } else {
-            $result = $this->Documents()->fetchXmlDocuments();
-            foreach ($result as $row) {
-                if ($row['doc_type'] == 'CCDA') {
-                    $this->internalBatchContext = true;
-                    $this->internalBatchDocId = (int) $row['doc_id'];
-                    try {
-                        $this->importAction();
-                    } finally {
-                        $this->internalBatchContext = false;
-                        $this->internalBatchDocId = null;
+            foreach ($this->Documents()->fetchXmlDocuments() as $row) {
+                if ($row['doc_type'] === null) {
+                    if (!$row['is_readable']) {
+                        $this->unimportedDocuments->reportUnreadable($row['doc_id']);
                     }
-                    $this->documentsController->getDocumentsTable()->updateDocumentCategoryUsingCatname($row['doc_type'], $row['doc_id']);
+                    continue;
                 }
+                $this->importInBatch($row['doc_id']);
             }
         }
 
@@ -254,9 +262,18 @@ class CarecoordinationController extends AbstractActionController
 
         $view = new ViewModel([
             'records' => $records,
+            'notImportedHtml' => ServiceContainer::getTwig()->render(
+                'carecoordination/not_imported.html.twig',
+                [
+                    'documents' => $this->unimportedDocuments->listForCurrentUser(),
+                    'viewUrl' => OEGlobalsBag::getInstance()->getString('webroot')
+                        . '/interface/modules/zend_modules/public/documents/documents/retrieve/',
+                ]
+            ),
             'category_id' => $category_details[0]['id'],
             'file_location' => basename($_FILES['file']['name'] ?? ''),
             'patient_id' => '00',
+            'hasOtherPatient' => $hasOtherPatient,
             'listenerObject' => $this->listenerObject
         ]);
         // I haven't a clue why this delay is needed to allow batch to work from fetch.
@@ -264,6 +281,19 @@ class CarecoordinationController extends AbstractActionController
             sleep(1);
         }
         return $view;
+    }
+
+    /** Runs the import for a document this request found or saved itself, without the checks on outside callers. */
+    private function importInBatch(int $documentId): void
+    {
+        $this->internalBatchContext = true;
+        $this->internalBatchDocId = $documentId;
+        try {
+            $this->importAction();
+        } finally {
+            $this->internalBatchContext = false;
+            $this->internalBatchDocId = null;
+        }
     }
 
     /*
@@ -312,7 +342,7 @@ class CarecoordinationController extends AbstractActionController
                 AccessDeniedHelper::deny('CarecoordinationController::importAction: source document ACL denied');
             }
             // Carecoordination's import pipeline is designed to pull unassigned
-            // CCDA/CCR uploads (foreign_id=0) into the per-patient audit tables.
+            // CCDA uploads (foreign_id=0) into the per-patient audit tables.
             // Anything else is already assigned to a patient and must not be
             // reclassified through this path.
             if ((int) $document->get_foreign_id() !== 0) {
@@ -320,20 +350,52 @@ class CarecoordinationController extends AbstractActionController
             }
         }
 
+        $_REQUEST["document_id"] = $queryId;
+
+        // The import would take the demographics from an older CCD, drop most of
+        // its clinical sections and report nothing, so it isn't imported at all.
+        $content = $this->getCarecoordinationTable()->getDocument($queryId);
+        $documentType = ClinicalDocumentType::tryFromContent($content);
+        $imported = false;
+        if ($documentType?->isImportable() === false) {
+            $this->unimportedDocuments->setAside($queryId, $documentType, $content);
+        } else {
+            try {
+                $imported = $this->importDocument($queryId);
+            } catch (XmlParseException $e) {
+                // Listed instead, or it would stop the import screen on every visit.
+                $this->unimportedDocuments->reportUnreadable($queryId, $e);
+            }
+        }
+
+        $view = new JsonModel(['imported' => $imported]);
+        $view->setTerminal(true);
+        return $view;
+    }
+
+    /**
+     * Stages a document for review and moves it to the CCDA category.
+     *
+     * @return bool false if it was skipped: it was given to a patient, deleted or imported since it was selected
+     */
+    private function importDocument(int $documentId): bool
+    {
         $category_details = $this->getCarecoordinationTable()->fetch_cat_id('CCDA');
         $ccdaCategoryId = (int) ($category_details[0]['id'] ?? 0);
         if ($ccdaCategoryId <= 0) {
             AccessDeniedHelper::deny('CarecoordinationController::importAction: CCDA category missing');
         }
 
-        $_REQUEST["document_id"] = $queryId;
-
         // Run the import parse FIRST so a malformed CCDA never reclassifies
         // the document. Only on parse success do we move the row into the
         // CCDA category — on failure the document stays in its original
         // category with no audit trail churn to clean up.
-        $this->getCarecoordinationTable()->import($queryId);
-        $this->documentsController->getDocumentsTable()->updateDocumentCategory($ccdaCategoryId, $queryId);
+        if (!$this->getCarecoordinationTable()->importIntoCategory($documentId, $ccdaCategoryId)) {
+            ServiceContainer::getLogger()->info('Clinical document not imported: it is no longer waiting for import', [
+                'document_id' => $documentId,
+            ]);
+            return false;
+        }
 
         [$authUser, $authProvider] = $this->auditIdentity();
         EventAuditLogger::getInstance()->newEvent(
@@ -341,12 +403,9 @@ class CarecoordinationController extends AbstractActionController
             $authUser,
             $authProvider,
             1,
-            "doc_id=$queryId"
+            "doc_id=$documentId"
         );
-
-        $view = new JsonModel();
-        $view->setTerminal(true);
-        return $view;
+        return true;
     }
 
     public function revandapproveAction()
@@ -408,7 +467,16 @@ class CarecoordinationController extends AbstractActionController
             $postData['amid'] = $amidInt;
             $postData['pid'] = $writePid;
             $postData['document_id'] = $verifiedDocId;
-            $this->getCarecoordinationTable()->insertApprovedData($postData);
+            // Together, so a failure doesn't leave the document with a patient whose chart got nothing.
+            $approved = QueryUtils::inOuterTransaction(fn(): bool => $this->getCarecoordinationTable()->insertApprovedData($postData));
+            if (!$approved) {
+                ServiceContainer::getLogger()->info('Clinical document not approved: another patient has it', [
+                    'document_id' => $verifiedDocId,
+                ]);
+                return $this->redirect()->toRoute('carecoordination', [
+                    'controller' => 'Carecoordination',
+                    'action' => 'upload'], ['query' => ['has_other_patient' => '1']]);
+            }
             [$authUser, $authProvider] = $this->auditIdentity();
             EventAuditLogger::getInstance()->newEvent(
                 'carecoord-approve',
@@ -498,8 +566,7 @@ class CarecoordinationController extends AbstractActionController
         $demographics_old[0]['race'] = $this->getCarecoordinationTable()->getListTitle($demographics_old[0]['race'], 'race', '');
         $demographics_old[0]['ethnicity'] = $this->getCarecoordinationTable()->getListTitle($demographics_old[0]['ethnicity'], 'ethnicity', '');
         $demographics_old[0]['state'] = $this->getCarecoordinationTable()->getListTitle($demographics_old[0]['state'], 'state', '');
-
-        $view = new ViewModel([
+        return new ViewModel([
             'carecoordinationTable' => $this->getCarecoordinationTable(),
             'commonplugin' => $this->CommonPlugin(), // this comes from the Application Module
             'demographics' => $demographics,
@@ -545,7 +612,6 @@ class CarecoordinationController extends AbstractActionController
             'listenerObject' => $this->listenerObject,
             'documentationOf' => $documentationOf,
         ]);
-        return $view;
     }
 
     public function getCCDAComponentsAction()
@@ -1109,17 +1175,6 @@ class CarecoordinationController extends AbstractActionController
         $z->close();
     }
 
-    private function printZipContents($zipLocation): void
-    {
-        $z = new \ZipArchive();
-        $z->open($zipLocation);
-        for ($i = 0; $i < $z->numFiles; $i++) {
-            $stat = $z->statIndex($i);
-            ServiceContainer::getLogger()->error("File in zip is " . $stat['name']);
-        }
-        $z->close();
-    }
-
     private function importZipUpload($request): void
     {
         // our file structure is
@@ -1134,24 +1189,20 @@ class CarecoordinationController extends AbstractActionController
         $z = new \ZipArchive();
         $tmpFile = reset($_FILES);
         $tmpFileName = $tmpFile['tmp_name'];
-        $this->printZipContents($tmpFileName);
 
         // make sure we only have our documents folder and our ccda file
         $this->sanitizeZip($tmpFileName);
         $z->open($tmpFileName);
         if (!\OpenEMR\Common\Zip\ZipExtractionGuard::isSafe($z)) {
             $z->close();
-            ServiceContainer::getLogger()->warning('CCDA import archive exceeds extraction limits', [
-                'archive' => $tmpFileName,
-            ]);
+            $this->documentsController->uploadStore->reject('the CCDA import archive exceeds the extraction limits');
             return;
         }
         $category_details = $this->getCarecoordinationTable()->fetch_cat_id('CCDA');
-        $catId = $category_details[0]['id'] ?? null;
-        if (empty($catId)) {
+        $catId = ValidationUtils::validateInt($category_details[0]['id'] ?? null, min: 1);
+        if ($catId === false) {
             throw new \RuntimeException("Could not find document category id for category of CCDA");
         }
-        $auditMasterRecordByPatients = [];
         for ($i = 0; $i < $z->numFiles; $i++) {
             $stat = $z->statIndex($i);
             // explode and make sure we have our three parts
@@ -1165,17 +1216,32 @@ class CarecoordinationController extends AbstractActionController
                 $file_name = basename($stat['name']);
 
                 $pid = '00';
-                $ob = new Document();
                 $contents = $z->getFromIndex($i);
                 if (stripos($file_name, '.xml') !== false) {
-                    $ret = $ob->createDocument($pid, $catId, $file_name, 'text/xml', $contents);
-                    if (!empty($ret)) {
-                        throw new \RuntimeException("Failed to create document from zip file " . $file_name . " error returned was " . $ret);
+                    $documentType = ClinicalDocumentType::tryFromContent((string) $contents);
+                    $isOlderType = $documentType?->isImportable() === false;
+                    // Saved in its final category from the start, so an interrupted upload can't leave it unlisted.
+                    $saveCategoryId = $isOlderType && ClinicalDocumentType::isValidXml((string) $contents)
+                        ? $this->unimportedDocuments->categoryIdFor($documentType)
+                        : $catId;
+                    $documentId = $this->documentsController->uploadStore->store($pid, $saveCategoryId, $file_name, 'text/xml', (string) $contents);
+                    if ($documentId === null) {
+                        // Not stored, or stored remotely. The rest of the zip still imports.
+                        continue;
+                    }
+                    if ($isOlderType) {
+                        // Already in its category. This logs it, and lists it on this visit too.
+                        $this->unimportedDocuments->setAside($documentId, $documentType, (string) $contents);
+                        continue;
                     }
 
-                    $auditMasterRecordId = $this->getCarecoordinationTable()->import($ob->get_id());
-                    // we can use this to do any other processing as the files should be in order
-                    $auditMasterRecordByPatients[$fileComponents[2] ?? ''] = $auditMasterRecordId;
+                    try {
+                        $this->getCarecoordinationTable()->import($documentId);
+                    } catch (XmlParseException $e) {
+                        // The rest of the zip still imports.
+                        $this->unimportedDocuments->reportUnreadable($documentId, $e);
+                        continue;
+                    }
                 }
             }
         }

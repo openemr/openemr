@@ -20,12 +20,13 @@ require_once(\OpenEMR\Core\OEGlobalsBag::getInstance()->getSrcDir() . "/options.
 use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
+use OpenEMR\Common\Http\QueryString;
 use OpenEMR\Core\Header;
 use OpenEMR\Core\OEGlobalsBag;
 
 
 
-//ensure user has proper access
+// ensure user has proper access
 if (!AclMain::aclCheckCore('patients', 'amendment')) {
     AccessDeniedHelper::denyWithTemplate("ACL check failed for patients/amendment: Amendments", xl("Amendments"));
 }
@@ -102,7 +103,7 @@ if (isset($_POST['mode'])) {
         $created_time
     ];
     sqlStatement($query, $sqlBindArray);
-    header("Location:add_edit_amendments.php?id=" . urlencode((string) $amendment_id));
+    header("Location:add_edit_amendments.php?" . QueryString::build(['id' => (string) $amendment_id]));
     exit;
 }
 

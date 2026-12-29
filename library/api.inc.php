@@ -48,7 +48,7 @@ function formSubmit($tableName, $values, $id, $authorized = "0")
             continue;
         }
         if (str_starts_with((string) $key, "openemr_net_cpt")) {
-            //code to auto add cpt code
+            // code to auto add cpt code
             if (!empty($value)) {
                 $code_array = explode(" ", (string) $value, 2);
 
@@ -119,24 +119,4 @@ function formFetch($tableName, $id, $cols = "*", $activity = "1")
 {
         // Run through escape_table_name() function to support dynamic form names in addition to mitigate sql table casing issues.
     return sqlQuery("select " . escape_sql_column_name(process_cols_escape($cols), [$tableName]) . " from " . escape_table_name($tableName) . " where id=? and pid = ? and activity like ? order by date DESC LIMIT 0,1", [$id,OEGlobalsBag::getInstance()->get('pid'),$activity]) ;
-}
-
-function formDisappear($tableName, $id): bool
-{
-        // Run through escape_table_name() function to support dynamic form names in addition to mitigate sql table casing issues.
-    if (sqlStatement("update " . escape_table_name($tableName) . " set activity = '0' where id=? and pid=?", [$id, $pid])) {
-        return true;
-    }
-
-    return false;
-}
-
-function formReappear($tableName, $id): bool
-{
-        // Run through escape_table_name() function to support dynamic form names in addition to mitigate sql table casing issues.
-    if (sqlStatement("update " . escape_table_name($tableName) . " set activity = '1' where id=? and pid=?", [$id, $pid])) {
-        return true;
-    }
-
-    return false;
 }

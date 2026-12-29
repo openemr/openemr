@@ -23,7 +23,9 @@ namespace OpenEMR\Task;
 use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Common\Database\SqlQueryException;
 use OpenEMR\Core\OEGlobalsBag;
+use OpenEMR\Events\FailOpenEventDispatch;
 use OpenEMR\Events\Task\TaskChangedEvent;
+use OpenEMR\Services\Background\BackgroundServiceDeferredException;
 use OpenEMR\Services\TaskService;
 use Psr\Clock\ClockInterface;
 use Psr\Log\LoggerInterface;
@@ -42,6 +44,7 @@ final readonly class TaskSweep
         private EventDispatcherInterface $dispatcher,
         private ClockInterface $clock,
         private LoggerInterface $logger,
+        private TaskSettingsLock $settingsLock,
     ) {
     }
 
@@ -59,7 +62,7 @@ final readonly class TaskSweep
         $logger = ServiceContainer::getLogger();
         $manager = new TaskManager($store, $list, $dispatcher, $clock, $logger);
         $automation = new TaskAutomation($manager, new TaskSourceRepository($list), $logger);
-        $report = (new self($store, $list, $manager, $automation, $dispatcher, $clock, $logger))->run();
+        $report = (new self($store, $list, $manager, $automation, $dispatcher, $clock, $logger, new NamedTaskSettingsLock()))->run();
         if (array_sum($report) > 0) {
             $logger->info('Task sweep: run finished', $report);
         }
@@ -68,14 +71,28 @@ final readonly class TaskSweep
     /**
      * Runs once, and says how many tasks it escalated, repeated, opened and closed.
      *
+     * The run holds the settings lock throughout and reads the settings only once it has it, so
+     * an administrator's change (a source turned on or off, a queue's escalation, a queue retired
+     * in Lists) lands wholly before a run or wholly after it, never partway through. While a change
+     * is being saved the run is deferred, so the background runner reports it as deferred rather
+     * than executed; the next one, five minutes on, does the work.
+     *
      * @return array{escalated: int, repeated: int, opened: int, closed: int, raised: int}
+     * @throws BackgroundServiceDeferredException while the task settings are being changed
      */
     public function run(): array
     {
-        return [
-            'escalated' => $this->escalate(),
-            'repeated' => $this->repeat(),
-        ] + $this->automation->run();
+        if (!$this->settingsLock->acquire(0)) {
+            throw new BackgroundServiceDeferredException('The task settings are being changed');
+        }
+        try {
+            return [
+                'escalated' => $this->escalate(),
+                'repeated' => $this->repeat(),
+            ] + $this->automation->run();
+        } finally {
+            $this->settingsLock->release();
+        }
     }
 
     /** Escalates the overdue tasks whose queues say to, one step each. */
@@ -100,15 +117,14 @@ final readonly class TaskSweep
                 continue;
             }
             $count++;
-            try {
-                $this->dispatcher->dispatch(
-                    new TaskChangedEvent($task->uuid, $task->patientId, $task->status->value, $fields['status'] ?? $task->status->value, null),
-                    TaskChangedEvent::EVENT_NAME
-                );
-            } catch (\RuntimeException $e) {
-                // The escalation is saved; a listener that fails is logged, and the sweep goes on.
-                $this->logger->error('Task sweep: a listener failed after a task was escalated', ['task' => $task->uuid, 'exception' => $e]);
-            }
+            // The escalation is saved; a listener that fails is logged, and the sweep goes on.
+            FailOpenEventDispatch::dispatch(
+                $this->dispatcher,
+                $this->logger,
+                new TaskChangedEvent($task->uuid, $task->patientId, $task->status->value, $fields['status'] ?? $task->status->value, null),
+                TaskChangedEvent::EVENT_NAME,
+                ['component' => 'tasks', 'task' => $task->uuid],
+            );
         }
         return $count;
     }

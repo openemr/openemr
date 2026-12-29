@@ -3,6 +3,7 @@
 /**
  * ServiceSaveEvent is intended to be used and dispatched whenever an OpenEMR Service saves a record.  Listeners
  * can filter data before the record is saved and respond to whatever data was saved by the service.
+ *
  * @package openemr
  * @link      https://www.open-emr.org
  * @author    Stephen Nielson <stephen@nielson.org>
@@ -29,9 +30,6 @@ class ServiceSaveEvent extends Event
      */
     const EVENT_POST_SAVE = 'service.save.post';
 
-    /**
-     * UserCreatedEvent constructor.
-     */
     public function __construct(private readonly BaseService $service, private array $saveData)
     {
     }

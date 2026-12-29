@@ -190,7 +190,8 @@ stands.
 **(b) Direct procedural queries + selective `src/` services.** The `get_*.php` endpoints
 mostly issue `sqlQuery`/`sqlStatement` directly, but newer features reuse services: secure
 messaging via `src/Services/PortalMessagingSender.php` (resolves sender identity, prevents
-impersonation) from `portal/messaging/handle_note.php`; C-CDA/document exchange via
+impersonation) and `src/Services/PortalMessagingRecipients.php` (limits which staff a patient
+may write to) from `portal/messaging/handle_note.php`; C-CDA/document exchange via
 `src/Services/CDADocumentService.php`; appointment requests reuse core
 `add_edit_event_user.php` / `find_appt_popup_user.php` + `library/appointments.inc.php`.
 
@@ -230,7 +231,8 @@ Two eras here too:
   helpers (`scripts/portal-page.js`). Rows and forms are `<template>` elements filled with
   `textContent`. Jest: `tests/js/portal-patient-api.test.js`. (The old Backbone/Underscore
   client and the LAB.js loader were removed with Phreeze in #15071.)
-- **E-signature:** `portal/sign/assets/signature_pad.umd.js` + `signer_api.js` (vanilla).
+- **E-signature:** `signature_pad` (npm, served from `public/assets/signature_pad/`) +
+  `portal/sign/assets/signer_api.js` (vanilla).
 
 New portal UI should follow the main app's Presentation-layer rules
 ([layers.md → Presentation layer](layers.md#presentation-layer-twig)): Twig,
@@ -340,6 +342,7 @@ priorities, in rough order:
 | Review queue (patient-submitted data) | `src/Services/PatientReview/ReviewQueueService.php` | Modern |
 | Patient-scope guards | `src/Common/Session/PortalPatientAccessGuard.php`, `PortalSessionPidGuard.php`; `src/Common/Csrf/PortalApiCsrfGuard.php` | Modern |
 | Secure messaging sender | `src/Services/PortalMessagingSender.php` | Modern |
+| Secure messaging recipients | `src/Services/PortalMessagingRecipients.php` | Modern |
 | Dashboard presentation | `portal/home.php` + `templates/portal/*.html.twig` | Mixed |
 | Legacy AJAX data endpoints (to migrate) | `portal/get_*.php` | Legacy |
 
@@ -358,7 +361,7 @@ top of that. (Status legend as in [`tech-stack.md`](tech-stack.md).)
 | Vanilla-JS fetch client | `portal/patient/scripts/portal-api.js`, `portal-page.js`, `scripts/app/*.js` | Client for the portal JSON API (document review, signing, profile) | **Keep** (§6) |
 | Bootstrap / jQuery (dashboard) | `setupHeader([...])` bundles | Dashboard CSS/JS, shared with core | **Upgrade / Deprecate** — tracks core |
 | i18next | dashboard asset bundle | **Client-side lookup over the shared `xl()` translations** — `portal/home.php` feeds `TranslationService::getLanguageDefinitionsForSession()` into `i18next.init()`, exactly as core does in `interface/main/tabs/main.php`; the JS `xl()` (`library/js/utility.js`) is `top.i18next.t()` | **Keep** |
-| signature_pad (UMD) | `portal/sign/assets/signature_pad.umd.js` | E-signature capture | **Keep** (vanilla) |
+| signature_pad (UMD) | npm `signature_pad`, served from `public/assets/signature_pad/` | E-signature capture | **Keep** (vanilla) |
 | reCAPTCHA (Google) | `portal/account/register.php` | Registration bot defense | **Keep** |
 | Portal JSON API | `src/Portal/Routing/PortalRouteTable.php` | Portal's private data API | **Converge** → core services + REST/FHIR (§5, §10) |
 

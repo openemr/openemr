@@ -17,6 +17,7 @@ namespace OpenEMR\Tests\Services\Forms;
 
 use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Forms\CoreFormToPortalUtility;
+use OpenEMR\Common\Utils\Json;
 use PHPUnit\Framework\TestCase;
 
 final class CoreFormToPortalUtilityPortalDocumentFormTest extends TestCase
@@ -144,7 +145,7 @@ final class CoreFormToPortalUtilityPortalDocumentFormTest extends TestCase
             'INSERT INTO `onsite_documents` (`pid`, `encounter`, `doc_type`, `patient_signed_status`, `accept_signed_status`,'
             . " `authorizing_signator`, `denial_reason`, `file_name`, `file_path`, `template_data`)"
             . " VALUES (?, ?, 'Consent', 0, 0, '', ?, ?, ?, ?)",
-            [$pid, self::FORM_ID, $denialReason, self::MARKER, $filePath, json_encode($elements, JSON_THROW_ON_ERROR)]
+            [$pid, self::FORM_ID, $denialReason, self::MARKER, $filePath, Json::encode($elements)]
         );
     }
 

@@ -1,5 +1,15 @@
 <?php
 
+/**
+ * Tests for PredictiveDSIServiceEntity
+ *
+ * @package   OpenEMR
+ * @link      https://www.open-emr.org
+ * @author    Stephen Nielson <snielson@discoverandchange.com>
+ * @copyright Copyright (c) 2024 Discover and Change, Inc. <snielson@discoverandchange.com>
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+ */
+
 namespace OpenEMR\Tests\Unit\FHIR\SMART\ExternalClinicalDecisionSupport;
 
 use OpenEMR\Common\Auth\OpenIDConnect\Entities\ClientEntity;
@@ -26,7 +36,6 @@ class PredictiveDSIServiceEntityTest extends TestCase
         $twig = (new TwigContainer())->getTwig();
         $questionnaire = $twig->render("api/smart/dsi-service-questionnaire.json.twig", ['fhirUrl' => '/']);
         $qr = file_get_contents(__DIR__ . "/../../../../data/Unit/FHIR/SMART/ExternalClinicalDecisionSupport/dsi-service-qr-test.json");
-//        $this->twig->render("api/smart/dsi-service-qr-test.json.twig");
         $this->entity->populateServiceWithFhirQuestionnaire($questionnaire, $qr);
         $fields = $this->entity->getFields();
         $this->assertCount(31, $fields, "All fields should have been populated");

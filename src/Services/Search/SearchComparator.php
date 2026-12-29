@@ -2,6 +2,7 @@
 
 /**
  * SearchComparator is essentially an ENUM class that holds the types of comparator
+ *
  * @package openemr
  * @link      https://www.open-emr.org
  * @author    Stephen Nielson <stephen@nielson.org>
@@ -37,6 +38,6 @@ final class SearchComparator
 
     public static function isValidComparator(string $comparator): bool
     {
-        return in_array($comparator, self::ALL_COMPARATORS);
+        return in_array($comparator, self::ALL_COMPARATORS, true);
     }
 }

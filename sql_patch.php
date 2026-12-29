@@ -6,16 +6,11 @@
  * This may be run after an upgraded OpenEMR has been installed. Its purpose
  * is to upgrade the MySQL OpenEMR database as needed for the new release.
  *
- * This program is free software; you can redistribute it and/or modify it
- * under the terms of the GNU General Public License as published by the Free
- * Software Foundation; either version 2 of the License, or (at your option)
- * any later version.
- *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
  * @author    Rod Roark <rod@sunsetsystems.com>
  * @author    Michael A. Smith <michael@opencoreemr.com>
- * @copyright Copyright (C) 2008-2010 Rod Roark <rod@sunsetsystems.com>
+ * @copyright Copyright (c) 2008-2010 Rod Roark <rod@sunsetsystems.com>
  * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
@@ -38,6 +33,7 @@ require_once('interface/globals.php');
 
 use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Common\Auth\UpgradeSignIn\UpgradeSignInPage;
+use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Http\CurrentRequest;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Common\Uuid\UuidRegistry;
@@ -124,17 +120,32 @@ $sqlUpgradeService = new SQLUpgradeService();
     }
     $sqlUpgradeService->flush_echo();
 
-    echo '<p style="font-weight:bold; text-align:left; color:green">',xlt('Updating global configuration defaults'),'...</p>';
-    $skipGlobalEvent = true; //use in globals.inc.php script to skip event stuff
-    require_once("library/globals.inc.php");
-    foreach ($GLOBALS_METADATA as $grparr) {
-        foreach ($grparr as $fldid => $fldarr) {
-            [$fldname, $fldtype, $flddef, $flddesc] = $fldarr;
-            if (is_array($fldtype) || (!str_starts_with((string) $fldtype, 'm_'))) {
-                $row = sqlQuery("SELECT count(*) AS count FROM globals WHERE gl_name = '$fldid'");
-                if (empty($row['count'])) {
-                    sqlStatement("INSERT INTO globals ( gl_name, gl_index, gl_value ) " .
-                    "VALUES ( '$fldid', '0', '$flddef' )");
+    if ($sqlUpgradeService->getFailureCount() === 0) {
+        echo '<p style="font-weight:bold; text-align:left; color:green">',xlt('Updating global configuration defaults'),'...</p>';
+        $skipGlobalEvent = true; // use in globals.inc.php script to skip event stuff
+        require_once("library/globals.inc.php");
+        // A site without language_default never ran the upgrade insert.
+        // Store the setting off before the defaults pass stores the
+        // new-install value.
+        $npiRow = QueryUtils::querySingleRow(
+            "SELECT gl_name FROM globals WHERE gl_name = ?",
+            ['addrbook_require_npi']
+        );
+        if ($npiRow === false) {
+            QueryUtils::sqlStatementThrowException(
+                "INSERT INTO globals (gl_name, gl_index, gl_value) VALUES (?, '0', '0')",
+                ['addrbook_require_npi']
+            );
+        }
+        foreach ($GLOBALS_METADATA as $grparr) {
+            foreach ($grparr as $fldid => $fldarr) {
+                [$fldname, $fldtype, $flddef, $flddesc] = $fldarr;
+                if (is_array($fldtype) || (!str_starts_with((string) $fldtype, 'm_'))) {
+                    $row = sqlQuery("SELECT count(*) AS count FROM globals WHERE gl_name = '$fldid'");
+                    if (empty($row['count'])) {
+                        sqlStatement("INSERT INTO globals ( gl_name, gl_index, gl_value ) " .
+                        "VALUES ( '$fldid', '0', '$flddef' )");
+                    }
                 }
             }
         }
@@ -173,3 +184,8 @@ $sqlUpgradeService = new SQLUpgradeService();
 </div>
 </body>
 </html>
+<?php
+// Tell a command-line caller that the patch still has to be applied.
+if (PHP_SAPI === 'cli' && $failureCount > 0) {
+    exit(1);
+}

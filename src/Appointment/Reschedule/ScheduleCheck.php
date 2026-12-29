@@ -1,8 +1,6 @@
 <?php
 
 /**
- * ScheduleCheck
- *
  * Whether the calendar would ask before an appointment is put on a date, at a time, with a
  * provider: the checks the appointment dialog makes before it saves.
  *

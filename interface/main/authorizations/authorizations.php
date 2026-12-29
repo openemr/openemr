@@ -15,6 +15,7 @@
 require_once("../../globals.php");
 
 use OpenEMR\Common\Csrf\CsrfUtils;
+use OpenEMR\Common\Http\QueryString;
 use OpenEMR\Common\Logging\EventAuditLogger;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\Header;
@@ -105,7 +106,7 @@ if ($imauthorized && $see_auth > 1) {
 //  pnotes
 //  transactions
 
-//fetch billing information:
+// fetch billing information:
     if (
         $res = sqlStatement("select *, concat(u.fname,' ', u.lname) as user " .
         "from billing LEFT JOIN users as u on billing.user = u.id where " .
@@ -125,7 +126,7 @@ if ($imauthorized && $see_auth > 1) {
         }
     }
 
-//fetch transaction information:
+// fetch transaction information:
     if (
         $res = sqlStatement("select * from transactions where " .
         "authorized = 0 and groupname = ?", [$groupname])
@@ -144,7 +145,7 @@ if ($imauthorized && $see_auth > 1) {
     }
 
     if (!OEGlobalsBag::getInstance()->getBoolean('ignore_pnotes_authorization')) {
-          //fetch pnotes information:
+          // fetch pnotes information:
         if (
             $res = sqlStatement("select * from pnotes where authorized = 0 and " .
             "groupname = ?", [$groupname])
@@ -163,7 +164,7 @@ if ($imauthorized && $see_auth > 1) {
         }
     }
 
-//fetch forms information:
+// fetch forms information:
     if (
         $res = sqlStatement("select * from forms where authorized = 0 and " .
         "groupname = ?", [$groupname])
@@ -213,11 +214,7 @@ if ($imauthorized && $see_auth > 1) {
         ]);
         echo "<a href='" . attr($patientUrl) . "' target='RTop' onclick='top.restoreSession()'>";
 
-        echo "<span class='font-weight-bold'>" . text($name["fname"]) . " " .
-        text($name["lname"]) . "</span></a><br />" .
-        "<a class=link_submit href='authorizations.php?mode=authorize" .
-        "&pid=" . attr_url($ppid) . "&csrf_token_form=" . CsrfUtils::collectCsrfToken(session: $session) . "' onclick='top.restoreSession()'>" .
-        xlt('Authorize') . "</a></td>\n";
+        echo "<span class='font-weight-bold'>" . text($name["fname"]) . " " . text($name["lname"]) . "</span></a><br /><a class=link_submit href='authorizations.php?" . QueryString::build(['mode' => 'authorize', 'pid' => $ppid, 'csrf_token_form' => CsrfUtils::collectCsrfToken(session: $session)]) . "' onclick='top.restoreSession()'>" . xlt('Authorize') . "</a></td>\n";
 
         // Don't use sqlQuery because there might be no match.
         $providerName = sqlFetchArray(sqlStatement(

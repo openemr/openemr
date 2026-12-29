@@ -49,8 +49,7 @@ class CommonPlugin extends AbstractPlugin
         $str = str_ireplace(rtrim($var), "<?? ?='" . $style_i . "'>" . trim((string) $keywords) . "</??>", $str);
         $str = str_ireplace('???', 'highlight_i', $str);
         $str = str_ireplace('??', 'span', $str);
-        $str = str_ireplace('?', 'class', $str);
-        return $str;
+        return str_ireplace('?', 'class', $str);
     }
 
     public function date_format($date, $output_format, $input_format)

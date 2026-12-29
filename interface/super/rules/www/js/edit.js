@@ -1,5 +1,13 @@
-/*
+/**
+ * Clinical decision rule edit pages: required-field marking, validation and save.
  *
+ * @package   OpenEMR
+ * @link      https://www.open-emr.org
+ * @author    Aron Racho <aron@mi-squared.com>
+ * @author    Michael A. Smith <michael@opencoreemr.com>
+ * @copyright Copyright (c) 2010-2011 Aron Racho <aron@mi-squared.com>
+ * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 var rule_edit = function( args ) {
 
@@ -78,7 +86,22 @@ var rule_edit = function( args ) {
         return success;
     }
 
+    // Add the main window's form token, which the rules router requires on every save.
+    const fn_add_form_token = function(form) {
+        if (form.elements.namedItem('csrf_token_form') !== null) {
+            return;
+        }
+        const token = document.createElement('input');
+        token.type = 'hidden';
+        token.name = 'csrf_token_form';
+        token.value = top.csrf_token_js;
+        form.appendChild(token);
+    }
+
     var fn_wire_events = function() {
+        $('#frm_submit').on('submit', function() {
+            fn_add_form_token(this);
+        });
         $('#btn_save').on("click", function() {
            if ( fn_validate() ) {
                top.restoreSession();

@@ -24,11 +24,6 @@ use OpenEMR\Services\InsuranceCompanyService;
 use OpenEMR\Services\PhoneNumberService;
 use OpenEMR\Services\PhoneType;
 
-/**
- * class Insurance Company
- *
- */
-
 class InsuranceCompany extends ORDataObject
 {
     public $name;
@@ -306,7 +301,7 @@ class InsuranceCompany extends ORDataObject
 
     public function get_x12_default_partner_name()
     {
-        $xa = $this->_utility_array($this->X12Partner->x12_partner_factory());
+        $xa = $this->utilityArray($this->X12Partner->x12_partner_factory());
         return ($xa[$this->get_x12_default_partner_id()] ?? null);
     }
 
@@ -322,7 +317,7 @@ class InsuranceCompany extends ORDataObject
 
     public function get_x12_default_eligibility_name()
     {
-        $xa = $this->_utility_array($this->X12Partner->x12_partner_factory());
+        $xa = $this->utilityArray($this->X12Partner->x12_partner_factory());
         return $xa[$this->get_x12_default_eligibility_id()];
     }
 
@@ -400,7 +395,6 @@ class InsuranceCompany extends ORDataObject
         . "Attn:" . $this->attn . "\n"
         . "Payer ID:" . $this->cms_id . "\n"
         . "ALT Payer ID:" . $this->alt_cms_id . "\n"
-        //. "Phone: " . $this->phone_numbers[0]->toString($html) . "\n"
         . "Address: " . $this->address->toString($html) . "\n";
         return $html ? nl2br($string) : $string;
     }

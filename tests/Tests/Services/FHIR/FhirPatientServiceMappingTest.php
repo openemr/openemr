@@ -13,14 +13,11 @@ use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 
 /**
- * FHIR Patient Service Mapping Tests
- *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
  * @author    Dixon Whitmire <dixonwh@gmail.com>
  * @copyright Copyright (c) 2020 Dixon Whitmire <dixonwh@gmail.com>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
- *
  */
 
 final class FhirPatientServiceMappingTest extends TestCase
@@ -37,16 +34,14 @@ final class FhirPatientServiceMappingTest extends TestCase
         $this->fixtureManager = new FixtureManager();
         $this->patientFixture = (array) $this->fixtureManager->getSinglePatientFixtureWithAddressInformation();
         $fixture = (array) $this->fixtureManager->getSingleFhirPatientFixture();
-//        var_dump($fixture);
         $this->fhirPatientFixture = FhirPatientSerializer::deserialize($fixture);
-//        var_dump($this->fhirPatientFixture);
-//        die();
         $this->fhirPatientService = new FhirPatientService();
-        $this->fhirPatientService->setSystemLogger($this->createMock(LoggerInterface::class));
+        $this->fhirPatientService->setLogger($this->createMock(LoggerInterface::class));
     }
 
     /**
      * Asserts that a FHIR Patient Resource aligns with it's source OpenEMR Patient record
+     *
      * @param $fhirPatientResource A FHIR Patient Resource
      * @param $sourcePatientRecord The OpenEMR Patient Record
      */
@@ -100,6 +95,7 @@ final class FhirPatientServiceMappingTest extends TestCase
 
     /**
      * Asserts an expected telecom/contact point entry against an array of telecoms/contact points
+     *
      * @param $expectedSystem The telecom/contact point system to match
      * @param $expectedUse The telecom/contact point use to match
      * @param $expectedValue The expected telecom/contact point value
@@ -123,7 +119,7 @@ final class FhirPatientServiceMappingTest extends TestCase
         $this->assertTrue($matchFound);
     }
 
-        /**
+    /**
      * Asserts an expected identifier value against an array of patient identifiers
      *
      * @param $expectedCode The identifier code type code
@@ -166,6 +162,7 @@ final class FhirPatientServiceMappingTest extends TestCase
     }
     /**
      * Finds matching FHIR Patient telecom entries by system and use.
+     *
      * @param $fhirPatientResource - The FHIR Patient Resource to search
      * @param $telecomSystem - The telecom system to match
      * @param $telecomUse - The telecom use to match
@@ -189,6 +186,7 @@ final class FhirPatientServiceMappingTest extends TestCase
 
     /**
      * Searches a FHIR R4 Patient resource for an identifier code value.
+     *
      * @param $fhirPatientResource The FHIR Patient resource to search
      * @param $fhirCodeType The code to lookup
      * @return the code value if found, otherwise null

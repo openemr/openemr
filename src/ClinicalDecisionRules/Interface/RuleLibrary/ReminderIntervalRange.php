@@ -19,19 +19,25 @@ use OpenEMR\ClinicalDecisionRules\Interface\RuleLibrary\ReminderIntervalType;
 /**
  * todo docs
  * enum
+ *
  * @author aron
  */
 class ReminderIntervalRange
 {
-    const Warning = "pre";
-    const PastDue = "post";
+    public const WARNING = "pre";
+    public const PAST_DUE = "post";
+
+    // Deprecated aliases for the old constant names.
+    #[\Deprecated('use ReminderIntervalRange::WARNING; a release no earlier than 8.8.0 removes it', since: '8.7.0')]
+    public const Warning = self::WARNING; // phpcs:ignore Generic.NamingConventions.UpperCaseConstantName.ClassConstantNotUpperCase -- deprecated alias
+    #[\Deprecated('use ReminderIntervalRange::PAST_DUE; a release no earlier than 8.8.0 removes it', since: '8.7.0')]
+    public const PastDue = self::PAST_DUE; // phpcs:ignore Generic.NamingConventions.UpperCaseConstantName.ClassConstantNotUpperCase -- deprecated alias
 
     public function __construct(public string $code, public string $lbl)
     {
     }
 
     /**
-     *
      * @param string $value
      * @return ReminderIntervalType
      */
@@ -49,10 +55,9 @@ class ReminderIntervalRange
 
     private static function map(): array
     {
-        $map = [
+        return [
             'pre' => new ReminderIntervalType('pre', xl('Warning')),
             'post' => new ReminderIntervalType('post', xl('Past due'))
         ];
-        return $map;
     }
 }

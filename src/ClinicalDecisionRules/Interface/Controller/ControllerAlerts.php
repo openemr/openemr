@@ -1,35 +1,30 @@
 <?php
 
-// Copyright (C) 2011 Ensoftek, Inc
-//
-// This program is free software; you can redistribute it and/or
-// modify it under the terms of the GNU General Public License
-// as published by the Free Software Foundation; either version 2
-// of the License, or (at your option) any later version.
-//
-// This program is distributed in the hope that it will be useful,
-// but WITHOUT ANY WARRANTY; without even the implied warranty of
-// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-// GNU General Public License for more details.
-//
-// A copy of the GNU General Public License is included along with this program:
-// openemr/interface/login/GnuGPL.html
-// For more information write to the Free Software
-// Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
-//
+/**
+ * @package   OpenEMR
+ * @link      https://www.open-emr.org
+ * @copyright Copyright (c) 2011 Ensoftek, Inc
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+ */
+
 namespace OpenEMR\ClinicalDecisionRules\Interface\Controller;
 
 use OpenEMR\ClinicalDecisionRules\Interface\BaseController;
 use OpenEMR\ClinicalDecisionRules\Interface\RuleLibrary\CdrAlertManager;
+use OpenEMR\Common\Http\CurrentRequest;
+use Symfony\Component\HttpFoundation\Request;
 
 class ControllerAlerts extends BaseController
 {
-    public function __construct()
+    private readonly Request $request;
+
+    public function __construct(?Request $request = null)
     {
         parent::__construct();
+        $this->request = $request ?? CurrentRequest::get();
     }
 
-    public function _action_listactmgr()
+    public function actionListActMgr()
     {
         $c = new CdrAlertManager();
         $this->viewBean ??= new \stdClass();
@@ -38,16 +33,30 @@ class ControllerAlerts extends BaseController
         $this->set_view("list_actmgr.php");
     }
 
-
-    public function _action_submitactmgr()
+    /**
+     * @return mixed
+     */
+    #[\Deprecated('use actionListActMgr(); a release no earlier than 8.8.0 removes it', since: '8.7.0')]
+    public function _action_listactmgr() // phpcs:ignore PSR2.Methods.MethodDeclaration.Underscore -- deprecated alias
     {
+        return $this->actionListActMgr();
+    }
 
 
-        $ids = filter_input(INPUT_POST, 'id', FILTER_UNSAFE_RAW, FILTER_REQUIRE_ARRAY) ?: [];
-        $actives = filter_input(INPUT_POST, 'active', FILTER_UNSAFE_RAW, FILTER_REQUIRE_ARRAY) ?: [];
-        $passives = filter_input(INPUT_POST, 'passive', FILTER_UNSAFE_RAW, FILTER_REQUIRE_ARRAY) ?: [];
-        $reminders = filter_input(INPUT_POST, 'reminder', FILTER_UNSAFE_RAW, FILTER_REQUIRE_ARRAY) ?: [];
-        $access_controls = filter_input(INPUT_POST, 'access_control', FILTER_UNSAFE_RAW, FILTER_REQUIRE_ARRAY) ?: [];
+    public function actionSubmitActMgr()
+    {
+        // Only a POST saves, as before: the body bag also holds PUT, PATCH and DELETE form bodies.
+        if (!$this->request->isMethod('POST')) {
+            $this->viewBean ??= new \stdClass();
+            $this->forward("listactmgr");
+            return;
+        }
+
+        $ids = $this->postArray('id');
+        $actives = $this->postArray('active');
+        $passives = $this->postArray('passive');
+        $reminders = $this->postArray('reminder');
+        $access_controls = $this->postArray('access_control');
 
         // CdrAlertManager::update() consumes id[] and access_control[]
         // by zero-based positional offset, so reindex both via
@@ -86,5 +95,26 @@ class ControllerAlerts extends BaseController
         $this->viewBean ??= new \stdClass();
 
         $this->forward("listactmgr");
+    }
+
+    /**
+     * @return mixed
+     */
+    #[\Deprecated('use actionSubmitActMgr(); a release no earlier than 8.8.0 removes it', since: '8.7.0')]
+    public function _action_submitactmgr() // phpcs:ignore PSR2.Methods.MethodDeclaration.Underscore -- deprecated alias
+    {
+        return $this->actionSubmitActMgr();
+    }
+
+    /**
+     * The posted array field, or an empty array when it is absent or not an array.
+     *
+     * @return array<array-key, mixed>
+     */
+    private function postArray(string $key): array
+    {
+        $value = $this->request->request->all()[$key] ?? null;
+
+        return is_array($value) ? $value : [];
     }
 }

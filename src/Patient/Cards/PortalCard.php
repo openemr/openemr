@@ -18,6 +18,7 @@ use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Events\Patient\Summary\Card\CardModel;
 use OpenEMR\Events\Patient\Summary\Card\RenderEvent;
 use OpenEMR\Events\Patient\Summary\Card\SectionEvent;
+use OpenEMR\Services\Globals\UserSettingsService;
 use Symfony\Component\EventDispatcher\EventDispatcherInterface;
 
 class PortalCard extends CardModel
@@ -73,7 +74,7 @@ class PortalCard extends CardModel
 
         $this->opts = [
             'acl' => ['patients', 'demo'],
-            'initiallyCollapsed' => (getUserSetting(self::CARD_ID . '_expand') == 0),
+            'initiallyCollapsed' => (UserSettingsService::getUserSetting(self::CARD_ID . '_expand') == 0),
             'add' => false,
             'edit' => false,
             'collapse' => true,

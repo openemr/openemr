@@ -253,13 +253,11 @@ class TwigExtension extends AbstractExtension implements GlobalsInterface
             // it's a singleton, so we'll treat it as a singleton here, but it's annoying.
             new TwigFunction('oemrUiContainerClass', function (array $oemr_settings): string {
                 $oemrUi = $this->getOemrUiInstance($oemr_settings);
-                $heading =  $oemrUi->oeContainer();
-                return $heading;
+                return $oemrUi->oeContainer();
             }),
             new TwigFunction('oemrUiPageHeading', function (array $oemr_settings): string {
                 $oemrUi = $this->getOemrUiInstance($oemr_settings);
-                $heading = $oemrUi->pageHeading();
-                return $heading;
+                return $oemrUi->pageHeading();
             }),
             new TwigFunction(
                 'oemrUiBelowContainerDiv',

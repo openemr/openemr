@@ -1,8 +1,6 @@
 <?php
 
 /**
- * StatusTracker
- *
  * Records a status an appointment was just given in the hover box for the Flow Board.
  *
  * @package   OpenEMR

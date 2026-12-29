@@ -6278,6 +6278,7 @@
             <parent catalog="openemr" column="option_id" foreignKey="Defined in XML" implied="false" onDeleteCascade="false" table="list_options"/>
          </column>
          <column autoUpdated="false" defaultValue="NULL" digits="0" id="38" name="uuid" nullable="true" remarks="UUID of the record" size="16" type="BINARY" typeCode="-2"/>
+         <column autoUpdated="false" defaultValue="NULL" digits="0" id="39" name="pc_followup_interval" nullable="true" remarks="Follow-up interval of this appointment as staff typed it (such as 4 wks), often picked from list_options.list_id='appt_followup_intervals'. Free text, not a key into that list" size="64" type="VARCHAR" typeCode="12"/>
          <primaryKey column="pc_eid" sequenceNumberInPK="1"/>
          <index name="PRIMARY" unique="true">
             <column ascending="true" name="pc_eid"/>
@@ -8333,6 +8334,7 @@
          <column autoUpdated="false" defaultValue="NULL" digits="0" id="26" name="escalated_at" nullable="true" remarks="when OpenEMR last escalated the task for being overdue; the next step waits its queue's wait from then" size="19" type="DATETIME" typeCode="93"/>
          <column autoUpdated="false" defaultValue="NULL" digits="0" id="27" name="source" nullable="true" remarks="what made the task when OpenEMR or a module did, such as result:{procedure_report_id} or a module's own key; one task per source" size="127" type="VARBINARY" typeCode="-3"/>
          <column autoUpdated="false" defaultValue="NULL" digits="0" id="28" name="snoozed_until" nullable="true" remarks="the task stays out of inboxes until then (snoozed); NULL: not snoozed. Kept by the task list only: not in the FHIR Task" size="19" type="DATETIME" typeCode="93"/>
+         <column autoUpdated="false" defaultValue="NULL" digits="0" id="29" name="recurrence_day" nullable="true" remarks="the day of the month a monthly, quarterly or yearly series is due on, so it goes back to it after a shorter month; NULL: none" size="3" type="TINYINT" typeCode="-6"/>
          <primaryKey column="id" sequenceNumberInPK="1"/>
          <index name="PRIMARY" unique="true">
             <column ascending="true" name="id"/>
@@ -8413,6 +8415,7 @@
          <column autoUpdated="false" defaultValue="NULL" digits="0" id="5" name="old_value" nullable="true" remarks="a change: the value before" size="255" type="VARCHAR" typeCode="12"/>
          <column autoUpdated="false" defaultValue="NULL" digits="0" id="6" name="new_value" nullable="true" remarks="a change: the value after" size="255" type="VARCHAR" typeCode="12"/>
          <column autoUpdated="false" defaultValue="NULL" digits="0" id="7" name="text" nullable="true" remarks="the note, or why the change was made" size="65535" type="TEXT" typeCode="-1"/>
+         <column autoUpdated="false" defaultValue="NULL" digits="0" id="8" name="revision" nullable="true" remarks="the task.version this note or change made, so what each user has seen of it can be told; NULL for rows from before it was kept" size="10" type="INT" typeCode="4"/>
          <primaryKey column="id" sequenceNumberInPK="1"/>
          <index name="PRIMARY" unique="true">
             <column ascending="true" name="id"/>

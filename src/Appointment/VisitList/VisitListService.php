@@ -1,8 +1,6 @@
 <?php
 
 /**
- * VisitListService
- *
  * Finds the Visit Lists for some providers over a range of dates: each Visit List block
  * occurrence, and the Visit List patients (pc_visit_list = 1) that belong on it. Blocks are
  * found by the category's constant ID (visit_list), never its pc_catid, which differs from

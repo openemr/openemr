@@ -15,6 +15,7 @@ declare(strict_types=1);
 
 namespace OpenEMR\Tests\Isolated\Controllers\Interface\PatientFile\Assessment;
 
+use OpenEMR\Common\Utils\Json;
 use OpenEMR\Controllers\Interface\PatientFile\Assessment\AssessmentUnavailable;
 use OpenEMR\Controllers\Interface\PatientFile\Assessment\AssessmentWorkspaceController;
 use OpenEMR\Services\NativeQuestionnaireResponseProcessor;
@@ -100,7 +101,7 @@ final class AssessmentWorkspaceControllerTest extends TestCase
 
         $this->assertIsString($json);
         $this->assertStringNotContainsString('</script>', $json);
-        $this->assertStringContainsString(trim(json_encode('</script>', JSON_HEX_TAG | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR), '"'), $json);
+        $this->assertStringContainsString(trim(Json::encode('</script>', JSON_HEX_TAG | JSON_UNESCAPED_SLASHES), '"'), $json);
     }
 
     /**

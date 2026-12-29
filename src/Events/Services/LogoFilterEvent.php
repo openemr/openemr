@@ -6,6 +6,7 @@
  *
  * This is most likely to be used by a theme module to change the logo path for a specific type of logo, such as core/menu/primary/logo.png.
  * If multiple modules are registered to this event, the last one to set the web path will be the one that is used.
+ *
  * @package openemr
  * @link      https://www.open-emr.org
  * @author    Stephen Nielson <stephen@nielson.org>

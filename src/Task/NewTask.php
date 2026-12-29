@@ -28,6 +28,7 @@ final readonly class NewTask
      * @param ?string            $focusType   a FhirTaskWriteRules::FOCUS_TYPES type the task follows up on
      * @param ?string            $focusUuid   that record's uuid
      * @param ?TaskRecurrence    $recurrence  how often the work repeats, or null for once
+     * @param ?int               $recurrenceDay the series' day of the month, for a copy; a new series takes its due date's
      * @throws \DomainException when the task couldn't be stored as given
      */
     public function __construct(
@@ -40,6 +41,7 @@ final readonly class NewTask
         public ?string $focusType = null,
         public ?string $focusUuid = null,
         public ?TaskRecurrence $recurrence = null,
+        public ?int $recurrenceDay = null,
     ) {
         if ($due !== null && !self::storable($due)) {
             throw new \DomainException('A task due date is between the years 1000 and 9999');

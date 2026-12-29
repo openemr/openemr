@@ -234,7 +234,8 @@ class OAuth2KeyConfig
             "encrypt_key" => true,
             "encrypt_key_cipher" => OPENSSL_CIPHER_AES_256_CBC
         ];
-        $msg_error = $msgEnv = getenv('OPENSSL_CONF') . "\n";
+        $msg_error = getenv('OPENSSL_CONF') . "\n";
+        $msgEnv = getenv('OPENSSL_CONF') . "\n";
         $keys = openssl_pkey_new($keysConfig);
         if (!$keys) {
             while ($msg = openssl_error_string()) {

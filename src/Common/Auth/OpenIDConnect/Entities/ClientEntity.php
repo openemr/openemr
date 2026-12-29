@@ -37,6 +37,7 @@ class ClientEntity implements ClientEntityInterface
     /**
      * Confidential apps or apps with a 'launch' scope must be manually authorized by an administrator before their
      * client can be used.
+     *
      * @var bool
      */
     protected $isEnabled;
@@ -75,6 +76,11 @@ class ClientEntity implements ClientEntityInterface
      * The address book entry this client acts for (its users.uuid), or null for a client not limited to one.
      */
     private ?string $addressBookUuid = null;
+
+    /**
+     * The oauth_clients.token_version this client was read with, or null when it wasn't read from the database.
+     */
+    private ?int $tokenVersion = null;
 
     const DSI_TYPE_NONE = 0;
 
@@ -152,6 +158,16 @@ class ClientEntity implements ClientEntityInterface
     public function setAddressBookUuid(?string $uuid): void
     {
         $this->addressBookUuid = $uuid;
+    }
+
+    public function getTokenVersion(): ?int
+    {
+        return $this->tokenVersion;
+    }
+
+    public function setTokenVersion(?int $tokenVersion): void
+    {
+        $this->tokenVersion = $tokenVersion;
     }
 
     public function setClientRole($role): void
@@ -288,6 +304,7 @@ class ClientEntity implements ClientEntityInterface
 
     /**
      * Array of records from the oauth2_trusted_users table
+     *
      * @return array[]
      */
     public function getTrustedUsers(): array

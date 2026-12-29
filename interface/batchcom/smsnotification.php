@@ -65,7 +65,6 @@ if (!empty($_POST['form_action']) && ($_POST['form_action'] == 'save')) {
                         $_POST['provider_name'], $_POST['message'],
                         '', '', 'SMS'];
         $query = "REPLACE INTO `automatic_notification` $sql_text VALUES $sql_value";
-        //echo $query;
         $id = sqlInsert($query, $values);
         $sql_msg = xl("ERROR!... in Update");
         if ($id) {
@@ -92,7 +91,7 @@ if ($result) {
 // the db, not an enum, so new values can be added here with no db change.
 $sms_gateway =  ['CLICKATELL','TMB4'];
 
-//START OUT OUR PAGE....
+// START OUT OUR PAGE....
 ?>
 <html>
 <head>

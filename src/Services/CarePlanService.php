@@ -7,8 +7,8 @@
  * @link       https://www.open-emr.org
  * @author     Stephen Nielson <stephen@nielson.org>
  * @author     Jerry Padgett <sjpadgett@gmail.com>
- * @copyright  Copyright (c) 2021 Stephen Nielson <stephen@nielson.org>
- * @copyright  Copyright (c) 2025 Jerry Padgett <sjpadgett@gmail.com>
+ * @copyright Copyright (c) 2021 Stephen Nielson <stephen@nielson.org>
+ * @copyright Copyright (c) 2025 Jerry Padgett <sjpadgett@gmail.com>
  * @license    https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
@@ -357,11 +357,10 @@ class CarePlanService extends BaseService
             $delimiter = self::SURROGATE_KEY_SEPARATOR_V1;
         }
         $parts = explode($delimiter, (string)$key);
-        $key = [
+        return [
             "euuid" => $parts[0] ?? "",
             "form_id" => $parts[1] ?? ""
         ];
-        return $key;
     }
 
     /**
@@ -476,7 +475,7 @@ class CarePlanService extends BaseService
             } catch (SqlQueryException $e) {
                 $lastError = $e;
                 // Duplicate-key under concurrent allocation — retry with a fresh MAX.
-                if (str_contains($e->getMessage(), 'Duplicate entry')) {
+                if (str_contains($e->sqlError, 'Duplicate entry')) {
                     continue;
                 }
                 $this->getLogger()->error('Care plan insert failed', ['pid' => $pid, 'exception' => $e]);
@@ -521,8 +520,7 @@ class CarePlanService extends BaseService
         array $items,
         array $context = [],
         ?int $expectedPid = null
-    ): ProcessingResult
-    {
+    ): ProcessingResult {
         $result = new ProcessingResult();
 
         $existing = QueryUtils::querySingleRow(

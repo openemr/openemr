@@ -1,14 +1,11 @@
 <?php
 
 /**
- * ViewRendererListenerTest
- *
  * Covers the status-preservation contract added to ViewRendererListener
- * — RestControllerHelper::handleProcessingResult() sets the HTTP status
- * via http_response_code() but the JsonResponse / Response constructors
+ * — a controller that returns an array sets the HTTP status via
+ * http_response_code(), but the JsonResponse / Response constructors
  * default to 200 and silently drop it unless the listener threads it
- * through. 12+ `handleProcessingResult(…, 4xx)` call sites across the
- * REST controllers depend on this.
+ * through.
  *
  * The JSON path is also exercised end-to-end by DrugApiTest /
  * ImmunizationApiTest. These isolated tests also cover the text branch,
@@ -17,7 +14,9 @@
  * @package   OpenEMR
  * @link      https://www.open-emr.org
  * @author    Brady Miller <brady.g.miller@gmail.com>
+ * @author    Michael A. Smith <michael@opencoreemr.com>
  * @copyright Copyright (c) 2026 Brady Miller <brady.g.miller@gmail.com>
+ * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
@@ -48,9 +47,8 @@ final class ViewRendererListenerTest extends TestCase
     #[Test]
     public function testJsonBranchPreservesNon200StatusFromHttpResponseCode(): void
     {
-        // Simulate the common case: a REST controller calls
-        // RestControllerHelper::handleProcessingResult($pr, 404) which
-        // sets http_response_code(404) before returning its array. The
+        // Simulate a REST controller that calls http_response_code(404)
+        // before returning its array. The
         // listener wraps the array into a JsonResponse; without the
         // status-preservation fix the response is 200 regardless.
         http_response_code(404);

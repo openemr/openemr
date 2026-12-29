@@ -14,9 +14,9 @@ declare(strict_types=1);
 
 namespace OpenEMR\RestControllers\Subscriber;
 
+use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Common\Http\HttpRestRequest;
 use OpenEMR\Common\Http\HttpRestRouteHandler;
-use OpenEMR\Common\Logging\SystemLoggerAwareTrait;
 use OpenEMR\Core\OEHttpKernel;
 use OpenEMR\RestControllers\FHIR\Finder\FhirRouteFinder;
 use OpenEMR\RestControllers\Finder\PortalRouteFinder;
@@ -24,6 +24,8 @@ use OpenEMR\RestControllers\Finder\StandardRouteFinder;
 use OpenEMR\Services\FHIR\Utils\FhirServiceLocator;
 use OpenEMR\Services\FHIR\Utils\SearchRequestNormalizer;
 use Psr\Http\Message\ResponseInterface;
+use Psr\Log\LoggerAwareTrait;
+use Psr\Log\LoggerInterface;
 use Symfony\Bridge\PsrHttpMessage\Factory\HttpFoundationFactory;
 use Symfony\Component\EventDispatcher\EventSubscriberInterface;
 use Symfony\Component\HttpKernel\Event\RequestEvent;
@@ -32,7 +34,7 @@ use Throwable;
 
 class RoutesExtensionListener implements EventSubscriberInterface
 {
-    use SystemLoggerAwareTrait;
+    use LoggerAwareTrait;
 
     public static function getSubscribedEvents(): array
     {
@@ -62,7 +64,7 @@ class RoutesExtensionListener implements EventSubscriberInterface
         // handle each type of request separately
         if ($request->isFhirRequest()) {
             if ($request->isFhirSearchRequest()) {
-                (new SearchRequestNormalizer($this->getSystemLogger()))->normalizeSearchRequest($request);
+                (new SearchRequestNormalizer($this->logger()))->normalizeSearchRequest($request);
             }
             $response = $this->processFhirRequest($request, $kernel);
         } elseif ($request->isPortalRequest()) {
@@ -91,8 +93,6 @@ class RoutesExtensionListener implements EventSubscriberInterface
             // TODO: @adunsulag should we return an OperationOutcome here instead of throwing the exception?
             // or should OperationOutcome be handled in the ExceptionHandlerListener class?  However, that class would need to be aware of FHIR...
             // stubbing this out for now.
-//            $opOutcome = UtilsService::createOperationOutcomeResource()
-//            return new Response();
             throw $e;
         }
     }
@@ -115,5 +115,10 @@ class RoutesExtensionListener implements EventSubscriberInterface
     {
         $dispatcher = new HttpRestRouteHandler($kernel);
         return $dispatcher->dispatch($routes, $dispatchRestRequest);
+    }
+
+    private function logger(): LoggerInterface
+    {
+        return $this->logger ??= ServiceContainer::getLogger();
     }
 }

@@ -66,13 +66,13 @@ class OEIdTokenResponse extends BearerTokenResponse
      * @param non-empty-string $issuer The "iss" claim, the same URL AuthorizationController checks id_token_hint against
      */
     public function __construct(
-        private readonly string                          $issuer,
-        private readonly SessionInterface                $session,
-        private readonly IdentityProviderInterface       $identityProvider,
-        private readonly ClaimExtractor                  $claimExtractor,
+        private readonly string $issuer,
+        private readonly SessionInterface $session,
+        private readonly IdentityProviderInterface $identityProvider,
+        private readonly ClaimExtractor $claimExtractor,
         private readonly SMARTSessionTokenContextBuilder $contextBuilder,
-        private readonly LoggerInterface                 $logger,
-        private readonly ClockInterface                  $clock,
+        private readonly LoggerInterface $logger,
+        private readonly ClockInterface $clock,
     ) {
     }
 

@@ -50,9 +50,6 @@ use OpenEMR\Services\Search\ServiceField;
 use OpenEMR\Services\Search\TokenSearchField;
 use OpenEMR\Validators\ProcessingResult;
 
-/**
- * FHIR MedicationDispense Local Dispensary Service
- */
 class FhirMedicationDispenseLocalDispensaryService extends FhirServiceBase implements
     IResourceUSCIGProfileService,
     IPatientCompartmentResourceService,
@@ -193,13 +190,13 @@ class FhirMedicationDispenseLocalDispensaryService extends FhirServiceBase imple
         } else {
             if (!empty($meds->getValidationMessages())) {
                 // log validation messages
-                $this->getSystemLogger()->warning("FhirMedicationDispenseLocalDispensaryService->getDispensedMedicationSummaryForEncounter() validation messages", [
+                $this->getLogger()->warning("FhirMedicationDispenseLocalDispensaryService->getDispensedMedicationSummaryForEncounter() validation messages", [
                     'messages' => $meds->getValidationMessages()
                 ]);
             }
             if ($meds->getInternalErrors()) {
                 // log internal errors
-                $this->getSystemLogger()->error("FhirMedicationDispenseLocalDispensaryService->getDispensedMedicationSummaryForEncounter() internal errors", [
+                $this->getLogger()->error("FhirMedicationDispenseLocalDispensaryService->getDispensedMedicationSummaryForEncounter() internal errors", [
                     'errors' => $meds->getInternalErrors()
                 ]);
             }
@@ -357,9 +354,9 @@ class FhirMedicationDispenseLocalDispensaryService extends FhirServiceBase imple
 
         if ($encode) {
             return json_encode($medicationDispenseResource);
-        } else {
-            return $medicationDispenseResource;
         }
+
+        return $medicationDispenseResource;
     }
 
     /**
@@ -543,9 +540,9 @@ class FhirMedicationDispenseLocalDispensaryService extends FhirServiceBase imple
         $fhirProvenance = $fhirProvenanceService->createProvenanceForDomainResource($dataRecord);
         if ($encode) {
             return json_encode($fhirProvenance);
-        } else {
-            return $fhirProvenance;
         }
+
+        return $fhirProvenance;
     }
 
     /**

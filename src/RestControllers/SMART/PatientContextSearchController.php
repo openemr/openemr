@@ -2,6 +2,7 @@
 
 /**
  * PatientContextSearchController.php
+ *
  * @package openemr
  * @link      https://www.open-emr.org
  * @author    Stephen Nielson <stephen@nielson.org>
@@ -24,6 +25,7 @@ class PatientContextSearchController
 
     /**
      * Retrieves a patient if the passed in user has access to that point.
+     *
      * @return array
      * @throws AccessDeniedException
      */

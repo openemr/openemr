@@ -10,8 +10,6 @@ use PHPUnit\Framework\TestCase;
 use Ramsey\Uuid\UuidFactory;
 
 /**
- * Uuid Registry Tests
- *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
  * @author    Dixon Whitmire <dixonwh@gmail.com>

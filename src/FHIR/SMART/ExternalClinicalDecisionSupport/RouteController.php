@@ -92,9 +92,9 @@ class RouteController
             return $this->saveAction($request);
         } elseif ($mainActionChild == 'cdr-info') {
             return $this->cdrInfoAction($request);
-        } else {
-            return $this->notFoundAction($request);
         }
+
+        return $this->notFoundAction($request);
     }
 
     public function notFoundAction(Request $request): Response
@@ -189,7 +189,7 @@ class RouteController
         ];
     }
 
-    private function saveAction(Request $request)
+    private function saveAction(Request $request): Response
     {
         // TODO: @adunsulag need to handle CSRF token in save action
         ['subAction' => $reference] = $this->parseRequest($request);
@@ -228,8 +228,14 @@ class RouteController
             $status = "failed";
         }
 
-        $saveResponseUrl = $this->actionUrlBuilder->buildUrl([self::EXTERNAL_CDR_ACTION, 'edit', $this->actionUrlBuilder->clientReference($service->getId())], ['queryParams' => ['status' => $status]]);
-        $response = new Response("", Response::HTTP_FOUND, ['Location' => $saveResponseUrl]);
-        return $response;
+        $saveResponseUrl = $this->actionUrlBuilder->buildUrl(
+            [
+                self::EXTERNAL_CDR_ACTION,
+                'edit',
+                $this->actionUrlBuilder->clientReference($service->getId()),
+            ],
+            ['queryParams' => ['status' => $status]]
+        );
+        return new Response("", Response::HTTP_FOUND, ['Location' => $saveResponseUrl]);
     }
 }

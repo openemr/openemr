@@ -21,6 +21,7 @@ namespace OpenEMR\Tests\WebUi;
 
 use GuzzleHttp\Client;
 use GuzzleHttp\Cookie\CookieJar;
+use OpenEMR\Common\Http\QueryString;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
@@ -193,7 +194,7 @@ final class IssueFormAccessTest extends TestCase
     private function storedTitle(): string
     {
         [$clinician] = $this->signInWithPatient(self::$clinician, self::$patient);
-        $form = $clinician->get($this->baseUrl . self::FORM . '?issue=' . self::$issue);
+        $form = $clinician->get($this->baseUrl . self::FORM . '?' . QueryString::build(['issue' => self::$issue]));
         self::assertSame(200, $form->getStatusCode(), 'a Clinicians user opens the issue');
         return (string)(new Crawler((string)$form->getBody()))->filterXPath('//input[@name="form_title"]')->attr('value');
     }
@@ -225,7 +226,7 @@ final class IssueFormAccessTest extends TestCase
 
         $blank = $clinician->get($this->baseUrl . self::FORM);
         $this->assertSame(200, $blank->getStatusCode(), 'the blank form opens');
-        $this->assertStringContainsString('name=\'form_title\'', (string)$blank->getBody());
+        $this->assertStringContainsString("name='form_title'", (string)$blank->getBody());
         $this->assertStringContainsString(self::DIAGNOSIS, (string)$blank->getBody(), 'the blank form offers the active codes');
 
         $this->assertSame(self::$title, $this->storedTitle(), 'the form shows the issue it added');
@@ -285,11 +286,11 @@ final class IssueFormAccessTest extends TestCase
         [$clinician, $token] = $this->signInWithPatient(self::$clinician, self::$otherPatient);
         $refused = 'Refused issue ' . bin2hex(random_bytes(4));
 
-        self::assertRefused($clinician->get($this->baseUrl . self::FORM . '?issue=' . self::$issue), 'the issue of another patient');
-        self::assertRefused($clinician->get($this->baseUrl . self::FORM . '?thispid=' . self::$patient), 'the blank form for another patient');
+        self::assertRefused($clinician->get($this->baseUrl . self::FORM . '?' . QueryString::build(['issue' => self::$issue])), 'the issue of another patient');
+        self::assertRefused($clinician->get($this->baseUrl . self::FORM . '?' . QueryString::build(['thispid' => self::$patient])), 'the blank form for another patient');
         self::assertRefused($this->save($clinician, $token, self::$patient, '', $refused), 'a new issue for another patient');
         self::assertRefused($this->save($clinician, $token, self::$patient, (string)self::$issue, $refused), 'an edit for another patient');
-        self::assertRefused($this->save($clinician, $token, self::$otherPatient, (string)self::$issue, $refused), 'an edit of another patient\'s issue');
+        self::assertRefused($this->save($clinician, $token, self::$otherPatient, (string)self::$issue, $refused), "an edit of another patient's issue");
 
         $this->assertSame(self::$title, $this->storedTitle(), 'the issue keeps its title');
         $this->assertStringNotContainsString($refused, $this->issueList(), 'no issue was added');

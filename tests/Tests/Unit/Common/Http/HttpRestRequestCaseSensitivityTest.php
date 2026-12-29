@@ -2,6 +2,7 @@
 
 /**
  * HttpRestRequestCaseSensitivityTest tests case-sensitive endpoint checking
+ *
  * @package openemr
  * @link      https://www.open-emr.org
  * @author    GitHub Copilot AI-generated code

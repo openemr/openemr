@@ -16,8 +16,6 @@ use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 
 /**
- * FHIR ServiceRequest Service CRUD Tests
- *
  * ServiceRequest maps to one procedure_order row + N procedure_order_code rows.
  * Insert/update are transactional (delete-then-insert for codes on update per
  * FHIR PUT replace semantics).

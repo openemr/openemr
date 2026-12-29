@@ -96,11 +96,7 @@ abstract class DbRow_Signable implements SignableIF
         $statement .= "WHERE E.tid = ? AND E.table = ? AND is_lock = ? ";
         $statement .= "ORDER BY E.datetime DESC LIMIT 1 ";
         $row = sqlQuery($statement, [ $this->_tableId, $this->_tableName, SignatureIF::ESIGN_LOCK ]);
-        if ($row && $row['is_lock'] == SignatureIF::ESIGN_LOCK) {
-            return true;
-        }
-
-        return false;
+        return is_array($row);
     }
 
     public function sign($userId, $lock = false, $amendment = null)
