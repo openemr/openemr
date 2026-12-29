@@ -1,0 +1,224 @@
+<?php
+
+/**
+ * Routed statement pages and the layout form paragraph service.
+ *
+ * @package   OpenEMR
+ * @link      https://www.open-emr.org
+ * @author    Simon Quigley <squigley@altispeed.com>
+ * @copyright Copyright (c) 2026 Simon Quigley <squigley@altispeed.com>
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+ */
+
+declare(strict_types=1);
+
+namespace OpenEMR\Services\LBF {
+    if (!function_exists(__NAMESPACE__ . '\\xl')) {
+        function xl(string $constant): string
+        {
+            return $constant;
+        }
+    }
+    if (!function_exists(__NAMESPACE__ . '\\xlt')) {
+        function xlt(string $constant): string
+        {
+            return $constant;
+        }
+    }
+}
+
+namespace OpenEMR\Tests\Isolated\Services\LBF {
+    use OpenEMR\Common\Http\CurrentRequest;
+    use OpenEMR\Common\Http\HttpRestRequest;
+    use OpenEMR\Services\LBF\Controller\GenerateController;
+    use OpenEMR\Services\LBF\ParagraphSave;
+    use OpenEMR\Services\LBF\Queries;
+    use OpenEMR\Services\LBF\StatementEntry;
+    use PHPUnit\Framework\Attributes\DataProvider;
+    use PHPUnit\Framework\TestCase;
+    use Symfony\Component\HttpFoundation\Request;
+
+    final class StatementRoutingAndParagraphTest extends TestCase
+    {
+        protected function tearDown(): void
+        {
+            CurrentRequest::reset();
+            parent::tearDown();
+        }
+
+        /**
+         * @codeCoverageIgnore Data providers run before coverage instrumentation starts.
+         * @return iterable<string, array{string, string, string, ?string}>
+         */
+        public static function routes(): iterable
+        {
+            foreach (['GET', 'POST'] as $method) {
+                yield "generate $method" => [$method, '/app/lbf-statements/generate?pid=3', '', 'generate'];
+                yield "rules $method" => [$method, '/openemr/app/lbf-statements/rules', '/openemr', 'admin'];
+            }
+            yield 'open rewritten' => ['GET', '/openemr/app/index.php/lbf-statements/open?pid=3', '/openemr', 'open'];
+            yield 'unknown' => ['GET', '/app/lbf-statements/unknown', '', null];
+            yield 'other root' => ['GET', '/other/app/lbf-statements/generate', '/openemr', null];
+            yield 'legacy' => ['GET', '/interface/forms/LBF/new.php?statement=generate', '', null];
+        }
+
+        #[DataProvider('routes')]
+        public function testRoutes(string $method, string $uri, string $webRoot, ?string $expected): void
+        {
+            $request = Request::create($uri, $method);
+            self::assertSame($expected, StatementEntry::match($request, $webRoot));
+        }
+
+        public function testGeneratedPathsMatchTheirRoutes(): void
+        {
+            foreach (['generate', 'admin', 'open'] as $page) {
+                self::assertSame($page, StatementEntry::match(Request::create(StatementEntry::path($page)), ''));
+            }
+        }
+
+        public function testRootFallbackRestoresDroppedQueryParameters(): void
+        {
+            $uri = '/app/lbf-statements/open?pid=3&form_id=LBFecho&csrf_token_form=token';
+            $request = Request::create($uri);
+            $request->query->replace([]);
+            $request->server->set('QUERY_STRING', '');
+
+            StatementEntry::restoreRootFallbackQuery($request);
+
+            self::assertSame(
+                ['pid' => '3', 'form_id' => 'LBFecho', 'csrf_token_form' => 'token'],
+                $request->query->all()
+            );
+            self::assertSame('pid=3&form_id=LBFecho&csrf_token_form=token', $request->server->getString('QUERY_STRING'));
+
+            $existing = Request::create('/app/lbf-statements/generate?pid=4');
+            StatementEntry::restoreRootFallbackQuery($existing);
+            self::assertSame(['pid' => '4'], $existing->query->all());
+        }
+
+        public function testRootFallbackRespectsDocumentRootBoundary(): void
+        {
+            $base = sys_get_temp_dir() . '/lbf-root-' . bin2hex(random_bytes(4));
+            $document = $base . '/html';
+            $sibling = $base . '/html-openemr';
+            $nested = $document . '/openemr';
+            try {
+                mkdir($nested, 0700, true);
+                mkdir($sibling, 0700, true);
+                $request = Request::create('/app/lbf-statements/generate');
+                $request->server->set('DOCUMENT_ROOT', $document);
+                self::assertTrue(StatementEntry::isRootFallback($request, $document));
+                self::assertTrue(StatementEntry::isRootFallback($request, $sibling));
+
+                $sub = Request::create('/openemr/app/lbf-statements/generate');
+                $sub->server->set('DOCUMENT_ROOT', $document);
+                self::assertTrue(StatementEntry::isRootFallback($sub, $nested));
+                self::assertFalse(StatementEntry::isRootFallback($sub, $document));
+            } finally {
+                @rmdir($nested);
+                @rmdir($document);
+                @rmdir($sibling);
+                @rmdir($base);
+            }
+        }
+
+        public function testPortalSessionIsDenied(): void
+        {
+            ob_start();
+            try {
+                StatementEntry::dispatch(Request::create('/app/lbf-statements/generate'), '', true);
+                $body = ob_get_contents();
+            } finally {
+                ob_end_clean();
+            }
+            self::assertSame('Access Denied', $body);
+        }
+
+        public function testUnknownPathIsNotFound(): void
+        {
+            ob_start();
+            try {
+                StatementEntry::dispatch(Request::create('/app/lbf-statements/unknown'), '', false);
+                $body = ob_get_contents();
+            } finally {
+                ob_end_clean();
+            }
+            self::assertSame('That page was not found.', $body);
+        }
+
+        public function testParagraphConflicts(): void
+        {
+            $stored = 'Generated paragraph';
+            $queries = new class ($stored) extends Queries {
+                public function __construct(private readonly string $stored)
+                {
+                }
+
+                public function querySingleRow(string $sql, array $params = []): mixed
+                {
+                    return ['field_value' => $this->stored];
+                }
+            };
+            $make = static function (string $field, string $baseline, bool $locked) use ($queries): ParagraphSave {
+                CurrentRequest::set(HttpRestRequest::create('/interface/forms/LBF/new.php', 'POST', [
+                    'form_statement_field' => $field,
+                    'form_statement_baseline' => $baseline,
+                ]));
+                $save = new ParagraphSave($queries);
+                $save->begin(true, 0, 'LBFecho');
+                foreach (['field' => 'stmt_paragraph', 'locked' => $locked] as $name => $value) {
+                    (new \ReflectionProperty(ParagraphSave::class, $name))->setValue($save, $value);
+                }
+                return $save;
+            };
+            $current = GenerateController::paragraphBaseline(7, 'stmt_paragraph', $stored);
+
+            $save = $make('stmt_paragraph', $current, true);
+            self::assertTrue($save->mayWrite(7, 7, 'stmt_paragraph', 'Edited'));
+            self::assertFalse($save->kept);
+
+            $save = $make('stmt_paragraph', 'stale', true);
+            self::assertTrue($save->mayWrite(7, 7, 'other_field', 'Edited'));
+            self::assertTrue($save->mayWrite(7, 7, 'stmt_paragraph', $stored));
+            self::assertFalse($save->mayWrite(7, 7, 'stmt_paragraph', 'Draft'));
+            self::assertTrue($save->kept);
+            self::assertSame(
+                'Other error. The statement paragraph changed after this form was opened, so that field was not saved.',
+                $save->appendConflictMessage('Other error.')
+            );
+
+            $save = $make('old_paragraph', 'stale', true);
+            self::assertFalse($save->mayWrite(7, 7, 'old_paragraph', 'Old draft'));
+            self::assertFalse($save->mayWrite(7, 7, 'stmt_paragraph', 'New draft'));
+
+            $save = $make('stmt_paragraph', $current, false);
+            self::assertFalse($save->mayWrite(7, 7, 'stmt_paragraph', $stored));
+        }
+
+        public function testFailedLayoutLockStopsTheSave(): void
+        {
+            $queries = new class extends Queries {
+                /** @var list<string> */
+                public array $calls = [];
+
+                public function acquireLock(string $name, int $timeoutSeconds = 10): bool
+                {
+                    $this->calls[] = 'acquire';
+                    return false;
+                }
+
+                public function releaseLock(string $name): void
+                {
+                    $this->calls[] = 'release';
+                }
+            };
+            CurrentRequest::set(HttpRestRequest::create('/interface/forms/LBF/new.php', 'POST'));
+            $save = new ParagraphSave($queries);
+            $save->begin(true, 7, 'LBFecho');
+            self::assertTrue($save->lookupFailed);
+            self::assertSame('Could not check the statement paragraph, so this form was not saved. Try again.', $save->error);
+            $save->release();
+            self::assertSame(['acquire'], $queries->calls);
+        }
+    }
+}

@@ -298,15 +298,15 @@ class AdminController
      */
     public static function editorLocation(string $pageUrl, string $formId, string $notice): string
     {
-        $url = $pageUrl;
+        $query = [];
         if ($formId !== '') {
-            $url .= '&form_id=' . rawurlencode($formId);
+            $query[] = 'form_id=' . rawurlencode($formId);
         }
         if ($notice !== '') {
-            $url .= '&notice=' . rawurlencode($notice);
+            $query[] = 'notice=' . rawurlencode($notice);
         }
 
-        return $url;
+        return $query === [] ? $pageUrl : $pageUrl . '?' . implode('&', $query);
     }
 
     /**

@@ -653,8 +653,8 @@ class GenerateController
                 . '&pid=' . $pid
                 . '&instance_id=' . $instanceId
                 . '&csrf_token_form=' . rawurlencode($csrfTokenValue);
-            $formUrl = Bootstrap::pageUrl('open') . '&' . $openQuery . '&dest=form';
-            $printUrl = Bootstrap::pageUrl('open') . '&' . $openQuery . '&dest=print';
+            $formUrl = Bootstrap::pageUrl('open') . '?' . $openQuery . '&dest=form';
+            $printUrl = Bootstrap::pageUrl('open') . '?' . $openQuery . '&dest=print';
         }
 
         $this->sendPage($twig->render('generate.html.twig', [
@@ -781,7 +781,7 @@ class GenerateController
         } catch (\RuntimeException) {
             $token = '';
         }
-        $url = Bootstrap::pageUrl('open') . '&form_id=' . rawurlencode($formId)
+        $url = Bootstrap::pageUrl('open') . '?form_id=' . rawurlencode($formId)
             . '&pid=' . $pid
             . '&instance_id=' . $instanceId
             . '&dest=' . rawurlencode($dest)

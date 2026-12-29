@@ -146,6 +146,7 @@ readonly class FallbackRouter
             str_starts_with($path, '/meta/health') => '/meta/health/index.php',
             str_starts_with($path, '/portal/patient') => '/portal/patient/index.php',
             str_starts_with($path, '/interface/modules/zend_modules/public') => '/interface/modules/zend_modules/public/index.php',
+            $path === '/app' || str_starts_with($path, '/app/') => '/app/index.php',
             default => null,
         };
     }

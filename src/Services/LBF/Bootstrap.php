@@ -148,15 +148,15 @@ class Bootstrap
     }
 
     /**
-     * Path the menu click prefixes with the web root.
+     * Routed path the menu click prefixes with the web root.
      */
     public static function menuPath(string $page): string
     {
-        return '/interface/forms/LBF/new.php?statement=' . rawurlencode($page);
+        return StatementEntry::path($page);
     }
 
     /**
-     * Layout form script for a link that is not a menu click.
+     * Routed URL for a link that is not a menu click.
      */
     public static function pageUrl(string $page): string
     {

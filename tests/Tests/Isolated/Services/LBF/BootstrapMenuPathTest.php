@@ -22,7 +22,7 @@ class BootstrapMenuPathTest extends TestCase
     public function testMenuPathOmitsTheWebRoot(): void
     {
         $this->assertSame(
-            '/interface/forms/LBF/new.php?statement=generate',
+            '/app/lbf-statements/generate',
             Bootstrap::menuPath('generate'),
         );
     }

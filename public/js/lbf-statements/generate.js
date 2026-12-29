@@ -69,26 +69,9 @@
      * @returns {string}
      */
     function instanceIndexUrl(instanceId) {
-        return 'new.php?statement=generate&form_id=' + encodeURIComponent(pickFormId())
+        return document.getElementById('lbf-stmt-pick').getAttribute('data-generate-url') + '?form_id=' + encodeURIComponent(pickFormId())
             + '&pid=' + encodeURIComponent(pickPid())
             + '&instance_id=' + encodeURIComponent(String(instanceId || ''));
-    }
-
-    /**
-     * CSRF-protected layout-form URL for print or encounter view.
-     * @param {Element} el
-     * @returns {string}
-     */
-    function openFormUrl(el) {
-        if (!el) {
-            return 'new.php?statement=open';
-        }
-        const dest = el.getAttribute('data-dest') || 'form';
-        return 'new.php?statement=open&form_id=' + encodeURIComponent(el.getAttribute('data-form-id') || '')
-            + '&pid=' + encodeURIComponent(el.getAttribute('data-pid') || '')
-            + '&instance_id=' + encodeURIComponent(el.getAttribute('data-instance-id') || '')
-            + '&dest=' + encodeURIComponent(dest)
-            + '&csrf_token_form=' + encodeURIComponent(el.getAttribute('data-csrf') || '');
     }
 
     document.querySelectorAll('.lbf-stmt-pick-inst').forEach(function (a) {

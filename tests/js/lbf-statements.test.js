@@ -115,4 +115,23 @@ describe('layout statement scripts', () => {
         expect(overlapping.defaultPrevented).toBe(true);
         delete global.$;
     });
+    test('selecting a visit uses the generate route supplied by the page', () => {
+        document.body.innerHTML = ''
+            + '<form id="lbf-stmt-pick" data-generate-url="/openemr/app/lbf-statements/generate"'
+            + '>'
+            + '<input id="pid" value="9" />'
+            + '<select id="form_id"><option value="LBFecho">Echo</option></select>'
+            + '</form>'
+            + '<a class="lbf-stmt-pick-inst" data-instance-id="12">Visit</a>';
+        const location = { href: '' };
+        const pageWindow = Object.create(window);
+        Object.defineProperty(pageWindow, 'location', { value: location });
+        pageWindow.top = window.top;
+        new Function('window', fs.readFileSync(path.resolve(__dirname, '../../public/js/lbf-statements/generate.js'), 'utf8'))(pageWindow);
+        const event = new window.MouseEvent('click', { bubbles: true, cancelable: true });
+        document.querySelector('.lbf-stmt-pick-inst').dispatchEvent(event);
+        expect(event.defaultPrevented).toBe(true);
+        expect(location.href).toBe('/openemr/app/lbf-statements/generate?form_id=LBFecho&pid=9&instance_id=12');
+    });
+
 });

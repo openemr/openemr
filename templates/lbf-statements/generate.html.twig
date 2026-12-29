@@ -23,8 +23,7 @@
             <div class="alert alert-success">{{ message|text }}</div>
         {% endif %}
 
-        <form method="get" action="{{ postUrl|safe_href }}" class="mb-3" id="lbf-stmt-pick">
-            <input type="hidden" name="statement" value="generate" />
+        <form method="get" action="{{ postUrl|safe_href }}" class="mb-3" id="lbf-stmt-pick" data-generate-url="{{ generateUrl|attr }}">
             <div class="form-row align-items-end">
                 <div class="form-group col-md-6">
                     <label for="patient_display">{{ "Patient"|xlt }}</label>
@@ -79,7 +78,7 @@
                             <tr class="{% if inst.instance_id == instance_id %}lbf-stmt-current{% endif %}"
                                 {% if inst.instance_id == instance_id %}aria-current="true"{% endif %}>
                                 <td>
-                                    <a class="lbf-stmt-date lbf-stmt-pick-inst" href="new.php?statement=generate&pid={{ pid|url_encode }}&form_id={{ form_id|url_encode }}&instance_id={{ inst.instance_id|url_encode }}"
+                                    <a class="lbf-stmt-date lbf-stmt-pick-inst" href="{{ generateUrl|safe_href }}?pid={{ pid|url_encode }}&form_id={{ form_id|url_encode }}&instance_id={{ inst.instance_id|url_encode }}"
                                        data-instance-id="{{ inst.instance_id|attr }}">
                                         {{ inst.date|text }}
                                         {% if inst.instance_id == instance_id %}
@@ -87,11 +86,11 @@
                                         {% endif %}
                                     </a>
                                 </td>
-                                <td><a class="lbf-stmt-pick-inst" href="new.php?statement=generate&pid={{ pid|url_encode }}&form_id={{ form_id|url_encode }}&instance_id={{ inst.instance_id|url_encode }}" data-instance-id="{{ inst.instance_id|attr }}">{{ inst.encounter|text }}</a></td>
-                                <td><a class="lbf-stmt-pick-inst" href="new.php?statement=generate&pid={{ pid|url_encode }}&form_id={{ form_id|url_encode }}&instance_id={{ inst.instance_id|url_encode }}" data-instance-id="{{ inst.instance_id|attr }}">{{ inst.reason|text }}</a></td>
-                                <td><a class="lbf-stmt-pick-inst" href="new.php?statement=generate&pid={{ pid|url_encode }}&form_id={{ form_id|url_encode }}&instance_id={{ inst.instance_id|url_encode }}" data-instance-id="{{ inst.instance_id|attr }}">{{ inst.form_name|text }}</a></td>
+                                <td><a class="lbf-stmt-pick-inst" href="{{ generateUrl|safe_href }}?pid={{ pid|url_encode }}&form_id={{ form_id|url_encode }}&instance_id={{ inst.instance_id|url_encode }}" data-instance-id="{{ inst.instance_id|attr }}">{{ inst.encounter|text }}</a></td>
+                                <td><a class="lbf-stmt-pick-inst" href="{{ generateUrl|safe_href }}?pid={{ pid|url_encode }}&form_id={{ form_id|url_encode }}&instance_id={{ inst.instance_id|url_encode }}" data-instance-id="{{ inst.instance_id|attr }}">{{ inst.reason|text }}</a></td>
+                                <td><a class="lbf-stmt-pick-inst" href="{{ generateUrl|safe_href }}?pid={{ pid|url_encode }}&form_id={{ form_id|url_encode }}&instance_id={{ inst.instance_id|url_encode }}" data-instance-id="{{ inst.instance_id|attr }}">{{ inst.form_name|text }}</a></td>
                                 <td>
-                                    <a class="lbf-stmt-action lbf-stmt-pick-inst" href="new.php?statement=generate&pid={{ pid|url_encode }}&form_id={{ form_id|url_encode }}&instance_id={{ inst.instance_id|url_encode }}"
+                                    <a class="lbf-stmt-action lbf-stmt-pick-inst" href="{{ generateUrl|safe_href }}?pid={{ pid|url_encode }}&form_id={{ form_id|url_encode }}&instance_id={{ inst.instance_id|url_encode }}"
                                        data-instance-id="{{ inst.instance_id|attr }}">
                                         {% if inst.instance_id == instance_id %}{{ "Current"|xlt }}{% else %}{{ "Select"|xlt }}{% endif %}
                                     </a>

@@ -47,19 +47,6 @@ if ($patientPortalSession) {
 }
 
 require_once "../../globals.php";
-$rawStatement = CurrentRequest::get()->query->all()['statement'] ?? '';
-$statement = is_string($rawStatement) ? $rawStatement : '';
-if ($statement !== '') {
-    if ($patientPortalSession) {
-        (new \Symfony\Component\HttpFoundation\Response(
-            xlt('Access Denied'),
-            \Symfony\Component\HttpFoundation\Response::HTTP_FORBIDDEN
-        ))->send();
-        exit;
-    }
-    \OpenEMR\Services\LBF\StatementEntry::dispatch($statement);
-    exit;
-}
 require_once "$srcdir/options.inc.php";
 require_once "$srcdir/FeeSheetHtml.class.php";
 

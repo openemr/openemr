@@ -1690,12 +1690,13 @@ STP4TOP;
                         . "</code></pre>
 
                         <h5>2. URL rewriting</h5>
-                        <p>These rewrite rules are required for Zend modules, the patient portal, the REST API/FHIR, OAuth2, and health check probes:</p>
+                        <p>These rewrite rules are required for Zend modules, the patient portal, the REST API/FHIR, OAuth2, health check probes, and routed core pages:</p>
                         <pre><code>"
                             . text("if (!\$request_filename) {") . "\n"
                             . text("    rewrite ^(.*/zend_modules/public)(.*) \$1/index.php?\$is_args\$args last;") . "\n"
                             . text("    rewrite ^(.*/portal/patient)(.*) \$1/index.php?_REWRITE_COMMAND=\$1\$2 last;") . "\n"
                             . text("    rewrite ^(.*/apis/)(.*) \$1/dispatch.php?_REWRITE_COMMAND=\$2 last;") . "\n"
+                            . text("    rewrite ^(.*/app/)(.*) \$1/index.php?_REWRITE_COMMAND=\$2 last;") . "\n"
                             . text("    rewrite ^(.*/oauth2/)(.*) \$1/authorize.php?_REWRITE_COMMAND=\$2 last;") . "\n"
                             . text("    rewrite ^(.*/meta/health/)(.*) \$1/index.php last;") . "\n"
                             . text("}")
