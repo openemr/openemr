@@ -24,6 +24,7 @@ class BillingClaimBatchStub extends BillingClaimBatch
     public function __construct(string $ext = '.txt', array $context = [])
     {
         // Set basic properties manually to avoid calling parent and GLOBALS dependencies
+        $this->ext = $ext;
         $this->bat_content = '';
         $this->bat_gscount = 0;
         $this->bat_stcount = 0;
