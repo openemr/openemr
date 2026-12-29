@@ -8,6 +8,7 @@
  * forwarded as the third argument of edih_277_text(), which is the segment
  * position offset ($stpos). The offset is then used as `$idx - $stpos`, and
  * a non-numeric error string throws a TypeError, so the view never opens.
+ * It now goes to the $err_seg argument, which marks the rejected segments.
  *
  * The fixture is invented: fake names, fake identifiers, no patient data.
  *
@@ -20,6 +21,7 @@ declare(strict_types=1);
 
 namespace OpenEMR\Tests\Isolated\Billing\EdiHistory;
 
+use Composer\Pcre\Preg;
 use PHPUnit\Framework\TestCase;
 
 // edih_display_text() reports some errors through the global text() helper
@@ -99,5 +101,57 @@ final class Edih276ErrorInfoTest extends TestCase
 
         self::assertStringContainsString('Status Query', $html);
         self::assertStringContainsString('TESTPATIENT', $html);
+        self::assertSame([], $this->rejectedSegments($html));
+    }
+
+    /**
+     * Error info is `ISA13+ST02*IK3*segmentId*position[*segmentId*position]`,
+     * the form edih_errseg_parse() reads. Positions count from ST = 1.
+     */
+    public function testHr276HighlightsRejectedSegments(): void
+    {
+        $html = edih_display_text($this->fixturePath, 'HR', '', false, '0000000010001*IK3*NM1*8*TRN*9');
+
+        self::assertSame(
+            ['NM1*IL*1*TESTPATIENT*FAKE****MI*000000001', 'TRN*1*CLAIMTEST1'],
+            $this->rejectedSegments($html)
+        );
+    }
+
+    public function testHr276DoesNotHighlightForAnotherTransaction(): void
+    {
+        $html = edih_display_text($this->fixturePath, 'HR', '', false, '0000000010002*IK3*NM1*8');
+
+        self::assertSame([], $this->rejectedSegments($html));
+    }
+
+    public function testHighlightPositionsRestartAtEachTransaction(): void
+    {
+        $segments = [
+            'ST*276*0001',
+            'BHT*0010*13*FIRST',
+            'HL*1**20*1',
+            'SE*4*0001',
+            'ST*276*0002',
+            'BHT*0010*13*SECOND',
+            'HL*2**20*1',
+            'SE*4*0002',
+        ];
+
+        $html = edih_277_text($segments, '*', '', '0000000010002*IK3*ST*1*HL*3');
+
+        self::assertSame(['ST*276*0002', 'HL*2**20*1'], $this->rejectedSegments($html));
+    }
+
+    /**
+     * Text of every segment cell rendered with the error class.
+     *
+     * @return list<string>
+     */
+    private function rejectedSegments(string $html): array
+    {
+        Preg::matchAllStrictGroups("#<td class='bterr'>([^<]*)</td>#", $html, $matches);
+
+        return $matches[1];
     }
 }
