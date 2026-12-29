@@ -332,24 +332,21 @@ class ConditionFixtureManager
      */
     public function createCategoryTestScenarios(array $patientData): array
     {
-        $scenarios = [];
-
-        // Problem list item
-        $scenarios['problem-list'] = $this->createTestCondition($patientData, [
-            'title' => 'Chronic Hypertension',
-            'type' => 'medical_problem',
-            'begdate' => '2020-01-01',
-            'enddate' => null
-        ]);
-
-        // Health concern
-        $scenarios['health-concern'] = $this->createTestCondition($patientData, [
-            'title' => 'Risk for Falls',
-            'type' => 'medical_problem',
-            'begdate' => '2023-01-01',
-            'enddate' => null
-        ]);
-
-        return $scenarios;
+        return [
+            // Problem list item
+            'problem-list' => $this->createTestCondition($patientData, [
+                'title' => 'Chronic Hypertension',
+                'type' => 'medical_problem',
+                'begdate' => '2020-01-01',
+                'enddate' => null
+            ]),
+            // Health concern
+            'health-concern' => $this->createTestCondition($patientData, [
+                'title' => 'Risk for Falls',
+                'type' => 'medical_problem',
+                'begdate' => '2023-01-01',
+                'enddate' => null
+            ]),
+        ];
     }
 }
