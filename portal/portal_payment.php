@@ -24,6 +24,7 @@ use OpenEMR\Common\CodeTypes\CodeTypeRegistry;
 use OpenEMR\Common\Crypto\CryptoGenException;
 use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Http\CurrentRequest;
+use OpenEMR\Common\Http\QueryString;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Common\Utils\FormatMoney;
 use OpenEMR\Common\Utils\ValidationUtils;
@@ -840,7 +841,7 @@ if ($alertmsg === '' && ($isSave || $isReceipt)) {
     // A staff posting carries the payment record, so the save finds the same patient.
     $invoiceAction = $globalsBag->getString('webroot') . '/portal/portal_payment.php';
     if ($recid) {
-        $invoiceAction .= '?recid=' . urlencode((string) $recid);
+        $invoiceAction .= '?' . QueryString::build(['recid' => (string) $recid]);
     }
     ?>
     <form id="invoiceForm" method='post' action='<?php echo attr($invoiceAction); ?>'>

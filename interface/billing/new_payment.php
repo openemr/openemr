@@ -25,6 +25,7 @@ use OpenEMR\Common\Http\CurrentRequest;
 use OpenEMR\Common\Http\InputFloat;
 use OpenEMR\Common\Http\InputInt;
 use OpenEMR\Common\Http\InputString;
+use OpenEMR\Common\Http\QueryString;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\Header;
 use OpenEMR\Core\OEGlobalsBag;
@@ -145,7 +146,7 @@ if ($mode === "PostPayments" || $mode === "FinishPayments") {
     }
     if ($mode === "FinishPayments") {
         // @todo This is not useful. Gonna let fall through to form init.
-        header("Location: edit_payment.php?payment_id=" . $payment_id . "&ParentPage=new_payment");
+        header("Location: edit_payment.php?" . QueryString::build(['payment_id' => $payment_id, 'ParentPage' => 'new_payment']));
         die();
     }
     $mode = "search";

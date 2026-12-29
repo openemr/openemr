@@ -23,6 +23,7 @@ namespace OpenEMR\Tests\WebUi;
 
 use GuzzleHttp\Client;
 use GuzzleHttp\Cookie\CookieJar;
+use OpenEMR\Common\Http\QueryString;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use Psr\Http\Message\ResponseInterface;
@@ -137,7 +138,7 @@ final class PortalPatientApiContractTest extends TestCase
         self::$http = $http;
         self::$pid = $this->createPatient();
         self::$apiToken = $this->apiToken(self::$pid);
-        $profile = $this->json($this->get('/portal/patient/api/patientdata?patientId=' . self::$pid));
+        $profile = $this->json($this->get('/portal/patient/api/patientdata?' . QueryString::build(['patientId' => self::$pid])));
         $rows = $profile['rows'] ?? null;
         $this->assertIsArray($rows);
         $this->assertIsArray($rows[0] ?? null);
@@ -249,7 +250,7 @@ final class PortalPatientApiContractTest extends TestCase
     public function documentListShapesAndFilters(): void
     {
         $id = $this->createDocument();
-        $base = '/portal/patient/api/onsitedocuments?patientId=' . self::$pid;
+        $base = '/portal/patient/api/onsitedocuments?' . QueryString::build(['patientId' => self::$pid]);
 
         $all = $this->json($this->get($base . '&showActive=true'));
         $this->assertSame(self::LIST_KEYS, array_keys($all));
@@ -277,7 +278,11 @@ final class PortalPatientApiContractTest extends TestCase
     public function documentListFilterMatchesText(): void
     {
         $id = $this->createDocument();
-        $base = '/portal/patient/api/onsitedocuments?patientId=' . self::$pid . '&showActive=true&filter=';
+        $base = '/portal/patient/api/onsitedocuments?' . QueryString::build([
+            'patientId' => self::$pid,
+            'showActive' => 'true',
+            'filter' => '',
+        ]);
 
         $this->assertContains((string) $id, $this->documentIds($this->json($this->get($base . 'Hipaa'))));
         $this->assertSame([], $this->documentIds($this->json($this->get($base . rawurlencode("zz' OR '1'='1")))));
@@ -295,7 +300,11 @@ final class PortalPatientApiContractTest extends TestCase
         $this->assertError($this->get('/portal/patient/api/onsitedocuments?patientId=abc'));
 
         $other = self::$pid === 1 ? 2 : 1;
-        $list = $this->json($this->get('/portal/patient/api/onsitedocuments?patientId=' . self::$pid . '&pid=' . $other . '&showActive=true'));
+        $list = $this->json($this->get('/portal/patient/api/onsitedocuments?' . QueryString::build([
+            'patientId' => self::$pid,
+            'pid' => $other,
+            'showActive' => 'true',
+        ])));
         $this->assertIsArray($list['rows']);
         $this->assertNotEmpty($list['rows']);
         foreach ($list['rows'] as $row) {
@@ -307,7 +316,7 @@ final class PortalPatientApiContractTest extends TestCase
     #[Test]
     public function patientEndpointsKeepTheirFieldSets(): void
     {
-        $profile = $this->json($this->get('/portal/patient/api/patientdata?patientId=' . self::$pid));
+        $profile = $this->json($this->get('/portal/patient/api/patientdata?' . QueryString::build(['patientId' => self::$pid])));
         $this->assertSame(self::LIST_KEYS, array_keys($profile));
         $this->assertIsArray($profile['rows']);
         $this->assertCount(1, $profile['rows']);
@@ -384,8 +393,8 @@ final class PortalPatientApiContractTest extends TestCase
         foreach (
             [
                 '/portal/patient/provider' => false,
-                '/portal/patient/patientdata?pid=' . self::$pid . '&user=1' => true,
-                '/portal/patient/onsitedocuments?pid=' . self::$pid . '&user=1' => true,
+                '/portal/patient/patientdata?' . QueryString::build(['pid' => self::$pid, 'user' => '1']) => true,
+                '/portal/patient/onsitedocuments?' . QueryString::build(['pid' => self::$pid, 'user' => '1']) => true,
                 '/portal/patient/onsiteactivityviews' => true,
             ] as $page => $callsTheApi
         ) {
@@ -435,7 +444,7 @@ final class PortalPatientApiContractTest extends TestCase
 
     private function apiToken(int $pid): string
     {
-        $page = (string) $this->get('/portal/patient/onsitedocuments?pid=' . $pid . '&user=1')->getBody();
+        $page = (string) $this->get('/portal/patient/onsitedocuments?' . QueryString::build(['pid' => $pid, 'user' => '1']))->getBody();
         $this->assertSame(1, preg_match('/window\.portalApiCsrfToken = "([0-9a-f]+)"/', $page, $token), 'the documents page prints the API CSRF token');
 
         return $token[1];

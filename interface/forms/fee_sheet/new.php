@@ -36,6 +36,7 @@ use OpenEMR\Common\CodeTypes\CodeTypeRegistry;
 use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Forms\FormActionBarSettings;
 use OpenEMR\Common\Http\CurrentRequest;
+use OpenEMR\Common\Http\QueryString;
 use OpenEMR\Common\Logging\EventAuditLogger;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\Header;
@@ -663,8 +664,7 @@ if (!$alertmsg && $saveFeeSheet) {
         if (($rapid_data_entry || $saveAndCheckout) && ($ippf_can_checkout || !$ippf_specific)) {
             // In rapid data entry mode or if "Save and Checkout" was clicked,
             // we go directly to the Checkout page, unless IPPF checkout would refuse the user.
-            formJump(OEGlobalsBag::getInstance()->getKernel()->getRootDir() . "/patient_file/pos_checkout.php?framed=1" .
-            "&ptid=" . urlencode((string) $fs->pid) . "&enid=" . urlencode((string) $fs->encounter) . "&rde=" . urlencode((string) $rapid_data_entry));
+            formJump(OEGlobalsBag::getInstance()->getKernel()->getRootDir() . "/patient_file/pos_checkout.php?" . QueryString::build(['framed' => '1', 'ptid' => (string) $fs->pid, 'enid' => (string) $fs->encounter, 'rde' => (string) $rapid_data_entry]));
         } else {
             // Otherwise return to the normal encounter summary frameset.
             //

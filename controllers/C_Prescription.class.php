@@ -25,6 +25,7 @@ use OpenEMR\Common\Forms\FormActionBarSettings;
 use OpenEMR\Common\Http\CurrentRequest;
 use OpenEMR\Common\Http\InputString;
 use OpenEMR\Common\Http\OeHttp;
+use OpenEMR\Common\Http\QueryString;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Rx\RxList;
@@ -149,7 +150,7 @@ class C_Prescription extends Controller
         $session = SessionWrapperFactory::getInstance()->getActiveSession();
 
         $urlCodes = $this->getCodeTypesService()->collectCodeTypes("diagnosis", "csv");
-        $url = OEGlobalsBag::getInstance()->get('webroot') . '/interface/patient_file/encounter/select_codes.php?codetype=' . urlencode((string) $urlCodes);
+        $url = OEGlobalsBag::getInstance()->get('webroot') . '/interface/patient_file/encounter/select_codes.php?' . QueryString::build(['codetype' => (string) $urlCodes]);
         $this->assign('diagnosisCodes', $this->getDiagnosisCodesList($this->prescriptions[0]));
         $this->assign("addCodeUrl", $url);
 
@@ -495,7 +496,7 @@ class C_Prescription extends Controller
         if ($dispenseError) {
             // Show error and return to prescription list
             echo "<script>alert(" . js_escape($dispenseError) . "); ";
-            echo "window.location.href = 'controller.php?prescription&list&id=" . attr_url($patientId) . "';</script>";
+            echo "window.location.href = 'controller.php?prescription&list&" . QueryString::buildUntyped(['id' => $patientId]) . "';</script>";
             exit;
         }
 
