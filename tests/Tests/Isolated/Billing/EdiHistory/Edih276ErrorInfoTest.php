@@ -232,6 +232,54 @@ final class Edih276ErrorInfoTest extends TestCase
     }
 
     /**
+     * Rows after SE are GE and IEA, not part of the transaction. Position 12
+     * and 13 of an 11-segment transaction must not mark them.
+     */
+    public function testHighlightDoesNotReachEnvelopeRowsAfterSe(): void
+    {
+        $segments = [
+            'ST*276*0001',
+            'BHT*0010*13*FIRST',
+            'HL*1**20*1',
+            'NM1*PR*2*PAYERTEST',
+            'HL*2*1*19*1',
+            'NM1*41*2*PROVTEST',
+            'HL*3*2*22*0',
+            'NM1*IL*1*TESTPATIENT',
+            'TRN*1*CLAIMTEST1',
+            'AMT*T3*100',
+            'SE*11*0001',
+            'GE*1*1',
+            'IEA*1*000000001',
+        ];
+
+        $html = edih_277_text($segments, '*', '', '0000000010001*IK3*SE*11*GE*12*IEA*13');
+
+        self::assertSame(['SE*11*0001'], $this->rejectedSegments($html));
+    }
+
+    /**
+     * The trace names ST02 12345. The producer strips leading zeros, so
+     * 000012345 would match numerically, but the exact ST02 is in the same
+     * interchange and must win.
+     */
+    public function testExactSt02WinsOverNumericMatchInSameInterchange(): void
+    {
+        $segments = [
+            'ST*276*12345',
+            'BHT*0010*13*FIRST',
+            'SE*2*12345',
+            'ST*276*000012345',
+            'BHT*0010*13*SECOND',
+            'SE*2*000012345',
+        ];
+
+        $html = edih_277_text($segments, '*', '', '00000000112345*IK3*BHT*2');
+
+        self::assertSame(['BHT*0010*13*FIRST'], $this->rejectedSegments($html));
+    }
+
+    /**
      * Two concatenated interchanges that use the same ST02.
      */
     private function writeTwoInterchanges(string $st02): void

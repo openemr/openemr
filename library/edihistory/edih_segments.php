@@ -644,6 +644,22 @@ function edih_277_text($segments, $delimiter, $stpos = '', string $err_seg = '')
     $stsegct = 0;
     $stn = '';
     $isa13 = ''; // stays empty for a transaction slice, which has no ISA
+    // ST02 values per interchange; a slice without ISA is group 0. The trace
+    // keeps ST02 as the producer wrote it, but the producer strips leading zeros,
+    // so numeric equality is only the fallback when no ST02 in the interchange
+    // matches exactly.
+    $st02Groups = [[]];
+    foreach ($segments as $seg) {
+        $parts = explode($de, is_string($seg) ? $seg : '');
+        if ($parts[0] === 'ISA') {
+            $st02Groups[] = [];
+        } elseif ($parts[0] === 'ST') {
+            $st02Groups[count($st02Groups) - 1][] = $parts[2] ?? '';
+        }
+    }
+    $isaGroup = 0;
+    $stExact = in_array($erstn, $st02Groups[0], true);
+    $afterSe = false; // SE closes the transaction; GE and IEA are not in it
     //
     foreach ($segments as $idx => $seg) {
         $stsegct++;
@@ -652,14 +668,25 @@ function edih_277_text($segments, $delimiter, $stpos = '', string $err_seg = '')
         // if 276 transactions are parsed, 999 errors may be present
         // IK3 positions count from ST = 1 in the transaction named by ST02
         $sar = explode($de, $seg);
+        if ($afterSe) {
+            $stn = '';
+            $afterSe = false;
+        }
         if ($sar[0] === 'ISA') {
             $isa13 = trim($sar[13] ?? '');
             $stn = '';
+            $isaGroup++;
+            $stExact = in_array($erstn, $st02Groups[$isaGroup] ?? [], true);
         } elseif ($sar[0] === 'ST') {
             $stsegct = 1;
             $stn = $sar[2] ?? '';
         }
-        $bterr = ($erstn && $erstn == $stn && ($isa13 === '' || $isa13 === $erisa) && in_array($stsegct, $erseg)) ? 'bterr' : 'btseg';
+        $stMatch = $stn === $erstn
+            || (!$stExact && is_numeric($stn) && is_numeric($erstn) && $stn == $erstn);
+        $bterr = ($erstn && $stMatch && ($isa13 === '' || $isa13 === $erisa) && in_array($stsegct, $erseg)) ? 'bterr' : 'btseg';
+        if ($sar[0] === 'SE') {
+            $afterSe = true;
+        }
         //
         if (strncmp('ST' . $de, $seg, 3) === 0) {
             $loopid = 'Header';
