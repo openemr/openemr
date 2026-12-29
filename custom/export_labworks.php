@@ -278,13 +278,21 @@ if ($nextnumber > 5) {
  // If we have an ftp server, send it there and then rename it.
 if ($FTP_SERVER) {
     $ftpconn = ftp_connect($FTP_SERVER) or die("FTP connection failed");
-    ftp_login($ftpconn, $FTP_USER, $FTP_PASS) || die("FTP login failed");
+    if (!ftp_login($ftpconn, $FTP_USER, $FTP_PASS)) {
+        die("FTP login failed");
+    }
     if ($FTP_DIR) {
-        ftp_chdir($ftpconn, $FTP_DIR) || die("FTP chdir failed");
+        if (!ftp_chdir($ftpconn, $FTP_DIR)) {
+            die("FTP chdir failed");
+        }
     }
 
-    ftp_put($ftpconn, $initialname, $finalpath, FTP_BINARY) || die("FTP put failed");
-    ftp_rename($ftpconn, $initialname, $finalname) || die("FTP rename failed");
+    if (!ftp_put($ftpconn, $initialname, $finalpath, FTP_BINARY)) {
+        die("FTP put failed");
+    }
+    if (!ftp_rename($ftpconn, $initialname, $finalname)) {
+        die("FTP rename failed");
+    }
     ftp_close($ftpconn);
 }
 ?>
