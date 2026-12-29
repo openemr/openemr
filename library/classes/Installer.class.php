@@ -1699,7 +1699,23 @@ $config = ' . $configMarker . '; /////////////
         } catch (\mysqli_sql_exception) {
             return;
         }
-        \OpenEMR\Common\Logging\Audit\AuditChainKey::provisionOpenLedger($siteDir, $alreadyChained);
+        $dbh = $this->dbh;
+        try {
+            \OpenEMR\Common\Logging\Audit\AuditChainKey::provision(
+                $siteDir,
+                $alreadyChained,
+                static function (string $sql, array $values) use ($dbh): void {
+                    $statement = $dbh->prepare($sql);
+                    if ($statement instanceof \mysqli_stmt) {
+                        $statement->bind_param('ss', ...$values);
+                        $statement->execute();
+                        $statement->close();
+                    }
+                },
+            );
+        } catch (\mysqli_sql_exception) {
+            return;
+        }
     }
 
     private function openLedgerHasChainKey(): bool

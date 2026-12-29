@@ -92,9 +92,10 @@ class AuditChainReaderTest extends TestCase
         $chain = AuditChain::link(AuditChain::genesis(), '10', '', self::KEY);
         $rows = new ScriptedChainRows(
             [
+                'anchor' => self::anchor('0', AuditChain::genesis()),
                 'MIN(c.log_id)' => ['min_id' => '10', 'max_id' => '10'],
                 'MIN(log_id)' => ['min_id' => '10'],
-                'log_chain_anchor' => ['log_id' => '10', 'chain' => $chain],
+                'log_chain_anchor' => self::anchor('10', $chain),
                 'WHERE log_id = ?' => ['chain' => $chain],
             ],
             [
@@ -118,6 +119,7 @@ class AuditChainReaderTest extends TestCase
         $after = AuditChain::link(AuditChain::genesis(), '2', '', self::KEY);
         $rows = new ScriptedChainRows(
             [
+                'anchor' => self::anchor('0', AuditChain::genesis()),
                 'MIN(c.log_id)' => ['min_id' => null, 'max_id' => null],
                 'l.date < ?' => ['log_id' => '1', 'checksum' => '', 'chain' => $before],
                 'l.date > ?' => ['log_id' => '2', 'checksum' => '', 'chain' => $after],
@@ -147,6 +149,7 @@ class AuditChainReaderTest extends TestCase
         $third = AuditChain::link($second, '3', '', self::KEY);
         $rows = new ScriptedChainRows(
             [
+                'anchor' => self::anchor('0', AuditChain::genesis()),
                 'MIN(c.log_id)' => ['min_id' => null, 'max_id' => null],
                 'l.date < ?' => ['log_id' => '2', 'checksum' => '', 'chain' => $second],
                 'c.log_id < ?' => ['chain' => $first],
@@ -172,8 +175,9 @@ class AuditChainReaderTest extends TestCase
         $older = AuditChain::link(AuditChain::genesis(), '11', '', self::KEY);
         $rows = new ScriptedChainRows(
             [
+                'anchor' => self::anchor('0', AuditChain::genesis()),
                 'MIN(c.log_id)' => ['min_id' => '12', 'max_id' => '12'],
-                'log_chain_anchor' => ['log_id' => '12', 'chain' => $older],
+                'log_chain_anchor' => self::anchor('12', $older),
                 'WHERE log_id = ?' => ['chain' => $stored],
             ],
             [
@@ -193,8 +197,9 @@ class AuditChainReaderTest extends TestCase
         $chain = AuditChain::link(AuditChain::genesis(), '4', '', self::KEY);
         $rows = new ScriptedChainRows(
             [
+                'anchor' => self::anchor('0', AuditChain::genesis()),
                 'MIN(c.log_id)' => ['min_id' => null, 'max_id' => null],
-                "chain = '')) LIMIT 1" => ['log_id' => '4'],
+                'log_chain_anchor' => null,
             ],
             [],
         );
@@ -208,9 +213,10 @@ class AuditChainReaderTest extends TestCase
         $chain = AuditChain::link(AuditChain::genesis(), '4', '', self::KEY);
         $rows = new ScriptedChainRows(
             [
+                'anchor' => self::anchor('0', AuditChain::genesis()),
                 'MIN(c.log_id)' => ['min_id' => '4', 'max_id' => '4'],
-                'log_chain_anchor' => ['log_id' => '0', 'chain' => AuditChain::genesis()],
-                "chain = '')) LIMIT 1" => ['log_id' => '4'],
+                'log_chain_anchor' => self::anchor('0', AuditChain::genesis()),
+                'log_id > ?' => ['log_id' => '4'],
             ],
             [
                 'c.log_id >= ?' => [['log_id' => '4', 'checksum' => '', 'chain' => $chain]],
@@ -226,8 +232,9 @@ class AuditChainReaderTest extends TestCase
         $newer = AuditChain::link($older, '9', '', self::KEY);
         $rows = new ScriptedChainRows(
             [
+                'anchor' => self::anchor('0', AuditChain::genesis()),
                 'MIN(c.log_id)' => ['min_id' => '4', 'max_id' => '9'],
-                'log_chain_anchor' => ['log_id' => '4', 'chain' => $older],
+                'log_chain_anchor' => self::anchor('4', $older),
                 'WHERE log_id = ?' => ['chain' => $older],
                 'log_id > ?' => ['log_id' => '9'],
             ],
@@ -249,6 +256,7 @@ class AuditChainReaderTest extends TestCase
         $high = AuditChain::link($mid, '5', '', self::KEY);
         $rows = new ScriptedChainRows(
             [
+                'anchor' => self::anchor('0', AuditChain::genesis()),
                 'MIN(c.log_id)' => ['min_id' => null, 'max_id' => null],
                 'l.date < ?' => ['log_id' => '5', 'checksum' => '', 'chain' => $high],
                 'l.date > ?' => ['log_id' => '3', 'checksum' => '', 'chain' => $low],
@@ -271,9 +279,10 @@ class AuditChainReaderTest extends TestCase
         $chain = AuditChain::link(AuditChain::genesis(), '10', '', self::KEY);
         $rows = new ScriptedChainRows(
             [
+                'anchor' => self::anchor('0', AuditChain::genesis()),
                 'MIN(c.log_id)' => ['min_id' => '10', 'max_id' => '10'],
                 'MIN(log_id)' => ['min_id' => '10'],
-                'log_chain_anchor' => ['log_id' => '10', 'chain' => $chain],
+                'log_chain_anchor' => self::anchor('10', $chain),
                 'WHERE log_id = ?' => ['chain' => $chain],
             ],
             [
@@ -289,6 +298,7 @@ class AuditChainReaderTest extends TestCase
     {
         $rows = new ScriptedChainRows(
             [
+                'anchor' => self::anchor('0', AuditChain::genesis()),
                 'MIN(c.log_id)' => ['min_id' => null, 'max_id' => null],
                 'MIN(log_id)' => ['min_id' => null],
             ],
@@ -304,12 +314,12 @@ class AuditChainReaderTest extends TestCase
     {
         $rows = new ScriptedChainRows(
             [
+                'anchor' => self::anchor('0', AuditChain::genesis()),
                 'MIN(c.log_id)' => ['min_id' => null, 'max_id' => null],
                 'MIN(log_id)' => ['min_id' => null],
+                'c.version = 6' => ['log_id' => '8', 'total' => '3'],
             ],
-            [
-                'c.version = 6' => [['log_id' => '8']],
-            ],
+            [],
         );
 
         $this->assertSame([AuditChainFailure::Checksum], $this->readerKinds($rows));
@@ -324,9 +334,10 @@ class AuditChainReaderTest extends TestCase
         }
         $rows = new ScriptedChainRows(
             [
+                'anchor' => self::anchor('0', AuditChain::genesis()),
                 'MIN(c.log_id)' => ['min_id' => '10', 'max_id' => '99'],
                 'MIN(log_id)' => ['min_id' => '10'],
-                'log_chain_anchor' => ['log_id' => '10', 'chain' => $chain],
+                'log_chain_anchor' => self::anchor('10', $chain),
                 'WHERE log_id = ?' => ['chain' => $chain],
             ],
             [
@@ -421,7 +432,7 @@ class AuditChainReaderTest extends TestCase
                     return str_contains($sql, 'INNER JOIN log') ? null : ['chain' => $this->orphan];
                 }
                 if (str_contains($sql, 'log_chain_anchor')) {
-                    return ['log_id' => '3', 'chain' => $this->rowChain];
+                    return ['log_id' => '3', 'chain' => $this->rowChain, 'mac' => AuditChain::anchorMac('3', $this->rowChain, 'site-key')];
                 }
                 if (str_contains($sql, 'log_id = ?')) {
                     return ['chain' => $this->rowChain];
@@ -447,8 +458,8 @@ class AuditChainReaderTest extends TestCase
     {
         $rows = new ScriptedChainRows(
             [
+                'anchor' => self::anchor('0', AuditChain::genesis()),
                 'MIN(c.log_id)' => null,
-                "chain = '')) LIMIT 1" => ['log_id' => '1'],
                 'log_chain_anchor' => null,
             ],
             [],
@@ -459,7 +470,16 @@ class AuditChainReaderTest extends TestCase
 
     public function testReportDistinguishesAnEmptyLedgerFromAVerifiedAnchor(): void
     {
-        $empty = AuditChainReader::reportFrom(new ScriptedChainRows([], []), '2026-01-01', '2026-01-02', self::KEY);
+        $wiped = AuditChainReader::reportFrom(new ScriptedChainRows([], []), '2026-01-01', '2026-01-02', self::KEY);
+        self::assertCount(1, $wiped['failures']);
+        self::assertSame(AuditChainFailure::Anchor, $wiped['failures'][0]->kind);
+
+        $empty = AuditChainReader::reportFrom(
+            new ScriptedChainRows(['log_chain_anchor' => self::anchor('0', AuditChain::genesis())], []),
+            '2026-01-01',
+            '2026-01-02',
+            self::KEY,
+        );
         self::assertSame([], $empty['failures']);
         self::assertFalse($empty['anchored']);
 
@@ -467,9 +487,10 @@ class AuditChainReaderTest extends TestCase
         $anchored = AuditChainReader::reportFrom(
             new ScriptedChainRows(
                 [
+                    'anchor' => self::anchor('0', AuditChain::genesis()),
                     'MIN(c.log_id)' => ['min_id' => '10', 'max_id' => '10'],
                     'MIN(log_id)' => ['min_id' => '10'],
-                    'log_chain_anchor' => ['log_id' => '10', 'chain' => $chain],
+                    'log_chain_anchor' => self::anchor('10', $chain),
                     'WHERE log_id = ?' => ['chain' => $chain],
                 ],
                 [
@@ -482,6 +503,42 @@ class AuditChainReaderTest extends TestCase
         );
         self::assertSame([], $anchored['failures']);
         self::assertTrue($anchored['anchored']);
+    }
+
+    public function testAnAnchorCopiedFromAnOlderRowIsReported(): void
+    {
+        $older = AuditChain::link(AuditChain::genesis(), '4', '', self::KEY);
+        $newer = AuditChain::link($older, '5', '', self::KEY);
+        $rows = new ScriptedChainRows(
+            [
+                'log_chain_anchor' => ['log_id' => '4', 'chain' => $older, 'mac' => AuditChain::anchorMac('5', $newer, self::KEY)],
+                'WHERE log_id = ?' => ['chain' => $older],
+            ],
+            [],
+        );
+
+        self::assertSame([AuditChainFailure::Anchor], $this->readerKinds($rows));
+    }
+
+    public function testAForgedDeferredSealIsABreak(): void
+    {
+        $rows = new ScriptedChainRows(
+            ['log_chain_anchor' => self::anchor('0', AuditChain::genesis())],
+            ['c.version = 7' => [
+                ['log_id' => '6', 'checksum' => '', 'chain' => AuditChain::deferredSeal('6', '', self::KEY)],
+                ['log_id' => '7', 'checksum' => '', 'chain' => 'forged'],
+            ]],
+        );
+
+        self::assertSame([AuditChainFailure::Break, AuditChainFailure::Deferred], $this->readerKinds($rows));
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    private static function anchor(string $logId, string $chain): array
+    {
+        return ['log_id' => $logId, 'chain' => $chain, 'mac' => AuditChain::anchorMac($logId, $chain, self::KEY)];
     }
 
     /**
@@ -504,54 +561,5 @@ class AuditChainReaderTest extends TestCase
             static fn (AuditChainFailureItem $item): AuditChainFailure => $item->kind,
             $checker->failures(),
         );
-    }
-}
-
-/**
- * Returns the first scripted row whose SQL fragment is in the query.
- */
-final readonly class ScriptedChainRows implements AuditChainRows
-{
-    /**
-     * @param array<string, array<string, mixed>|null> $ones
-     * @param array<string, list<array<string, mixed>>> $manys
-     */
-    public function __construct(
-        private array $ones,
-        private array $manys,
-    ) {
-    }
-
-    public function one(string $sql, array $params): ?array
-    {
-        foreach ($this->ordered(array_keys($this->ones)) as $needle) {
-            if (str_contains($sql, $needle)) {
-                return $this->ones[$needle];
-            }
-        }
-
-        return null;
-    }
-
-    public function many(string $sql, array $params): array
-    {
-        foreach ($this->ordered(array_keys($this->manys)) as $needle) {
-            if (str_contains($sql, $needle)) {
-                return $this->manys[$needle];
-            }
-        }
-
-        return [];
-    }
-
-    /**
-     * @param list<string> $needles
-     * @return list<string>
-     */
-    private function ordered(array $needles): array
-    {
-        usort($needles, static fn (string $left, string $right): int => strlen($right) <=> strlen($left));
-
-        return $needles;
     }
 }

@@ -17,11 +17,13 @@ namespace OpenEMR\Tests\Isolated\Common\Logging\Audit;
 use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\Driver\PDO\Exception as PdoDriverException;
 use Doctrine\DBAL\Exception\ConnectionException;
+use Doctrine\DBAL\Exception\LockWaitTimeoutException;
 use OpenEMR\Common\Logging\Audit\AuditChain;
 use OpenEMR\Common\Logging\Audit\Event;
 use OpenEMR\Common\Logging\Audit\LogTablesSink;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
+use Psr\Log\NullLogger;
 
 /**
  * @phpstan-import-type ApiData from Event
@@ -32,9 +34,24 @@ final class LogTablesSinkTest extends TestCase
 
     private Connection&MockObject $connection;
 
+    /** @var array<string, string>|false */
+    private array|false $anchor = false;
+
+    /**
+     * @return array<string, string>
+     */
+    private static function anchor(string $logId, string $chain): array
+    {
+        return ['log_id' => $logId, 'chain' => $chain, 'mac' => AuditChain::anchorMac($logId, $chain, self::CHAIN_KEY)];
+    }
+
     protected function setUp(): void
     {
         $this->connection = $this->createMock(Connection::class);
+        $this->connection->method('fetchAssociative')->willReturnCallback(
+            fn (): array|false => $this->anchor,
+        );
+        $this->anchor = self::anchor('0', AuditChain::genesis());
     }
 
     /**
@@ -108,7 +125,6 @@ final class LogTablesSinkTest extends TestCase
         $sink = new LogTablesSink(conn: $this->connection, chainKey: self::CHAIN_KEY);
 
         $sink->record($event);
-        $sink->flush();
     }
 
     public function testRecordInsertsIntoLogCommentEncryptWithCorrectChecksum(): void
@@ -131,7 +147,6 @@ final class LogTablesSinkTest extends TestCase
         $sink = new LogTablesSink(conn: $this->connection, chainKey: self::CHAIN_KEY);
 
         $sink->record($event);
-        $sink->flush();
 
         self::assertIsArray($capturedLogCommentData);
         self::assertSame('99', $capturedLogCommentData['log_id']);
@@ -166,7 +181,6 @@ final class LogTablesSinkTest extends TestCase
         $sink = new LogTablesSink(conn: $this->connection, chainKey: self::CHAIN_KEY);
 
         $sink->record($event);
-        $sink->flush();
 
         self::assertIsArray($capturedLogCommentData);
         self::assertSame('No', $capturedLogCommentData['encrypt']);
@@ -205,7 +219,6 @@ final class LogTablesSinkTest extends TestCase
         $sink = new LogTablesSink(conn: $this->connection, chainKey: self::CHAIN_KEY);
 
         $sink->record($event);
-        $sink->flush();
 
         // Null user/group should remain null
         self::assertIsArray($capturedLogData);
@@ -246,7 +259,6 @@ final class LogTablesSinkTest extends TestCase
         $sink = new LogTablesSink(conn: $this->connection, chainKey: self::CHAIN_KEY);
 
         $sink->record($event);
-        $sink->flush();
 
         self::assertIsArray($capturedLogData);
         self::assertNull($capturedLogData['patient_id']);
@@ -287,7 +299,6 @@ final class LogTablesSinkTest extends TestCase
         $sink = new LogTablesSink(conn: $this->connection, chainKey: self::CHAIN_KEY);
 
         $sink->record($event);
-        $sink->flush();
 
         self::assertSame(['log', 'log_comment_encrypt', 'api_log'], $insertedTables);
     }
@@ -309,7 +320,6 @@ final class LogTablesSinkTest extends TestCase
         $sink = new LogTablesSink(conn: $this->connection, chainKey: self::CHAIN_KEY);
 
         $sink->record($event);
-        $sink->flush();
 
         self::assertSame(['log', 'log_comment_encrypt'], $insertedTables);
     }
@@ -334,7 +344,6 @@ final class LogTablesSinkTest extends TestCase
         $sink = new LogTablesSink(conn: $this->connection, chainKey: self::CHAIN_KEY);
 
         $sink->record($event);
-        $sink->flush();
 
         self::assertNotNull($capturedApiLogData);
         self::assertSame('55', $capturedApiLogData['log_id']);
@@ -370,7 +379,6 @@ final class LogTablesSinkTest extends TestCase
         $sink = new LogTablesSink(conn: $this->connection, chainKey: self::CHAIN_KEY);
 
         $sink->record($event);
-        $sink->flush();
 
         // API checksum should be a sha3-512 hash (128 hex chars)
         self::assertIsArray($capturedLogCommentData);
@@ -408,7 +416,6 @@ final class LogTablesSinkTest extends TestCase
         $sink = new LogTablesSink(conn: $this->connection, chainKey: self::CHAIN_KEY);
 
         $sink->record($event);
-        $sink->flush();
 
         self::assertIsArray($capturedLogCommentData);
         self::assertIsArray($capturedApiLogData);
@@ -463,7 +470,6 @@ final class LogTablesSinkTest extends TestCase
         $sink = new LogTablesSink(conn: $this->connection, chainKey: self::CHAIN_KEY);
 
         $sink->record($event);
-        $sink->flush();
 
         self::assertIsArray($capturedLogCommentData);
         self::assertIsArray($capturedApiLogData);
@@ -516,439 +522,163 @@ final class LogTablesSinkTest extends TestCase
         self::assertTrue(AuditChain::acceptsStored(AuditChain::legacyChecksum(['alice', 'staff']), $shifted));
     }
 
-    public function testAMissingAnchorIsNotRecreatedWhenChainedRowsExist(): void
+    public function testAMissingAnchorIsNotRecreated(): void
     {
-        $logger = $this->createMock(\Psr\Log\LoggerInterface::class);
-        $logger->expects($this->once())
-            ->method('error')
-            ->with(
-                'The audit chain anchor is missing, so this batch was stored without a chain link',
-                ['events' => 1],
-            );
-        $this->connection->method('fetchAssociative')->willReturnCallback(
-            function (string $sql): array|false {
-                if (str_contains($sql, 'log_comment_encrypt')) {
-                    return ['found' => 1];
-                }
-
-                return false;
-            }
-        );
-        $stored = null;
-        $this->connection->expects($this->exactly(2))->method('insert')->willReturnCallback(
-            function (string $table, array $data) use (&$stored): int {
-                self::assertStringNotContainsString('log_chain_anchor', $table);
-                if ($table === 'log_comment_encrypt') {
-                    $stored = $data;
-                }
-
-                return 1;
-            }
-        );
-        $this->connection->method('lastInsertId')->willReturn('4');
-        $statements = [];
-        $this->connection->method('executeStatement')->willReturnCallback(
-            function (string $sql) use (&$statements): int {
-                $statements[] = $sql;
-
-                return 1;
-            }
-        );
-
-        $sink = new LogTablesSink(conn: $this->connection, chainKey: self::CHAIN_KEY, logger: $logger);
-        $sink->record($this->createEvent());
-        $sink->flush();
-
-        self::assertIsArray($stored);
-        self::assertSame('6', $stored['version']);
-        self::assertNull($stored['chain']);
-        foreach ($statements as $sql) {
-            self::assertStringNotContainsString('INSERT INTO log_chain_anchor', $sql);
-        }
+        $this->anchor = false;
+        $this->assertStoredWithoutLink();
     }
 
-    public function testACommitThatAlreadyLandedIsNotWrittenAgain(): void
+    public function testAnAnchorWithAWrongMacIsNotExtended(): void
     {
-        $chain = '';
-        $this->connection->method('lastInsertId')->willReturn('15');
-        $this->connection->expects($this->exactly(2))->method('insert')->willReturnCallback(
-            function (string $table, array $data) use (&$chain): int {
-                if ($table === 'log_comment_encrypt') {
-                    $stored = $data['chain'] ?? '';
-                    $chain = is_string($stored) ? $stored : '';
-                }
-
-                return 1;
-            }
-        );
-        $reads = 0;
-        $this->connection->method('fetchAssociative')->willReturnCallback(
-            function () use (&$reads, &$chain): array {
-                $reads++;
-                if ($reads === 1) {
-                    return ['chain' => AuditChain::genesis()];
-                }
-
-                return ['chain' => $chain];
-            }
-        );
-        $this->connection->method('isTransactionActive')->willReturn(false);
-        $driver = PdoDriverException::new(new \PDOException('committed', 2006));
-        $this->connection->method('commit')->willThrowException(new ConnectionException($driver, null));
-
-        $sink = new LogTablesSink(conn: $this->connection, chainKey: self::CHAIN_KEY);
-        $sink->record($this->createEvent());
-        $sink->flush();
-        $sink->flush();
-
-        self::assertNotSame('', $chain);
+        $this->anchor = ['log_id' => '3', 'chain' => 'copied', 'mac' => AuditChain::anchorMac('4', 'other', self::CHAIN_KEY)];
+        $this->assertStoredWithoutLink();
     }
 
-    public function testARequestWritesItsRowsInOneTransaction(): void
+    public function testEachEventHasItsOwnTransactionAndTheLockWaitIsSetOnce(): void
     {
-        $this->connection->expects($this->once())->method('beginTransaction');
-        $this->connection->expects($this->once())->method('commit');
-        $this->connection->method('lastInsertId')->willReturnOnConsecutiveCalls('10', '11');
-        $this->connection->method('fetchAssociative')->willReturn(['chain' => \OpenEMR\Common\Logging\Audit\AuditChain::genesis()]);
-        $checksums = [];
-        $chains = [];
-        $this->connection->method('insert')->willReturnCallback(
-            function (string $table, array $data) use (&$checksums, &$chains): int {
-                if ($table === 'log_comment_encrypt') {
-                    $checksums[] = $data['checksum'];
-                    $chains[] = $data['chain'];
-                }
-                return 1;
-            }
-        );
-
-        $anchorUpdates = 0;
-        $this->connection->method('executeStatement')->willReturnCallback(
-            function (string $sql) use (&$anchorUpdates): int {
-                if (str_contains($sql, 'UPDATE log_chain_anchor')) {
-                    $anchorUpdates++;
-                }
-
-                return 1;
-            }
-        );
-
-        $sink = new LogTablesSink(conn: $this->connection, chainKey: self::CHAIN_KEY);
-        $sink->record($this->createEvent());
-        $sink->record($this->createEvent());
-        $sink->flush();
-
-        self::assertSame(1, $anchorUpdates);
-        self::assertCount(2, $checksums);
-        self::assertIsString($checksums[0]);
-        self::assertIsString($checksums[1]);
-        self::assertIsString($chains[0]);
-        self::assertCount(2, $chains);
-        self::assertSame(
-            \OpenEMR\Common\Logging\Audit\AuditChain::link(\OpenEMR\Common\Logging\Audit\AuditChain::genesis(), '10', $checksums[0], self::CHAIN_KEY),
-            $chains[0],
-        );
-        self::assertSame(
-            \OpenEMR\Common\Logging\Audit\AuditChain::link($chains[0], '11', $checksums[1], self::CHAIN_KEY),
-            $chains[1],
-        );
-    }
-
-
-    public function testAFailedFlushKeepsTheBufferedRow(): void
-    {
-        $event = $this->createEvent();
-        $driver = \Doctrine\DBAL\Driver\PDO\Exception::new(new \PDOException('missing', 1146));
-        $this->connection->expects($this->exactly(2))
-            ->method('beginTransaction')
-            ->willReturnOnConsecutiveCalls(
-                $this->throwException(new \Doctrine\DBAL\Exception\ConnectionException($driver, null)),
-                true,
-            );
-        $this->connection->expects($this->exactly(2))->method('insert')->willReturn(1);
-        $this->connection->method('lastInsertId')->willReturn('7');
-        $this->connection->method('fetchAssociative')->willReturn(['chain' => AuditChain::genesis()]);
-        $this->connection->method('isTransactionActive')->willReturn(false);
-
-        $sink = new LogTablesSink(conn: $this->connection, chainKey: self::CHAIN_KEY);
-        $sink->record($event);
-        try {
-            $sink->flush();
-            self::fail('A missing audit table must not look like a successful write');
-        } catch (\RuntimeException) {
-        }
-        $sink->flush();
-    }
-
-    /**
-     * A committed change that never reaches the audit table is still named.
-     */
-    public function testAFailedCommittedWriteNamesTheEvent(): void
-    {
-        $logger = $this->createMock(\Psr\Log\LoggerInterface::class);
-        $logger->expects($this->once())
-            ->method('error')
-            ->with(
-                'Committed audit events were not written',
-                $this->callback(function (array $context): bool {
-                    $events = $context['events'] ?? null;
-                    if (!is_array($events)) {
-                        return false;
-                    }
-                    $first = $events[0] ?? null;
-
-                    return is_array($first) && ($first['event'] ?? null) === 'test-event';
-                }),
-            );
-        $sink = new LogTablesSink(conn: $this->connection, chainKey: self::CHAIN_KEY, logger: $logger);
-        $sink->record($this->createEvent(committedWrite: true));
-        $sink->reportUnwrittenCommitted(new \RuntimeException('The audit log could not be written'));
-    }
-
-    public function testAFailedOrdinaryWriteNamesTheEvent(): void
-    {
-        $logger = $this->createMock(\Psr\Log\LoggerInterface::class);
-        $logger->expects($this->once())
-            ->method('error')
-            ->with(
-                'Audit events were not written',
-                $this->callback(function (array $context): bool {
-                    $events = $context['events'] ?? null;
-                    $first = is_array($events) ? ($events[0] ?? null) : null;
-
-                    return is_array($first) && ($first['event'] ?? null) === 'test-event';
-                }),
-            );
-        $sink = new LogTablesSink(conn: $this->connection, chainKey: self::CHAIN_KEY, logger: $logger);
-        $sink->record($this->createEvent());
-        $sink->reportUnwrittenCommitted(new \RuntimeException('The audit log could not be written'));
-    }
-
-    public function testABusyAnchorStoresTheRowWithoutWaitingOutTheLock(): void
-    {
-        $logger = $this->createMock(\Psr\Log\LoggerInterface::class);
-        $logger->expects($this->once())
-            ->method('warning')
-            ->with(
-                'The audit chain was busy, so this batch was stored without a chain link',
-                ['events' => 1],
-            );
-        $driver = PdoDriverException::new(new \PDOException('lock wait', 1205));
-        $this->connection->method('fetchAssociative')->willThrowException(
-            new \Doctrine\DBAL\Exception\LockWaitTimeoutException($driver, null),
-        );
         $this->connection->expects($this->exactly(2))->method('beginTransaction');
-        $this->connection->expects($this->once())->method('commit');
-        $this->connection->method('lastInsertId')->willReturn('9');
-        $stored = null;
-        $this->connection->expects($this->exactly(2))->method('insert')->willReturnCallback(
-            function (string $table, array $data) use (&$stored): int {
-                if ($table === 'log_comment_encrypt') {
-                    $stored = $data;
-                }
-
-                return 1;
-            }
-        );
+        $this->connection->expects($this->exactly(2))->method('commit');
+        $this->connection->method('lastInsertId')->willReturnOnConsecutiveCalls('10', '11');
         $statements = [];
         $this->connection->method('executeStatement')->willReturnCallback(
-            function (string $sql) use (&$statements): int {
+            function (string $sql, array $params = []) use (&$statements): int {
                 $statements[] = $sql;
-
-                return 1;
-            }
-        );
-
-        $sink = new LogTablesSink(conn: $this->connection, chainKey: self::CHAIN_KEY, logger: $logger);
-        $sink->record($this->createEvent());
-        $sink->flush();
-
-        self::assertIsArray($stored);
-        self::assertSame('6', $stored['version']);
-        self::assertNull($stored['chain']);
-        self::assertContains('SET SESSION innodb_lock_wait_timeout = 1', $statements);
-        foreach ($statements as $sql) {
-            self::assertStringNotContainsString('UPDATE log_chain_anchor', $sql);
-        }
-    }
-
-    public function testADeadlockStillStoresTheRowWhenSavepointCleanupFails(): void
-    {
-        $driver = PdoDriverException::new(new \PDOException('deadlock', 1213));
-        $cleanup = PdoDriverException::new(new \PDOException('savepoint', 1305));
-        $inserts = 0;
-        $this->connection->method('fetchAssociative')->willReturn(['chain' => AuditChain::genesis()]);
-        $this->connection->method('lastInsertId')->willReturn('9');
-        $this->connection->method('isTransactionActive')->willReturn(true);
-        $stored = null;
-        $this->connection->method('insert')->willReturnCallback(
-            function (string $table, array $data) use (&$inserts, &$stored, $driver): int {
-                $inserts++;
-                if ($inserts === 1) {
-                    throw new \Doctrine\DBAL\Exception\DeadlockException($driver, null);
-                }
-                if ($table === 'log_comment_encrypt') {
-                    $stored = $data;
+                if (str_starts_with($sql, 'UPDATE log_chain_anchor')) {
+                    $this->anchor = [
+                        'log_id' => self::field($params, '0'),
+                        'chain' => self::field($params, '1'),
+                        'mac' => self::field($params, '2'),
+                    ];
+                    self::assertSame(self::anchor($this->anchor['log_id'], $this->anchor['chain']), $this->anchor);
                 }
 
                 return 1;
-            }
-        );
-        $this->connection->method('executeStatement')->willReturnCallback(
-            function (string $sql) use ($cleanup): int {
-                if (str_contains($sql, 'ROLLBACK TO SAVEPOINT')) {
-                    throw new \Doctrine\DBAL\Exception\DriverException($cleanup, null);
-                }
-
-                return 1;
-            }
+            },
         );
 
         $sink = new LogTablesSink(conn: $this->connection, chainKey: self::CHAIN_KEY);
         $sink->record($this->createEvent());
-        $sink->flush();
+        $sink->record($this->createEvent());
 
-        self::assertIsArray($stored);
-        self::assertSame('6', $stored['version']);
-        self::assertNull($stored['chain']);
+        self::assertSame([
+            'SET SESSION innodb_lock_wait_timeout = 1',
+            'UPDATE log_chain_anchor SET log_id = ?, chain = ?, mac = ? WHERE id = 1',
+            'UPDATE log_chain_anchor SET log_id = ?, chain = ?, mac = ? WHERE id = 1',
+        ], $statements);
     }
 
-    public function testAMovedAnchorDoesNotRewriteALandedBatch(): void
+    public function testABusyAnchorStoresASealedRow(): void
     {
-        $chain = '';
-        $inserts = 0;
-        $this->connection->method('lastInsertId')->willReturn('15');
-        $this->connection->method('insert')->willReturnCallback(
-            function (string $table, array $data) use (&$chain, &$inserts): int {
-                $inserts++;
-                if ($table === 'log_comment_encrypt') {
-                    $stored = $data['chain'] ?? '';
-                    $chain = is_string($stored) ? $stored : '';
+        $driver = PdoDriverException::new(new \PDOException('lock wait', 1205));
+        $connection = $this->createStub(Connection::class);
+        $connection->method('fetchAssociative')->willThrowException(new LockWaitTimeoutException($driver, null));
+        $connection->method('lastInsertId')->willReturn('9');
+        $stored = [];
+        $connection->method('insert')->willReturnCallback(static function (string $table, array $data) use (&$stored): int {
+            if ($table === 'log_comment_encrypt') {
+                $stored = $data;
+            }
+
+            return 1;
+        });
+
+        (new LogTablesSink(conn: $connection, chainKey: self::CHAIN_KEY, logger: new NullLogger()))->record($this->createEvent());
+
+        self::assertSame('7', $stored['version'] ?? null);
+        self::assertSame(AuditChain::deferredSeal('9', self::field($stored, 'checksum'), self::CHAIN_KEY), $stored['chain'] ?? null);
+    }
+
+    public function testOnlyAValidDeferredRowIsLinked(): void
+    {
+        $this->connection->method('fetchAllAssociative')->willReturn([
+            ['log_id' => '7', 'checksum' => 'forged', 'checksum_api' => '', 'chain' => 'forged'],
+            ['log_id' => '8', 'checksum' => 'real', 'checksum_api' => '', 'chain' => AuditChain::deferredSeal('8', 'real', self::CHAIN_KEY)],
+        ]);
+        $this->connection->method('lastInsertId')->willReturn('9');
+        $linked = [];
+        $this->connection->method('executeStatement')->willReturnCallback(
+            static function (string $sql, array $params = []) use (&$linked): int {
+                if (str_starts_with($sql, 'UPDATE log_comment_encrypt')) {
+                    $linked[] = $params;
                 }
 
                 return 1;
-            }
+            },
         );
-        $this->connection->method('fetchAssociative')->willReturnCallback(
-            function (string $sql) use (&$chain): array {
-                if (str_contains($sql, 'log_comment_encrypt')) {
-                    return ['chain' => $chain];
-                }
 
-                return ['chain' => 'a-later-writer-moved-the-anchor'];
-            }
-        );
-        $this->connection->method('isTransactionActive')->willReturn(false);
+        (new LogTablesSink(conn: $this->connection, chainKey: self::CHAIN_KEY))->record($this->createEvent());
+
+        self::assertSame([[AuditChain::link(AuditChain::genesis(), '8', 'real', self::CHAIN_KEY), '8']], $linked);
+    }
+
+    public function testAFailedWriteNamesTheUser(): void
+    {
+        $logger = new RecordingAuditLogger();
+        $this->connection->method('beginTransaction')->willThrowException(new \Doctrine\DBAL\Exception\NoActiveTransaction());
+        $sink = new LogTablesSink(conn: $this->connection, chainKey: self::CHAIN_KEY, logger: $logger);
+
+        $sink->record($this->createEvent());
+        self::assertSame('Audit events were not written', $logger->records[0]['message']);
+        self::assertSame([$this->createEvent()->committedContext()], $logger->records[0]['context']['events']);
+
+        $this->expectException(\RuntimeException::class);
+        $sink->record($this->createEvent(committedWrite: true));
+    }
+
+    public function testARejectedCommittedWriteIsRaised(): void
+    {
+        $logger = new RecordingAuditLogger();
+        $cause = new \PDOException('too long');
+        $cause->errorInfo = ['22001', 1406, 'too long'];
+        $driver = PdoDriverException::new($cause);
+        $this->connection->method('insert')->willThrowException(new \Doctrine\DBAL\Exception\DriverException($driver, null));
+        $sink = new LogTablesSink(conn: $this->connection, chainKey: self::CHAIN_KEY, logger: $logger);
+
+        $sink->record($this->createEvent());
+        self::assertSame('An audit event was rejected', $logger->records[0]['message']);
+        self::assertSame($this->createEvent()->committedContext(), $logger->records[0]['context']['event']);
+
+        $this->expectException(\RuntimeException::class);
+        $sink->record($this->createEvent(committedWrite: true));
+    }
+
+    public function testACommitThatLandedIsNotReportedAsLost(): void
+    {
+        $logger = new RecordingAuditLogger();
+        $this->connection->method('lastInsertId')->willReturn('15');
         $driver = PdoDriverException::new(new \PDOException('committed', 2006));
         $this->connection->method('commit')->willThrowException(new ConnectionException($driver, null));
 
-        $sink = new LogTablesSink(conn: $this->connection, chainKey: self::CHAIN_KEY);
-        $sink->record($this->createEvent());
-        $sink->flush();
-        $sink->flush();
+        (new LogTablesSink(conn: $this->connection, chainKey: self::CHAIN_KEY, logger: $logger))->record($this->createEvent());
 
-        self::assertSame(2, $inserts);
-        self::assertNotSame('', $chain);
+        self::assertSame([], $logger->records);
     }
 
-    public function testAnUnclearCommitNamesTheCommittedEvent(): void
+    public function testMissingChainKeyWritesWithoutTouchingTheAnchor(): void
     {
-        $logger = $this->createMock(\Psr\Log\LoggerInterface::class);
-        $logger->expects($this->once())
-            ->method('error')
-            ->with(
-                'An audit batch was not written again after an unclear commit',
-                $this->callback(function (array $context): bool {
-                    $events = $context['events'] ?? null;
-                    $first = is_array($events) ? ($events[0] ?? null) : null;
-
-                    return ($context['outcome'] ?? null) === 'unknown'
-                        && is_array($first)
-                        && ($first['event'] ?? null) === 'test-event'
-                        && ($first['current_datetime'] ?? null) === '2026-03-11 12:00:00'
-                        && ($first['group'] ?? null) === 'testgroup'
-                        && ($first['success'] ?? null) === 1;
-                }),
-            );
-        $probe = PdoDriverException::new(new \PDOException('probe', 2006));
-        $reads = 0;
-        $this->connection->method('fetchAssociative')->willReturnCallback(
-            function (string $sql) use (&$reads, $probe): array {
-                $reads++;
-                if ($reads === 1) {
-                    return ['chain' => AuditChain::genesis()];
-                }
-                throw new ConnectionException($probe, null);
-            }
-        );
-        $this->connection->method('lastInsertId')->willReturn('15');
-        $this->connection->method('isTransactionActive')->willReturn(false);
-        $driver = PdoDriverException::new(new \PDOException('gone', 2006));
-        $this->connection->method('commit')->willThrowException(new ConnectionException($driver, null));
-
-        $sink = new LogTablesSink(conn: $this->connection, chainKey: self::CHAIN_KEY, logger: $logger);
-        $sink->record($this->createEvent(committedWrite: true));
-        $sink->flush();
-    }
-
-    public function testMissingAnchorWithClearedVersion5RowDoesNotSeedGenesis(): void
-    {
-        $executedSql = [];
-        $this->connection->method('fetchAssociative')->willReturnCallback(
-            static function (string $sql): array|false {
-                if (str_contains($sql, 'log_chain_anchor')) {
-                    return false;
-                }
-                if (str_contains($sql, 'OR version = 5')) {
-                    return ['found' => 1];
-                }
-
-                return false;
-            }
-        );
-        $this->connection->method('executeStatement')->willReturnCallback(
-            static function (string $sql) use (&$executedSql): int {
-                $executedSql[] = $sql;
-
-                return 1;
-            }
-        );
-        $this->connection->method('lastInsertId')->willReturn('99');
-
-        $logger = $this->createMock(\Psr\Log\LoggerInterface::class);
-        $logger->expects($this->once())->method('error');
-
-        $sink = new LogTablesSink(conn: $this->connection, chainKey: self::CHAIN_KEY, logger: $logger);
-        $sink->record($this->createEvent());
-        $sink->flush();
-
-        foreach ($executedSql as $sql) {
-            self::assertStringNotContainsString('INSERT INTO log_chain_anchor', $sql);
-        }
-    }
-
-    public function testMissingChainKeyWritesWithoutTouchingOrSeedingAnchor(): void
-    {
-        $executedSql = [];
-        $this->connection->expects($this->never())->method('fetchAssociative');
-        $this->connection->method('executeStatement')->willReturnCallback(
-            static function (string $sql) use (&$executedSql): int {
-                $executedSql[] = $sql;
-
-                return 1;
-            }
-        );
+        $this->connection->expects($this->never())->method('executeStatement');
+        $this->connection->expects($this->exactly(2))->method('insert')->willReturn(1);
         $this->connection->method('lastInsertId')->willReturn('101');
 
-        $logger = $this->createMock(\Psr\Log\LoggerInterface::class);
-        $logger->expects($this->once())->method('warning');
+        (new LogTablesSink(conn: $this->connection, chainKey: '', logger: new NullLogger()))->record($this->createEvent());
+    }
 
-        $sink = new LogTablesSink(conn: $this->connection, chainKey: '', logger: $logger);
-        $sink->record($this->createEvent());
-        $sink->flush();
+    private function assertStoredWithoutLink(): void
+    {
+        $logger = new RecordingAuditLogger();
+        $stored = [];
+        $this->connection->method('insert')->willReturnCallback(static function (string $table, array $data) use (&$stored): int {
+            $stored = $data;
 
-        foreach ($executedSql as $sql) {
-            self::assertStringNotContainsString('log_chain_anchor', $sql);
-        }
+            return 1;
+        });
+        $this->connection->method('lastInsertId')->willReturn('5');
+        $this->connection->expects($this->once())->method('executeStatement')->with('SET SESSION innodb_lock_wait_timeout = 1');
+
+        (new LogTablesSink(conn: $this->connection, chainKey: self::CHAIN_KEY, logger: $logger))->record($this->createEvent());
+
+        self::assertSame('6', $stored['version'] ?? null);
+        self::assertNull($stored['chain']);
+        self::assertCount(1, $logger->records);
     }
 }

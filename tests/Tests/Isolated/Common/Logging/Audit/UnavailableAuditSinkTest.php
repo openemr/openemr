@@ -17,7 +17,6 @@ namespace OpenEMR\Tests\Isolated\Common\Logging\Audit;
 use OpenEMR\Common\Logging\Audit\Event;
 use OpenEMR\Common\Logging\Audit\UnavailableAuditSink;
 use PHPUnit\Framework\TestCase;
-use Psr\Log\AbstractLogger;
 
 final class UnavailableAuditSinkTest extends TestCase
 {
@@ -26,7 +25,6 @@ final class UnavailableAuditSinkTest extends TestCase
         $logger = new RecordingAuditLogger();
         $sink = new UnavailableAuditSink(logger: $logger);
         $sink->record($this->event(false));
-        $sink->flush();
 
         $this->assertCount(1, $logger->records);
         $this->assertSame('Audit events were not written', $logger->records[0]['message']);
@@ -37,17 +35,16 @@ final class UnavailableAuditSinkTest extends TestCase
         $this->assertSame('test-event', $event['event']);
         $this->assertArrayNotHasKey('comment', $event);
         $this->assertArrayNotHasKey('comments', $event);
-        $this->assertSame(['current_datetime', 'event', 'category', 'success'], array_keys($event));
+        $this->assertSame(['current_datetime', 'event', 'category', 'user', 'group', 'success'], array_keys($event));
     }
 
     public function testACommittedEventOmitsPhiCommentPatientIdAndRawException(): void
     {
         $logger = new RecordingAuditLogger();
         $sink = new UnavailableAuditSink(logger: $logger);
-        $sink->record($this->event(true));
         $thrown = false;
         try {
-            $sink->flush();
+            $sink->record($this->event(true));
         } catch (\RuntimeException) {
             $thrown = true;
         }
@@ -87,20 +84,5 @@ final class UnavailableAuditSinkTest extends TestCase
             api: null,
             committedWrite: $committedWrite,
         );
-    }
-}
-
-final class RecordingAuditLogger extends AbstractLogger
-{
-    /** @var list<array{level: mixed, message: string, context: array<mixed>}> */
-    public array $records = [];
-
-    public function log($level, \Stringable|string $message, array $context = []): void
-    {
-        $this->records[] = [
-            'level' => $level,
-            'message' => (string) $message,
-            'context' => $context,
-        ];
     }
 }

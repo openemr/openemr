@@ -17,67 +17,19 @@ namespace OpenEMR\Common\Logging\Audit;
 use OpenEMR\BC\ServiceContainer;
 use Psr\Log\LoggerInterface;
 
-final readonly class UnavailableAuditSink implements BatchSink
+final readonly class UnavailableAuditSink implements SinkInterface
 {
     public function __construct(
-        private AuditEventBuffer $buffer = new AuditEventBuffer(),
         private ?LoggerInterface $logger = null,
     ) {
     }
 
     public function record(Event $event): void
     {
-        $this->buffer->add($event);
-    }
-
-    public function flush(): void
-    {
         $failure = new \RuntimeException('The audit database connection could not be opened');
-        $committed = false;
-        foreach ($this->buffer->pending() as $event) {
-            if ($event->committedWrite) {
-                $committed = true;
-                break;
-            }
-        }
-        $this->reportUnwrittenCommitted($failure);
-        $this->buffer->drain();
-        if ($committed) {
+        LogTablesSink::reportUnwritten($event, $failure, $this->logger ?? ServiceContainer::getLogger());
+        if ($event->committedWrite) {
             throw $failure;
-        }
-    }
-
-    public function reportUnwrittenCommitted(\Throwable $failure): void
-    {
-        $committed = [];
-        $ordinary = [];
-        foreach ($this->buffer->pending() as $event) {
-            if ($event->committedWrite) {
-                $committed[] = $event->committedContext();
-                continue;
-            }
-            $ordinary[] = [
-                'current_datetime' => $event->current_datetime,
-                'event' => $event->event,
-                'category' => $event->category,
-                'success' => $event->success,
-            ];
-        }
-        if ($committed === [] && $ordinary === []) {
-            return;
-        }
-        $logger = $this->logger ?? ServiceContainer::getLogger();
-        if ($committed !== []) {
-            $logger->error('Committed audit events were not written', [
-                'events' => $committed,
-                'exceptionClass' => $failure::class,
-            ]);
-        }
-        if ($ordinary !== []) {
-            $logger->error('Audit events were not written', [
-                'events' => $ordinary,
-                'exceptionClass' => $failure::class,
-            ]);
         }
     }
 }

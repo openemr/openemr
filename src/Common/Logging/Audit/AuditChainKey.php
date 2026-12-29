@@ -99,6 +99,28 @@ final readonly class AuditChainKey
         }
     }
 
+    /**
+     * Provisions the key and the signed anchor of an empty chain.
+     * Returns false when an unchained ledger has no usable key.
+     *
+     * @param \Closure(string, list<string>): void $execute
+     */
+    public static function provision(string $siteDir, bool $alreadyChained, \Closure $execute): bool
+    {
+        if ($alreadyChained) {
+            return true;
+        }
+        self::provisionOpenLedger($siteDir, false);
+        try {
+            $key = self::fromSiteDirectory($siteDir, false)->value();
+        } catch (\RuntimeException) {
+            return false;
+        }
+        $execute(AuditChain::genesisAnchorStatement(), AuditChain::genesisAnchorValues($key));
+
+        return true;
+    }
+
     private static function read(string $path): ?string
     {
         if (!is_file($path)) {

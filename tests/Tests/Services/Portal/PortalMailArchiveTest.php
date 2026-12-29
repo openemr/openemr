@@ -15,7 +15,6 @@ declare(strict_types=1);
 namespace OpenEMR\Tests\Services\Portal;
 
 use OpenEMR\Common\Database\QueryUtils;
-use OpenEMR\Common\Logging\EventAuditLogger;
 use OpenEMR\Common\Session\SessionUtil;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use PHPUnit\Framework\Attributes\Test;
@@ -136,7 +135,6 @@ final class PortalMailArchiveTest extends TestCase
 
         $afterId = $this->latestAuditId();
         updatePortalMailMessageStatus(self::MAIL_CHAIN, 'Delete', self::OWNER);
-        EventAuditLogger::getInstance()->flushAuditWrites();
 
         $this->assertSame(
             'secure message soft delete by ' . self::AUDIT_USER . ' msg id: ' . self::MAIL_CHAIN .
@@ -153,7 +151,6 @@ final class PortalMailArchiveTest extends TestCase
 
         $afterId = $this->latestAuditId();
         updatePortalMailMessageStatus($messageId, 'Delete', self::OWNER);
-        EventAuditLogger::getInstance()->flushAuditWrites();
 
         $archivedRow = $this->getMessageState($messageId);
         $this->assertSame('Delete', $archivedRow['message_status']);

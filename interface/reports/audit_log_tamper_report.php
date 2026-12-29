@@ -381,16 +381,17 @@ $check_sum = isset($_GET['check_sum']);
     foreach ($chainReport['failures'] as $chainFailure) {
         $chainId = $chainFailure->id;
         $chainText = match ($chainFailure->kind) {
-            AuditChainFailure::Break => xl('Audit log') . ' ' . $chainId . ' ' . xl('does not continue the chain.'),
-            AuditChainFailure::Content => xl('Audit log') . ' ' . $chainId . ' ' . xl('does not match its stored row.'),
-            AuditChainFailure::Missing => xl('Audit log') . ' ' . $chainId . ' ' . xl('has no chain value.'),
-            AuditChainFailure::Anchor => xl('The newest audit record does not match the chain anchor. A later record may have been deleted.'),
+            AuditChainFailure::Break => sprintf(xl('Audit log %s does not continue the chain.'), $chainId),
+            AuditChainFailure::Content => sprintf(xl('Audit log %s does not match its stored row.'), $chainId),
+            AuditChainFailure::Missing => sprintf(xl('Audit log %s has no chain value.'), $chainId),
+            AuditChainFailure::Anchor => xl('The chain anchor is missing, invalid, or does not match the newest audit record. Later records may have been deleted.'),
             AuditChainFailure::Upgrade => xl('Run the database upgrade before checking the audit chain.'),
-            AuditChainFailure::Key => xl('The audit chain key is not available, so chained rows were not checked.'),
+            AuditChainFailure::Key => xl('The audit chain key is not available, so chained rows were not checked. See Documentation/audit-chain-key.md.'),
             AuditChainFailure::Omitted => xl('Further chain breaks were omitted.'),
             AuditChainFailure::Read => xl('The audit chain could not be read.'),
             AuditChainFailure::Truncated => xl('The audit chain report stopped before the end of this date range.'),
-            AuditChainFailure::Checksum => xl('Audit log') . ' ' . $chainId . ' ' . xl('was stored with a checksum and no chain link.'),
+            AuditChainFailure::Checksum => sprintf(xl('Audit records stored with a checksum and no chain link: %1$s, starting at audit log %2$s.'), $chainFailure->count, $chainId),
+            AuditChainFailure::Deferred => sprintf(xl('Audit records stored while the chain was busy and not linked yet: %1$s, starting at audit log %2$s.'), $chainFailure->count, $chainId),
         };
         if (
             in_array($chainFailure->kind, [
@@ -399,6 +400,7 @@ $check_sum = isset($_GET['check_sum']);
             AuditChainFailure::Read,
             AuditChainFailure::Truncated,
             AuditChainFailure::Checksum,
+            AuditChainFailure::Deferred,
             ], true)
         ) {
             $chainWarnings++;
@@ -410,7 +412,7 @@ $check_sum = isset($_GET['check_sum']);
 
     $chainClear = count($dispArr) === 0 && $chainWarnings === 0;
     $clearMessage = $chainReport['anchored']
-        ? xlt('The chained rows in this date range match the anchor. A dropped delete trigger or an older anchor put back is not visible here.')
+        ? xlt('The chained rows in this date range match the anchor. An older anchor saved earlier and put back is not visible here.')
         : xlt('No chained audit records exist yet.');
     if ($chainClear) {?>
      <TR class="oneresult">

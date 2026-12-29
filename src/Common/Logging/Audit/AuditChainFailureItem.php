@@ -19,6 +19,7 @@ final readonly class AuditChainFailureItem
     public function __construct(
         public AuditChainFailure $kind,
         public string $id = '',
+        public int $count = 0,
     ) {
     }
 }

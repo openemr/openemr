@@ -14,7 +14,7 @@ declare(strict_types=1);
 
 namespace OpenEMR\Common\Logging\Audit;
 
-readonly class MultiSink implements BatchSink
+readonly class MultiSink implements SinkInterface
 {
     /**
      * @param SinkInterface[] $sinks
@@ -26,50 +26,25 @@ readonly class MultiSink implements BatchSink
 
     public function record(Event $event): void
     {
+        if (!$event->committedWrite) {
+            foreach ($this->sinks as $sink) {
+                $sink->record($event);
+            }
+
+            return;
+        }
+
+        // Every sink gets a committed write before the failure is raised.
         $committedFailure = null;
         foreach ($this->sinks as $sink) {
-            if (!$sink instanceof BatchSink) {
-                continue;
-            }
-            $sink->record($event);
             try {
-                $sink->flush();
+                $sink->record($event);
             } catch (\RuntimeException $failure) {
-                $sink->reportUnwrittenCommitted($failure);
-                if ($event->committedWrite) {
-                    $committedFailure ??= $failure;
-                }
+                $committedFailure ??= $failure;
             }
-        }
-        foreach ($this->sinks as $sink) {
-            if ($sink instanceof BatchSink) {
-                continue;
-            }
-            $sink->record($event);
         }
         if ($committedFailure !== null) {
             throw $committedFailure;
-        }
-    }
-
-    public function flush(): void
-    {
-        foreach ($this->sinks as $sink) {
-            if ($sink instanceof BatchSink) {
-                $sink->flush();
-            }
-        }
-    }
-
-    /**
-     * Forwards a failed flush to each sink.
-     */
-    public function reportUnwrittenCommitted(\Throwable $failure): void
-    {
-        foreach ($this->sinks as $sink) {
-            if ($sink instanceof BatchSink) {
-                $sink->reportUnwrittenCommitted($failure);
-            }
         }
     }
 }

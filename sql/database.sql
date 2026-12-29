@@ -12950,7 +12950,7 @@ CREATE TABLE `log_comment_encrypt` (
   `encrypt` enum('Yes','No') NOT NULL DEFAULT 'No',
   `checksum` longtext,
   `checksum_api` longtext,
-  `version` tinyint(4) NOT NULL DEFAULT '0' COMMENT '0 for mycrypt, 1 for openssl, 4 row checksum, 5 chained checksum, 6 checksum stored without a chain link',
+  `version` tinyint(4) NOT NULL DEFAULT '0' COMMENT '0 for mycrypt, 1 for openssl, 4 row checksum, 5 chained checksum, 6 checksum stored without a chain link, 7 sealed row waiting to be linked',
   `chain` char(128) DEFAULT NULL COMMENT 'HMAC of the previous chain, this log id, and the row checksum',
   PRIMARY KEY (`id`),
   KEY `log_id` (`log_id`)
@@ -12965,6 +12965,7 @@ CREATE TABLE `log_chain_anchor` (
   `id` tinyint(3) NOT NULL COMMENT 'Always 1. This table has one row',
   `log_id` bigint(20) NOT NULL DEFAULT 0 COMMENT 'log.id of the newest chained audit row',
   `chain` char(128) NOT NULL COMMENT 'Chain value stored on that audit row',
+  `mac` char(128) NOT NULL DEFAULT '' COMMENT 'HMAC of the log id and chain value, so the anchor cannot be moved without the key',
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB COMMENT='Newest link in the audit checksum chain';
 

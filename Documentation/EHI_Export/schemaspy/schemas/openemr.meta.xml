@@ -2828,6 +2828,7 @@
                 <foreignKey table="log" column="id" />
             </column>
             <column name="chain" comments="Chain value stored on that audit row"/>
+            <column name="mac" comments="HMAC of the log id and chain value, so the anchor cannot be moved without the key"/>
         </table>
         <table name="log_comment_encrypt" comments="Checksum and chain link stored beside an audit log row">
             <column name="log_id" comments="The audit log row this checksum belongs to">

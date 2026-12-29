@@ -140,23 +140,8 @@ class EventAuditLogger implements AuditLoggerInterface
         }
         // IMPORTANT: this connection must be separate from the main application
         // connection. See notes in LogTablesSink and BreakglassChecker.
-        // A database that is refusing connections must not replace the page.
-        try {
-            $auditConn = DatabaseConnectionFactory::createDbal($opts, false);
-            $auditConn->getNativeConnection();
-        } catch (\Doctrine\DBAL\Exception $failure) {
-            ServiceContainer::getLogger()->error('The audit database connection could not be opened', [
-                'exception' => $failure,
-            ]);
-
-            $logger = self::loggerWithoutAuditDatabase();
-            // self is not static when a subclass builds the logger.
-            if (!$logger instanceof static) {
-                throw new \LogicException('The audit logger could not be built');
-            }
-
-            return $logger;
-        }
+        // The connection opens on first use. A refused connection is handled by the sink.
+        $auditConn = DatabaseConnectionFactory::createDbal($opts, false);
 
         // The experimental CLI container does not load site globals. Read the
         // selected site's audit settings before the singleton captures them.
@@ -225,6 +210,8 @@ class EventAuditLogger implements AuditLoggerInterface
     /** @var ?positive-int */
     private ?int $requestPatientId = null;
 
+    private bool $breakglassUnavailable = false;
+
     /**
      * Attribute this request's patient-record SQL events to $pid instead of
      * the session's open chart. Entry points that act on a patient other than
@@ -238,9 +225,6 @@ class EventAuditLogger implements AuditLoggerInterface
     {
         if ($pid !== null && $pid < 1) {
             throw new \InvalidArgumentException('Patient id must be positive');
-        }
-        if ($pid === $this->requestPatientId) {
-            return;
         }
         $this->requestPatientId = $pid;
     }
@@ -260,7 +244,7 @@ class EventAuditLogger implements AuditLoggerInterface
         // except uncategorized reads above (this has been preserved across
         // refactors, not entirely clear if this was the originally intended
         // behavior)
-        if ($this->config->forceBreakglass && $this->breakglassChecker->isBreakglassUser($user)) {
+        if ($this->config->forceBreakglass && $this->isBreakglassUser($user)) {
             return true;
         }
 
@@ -808,6 +792,17 @@ class EventAuditLogger implements AuditLoggerInterface
 
 
     /**
+     * Quote a bound value for the audit comment. A value with no string form shows its type.
+     */
+    private static function quoteBind(mixed $value): string
+    {
+        $text = is_scalar($value) || $value === null || $value instanceof \Stringable
+            ? (string) $value
+            : get_debug_type($value);
+        return "'" . $text . "'";
+    }
+
+    /**
      * The patient set for this request, else the session's open chart, else 0.
      */
     private function patientRecordPatientId(): int
@@ -957,6 +952,8 @@ class EventAuditLogger implements AuditLoggerInterface
                 throw $failure;
             }
         }
+
+        return (new Audit\UnavailableBreakglassChecker())->isBreakglassUser($user);
     }
 
     /**
@@ -1346,16 +1343,5 @@ class EventAuditLogger implements AuditLoggerInterface
         }
 
         return $event;
-    }
-
-    /**
-     * Quote a bound value for the audit comment. A value with no string form shows its type.
-     */
-    private static function quoteBind(mixed $value): string
-    {
-        $bindText = is_scalar($value) || $value === null || $value instanceof \Stringable
-            ? (string) $value
-            : get_debug_type($value);
-        return "'" . $bindText . "'";
     }
 }

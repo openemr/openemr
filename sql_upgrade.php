@@ -670,12 +670,13 @@ header('Content-type: text/html; charset=utf-8');
                             );
                             $siteDir = $GLOBALS['OE_SITE_DIR'] ?? '';
                             $site = is_string($siteDir) ? $siteDir : '';
-                            \OpenEMR\Common\Logging\Audit\AuditChainKey::provisionOpenLedger(
+                            $keyReady = \OpenEMR\Common\Logging\Audit\AuditChainKey::provision(
                                 $site,
                                 is_array($chainedRow),
+                                static function (string $sql, array $values): void {
+                                    \OpenEMR\Common\Database\QueryUtils::sqlStatementThrowException($sql, $values, true);
+                                },
                             );
-                            $keyReady = is_array($chainedRow)
-                                || \OpenEMR\Common\Logging\Audit\AuditChainKey::stored($site);
                         } catch (\OpenEMR\Common\Database\SqlQueryException) {
                             $keyReady = false;
                         }

@@ -26,4 +26,5 @@ enum AuditChainFailure: string
     case Read = 'read';
     case Truncated = 'truncated';
     case Checksum = 'checksum';
+    case Deferred = 'deferred';
 }

@@ -44,6 +44,52 @@ final class AuditChain
     }
 
     /**
+     * The keyed value stored beside the anchor. Someone who can write to
+     * the database but has no key cannot point the anchor at an older row.
+     */
+    public static function anchorMac(string $logId, string $chain, string $key): string
+    {
+        return hash_hmac('sha3-512', 'anchor|' . $logId . '|' . $chain, $key);
+    }
+
+    public static function anchorIsValid(string $logId, string $chain, string $mac, string $key): bool
+    {
+        return $chain !== '' && hash_equals(self::anchorMac($logId, $chain, $key), $mac);
+    }
+
+    /**
+     * The keyed seal on a row stored while the chain was busy. It proves
+     * the row came from the application, so the next chained write can
+     * link it.
+     */
+    public static function deferredSeal(string $logId, string $checksum, string $key, string $checksumApi = ''): string
+    {
+        return hash_hmac('sha3-512', 'deferred|' . $logId . '|' . $checksum . '|' . $checksumApi, $key);
+    }
+
+    /**
+     * Stores the signed anchor of an empty chain. An existing anchor is kept.
+     */
+    public static function genesisAnchorStatement(): string
+    {
+        return <<<'SQL'
+            INSERT INTO log_chain_anchor (id, log_id, chain, mac)
+            VALUES (1, 0, ?, ?)
+            ON DUPLICATE KEY UPDATE id = id
+            SQL;
+    }
+
+    /**
+     * @return list<string>
+     */
+    public static function genesisAnchorValues(string $key): array
+    {
+        $genesis = self::genesis();
+
+        return [$genesis, self::anchorMac('0', $genesis, $key)];
+    }
+
+    /**
      * Checksum of one log or api_log row.
      *
      * Version 5 rows separate each field with a length prefix, so shifting

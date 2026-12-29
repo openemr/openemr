@@ -52,7 +52,7 @@ readonly class Event
     }
 
     /**
-     * Non-PHI metadata logged when a committed audit write cannot be stored.
+     * Non-PHI metadata logged when an audit event cannot be stored.
      *
      * @return array{
      *   current_datetime: string,

@@ -26,11 +26,266 @@ final class AuditChainReader
 {
     private const int BATCH = 500;
 
-    private const string ROW_COLUMNS = 'c.log_id, c.checksum, c.checksum_api, c.chain'
-        . ', l.date, l.event, l.category, l.user, l.groupname, l.comments, l.user_notes'
-        . ', l.patient_id, l.success, l.crt_user, l.log_from, l.menu_item_id, l.ccda_doc_id'
-        . ', a.log_id AS api_log_id, a.user_id, a.client_id, a.patient_id AS api_patient_id'
-        . ', a.ip_address, a.method, a.request, a.request_url, a.request_body, a.response, a.created_time';
+    private const string SPAN_SQL = <<<'SQL'
+        SELECT
+            MIN(c.log_id) AS min_id,
+            MAX(c.log_id) AS max_id
+        FROM log_comment_encrypt c
+        INNER JOIN log l ON l.id = c.log_id
+        WHERE
+            (
+                c.version = 5
+                OR (c.chain IS NOT NULL AND c.chain != '' AND c.version <> 7)
+            )
+            AND ((l.date >= ? AND l.date <= ?) OR l.date IS NULL)
+        SQL;
+
+    private const string EARLIER_SQL = <<<'SQL'
+        SELECT c.chain FROM log_comment_encrypt c
+        INNER JOIN log l ON l.id = c.log_id
+        WHERE
+            c.chain IS NOT NULL AND c.chain != '' AND c.version <> 7
+            AND c.log_id < ?
+        ORDER BY c.log_id DESC LIMIT 1
+        SQL;
+
+    private const string WALK_SQL = <<<'SQL'
+        SELECT
+            c.log_id,
+            c.checksum,
+            c.checksum_api,
+            c.chain,
+            l.date,
+            l.event,
+            l.category,
+            l.user,
+            l.groupname,
+            l.comments,
+            l.user_notes,
+            l.patient_id,
+            l.success,
+            l.crt_user,
+            l.log_from,
+            l.menu_item_id,
+            l.ccda_doc_id,
+            a.log_id AS api_log_id,
+            a.user_id,
+            a.client_id,
+            a.patient_id AS api_patient_id,
+            a.ip_address,
+            a.method,
+            a.request,
+            a.request_url,
+            a.request_body,
+            a.response,
+            a.created_time
+        FROM log_comment_encrypt c
+        INNER JOIN log l ON l.id = c.log_id
+        LEFT JOIN api_log a ON a.log_id = c.log_id
+        WHERE
+            c.chain IS NOT NULL AND c.chain != '' AND c.version <> 7
+            AND c.log_id >= ? AND c.log_id <= ?
+        ORDER BY c.log_id ASC LIMIT 500
+        SQL;
+
+    private const string NEXT_SQL = <<<'SQL'
+        SELECT
+            c.log_id,
+            c.checksum,
+            c.checksum_api,
+            c.chain,
+            l.date,
+            l.event,
+            l.category,
+            l.user,
+            l.groupname,
+            l.comments,
+            l.user_notes,
+            l.patient_id,
+            l.success,
+            l.crt_user,
+            l.log_from,
+            l.menu_item_id,
+            l.ccda_doc_id,
+            a.log_id AS api_log_id,
+            a.user_id,
+            a.client_id,
+            a.patient_id AS api_patient_id,
+            a.ip_address,
+            a.method,
+            a.request,
+            a.request_url,
+            a.request_body,
+            a.response,
+            a.created_time
+        FROM log_comment_encrypt c
+        INNER JOIN log l ON l.id = c.log_id
+        LEFT JOIN api_log a ON a.log_id = c.log_id
+        WHERE c.chain IS NOT NULL AND c.chain != '' AND c.version <> 7 AND c.log_id > ?
+        ORDER BY c.log_id ASC LIMIT 1
+        SQL;
+
+    private const string BEFORE_SQL = <<<'SQL'
+        SELECT
+            c.log_id,
+            c.checksum,
+            c.checksum_api,
+            c.chain,
+            l.date,
+            l.event,
+            l.category,
+            l.user,
+            l.groupname,
+            l.comments,
+            l.user_notes,
+            l.patient_id,
+            l.success,
+            l.crt_user,
+            l.log_from,
+            l.menu_item_id,
+            l.ccda_doc_id,
+            a.log_id AS api_log_id,
+            a.user_id,
+            a.client_id,
+            a.patient_id AS api_patient_id,
+            a.ip_address,
+            a.method,
+            a.request,
+            a.request_url,
+            a.request_body,
+            a.response,
+            a.created_time
+        FROM log_comment_encrypt c
+        INNER JOIN log l ON l.id = c.log_id
+        LEFT JOIN api_log a ON a.log_id = c.log_id
+        WHERE c.chain IS NOT NULL AND c.chain != '' AND c.version <> 7 AND l.date < ?
+        ORDER BY c.log_id DESC LIMIT 1
+        SQL;
+
+    private const string AFTER_SQL = <<<'SQL'
+        SELECT
+            c.log_id,
+            c.checksum,
+            c.checksum_api,
+            c.chain,
+            l.date,
+            l.event,
+            l.category,
+            l.user,
+            l.groupname,
+            l.comments,
+            l.user_notes,
+            l.patient_id,
+            l.success,
+            l.crt_user,
+            l.log_from,
+            l.menu_item_id,
+            l.ccda_doc_id,
+            a.log_id AS api_log_id,
+            a.user_id,
+            a.client_id,
+            a.patient_id AS api_patient_id,
+            a.ip_address,
+            a.method,
+            a.request,
+            a.request_url,
+            a.request_body,
+            a.response,
+            a.created_time
+        FROM log_comment_encrypt c
+        INNER JOIN log l ON l.id = c.log_id
+        LEFT JOIN api_log a ON a.log_id = c.log_id
+        WHERE c.chain IS NOT NULL AND c.chain != '' AND c.version <> 7 AND l.date > ?
+        ORDER BY c.log_id ASC LIMIT 1
+        SQL;
+
+    private const string UNLINKED_SQL = <<<'SQL'
+        SELECT
+            MIN(l.id) AS log_id,
+            COUNT(*) AS total
+        FROM log l
+        INNER JOIN log_comment_encrypt c ON c.log_id = l.id
+        WHERE
+            c.version = 6 AND (c.chain IS NULL OR c.chain = '')
+            AND ((l.date >= ? AND l.date <= ?) OR l.date IS NULL)
+        SQL;
+
+    private const string DEFERRED_SQL = <<<'SQL'
+        SELECT
+            c.log_id,
+            c.checksum,
+            c.checksum_api,
+            c.chain,
+            l.date,
+            l.event,
+            l.category,
+            l.user,
+            l.groupname,
+            l.comments,
+            l.user_notes,
+            l.patient_id,
+            l.success,
+            l.crt_user,
+            l.log_from,
+            l.menu_item_id,
+            l.ccda_doc_id,
+            a.log_id AS api_log_id,
+            a.user_id,
+            a.client_id,
+            a.patient_id AS api_patient_id,
+            a.ip_address,
+            a.method,
+            a.request,
+            a.request_url,
+            a.request_body,
+            a.response,
+            a.created_time
+        FROM log_comment_encrypt c
+        INNER JOIN log l ON l.id = c.log_id
+        LEFT JOIN api_log a ON a.log_id = c.log_id
+        WHERE
+            c.version = 7
+            AND ((l.date >= ? AND l.date <= ?) OR l.date IS NULL)
+            AND c.log_id > ?
+        ORDER BY c.log_id ASC LIMIT 500
+        SQL;
+
+    private const string NEWER_SQL = <<<'SQL'
+        SELECT log_id FROM log_comment_encrypt
+        WHERE (
+            (chain IS NOT NULL AND chain <> '' AND version <> 7)
+            OR (version = 5 AND (chain IS NULL OR chain = ''))
+        )
+        AND log_id > ? LIMIT 1
+        SQL;
+
+    private const string FIRST_SQL = <<<'SQL'
+        SELECT MIN(log_id) AS min_id FROM log_comment_encrypt
+        WHERE
+            (chain IS NOT NULL AND chain <> '' AND version <> 7)
+            OR (version = 5 AND (chain IS NULL OR chain = ''))
+        SQL;
+
+    private const string GAP_SQL = <<<'SQL'
+        SELECT l.id AS log_id FROM log l
+        LEFT JOIN log_comment_encrypt c ON c.log_id = l.id
+        WHERE
+            ((l.date >= ? AND l.date <= ?) OR l.date IS NULL)
+            AND (
+                (c.version = 5 AND (c.chain IS NULL OR c.chain = ''))
+                OR (
+                    l.id >= ?
+                    AND (
+                        c.log_id IS NULL
+                        OR (
+                            (c.chain IS NULL OR c.chain = '')
+                            AND (c.version IS NULL OR c.version <> 6)
+                        )
+                    )
+                )
+            )
+        ORDER BY l.id ASC LIMIT 21
+        SQL;
 
     /**
      * @return list<AuditChainFailureItem>
@@ -180,104 +435,59 @@ final class AuditChainReader
      */
     private static function check(AuditChainRows $rows, string $start, string $end, string $key): array
     {
-        $bounds = [$start, $end];
         // The date window picks the first and last log id to report. The walk
         // then includes every link between those ids. A row whose date falls
         // outside the window can still sit between them, and dropping it
         // would look like a break in the chain. A chain row whose version
         // was lowered still belongs in that window. Rows from before the
         // chain have no chain value, so they stay out.
-        $span = $rows->one(
-            'SELECT MIN(c.log_id) AS min_id, MAX(c.log_id) AS max_id'
-            . ' FROM log_comment_encrypt c'
-            . ' INNER JOIN log l ON l.id = c.log_id'
-            . " WHERE (c.version = 5 OR (c.chain IS NOT NULL AND c.chain <> ''))"
-            . ' AND ((l.date >= ? AND l.date <= ?) OR l.date IS NULL)',
-            $bounds,
-        );
+        $span = $rows->one(self::SPAN_SQL, [$start, $end]);
 
-        $previous = AuditChain::genesis();
         $minId = self::scalar(is_array($span) ? ($span['min_id'] ?? null) : null);
         $maxId = self::scalar(is_array($span) ? ($span['max_id'] ?? null) : null);
-        $checker = new AuditChainChecker($previous, $key);
-        $walkFinished = true;
         if ($minId !== '' && $maxId !== '') {
-            $earlier = $rows->one(
-                'SELECT c.chain FROM log_comment_encrypt c'
-                . ' INNER JOIN log l ON l.id = c.log_id'
-                . " WHERE c.chain IS NOT NULL AND c.chain != ''"
-                . ' AND c.log_id < ?'
-                . ' ORDER BY c.log_id DESC LIMIT 1',
-                [$minId],
-            );
-            $earlierChain = is_array($earlier) ? ($earlier['chain'] ?? null) : null;
-            if (is_string($earlierChain) && $earlierChain !== '') {
-                $checker = new AuditChainChecker($earlierChain, $key);
-            }
-
+            $checker = new AuditChainChecker(self::chainBefore($rows, $minId), $key);
             $walkFinished = self::walkWindow($rows, $checker, $minId, $maxId);
             if ($walkFinished) {
-                $next = $rows->one(
-                    'SELECT ' . self::ROW_COLUMNS
-                    . ' FROM log_comment_encrypt c'
-                    . ' INNER JOIN log l ON l.id = c.log_id'
-                    . ' LEFT JOIN api_log a ON a.log_id = c.log_id'
-                    . " WHERE c.chain IS NOT NULL AND c.chain != '' AND c.log_id > ?"
-                    . ' ORDER BY c.log_id ASC LIMIT 1',
-                    [$maxId],
-                );
-                if (is_array($next)) {
-                    self::addRow($checker, $next);
-                }
+                self::verifyNextChainedRow($rows, $checker, $maxId);
             }
         } else {
             [$checker, $walkFinished] = self::linkAcrossEmptyWindow($rows, $start, $end, $key);
         }
 
         self::noteUnchainedRows($rows, $checker, $start, $end);
+        $deferred = self::checkDeferredRows($rows, $checker, $start, $end);
 
         $failures = $checker->failures();
-        foreach (
-            $rows->many(
-                'SELECT l.id AS log_id FROM log l'
-                . ' INNER JOIN log_comment_encrypt c ON c.log_id = l.id'
-                . " WHERE c.version = 6 AND (c.chain IS NULL OR c.chain = '')"
-                . ' AND ((l.date >= ? AND l.date <= ?) OR l.date IS NULL)'
-                . ' ORDER BY l.id ASC LIMIT 1',
-                [$start, $end],
-            ) as $checksum
-        ) {
-            $failures[] = new AuditChainFailureItem(
-                AuditChainFailure::Checksum,
-                self::scalar($checksum['log_id'] ?? null),
-            );
+        if ($deferred !== null) {
+            $failures[] = $deferred;
         }
-        $anchor = $rows->one(
-            'SELECT log_id, chain FROM log_chain_anchor WHERE id = 1',
-            [],
-        );
-        $linked = $rows->one(
-            "SELECT log_id FROM log_comment_encrypt"
-            . " WHERE (chain IS NOT NULL AND chain <> '')"
-            . " OR (version = 5 AND (chain IS NULL OR chain = '')) LIMIT 1",
-            [],
-        );
-        $ledgerHasLink = is_array($linked);
+        $unlinked = $rows->one(self::UNLINKED_SQL, [$start, $end]);
+        $unlinkedId = self::scalar(is_array($unlinked) ? ($unlinked['log_id'] ?? null) : null);
+        if ($unlinkedId !== '') {
+            $total = self::scalar(is_array($unlinked) ? ($unlinked['total'] ?? null) : null);
+            $failures[] = new AuditChainFailureItem(AuditChainFailure::Checksum, $unlinkedId, max(1, (int) $total));
+        }
+
+        // The key and a signed anchor are created together, so a key
+        // without a valid anchor is always a finding.
+        $broken = [
+            'failures' => [...$failures, new AuditChainFailureItem(AuditChainFailure::Anchor)],
+            'anchored' => false,
+        ];
+        $anchor = $rows->one('SELECT log_id, chain, mac FROM log_chain_anchor WHERE id = 1', []);
         if (!is_array($anchor)) {
-            if ($ledgerHasLink) {
-                $failures[] = new AuditChainFailureItem(AuditChainFailure::Anchor);
-            }
-
-            return ['failures' => $failures, 'anchored' => false];
+            return $broken;
         }
-
         $anchorLogId = self::scalar($anchor['log_id'] ?? null);
-        $anchorChain = $anchor['chain'] ?? null;
-        if ($anchorLogId === '' || $anchorLogId === '0' || !is_string($anchorChain)) {
-            if ($ledgerHasLink) {
-                $failures[] = new AuditChainFailureItem(AuditChainFailure::Anchor);
-            }
-
+        $anchorChain = self::scalar($anchor['chain'] ?? null);
+        if (!AuditChain::anchorIsValid($anchorLogId, $anchorChain, self::scalar($anchor['mac'] ?? null), $key)) {
+            return $broken;
+        }
+        if (is_array($rows->one(self::NEWER_SQL, [$anchorLogId]))) {
+            return $broken;
+        }
+        if ($anchorLogId === '0') {
             return ['failures' => $failures, 'anchored' => false];
         }
 
@@ -286,23 +496,11 @@ final class AuditChainReader
             [$anchorLogId],
         );
         $storedChain = is_array($stored) ? ($stored['chain'] ?? null) : null;
-        $anchorDeleted = AuditChainChecker::anchorDeleted($anchorLogId, $anchorChain, is_string($storedChain) ? $storedChain : null);
-        if ($anchorDeleted) {
-            $failures[] = new AuditChainFailureItem(AuditChainFailure::Anchor);
-        }
-        $newer = $rows->one(
-            "SELECT log_id FROM log_comment_encrypt"
-            . " WHERE ((chain IS NOT NULL AND chain <> '')"
-            . " OR (version = 5 AND (chain IS NULL OR chain = '')))"
-            . " AND log_id > ? LIMIT 1",
-            [$anchorLogId],
-        );
-        $hasNewer = is_array($newer);
-        if ($hasNewer) {
-            $failures[] = new AuditChainFailureItem(AuditChainFailure::Anchor);
+        if (AuditChainChecker::anchorDeleted($anchorLogId, $anchorChain, is_string($storedChain) ? $storedChain : null)) {
+            return $broken;
         }
 
-        return ['failures' => $failures, 'anchored' => $walkFinished && !$anchorDeleted && !$hasNewer];
+        return ['failures' => $failures, 'anchored' => $walkFinished];
     }
 
     /**
@@ -314,21 +512,10 @@ final class AuditChainReader
     private static function walkWindow(AuditChainRows $rows, AuditChainChecker $checker, string $minId, string $maxId): bool
     {
         $cursor = $minId;
-        $first = true;
         $guard = 0;
         while ($guard < 100000) {
             $guard++;
-            $comparison = $first ? 'c.log_id >= ?' : 'c.log_id > ?';
-            $batch = $rows->many(
-                'SELECT ' . self::ROW_COLUMNS
-                . ' FROM log_comment_encrypt c'
-                . ' INNER JOIN log l ON l.id = c.log_id'
-                . ' LEFT JOIN api_log a ON a.log_id = c.log_id'
-                . " WHERE c.chain IS NOT NULL AND c.chain != ''"
-                . ' AND ' . $comparison . ' AND c.log_id <= ?'
-                . ' ORDER BY c.log_id ASC LIMIT ' . self::BATCH,
-                [$cursor, $maxId],
-            );
+            $batch = $rows->many(self::WALK_SQL, [$cursor, $maxId]);
             if ($batch === []) {
                 return true;
             }
@@ -340,7 +527,6 @@ final class AuditChainReader
                     $last = $id;
                 }
             }
-            $first = false;
             if ($last === $maxId || count($batch) < self::BATCH) {
                 return true;
             }
@@ -348,7 +534,7 @@ final class AuditChainReader
                 $checker->unfinished();
                 return false;
             }
-            $cursor = $last;
+            $cursor = (string) ((int) $last + 1);
         }
 
         $checker->unfinished();
@@ -365,24 +551,8 @@ final class AuditChainReader
      */
     private static function linkAcrossEmptyWindow(AuditChainRows $rows, string $start, string $end, string $key): array
     {
-        $before = $rows->one(
-            'SELECT ' . self::ROW_COLUMNS
-            . ' FROM log_comment_encrypt c'
-            . ' INNER JOIN log l ON l.id = c.log_id'
-            . ' LEFT JOIN api_log a ON a.log_id = c.log_id'
-            . " WHERE c.chain IS NOT NULL AND c.chain != '' AND l.date < ?"
-            . ' ORDER BY c.log_id DESC LIMIT 1',
-            [$start],
-        );
-        $after = $rows->one(
-            'SELECT ' . self::ROW_COLUMNS
-            . ' FROM log_comment_encrypt c'
-            . ' INNER JOIN log l ON l.id = c.log_id'
-            . ' LEFT JOIN api_log a ON a.log_id = c.log_id'
-            . " WHERE c.chain IS NOT NULL AND c.chain != '' AND l.date > ?"
-            . ' ORDER BY c.log_id ASC LIMIT 1',
-            [$end],
-        );
+        $before = $rows->one(self::BEFORE_SQL, [$start]);
+        $after = $rows->one(self::AFTER_SQL, [$end]);
         $beforeId = is_array($before) ? self::scalar($before['log_id'] ?? null) : '';
         $afterId = is_array($after) ? self::scalar($after['log_id'] ?? null) : '';
         if ($beforeId !== '' && $afterId !== '') {
@@ -426,15 +596,7 @@ final class AuditChainReader
      */
     private static function verifyNextChainedRow(AuditChainRows $rows, AuditChainChecker $checker, string $afterLogId): void
     {
-        $next = $rows->one(
-            'SELECT ' . self::ROW_COLUMNS
-            . ' FROM log_comment_encrypt c'
-            . ' INNER JOIN log l ON l.id = c.log_id'
-            . ' LEFT JOIN api_log a ON a.log_id = c.log_id'
-            . " WHERE c.chain IS NOT NULL AND c.chain != '' AND c.log_id > ?"
-            . ' ORDER BY c.log_id ASC LIMIT 1',
-            [$afterLogId],
-        );
+        $next = $rows->one(self::NEXT_SQL, [$afterLogId]);
         if (is_array($next)) {
             self::addRow($checker, $next);
         }
@@ -447,44 +609,49 @@ final class AuditChainReader
      */
     private static function noteUnchainedRows(AuditChainRows $rows, AuditChainChecker $checker, string $start, string $end): void
     {
-        $limit = $checker->remaining();
-        if ($limit < 1) {
-            return;
-        }
-        $first = $rows->one(
-            "SELECT MIN(log_id) AS min_id FROM log_comment_encrypt"
-            . " WHERE (chain IS NOT NULL AND chain <> '')"
-            . " OR (version = 5 AND (chain IS NULL OR chain = ''))",
-            [],
-        );
+        $first = $rows->one(self::FIRST_SQL, []);
         $firstId = self::scalar(is_array($first) ? ($first['min_id'] ?? null) : null);
-        $afterFirstLink = $firstId === ''
-            ? '1 = 0'
-            : "l.id >= ? AND (c.log_id IS NULL OR ((c.chain IS NULL OR c.chain = '') AND (c.version IS NULL OR c.version <> 6)))";
-        $params = $firstId === '' ? [$start, $end] : [$start, $end, $firstId];
-        $gaps = $rows->many(
-            'SELECT l.id AS log_id FROM log l'
-            . ' LEFT JOIN log_comment_encrypt c ON c.log_id = l.id'
-            . ' WHERE ((l.date >= ? AND l.date <= ?) OR l.date IS NULL)'
-            . " AND ((c.version = 5 AND (c.chain IS NULL OR c.chain = '')) OR (" . $afterFirstLink . "))"
-            . ' ORDER BY l.id ASC LIMIT ' . $limit,
-            $params,
-        );
+        // With no link at all, only version 5 rows can be gaps.
+        $gaps = $rows->many(self::GAP_SQL, [$start, $end, $firstId === '' ? null : $firstId]);
         foreach ($gaps as $gap) {
             $checker->add(self::scalar($gap['log_id'] ?? null), '', null);
         }
     }
 
+    /**
+     * Rows stored while the chain was busy and not linked yet. Each seal
+     * and its content are checked, and the rows are counted together.
+     */
+    private static function checkDeferredRows(AuditChainRows $rows, AuditChainChecker $checker, string $start, string $end): ?AuditChainFailureItem
+    {
+        $cursor = '-1';
+        $firstId = '';
+        $count = 0;
+        do {
+            $batch = $rows->many(self::DEFERRED_SQL, [$start, $end, $cursor]);
+            foreach ($batch as $row) {
+                $logId = self::scalar(self::column($row, 'log_id'));
+                if ($count === 0) {
+                    $firstId = $logId;
+                }
+                $count++;
+                self::checkContent($checker, $row, $logId);
+                $checker->checkDeferred(
+                    $logId,
+                    self::scalar(self::column($row, 'checksum')),
+                    self::scalar(self::column($row, 'chain')),
+                    self::scalar(self::column($row, 'checksum_api')),
+                );
+                $cursor = $logId;
+            }
+        } while (count($batch) === self::BATCH);
+
+        return $count === 0 ? null : new AuditChainFailureItem(AuditChainFailure::Deferred, $firstId, $count);
+    }
+
     private static function chainBefore(AuditChainRows $rows, string $logId): string
     {
-        $earlier = $rows->one(
-            'SELECT c.chain FROM log_comment_encrypt c'
-            . ' INNER JOIN log l ON l.id = c.log_id'
-            . " WHERE c.chain IS NOT NULL AND c.chain != ''"
-            . ' AND c.log_id < ?'
-            . ' ORDER BY c.log_id DESC LIMIT 1',
-            [$logId],
-        );
+        $earlier = $rows->one(self::EARLIER_SQL, [$logId]);
         $earlierChain = is_array($earlier) ? ($earlier['chain'] ?? null) : null;
         if (is_string($earlierChain) && $earlierChain !== '') {
             return $earlierChain;
@@ -523,19 +690,29 @@ final class AuditChainReader
         $checksumApi = self::column($row, 'checksum_api');
         $logId = self::scalar(self::column($row, 'log_id'));
         $stored = is_string($checksum) ? $checksum : '';
-        if ($stored !== '' && !AuditChain::acceptsStored($stored, self::logValues($row))) {
-            $checker->rejectContent($logId);
-        }
         $storedApi = is_string($checksumApi) ? $checksumApi : '';
-        if ($storedApi !== '' && !AuditChain::acceptsStored($storedApi, self::apiValues($row))) {
-            $checker->rejectContent($logId);
-        }
+        self::checkContent($checker, $row, $logId);
         $checker->add(
             $logId,
             $stored,
             is_string($chain) ? $chain : null,
             $storedApi,
         );
+    }
+
+    /**
+     * @param array<mixed> $row
+     */
+    private static function checkContent(AuditChainChecker $checker, array $row, string $logId): void
+    {
+        $stored = self::scalar(self::column($row, 'checksum'));
+        if ($stored !== '' && !AuditChain::acceptsStored($stored, self::logValues($row))) {
+            $checker->rejectContent($logId);
+        }
+        $storedApi = self::scalar(self::column($row, 'checksum_api'));
+        if ($storedApi !== '' && !AuditChain::acceptsStored($storedApi, self::apiValues($row))) {
+            $checker->rejectContent($logId);
+        }
     }
 
     /**

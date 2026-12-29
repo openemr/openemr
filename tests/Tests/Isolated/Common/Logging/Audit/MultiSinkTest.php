@@ -21,7 +21,7 @@ use PHPUnit\Framework\TestCase;
 
 final class MultiSinkTest extends TestCase
 {
-    private function createEvent(): Event
+    private function createEvent(bool $committedWrite = false): Event
     {
         return new Event(
             current_datetime: '2026-06-26 12:00:00',
@@ -37,6 +37,7 @@ final class MultiSinkTest extends TestCase
             menuItemId: null,
             ccdaDocId: null,
             api: null,
+            committedWrite: $committedWrite,
         );
     }
 
@@ -130,19 +131,17 @@ final class MultiSinkTest extends TestCase
         $multiSink->record($event);
     }
 
-    public function testBatchSinkFlushFailureStillDeliversToExternalSink(): void
+    public function testFailedCommittedWriteStillReachesTheNextSink(): void
     {
-        $event = $this->createEvent();
+        $event = $this->createEvent(true);
 
-        $batchSink = $this->createMock(\OpenEMR\Common\Logging\Audit\BatchSink::class);
-        $batchSink->expects($this->once())->method('record')->with($event);
-        $batchSink->expects($this->once())->method('flush')->willThrowException(new \RuntimeException('db down'));
-        $batchSink->expects($this->once())->method('reportUnwrittenCommitted');
+        $failing = $this->createStub(SinkInterface::class);
+        $failing->method('record')->willThrowException(new \RuntimeException('db down'));
 
         $atnaSink = $this->createMock(SinkInterface::class);
         $atnaSink->expects($this->once())->method('record')->with($event);
 
-        $multiSink = new MultiSink([$batchSink, $atnaSink]);
-        $multiSink->record($event);
+        $this->expectExceptionMessage('db down');
+        (new MultiSink([$failing, $atnaSink]))->record($event);
     }
 }

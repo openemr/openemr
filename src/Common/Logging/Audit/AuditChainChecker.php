@@ -53,6 +53,16 @@ final class AuditChainChecker
     }
 
     /**
+     * A row stored while the chain was busy, not linked yet.
+     */
+    public function checkDeferred(string $logId, string $checksum, string $seal, string $checksumApi = ''): void
+    {
+        if (!hash_equals(AuditChain::deferredSeal($logId, $checksum, $this->key, $checksumApi), $seal)) {
+            $this->note(AuditChainFailure::Break, $logId);
+        }
+    }
+
+    /**
      * The walk stopped before the last chained row in the window.
      */
     public function unfinished(): void
