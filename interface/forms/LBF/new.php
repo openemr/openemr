@@ -369,7 +369,7 @@ if (
         "edit_options != 'H' AND edit_options NOT LIKE '%0%' " .
         "ORDER BY group_id, seq", [$formname]);
     require_once($srcdir . "/validation/LBF_Validation.php");
-    $layoutConstraintJson = LBF_Validation::generate_validate_constraints($formname);
+    $layoutConstraintJson = LbfValidation::generate_validate_constraints($formname);
     $layoutRules = \OpenEMR\Common\Forms\LayoutFieldConstraint::map(is_string($layoutConstraintJson) ? $layoutConstraintJson : '');
     $layoutRuleRejected = false;
     while ($frow = sqlFetchArray($fres)) {
@@ -746,7 +746,7 @@ if (
     <!-- LiterallyCanvas support -->
     <?php
     require_once($srcdir . "/validation/LBF_Validation.php");
-    $layoutConstraintJson = LBF_Validation::generate_validate_constraints($formname);
+    $layoutConstraintJson = LbfValidation::generate_validate_constraints($formname);
     $layoutConstraintRules = \OpenEMR\Common\Forms\LayoutFieldConstraint::activeRules(
         \OpenEMR\Common\Forms\LayoutFieldConstraint::map(is_string($layoutConstraintJson) ? $layoutConstraintJson : '')
     );
