@@ -62,11 +62,16 @@ if ($request->query->has('set_encounter')) {
 
     if ($setPid > 0 && $setPid !== PatientSessionUtil::getPid()) {
         setpid($setPid);
+        if ($session->has('therapy_group')) {
+            \OpenEMR\Common\Session\SessionUtil::unsetSession('therapy_group');
+        }
+        $attendant_type = 'pid';
+        \OpenEMR\Core\OEGlobalsBag::getInstance()->set('attendant_type', 'pid');
     }
 
     setencounter($setEncounter);
     $encounter = EncounterSessionUtil::getEncounter();
-    $attendantType = $session->get('attendant_type', '');
+    $attendantType = \OpenEMR\Core\OEGlobalsBag::getInstance()->getString('attendant_type');
     $shellPid = $setPid > 0 ? $setPid : PatientSessionUtil::getPid();
     if ($attendantType !== 'gid' && $shellPid > 0) {
         $shellPatient = QueryUtils::querySingleRow(

@@ -40,6 +40,7 @@ use OpenEMR\Services\EmployerService;
 use OpenEMR\Services\FormService;
 use OpenEMR\Services\LBF\Controller\GenerateController;
 use OpenEMR\Services\LBF\LayoutCatalog;
+use OpenEMR\Services\LBF\Queries;
 
 // block of code to securely support use by the patient portal
 // Need access to classes, so run autoloader now instead of in globals.php.
@@ -260,13 +261,31 @@ $saveRequested =
     !empty($_POST['bn_save_close']);
 $statementField = '';
 $statementLookupFailed = false;
+$rejectedStatementTexts = [];
 $statementKept = false;
 $openedStatementField = '';
 if ($saveRequested) {
     $openedStatementPosted = \OpenEMR\Common\Http\CurrentRequest::get()->request->all()['form_statement_field'] ?? null;
     $openedStatementField = is_string($openedStatementPosted) ? $openedStatementPosted : '';
 }
+$layoutLockHeld = false;
+$layoutLockName = '';
 if ($saveRequested && $formid && is_string($formname)) {
+    $layoutLockName = LayoutCatalog::layoutLockName($formname);
+    try {
+        $layoutLockHeld = (new Queries())->acquireLock($layoutLockName);
+    } catch (SqlQueryException $layoutLockError) {
+        ServiceContainer::getLogger()->error('Could not lock the LBF layout before saving the form', [
+            'exception' => $layoutLockError,
+        ]);
+        $layoutLockHeld = false;
+    }
+    if (!$layoutLockHeld) {
+        $statementLookupFailed = true;
+        $alertmsg = xl('Could not check the statement paragraph, so this form was not saved. Try again.');
+    }
+}
+if ($saveRequested && !$statementLookupFailed && $formid && is_string($formname)) {
     try {
         $statementField = (new LayoutCatalog())->protectedParagraphField($formname);
     } catch (\InvalidArgumentException) {
@@ -278,100 +297,109 @@ if ($saveRequested && $formid && is_string($formname)) {
         $statementLookupFailed = true;
         $alertmsg = xl('Could not check the statement paragraph, so this form was not saved. Try again.');
     }
+    if ($statementLookupFailed && $layoutLockHeld) {
+        try {
+            (new Queries())->releaseLock($layoutLockName);
+        } catch (SqlQueryException $layoutUnlockError) {
+            ServiceContainer::getLogger()->error('Could not release the LBF layout lock.', [
+                'exception' => $layoutUnlockError,
+            ]);
+        }
+        $layoutLockHeld = false;
+    }
 }
 
 if ($saveRequested && !$statementLookupFailed) {
-    $columnRows = QueryUtils::fetchRecords(
-        "SELECT field_id, source, data_type FROM layout_options "
-        . "WHERE form_id = ? AND uor > 0 AND field_id != '' AND "
-        . "edit_options != 'H' AND edit_options NOT LIKE '%0%' "
-        . "ORDER BY group_id, seq",
-        [$formname]
-    );
-    foreach ($columnRows as $checkRow) {
-        $dataType = $checkRow['data_type'] ?? null;
-        if ($dataType === 31 || $dataType === '31') {
-            continue;
-        }
-        $checkId = $checkRow['field_id'] ?? null;
-        if (!is_string($checkId)) {
-            throw new \OpenEMR\Common\Database\SqlQueryException('', 'The layout column cannot be saved.');
-        }
-        $checkSource = $checkRow['source'] ?? null;
-        if ($checkSource === 'D' && !str_starts_with($checkId, 'em_')) {
-            LayoutColumnUpdate::patientStatement($checkId);
-        } elseif ($checkSource === 'V') {
-            LayoutColumnUpdate::encounterStatement($checkId);
-        }
-    }
-
-    $newid = 0;
-    if (!$formid) {
-        // Creating a new form. Get the new form_id by inserting and deleting a dummy row.
-        // This is necessary to create the form instance even if it has no native data.
-        $newid = sqlInsert("INSERT INTO lbf_data " .
-            "( field_id, field_value ) VALUES ( '', '' )");
-        sqlStatement("DELETE FROM lbf_data WHERE form_id = ? AND " .
-            "field_id = ''", [$newid]);
-        (new FormService())->addForm($visitid, $formtitle, $newid, $formname, $pid, $userauthorized);
-    }
-
-    $my_form_id = $formid ?: $newid;
-
     $statementLocked = false;
     $statementLockId = 0;
-    $statementKept = false;
-    $rejectedStatementText = '';
-    if ($formid && ($statementField !== '' || $openedStatementField !== '')) {
-        // The generator and a signature lock forms.id. form_id is the
-        // layout row, and locking that does not exclude the other save.
-        $formsRow = QueryUtils::querySingleRow(
-            <<<'SQL'
-            SELECT id
-            FROM forms
-            WHERE
-                form_id = ?
-                AND formdir = ?
-                AND deleted = 0
-            SQL,
-            [$my_form_id, $formname]
-        );
-        $formsId = is_array($formsRow) ? ($formsRow['id'] ?? null) : null;
-        if (is_int($formsId)) {
-            $statementLockId = $formsId;
-        } elseif (is_string($formsId) && ctype_digit($formsId)) {
-            $statementLockId = (int) $formsId;
-        }
-        if ($statementLockId > 0) {
-            $statementLocked = SignatureWriteLock::acquire('forms', $statementLockId);
-        }
-    }
-
-    // If there is an issue ID, update it in the forms table entry.
-    if (isset($_POST['form_issue_id'])) {
-        sqlStatement(
-            "UPDATE forms SET issue_id = ? WHERE formdir = ? AND form_id = ? AND deleted = 0",
-            [$_POST['form_issue_id'], $formname, $my_form_id]
-        );
-    }
-
-    // If there is a provider ID, update it in the forms table entry.
-    if (isset($_POST['form_provider_id'])) {
-        sqlStatement(
-            "UPDATE forms SET provider_id = ? WHERE formdir = ? AND form_id = ? AND deleted = 0",
-            [$_POST['form_provider_id'], $formname, $my_form_id]
-        );
-    }
-
-    $newhistorydata = [];
-    $newPatientData = [];
-    $newEmployerData = [];
-    $sets = "";
-    $fres = sqlStatement("SELECT * FROM layout_options " .
-        "WHERE form_id = ? AND uor > 0 AND field_id != '' AND " .
-        "edit_options != 'H' AND edit_options NOT LIKE '%0%' " .
-        "ORDER BY group_id, seq", [$formname]);
     try {
+        $columnRows = QueryUtils::fetchRecords(
+            "SELECT field_id, source, data_type FROM layout_options "
+            . "WHERE form_id = ? AND uor > 0 AND field_id != '' AND "
+            . "edit_options != 'H' AND edit_options NOT LIKE '%0%' "
+            . "ORDER BY group_id, seq",
+            [$formname]
+        );
+        foreach ($columnRows as $checkRow) {
+            $dataType = $checkRow['data_type'] ?? null;
+            if ($dataType === 31 || $dataType === '31') {
+                continue;
+            }
+            $checkId = $checkRow['field_id'] ?? null;
+            if (!is_string($checkId)) {
+                throw new \OpenEMR\Common\Database\SqlQueryException('', 'The layout column cannot be saved.');
+            }
+            $checkSource = $checkRow['source'] ?? null;
+            if ($checkSource === 'D' && !str_starts_with($checkId, 'em_')) {
+                LayoutColumnUpdate::patientStatement($checkId);
+            } elseif ($checkSource === 'V') {
+                LayoutColumnUpdate::encounterStatement($checkId);
+            }
+        }
+
+        $newid = 0;
+        if (!$formid) {
+            // Creating a new form. Get the new form_id by inserting and deleting a dummy row.
+            // This is necessary to create the form instance even if it has no native data.
+            $newid = sqlInsert("INSERT INTO lbf_data " .
+                "( field_id, field_value ) VALUES ( '', '' )");
+            sqlStatement("DELETE FROM lbf_data WHERE form_id = ? AND " .
+                "field_id = ''", [$newid]);
+            (new FormService())->addForm($visitid, $formtitle, $newid, $formname, $pid, $userauthorized);
+        }
+
+        $my_form_id = $formid ?: $newid;
+
+        $statementKept = false;
+        $rejectedStatementTexts = [];
+        if ($formid && ($statementField !== '' || $openedStatementField !== '')) {
+            // The generator and a signature lock forms.id. form_id is the
+            // layout row, and locking that does not exclude the other save.
+            $formsRow = QueryUtils::querySingleRow(
+                <<<'SQL'
+                SELECT id
+                FROM forms
+                WHERE
+                    form_id = ?
+                    AND formdir = ?
+                    AND deleted = 0
+                SQL,
+                [$my_form_id, $formname]
+            );
+            $formsId = is_array($formsRow) ? ($formsRow['id'] ?? null) : null;
+            if (is_int($formsId)) {
+                $statementLockId = $formsId;
+            } elseif (is_string($formsId) && ctype_digit($formsId)) {
+                $statementLockId = (int) $formsId;
+            }
+            if ($statementLockId > 0) {
+                $statementLocked = SignatureWriteLock::acquire('forms', $statementLockId);
+            }
+        }
+
+        // If there is an issue ID, update it in the forms table entry.
+        if (isset($_POST['form_issue_id'])) {
+            sqlStatement(
+                "UPDATE forms SET issue_id = ? WHERE formdir = ? AND form_id = ? AND deleted = 0",
+                [$_POST['form_issue_id'], $formname, $my_form_id]
+            );
+        }
+
+        // If there is a provider ID, update it in the forms table entry.
+        if (isset($_POST['form_provider_id'])) {
+            sqlStatement(
+                "UPDATE forms SET provider_id = ? WHERE formdir = ? AND form_id = ? AND deleted = 0",
+                [$_POST['form_provider_id'], $formname, $my_form_id]
+            );
+        }
+
+        $newhistorydata = [];
+        $newPatientData = [];
+        $sets = "";
+        $fres = sqlStatement("SELECT * FROM layout_options " .
+            "WHERE form_id = ? AND uor > 0 AND field_id != '' AND " .
+            "edit_options != 'H' AND edit_options NOT LIKE '%0%' " .
+            "ORDER BY group_id, seq", [$formname]);
         while ($frow = sqlFetchArray($fres)) {
             $field_id = $frow['field_id'];
             $data_type = $frow['data_type'];
@@ -469,7 +497,7 @@ if ($saveRequested && !$statementLookupFailed) {
                     )
                 ) {
                     $statementKept = true;
-                    $rejectedStatementText = is_scalar($value) ? (string) $value : '';
+                    $rejectedStatementTexts[$field_id] = is_scalar($value) ? (string) $value : '';
                     continue;
                 }
             }
@@ -497,18 +525,23 @@ if ($saveRequested && !$statementLookupFailed) {
                 }
                 $rawPostedBaseline = CurrentRequest::get()->request->all()['form_statement_baseline'] ?? null;
                 $postedBaseline = is_string($rawPostedBaseline) ? $rawPostedBaseline : '';
+                $postedText = is_scalar($value) ? (string) $value : '';
                 $destinationSwitched = $openedStatementField !== '' && $openedStatementField !== $statementField;
-                $staleDestination = $destinationSwitched
-                ? ($storedText !== '' && (is_scalar($value) ? (string) $value : '') !== $storedText)
-                : !GenerateController::paragraphIsCurrent(
-                    $postedBaseline,
-                    (int) $my_form_id,
-                    $statementField,
-                    $storedText
-                );
+                if ($postedText === $storedText) {
+                    $staleDestination = false;
+                } elseif ($destinationSwitched) {
+                    $staleDestination = $storedText !== '';
+                } else {
+                    $staleDestination = !GenerateController::paragraphIsCurrent(
+                        $postedBaseline,
+                        (int) $my_form_id,
+                        $statementField,
+                        $storedText
+                    );
+                }
                 if (!$statementLocked || $staleDestination) {
                     $statementKept = true;
-                    $rejectedStatementText = is_scalar($value) ? (string) $value : '';
+                    $rejectedStatementTexts[$field_id] = is_scalar($value) ? (string) $value : '';
                     continue;
                 }
             }
@@ -535,6 +568,16 @@ if ($saveRequested && !$statementLookupFailed) {
     } finally {
         if ($statementLocked) {
             SignatureWriteLock::release('forms', $statementLockId);
+        }
+        if ($layoutLockHeld) {
+            try {
+                (new Queries())->releaseLock($layoutLockName);
+            } catch (SqlQueryException $layoutUnlockError) {
+                ServiceContainer::getLogger()->error('Could not release the LBF layout lock.', [
+                    'exception' => $layoutUnlockError,
+                ]);
+            }
+            $layoutLockHeld = false;
         }
     }
 
@@ -575,9 +618,7 @@ if ($saveRequested && !$statementLookupFailed) {
 
     if ($statementKept) {
         $kept = xl('The statement paragraph changed after this form was opened, so that field was not saved.');
-        if ($rejectedStatementText !== '') {
-            $kept .= ' ' . $rejectedStatementText;
-        }
+
         $alertmsg = is_string($alertmsg) && $alertmsg !== '' ? $alertmsg . ' ' . $kept : $kept;
     }
 
@@ -1187,7 +1228,16 @@ if ($saveRequested && !$statementLookupFailed) {
                 }
             }
         }
-        echo "<form method='post' class='form-inline' " .
+        $rejectedStatementHtml = '';
+        if ($rejectedStatementTexts !== []) {
+            $rejectedStatementHtml = "<div class='alert alert-warning'>"
+                . text(xl('The statement paragraph was not saved. Copy this draft before leaving the page.'));
+            foreach ($rejectedStatementTexts as $rejectedDraft) {
+                $rejectedStatementHtml .= "<pre>" . text($rejectedDraft) . "</pre>";
+            }
+            $rejectedStatementHtml .= "</div>";
+        }
+        echo $rejectedStatementHtml . "<form method='post' class='form-inline' " .
             "action='" . attr($rootdir . '/forms/LBF/new.php?' . QueryString::buildUntyped([
                 'formname' => $formname,
                 'id' => $formid,
@@ -2106,14 +2156,24 @@ if ($saveRequested && !$statementLookupFailed) {
                                 <?php } ?>
 
                                 <?php
+                                $lbfMayPrint = false;
+                                $printPid = $pid;
+                                $printEncounter = $visitid;
+                                if ($printPid > 0 && $printEncounter > 0) {
+                                    $lbfPolicy = (new \OpenEMR\Services\LBF\LbfReader())->encounterPolicy($printPid, $printEncounter);
+                                    $lbfMayPrint = is_array($lbfPolicy)
+                                        && \OpenEMR\Services\LBF\OpenForm::mayOpenEncounter($lbfPolicy);
+                                }
                                 if (!$from_issue_form) {
-                                    ?>
-                                    <button type='submit' class="btn btn-secondary" name='bn_save_print'
-                                        onclick='submitButtonName = this.name;'
-                                        value='<?php echo xla('Save and Print') ?>'>
-                                        <?php echo xlt('Save and Print'); ?>
-                                    </button>
-                                    <?php
+                                    if ($lbfMayPrint) {
+                                        ?>
+                                        <button type='submit' class="btn btn-secondary" name='bn_save_print'
+                                            onclick='submitButtonName = this.name;'
+                                            value='<?php echo xla('Save and Print') ?>'>
+                                            <?php echo xlt('Save and Print'); ?>
+                                        </button>
+                                        <?php
+                                    }
                                     if (function_exists($formname . '_additional_buttons')) {
                                         // Allow the plug-in to insert more action buttons here.
                                         ($formname . '_additional_buttons')();

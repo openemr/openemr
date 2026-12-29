@@ -86,7 +86,7 @@ class GenerateController
      */
     public function handle(Request $request): void
     {
-        if (!$this->access->allows('encounters', 'notes')) {
+        if (!$this->access->allows('encounters', 'notes') && !$this->access->allows('encounters', 'notes_a')) {
             $this->sendPage(xl('Access Denied'), 403);
             return;
         }

@@ -34,7 +34,7 @@ class EncounterToolbar
      */
     public function onFormsListRender(EncounterFormsListRenderEvent $event): void
     {
-        if (!$this->access->allows('encounters', 'notes')) {
+        if (!$this->access->allows('encounters', 'notes') && !$this->access->allows('encounters', 'notes_a')) {
             return;
         }
         $pid = $event->getPid() ?? 0;

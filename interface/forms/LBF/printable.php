@@ -86,10 +86,14 @@ if ($formid > 0) {
                 )
             );
     }
+    $demographicsAllowed = $ownerPid === \OpenEMR\Common\Session\PatientSessionUtil::getPid()
+        || AclMain::aclCheckCore('admin', 'super')
+        || AclMain::aclCheckCore('patients', 'demo');
     $mayPrint = is_array($formOwner)
         && $ownerPid > 0
         && $encounterAllowed
-        && $layoutAllowed;
+        && $layoutAllowed
+        && $demographicsAllowed;
     if (!$mayPrint) {
         ServiceContainer::getLogger()->warning(
             "An attempt was made to view an LBF form the user may not open",

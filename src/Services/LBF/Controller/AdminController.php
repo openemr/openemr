@@ -94,6 +94,10 @@ class AdminController
         }
         $edit = null;
 
+        if ($request->isMethod('POST') && $formId === '' && $error === '') {
+            $error = xl('Invalid form.');
+        }
+
         if ($request->isMethod('POST') && $error === '') {
             $action = $this->stringParam($request, 'action');
             if ($action === 'paragraph' && $formId !== '') {

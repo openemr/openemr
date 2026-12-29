@@ -26,7 +26,7 @@ final class SignatureWriteLock
             return true;
         }
         $got = QueryUtils::fetchSingleValue(
-            "SELECT GET_LOCK(CONCAT(?, MD5(DATABASE())), 10) AS got",
+            "SELECT GET_LOCK(MD5(CONCAT(?, MD5(DATABASE()))), 10) AS got",
             "got",
             [self::name($table, $id)]
         );
@@ -41,7 +41,7 @@ final class SignatureWriteLock
         }
         try {
             QueryUtils::fetchSingleValue(
-                "SELECT RELEASE_LOCK(CONCAT(?, MD5(DATABASE()))) AS rel",
+                "SELECT RELEASE_LOCK(MD5(CONCAT(?, MD5(DATABASE())))) AS rel",
                 "rel",
                 [self::name($table, $id)]
             );

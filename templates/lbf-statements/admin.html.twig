@@ -58,9 +58,13 @@
         {% endif %}
 
         <h3>{{ "Rules"|xlt }}</h3>
+        {% if form_id %}
         <p>
             <button type="button" class="btn btn-primary" id="add-rule" data-next-seq="{{ nextSeq|attr }}">{{ "Add rule"|xlt }}</button>
         </p>
+        {% else %}
+        <p class="text-muted">{{ "Activate an LBF layout before adding rules."|xlt }}</p>
+        {% endif %}
         <table class="table table-sm table-striped">
             <thead>
                 <tr>
