@@ -191,6 +191,52 @@ class SaveProcedureOrderCodesTransactionTest extends TestCase
         $this->assertTrue($secondSaveWaited, 'A second save must wait until the first save of the order commits');
     }
 
+    /**
+     * The first plain read in a transaction fixes what its later plain reads see. If save() read anything before it
+     * locked the order row, it would go on to work from the order as it was before the other save committed.
+     */
+    #[Test]
+    public function aSaveReadsNothingBeforeItHoldsTheOrderLock(): void
+    {
+        $specimensSeen = [];
+        $timedOut = false;
+        $this->withSecondConnection(function (Connection $other) use (&$specimensSeen, &$timedOut): void {
+            // The other save holds the order row and has not committed its new specimen.
+            $other->fetchOne(
+                'SELECT procedure_order_id FROM procedure_order WHERE procedure_order_id = ? FOR UPDATE',
+                [self::ORDER_ID]
+            );
+            $other->insert('procedure_specimen', [
+                'procedure_order_id' => self::ORDER_ID,
+                'procedure_order_seq' => 1,
+                'specimen_identifier' => 'other save',
+            ]);
+
+            QueryUtils::sqlStatementThrowException('SET SESSION innodb_lock_wait_timeout = 1');
+            try {
+                // The save joins this transaction. A lock timeout undoes only the statement that waited, so the
+                // transaction stays open and keeps the view of anything the save read before it.
+                QueryUtils::inOuterTransaction(function () use ($other, &$specimensSeen, &$timedOut): void {
+                    try {
+                        (new ProcedureOrderAnswerReplacement())->save(self::ORDER_ID, static fn(): array => []);
+                    } catch (SqlQueryException) {
+                        $timedOut = true;
+                    }
+                    $other->commit();
+                    $other->beginTransaction();
+                    $specimensSeen = $this->savedSpecimenIdentifiers();
+                });
+            } catch (\RuntimeException) {
+                // The failed save makes the outer transaction roll back and throw.
+            } finally {
+                QueryUtils::sqlStatementThrowException('SET SESSION innodb_lock_wait_timeout = DEFAULT');
+            }
+        });
+
+        $this->assertTrue($timedOut, 'The save must wait for the order row');
+        $this->assertSame(['other save'], $specimensSeen);
+    }
+
     /** @param Closure(int, Connection): void $insertNeighbor */
     private function assertNeighborInsertSucceeds(Closure $insertNeighbor): void
     {
