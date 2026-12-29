@@ -17,10 +17,6 @@ class NQF_0024_Numerator3 implements CqmFilterIF
 
     public function test(CqmPatient $patient, $beginDate, $endDate): bool
     {
-        //if ( Helper::check( ClinicalType::COMMUNICATION, Communication::COUNS_PHYS_ACTIVITY, $patient, $beginDate, $endDate ) ) {
-        //    return true;
-        //}
-
         $exercise = sqlQuery("SELECT * FROM `rule_patient_data` " .
                              "WHERE `category`='act_cat_edu' AND `item`='act_exercise' AND `complete`='YES' " .
                              "AND `pid`=? AND `date`>=? AND `date`<=?", [$patient->id,$beginDate,$endDate]);

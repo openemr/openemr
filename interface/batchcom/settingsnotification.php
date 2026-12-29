@@ -64,7 +64,6 @@ if (!empty($_POST['form_action']) && ($_POST['form_action'] == 'save')) {
                         $_POST['SMS_gateway_password'], $_POST['SMS_gateway_apikey'], $_POST['SMS_gateway_username'],
                         $type];
         $query = "REPLACE INTO `notification_settings` $sql_text VALUES $sql_value";
-        // echo $query;
         $id = sqlInsert($query, $values);
         $sql_msg = xl("ERROR!... in Update");
         if ($id) {
@@ -85,7 +84,6 @@ if ($result) {
     $SMS_gateway_apikey = $result['SMS_gateway_apikey'];
 }
 
-// my_print_r($result);
 // START OUT OUR PAGE....
 ?>
 <html>

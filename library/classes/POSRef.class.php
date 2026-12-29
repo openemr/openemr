@@ -44,7 +44,6 @@ class POSRef
         $pos = [];
         switch (strtoupper((string) $state)) {
             case "CA":
-                break;
             default:
                 break;
         }

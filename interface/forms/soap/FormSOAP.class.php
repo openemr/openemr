@@ -59,13 +59,11 @@ class FormSOAP extends ORDataObject
         $this->pid = OEGlobalsBag::getInstance()->get('pid');
         if ($id != "") {
             $this->populate();
-            // $this->date = $this->get_date();
         }
     }
     public function populate()
     {
         parent::populate();
-        // $this->temp_methods = parent::_load_enum("temp_locations",false);
     }
 
     public function toString($html = false): string

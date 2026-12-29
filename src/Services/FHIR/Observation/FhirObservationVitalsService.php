@@ -101,9 +101,6 @@ class FhirObservationVitalsService extends FhirServiceBase implements IPatientCo
     const VITALS_CODE_DIASTOLIC_BLOOD_PRESSURE = '8462-4';
     const VITALS_CODE_BLOOD_PRESSURE = '85354-9';
 
-    /**
-     * @var VitalsService
-     */
     private readonly VitalsService $service;
 
     /**

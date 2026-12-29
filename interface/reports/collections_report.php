@@ -239,11 +239,6 @@ function endPatient($ptrow): void
     } else {
         if ($ptrow['count'] > 1 && !$is_due_ins) {
             echo " <tr bgcolor='" . attr($bgcolor) . "'>\n";
-            /***************************************************************
-          echo "  <td class='detail' colspan='$initial_colspan'>";
-          echo "&nbsp;</td>\n";
-          echo "  <td class='detotal' colspan='$final_colspan'>&nbsp;Total Patient Balance:</td>\n";
-            ***************************************************************/
             echo "  <td class='detotal' colspan='" . attr(($initial_colspan + $final_colspan)) .
             "'>&nbsp;" . xlt('Total Patient Balance') . ":</td>\n";
             /**************************************************************/

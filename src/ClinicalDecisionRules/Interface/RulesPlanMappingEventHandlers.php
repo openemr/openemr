@@ -38,7 +38,7 @@ class RulesPlanMappingEventHandlers
             $plan_title = $row['title'];
 
             $plan_info = ['plan_id' => $plan_id, 'plan_pid' => $plan_pid, 'plan_title' => $plan_title];
-            array_push($plans, $plan_info);
+            $plans[] = $plan_info;
         }
 
         return $plans;

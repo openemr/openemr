@@ -195,7 +195,7 @@ if (isset($_POST['new_login_session_management'])) {
         if ($isU2F) {
             // There is at least one U2F key registered so we have to request or verify key data.
             // https is required, and with a proxy the server might not see it.
-            $scheme = "https://"; // isset($_SERVER['HTTPS']) ? "https://" : "http://";
+            $scheme = "https://";
             $appId = $scheme . $_SERVER['HTTP_HOST'];
             $u2f = new u2flib_server\U2F($appId);
         }

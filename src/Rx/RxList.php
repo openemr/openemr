@@ -134,7 +134,6 @@ class RxList
             if (str_contains((string) $tokens[$pos], "<synonym>")) {
                 // found a generic line 'token'
                 $type = "synonym";
-                // print "generic_name record start at $pos<BR>\n";
                 $ending = "</synonym>";
                 $record = $pos;
             }
@@ -161,7 +160,6 @@ class RxList
                 $my_pos = stripos((string) $tokens[$pos], "<");
                 $hash[$type] = $my_pos !== false ? substr((string) $tokens[$pos], 0, $my_pos) : $tokens[$pos];
                 $hash[$type] = str_replace("&amp;", "&", $hash[$type]);
-                // print "hash[$type] = ".htmlentities($hash[$type])."<BR>\n";
                 $type = "";
                 $ending = "";
             }

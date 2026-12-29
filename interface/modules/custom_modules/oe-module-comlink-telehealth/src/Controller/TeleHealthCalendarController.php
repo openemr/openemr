@@ -58,7 +58,6 @@ class TeleHealthCalendarController
     ) {
         $this->calendarEventCategoryRepository = new CalendarEventCategoryRepository();
         $this->teleHealthProviderRepository = new TeleHealthProviderRepository($this->logger, $config);
-//        $this->apptService = new AppointmentService();
     }
 
     public function subscribeToEvents(EventDispatcherInterface $eventDispatcher)

@@ -30,33 +30,21 @@ class HttpRestRequest extends Request implements Stringable
 {
     /**
      * The Resource that is being requested in this http rest call.
-     *
-     * @var string|null
      */
     private ?string $resource = null;
 
     /**
      * The FHIR operation that this request represents.  FHIR operations are prefixed with a $ ie $export
-     *
-     * @var string|null
      */
     private ?string $operation = null;
 
-    /**
-     * @var array
-     */
     private array $requestUser;
 
     /**
      * The binary string of the request user uuid
-     *
-     * @var string|null
      */
     private ?string $requestUserUUID = null;
 
-    /**
-     * @var string|null
-     */
     private ?string $requestUserUUIDString = null;
 
     /**
@@ -85,33 +73,18 @@ class HttpRestRequest extends Request implements Stringable
      */
     private bool $patientRequest;
 
-    /**
-     * @var string
-     */
     private string $requestSite = "default"; // default site
-
-    /**
-     * @var string|null
-     */
     private ?string $clientId = null;
 
     /** The address book entry the request's client is limited to (ClientEntity::getAddressBookUuid()), or null. */
     private ?string $clientAddressBookUuid = null;
 
-    /**
-     * @var string
-     */
     private string $accessTokenId;
 
-    /**
-     * @var bool
-     */
     private bool $isLocalApi = false;
 
     /**
      * The kind of REST api request this object represents
-     *
-     * @var string|null
      */
     private ?string $apiType = null;
 

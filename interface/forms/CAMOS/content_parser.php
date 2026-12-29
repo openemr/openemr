@@ -86,7 +86,6 @@ function content_parser(string $input): string
     $content = $input;
 
 //   comments should really be removed in save.php
-//   $content = remove_comments($content);
 
    // reduce more than two empty lines to no more than two.
     $content = preg_replace("/([^\n]\r[^\n]){2,}/", "\r\r", $content) ?? $content;
@@ -238,8 +237,6 @@ function process_commands(string &$string_to_process, array &$camos_return_data)
     $string_to_process = remove_comments($string_to_process);
     return $return_value;
 }
-// I was using this for debugging.  touch logging, chmod 777 logging, then can use.
-  // file_put_contents('./logging',$string_to_process."\n\n*************\n\n",FILE_APPEND);//DEBUG
 
 function replace(int $pid, int $enc, string $content): string
 {

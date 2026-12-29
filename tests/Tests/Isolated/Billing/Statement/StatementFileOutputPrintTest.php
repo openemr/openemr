@@ -16,7 +16,6 @@ namespace OpenEMR\Tests\Isolated\Billing\Statement;
 
 use OpenEMR\Billing\Statement\StatementFileOutput;
 use PHPUnit\Framework\TestCase;
-use Psr\Log\AbstractLogger;
 
 final class StatementFileOutputPrintTest extends TestCase
 {
@@ -85,16 +84,5 @@ final class StatementFileOutputPrintTest extends TestCase
     private function fileOutput(string $printCommand): StatementFileOutput
     {
         return new StatementFileOutput('', '', false, false, $printCommand, $this->logger);
-    }
-}
-
-final class PrintTestLogger extends AbstractLogger
-{
-    /** @var list<array{string, array<mixed>}> */
-    public array $records = [];
-
-    public function log($level, string|\Stringable $message, array $context = []): void
-    {
-        $this->records[] = [(string) $message, $context];
     }
 }

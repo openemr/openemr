@@ -20,6 +20,7 @@ use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Crypto\CryptoGenException;
 use OpenEMR\Common\Database\QueryUtils;
+use OpenEMR\Common\Database\SqlQueryException;
 use OpenEMR\Common\ORDataObject\ORDataObject;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Common\Utils\ValidationUtils;
@@ -266,7 +267,7 @@ class Document extends ORDataObject
 
         // load the enum type from the db using the parent helper function,
         // this uses psuedo-class variables so it is really cheap
-        $this->type_array = $this->_load_enum("type");
+        $this->type_array = $this->loadEnum("type");
 
         $this->type = array_key_first($this->type_array) ?? '';
         $this->size = 0;
@@ -999,6 +1000,8 @@ class Document extends ORDataObject
      * @param  string  $foreign_reference_id The table id to another table record in OpenEMR
      * @param  string  $foreign_reference_table The table name of the foreign_reference_id this document refers to.
      * @return string                Empty string if success, otherwise error message text
+     * @throws SqlQueryException if the caller has a transaction open and the document or its category cannot be
+     *                           saved; the caller must roll back. Without one, this returns an error message.
      */
     public function createDocument(
         $patient_id,
@@ -1179,11 +1182,20 @@ class Document extends ORDataObject
         $this->date_expires = $date_expires;
         $this->encounter_id = $encounter_id;
         $this->set_foreign_id($patient_id);
-        $this->persist();
-        $this->populate();
-        if (is_numeric($this->get_id()) && is_numeric($category_id)) {
-            $sql = "REPLACE INTO categories_to_documents SET category_id = ?, document_id = ?";
-            $this->_db->Execute($sql, [$category_id, $this->get_id()]);
+        // A second BEGIN would commit the caller's transaction, so join it when there is one. Then a
+        // failure must reach the caller, because only the caller can roll back.
+        if (QueryUtils::isInTransaction()) {
+            $this->persistInCategory($category_id);
+        } else {
+            try {
+                QueryUtils::inTransaction(fn() => $this->persistInCategory($category_id));
+            } catch (SqlQueryException $e) {
+                ServiceContainer::getLogger()->error('A new document was not stored', ['category_id' => $category_id, 'exception' => $e]);
+                // Keep the stored file: when the connection drops during COMMIT, the row may exist and need it.
+                // Some callers read only the ID, so it must not name the row that was rolled back.
+                $this->set_id('');
+                return xl('The document could not be saved');
+            }
         }
 
         // Notify listeners after the document row exists. Fail-open: a throwing
@@ -1223,6 +1235,32 @@ class Document extends ORDataObject
         ));
 
         return '';
+    }
+
+    /**
+     * Saves the document and its category link. Call it in a transaction: can_access() allows a
+     * document that has no category, so one must never be stored without the link it was given.
+     *
+     * @throws SqlQueryException if the document or its link cannot be saved
+     */
+    private function persistInCategory(mixed $categoryId): void
+    {
+        // Without this, persist() ends the request when the database refuses the row.
+        $throwsOnError = $this->shouldthrowExceptionOnError();
+        $this->setThrowExceptionOnError(true);
+        try {
+            $this->persist();
+        } finally {
+            $this->setThrowExceptionOnError($throwsOnError);
+        }
+        $this->populate();
+        $documentId = $this->get_id();
+        if (is_numeric($documentId) && is_numeric($categoryId)) {
+            QueryUtils::sqlStatementThrowException(
+                'REPLACE INTO categories_to_documents SET category_id = ?, document_id = ?',
+                [$categoryId, $documentId],
+            );
+        }
     }
 
     /**

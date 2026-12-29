@@ -433,7 +433,7 @@ header("Content-Length: " . filesize($fname));
 header('Content-Disposition: attachment; filename="' . $dlname . '"');
 
 ob_end_clean();
-@readfile($fname) or error_log("Template temp file not found: " . $fname);
+@readfile($fname) || error_log("Template temp file not found: " . $fname);
 
 unlink($fname);
 exit;

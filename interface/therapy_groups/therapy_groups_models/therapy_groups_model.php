@@ -58,7 +58,7 @@ class Therapy_Groups
 
         $sql = substr($sql, 0, -1);
         $sql .= ' WHERE group_id = ?';
-        array_push($groupData, $groupData['group_id']);
+        $groupData[] = $groupData['group_id'];
         $result = sqlStatement($sql, $groupData);
         return (bool) $result;
     }
@@ -74,8 +74,6 @@ class Therapy_Groups
             $conditions[] = $groupId;
         }
 
-//        $result = sqlStatement($sql, $conditions);
-//        $count = sqlFetchArray($result);
         $count = sqlQuery($sql, $conditions);
         return$count['count'] > 0;
     }

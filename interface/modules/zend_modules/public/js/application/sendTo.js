@@ -61,11 +61,6 @@ $(function () {
 
     /* show hide on click  */
     $('.send-to').click(function () {
-        //var pos  = $(this).position();
-        //$('.ap-st-st-12').fadeToggle().css({
-        //	"left" : (pos.left)+"px",
-        //	"top"  : (pos.top+35)+"px"
-        //});
         $('.se_in_15').fadeOut();
         var cleintwidth = $(window).width();
         var pos = $(this).position();
@@ -533,7 +528,6 @@ function sendToDownloadAll() {
                 $(".check_pid").prop("checked", false);
             }
         }
-        //$(".check_pid").prop("checked",false);
         $('.ap-st-st-12').fadeOut();
         $('.activity_indicator').css({"display": "none"});
     }

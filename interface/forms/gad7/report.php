@@ -13,19 +13,15 @@
  */
 
 use OpenEMR\BC\Utilities;
+use OpenEMR\Common\Forms\Gad7Labels;
 
 require_once("gad7.inc.php");
 
-$gad7_total = 0;
-$pdf_as_string = '';
-$data = null;
-$exp = '';
-
-$str_difficulty_values = [0 => xl('Not at all') . ' (0)',1 => xl('Somewhat difficult') . ' (1)', 2 => xl('Very difficult') . ' (2)', 3 => xl('Extremely difficult') . ' (3)', 'undef' => xl('not answered')];
-
 function gad7_report($pid, $encounter, $cols, $id): void
 {
-    global $str_test, $str_nervous,$gad7_total, $pdf_as_string, $str_values,$str_difficulty_values, $data, $exp, $file_name, $str_generate_pdf;
+    $str_difficulty_values = [0 => xl('Not at all') . ' (0)',1 => xl('Somewhat difficult') . ' (1)', 2 => xl('Very difficult') . ' (2)', 3 => xl('Extremely difficult') . ' (3)', 'undef' => xl('not answered')];
+
+    $labels = new Gad7Labels();
 
     $count = 0;
     $value = 0;
@@ -45,9 +41,9 @@ function gad7_report($pid, $encounter, $cols, $id): void
                 continue;
             }
             if ($key == "difficulty") {
-                print "<td><span class=bold>" . text($str_issues[$key]) . ": </span><span class=text>" . text($str_difficulty_values [$value]) . "</span></td>";
+                print "<td><span class=bold>" . text($str_issues[$key]) . ": </span><span class=text>" . text((is_int($value) || is_string($value)) ? ($str_difficulty_values[$value] ?? '') : '') . "</span></td>";
             } else {
-                print "<td><span class=bold>" . text($str_issues[$key]) . ": </span><span class=text>" . text($str_values [$value]) . "</span></td>";
+                print "<td><span class=bold>" . text($str_issues[$key]) . ": </span><span class=text>" . text((is_int($value) || is_string($value)) ? ($labels->values[$value] ?? '') : '') . "</span></td>";
                 if (is_numeric($value)) {
                     $gad7_total += $value;
                 }

@@ -208,11 +208,6 @@ function previousPage(params, id, no, mode) {
  * @returns {undefined}
  */
 function fill(thisValue, id, no, mode) {
-	//Multiple search entry is in case of feesheet.
-	/*var multiplesearch = false;
-	if(document.getElementById('multiplesearch')){
-		multiplesearch = document.getElementById('multiplesearch').checked ;
-	}*/
   $('#form_date').prop('disabled', true);
   $('#form_to_date').prop('disabled', true);
   $('.validatebox-text').prop('disabled', true);
@@ -222,19 +217,16 @@ function fill(thisValue, id, no, mode) {
       setTimeout("$('#suggestions').hide();", 100);
       $('#inputString').val(arr[0]);
       $('#string_id').val(arr[1]);
-      //$('#string_id').attr('type', 'text');
       $('#string_id').get(0).type = 'text';
     } else {
       setTimeout("$('#suggestions" + no + "').hide();", 100);
       $('#inputString' + no).val(arr[0]);
       $('#string_id' + no).val(arr[1]);
-      //$('#string_id').attr('type', 'text');
       $('#string_id' + no).get(0).type = 'text';
     }
   }
   if (mode == 'multiple') {
     if (no == '' || no == 0) {
-      //$('#inputString').val(arr[0]);
       $('#inputString').val('').focus();
       if ($('#string_value').val().length > 0) {
         $('#string_value').val($('#string_value').val() + ';' + arr[0]);
@@ -252,7 +244,6 @@ function fill(thisValue, id, no, mode) {
               + arr[0]
               + '<span class="close" id="' + close_id + '">&times;</span></div>';
       $('#selected_search').append(stringValue);
-      //$("#target").append('<div style="border:1px solid red">' + arr[0] + '</div>');
       setTimeout("$('#suggestions').hide();", 100);
     } else {
       $('#inputString' + no).val('').focus();
@@ -272,7 +263,6 @@ function fill(thisValue, id, no, mode) {
               + arr[0]
               + '<span class="close" id="' + close_id + '">&times;</span></div>';
       $('#selected_search' + no).append(stringValue);
-      //$("#target").append('<div style="border:1px solid red">' + arr[0] + '</div>');
       setTimeout("$('#suggestions" + no + "').hide();", 100);
     }
   }
@@ -337,7 +327,6 @@ $(document).on('change click keyup', '.lookup', function(e){
   var targetId = e.target.id;
   var arr = targetId.split('inputString');
   var classname =e.target.classList[1];
-  //$('#' + targetId).val("");
   if (e.type == 'change' || (e.type == 'keyup' && e.keyCode == 8)) {
     if (arr[1] != '') {
         if (classname != 'multiple') {  //do not reset values if mode is multiple
@@ -359,17 +348,6 @@ $(document).on('change click keyup', '.lookup', function(e){
   }
 });
 
-
-/*$(document).on('click', function(e){
-  if ($(e.target).closest('.suggestions').length === 0) {
-    $('.suggestions').hide();
-  }
-  if(this != $(".suggestions")[0]) {
-    $(".suggestions").hide();
-  }
-  var a = $(".suggestions");
-  bodyClick(a,e);
-});*/
 
 /**
  * Close Auto suggest List

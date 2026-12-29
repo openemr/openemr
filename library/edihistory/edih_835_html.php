@@ -209,29 +209,17 @@ function edih_835_clp_summary(array $trans_array, edih_271_codes $codes27x, edih
                                 $cas_str .= "$v " . $cd835->get_835_code('CAS_GROUP', $v);
                                 break;
                             case 2:
-                                $cas_str .= ($v) ? " $v" : "";
-                                break;
-                            case 3:
-                                $cas_str .= ($v) ? " " . edih_format_money($v) : "";
-                                break;
-                            case 4:
-                                $cas_str .= ($v) ? "x$v" : "";
-                                break;
                             case 5:
-                                $cas_str .= ($v) ? " $v" : "";
-                                break;
-                            case 6:
-                                $cas_str .= ($v) ? " " . edih_format_money($v) : "";
-                                break;
-                            case 7:
-                                $cas_str .= ($v) ? "x$v" : "";
-                                break;
                             case 8:
                                 $cas_str .= ($v) ? " $v" : "";
                                 break;
+                            case 3:
+                            case 6:
                             case 9:
                                 $cas_str .= ($v) ? " " . edih_format_money($v) : "";
                                 break;
+                            case 4:
+                            case 7:
                             case 10:
                                 $cas_str .= ($v) ? "x$v" : "";
                                 break;

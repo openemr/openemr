@@ -466,9 +466,9 @@ class C_Document extends Controller
         $this->assign("csrf_token_form", CsrfUtils::collectCsrfToken(session: $session));
 
         $this->assign("file", $d);
-        $this->assign("web_path", $this->_link("retrieve") . "document_id=" . urlencode((string) $d->get_id()) . "&");
-        $this->assign("NOTE_ACTION", $this->_link("note"));
-        $this->assign("MOVE_ACTION", $this->_link("move") . "document_id=" . urlencode((string) $d->get_id()) . "&process=true");
+        $this->assign("web_path", $this->link("retrieve") . "document_id=" . urlencode((string) $d->get_id()) . "&");
+        $this->assign("NOTE_ACTION", $this->link("note"));
+        $this->assign("MOVE_ACTION", $this->link("move") . "document_id=" . urlencode((string) $d->get_id()) . "&process=true");
         $this->assign("hide_encryption", OEGlobalsBag::getInstance()->getBoolean('hide_document_encryption'));
         $this->assign("assets_static_relative", OEGlobalsBag::getInstance()->get('assets_static_relative'));
         $this->assign("webroot", OEGlobalsBag::getInstance()->get('webroot'));
@@ -482,14 +482,14 @@ class C_Document extends Controller
                 ")'>" . xlt('Delete') . "</a>";
         }
         $this->assign("delete_string", $delete_string);
-        $this->assign("REFRESH_ACTION", $this->_link("list"));
+        $this->assign("REFRESH_ACTION", $this->link("list"));
 
-        $this->assign("VALIDATE_ACTION", $this->_link("validate") .
+        $this->assign("VALIDATE_ACTION", $this->link("validate") .
             "document_id=" . $d->get_id() . "&process=true");
 
         // Added by Rod to support document date update:
         $this->assign("DOCDATE", $d->get_docdate());
-        $this->assign("UPDATE_ACTION", $this->_link("update") .
+        $this->assign("UPDATE_ACTION", $this->link("update") .
             "document_id=" . $d->get_id() . "&process=true");
 
         // Added by Rod to support document issue update:
@@ -510,7 +510,7 @@ class C_Document extends Controller
 
         // For tagging to encounter
         // Populate the dropdown with patient's encounter list
-        $this->assign("TAG_ACTION", $this->_link("tag") . "document_id=" . urlencode((string) $d->get_id()) . "&process=true");
+        $this->assign("TAG_ACTION", $this->link("tag") . "document_id=" . urlencode((string) $d->get_id()) . "&process=true");
         $encOptions = "<option value='0'>-- " . xlt('Select Encounter') . " --</option>";
         $result_docs = sqlStatement("SELECT fe.encounter,fe.date,openemr_postcalendar_categories.pc_catname FROM form_encounter AS fe " .
             "LEFT JOIN openemr_postcalendar_categories ON fe.pc_catid=openemr_postcalendar_categories.pc_catid  WHERE fe.pid = ? ORDER BY fe.date desc", [$patient_id]);
@@ -524,7 +524,7 @@ class C_Document extends Controller
 
         // clear encounter tag
         if ($d->get_encounter_id() != 0) {
-            $this->assign('clear_encounter_tag', $this->_link('clear_encounter_tag') . "document_id=" . urlencode((string) $d->get_id()));
+            $this->assign('clear_encounter_tag', $this->link('clear_encounter_tag') . "document_id=" . urlencode((string) $d->get_id()));
         } else {
             $this->assign('clear_encounter_tag', 'javascript:void(0)');
         }
@@ -543,7 +543,7 @@ class C_Document extends Controller
 
         $this->assign("notes", $notes);
 
-        $this->assign("PROCEDURE_TAG_ACTION", $this->_link("image_procedure") . "document_id=" . urlencode((string) $d->get_id()));
+        $this->assign("PROCEDURE_TAG_ACTION", $this->link("image_procedure") . "document_id=" . urlencode((string) $d->get_id()));
         // Populate the dropdown with procedure order list
         $imgOptions = "<option value='0'>-- " . xlt('Select Procedure') . " --</option>";
         $imgOrders  = sqlStatement("select procedure_name,po.procedure_order_id,procedure_code,poc.procedure_order_title from procedure_order po inner join procedure_order_code poc on poc.procedure_order_id = po.procedure_order_id where po.patient_id = ?", [$patient_id]);
@@ -560,7 +560,7 @@ class C_Document extends Controller
 
         $this->assign('TAG_PROCEDURE_LIST', $imgOptions);
 
-        $this->assign('clear_procedure_tag', $this->_link('clear_procedure_tag') . "document_id=" . urlencode((string) $d->get_id()));
+        $this->assign('clear_procedure_tag', $this->link('clear_procedure_tag') . "document_id=" . urlencode((string) $d->get_id()));
 
         $this->_last_node = null;
 
@@ -1265,7 +1265,7 @@ class C_Document extends Controller
     {
         $session = SessionWrapperFactory::getInstance()->getActiveSession();
         $this->_last_node = null;
-        $categories_list = $this->tree->_get_categories_array($patient_id);
+        $categories_list = $this->tree->getCategoriesArray($patient_id);
         // print_r($categories_list);
 
         $menu  = new HTML_TreeMenu();
@@ -1341,13 +1341,13 @@ class C_Document extends Controller
             if (is_array($ar)  || !empty($id)) {
                 if ($node == null) {
                     // echo "r:" . $this->tree->get_node_name($id) . "<br />";
-                    $rnode = new HTML_TreeNode(["id" => $id, 'text' => $this->tree->get_node_name($id), 'link' => $this->_link("upload") . "parent_id=" . $id . "&", 'icon' => $icon, 'expandedIcon' => $expandedIcon, 'expanded' => false]);
+                    $rnode = new HTML_TreeNode(["id" => $id, 'text' => $this->tree->get_node_name($id), 'link' => $this->link("upload") . "parent_id=" . $id . "&", 'icon' => $icon, 'expandedIcon' => $expandedIcon, 'expanded' => false]);
                     $this->_last_node = &$rnode;
                     $node = &$rnode;
                     $current_node = &$rnode;
                 } else {
                     // echo "p:" . $this->tree->get_node_name($id) . "<br />";
-                    $this->_last_node = &$node->addItem(new HTML_TreeNode(["id" => $id, 'text' => $this->tree->get_node_name($id), 'link' => $this->_link("upload") . "parent_id=" . $id . "&", 'icon' => $icon, 'expandedIcon' => $expandedIcon]));
+                    $this->_last_node = &$node->addItem(new HTML_TreeNode(["id" => $id, 'text' => $this->tree->get_node_name($id), 'link' => $this->link("upload") . "parent_id=" . $id . "&", 'icon' => $icon, 'expandedIcon' => $expandedIcon]));
                     $current_node = &$this->_last_node;
                 }
 
@@ -1356,13 +1356,13 @@ class C_Document extends Controller
                 if ($id === 0 && !empty($ar)) {
                     $info = $this->tree->get_node_info($id);
                   // echo "b:" . $this->tree->get_node_name($id) . "<br />";
-                    $current_node = &$node->addItem(new HTML_TreeNode(["id" => $id, 'text' => $info['value'], 'link' => $this->_link("upload") . "parent_id=" . $id . "&", 'icon' => $icon, 'expandedIcon' => $expandedIcon]));
+                    $current_node = &$node->addItem(new HTML_TreeNode(["id" => $id, 'text' => $info['value'], 'link' => $this->link("upload") . "parent_id=" . $id . "&", 'icon' => $icon, 'expandedIcon' => $expandedIcon]));
                 } else {
                     // there is a third case that is implicit here when title === 0 and $ar is empty, in that case we do not want to do anything
                     // this conditional tree could be more efficient but working with recursive trees makes my head hurt, TODO
                     if ($id !== 0 && is_object($node)) {
                       // echo "n:" . $this->tree->get_node_name($id) . "<br />";
-                        $current_node = &$node->addItem(new HTML_TreeNode(["id" => $id, 'text' => $this->tree->get_node_name($id), 'link' => $this->_link("upload") . "parent_id=" . $id . "&", 'icon' => $icon, 'expandedIcon' => $expandedIcon]));
+                        $current_node = &$node->addItem(new HTML_TreeNode(["id" => $id, 'text' => $this->tree->get_node_name($id), 'link' => $this->link("upload") . "parent_id=" . $id . "&", 'icon' => $icon, 'expandedIcon' => $expandedIcon]));
                     }
                 }
             }
@@ -1372,7 +1372,7 @@ class C_Document extends Controller
             $icon = "file3.png";
             if (!empty($categories[$id]) && is_array($categories[$id])) {
                 foreach ($categories[$id] as $doc) {
-                    $link = $this->_link("view") . "doc_id=" . urlencode((string) $doc['document_id']) . "&";
+                    $link = $this->link("view") . "doc_id=" . urlencode((string) $doc['document_id']) . "&";
           // If user has no access then there will be no link.
                     if (!AclMain::aclCheckAcoSpec($doc['aco_spec'])) {
                         $link = '';

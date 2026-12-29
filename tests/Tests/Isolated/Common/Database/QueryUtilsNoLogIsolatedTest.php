@@ -100,7 +100,8 @@ final class QueryUtilsNoLogIsolatedTest extends TestCase
     public function testNoLogFailureThrowsWithoutTheBinds(): void
     {
         $this->connection->result = false;
-        OEGlobalsBag::getInstance()->set('last_mysql_error', 'Unknown column');
+        // ExecuteNoLog() leaves the globals alone, so they describe an earlier statement.
+        OEGlobalsBag::getInstance()->set('last_mysql_error', 'Earlier error');
 
         try {
             QueryUtils::sqlStatementThrowException(self::SECRET_SQL, ['$2y$10$hash', 1], noLog: true);
@@ -108,64 +109,8 @@ final class QueryUtilsNoLogIsolatedTest extends TestCase
         } catch (SqlQueryException $e) {
             $this->assertSame('Unknown column', $e->sqlError);
             $this->assertStringNotContainsString('$2y$10$hash', $e->getMessage());
+            $this->assertStringContainsString('1054', $e->getPrevious()?->getMessage() ?? '');
         }
         $this->assertSame([], $this->connection->auditedCalls);
-    }
-}
-
-/**
- * Records which ADODB execute path QueryUtils used.
- */
-final class FakeAuditedConnection
-{
-    /** @var list<array{string, mixed}> */
-    public array $auditedCalls = [];
-
-    /** @var list<array{string, mixed}> */
-    public array $noLogCalls = [];
-
-    public FakeRecordSet|false $result = false;
-
-    public function Execute(string $sql, mixed $inputarr = false, bool $insertNeedReturn = false): FakeRecordSet|false
-    {
-        $this->auditedCalls[] = [$sql, $inputarr];
-        return $this->result;
-    }
-
-    public function ExecuteNoLog(string $sql, mixed $inputarr = false): FakeRecordSet|false
-    {
-        $this->noLogCalls[] = [$sql, $inputarr];
-        return $this->result;
-    }
-
-    public function ErrorMsg(): string
-    {
-        return '';
-    }
-}
-
-/**
- * Minimal stand-in for ADORecordSet.
- */
-final class FakeRecordSet
-{
-    public bool $EOF;
-
-    /**
-     * @param list<array<string, mixed>> $rows
-     */
-    public function __construct(private array $rows)
-    {
-        $this->EOF = $rows === [];
-    }
-
-    /**
-     * @return array<string, mixed>|false
-     */
-    public function FetchRow(): array|false
-    {
-        $row = array_shift($this->rows);
-        $this->EOF = $this->rows === [];
-        return $row ?? false;
     }
 }

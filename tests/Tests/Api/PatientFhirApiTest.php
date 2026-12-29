@@ -48,8 +48,6 @@ class PatientFhirApiTest extends TestCase
         $baseUrl = getenv("OPENEMR_BASE_URL_API", true) ?: "https://localhost";
         $this->testClient = new ApiTestClient($baseUrl, false);
         $this->testClient->setAuthToken(ApiTestClient::OPENEMR_AUTH_ENDPOINT);
-//        $this->baseUrl = $baseUrl;
-//        $this->oauthBaseUrl = $baseUrl . self::CAPABILITY_OAUTH_PREFIX;
 
         $this->fixtureManager = new FixtureManager();
         $this->fhirFixture = (array) $this->fixtureManager->getSingleFhirPatientFixture();

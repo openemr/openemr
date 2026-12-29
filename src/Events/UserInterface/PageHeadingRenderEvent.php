@@ -30,15 +30,11 @@ class PageHeadingRenderEvent extends Event
 
     /**
      * The MenuItems container for the Primary Menu section
-     *
-     * @var MenuItems
      */
     private readonly MenuItems $primary_menu;
 
     /**
      * HTML content to inject into the title nav area (between page title and action buttons)
-     *
-     * @var string
      */
     private string $titleNavContent = '';
 

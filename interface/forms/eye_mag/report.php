@@ -175,7 +175,6 @@ function eye_mag_report($pid, $encounter, $cols, $id, $formname = 'eye_mag'): vo
         narrative($pid, $encounter, $cols, $id, 'TEXT');
     } else {
         narrative($pid, $encounter, $cols, $id, 'narrative');
-        // return;
     }
 }
 function left_overs(): void
@@ -1982,7 +1981,7 @@ function narrative($pid, $encounter, $cols, $form_id, $choice = 'full'): void
                     <tr>
                         <td style="text-align:left;vertical-align:top;padding:1px;">
                             <b><u><?php echo xlt('Additional Findings'); ?>:</u></b>
-                        <?php if ($ACT == 'on' and $MOTILITYNORMAL == 'on') { ?>
+                        <?php if ($ACT == 'on' && $MOTILITYNORMAL == 'on') { ?>
                                 <span id="ACTNORMAL_CHECK" name="ACTNORMAL_CHECK">
                             <?php echo xlt('Orthophoric'); ?>
               </span>
@@ -2137,7 +2136,7 @@ function narrative($pid, $encounter, $cols, $form_id, $choice = 'full'): void
                             if ($ODCOLOR || $OSCOLOR || $ODREDDESAT || $OSREDDESAT || $ODCOINS || $OSCOINS || $ODNPA || $OSNPA || ($NPA ?? null) || $NPC || $STEREOPSIS) { ?>
                                         <!-- start of NEURO exam -->
                                         <?php
-                                        if ($ODCOLOR or $OSCOLOR) { ?>
+                                        if ($ODCOLOR || $OSCOLOR) { ?>
                                             <tr>
                                                 <td style="text-align:right;
                                         flex-wrap: wrap;
@@ -2152,7 +2151,7 @@ function narrative($pid, $encounter, $cols, $form_id, $choice = 'full'): void
                                             <?php
                                         }
 
-                                        if ($ODREDDESAT or $OSREDDESAT) { ?>
+                                        if ($ODREDDESAT || $OSREDDESAT) { ?>
                                             <tr>
                                                 <td style="text-align:right;
                                         flex-wrap: wrap;
@@ -2169,7 +2168,7 @@ function narrative($pid, $encounter, $cols, $form_id, $choice = 'full'): void
                                             <?php
                                         }
 
-                                        if ($ODCOINS or $OSCOINS) { ?>
+                                        if ($ODCOINS || $OSCOINS) { ?>
                                             <tr>
                                                 <td style="text-align:right;
                                         flex-wrap: wrap;
@@ -2186,7 +2185,7 @@ function narrative($pid, $encounter, $cols, $form_id, $choice = 'full'): void
                                             <?php
                                         }
 
-                                        if ($ODNPA or $OSNPA) { ?>
+                                        if ($ODNPA || $OSNPA) { ?>
                                             <tr>
                                                 <td style="text-align:right;
                                         flex-wrap: wrap;
@@ -2203,7 +2202,7 @@ function narrative($pid, $encounter, $cols, $form_id, $choice = 'full'): void
                                             <?php
                                         }
 
-                                        if ($ODNPC or $OSNPC) { ?>
+                                        if ($ODNPC || $OSNPC) { ?>
                                             <tr>
                                                 <td style="text-align:right;font-weight:bold;"><?php echo xlt('NPC{{near point of convergence}}'); ?>
                                                     :&nbsp;
@@ -2213,7 +2212,7 @@ function narrative($pid, $encounter, $cols, $form_id, $choice = 'full'): void
                                             <?php
                                         }
 
-                                        if ($DACCDIST or $DACCNEAR or $CACCDIST or $CACCNEAR) { ?>
+                                        if ($DACCDIST || $DACCNEAR || $CACCDIST || $CACCNEAR) { ?>
                                             <tr style="text-decoration:underline;">
                                                 <td></td>
                                                 <td style="text-align:center;font-weight:bold;"><?php echo xlt('Distance'); ?> </td>
@@ -2222,7 +2221,7 @@ function narrative($pid, $encounter, $cols, $form_id, $choice = 'full'): void
                                             <?php
                                         }
 
-                                        if ($DACCDIST or $DACCNEAR) { ?>
+                                        if ($DACCDIST || $DACCNEAR) { ?>
                                             <tr>
                                                 <td style="text-align:right;font-weight:bold;"><?php echo xlt('Divergence Amps'); ?>:
                                                 </td>
@@ -2232,7 +2231,7 @@ function narrative($pid, $encounter, $cols, $form_id, $choice = 'full'): void
                                             <?php
                                         }
 
-                                        if ($CACCDIST or $CACCNEAR) { ?>
+                                        if ($CACCDIST || $CACCNEAR) { ?>
                                             <tr>
                                                 <td style="text-align:right;font-weight:bold;"><?php echo xlt('Convergence Amps'); ?>:
                                                 </td>
@@ -2692,7 +2691,6 @@ function narrative($pid, $encounter, $cols, $form_id, $choice = 'full'): void
     }
 
     if (!empty($IMPPLAN_items)) {
-        // for ($i=0; $i < count($IMPPLAN_item); $i++) {
         foreach ($IMPPLAN_items as $item) {
             echo ($item['IMPPLAN_order'] + 1) . '. <b>' . text($item['title']) . '</b><br />';
             echo '<div style="padding-left:15px;">';
@@ -2819,7 +2817,6 @@ function display_draw_image($zone, $encounter, $pid): void
             echo "</table>";
         }
 
-        //               if ($extension == ".png" || $extension == ".jpg" || $extension == ".jpeg" || $extension == ".gif") {
         if ($PDF_OUTPUT) {
             $tempDocC = new C_Document();
             $tempDocC->onReturnRetrieveKey();

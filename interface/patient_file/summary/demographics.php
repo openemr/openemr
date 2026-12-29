@@ -239,7 +239,7 @@ function get_document_by_catg($pid, $doc_catg, $limit = 1)
 {
     $results = null;
 
-    if ($pid and $doc_catg) {
+    if ($pid && $doc_catg) {
         $query = sqlStatement("SELECT d.id, d.date, d.url
             FROM documents AS d, categories_to_documents AS cd, categories AS c
             WHERE d.foreign_id = ?
@@ -1607,7 +1607,6 @@ $oemr_ui = new OemrUI($arrOeUiSettings);
                         ORDER BY grp_seq, grp_title");
 
                     while ($gfrow = sqlFetchArray($gfres)) :
-                        // $jobj = json_decode($gfrow['notes'], true);
                         $LBF_ACO = empty($gfrow['grp_aco_spec']) ? false : explode('|', (string) $gfrow['grp_aco_spec']);
                         if ($LBF_ACO && !AclMain::aclCheckCore($LBF_ACO[0], $LBF_ACO[1])) {
                             continue;
@@ -1738,7 +1737,7 @@ $oemr_ui = new OemrUI($arrOeUiSettings);
 
                     // If there is an ID Card or any Photos show the widget
                     $photos = pic_array($pid, OEGlobalsBag::getInstance()->getString('patient_photo_category_name'));
-                    if ($photos or $idcard_doc_id) {
+                    if ($photos || $idcard_doc_id) {
                         $id = "photos_ps_expand";
                         $dispatchResult = $ed->dispatch(new CardRenderEvent('patient_photo'), CardRenderEvent::EVENT_HANDLE);
                         $viewArgs = [
