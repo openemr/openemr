@@ -143,11 +143,12 @@ final class AddressBookReferrerFields
      *
      * NPI is US-only (CMS/NPPES). This is not tied to UI language. New
      * installs default on. Upgrades insert the setting off and leave it
-     * off.
+     * off. A site with no stored value has not finished its upgrade, so
+     * the rule stays off there too.
      */
     public static function npiRequired(): bool
     {
-        return OEGlobalsBag::getInstance()->getBoolean('addrbook_require_npi', true);
+        return OEGlobalsBag::getInstance()->getBoolean('addrbook_require_npi', false);
     }
 
     /**
