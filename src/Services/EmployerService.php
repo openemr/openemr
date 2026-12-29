@@ -116,15 +116,29 @@ class EmployerService extends BaseService
 
     public function updateEmployerData($pid, $new, $create = false, ?array $patientData = null)
     {
+        // A missing employer array used to become an array on the first write.
+        // A typed parameter throws or warns instead, so start from an empty array.
+        if (!is_array($new)) {
+            $new = [];
+        }
+        // employer_data keeps a history of changes so by inserting occupation and industry we keep a record
+        // of what the patient had at the time of the change. If patientData is passed in, use it to set occupation and industry.
+        // at some point we may want to consider moving occupation and industry completely over, but this has the most minimal impact.
+        if ($patientData !== null) {
+            foreach (['occupation', 'industry'] as $field) {
+                if (array_key_exists($field, $patientData)) {
+                    $new[$field] = in_array($patientData[$field], ['', '0', 0, false, null], true) ? '' : $patientData[$field];
+                }
+            }
+        }
+        // An update with nothing to save needs no lock and no copy of the latest row.
+        if (!$create && $new === []) {
+            return '';
+        }
         $lockId = self::patientLockId($pid);
         $locked = self::acquireEmployerLock($lockId);
         try {
-            // A missing employer array used to become an array on the first write.
-            // A typed parameter throws or warns instead, so start from an empty array.
-            if (!is_array($new)) {
-                $new = [];
-            }
-            return $this->writeEmployerHistory($pid, $new, $create, $patientData);
+            return $this->writeEmployerHistory($pid, $new, $create);
         } finally {
             self::releaseEmployerLock($lockId, $locked);
         }
@@ -132,21 +146,9 @@ class EmployerService extends BaseService
 
     /**
      * @param array<mixed> $new
-     * @param array<mixed>|null $patientData
      */
-    private function writeEmployerHistory(mixed $pid, array $new, mixed $create, ?array $patientData): int|string
+    private function writeEmployerHistory(mixed $pid, array $new, mixed $create): int|string
     {
-        // employer_data keeps a history of changes so by inserting occupation and industry we keep a record
-        // of what the patient had at the time of the change. If patientData is passed in, use it to set occupation and industry.
-        // at some point we may want to consider moving occupation and industry completely over, but this has the most minimal impact.
-        if ($patientData !== null) {
-            foreach (['occupation', 'industry'] as $field) {
-                if (array_key_exists($field, $patientData)) {
-                    $new[$field] = $patientData[$field] ?? '';
-                }
-            }
-        }
-
         $session = SessionWrapperFactory::getInstance()->getActiveSession();
         $new['pid'] = $pid;
         $createdBy = $session->get('authUserID'); // we don't let anyone else but the current user be the createdBy
@@ -162,6 +164,7 @@ class EmployerService extends BaseService
             foreach ($old as $key => $oldValue) {
                 // A missing key keeps the previous value. An explicit empty value clears it.
                 $newValue = array_key_exists($key, $new) ? $new[$key] : $oldValue;
+
                 $valuesToSave[$key] = strcmp((string) $newValue, (string) $oldValue) != 0 ? $newValue : $oldValue;
             }
             $new = $valuesToSave;

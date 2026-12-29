@@ -347,6 +347,72 @@ class LbfSavePathTest extends TestCase
         $this->assertTrue(is_int($before) || (is_string($before) && ctype_digit($before)));
         $this->assertTrue(is_int($after) || (is_string($after) && ctype_digit($after)));
         $this->assertSame($this->whole($before) + 1, $this->whole($after));
+        $patientAfter = QueryUtils::querySingleRow(
+            'SELECT industry FROM patient_data WHERE pid = ?',
+            [self::PID]
+        );
+        $this->assertIsArray($patientAfter);
+        $this->assertSame('ZZ mill', $patientAfter['industry']);
+    }
+
+    /**
+     * Clearing an occupation multi-select blanks both patient_data and employer_data.
+     */
+    #[Test]
+    public function testClearingAnOccupationMultiSelectBlanksBothPatientAndEmployer(): void
+    {
+        $this->layoutField('occupation', 'D', 75, 36, '');
+        $this->postForm([
+            'form_occupation' => ['a', 'b'],
+            'bn_save' => 'Save',
+        ]);
+        $patientBefore = QueryUtils::querySingleRow(
+            'SELECT occupation FROM patient_data WHERE pid = ?',
+            [self::PID]
+        );
+        $employerBefore = QueryUtils::querySingleRow(
+            'SELECT occupation FROM employer_data WHERE pid = ? ORDER BY date DESC, id DESC LIMIT 1',
+            [self::PID]
+        );
+        $this->assertIsArray($patientBefore);
+        $this->assertIsArray($employerBefore);
+        $this->assertSame('a|b', $patientBefore['occupation']);
+        $this->assertSame('a|b', $employerBefore['occupation']);
+        $this->postForm([
+            'bn_save' => 'Save',
+        ], $this->formId());
+
+        $patient = QueryUtils::querySingleRow(
+            'SELECT occupation FROM patient_data WHERE pid = ?',
+            [self::PID]
+        );
+        $employer = QueryUtils::querySingleRow(
+            'SELECT occupation FROM employer_data WHERE pid = ? ORDER BY date DESC, id DESC LIMIT 1',
+            [self::PID]
+        );
+        $this->assertIsArray($patient);
+        $this->assertIsArray($employer);
+        $this->assertSame('', $patient['occupation']);
+        $this->assertSame('', $employer['occupation']);
+    }
+
+    /**
+     * When two employer rows share a date, lbf_current_value() reads the row with the higher id.
+     */
+    #[Test]
+    public function testEmployerRowsWithTheSameDateReadBackTheHigherId(): void
+    {
+        QueryUtils::sqlStatementThrowException(
+            <<<'SQL'
+            INSERT INTO employer_data (pid, name, city, date)
+            VALUES (?, ?, ?, '2020-01-01 00:00:00'), (?, ?, ?, '2020-01-01 00:00:00')
+            SQL,
+            [self::PID, 'oldername', 'oldercity', self::PID, 'newername', 'newercity']
+        );
+        $GLOBALS['pid'] = self::PID;
+
+        $this->assertSame('newername', \lbf_current_value($this->storedField('em_name', 'D'), 0, self::ENCOUNTER));
+        $this->assertSame('newercity', \lbf_current_value($this->storedField('em_city', 'D'), 0, self::ENCOUNTER));
     }
 
     /**

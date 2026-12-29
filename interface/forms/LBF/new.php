@@ -441,7 +441,10 @@ if (
     }
 
     if ($employerNotSaved) {
-        $held = xl('Employer information was not saved. Save the form again.');
+        // The portal moves on after this save, so the patient cannot save the form again.
+        $held = $patient_portal
+            ? xl('Employer information was not saved. Please contact the office to update it.')
+            : xl('Employer information was not saved. Save the form again.');
         $alertmsg = isset($alertmsg) && is_string($alertmsg) && $alertmsg !== '' ? $alertmsg . ' ' . $held : $held;
     }
     if (!$alertmsg && !empty($_POST['bn_save_close'])) {

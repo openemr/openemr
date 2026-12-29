@@ -90,6 +90,21 @@ final class EmployerServiceUpdateTest extends TestCase
         self::assertSame([self::NAME_PREFIX . 'First', self::NAME_PREFIX . 'Second'], $this->names());
     }
 
+    #[Test]
+    public function skipsAnUpdateWithNoEmployerFields(): void
+    {
+        self::assertSame('', $this->service->updateEmployerData($this->pid, null, false, ['fname' => 'Only']));
+        self::assertSame('', $this->service->updateEmployerData($this->pid, []));
+        self::assertCount(0, $this->names());
+
+        $this->service->updateEmployerData($this->pid, null, false, ['occupation' => 'Tester']);
+        self::assertCount(1, $this->names());
+
+        $this->service->updateEmployerData($this->pid, null, true);
+        self::assertCount(2, $this->names());
+    }
+
+
     /**
      * A key the caller leaves out keeps the stored city. An explicit empty string clears it.
      */
@@ -152,6 +167,58 @@ final class EmployerServiceUpdateTest extends TestCase
         self::assertSame(self::NAME_PREFIX . 'Next', $row['name']);
         self::assertSame('High', $row['city']);
     }
+
+    #[Test]
+    public function appliesPatientOccupationAndIndustryWhenNewIsNull(): void
+    {
+        $this->service->updateEmployerData($this->pid, null, false, [
+            'occupation' => 'Engineer',
+            'industry' => 'Healthcare',
+        ]);
+
+        $row = QueryUtils::querySingleRow(
+            "SELECT occupation, industry FROM employer_data WHERE pid = ? ORDER BY date DESC, id DESC LIMIT 1",
+            [$this->pid]
+        );
+        self::assertIsArray($row);
+        self::assertSame('Engineer', $row['occupation']);
+        self::assertSame('Healthcare', $row['industry']);
+    }
+
+    #[Test]
+    public function omittedPatientOccupationAndIndustryKeepTheStoredEmployerValues(): void
+    {
+        $this->service->updateEmployerData($this->pid, [
+            'name' => self::NAME_PREFIX . 'Stored',
+            'occupation' => 'Engineer',
+            'industry' => 'Healthcare',
+        ], true);
+
+        $this->service->updateEmployerData($this->pid, ['name' => self::NAME_PREFIX . 'Later'], false, [
+            'fname' => 'Pat',
+        ]);
+
+        $row = QueryUtils::querySingleRow(
+            "SELECT occupation, industry FROM employer_data WHERE pid = ? ORDER BY date DESC, id DESC LIMIT 1",
+            [$this->pid]
+        );
+        self::assertIsArray($row);
+        self::assertSame('Engineer', $row['occupation']);
+        self::assertSame('Healthcare', $row['industry']);
+
+        $this->service->updateEmployerData($this->pid, null, false, [
+            'occupation' => '',
+            'industry' => '0',
+        ]);
+        $cleared = QueryUtils::querySingleRow(
+            "SELECT occupation, industry FROM employer_data WHERE pid = ? ORDER BY date DESC, id DESC LIMIT 1",
+            [$this->pid]
+        );
+        self::assertIsArray($cleared);
+        self::assertSame('', $cleared['occupation']);
+        self::assertSame('', $cleared['industry']);
+    }
+
 
     /**
      * @return array<string, mixed>
