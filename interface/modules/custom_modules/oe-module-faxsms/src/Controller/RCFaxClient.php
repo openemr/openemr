@@ -51,8 +51,6 @@ class RCFaxClient extends AppDispatch implements FaxChannelInterface, SmsChannel
     protected CryptoInterface $crypto;
     private readonly FaxUploadStaging $uploadStaging;
 
-    private const AUTH_RATE_LIMIT = 5; // Max attempts per minute
-
     public function __construct(
         Request $request,
         private readonly LoggerInterface $logger,
