@@ -9,7 +9,8 @@
  * @author    Brady Miller <brady.g.miller@gmail.com>
  * @copyright Copyright (c) 2012 tajemo.co.za <http://www.tajemo.co.za/>
  * @copyright Copyright (c) 2017-2018 Brady Miller <brady.g.miller@gmail.com>
-  */
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+ */
 
 require_once("../../globals.php");
 
@@ -66,7 +67,7 @@ $max_reminder_words = 160;
 $session = SessionWrapperFactory::getInstance()->getActiveSession();
 
 // ---------------- FOR FORWARDING MESSAGES ------------->
-if (isset($_GET['mID']) and is_numeric($_GET['mID'])) {
+if (isset($_GET['mID']) && is_numeric($_GET['mID'])) {
     CsrfUtils::checkCsrfInput(INPUT_GET, dieOnFail: true);
 
     $forwarding = true;
@@ -79,11 +80,8 @@ if (isset($_GET['mID']) and is_numeric($_GET['mID'])) {
 
 // --- add reminders
 $ReminderSent = false;
-if ($_POST) {
+if ($_POST !== []) {
     CsrfUtils::checkCsrfInput(INPUT_POST, dieOnFail: true);
-
-// --- initialize $output as blank
-    $output = '';
     $output = '<div><fieldset id="error_info" class="bg-danger text-white font-weight-bod" style="border: 1px solid var(--danger) !important; font-family: sans-serif; border-radius: 5px; padding: 20px 5px !important;">';// needs in-line styling because stylesheets not yet initialized
  // ------ fills an array with all recipients
     $sendTo = $_POST['sendTo'];
@@ -98,22 +96,22 @@ if ($_POST) {
 // --- check for the post, if it is valid, commit to the database, close this window and run opener.Handler
     if (
 // ------- check sendTo is not empty
-        !empty($sendTo) and
+        !empty($sendTo) &&
 // ------- check dueDate, only allow valid dates, todo -> enhance date checker
-        isset($_POST['dueDate']) and preg_match('/\d{4}[-]\d{2}[-]\d{2}/', (string) DateToYYYYMMDD($_POST['dueDate'])) and
+        isset($_POST['dueDate']) && preg_match('/\d{4}[-]\d{2}[-]\d{2}/', (string) DateToYYYYMMDD($_POST['dueDate'])) &&
 // ------- check priority, only allow 1-3
-        isset($_POST['priority']) and intval($_POST['priority']) <= 3 and
+        isset($_POST['priority']) && intval($_POST['priority']) <= 3 &&
 // ------- check message, only up to 160 characters limited by Db
-        isset($_POST['message']) and mb_strlen((string) $_POST['message']) <= $max_reminder_words and mb_strlen((string) $_POST['message']) > 0 and
+        isset($_POST['message']) && mb_strlen((string) $_POST['message']) <= $max_reminder_words && mb_strlen((string) $_POST['message']) > 0 &&
 // ------- check if PatientID is set and in numeric
-        isset($_POST['PatientID']) and is_numeric($_POST['PatientID'])
+        isset($_POST['PatientID']) && is_numeric($_POST['PatientID'])
     ) {
         $dueDate = DateToYYYYMMDD($_POST['dueDate']);
         $priority = intval($_POST['priority']);
         $message = $_POST['message'];
         $fromID = $session->get('authUserID');
         $patID = $_POST['PatientID'];
-        if (isset($_POST['sendSeperately']) and $_POST['sendSeperately']) {
+        if (isset($_POST['sendSeperately']) && $_POST['sendSeperately']) {
             foreach ($sendTo as $st) {
                 $ReminderSent = sendReminder([$st], $fromID, $message, $dueDate, $patID, $priority);
             }
@@ -128,7 +126,7 @@ if ($_POST) {
         } else {
       // --------- echo javascript
             echo '<html><body>'
-            . "<script src=\"" . OEGlobalsBag::getInstance()->getWebRoot() . "/interface/main/tabs/js/include_opener.js\"></script>"
+            . '<script src="' . OEGlobalsBag::getInstance()->getWebRoot() . "/interface/main/tabs/js/include_opener.js?v=" . attr_url(OEGlobalsBag::getInstance()->getString('v_js_includes')) . '"></script>'
             . '<script>';
       // ------------ 1) refresh parent window this updates if sent to self
             echo '  if (opener && !opener.closed && opener.updateme) opener.updateme("new");';
@@ -338,7 +336,7 @@ if (isset($this_message['pid'])) {
                                     <?php echo xlt('Link To Patient') ?>:
                                     <i id="link-tooltip" class="fa fa-info-circle text-primary ml-1" aria-hidden="true" data-original-title="" title=""></i>
                                 </label>
-                                <input type='text' id='patientName' name='patientName' class='form-control' value='<?php echo ($patientID > 0 ? attr(getPatName($patientID)) : xla('Click to select patient')); ?>' onclick='sel_patient()' title='<?php xla('Click to select patient'); ?>' readonly />
+                                <input type='text' id='patientName' name='patientName' class='form-control' value='<?php echo ($patientID > 0 ? attr(getPatName($patientID)) : xla('Click to select patient')); ?>' onclick='sel_patient()' title='<?php echo xla('Click to select patient'); ?>' readonly />
                                 <input type="hidden" name="PatientID" id="PatientID" value="<?php echo attr($patientID) ?>" />
                                 <button type="button" class="btn btn-sm btn-outline-secondary mt-2" <?php echo ($patientID > 0 ? '' : 'style="display:none"') ?> id="removePatient">
                                     <i class="fa fa-unlink mr-1"></i><?php echo xlt('Unlink Patient') ?>

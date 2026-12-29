@@ -29,8 +29,9 @@ use OpenEMR\Common\Crypto\CryptoInterface;
 use OpenEMR\Common\Crypto\KeySource;
 use OpenEMR\FHIR\SMART\SMARTLaunchToken;
 use PHPUnit\Framework\TestCase;
+use OpenEMR\Common\Utils\Json;
 
-class EhrLaunchPatientContextTest extends TestCase
+final class EhrLaunchPatientContextTest extends TestCase
 {
     protected function setUp(): void
     {
@@ -41,6 +42,7 @@ class EhrLaunchPatientContextTest extends TestCase
         // serialize/deserialize without database-backed encryption keys.
         $crypto = new class implements CryptoInterface {
             use ContextualEncryptionTrait;
+
             private bool $shouldEncryptForDatabase = true;
             private bool $shouldEncryptForFilesystem = true;
             public function encryptStandard(?string $value, KeySource $keySource = KeySource::Drive): string
@@ -116,8 +118,8 @@ class EhrLaunchPatientContextTest extends TestCase
         $this->assertSame($patientUuid, $apiSession['puuid'], 'puuid must match the patient UUID from the launch token');
 
         // Verify the JSON-encoded session cache (passed to saveTrustedUser) contains puuid
-        $sessionCache = json_encode($apiSession, JSON_THROW_ON_ERROR);
-        $decoded = json_decode($sessionCache, true, 512, JSON_THROW_ON_ERROR);
+        $sessionCache = Json::encode($apiSession);
+        $decoded = Json::decode($sessionCache);
         $this->assertIsArray($decoded);
         $this->assertSame($patientUuid, $decoded['puuid'], 'JSON session cache must preserve puuid');
     }

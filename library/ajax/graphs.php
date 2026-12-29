@@ -39,19 +39,19 @@ if (!AclMain::aclCheckCore('patients', 'med')) {
 }
 
 // Conversion functions/constants
-function convertFtoC($a)
+function convertFtoC($a): float
 {
     return ($a - 32) * 0.5556;
 }
-function getLbstoKgMultiplier()
+function getLbstoKgMultiplier(): float
 {
     return 0.45359237;
 }
-function getIntoCmMultiplier()
+function getIntoCmMultiplier(): float
 {
     return 2.54;
 }
-function getIdealYSteps($a)
+function getIdealYSteps($a): int
 {
     if ($a > 1000) {
         return 200;
@@ -61,9 +61,9 @@ function getIdealYSteps($a)
         return 20;
     } elseif ($a > 50) {
         return 10;
-    } else {
-        return 5;
     }
+
+    return 5;
 }
 
 function graphsGetValues($name)
@@ -104,10 +104,10 @@ function graphsGetValues($name)
     return $values;
 }
 
-//Customizations (such as titles and conversions)
+// Customizations (such as titles and conversions)
 if ($is_lbf) {
     $titleGraph = $title;
-    if ($name == 'bp_systolic' || $name == 'bp_diastolic') {
+    if ($name === 'bp_systolic' || $name === 'bp_diastolic') {
         $titleGraph = xl("Blood Pressure") . " (" . xl("mmHg") . ")";
         $titleGraphLine1 = xl("BP Systolic");
         $titleGraphLine2 = xl("BP Diastolic");
@@ -197,23 +197,23 @@ if (sqlNumRows($values) < 2) {
 // If blood pressure, then collect the other reading to allow graphing both in same graph
 $isBP = 0;
 if ($is_lbf) {
-    if ($name == "bp_systolic" || $name == "bp_diastolic") {
+    if ($name === "bp_systolic" || $name === "bp_diastolic") {
         // Set BP flag and collect other pressure reading
         $isBP = 1;
-        $name_alt = $name == "bp_systolic" ? "bp_diastolic" : "bp_systolic";
+        $name_alt = $name === "bp_systolic" ? "bp_diastolic" : "bp_systolic";
 
         // Collect the pertinent vitals and ranges.
         $values_alt = graphsGetValues($name_alt);
     }
 } else {
-    if ($name == "bps" || $name == "bpd") {
+    if ($name === "bps" || $name === "bpd") {
         // Set BP flag and collect other pressure reading
         $isBP = 1;
-        if ($name == "bps") {
+        if ($name === "bps") {
             $name_alt = "bpd";
         }
 
-        if ($name == "bpd") {
+        if ($name === "bpd") {
             $name_alt = "bps";
         }
 
@@ -244,7 +244,7 @@ while ($row = sqlFetchArray($values)) {
 }
 
 if ($isBP) {
-  //set up the other blood pressure line
+  // set up the other blood pressure line
     $valueKeyAlt = $is_lbf ? 'field_value' : $name_alt;
     while ($row = sqlFetchArray($values_alt)) {
         if ($row[$valueKeyAlt]) {

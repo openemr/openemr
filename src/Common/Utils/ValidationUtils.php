@@ -9,10 +9,10 @@
  * @author     Stephen Nielson <snielson@discoverandchange.com>
  * @author     Michael A. Smith <michael@opencoreemr.com>
  * @author     Jerry Padgett <sjpadgett@gmail.com>
- * @copyright  Copyright (c) 2011 Cassian LUP <cassi.lup@gmail.com>
- * @copyright  Copyright (c) 2022 Discover and Change, Inc <snielson@discoverandchange.com>
- * @copyright  Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
- * @copyright  Copyright (c) 2026 Jerry Padgett <sjpadgett@gmail.com>
+ * @copyright Copyright (c) 2011 Cassian LUP <cassi.lup@gmail.com>
+ * @copyright Copyright (c) 2022 Discover and Change, Inc <snielson@discoverandchange.com>
+ * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
+ * @copyright Copyright (c) 2026 Jerry Padgett <sjpadgett@gmail.com>
  * @license    https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
@@ -105,6 +105,29 @@ class ValidationUtils
         }
 
         return $amount;
+    }
+
+    /**
+     * Parses a positive integer id: an int above zero, or a string of decimal
+     * digits with no sign, whitespace, or leading zero.
+     *
+     * Returns null for everything else, including a string past PHP_INT_MAX,
+     * so callers branch on a single null check.
+     *
+     * @param mixed $value The raw value to parse, typically request input or a database column
+     * @return ?positive-int The parsed integer, or null if it is not a positive integer
+     */
+    public static function parsePositiveInt(mixed $value): ?int
+    {
+        if (is_int($value)) {
+            return $value > 0 ? $value : null;
+        }
+        if (!is_string($value) || !ctype_digit($value) || $value[0] === '0') {
+            return null;
+        }
+        $int = (int) $value;
+
+        return $int > 0 && (string) $int === $value ? $int : null;
     }
 
     /**

@@ -9,6 +9,7 @@
  * @author    Brady Miller <brady.g.miller@gmail.com>
  * @copyright Copyright (c) 2012 tajemo.co.za <http://www.tajemo.co.za/>
  * @copyright Copyright (c) 2017-2018 Brady Miller <brady.g.miller@gmail.com>
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
 require_once(__DIR__ . '/../../globals.php');
@@ -29,7 +30,7 @@ $authUserID = $session->get('authUserID');
 /*
     -------------------  HANDLE POST ---------------------
 */
-if ($_GET) {
+if ($_GET !== []) {
     CsrfUtils::checkCsrfInput(INPUT_GET, dieOnFail: true);
 
     if (!$isAdmin) {

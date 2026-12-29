@@ -20,8 +20,11 @@ require_once("FormROS.class.php");
 use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Forms\EncounterFormAccess;
 use OpenEMR\Common\Forms\FormActionBarSettings;
+use OpenEMR\Common\Http\CurrentRequest;
+use OpenEMR\Common\Http\InputInt;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\OEGlobalsBag;
+use OpenEMR\Services\FormService;
 
 class C_FormROS extends Controller
 {
@@ -62,8 +65,9 @@ class C_FormROS extends Controller
         }
 
         // Empty-string POST id is the new-form case; missing/invalid → 0.
-        $postId = filter_input(INPUT_POST, 'id', FILTER_VALIDATE_INT, ['options' => ['min_range' => 0]]);
-        $formId = is_int($postId) ? $postId : 0;
+        // Read the ambient request: populate_object() copies $_POST, id included, onto the form.
+        $postId = InputInt::of(CurrentRequest::get()->request, 'id');
+        $formId = $postId !== null && $postId >= 0 ? $postId : 0;
         EncounterFormAccess::assertFormBelongsToSessionPatient($formId, 'ros');
 
         $this->form = $formId > 0 ? new FormROS($formId) : new FormROS();
@@ -78,7 +82,7 @@ class C_FormROS extends Controller
 
         if ($formId === 0) {
             $session = SessionWrapperFactory::getInstance()->getActiveSession();
-            addForm(OEGlobalsBag::getInstance()->get('encounter'), "Review Of Systems", $this->form->id, "ros", OEGlobalsBag::getInstance()->get('pid'), $session->get('userauthorized'));
+            (new FormService())->addForm(OEGlobalsBag::getInstance()->get('encounter'), "Review Of Systems", $this->form->id, "ros", OEGlobalsBag::getInstance()->get('pid'), $session->get('userauthorized'));
             $_POST['process'] = "";
         }
 

@@ -18,7 +18,7 @@ use OpenEMR\Common\Utils\FileUtils;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
-class FileUtilsTest extends TestCase
+final class FileUtilsTest extends TestCase
 {
     // =========================================================================
     // getMimeTypeFromExtension
@@ -135,6 +135,31 @@ class FileUtilsTest extends TestCase
     public function testGetHumanReadableFileSize(int $bytes, string $expected): void
     {
         $this->assertSame($expected, FileUtils::getHumanReadableFileSize($bytes));
+    }
+
+    // =========================================================================
+    // fileGetMimeType
+    // =========================================================================
+
+    public function testFileGetMimeTypeSniffsContentAndAddsTheExtension(): void
+    {
+        $content = "%PDF-1.4\n1 0 obj\n<< /Type /Catalog >>\nendobj\n";
+
+        $this->assertSame(['type' => 'application/pdf', 'filePath' => 'report.pdf'], FileUtils::fileGetMimeType('report', $content));
+    }
+
+    public function testFileGetMimeTypeSniffsAFileWhenThereIsNoContent(): void
+    {
+        $content = '';
+
+        $this->assertSame(['type' => 'text/x-php', 'filePath' => __FILE__], FileUtils::fileGetMimeType(__FILE__, $content));
+    }
+
+    public function testFileGetMimeTypeIsFalseForAMissingFile(): void
+    {
+        $content = '';
+
+        $this->assertFalse(FileUtils::fileGetMimeType(__DIR__ . '/no-such-file', $content));
     }
 
     // =========================================================================

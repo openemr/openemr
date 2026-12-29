@@ -1,7 +1,6 @@
 <?php
 
 /**
- *
  * Modified from main codebase for the patient portal.
  *
  * @package   OpenEMR
@@ -10,10 +9,10 @@
  * @author    Jerry Padgett <sjpadgett@gmail.com>
  * @author    Brady Miller <brady.g.miller@gmail.com>
  * @author    Ian Jardine ( github.com/epsdky )
- * @copyright Copyright (C) 2005-2013 Rod Roark <rod@sunsetsystems.com>
- * @copyright Copyright (C) 2016-2017 Jerry Padgett <sjpadgett@gmail.com>
+ * @copyright Copyright (c) 2005-2013 Rod Roark <rod@sunsetsystems.com>
+ * @copyright Copyright (c) 2016-2017 Jerry Padgett <sjpadgett@gmail.com>
  * @copyright Copyright (c) 2019 Brady Miller <brady.g.miller@gmail.com>
- * @copyright Copyright (C) 2019 Ian Jardine ( github.com/epsdky )
+ * @copyright Copyright (c) 2019 Ian Jardine ( github.com/epsdky )
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
@@ -31,7 +30,7 @@ use OpenEMR\Core\Header;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Services\Utils\DateFormatterUtils;
 
-//continue session
+// continue session
 // Will start the (patient) portal OpenEMR session/cookie.
 // Need access to classes, so run autoloader now instead of in globals.php.
 require_once(__DIR__ . "/../vendor/autoload.php");
@@ -44,7 +43,7 @@ if (!empty($session->get('pid')) && !empty($session->get('patient_portal_onsite_
 } else {
     $site_id = $session->get('site_id');
     SessionWrapperFactory::getInstance()->destroyPortalSession();
-    //landing page definition -- where to go if something goes wrong
+    // landing page definition -- where to go if something goes wrong
     $landingpage = "index.php?site=" . urlencode((string) $site_id);
     header('Location: ' . $landingpage . '&w');
     exit();
@@ -112,9 +111,10 @@ function portal_doOneDay($catid, $udate, $starttime, $duration, $prefcatid): voi
         } elseif ($catid == 3) { // out of office
             $slots[$i] |= 2;
             break; // ignore any positive duration for OUT
-        } else { // all other events reserve time
-            $slots[$i] |= 4;
         }
+
+        // all other events reserve time
+        $slots[$i] |= 4;
     }
 }
 
@@ -172,9 +172,8 @@ $slotsperday = (int)(60 * 60 * 24 / $slotsecs);
 
 // If we have a provider, search.
 //
-if ($_REQUEST['providerid']) {
-    $providerid = $_REQUEST['providerid'];
-
+$providerid = $_REQUEST['providerid'] ?? '';
+if ($providerid) {
     // Create and initialize the slot array. Values are bit-mapped:
     //   bit 0 = in-office occurs here
     //   bit 1 = out-of-office occurs here
@@ -184,7 +183,6 @@ if ($_REQUEST['providerid']) {
     $slots = array_pad([], $slotcount, 0);
 
     // Note there is no need to sort the query results.
-    //  echo $sdate." -- ".$edate;
     $query = "SELECT pc_eventDate, pc_endDate, pc_startTime, pc_duration, " .
         "pc_recurrtype, pc_recurrspec, pc_alldayevent, pc_catid, pc_prefcatid, pc_title " .
         "FROM openemr_postcalendar_events " .
@@ -349,13 +347,15 @@ if ($_REQUEST['providerid']) {
 
                         $utime = ($slotbase + $i) * $slotsecs;
                         // Honor Admin -> Config -> Calendar start/end hours.
-                        if (!ConfiguredScheduleHours::containsSlot(
-                            $utime,
-                            $catslots,
-                            $slotsecs,
-                            $scheduleStartHour,
-                            $scheduleEndHour
-                        )) {
+                        if (
+                            !ConfiguredScheduleHours::containsSlot(
+                                $utime,
+                                $catslots,
+                                $slotsecs,
+                                $scheduleStartHour,
+                                $scheduleEndHour
+                            )
+                        ) {
                             continue;
                         }
                         $thisdate = date("Y-m-d", $utime);

@@ -39,7 +39,7 @@ class VitalsCalculatedService extends BaseService
         $this->authUserId = $user;
     }
 
-    public function getCurrentUserId()
+    public function getCurrentUserId(): int
     {
         if (!isset($this->authUserId)) {
             $session = SessionWrapperFactory::getInstance()->getActiveSession();
@@ -158,7 +158,7 @@ class VitalsCalculatedService extends BaseService
             $sourceVitalUuid = !empty($sourceVitalUuid) ? UuidRegistry::uuidToString($record['source_vital_uuid']) : null;
             if (
                 !empty($sourceVitalUuid) &&
-                !in_array($sourceVitalUuid, $groupedRecords[$uuid]['parent_observation_uuid'])
+                !in_array($sourceVitalUuid, $groupedRecords[$uuid]['parent_observation_uuid'], true)
             ) {
                 $groupedRecords[$uuid]['parent_observation_uuid'][] = $sourceVitalUuid;
             }

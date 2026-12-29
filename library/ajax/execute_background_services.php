@@ -47,15 +47,22 @@
  */
 
 use OpenEMR\Common\Csrf\CsrfUtils;
+use OpenEMR\Common\Http\CurrentRequest;
+use OpenEMR\Common\Http\InputBool;
+use OpenEMR\Common\Http\InputString;
 use OpenEMR\Services\Background\BackgroundServiceRunner;
+use Symfony\Component\HttpFoundation\Request;
 
-//ajax param should be set by calling ajax scripts
-$isAjaxCall = filter_has_var(INPUT_POST, 'ajax');
+// ajax param should be set by calling ajax scripts
+// Load the autoloader before globals.php: whether this is a cron run decides how globals.php starts.
+require_once(__DIR__ . "/../../vendor/autoload.php");
+// Build a throwaway request: the cron branch below still writes $_GET before globals.php reads it.
+$isAjaxCall = Request::createFromGlobals()->request->has('ajax');
 
-//if false ajax and this is a called from command line, this is a cron job and set up accordingly
+// if false ajax and this is a called from command line, this is a cron job and set up accordingly
 if (!$isAjaxCall && (php_sapi_name() === 'cli')) {
     $ignoreAuth = 1;
-    //process optional arguments when called from cron
+    // process optional arguments when called from cron
     $_GET['site'] = $argv[1] ?? 'default';
     if (isset($argv[2]) && $argv[2] != 'all') {
         $_GET['background_service'] = $argv[2];
@@ -65,21 +72,21 @@ if (!$isAjaxCall && (php_sapi_name() === 'cli')) {
         $_GET['background_force'] = 1;
     }
 
-    //an additional require file can be specified for each service in the background_services table
+    // an additional require file can be specified for each service in the background_services table
     // Since from command line, set $sessionAllowWrite since need to set site_id session and no benefit to set to false
     $sessionAllowWrite = true;
     require_once(__DIR__ . "/../../interface/globals.php");
 } else {
-    //an additional require file can be specified for each service in the background_services table
+    // an additional require file can be specified for each service in the background_services table
     require_once(__DIR__ . "/../../interface/globals.php");
 
     CsrfUtils::checkCsrfInput(INPUT_POST, dieOnFail: true);
 }
 
-//Remove time limit so script doesn't time out
+// Remove time limit so script doesn't time out
 set_time_limit(0);
 
-//Safety in case one of the background functions tries to output data
+// Safety in case one of the background functions tries to output data
 ignore_user_abort(1);
 
 $runner = new BackgroundServiceRunner();
@@ -89,7 +96,7 @@ if (!$isAjaxCall && (php_sapi_name() === 'cli')) {
     $serviceName = (isset($argv[2]) && $argv[2] !== 'all') ? $argv[2] : null;
     $force = ($argv[3] ?? '0') === '1';
 } else {
-    $serviceName = filter_input(INPUT_POST, 'background_service');
-    $force = filter_var(filter_input(INPUT_POST, 'background_force'), FILTER_VALIDATE_BOOLEAN);
+    $serviceName = InputString::of(CurrentRequest::get()->request, 'background_service');
+    $force = InputBool::of(CurrentRequest::get()->request, 'background_force') ?? false;
 }
 $runner->run(is_string($serviceName) && $serviceName !== '' ? $serviceName : null, $force);

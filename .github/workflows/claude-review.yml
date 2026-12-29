@@ -19,6 +19,9 @@ jobs:
       pull-requests: write
       issues: read
       id-token: write
+    # issue_comment is a low-trust trigger, so cap the callee's cache access
+    # at read; without a cap, a reusable workflow can ask for cache writes.
+    cache-mode: read
     # Reusable workflow lives in openemr/openemr. Adjust the branch ref
     # (@master vs @main) to match that repo's default branch.
     uses: openemr/openemr/.github/workflows/claude-review-reusable.yml@master

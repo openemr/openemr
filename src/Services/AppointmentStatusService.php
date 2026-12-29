@@ -61,7 +61,7 @@ class AppointmentStatusService extends BaseService
             "FROM openemr_postcalendar_events WHERE " .
             "pc_pid = ? AND pc_recurrtype = 0 AND pc_eventDate = ? " .
             "ORDER BY pc_startTime DESC, pc_eid DESC LIMIT 1",
-            [$pid, $encdate]
+            [AppointmentService::calendarPidOrNull($pid), $encdate]
         );
         // pc_eid is the auto-increment key, so every row found has a non-empty one.
         if ($appointment === false) {

@@ -7,8 +7,8 @@
  * @link       https://www.open-emr.org
  * @author     Stephen Nielson <stephen@nielson.org>
  * @author     Jerry Padgett <sjpadgett@gmail.com>
- * @copyright  Copyright (c) 2021 Stephen Nielson <stephen@nielson.org>
- * @copyright  Copyright (c) 2025 Jerry Padgett <sjpadgett@gmail.com>
+ * @copyright Copyright (c) 2021 Stephen Nielson <stephen@nielson.org>
+ * @copyright Copyright (c) 2025 Jerry Padgett <sjpadgett@gmail.com>
  * @license    https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
@@ -18,7 +18,9 @@ use OpenEMR\FHIR\R4\FHIRDomainResource\FHIRProcedure;
 use OpenEMR\FHIR\R4\FHIRElement\FHIRAnnotation;
 use OpenEMR\FHIR\R4\FHIRElement\FHIRCanonical;
 use OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept;
+use OpenEMR\FHIR\R4\FHIRElement\FHIRDateTime;
 use OpenEMR\FHIR\R4\FHIRElement\FHIRId;
+use OpenEMR\FHIR\R4\FHIRElement\FHIRInstant;
 use OpenEMR\FHIR\R4\FHIRElement\FHIRMeta;
 use OpenEMR\FHIR\R4\FHIRResource\FHIRProcedure\FHIRProcedurePerformer;
 use OpenEMR\Services\CodeTypesService;
@@ -57,10 +59,7 @@ class FhirProcedureOEProcedureService extends FhirServiceBase implements IPatien
      */
     const PROCEDURE_ORDER_TEST_TYPE = "laboratory_test";
 
-    /**
-     * @var ProcedureService
-     */
-    private $service;
+    private readonly ProcedureService $service;
 
     const USCGI_PROFILE_URI = 'http://hl7.org/fhir/us/core/StructureDefinition/us-core-procedure';
 
@@ -75,7 +74,7 @@ class FhirProcedureOEProcedureService extends FhirServiceBase implements IPatien
      *
      * @return array The search parameters
      */
-    protected function loadSearchParameters()
+    protected function loadSearchParameters(): array
     {
         return [
             'patient' => $this->getPatientContextSearchField(),
@@ -88,9 +87,6 @@ class FhirProcedureOEProcedureService extends FhirServiceBase implements IPatien
         ];
     }
 
-    /**
-     * @return FhirSearchParameterDefinition|null
-     */
     public function getLastModifiedSearchField(): ?FhirSearchParameterDefinition
     {
         return new FhirSearchParameterDefinition('_lastUpdated', SearchFieldType::DATETIME, ['report_date']);
@@ -160,11 +156,11 @@ class FhirProcedureOEProcedureService extends FhirServiceBase implements IPatien
 
         // Use report date if available, otherwise use order date
         if (!empty($report['date'])) {
-            $meta->setLastUpdated(UtilsService::getLocalDateAsUTC($report['date']));
+            $meta->setLastUpdated(new FHIRInstant(UtilsService::getLocalDateAsUTC($report['date'])));
         } elseif (!empty($dataRecord['date_ordered'])) {
-            $meta->setLastUpdated(UtilsService::getLocalDateAsUTC($dataRecord['date_ordered']));
+            $meta->setLastUpdated(new FHIRInstant(UtilsService::getLocalDateAsUTC($dataRecord['date_ordered'])));
         } else {
-            $meta->setLastUpdated(UtilsService::getDateFormattedAsUTC());
+            $meta->setLastUpdated(new FHIRInstant(UtilsService::getDateFormattedAsUTC()));
         }
         foreach ($this->getProfileForVersions(self::USCGI_PROFILE_URI, $this->getSupportedVersions()) as $profile) {
             $meta->addProfile($this->createProfile($profile));
@@ -262,10 +258,10 @@ class FhirProcedureOEProcedureService extends FhirServiceBase implements IPatien
         }
         // FIXED: Use report date if available, otherwise order date
         if (!empty($report['date'])) {
-            $procedureResource->setPerformedDateTime(UtilsService::getLocalDateAsUTC($report['date']));
+            $procedureResource->setPerformedDateTime(new FHIRDateTime(UtilsService::getLocalDateAsUTC($report['date'])));
         } elseif (!empty($dataRecord['date_ordered'])) {
             // Order placed but not yet performed
-            $procedureResource->setPerformedDateTime(UtilsService::getLocalDateAsUTC($dataRecord['date_ordered']));
+            $procedureResource->setPerformedDateTime(new FHIRDateTime(UtilsService::getLocalDateAsUTC($dataRecord['date_ordered'])));
         } else {
             if ($status == EventStatusEnum::IN_PROGRESS || $status == EventStatusEnum::COMPLETED) {
                 // we CAN'T by spec have in-progress or completed without a date
@@ -318,9 +314,9 @@ class FhirProcedureOEProcedureService extends FhirServiceBase implements IPatien
 
         if ($encode) {
             return json_encode($procedureResource);
-        } else {
-            return $procedureResource;
         }
+
+        return $procedureResource;
     }
 
     /**
@@ -337,22 +333,18 @@ class FhirProcedureOEProcedureService extends FhirServiceBase implements IPatien
         }
         $fhirProvenanceService = new FhirProvenanceService();
         $reference = null;
-        if (!empty($dataRecord->getPerformer()) && count($dataRecord->getPerformer()) == 1) {
+        if (!empty($dataRecord->getPerformer()) && count($dataRecord->getPerformer()) === 1) {
             $reference = $dataRecord->getPerformer()[0]->getActor();
         }
         $fhirProvenance = $fhirProvenanceService->createProvenanceForDomainResource($dataRecord, $reference);
 
         if ($encode) {
             return json_encode($fhirProvenance);
-        } else {
-            return $fhirProvenance;
         }
+
+        return $fhirProvenance;
     }
 
-    /**
-     * @param string|null $hint
-     * @return string|null
-     */
     private function normalizeProcedureCodingSystem(?string $hint): ?string
     {
         if (!$hint) {

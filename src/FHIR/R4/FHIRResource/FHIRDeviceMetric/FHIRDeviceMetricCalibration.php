@@ -73,19 +73,19 @@ class FHIRDeviceMetricCalibration extends FHIRBackboneElement implements \JsonSe
      * Describes the type of the calibration method.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRDeviceMetricCalibrationType
      */
-    public $type = null;
+    public $type;
 
     /**
      * Describes the state of the calibration.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRDeviceMetricCalibrationState
      */
-    public $state = null;
+    public $state;
 
     /**
      * Describes the time last calibration has been performed.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRInstant
      */
-    public $time = null;
+    public $time;
 
     /**
      * @var string

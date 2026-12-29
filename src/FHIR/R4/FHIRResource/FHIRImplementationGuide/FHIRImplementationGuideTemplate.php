@@ -73,19 +73,19 @@ class FHIRImplementationGuideTemplate extends FHIRBackboneElement implements \Js
      * Type of template specified.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCode
      */
-    public $code = null;
+    public $code;
 
     /**
      * The source location for the template.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $source = null;
+    public $source;
 
     /**
      * The scope in which the template applies.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $scope = null;
+    public $scope;
 
     /**
      * @var string

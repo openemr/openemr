@@ -1,0 +1,13 @@
+{#
+ # IPPF sites' save button on an unbilled visit: "Save and Checkout" when the
+ # visit has charges and the user may check out, "Save and Close" otherwise.
+ # The page script reads data-can-checkout to relabel it as charges change.
+ #
+ # @package   OpenEMR
+ # @link      https://www.open-emr.org
+ # @author    Michael A. Smith <michael@opencoreemr.com>
+ # @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
+ # @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+ #}
+{% set label = hasCharges and canCheckout ? 'Save and Checkout'|xl : 'Save and Close'|xl %}
+<button type="submit" name="bn_save_close" class="btn btn-primary btn-save" data-can-checkout="{{ canCheckout ? '1' : '0' }}" value="{{ label|attr }}">{{ label|text }}</button>

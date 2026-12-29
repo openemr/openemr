@@ -11,7 +11,7 @@
     <video class="participant-video w-100" autoplay="true" muted="muted"
            playsinline="true" preload="none" class="w-100"
            {% if videoSrc %}
-               src="{{ videoSrc|attr }}"
+               src="{{ videoSrc|safe_href }}"
            {% endif %}
     ></video>
     <button class="video-control video-control-pin btn btn-default bg-dark text-light">

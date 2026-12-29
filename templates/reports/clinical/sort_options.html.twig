@@ -1,0 +1,28 @@
+{#
+ # Clinical report sort options.
+ #
+ # @package   OpenEMR
+ # @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+ #}
+{% set options = {
+    'form_pt_name': 'Patient Name'|xlt,
+    'form_pt_age': 'Age'|xlt,
+    'form_diagnosis_allergy': 'Allergies'|xlt,
+    'form_diagnosis_medprb': 'Medical Problems'|xlt,
+    'form_drug': 'Drug'|xlt,
+    'ndc_no': 'NDC Number'|xlt,
+    'lab_results': 'Lab Results'|xlt,
+    'communication_check': 'Communication'|xlt
+} %}
+<table>
+    <tr>
+        {% for name, caption in options %}
+            <td>
+                <input type="checkbox" class="form-control" name="{{ name|attr }}" id="sort_{{ name|attr }}"{% if name in selected %} checked{% endif %}>
+            </td>
+            <td class="col-form-label">
+                <label class="mb-0" for="sort_{{ name|attr }}">{{ caption }}</label>{% if not loop.last %}&nbsp;{% endif %}
+            </td>
+        {% endfor %}
+    </tr>
+</table>

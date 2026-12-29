@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace OpenEMR\Cqm\Qdm;
 
 /**
@@ -17,32 +19,32 @@ class AdverseEvent extends QDMBaseType
     /**
      * @property BaseTypes\DateTime $authorDatetime
      */
-    public $authorDatetime = null;
+    public $authorDatetime;
 
     /**
      * @property BaseTypes\DateTime $relevantDatetime
      */
-    public $relevantDatetime = null;
+    public $relevantDatetime;
 
     /**
      * @property BaseTypes\Code $severity
      */
-    public $severity = null;
+    public $severity;
 
     /**
      * @property BaseTypes\Code $facilityLocation
      */
-    public $facilityLocation = null;
+    public $facilityLocation;
 
     /**
      * @property BaseTypes\Code $type
      */
-    public $type = null;
+    public $type;
 
     /**
      * @property BaseTypes\Any $recorder
      */
-    public $recorder = null;
+    public $recorder;
 
     /**
      * @property string $qdmTitle

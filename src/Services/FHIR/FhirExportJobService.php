@@ -2,6 +2,7 @@
 
 /**
  * FhirExportJobService handles the database create, read, update, and delete database operations for an ExportJob
+ *
  * @package openemr
  * @link      https://www.open-emr.org
  * @author    Stephen Nielson <stephen@nielson.org>
@@ -34,13 +35,13 @@ class FhirExportJobService
 
     /**
      * Return the fully populated export job for the given client and user.
+     *
      * @param $jobUuidString The unique identifier for the job in string format
      * @param $clientId The api client the job belongs to
      * @param $userId The user that created the job request
-     * @return ExportJob
      * @throws \InvalidArgumentException if the $jobId, $clientId, or $userId is invalid
      */
-    public function getJobForUuid($jobUuidString, $clientId, $userId)
+    public function getJobForUuid($jobUuidString, $clientId, $userId): ExportJob
     {
         $sql = "SELECT `id`, `uuid`, `start_time`, `resource_include_time`, `output_format`, `resources`, "
             . "`client_id`, `user_id`, `access_token_id`, `status`, `request_uri`, `output`, `errors` "
@@ -79,6 +80,7 @@ class FhirExportJobService
 
     /**
      * Given an export job, save it to the database
+     *
      * @param ExportJob $job The job to save
      * @return ExportJob the saved job
      * @throws \RuntimeException if the job id fails to retrieve
@@ -110,14 +112,15 @@ class FhirExportJobService
             $params[0] = $job->getUuidString(); // so we don't spit out the binary value
             $this->logger->error("Failed to save ExportJob", ['ret' => $id, 'sql' => $sql, 'params' => $params]);
             throw new \RuntimeException("Failed to save ExportJob");
-        } else {
-            $job->setId($id);
         }
+
+        $job->setId($id);
         return $job;
     }
 
     /**
      * Given an export job, delete the job from the database
+     *
      * @param ExportJob $job The job to save
      * @throws \RuntimeException if the job fails to save
      */
@@ -138,6 +141,7 @@ class FhirExportJobService
 
     /**
      * Given an export job save the updated status,output, and errors property to the database and return the updated job.
+     *
      * @param ExportJob $job the job to save
      * @return ExportJob the updated job
      * @throws \RuntimeException if the job fails to save

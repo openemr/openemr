@@ -1,9 +1,20 @@
+{#
+Email sending a patient their new portal login.
+
+@package   OpenEMR
+@link      https://www.open-emr.org
+@author    Stephen Nielson <stephen@nielson.org>
+@author    Michael A. Smith <michael@opencoreemr.com>
+@copyright Copyright (c) 2022 Stephen Nielson <stephen@nielson.org>
+@copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
+@license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+#}
 <html>
     <body>
         <div class='wrapper'>
             {% if portal_onsite_two_enable is not empty %}
                 {{ "Patient Portal Web Address"|xlt }}:<br />
-                <a href='{{ portal_onsite_two_address|attr }}' target='_blank'>{{ portal_onsite_two_address|text }}</a><br /><br />
+                <a href='{{ portal_onsite_two_address|safe_href }}' target='_blank'>{{ portal_onsite_two_address|text }}</a><br /><br />
             {% endif %}
             <strong>{{ "Portal Account Name"|xlt }}</strong>: {{ uname }}<br /><br />
             <strong>{{ "Login User Name"|xlt }}:</strong> {{ login_uname|text }}

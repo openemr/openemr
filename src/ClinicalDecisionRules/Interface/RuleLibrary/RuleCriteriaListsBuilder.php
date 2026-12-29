@@ -1,11 +1,12 @@
 <?php
 
-// Copyright (C) 2010-2011 Aron Racho <aron@mi-squred.com>
-//
-// This program is free software; you can redistribute it and/or
-// modify it under the terms of the GNU General Public License
-// as published by the Free Software Foundation; either version 2
-// of the License, or (at your option) any later version.
+/**
+ * @package   OpenEMR
+ * @link      https://www.open-emr.org
+ * @copyright Copyright (c) 2010-2011 Aron Racho <aron@mi-squred.com>
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+ */
+
 namespace OpenEMR\ClinicalDecisionRules\Interface\RuleLibrary;
 
 use OpenEMR\ClinicalDecisionRules\Interface\RuleLibrary\RuleCriteria;
@@ -18,8 +19,6 @@ use OpenEMR\ClinicalDecisionRules\Interface\RuleLibrary\RuleCriteriaSurgery;
 use OpenEMR\ClinicalDecisionRules\Interface\RuleLibrary\RuleCriteriaType;
 
 /**
- * Description of OpenEMR\ClinicalDecisionRules\Interface\RuleLibrary\RuleCriteriaListsBuilder
- *
  * @author aron
  */
 class RuleCriteriaListsBuilder extends RuleCriteriaBuilder
@@ -34,20 +33,20 @@ class RuleCriteriaListsBuilder extends RuleCriteriaBuilder
                 $exploded = explode("::", (string) $value);
                 if ($exploded[0] == "CUSTOM") {
                     // its a medical issue
-                    return RuleCriteriaType::from(RuleCriteriaType::issue);
+                    return RuleCriteriaType::from(RuleCriteriaType::ISSUE);
                 } else {
                     // assume its a diagnosis
-                    return RuleCriteriaType::from(RuleCriteriaType::diagnosis);
+                    return RuleCriteriaType::from(RuleCriteriaType::DIAGNOSIS);
                 }
             } elseif ($methodDetail == 'medication') {
                 // its a medication
-                return RuleCriteriaType::from(RuleCriteriaType::medication);
+                return RuleCriteriaType::from(RuleCriteriaType::MEDICATION);
             } elseif ($methodDetail == 'allergy') {
                 // its a medication
-                return RuleCriteriaType::from(RuleCriteriaType::allergy);
+                return RuleCriteriaType::from(RuleCriteriaType::ALLERGY);
             } elseif ($methodDetail == 'surgery') {
                 // its a medication
-                return RuleCriteriaType::from(RuleCriteriaType::surgery);
+                return RuleCriteriaType::from(RuleCriteriaType::SURGERY);
             }
         }
 
@@ -57,9 +56,8 @@ class RuleCriteriaListsBuilder extends RuleCriteriaBuilder
 
     /**
      * @param RuleCriteriaType $ruleCriteriaType
-     * @return ?RuleCriteria
      */
-    public function build($ruleCriteriaType, $value, $methodDetail)
+    public function build($ruleCriteriaType, $value, $methodDetail): ?RuleCriteria
     {
         $exploded = explode("::", (string) $value);
 
@@ -92,7 +90,7 @@ class RuleCriteriaListsBuilder extends RuleCriteriaBuilder
      *
      * @param RuleCriteriaType $criteriaType
      */
-    public function newInstance($ruleCriteriaType)
+    public function newInstance($ruleCriteriaType): ?RuleCriteria
     {
         if ($ruleCriteriaType->code == 'issue') {
             return new RuleCriteriaMedicalIssue(xl("Medical Issue"));

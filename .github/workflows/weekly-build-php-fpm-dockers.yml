@@ -8,12 +8,25 @@ on:
 permissions:
   contents: read
 
+# Run one at a time, so an overlapping scheduled and manual run can't leave
+# GHCR on an older image than Docker Hub: each run pushes and then mirrors
+# the same tags. queue: max keeps every waiting run instead of replacing it.
+concurrency:
+  group: ${{ github.workflow }}
+  queue: max
+
 jobs:
 
   build_8_2:
     # Only run from master branch on the main repository
     if: github.repository_owner == 'openemr' && github.repository == 'openemr/openemr' && github.ref == 'refs/heads/master'
     runs-on: ubuntu-24.04
+    # ECR Public and Quay.io trust only this environment's OIDC subject.
+    environment: publish
+    permissions:
+      contents: read
+      packages: write
+      id-token: write
     steps:
     - name: Checkout repository
       uses: actions/checkout@v7
@@ -34,11 +47,24 @@ jobs:
         platforms: linux/amd64
         push: true
         no-cache: true
+    - name: Mirror openemr/dev-php-fpm:8.2 to the mirrors
+      uses: ./.github/actions/mirror-to-ghcr
+      with:
+        image-refs: openemr/dev-php-fpm:8.2
+        ecr-role-arn: ${{ vars.AWS_ECR_PUBLIC_ROLE_ARN }}
+        ecr-registry-alias: ${{ vars.ECR_PUBLIC_REGISTRY_ALIAS }}
+        quay-robot-username: ${{ vars.QUAY_ROBOT_USERNAME }}
 
   build_8_3:
     # Only run from master branch on the main repository
     if: github.repository_owner == 'openemr' && github.repository == 'openemr/openemr' && github.ref == 'refs/heads/master'
     runs-on: ubuntu-24.04
+    # ECR Public and Quay.io trust only this environment's OIDC subject.
+    environment: publish
+    permissions:
+      contents: read
+      packages: write
+      id-token: write
     steps:
     - name: Checkout repository
       uses: actions/checkout@v7
@@ -59,11 +85,24 @@ jobs:
         platforms: linux/amd64
         push: true
         no-cache: true
+    - name: Mirror openemr/dev-php-fpm:8.3 to the mirrors
+      uses: ./.github/actions/mirror-to-ghcr
+      with:
+        image-refs: openemr/dev-php-fpm:8.3
+        ecr-role-arn: ${{ vars.AWS_ECR_PUBLIC_ROLE_ARN }}
+        ecr-registry-alias: ${{ vars.ECR_PUBLIC_REGISTRY_ALIAS }}
+        quay-robot-username: ${{ vars.QUAY_ROBOT_USERNAME }}
 
   build_8_4:
     # Only run from master branch on the main repository
     if: github.repository_owner == 'openemr' && github.repository == 'openemr/openemr' && github.ref == 'refs/heads/master'
     runs-on: ubuntu-24.04
+    # ECR Public and Quay.io trust only this environment's OIDC subject.
+    environment: publish
+    permissions:
+      contents: read
+      packages: write
+      id-token: write
     steps:
     - name: Checkout repository
       uses: actions/checkout@v7
@@ -84,11 +123,24 @@ jobs:
         platforms: linux/amd64
         push: true
         no-cache: true
+    - name: Mirror openemr/dev-php-fpm:8.4 to the mirrors
+      uses: ./.github/actions/mirror-to-ghcr
+      with:
+        image-refs: openemr/dev-php-fpm:8.4
+        ecr-role-arn: ${{ vars.AWS_ECR_PUBLIC_ROLE_ARN }}
+        ecr-registry-alias: ${{ vars.ECR_PUBLIC_REGISTRY_ALIAS }}
+        quay-robot-username: ${{ vars.QUAY_ROBOT_USERNAME }}
 
   build_8_5:
     # Only run from master branch on the main repository
     if: github.repository_owner == 'openemr' && github.repository == 'openemr/openemr' && github.ref == 'refs/heads/master'
     runs-on: ubuntu-24.04
+    # ECR Public and Quay.io trust only this environment's OIDC subject.
+    environment: publish
+    permissions:
+      contents: read
+      packages: write
+      id-token: write
     steps:
     - name: Checkout repository
       uses: actions/checkout@v7
@@ -109,11 +161,24 @@ jobs:
         platforms: linux/amd64
         push: true
         no-cache: true
+    - name: Mirror openemr/dev-php-fpm:8.5 to the mirrors
+      uses: ./.github/actions/mirror-to-ghcr
+      with:
+        image-refs: openemr/dev-php-fpm:8.5
+        ecr-role-arn: ${{ vars.AWS_ECR_PUBLIC_ROLE_ARN }}
+        ecr-registry-alias: ${{ vars.ECR_PUBLIC_REGISTRY_ALIAS }}
+        quay-robot-username: ${{ vars.QUAY_ROBOT_USERNAME }}
 
   build_8_6:
     # Only run from master branch on the main repository
     if: github.repository_owner == 'openemr' && github.repository == 'openemr/openemr' && github.ref == 'refs/heads/master'
     runs-on: ubuntu-24.04
+    # ECR Public and Quay.io trust only this environment's OIDC subject.
+    environment: publish
+    permissions:
+      contents: read
+      packages: write
+      id-token: write
     steps:
     - name: Checkout repository
       uses: actions/checkout@v7
@@ -134,11 +199,24 @@ jobs:
         platforms: linux/amd64
         push: true
         no-cache: true
+    - name: Mirror openemr/dev-php-fpm:8.6 to the mirrors
+      uses: ./.github/actions/mirror-to-ghcr
+      with:
+        image-refs: openemr/dev-php-fpm:8.6
+        ecr-role-arn: ${{ vars.AWS_ECR_PUBLIC_ROLE_ARN }}
+        ecr-registry-alias: ${{ vars.ECR_PUBLIC_REGISTRY_ALIAS }}
+        quay-robot-username: ${{ vars.QUAY_ROBOT_USERNAME }}
 
   build_8_7:
     # Only run from master branch on the main repository
     if: github.repository_owner == 'openemr' && github.repository == 'openemr/openemr' && github.ref == 'refs/heads/master'
     runs-on: ubuntu-24.04
+    # ECR Public and Quay.io trust only this environment's OIDC subject.
+    environment: publish
+    permissions:
+      contents: read
+      packages: write
+      id-token: write
     steps:
     - name: Checkout repository
       uses: actions/checkout@v7
@@ -159,3 +237,10 @@ jobs:
         platforms: linux/amd64
         push: true
         no-cache: true
+    - name: Mirror openemr/dev-php-fpm:8.7 to the mirrors
+      uses: ./.github/actions/mirror-to-ghcr
+      with:
+        image-refs: openemr/dev-php-fpm:8.7
+        ecr-role-arn: ${{ vars.AWS_ECR_PUBLIC_ROLE_ARN }}
+        ecr-registry-alias: ${{ vars.ECR_PUBLIC_REGISTRY_ALIAS }}
+        quay-robot-username: ${{ vars.QUAY_ROBOT_USERNAME }}

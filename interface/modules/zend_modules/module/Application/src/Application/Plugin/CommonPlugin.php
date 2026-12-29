@@ -49,8 +49,7 @@ class CommonPlugin extends AbstractPlugin
         $str = str_ireplace(rtrim($var), "<?? ?='" . $style_i . "'>" . trim((string) $keywords) . "</??>", $str);
         $str = str_ireplace('???', 'highlight_i', $str);
         $str = str_ireplace('??', 'span', $str);
-        $str = str_ireplace('?', 'class', $str);
-        return $str;
+        return str_ireplace('?', 'class', $str);
     }
 
     public function date_format($date, $output_format, $input_format)
@@ -115,7 +114,10 @@ class CommonPlugin extends AbstractPlugin
         return $audit_master_id;
     }
 
-    public function getList($list_id, $selected = '', $opt = '')
+    /**
+     * @return array<int, non-empty-array<(literal-string & lowercase-string & non-falsy-string), mixed>>
+     */
+    public function getList($list_id, $selected = '', $opt = ''): array
     {
         $this->listenerObject = new Listener();
         $res = QueryUtils::fetchRecords("SELECT * FROM list_options WHERE list_id=? ORDER BY seq, title", [$list_id]);
@@ -154,7 +156,7 @@ class CommonPlugin extends AbstractPlugin
     * $this->escapeHtml() cannot be used in any files other than view.
     * This function will enable a user to use escapeHtml in any files like controller model etc.
     */
-    public static function escape($string)
+    public static function escape($string): string
     {
         return htmlspecialchars((string) $string, ENT_QUOTES);
     }

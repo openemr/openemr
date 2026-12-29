@@ -219,13 +219,13 @@ class ModuleconfigForm extends Form
             'name' => 'hie_author_date',
             'type' => \Laminas\Form\Element\DateTimeLocal::class,
             'attributes' => [
-                //'min' => '2000-01-01T00:00Z',
-                //'max' => '2030-01-01T00:00:00Z',
+                // 'min' => '2000-01-01T00:00Z',
+                // 'max' => '2030-01-01T00:00:00Z',
                 'step' => '1',
                 'id' => 'hie_author_date',
             ],
             'options' => [
-                //'format' => 'Y-m-d\T:HP',
+                // 'format' => 'Y-m-d\T:HP',
                 'label' => $this->zListener->z_xlt('Provenance Author Date')
             ],
 
@@ -251,12 +251,10 @@ class ModuleconfigForm extends Form
     }
 
     /**
-    * Function getOptions
-    * Get Select Options
-    *
-    * @return array
-    */
-    public function getUsers()
+     * Function getOptions
+     * Get Select Options
+     */
+    public function getUsers(): array
     {
         $users = ['0' => ''];
         $res = QueryUtils::fetchRecords("SELECT id, fname, lname, street, city, state, zip  FROM users WHERE authorized=1 AND active='1' ");
@@ -267,7 +265,7 @@ class ModuleconfigForm extends Form
         return $users;
     }
 
-    public function getFacilities()
+    public function getFacilities(): array
     {
         $users = ['0' => ''];
         $res = QueryUtils::fetchRecords("SELECT `id`,`name` FROM `facility`");
@@ -278,7 +276,7 @@ class ModuleconfigForm extends Form
         return $users;
     }
 
-    public function getProviders()
+    public function getProviders(): array
     {
         $users = ['0' => ''];
         $res = QueryUtils::fetchRecords("SELECT id, fname, lname FROM users WHERE authorized=1 AND active ='1'");
@@ -289,7 +287,7 @@ class ModuleconfigForm extends Form
         return $users;
     }
 
-    public function getUsersList()
+    public function getUsersList(): array
     {
         $users = ['0' => ''];
         $res = QueryUtils::fetchRecords("SELECT id, fname, lname FROM users WHERE active ='1' AND `username` IS NOT NULL AND `password` IS NOT NULL");

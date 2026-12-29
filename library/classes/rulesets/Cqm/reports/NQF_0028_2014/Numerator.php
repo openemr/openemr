@@ -1,30 +1,18 @@
 <?php
 
 /**
- *
  * CQM NQF 0028(2014) Numerator
- *
- * Copyright (C) 2015 Ensoftek, Inc
- *
- * LICENSE: This program is free software; you can redistribute it and/or
- * modify it under the terms of the GNU General Public License
- * as published by the Free Software Foundation; either version 2
- * of the License, or (at your option) any later version.
- * This program is distributed in the hope that it will be useful,
- * but WITHOUT ANY WARRANTY; without even the implied warranty of
- * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
- * GNU General Public License for more details.
- * You should have received a copy of the GNU General Public License
- * along with this program. If not, see <http://opensource.org/licenses/gpl-license.php>;.
  *
  * @package OpenEMR
  * @author  Ensoftek
  * @link    https://www.open-emr.org
+ * @copyright Copyright (c) 2015 Ensoftek, Inc
+ * @license https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
 class NQF_0028_2014_Numerator implements CqmFilterIF
 {
-    public function getTitle()
+    public function getTitle(): string
     {
         return "Numerator";
     }
@@ -42,7 +30,6 @@ class NQF_0028_2014_Numerator implements CqmFilterIF
                 $beginMinus24Months = date('Y-m-d 00:00:00', $beginMinus24Months);
                 // this is basically a check to see if the patient is an reported as an active smoker on their last encounter
                 if (Helper::check(ClinicalType::CHARACTERISTIC, Characteristic::TOBACCO_USER, $patient, $beginMinus24Months, $date)) {
-                    //return true;
                     // encounters time stamp is always 00:00:00, so change it to 23:59:59 or 00:00:00 as applicable
                     $date = date("Y-m-d H:i:s", strtotime('+1 days', strtotime($date)));
                     $date = date('Y-m-d 23:59:59', strtotime($date));
@@ -71,7 +58,7 @@ class NQF_0028_2014_Numerator implements CqmFilterIF
         return false;
     }
 
-    private function getApplicableEncounters()
+    private function getApplicableEncounters(): array
     {
         return [
             Encounter::ENC_OFF_VIS,

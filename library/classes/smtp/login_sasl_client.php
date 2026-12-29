@@ -7,62 +7,61 @@
  *
  */
 
-define("SASL_LOGIN_STATE_START",             0);
-define("SASL_LOGIN_STATE_IDENTIFY_USER",     1);
+define("SASL_LOGIN_STATE_START", 0);
+define("SASL_LOGIN_STATE_IDENTIFY_USER", 1);
 define("SASL_LOGIN_STATE_IDENTIFY_PASSWORD", 2);
-define("SASL_LOGIN_STATE_DONE",              3);
+define("SASL_LOGIN_STATE_DONE", 3);
 
 class login_sasl_client_class
 {
-    public $credentials=[];
-    public $state=SASL_LOGIN_STATE_START;
+    public $credentials = [];
+    public $state = SASL_LOGIN_STATE_START;
 
-    public Function Initialize(&$client)
+    public function Initialize(&$client): int
     {
         return(1);
     }
 
-    public Function Start(&$client, &$message, &$interactions)
+    public function Start(&$client, &$message, &$interactions)
     {
-        if ($this->state!=SASL_LOGIN_STATE_START) {
-            $client->error="LOGIN authentication state is not at the start";
+        if ($this->state != SASL_LOGIN_STATE_START) {
+            $client->error = "LOGIN authentication state is not at the start";
             return(SASL_FAIL);
         }
-        $this->credentials=[
-            "user"=>"",
-            "password"=>"",
-            "realm"=>""
+        $this->credentials = [
+            "user" => "",
+            "password" => "",
+            "realm" => ""
         ];
-        $defaults=[
-            "realm"=>""
+        $defaults = [
+            "realm" => ""
         ];
-        $status=$client->GetCredentials($this->credentials,$defaults,$interactions);
-        if ($status==SASL_CONTINUE)
-            $this->state=SASL_LOGIN_STATE_IDENTIFY_USER;
-        Unset($message);
+        $status = $client->GetCredentials($this->credentials, $defaults, $interactions);
+        if ($status == SASL_CONTINUE) {
+            $this->state = SASL_LOGIN_STATE_IDENTIFY_USER;
+        }
+        unset($message);
         return($status);
     }
 
-    public Function Step(&$client, $response, &$message, &$interactions)
+    public function Step(&$client, $response, &$message, &$interactions): int
     {
         switch ($this->state) {
             case SASL_LOGIN_STATE_IDENTIFY_USER:
-                $message=$this->credentials["user"].(strlen((string) $this->credentials["realm"]) ? "@".$this->credentials["realm"] : "");
-                $this->state=SASL_LOGIN_STATE_IDENTIFY_PASSWORD;
+                $message = $this->credentials["user"] . (strlen((string) $this->credentials["realm"]) ? "@" . $this->credentials["realm"] : "");
+                $this->state = SASL_LOGIN_STATE_IDENTIFY_PASSWORD;
                 break;
             case SASL_LOGIN_STATE_IDENTIFY_PASSWORD:
-                $message=$this->credentials["password"];
-                $this->state=SASL_LOGIN_STATE_DONE;
+                $message = $this->credentials["password"];
+                $this->state = SASL_LOGIN_STATE_DONE;
                 break;
             case SASL_LOGIN_STATE_DONE:
-                $client->error="LOGIN authentication was finished without success";
+                $client->error = "LOGIN authentication was finished without success";
                 break;
             default:
-                $client->error="invalid LOGIN authentication step state";
+                $client->error = "invalid LOGIN authentication step state";
                 return(SASL_FAIL);
         }
         return(SASL_CONTINUE);
     }
-};
-
-?>
+}

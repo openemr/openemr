@@ -17,7 +17,7 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
-class PortalMessagingSenderTest extends TestCase
+final class PortalMessagingSenderTest extends TestCase
 {
     private PortalMessagingSender $sender;
 

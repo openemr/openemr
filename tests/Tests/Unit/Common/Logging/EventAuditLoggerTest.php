@@ -7,7 +7,7 @@
  * @package   OpenEMR\Tests\Unit\Common\Logging
  * @author    Michael A. Smith <michael@opencoreemr.com>
  * @copyright Copyright (c) 2025 OpenCoreEMR Inc <https://opencoreemr.com/>
- * @license   GNU General Public License 3
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  * @link      https://www.open-emr.org
  */
 
@@ -27,33 +27,9 @@ use Psr\Clock\ClockInterface;
 use ReflectionClass;
 use Symfony\Component\HttpFoundation\Session\SessionInterface;
 
-/**
- * Interface for mocking ADODB connection in tests
- */
-interface MockAdodbConnection
-{
-    public function qstr(string $value): string;
-    public function Insert_ID(): int;
-    public function Execute(string $sql, array|false $inputarr = false): mixed;
-    public function ExecuteNoLog(string $sql, array|false $inputarr = false): mixed;
-}
-
-/**
- * Abstract class for mocking ADODB result set in tests
- */
-abstract class MockAdodbResultSet
-{
-    public bool $EOF = true;
-
-    abstract public function FetchRow(): array|false;
-}
-
 final class EventAuditLoggerTest extends TestCase
 {
-    /**
-     * @var EventAuditLogger
-     */
-    private $eventAuditLogger;
+    private EventAuditLogger $eventAuditLogger;
 
     private SessionInterface&MockObject $session;
 
@@ -500,9 +476,6 @@ final class EventAuditLoggerTest extends TestCase
         $this->assertEquals('delete', $reflectionMethod->invoke($this->eventAuditLogger, "other_comment", 'delete', ''));
     }
 
-    /**
-     * Test recordLogItem method
-     */
     public function testRecordLogItem(): void
     {
         // Keep audit logging disabled to prevent SQL escaping errors
@@ -531,9 +504,6 @@ final class EventAuditLoggerTest extends TestCase
         $this->addToAssertionCount(1);
     }
 
-    /**
-     * Test recordLogItem method with API logging
-     */
     public function testRecordLogItemWithApiLogging(): void
     {
         // Keep audit logging disabled to prevent SQL escaping errors
@@ -690,9 +660,6 @@ final class EventAuditLoggerTest extends TestCase
         $this->addToAssertionCount(1);
     }
 
-    /**
-     * Test eventCategoryFinder method
-     */
     public function testEventCategoryFinder(): void
     {
         $reflectionClass = new ReflectionClass($this->eventAuditLogger);
@@ -762,9 +729,6 @@ final class EventAuditLoggerTest extends TestCase
         $this->assertEquals('unknown-event', $reflectionMethod->invoke($this->eventAuditLogger, 'SELECT * FROM unknown_table', 'unknown-event', 'unknown_table')); // fallback
     }
 
-    /**
-     * Test auditSQLAuditTamper method
-     */
     public function testAuditSQLAuditTamper(): void
     {
         // Mock recordLogItem method
@@ -869,9 +833,6 @@ final class EventAuditLoggerTest extends TestCase
         $loggerMock->auditSQLAuditTamper('enable_auditlog', '0');
     }
 
-    /**
-     * Test recordDisclosure method
-     */
     public function testRecordDisclosure(): void
     {
         // Test passes if no exceptions are thrown
@@ -887,9 +848,6 @@ final class EventAuditLoggerTest extends TestCase
         $this->addToAssertionCount(1);
     }
 
-    /**
-     * Test updateRecordedDisclosure method
-     */
     public function testUpdateRecordedDisclosure(): void
     {
         // Test passes if no exceptions are thrown
@@ -904,9 +862,6 @@ final class EventAuditLoggerTest extends TestCase
         $this->addToAssertionCount(1);
     }
 
-    /**
-     * Test deleteDisclosure method
-     */
     public function testDeleteDisclosure(): void
     {
         // Test passes if no exceptions are thrown
@@ -1472,9 +1427,6 @@ final class EventAuditLoggerTest extends TestCase
         $this->assertIsObject($result);
     }
 
-    /**
-     * Test getEvents with direction parameter
-     */
     public function testGetEventsWithDirectionParameter(): void
     {
         // Setup database mock for getEvents with direction
@@ -1652,11 +1604,11 @@ final class EventAuditLoggerTest extends TestCase
         ];
 
         // Test various menu item lookups
-        $this->assertEquals('2', array_search('appointments', $menuItems));
-        $this->assertEquals('1', array_search('dashboard', $menuItems));
-        $this->assertEquals('3', array_search('messages', $menuItems));
-        $this->assertEquals('4', array_search('demographics', $menuItems));
-        $this->assertEquals(false, array_search('nonexistent', $menuItems));
+        $this->assertEquals('2', array_search('appointments', $menuItems, true));
+        $this->assertEquals('1', array_search('dashboard', $menuItems, true));
+        $this->assertEquals('3', array_search('messages', $menuItems, true));
+        $this->assertEquals('4', array_search('demographics', $menuItems, true));
+        $this->assertEquals(false, array_search('nonexistent', $menuItems, true));
     }
 
     /**
@@ -2100,8 +2052,6 @@ final class EventAuditLoggerTest extends TestCase
     }
 
     /**
-     * Data provider for HTTP request tests
-     *
      * @return array<string, array<string, string|int|null>>
      *
      * @codeCoverageIgnore Data providers run before coverage instrumentation starts.
@@ -2174,7 +2124,6 @@ final class EventAuditLoggerTest extends TestCase
 
     /**
      * Test logHttpRequest method with various HTTP request methods
-     *
      */
     #[DataProvider('httpRequestDataProvider')]
     public function testLogHttpRequestParameterized(

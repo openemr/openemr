@@ -18,7 +18,7 @@ use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\Header;
 
 // Generates a Javascript section to activate the specified tab.
-function activate_lang_tab($linkid)
+function activate_lang_tab($linkid): string
 {
     $s = "<script>\n";
     foreach (
@@ -37,7 +37,7 @@ function activate_lang_tab($linkid)
 }
 
 $session = SessionWrapperFactory::getInstance()->getActiveSession();
-//START OUT OUR PAGE....
+// START OUT OUR PAGE....
 ?>
 <html>
 <head>

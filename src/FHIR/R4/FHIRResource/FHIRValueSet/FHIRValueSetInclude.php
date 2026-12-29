@@ -73,13 +73,13 @@ class FHIRValueSetInclude extends FHIRBackboneElement implements \JsonSerializab
      * An absolute URI which is the code system from which the selected codes come from.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRUri
      */
-    public $system = null;
+    public $system;
 
     /**
      * The version of the code system that the codes are selected from, or the special version '*' for all versions.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $version = null;
+    public $version;
 
     /**
      * Specifies a concept to be included or excluded.
@@ -313,20 +313,14 @@ class FHIRValueSetInclude extends FHIRBackboneElement implements \JsonSerializab
         if (isset($this->version)) {
             $this->version->xmlSerialize(true, $sxe->addChild('version'));
         }
-        if (0 < count($this->concept)) {
-            foreach ($this->concept as $concept) {
-                $concept->xmlSerialize(true, $sxe->addChild('concept'));
-            }
+        foreach ($this->concept as $concept) {
+            $concept->xmlSerialize(true, $sxe->addChild('concept'));
         }
-        if (0 < count($this->filter)) {
-            foreach ($this->filter as $filter) {
-                $filter->xmlSerialize(true, $sxe->addChild('filter'));
-            }
+        foreach ($this->filter as $filter) {
+            $filter->xmlSerialize(true, $sxe->addChild('filter'));
         }
-        if (0 < count($this->valueSet)) {
-            foreach ($this->valueSet as $valueSet) {
-                $valueSet->xmlSerialize(true, $sxe->addChild('valueSet'));
-            }
+        foreach ($this->valueSet as $valueSet) {
+            $valueSet->xmlSerialize(true, $sxe->addChild('valueSet'));
         }
         if ($returnSXE) {
             return $sxe;

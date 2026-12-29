@@ -27,7 +27,7 @@ class AuthGlobal
     {
     }
 
-    public function globalVerify(string $pass): bool
+    public function globalVerify(#[\SensitiveParameter] string $pass): bool
     {
         if (empty($pass) || empty($this->globalSetting) || empty(OEGlobalsBag::getInstance()->get($this->globalSetting))) {
             return false;
@@ -54,7 +54,7 @@ class AuthGlobal
         $authHash = new AuthHash();
         if ($authHash->passwordNeedsRehash($globalHash)) {
             $newHash = $authHash->passwordHash($pass);
-            $newHash = $cryptoGen->encryptForDatabase(is_string($newHash) ? $newHash : null);
+            $newHash = $cryptoGen->encryptForDatabase($newHash);
             sqlStatement("UPDATE `globals` SET `gl_value` = ? WHERE `gl_name` = ?", [$newHash, $this->globalSetting]);
         }
 
