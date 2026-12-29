@@ -14,8 +14,11 @@ declare(strict_types=1);
 
 namespace OpenEMR\Tests\Services;
 
+use OpenEMR\BC\Deprecation;
+use OpenEMR\BC\DeprecationMode;
 use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Session\SessionWrapperFactory;
+use OpenEMR\Common\Uuid\UuidRegistry;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Services\AppointmentStatusService;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -24,7 +27,6 @@ use PHPUnit\Framework\TestCase;
 
 class AppointmentStatusServiceTest extends TestCase
 {
-    // No patient_data row is needed: every table the code touches keys on the pid alone.
     private const TEST_PID = 900000001;
 
     private const APPT_DATE = '2030-03-14';
@@ -48,6 +50,8 @@ class AppointmentStatusServiceTest extends TestCase
 
     private int $facilityId;
 
+    private DeprecationMode $originalMode;
+
     /**
      * Loads the legacy delegator, which also brings in the tracker and encounter functions the
      * service calls.
@@ -58,12 +62,24 @@ class AppointmentStatusServiceTest extends TestCase
     }
 
     /**
-     * Starts from no rows for the test pid, the switch on, a known session user and the
+     * Starts from only a patient row for the test pid, the switch on, a known session user and the
      * appointment comment allowed as visit reason.
      */
     protected function setUp(): void
     {
+        $this->originalMode = Deprecation::$mode;
+
         $this->deleteFixtureRows();
+        // The encounter opened for the appointment is created by the patient's uuid.
+        QueryUtils::sqlInsert(
+            "INSERT INTO `patient_data` SET `pid` = ?, `uuid` = ?, `pubpid` = ?, `fname` = 'Appointment',"
+            . " `lname` = 'Status', `DOB` = '1980-01-01', `sex` = 'Female'",
+            [
+                self::TEST_PID,
+                UuidRegistry::getRegistryForTable('patient_data')->createUuid(),
+                (string) self::TEST_PID,
+            ]
+        );
 
         $globals = OEGlobalsBag::getInstance();
         foreach ([self::SWITCH, 'auto_create_prevent_reason'] as $key) {
@@ -91,6 +107,8 @@ class AppointmentStatusServiceTest extends TestCase
      */
     protected function tearDown(): void
     {
+        Deprecation::$mode = $this->originalMode;
+
         $this->deleteFixtureRows();
 
         // OEGlobalsBag::remove() leaves the $GLOBALS copy that get() reads, so an absent key
@@ -253,6 +271,20 @@ class AppointmentStatusServiceTest extends TestCase
     }
 
     /**
+     * The pid is matched the way pc_pid stores it, without leading zeros.
+     */
+    #[Test]
+    public function pidIsMatchedTheWayTheCalendarStoresIt(): void
+    {
+        $eid = $this->insertAppointment('10:00:00', '-');
+
+        $this->update('0' . self::TEST_PID, self::APPT_DATE, '<');
+
+        $this->assertSame('<', $this->appointmentStatus($eid));
+        $this->assertCount(1, $this->trackerRows());
+    }
+
+    /**
      * A date without appointments changes nothing, not even on other days.
      */
     #[Test]
@@ -268,15 +300,21 @@ class AppointmentStatusServiceTest extends TestCase
     }
 
     /**
-     * The .inc.php function still does the update, through the service.
+     * The .inc.php function still does the update, through the service, and announces its replacement.
+     *
+     * @deprecated since 8.7.0; delete this test with updateAppointmentStatus().
      */
     #[Test]
     public function legacyFunctionDelegatesToTheService(): void
     {
         $eid = $this->insertAppointment('10:00:00', '-');
 
-        updateAppointmentStatus((string) self::TEST_PID, self::APPT_DATE, '<');
+        $deprecations = $this->callLegacyFunction((string) self::TEST_PID, self::APPT_DATE, '<');
 
+        $this->assertSame(
+            ['Deprecated: updateAppointmentStatus() is deprecated; use ' . AppointmentStatusService::class . '::updateAppointmentStatus().'],
+            $deprecations
+        );
         $this->assertSame('<', $this->appointmentStatus($eid));
         $this->assertCount(1, $this->trackerRows());
     }
@@ -299,6 +337,8 @@ class AppointmentStatusServiceTest extends TestCase
     /**
      * Arguments the service's types reject make the .inc.php function return without touching
      * anything.
+     *
+     * @deprecated since 8.7.0; delete this test with updateAppointmentStatus().
      */
     #[Test]
     #[DataProvider('unusableArgumentsProvider')]
@@ -306,10 +346,33 @@ class AppointmentStatusServiceTest extends TestCase
     {
         $eid = $this->insertAppointment('10:00:00', '-');
 
-        updateAppointmentStatus($pid, $encdate, $newstatus);
+        $this->callLegacyFunction($pid, $encdate, $newstatus);
 
         $this->assertSame('-', $this->appointmentStatus($eid));
         $this->assertSame([], $this->trackerRows());
+    }
+
+    /**
+     * Calls the .inc.php function with its deprecation notice collected instead of thrown.
+     *
+     * @deprecated since 8.7.0; delete this method with updateAppointmentStatus().
+     *
+     * @return list<string> the notices
+     */
+    private function callLegacyFunction(mixed $pid, mixed $encdate, mixed $newstatus): array
+    {
+        $deprecations = [];
+        Deprecation::$mode = DeprecationMode::Warning;
+        set_error_handler(static function (int $errno, string $errstr) use (&$deprecations): bool {
+            $deprecations[] = $errstr;
+            return true;
+        }, E_USER_DEPRECATED);
+        try {
+            updateAppointmentStatus($pid, $encdate, $newstatus);
+        } finally {
+            restore_error_handler();
+        }
+        return $deprecations;
     }
 
     /**
@@ -405,10 +468,16 @@ class AppointmentStatusServiceTest extends TestCase
     }
 
     /**
-     * Deletes every row the code under test can write for the test pid.
+     * Deletes the patient row and every row the code under test can write for the test pid.
      */
     private function deleteFixtureRows(): void
     {
+        QueryUtils::sqlStatementThrowException(
+            "DELETE FROM `uuid_registry` WHERE `uuid` IN ("
+            . "SELECT `uuid` FROM `patient_data` WHERE `pid` = ?"
+            . " UNION SELECT `uuid` FROM `form_encounter` WHERE `pid` = ?)",
+            [self::TEST_PID, self::TEST_PID]
+        );
         QueryUtils::sqlStatementThrowException(
             "DELETE e FROM `patient_tracker_element` e JOIN `patient_tracker` t ON t.`id` = e.`pt_tracker_id`"
             . " WHERE t.`pid` = ?",
@@ -419,6 +488,7 @@ class AppointmentStatusServiceTest extends TestCase
                 "DELETE FROM `patient_tracker` WHERE `pid` = ?",
                 "DELETE FROM `forms` WHERE `pid` = ?",
                 "DELETE FROM `form_encounter` WHERE `pid` = ?",
+                "DELETE FROM `patient_data` WHERE `pid` = ?",
                 "DELETE FROM `openemr_postcalendar_events` WHERE `pc_pid` = ?",
             ] as $sql
         ) {

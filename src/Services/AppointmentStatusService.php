@@ -36,7 +36,8 @@ class AppointmentStatusService extends BaseService
     /**
      * Moves the patient's latest non-recurring appointment on $encdate to $newstatus, through the
      * patient tracker, when the gbl_auto_update_appt_status switch is on. A '$' appointment is
-     * never changed, and a '>' one is not moved back to '<'.
+     * never changed, and a '>' one is not moved back to '<'. The patient tracker board changes with
+     * the appointment; see src/Appointment/FlowBoard/FlowBoardChange.php.
      *
      * todaysEncounterCheck() and manage_tracker_status() are still the global functions of
      * library/encounter_events.inc.php and library/patient_tracker.inc.php, which
