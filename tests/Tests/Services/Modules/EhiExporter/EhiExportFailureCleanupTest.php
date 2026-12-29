@@ -142,24 +142,26 @@ final class EhiExportFailureCleanupTest extends TestCase
 
     protected function tearDown(): void
     {
-        QueryUtils::sqlStatementThrowException(
-            'UPDATE `categories` SET `name` = ? WHERE `name` = ?',
-            [self::DOCUMENT_CATEGORY, self::HIDDEN_CATEGORY],
-        );
-        foreach ($this->jobIds as $jobId) {
-            $this->deleteJob($jobId);
+        try {
+            QueryUtils::sqlStatementThrowException(
+                'UPDATE `categories` SET `name` = ? WHERE `name` = ?',
+                [self::DOCUMENT_CATEGORY, self::HIDDEN_CATEGORY],
+            );
+            foreach ($this->jobIds as $jobId) {
+                $this->deleteJob($jobId);
+            }
+            $this->fixtures->removePatientFixtures();
+        } finally {
+            $session = SessionWrapperFactory::getInstance()->getActiveSession();
+            if ($this->priorAuthUserId === null) {
+                $session->remove('authUserID');
+            } else {
+                $session->set('authUserID', $this->priorAuthUserId);
+            }
+            OEGlobalsBag::getInstance()->set('document_storage_method', $this->priorStorageMethod);
+            $this->filesystem->remove($this->newTemporaryPaths());
+            parent::tearDown();
         }
-        $this->fixtures->removePatientFixtures();
-
-        $session = SessionWrapperFactory::getInstance()->getActiveSession();
-        if ($this->priorAuthUserId === null) {
-            $session->remove('authUserID');
-        } else {
-            $session->set('authUserID', $this->priorAuthUserId);
-        }
-        OEGlobalsBag::getInstance()->set('document_storage_method', $this->priorStorageMethod);
-        $this->filesystem->remove($this->newTemporaryPaths());
-        parent::tearDown();
     }
 
     public function testTaskFailsCleanlyWhenItsDocumentCannotBeSaved(): void
@@ -194,6 +196,7 @@ final class EhiExportFailureCleanupTest extends TestCase
 
         $task = $exporter->runExportTask($taskId);
 
+        $this->assertNull($task->error_message);
         $this->assertSame('completed', $task->getStatus());
         $this->assertSame(['status' => 'completed', 'error_message' => null], $this->savedTask($taskId));
         $this->assertNoExportedDataIsLeft();
@@ -224,6 +227,7 @@ final class EhiExportFailureCleanupTest extends TestCase
         $task = $exporter->runExportTask($taskId);
 
         $this->assertSame(1, $filesystem->failures);
+        $this->assertNull($task->error_message);
         $this->assertSame('completed', $task->getStatus());
         $this->assertSame(['status' => 'completed', 'error_message' => null], $this->savedTask($taskId));
     }
@@ -252,6 +256,7 @@ final class EhiExportFailureCleanupTest extends TestCase
 
         $task = $exporter->runExportTask($this->createTask($exporter));
 
+        $this->assertNull($task->error_message);
         $this->assertSame('completed', $task->getStatus());
         $this->assertSame([['mode' => '700', 'extensions' => ['csv', 'zip']]], $filesystem->removed);
         $this->assertNoExportedDataIsLeft();

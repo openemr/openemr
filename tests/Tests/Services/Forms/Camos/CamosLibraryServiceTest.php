@@ -22,14 +22,22 @@ final class CamosLibraryServiceTest extends TestCase
 {
     private const USER = 'camos-library-service-test';
 
+    private const TABLES = ['form_CAMOS_category', 'form_CAMOS_subcategory', 'form_CAMOS_item'];
+
     private CamosLibraryService $service;
 
     private ?string $previousAuthUser;
+
+    /** @var list<string> the tables setUp() created, without the columns this test doesn't use */
+    private array $createdTables = [];
 
     protected function setUp(): void
     {
         parent::setUp();
 
+        // Earlier tests may have changed the tables since the list was cached.
+        QueryUtils::clearSchemaCache();
+        $this->createdTables = array_values(array_filter(self::TABLES, static fn(string $table): bool => !QueryUtils::existsTable($table)));
         QueryUtils::sqlStatementThrowException(<<<'SQL'
             CREATE TABLE IF NOT EXISTS form_CAMOS_category (
                 id BIGINT(20) NOT NULL AUTO_INCREMENT,
@@ -58,7 +66,7 @@ final class CamosLibraryServiceTest extends TestCase
             ) ENGINE = InnoDB
             SQL);
 
-        // Earlier tests may have cached the table list before these tables existed.
+        // The list cached above doesn't have the new tables.
         QueryUtils::clearSchemaCache();
         $session = SessionWrapperFactory::getInstance()->getActiveSession();
         $previousAuthUser = $session->get('authUser');
@@ -72,7 +80,11 @@ final class CamosLibraryServiceTest extends TestCase
     {
         try {
             $this->deleteTestRows();
+            foreach ($this->createdTables as $table) {
+                QueryUtils::sqlStatementThrowException('DROP TABLE ' . QueryUtils::escapeTableName($table));
+            }
         } finally {
+            QueryUtils::clearSchemaCache();
             // Restore the shared session even if cleanup fails, so later tests
             // see the user they started with.
             $session = SessionWrapperFactory::getInstance()->getActiveSession();
