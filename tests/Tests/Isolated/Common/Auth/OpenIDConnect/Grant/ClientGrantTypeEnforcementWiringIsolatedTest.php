@@ -1,11 +1,8 @@
 <?php
 
 /**
- * Pins where OAuth2 grant-type enforcement is wired in. The grant classes and the
- * registration endpoint need a database and key material to run, which the isolated tier
- * does not have; these invariants stop a silent removal of the check from shipping.
- * Behaviour is covered by ClientGrantTypePolicyIsolatedTest, ClientGrantTypeGuardTraitIsolatedTest
- * and the API grant tests.
+ * Checks where OAuth2 grant types are enforced and verifies that an unregistered
+ * grant is rejected before public client token issuance needs keys or a database.
  *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
@@ -18,6 +15,11 @@ declare(strict_types=1);
 
 namespace OpenEMR\Tests\Isolated\Common\Auth\OpenIDConnect\Grant;
 
+use DateInterval;
+use League\OAuth2\Server\Exception\OAuthServerException;
+use League\OAuth2\Server\Repositories\AuthCodeRepositoryInterface;
+use League\OAuth2\Server\Repositories\RefreshTokenRepositoryInterface;
+use OpenEMR\Common\Auth\OpenIDConnect\Entities\ClientEntity;
 use OpenEMR\Common\Auth\OpenIDConnect\Grant\ClientGrantTypeGuardTrait;
 use OpenEMR\Common\Auth\OpenIDConnect\Grant\CustomAuthCodeGrant;
 use OpenEMR\Common\Auth\OpenIDConnect\Grant\CustomClientCredentialsGrant;
@@ -26,6 +28,7 @@ use OpenEMR\Common\Auth\OpenIDConnect\Grant\CustomRefreshTokenGrant;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
+use Psr\Log\NullLogger;
 
 #[Group('isolated')]
 #[Group('security')]
@@ -48,8 +51,9 @@ final class ClientGrantTypeEnforcementWiringIsolatedTest extends TestCase
     {
         $grantDir = 'src/Common/Auth/OpenIDConnect/Grant/';
         return [
-            // the auth code grant checks at the authorize endpoint and at the token endpoint
-            'authorization_code' => [CustomAuthCodeGrant::class, $grantDir . 'CustomAuthCodeGrant.php', 2],
+            // Check during authorization, client validation, and token issuance for
+            // public clients that skip validateClient().
+            'authorization_code' => [CustomAuthCodeGrant::class, $grantDir . 'CustomAuthCodeGrant.php', 3],
             'refresh_token' => [CustomRefreshTokenGrant::class, $grantDir . 'CustomRefreshTokenGrant.php', 1],
             'password' => [CustomPasswordGrant::class, $grantDir . 'CustomPasswordGrant.php', 1],
             'client_credentials' => [CustomClientCredentialsGrant::class, $grantDir . 'CustomClientCredentialsGrant.php', 1],
@@ -68,6 +72,35 @@ final class ClientGrantTypeEnforcementWiringIsolatedTest extends TestCase
             preg_match_all('/\$this->assertClientMayUseGrant\(\s*\$client\s*,\s*\$this->getIdentifier\(\)/', self::source($file)),
             $grantClass . ' must check the client against its own grant identifier'
         );
+    }
+
+    public function testPublicClientWithoutAuthorizationCodeGrantCannotIssueAccessToken(): void
+    {
+        $client = new ClientEntity();
+        $client->setIdentifier('public-client');
+        $client->setIsConfidential(false);
+        $client->setGrantTypes(['refresh_token']);
+
+        $grant = new class (
+            $this->createStub(AuthCodeRepositoryInterface::class),
+            $this->createStub(RefreshTokenRepositoryInterface::class),
+            new DateInterval('PT5M'),
+            []
+        ) extends CustomAuthCodeGrant {
+            public function issueForClient(ClientEntity $client): void
+            {
+                $this->issueAccessToken(new DateInterval('PT1H'), $client, 'user');
+            }
+        };
+        $grant->setLogger(new NullLogger());
+
+        try {
+            $grant->issueForClient($client);
+            $this->fail('Expected token issuance to reject the unregistered authorization_code grant.');
+        } catch (OAuthServerException $exception) {
+            $this->assertSame('unauthorized_client', $exception->getErrorType());
+            $this->assertSame(400, $exception->getHttpStatusCode());
+        }
     }
 
     public function testAuthCodeJwtBranchDoesNotReturnBeforeTheEnabledAndGrantChecks(): void

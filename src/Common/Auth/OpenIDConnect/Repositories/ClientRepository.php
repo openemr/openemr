@@ -371,7 +371,7 @@ class ClientRepository implements ClientRepositoryInterface
     public function saveAdminGrantTypes(ClientEntity $client, string $version, array $grantTypes): bool
     {
         $clientId = $client->getIdentifier();
-        return QueryUtils::inTransaction(function () use ($clientId, $version, $grantTypes): bool {
+        $previous = QueryUtils::inTransaction(function () use ($clientId, $version, $grantTypes): ClientEntity|false {
             $stored = QueryUtils::fetchRecords(
                 'SELECT * FROM oauth_clients WHERE client_id = ? FOR UPDATE',
                 [$clientId],
@@ -400,8 +400,13 @@ class ClientRepository implements ClientRepositoryInterface
                 'UPDATE oauth_clients SET grant_types = ? WHERE client_id = ?',
                 [$encoded, $clientId]
             );
-            return true;
+            return $current;
         });
+        if ($previous === false) {
+            return false;
+        }
+        $this->forgetCachedJwks($previous->getJwksUri());
+        return true;
     }
 
     /**
@@ -421,7 +426,7 @@ class ClientRepository implements ClientRepositoryInterface
     public function saveConnectionSettings(ClientEntity $client, string $expectedVersion, ClientConnectionSettings $settings): bool
     {
         $clientId = $client->getIdentifier();
-        return QueryUtils::inTransaction(function () use ($clientId, $expectedVersion, $settings): bool {
+        $previous = QueryUtils::inTransaction(function () use ($clientId, $expectedVersion, $settings): ClientEntity|false {
             $stored = QueryUtils::fetchRecords(
                 'SELECT * FROM oauth_clients WHERE client_id = ? FOR UPDATE',
                 [$clientId],
@@ -449,8 +454,16 @@ class ClientRepository implements ClientRepositoryInterface
                 ],
                 noLog: true
             );
-            return true;
+            return $current;
         });
+        if ($previous === false) {
+            return false;
+        }
+        $this->forgetCachedJwks($previous->getJwksUri());
+        if ($settings->jwksUri !== $previous->getJwksUri()) {
+            $this->forgetCachedJwks($settings->jwksUri);
+        }
+        return true;
     }
 
     public function getClientSecretVersion(string $clientId): ?string

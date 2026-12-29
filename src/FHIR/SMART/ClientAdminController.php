@@ -36,7 +36,6 @@ use OpenEMR\Common\Crypto\CryptoGenException;
 use OpenEMR\Common\Csrf\CsrfInvalidException;
 use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Database\SqlQueryException;
-use OpenEMR\Common\Http\QueryString;
 use OpenEMR\Common\Logging\EventAuditLogger;
 use OpenEMR\Common\Utils\Json;
 use OpenEMR\Common\Uuid\UuidRegistry;
@@ -51,8 +50,8 @@ use OpenEMR\Services\ReferralService;
 use OpenEMR\Services\TrustedUserService;
 use OpenEMR\Services\UserService;
 use Psr\Clock\ClockInterface;
-use Symfony\Component\HttpFoundation\JsonResponse;
 use Psr\Log\LoggerAwareTrait;
+use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpFoundation\Session\SessionInterface;
@@ -938,8 +937,11 @@ class ClientAdminController
             }
             $grantTypes[] = $grantType;
         }
+        // The repository checks the same version under lock. Audit only the snapshot it replaces.
+        $previous = $client->getGrantTypes();
         try {
-            $saved = $this->clientRepo->saveAdminGrantTypes($client, $version, $grantTypes);
+            $saved = ClientGrantTypePolicy::selectionVersion($previous) === $version
+                && $this->clientRepo->saveAdminGrantTypes($client, $version, $grantTypes);
         } catch (\DomainException) {
             return $this->redirectToEdit($client, xl('The client credentials grant requires a confidential client with a JSON Web Key Set or URI and at least one system scope.'));
         } catch (SqlQueryException $ex) {
@@ -948,7 +950,10 @@ class ClientAdminController
         if (!$saved) {
             return $this->redirectToEdit($client, xl('The grant types changed after this page loaded. Review them and save again.'));
         }
-        $this->auditClientAction($clientId, 'update_client_grant_types');
+        $this->auditClientAction($clientId, 'update_client_grant_types', [
+            'previous_grant_types' => (new ClientGrantTypePolicy())->allowedGrantTypes($previous),
+            'grant_types' => array_values(array_intersect(ClientGrantTypePolicy::SUPPORTED, $grantTypes)),
+        ]);
         return $this->redirectToEdit($client, xl('Saved the allowed grant types.'));
     }
 
@@ -1062,7 +1067,10 @@ class ClientAdminController
         if (!$saved) {
             return $this->redirectToEdit($client, xl('The connection settings could not be saved. System scopes require a JSON Web Key Set URI or a JSON Web Key Set. Review the current settings and try again.'));
         }
-        $this->auditClientAction($clientId, 'update_client_connection_settings');
+        $this->auditClientAction($clientId, 'update_client_connection_settings', [
+            'previous_connection_settings' => self::connectionAuditValues($current),
+            'connection_settings' => self::connectionAuditValues($settings),
+        ]);
         return $this->redirectToEdit($client, xl('Saved the client connection settings.'));
     }
 
@@ -1122,18 +1130,50 @@ class ClientAdminController
         return $this->redirectToEdit($client, xl('Rotated the client secret and revoked existing access and refresh tokens. Copy the new secret to the client application.'));
     }
 
-    private function auditClientAction(string $clientId, string $action): void
+    /** @return array<string, string|null> */
+    private static function connectionAuditValues(ClientConnectionSettings $settings): array
+    {
+        return [
+            'redirect_uri' => implode('|', array_map(self::auditUri(...), explode('|', $settings->redirectUri))),
+            'initiate_login_uri' => self::auditUri($settings->launchUri),
+            'jwks_uri' => self::auditUri($settings->jwksUri),
+            // Legacy inline key sets may contain private material.
+            'jwks_sha256' => $settings->jwks === '' ? null : hash('sha256', $settings->jwks),
+        ];
+    }
+
+    private static function auditUri(string $uri): string
+    {
+        // Older registrations may have embedded credentials in the URL.
+        if (parse_url($uri, PHP_URL_USER) !== null) {
+            return '[redacted]';
+        }
+        return preg_replace_callback(
+            '/([?&;])([^?&;=]+)=([^&;]*)/',
+            static function (array $match): string {
+                $name = strtolower(urldecode($match[2]));
+                return in_array($name, ['client_secret', 'password', 'access_token', 'refresh_token', 'token', 'api_key'], true)
+                    ? $match[1] . $match[2] . '=[redacted]'
+                    : $match[0];
+            },
+            $uri
+        ) ?? '[redacted]';
+    }
+
+    /** @param array<string, list<string>|array<string, string|null>> $changes */
+    private function auditClientAction(string $clientId, string $action, array $changes = []): void
     {
         $this->eventAuditLogger->newEvent(
             'oauth2',
             $this->session->get('authUser', ''),
             $this->session->get('authProvider', ''),
             1,
-            json_encode([
+            Json::encode([
                 'action' => $action,
                 'client_id' => $clientId,
                 'admin_user_id' => $this->session->get('authUserID', 0),
-            ], JSON_THROW_ON_ERROR | JSON_INVALID_UTF8_SUBSTITUTE)
+                ...$changes,
+            ], JSON_INVALID_UTF8_SUBSTITUTE)
         );
     }
 

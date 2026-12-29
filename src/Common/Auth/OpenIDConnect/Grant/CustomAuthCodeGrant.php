@@ -250,7 +250,7 @@ class CustomAuthCodeGrant extends AuthCodeGrant
         // League skips validateClient() for public clients. It has verified the
         // authorization code and PKCE by the time it reaches token issuance.
         if ($client instanceof ClientEntity && !$client->isConfidential()) {
-            $this->assertClientMayUseGrant($client, $this->getIdentifier(), $this->getSystemLogger());
+            $this->assertClientMayUseGrant($client, $this->getIdentifier(), $this->logger());
         }
 
         return parent::issueAccessToken($accessTokenTTL, $client, $userIdentifier, $scopes);

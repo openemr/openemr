@@ -78,11 +78,6 @@
                             <a href="{{ enableSkipAuthorizationFlowLink|safe_href }}" class="btn btn-sm btn-danger" onclick="top.restoreSession()">{{ "Disable EHR Launch Authorization Flow"|xlt }}</a>
                         {% endif %}
                     {% endif %}
-                    {% if passwordGrantAllowed %}
-                        <a href="{{ denyPasswordGrantLink|safe_href }}" class="btn btn-sm btn-danger" onclick="top.restoreSession()">{{ "Deny Password Grant"|xlt }}</a>
-                    {% else %}
-                        <a href="{{ allowPasswordGrantLink|safe_href }}" class="btn btn-sm btn-secondary" onclick="top.restoreSession()">{{ "Allow Password Grant"|xlt }}</a>
-                    {% endif %}
                     {% if isEnabled %}
                         <a href="{{ disableClientLink|safe_href }}" class="btn btn-sm btn-danger" onclick="top.restoreSession()">{{ "Disable Client"|xlt }}</a>
                     {% else %}
@@ -145,6 +140,8 @@
             <div class="row">
                 <div class="col-6">
                     <div class="mb-2">
+                        <label for="client-id">{{ "Client ID"|xlt }}</label>
+                        <input id="client-id" class="form-control text-monospace mb-2" type="text" readonly value="{{ client.getIdentifier()|attr }}">
                         <button type="button" class="btn btn-outline-secondary btn-sm" data-credential-url="{{ clientIdLink|attr }}">
                             {{ "Copy Client ID"|xlt }}
                         </button>
