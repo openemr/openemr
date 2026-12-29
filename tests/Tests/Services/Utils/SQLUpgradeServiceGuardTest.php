@@ -287,4 +287,15 @@ final class SQLUpgradeServiceGuardTest extends TestCase
             rmdir($this->scriptDir . '/' . $subdir);
         }
     }
+
+    public function testSqlPatchSeedsAddrbookRequireNpiOffBeforeDefaultsLoop(): void
+    {
+        $patchSource = file_get_contents(dirname(__DIR__, 4) . '/sql_patch.php');
+        $this->assertIsString($patchSource);
+        $seedPos = strpos($patchSource, "['addrbook_require_npi']");
+        $defaultsPos = strpos($patchSource, 'foreach ($GLOBALS_METADATA as $grparr)');
+        $this->assertNotFalse($seedPos);
+        $this->assertNotFalse($defaultsPos);
+        $this->assertLessThan($defaultsPos, $seedPos);
+    }
 }
