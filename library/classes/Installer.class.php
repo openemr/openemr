@@ -1740,12 +1740,29 @@ $config = ' . $configMarker . '; /////////////
             }
             if (!$alreadyChained) {
                 // A key without its starting anchor cannot chain any row.
-                $result = $this->dbh->query('SELECT 1 FROM log_chain_anchor WHERE id = 1');
-                $anchored = $result instanceof \mysqli_result && $result->fetch_row() !== null;
+                // An anchor signed by another key is not this site's anchor.
+                $result = $this->dbh->query('SELECT log_id, chain, mac FROM log_chain_anchor WHERE id = 1');
+                $anchor = $result instanceof \mysqli_result ? $result->fetch_assoc() : null;
                 if ($result instanceof \mysqli_result) {
                     $result->free();
                 }
-                if (!$anchored) {
+                if (!is_array($anchor)) {
+                    return false;
+                }
+                $key = \OpenEMR\Common\Logging\Audit\AuditChainKey::current($siteDir);
+                $epoch = '';
+                $epochResult = $this->dbh->query('SELECT mac FROM log_chain_epoch ORDER BY epoch_no DESC LIMIT 1');
+                if ($epochResult instanceof \mysqli_result) {
+                    $epochRow = $epochResult->fetch_row();
+                    $epochResult->free();
+                    if (is_array($epochRow) && is_string($epochRow[0] ?? null)) {
+                        $epoch = $epochRow[0];
+                    }
+                }
+                $logId = is_string($anchor['log_id'] ?? null) || is_int($anchor['log_id'] ?? null) ? (string) $anchor['log_id'] : '';
+                $chain = is_string($anchor['chain'] ?? null) ? $anchor['chain'] : '';
+                $mac = is_string($anchor['mac'] ?? null) ? $anchor['mac'] : '';
+                if ($key === '' || !\OpenEMR\Common\Logging\Audit\AuditChain::anchorIsValid($logId, $chain, $mac, \OpenEMR\Common\Logging\Audit\AuditChain::anchorKey($key, $epoch))) {
                     return false;
                 }
             }

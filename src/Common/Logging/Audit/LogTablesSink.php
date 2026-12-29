@@ -172,10 +172,47 @@ class LogTablesSink implements SinkInterface
      * was lost or replaced since it was read, and a seal made with a lost
      * key would look like a break in the chain that follows a restart.
      */
-    private function sealKey(string $key): string
+    /**
+     * The key of the epoch that contains this log id, when a later rotation
+     * has already closed that epoch. Null means the row is in the newest epoch.
+     */
+    private function keyForLogId(string $logId): ?string
+    {
+        $rows = $this->conn->fetchAllAssociative(
+            'SELECT after_log_id, key_id, previous_key_id FROM log_chain_epoch ORDER BY epoch_no ASC'
+        );
+        if ($rows === []) {
+            return null;
+        }
+        $index = 0;
+        foreach ($rows as $position => $row) {
+            $after = self::text($row['after_log_id'] ?? null);
+            if ((int) $after >= (int) $logId) {
+                break;
+            }
+            $index = $position + 1;
+        }
+        if ($index === count($rows)) {
+            return null;
+        }
+        $keyId = $index === 0
+            ? self::text($rows[0]['previous_key_id'] ?? null)
+            : self::text($rows[$index - 1]['key_id'] ?? null);
+        if ($keyId === '' || $this->siteDir === null) {
+            return '';
+        }
+
+        return AuditChainKey::archived($this->siteDir, $keyId);
+    }
+
+    private function sealKey(string $key, string $logId): string
     {
         if ($this->chainKey !== '' || $this->siteDir === null) {
             return $key;
+        }
+        $epochKey = $this->keyForLogId($logId);
+        if ($epochKey !== null) {
+            return $epochKey;
         }
         $current = AuditChainReader::currentKey(new AuditChainConnectionRows($this->conn), $this->readChainKey(), $this->siteDir);
         $keyId = self::text($this->conn->fetchOne('SELECT key_id FROM log_chain_epoch ORDER BY epoch_no DESC LIMIT 1'));
@@ -350,7 +387,7 @@ class LogTablesSink implements SinkInterface
         if ($version === '7') {
             // Checked after the id is taken, so a key change that committed
             // before this row cannot leave it sealed with the earlier key.
-            $key = $this->sealKey($key);
+            $key = $this->sealKey($key, $lastLogId);
             $version = $key === '' ? '6' : '7';
         }
 
