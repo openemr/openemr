@@ -153,38 +153,6 @@ final class EmployerServiceUpdateTest extends TestCase
         self::assertSame('High', $row['city']);
     }
 
-    public function testOmittedEndDateClearedWhenStartDateIsEmpty(): void
-    {
-        QueryUtils::sqlStatementThrowException(
-            <<<'SQL'
-            INSERT INTO employer_data (pid, name, occupation, start_date, end_date, date)
-            VALUES (?, ?, 'Old', NULL, '2020-01-01', DATE_SUB(NOW(), INTERVAL 1 DAY))
-            SQL,
-            [$this->pid, self::NAME_PREFIX . 'Period']
-        );
-
-        $this->service->updateEmployerData($this->pid, [
-            'occupation' => 'Nurse',
-        ]);
-
-        $row = QueryUtils::querySingleRow(
-            <<<'SQL'
-            SELECT
-                occupation,
-                start_date,
-                end_date
-            FROM employer_data
-            WHERE pid = ?
-            ORDER BY date DESC, id DESC
-            LIMIT 1
-            SQL,
-            [$this->pid]
-        );
-        self::assertIsArray($row);
-        self::assertSame('Nurse', $row['occupation']);
-        self::assertNull($row['end_date']);
-    }
-
     #[Test]
     public function appliesPatientOccupationAndIndustryWhenNewIsNull(): void
     {

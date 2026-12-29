@@ -119,7 +119,10 @@ class EmployerService extends BaseService
         // employer_data keeps a history of changes so by inserting occupation and industry we keep a record
         // of what the patient had at the time of the change. If patientData is passed in, use it to set occupation and industry.
         // at some point we may want to consider moving occupation and industry completely over, but this has the most minimal impact.
-        $new = self::applyPatientFields(is_array($new) ? $new : [], $patientData);
+        if ($patientData !== null) {
+            $new['occupation'] = empty($patientData['occupation']) ? '' : $patientData['occupation'];
+            $new['industry'] = empty($patientData['industry']) ? '' : $patientData['industry'];
+        }
 
         $session = SessionWrapperFactory::getInstance()->getActiveSession();
         $new['pid'] = $pid;
@@ -132,7 +135,13 @@ class EmployerService extends BaseService
         // create does.
         $old = $create ? false : $this->getMostRecentEmployerData($pid);
         if ($old !== false) {
-            $new = self::mergeEmployerSnapshot($old, $new);
+            $valuesToSave = [];
+            foreach ($old as $key => $oldValue) {
+                // A missing key keeps the previous value. An explicit empty value clears it.
+                $newValue = is_array($new) && array_key_exists($key, $new) ? $new[$key] : $oldValue;
+                $valuesToSave[$key] = strcmp((string) $newValue, (string) $oldValue) != 0 ? $newValue : $oldValue;
+            }
+            $new = $valuesToSave;
         }
         // we ignore any date that is passed in, we always set it to now
         if (isset($new['date'])) {
@@ -147,77 +156,6 @@ class EmployerService extends BaseService
         }
 
         return '';
-    }
-
-    /**
-     * Mirror posted occupation and industry fields from patient_data onto an employer update.
-     *
-     * Omitted keys are left absent so mergeEmployerSnapshot() preserves prior values;
-     * explicit values including '0' are kept as-is, and null normalizes to ''.
-     *
-     * @param array<mixed> $new
-     * @param array<mixed>|null $patientData
-     * @return array<mixed>
-     */
-    public static function applyPatientFields(array $new, ?array $patientData): array
-    {
-        if ($patientData === null) {
-            return $new;
-        }
-        foreach (['occupation', 'industry'] as $field) {
-            if (array_key_exists($field, $patientData)) {
-                $new[$field] = $patientData[$field] ?? '';
-            }
-        }
-        return $new;
-    }
-
-    /**
-     * Merge an employer update onto the prior snapshot.
-     *
-     * Omitted keys keep their prior value. An explicit empty value clears it.
-     * An omitted end date is cleared when the start date is empty, and when
-     * a later start date would leave the stored range backwards. A posted
-     * end date is kept.
-     *
-     * @param array<mixed> $old
-     * @return array<mixed>
-     */
-    public static function mergeEmployerSnapshot(array $old, mixed $new): array
-    {
-        $valuesToSave = [];
-        foreach ($old as $key => $oldValue) {
-            // A missing key keeps the previous value. An explicit empty value clears it.
-            $newValue = is_array($new) && array_key_exists($key, $new) ? $new[$key] : $oldValue;
-            $valuesToSave[$key] = strcmp((string) $newValue, (string) $oldValue) != 0 ? $newValue : $oldValue;
-        }
-
-        $startDate = $valuesToSave['start_date'] ?? null;
-        $endDate = $valuesToSave['end_date'] ?? null;
-        $endDatePosted = is_array($new) && array_key_exists('end_date', $new);
-        $startEmpty = $startDate === null || $startDate === '';
-        $endPresent = $endDate !== null && $endDate !== '';
-        if (!$endDatePosted && $endPresent && ($startEmpty || self::isDateAfter($startDate, $endDate))) {
-            $valuesToSave['end_date'] = null;
-        }
-
-        return $valuesToSave;
-    }
-
-    private static function isDateAfter(mixed $startDate, mixed $endDate): bool
-    {
-        if (!is_string($startDate) || !is_string($endDate)) {
-            return false;
-        }
-        $start = trim($startDate);
-        $end = trim($endDate);
-        if ($start === '' || $end === '') {
-            return false;
-        }
-        $startTime = date_create_immutable($start);
-        $endTime = date_create_immutable($end);
-
-        return $startTime !== false && $endTime !== false && $startTime > $endTime;
     }
 
     // To prevent sql injection on this function, if a variable is used for $given parameter, then
