@@ -212,6 +212,11 @@ CODE_SAMPLE
     }
 
     /**
+     * Operands of a concatenation in evaluation order. A parenthesized chain
+     * stays whole after an operand that converts late: `$a . ('?b=' . f())`
+     * converts $a after calling f(), but `$a . '?b=' . f()` converts it before.
+     * Left unmarked, that chain is then converted on its own.
+     *
      * @return non-empty-list<Expr>
      */
     private function flatten(Expr $expr): array
@@ -220,8 +225,21 @@ CODE_SAMPLE
             return [$expr];
         }
         $expr->left->setAttribute(self::INNER_CONCAT, true);
+        if ($expr->right instanceof Concat && $this->convertsLate($expr->left)) {
+            return [...$this->flatten($expr->left), $expr->right];
+        }
         $expr->right->setAttribute(self::INNER_CONCAT, true);
         return [...$this->flatten($expr->left), ...$this->flatten($expr->right)];
+    }
+
+    /**
+     * Whether later code could change the string a value converts to: an
+     * object's state or, for a float, the precision setting.
+     */
+    private function convertsLate(Expr $expr): bool
+    {
+        $type = $this->getType($expr);
+        return !$type->isObject()->no() || !$type->isFloat()->no();
     }
 
     /**
@@ -263,10 +281,8 @@ CODE_SAMPLE
                 if ($convertsLate && $this->mayRunCode($value[0])) {
                     return self::BLOCKED;
                 }
-                // urlencode() converted an object or float at once; build() does it after every value
-                // is evaluated, when the object or the precision setting may have changed.
-                $type = $this->getType($value[0]);
-                $convertsLate = $convertsLate || !$type->isObject()->no() || !$type->isFloat()->no();
+                // urlencode() converted the value at once; build() does it after evaluating every value.
+                $convertsLate = $convertsLate || $this->convertsLate($value[0]);
                 $pairs[] = [$key, ...$value];
                 $hasDynamicValue = true;
                 $remainder = '';

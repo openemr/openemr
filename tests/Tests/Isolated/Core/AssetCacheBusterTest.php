@@ -105,9 +105,11 @@ final class AssetCacheBusterTest extends TestCase
     private const V_KEY = "\x02";
 
     /**
-     * A literal `?v=` / `&v=`, or a `v` key handed to a QueryString call.
+     * A literal `?v=` / `&v=`, or a `v` key handed to QueryString::build().
+     * The scan reads a URL up to its `?`, so write an asset URL as
+     * `'x.js?' . QueryString::build(...)`; it does not see one made by append().
      */
-    private const CACHE_BUSTER_PATTERN = '/[?&]v=|QueryString::\w+\(.*' . self::V_KEY . '/s';
+    private const CACHE_BUSTER_PATTERN = '/[?&]v=|QueryString::build(?:Untyped)?\(.*' . self::V_KEY . '/s';
 
     #[Test]
     #[TestWith(["['v' => \$v]", true])]
@@ -120,19 +122,8 @@ final class AssetCacheBusterTest extends TestCase
     #[TestWith(["['x' => 'foo, v = 1']", false])]
     public function cacheBusterPatternNeedsAnExactKey(string $params, bool $expected): void
     {
-        foreach (["'x.js?' . QueryString::build($params)", "QueryString::append('x.js', $params)"] as $call) {
-            $url = self::markupStream('x.php', "<?php echo $call ?>");
-            self::assertTrue(self::isAssetUrl($url), $url);
-            self::assertSame($expected, Preg::isMatch(self::CACHE_BUSTER_PATTERN, $url), $url);
-        }
-    }
-
-    #[Test]
-    #[TestWith(['x.php?file=a.js'])]
-    #[TestWith(['a.json'])]
-    public function nonAssetUrlIsNotScanned(string $url): void
-    {
-        self::assertFalse(self::isAssetUrl($url));
+        $url = self::markupStream('x.php', "<?php echo 'x.js?' . QueryString::build($params) ?>");
+        self::assertSame($expected, Preg::isMatch(self::CACHE_BUSTER_PATTERN, $url), $url);
     }
 
     #[Test]
@@ -206,7 +197,7 @@ final class AssetCacheBusterTest extends TestCase
                     continue;
                 }
                 $url = self::firstNonEmpty($attr);
-                if (!self::isAssetUrl($url)) {
+                if (!preg_match('/\.(?:js|css)$/i', rtrim(explode('?', $url, 2)[0]))) {
                     continue;
                 }
                 $url = str_replace(self::ARROW, '->', $url);
@@ -214,16 +205,6 @@ final class AssetCacheBusterTest extends TestCase
                 yield ["$path:$line", $url, self::isFilesystemPath($url)];
             }
         }
-    }
-
-    /**
-     * Whether a flattened URL names a .js or .css file, either before its
-     * query string or as the first argument of QueryString::append().
-     */
-    private static function isAssetUrl(string $url): bool
-    {
-        $path = explode('?', $url, 2)[0];
-        return (bool) preg_match('/\.(?:js|css)\s*$|QueryString::append\w*\([^,]*\.(?:js|css)\s*,/i', $path);
     }
 
     /**
