@@ -360,6 +360,7 @@ final class BillingClaimBatchTest extends TestCase
 
         $previousSiteDir = $GLOBALS['OE_SITE_DIR'] ?? null;
         $GLOBALS['OE_SITE_DIR'] = $siteDir;
+        $batch = null;
         try {
             $batch = new BillingClaimBatchStub('.txt', []);
             $batch->setStorageManager($storageManager);
@@ -375,7 +376,9 @@ final class BillingClaimBatchTest extends TestCase
             } else {
                 $GLOBALS['OE_SITE_DIR'] = $previousSiteDir;
             }
-            @unlink($ediDir . DIRECTORY_SEPARATOR . $batch->getBatFilename());
+            if ($batch !== null) {
+                @unlink($ediDir . DIRECTORY_SEPARATOR . $batch->getBatFilename());
+            }
             @rmdir($ediDir);
             @rmdir($siteDir . DIRECTORY_SEPARATOR . 'documents');
             @rmdir($siteDir);
