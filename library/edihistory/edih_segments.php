@@ -1183,7 +1183,7 @@ function edih_display_text($filepath, $filetype = '', $claimid = '', $trace = fa
             break;
         case 'HR':
             $capstr = "Status Query ";
-            $trn_html = edih_277_text($segments, $de, $errs);
+            $trn_html = edih_277_text($segments, $de, '');
             break;
         case 'HN':
             $capstr = "Claim Status ";
