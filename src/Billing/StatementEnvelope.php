@@ -65,26 +65,12 @@ final readonly class StatementEnvelope
      */
     public const TEXT_REMIT_COL = 38;
 
+    private ?StatementEnvelopeProfile $profile;
+
     /**
      * Custom carton numbers: window height x width, from left, from bottom,
      * flap up. Envelope height converts bottoms to letter-top.
      *
-     * @param array{
-     *   units?: string,
-     *   envelope_height?: float|int|string,
-     *   return_left?: float|int|string,
-     *   return_bottom?: float|int|string,
-     *   return_width?: float|int|string,
-     *   return_height?: float|int|string,
-     *   to_left?: float|int|string,
-     *   to_bottom?: float|int|string,
-     *   to_width?: float|int|string,
-     *   to_height?: float|int|string
-     * } $custom
-     */
-    private ?StatementEnvelopeProfile $profile;
-
-    /**
      * @param array{
      *   units?: string,
      *   envelope_height?: float|int|string,

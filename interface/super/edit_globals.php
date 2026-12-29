@@ -921,11 +921,12 @@ function checkBackgroundServices(): void
                                             }
                                         }
 
-                                        // @phpstan-ignore argument.type (legacy on-the-fly translation of dynamic value; migration tracked in #11498)
-                                        $tabFooter = xlt($grpnameStr);
                                         echo "<div class='btn-group oe-margin-b-10'>" .
                                             "<button type='submit' class='btn btn-primary btn-save oe-pull-toward' name='form_save'" .
-                                            "value='" . xla('Save') . "'>" . xlt('Save') . "</button></div>" . <<<HTML
+                                            "value='" . xla('Save') . "'>" . xlt('Save') . "</button></div>";
+                                        // @phpstan-ignore argument.type (legacy on-the-fly translation of dynamic value; migration tracked in #11498)
+                                        $tabFooter = xlt($grpnameStr);
+                                        echo <<<HTML
                                             <div class="oe-pull-away oe-margin-t-10">
                                                 {$tabFooter} &nbsp;
                                                 <a href="#" class="text-dark text-decoration-none fa fa-lg fa-arrow-circle-up oe-help-redirect scroll" aria-hidden="true"></a>
