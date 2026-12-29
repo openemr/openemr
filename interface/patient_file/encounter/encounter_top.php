@@ -120,7 +120,7 @@ if ($request->query->has('set_encounter')) {
         if ($diedOn === '') {
             $dobLine = " " . $text(xl('DOB')) . ": " . $dobText . " " . $text(xl('Age')) . ": " . $text(getPatientAgeDisplay($dobYmd));
         } else {
-            $dobLine = " " . $text(xl('DOB')) . ": " . $dobText . " " . $text(xl('Age at death')) . ": " . $text(oeFormatAge($dobYmd, $diedOn));
+            $dobLine = " " . $text(xl('DOB')) . ": " . $dobText . " " . $text(xl('Age at death')) . ": " . ($dobYmd === '' ? '' : $text(oeFormatAge($dobYmd, $diedOn)));
         }
         $encounterId = sprintf('%d', $encounter);
         $shellSync = ServiceContainer::getTwig()->render(

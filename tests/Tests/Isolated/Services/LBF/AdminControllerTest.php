@@ -46,5 +46,18 @@ namespace OpenEMR\Tests\Isolated\Services\LBF {
             );
             $this->assertSame('', AdminController::noticeText('other'));
         }
+
+        public function testEmptyDobSkipsAgeAtDeath(): void
+        {
+            $page = (string) file_get_contents(dirname(__DIR__, 5) . '/interface/patient_file/encounter/encounter_top.php');
+            $this->assertStringContainsString("\$dobYmd === '' ? '' : \$text(oeFormatAge(\$dobYmd, \$diedOn))", $page);
+        }
+
+        public function testEditingARuleKeepsAStoredFallbackMissingFromTheEditor(): void
+        {
+            $js = (string) file_get_contents(dirname(__DIR__, 5) . '/public/js/lbf-statements/admin.js');
+            $this->assertStringContainsString("keepStoredFallback(rule.source_field_id_2 || '', rule.source_field_id || '')", $js);
+            $this->assertStringContainsString('data-stored-fallback', $js);
+        }
     }
 }

@@ -311,6 +311,58 @@
     let warnedDraft = '';
 
     /**
+     * A stored fallback can drop out of the editor after its field type changes,
+     * for example to Lab Results. Keep that stored choice so an unrelated edit
+     * does not save the fallback as empty. Choosing None still clears it.
+     */
+    function keepStoredFallback(value, primary) {
+        const select = document.getElementById('source_field_id_2');
+        if (select) {
+            Array.from(select.querySelectorAll('option[data-stored-fallback]')).forEach(function (opt) {
+                if (opt.value !== String(value)) {
+                    opt.remove();
+                }
+            });
+        }
+        const primarySelect = document.getElementById('source_field_id');
+        if (primarySelect) {
+            Array.from(primarySelect.querySelectorAll('option[data-stored-fallback]')).forEach(function (opt) {
+                if (opt.value !== String(primary)) {
+                    opt.remove();
+                }
+            });
+        }
+        if (primarySelect && primary) {
+            let found = false;
+            for (let j = 0; j < primarySelect.options.length; j++) {
+                if (primarySelect.options[j].value === String(primary)) {
+                    found = true;
+                }
+            }
+            if (!found) {
+                const kept = document.createElement('option');
+                kept.value = String(primary);
+                kept.textContent = String(primary);
+                kept.setAttribute('data-stored-fallback', '1');
+                primarySelect.appendChild(kept);
+            }
+        }
+        if (!select || !value) {
+            return;
+        }
+        for (let i = 0; i < select.options.length; i++) {
+            if (select.options[i].value === String(value)) {
+                return;
+            }
+        }
+        const option = document.createElement('option');
+        option.value = String(value);
+        option.textContent = String(value);
+        option.setAttribute('data-stored-fallback', '1');
+        select.appendChild(option);
+    }
+
+    /**
      * Load one rule into the editor. A numeric 0 bound is not treated as empty.
      * @param {object} rule
      */
@@ -319,6 +371,7 @@
         showOverlap('');
         setValue('rule_id', rule.id || '');
         setValue('source_field_id', rule.source_field_id || '');
+        keepStoredFallback(rule.source_field_id_2 || '', rule.source_field_id || '');
         setValue('source_field_id_2', rule.source_field_id_2 || '');
         setValue('op', rule.op || 'band');
         setValue('min_value', rule.min_value);
