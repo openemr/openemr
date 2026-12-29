@@ -61,7 +61,8 @@ final readonly class PatientAppointments
      */
     public function upcoming(int $pid, int $limit): array
     {
-        if ($limit < 1) {
+        // Without a patient the calendar would return every patient's appointments.
+        if ($pid < 1 || $limit < 1) {
             return [];
         }
         $now = $this->now();
@@ -89,7 +90,7 @@ final readonly class PatientAppointments
      */
     public function past(int $pid, int $limit, bool $newestDayFirst = false): array
     {
-        if ($limit < 1) {
+        if ($pid < 1 || $limit < 1) {
             return [];
         }
         $now = $this->now();

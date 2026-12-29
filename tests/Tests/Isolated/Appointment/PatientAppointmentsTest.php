@@ -129,6 +129,19 @@ final class PatientAppointmentsTest extends TestCase
         $this->assertSame([], $this->listsAt('10:00:00', [])->past(7, 10));
     }
 
+    #[Test]
+    public function testWithoutAPatientNothingIsFetched(): void
+    {
+        $lists = new PatientAppointments(
+            static fn(string $from, ?string $to, int $pid, int $perSeries): array => self::fail('Appointments were fetched'),
+            static fn(int $pid, string $upTo): ?string => self::fail('The first date was fetched'),
+            self::clockAt('10:00:00')
+        );
+
+        $this->assertSame([], $lists->upcoming(0, 10));
+        $this->assertSame([], $lists->past(0, 10));
+    }
+
     /**
      * The lists over rows held in memory, fetched by date as the calendar does.
      *
