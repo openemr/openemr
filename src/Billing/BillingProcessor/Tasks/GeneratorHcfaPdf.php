@@ -218,3 +218,6 @@ class GeneratorHcfaPdf extends AbstractGenerator implements
         });
     }
 }
+
+// Keep the old name working for a release; see OpenEMR\BC\LegacyClassNames.
+class_alias(GeneratorHcfaPdf::class, 'OpenEMR\\Billing\\BillingProcessor\\Tasks\\GeneratorHCFA_PDF');

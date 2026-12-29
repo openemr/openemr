@@ -2399,3 +2399,6 @@ class Edih271Codes
         return array_keys($this->code271);
     }
 }
+
+// Keep the old name working for a release; see OpenEMR\BC\LegacyClassNames.
+class_alias(Edih271Codes::class, 'edih_271_codes');

@@ -63,3 +63,6 @@ class GeneratorHcfaPdfImg extends GeneratorHcfaPdf implements
         }
     }
 }
+
+// Keep the old name working for a release; see OpenEMR\BC\LegacyClassNames.
+class_alias(GeneratorHcfaPdfImg::class, 'OpenEMR\\Billing\\BillingProcessor\\Tasks\\GeneratorHCFA_PDF_IMG');

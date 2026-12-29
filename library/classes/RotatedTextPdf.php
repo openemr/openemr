@@ -31,3 +31,6 @@ class RotatedTextPdf extends FPDF
         $this->_out($s);
     }
 }
+
+// Keep the old name working for a release; see OpenEMR\BC\LegacyClassNames.
+class_alias(RotatedTextPdf::class, 'eFPDF');

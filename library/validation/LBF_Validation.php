@@ -59,3 +59,6 @@ class LbfValidation
         return json_encode($constraints);
     }
 }
+
+// Keep the old name working for a release; see OpenEMR\BC\LegacyClassNames.
+class_alias(LbfValidation::class, 'LBF_Validation');

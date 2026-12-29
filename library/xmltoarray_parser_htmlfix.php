@@ -143,3 +143,6 @@ class XmlToArrayParserHtmlFix
         return str_replace("%and%", "&", $string);
     }
 }
+
+// Keep the old name working for a release; see OpenEMR\BC\LegacyClassNames.
+class_alias(XmlToArrayParserHtmlFix::class, 'xmltoarray_parser_htmlfix');

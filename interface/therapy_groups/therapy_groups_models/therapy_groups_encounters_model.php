@@ -35,3 +35,6 @@ class TherapyGroupsEncounters
         return $encounters;
     }
 }
+
+// Keep the old name working for a release; see OpenEMR\BC\LegacyClassNames.
+class_alias(TherapyGroupsEncounters::class, 'Therapy_Groups_Encounters');

@@ -53,3 +53,6 @@ class GroupStatuses
         return $final_result;
     }
 }
+
+// Keep the old name working for a release; see OpenEMR\BC\LegacyClassNames.
+class_alias(GroupStatuses::class, 'Group_Statuses');

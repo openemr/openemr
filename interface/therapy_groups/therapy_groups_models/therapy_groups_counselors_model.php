@@ -82,3 +82,6 @@ class TherapyGroupsCounselors
         return $result;
     }
 }
+
+// Keep the old name working for a release; see OpenEMR\BC\LegacyClassNames.
+class_alias(TherapyGroupsCounselors::class, 'Therapy_Groups_Counselors');

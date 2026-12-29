@@ -17,10 +17,15 @@ namespace OpenEMR\BC;
 /**
  * An autoloader for class names that were renamed to PascalCase.
  *
+ * Each renamed class's own file declares its old name with class_alias(), so
+ * type declarations and instanceof checks that use the old name keep working
+ * once the class has loaded. PHP doesn't autoload for those, so this loader
+ * covers the other order: code that names the old class first. It loads the
+ * new class, whose file makes the alias, and emits a deprecation.
+ *
  * It runs only when no other autoloader finds a class, so code that uses the
  * new names never reaches it. A stub class under the old name would fail the
- * same naming check, and eager class_alias() calls would load every renamed
- * class on every request, so the aliases are made here on first use.
+ * same naming check, which is why the old names are aliases.
  */
 final class LegacyClassNames
 {
@@ -92,7 +97,10 @@ final class LegacyClassNames
             if (!class_exists($new)) {
                 return;
             }
-            class_alias($new, $class);
+            // The new class's file declares the alias; make it here if a file did not.
+            if (!class_exists($class, false)) {
+                class_alias($new, $class);
+            }
             // Emit last: in error mode it throws, and the alias must already exist.
             Deprecation::emit('Class ' . $old . ' is renamed to ' . $new . '.');
             return;

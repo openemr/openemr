@@ -170,3 +170,6 @@ class PdfLabel extends FPDF
         $this->_put('/ViewerPreferences <</PrintScaling /None>>');
     }
 }
+
+// Keep the old name working for a release; see OpenEMR\BC\LegacyClassNames.
+class_alias(PdfLabel::class, 'PDF_Label');

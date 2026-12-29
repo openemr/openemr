@@ -240,3 +240,6 @@ class Edih835Codes
         return array_keys($this->code835);
     }
 }
+
+// Keep the old name working for a release; see OpenEMR\BC\LegacyClassNames.
+class_alias(Edih835Codes::class, 'edih_835_codes');

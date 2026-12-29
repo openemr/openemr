@@ -82,3 +82,6 @@ class GeneratorUb04FormPdf extends AbstractGenerator implements GeneratorInterfa
         exit();
     }
 }
+
+// Keep the old name working for a release; see OpenEMR\BC\LegacyClassNames.
+class_alias(GeneratorUb04FormPdf::class, 'OpenEMR\\Billing\\BillingProcessor\\Tasks\\GeneratorUB04Form_PDF');

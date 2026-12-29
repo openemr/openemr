@@ -94,6 +94,19 @@ final class LegacyClassNamesTest extends TestCase
         self::assertTrue(is_a(self::unresolved($oldName), OeHttpResponse::class, true));
     }
 
+    /**
+     * Type declarations and instanceof never autoload, so the old name has to
+     * exist as soon as the new class loads.
+     */
+    #[RunInSeparateProcess]
+    public function testNewClassLoadedFirstStillSatisfiesOldNameTypeChecks(): void
+    {
+        self::assertTrue(class_exists(PdfLabel::class));
+
+        self::assertTrue(class_exists(self::unresolved('PDF_Label'), false));
+        self::assertTrue(is_a(PdfLabel::class, self::unresolved('PDF_Label'), true));
+    }
+
     public function testUnknownNameIsLeftToOtherAutoloaders(): void
     {
         self::assertFalse(class_exists(self::unresolved('No_Such_Legacy_Class')));

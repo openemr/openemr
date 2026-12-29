@@ -31,3 +31,6 @@ class TherapyGroupsEvents
         return fetchNextXAppts($current_date, null, $appts_to_show, $gid);
     }
 }
+
+// Keep the old name working for a release; see OpenEMR\BC\LegacyClassNames.
+class_alias(TherapyGroupsEvents::class, 'Therapy_Groups_Events');

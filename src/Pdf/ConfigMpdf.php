@@ -45,3 +45,6 @@ class ConfigMpdf
         ];
     }
 }
+
+// Keep the old name working for a release; see OpenEMR\BC\LegacyClassNames.
+class_alias(ConfigMpdf::class, 'OpenEMR\\Pdf\\Config_Mpdf');

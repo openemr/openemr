@@ -84,3 +84,6 @@ class ParserHl7V2
         return $string;
     }
 }
+
+// Keep the old name working for a release; see OpenEMR\BC\LegacyClassNames.
+class_alias(ParserHl7V2::class, 'Parser_HL7v2');

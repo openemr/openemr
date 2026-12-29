@@ -57,3 +57,6 @@ function load_fee_sheet_options(string $pricelevel): array
 
     return $retval;
 }
+
+// Keep the old name working for a release; see OpenEMR\BC\LegacyClassNames.
+class_alias(FeeSheetOption::class, 'fee_sheet_option');

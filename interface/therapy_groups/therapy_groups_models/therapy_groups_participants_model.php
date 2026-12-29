@@ -93,3 +93,6 @@ class TherapyGroupsParticipants
         return (bool) $result;
     }
 }
+
+// Keep the old name working for a release; see OpenEMR\BC\LegacyClassNames.
+class_alias(TherapyGroupsParticipants::class, 'Therapy_groups_participants');

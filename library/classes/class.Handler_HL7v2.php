@@ -61,3 +61,6 @@ class HandlerHl7V2
         return $this->stripToNumeric($string);
     }
 }
+
+// Keep the old name working for a release; see OpenEMR\BC\LegacyClassNames.
+class_alias(HandlerHl7V2::class, 'Handler_HL7v2');
