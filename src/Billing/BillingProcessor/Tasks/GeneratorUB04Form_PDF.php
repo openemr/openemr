@@ -22,6 +22,7 @@ use OpenEMR\Billing\BillingProcessor\GeneratorInterface;
 use OpenEMR\Billing\BillingProcessor\LoggerInterface;
 use OpenEMR\Billing\BillingProcessor\Traits\WritesToBillingLog;
 use OpenEMR\Billing\BillingUtilities;
+use OpenEMR\Billing\Claim;
 
 require_once __DIR__ . '/../../../../interface/billing/ub04_dispose.php';
 
@@ -47,7 +48,16 @@ class GeneratorUB04Form_PDF extends AbstractGenerator implements GeneratorInterf
      */
     public function generate(BillingClaim $claim)
     {
-        $this->ub04id = get_ub04_array($claim->getPid(), $claim->getEncounter());
+        $generationLog = '';
+        $usedSavedClaim = false;
+        $this->ub04id = get_ub04_array($claim->getPid(), $claim->getEncounter(), $generationLog, $usedSavedClaim);
+        if ($usedSavedClaim) {
+            $currentClaim = new Claim($claim->getPid(), $claim->getEncounter(), false);
+            foreach ($currentClaim->getPlaceOfServiceValidationMessages() as $message) {
+                $generationLog .= $message . "\n";
+            }
+        }
+        $this->appendToLog($generationLog);
         $ub_save = json_encode($this->ub04id);
         $tmp = BillingUtilities::updateClaim(
             true,
