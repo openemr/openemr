@@ -72,7 +72,7 @@ class ExportState
             if (file_exists($this->tempDir)) {
                 unlink($this->tempDir);
             }
-            mkdir($this->tempDir);
+            mkdir($this->tempDir, 0700);
             if (!is_dir($this->tempDir)) {
                 throw new \RuntimeException("Failed to make temporary directory for export in temp directory");
             }

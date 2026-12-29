@@ -63,6 +63,8 @@ final class EhiExportFailureCleanupTest extends TestCase
 
     private string $priorZipDir;
 
+    private mixed $priorStorageMethod;
+
     private mixed $priorAuthUserId;
 
     /** @var list<string> */
@@ -130,6 +132,9 @@ final class EhiExportFailureCleanupTest extends TestCase
         $this->zipDir = sys_get_temp_dir() . '/' . uniqid('ehi_failure_test_', true);
         $this->filesystem->mkdir($this->zipDir);
         $globals->set('temporary_files_dir', $this->zipDir);
+        // Keep saved documents on disk, where deleteJob() can remove them.
+        $this->priorStorageMethod = $globals->get('document_storage_method');
+        $globals->set('document_storage_method', 0);
 
         $session = SessionWrapperFactory::getInstance()->getActiveSession();
         $this->priorAuthUserId = $session->get('authUserID');
@@ -160,7 +165,9 @@ final class EhiExportFailureCleanupTest extends TestCase
         } else {
             $session->set('authUserID', $this->priorAuthUserId);
         }
-        OEGlobalsBag::getInstance()->set('temporary_files_dir', $this->priorZipDir);
+        $globals = OEGlobalsBag::getInstance();
+        $globals->set('temporary_files_dir', $this->priorZipDir);
+        $globals->set('document_storage_method', $this->priorStorageMethod);
         $this->filesystem->remove([$this->zipDir, ...$this->newWorkingDirs()]);
         parent::tearDown();
     }
@@ -210,8 +217,8 @@ final class EhiExportFailureCleanupTest extends TestCase
 
     public function testCompletedTaskStaysCompletedWhenCleanupFails(): void
     {
-        $filesystem = $this->createStub(Filesystem::class);
-        $filesystem->method('remove')->willThrowException(new IOException('Cannot remove'));
+        $filesystem = $this->createPartialMock(Filesystem::class, ['remove']);
+        $filesystem->expects($this->exactly(2))->method('remove')->willThrowException(new IOException('Cannot remove'));
         $exporter = $this->exporter(filesystem: $filesystem);
         $taskId = $this->createTask($exporter);
 
@@ -219,6 +226,28 @@ final class EhiExportFailureCleanupTest extends TestCase
 
         $this->assertSame('completed', $task->getStatus());
         $this->assertSame(['status' => 'completed', 'error_message' => null], $this->savedTask($taskId));
+    }
+
+    public function testExportedDataIsPrivateToTheWebServerUser(): void
+    {
+        $modes = [];
+        $filesystem = $this->createPartialMock(Filesystem::class, ['remove']);
+        $filesystem->expects($this->exactly(2))->method('remove')->willReturnCallback(function (string $path) use (&$modes): void {
+            $this->assertDirectoryExists($path);
+            $modes[] = decoct(fileperms($path) & 0777);
+            $this->filesystem->remove($path);
+        });
+        $exporter = $this->exporter(filesystem: $filesystem);
+        $priorUmask = umask(0022);
+        try {
+            $task = $exporter->runExportTask($this->createTask($exporter));
+        } finally {
+            umask($priorUmask);
+        }
+
+        $this->assertSame('completed', $task->getStatus());
+        $this->assertSame(['700', '700'], $modes);
+        $this->assertNoExportedDataIsLeft();
     }
 
     private function exporter(?Environment $twig = null, ?Filesystem $filesystem = null): EhiExporter
@@ -302,6 +331,10 @@ final class EhiExportFailureCleanupTest extends TestCase
             if (!(new Finder())->in(dirname($file))->hasResults()) {
                 $this->filesystem->remove(dirname($file));
             }
+            QueryUtils::sqlStatementThrowException(
+                'DELETE `r` FROM `uuid_registry` AS `r` INNER JOIN `documents` AS `d` ON `r`.`uuid` IN (`d`.`uuid`, `d`.`drive_uuid`) WHERE `d`.`id` = ?',
+                [$documentId],
+            );
             QueryUtils::sqlStatementThrowException('DELETE FROM `categories_to_documents` WHERE `document_id` = ?', [$documentId]);
             QueryUtils::sqlStatementThrowException('DELETE FROM `documents` WHERE `id` = ?', [$documentId]);
         }

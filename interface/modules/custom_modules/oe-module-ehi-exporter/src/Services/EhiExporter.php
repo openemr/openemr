@@ -239,7 +239,7 @@ class EhiExporter
         }
         foreach ($jobTasks as $jobTask) {
             $jobTask = $this->processJobTask($jobTask);
-            if ($jobTask->getStatus() == 'failed') {
+            if ($jobTask->getStatus() === 'failed') {
                 $job->setStatus($jobTask->getStatus());
             }
             $job->addJobTask($jobTask);
@@ -515,12 +515,15 @@ class EhiExporter
         }
 
         $zipName = uniqid('ehi-export-') . '.zip';
-        $zipOutput = $tempDir . DIRECTORY_SEPARATOR . $zipName;
+        // ZipArchive creates its file with the default mode, so keep it in a directory only this user can open.
+        $zipDir = $tempDir . DIRECTORY_SEPARATOR . uniqid('ehi-export-', true);
+        $zipOutput = $zipDir . DIRECTORY_SEPARATOR . $zipName;
+        $this->filesystem->mkdir($zipDir, 0700);
         try {
             $this->writeZipFile($jobTask, $exportedResult, $exportState, $zipOutput);
             return $this->createDatabaseDocumentFromZip($jobTask, $zipOutput, $zipName);
         } finally {
-            $this->removeTemporaryPath($zipOutput);
+            $this->removeTemporaryPath($zipDir);
         }
     }
 
