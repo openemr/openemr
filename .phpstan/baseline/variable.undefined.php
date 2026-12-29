@@ -792,11 +792,6 @@ $ignoreErrors[] = [
     'path' => __DIR__ . '/../../library/ESign/views/form/esign_form.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Variable \\$autojustify might not be defined\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../library/FeeSheet.class.php',
-];
-$ignoreErrors[] = [
     'message' => '#^Undefined variable\\: \\$form_patient_id$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/MedEx/API.php',

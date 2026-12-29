@@ -846,6 +846,7 @@ class FeeSheet
 
         $copay_update = false;
         $update_session_id = '';
+        $autojustify = ''; // justification most recently seen, copied to blank lines below it
         $ct0  = ''; // takes the code type of the first fee type code type entry from the fee sheet, against which the copay is posted
         $cod0 = ''; // takes the code of the first fee type code type entry from the fee sheet, against which the copay is posted
         $mod0 = ''; // takes the modifier of the first fee type code type entry from the fee sheet, against which the copay is posted
@@ -956,7 +957,7 @@ class FeeSheet
                     }
                 }
 
-                if ((OEGlobalsBag::getInstance()->getBoolean('replicate_justification')) && ($justify == '') && check_is_code_type_justify($code_type)) {
+                if ((OEGlobalsBag::getInstance()->getBoolean('replicate_justification')) && ($justify == '') && is_string($code_type) && check_is_code_type_justify($code_type)) {
                     $justify =  $autojustify;
                 }
 
