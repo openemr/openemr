@@ -297,7 +297,7 @@ MSG;
         // whitespace still starts the next segment. A decoded nested value is
         // one URL, so whitespace and semicolons inside it stay in the value.
         $pattern = $depth > 0
-            ? '/((?:[?]|\s*(?i:&amp;)|[&;]|\A))((?:[^=&#;?]++|\?(?=[^&#;]))++(?:=[^&#;]*+)?)/'
+            ? '/((?:[?]|(?i:&amp;)|[&;]|\A))((?:[^=&#;?]++|\?(?=[^&#;]))++(?:=[^&#;]*+)?)/'
             : '/((?:\A|[?]|(?i:&amp;)|[&;])\s*)((?:[^=&#;\s?]++|\?(?!\s))++(?:=[^&#;\s]*+)?)/';
 
         $out = '';
@@ -322,7 +322,7 @@ MSG;
                     // A decoded nested value is one URL, so whitespace stays inside it.
                     $stop = strcspn($plain, $depth > 0 ? ";&#" : ";&#\n\r\t ", $next);
                     $piece = substr($plain, $next, $stop);
-                    if ($piece === '' || str_contains($piece, '=')) {
+                    if (str_contains($piece, '=') || ($piece === '' && ($plain[$next] ?? '') !== ';')) {
                         break;
                     }
                     $end = $next + $stop;

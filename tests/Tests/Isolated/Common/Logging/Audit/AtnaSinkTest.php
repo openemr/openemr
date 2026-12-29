@@ -605,6 +605,10 @@ final class AtnaSinkTest extends TestCase
                 '/a.php?next=%26password%3Dlive-secret',
                 '/a.php?next=%26password%3DREDACTED',
             ],
+            'consecutive semicolons inside a sensitive value' => [
+                '/a.php?password=abc;;live-secret&page=1',
+                '/a.php?password=REDACTED&page=1',
+            ],
             'registration binds are not exported' => [
                 "INSERT INTO `oauth_clients` (`client_id`, `registration_token`) VALUES (?, ?) ('abc','live-secret')",
                 "INSERT INTO `oauth_clients` (`client_id`, `registration_token`) VALUES (?, ?) ('REDACTED')",
