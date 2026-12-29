@@ -126,6 +126,7 @@ final readonly class AuditRequestLabel
             return $label;
         }
 
-        return substr($label, 0, self::LIMIT - 3) . '...';
+        // Cut between characters so a multibyte name stays valid UTF-8.
+        return mb_strcut($label, 0, self::LIMIT - 3, 'UTF-8') . '...';
     }
 }

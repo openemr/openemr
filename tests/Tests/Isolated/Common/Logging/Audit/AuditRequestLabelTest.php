@@ -54,4 +54,13 @@ class AuditRequestLabelTest extends TestCase
         self::assertSame(500, strlen($label->label));
         self::assertStringEndsWith('...', $label->label);
     }
+
+    public function testALongLabelIsCutBetweenCharacters(): void
+    {
+        // "GET /a?" is seven bytes, so the 497-byte cut falls inside a character.
+        $label = AuditRequestLabel::fromParts('GET', '/a?' . str_repeat('%E2%82%AC', 200) . '=1', null);
+
+        self::assertTrue(mb_check_encoding($label->label, 'UTF-8'));
+        self::assertSame('GET /a?' . str_repeat('€', 163) . '...', $label->label);
+    }
 }
