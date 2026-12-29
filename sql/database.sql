@@ -16242,13 +16242,13 @@ CREATE TABLE `migrations` (
 ) ENGINE=InnoDB;
 
 -- Layout statement rules. Always installed; the rules screen is part of layout forms.
-CREATE TABLE `module_lbf_statement_forms` (
+CREATE TABLE `lbf_statement_forms` (
   `form_id` varchar(31) NOT NULL,
   `paragraph_field_id` varchar(31) NOT NULL,
   PRIMARY KEY (`form_id`)
 ) ENGINE=InnoDB COMMENT='Layout-based form registrations enabled for LBF statement generation';
 
-CREATE TABLE `module_lbf_statement_rules` (
+CREATE TABLE `lbf_statement_rules` (
   `id` int(11) NOT NULL AUTO_INCREMENT,
   `form_id` varchar(31) NOT NULL,
   `source_field_id` varchar(31) NOT NULL,
@@ -16266,7 +16266,7 @@ CREATE TABLE `module_lbf_statement_rules` (
   KEY `form_id` (`form_id`)
 ) ENGINE=InnoDB COMMENT='Conditional text-generation rules and numeric bands for LBF statements';
 
-CREATE TABLE `module_lbf_statement_runs` (
+CREATE TABLE `lbf_statement_runs` (
   `id` int(11) NOT NULL AUTO_INCREMENT,
   `form_id` varchar(31) NOT NULL,
   `pid` bigint(20) NOT NULL,

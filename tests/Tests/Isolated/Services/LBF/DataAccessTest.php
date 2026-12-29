@@ -47,7 +47,7 @@ namespace OpenEMR\Tests\Isolated\Services\LBF {
         public function fetchRecords(string $sql, array $binds = []): array
         {
             $this->calls[] = ['op' => 'fetch', 'sql' => $sql, 'binds' => $binds];
-            if ($this->fetchFailure !== null && str_contains($sql, 'module_lbf_statement_rules')) {
+            if ($this->fetchFailure !== null && str_contains($sql, 'lbf_statement_rules')) {
                 throw $this->fetchFailure;
             }
             if (str_contains($sql, 'FROM layout_options') && str_contains($sql, 'uor > 0')) {
@@ -88,7 +88,7 @@ namespace OpenEMR\Tests\Isolated\Services\LBF {
         public function querySingleRow(string $sql, array $params = []): mixed
         {
             $this->calls[] = ['op' => 'one', 'sql' => $sql, 'binds' => $params];
-            if ($this->formsFailure !== null && str_contains($sql, 'module_lbf_statement_forms')) {
+            if ($this->formsFailure !== null && str_contains($sql, 'lbf_statement_forms')) {
                 $failure = $this->formsFailure;
                 $this->formsFailure = null;
                 throw $failure;
@@ -317,7 +317,7 @@ namespace OpenEMR\Tests\Isolated\Services\LBF {
                 static fn (array $call): bool => $call['op'] === 'exec'
             ));
             $this->assertCount(1, $execs);
-            $this->assertStringContainsString('module_lbf_statement_forms', $execs[0]['sql']);
+            $this->assertStringContainsString('lbf_statement_forms', $execs[0]['sql']);
         }
 
         /**
@@ -429,7 +429,7 @@ namespace OpenEMR\Tests\Isolated\Services\LBF {
 
             $missing = new StatementRepository($this->sql);
             $this->sql->fetchFailure = new \OpenEMR\Common\Database\SqlQueryException(
-                'SELECT DISTINCT form_id FROM module_lbf_statement_rules',
+                'SELECT DISTINCT form_id FROM lbf_statement_rules',
                 'the table is missing'
             );
             $this->assertSame([], $missing->formIdsWithRules());
@@ -731,7 +731,7 @@ namespace OpenEMR\Tests\Isolated\Services\LBF {
             ], 7));
             $update = null;
             foreach ($this->sql->calls as $call) {
-                if ($call['op'] === 'exec' && str_contains($call['sql'], 'UPDATE module_lbf_statement_rules')) {
+                if ($call['op'] === 'exec' && str_contains($call['sql'], 'UPDATE lbf_statement_rules')) {
                     $update = $call;
                 }
             }
@@ -1217,9 +1217,9 @@ namespace OpenEMR\Tests\Isolated\Services\LBF {
         {
             $catalog = new LayoutCatalog($this->sql);
             $this->sql->formsFailure = new \OpenEMR\Common\Database\SqlQueryException(
-                "SELECT paragraph_field_id FROM module_lbf_statement_forms WHERE form_id = ?",
-                "Table 'openemr.module_lbf_statement_forms' doesn't exist",
-                sqlError: "Table 'openemr.module_lbf_statement_forms' doesn't exist",
+                "SELECT paragraph_field_id FROM lbf_statement_forms WHERE form_id = ?",
+                "Table 'openemr.lbf_statement_forms' doesn't exist",
+                sqlError: "Table 'openemr.lbf_statement_forms' doesn't exist",
             );
             $this->sql->queue[] = null;
             $this->assertSame('', $catalog->protectedParagraphField('LBFecho'));
@@ -1232,7 +1232,7 @@ namespace OpenEMR\Tests\Isolated\Services\LBF {
         {
             $catalog = new LayoutCatalog($this->sql);
             $this->sql->formsFailure = new \OpenEMR\Common\Database\SqlQueryException(
-                "SELECT paragraph_field_id FROM module_lbf_statement_forms WHERE form_id = ?",
+                "SELECT paragraph_field_id FROM lbf_statement_forms WHERE form_id = ?",
                 'Deadlock found',
                 sqlError: 'Deadlock found',
             );

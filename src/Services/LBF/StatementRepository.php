@@ -36,7 +36,7 @@ class StatementRepository
     {
         try {
             $rows = $this->sql->fetchRecords(
-                "SELECT DISTINCT form_id FROM module_lbf_statement_rules WHERE enabled = 1 ORDER BY form_id"
+                "SELECT DISTINCT form_id FROM lbf_statement_rules WHERE enabled = 1 ORDER BY form_id"
             );
         } catch (SqlQueryException $failure) {
             ServiceContainer::getLogger()->error('Statement rules could not be listed', [
@@ -69,7 +69,7 @@ class StatementRepository
         Identifiers::assertLayoutId($formId);
         $sql = "SELECT id, form_id, source_field_id, source_field_id_2, op, min_value, max_value, " .
             "min_inclusive, max_inclusive, match_token, statement_text, seq, enabled " .
-            "FROM module_lbf_statement_rules WHERE form_id = ?";
+            "FROM lbf_statement_rules WHERE form_id = ?";
         $bind = [$formId];
         if ($enabledOnly) {
             $sql .= " AND enabled = 1";
@@ -96,7 +96,7 @@ class StatementRepository
         return Values::assocRow($this->sql->querySingleRow(
             "SELECT id, form_id, source_field_id, source_field_id_2, op, min_value, max_value, " .
             "min_inclusive, max_inclusive, match_token, statement_text, seq, enabled " .
-            "FROM module_lbf_statement_rules WHERE id = ?",
+            "FROM lbf_statement_rules WHERE id = ?",
             [$id]
         ));
     }
@@ -257,7 +257,7 @@ class StatementRepository
         ];
         if ($id !== null && $id > 0) {
             $this->sql->sqlStatementThrowException(
-                "UPDATE module_lbf_statement_rules SET form_id=?, source_field_id=?, source_field_id_2=?, " .
+                "UPDATE lbf_statement_rules SET form_id=?, source_field_id=?, source_field_id_2=?, " .
                 "op=?, min_value=?, max_value=?, min_inclusive=?, max_inclusive=?, match_token=?, " .
                 "statement_text=?, seq=?, enabled=? WHERE id=?",
                 array_merge($fields, [$id])
@@ -266,7 +266,7 @@ class StatementRepository
             return $id;
         }
         return $this->sql->sqlInsert(
-            "INSERT INTO module_lbf_statement_rules (" .
+            "INSERT INTO lbf_statement_rules (" .
             "form_id, source_field_id, source_field_id_2, op, min_value, max_value, min_inclusive, " .
             "max_inclusive, match_token, statement_text, seq, enabled) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)",
             $fields
@@ -357,7 +357,7 @@ class StatementRepository
     private function writeEnabled(int $id, bool $enabled): void
     {
         $this->sql->sqlStatementThrowException(
-            "UPDATE module_lbf_statement_rules SET enabled = ? WHERE id = ?",
+            "UPDATE lbf_statement_rules SET enabled = ? WHERE id = ?",
             [$enabled ? 1 : 0, $id]
         );
         $this->assertRuleExists($id);
@@ -435,7 +435,7 @@ class StatementRepository
         return Values::assocRow($this->sql->querySingleRow(
             "SELECT id, form_id, source_field_id, source_field_id_2, op, min_value, max_value, " .
             "min_inclusive, max_inclusive, match_token, statement_text, seq, enabled " .
-            "FROM module_lbf_statement_rules WHERE id = ? FOR UPDATE",
+            "FROM lbf_statement_rules WHERE id = ? FOR UPDATE",
             [$id]
         ));
     }
@@ -536,7 +536,7 @@ class StatementRepository
             $rows = $this->sql->fetchRecords(
                 "SELECT id, form_id, source_field_id, source_field_id_2, op, min_value, max_value, " .
                 "min_inclusive, max_inclusive, match_token, statement_text, seq, enabled " .
-                "FROM module_lbf_statement_rules WHERE form_id = ? AND enabled = 1 AND op = 'band' " .
+                "FROM lbf_statement_rules WHERE form_id = ? AND enabled = 1 AND op = 'band' " .
                 "AND (source_field_id = ? OR source_field_id_2 = ? OR source_field_id = ? OR source_field_id_2 = ?) FOR UPDATE",
                 [$formId, $source, $source, $source2, $source2]
             );
@@ -544,7 +544,7 @@ class StatementRepository
             $rows = $this->sql->fetchRecords(
                 "SELECT id, form_id, source_field_id, source_field_id_2, op, min_value, max_value, " .
                 "min_inclusive, max_inclusive, match_token, statement_text, seq, enabled " .
-                "FROM module_lbf_statement_rules WHERE form_id = ? AND enabled = 1 AND op = 'band' " .
+                "FROM lbf_statement_rules WHERE form_id = ? AND enabled = 1 AND op = 'band' " .
                 "AND (source_field_id = ? OR source_field_id_2 = ?) FOR UPDATE",
                 [$formId, $source, $source]
             );
@@ -565,7 +565,7 @@ class StatementRepository
     private function assertRuleExists(int $id): void
     {
         $row = Values::assocRow($this->sql->querySingleRow(
-            "SELECT id FROM module_lbf_statement_rules WHERE id = ?",
+            "SELECT id FROM lbf_statement_rules WHERE id = ?",
             [$id]
         ));
         if ($row === null || Values::rowInt($row, 'id') !== $id) {
@@ -583,7 +583,7 @@ class StatementRepository
             throw new \InvalidArgumentException('Invalid mode');
         }
         $this->sql->sqlInsert(
-            "INSERT INTO module_lbf_statement_runs (form_id, pid, instance_form_id, user, mode) " .
+            "INSERT INTO lbf_statement_runs (form_id, pid, instance_form_id, user, mode) " .
             "VALUES (?,?,?,?,?)",
             [$formId, $pid, $instanceFormId, $user, $mode]
         );

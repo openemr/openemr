@@ -131,7 +131,7 @@ class LayoutCatalog
     {
         Identifiers::assertLayoutId($formId);
         $row = Values::assocRow($this->sql->querySingleRow(
-            "SELECT paragraph_field_id FROM module_lbf_statement_forms WHERE form_id = ?",
+            "SELECT paragraph_field_id FROM lbf_statement_forms WHERE form_id = ?",
             [$formId]
         ));
         $meta = $this->fieldMeta($formId);
@@ -157,7 +157,7 @@ class LayoutCatalog
     {
         Identifiers::assertLayoutId($formId);
         $row = Values::assocRow($this->sql->querySingleRow(
-            "SELECT paragraph_field_id FROM module_lbf_statement_forms WHERE form_id = ?",
+            "SELECT paragraph_field_id FROM lbf_statement_forms WHERE form_id = ?",
             [$formId]
         ));
         if ($row === null) {
@@ -220,7 +220,7 @@ class LayoutCatalog
         Identifiers::assertLayoutId($formId);
         try {
             $row = Values::assocRow($this->sql->querySingleRow(
-                "SELECT id FROM module_lbf_statement_rules WHERE form_id = ? LIMIT 1",
+                "SELECT id FROM lbf_statement_rules WHERE form_id = ? LIMIT 1",
                 [$formId]
             ));
         } catch (SqlQueryException $e) {
@@ -374,7 +374,7 @@ class LayoutCatalog
             throw new \InvalidArgumentException('Paragraph field must be a textarea on this layout.');
         }
         $this->sql->sqlStatementThrowException(
-            "REPLACE INTO module_lbf_statement_forms (form_id, paragraph_field_id) VALUES (?, ?)",
+            "REPLACE INTO lbf_statement_forms (form_id, paragraph_field_id) VALUES (?, ?)",
             [$formId, $fieldId]
         );
     }

@@ -675,16 +675,16 @@ WHERE EXISTS (SELECT 1 FROM `globals` WHERE `gl_name` = 'language_default');
 -- v_database 614: add LBF statement generation tables.
 -- An upgrade that starts at 8.6.0 does not run the earlier file.
 -- The guards make a second run skip tables that already exist.
-#IfNotTable module_lbf_statement_forms
-CREATE TABLE `module_lbf_statement_forms` (
+#IfNotTable lbf_statement_forms
+CREATE TABLE `lbf_statement_forms` (
   `form_id` varchar(31) NOT NULL,
   `paragraph_field_id` varchar(31) NOT NULL,
   PRIMARY KEY (`form_id`)
 ) ENGINE=InnoDB COMMENT='Layout-based form registrations enabled for LBF statement generation';
 #EndIf
 
-#IfNotTable module_lbf_statement_rules
-CREATE TABLE `module_lbf_statement_rules` (
+#IfNotTable lbf_statement_rules
+CREATE TABLE `lbf_statement_rules` (
   `id` int(11) NOT NULL AUTO_INCREMENT,
   `form_id` varchar(31) NOT NULL,
   `source_field_id` varchar(31) NOT NULL,
@@ -703,8 +703,8 @@ CREATE TABLE `module_lbf_statement_rules` (
 ) ENGINE=InnoDB COMMENT='Conditional text-generation rules and numeric bands for LBF statements';
 #EndIf
 
-#IfNotTable module_lbf_statement_runs
-CREATE TABLE `module_lbf_statement_runs` (
+#IfNotTable lbf_statement_runs
+CREATE TABLE `lbf_statement_runs` (
   `id` int(11) NOT NULL AUTO_INCREMENT,
   `form_id` varchar(31) NOT NULL,
   `pid` bigint(20) NOT NULL,
