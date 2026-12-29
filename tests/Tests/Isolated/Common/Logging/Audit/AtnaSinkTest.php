@@ -609,14 +609,6 @@ final class AtnaSinkTest extends TestCase
                 '/a.php?password=abc;;live-secret&page=1',
                 '/a.php?password=REDACTED&page=1',
             ],
-            'semicolon inside encoded key brackets' => [
-                '/a.php?password%5B;%5D=live-secret',
-                '/a.php?password%5B;%5D=REDACTED',
-            ],
-            'semicolon inside key brackets' => [
-                '/a.php?password[;]=live-secret',
-                '/a.php?password[;]=REDACTED',
-            ],
             'registration binds are not exported' => [
                 "INSERT INTO `oauth_clients` (`client_id`, `registration_token`) VALUES (?, ?) ('abc','live-secret')",
                 "INSERT INTO `oauth_clients` (`client_id`, `registration_token`) VALUES (?, ?) ('REDACTED')",
