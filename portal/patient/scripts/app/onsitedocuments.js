@@ -233,7 +233,7 @@ var page = {
                     e.preventDefault();
                     if (page.isFrameForm) {
                         let formFrame = document.getElementById('encounterForm');
-                        $(window).one("message onmessage", (e) => {
+                        $(window).off("message.lbfPortal onmessage.lbfPortal").one("message.lbfPortal onmessage.lbfPortal", (e) => {
                             if (event.origin !== window.location.origin) {
                                 asyncAlertMsg("Remote is not same origin!", 15000);
                                 return false;
@@ -315,7 +315,7 @@ var page = {
                         let formFrame = document.getElementById('encounterForm');
                         let frameDocument = formFrame.contentDocument || formFrame.contentWindow.document;
                         // we don't want events piling up so this is a one shot.
-                        $(window).one("message onmessage", (e) => {
+                        $(window).off("message.lbfPortal onmessage.lbfPortal").one("message.lbfPortal onmessage.lbfPortal", (e) => {
                             if (event.origin !== window.location.origin) {
                                 asyncAlertMsg("Remote is not same origin!)", 15000);
                                 return false;
@@ -534,7 +534,7 @@ var page = {
                 if (page.isFrameForm) {
                     let formFrame = document.getElementById('encounterForm');
                     page.encounterFormId = 0;
-                    $(window).one("message onmessage", (e) => {
+                    $(window).off("message.lbfPortal onmessage.lbfPortal").one("message.lbfPortal onmessage.lbfPortal", (e) => {
                         if (event.origin !== window.location.origin) {
                             asyncAlertMsg("Remote is not same origin!)", 15000);
                             return false;

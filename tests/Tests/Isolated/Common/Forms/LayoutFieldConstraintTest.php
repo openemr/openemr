@@ -326,17 +326,20 @@ final class LayoutFieldConstraintTest extends TestCase
         $this->assertStringContainsString('"today":"' . date('Y-m-d') . '"', $script);
         $source = LayoutFieldConstraint::checkerSource();
         $this->assertStringContainsString('payload.today', $source);
-        $this->assertStringNotContainsString('new Date()', str_replace('new Date(0)', '', $source));
+        $this->assertStringContainsString('payload.timeZone', $source);
+        $this->assertStringContainsString('Intl.DateTimeFormat', $source);
 
         $page = (string) file_get_contents(dirname(__DIR__, 5) . '/interface/forms/LBF/new.php');
         $this->assertStringContainsString("'today' => date('Y-m-d'),", $page);
+        $this->assertStringContainsString("'timeZone' => date_default_timezone_get(),", $page);
     }
 
     public function testRefusedPortalSaveGivesTheParentTheFormId(): void
     {
         $page = (string) file_get_contents(dirname(__DIR__, 5) . '/interface/forms/LBF/new.php');
-        $this->assertStringContainsString("!empty(\$_POST['bn_save_continue']) && (!\$alertmsg || \$formid)", $page);
-        $this->assertStringContainsString("(\$alertmsg ? ', lbfRefused: true' : '')", $page);
+        $this->assertStringContainsString('(!$alertmsg || $formid || ($layoutRuleRejected ?? false) === true)', $page);
+        $this->assertStringContainsString('(($layoutRuleRejected ?? false) === true ? ', $page);
+        $this->assertStringContainsString(', lbfRefused: true', $page);
 
         $portal = (string) file_get_contents(dirname(__DIR__, 5) . '/portal/patient/scripts/app/onsitedocuments.js');
         $this->assertSame(5, substr_count($portal, "page.onsiteDocument.set('encounter', refusedFormId);"));
@@ -366,5 +369,13 @@ final class LayoutFieldConstraintTest extends TestCase
         $this->assertStringContainsString('function lbfConstraintBad(v, rule, dateFormat, today)', $source);
         $this->assertStringContainsString('lbfConstraintBad(v, rule, dateFormat, today)', $source);
         $this->assertStringNotContainsString('typeof payload.today === \'string\' ? payload.today : \'\';\n            if (rule.pastDate)', $source);
+    }
+    public function testStringFormatRulesAreEnforced(): void
+    {
+        $rules = ['format' => '[A-Z]+'];
+        $this->assertSame('pattern', LayoutFieldConstraint::rejects('abc', $rules));
+        $this->assertNull(LayoutFieldConstraint::rejects('ABC', $rules));
+        $script = LayoutFieldConstraint::javascript(['form_code' => $rules], 'Check the code');
+        $this->assertStringContainsString('[A-Z]+', $script);
     }
 }

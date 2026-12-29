@@ -83,6 +83,9 @@ final class LayoutFieldConstraint
         }
 
         $format = $rule['format'] ?? null;
+        if (is_string($format) && $format !== '') {
+            $format = ['pattern' => $format];
+        }
         if (is_array($format)) {
             $pattern = $format['pattern'] ?? null;
             if (is_string($pattern) && $pattern !== '') {
@@ -257,6 +260,7 @@ final class LayoutFieldConstraint
             'message' => $message,
             'dateFormat' => self::dateFormat($dateFormat),
             'today' => date('Y-m-d'),
+            'timeZone' => date_default_timezone_get(),
             'rules' => $rules,
         ]) . ";\n" . self::checkerSource();
     }
@@ -274,6 +278,13 @@ function lbfApplyLayoutConstraints(f) {
     }
     var dateFormat = payload.dateFormat === 0 || payload.dateFormat === 2 ? payload.dateFormat : 1;
     var today = typeof payload.today === 'string' ? payload.today : '';
+    if (typeof payload.timeZone === 'string' && payload.timeZone !== '') {
+        try {
+            today = new Intl.DateTimeFormat('en-CA', {timeZone: payload.timeZone, year: 'numeric', month: '2-digit', day: '2-digit'}).format(new Date());
+        } catch (e) {
+            today = typeof payload.today === 'string' ? payload.today : '';
+        }
+    }
     var names = Object.keys(payload.rules);
     for (var i = 0; i < names.length; i++) {
         var name = names[i];
@@ -325,6 +336,9 @@ function lbfConstraintBad(v, rule, dateFormat, today) {
         bad = true;
     }
     var format = rule.format;
+    if (typeof format === 'string' && format !== '') {
+        format = {pattern: format};
+    }
     if (format && typeof format.pattern === 'string' && format.pattern !== '') {
         var flags = '';
         var rawFlags = typeof format.flags === 'string' ? format.flags : '';
@@ -524,6 +538,9 @@ JS;
         }
 
         $format = $rule['format'] ?? null;
+        if (is_string($format) && $format !== '') {
+            return true;
+        }
 
         return is_array($format) && is_string($format['pattern'] ?? null) && $format['pattern'] !== '';
     }
