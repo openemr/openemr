@@ -17,12 +17,16 @@ declare(strict_types=1);
 namespace OpenEMR\Tests\Isolated\Billing\Statement;
 
 use OpenEMR\Billing\Statement\StatementDelivery;
+use OpenEMR\Billing\Statement\StatementEnvelopeDocuments;
 use OpenEMR\Billing\Statement\StatementRun;
 use OpenEMR\Billing\Statement\StatementRunHandler;
+use OpenEMR\Billing\Statement\StatementRunOnce;
 use OpenEMR\Core\OEGlobalsBag;
 use PHPUnit\Framework\Attributes\RunInSeparateProcess;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\NullLogger;
+use Symfony\Component\HttpFoundation\Session\Session;
+use Symfony\Component\HttpFoundation\Session\Storage\MockArraySessionStorage;
 
 final class StatementRunHandlerTest extends TestCase
 {
@@ -163,6 +167,23 @@ final class StatementRunHandlerTest extends TestCase
         $this->assertSame('/tmp/openemr_statements-' . substr($longId, 0, 64) . '.txt', $path);
     }
 
+    public function testPerRunPathShortensALongStemAndKeepsTheRunId(): void
+    {
+        $runId = str_repeat('ab', 16);
+        $stem = str_repeat('s', 230);
+
+        $this->assertSame('/tmp/' . str_repeat('s', 218) . '-' . $runId . '.txt', StatementRunHandler::perRunPath('/tmp/' . $stem . '.txt', $runId));
+        $this->assertSame('C:\billing\\' . str_repeat('s', 222) . '-' . $runId, StatementRunHandler::perRunPath('C:\billing\\' . $stem, $runId));
+
+        $odd = basename(StatementRunHandler::perRunPath('/tmp/a.' . str_repeat('x', 250), $runId));
+        $this->assertSame(255, strlen($odd));
+        $this->assertStringEndsWith('-' . $runId, $odd);
+
+        $wide = basename(StatementRunHandler::perRunPath('/tmp/a' . str_repeat('é', 120) . '.pdf', $runId));
+        $this->assertLessThanOrEqual(255, strlen($wide));
+        $this->assertTrue(mb_check_encoding($wide, 'UTF-8'));
+    }
+
     public function testOverlappingRunsWithDifferentRunIdsWriteDistinctBatchFiles(): void
     {
         $pathA = StatementRunHandler::perRunPath($this->batchFile . '.txt', 'run-alpha-1');
@@ -192,26 +213,28 @@ final class StatementRunHandlerTest extends TestCase
         $bag = OEGlobalsBag::getInstance();
         $priorProfile = $bag->has('statement_envelope') ? $bag->get('statement_envelope') : null;
         $priorHeight = $bag->has('statement_envelope_height') ? $bag->get('statement_envelope_height') : null;
-        $session = new \Symfony\Component\HttpFoundation\Session\Session(
-            new \Symfony\Component\HttpFoundation\Session\Storage\MockArraySessionStorage()
-        );
-        $runOnce = new \OpenEMR\Billing\Statement\StatementRunOnce($session);
-        $runId = \OpenEMR\Billing\Statement\StatementRunOnce::newId();
+        $session = new Session(new MockArraySessionStorage());
+        $runOnce = new StatementRunOnce($session, static function (array $ids) use ($session): void {
+            $session->set('statement_runs_done', $ids);
+        });
+        $runId = StatementRunOnce::newId();
+        $admit = static fn(): ?string => StatementRunHandler::admissionRefusal(true, StatementDelivery::Print, $runOnce, $runId);
 
         try {
             $bag->set('statement_envelope', 'custom');
             $bag->set('statement_envelope_height', '0');
 
-            $refused = \OpenEMR\Billing\Statement\StatementEnvelopeDocuments::refusalMessage(StatementDelivery::Print);
+            $refused = StatementEnvelopeDocuments::refusalMessage(StatementDelivery::Print);
             $this->assertNotNull($refused);
+            $this->assertSame($refused, $admit());
 
-            // Because refusal is checked before claim(), the runId remains unclaimed.
+            // Because refusal is checked before claim(), the same run id goes through once.
             $bag->set('statement_envelope', '');
-            $this->assertNull(\OpenEMR\Billing\Statement\StatementEnvelopeDocuments::refusalMessage(StatementDelivery::Print));
-            $this->assertTrue($runOnce->claim($runId));
-
+            $this->assertSame('No invoices were checked.', StatementRunHandler::admissionRefusal(false, StatementDelivery::Print, $runOnce, $runId));
+            $this->assertNull($admit());
             $message = $this->handle([self::invoice(1, 11)], StatementDelivery::Print);
             $this->assertSame('Now printing 1 statements and updating invoices.', $message);
+            $this->assertSame('These statements were already sent. Search again to send more.', $admit());
         } finally {
             if ($priorProfile === null) {
                 $bag->remove('statement_envelope');

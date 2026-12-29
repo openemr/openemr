@@ -21,6 +21,9 @@ use Composer\Pcre\Preg;
 
 final class StatementRunHandler
 {
+    /** Longest file name, in bytes, that common file systems accept. */
+    private const MAX_NAME_BYTES = 255;
+
     /**
      * Derive a per-run batch or PDF filename so concurrent statement runs do not
      * overwrite each other's temporary file between write and read/download.
@@ -37,11 +40,51 @@ final class StatementRunHandler
         if ($backslash !== false && ($slash === false || $backslash > $slash)) {
             $slash = $backslash;
         }
-        if ($dot !== false && ($slash === false || $dot > $slash)) {
-            return substr($basePath, 0, $dot) . '-' . $safeId . substr($basePath, $dot);
+        $start = $slash === false ? 0 : $slash + 1;
+        $directory = substr($basePath, 0, $start);
+        $stem = substr($basePath, $start);
+        $extension = '';
+        if ($dot !== false && $dot >= $start) {
+            $stem = substr($basePath, $start, $dot - $start);
+            $extension = substr($basePath, $dot);
+        }
+        $room = self::MAX_NAME_BYTES - strlen($safeId) - 1;
+        if (strlen($extension) > $room) {
+            // Too long to be an extension: treat it as part of the name.
+            $stem .= $extension;
+            $extension = '';
+        }
+        $room -= strlen($extension);
+        if (strlen($stem) > $room) {
+            // Shorten the stem, never the run id that keeps runs apart.
+            $stem = mb_check_encoding($stem, 'UTF-8') ? mb_strcut($stem, 0, $room, 'UTF-8') : substr($stem, 0, $room);
         }
 
-        return $basePath . '-' . $safeId;
+        return $directory . $stem . '-' . $safeId . $extension;
+    }
+
+    /**
+     * Why the page must not start this run, or null once the run id is claimed.
+     * A refused run leaves its id unclaimed, so it can be sent again.
+     */
+    public static function admissionRefusal(bool $hasInvoices, StatementDelivery $delivery, StatementRunOnce $runOnce, string $runId): ?string
+    {
+        if (!$hasInvoices) {
+            return xl('No invoices were checked.');
+        }
+        // Portal and email are read on screen, not in an envelope window.
+        if ($delivery !== StatementDelivery::Portal && $delivery !== StatementDelivery::Email) {
+            $refused = StatementEnvelopeDocuments::refusalMessage($delivery);
+            if ($refused !== null) {
+                return $refused;
+            }
+        }
+        if (!$runOnce->claim($runId)) {
+            // A refresh or Back resubmitted a run that was already done.
+            return xl('These statements were already sent. Search again to send more.');
+        }
+
+        return null;
     }
 
     private bool $lastPrintFailed = false;

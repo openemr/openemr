@@ -22,8 +22,6 @@ use OpenEMR\Billing\Invoice\InvoiceListRow;
 use OpenEMR\Billing\Invoice\InvoiceSearchCriteria;
 use OpenEMR\Billing\InvoiceServiceDates;
 use OpenEMR\Billing\Statement\PatientNetDue;
-use OpenEMR\Billing\Statement\StatementDelivery;
-use OpenEMR\Billing\Statement\StatementEnvelopeDocuments;
 use OpenEMR\Billing\Statement\StatementInvoices;
 use OpenEMR\Billing\Statement\StatementListRows;
 use OpenEMR\Billing\Statement\StatementPageServices;
@@ -110,16 +108,9 @@ if ($run !== null || $searched) {
     CsrfUtils::checkCsrfInput(INPUT_POST, dieOnFail: true);
 }
 if ($run !== null) {
-    $refused = ($run->delivery !== StatementDelivery::Portal && $run->delivery !== StatementDelivery::Email)
-        ? StatementEnvelopeDocuments::refusalMessage($run->delivery)
-        : null;
-    if ($run->checkedInvoices === []) {
-        $message = xl('No invoices were checked.');
-    } elseif ($refused !== null) {
+    $refused = StatementRunHandler::admissionRefusal($run->checkedInvoices !== [], $run->delivery, $services->runOnce, $runId);
+    if ($refused !== null) {
         $message = $refused;
-    } elseif (!$services->runOnce->claim($runId)) {
-        // A refresh or Back resubmitted a run that was already done.
-        $message = xl('These statements were already sent. Search again to send more.');
     } else {
         // A download hands the file to the browser and ends the request here.
         try {
