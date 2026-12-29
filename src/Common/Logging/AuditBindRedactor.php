@@ -53,6 +53,7 @@ final class AuditBindRedactor
         $write = self::isWrite($stripped);
         $sensitive = self::sensitivePositions($tokens);
         $sensitiveBinds = $sensitive['binds'];
+        $sensitiveBinds = self::markNamedBinds($binds, $sensitiveBinds, $sensitive['names'], $sensitive['namedOrder']);
         $statement = self::redactTokens($tokens, $write, $crypto, $logger, $sensitive['literals'], $sensitive['numbers']);
 
         return self::withBinds(
@@ -142,6 +143,48 @@ final class AuditBindRedactor
         }
 
         return $out;
+    }
+
+
+    /**
+     * Mark binds that correspond to named placeholders on a sensitive column.
+     *
+     * @param array<int|string, mixed> $binds
+     * @param array<int, true> $sensitiveBinds
+     * @param array<string, true> $sensitiveNames
+     * @param list<string> $namedOrder
+     * @return array<int, true>
+     */
+    private static function markNamedBinds(array $binds, array $sensitiveBinds, array $sensitiveNames, array $namedOrder): array
+    {
+        if ($sensitiveNames === [] || $binds === []) {
+            return $sensitiveBinds;
+        }
+        $index = 0;
+        $namedKeys = false;
+        $byName = [];
+        foreach ($binds as $key => $value) {
+            if (is_string($key)) {
+                $namedKeys = true;
+                $byName[strtolower(ltrim($key, ':'))] = $index;
+            }
+            $index++;
+        }
+        if ($namedKeys) {
+            foreach ($sensitiveNames as $name => $_) {
+                if (isset($byName[$name])) {
+                    $sensitiveBinds[$byName[$name]] = true;
+                }
+            }
+            return $sensitiveBinds;
+        }
+        foreach ($namedOrder as $position => $name) {
+            if (isset($sensitiveNames[$name])) {
+                $sensitiveBinds[$position] = true;
+            }
+        }
+
+        return $sensitiveBinds;
     }
 
     /**
@@ -468,11 +511,11 @@ final class AuditBindRedactor
      * bound to ss/ssn/subscriber_ss in SET/WHERE/IN/INSERT-VALUES clauses.
      *
      * @param list<array{type: 'sq'|'dq'|'bt'|'comment'|'code', raw: string}> $tokens
-     * @return array{binds: array<int, true>, literals: array<int, true>, numbers: list<array{tokenIndex: int, start: int, length: int}>}
+     * @return array{binds: array<int, true>, literals: array<int, true>, numbers: list<array{tokenIndex: int, start: int, length: int}>, names: array<string, true>, namedOrder: list<string>}
      */
     private static function sensitivePositions(array $tokens): array
     {
-        /** @var list<array{kind: 'ident'|'lit'|'num'|'qmark'|'op'|'sym', text: string, tokenIndex: int, bindIndex: int, start?: int, length?: int}> $items */
+        /** @var list<array{kind: 'ident'|'lit'|'num'|'qmark'|'named'|'op'|'sym', text: string, tokenIndex: int, bindIndex: int, start?: int, length?: int}> $items */
         $items = [];
         $bindIndex = 0;
 
@@ -503,6 +546,11 @@ final class AuditBindRedactor
                     $items[] = ['kind' => 'qmark', 'text' => '?', 'tokenIndex' => $tokenIndex, 'bindIndex' => $bindIndex];
                     $bindIndex++;
                     $i++;
+                    continue;
+                }
+                if ($ch === ':' && $i + 1 < $len && Preg::match('/\G[A-Za-z_][A-Za-z0-9_]*/', $raw, $named, 0, $i + 1) === 1) {
+                    $items[] = ['kind' => 'named', 'text' => strtolower((string) ($named[0] ?? '')), 'tokenIndex' => $tokenIndex, 'bindIndex' => -1];
+                    $i += 1 + strlen((string) ($named[0] ?? ''));
                     continue;
                 }
                 if (Preg::match('/\G0[xX][0-9A-Fa-f]+/', $raw, $m, 0, $i) === 1 && is_string($m[0] ?? null)) {
@@ -555,16 +603,29 @@ final class AuditBindRedactor
         $sensitiveLiterals = [];
         /** @var list<array{tokenIndex: int, start: int, length: int}> $sensitiveNumbers */
         $sensitiveNumbers = [];
-        $markLiteral = static function (string $kind, int $tokenIndex, int $start, int $length) use (&$sensitiveLiterals, &$sensitiveNumbers): void {
+        /** @var array<string, true> $seenNumbers */
+        $seenNumbers = [];
+        $markLiteral = static function (string $kind, int $tokenIndex, int $start, int $length) use (&$sensitiveLiterals, &$sensitiveNumbers, &$seenNumbers): void {
             if ($kind === 'lit') {
                 $sensitiveLiterals[$tokenIndex] = true;
             } elseif ($kind === 'num') {
-                $span = ['tokenIndex' => $tokenIndex, 'start' => $start, 'length' => $length];
-                if (!in_array($span, $sensitiveNumbers, true)) {
-                    $sensitiveNumbers[] = $span;
+                $key = $tokenIndex . ':' . $start . ':' . $length;
+                if (!isset($seenNumbers[$key])) {
+                    $seenNumbers[$key] = true;
+                    $sensitiveNumbers[] = ['tokenIndex' => $tokenIndex, 'start' => $start, 'length' => $length];
                 }
             }
         };
+        /** @var array<string, true> $sensitiveNames */
+        $sensitiveNames = [];
+        /** @var list<string> $namedOrder */
+        $namedOrder = [];
+
+        foreach ($items as $namedItem) {
+            if ($namedItem['kind'] === 'named' && !in_array($namedItem['text'], $namedOrder, true)) {
+                $namedOrder[] = $namedItem['text'];
+            }
+        }
 
         $sensitiveCols = ['ss', 'ssn', 'subscriber_ss'];
         /** @var array<int, true> $sensitiveBinds */
@@ -588,8 +649,43 @@ final class AuditBindRedactor
                         $val = $items[$next + 1];
                         if ($val['kind'] === 'qmark') {
                             $sensitiveBinds[$val['bindIndex']] = true;
+                        } elseif ($val['kind'] === 'named') {
+                            $sensitiveNames[$val['text']] = true;
                         } elseif ($val['kind'] === 'lit' || $val['kind'] === 'num') {
                             $markLiteral($val['kind'], $val['tokenIndex'], $val['start'] ?? 0, $val['length'] ?? 0);
+                        } elseif ($val['kind'] === 'ident' && $val['text'] === 'case') {
+                            $caseArms = [false];
+                            for ($k = $next + 2; $k < $count; $k++) {
+                                if ($items[$k]['kind'] === 'ident' && $items[$k]['text'] === 'case') {
+                                    $caseArms[] = false;
+                                    continue;
+                                }
+                                if ($items[$k]['kind'] === 'ident' && $items[$k]['text'] === 'end') {
+                                    array_pop($caseArms);
+                                    if ($caseArms === []) {
+                                        break;
+                                    }
+                                    continue;
+                                }
+                                if ($items[$k]['kind'] === 'ident' && ($items[$k]['text'] === 'then' || $items[$k]['text'] === 'else')) {
+                                    $caseArms[count($caseArms) - 1] = true;
+                                    continue;
+                                }
+                                if ($items[$k]['kind'] === 'ident' && $items[$k]['text'] === 'when') {
+                                    $caseArms[count($caseArms) - 1] = false;
+                                    continue;
+                                }
+                                if (!$caseArms[count($caseArms) - 1]) {
+                                    continue;
+                                }
+                                if ($items[$k]['kind'] === 'qmark') {
+                                    $sensitiveBinds[$items[$k]['bindIndex']] = true;
+                                } elseif ($items[$k]['kind'] === 'named') {
+                                    $sensitiveNames[$items[$k]['text']] = true;
+                                } elseif ($items[$k]['kind'] === 'lit' || $items[$k]['kind'] === 'num') {
+                                    $markLiteral($items[$k]['kind'], $items[$k]['tokenIndex'], $items[$k]['start'] ?? 0, $items[$k]['length'] ?? 0);
+                                }
+                            }
                         } elseif (
                             $val['kind'] === 'ident'
                             && (str_starts_with($val['text'], '_') || in_array($val['text'], ['n', 'x', 'binary'], true))
@@ -629,6 +725,8 @@ final class AuditBindRedactor
                                         }
                                     } elseif ($items[$k]['kind'] === 'qmark') {
                                         $sensitiveBinds[$items[$k]['bindIndex']] = true;
+                                    } elseif ($items[$k]['kind'] === 'named') {
+                                        $sensitiveNames[$items[$k]['text']] = true;
                                     } elseif ($items[$k]['kind'] === 'lit' || $items[$k]['kind'] === 'num') {
                                         $markLiteral($items[$k]['kind'], $items[$k]['tokenIndex'], $items[$k]['start'] ?? 0, $items[$k]['length'] ?? 0);
                                     }
@@ -659,6 +757,8 @@ final class AuditBindRedactor
                             }
                             if ($items[$k]['kind'] === 'qmark') {
                                 $sensitiveBinds[$items[$k]['bindIndex']] = true;
+                            } elseif ($items[$k]['kind'] === 'named') {
+                                $sensitiveNames[$items[$k]['text']] = true;
                             } elseif ($items[$k]['kind'] === 'lit' || $items[$k]['kind'] === 'num') {
                                 $markLiteral($items[$k]['kind'], $items[$k]['tokenIndex'], $items[$k]['start'] ?? 0, $items[$k]['length'] ?? 0);
                             }
@@ -682,6 +782,8 @@ final class AuditBindRedactor
                             } elseif ($depth >= 1) {
                                 if ($items[$k]['kind'] === 'qmark') {
                                     $sensitiveBinds[$items[$k]['bindIndex']] = true;
+                                } elseif ($items[$k]['kind'] === 'named') {
+                                    $sensitiveNames[$items[$k]['text']] = true;
                                 } elseif ($items[$k]['kind'] === 'lit' || $items[$k]['kind'] === 'num') {
                                     $markLiteral($items[$k]['kind'], $items[$k]['tokenIndex'], $items[$k]['start'] ?? 0, $items[$k]['length'] ?? 0);
                                 }
@@ -785,6 +887,8 @@ final class AuditBindRedactor
                             } elseif (isset($colSlots[$valSlot]) || $sawStar) {
                                 if ($current['kind'] === 'qmark') {
                                     $sensitiveBinds[$current['bindIndex']] = true;
+                                } elseif ($current['kind'] === 'named') {
+                                    $sensitiveNames[$current['text']] = true;
                                 } elseif ($current['kind'] === 'lit' || $current['kind'] === 'num') {
                                     $markLiteral($current['kind'], $current['tokenIndex'], $current['start'] ?? 0, $current['length'] ?? 0);
                                 }
@@ -809,6 +913,8 @@ final class AuditBindRedactor
                             } elseif (isset($colSlots[$valSlot])) {
                                 if ($items[$k]['kind'] === 'qmark') {
                                     $sensitiveBinds[$items[$k]['bindIndex']] = true;
+                                } elseif ($items[$k]['kind'] === 'named') {
+                                    $sensitiveNames[$items[$k]['text']] = true;
                                 } elseif ($items[$k]['kind'] === 'lit' || $items[$k]['kind'] === 'num') {
                                     $markLiteral($items[$k]['kind'], $items[$k]['tokenIndex'], $items[$k]['start'] ?? 0, $items[$k]['length'] ?? 0);
                                 }
@@ -825,7 +931,7 @@ final class AuditBindRedactor
             }
         }
 
-        return ['binds' => $sensitiveBinds, 'literals' => $sensitiveLiterals, 'numbers' => $sensitiveNumbers];
+        return ['binds' => $sensitiveBinds, 'literals' => $sensitiveLiterals, 'numbers' => $sensitiveNumbers, 'names' => $sensitiveNames, 'namedOrder' => $namedOrder];
     }
 
     /**
@@ -888,17 +994,24 @@ final class AuditBindRedactor
                     $spans[] = $span;
                 }
             }
-            usort($spans, static fn (array $a, array $b): int => $b['start'] <=> $a['start']);
-            $masked = $rawCode;
+            usort($spans, static fn (array $a, array $b): int => $a['start'] <=> $b['start']);
+            $parts = [];
+            $cursor = 0;
             $held = [];
             foreach ($spans as $index => $span) {
+                if ($span['start'] < $cursor) {
+                    continue;
+                }
+                $parts[] = substr($rawCode, $cursor, $span['start'] - $cursor);
                 $number = substr($rawCode, $span['start'], $span['length']);
                 $replacement = !$write ? "'[redacted]'" : self::encrypt($number, $crypto, $logger);
                 $marker = "\x1e" . $index . "\x1e";
                 $held[$marker] = $replacement;
-                $masked = substr($masked, 0, $span['start']) . $marker . substr($masked, $span['start'] + $span['length']);
+                $parts[] = $marker;
+                $cursor = $span['start'] + $span['length'];
             }
-            $rawCode = $masked;
+            $parts[] = substr($rawCode, $cursor);
+            $rawCode = implode('', $parts);
             $fallback = Preg::replaceCallbackStrictGroups(
                 '/(?<![\w.])(\d{9})(?![\w.])/',
                 /**
@@ -916,8 +1029,8 @@ final class AuditBindRedactor
                 },
                 $rawCode
             );
-            foreach ($held as $marker => $replacement) {
-                $fallback = str_replace($marker, $replacement, $fallback);
+            if ($held !== []) {
+                $fallback = strtr($fallback, $held);
             }
             $out .= $fallback;
         }
@@ -1029,12 +1142,26 @@ final class AuditBindRedactor
     /** The digits inside any number of outer marker pairs, or the text itself. */
     private static function ssnText(string $value): string
     {
-        $trimmed = trim($value);
-        while (str_starts_with($trimmed, self::START) && str_ends_with($trimmed, self::END)) {
-            $trimmed = trim(substr($trimmed, strlen(self::START), -strlen(self::END)));
+        $start = 0;
+        $end = strlen($value);
+        $trim = static function () use ($value, &$start, &$end): void {
+            while ($start < $end && str_contains(" \t\n\r\0\x0b", $value[$start])) {
+                $start++;
+            }
+            while ($end > $start && str_contains(" \t\n\r\0\x0b", $value[$end - 1])) {
+                $end--;
+            }
+        };
+        $trim();
+        $startLen = strlen(self::START);
+        $endLen = strlen(self::END);
+        while ($end - $start >= $startLen + $endLen && substr($value, $start, $startLen) === self::START && substr($value, $end - $endLen, $endLen) === self::END) {
+            $start += $startLen;
+            $end -= $endLen;
+            $trim();
         }
 
-        return $trimmed;
+        return substr($value, $start, $end - $start);
     }
 
     private static function asText(mixed $value): ?string

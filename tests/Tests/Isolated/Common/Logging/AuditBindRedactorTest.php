@@ -732,4 +732,34 @@ final class AuditBindRedactorTest extends TestCase
         $quoted = "UPDATE patient_data SET ss = X'313233343536373839' WHERE pid = 4";
         $this->assertSame("UPDATE patient_data SET ss = X'[redacted]' WHERE pid = 4", AuditBindRedactor::comment($quoted, []));
     }
+
+    public function testCaseResultOnASensitiveColumnIsProtected(): void
+    {
+        $sql = "UPDATE patient_data SET ss = CASE WHEN pid = 4 THEN '123/45/6789' ELSE '' END";
+        $this->assertSame(
+            "UPDATE patient_data SET ss = CASE WHEN pid = 4 THEN '[redacted]' ELSE '' END",
+            AuditBindRedactor::comment($sql, [])
+        );
+    }
+
+    public function testNamedPlaceholderOnASensitiveColumnIsProtected(): void
+    {
+        $sql = "UPDATE patient_data SET ss = :ss WHERE pid = :pid";
+        $this->assertSame(
+            $sql . " ('[redacted]','4')",
+            AuditBindRedactor::comment($sql, ['ss' => '123/45/6789', 'pid' => 4])
+        );
+        $other = "UPDATE patient_data SET fname = :fname WHERE pid = :pid";
+        $this->assertSame(
+            $other . " ('123/45/6789','4')",
+            AuditBindRedactor::comment($other, ['fname' => '123/45/6789', 'pid' => 4])
+        );
+    }
+
+    public function testNestedMarkersStillExposeTheInnerNumber(): void
+    {
+        $value = str_repeat('{ssn}', 4) . '123-45-6789' . str_repeat('{/ssn}', 4);
+        $written = AuditBindRedactor::comment('UPDATE patient_data SET ss = ?', [$value]);
+        $this->assertSame("UPDATE patient_data SET ss = ? ('[redacted]')", $written);
+    }
 }
