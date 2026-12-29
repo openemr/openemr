@@ -6,7 +6,9 @@
  * @package   OpenEMR
  * @link      https://www.open-emr.org
  * @author    Jerry Padgett <sjpadgett@gmail.com>
+ * @author    Michael A. Smith <michael@opencoreemr.com>
  * @copyright Copyright (c) 2023 Jerry Padgett <sjpadgett@gmail.com>
+ * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
@@ -148,9 +150,13 @@ class EtherFaxClient
     {
         // create fax status
         $status = new FaxStatus();
+        // Report an error unless the send or its response says otherwise.
+        $status->FaxResult = FaxResult::ERROR->value;
+        $status->Result = FaxResult::ERROR->value;
         if (is_file($file) && !$isDocument) {
             $data = file_get_contents($file);
             if (empty($data)) {
+                $status->FaxResult = FaxResult::INVALID_OR_MISSING_FILE->value;
                 $status->Result = FaxResult::INVALID_OR_MISSING_FILE->value;
                 return $status;
             }
@@ -189,8 +195,6 @@ class EtherFaxClient
         $post['DocumentParams'] = $DocumentParams;
 
         $post['HeaderString'] = "  {date:d-MMM-yyyy}  {time}   FROM: {csid}  TO: {number}   P. {page}";
-        // set error default
-        $status->Result = FaxResult::ERROR->value;
         // send fax
         $response = $this->clientHttpPost('/outbox', $post);
         if ($response && $this->isOK()) {
@@ -241,16 +245,11 @@ class EtherFaxClient
      */
     public function getFaxStatus($id): ?FaxStatus
     {
-        // create fax status
-        $status = null;
-        // get fax status for specified id
         $response = $this->clientHttpGet('/status?id=' . $id);
-        if ($response && $this->isOK()) {
-            $status = new FaxStatus();
-            $status->set(json_decode($response));
+        if ($response === '' || !$this->isOK()) {
+            return null;
         }
-        // return status
-        return $status;
+        return FaxStatus::fromStatusResponse($response);
     }
 
     /**

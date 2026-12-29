@@ -44,7 +44,12 @@ class ImmunizationAdministeredService extends AbstractQdmService implements QdmS
         // if we have a reason code we add that in.  Its unlikely there is a reason and a refusal_reason but
         // we handle both as the QDM measure does support the possibility.
         if (!empty($record['reason_code'])) {
-            $model->reason = $this->makeQdmModel($record['reason_code']);
+            $reason = $this->makeQdmCode($record['reason_code']);
+            // The field takes free text, and makeQdmCode() reads any "words: more words" as a code.
+            // Only a real code has a code system.
+            if ($reason?->system !== null) {
+                $model->reason = $reason;
+            }
         }
 
         // we add in a negation rationale if there is a refusal reason provided

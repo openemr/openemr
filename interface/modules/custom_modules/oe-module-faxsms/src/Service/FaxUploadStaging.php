@@ -12,7 +12,9 @@
  * @package   OpenEMR
  * @link      https://www.open-emr.org
  * @author    Jerry Padgett <sjpadgett@gmail.com>
+ * @author    Michael A. Smith <michael@opencoreemr.com>
  * @copyright Copyright (c) 2025-2026 Jerry Padgett <sjpadgett@gmail.com>
+ * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
@@ -60,6 +62,16 @@ final readonly class FaxUploadStaging
         'image/png' => '.png',
         'text/plain' => '.txt',
     ];
+
+    /**
+     * The bare, lowercase media type of a Content-Type value. RFC 7231
+     * parameters (e.g. "application/pdf; charset=binary") are dropped so a
+     * header from a provider API maps cleanly to the MIME whitelist.
+     */
+    public static function mediaType(string $contentType): string
+    {
+        return strtolower(trim(explode(';', $contentType, 2)[0]));
+    }
 
     public function __construct(
         private CryptoInterface $crypto,
@@ -179,9 +191,7 @@ final readonly class FaxUploadStaging
             return '';
         }
 
-        // Strip RFC 7231 media-type parameters (e.g. "application/pdf; charset=...")
-        // so headers from a provider API map cleanly to our MIME whitelist.
-        $mediaType = strtolower(trim(strtok($contentType, ';') ?: ''));
+        $mediaType = self::mediaType($contentType);
         $ext = self::ACCEPTED_MIME[$mediaType] ?? null;
         if ($ext === null) {
             $this->logger->warning(
