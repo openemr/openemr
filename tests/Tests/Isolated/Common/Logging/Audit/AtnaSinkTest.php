@@ -497,6 +497,66 @@ final class AtnaSinkTest extends TestCase
                 '/interface/billing/sl_eob_search.php?code=99213',
                 '/interface/billing/sl_eob_search.php?code=99213',
             ],
+            'value containing equals signs such as base64 padding' => [
+                '/a.php?token=c2VjcmV0==&page=1',
+                '/a.php?token=REDACTED&page=1',
+            ],
+            'value containing embedded equals sign' => [
+                '/a.php?access_token=abc=def',
+                '/a.php?access_token=REDACTED',
+            ],
+            'uppercase html amp entity separator' => [
+                '/a.php?code=99213&AMP;password=live-secret',
+                '/a.php?code=99213&AMP;password=REDACTED',
+            ],
+            'leading plus decoded as whitespace' => [
+                '/a.php?+csrf_token_form=live-secret&++password=live-secret',
+                '/a.php?+csrf_token_form=REDACTED&++password=REDACTED',
+            ],
+            'unclosed bracket normalized to underscore' => [
+                '/a.php?csrf[token_form=live-secret&csrf%5Btoken_form=live-secret',
+                '/a.php?csrf[token_form=REDACTED&csrf%5Btoken_form=REDACTED',
+            ],
+            'array syntax credential keys' => [
+                '/a.php?password[]=live-secret&password[0]=live-secret',
+                '/a.php?password[]=REDACTED&password[0]=REDACTED',
+            ],
+            'null byte truncation in key' => [
+                '/a.php?password%00foo=live-secret',
+                '/a.php?password%00foo=REDACTED',
+            ],
+            'nested query string inside non-sensitive parameter value' => [
+                '/a.php?redirect=/login.php?csrf_token_form=live-secret&page=1',
+                '/a.php?redirect=/login.php?csrf_token_form=REDACTED&page=1',
+            ],
+            'equals sign in url path before sensitive query parameter' => [
+                'https://host/path=1/a.php?password=live-secret',
+                'https://host/path=1/a.php?password=REDACTED',
+            ],
+            'sensitive parameter value containing question mark' => [
+                '/a.php?password=abc?def&page=1',
+                '/a.php?password=REDACTED&page=1',
+            ],
+            'literal question mark inside sensitive array key brackets' => [
+                '/a.php?password[?]=live-secret&csrf_token_form[a?b]=live-secret',
+                '/a.php?password[?]=REDACTED&csrf_token_form[a?b]=REDACTED',
+            ],
+            'null byte followed by literal question mark in scalar sensitive key' => [
+                '/a.php?csrf_token_form%00?x=live-secret&password%00?x=live-secret',
+                '/a.php?csrf_token_form%00?x=REDACTED&password%00?x=REDACTED',
+            ],
+            'percent-encoded brackets with literal question mark' => [
+                '/a.php?password%5B?%5D=live-secret&password[?%5D=live-secret&password%5B?]=live-secret',
+                '/a.php?password%5B?%5D=REDACTED&password[?%5D=REDACTED&password%5B?]=REDACTED',
+            ],
+            'nested brackets with literal question mark' => [
+                '/a.php?password[?a[b]=live-secret&password[a?b[c]=live-secret',
+                '/a.php?password[?a[b]=REDACTED&password[a?b[c]=REDACTED',
+            ],
+            'deeply nested question marks do not recurse or exhaust memory' => [
+                '/a.php?' . str_repeat('a=?', 5000) . 'password=live-secret',
+                '/a.php?' . str_repeat('a=?', 5000) . 'password=REDACTED',
+            ],
         ];
     }
 

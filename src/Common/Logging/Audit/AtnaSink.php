@@ -273,33 +273,91 @@ MSG;
     private function redactSensitiveQuery(string $plain): string
     {
         return Preg::replaceCallback(
-            '/(?:\A|[?]|(?:&amp;)|[&;])\s*([^=&#;\s?]+)=([^&#;\s]*)/',
-            function (array $match): string {
-                $full = $match[0];
-                $name = $match[1];
-                if (!$this->queryKeyIsSensitive($this->normalizeQueryKey($name))) {
-                    return $full;
-                }
-                $equalsAt = strrpos($full, '=');
-                if ($equalsAt === false) {
-                    return $full;
-                }
-
-                return substr($full, 0, $equalsAt + 1) . 'REDACTED';
-            },
+            '/((?:\A|[?]|(?i:&amp;)|[&;])\s*)([^=&#;\s]++=[^&#;\s]*+)/',
+            fn (array $match): string => $match[1] . $this->redactQuerySegment($match[2]),
             $plain,
         );
     }
 
+    private function redactQuerySegment(string $body): string
+    {
+        $len = strlen($body);
+        $pos = 0;
+        $out = '';
+
+        while ($pos < $len) {
+            $eq = strpos($body, '=', $pos);
+            if ($eq === false) {
+                $out .= substr($body, $pos);
+                break;
+            }
+
+            $keySlice = substr($body, $pos, $eq - $pos);
+            $closeLiteral = strrpos($keySlice, ']');
+            $closeEncoded = strripos($keySlice, '%5d');
+            $lastClose = max(
+                $closeLiteral === false ? -1 : $closeLiteral,
+                $closeEncoded === false ? -1 : $closeEncoded,
+            );
+
+            $candidateStart = $pos;
+            $matched = false;
+            while ($candidateStart < $eq) {
+                $nextQ = strpos($body, '?', $candidateStart);
+                if ($nextQ === false || $nextQ >= $eq) {
+                    $candidate = substr($body, $candidateStart, $eq - $candidateStart);
+                    if ($this->queryKeyIsSensitive($this->normalizeQueryKey($candidate))) {
+                        $out .= substr($body, $pos, $eq - $pos + 1) . 'REDACTED';
+                        $matched = true;
+                    }
+                    break;
+                }
+
+                if ($nextQ > $candidateStart) {
+                    $head = substr($body, $candidateStart, $nextQ - $candidateStart);
+                    $probe = $head . ($lastClose >= 0 && ($pos + $lastClose) > $nextQ ? '?]' : '?');
+                    if ($this->queryKeyIsSensitive($this->normalizeQueryKey($probe))) {
+                        $out .= substr($body, $pos, $eq - $pos + 1) . 'REDACTED';
+                        $matched = true;
+                        break;
+                    }
+                }
+                $candidateStart = $nextQ + 1;
+            }
+
+            if ($matched) {
+                break;
+            }
+
+            $nestedQ = strpos($body, '?', $eq + 1);
+            if ($nestedQ === false) {
+                $out .= substr($body, $pos);
+                break;
+            }
+            $out .= substr($body, $pos, $nestedQ - $pos + 1);
+            $pos = $nestedQ + 1;
+        }
+
+        return $out;
+    }
+
     private function normalizeQueryKey(string $raw): string
     {
-        $decoded = rawurldecode($raw);
+        $decoded = urldecode($raw);
+        $nullAt = strpos($decoded, "\0");
+        if ($nullAt !== false) {
+            $decoded = substr($decoded, 0, $nullAt);
+        }
         $decoded = ltrim($decoded, " \t\n\r\0\x0B");
+        $bracketAt = strpos($decoded, '[');
+        if ($bracketAt !== false && strpos($decoded, ']', $bracketAt + 1) !== false) {
+            $decoded = substr($decoded, 0, $bracketAt);
+        }
 
         return strtr($decoded, [
             '.' => '_',
             ' ' => '_',
-            '+' => '_',
+            '[' => '_',
         ]);
     }
 
