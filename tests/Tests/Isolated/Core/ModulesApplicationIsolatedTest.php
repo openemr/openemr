@@ -89,7 +89,7 @@ namespace OpenEMR\Tests\Isolated\Core {
         /** @var list<array{statement: string, binds: mixed}> */
         public array $executeNoLogCalls = [];
 
-        public function executeNoLog(string $statement, mixed $binds = false): object
+        public function executeNoLog(string $statement, mixed $binds = false): \stdClass
         {
             $this->executeNoLogCalls[] = ['statement' => $statement, 'binds' => $binds];
             return new \stdClass();
