@@ -14,6 +14,7 @@
 
 namespace OpenEMR\Modules\FaxSMS\Controller;
 
+use Doctrine\DBAL\Exception as DBALException;
 use Document;
 use Exception;
 use OpenEMR\BC\ServiceContainer;
@@ -402,7 +403,7 @@ class EtherFaxActions extends AppDispatch implements FaxChannelInterface, FaxDoc
                     if (is_string($sent->JobId) && $sent->JobId !== '') {
                         $fax->JobId ??= $sent->JobId;
                         $fax->FaxImage ??= $sent->FaxImage;
-                        $this->recordSentFax($fax, $faxNumber, $csid, $tag, $fileName, $c_header);
+                        $this->recordSentFax($fax, $faxNumber, $csid, $tag, $fileName, FaxUploadStaging::mediaType($c_header));
                     }
                     if ($sendResult === FaxResult::IN_PROGRESS) {
                         $statusMsg .= xlt("Fax forward is still in progress to") . ' ' . text($faxNumber) . "<br />";
@@ -829,13 +830,15 @@ SQL;
     /**
      * Record a fax EtherFax accepted in the sent list. The fax has already
      * gone out, so a failed insert is logged and the request carries on to
-     * report the send and clean up its files.
+     * report the send and clean up its files. With SQL auditing on, the
+     * audit row is written through Doctrine DBAL inside the same insert, so
+     * its failure arrives as a DBAL exception.
      */
     private function recordSentFax(FaxStatus $status, string $dialNumber, string $callerId, string $tag, string $fileName, string $mimeType = 'application/pdf'): void
     {
         try {
             $this->insertSentFaxQueue($status, $dialNumber, $callerId, $tag, $fileName, $mimeType);
-        } catch (SqlQueryException $e) {
+        } catch (SqlQueryException | DBALException $e) {
             ServiceContainer::getLogger()->error('EtherFaxActions: failed to record sent fax', ['jobId' => $status->JobId, 'exception' => $e]);
         }
     }

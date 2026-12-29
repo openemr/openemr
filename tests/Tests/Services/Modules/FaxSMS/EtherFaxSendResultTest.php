@@ -20,6 +20,7 @@ declare(strict_types=1);
 namespace OpenEMR\Tests\Services\Modules\FaxSMS;
 
 use Composer\Autoload\ClassLoader;
+use Doctrine\DBAL\Exception as DBALException;
 use OpenEMR\Common\Database\SqlQueryException;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Modules\FaxSMS\Controller\AppDispatch;
@@ -256,34 +257,65 @@ final class EtherFaxSendResultTest extends TestCase
         $this->assertStringContainsString('Successfully forwarded fax to', $forwarder->forwardFax());
     }
 
-    public function testForwardRecordsATiffWithItsOwnType(): void
+    #[DataProvider('mimeTypeProvider')]
+    public function testForwardRecordsTheFaxMediaType(string $sourceType, string $recordedType): void
     {
         $client = $this->createMock(EtherFaxClient::class);
         $client->method('etherFaxSend')->willReturn($this->faxStatus(0));
-        $forwarder = $this->forwarder($client, 'image/tiff');
+        $forwarder = $this->forwarder($client, $sourceType);
         $forwarder->expects($this->once())->method('insertSentFaxQueue')->with(
             $this->anything(),
             $this->anything(),
             $this->anything(),
             $this->anything(),
             $this->anything(),
-            'image/tiff'
+            $recordedType
         );
 
         $forwarder->forwardFax();
     }
 
-    public function testForwardStillReportsTheSendWhenRecordingFails(): void
+    /**
+     * @return array<string, array{string, string}>
+     *
+     * @codeCoverageIgnore Data providers run before coverage instrumentation starts.
+     */
+    public static function mimeTypeProvider(): array
+    {
+        return [
+            'tiff' => ['image/tiff', 'image/tiff'],
+            'pdf with a parameter' => ['Application/PDF; charset=binary', 'application/pdf'],
+            'tiff with a parameter' => ['image/tiff; name=fax.tif', 'image/tiff'],
+        ];
+    }
+
+    #[DataProvider('recordingFailureProvider')]
+    public function testForwardStillReportsTheSendWhenRecordingFails(\Throwable $failure): void
     {
         $client = $this->createMock(EtherFaxClient::class);
         $client->method('etherFaxSend')->willReturn($this->faxStatus(0));
         $forwarder = $this->forwarder($client);
-        $forwarder->method('insertSentFaxQueue')->willThrowException(new SqlQueryException('INSERT', 'database gone'));
+        $forwarder->method('insertSentFaxQueue')->willThrowException($failure);
 
         $result = $forwarder->forwardFax();
 
         $this->assertStringContainsString('Successfully forwarded fax to', $result);
         $this->assertStringNotContainsString('Error', $result);
+    }
+
+    /**
+     * @return array<string, array{\Throwable}>
+     *
+     * @codeCoverageIgnore Data providers run before coverage instrumentation starts.
+     */
+    public static function recordingFailureProvider(): array
+    {
+        return [
+            'sent-list insert' => [new SqlQueryException('INSERT', 'database gone')],
+            // With SQL auditing on, the audit row is written through DBAL inside the insert.
+            'audit write' => [new class ('audit connection gone') extends \RuntimeException implements DBALException {
+            }],
+        ];
     }
 
     public function testForwardRecordsAFailedFaxInTheSentList(): void
