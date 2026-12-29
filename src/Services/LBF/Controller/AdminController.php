@@ -224,6 +224,7 @@ class AdminController
         $fields = array_filter(
             $fields,
             static fn (array $field): bool => LayoutCatalog::storesInLayout($field['source'])
+                && $field['data_type'] !== 37
         );
 
         if ($request->isMethod('GET') && $request->query->has('edit')) {

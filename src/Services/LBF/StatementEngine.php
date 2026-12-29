@@ -363,7 +363,7 @@ class StatementEngine
     private function matchSeverity(array $rule, string $raw): bool
     {
         $dataType = Values::asInt($rule['source_data_type'] ?? 0);
-        if (in_array($dataType, [22, 23, 25], true)) {
+        if (in_array($dataType, [22, 23, 25, 37], true)) {
             return false;
         }
         if ($dataType === 46) {

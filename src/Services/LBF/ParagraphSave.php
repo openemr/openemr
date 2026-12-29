@@ -42,6 +42,9 @@ final class ParagraphSave
 
     public function begin(bool $saveRequested, mixed $formid, mixed $formname): void
     {
+        // get_layout_form_value() can die() on a length check, which skips the
+        // finally that releases these locks. Release them when the request ends.
+        register_shutdown_function($this->release(...));
         if ($saveRequested) {
             $openedStatementPosted = CurrentRequest::get()->request->all()['form_statement_field'] ?? null;
             $this->openedField = is_string($openedStatementPosted) ? $openedStatementPosted : '';

@@ -111,7 +111,10 @@ if ($request->query->has('set_encounter')) {
         $lname = is_array($shellPatient) && is_string($shellPatient['lname'] ?? null) ? $shellPatient['lname'] : '';
         $pubpid = is_array($shellPatient) && is_string($shellPatient['pubpid'] ?? null) ? $shellPatient['pubpid'] : '';
         $text = static function (mixed $value): string {
-            return is_string($value) ? $value : '';
+            if (is_string($value)) {
+                return $value;
+            }
+            return is_int($value) ? sprintf('%d', $value) : '';
         };
         $dobText = $text(oeFormatShortDate($dobYmd));
         if ($diedOn === '') {

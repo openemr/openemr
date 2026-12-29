@@ -346,7 +346,7 @@ class StatementRepository
         }
         $meta = $catalog->fieldMeta($formId);
         $dataType = $meta[$source]['data_type'] ?? 0;
-        if (in_array($dataType, [22, 23, 25], true)) {
+        if (in_array($dataType, [22, 23, 25, 37], true)) {
             throw new \InvalidArgumentException('This field stores labeled text. A token rule cannot match it.');
         }
     }
