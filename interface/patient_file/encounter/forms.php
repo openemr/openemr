@@ -1103,15 +1103,12 @@ if (OEGlobalsBag::getInstance()->getBoolean('google_signin_enabled') && !empty(O
             }
             echo "</div>";
         }
-        if (!$pass_sens_squad) {
-            echo xlt("Not authorized to view this encounter");
-        }
-
         $dispatcher = OEGlobalsBag::getInstance()->getKernel()->getEventDispatcher();
         $event = new EncounterFormsListRenderEvent($session->get('encounter'), $attendant_type);
         $event->setGroupId($groupId ?? null);
         $event->setPid($pid ?? null);
         $dispatcher->dispatch($event, EncounterFormsListRenderEvent::EVENT_SECTION_RENDER_POST);
+        echo (!$pass_sens_squad ? xlt("Not authorized to view this encounter") : '') . $event->getMarkup();
         ?>
 
     </div> <!-- end large encounter_forms DIV -->

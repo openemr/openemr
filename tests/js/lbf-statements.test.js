@@ -131,7 +131,7 @@ describe('layout statement scripts', () => {
         let tabs = [];
         const navigated = [];
         const run = (hostTab, currentPid) => {
-            tabs = ['mod', 'enc', 'rev', 'ens', 'gdg', 'bil'].map((name) => ({ name: () => name }));
+            tabs = ['mod', 'enc', 'rev', 'ens', 'gdg', 'pop', 'pat', 'bil'].map((name) => ({ name: () => name }));
             navigated.length = 0;
             let patient = currentPid ? { pid: () => currentPid, pname() {}, pubpid() {}, str_dob() {}, selectedEncounterID() {} } : null;
             const model = {
@@ -178,7 +178,8 @@ describe('layout statement scripts', () => {
         expect(navigated).toEqual([]);
         expect(run('enc', '1')).toEqual(['mod', 'enc', 'bil']);
         expect(navigated).toEqual([]);
-        expect(run('mod', '2')).toEqual(['mod', 'enc', 'rev', 'ens', 'gdg', 'bil']);
+        expect(run('mod', '2')).toEqual(['mod', 'enc', 'rev', 'ens', 'gdg', 'pop', 'pat', 'bil']);
+        expect(run('enc', null)).toEqual(['mod', 'enc', 'pop', 'pat', 'bil']);
         expect(navigated).toEqual([]);
     });
     test('selecting a visit uses the generate route supplied by the page', () => {

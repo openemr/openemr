@@ -60,9 +60,13 @@ left_nav.setPatient = function(pname, pid, pubpid, frname, str_dob, hasPicture)
 // Close what the previous patient's chart left open, but leave the tab that
 // shows the new encounter. The encounter tab is closed rather than navigated,
 // because navigateTab would bring it in front of the new encounter.
-left_nav.clearPreviousPatientTabs = function(hostTab)
+left_nav.clearPreviousPatientTabs = function(hostTab, hadPatient)
 {
-    ['enc', 'rev', visitHistoryTab, 'gdg'].forEach(function (name) {
+    var names = ['enc', 'rev', visitHistoryTab, 'gdg'];
+    if (hadPatient) {
+        names.push('pop', 'pat');
+    }
+    names.forEach(function (name) {
         if (name !== hostTab) {
             tabCloseByName(name);
         }
