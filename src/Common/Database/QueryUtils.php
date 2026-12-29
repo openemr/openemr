@@ -359,7 +359,16 @@ class QueryUtils
         }
         $exception = SqlQueryException::forRejectedStatement($statement, $error, $errorNumber);
         // A warning, because some callers expect a failure and retry.
-        ServiceContainer::getLogger()->warning('The database rejected a query', ['exception' => $exception]);
+        // It lists the call sites instead of passing the exception, whose trace
+        // includes the callers' arguments when zend.exception_ignore_args is off.
+        ServiceContainer::getLogger()->warning('The database rejected a query', [
+            'sql' => $statement,
+            'errorNumber' => $errorNumber,
+            'calledFrom' => array_map(
+                static fn(array $frame): string => ($frame['file'] ?? '[internal]') . ':' . ($frame['line'] ?? 0),
+                $exception->getTrace(),
+            ),
+        ]);
         return $exception;
     }
 

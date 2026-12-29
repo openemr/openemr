@@ -113,15 +113,21 @@ final class QueryUtilsRejectedStatementIsolatedTest extends TestCase
             $caught->getPrevious()?->getMessage(),
         );
 
-        $this->assertSame([['warning', $caught]], $this->logger->entries);
+        $this->assertCount(1, $this->logger->entries);
+        [$level, $context] = $this->logger->entries[0];
+        $this->assertSame('warning', $level);
+        $this->assertSame(self::SQL, $context['sql'] ?? null);
+        $this->assertSame(self::SQL_ERROR_NUMBER, $context['errorNumber'] ?? null);
+        $this->assertStringContainsString(__FILE__ . ':', print_r($context['calledFrom'] ?? null, true));
     }
 
-    public function testStackTracesWithArgumentsLeaveOutTheErrorText(): void
+    public function testRecordingExceptionArgumentsDoesNotExposeSubmittedValues(): void
     {
         $previousIgnoreArgs = ini_set('zend.exception_ignore_args', '0');
         $previousMaxLength = ini_set('zend.exception_string_param_max_len', '1000');
+        $insert = static fn(string $value): int => QueryUtils::sqlInsert(self::SQL, [$value]);
         try {
-            QueryUtils::sqlInsert(self::SQL, [self::BOUND_VALUE]);
+            $insert('caller argument');
             $this->fail('Expected SqlQueryException');
         } catch (SqlQueryException $e) {
             $printed = (string) $e;
@@ -134,6 +140,12 @@ final class QueryUtilsRejectedStatementIsolatedTest extends TestCase
         $this->assertStringContainsString("sqlInsert('" . self::SQL, $printed);
         $this->assertStringContainsString('SensitiveParameterValue', $printed);
         $this->assertStringNotContainsString(self::BOUND_VALUE, $printed);
+
+        // PHP records the caller's own argument, so the log entry must not have the trace.
+        $this->assertStringContainsString('caller argument', $printed);
+        $logged = print_r($this->logger->entries, true);
+        $this->assertStringContainsString(self::SQL, $logged);
+        $this->assertStringNotContainsString('caller argument', $logged);
     }
 
     public function testAMissingTableIsAnAnswerNotALoggedFailure(): void
@@ -180,11 +192,11 @@ final class RejectingConnection
 }
 
 /**
- * Keeps the level and exception of each log entry.
+ * Keeps the level and context of each log entry.
  */
 final class RecordingLogger extends AbstractLogger
 {
-    /** @var list<array{mixed, mixed}> */
+    /** @var list<array{mixed, array<mixed>}> */
     public array $entries = [];
 
     /**
@@ -192,6 +204,6 @@ final class RecordingLogger extends AbstractLogger
      */
     public function log(mixed $level, string|\Stringable $message, array $context = []): void
     {
-        $this->entries[] = [$level, $context['exception'] ?? null];
+        $this->entries[] = [$level, $context];
     }
 }
