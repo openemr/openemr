@@ -1,7 +1,7 @@
 <?php
 
 /**
- * A code typed by hand cannot break the XML of a QRDA I export.
+ * A QRDA I export writes every code of an entry, and no code can break its XML.
  *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
@@ -15,6 +15,9 @@ declare(strict_types=1);
 namespace OpenEMR\Tests\Isolated\Services\Qrda\Helpers;
 
 use Mustache_Context;
+use OpenEMR\Cqm\Qdm\BaseTypes\Code;
+use OpenEMR\Cqm\Qdm\BaseTypes\Interval;
+use OpenEMR\Cqm\Qdm\Diagnosis;
 use OpenEMR\Cqm\Qdm\Patient;
 use OpenEMR\Services\Qrda\Cat1;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -45,5 +48,47 @@ final class Cat1ViewTest extends TestCase
         $xml = new \SimpleXMLElement('<value ' . $attributes . '/>');
         $this->assertSame($code, (string) $xml['code']);
         $this->assertSame('2.16.840.1.113883.6.96', (string) $xml['codeSystem']);
+    }
+
+    /**
+     * @return array<string, array{list<array{string, string}>}>
+     *
+     * @codeCoverageIgnore Data providers run before coverage instrumentation starts.
+     */
+    public static function codeLists(): array
+    {
+        $icd10 = ['E11.9', '2.16.840.1.113883.6.90'];
+        $snomed = ['44054006', '2.16.840.1.113883.6.96'];
+        return [
+            'one code' => [[$icd10]],
+            'two codes' => [[$icd10, $snomed]],
+            'three codes' => [[$icd10, $snomed, ['250.00', '2.16.840.1.113883.6.103']]],
+            'markup in each of two codes' => [[['1"/><b a="', $icd10[1]], ['1&2', $snomed[1]]]],
+        ];
+    }
+
+    /**
+     * @param list<array{string, string}> $codes
+     */
+    #[DataProvider('codeLists')]
+    public function testADiagnosisIsExportedWithAllItsCodes(array $codes): void
+    {
+        $diagnosis = new Diagnosis(['prevalencePeriod' => new Interval(['low' => '2025-01-01 00:00:00', 'high' => null, 'lowClosed' => true, 'highClosed' => true])]);
+        foreach ($codes as [$code, $system]) {
+            $diagnosis->addCode(new Code(['code' => $code, 'system' => $system]));
+        }
+        $patient = new Patient();
+        $patient->dataElements = [$diagnosis];
+
+        $document = new \SimpleXMLElement((new Cat1($patient))->renderCat1Xml());
+        $document->registerXPathNamespace('v3', 'urn:hl7-org:v3');
+        $observation = '//v3:observation[v3:templateId/@root="2.16.840.1.113883.10.20.24.3.135"]';
+
+        $exported = [];
+        // The primary code comes first, then each other code as its translation.
+        foreach ($document->xpath("$observation/v3:value | $observation/v3:value/v3:translation") ?: [] as $element) {
+            $exported[] = [(string) $element['code'], (string) $element['codeSystem']];
+        }
+        $this->assertSame($codes, $exported);
     }
 }
