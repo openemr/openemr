@@ -30,6 +30,9 @@ $(window).on('load', function () {
   } else {
     model.application_data.patient(new parent.patient_data_view_model(pname, pid, pubpid, dob, picture));
     model.application_data.therapy_group(null);
+    if (typeof nav.clearPreviousPatientTabs === 'function') {
+      nav.clearPreviousPatientTabs(window.name);
+    }
     if (parent.WindowTitleAddPatient) {
       parent.document.title = parent.WindowTitleBase + " - " + pname;
     }

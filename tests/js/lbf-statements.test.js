@@ -113,7 +113,73 @@ describe('layout statement scripts', () => {
         const overlapping = new Event('submit', { cancelable: true });
         form.dispatchEvent(overlapping);
         expect(overlapping.defaultPrevented).toBe(true);
+
+        // The loaded rules may be stale, so saving the same draft again reaches the server.
+        const again = new Event('submit', { cancelable: true });
+        form.dispatchEvent(again);
+        expect(again.defaultPrevented).toBe(false);
+
+        document.getElementById('max_value').value = '0.5';
+        const changed = new Event('submit', { cancelable: true });
+        form.dispatchEvent(changed);
+        expect(changed.defaultPrevented).toBe(true);
         delete global.$;
+    });
+
+    test('switching patients from an encounter clears the previous chart tabs', () => {
+        const read = (file) => fs.readFileSync(path.resolve(__dirname, '../..', file), 'utf8');
+        let tabs = [];
+        const navigated = [];
+        const run = (hostTab, currentPid) => {
+            tabs = ['mod', 'enc', 'rev', 'ens', 'gdg', 'bil'].map((name) => ({ name: () => name }));
+            navigated.length = 0;
+            let patient = currentPid ? { pid: () => currentPid, pname() {}, pubpid() {}, str_dob() {}, selectedEncounterID() {} } : null;
+            const model = {
+                application_data: {
+                    patient: (...args) => {
+                        if (args.length) {
+                            patient = args[0];
+                        }
+                        return patient;
+                    },
+                    therapy_group() {},
+                    tabs: { tabsList: () => tabs },
+                },
+            };
+            const nav = new Function('app_view_model', 'tabCloseByName', 'navigateTab', 'visitHistoryTab', 'webroot_url',
+                read('interface/main/tabs/js/frame_proxies.js') + '\nreturn left_nav;')(
+                model,
+                (name) => {
+                    tabs = tabs.filter((tab) => tab.name() !== name);
+                },
+                (url, name) => navigated.push([url, name]),
+                'ens',
+                '/openemr'
+            );
+            const script = read('templates/encounter/shell_sync.html.twig')
+                .split('<script>')[1].split('</script>')[0]
+                .replace('{{ pid|js_escape }}', "'2'")
+                .replace(/\{\{[^}]*\}\}/g, "''");
+            const parent = {
+                left_nav: nav,
+                app_view_model: model,
+                patient_data_view_model: function (name, pid) {
+                    this.pid = () => pid;
+                    this.selectedEncounterID = () => {};
+                },
+                document: {},
+            };
+            const $ = () => ({ on: (event, handler) => handler() });
+            new Function('$', 'parent', 'window', script)($, parent, { name: hostTab });
+            return tabs.map((tab) => tab.name());
+        };
+
+        expect(run('mod', '1')).toEqual(['mod', 'enc', 'bil']);
+        expect(navigated).toEqual([['/openemr/interface/patient_file/history/encounters.php', 'enc']]);
+        expect(run('enc', '1')).toEqual(['mod', 'enc', 'bil']);
+        expect(navigated).toEqual([]);
+        expect(run('mod', '2')).toEqual(['mod', 'enc', 'rev', 'ens', 'gdg', 'bil']);
+        expect(navigated).toEqual([]);
     });
     test('selecting a visit uses the generate route supplied by the page', () => {
         document.body.innerHTML = ''

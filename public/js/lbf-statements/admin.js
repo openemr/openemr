@@ -30,6 +30,7 @@
     const overlapMsg = {
         inverted: modalEl.getAttribute('data-msg-inverted') || 'Minimum must be less than or equal to maximum.',
         overlap: modalEl.getAttribute('data-msg-overlap') || 'This numeric range overlaps another band on the same field.',
+        recheck: modalEl.getAttribute('data-msg-recheck') || 'If the rules changed in another tab, save again to check against the current rules.',
         number: modalEl.getAttribute('data-msg-number') || 'Enter a number, or leave the bound empty.',
         ratio: modalEl.getAttribute('data-msg-ratio') || 'A ratio rule needs a second field.'
     };
@@ -310,7 +311,11 @@
      * Load one rule into the editor. A numeric 0 bound is not treated as empty.
      * @param {object} rule
      */
+    // The draft last warned about an overlap with the rules loaded with the page.
+    let warnedDraft = '';
+
     function fill(rule) {
+        warnedDraft = '';
         showOverlap('');
         setValue('rule_id', rule.id || '');
         setValue('source_field_id', rule.source_field_id || '');
@@ -378,6 +383,17 @@
                 return;
             }
             const overlap = draftOverlaps();
+            if (overlap === overlapMsg.overlap) {
+                // The loaded rules may be out of date, so a second save of the
+                // same draft goes to the server, which checks the current rules.
+                const key = JSON.stringify(draft);
+                if (key !== warnedDraft) {
+                    warnedDraft = key;
+                    e.preventDefault();
+                    showOverlap(overlap + ' ' + overlapMsg.recheck);
+                }
+                return;
+            }
             if (overlap) {
                 e.preventDefault();
                 showOverlap(overlap);

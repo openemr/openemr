@@ -140,6 +140,7 @@
         <div class="modal fade" id="ruleModal" tabindex="-1" role="dialog" aria-labelledby="ruleModalLabel" aria-hidden="true"
              data-band-rules="{{ bandRules|json_encode|attr }}"
              data-msg-overlap="{{ "This numeric range overlaps another band on the same field."|xla }}"
+             data-msg-recheck="{{ "If the rules changed in another tab, save again to check against the current rules."|xla }}"
              data-msg-inverted="{{ "Minimum must be less than or equal to maximum."|xla }}"
              data-msg-number="{{ "Enter a number, or leave the bound empty."|xla }}"
              data-msg-ratio="{{ "A ratio rule needs a second field."|xla }}"
