@@ -17,6 +17,7 @@ namespace OpenEMR\Tests\Services\ProcedureOrder;
 use Closure;
 use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\DriverManager;
+use Doctrine\DBAL\Exception\LockWaitTimeoutException;
 use OpenEMR\BC\DatabaseConnectionOptions;
 use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Database\SqlQueryException;
@@ -49,6 +50,8 @@ class SaveProcedureOrderCodesTransactionTest extends TestCase
     protected function setUp(): void
     {
         $this->removeRows();
+        // common.php creates the order row before it saves the order's lines.
+        $this->insertOrderRow(self::ORDER_ID);
         $this->procedureTypeId = (int) QueryUtils::sqlInsert(
             "INSERT INTO procedure_type SET name = ?, lab_id = ?, procedure_code = ?, procedure_type = 'ord', description = ?",
             ['Answers transaction', self::LAB_ID, self::PROCEDURE_CODE, self::PROCEDURE_CODE]
@@ -164,12 +167,37 @@ class SaveProcedureOrderCodesTransactionTest extends TestCase
         $this->assertSame([], $this->savedSpecimenIdentifiers());
     }
 
+    #[Test]
+    public function aSecondSaveOfTheSameOrderWaitsForTheFirst(): void
+    {
+        $secondSaveWaited = false;
+        $this->withSecondConnection(static function (Connection $other) use (&$secondSaveWaited): void {
+            (new ProcedureOrderAnswerReplacement())->save(
+                self::ORDER_ID,
+                static function () use ($other, &$secondSaveWaited): array {
+                    try {
+                        $other->fetchOne(
+                            'SELECT procedure_order_id FROM procedure_order WHERE procedure_order_id = ? FOR UPDATE',
+                            [self::ORDER_ID]
+                        );
+                    } catch (LockWaitTimeoutException) {
+                        $secondSaveWaited = true;
+                    }
+                    return [];
+                }
+            );
+        });
+
+        $this->assertTrue($secondSaveWaited, 'A second save must wait until the first save of the order commits');
+    }
+
     /** @param Closure(int, Connection): void $insertNeighbor */
     private function assertNeighborInsertSucceeds(Closure $insertNeighbor): void
     {
         $maxOrderId = QueryUtils::fetchSingleValue(
             <<<'SQL'
             SELECT GREATEST(
+                (SELECT COALESCE(MAX(procedure_order_id), 0) FROM procedure_order),
                 (SELECT COALESCE(MAX(procedure_order_id), 0) FROM procedure_answers),
                 (SELECT COALESCE(MAX(procedure_order_id), 0) FROM procedure_specimen)
             ) AS order_id
@@ -178,6 +206,30 @@ class SaveProcedureOrderCodesTransactionTest extends TestCase
         );
         self::assertIsNumeric($maxOrderId);
         $orderId = (int) $maxOrderId + 1;
+        $this->insertOrderRow($orderId);
+        try {
+            $this->withSecondConnection(static function (Connection $other) use ($insertNeighbor, $orderId): void {
+                (new ProcedureOrderAnswerReplacement())->save(
+                    $orderId,
+                    static function () use ($insertNeighbor, $orderId, $other): array {
+                        $insertNeighbor($orderId, $other);
+                        return [];
+                    }
+                );
+            });
+        } finally {
+            QueryUtils::sqlStatementThrowException('DELETE FROM procedure_order WHERE procedure_order_id = ?', [$orderId]);
+        }
+    }
+
+    /**
+     * Runs $test during a REPEATABLE READ save, with a second connection that gives up on a lock after one second.
+     * The second connection's writes are rolled back.
+     *
+     * @param Closure(Connection): void $test
+     */
+    private function withSecondConnection(Closure $test): void
+    {
         $other = DriverManager::getConnection(
             DatabaseConnectionOptions::forSite(OEGlobalsBag::getInstance()->getString('OE_SITE_DIR'))->toDbalParams()
         );
@@ -186,19 +238,21 @@ class SaveProcedureOrderCodesTransactionTest extends TestCase
             $other->beginTransaction();
             try {
                 QueryUtils::sqlStatementThrowException('SET TRANSACTION ISOLATION LEVEL REPEATABLE READ');
-                (new ProcedureOrderAnswerReplacement())->save(
-                    $orderId,
-                    static function () use ($insertNeighbor, $orderId, $other): array {
-                        $insertNeighbor($orderId, $other);
-                        return [];
-                    }
-                );
+                $test($other);
             } finally {
                 $other->rollBack();
             }
         } finally {
             $other->close();
         }
+    }
+
+    private function insertOrderRow(int $orderId): void
+    {
+        QueryUtils::sqlStatementThrowException(
+            'INSERT INTO procedure_order SET procedure_order_id = ?, patient_id = 0',
+            [$orderId]
+        );
     }
 
     /** @return list<mixed> */
@@ -252,6 +306,7 @@ class SaveProcedureOrderCodesTransactionTest extends TestCase
         foreach (['procedure_answers', 'procedure_specimen', 'procedure_order_code'] as $table) {
             QueryUtils::sqlStatementThrowException("DELETE FROM $table WHERE procedure_order_id = ?", [self::ORDER_ID]);
         }
+        QueryUtils::sqlStatementThrowException('DELETE FROM procedure_order WHERE procedure_order_id = ?', [self::ORDER_ID]);
         QueryUtils::sqlStatementThrowException('DELETE FROM procedure_questions WHERE procedure_code = ?', [self::PROCEDURE_CODE]);
         QueryUtils::sqlStatementThrowException('DELETE FROM procedure_type WHERE procedure_code = ?', [self::PROCEDURE_CODE]);
     }
