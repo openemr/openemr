@@ -4,8 +4,8 @@
  * Deprecated delegator, kept for code outside OpenEMR that still calls updateAppointmentStatus().
  * The body lives in AppointmentStatusService; see the migration tracker, openemr/openemr#11674.
  *
- * patient_tracker.inc.php stays required: the service calls its manage_tracker_status() and the
- * todaysEncounterCheck() of library/encounter_events.inc.php, which it loads.
+ * patient_tracker.inc.php stays required for code that gets the tracker, calendar and encounter
+ * functions by including this file. The service does not need it.
  *
  * @package   OpenEMR
  * @link      https://www.open-emr.org

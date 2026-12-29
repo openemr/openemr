@@ -53,15 +53,6 @@ class AppointmentStatusServiceTest extends TestCase
     private DeprecationMode $originalMode;
 
     /**
-     * Loads the legacy delegator, which also brings in the tracker and encounter functions the
-     * service calls.
-     */
-    public static function setUpBeforeClass(): void
-    {
-        require_once __DIR__ . '/../../../library/appointment_status.inc.php';
-    }
-
-    /**
      * Starts from only a patient row for the test pid, the switch on, a known session user and the
      * appointment comment allowed as visit reason.
      */
@@ -82,7 +73,7 @@ class AppointmentStatusServiceTest extends TestCase
         );
 
         $globals = OEGlobalsBag::getInstance();
-        foreach ([self::SWITCH, 'auto_create_prevent_reason'] as $key) {
+        foreach ([self::SWITCH, 'auto_create_prevent_reason', 'auto_create_new_encounters'] as $key) {
             $this->savedGlobals[$key] = $globals->get($key);
         }
         $globals->set(self::SWITCH, '1');
@@ -192,6 +183,46 @@ class AppointmentStatusServiceTest extends TestCase
         $this->assertSame('<', $tracker['status']);
         $this->assertSame('Room 7', $tracker['room']);
         $this->assertSame(self::SESSION_USER, $tracker['user']);
+    }
+
+    /**
+     * @return array<string, array{string, int}>
+     *
+     * @codeCoverageIgnore Data providers run before coverage instrumentation starts.
+     */
+    public static function secondVisitProvider(): array
+    {
+        return [
+            'never' => ['0', 0],
+            'one a day' => ['1', 0],
+            'always a new one' => ['2', 1],
+        ];
+    }
+
+    /**
+     * A patient who already has a visit today gets another one only when auto_create_new_encounters
+     * is 2. Otherwise the appointment moves and its tracker row is linked to no visit.
+     */
+    #[Test]
+    #[DataProvider('secondVisitProvider')]
+    public function visitOfTodayIsNotRepeatedUnlessTheSettingAsksForIt(string $setting, int $created): void
+    {
+        OEGlobalsBag::getInstance()->set('auto_create_new_encounters', $setting);
+        QueryUtils::sqlInsert(
+            "INSERT INTO `form_encounter` SET `pid` = ?, `encounter` = ?, `date` = ?, `reason` = 'Earlier visit',"
+            . " `facility_id` = ?, `billing_facility` = 77, `provider_id` = 5, `pc_catid` = 9",
+            [self::TEST_PID, self::TEST_PID, date('Y-m-d') . ' 00:00:00', $this->facilityId]
+        );
+        $eid = $this->insertAppointment('10:00:00', '-');
+
+        $this->update(self::TEST_PID, self::APPT_DATE, '<');
+
+        $this->assertSame('<', $this->appointmentStatus($eid));
+        $visits = $this->encounterRows();
+        $this->assertCount(1 + $created, $visits);
+        $trackers = $this->trackerRows();
+        $this->assertCount(1, $trackers);
+        $this->assertSame($visits[1]['encounter'] ?? 0, $trackers[0]['encounter']);
     }
 
     /**
@@ -361,6 +392,7 @@ class AppointmentStatusServiceTest extends TestCase
      */
     private function callLegacyFunction(mixed $pid, mixed $encdate, mixed $newstatus): array
     {
+        require_once __DIR__ . '/../../../library/appointment_status.inc.php';
         $deprecations = [];
         Deprecation::$mode = DeprecationMode::Warning;
         set_error_handler(static function (int $errno, string $errstr) use (&$deprecations): bool {

@@ -93,7 +93,6 @@
         "listingCDRReminderLog",
         "lookup_code_descriptions",
         "make_statement",
-        "manage_tracker_status",
         "note",
         "opcache_invalidate",
         "resolve_rules_sql",

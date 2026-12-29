@@ -20,6 +20,7 @@ namespace OpenEMR\Services;
 use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\OEGlobalsBag;
+use OpenEMR\Services\Encounter\ArrivalEncounterCreator;
 
 class AppointmentStatusService extends BaseService
 {
@@ -38,12 +39,6 @@ class AppointmentStatusService extends BaseService
      * patient tracker, when the gbl_auto_update_appt_status switch is on. A '$' appointment is
      * never changed, and a '>' one is not moved back to '<'. The patient tracker board changes with
      * the appointment; see src/Appointment/FlowBoard/FlowBoardChange.php.
-     *
-     * todaysEncounterCheck() and manage_tracker_status() are still the global functions of
-     * library/encounter_events.inc.php and library/patient_tracker.inc.php, which
-     * library/appointment_status.inc.php loads. The PatientTrackerService method behind
-     * manage_tracker_status() documents $room and $enc_id as strings, and the encounter number
-     * here is an int, so the untyped function keeps the call as it was.
      *
      * Moved from library/appointment_status.inc.php (updateAppointmentStatus).
      */
@@ -80,25 +75,49 @@ class AppointmentStatusService extends BaseService
 
         $session = SessionWrapperFactory::getInstance()->getActiveSession();
 
-        $encounter = todaysEncounterCheck(
-            $pid,
-            $appointment['pc_eventDate'],
-            $appointment['pc_hometext'],
-            $appointment['pc_facility'],
-            $appointment['pc_billing_location'],
-            $appointment['pc_aid'],
-            $appointment['pc_catid'],
-            false
-        );
-        manage_tracker_status(
+        $encounter = self::openEncounter($pid, $appointment);
+        (new PatientTrackerService())->manage_tracker_status(
             $appointment['pc_eventDate'],
             $appointment['pc_startTime'],
             $appointment['pc_eid'],
             $pid,
             $session->get('authUser'),
             $newstatus,
-            $appointment['pc_room'],
-            $encounter
+            is_string($appointment['pc_room']) ? $appointment['pc_room'] : '',
+            (string) $encounter
+        );
+    }
+
+    /**
+     * Opens the visit of an appointment and returns its number, or 0 when none is opened. A patient
+     * who already has a visit today gets another one only when auto_create_new_encounters is 2.
+     *
+     * The same rule as todaysEncounterCheck() with $return_existing off. That function is in
+     * library/encounter_events.inc.php, which must be loaded from the global scope: its queries use
+     * the global $today that the file sets. A service cannot count on that.
+     *
+     * @param array<mixed> $appointment the openemr_postcalendar_events row
+     */
+    private static function openEncounter(int|string $pid, array $appointment): int
+    {
+        $todaysEncounter = QueryUtils::fetchSingleValue(
+            "SELECT encounter FROM form_encounter WHERE pid = ? AND date = ? ORDER BY encounter DESC LIMIT 1",
+            'encounter',
+            [$pid, date('Y-m-d') . ' 00:00:00']
+        );
+        $hasEncounter = !in_array($todaysEncounter, [null, 0, '0'], true);
+        if ($hasEncounter && OEGlobalsBag::getInstance()->getString('auto_create_new_encounters') !== '2') {
+            return 0;
+        }
+
+        return (new ArrivalEncounterCreator())->create(
+            $pid,
+            $appointment['pc_eventDate'],
+            $appointment['pc_hometext'],
+            $appointment['pc_facility'],
+            $appointment['pc_billing_location'],
+            $appointment['pc_aid'],
+            $appointment['pc_catid']
         );
     }
 }
