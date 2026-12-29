@@ -1749,7 +1749,11 @@ $config = ' . $configMarker . '; /////////////
                 if (!is_array($anchor)) {
                     return false;
                 }
-                $key = \OpenEMR\Common\Logging\Audit\AuditChainKey::current($siteDir);
+                try {
+                    $key = \OpenEMR\Common\Logging\Audit\AuditChainKey::fromSiteDirectory($siteDir, false)->value();
+                } catch (\RuntimeException) {
+                    return false;
+                }
                 $epoch = '';
                 $epochResult = $this->dbh->query('SELECT mac FROM log_chain_epoch ORDER BY epoch_no DESC LIMIT 1');
                 if ($epochResult instanceof \mysqli_result) {
