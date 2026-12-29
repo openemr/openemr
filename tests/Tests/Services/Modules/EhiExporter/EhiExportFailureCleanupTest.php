@@ -304,6 +304,8 @@ final class EhiExportFailureCleanupTest extends TestCase
         $this->assertSame('failed', $task->getStatus());
         $this->assertIsString($task->error_message);
         $this->assertNotSame('', $task->error_message);
+        // ehi-exporter.js reads the message from this key.
+        $this->assertSame($task->error_message, $task->getJSON()['error_message'] ?? null);
         $taskId = $task->getId();
         $this->assertIsInt($taskId);
         $this->assertSame(['status' => 'failed', 'error_message' => $task->error_message], $this->savedTask($taskId));
