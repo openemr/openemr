@@ -16,6 +16,7 @@ namespace OpenEMR\Tests\Isolated\Modules\PriorAuthorizations;
 
 use OpenEMR\Common\Translation\TranslationCache;
 use OpenEMR\Core\ModulesClassLoader;
+use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Menu\MenuEvent;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
@@ -26,6 +27,9 @@ final class MenuLabelTest extends TestCase
     private const ENGLISH = 1;
 
     private static EventDispatcher $dispatcher;
+
+    private bool $disableTranslation;
+    private bool $skipTranslations;
 
     public static function setUpBeforeClass(): void
     {
@@ -39,12 +43,21 @@ final class MenuLabelTest extends TestCase
 
     protected function setUp(): void
     {
+        // xl() reads the cache only while translation is on, and other tests turn it off.
+        $globals = OEGlobalsBag::getInstance();
+        $this->disableTranslation = $globals->getBoolean('disable_translation');
+        $this->skipTranslations = $globals->getBoolean('temp_skip_translations');
+        $globals->set('disable_translation', false);
+        $globals->set('temp_skip_translations', false);
         TranslationCache::warmWith(self::ENGLISH, ['Authorizations' => 'Approvals & <Referrals>']);
     }
 
     protected function tearDown(): void
     {
         TranslationCache::reset();
+        $globals = OEGlobalsBag::getInstance();
+        $globals->set('disable_translation', $this->disableTranslation);
+        $globals->set('temp_skip_translations', $this->skipTranslations);
     }
 
     #[Test]
