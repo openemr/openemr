@@ -501,7 +501,7 @@ final readonly class StatementEnvelope
         if ($wrapped === [] || count($fitted) !== count($wrapped)) {
             return false;
         }
-        if ((count($fitted) * ($pt / 72.0)) > ($maxH + 1e-6)) {
+        if ((count($fitted) * ($pt / 72.0)) > ($maxH + self::FIT_SLOP_IN)) {
             return false;
         }
         foreach ($fitted as $line) {
@@ -690,7 +690,8 @@ body { margin: 0; padding: 0; }
                 $widest = max($widest, self::textWidthIn($ln, $pt, $paper));
             }
             $h = count($wrapped) * ($pt / 72.0) * $lineHeight;
-            if ($widest <= $maxW && $h <= $maxH) {
+            // The same tolerance geometryFitsPage allows for rounded measurements.
+            if ($widest <= $maxW && $h <= $maxH + self::FIT_SLOP_IN) {
                 return [$pt, $wrapped];
             }
         }
@@ -1355,7 +1356,7 @@ body { margin: 0; padding: 0; }
         if ($lineIn <= 0.0) {
             return $lines;
         }
-        $maxLines = (int) floor(($maxH / $lineIn) + 1e-9);
+        $maxLines = (int) floor((($maxH + self::FIT_SLOP_IN) / $lineIn) + 1e-9);
         return self::keepLastLines($lines, $maxLines);
     }
 

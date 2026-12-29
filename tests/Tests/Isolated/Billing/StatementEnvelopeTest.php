@@ -1397,4 +1397,36 @@ final class StatementEnvelopeTest extends TestCase
         $this->assertGreaterThan(0.0, $parsed);
         $this->assertLessThan(1e-18, $parsed);
     }
+
+    /**
+     * A custom window height that validation accepts for rounding also holds
+     * one line at the 8 pt floor in the HTML address preflight.
+     */
+    public function testAcceptedSmallestWindowHeightHoldsOneMinimumLine(): void
+    {
+        $custom = [
+            'envelope_height' => '3-7/8',
+            'return_height' => '0.26859',
+            'return_width' => '3-1/2',
+            'return_left' => '3/8',
+            'return_bottom' => '2',
+            'to_height' => '0.26859',
+            'to_width' => '4',
+            'to_left' => '3/8',
+            'to_bottom' => '1/2',
+        ];
+        $env = new StatementEnvelope(StatementEnvelope::PROFILE_CUSTOM, $custom);
+        $this->assertNotNull($env->geometry());
+        $this->assertTrue($env->htmlRemitFits('Clinic', '', ''));
+        $this->assertTrue($env->htmlRecipientFits(['Pat']));
+
+        // Two minimum-size lines are taller than the window by more than the tolerance.
+        $this->assertFalse($env->htmlRecipientFits(['Pat', 'Example']));
+
+        $custom['return_width'] = '0.268591';
+        $this->assertNotNull((new StatementEnvelope(StatementEnvelope::PROFILE_CUSTOM, $custom))->geometry());
+
+        $stock = new StatementEnvelope(StatementEnvelope::PROFILE_HASH9);
+        $this->assertTrue($stock->htmlRecipientFits(['Pat Example', '1 Main Street', 'Apt 2', 'Town ND 00000']));
+    }
 }
