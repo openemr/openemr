@@ -24,6 +24,8 @@ $webserver_root = \OpenEMR\Core\OEGlobalsBag::getInstance()->getProjectDir();
 use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
+use OpenEMR\Common\Database\QueryUtils;
+use OpenEMR\Common\Forms\EncounterSensitivityGuard;
 use OpenEMR\Common\Lists\IssueTypeRegistry;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\Header;
@@ -298,6 +300,10 @@ $oemr_ui = new OemrUI($arrOeUiSettings);
                                         "ORDER BY type, begdate", [$pid]);
                                         $lasttype = "";
                                         while ($prow = sqlFetchArray($pres)) {
+                                            $issueType = is_string($prow['type'] ?? null) ? $prow['type'] : '';
+                                            if (!AclMain::aclCheckIssue($issueType)) {
+                                                continue;
+                                            }
                                             if ($lasttype != $prow['type']) {
                                                 $lasttype = $prow['type'];
 
@@ -355,6 +361,7 @@ $oemr_ui = new OemrUI($arrOeUiSettings);
                                     } else { ?>
                                         <?php
                                         $isfirst = 1;
+                                        $reportSensitivityGuard = new EncounterSensitivityGuard();
                                         $res = sqlStatement("SELECT forms.encounter, forms.form_id, forms.form_name, " .
                                         "forms.formdir, forms.date AS fdate, form_encounter.date " .
                                         ",form_encounter.reason " .
@@ -371,6 +378,25 @@ $oemr_ui = new OemrUI($arrOeUiSettings);
                                         }
 
                                         while ($result = sqlFetchArray($res)) {
+                                            $listedFormdir = is_string($result['formdir'] ?? null) ? $result['formdir'] : '';
+                                            if (str_starts_with($listedFormdir, 'LBF')) {
+                                                $lbfAco = QueryUtils::querySingleRow(
+                                                    "SELECT grp_aco_spec FROM layout_group_properties WHERE grp_form_id = ? AND grp_group_id = ''",
+                                                    [$listedFormdir]
+                                                );
+                                                $lbfAcoSpec = is_array($lbfAco) && is_string($lbfAco['grp_aco_spec'] ?? null) ? $lbfAco['grp_aco_spec'] : '';
+                                                if ($lbfAcoSpec !== '' && !AclMain::aclCheckAcoSpec($lbfAcoSpec)) {
+                                                    continue;
+                                                }
+                                            } elseif ($result["form_name"] != "New Patient Encounter" && !AclMain::aclCheckForm($listedFormdir)) {
+                                                continue;
+                                            }
+                                            $listedEncounter = $result['encounter'] ?? null;
+                                            $listedEncounterId = is_numeric($listedEncounter) ? (int) $listedEncounter : 0;
+                                            $listedPid = is_numeric($pid) ? (int) $pid : 0;
+                                            if (!$reportSensitivityGuard->mayOpen($listedPid, $listedEncounterId)) {
+                                                continue;
+                                            }
                                             if ($result["form_name"] == "New Patient Encounter") {
                                                 if ($isfirst == 0) {
                                                     foreach ($registry_form_name as $var) {
@@ -497,8 +523,19 @@ $oemr_ui = new OemrUI($arrOeUiSettings);
                                     "ORDER BY po.date_ordered DESC, po.procedure_order_id DESC",
                                     [$pid]
                                 );
+                                $procedureSensitivityGuard = new EncounterSensitivityGuard();
                                 while ($row = sqlFetchArray($res)) {
                                     $poid = $row['procedure_order_id'];
+                                    $orderEncounter = QueryUtils::fetchSingleValue(
+                                        'SELECT encounter_id FROM procedure_order WHERE procedure_order_id = ? AND patient_id = ?',
+                                        'encounter_id',
+                                        [$poid, $pid]
+                                    );
+                                    $orderEncounterId = is_numeric($orderEncounter) ? (int) $orderEncounter : 0;
+                                    $listedPid = is_numeric($pid) ? (int) $pid : 0;
+                                    if ($orderEncounterId > 0 && !$procedureSensitivityGuard->mayOpen($listedPid, $orderEncounterId)) {
+                                        continue;
+                                    }
                                     echo " <tr>\n";
                                     echo "  <td class='text text-center'>" .
                                     "<input type='checkbox' name='procedures[]' value='" . attr($poid) . "' />&nbsp;&nbsp;</td>\n";

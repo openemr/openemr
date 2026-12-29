@@ -33,6 +33,7 @@ use Mpdf\MpdfException;
 use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Database\QueryUtils;
+use OpenEMR\Common\Forms\EncounterSensitivityGuard;
 use OpenEMR\Common\Forms\FormReportRenderer;
 use OpenEMR\Common\Forms\PatientReportFormTitles;
 use OpenEMR\Common\Http\QueryString;
@@ -260,18 +261,48 @@ function getContent()
                             $rows = [];
                             if ($patientId > 0 && $form_id_arr !== []) {
                                 $rows = QueryUtils::fetchRecords(
-                                    'SELECT DISTINCT form_name, formdir FROM forms WHERE pid = ? AND deleted = 0 AND form_id IN ('
+                                    'SELECT DISTINCT form_name, formdir, encounter FROM forms WHERE pid = ? AND deleted = 0 AND form_id IN ('
                                     . implode(', ', array_fill(0, count($form_id_arr), '?'))
                                     . ') AND formdir IN ('
                                     . implode(', ', array_fill(0, count($form_dir_arr), '?'))
                                     . ')',
                                     array_merge([$patientId], $form_id_arr, $form_dir_arr)
                                 );
+                                $searchSensitivityGuard = new EncounterSensitivityGuard();
+                                $rows = array_values(array_filter(
+                                    $rows,
+                                    static function (array $row) use ($patientId, $searchSensitivityGuard): bool {
+                                        $directory = is_string($row['formdir'] ?? null) ? $row['formdir'] : '';
+                                        if (str_starts_with($directory, 'LBF')) {
+                                            $lbfAco = QueryUtils::fetchSingleValue(
+                                                "SELECT grp_aco_spec FROM layout_group_properties WHERE grp_form_id = ? AND grp_group_id = ''",
+                                                'grp_aco_spec',
+                                                [$directory]
+                                            );
+                                            if (is_string($lbfAco) && $lbfAco !== '' && !AclMain::aclCheckAcoSpec($lbfAco)) {
+                                                return false;
+                                            }
+                                        } elseif ($directory !== 'newpatient' && !AclMain::aclCheckForm($directory)) {
+                                            return false;
+                                        }
+                                        $encounter = $row['encounter'] ?? null;
+                                        $encounterId = is_numeric($encounter) ? (int) $encounter : 0;
+                                        return $encounterId > 0 && $searchSensitivityGuard->mayOpen($patientId, $encounterId);
+                                    }
+                                ));
                             }
                             echo "<select multiple size='4' class='form-control' id='forms_to_search' onchange='clear_last_visit();remove_mark_all();find_all();' >";
+                            $seenSearchForms = [];
                             foreach ($rows as $res_forms_ids) {
                                 $directory = is_string($res_forms_ids['formdir'] ?? null) ? $res_forms_ids['formdir'] : '';
                                 $storedName = is_string($res_forms_ids['form_name'] ?? null) ? $res_forms_ids['form_name'] : null;
+                                // The query also returns the encounter, so one form type
+                                // used in several encounters comes back once per encounter.
+                                $searchKey = $directory . "\0" . ($storedName ?? '');
+                                if (isset($seenSearchForms[$searchKey])) {
+                                    continue;
+                                }
+                                $seenSearchForms[$searchKey] = true;
                                 echo "<option value='" . attr($directory) . "' selected>" . text($formTitles->title($directory, $storedName)) . "</option>";
                             }
                             echo "</select>";
@@ -671,10 +702,15 @@ function getContent()
                                     continue;
                                 }
                                 $ownedOrder = QueryUtils::querySingleRow(
-                                    "SELECT 1 AS owned FROM `procedure_order` WHERE `procedure_order_id` = ? AND `patient_id` = ?",
+                                    "SELECT encounter_id FROM `procedure_order` WHERE `procedure_order_id` = ? AND `patient_id` = ?",
                                     [$orderId, $patientId]
                                 );
                                 if (!is_array($ownedOrder)) {
+                                    continue;
+                                }
+                                $orderEncounter = $ownedOrder['encounter_id'] ?? null;
+                                $orderEncounterId = is_numeric($orderEncounter) ? (int) $orderEncounter : 0;
+                                if ($orderEncounterId > 0 && !(new EncounterSensitivityGuard())->mayOpen($patientId, $orderEncounterId)) {
                                     continue;
                                 }
                                 if (!OEGlobalsBag::getInstance()->getBoolean('esign_report_show_only_signed')) {
@@ -721,6 +757,12 @@ function getContent()
                             [$rowid, $patientId]
                         );
                         if (!is_array($irow)) {
+                            continue;
+                        }
+                        // The Issues screen hides a type whose aco_spec the user lacks.
+                        // patients/med alone does not grant a type with its own permission.
+                        $issueType = is_string($irow['type'] ?? null) ? $irow['type'] : '';
+                        if (!AclMain::aclCheckIssue($issueType)) {
                             continue;
                         }
 
@@ -798,6 +840,27 @@ function getContent()
                                 [$form_id, $res[1], $form_encounter, $patientId]
                             );
                             if (!is_array($ownedForm)) {
+                                continue;
+                            }
+                            $formdir = $res[1];
+                            // view_form.php checks the registry ACL, except for LBF layouts,
+                            // which carry their own permission on the layout.
+                            if (str_starts_with($formdir, 'LBF')) {
+                                $lbfAco = QueryUtils::fetchSingleValue(
+                                    "SELECT grp_aco_spec FROM layout_group_properties WHERE grp_form_id = ? AND grp_group_id = ''",
+                                    'grp_aco_spec',
+                                    [$formdir]
+                                );
+                                if (is_string($lbfAco) && $lbfAco !== '' && !AclMain::aclCheckAcoSpec($lbfAco)) {
+                                    continue;
+                                }
+                            } elseif ($formdir !== 'newpatient' && !AclMain::aclCheckForm($formdir)) {
+                                continue;
+                            }
+                            // Check the encounter stored on the owned form. mayOpenForm()
+                            // treats form id 0 as a new form and would skip that encounter.
+                            $formEncounterId = ctype_digit($form_encounter) ? (int) $form_encounter : 0;
+                            if ($formEncounterId <= 0 || !(new EncounterSensitivityGuard())->mayOpen($patientId, $formEncounterId)) {
                                 continue;
                             }
                             $formres = getFormNameByFormdirAndFormid($res[1], $form_id);
