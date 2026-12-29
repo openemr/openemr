@@ -507,7 +507,8 @@ class EhiExporter
         if (!empty($this->session)) {
             $documentService->setSession($this->session);
         }
-        $exportedResult->downloadLink = $documentService->getDownloadLink($document->get_id());
+        // The zip is stored in a system folder, so its document belongs to no patient (foreign_id 0).
+        $exportedResult->downloadLink = $documentService->getDownloadLink($document->get_id(), 0);
         $jobTask->exportedResult = $exportedResult;
         $jobTask->document = $document;
         $jobTask->export_document_id = $document->get_id();
