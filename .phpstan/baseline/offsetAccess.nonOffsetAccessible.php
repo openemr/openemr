@@ -28209,37 +28209,37 @@ $ignoreErrors[] = [
 $ignoreErrors[] = [
     'message' => '#^Cannot access offset \'left_margin\' on mixed\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../src/Billing/BillingProcessor/Tasks/GeneratorHCFA_PDF.php',
+    'path' => __DIR__ . '/../../src/Billing/BillingProcessor/Tasks/GeneratorHcfaPdf.php',
 ];
 $ignoreErrors[] = [
     'message' => '#^Cannot access offset \'pageHeight\' on mixed\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../src/Billing/BillingProcessor/Tasks/GeneratorHCFA_PDF.php',
+    'path' => __DIR__ . '/../../src/Billing/BillingProcessor/Tasks/GeneratorHcfaPdf.php',
 ];
 $ignoreErrors[] = [
     'message' => '#^Cannot access offset \'topMargin\' on mixed\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../src/Billing/BillingProcessor/Tasks/GeneratorHCFA_PDF.php',
+    'path' => __DIR__ . '/../../src/Billing/BillingProcessor/Tasks/GeneratorHcfaPdf.php',
 ];
 $ignoreErrors[] = [
     'message' => '#^Cannot access offset \'top_margin\' on mixed\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../src/Billing/BillingProcessor/Tasks/GeneratorHCFA_PDF.php',
+    'path' => __DIR__ . '/../../src/Billing/BillingProcessor/Tasks/GeneratorHcfaPdf.php',
 ];
 $ignoreErrors[] = [
     'message' => '#^Cannot access offset \'pageHeight\' on mixed\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../src/Billing/BillingProcessor/Tasks/GeneratorHCFA_PDF_IMG.php',
+    'path' => __DIR__ . '/../../src/Billing/BillingProcessor/Tasks/GeneratorHcfaPdfImg.php',
 ];
 $ignoreErrors[] = [
     'message' => '#^Cannot access offset \'topMargin\' on mixed\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../src/Billing/BillingProcessor/Tasks/GeneratorHCFA_PDF_IMG.php',
+    'path' => __DIR__ . '/../../src/Billing/BillingProcessor/Tasks/GeneratorHcfaPdfImg.php',
 ];
 $ignoreErrors[] = [
     'message' => '#^Cannot access an offset on mixed\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../src/Billing/BillingProcessor/Tasks/GeneratorUB04Form_PDF.php',
+    'path' => __DIR__ . '/../../src/Billing/BillingProcessor/Tasks/GeneratorUB04FormPdf.php',
 ];
 $ignoreErrors[] = [
     'message' => '#^Cannot access an offset on mixed\\.$#',
@@ -30584,57 +30584,57 @@ $ignoreErrors[] = [
 $ignoreErrors[] = [
     'message' => '#^Cannot access offset \'authorize_uri\' on mixed\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../src/Common/Http/oeHttpRequest.php',
+    'path' => __DIR__ . '/../../src/Common/Http/OeHttpRequest.php',
 ];
 $ignoreErrors[] = [
     'message' => '#^Cannot access offset \'discovery_url\' on mixed\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../src/Common/Http/oeHttpRequest.php',
+    'path' => __DIR__ . '/../../src/Common/Http/OeHttpRequest.php',
 ];
 $ignoreErrors[] = [
     'message' => '#^Cannot access offset \'redirect_uri\' on mixed\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../src/Common/Http/oeHttpRequest.php',
+    'path' => __DIR__ . '/../../src/Common/Http/OeHttpRequest.php',
 ];
 $ignoreErrors[] = [
     'message' => '#^Cannot access offset \'token_uri\' on mixed\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../src/Common/Http/oeHttpRequest.php',
+    'path' => __DIR__ . '/../../src/Common/Http/OeHttpRequest.php',
 ];
 $ignoreErrors[] = [
     'message' => '#^Cannot access offset \'access_token\' on mixed\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../src/Common/Http/oeOAuth.php',
+    'path' => __DIR__ . '/../../src/Common/Http/OeOAuth.php',
 ];
 $ignoreErrors[] = [
     'message' => '#^Cannot access offset \'authorize_uri\' on mixed\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../src/Common/Http/oeOAuth.php',
+    'path' => __DIR__ . '/../../src/Common/Http/OeOAuth.php',
 ];
 $ignoreErrors[] = [
     'message' => '#^Cannot access offset \'client_id\' on mixed\\.$#',
     'count' => 2,
-    'path' => __DIR__ . '/../../src/Common/Http/oeOAuth.php',
+    'path' => __DIR__ . '/../../src/Common/Http/OeOAuth.php',
 ];
 $ignoreErrors[] = [
     'message' => '#^Cannot access offset \'code\' on mixed\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../src/Common/Http/oeOAuth.php',
+    'path' => __DIR__ . '/../../src/Common/Http/OeOAuth.php',
 ];
 $ignoreErrors[] = [
     'message' => '#^Cannot access offset \'redirect_uri\' on mixed\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../src/Common/Http/oeOAuth.php',
+    'path' => __DIR__ . '/../../src/Common/Http/OeOAuth.php',
 ];
 $ignoreErrors[] = [
     'message' => '#^Cannot access offset \'scope\' on mixed\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../src/Common/Http/oeOAuth.php',
+    'path' => __DIR__ . '/../../src/Common/Http/OeOAuth.php',
 ];
 $ignoreErrors[] = [
     'message' => '#^Cannot access offset \'state\' on mixed\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../src/Common/Http/oeOAuth.php',
+    'path' => __DIR__ . '/../../src/Common/Http/OeOAuth.php',
 ];
 $ignoreErrors[] = [
     'message' => '#^Cannot access offset \'cols\' on mixed\\.$#',

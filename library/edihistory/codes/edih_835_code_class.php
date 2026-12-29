@@ -25,7 +25,7 @@ use OpenEMR\Billing\BillingUtilities;
  *
  * @return object
  */
-class edih_835_codes
+class Edih835Codes
 {
     private $code835 = [];
 
@@ -196,7 +196,7 @@ class edih_835_codes
         // Remittance Advice Remark Codes
         $this->code835['RARC'] = BillingUtilities::REMITTANCE_ADVICE_REMARK_CODES;
     }
-    // edih_835_codes
+    // Edih835Codes
     public function get_835_code($elem, $code)
     {
         //

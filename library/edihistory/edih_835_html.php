@@ -17,7 +17,7 @@
  *
  * @param array{e: string, s: string, r?: string} $delimiters
  */
-function edih_835_clp_summary(array $trans_array, edih_271_codes $codes27x, edih_835_codes $codes835, array $delimiters, string $fname = ''): string
+function edih_835_clp_summary(array $trans_array, Edih271Codes $codes27x, Edih835Codes $codes835, array $delimiters, string $fname = ''): string
 {
     // NM1 CPL
     $str_html = "";
@@ -266,7 +266,7 @@ function edih_835_clp_summary(array $trans_array, edih_271_codes $codes27x, edih
  *
  * @param array{e: string, s: string, r?: string} $delimiters
  */
-function edih_835_transaction_html(array $trans_array, edih_271_codes $codes27x, edih_835_codes $codes835, array $delimiters, string $fname = ''): string
+function edih_835_transaction_html(array $trans_array, Edih271Codes $codes27x, Edih835Codes $codes835, array $delimiters, string $fname = ''): string
 {
     //
     $str_html = "";
@@ -802,7 +802,7 @@ function edih_835_transaction_html(array $trans_array, edih_271_codes $codes27x,
  *
  * @return string     HTML table
  */
-function edih_835_payment_html(array $segments, edih_271_codes $codes27x, edih_835_codes $codes835, array $delimiters, string $fname = ''): string
+function edih_835_payment_html(array $segments, Edih271Codes $codes27x, Edih835Codes $codes835, array $delimiters, string $fname = ''): string
 {
     //
     $str_html = '';
@@ -1491,8 +1491,8 @@ function edih_835_html($filename, $trace = '', $clm01 = '', $summary = false): s
 
     if ($de && $ds) {
         // note $dr, repetition separator, is not always available
-        $cd27x = new edih_271_codes($ds, $dr);
-        $cd835 = new edih_835_codes($ds, $dr);
+        $cd27x = new Edih271Codes($ds, $dr);
+        $cd835 = new Edih835Codes($ds, $dr);
     } else {
         csv_edihist_log("edih_835_html: Did not get delimiters");
         $html_str .= "<p>Did not get delimiters for " . text($fn) . "</p>" . PHP_EOL;

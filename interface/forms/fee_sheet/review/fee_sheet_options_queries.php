@@ -18,7 +18,7 @@ use OpenEMR\Common\Database\QueryUtils;
  * Object representing the code,description and price for a fee sheet option
  * (typically a procedure code).
  */
-class fee_sheet_option
+class FeeSheetOption
 {
     public function __construct(public $code, public $code_type, public $description, public $price, public $category)
     {
@@ -32,7 +32,7 @@ class fee_sheet_option
  * get a list of fee sheet options
  *
  * @param string $pricelevel which pricing level to retrieve
- * @return fee_sheet_option[] containing the options
+ * @return FeeSheetOption[] containing the options
  */
 function load_fee_sheet_options(string $pricelevel): array
 {
@@ -52,7 +52,7 @@ function load_fee_sheet_options(string $pricelevel): array
 
     $retval = [];
     foreach (QueryUtils::fetchRecords($sql, [$pricelevel]) as $res) {
-        $retval[] = new fee_sheet_option($res['code'], $res['code_type'], $res['code_text'], $res['pr_price'], $res['fs_category']);
+        $retval[] = new FeeSheetOption($res['code'], $res['code_type'], $res['code_text'], $res['pr_price'], $res['fs_category']);
     }
 
     return $retval;

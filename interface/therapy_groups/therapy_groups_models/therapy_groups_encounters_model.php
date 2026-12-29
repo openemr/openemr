@@ -14,7 +14,7 @@
  * @license https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
-class Therapy_Groups_Encounters
+class TherapyGroupsEncounters
 {
     const TABLE = 'form_groups_encounter';
 

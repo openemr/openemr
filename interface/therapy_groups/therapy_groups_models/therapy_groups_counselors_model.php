@@ -14,7 +14,7 @@
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
-class Therapy_Groups_Counselors
+class TherapyGroupsCounselors
 {
     const TABLE = 'therapy_groups_counselors';
 

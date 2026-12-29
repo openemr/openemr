@@ -1,0 +1,93 @@
+<?php
+
+/**
+ * Keeps renamed classes reachable by their old names.
+ *
+ * @package   OpenEMR
+ * @link      https://www.open-emr.org
+ * @author    Michael A. Smith <michael@opencoreemr.com>
+ * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+ */
+
+declare(strict_types=1);
+
+namespace OpenEMR\BC;
+
+/**
+ * An autoloader for class names that were renamed to PascalCase.
+ *
+ * It runs only when no other autoloader finds a class, so code that uses the
+ * new names never reaches it. A stub class under the old name would fail the
+ * same naming check, and eager class_alias() calls would load every renamed
+ * class on every request, so the aliases are made here on first use.
+ */
+final class LegacyClassNames
+{
+    /**
+     * New name => old name. Each old name is deprecated and will be removed.
+     */
+    private const RENAMED = [
+        'Edih271Codes' => 'edih_271_codes',
+        'Edih835Codes' => 'edih_835_codes',
+        'FeeSheetOption' => 'fee_sheet_option',
+        'GroupStatuses' => 'Group_Statuses',
+        'HandlerHL7v2' => 'Handler_HL7v2',
+        'LBFValidation' => 'LBF_Validation',
+        \OpenEMR\Billing\BillingProcessor\Tasks\GeneratorHcfaPdf::class => 'OpenEMR\Billing\BillingProcessor\Tasks\GeneratorHCFA_PDF',
+        \OpenEMR\Billing\BillingProcessor\Tasks\GeneratorHcfaPdfImg::class => 'OpenEMR\Billing\BillingProcessor\Tasks\GeneratorHCFA_PDF_IMG',
+        \OpenEMR\Billing\BillingProcessor\Tasks\GeneratorUB04FormPdf::class => 'OpenEMR\Billing\BillingProcessor\Tasks\GeneratorUB04Form_PDF',
+        \OpenEMR\Pdf\ConfigMpdf::class => 'OpenEMR\Pdf\Config_Mpdf',
+        'ParserHL7v2' => 'Parser_HL7v2',
+        'PDFLabel' => 'PDF_Label',
+        'TherapyGroups' => 'Therapy_Groups',
+        'TherapyGroupsCounselors' => 'Therapy_Groups_Counselors',
+        'TherapyGroupsEncounters' => 'Therapy_Groups_Encounters',
+        'TherapyGroupsEvents' => 'Therapy_Groups_Events',
+        'TherapyGroupsParticipants' => 'Therapy_groups_participants',
+        'XmlToArrayParserHtmlFix' => 'xmltoarray_parser_htmlfix',
+    ];
+
+    /**
+     * Names that changed only in case. PHP ignores case in class names, but
+     * the classmap and PSR-4 lookups do not, so the old spelling needs help
+     * to load. Once loaded, it resolves to the same class, so it stays valid.
+     */
+    private const RECASED = [
+        'EFPDF',
+        'ERxGlobals',
+        'ERxSOAP',
+        'ERxStore',
+        \OpenEMR\Common\Http\OeHttp::class,
+        \OpenEMR\Common\Http\OeHttpRequest::class,
+        \OpenEMR\Common\Http\OeHttpResponse::class,
+        \OpenEMR\Common\Http\OeOAuth::class,
+    ];
+
+    public static function register(): void
+    {
+        spl_autoload_register(self::load(...));
+    }
+
+    public static function load(string $class): void
+    {
+        foreach (self::RECASED as $new) {
+            if (strcasecmp($class, $new) === 0) {
+                class_exists($new);
+                return;
+            }
+        }
+        foreach (self::RENAMED as $new => $old) {
+            if (strcasecmp($class, $old) !== 0) {
+                continue;
+            }
+            if (!class_exists($new)) {
+                return;
+            }
+            class_alias($new, $class);
+            // Emit last: in error mode it throws, and the alias must already exist.
+            Deprecation::emit('Class ' . $old . ' is renamed to ' . $new . '.');
+            return;
+        }
+    }
+}

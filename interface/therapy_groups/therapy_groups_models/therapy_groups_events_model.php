@@ -16,7 +16,7 @@
 
 use OpenEMR\Core\OEGlobalsBag;
 
-class Therapy_Groups_Events
+class TherapyGroupsEvents
 {
     const TABLE = 'openemr_postcalendar_events';
 

@@ -17,7 +17,7 @@ namespace OpenEMR\Pdf;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Services\Storage\CacheDirectory;
 
-class Config_Mpdf
+class ConfigMpdf
 {
     /**
      * @return array<string, mixed>

@@ -8,7 +8,7 @@
  * @link      https://www.open-emr.org
  */
 
-class LBF_Validation
+class LBFValidation
 {
     /* If another library is used the key names can be modified here */
     const VJS_KEY_REQUIRED = 'presence';

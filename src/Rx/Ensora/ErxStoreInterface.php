@@ -3,7 +3,7 @@
 /**
  * The Ensora eRx queries and updates the launch page runs.
  *
- * interface/eRxStore.php implements this, so code in src/ never names a
+ * interface/ERxStore.php implements this, so code in src/ never names a
  * class that only interface/ pages load. Single-row lookups return no
  * columns when nothing matches.
  *

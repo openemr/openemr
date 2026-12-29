@@ -23,7 +23,7 @@ use OpenEMR\Common\Forms\FormReportRenderer;
 use OpenEMR\Common\Lists\IssueTypeRegistry;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\OEGlobalsBag;
-use OpenEMR\Pdf\Config_Mpdf;
+use OpenEMR\Pdf\ConfigMpdf;
 use OpenEMR\Services\EmployerService;
 
 // Will start the (patient) portal OpenEMR session/cookie.
@@ -64,7 +64,7 @@ $globalsBag->set('PATIENT_REPORT_ACTIVE', true);
 $PDF_OUTPUT = empty($_POST['pdf']) ? 0 : intval($_POST['pdf']);
 
 if ($PDF_OUTPUT) {
-    $config_mpdf = Config_Mpdf::getConfigMpdf();
+    $config_mpdf = ConfigMpdf::getConfigMpdf();
     $pdf = new mPDF($config_mpdf);
     if ($session->get('language_direction') == 'rtl') {
         $pdf->SetDirectionality('rtl');

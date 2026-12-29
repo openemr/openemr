@@ -11,7 +11,7 @@
     // $Id$
     // $Author$
 
-class Handler_HL7v2
+class HandlerHL7v2
 {
     public $parser;
 

@@ -1,7 +1,7 @@
 <?php
 
 /**
- * Isolated tests for PDF_Label on the setasign/fpdf package.
+ * Isolated tests for PDFLabel on the setasign/fpdf package.
  *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
@@ -20,7 +20,7 @@ final class PdfLabelTest extends TestCase
 {
     public function testDisablesPrintScalingInTheCatalog(): void
     {
-        $pdf = new \PDF_Label('5160');
+        $pdf = new \PDFLabel('5160');
         $pdf->AddPage();
         $pdf->Add_Label('Jane Doe' . PHP_EOL . '123 Main St');
 
@@ -36,12 +36,12 @@ final class PdfLabelTest extends TestCase
         $this->expectException(\Exception::class);
         $this->expectExceptionMessage('FPDF error: Unknown label format: ' . var_export('nope', true));
 
-        new \PDF_Label('nope');
+        new \PDFLabel('nope');
     }
 
     public function testRejectsAnUnsupportedFontSize(): void
     {
-        $pdf = new \PDF_Label('5160');
+        $pdf = new \PDFLabel('5160');
 
         $this->expectException(\Exception::class);
         $this->expectExceptionMessage('FPDF error: Invalid font size: 99');

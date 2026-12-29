@@ -1,7 +1,7 @@
 <?php
 
 /**
- * Parser_HL7v2 Class.
+ * ParserHL7v2 Class.
  *
  * @package OpenEMR
  * @link    https://www.open-emr.org
@@ -13,7 +13,7 @@
 use Aranyasen\HL7\Message;
 use Aranyasen\HL7\Segment;
 
-class Parser_HL7v2
+class ParserHL7v2
 {
     /**
      * @var Message

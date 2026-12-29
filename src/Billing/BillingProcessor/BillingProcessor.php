@@ -201,16 +201,16 @@ class BillingProcessor
         } elseif (isset($post['bn_hcfa_txt_file'])) {
             $processing_task = new Tasks\GeneratorHCFA($this->extractAction());
         } elseif (isset($post['bn_process_hcfa'])) {
-            $processing_task = new Tasks\GeneratorHCFA_PDF($this->extractAction());
+            $processing_task = new Tasks\GeneratorHcfaPdf($this->extractAction());
         } elseif (isset($post['bn_process_hcfa_form'])) {
-            $processing_task = new Tasks\GeneratorHCFA_PDF_IMG($this->extractAction());
+            $processing_task = new Tasks\GeneratorHcfaPdfImg($this->extractAction());
         } elseif (isset($post['bn_ub04_x12'])) {
             SessionUtil::setSession('bn_x12', true);
             $processing_task = new Tasks\GeneratorUB04X12($this->extractAction());
         } elseif (isset($post['bn_process_ub04'])) {
             $processing_task = new Tasks\GeneratorUB04NoForm($this->extractAction());
         } elseif (isset($post['bn_process_ub04_form'])) {
-            $processing_task = new Tasks\GeneratorUB04Form_PDF($this->extractAction());
+            $processing_task = new Tasks\GeneratorUB04FormPdf($this->extractAction());
         } elseif (isset($post['bn_external'])) {
             $processing_task = new Tasks\GeneratorExternal($this->extractAction());
         }

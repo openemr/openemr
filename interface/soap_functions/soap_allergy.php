@@ -27,10 +27,10 @@ require_once(OEGlobalsBag::getInstance()->getProjectDir() . '/interface/eRx_xml.
 set_time_limit(0);
 
 $session = SessionWrapperFactory::getInstance()->getActiveSession();
-$eRxSOAP = new eRxSOAP();
+$eRxSOAP = new ERxSOAP();
 $GLOBALS_REF = $GLOBALS;
-$eRxSOAP->setGlobals(new eRxGlobals($GLOBALS_REF))
-    ->setStore(new eRxStore())
+$eRxSOAP->setGlobals(new ERxGlobals($GLOBALS_REF))
+    ->setStore(new ERxStore())
     ->setAuthUserId($session->get('authUserID'));
 
 if (array_key_exists('patient', $_REQUEST)) {
@@ -42,8 +42,8 @@ if (array_key_exists('patient', $_REQUEST)) {
 if (
     (array_key_exists('refresh', $_REQUEST)
         && $_REQUEST['refresh'] == 'true')
-    || $eRxSOAP->elapsedTTL(eRxSOAP::ACTION_ALLERGIES)
-    || $eRxSOAP->checkPatientImportStatus(eRxSOAP::FLAG_ALLERGY_PRESS)
+    || $eRxSOAP->elapsedTTL(ERxSOAP::ACTION_ALLERGIES)
+    || $eRxSOAP->checkPatientImportStatus(ERxSOAP::FLAG_ALLERGY_PRESS)
 ) {
     $eRxSOAP->insertUpdateAllergies();
 
@@ -51,8 +51,8 @@ if (
         ? xl('Allergy import successfully completed')
         : xl('Nothing to import for Allergy');
 
-    $eRxSOAP->updatePatientImportStatus(eRxSOAP::FLAG_ALLERGY_IMPORT)
-        ->updateTTL(eRxSOAP::ACTION_ALLERGIES);
+    $eRxSOAP->updatePatientImportStatus(ERxSOAP::FLAG_ALLERGY_IMPORT)
+        ->updateTTL(ERxSOAP::ACTION_ALLERGIES);
 } else {
     $message = xl('Import deferred for time-to-live');
 }

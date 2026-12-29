@@ -255,7 +255,7 @@ $oemr_ui = new OemrUI($arrOeUiSettings);
             $condition_str = '';
 
             /* Get the constraint from the DB-> LBF forms accordinf the form_id */
-            $constraints = LBF_Validation::generate_validate_constraints("HIS");
+            $constraints = LBFValidation::generate_validate_constraints("HIS");
             ?>
             <script> var constraints = <?php echo $constraints;?>; </script>
 

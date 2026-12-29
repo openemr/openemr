@@ -1,7 +1,7 @@
 <?php
 
 /**
- * Isolated tests for oeHttpResponse wrapper
+ * Isolated tests for OeHttpResponse wrapper
  *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
@@ -12,10 +12,10 @@
 
 namespace OpenEMR\Tests\Isolated\Common\Http;
 
-use OpenEMR\Common\Http\oeHttpResponse;
+use OpenEMR\Common\Http\OeHttpResponse;
 use PHPUnit\Framework\TestCase;
 
-final class oeHttpResponseTest extends TestCase
+final class OeHttpResponseTest extends TestCase
 {
     /**
      * Build a mock PSR-7-like response object for testing
@@ -32,7 +32,7 @@ final class oeHttpResponseTest extends TestCase
 
     public function testBodyReturnsStringBody(): void
     {
-        $response = new oeHttpResponse($this->makeMockResponse('Hello World'));
+        $response = new OeHttpResponse($this->makeMockResponse('Hello World'));
 
         $this->assertSame('Hello World', $response->body());
     }
@@ -40,7 +40,7 @@ final class oeHttpResponseTest extends TestCase
     public function testJsonDecodesAsArrayByDefault(): void
     {
         $json = (string) json_encode(['key' => 'value', 'num' => 42]);
-        $response = new oeHttpResponse($this->makeMockResponse($json));
+        $response = new OeHttpResponse($this->makeMockResponse($json));
 
         $result = $response->json();
         $this->assertIsArray($result);
@@ -51,7 +51,7 @@ final class oeHttpResponseTest extends TestCase
     public function testJsonDecodesAsObjectWhenFalse(): void
     {
         $json = (string) json_encode(['key' => 'value']);
-        $response = new oeHttpResponse($this->makeMockResponse($json));
+        $response = new OeHttpResponse($this->makeMockResponse($json));
 
         $result = $response->json(false);
         $this->assertInstanceOf(\stdClass::class, $result);
@@ -63,7 +63,7 @@ final class oeHttpResponseTest extends TestCase
         $mock = $this->makeMockResponse('', 200, [
             'Content-Type' => ['application/json'],
         ]);
-        $response = new oeHttpResponse($mock);
+        $response = new OeHttpResponse($mock);
 
         $this->assertSame(['application/json'], $response->header('Content-Type'));
         $this->assertSame([], $response->header('X-Missing'));
@@ -75,14 +75,14 @@ final class oeHttpResponseTest extends TestCase
             'Content-Type' => ['text/html'],
             'X-Custom' => ['foo'],
         ];
-        $response = new oeHttpResponse($this->makeMockResponse('', 200, $allHeaders));
+        $response = new OeHttpResponse($this->makeMockResponse('', 200, $allHeaders));
 
         $this->assertSame($allHeaders, $response->headers());
     }
 
     public function testStatusReturnsStatusCode(): void
     {
-        $response = new oeHttpResponse($this->makeMockResponse('', 404));
+        $response = new OeHttpResponse($this->makeMockResponse('', 404));
 
         $this->assertSame(404, $response->status());
     }
@@ -90,7 +90,7 @@ final class oeHttpResponseTest extends TestCase
     public function testCallProxiesUnknownMethods(): void
     {
         $mock = $this->makeMockResponse();
-        $response = new oeHttpResponse($mock);
+        $response = new OeHttpResponse($mock);
 
         // Test __call directly since PHPStan can't resolve dynamic method dispatch
         $this->assertSame('custom:test', $response->__call('customMethod', ['test']));

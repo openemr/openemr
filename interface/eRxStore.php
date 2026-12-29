@@ -1,7 +1,7 @@
 <?php
 
 /**
- * interface/eRxStore.php Functions for interacting with Ensora eRx database.
+ * interface/ERxStore.php Functions for interacting with Ensora eRx database.
  *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
@@ -19,7 +19,7 @@ use OpenEMR\Rx\Ensora\ErxStoreInterface;
 use OpenEMR\Rx\Ensora\SentAllergy;
 use OpenEMR\Rx\Ensora\SentMedication;
 
-class eRxStore implements ErxStoreInterface
+class ERxStore implements ErxStoreInterface
 {
     public function __construct(private readonly ErxIssueStore $issues = new ErxIssueStore())
     {

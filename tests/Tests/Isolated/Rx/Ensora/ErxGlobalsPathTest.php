@@ -1,9 +1,9 @@
 <?php
 
 /**
- * Isolated tests for the Ensora address eRxGlobals hands out.
+ * Isolated tests for the Ensora address ERxGlobals hands out.
  *
- * interface/eRxGlobals.php declares nothing but the class, so it can be
+ * interface/ERxGlobals.php declares nothing but the class, so it can be
  * required on its own and given a plain configuration array.
  *
  * @package   OpenEMR
@@ -17,7 +17,7 @@ declare(strict_types=1);
 
 namespace OpenEMR\Tests\Isolated\Rx\Ensora;
 
-use eRxGlobals;
+use ERxGlobals;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use UnexpectedValueException;
@@ -49,7 +49,7 @@ final class ErxGlobalsPathTest extends TestCase
     {
         $configuration = ['erx_newcrop_path' => $configured];
 
-        $this->assertSame($expected, (new eRxGlobals($configuration))->getPath());
+        $this->assertSame($expected, (new ERxGlobals($configuration))->getPath());
     }
 
     /**
@@ -75,7 +75,7 @@ final class ErxGlobalsPathTest extends TestCase
     #[DataProvider('refusedProvider')]
     public function testGetPathRefusesAnythingElse(array $configuration): void
     {
-        $globals = new eRxGlobals($configuration);
+        $globals = new ERxGlobals($configuration);
 
         $this->expectException(UnexpectedValueException::class);
 

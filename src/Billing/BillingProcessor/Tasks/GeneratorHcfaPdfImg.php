@@ -4,7 +4,7 @@
  * This class represents the task that compiles claims into a HCFA 1500
  * PDF over the image of the actual CMS HCFA 1500 form.
  *
- * This generator will be run in favor of the Tasks\GeneratorHCFA_PDF
+ * This generator will be run in favor of the Tasks\GeneratorHcfaPdf
  * if the setting in Globals > Billing is set for "Prints the CMS 1500 on the Preprinted form"
  *
  * @package   OpenEMR
@@ -27,7 +27,7 @@ use OpenEMR\Billing\BillingProcessor\LoggerInterface;
 use OpenEMR\Billing\Hcfa1500;
 use OpenEMR\Core\OEGlobalsBag;
 
-class GeneratorHCFA_PDF_IMG extends GeneratorHCFA_PDF implements
+class GeneratorHcfaPdfImg extends GeneratorHcfaPdf implements
     GeneratorInterface,
     GeneratorCanValidateInterface,
     LoggerInterface
