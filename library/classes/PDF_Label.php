@@ -1,7 +1,7 @@
 <?php
 
 ////////////////////////////////////////////////////////////////////////////////////////////////
-// PdfLabel
+// PDF_Label
 //
 // Class to print labels in Avery or custom formats
 //
@@ -40,9 +40,6 @@
  * @copyright 2003 Laurent PASSEBECQ
  * @license http://www.fpdf.org/en/FAQ.php FPDF License
  */
-
-// An autoloader built before EFpdf moved to its own file maps it here.
-require_once __DIR__ . '/eFPDF.php';
 
 class PdfLabel extends FPDF
 {

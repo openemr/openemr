@@ -7237,6 +7237,31 @@ $ignoreErrors[] = [
     'path' => __DIR__ . '/../../library/classes/QRDAXml.class.php',
 ];
 $ignoreErrors[] = [
+    'message' => '#^Binary operation "\\*" between \\(float\\|int\\) and mixed results in an error\\.$#',
+    'count' => 1,
+    'path' => __DIR__ . '/../../library/classes/RotatedTextPdf.php',
+];
+$ignoreErrors[] = [
+    'message' => '#^Binary operation "\\*" between mixed and mixed results in an error\\.$#',
+    'count' => 1,
+    'path' => __DIR__ . '/../../library/classes/RotatedTextPdf.php',
+];
+$ignoreErrors[] = [
+    'message' => '#^Binary operation "\\+" between 90 and mixed results in an error\\.$#',
+    'count' => 1,
+    'path' => __DIR__ . '/../../library/classes/RotatedTextPdf.php',
+];
+$ignoreErrors[] = [
+    'message' => '#^Binary operation "\\-" between mixed and mixed results in an error\\.$#',
+    'count' => 1,
+    'path' => __DIR__ . '/../../library/classes/RotatedTextPdf.php',
+];
+$ignoreErrors[] = [
+    'message' => '#^Binary operation "\\." between \'q \' and mixed results in an error\\.$#',
+    'count' => 1,
+    'path' => __DIR__ . '/../../library/classes/RotatedTextPdf.php',
+];
+$ignoreErrors[] = [
     'message' => '#^Binary operation "\\+" between mixed and 1 results in an error\\.$#',
     'count' => 4,
     'path' => __DIR__ . '/../../library/classes/Tree.class.php',
@@ -7310,31 +7335,6 @@ $ignoreErrors[] = [
     'message' => '#^Binary operation "\\." between non\\-falsy\\-string and mixed results in an error\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/class.Parser_HL7v2.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^Binary operation "\\*" between \\(float\\|int\\) and mixed results in an error\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../library/classes/eFPDF.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^Binary operation "\\*" between mixed and mixed results in an error\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../library/classes/eFPDF.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^Binary operation "\\+" between 90 and mixed results in an error\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../library/classes/eFPDF.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^Binary operation "\\-" between mixed and mixed results in an error\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../library/classes/eFPDF.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^Binary operation "\\." between \'q \' and mixed results in an error\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../library/classes/eFPDF.php',
 ];
 $ignoreErrors[] = [
     'message' => '#^Binary operation "\\." between mixed and \'\\.html\\.twig\' results in an error\\.$#',

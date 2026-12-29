@@ -13942,6 +13942,31 @@ $ignoreErrors[] = [
     'path' => __DIR__ . '/../../library/classes/QRDAXml.class.php',
 ];
 $ignoreErrors[] = [
+    'message' => '#^Method RotatedTextPdf\\:\\:TextWithRotation\\(\\) has parameter \\$font_angle with no type specified\\.$#',
+    'count' => 1,
+    'path' => __DIR__ . '/../../library/classes/RotatedTextPdf.php',
+];
+$ignoreErrors[] = [
+    'message' => '#^Method RotatedTextPdf\\:\\:TextWithRotation\\(\\) has parameter \\$txt with no type specified\\.$#',
+    'count' => 1,
+    'path' => __DIR__ . '/../../library/classes/RotatedTextPdf.php',
+];
+$ignoreErrors[] = [
+    'message' => '#^Method RotatedTextPdf\\:\\:TextWithRotation\\(\\) has parameter \\$txt_angle with no type specified\\.$#',
+    'count' => 1,
+    'path' => __DIR__ . '/../../library/classes/RotatedTextPdf.php',
+];
+$ignoreErrors[] = [
+    'message' => '#^Method RotatedTextPdf\\:\\:TextWithRotation\\(\\) has parameter \\$x with no type specified\\.$#',
+    'count' => 1,
+    'path' => __DIR__ . '/../../library/classes/RotatedTextPdf.php',
+];
+$ignoreErrors[] = [
+    'message' => '#^Method RotatedTextPdf\\:\\:TextWithRotation\\(\\) has parameter \\$y with no type specified\\.$#',
+    'count' => 1,
+    'path' => __DIR__ . '/../../library/classes/RotatedTextPdf.php',
+];
+$ignoreErrors[] = [
     'message' => '#^Method Totp\\:\\:validateCodeAndGetSlice\\(\\) has parameter \\$totp with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/Totp.class.php',
@@ -14275,31 +14300,6 @@ $ignoreErrors[] = [
     'message' => '#^Method HandlerHl7V2\\:\\:stripToNumeric\\(\\) has parameter \\$string with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/class.Handler_HL7v2.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^Method EFpdf\\:\\:TextWithRotation\\(\\) has parameter \\$font_angle with no type specified\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../library/classes/eFPDF.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^Method EFpdf\\:\\:TextWithRotation\\(\\) has parameter \\$txt with no type specified\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../library/classes/eFPDF.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^Method EFpdf\\:\\:TextWithRotation\\(\\) has parameter \\$txt_angle with no type specified\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../library/classes/eFPDF.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^Method EFpdf\\:\\:TextWithRotation\\(\\) has parameter \\$x with no type specified\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../library/classes/eFPDF.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^Method EFpdf\\:\\:TextWithRotation\\(\\) has parameter \\$y with no type specified\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../library/classes/eFPDF.php',
 ];
 $ignoreErrors[] = [
     'message' => '#^Method MyMailer\\:\\:__construct\\(\\) has parameter \\$throwExceptions with no type specified\\.$#',

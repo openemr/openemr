@@ -11,7 +11,7 @@
 
 declare(strict_types=1);
 
-class EFpdf extends FPDF
+class RotatedTextPdf extends FPDF
 {
     public function TextWithRotation($x, $y, $txt, $txt_angle, $font_angle = 0)
     {

@@ -40,6 +40,7 @@ final class LegacyClassNames
         \OpenEMR\Pdf\ConfigMpdf::class => 'OpenEMR\Pdf\Config_Mpdf',
         'ParserHl7V2' => 'Parser_HL7v2',
         'PdfLabel' => 'PDF_Label',
+        'RotatedTextPdf' => 'eFPDF',
         'TherapyGroups' => 'Therapy_Groups',
         'TherapyGroupsCounselors' => 'Therapy_Groups_Counselors',
         'TherapyGroupsEncounters' => 'Therapy_Groups_Encounters',
@@ -54,7 +55,6 @@ final class LegacyClassNames
      * to load. Once loaded, it resolves to the same class, so it stays valid.
      */
     private const RECASED = [
-        'EFpdf',
         'ERxGlobals',
         'ERxSoap',
         'ERxStore',
