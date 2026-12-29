@@ -59,7 +59,7 @@ class RefreshTokenRepository implements RefreshTokenRepositoryInterface
         $sql .= " `expiry` = ?, `client_id` = ? ";
         $binds = [$user_id, $unique_id, $exp_date, $client_id];
         ClientTokenVersionGuard::runUnlessRevoked($client, static function () use ($sql, $binds, $user_id): void {
-            UserTokenVersionGuard::runUnlessRevoked($user_id, static function () use ($sql, $binds): void {
+            UserTokenVersionGuard::runUnlessRevoked(is_string($user_id) ? $user_id : (string) $user_id, static function () use ($sql, $binds): void {
                 QueryUtils::sqlStatementThrowException($sql, $binds, true);
             });
         });

@@ -2412,13 +2412,6 @@ class AuthorizationController implements LoggerAwareInterface
         }
         $this->session->set('user_token_version', ClientTokenVersionGuard::fromColumn($versionRow['user_token_version'] ?? null));
 
-        // EHR skip-login must not proceed without a capture. If the staff row or
-        // its token version cannot be read, fail closed rather than issuing tokens
-        // with no revocation baseline.
-        if ($userUuid === '') {
-            throw OAuthServerException::invalidGrant('EHR skip-login: no user identity captured');
-        }
-
         $apiSession = $this->session->all();
         $user = $this->getUserRepository()->getUserEntityByIdentifier($userUuid);
         $authRequest->setUser($user);

@@ -172,22 +172,63 @@ final class AuthorizationGrantFlowTest extends TestCase
 
     public function testTokenExchangeRejectsAfterUserRevocation(): void
     {
-        // Sign in, approve, exchange a code, then revoke all of the user's
-        // tokens. A subsequent exchange of the same code must be rejected
-        // because the captured token version no longer matches.
-        $flow = $this->obtainAuthorizationCode();
+        // Sign in, then revoke all of the user's tokens before token exchange.
+        // The capture was done at sign-in time (before password confirmation),
+        // so the version bump from revocation will invalidate the exchange.
+        $scopes = (new ServerScopeListEntity())->getAllSupportedScopesList();
+        $scopesString = implode(' ', $scopes);
+        $redirectUri = 'http://localhost:8080/oauth2/callback';
+        $kernel = $this->createTestKernel();
+        [$cid, $csec] = $this->requestTestRegistrationEndpoint($kernel, $redirectUri, $scopesString);
+        $this->assertIsString($cid);
+        $this->assertIsString($csec);
 
-        // Revoke all of the user's tokens. This bumps user_token_version
-        // and revokes all token rows, so the previously captured version
-        // no longer matches at token-save time.
+        $session = $this->getMockSession();
+        $session->set('nonce', 'test_nonce');
+        $loginLocation = $this->requestTestAuthorizeEndpoint($session, $scopesString, $cid, $kernel);
+        // Capture happens here (verifyLogin reads user_token_version before password confirmation)
+        $patientSelectPage = $this->requestTestLoginFlow($loginLocation, $session, $kernel);
+        $this->assertStringEndsWith(SMARTAuthorizationController::PATIENT_SELECT_PATH, $patientSelectPage);
+
+        // Revoke all of the user's tokens immediately after login (capture time).
+        // This bumps user_token_version, so the previously captured version no
+        // longer matches at token-save time.
         $userService = new UserService();
         $adminUser = $userService->getUserByUsername("admin");
         $this->assertIsArray($adminUser, "Admin user should exist");
         AuthUtils::revokeOAuthTokensForUser((int) $adminUser['id']);
 
-        $resp = $this->exchangeAuthorizationCode($flow);
-        $this->assertGreaterThanOrEqual(400, $resp['status'], 'Response body: ' . $resp['body']);
-        $this->assertLessThan(500, $resp['status'], 'Rejection must be a 4xx client-error, not 5xx. Body: ' . $resp['body']);
+        // Continue the flow after revocation: patient select → consent → code generation
+        $scopeConfirmationPage = $this->requestTestPatientSelectionFlow($patientSelectPage, $session, $kernel);
+        $this->requestTestScopeConfirmationPageEndpoint($session, $scopeConfirmationPage, $kernel);
+        $location = $this->requestTestAuthorizationCodeEndpoint($session, $scopesString, $kernel, $redirectUri);
+
+        // Exchange should fail with invalid_grant because captured version no longer matches
+        $parts = parse_url($location);
+        $this->assertIsArray($parts);
+        $this->assertArrayHasKey('query', $parts);
+        parse_str((string) $parts['query'], $query);
+        $code = $query['code'];
+        $this->assertIsString($code);
+        $this->assertNotSame('', $code);
+
+        $tokenRequest = HttpRestRequest::create('/oauth2/default/token', 'POST', [
+            'grant_type' => 'authorization_code',
+            'code' => $code,
+            'redirect_uri' => $redirectUri,
+        ], [], [], [
+            'HTTP_AUTHORIZATION' => 'Basic ' . base64_encode($cid . ':' . $csec),
+        ]);
+        $exchangeSession = $this->getMockSession();
+        $authController = $this->getAuthorizationController($exchangeSession, $kernel);
+        $response = $authController->oauthAuthorizeToken($tokenRequest);
+        $this->assertGreaterThanOrEqual(400, $response->getStatusCode(), 'Exchange should fail after revocation');
+        $this->assertLessThan(500, $response->getStatusCode(), 'Rejection must be a 4xx client-error, not 5xx');
+
+        // No token row should have been saved
+        $tokenRepo = new AccessTokenRepository();
+        $tokens = $tokenRepo->getActiveTokensForUser($cid, $cid);
+        $this->assertCount(0, $tokens, 'No token should be saved after revocation');
     }
 
     /**

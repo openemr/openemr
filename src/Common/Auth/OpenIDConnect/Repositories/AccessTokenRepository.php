@@ -86,7 +86,7 @@ class AccessTokenRepository implements AccessTokenRepositoryInterface
         $sql .= " `expiry` = ?, `client_id` = ?, `scope` = ?, `context` = ? ";
         $binds = [$user_id, $unique_id, $exp_date, $client_id, $scope, $encodedContext];
         ClientTokenVersionGuard::runUnlessRevoked($client, static function () use ($sql, $binds, $user_id): void {
-            UserTokenVersionGuard::runUnlessRevoked($user_id, static function () use ($sql, $binds): void {
+            UserTokenVersionGuard::runUnlessRevoked(is_string($user_id) ? $user_id : (string) $user_id, static function () use ($sql, $binds): void {
                 QueryUtils::sqlStatementThrowException($sql, $binds, true);
             });
         });

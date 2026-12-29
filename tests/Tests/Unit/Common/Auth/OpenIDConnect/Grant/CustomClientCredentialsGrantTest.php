@@ -34,6 +34,7 @@ use OpenEMR\Common\Auth\OpenIDConnect\Entities\ClientEntity;
 use OpenEMR\Common\Auth\OpenIDConnect\Grant\CustomClientCredentialsGrant;
 use OpenEMR\Common\Auth\OpenIDConnect\Repositories\AccessTokenRepository;
 use OpenEMR\Common\Auth\OpenIDConnect\Repositories\JWTRepository;
+use OpenEMR\Common\Auth\OpenIDConnect\Repositories\UserTokenVersionGuard;
 use OpenEMR\Common\Http\SsrfSafeUrlValidator;
 use OpenEMR\Services\JWTClientAuthenticationService;
 use OpenEMR\Services\UserService;
@@ -61,6 +62,9 @@ final class CustomClientCredentialsGrantTest extends TestCase
      */
     public function testValidResponseForClientWithRegisteredJwks(): void
     {
+        $this->mockStatic(UserTokenVersionGuard::class)
+            ->method('capture')
+            ->willReturn(null);
 
         $clientEntity = $this->getClientEntityForTest();
         $jwt = $this->createJWTForKeys(self::TEST_CLIENT_ID, self::AUDIENCE);
@@ -103,6 +107,10 @@ final class CustomClientCredentialsGrantTest extends TestCase
      */
     public function testValidResponseForClientWithJwksUri(): void
     {
+        $this->mockStatic(UserTokenVersionGuard::class)
+            ->method('capture')
+            ->willReturn(null);
+
         $clientEntity = $this->getClientEntityForTest();
         $jwt = $this->createJWTForKeys(self::TEST_CLIENT_ID, self::AUDIENCE);
 
@@ -174,6 +182,10 @@ final class CustomClientCredentialsGrantTest extends TestCase
      */
     public function testInvalidResponseForClientWithJwksUri(): void
     {
+        $this->mockStatic(UserTokenVersionGuard::class)
+            ->method('capture')
+            ->willReturn(null);
+
         $clientEntity = $this->getClientEntityForTest();
         $jwt = $this->createJWTForKeys('not_an_issuer', self::AUDIENCE);
         $clientEntity->setJwks($this->loadJSONFile("jwk-public-valid.json"));
