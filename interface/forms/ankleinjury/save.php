@@ -15,6 +15,8 @@
 require_once(__DIR__ . "/../../globals.php");
 
 use OpenEMR\Common\Csrf\CsrfUtils;
+use OpenEMR\Common\Forms\EncounterFormAccess;
+use OpenEMR\Common\Http\CurrentRequest;
 use OpenEMR\Common\Session\EncounterSessionUtil;
 use OpenEMR\Common\Session\PatientSessionUtil;
 use OpenEMR\Common\Session\SessionWrapperFactory;
@@ -31,10 +33,14 @@ $session = SessionWrapperFactory::getInstance()->getActiveSession();
 
 CsrfUtils::checkCsrfInput(INPUT_POST, dieOnFail: true);
 
+$formId = EncounterFormAccess::requestId(CurrentRequest::get()->query, 'id');
+EncounterFormAccess::assertFormBelongsToSessionPatient($formId, 'ankleinjury');
+
 if ($_GET["mode"] == "new") {
-    $newid = formSubmit("form_ankleinjury", $_POST, $_GET["id"], $userauthorized);
+    $newid = formSubmit('form_ankleinjury', CurrentRequest::get()->request->all(), $formId, $userauthorized);
     (new FormService())->addForm($encounter, "Ankle Evaluation Form", $newid, "ankleinjury", $pid, $userauthorized);
 } elseif ($_GET["mode"] == "update") {
+    EncounterFormAccess::requirePositiveFormId($formId, 'ankleinjury');
     sqlStatement(
         "update form_ankleinjury set pid = ?,
             groupname = ?,
@@ -81,7 +87,7 @@ if ($_GET["mode"] == "new") {
             $_POST["ankle_diagnosis4"],
             $_POST["ankle_plan"],
             $_POST["ankle_additional_diagnisis"],
-            $_GET["id"]
+            $formId
         ]
     );
 }
