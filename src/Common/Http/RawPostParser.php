@@ -147,9 +147,9 @@ final class RawPostParser
      */
     public static function parseBodyWithSeparators(string $raw, ?string $argSeparatorInput = null): array
     {
-        $rawNul = strpos($raw, "\0");
-        if ($rawNul !== false) {
-            $raw = substr($raw, 0, $rawNul);
+        // Browsers send NUL as %00. Stopping at a raw one would save only part of the form.
+        if (str_contains($raw, "\0")) {
+            throw new RawPostParserException('Raw POST body contains a NUL byte.');
         }
         $parsed = [];
         self::$arraysCreated = 0;
