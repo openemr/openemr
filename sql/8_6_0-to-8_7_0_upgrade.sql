@@ -675,7 +675,7 @@ WHERE EXISTS (SELECT 1 FROM `globals` WHERE `gl_name` = 'language_default');
 -- v_database 613: HMAC checksum chain for the audit log and its anchor row.
 -- An upgrade that starts at 8.6.0 does not run the earlier file.
 -- The guards skip a column, index, or table that already exists.
-ALTER TABLE `log_comment_encrypt` MODIFY COLUMN `version` tinyint(4) NOT NULL DEFAULT '0' COMMENT '0 for mycrypt, 1 for openssl, 4 row checksum, 5 chained checksum, 6 checksum stored without a chain link, 7 sealed row waiting to be linked';
+ALTER TABLE `log_comment_encrypt` MODIFY COLUMN `version` tinyint(4) NOT NULL DEFAULT '0' COMMENT '0 for mycrypt, 1 for openssl, 4 row checksum, 5 chained checksum, 6 checksum stored without a chain link, 7 sealed row whose chain link is kept in log_chain_link';
 
 #IfMissingColumn log_comment_encrypt chain
 ALTER TABLE `log_comment_encrypt` ADD COLUMN `chain` char(128) DEFAULT NULL COMMENT 'HMAC of the previous chain, this log id, and the row checksum';
@@ -693,4 +693,14 @@ CREATE TABLE `log_chain_anchor` (
   `mac` char(128) NOT NULL DEFAULT '' COMMENT 'HMAC of the log id and chain value, so the anchor cannot be moved without the key',
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB COMMENT='Newest link in the audit checksum chain';
+#EndIf
+
+#IfNotTable log_chain_link
+CREATE TABLE `log_chain_link` (
+  `id` bigint(20) NOT NULL AUTO_INCREMENT COMMENT 'Surrogate key of this link record',
+  `log_id` bigint(20) NOT NULL COMMENT 'log.id of the sealed audit row this link covers',
+  `chain` char(128) NOT NULL COMMENT 'HMAC of the previous chain, this log id, and the row checksum',
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `log_id` (`log_id`)
+) ENGINE=InnoDB COMMENT='Chain links appended later for audit rows stored while the chain was busy';
 #EndIf

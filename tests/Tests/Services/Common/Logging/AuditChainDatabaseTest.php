@@ -63,6 +63,7 @@ final class AuditChainDatabaseTest extends TestCase
         if ($this->conn->isTransactionActive()) {
             $this->conn->rollBack();
         }
+        $this->conn->executeStatement('DELETE FROM log_chain_link WHERE log_id > ?', [$this->floor]);
         $this->conn->executeStatement('DELETE FROM log_comment_encrypt WHERE log_id > ?', [$this->floor]);
         $this->conn->executeStatement('DELETE FROM log WHERE id > ?', [$this->floor]);
         $this->conn->executeStatement('DELETE FROM log_chain_anchor');
@@ -135,6 +136,29 @@ final class AuditChainDatabaseTest extends TestCase
 
         $this->write();
         self::assertSame([], self::failures());
+    }
+
+    public function testLinkingLeavesTheSealedRowUnchanged(): void
+    {
+        $this->write();
+        [$busy] = $this->writeWhileBusy(1);
+        $query = 'SELECT version, chain FROM log_comment_encrypt WHERE log_id = ?';
+        $sealed = $this->conn->fetchAssociative($query, [$busy]);
+        self::assertIsArray($sealed);
+        self::assertSame(7, self::int($sealed['version'] ?? null));
+
+        $this->write();
+        self::assertSame($sealed, $this->conn->fetchAssociative($query, [$busy]));
+        self::assertSame([], self::failures());
+    }
+
+    public function testADeletedLinkRecordIsReported(): void
+    {
+        $this->write();
+        [$busy] = $this->writeWhileBusy(1);
+        $this->write();
+        $this->conn->executeStatement('DELETE FROM log_chain_link WHERE log_id = ?', [$busy]);
+        self::assertContains(AuditChainFailure::Break, self::kinds(self::failures()));
     }
 
     public function testRowsWithoutAKeyAreAllCounted(): void

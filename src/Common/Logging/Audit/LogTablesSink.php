@@ -158,7 +158,9 @@ class LogTablesSink implements SinkInterface
     /**
      * Links rows that were stored while the anchor was locked. Only rows
      * with a valid seal are linked, so a row inserted without the key
-     * stays outside the chain and shows on the report.
+     * stays outside the chain and shows on the report. The link is a new
+     * row in log_chain_link. The sealed row itself is never changed, so
+     * the writer needs no UPDATE privilege on the audit tables.
      */
     private function linkDeferred(string $afterId, string $previous, string $key): string
     {
@@ -185,8 +187,8 @@ class LogTablesSink implements SinkInterface
             }
             $previous = AuditChain::link($previous, $logId, $checksum, $key, $checksumApi);
             $this->conn->executeStatement(
-                'UPDATE log_comment_encrypt SET version = 5, chain = ? WHERE log_id = ? AND version = 7',
-                [$previous, $logId],
+                'INSERT INTO log_chain_link (log_id, chain) VALUES (?, ?)',
+                [$logId, $previous],
             );
         }
 

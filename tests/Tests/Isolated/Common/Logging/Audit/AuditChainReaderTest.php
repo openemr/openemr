@@ -96,7 +96,7 @@ class AuditChainReaderTest extends TestCase
                 'MIN(c.log_id)' => ['min_id' => '10', 'max_id' => '10'],
                 'MIN(log_id)' => ['min_id' => '10'],
                 'log_chain_anchor' => self::anchor('10', $chain),
-                'WHERE log_id = ?' => ['chain' => $chain],
+                'WHERE c.log_id = ?' => ['chain' => $chain],
             ],
             [
                 'c.log_id >= ?' => [['log_id' => '10', 'checksum' => '', 'chain' => $chain]],
@@ -178,7 +178,7 @@ class AuditChainReaderTest extends TestCase
                 'anchor' => self::anchor('0', AuditChain::genesis()),
                 'MIN(c.log_id)' => ['min_id' => '12', 'max_id' => '12'],
                 'log_chain_anchor' => self::anchor('12', $older),
-                'WHERE log_id = ?' => ['chain' => $stored],
+                'WHERE c.log_id = ?' => ['chain' => $stored],
             ],
             [
                 'c.log_id >= ?' => [['log_id' => '12', 'checksum' => '', 'chain' => $stored]],
@@ -235,7 +235,7 @@ class AuditChainReaderTest extends TestCase
                 'anchor' => self::anchor('0', AuditChain::genesis()),
                 'MIN(c.log_id)' => ['min_id' => '4', 'max_id' => '9'],
                 'log_chain_anchor' => self::anchor('4', $older),
-                'WHERE log_id = ?' => ['chain' => $older],
+                'WHERE c.log_id = ?' => ['chain' => $older],
                 'log_id > ?' => ['log_id' => '9'],
             ],
             [
@@ -283,7 +283,7 @@ class AuditChainReaderTest extends TestCase
                 'MIN(c.log_id)' => ['min_id' => '10', 'max_id' => '10'],
                 'MIN(log_id)' => ['min_id' => '10'],
                 'log_chain_anchor' => self::anchor('10', $chain),
-                'WHERE log_id = ?' => ['chain' => $chain],
+                'WHERE c.log_id = ?' => ['chain' => $chain],
             ],
             [
                 'c.log_id >= ?' => [['log_id' => '10', 'checksum' => '', 'chain' => $chain]],
@@ -338,7 +338,7 @@ class AuditChainReaderTest extends TestCase
                 'MIN(c.log_id)' => ['min_id' => '10', 'max_id' => '99'],
                 'MIN(log_id)' => ['min_id' => '10'],
                 'log_chain_anchor' => self::anchor('10', $chain),
-                'WHERE log_id = ?' => ['chain' => $chain],
+                'WHERE c.log_id = ?' => ['chain' => $chain],
             ],
             [
                 'c.log_id >= ?' => $page,
@@ -491,7 +491,7 @@ class AuditChainReaderTest extends TestCase
                     'MIN(c.log_id)' => ['min_id' => '10', 'max_id' => '10'],
                     'MIN(log_id)' => ['min_id' => '10'],
                     'log_chain_anchor' => self::anchor('10', $chain),
-                    'WHERE log_id = ?' => ['chain' => $chain],
+                    'WHERE c.log_id = ?' => ['chain' => $chain],
                 ],
                 [
                     'c.log_id >= ?' => [['log_id' => '10', 'checksum' => '', 'chain' => $chain]],
@@ -512,7 +512,7 @@ class AuditChainReaderTest extends TestCase
         $rows = new ScriptedChainRows(
             [
                 'log_chain_anchor' => ['log_id' => '4', 'chain' => $older, 'mac' => AuditChain::anchorMac('5', $newer, self::KEY)],
-                'WHERE log_id = ?' => ['chain' => $older],
+                'WHERE c.log_id = ?' => ['chain' => $older],
             ],
             [],
         );

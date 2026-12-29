@@ -39,7 +39,8 @@ was missing stay unchained, and the report counts them.
 
 If no copy of the key exists, the existing chain cannot be verified and
 new rows continue to be stored without a chain link. Keep a copy of the
-`log`, `log_comment_encrypt`, `api_log`, and `log_chain_anchor` tables as
+`log`, `log_comment_encrypt`, `api_log`, `log_chain_link`, and
+`log_chain_anchor` tables as
 evidence before changing anything.
 
 ## When the anchor is missing or invalid
@@ -60,3 +61,9 @@ outside the database.
 An audit write waits up to one second for the chain. If the chain is still
 busy, the row is stored with its own keyed seal, and the next chained write
 links it into the chain. Until then the report counts these rows.
+
+That link is appended to the `log_chain_link` table. OpenEMR never
+updates or deletes a stored row in `log`, `log_comment_encrypt`, `api_log`,
+or `log_chain_link`. A database account limited to audit writes needs
+`SELECT` and `INSERT` on `log_chain_link`, and no `UPDATE` on any of
+those four tables. Only `log_chain_anchor` is updated.

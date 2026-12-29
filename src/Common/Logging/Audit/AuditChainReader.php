@@ -31,20 +31,26 @@ final class AuditChainReader
             MIN(c.log_id) AS min_id,
             MAX(c.log_id) AS max_id
         FROM log_comment_encrypt c
+        LEFT JOIN log_chain_link k ON k.log_id = c.log_id AND c.version = 7
         INNER JOIN log l ON l.id = c.log_id
         WHERE
             (
                 c.version = 5
                 OR (c.chain IS NOT NULL AND c.chain != '' AND c.version <> 7)
+                OR k.log_id IS NOT NULL
             )
             AND ((l.date >= ? AND l.date <= ?) OR l.date IS NULL)
         SQL;
 
     private const string EARLIER_SQL = <<<'SQL'
-        SELECT c.chain FROM log_comment_encrypt c
+        SELECT COALESCE(k.chain, c.chain) AS chain FROM log_comment_encrypt c
+        LEFT JOIN log_chain_link k ON k.log_id = c.log_id AND c.version = 7
         INNER JOIN log l ON l.id = c.log_id
         WHERE
-            c.chain IS NOT NULL AND c.chain != '' AND c.version <> 7
+            (
+                (c.chain IS NOT NULL AND c.chain != '' AND c.version <> 7)
+                OR k.log_id IS NOT NULL
+            )
             AND c.log_id < ?
         ORDER BY c.log_id DESC LIMIT 1
         SQL;
@@ -54,7 +60,7 @@ final class AuditChainReader
             c.log_id,
             c.checksum,
             c.checksum_api,
-            c.chain,
+            COALESCE(k.chain, c.chain) AS chain,
             l.date,
             l.event,
             l.category,
@@ -80,10 +86,14 @@ final class AuditChainReader
             a.response,
             a.created_time
         FROM log_comment_encrypt c
+        LEFT JOIN log_chain_link k ON k.log_id = c.log_id AND c.version = 7
         INNER JOIN log l ON l.id = c.log_id
         LEFT JOIN api_log a ON a.log_id = c.log_id
         WHERE
-            c.chain IS NOT NULL AND c.chain != '' AND c.version <> 7
+            (
+                (c.chain IS NOT NULL AND c.chain != '' AND c.version <> 7)
+                OR k.log_id IS NOT NULL
+            )
             AND c.log_id >= ? AND c.log_id <= ?
         ORDER BY c.log_id ASC LIMIT 500
         SQL;
@@ -93,7 +103,7 @@ final class AuditChainReader
             c.log_id,
             c.checksum,
             c.checksum_api,
-            c.chain,
+            COALESCE(k.chain, c.chain) AS chain,
             l.date,
             l.event,
             l.category,
@@ -119,9 +129,15 @@ final class AuditChainReader
             a.response,
             a.created_time
         FROM log_comment_encrypt c
+        LEFT JOIN log_chain_link k ON k.log_id = c.log_id AND c.version = 7
         INNER JOIN log l ON l.id = c.log_id
         LEFT JOIN api_log a ON a.log_id = c.log_id
-        WHERE c.chain IS NOT NULL AND c.chain != '' AND c.version <> 7 AND c.log_id > ?
+        WHERE
+            (
+                (c.chain IS NOT NULL AND c.chain != '' AND c.version <> 7)
+                OR k.log_id IS NOT NULL
+            )
+            AND c.log_id > ?
         ORDER BY c.log_id ASC LIMIT 1
         SQL;
 
@@ -130,7 +146,7 @@ final class AuditChainReader
             c.log_id,
             c.checksum,
             c.checksum_api,
-            c.chain,
+            COALESCE(k.chain, c.chain) AS chain,
             l.date,
             l.event,
             l.category,
@@ -156,9 +172,15 @@ final class AuditChainReader
             a.response,
             a.created_time
         FROM log_comment_encrypt c
+        LEFT JOIN log_chain_link k ON k.log_id = c.log_id AND c.version = 7
         INNER JOIN log l ON l.id = c.log_id
         LEFT JOIN api_log a ON a.log_id = c.log_id
-        WHERE c.chain IS NOT NULL AND c.chain != '' AND c.version <> 7 AND l.date < ?
+        WHERE
+            (
+                (c.chain IS NOT NULL AND c.chain != '' AND c.version <> 7)
+                OR k.log_id IS NOT NULL
+            )
+            AND l.date < ?
         ORDER BY c.log_id DESC LIMIT 1
         SQL;
 
@@ -167,7 +189,7 @@ final class AuditChainReader
             c.log_id,
             c.checksum,
             c.checksum_api,
-            c.chain,
+            COALESCE(k.chain, c.chain) AS chain,
             l.date,
             l.event,
             l.category,
@@ -193,9 +215,15 @@ final class AuditChainReader
             a.response,
             a.created_time
         FROM log_comment_encrypt c
+        LEFT JOIN log_chain_link k ON k.log_id = c.log_id AND c.version = 7
         INNER JOIN log l ON l.id = c.log_id
         LEFT JOIN api_log a ON a.log_id = c.log_id
-        WHERE c.chain IS NOT NULL AND c.chain != '' AND c.version <> 7 AND l.date > ?
+        WHERE
+            (
+                (c.chain IS NOT NULL AND c.chain != '' AND c.version <> 7)
+                OR k.log_id IS NOT NULL
+            )
+            AND l.date > ?
         ORDER BY c.log_id ASC LIMIT 1
         SQL;
 
@@ -215,7 +243,7 @@ final class AuditChainReader
             c.log_id,
             c.checksum,
             c.checksum_api,
-            c.chain,
+            COALESCE(k.chain, c.chain) AS chain,
             l.date,
             l.event,
             l.category,
@@ -241,10 +269,11 @@ final class AuditChainReader
             a.response,
             a.created_time
         FROM log_comment_encrypt c
+        LEFT JOIN log_chain_link k ON k.log_id = c.log_id AND c.version = 7
         INNER JOIN log l ON l.id = c.log_id
         LEFT JOIN api_log a ON a.log_id = c.log_id
         WHERE
-            c.version = 7
+            c.version = 7 AND k.log_id IS NULL
             AND ((l.date >= ? AND l.date <= ?) OR l.date IS NULL)
             AND c.log_id > ?
         ORDER BY c.log_id ASC LIMIT 500
@@ -255,6 +284,12 @@ final class AuditChainReader
         WHERE (
             (chain IS NOT NULL AND chain <> '' AND version <> 7)
             OR (version = 5 AND (chain IS NULL OR chain = ''))
+            OR (
+                version = 7 AND EXISTS (
+                    SELECT 1 FROM log_chain_link k
+                    WHERE k.log_id = log_comment_encrypt.log_id
+                )
+            )
         )
         AND log_id > ? LIMIT 1
         SQL;
@@ -264,6 +299,12 @@ final class AuditChainReader
         WHERE
             (chain IS NOT NULL AND chain <> '' AND version <> 7)
             OR (version = 5 AND (chain IS NULL OR chain = ''))
+            OR (
+                version = 7 AND EXISTS (
+                    SELECT 1 FROM log_chain_link k
+                    WHERE k.log_id = log_comment_encrypt.log_id
+                )
+            )
         SQL;
 
     private const string GAP_SQL = <<<'SQL'
@@ -492,7 +533,7 @@ final class AuditChainReader
         }
 
         $stored = $rows->one(
-            'SELECT c.chain FROM log_comment_encrypt c INNER JOIN log l ON l.id = c.log_id WHERE log_id = ?',
+            'SELECT COALESCE(k.chain, c.chain) AS chain FROM log_comment_encrypt c LEFT JOIN log_chain_link k ON k.log_id = c.log_id AND c.version = 7 INNER JOIN log l ON l.id = c.log_id WHERE c.log_id = ?',
             [$anchorLogId],
         );
         $storedChain = is_array($stored) ? ($stored['chain'] ?? null) : null;

@@ -2836,5 +2836,12 @@
             </column>
             <column name="chain" comments="HMAC of the previous chain, this log id, and the row checksum"/>
         </table>
+        <table name="log_chain_link" comments="Chain links appended later for audit rows stored while the chain was busy">
+            <column name="id" comments="Surrogate key of this link record"/>
+            <column name="log_id" comments="log.id of the sealed audit row this link covers">
+                <foreignKey table="log" column="id" />
+            </column>
+            <column name="chain" comments="HMAC of the previous chain, this log id, and the row checksum"/>
+        </table>
     </tables>
 </schemaMeta>
