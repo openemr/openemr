@@ -4,21 +4,29 @@
  * @package   OpenEMR
  * @link      https://www.open-emr.org
  * @author    Sherwin Gaddis <sherwingaddis@gmail.com>
+ * @author    Michael A. Smith <michael@opencoreemr.com>
  * @copyright Copyright (c) 2016 Sherwin Gaddis <sherwingaddis@gmail.com>
+ * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
+use OpenEMR\BC\Deprecation;
 use OpenEMR\Common\Enum\PlaceOfServiceEnum;
 
 class POSRef
 {
     public $pos_ref;
 
+    /**
+     * @param mixed $state deprecated since 8.7.0 and ignored, because no state has ever had
+     *                     overrides; scheduled for removal no earlier than 8.8.0
+     */
     public function __construct($state = "")
     {
-        $this->pos_ref = [];
         $this->pos_ref = $this->init_pos();
-        $this->pos_ref = array_merge($this->pos_ref, $this->state_overides($state));
+        if ($state !== '') {
+            Deprecation::emit('Passing a state to POSRef is deprecated and has no effect; a release no earlier than 8.8.0 removes the parameter.');
+        }
     }
 
     public function init_pos(): array
@@ -39,16 +47,16 @@ class POSRef
 
         return $pos;
     }
+    /**
+     * @deprecated since 8.7.0; nothing replaces it, because no state has ever had overrides.
+     *             Scheduled for removal no earlier than 8.8.0.
+     * @param mixed $state ignored
+     * @return array{}
+     */
     public function state_overides($state): array
     {
-        $pos = [];
-        switch (strtoupper((string) $state)) {
-            case "CA":
-            default:
-                break;
-        }
-
-        return $pos;
+        Deprecation::emit('POSRef::state_overides() is deprecated and always returns an empty array; nothing replaces it.');
+        return [];
     }
 
     public function get_pos_ref(): array
