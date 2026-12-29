@@ -180,9 +180,12 @@ function checkBackgroundServices(): void
 <html>
 <head>
     <?php
+    $saveHandled = false;
+
     // If we are saving user_specific globals.
     //
     if (array_key_exists('form_save', $_POST) && $_POST['form_save'] && $userMode) {
+        $saveHandled = true;
         CsrfUtils::checkCsrfInput(INPUT_POST, dieOnFail: true);
 
         $postedUserGlobals = CurrentRequest::get()->request;
@@ -259,6 +262,7 @@ function checkBackgroundServices(): void
     // If we are saving main globals.
     //
     if (array_key_exists('form_save', $_POST) && $_POST['form_save'] && !$userMode) {
+        $saveHandled = true;
         CsrfUtils::checkCsrfInput(INPUT_POST, dieOnFail: true);
 
         $postedGlobals = CurrentRequest::get()->request;
@@ -386,8 +390,23 @@ function checkBackgroundServices(): void
             echo "  }";
             echo "}";
         }
-        echo "self.location.href='edit_globals.php?unique=yes';";
-        echo "</script>";
+        echo "self.location.href='edit_globals.php?unique=yes';</script>";
+    }
+
+    $currentRequest = CurrentRequest::get();
+    $postedRequest = $currentRequest->request;
+    if (
+        !$saveHandled
+        && $currentRequest->isMethod('POST')
+        && !$postedRequest->has('form_search')
+        && GlobalsSaveGuard::isTruncatedGlobalPost(
+            $postedRequest->has('global_id_map_expected'),
+            InputString::of($postedRequest, 'global_id_map')
+        )
+    ) {
+        CsrfUtils::checkCsrfInput(INPUT_POST, dieOnFail: true);
+        $redirectUrl = $userMode ? 'edit_globals.php?mode=user&unique=yes' : 'edit_globals.php?unique=yes';
+        echo "<script>alert(" . xlj("The settings were not saved because the form was incomplete. Save again.") . ");self.location.href='" . $redirectUrl . "';</script>";
     }
 
     $title = ($userMode) ? xlt("User Settings") : xlt("Configuration");
