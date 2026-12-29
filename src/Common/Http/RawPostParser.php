@@ -178,9 +178,11 @@ final class RawPostParser
      * The usual value is `&`. A site that adds `;` in php.ini is honored.
      * The setting cannot be changed from inside a request.
      *
-     * @return list<string>
+     * Yields one pair at a time so the body is not copied into an array of pairs.
+     *
+     * @return \Generator<int, string>
      */
-    private static function pairs(string $raw, ?string $configuredSeparators = null): array
+    private static function pairs(string $raw, ?string $configuredSeparators = null): \Generator
     {
         $separators = $configuredSeparators ?? ini_get('arg_separator.input');
         if (!is_string($separators) || $separators === '') {
@@ -196,24 +198,53 @@ final class RawPostParser
         if ($separatorCount > self::pairBudget()) {
             throw new RawPostParserException('Raw POST body has too many field separators.');
         }
-        if ($separators === '&') {
-            return explode('&', $raw);
-        }
-        $parts = [];
+        // strpos finds the next separator in C. A byte-by-byte loop in PHP
+        // is much slower on a large demographics post.
         $start = 0;
         $length = strlen($raw);
-        for ($i = 0; $i < $length; $i++) {
-            if (str_contains($separators, $raw[$i])) {
-                $parts[] = substr($raw, $start, $i - $start);
-                $start = $i + 1;
+        while ($start <= $length) {
+            $next = $length;
+            $sepLen = strlen($separators);
+            for ($s = 0; $s < $sepLen; $s++) {
+                $found = strpos($raw, $separators[$s], $start);
+                if ($found !== false && $found < $next) {
+                    $next = $found;
+                }
             }
+            // substr() copies a pair that is not the whole body. Refuse a pair
+            // that cannot fit before that copy, and before explode() and urldecode().
+            self::guardDecodedSize($next - $start);
+            yield substr($raw, $start, $next - $start);
+            if ($next === $length) {
+                break;
+            }
+            $start = $next + 1;
         }
-        $parts[] = substr($raw, $start);
-
-        return $parts;
     }
 
 
+
+    /**
+     * urldecode copies the field. A single huge key or value can otherwise
+     * exhaust memory and abort the request instead of failing cleanly.
+     */
+    private static function guardDecodedSize(int $encodedLength): void
+    {
+        $limitRaw = ini_get('memory_limit');
+        if ($limitRaw === '' || $limitRaw === '-1') {
+            return;
+        }
+        // A small field fits in memory the allocator already reserved.
+        // Checking it against reserved usage rejects a restored form after earlier work.
+        if ($encodedLength < 1024 * 1024) {
+            return;
+        }
+        // The pair copy, explode(), and urldecode() can each hold the field.
+        $needed = $encodedLength * 3;
+        if ((memory_get_usage(true) + $needed) > self::memoryLimitBytes()) {
+            throw new RawPostParserException('Raw POST field is too large for the available memory.');
+        }
+    }
 
     private static function noteArray(): void
     {

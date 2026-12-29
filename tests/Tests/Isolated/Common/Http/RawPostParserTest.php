@@ -255,13 +255,78 @@ final class RawPostParserTest extends TestCase
 
     public function testTooManyNestedArraysAreRefused(): void
     {
+        $configured = ini_get('max_input_nesting_level');
+        $limit = ctype_digit((string) $configured) ? (int) $configured : 64;
+        // Stay within the configured nesting limit so the fields are parsed
+        // and the array budget, not the nesting skip, decides the result.
+        $depth = max(1, min(20, $limit));
         $parts = [];
-        for ($i = 0; $i < 5000; $i++) {
-            $parts[] = 'a' . $i . str_repeat('[b]', 20) . '=1';
+        // Each accepted field creates one array per bracket level, up to the
+        // nesting limit. Size the body from the array budget so a low nesting
+        // limit or a large memory limit still exceeds that budget.
+        $rawLimit = ini_get('memory_limit');
+        $bytes = 256 * 1024 * 1024;
+        if ($rawLimit !== '' && $rawLimit !== '-1') {
+            $unit = strtolower(substr($rawLimit, -1));
+            $value = (int) $rawLimit;
+            $bytes = match ($unit) {
+                'g' => $value * 1024 * 1024 * 1024,
+                'm' => $value * 1024 * 1024,
+                'k' => $value * 1024,
+                default => max($value, 1),
+            };
+        }
+        $arrayBudget = max(1000, intdiv(min(256 * 1024 * 1024, $bytes), 4096));
+        $fields = intdiv($arrayBudget, $depth) + 2;
+        for ($i = 0; $i < $fields; $i++) {
+            $parts[] = 'a' . $i . str_repeat('[b]', $depth) . '=1';
         }
         $body = implode('&', $parts);
         $this->expectException(RawPostParserException::class);
+        $this->expectExceptionMessage('Raw POST body nests too many arrays.');
         RawPostParser::parseBodyWithSeparators($body, '&');
+    }
+
+    public function testAnOversizedFieldAfterAnotherFieldIsRefused(): void
+    {
+        $fieldBytes = 1100 * 1024;
+        $limitRaw = ini_get('memory_limit');
+        if ($limitRaw !== '' && $limitRaw !== '-1') {
+            $room = self::memoryLimitBytes($limitRaw) - memory_get_usage(true);
+            if ($room < $fieldBytes * 3) {
+                $this->markTestSkipped('Not enough memory left to build the oversized field.');
+            }
+        }
+        $body = 'csrf_token_form=tok&note=' . str_repeat('x', $fieldBytes);
+        $previous = ini_get('memory_limit');
+        $used = memory_get_usage(true);
+        $target = (int) ceil(($used + 2 * 1024 * 1024) / (1024 * 1024));
+        $changed = false;
+        if (in_array($previous, ['', '-1'], true) || self::memoryLimitBytes($previous) > $used + 2 * 1024 * 1024) {
+            $changed = ini_set('memory_limit', $target . 'M') !== false;
+        }
+        try {
+            $this->expectException(RawPostParserException::class);
+            $this->expectExceptionMessage('Raw POST field is too large for the available memory.');
+            RawPostParser::parseBodyWithSeparators($body, '&');
+        } finally {
+            unset($body);
+            if ($changed) {
+                ini_set('memory_limit', $previous);
+            }
+        }
+    }
+
+    private static function memoryLimitBytes(string $raw): int
+    {
+        $unit = strtolower(substr($raw, -1));
+        $value = (int) $raw;
+        return match ($unit) {
+            'g' => $value * 1024 * 1024 * 1024,
+            'm' => $value * 1024 * 1024,
+            'k' => $value * 1024,
+            default => $value,
+        };
     }
 
     /**
