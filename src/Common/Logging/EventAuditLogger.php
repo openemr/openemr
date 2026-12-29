@@ -667,7 +667,7 @@ class EventAuditLogger implements AuditLoggerInterface
             $masked_sql = self::maskOrdinaryComments($statement);
             $boundary_sql = substr($masked_sql, -strlen($truncated_sql));
             // Bound values follow the statement and stay as they are.
-            $category_sql = $masked_sql . substr($comments, strlen($statement));
+            $category_sql = substr($masked_sql, -strlen($prefixedWrite->statement)) . substr($comments, strlen($statement));
         }
         $truncated_sql = str_replace("\n", " ", $truncated_sql);
         $boundary_sql = str_replace("\n", " ", $boundary_sql);
