@@ -529,6 +529,38 @@ final class AtnaSinkTest extends TestCase
                 '/a.php?redirect=/login.php?csrf_token_form=live-secret&page=1',
                 '/a.php?redirect=/login.php?csrf_token_form=REDACTED&page=1',
             ],
+            'percent-encoded nested query string' => [
+                '/a.php?redirect=%2Flogin.php%3Fpassword%3Dlive-secret&page=1',
+                '/a.php?redirect=%2Flogin.php%3Fpassword%3DREDACTED&page=1',
+            ],
+            'twice-encoded nested query string' => [
+                '/a.php?next=' . rawurlencode('/b.php?redirect=' . rawurlencode('/login.php?token=live-secret')),
+                '/a.php?next=' . rawurlencode('/b.php?redirect=' . rawurlencode('/login.php?token=REDACTED')),
+            ],
+            'encoded nested query without a credential stays' => [
+                '/a.php?redirect=%2fb.php%3fcode%3d99213',
+                '/a.php?redirect=%2fb.php%3fcode%3d99213',
+            ],
+            'encoded nesting past the limit is redacted' => [
+                '/a.php?a=' . rawurlencode('b=' . rawurlencode('c=' . rawurlencode('d=' . rawurlencode('password=live-secret')))),
+                '/a.php?a=' . rawurlencode('b=' . rawurlencode('c=' . rawurlencode('d=REDACTED'))),
+            ],
+            'run of question marks without an equals sign' => [
+                str_repeat('?', 2000) . ' x=1&token=live-secret',
+                str_repeat('?', 2000) . ' x=1&token=REDACTED',
+            ],
+            'registration binds are not exported' => [
+                "INSERT INTO `oauth_clients` (`client_id`, `registration_token`) VALUES (?, ?) ('abc','live-secret')",
+                "INSERT INTO `oauth_clients` (`client_id`, `registration_token`) VALUES (?, ?) ('REDACTED')",
+            ],
+            'rotation binds are not exported' => [
+                "UPDATE `oauth_clients` SET `registration_token` = ? WHERE `client_id` = ? AND `registration_token` = ? ('new','abc','old')",
+                "UPDATE `oauth_clients` SET `registration_token` = ? WHERE `client_id` = ? AND `registration_token` = ? ('REDACTED')",
+            ],
+            'other binds stay' => [
+                "UPDATE oauth_clients SET is_enabled = ? WHERE client_id = ? ('1','abc')",
+                "UPDATE oauth_clients SET is_enabled = ? WHERE client_id = ? ('1','abc')",
+            ],
             'equals sign in url path before sensitive query parameter' => [
                 'https://host/path=1/a.php?password=live-secret',
                 'https://host/path=1/a.php?password=REDACTED',

@@ -262,7 +262,7 @@ MSG;
             $encoded = false;
         }
         $plain = $encoded ? $decoded : $comments;
-        $redacted = $this->redactSensitiveQuery($plain);
+        $redacted = $this->redactSensitiveQuery($this->redactCredentialBinds($plain));
         if ($redacted === $plain) {
             return $comments;
         }
@@ -270,16 +270,56 @@ MSG;
         return $encoded ? base64_encode($redacted) : $redacted;
     }
 
-    private function redactSensitiveQuery(string $plain): string
+    /**
+     * SQL comments carry their bound values as " ('a','b')". When the
+     * statement names the OAuth client registration token, which is stored
+     * as issued, none of those values is exported.
+     */
+    private function redactCredentialBinds(string $plain): string
     {
+        $column = stripos($plain, 'registration_token');
+        $binds = strpos($plain, " ('");
+        if ($column === false || $binds === false || $column > $binds) {
+            return $plain;
+        }
+
+        return substr($plain, 0, $binds) . " ('REDACTED')";
+    }
+
+    private function redactSensitiveQuery(string $plain, int $depth = 0): string
+    {
+        if (!str_contains($plain, '=')) {
+            return $plain;
+        }
+
+        // A run that has no equals sign is consumed and kept as it is, so
+        // later question marks in that run do not scan it again.
         return Preg::replaceCallback(
-            '/((?:\A|[?]|(?i:&amp;)|[&;])\s*)([^=&#;\s]++=[^&#;\s]*+)/',
-            fn (array $match): string => $match[1] . $this->redactQuerySegment($match[2]),
+            '/((?:\A|[?]|(?i:&amp;)|[&;])\s*)([^=&#;\s]++(?:=[^&#;\s]*+)?)/',
+            fn (array $match): string => str_contains($match[2], '=') ? $match[1] . $this->redactQuerySegment($match[2], $depth) : $match[0],
             $plain,
         );
     }
 
-    private function redactQuerySegment(string $body): string
+    /**
+     * A value may hold a percent-encoded URL. Decode it, redact its query,
+     * and encode it again only when something was redacted.
+     */
+    private function redactEncodedValue(string $value, int $depth): string
+    {
+        if (!Preg::isMatch('/%(?:25)*3d/i', $value)) {
+            return $value;
+        }
+        if ($depth >= 3) {
+            return 'REDACTED';
+        }
+        $decoded = urldecode($value);
+        $redacted = $this->redactSensitiveQuery($decoded, $depth + 1);
+
+        return $redacted === $decoded ? $value : rawurlencode($redacted);
+    }
+
+    private function redactQuerySegment(string $body, int $depth = 0): string
     {
         $len = strlen($body);
         $pos = 0;
@@ -330,11 +370,12 @@ MSG;
             }
 
             $nestedQ = strpos($body, '?', $eq + 1);
+            $out .= substr($body, $pos, $eq - $pos + 1);
             if ($nestedQ === false) {
-                $out .= substr($body, $pos);
+                $out .= $this->redactEncodedValue(substr($body, $eq + 1), $depth);
                 break;
             }
-            $out .= substr($body, $pos, $nestedQ - $pos + 1);
+            $out .= $this->redactEncodedValue(substr($body, $eq + 1, $nestedQ - $eq - 1), $depth) . '?';
             $pos = $nestedQ + 1;
         }
 
@@ -376,6 +417,7 @@ MSG;
             'token',
             'access_token',
             'refresh_token',
+            'registration_access_token',
             'client_secret',
             'api_key',
         ], true);
