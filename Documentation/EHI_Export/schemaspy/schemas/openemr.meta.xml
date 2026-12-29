@@ -2843,5 +2843,29 @@
             </column>
             <column name="chain" comments="HMAC of the previous chain, this log id, and the row checksum"/>
         </table>
+        <table name="log_chain_epoch" comments="Signed records of each restart or key rotation of the audit checksum chain">
+            <column name="id" comments="Surrogate key of this epoch record"/>
+            <column name="epoch_no" comments="Sequence number of the epoch this record opens, starting at 1"/>
+            <column name="kind" comments="restart after a lost key or damaged chain, rotation for a planned key change"/>
+            <column name="after_log_id" comments="log.id after which this epoch begins">
+                <foreignKey table="log" column="id" />
+            </column>
+            <column name="created_at" comments="When this epoch was opened"/>
+            <column name="actor" comments="Person named by the operator who ran the command"/>
+            <column name="os_account" comments="Operating system account that ran the command"/>
+            <column name="reason" comments="Reason the operator gave"/>
+            <column name="key_id" comments="Fingerprint of the key used in this epoch"/>
+            <column name="previous_key_id" comments="Fingerprint of the key of the closed epoch, empty when unknown"/>
+            <column name="previous_state" comments="Condition of the closed epoch when this one was opened"/>
+            <column name="previous_log_id" comments="log.id of the last chained audit row found in the closed epoch">
+                <foreignKey table="log" column="id" />
+            </column>
+            <column name="previous_chain" comments="Chain value of that last row"/>
+            <column name="previous_anchor" comments="log id, chain, and mac of the anchor as found, empty when it was missing"/>
+            <column name="previous_rows" comments="Number of chained or sealed rows in the closed epoch"/>
+            <column name="previous_digest" comments="Digest of the stored links of the closed epoch"/>
+            <column name="previous_signature" comments="HMAC of this record under the previous key, set for a rotation"/>
+            <column name="mac" comments="HMAC of this record under the new key, and the seed of the new chain"/>
+        </table>
     </tables>
 </schemaMeta>

@@ -121,6 +121,92 @@ final readonly class AuditChainKey
         return true;
     }
 
+    public static function generate(): string
+    {
+        return bin2hex(random_bytes(32));
+    }
+
+    /**
+     * Keeps a key under its fingerprint, so rows signed with it can still
+     * be checked after another key becomes current.
+     */
+    public static function archive(string $siteDir, string $key): void
+    {
+        $directory = self::writableDirectory($siteDir);
+        $path = self::archivePath($directory, AuditChainEpoch::keyId($key));
+        if (self::read($path) === $key) {
+            return;
+        }
+        if (self::create($path, $key) === null && self::read($path) !== $key) {
+            throw new \RuntimeException('Unable to store the audit chain key.');
+        }
+    }
+
+    /**
+     * Makes an archived key the current one in a single rename.
+     */
+    public static function activate(string $siteDir, string $key): void
+    {
+        $directory = self::writableDirectory($siteDir);
+        $staged = $directory . '/audit-chain.' . bin2hex(random_bytes(4)) . '.staged';
+        self::create($staged, $key);
+        if (!rename($staged, $directory . '/audit-chain.key')) {
+            unlink($staged);
+            throw new \RuntimeException('Unable to store the audit chain key.');
+        }
+    }
+
+    public static function archived(string $siteDir, string $keyId): string
+    {
+        if ($siteDir === '' || strlen($keyId) !== 64 || !ctype_xdigit($keyId)) {
+            return '';
+        }
+        try {
+            $key = self::read(self::archivePath($siteDir . '/documents/logs_and_misc', $keyId)) ?? '';
+        } catch (\RuntimeException) {
+            return '';
+        }
+
+        return $key !== '' && hash_equals(AuditChainEpoch::keyId($key), $keyId) ? $key : '';
+    }
+
+    public static function hasArchive(string $siteDir): bool
+    {
+        $found = glob($siteDir . '/documents/logs_and_misc/audit-chain.*.key');
+
+        return is_array($found) && $found !== [];
+    }
+
+    /**
+     * The current key, or an empty string when there is no key file.
+     * A file that exists but cannot be used is an error, not a loss.
+     */
+    public static function current(string $siteDir): string
+    {
+        return self::read(self::writableDirectory($siteDir) . '/audit-chain.key') ?? '';
+    }
+
+    private static function writableDirectory(string $siteDir): string
+    {
+        $directory = $siteDir . '/documents/logs_and_misc';
+        if ($siteDir === '' || !is_dir($siteDir)) {
+            throw new \RuntimeException('The site directory is not available for the audit chain key.');
+        }
+        if (!is_dir($directory) && !mkdir($directory, 0755, true) && !is_dir($directory)) {
+            throw new \RuntimeException('Unable to store the audit chain key.');
+        }
+        if (!is_writable($directory)) {
+            throw new \RuntimeException('Unable to store the audit chain key.');
+        }
+
+        return $directory;
+    }
+
+    private static function archivePath(string $directory, string $keyId): string
+    {
+        return $directory . '/audit-chain.' . $keyId . '.key';
+    }
+
     private static function read(string $path): ?string
     {
         if (!is_file($path)) {
@@ -143,9 +229,9 @@ final readonly class AuditChainKey
         return $key;
     }
 
-    private static function create(string $path): ?string
+    private static function create(string $path, ?string $key = null): ?string
     {
-        $key = bin2hex(random_bytes(32));
+        $key ??= self::generate();
         $temp = $path . '.' . bin2hex(random_bytes(4)) . '.tmp';
         $previousUmask = umask(0077);
         try {

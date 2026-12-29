@@ -17,16 +17,27 @@ namespace OpenEMR\Tests\Services\Common\Logging;
 use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\DriverManager;
 use OpenEMR\BC\DatabaseConnectionOptions;
+use OpenEMR\Common\Command\AuditChainKeyCommand;
 use OpenEMR\Common\Logging\Audit\AuditChain;
+use OpenEMR\Common\Logging\Audit\AuditChainConnectionRows;
+use OpenEMR\Common\Logging\Audit\AuditChainEpoch;
+use OpenEMR\Common\Logging\Audit\AuditChainEpochKind;
 use OpenEMR\Common\Logging\Audit\AuditChainFailure;
 use OpenEMR\Common\Logging\Audit\AuditChainFailureItem;
 use OpenEMR\Common\Logging\Audit\AuditChainKey;
+use OpenEMR\Common\Logging\Audit\AuditChainKeyChange;
+use OpenEMR\Common\Logging\Audit\AuditChainKeyManager;
 use OpenEMR\Common\Logging\Audit\AuditChainReader;
+use OpenEMR\Common\Logging\Audit\AuditChainRefusal;
+use OpenEMR\Common\Logging\Audit\AuditChainState;
 use OpenEMR\Common\Logging\Audit\Event;
 use OpenEMR\Common\Logging\Audit\LogTablesSink;
 use OpenEMR\Core\OEGlobalsBag;
 use PHPUnit\Framework\TestCase;
+use Psr\Clock\ClockInterface;
 use Psr\Log\NullLogger;
+use Symfony\Component\Console\Tester\CommandTester;
+use Symfony\Component\Filesystem\Filesystem;
 
 final class AuditChainDatabaseTest extends TestCase
 {
@@ -39,6 +50,8 @@ final class AuditChainDatabaseTest extends TestCase
     private string $key;
 
     private int $floor = 0;
+
+    private string $site = '';
 
     /** @var array<string, mixed>|false */
     private array|false $savedAnchor = false;
@@ -62,6 +75,10 @@ final class AuditChainDatabaseTest extends TestCase
     {
         if ($this->conn->isTransactionActive()) {
             $this->conn->rollBack();
+        }
+        $this->conn->executeStatement('DELETE FROM log_chain_epoch');
+        if ($this->site !== '') {
+            (new Filesystem())->remove($this->site);
         }
         $this->conn->executeStatement('DELETE FROM log_chain_link WHERE log_id > ?', [$this->floor]);
         $this->conn->executeStatement('DELETE FROM log_comment_encrypt WHERE log_id > ?', [$this->floor]);
@@ -190,6 +207,174 @@ final class AuditChainDatabaseTest extends TestCase
         $this->conn->executeStatement('DELETE FROM log_comment_encrypt WHERE log_id = ?', [$second]);
         $this->conn->executeStatement('DELETE FROM log WHERE id = ?', [$second]);
         self::assertContains(AuditChainFailure::Break, self::kinds(self::failures()));
+    }
+
+    public function testARestartAfterKeyLossChainsAgainAndKeepsHistory(): void
+    {
+        $old = $this->write();
+        $before = $this->conn->fetchAssociative('SELECT * FROM log_comment_encrypt WHERE log_id = ?', [$old]);
+        $manager = $this->manager(false);
+        self::assertSame([AuditChainFailure::Key], self::kinds($this->siteFailures()));
+
+        $epoch = $manager->apply(self::change(AuditChainEpochKind::Restart));
+        self::assertSame(AuditChainState::KeyMissing, $epoch->previousState);
+        self::assertSame((string) $old, $epoch->previousLogId);
+        self::assertSame('Jane Doe', $this->conn->fetchOne('SELECT user FROM log WHERE event = ? AND id > ?', ['audit-chain-restart', $old]));
+        self::assertSame($before, $this->conn->fetchAssociative('SELECT * FROM log_comment_encrypt WHERE log_id = ?', [$old]));
+
+        $this->writeWithSiteKey('2091-05-09 12:00:00');
+        $this->writeWithSiteKey('2091-05-09 12:00:01');
+        self::assertSame(
+            [AuditChainFailure::Restart, AuditChainFailure::Unverified],
+            self::kinds($this->siteFailures()),
+        );
+        self::assertSame([AuditChainFailure::EarlierRestart], self::kinds($this->siteFailures('2091-05-09')));
+        self::assertStringContainsString('restore without sites', $this->siteFailures()[0]->message());
+
+        $this->conn->executeStatement('DELETE FROM log_comment_encrypt WHERE log_id = ?', [$old]);
+        self::assertContains(AuditChainFailure::Epoch, self::kinds($this->siteFailures()));
+    }
+
+    public function testARestartReplacesADeletedAnchorAndKeepsTheOldKey(): void
+    {
+        $this->write();
+        $manager = $this->manager(true);
+        $this->conn->executeStatement('DELETE FROM log_chain_anchor');
+        $epoch = $manager->apply(self::change(AuditChainEpochKind::Restart));
+        self::assertSame(AuditChainState::AnchorMissing, $epoch->previousState);
+        self::assertSame(AuditChainEpoch::keyId($this->key), $epoch->previousKeyId);
+        self::assertSame([AuditChainFailure::Restart], self::kinds($this->siteFailures()));
+    }
+
+    public function testARotationContinuesTheChain(): void
+    {
+        $manager = $this->cleanManager();
+        $this->write();
+        $this->writeWhileBusy(1);
+        $running = new LogTablesSink(conn: $this->conn, siteDir: $this->site, logger: new NullLogger());
+        $running->record(self::event(self::DAY . ' 12:00:00'));
+
+        $tester = new CommandTester(new AuditChainKeyCommand($manager));
+        $status = $tester->execute(['action' => 'rotate', '--actor' => 'Jane Doe', '--reason' => 'Annual rotation', '--confirm' => true]);
+        self::assertSame(0, $status, $tester->getDisplay());
+        self::assertNotSame($this->key, AuditChainKey::current($this->site));
+        self::assertSame($this->key, AuditChainKey::archived($this->site, AuditChainEpoch::keyId($this->key)));
+
+        $running->record(self::event('2091-05-09 12:00:00'));
+        self::assertContains(AuditChainFailure::Rotation, self::kinds($this->siteFailures()));
+        self::assertSame([AuditChainFailure::EarlierRestart], self::kinds($this->siteFailures('2091-05-09')));
+
+        // An interrupted swap leaves the retired key in place.
+        AuditChainKey::activate($this->site, $this->key);
+        $this->writeWithSiteKey('2091-05-09 12:00:01');
+        self::assertSame([AuditChainFailure::EarlierRestart], self::kinds($this->siteFailures('2091-05-09')));
+
+        $this->conn->executeStatement('UPDATE log_chain_epoch SET reason = ?', ['edited']);
+        self::assertContains(AuditChainFailure::Epoch, self::kinds($this->siteFailures()));
+    }
+
+    public function testARemovedEpochRecordIsReported(): void
+    {
+        $this->write();
+        $this->cleanManager()->apply(self::change(AuditChainEpochKind::Rotation));
+        $this->writeWithSiteKey('2091-05-09 12:00:00');
+        $this->conn->executeStatement('DELETE FROM log_chain_epoch WHERE epoch_no = 2');
+        self::assertContains(AuditChainFailure::Break, self::kinds($this->siteFailures()));
+        self::assertContains(AuditChainFailure::Anchor, self::kinds($this->siteFailures('2091-05-09')));
+    }
+
+    public function testADeletedTailBeforeARotationIsReported(): void
+    {
+        $manager = $this->cleanManager();
+        $tail = $this->write();
+        $manager->apply(self::change(AuditChainEpochKind::Rotation));
+        $this->conn->executeStatement('DELETE FROM log_comment_encrypt WHERE log_id = ?', [$tail]);
+        $this->conn->executeStatement('DELETE FROM log WHERE id = ?', [$tail]);
+        self::assertContains(AuditChainFailure::Epoch, self::kinds($this->siteFailures()));
+    }
+
+    public function testAPlantedLinkRecordDoesNotStopWrites(): void
+    {
+        $this->write();
+        [$busy] = $this->writeWhileBusy(1);
+        $this->conn->insert('log_chain_link', ['log_id' => $busy, 'chain' => 'planted']);
+        $next = $this->write();
+        self::assertGreaterThan($busy, $next);
+        self::assertContains(AuditChainFailure::Break, self::kinds(self::failures()));
+    }
+
+    public function testAHealthyChainIsNotRestarted(): void
+    {
+        $manager = $this->cleanManager();
+        $this->expectException(AuditChainRefusal::class);
+        $manager->apply(self::change(AuditChainEpochKind::Restart));
+    }
+
+    public function testADamagedChainIsNotRotated(): void
+    {
+        $gone = $this->write();
+        $this->write();
+        $manager = $this->manager(true);
+        $this->conn->executeStatement('DELETE FROM log_comment_encrypt WHERE log_id = ?', [$gone]);
+        $this->conn->executeStatement('DELETE FROM log WHERE id = ?', [$gone]);
+        $this->expectException(AuditChainRefusal::class);
+        $manager->apply(self::change(AuditChainEpochKind::Rotation));
+    }
+
+    /**
+     * Opens an epoch of its own, so damage other tests left in the shared
+     * chain does not block a rotation.
+     */
+    private function cleanManager(): AuditChainKeyManager
+    {
+        $manager = $this->manager(false);
+        $manager->apply(self::change(AuditChainEpochKind::Restart));
+        $this->key = AuditChainKey::current($this->site);
+        $this->sink = new LogTablesSink(conn: $this->conn, chainKey: $this->key, logger: new NullLogger());
+
+        return $manager;
+    }
+
+    private function manager(bool $withKey): AuditChainKeyManager
+    {
+        $this->site = sys_get_temp_dir() . '/audit-chain-' . bin2hex(random_bytes(6));
+        (new Filesystem())->mkdir($this->site . '/documents/logs_and_misc');
+        if ($withKey) {
+            AuditChainKey::activate($this->site, $this->key);
+        }
+        $clock = new class implements ClockInterface {
+            public function now(): \DateTimeImmutable
+            {
+                return new \DateTimeImmutable('2091-05-06 13:00:00');
+            }
+        };
+
+        return new AuditChainKeyManager($this->conn, $this->site, $clock, new NullLogger());
+    }
+
+    private static function change(AuditChainEpochKind $kind): AuditChainKeyChange
+    {
+        return new AuditChainKeyChange($kind, 'Jane Doe', 'restore without sites', 'www-data');
+    }
+
+    private function writeWithSiteKey(string $date): void
+    {
+        (new LogTablesSink(conn: $this->conn, siteDir: $this->site, logger: new NullLogger()))->record(self::event($date));
+    }
+
+    /**
+     * @return list<AuditChainFailureItem>
+     */
+    private function siteFailures(string $day = self::DAY): array
+    {
+        $rows = new AuditChainConnectionRows($this->conn);
+        $site = $this->site;
+        $key = AuditChainReader::currentKey($rows, AuditChainKey::current($site), $site);
+        if ($key === '') {
+            return [new AuditChainFailureItem(AuditChainFailure::Key)];
+        }
+
+        return AuditChainReader::reportFrom($rows, $day . ' 00:00:00', $day . ' 23:59:59', $key, static fn (string $id): string => AuditChainKey::archived($site, $id))['failures'];
     }
 
     /**

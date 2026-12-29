@@ -141,7 +141,7 @@ class EventAuditLogger implements AuditLoggerInterface
         // IMPORTANT: this connection must be separate from the main application
         // connection. See notes in LogTablesSink and BreakglassChecker.
         // The connection opens on first use. A refused connection is handled by the sink.
-        $auditConn = DatabaseConnectionFactory::createDbal($opts, false);
+        $auditConn = self::auditConnection($site);
 
         // The experimental CLI container does not load site globals. Read the
         // selected site's audit settings before the singleton captures them.

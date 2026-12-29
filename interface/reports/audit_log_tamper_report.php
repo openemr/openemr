@@ -22,7 +22,6 @@ use OpenEMR\Common\Crypto\CryptoGenException;
 use OpenEMR\Common\Crypto\KeyVersion;
 use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Logging\Audit\AuditChain;
-use OpenEMR\Common\Logging\Audit\AuditChainFailure;
 use OpenEMR\Common\Logging\Audit\AuditChainReader;
 use OpenEMR\Common\Logging\EventAuditLogger;
 use OpenEMR\Common\Session\SessionWrapperFactory;
@@ -379,30 +378,12 @@ $check_sum = isset($_GET['check_sum']);
     $chainRows = '';
     $chainReport = AuditChainReader::report($start_date, $end_date);
     foreach ($chainReport['failures'] as $chainFailure) {
-        $chainId = $chainFailure->id;
-        $chainText = match ($chainFailure->kind) {
-            AuditChainFailure::Break => sprintf(xl('Audit log %s does not continue the chain.'), $chainId),
-            AuditChainFailure::Content => sprintf(xl('Audit log %s does not match its stored row.'), $chainId),
-            AuditChainFailure::Missing => sprintf(xl('Audit log %s has no chain value.'), $chainId),
-            AuditChainFailure::Anchor => xl('The chain anchor is missing, invalid, or does not match the newest audit record. Later records may have been deleted.'),
-            AuditChainFailure::Upgrade => xl('Run the database upgrade before checking the audit chain.'),
-            AuditChainFailure::Key => xl('The audit chain key is not available, so chained rows were not checked. See Documentation/audit-chain-key.md.'),
-            AuditChainFailure::Omitted => xl('Further chain breaks were omitted.'),
-            AuditChainFailure::Read => xl('The audit chain could not be read.'),
-            AuditChainFailure::Truncated => xl('The audit chain report stopped before the end of this date range.'),
-            AuditChainFailure::Checksum => sprintf(xl('Audit records stored with a checksum and no chain link: %1$s, starting at audit log %2$s.'), $chainFailure->count, $chainId),
-            AuditChainFailure::Deferred => sprintf(xl('Audit records stored while the chain was busy and not linked yet: %1$s, starting at audit log %2$s.'), $chainFailure->count, $chainId),
-        };
-        if (
-            in_array($chainFailure->kind, [
-            AuditChainFailure::Key,
-            AuditChainFailure::Upgrade,
-            AuditChainFailure::Read,
-            AuditChainFailure::Truncated,
-            AuditChainFailure::Checksum,
-            AuditChainFailure::Deferred,
-            ], true)
-        ) {
+        $chainText = $chainFailure->message();
+        if ($chainFailure->kind->isNotice()) {
+            $chainRows .= '<tr><td colspan="6" class="text font-weight-bold">' . text($chainText) . '</td></tr>';
+            continue;
+        }
+        if (!$chainFailure->kind->isTampering()) {
             $chainWarnings++;
         } else {
             $dispArr[] = $icnt++;

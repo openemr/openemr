@@ -25,8 +25,29 @@ final class AuditChainChecker
     /** @var list<AuditChainFailureItem> */
     private array $failures = [];
 
-    public function __construct(private string $previous, private readonly string $key)
-    {
+    private string $key;
+
+    private int $epoch = 0;
+
+    private string $firstSeen = '';
+
+    private string $lastSeen = '';
+
+    private string $firstUnverified = '';
+
+    private int $unverified = 0;
+
+    public function __construct(
+        private string $previous,
+        string $key,
+        private readonly ?AuditChainHistory $history = null,
+        string $previousId = '',
+    ) {
+        $this->key = $key;
+        if ($history !== null) {
+            $this->epoch = $history->indexAt($previousId);
+            $this->key = $history->key($this->epoch);
+        }
     }
 
     public function add(string $logId, string $checksum, ?string $chain, string $checksumApi = ''): void
@@ -35,6 +56,26 @@ final class AuditChainChecker
             $this->note(AuditChainFailure::Missing, $logId);
 
             return;
+        }
+
+        if ($this->history !== null) {
+            $index = $this->history->indexAt($logId);
+            if ($index !== $this->epoch) {
+                // Each epoch is checked on its own, from its own seed.
+                $this->epoch = $index;
+                $this->key = $this->history->key($index);
+                $this->previous = $this->history->seed($index);
+            }
+            if ($this->firstSeen === '') {
+                $this->firstSeen = $logId;
+            }
+            $this->lastSeen = $logId;
+            if ($this->key === '') {
+                $this->countUnverified($logId);
+                $this->previous = $chain;
+
+                return;
+            }
         }
 
         $expected = AuditChain::link($this->previous, $logId, $checksum, $this->key, $checksumApi);
@@ -57,9 +98,45 @@ final class AuditChainChecker
      */
     public function checkDeferred(string $logId, string $checksum, string $seal, string $checksumApi = ''): void
     {
+        if ($this->history !== null) {
+            $index = $this->history->indexAt($logId);
+            $key = $this->history->key($index);
+            if ($key === '') {
+                $this->countUnverified($logId);
+
+                return;
+            }
+            // A write that was waiting while the key changed carries the earlier key.
+            foreach ([$key, ...$this->history->earlierKeys($index)] as $candidate) {
+                if (hash_equals(AuditChain::deferredSeal($logId, $checksum, $candidate, $checksumApi), $seal)) {
+                    return;
+                }
+            }
+            $this->note(AuditChainFailure::Break, $logId);
+
+            return;
+        }
         if (!hash_equals(AuditChain::deferredSeal($logId, $checksum, $this->key, $checksumApi), $seal)) {
             $this->note(AuditChainFailure::Break, $logId);
         }
+    }
+
+    public function firstSeen(): string
+    {
+        return $this->firstSeen;
+    }
+
+    public function lastSeen(): string
+    {
+        return $this->lastSeen;
+    }
+
+    private function countUnverified(string $logId): void
+    {
+        if ($this->unverified === 0) {
+            $this->firstUnverified = $logId;
+        }
+        $this->unverified++;
     }
 
     /**
@@ -109,6 +186,9 @@ final class AuditChainChecker
     public function failures(): array
     {
         $items = $this->failures;
+        if ($this->unverified > 0) {
+            $items[] = new AuditChainFailureItem(AuditChainFailure::Unverified, $this->firstUnverified, $this->unverified);
+        }
         if ($this->truncated) {
             $items[] = new AuditChainFailureItem(AuditChainFailure::Truncated);
         }

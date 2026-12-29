@@ -704,3 +704,29 @@ CREATE TABLE `log_chain_link` (
   UNIQUE KEY `log_id` (`log_id`)
 ) ENGINE=InnoDB COMMENT='Chain links appended later for audit rows stored while the chain was busy';
 #EndIf
+
+#IfNotTable log_chain_epoch
+CREATE TABLE `log_chain_epoch` (
+  `id` int(11) NOT NULL AUTO_INCREMENT COMMENT 'Surrogate key of this epoch record',
+  `epoch_no` int(11) NOT NULL COMMENT 'Sequence number of the epoch this record opens, starting at 1',
+  `kind` varchar(16) NOT NULL COMMENT 'restart after a lost key or damaged chain, rotation for a planned key change',
+  `after_log_id` bigint(20) NOT NULL COMMENT 'log.id after which this epoch begins',
+  `created_at` datetime NOT NULL COMMENT 'When this epoch was opened',
+  `actor` varchar(255) NOT NULL COMMENT 'Person named by the operator who ran the command',
+  `os_account` varchar(255) NOT NULL COMMENT 'Operating system account that ran the command',
+  `reason` varchar(1000) NOT NULL COMMENT 'Reason the operator gave',
+  `key_id` char(64) NOT NULL COMMENT 'Fingerprint of the key used in this epoch',
+  `previous_key_id` char(64) NOT NULL DEFAULT '' COMMENT 'Fingerprint of the key of the closed epoch, empty when unknown',
+  `previous_state` varchar(32) NOT NULL COMMENT 'Condition of the closed epoch when this one was opened',
+  `previous_log_id` bigint(20) NOT NULL DEFAULT 0 COMMENT 'log.id of the last chained audit row found in the closed epoch',
+  `previous_chain` char(128) NOT NULL DEFAULT '' COMMENT 'Chain value of that last row',
+  `previous_anchor` varchar(400) NOT NULL DEFAULT '' COMMENT 'log id, chain, and mac of the anchor as found, empty when it was missing',
+  `previous_rows` bigint(20) NOT NULL DEFAULT 0 COMMENT 'Number of chained or sealed rows in the closed epoch',
+  `previous_digest` char(128) NOT NULL COMMENT 'Digest of the stored links of the closed epoch',
+  `previous_signature` char(128) NOT NULL DEFAULT '' COMMENT 'HMAC of this record under the previous key, set for a rotation',
+  `mac` char(128) NOT NULL COMMENT 'HMAC of this record under the new key, and the seed of the new chain',
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `epoch_no` (`epoch_no`),
+  UNIQUE KEY `after_log_id` (`after_log_id`)
+) ENGINE=InnoDB COMMENT='Signed records of each restart or key rotation of the audit checksum chain';
+#EndIf

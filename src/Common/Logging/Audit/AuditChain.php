@@ -52,6 +52,16 @@ final class AuditChain
         return hash_hmac('sha3-512', 'anchor|' . $logId . '|' . $chain, $key);
     }
 
+    /**
+     * The key that signs the anchor. After a restart or rotation it is
+     * bound to the newest epoch record, so deleting that record makes
+     * the anchor invalid.
+     */
+    public static function anchorKey(string $key, string $epochSeed): string
+    {
+        return $epochSeed === '' ? $key : hash_hmac('sha3-512', 'epoch-anchor|' . $epochSeed, $key);
+    }
+
     public static function anchorIsValid(string $logId, string $chain, string $mac, string $key): bool
     {
         return $chain !== '' && hash_equals(self::anchorMac($logId, $chain, $key), $mac);

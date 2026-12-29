@@ -43,7 +43,10 @@ final class AuditChainReader
         SQL;
 
     private const string EARLIER_SQL = <<<'SQL'
-        SELECT COALESCE(k.chain, c.chain) AS chain FROM log_comment_encrypt c
+        SELECT
+            c.log_id,
+            COALESCE(k.chain, c.chain) AS chain
+        FROM log_comment_encrypt c
         LEFT JOIN log_chain_link k ON k.log_id = c.log_id AND c.version = 7
         INNER JOIN log l ON l.id = c.log_id
         WHERE
@@ -350,14 +353,21 @@ final class AuditChainReader
             return ['failures' => [new AuditChainFailureItem(AuditChainFailure::Upgrade)], 'anchored' => false];
         }
 
+        $siteDir = OEGlobalsBag::getInstance()->getString('OE_SITE_DIR');
         try {
-            $key = AuditChainKey::fromSiteDirectory(
-                OEGlobalsBag::getInstance()->getString('OE_SITE_DIR'),
-                false,
-            )->value();
+            $key = AuditChainKey::fromSiteDirectory($siteDir, false)->value();
         } catch (\RuntimeException) {
+            $key = '';
+        }
+        try {
+            $key = self::currentKey(new AuditChainDatabaseRows(), $key, $siteDir);
+        } catch (SqlQueryException $failure) {
+            return ['failures' => self::reported($failure), 'anchored' => false];
+        }
+        if ($key === '') {
             return ['failures' => [new AuditChainFailureItem(AuditChainFailure::Key)], 'anchored' => false];
         }
+        $lookup = static fn (string $id): string => AuditChainKey::archived($siteDir, $id);
 
         // One snapshot, so a row committed while the report runs cannot
         // appear after the anchor and look like a deleted tail.
@@ -367,13 +377,13 @@ final class AuditChainReader
         $opened = !QueryUtils::isInTransaction();
         try {
             if (!$opened) {
-                return self::check(new AuditChainDatabaseRows(), $start, $end, $key);
+                return self::check(new AuditChainDatabaseRows(), $start, $end, $key, $lookup);
             }
 
             QueryUtils::sqlStatementThrowException(self::repeatableReadStatement(), [], true);
             /** @var array{failures: list<AuditChainFailureItem>, anchored: bool} $result */
             $result = QueryUtils::inTransaction(
-                static fn (): array => self::check(new AuditChainDatabaseRows(), $start, $end, $key),
+                static fn (): array => self::check(new AuditChainDatabaseRows(), $start, $end, $key, $lookup),
             );
 
             return $result;
@@ -464,18 +474,66 @@ final class AuditChainReader
     /**
      * The same walk, returning whether a stored anchor was compared.
      *
+     * @param (\Closure(string): string)|null $lookup finds the key of an earlier epoch
      * @return array{failures: list<AuditChainFailureItem>, anchored: bool}
      */
-    public static function reportFrom(AuditChainRows $rows, string $start, string $end, string $key): array
+    public static function reportFrom(AuditChainRows $rows, string $start, string $end, string $key, ?\Closure $lookup = null): array
     {
-        return self::check($rows, $start, $end, $key);
+        return self::check($rows, $start, $end, $key, $lookup);
     }
 
     /**
+     * The key that signed the anchor. A key change interrupted after its
+     * commit leaves the new key only under its fingerprint.
+     */
+    public static function currentKey(AuditChainRows $rows, string $key, string $siteDir): string
+    {
+        if (!AuditChainKey::hasArchive($siteDir)) {
+            return $key;
+        }
+        $latest = $rows->one('SELECT key_id, mac FROM log_chain_epoch ORDER BY epoch_no DESC LIMIT 1', []);
+        if (!is_array($latest)) {
+            return $key;
+        }
+        $keyId = self::scalar($latest['key_id'] ?? null);
+        if ($key !== '' && AuditChainEpoch::keyId($key) === $keyId) {
+            return $key;
+        }
+        $anchor = $rows->one('SELECT log_id, chain, mac FROM log_chain_anchor WHERE id = 1', []);
+        $archived = AuditChainKey::archived($siteDir, $keyId);
+        $valid = $archived !== '' && is_array($anchor) && AuditChain::anchorIsValid(
+            self::scalar($anchor['log_id'] ?? null),
+            self::scalar($anchor['chain'] ?? null),
+            self::scalar($anchor['mac'] ?? null),
+            AuditChain::anchorKey($archived, self::scalar($latest['mac'] ?? null)),
+        );
+
+        return $valid ? $archived : $key;
+    }
+
+    /**
+     * Checks every link from $fromId through the newest one.
+     *
+     * @return list<AuditChainFailureItem>
+     */
+    public static function failuresSince(AuditChainRows $rows, string $fromId, string $key, AuditChainHistory $history): array
+    {
+        $checker = new AuditChainChecker($history->seed($history->indexAt($fromId)), $key, $history, $fromId);
+        self::walkWindow($rows, $checker, $fromId, (string) PHP_INT_MAX);
+        self::noteUnchainedRows($rows, $checker, '1000-01-01 00:00:00', '9999-12-31 23:59:59', $fromId);
+        self::checkDeferredRows($rows, $checker, '1000-01-01 00:00:00', '9999-12-31 23:59:59', (string) ((int) $fromId - 1));
+
+        return $checker->failures();
+    }
+
+    /**
+     * @param (\Closure(string): string)|null $lookup
      * @return array{failures: list<AuditChainFailureItem>, anchored: bool}
      */
-    private static function check(AuditChainRows $rows, string $start, string $end, string $key): array
+    private static function check(AuditChainRows $rows, string $start, string $end, string $key, ?\Closure $lookup = null): array
     {
+        $history = AuditChainHistory::load($rows, $key, $lookup ?? static fn (string $id): string => '');
+
         // The date window picks the first and last log id to report. The walk
         // then includes every link between those ids. A row whose date falls
         // outside the window can still sit between them, and dropping it
@@ -487,19 +545,19 @@ final class AuditChainReader
         $minId = self::scalar(is_array($span) ? ($span['min_id'] ?? null) : null);
         $maxId = self::scalar(is_array($span) ? ($span['max_id'] ?? null) : null);
         if ($minId !== '' && $maxId !== '') {
-            $checker = new AuditChainChecker(self::chainBefore($rows, $minId), $key);
+            $checker = self::checkerFrom($rows, $minId, $key, $history);
             $walkFinished = self::walkWindow($rows, $checker, $minId, $maxId);
             if ($walkFinished) {
                 self::verifyNextChainedRow($rows, $checker, $maxId);
             }
         } else {
-            [$checker, $walkFinished] = self::linkAcrossEmptyWindow($rows, $start, $end, $key);
+            [$checker, $walkFinished] = self::linkAcrossEmptyWindow($rows, $start, $end, $key, $history);
         }
 
         self::noteUnchainedRows($rows, $checker, $start, $end);
         $deferred = self::checkDeferredRows($rows, $checker, $start, $end);
 
-        $failures = $checker->failures();
+        $failures = [...$history->problems, ...self::epochFindings($rows, $history, $checker, $start, $minId), ...$checker->failures()];
         if ($deferred !== null) {
             $failures[] = $deferred;
         }
@@ -522,7 +580,8 @@ final class AuditChainReader
         }
         $anchorLogId = self::scalar($anchor['log_id'] ?? null);
         $anchorChain = self::scalar($anchor['chain'] ?? null);
-        if (!AuditChain::anchorIsValid($anchorLogId, $anchorChain, self::scalar($anchor['mac'] ?? null), $key)) {
+        $anchorKey = AuditChain::anchorKey($key, $history->latest()->mac ?? '');
+        if (!AuditChain::anchorIsValid($anchorLogId, $anchorChain, self::scalar($anchor['mac'] ?? null), $anchorKey)) {
             return $broken;
         }
         if (is_array($rows->one(self::NEWER_SQL, [$anchorLogId]))) {
@@ -590,7 +649,7 @@ final class AuditChainReader
      *
      * @return array{AuditChainChecker, bool}
      */
-    private static function linkAcrossEmptyWindow(AuditChainRows $rows, string $start, string $end, string $key): array
+    private static function linkAcrossEmptyWindow(AuditChainRows $rows, string $start, string $end, string $key, AuditChainHistory $history): array
     {
         $before = $rows->one(self::BEFORE_SQL, [$start]);
         $after = $rows->one(self::AFTER_SQL, [$end]);
@@ -603,7 +662,7 @@ final class AuditChainReader
                 $low = $afterId;
                 $high = $beforeId;
             }
-            $checker = new AuditChainChecker(self::chainBefore($rows, $low), $key);
+            $checker = self::checkerFrom($rows, $low, $key, $history);
             $complete = self::walkWindow($rows, $checker, $low, $high);
             if ($complete) {
                 self::verifyNextChainedRow($rows, $checker, $high);
@@ -613,10 +672,9 @@ final class AuditChainReader
         }
 
         $boundId = $beforeId !== '' ? $beforeId : $afterId;
-        $checker = new AuditChainChecker(
-            $boundId === '' ? AuditChain::genesis() : self::chainBefore($rows, $boundId),
-            $key,
-        );
+        $checker = $boundId === ''
+            ? new AuditChainChecker(AuditChain::genesis(), $key, $history->isEmpty() ? null : $history)
+            : self::checkerFrom($rows, $boundId, $key, $history);
         if (is_array($before)) {
             self::addRow($checker, $before);
         }
@@ -648,10 +706,13 @@ final class AuditChainReader
      * is a row the chain walk would not see. Version 6 is a checksum stored
      * with no chain link, so that row is not one of these.
      */
-    private static function noteUnchainedRows(AuditChainRows $rows, AuditChainChecker $checker, string $start, string $end): void
+    private static function noteUnchainedRows(AuditChainRows $rows, AuditChainChecker $checker, string $start, string $end, string $since = ''): void
     {
         $first = $rows->one(self::FIRST_SQL, []);
         $firstId = self::scalar(is_array($first) ? ($first['min_id'] ?? null) : null);
+        if ($since !== '' && $firstId !== '' && self::idIsAfter($since, $firstId)) {
+            $firstId = $since;
+        }
         // With no link at all, only version 5 rows can be gaps.
         $gaps = $rows->many(self::GAP_SQL, [$start, $end, $firstId === '' ? null : $firstId]);
         foreach ($gaps as $gap) {
@@ -663,9 +724,8 @@ final class AuditChainReader
      * Rows stored while the chain was busy and not linked yet. Each seal
      * and its content are checked, and the rows are counted together.
      */
-    private static function checkDeferredRows(AuditChainRows $rows, AuditChainChecker $checker, string $start, string $end): ?AuditChainFailureItem
+    private static function checkDeferredRows(AuditChainRows $rows, AuditChainChecker $checker, string $start, string $end, string $cursor = '-1'): ?AuditChainFailureItem
     {
-        $cursor = '-1';
         $firstId = '';
         $count = 0;
         do {
@@ -690,15 +750,57 @@ final class AuditChainReader
         return $count === 0 ? null : new AuditChainFailureItem(AuditChainFailure::Deferred, $firstId, $count);
     }
 
-    private static function chainBefore(AuditChainRows $rows, string $logId): string
+    private static function checkerFrom(AuditChainRows $rows, string $logId, string $key, AuditChainHistory $history): AuditChainChecker
     {
         $earlier = $rows->one(self::EARLIER_SQL, [$logId]);
         $earlierChain = is_array($earlier) ? ($earlier['chain'] ?? null) : null;
-        if (is_string($earlierChain) && $earlierChain !== '') {
-            return $earlierChain;
+        $earlierId = is_array($earlier) ? self::scalar($earlier['log_id'] ?? null) : '';
+        $previous = is_string($earlierChain) && $earlierChain !== '' ? $earlierChain : AuditChain::genesis();
+
+        return new AuditChainChecker($previous, $key, $history->isEmpty() ? null : $history, $earlierId);
+    }
+
+    /**
+     * Every restart is shown on every report. It counts against the
+     * result when the range reaches back to it or before it.
+     *
+     * @return list<AuditChainFailureItem>
+     */
+    private static function epochFindings(AuditChainRows $rows, AuditChainHistory $history, AuditChainChecker $checker, string $start, string $minId): array
+    {
+        $findings = [];
+        $first = $checker->firstSeen();
+        $last = $checker->lastSeen();
+        foreach ($history->epochs as $index => $epoch) {
+            $walked = $first !== '' && $history->indexAt($first) <= $index && $history->indexAt($last) > $index;
+            $reaches = $start <= $epoch->createdAt || ($minId !== '' && !self::idIsAfter($minId, $epoch->afterLogId));
+            if ($epoch->kind === AuditChainEpochKind::Restart) {
+                $kind = $reaches ? AuditChainFailure::Restart : AuditChainFailure::EarlierRestart;
+                $findings[] = new AuditChainFailureItem($kind, $epoch->afterLogId, 0, $epoch);
+            } elseif ($walked) {
+                $findings[] = new AuditChainFailureItem(AuditChainFailure::Rotation, $epoch->afterLogId, 0, $epoch);
+            }
+            if ($epoch->kind === AuditChainEpochKind::Rotation && !self::closedTailIntact($rows, $epoch)) {
+                $findings[] = new AuditChainFailureItem(AuditChainFailure::Epoch, $epoch->afterLogId);
+            } elseif (($reaches || $walked) && $history->key($index) === '' && !$history->closedEpochUnchanged($rows, $index)) {
+                $findings[] = new AuditChainFailureItem(AuditChainFailure::Epoch, $epoch->afterLogId);
+            }
         }
 
-        return AuditChain::genesis();
+        return $findings;
+    }
+
+    /**
+     * The closing record of a rotation is the anchor of the epoch it closed.
+     */
+    private static function closedTailIntact(AuditChainRows $rows, AuditChainEpoch $epoch): bool
+    {
+        $next = (string) ((int) $epoch->afterLogId + 1);
+        $last = $rows->one(self::EARLIER_SQL, [$next]);
+        $lastId = is_array($last) ? self::scalar($last['log_id'] ?? null) : '0';
+        $lastChain = is_array($last) ? self::scalar($last['chain'] ?? null) : '';
+
+        return $lastId === $epoch->previousLogId && $lastChain === $epoch->previousChain;
     }
 
     /**

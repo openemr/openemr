@@ -102,6 +102,10 @@ class LogTablesSink implements SinkInterface
     private function store(Event $event): void
     {
         $key = $this->resolvedKey ??= $this->readChainKey();
+        if ($key === '' && $this->siteDir !== null && AuditChainKey::hasArchive($this->siteDir)) {
+            $key = AuditChainReader::currentKey(new AuditChainConnectionRows($this->conn), '', $this->siteDir);
+            $this->resolvedKey = $key;
+        }
         if ($key === '') {
             $this->storeUnlinked($event, '');
             $this->logger()->warning('The audit chain key is unavailable, so this event was stored without a chain link');
@@ -119,12 +123,18 @@ class LogTablesSink implements SinkInterface
         try {
             $this->conn->beginTransaction();
             $anchor = $this->conn->fetchAssociative(
-                'SELECT log_id, chain, mac FROM log_chain_anchor WHERE id = 1 FOR UPDATE',
+                'SELECT log_id, chain, mac, (SELECT e.mac FROM log_chain_epoch e ORDER BY e.epoch_no DESC LIMIT 1) AS epoch FROM log_chain_anchor WHERE id = 1 FOR UPDATE',
             );
             $anchorId = self::text(is_array($anchor) ? ($anchor['log_id'] ?? null) : null);
             $previous = self::text(is_array($anchor) ? ($anchor['chain'] ?? null) : null);
             $mac = self::text(is_array($anchor) ? ($anchor['mac'] ?? null) : null);
-            if (!AuditChain::anchorIsValid($anchorId, $previous, $mac, $key)) {
+            $epoch = self::text(is_array($anchor) ? ($anchor['epoch'] ?? null) : null);
+            if (!AuditChain::anchorIsValid($anchorId, $previous, $mac, AuditChain::anchorKey($key, $epoch)) && $this->chainKey === '' && $this->siteDir !== null) {
+                // The key may have been changed since this process read it.
+                $key = AuditChainReader::currentKey(new AuditChainConnectionRows($this->conn), $this->readChainKey(), $this->siteDir);
+                $this->resolvedKey = $key;
+            }
+            if ($key === '' || !AuditChain::anchorIsValid($anchorId, $previous, $mac, AuditChain::anchorKey($key, $epoch))) {
                 // Extending or replacing this anchor would hide the damage.
                 $this->rollBackQuietly();
                 $this->storeUnlinked($event, '');
@@ -136,7 +146,7 @@ class LogTablesSink implements SinkInterface
             [$logId, $chain] = $this->write($event, $previous, $key, '5');
             $this->conn->executeStatement(
                 'UPDATE log_chain_anchor SET log_id = ?, chain = ?, mac = ? WHERE id = 1',
-                [$logId, $chain, AuditChain::anchorMac($logId, $chain, $key)],
+                [$logId, $chain, AuditChain::anchorMac($logId, $chain, AuditChain::anchorKey($key, $epoch))],
             );
             $committing = true;
             $this->conn->commit();
@@ -156,13 +166,24 @@ class LogTablesSink implements SinkInterface
     }
 
     /**
+     * Appends one chained row inside the caller's transaction and returns
+     * its log id and link.
+     *
+     * @return array{string, string}
+     */
+    public function appendChained(Event $event, string $previous, string $key): array
+    {
+        return $this->write($event, $previous, $key, '5');
+    }
+
+    /**
      * Links rows that were stored while the anchor was locked. Only rows
      * with a valid seal are linked, so a row inserted without the key
      * stays outside the chain and shows on the report. The link is a new
      * row in log_chain_link. The sealed row itself is never changed, so
      * the writer needs no UPDATE privilege on the audit tables.
      */
-    private function linkDeferred(string $afterId, string $previous, string $key): string
+    public function linkDeferred(string $afterId, string $previous, string $key): string
     {
         $rows = $this->conn->fetchAllAssociative(
             <<<'SQL'
@@ -172,7 +193,12 @@ class LogTablesSink implements SinkInterface
                 checksum_api,
                 chain
             FROM log_comment_encrypt
-            WHERE log_id > ? AND version = 7
+            WHERE
+                log_id > ? AND version = 7
+                AND NOT EXISTS (
+                    SELECT 1 FROM log_chain_link k
+                    WHERE k.log_id = log_comment_encrypt.log_id
+                )
             ORDER BY log_id ASC
             SQL,
             [$afterId],
