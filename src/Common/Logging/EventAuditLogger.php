@@ -634,6 +634,14 @@ class EventAuditLogger implements AuditLoggerInterface
             }
         }
 
+        // A write behind a leading comment or a WITH clause matched no verb above.
+        $prefixedWrite = $querytype === 'select' && stripos($statement, 'select') !== 0
+            ? Audit\PrefixedSqlWrite::find($statement)
+            : null;
+        if ($prefixedWrite !== null) {
+            $querytype = $prefixedWrite->verb;
+        }
+
         $comments = $statement;
 
         if (is_array($binds) && $binds !== []) {
@@ -650,7 +658,7 @@ class EventAuditLogger implements AuditLoggerInterface
         /* When searching for table names, truncate the SQL statement,
          * removing any WHERE, SET, or VALUE clauses.
          */
-        $truncated_sql = $statement;
+        $truncated_sql = $prefixedWrite->statement ?? $statement;
         $truncated_sql = str_replace("\n", " ", $truncated_sql);
         if ($querytype === "select") {
             $startwhere = stripos($truncated_sql, " where ");

@@ -1,0 +1,165 @@
+<?php
+
+/**
+ * Tests audit classification of SQL writes behind a comment or a WITH clause.
+ *
+ * @package   OpenEMR
+ * @link      https://www.open-emr.org
+ * @author    Simon Quigley <squigley@altispeed.com>
+ * @copyright Copyright (c) 2026 Simon Quigley <squigley@altispeed.com>
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+ */
+
+declare(strict_types=1);
+
+namespace OpenEMR\Tests\Isolated\Common\Logging\Audit;
+
+use Lcobucci\Clock\FrozenClock;
+use OpenEMR\Common\Logging\Audit\Event;
+use OpenEMR\Common\Logging\Audit\PrefixedSqlWrite;
+use OpenEMR\Common\Logging\Audit\SinkInterface;
+use OpenEMR\Common\Logging\AuditConfig;
+use OpenEMR\Common\Logging\BreakglassCheckerInterface;
+use OpenEMR\Common\Logging\EventAuditLogger;
+use OpenEMR\Common\Logging\EventCategory;
+use ParagonIE\ConstantTime\Base64;
+use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\TestCase;
+use Symfony\Component\HttpFoundation\Session\Session;
+use Symfony\Component\HttpFoundation\Session\Storage\MockArraySessionStorage;
+
+final class PrefixedSqlWriteTest extends TestCase
+{
+    /**
+     * @return array<string, array{string, string}>
+     */
+    public static function writeProvider(): array
+    {
+        return [
+            'block comment' => ["/* note */ UPDATE patient_data SET fname = 'a' WHERE pid = 7", 'patient-record-update'],
+            'parentheses in comment' => ['/* note (1) */ DELETE FROM patient_data WHERE pid = 7', 'patient-record-delete'],
+            'dash comment' => ["-- note\nINSERT INTO patient_data (fname) VALUES ('a')", 'patient-record-insert'],
+            'empty dash comment' => ["--\nUPDATE patient_data SET fname = 'a'", 'patient-record-update'],
+            'hash comment' => ["# note\nREPLACE INTO patient_data (fname) VALUES ('a')", 'patient-record-replace'],
+            'several comments' => ["/* one */ -- two\n  # three\n\tupdate patient_data SET fname = 'a'", 'patient-record-update'],
+            'uncategorized table' => ['/* note */ UPDATE scratch_table SET value = 1', 'other-update'],
+            'with update' => ["WITH target AS (SELECT id FROM users) UPDATE patient_data SET fname = 'a' WHERE pid IN (SELECT id FROM target)", 'patient-record-update'],
+            'with delete' => ['WITH target AS (SELECT pid FROM patient_data WHERE pid = 7) DELETE FROM patient_data WHERE pid IN (SELECT pid FROM target)', 'patient-record-delete'],
+            'comment before with' => ["-- note\nwith target as (select 1) delete from patient_data", 'patient-record-delete'],
+            'with column list' => ["WITH target (a, b) AS (SELECT 1, 2) UPDATE patient_data SET fname = 'a'", 'patient-record-update'],
+            'several ctes' => ["WITH RECURSIVE a AS (SELECT (1)), /* c */ b AS (SELECT 2) -- c\nUPDATE patient_data SET fname = 'a'", 'patient-record-update'],
+            'quoted parentheses' => ["WITH `) x` AS (SELECT ')', \"it\"\"s )\", 'a\\')', 'b'')' /* ) */ -- )\n) UPDATE patient_data SET fname = 'a'", 'patient-record-update'],
+            'arithmetic minus' => ["WITH x AS (SELECT 5--1, 4/2) UPDATE patient_data SET fname = 'a'", 'patient-record-update'],
+            'unprefixed' => ["UPDATE patient_data SET fname = 'a'", 'patient-record-update'],
+        ];
+    }
+
+    #[DataProvider('writeProvider')]
+    public function testWriteIsRecordedAsAWriteWithoutSelectLogging(string $sql, string $event): void
+    {
+        $events = $this->audit($sql, false);
+
+        self::assertCount(1, $events);
+        self::assertSame($event, $events[0]->event);
+        self::assertSame($sql, Base64::decode($events[0]->comments, true));
+    }
+
+    /**
+     * @return array<string, array{string}>
+     */
+    public static function readProvider(): array
+    {
+        return [
+            'commented select' => ['/* note */ SELECT fname FROM patient_data'],
+            'column named like a verb' => ["# a comment\nSELECT fname,\nupdated FROM patient_data"],
+            'with select' => ["WITH x AS (SELECT REPLACE(fname, 'a', 'b') FROM patient_data) SELECT * FROM x, patient_data"],
+            'with select replace call' => ["WITH x AS (SELECT 1) SELECT REPLACE(fname, 'a', 'b') FROM patient_data, x"],
+            'verb only in comment' => ["/* UPDATE patient_data SET fname = 'a' */ SELECT fname FROM patient_data"],
+            'word starting with verb' => ['/* note */ updated_at FROM patient_data'],
+        ];
+    }
+
+    #[DataProvider('readProvider')]
+    public function testOtherStatementsStaySelects(string $sql): void
+    {
+        self::assertSame([], $this->audit($sql, false));
+
+        $events = $this->audit($sql, true);
+        self::assertCount(1, $events);
+        self::assertSame('patient-record-select', $events[0]->event);
+    }
+
+    /**
+     * @return array<string, array{string}>
+     */
+    public static function unrecognizedProvider(): array
+    {
+        return [
+            'empty' => [''],
+            'only a comment' => ['-- UPDATE t'],
+            'unterminated block comment' => ['/* UPDATE t SET a = 1'],
+            'unterminated cte' => ['WITH x AS (SELECT 1 UPDATE t SET a = 1'],
+            'unterminated string' => ["WITH x AS (SELECT ') UPDATE t SET a = 1"],
+            'with nothing' => ['WITH'],
+            'column list without body' => ['WITH x (a) AS b'],
+            'parenthesized select' => ['WITH x AS (SELECT 1) (SELECT 2)'],
+            'replace call' => ['WITH x AS (SELECT 1) REPLACE (a, b, c)'],
+            'closed cte with nothing after' => ['WITH x AS (SELECT 1)'],
+            'mysql executable comment' => ['/*!50000 */ UPDATE t SET a = 1'],
+            'mariadb executable comment' => ['/*M!100201 */ UPDATE t SET a = 1'],
+        ];
+    }
+
+    #[DataProvider('unrecognizedProvider')]
+    public function testUnrecognizedStatementsAreNotPrefixedWrites(string $sql): void
+    {
+        self::assertNull(PrefixedSqlWrite::find($sql));
+    }
+
+    public function testStatementStartsAtTheVerb(): void
+    {
+        $write = PrefixedSqlWrite::find('/* note */ WITH x AS (SELECT 1) DELETE FROM t');
+
+        self::assertNotNull($write);
+        self::assertSame('delete', $write->verb);
+        self::assertSame('DELETE FROM t', $write->statement);
+    }
+
+    /**
+     * @return list<Event>
+     */
+    private function audit(string $sql, bool $queryEvents): array
+    {
+        $session = new Session(new MockArraySessionStorage());
+        $session->set('authUser', 'clinician');
+        $session->set('authProvider', 'Default');
+        $session->set('pid', 7);
+
+        $sink = new class implements SinkInterface {
+            /** @var list<Event> */
+            public array $events = [];
+
+            public function record(Event $event): void
+            {
+                $this->events[] = $event;
+            }
+        };
+
+        $logger = new EventAuditLogger(
+            sink: $sink,
+            session: $session,
+            config: new AuditConfig(
+                enabled: true,
+                forceBreakglass: false,
+                queryEvents: $queryEvents,
+                httpRequestEvents: false,
+                enabledEventTypes: EventCategory::cases(),
+            ),
+            breakglassChecker: self::createStub(BreakglassCheckerInterface::class),
+            clock: new FrozenClock(new \DateTimeImmutable('2026-01-15 10:30:00')),
+        );
+        $logger->auditSQLEvent($sql, true);
+
+        return $sink->events;
+    }
+}
