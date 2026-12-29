@@ -148,12 +148,7 @@ class CustomPasswordGrant extends PasswordGrant
                 if ($id !== null && (is_int($id) || is_string($id))) {
                     $table = $isPatient ? 'patient_data' : 'users';
                     $idColumn = $isPatient ? 'pid' : 'id';
-                    UuidRegistry::createMissingUuidForRow($table, $idColumn, $id);
-                    $uuidRow = QueryUtils::querySingleRow(
-                        'SELECT uuid FROM ' . $table . ' WHERE BINARY username = ?',
-                        [$username],
-                        false
-                    );
+                    $uuidRow = UuidRegistry::ensureUuidAndGetRow($table, $idColumn, $id);
                     $uuid = $uuidRow['uuid'] ?? null;
                 }
             }

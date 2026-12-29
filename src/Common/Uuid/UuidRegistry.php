@@ -292,6 +292,45 @@ class UuidRegistry
         }
     }
 
+    /**
+     * Ensure a row has a UUID (creating one if missing) and return the row.
+     * Used by authentication flows for both staff (users) and patient (patient_data)
+     * where the row may not yet have a UUID. Reads back using $idColumn/$idValue,
+     * never by username (patient_data has no username column).
+     *
+     * @param string     $tableName  table registered in UUID_TABLE_DEFINITIONS
+     * @param string     $idColumn   column to match in the WHERE clause
+     * @param int|string $idValue    id value to match
+     * @return array|null the row with uuid populated, or null if no row exists
+     */
+    public static function ensureUuidAndGetRow(string $tableName, string $idColumn, int|string $idValue): ?array
+    {
+        if (!isset(self::UUID_TABLE_DEFINITIONS[$tableName])) {
+            throw new \InvalidArgumentException(
+                "UuidRegistry::ensureUuidAndGetRow: unknown table '" . $tableName . "'"
+            );
+        }
+        if (preg_match('/^[A-Za-z_][A-Za-z0-9_]*$/', $idColumn) !== 1) {
+            throw new \InvalidArgumentException(
+                "UuidRegistry::ensureUuidAndGetRow: invalid id column '" . $idColumn . "'"
+            );
+        }
+        $row = QueryUtils::querySingleRow(
+            'SELECT * FROM `' . $tableName . '` WHERE BINARY `' . $idColumn . '` = ?',
+            [$idValue],
+            false
+        );
+        if (is_array($row) && ($row['uuid'] ?? null) === null || ($row['uuid'] ?? '') === '') {
+            self::createMissingUuidForRow($tableName, $idColumn, $idValue);
+            $row = QueryUtils::querySingleRow(
+                'SELECT * FROM `' . $tableName . '` WHERE BINARY `' . $idColumn . '` = ?',
+                [$idValue],
+                false
+            );
+        }
+        return is_array($row) ? $row : null;
+    }
+
 
     // Helper function for above populateAllMissingUuids function
     private static function appendPopulateLog(string $table, $count, &$logEntry): void

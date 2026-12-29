@@ -14,8 +14,10 @@ namespace OpenEMR\Tests\Api;
 use OpenEMR\Common\Auth\AuthUtils;
 use OpenEMR\Common\Auth\OpenIDConnect\Entities\ClientEntity;
 use OpenEMR\Common\Auth\OpenIDConnect\Entities\ServerScopeListEntity;
+use OpenEMR\Common\Auth\OpenIDConnect\Repositories\AccessTokenRepository;
 use OpenEMR\Common\Auth\OpenIDConnect\Repositories\ClientRepository;
 use OpenEMR\Common\Csrf\CsrfUtils;
+use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Http\HttpRestRequest;
 use OpenEMR\Core\Kernel;
 use OpenEMR\Core\OEHttpKernel;
@@ -224,10 +226,12 @@ final class AuthorizationGrantFlowTest extends TestCase
         $response = $authController->oauthAuthorizeToken($tokenRequest);
         $this->assertGreaterThanOrEqual(400, $response->getStatusCode(), 'Exchange should fail after revocation');
         $this->assertLessThan(500, $response->getStatusCode(), 'Rejection must be a 4xx client-error, not 5xx');
+        $responseBody = json_decode((string) $response->getBody(), true);
+        $this->assertArrayHasKey('error', $responseBody, 'Response should contain error field');
+        $this->assertSame('invalid_grant', $responseBody['error'], 'Error should be invalid_grant');
 
-        // No token row should have been saved
-        $tokenRepo = new AccessTokenRepository();
-        $tokens = $tokenRepo->getActiveTokensForUser($cid, $cid);
+        // No token row should have been saved for this client_id
+        $tokens = QueryUtils::fetchRecords('SELECT * FROM api_token WHERE client_id = ?', [$cid]);
         $this->assertCount(0, $tokens, 'No token should be saved after revocation');
     }
 

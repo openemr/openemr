@@ -192,7 +192,7 @@ final class GrantTokenVersionTest extends TestCase
                 return $grant;
             case 'client_credentials':
                 $users = self::createStub(UserService::class);
-                $users->method('getSystemUser')->willReturn(['uuid' => 'system-user']);
+                $users->method('getSystemUser')->willReturn(['uuid' => $this->userUuid]);
                 $grant = new CustomClientCredentialsGrant($session);
                 $grant->setUserService($users);
                 $grant->setJWTAuthenticationService($assertions);

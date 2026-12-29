@@ -46,6 +46,8 @@ use Psr\Log\NullLogger;
 use Ramsey\Uuid\Uuid;
 use Symfony\Component\Filesystem\Filesystem;
 use Symfony\Component\HttpFoundation\Session\SessionInterface;
+use OpenEMR\Common\Database\QueryUtils;
+use OpenEMR\Common\Uuid\UuidRegistry;
 
 final class CustomClientCredentialsGrantTest extends TestCase
 {
@@ -53,6 +55,25 @@ final class CustomClientCredentialsGrantTest extends TestCase
     const TEST_CLIENT_ID = 'gCz3kd1r322a8yffyNgVj-nglCBRU4yVwRsXq9ScEvo';
     const ISSUER = 'http://example.com';
     const AUDIENCE = 'http://example.com/oauth2/token';
+
+    private string $systemUserUuid;
+
+    protected function setUp(): void
+    {
+        $this->systemUserUuid = Uuid::uuid4()->toString();
+        QueryUtils::sqlStatementThrowException(
+            'INSERT INTO users (username, uuid, user_token_version) VALUES (?, ?, ?)',
+            ['systemuser', UuidRegistry::uuidToBytes($this->systemUserUuid), 0]
+        );
+    }
+
+    protected function tearDown(): void
+    {
+        QueryUtils::sqlStatementThrowException(
+            'DELETE FROM users WHERE username = ?',
+            ['systemuser']
+        );
+    }
 
     /**
      * Tests that we can get a valid response for the client credentials grant using the json web key set inside the
@@ -62,10 +83,6 @@ final class CustomClientCredentialsGrantTest extends TestCase
      */
     public function testValidResponseForClientWithRegisteredJwks(): void
     {
-        $this->mockStatic(UserTokenVersionGuard::class)
-            ->method('capture')
-            ->willReturn(null);
-
         $clientEntity = $this->getClientEntityForTest();
         $jwt = $this->createJWTForKeys(self::TEST_CLIENT_ID, self::AUDIENCE);
         $clientEntity->setJwks($this->loadJSONFile("jwk-public-valid.json"));
@@ -107,10 +124,6 @@ final class CustomClientCredentialsGrantTest extends TestCase
      */
     public function testValidResponseForClientWithJwksUri(): void
     {
-        $this->mockStatic(UserTokenVersionGuard::class)
-            ->method('capture')
-            ->willReturn(null);
-
         $clientEntity = $this->getClientEntityForTest();
         $jwt = $this->createJWTForKeys(self::TEST_CLIENT_ID, self::AUDIENCE);
 
@@ -182,10 +195,6 @@ final class CustomClientCredentialsGrantTest extends TestCase
      */
     public function testInvalidResponseForClientWithJwksUri(): void
     {
-        $this->mockStatic(UserTokenVersionGuard::class)
-            ->method('capture')
-            ->willReturn(null);
-
         $clientEntity = $this->getClientEntityForTest();
         $jwt = $this->createJWTForKeys('not_an_issuer', self::AUDIENCE);
         $clientEntity->setJwks($this->loadJSONFile("jwk-public-valid.json"));
@@ -316,7 +325,7 @@ final class CustomClientCredentialsGrantTest extends TestCase
         $userService = $this->createMock(UserService::class);
         $userService->method('getSystemUser')
             ->willReturn([
-                'uuid' => Uuid::uuid4()
+                'uuid' => $this->systemUserUuid
             ]);
         return $userService;
     }
