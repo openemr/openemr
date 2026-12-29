@@ -202,7 +202,7 @@ class CarecoordinationTable
         } catch (XmlParseException $e) {
             throw $e;
         } catch (\Throwable $e) {
-            throw new Exception($e->getMessage());
+            throw new Exception($e->getMessage(), previous: $e);
         }
         // Document various sectional components
         $components = $xml['component']['structuredBody']['component'] ?? null;

@@ -2001,7 +2001,8 @@ class AuthorizationController implements LoggerAwareInterface
                 'Id token hint could not be parsed',
                 0,
                 'invalid_request',
-                Response::HTTP_BAD_REQUEST
+                Response::HTTP_BAD_REQUEST,
+                previous: $e,
             );
         }
         if (!$token instanceof UnencryptedToken) {
@@ -2040,7 +2041,8 @@ class AuthorizationController implements LoggerAwareInterface
                 'Id token hint failed verification',
                 0,
                 'invalid_request',
-                Response::HTTP_BAD_REQUEST
+                Response::HTTP_BAD_REQUEST,
+                previous: $e,
             );
         }
         return $token->claims()->all();

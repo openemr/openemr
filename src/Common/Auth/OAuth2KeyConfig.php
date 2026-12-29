@@ -77,7 +77,7 @@ class OAuth2KeyConfig
                 $this->createOrRecreateKeys();
             } catch (OAuth2KeyException $e) {
                 // if unable to recreate keys, then force exit
-                throw new OAuth2KeyException("Unable to create/recreate oauth2 keys" . $e->getMessage());
+                throw new OAuth2KeyException("Unable to create/recreate oauth2 keys" . $e->getMessage(), previous: $e);
             }
         }
     }

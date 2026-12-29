@@ -116,7 +116,7 @@ class QuestionnaireService extends BaseService
             try {
                 [$q] = QuestionnaireItemNormalizer::normalizeQuestionnaire($q, true);
             } catch (\InvalidArgumentException $exception) {
-                throw new Exception(xlt("Questionnaire json is invalid") . " - " . text($exception->getMessage()));
+                throw new Exception(xlt("Questionnaire json is invalid") . " - " . text($exception->getMessage()), previous: $exception);
             }
         }
         $fhir_ob = new FHIRQuestionnaire($q);
