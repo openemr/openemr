@@ -1267,11 +1267,6 @@ $ignoreErrors[] = [
     'path' => __DIR__ . '/../../src/Common/Database/LayoutColumnUpdate.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Use Composer\\\\Pcre\\\\Preg\\:\\:match\\(\\) instead of preg_match\\(\\), which signals errors by returning false or null\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../src/Common/Database/QueryUtils.php',
-];
-$ignoreErrors[] = [
     'message' => '#^Use Composer\\\\Pcre\\\\Preg\\:\\:matchAll\\(\\) instead of preg_match_all\\(\\), which signals errors by returning false or null\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../src/Common/DirectMessaging/DirectReplyHeaders.php',
