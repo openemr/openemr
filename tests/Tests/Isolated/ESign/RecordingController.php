@@ -14,10 +14,10 @@ declare(strict_types=1);
 
 namespace OpenEMR\Tests\Isolated\ESign;
 
-use ESign\Abstract_Controller;
+use ESign\AbstractController;
 use ESign\Request;
 
-final class RecordingController extends Abstract_Controller
+final class RecordingController extends AbstractController
 {
     /** @var list<string> */
     public array $calls = [];

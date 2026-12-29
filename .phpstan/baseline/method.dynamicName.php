@@ -12,7 +12,7 @@ $ignoreErrors[] = [
     'path' => __DIR__ . '/../../interface/modules/custom_modules/oe-module-faxsms/src/Controller/AppDispatch.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Variable method call on \\$this\\(ESign\\\\Abstract_Controller\\)\\.$#',
+    'message' => '#^Variable method call on \\$this\\(ESign\\\\AbstractController\\)\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/ESign/Abstract/Controller.php',
 ];
