@@ -589,6 +589,22 @@ final class AtnaSinkTest extends TestCase
                 '/a.php?next=%2Fp%3Fpassword%3Dabc+live-secret',
                 '/a.php?next=%2Fp%3Fpassword%3DREDACTED',
             ],
+            'semicolon continuation before another pair' => [
+                '/a.php?password=abc;live-secret;page=1',
+                '/a.php?password=REDACTED;page=1',
+            ],
+            'semicolon before a credential in a decoded nested query' => [
+                '/a.php?next=%2Fp%3Fcode%3D99213%3Bpassword%3Dlive-secret',
+                '/a.php?next=%2Fp%3Fcode%3D99213%3Bpassword%3DREDACTED',
+            ],
+            'encoded amp entity before a credential in a decoded nested query' => [
+                '/a.php?next=%2Fp%3Fcode%3D99213%26amp%3Bpassword%3Dlive-secret',
+                '/a.php?next=%2Fp%3Fcode%3D99213%26amp%3Bpassword%3DREDACTED',
+            ],
+            'leading encoded ampersand before a decoded nested credential' => [
+                '/a.php?next=%26password%3Dlive-secret',
+                '/a.php?next=%26password%3DREDACTED',
+            ],
             'registration binds are not exported' => [
                 "INSERT INTO `oauth_clients` (`client_id`, `registration_token`) VALUES (?, ?) ('abc','live-secret')",
                 "INSERT INTO `oauth_clients` (`client_id`, `registration_token`) VALUES (?, ?) ('REDACTED')",

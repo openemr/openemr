@@ -297,7 +297,7 @@ MSG;
         // whitespace still starts the next segment. A decoded nested value is
         // one URL, so whitespace and semicolons inside it stay in the value.
         $pattern = $depth > 0
-            ? '/((?:\A|[?]|[&;]))((?:[^=&#?]++|\?(?=[^&#]))*+(?:=[^&#]*+)?)/'
+            ? '/((?:[?]|\s*(?i:&amp;)|[&;]|\A))((?:[^=&#;?]++|\?(?=[^&#;]))++(?:=[^&#;]*+)?)/'
             : '/((?:\A|[?]|(?i:&amp;)|[&;])\s*)((?:[^=&#;\s?]++|\?(?!\s))++(?:=[^&#;\s]*+)?)/';
 
         $out = '';
@@ -313,14 +313,14 @@ MSG;
                 $redacted = $this->redactQuerySegment($segment, $depth);
                 // A semicolon ends a sensitive value only when another pair follows it.
                 while (
-                    $depth === 0
-                    && $redacted !== $segment
+                    $redacted !== $segment
                     && str_ends_with($redacted, '=REDACTED')
                     && $end < $length
                     && $plain[$end] === ';'
                 ) {
                     $next = $end + 1;
-                    $stop = strcspn($plain, "&#\n\r\t ", $next);
+                    // A decoded nested value is one URL, so whitespace stays inside it.
+                    $stop = strcspn($plain, $depth > 0 ? ";&#" : ";&#\n\r\t ", $next);
                     $piece = substr($plain, $next, $stop);
                     if ($piece === '' || str_contains($piece, '=')) {
                         break;
