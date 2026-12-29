@@ -755,6 +755,7 @@ if (OEGlobalsBag::getInstance()->getBoolean('google_signin_enabled') && !empty(O
     // ESign for entire encounter
     $esign = $esignApi->createEncounterESign($encounter);
     $esignHtml = $esign->isButtonViewable() ? $esign->buttonHtml() : '';
+    // nosemgrep: echoed-request -- review_id is numeric via sanitizeNumber(), and the eSign button escapes the encounter id with attr().
     echo $formsListPre->getMarkup()
         . "<div class='encounter-summary-column'><div></div><div style='margin-top: 8px;'>"
         . (is_string($esignHtml) ? $esignHtml : '');

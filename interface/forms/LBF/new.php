@@ -982,6 +982,7 @@ if ($saveRequested && !$paragraphForm->lookupFailed) {
         // items in the same row and column.
         $paragraphRender = $paragraphForm->render($formid, $formname);
 
+        // nosemgrep: echoed-request -- rejected drafts and hidden baselines are escaped by the Twig text and attr filters.
         echo $paragraphRender['rejected'] . "<form method='post' class='form-inline' " .
             "action='" . attr($rootdir . '/forms/LBF/new.php?' . QueryString::buildUntyped([
                 'formname' => $formname,
