@@ -96,16 +96,23 @@ final class AssetCacheBusterTest extends TestCase
 
     private const ATTR_PATTERN = '/\b(?:src|href)\s*=\s*(?:"([^"]*)"|\'([^\']*)\'|([^\s>]+))/i';
 
+    /**
+     * A literal `?v=` / `&v=`, or a `v` key handed to a QueryString build or
+     * append call. flattenPhp() strips quotes and turns `=>` into `= `, so
+     * `QueryString::build(['v' => $v])` reads as `QueryString::build([v =  $v])`.
+     */
+    private const CACHE_BUSTER_PATTERN = '/[?&]v=|QueryString::(?:build|append)(?:Untyped)?\(\[[^\]]*\bv\s*=\s/';
+
     #[Test]
     #[DataProvider('webReferenceProvider')]
     public function webReferenceCarriesACacheBuster(string $where, string $url): void
     {
         self::assertMatchesRegularExpression(
-            '/[?&]v=/',
+            self::CACHE_BUSTER_PATTERN,
             $url,
             "$where: asset URL has no ?v= cache-buster, so a browser that cached the"
-            . ' previous copy keeps using it after the file changes (see version.php). Append'
-            . " ?v=<?php echo attr_url(OEGlobalsBag::getInstance()->getString('v_js_includes')); ?>"
+            . ' previous copy keeps using it after the file changes (see version.php). Build it with'
+            . " QueryString::build(['v' => OEGlobalsBag::getInstance()->getString('v_js_includes')])"
             . ' (Twig: ?v={{ assetVersion|attr_url }}, Smarty: ?v={assetVersionNumber}).'
         );
     }
