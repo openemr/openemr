@@ -162,36 +162,29 @@ final readonly class StatementFileOutput implements StatementOutput
         }
         $pdf->selectFont('Courier');
         $pdf->ezSetY(self::pageTop($pdf));
-        if (!$windowed) {
-            // The old 6pt step started this line 6pt higher.
-            $pdf->ezSetDy(6);
-        }
         $width = self::pageWidth($pdf);
         $columns = $width > 0.0 ? (int) floor($width / 7.2) : 0;
         foreach ($pages as $index => $page) {
             if ($index > 0) {
                 $pdf->ezNewPage();
                 $pdf->ezSetY(self::pageTop($pdf));
-                if (!$windowed) {
-                    $pdf->ezSetDy(6);
-                }
             }
             $lines = Preg::split('/(?<=\n)/', $page);
             if ($lines !== [] && $lines[array_key_last($lines)] === '') {
                 array_pop($lines);
             }
             foreach ($lines as $line) {
-                $plain = rtrim(str_replace("\014", '', $line), "\r\n");
+                $plain = str_replace("\014", '', $line);
+                // Stock output keeps the newline and the 6pt step it has always used.
                 $pieces = $windowed
-                    ? StatementEnvelope::plainTextLines($plain, $columns)
+                    ? StatementEnvelope::plainTextLines(rtrim($plain, "\r\n"), $columns)
                     : [$plain];
                 foreach ($pieces as $piece) {
                     $bold = stristr($piece, 'REMIT TO') !== false
                         || stristr($piece, 'Visit Date') !== false
                         || stristr($piece, 'Future Appointments') !== false
                         || stristr($piece, 'Current') !== false;
-                    // 12pt type on a 12pt step. The newline used to add the second half of that step.
-                    $leading = 12;
+                    $leading = $windowed ? 12 : 6;
                     $pdf->ezText($bold ? '<b>' . $piece . '</b>' : $piece, 12, ['justification' => 'left', 'leading' => $leading]);
                 }
             }

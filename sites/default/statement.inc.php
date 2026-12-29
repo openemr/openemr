@@ -243,7 +243,7 @@ function create_HTML_statement($stmt)
             . '<td valign="top"><b style="font-size:16pt;">' . text($clinic_name) . '</b><br />' . xlt('Statement') . '</td>'
             . '<td valign="top" align="right"><b style="font-size:16pt;">' . text(StatementEnvelope::stmtString($stmt, 'patient')) . '</b><br />'
             . xlt('Chart') . ': ' . text(StatementEnvelope::stmtString($stmt, 'pid')) . '<br />'
-            . xlt('Date') . ': ' . text(StatementEnvelope::stmtString($stmt, 'today')) . '<br />'
+            . xlt('Date') . ': ' . text(StatementEnvelope::stmtString(['today' => oeFormatShortDate(StatementEnvelope::stmtString($stmt, 'today'))], 'today')) . '<br />'
             . '<b>' . xlt('Amount due') . ': ' . text(StatementEnvelope::stmtString($stmt, 'amount')) . '</b></td></tr></table>';
     } else {
         ?>

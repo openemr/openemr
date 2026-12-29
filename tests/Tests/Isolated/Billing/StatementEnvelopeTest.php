@@ -248,6 +248,25 @@ final class StatementEnvelopeTest extends TestCase
         $this->assertNull($inverted->geometry());
     }
 
+    public function testRoundingDoesNotRejectTheSmallestWindow(): void
+    {
+        $custom = [
+            'envelope_height' => '3-7/8',
+            'return_height' => '1',
+            'return_width' => '0.268591',
+            'return_left' => '3/8',
+            'return_bottom' => '2',
+            'to_height' => '1',
+            'to_width' => '4',
+            'to_left' => '3/8',
+            'to_bottom' => '1/2',
+        ];
+        $this->assertNotNull((new StatementEnvelope(StatementEnvelope::PROFILE_CUSTOM, $custom))->geometry());
+
+        $custom['return_width'] = '0.26';
+        $this->assertNull((new StatementEnvelope(StatementEnvelope::PROFILE_CUSTOM, $custom))->geometry());
+    }
+
     /**
      * A centimeter value that rounds a hair under 2 2/3 inches still fits.
      */
@@ -1130,6 +1149,37 @@ final class StatementEnvelopeTest extends TestCase
         }
         $this->assertSame(range(1, 30), $found);
         $this->assertStringEndsWith("FOOTER\n", $out);
+    }
+
+    public function testWindowedDetailSplitsADetailTallerThanASheet(): void
+    {
+        foreach ([[], ["charge\n"]] as $before) {
+            $rows = [];
+            for ($i = 1; $i <= 30; ++$i) {
+                $rows[] = 'row ' . $i;
+            }
+            $out = StatementEnvelope::windowedDetail(
+                "header\n",
+                1,
+                [...$before, implode("\n", $rows) . "\n"],
+                [...array_fill(0, count($before), 1), 30],
+                10,
+                12,
+                2,
+                "FOOTER\n\n",
+                'HEADING',
+                'Continued',
+                80
+            );
+
+            foreach (explode("\014", $out) as $sheet) {
+                $this->assertLessThanOrEqual(12, substr_count($sheet, "\n"));
+            }
+            foreach ($rows as $row) {
+                $this->assertStringContainsString($row . "\n", $out);
+            }
+            $this->assertStringEndsWith("FOOTER\n\n", $out);
+        }
     }
 
     public function testAFirstDetailThatDoesNotFitKeepsTheContinuationMargin(): void

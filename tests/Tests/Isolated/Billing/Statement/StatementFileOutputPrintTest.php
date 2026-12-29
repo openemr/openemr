@@ -164,6 +164,30 @@ final class StatementFileOutputPrintTest extends TestCase
         }
     }
 
+    public function testStockTextKeepsItsSpacingWhenARowWraps(): void
+    {
+        $lines = [str_repeat('wrapped words ', 10) . "\n", "next row\n"];
+        $stock = new \Cezpdf('LETTER');
+        $stock->ezSetMargins(45, 9, 36, 10);
+        $stock->selectFont('Courier');
+        $stock->ezSetY(747.0); // Letter height less the 45pt top margin.
+        foreach ($lines as $line) {
+            $stock->ezText($line, 12, ['justification' => 'left', 'leading' => 6]);
+        }
+        $pdf = (new \ReflectionMethod(StatementFileOutput::class, 'drawTextPdf'))->invoke(null, [implode('', $lines)], false);
+        $this->assertIsString($pdf);
+
+        $streams = static fn (string $doc): array => array_values(array_filter(
+            explode('endstream', $doc),
+            static fn (string $part): bool => str_contains($part, 'FlateDecode')
+        ));
+        $this->assertNotSame([], $streams($pdf));
+        $this->assertSame(
+            array_map(static fn (string $part): string => substr($part, (int) strpos($part, 'stream')), $streams($stock->ezOutput())),
+            array_map(static fn (string $part): string => substr($part, (int) strpos($part, 'stream')), $streams($pdf))
+        );
+    }
+
     public function testWindowedHtmlOverflowPagesHaveTopAndBottomMarginsAcrossBatch(): void
     {
         $env = new StatementEnvelope(StatementEnvelope::PROFILE_HASH9);

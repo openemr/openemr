@@ -859,8 +859,9 @@ body { margin: 0; padding: 0; }
             return false;
         }
         $minGlyph = self::MIN_ADDRESS_PT / 72.0;
-        $minH = $minGlyph + (2.0 * self::WINDOW_INSET_IN);
-        $minW = $minGlyph + (2.0 * self::WINDOW_INSET_IN);
+        // The tolerance absorbs rounding when measurements switch between inches and centimeters.
+        $minH = $minGlyph + (2.0 * self::WINDOW_INSET_IN) - self::FIT_SLOP_IN;
+        $minW = $minH;
         if ($ret->h < $minH || $to->h < $minH || $ret->w < $minW || $to->w < $minW) {
             return false;
         }
@@ -1682,6 +1683,24 @@ body { margin: 0; padding: 0; }
                     $room = $withFooter;
                 }
                 $fit = StatementEnvelope::textLinesWithin($room, $rowCounts, $index);
+            }
+            if ($fit < 1 && $room > 0 && $rowCounts[$index] > $room) {
+                // A detail taller than a whole sheet continues on the next one.
+                $rows = explode("\n", rtrim($lines[$index], "\n"));
+                if (count($rows) === $rowCounts[$index]) {
+                    $out .= implode("\n", array_slice($rows, 0, $room)) . "\n";
+                    $lines[$index] = implode("\n", array_slice($rows, $room)) . "\n";
+                    $rowCounts[$index] -= $room;
+                    $count += $room;
+                    $guard = 0;
+                    if ($index === 0) {
+                        array_unshift($lines, '');
+                        array_unshift($rowCounts, 0);
+                        ++$index;
+                        ++$total;
+                    }
+                    continue;
+                }
             }
             if ($fit < 1) {
                 $fit = 1;
