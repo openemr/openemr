@@ -1,18 +1,17 @@
 <?php
 
 /**
- * FhirServiceRequestRestController
- *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
  * @author    Jerry Padgett <sjpadgett@gmail.com>
- * @copyright Copyright (c) 2025 Jerry Padgett <sjpadgett@gmail.com>
+ * @copyright Copyright (c) 2025-2026 Jerry Padgett <sjpadgett@gmail.com>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
 namespace OpenEMR\RestControllers\FHIR;
 
 use OpenApi\Attributes as OA;
+use OpenEMR\Common\Http\HttpRestRequest;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\FHIR\R4\FHIRResource\FHIRBundle\FHIRBundleEntry;
 use OpenEMR\RestControllers\RestControllerHelper;
@@ -21,12 +20,20 @@ use OpenEMR\Services\FHIR\FhirServiceRequestService;
 
 class FhirServiceRequestRestController
 {
-    private $fhirServiceRequestService;
-    private $fhirService;
+    private readonly FhirServiceRequestService $fhirServiceRequestService;
+    private readonly FhirResourcesService $fhirService;
 
-    public function __construct()
+    /**
+     * Takes the request, not the limit, so no route can leave the limit off: a client limited to an
+     * address book entry reads only the referrals that entry is the current recipient of.
+     */
+    public function __construct(HttpRestRequest $request)
     {
         $this->fhirServiceRequestService = new FhirServiceRequestService();
+        $addressBookUuid = $request->getClientAddressBookUuid();
+        if ($addressBookUuid !== null) {
+            $this->fhirServiceRequestService->restrictToRecipient($addressBookUuid);
+        }
         $this->fhirService = new FhirResourcesService();
     }
 
@@ -220,6 +227,10 @@ class FhirServiceRequestRestController
     public function getAll($searchParams, $puuidBind = null)
     {
         $processingResult = $this->fhirServiceRequestService->getAll($searchParams, $puuidBind);
+        $searchError = RestControllerHelper::getFhirSearchErrorResponse($processingResult);
+        if ($searchError !== null) {
+            return $searchError;
+        }
         $bundleEntries = [];
         foreach ($processingResult->getData() as $searchResult) {
             $bundleEntry = [
@@ -227,10 +238,81 @@ class FhirServiceRequestRestController
                 'resource' => $searchResult
             ];
             $fhirBundleEntry = new FHIRBundleEntry($bundleEntry);
-            array_push($bundleEntries, $fhirBundleEntry);
+            $bundleEntries[] = $fhirBundleEntry;
         }
         $bundleSearchResult = $this->fhirService->createBundle('ServiceRequest', $bundleEntries, false);
-        $searchResponseBody = RestControllerHelper::responseHandler($bundleSearchResult, null, 200);
-        return $searchResponseBody;
+        return RestControllerHelper::responseHandler($bundleSearchResult, null, 200);
     }
+    // @codeCoverageIgnoreStart
+    /**
+     * Creates a new FHIR ServiceRequest resource.
+     * Routed via FhirGenericRestController::post(). This method exists only
+     * to provide OpenAPI documentation via attributes.
+     *
+     * @param array<string, mixed> $fhirJson
+     */
+    #[OA\Post(
+        path: '/fhir/ServiceRequest',
+        description: 'Creates a new ServiceRequest (procedure / lab / imaging order). Each FHIR code.coding entry becomes one procedure_order_code row. The FHIR R4 1..1 `intent` field is persisted to procedure_order.order_intent; OpenEMR supports the values order/plan/directive/proposal/option; the other R4 intents (original-order, reflex-order, filler-order, instance-order) are rejected with a 400 (a validationErrors body) because no column preserves their meaning. The status is 400 rather than 422 because RestControllerHelper::handleFhirProcessingResult() answers every FHIR validation failure with HTTP_BAD_REQUEST.',
+        tags: ['fhir'],
+        requestBody: new OA\RequestBody(
+            required: true,
+            content: new OA\MediaType(
+                mediaType: 'application/json',
+                schema: new OA\Schema(type: 'object')
+            )
+        ),
+        responses: [
+            new OA\Response(response: '201', description: 'ServiceRequest resource created'),
+            new OA\Response(response: '400', ref: '#/components/responses/badrequest'),
+            new OA\Response(response: '401', ref: '#/components/responses/unauthorized'),
+            new OA\Response(response: '403', ref: '#/components/responses/forbidden'),
+        ],
+        security: [['openemr_auth' => []]]
+    )]
+    public function post(array $fhirJson): void
+    {
+        // Implementation lives in FhirGenericRestController::post()
+    }
+
+    /**
+     * Updates an existing FHIR ServiceRequest resource.
+     * Routed via FhirGenericRestController::put(). This method exists only
+     * to provide OpenAPI documentation via attributes.
+     *
+     * @param array<string, mixed> $fhirJson
+     */
+    #[OA\Put(
+        path: '/fhir/ServiceRequest/{uuid}',
+        description: 'Modifies a ServiceRequest. PUT replaces the procedure_order_code rows (FHIR PUT replace semantics). Patient reference cannot be rebound.',
+        tags: ['fhir'],
+        parameters: [
+            new OA\Parameter(
+                name: 'uuid',
+                in: 'path',
+                description: 'The uuid for the ServiceRequest resource.',
+                required: true,
+                schema: new OA\Schema(type: 'string')
+            ),
+        ],
+        requestBody: new OA\RequestBody(
+            required: true,
+            content: new OA\MediaType(
+                mediaType: 'application/json',
+                schema: new OA\Schema(type: 'object')
+            )
+        ),
+        responses: [
+            new OA\Response(response: '200', description: 'ServiceRequest resource updated'),
+            new OA\Response(response: '400', ref: '#/components/responses/badrequest'),
+            new OA\Response(response: '401', ref: '#/components/responses/unauthorized'),
+            new OA\Response(response: '403', ref: '#/components/responses/forbidden'),
+        ],
+        security: [['openemr_auth' => []]]
+    )]
+    public function put(string $fhirId, array $fhirJson): void
+    {
+        // Implementation lives in FhirGenericRestController::put()
+    }
+    // @codeCoverageIgnoreEnd
 }

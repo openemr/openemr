@@ -25,6 +25,8 @@ declare(strict_types=1);
 
 namespace OpenEMR\Common\Command\ReleasePrep;
 
+use Webmozart\Assert\Assert;
+
 final readonly class MutatorContext
 {
     public function __construct(
@@ -36,16 +38,8 @@ final readonly class MutatorContext
         public ?string $prevRelBranch = null,
         public ?string $fromVersion = null,
     ) {
-        if ($relBranch !== null && preg_match('/^rel-\d+$/', $relBranch) !== 1) {
-            throw new \InvalidArgumentException(
-                'relBranch must match rel-<digits>; got: ' . $relBranch,
-            );
-        }
-        if ($prevRelBranch !== null && preg_match('/^rel-\d+$/', $prevRelBranch) !== 1) {
-            throw new \InvalidArgumentException(
-                'prevRelBranch must match rel-<digits>; got: ' . $prevRelBranch,
-            );
-        }
+        Assert::nullOrRegex($relBranch, '/^rel-\d+$/', 'relBranch must match rel-<digits>; got: %s');
+        Assert::nullOrRegex($prevRelBranch, '/^rel-\d+$/', 'prevRelBranch must match rel-<digits>; got: %s');
         if ($fromVersion !== null) {
             if (preg_match('/^(\d+)\.(\d+)\.(\d+)$/', $fromVersion, $fm) !== 1) {
                 throw new \InvalidArgumentException(

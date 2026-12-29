@@ -69,8 +69,6 @@ class PatientAccessOnsiteService
      * User settings is used extensively throughout
      * OpenEMR to persist user specific values.
      *
-     * @param $label
-     * @param $user
      * @return mixed|string
      */
     public static function fetchUserSetting($label, $user = null): mixed
@@ -83,12 +81,34 @@ class PatientAccessOnsiteService
         return $rtn['setting_value'] ?? 0;
     }
 
+    /**
+     * The $forced_reset_disable argument of saveCredentials() under the
+     * portal_force_credential_reset global: '1' skips the password change at the first portal
+     * login, '2' follows the "disable forced reset" box the user last left in the credentials
+     * dialog, and anything else, including the default '0', forces the change.
+     *
+     * @param string   $policy The portal_force_credential_reset global.
+     * @param int|null $userId The user whose dialog choice applies under '2'; null for the logged-in user.
+     * @return int 1 to skip the forced password change, 0 to force it.
+     */
+    public static function forcedResetDisableForPolicy(string $policy, ?int $userId = null): int
+    {
+        if ($policy === '1') {
+            return 1;
+        }
+        if ($policy !== '2') {
+            return 0;
+        }
+        $dialogChoice = self::fetchUserSetting('portal_login.credential_reset_disable', $userId);
+        return in_array($dialogChoice, ['1', 1], true) ? 1 : 0;
+    }
+
     public function setTwigEnvironment(Environment $twig)
     {
         $this->twig = $twig;
     }
 
-    public function saveCredentials($pid, $pwd, $userName, $loginUsername, $forced_reset_disable)
+    public function saveCredentials($pid, $pwd, $userName, $loginUsername, $forced_reset_disable): array
     {
         $trustedEmail = $this->getTrustedEmailForPid($pid);
         $clear_pass = $pwd;
@@ -145,7 +165,7 @@ class PatientAccessOnsiteService
         ];
     }
 
-    public function sendCredentialsEmail($pid, $pwd, $username, $loginUsername, $emailDirect)
+    public function sendCredentialsEmail($pid, $pwd, $username, $loginUsername, $emailDirect): array
     {
         // Create the message
         $fhirServerConfig = new ServerConfig();
@@ -171,12 +191,12 @@ class PatientAccessOnsiteService
                 'success' => true
                 , 'plainMessage' => $plainMessage
             ];
-        } else {
-            return [
-                'success' => false
-                , 'plainMessage' => $plainMessage
-            ];
         }
+
+        return [
+            'success' => false
+            , 'plainMessage' => $plainMessage
+        ];
     }
 
 
@@ -185,9 +205,6 @@ class PatientAccessOnsiteService
      * render a twig template and let them modify the data.   Note we do NOT allow the module writer to change the template
      * name here.
      *
-     * @param $pid
-     * @param $templateName
-     * @param $data
      * @return mixed The rendered twig output
      */
     public function filterTwigTemplateData($pid, $templateName, $data)
@@ -247,7 +264,7 @@ class PatientAccessOnsiteService
         return $trustedEmail;
     }
 
-    public function getRandomPortalPassword()
+    public function getRandomPortalPassword(): string
     {
         return RandomGenUtils::generatePortalPassword();
     }
@@ -292,14 +309,14 @@ class PatientAccessOnsiteService
 
         if ($mail->Send()) {
             return true;
-        } else {
-            $email_status = $mail->ErrorInfo;
-            $this->logger->error("Failed to send email through Mymailer: {ErrorInfo}", ['ErrorInfo' => $email_status]);
-            return false;
         }
+
+        $email_status = $mail->ErrorInfo;
+        $this->logger->error("Failed to send email through Mymailer: {ErrorInfo}", ['ErrorInfo' => $email_status]);
+        return false;
     }
 
-    private function validEmail($email)
+    private function validEmail($email): bool
     {
         return ValidationUtils::isValidEmail($email);
     }

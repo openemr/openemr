@@ -15,31 +15,25 @@ declare(strict_types=1);
 namespace OpenEMR\Tests\Isolated\RestControllers;
 
 use OpenEMR\Common\Http\HttpRestRequest;
+use OpenEMR\Common\Utils\Json;
 use OpenEMR\RestControllers\EncounterRestController;
 use OpenEMR\Services\EncounterService;
 use OpenEMR\Validators\ProcessingResult;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
+use Psr\Http\Message\ResponseInterface;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpFoundation\Session\SessionInterface;
 
-class EncounterRestControllerTest extends TestCase
+final class EncounterRestControllerTest extends TestCase
 {
     private EncounterService&MockObject $encounterService;
-    private SessionInterface&MockObject $session;
     private EncounterRestController $controller;
 
     protected function setUp(): void
     {
-        // Prevent code_types.inc.php from issuing DB queries when autoloading
-        // BaseService (which EncounterService extends).
-        if (!defined('OPENEMR_STATIC_ANALYSIS')) {
-            define('OPENEMR_STATIC_ANALYSIS', true);
-        }
-
         $this->encounterService = $this->createMock(EncounterService::class);
-        $this->session = $this->createMock(SessionInterface::class);
-        $this->controller = new EncounterRestController($this->session, $this->encounterService);
+        $this->controller = new EncounterRestController($this->encounterService);
     }
 
     // ---------------------------------------------------------------
@@ -58,11 +52,13 @@ class EncounterRestControllerTest extends TestCase
         $request = $this->createMockRequest('testUser', 'testGroup');
 
         $response = $this->controller->post('patient-uuid', ['reason' => 'visit'], $request);
+        $body = $this->decodeBody($response);
 
-        $this->assertArrayHasKey('data', $response);
-        $this->assertSame(['encounter' => 1, 'uuid' => 'test-uuid'], $response['data']);
-        $this->assertEmpty($response['validationErrors']);
-        $this->assertEmpty($response['internalErrors']);
+        $this->assertSame(201, $response->getStatusCode());
+        $this->assertArrayHasKey('data', $body);
+        $this->assertSame(['encounter' => 1, 'uuid' => 'test-uuid'], $body['data']);
+        $this->assertEmpty($body['validationErrors']);
+        $this->assertEmpty($body['internalErrors']);
     }
 
     public function testPostForwardsSessionData(): void
@@ -95,9 +91,11 @@ class EncounterRestControllerTest extends TestCase
         $request = $this->createMockRequest('testUser', 'testGroup');
 
         $response = $this->controller->post('patient-uuid', [], $request);
+        $body = $this->decodeBody($response);
 
-        $this->assertNotEmpty($response['validationErrors']);
-        $this->assertEmpty($response['data']);
+        $this->assertSame(400, $response->getStatusCode());
+        $this->assertNotEmpty($body['validationErrors']);
+        $this->assertEmpty($body['data']);
     }
 
     public function testPostInternalError(): void
@@ -112,9 +110,11 @@ class EncounterRestControllerTest extends TestCase
         $request = $this->createMockRequest('testUser', 'testGroup');
 
         $response = $this->controller->post('patient-uuid', [], $request);
+        $body = $this->decodeBody($response);
 
-        $this->assertNotEmpty($response['internalErrors']);
-        $this->assertEmpty($response['data']);
+        $this->assertSame(500, $response->getStatusCode());
+        $this->assertNotEmpty($body['internalErrors']);
+        $this->assertEmpty($body['data']);
     }
 
     // ---------------------------------------------------------------
@@ -131,10 +131,12 @@ class EncounterRestControllerTest extends TestCase
             ->with('patient-uuid', 'encounter-uuid', ['reason' => 'updated'])
             ->willReturn($result);
 
-        $response = $this->controller->put('patient-uuid', 'encounter-uuid', ['reason' => 'updated']);
+        $response = $this->controller->put('patient-uuid', 'encounter-uuid', ['reason' => 'updated'], new HttpRestRequest());
+        $body = $this->decodeBody($response);
 
-        $this->assertSame(['id' => '1', 'reason' => 'updated'], $response['data']);
-        $this->assertEmpty($response['validationErrors']);
+        $this->assertSame(200, $response->getStatusCode());
+        $this->assertSame(['id' => '1', 'reason' => 'updated'], $body['data']);
+        $this->assertEmpty($body['validationErrors']);
     }
 
     public function testPutValidationError(): void
@@ -146,10 +148,12 @@ class EncounterRestControllerTest extends TestCase
             ->method('updateEncounter')
             ->willReturn($result);
 
-        $response = $this->controller->put('patient-uuid', 'encounter-uuid', []);
+        $response = $this->controller->put('patient-uuid', 'encounter-uuid', [], new HttpRestRequest());
+        $body = $this->decodeBody($response);
 
-        $this->assertNotEmpty($response['validationErrors']);
-        $this->assertEmpty($response['data']);
+        $this->assertSame(400, $response->getStatusCode());
+        $this->assertNotEmpty($body['validationErrors']);
+        $this->assertEmpty($body['data']);
     }
 
     // ---------------------------------------------------------------
@@ -166,9 +170,10 @@ class EncounterRestControllerTest extends TestCase
             ->with('encounter-uuid', 'patient-uuid')
             ->willReturn($result);
 
-        $response = $this->controller->getOne('patient-uuid', 'encounter-uuid');
+        $response = $this->controller->getOne('patient-uuid', 'encounter-uuid', new HttpRestRequest());
 
-        $this->assertSame(['id' => '1', 'uuid' => 'encounter-uuid'], $response['data']);
+        $this->assertSame(200, $response->getStatusCode());
+        $this->assertSame(['id' => '1', 'uuid' => 'encounter-uuid'], $this->decodeBody($response)['data']);
     }
 
     public function testGetOneNotFound(): void
@@ -179,9 +184,10 @@ class EncounterRestControllerTest extends TestCase
             ->method('getEncounter')
             ->willReturn($result);
 
-        $response = $this->controller->getOne('patient-uuid', 'missing-uuid');
+        $response = $this->controller->getOne('patient-uuid', 'missing-uuid', new HttpRestRequest());
 
-        $this->assertEmpty($response['data']);
+        $this->assertSame(404, $response->getStatusCode());
+        $this->assertEmpty($this->decodeBody($response)['data']);
     }
 
     // ---------------------------------------------------------------
@@ -199,10 +205,12 @@ class EncounterRestControllerTest extends TestCase
             ->with([], true, 'patient-uuid')
             ->willReturn($result);
 
-        $response = $this->controller->getAll('patient-uuid');
+        $response = $this->controller->getAll('patient-uuid', new HttpRestRequest());
+        $body = $this->decodeBody($response);
 
-        $this->assertIsArray($response['data']);
-        $this->assertCount(2, $response['data']);
+        $this->assertSame(200, $response->getStatusCode());
+        $this->assertIsArray($body['data']);
+        $this->assertCount(2, $body['data']);
     }
 
     public function testGetAllEmpty(): void
@@ -213,9 +221,10 @@ class EncounterRestControllerTest extends TestCase
             ->method('search')
             ->willReturn($result);
 
-        $response = $this->controller->getAll('patient-uuid');
+        $response = $this->controller->getAll('patient-uuid', new HttpRestRequest());
 
-        $this->assertEmpty($response['data']);
+        $this->assertSame(404, $response->getStatusCode());
+        $this->assertEmpty($this->decodeBody($response)['data']);
     }
 
     // ---------------------------------------------------------------
@@ -238,7 +247,7 @@ class EncounterRestControllerTest extends TestCase
         $response = $this->controller->postVital('1', '2', ['bps' => '120']);
 
         $this->assertInstanceOf(Response::class, $response);
-        $this->assertSame(201, $response->getStatusCode());
+        $this->assertSame(Response::HTTP_CREATED, $response->getStatusCode());
     }
 
     public function testPostVitalValidationFailure(): void
@@ -278,7 +287,7 @@ class EncounterRestControllerTest extends TestCase
         $response = $this->controller->putVital('1', '2', '3', ['bps' => '130']);
 
         $this->assertInstanceOf(Response::class, $response);
-        $this->assertSame(200, $response->getStatusCode());
+        $this->assertSame(Response::HTTP_OK, $response->getStatusCode());
     }
 
     public function testPutVitalValidationFailure(): void
@@ -310,7 +319,7 @@ class EncounterRestControllerTest extends TestCase
 
         $response = $this->controller->getVitals('1', '2');
 
-        $this->assertSame(200, $response->getStatusCode());
+        $this->assertSame(Response::HTTP_OK, $response->getStatusCode());
     }
 
     public function testGetVitalSuccess(): void
@@ -322,7 +331,7 @@ class EncounterRestControllerTest extends TestCase
 
         $response = $this->controller->getVital('1', '2', '3');
 
-        $this->assertSame(200, $response->getStatusCode());
+        $this->assertSame(Response::HTTP_OK, $response->getStatusCode());
     }
 
     public function testGetVitalNotFound(): void
@@ -334,7 +343,7 @@ class EncounterRestControllerTest extends TestCase
 
         $response = $this->controller->getVital('1', '2', '99');
 
-        $this->assertSame(404, $response->getStatusCode());
+        $this->assertSame(Response::HTTP_NOT_FOUND, $response->getStatusCode());
     }
 
     // ---------------------------------------------------------------
@@ -357,7 +366,7 @@ class EncounterRestControllerTest extends TestCase
         $response = $this->controller->postSoapNote('1', '2', ['subjective' => 'pain']);
 
         $this->assertInstanceOf(Response::class, $response);
-        $this->assertSame(201, $response->getStatusCode());
+        $this->assertSame(Response::HTTP_CREATED, $response->getStatusCode());
     }
 
     public function testPostSoapNoteValidationFailure(): void
@@ -396,7 +405,7 @@ class EncounterRestControllerTest extends TestCase
         $response = $this->controller->putSoapNote('1', '2', '3', ['subjective' => 'updated']);
 
         $this->assertInstanceOf(Response::class, $response);
-        $this->assertSame(200, $response->getStatusCode());
+        $this->assertSame(Response::HTTP_OK, $response->getStatusCode());
     }
 
     public function testPutSoapNoteValidationFailure(): void
@@ -428,7 +437,7 @@ class EncounterRestControllerTest extends TestCase
 
         $response = $this->controller->getSoapNotes('1', '2');
 
-        $this->assertSame(200, $response->getStatusCode());
+        $this->assertSame(Response::HTTP_OK, $response->getStatusCode());
     }
 
     public function testGetSoapNoteSuccess(): void
@@ -440,7 +449,7 @@ class EncounterRestControllerTest extends TestCase
 
         $response = $this->controller->getSoapNote('1', '2', '3');
 
-        $this->assertSame(200, $response->getStatusCode());
+        $this->assertSame(Response::HTTP_OK, $response->getStatusCode());
     }
 
     public function testGetSoapNoteNotFound(): void
@@ -452,12 +461,22 @@ class EncounterRestControllerTest extends TestCase
 
         $response = $this->controller->getSoapNote('1', '2', '99');
 
-        $this->assertSame(404, $response->getStatusCode());
+        $this->assertSame(Response::HTTP_NOT_FOUND, $response->getStatusCode());
     }
 
     // ---------------------------------------------------------------
     // Helpers
     // ---------------------------------------------------------------
+
+    /**
+     * @return array<mixed>
+     */
+    private function decodeBody(ResponseInterface $response): array
+    {
+        $body = Json::decode((string) $response->getBody());
+        $this->assertIsArray($body);
+        return $body;
+    }
 
     private function createMockRequest(string $user, string $group): HttpRestRequest
     {

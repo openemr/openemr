@@ -70,8 +70,6 @@
  *
  * OpenEMR does not have a way of marking records as education records.
  *
- *
- *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
  *

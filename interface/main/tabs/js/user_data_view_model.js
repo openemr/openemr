@@ -21,6 +21,8 @@ function user_data_view_model(username, fname, lname, authGrp) {
     self.lname = ko.observable(lname);
     self.authorization_group = ko.observable(authGrp);
     self.messages = ko.observable(false);
+    self.tasks = ko.observable('');
+    self.tasksOverdue = ko.observable(false);
     self.portal = ko.observable(isPortalEnabled);
     self.portalAlerts = ko.observable("");
     self.portalAudits = ko.observable("");
@@ -83,6 +85,28 @@ function viewMessages()
     });
 }
 
+/**
+ * Shows the counts the background poll (library/ajax/dated_reminders_counter.php) returned on the
+ * Messages and Tasks buttons: messages and due reminders, and the open tasks in the user's inbox,
+ * red when any is overdue.
+ */
+function showUserWorkCounts(user, data)
+{
+    user.messages(data.reminderText);
+    // A poll whose task count failed leaves it out: the button keeps what it showed.
+    if ('taskCount' in data) {
+        user.tasks(data.taskCount || '');
+        user.tasksOverdue(!!data.taskOverdue);
+    }
+}
+
+function viewTasks()
+{
+    navigateTab(webroot_url+"/interface/main/tasks/tasks.php","tsk", function () {
+        activateTabByName("tsk",true);
+    });
+}
+
 function viewPortalAudits()
 {
     navigateTab(webroot_url+"/portal/patient/onsiteactivityviews","msc", function () {
@@ -128,25 +152,42 @@ function changeMFA()
 function logout()
 {
     top.restoreSession();
-    document.getElementById("logoutinnerframe").src=webroot_url+"/interface/logout.php";
+    document.getElementById("logoutinnerframe").src = logoutUrl(false);
 }
 
 function timeoutLogout()
 {
     top.restoreSession();
-    document.getElementById("logoutinnerframe").src=webroot_url+"/interface/logout.php?timeout=1";
+    document.getElementById("logoutinnerframe").src = logoutUrl(true);
 }
 
+// Pass the window's site along: when the session is already gone (expired and
+// garbage collected, or ended elsewhere) logout.php has no other way to know it,
+// and would send the window to the default site's login page.
+function logoutUrl(timedOut)
+{
+    const params = new URLSearchParams();
+    if (timedOut) {
+        params.set('timeout', '1');
+    }
+    if (typeof site_id_js === 'string' && site_id_js !== '') {
+        params.set('site', site_id_js);
+    }
+    const query = params.toString();
+    return webroot_url + "/interface/logout.php" + (query ? "?" + query : "");
+}
+
+// main.php sets smsInboxUrl and faxInboxUrl from the messaging module's ServiceInboxEvent listener.
 function viewSmsCount()
 {
-    navigateTab(webroot_url+"/interface/modules/custom_modules/oe-module-faxsms/messageUI.php?type=sms","sms", function () {
+    navigateTab(smsInboxUrl, "sms", function () {
         activateTabByName("sms",true);
     });
 }
 
 function viewFaxCount()
 {
-    navigateTab(webroot_url+"/interface/modules/custom_modules/oe-module-faxsms/messageUI.php?type=fax","fax", function () {
+    navigateTab(faxInboxUrl, "fax", function () {
         activateTabByName("fax",true);
     });
 }

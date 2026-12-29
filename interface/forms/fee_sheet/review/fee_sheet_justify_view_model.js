@@ -208,7 +208,6 @@ function update_diagnosis_options(diagnosis_options, data) {
         old_priority = data.priority();
         data.priority(99999);
     }
-    //    diagnosis_options.sort(priority_order);
     if (!data.selected()) {
         for (idx = 0; idx < diagnosis_options().length; idx++) {
             cur = diagnosis_options()[idx];
@@ -244,7 +243,6 @@ function setup_justify(model, current, patient, common) {
             model.added_keys[new_justify.key()] = new_justify;
             new_justify.selected(false);
             lookup_justify(model.current_justify(), new_justify);
-            //new_justify.priority(idx+1);
             new_justify.source = 'current';
             new_justify.source_idx = idx;
             new_justify.allowed_to_create_problem_from_diagnosis(cur_entry.allowed_to_create_problem_from_diagnosis);

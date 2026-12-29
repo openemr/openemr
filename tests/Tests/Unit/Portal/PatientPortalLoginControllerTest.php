@@ -19,9 +19,7 @@ namespace OpenEMR\Tests\Unit\Portal;
 
 use OpenEMR\Common\Auth\AuthHash;
 use OpenEMR\Controllers\Portal\PatientPortalLoginController;
-use OpenEMR\Controllers\Portal\PortalAuditLogger;
 use OpenEMR\Controllers\Portal\PortalLoginCredentialsRepository;
-use OpenEMR\Controllers\Portal\PortalSessionAccessor;
 use OpenEMR\Core\OEGlobalsBag;
 use PHPUnit\Framework\TestCase;
 
@@ -31,7 +29,7 @@ use PHPUnit\Framework\TestCase;
  * @phpstan-import-type ProviderInfoRow from PortalLoginCredentialsRepository
  */
 
-class PatientPortalLoginControllerTest extends TestCase
+final class PatientPortalLoginControllerTest extends TestCase
 {
     private InMemoryPortalSessionAccessor $session;
     private InMemoryPortalLoginCredentialsRepository $repo;
@@ -70,9 +68,6 @@ class PatientPortalLoginControllerTest extends TestCase
     private function seededAuth(string $passwordPlain = 'goodpass'): array
     {
         $hash = (new AuthHash())->passwordHash($passwordPlain);
-        if (!is_string($hash)) {
-            $this->fail('AuthHash::passwordHash unexpectedly returned non-string in test fixture'); // @codeCoverageIgnore
-        }
         return [
             'id' => 7,
             'pid' => self::PID,
@@ -614,138 +609,5 @@ class PatientPortalLoginControllerTest extends TestCase
 
         $this->assertSame('./home.php', $result->redirectUrl);
         $this->assertTrue($result->sendNoCacheHeaders);
-    }
-}
-
-/**
- * In-memory PortalLoginCredentialsRepository for tests.
- */
-/**
- * @phpstan-import-type PatientAccessOnsiteRow from PortalLoginCredentialsRepository
- * @phpstan-import-type PatientDataRow from PortalLoginCredentialsRepository
- * @phpstan-import-type ProviderInfoRow from PortalLoginCredentialsRepository
- */
-final class InMemoryPortalLoginCredentialsRepository implements PortalLoginCredentialsRepository
-{
-    /** @var array<string, PatientAccessOnsiteRow> */
-    public array $stubByOneTimeToken = [];
-    /** @var array<string, PatientAccessOnsiteRow> */
-    public array $stubByLoginUsername = [];
-    /** @var array<string, PatientAccessOnsiteRow> */
-    public array $stubByUsername = [];
-    /** @var array<int, PatientDataRow> */
-    public array $stubPatientData = [];
-    /** @var array<int, ProviderInfoRow> */
-    public array $stubProviderInfo = [];
-
-    /** @var list<string> */
-    public array $clearedOneTimeTokens = [];
-    /** @var list<array{id: int, hash: string}> */
-    public array $passwordHashUpdates = [];
-    /** @var list<array{id: int, login: string, hash: string}> */
-    public array $loginAndPasswordUpdates = [];
-
-    public function fetchByOneTimeToken(string $token): ?array
-    {
-        return $this->stubByOneTimeToken[$token] ?? null;
-    }
-
-    public function fetchByLoginUsername(string $loginUsername): ?array
-    {
-        return $this->stubByLoginUsername[$loginUsername] ?? null;
-    }
-
-    public function fetchByUsername(string $username): ?array
-    {
-        return $this->stubByUsername[$username] ?? null;
-    }
-
-    public function clearOneTimeToken(string $token): void
-    {
-        $this->clearedOneTimeTokens[] = $token;
-    }
-
-    public function updatePasswordHash(int $id, string $newHash): void
-    {
-        $this->passwordHashUpdates[] = ['id' => $id, 'hash' => $newHash];
-    }
-
-    public function updateLoginAndPassword(int $id, string $loginUsername, string $newHash): void
-    {
-        $this->loginAndPasswordUpdates[] = ['id' => $id, 'login' => $loginUsername, 'hash' => $newHash];
-    }
-
-    public function fetchPatientData(int $pid): ?array
-    {
-        return $this->stubPatientData[$pid] ?? null;
-    }
-
-    public function fetchProviderInfo(int $providerId): ?array
-    {
-        return $this->stubProviderInfo[$providerId] ?? null;
-    }
-}
-
-/**
- * Recording PortalAuditLogger that captures every portalLog call for assertions.
- */
-final class RecordingPortalAuditLogger implements PortalAuditLogger
-{
-    /** @var list<array{event: string, patientId: mixed, comments: string, binds: string, success: string}> */
-    public array $calls = [];
-
-    public function portalLog(string $event, $patientId, string $comments, string $binds = '', string $success = '1'): void
-    {
-        $this->calls[] = [
-            'event' => $event,
-            'patientId' => $patientId,
-            'comments' => $comments,
-            'binds' => $binds,
-            'success' => $success,
-        ];
-    }
-}
-
-/**
- * In-memory PortalSessionAccessor for tests. Stores everything in a plain array and
- * records mutations so tests can assert against the final state.
- */
-final class InMemoryPortalSessionAccessor implements PortalSessionAccessor
-{
-    /** @var array<string, mixed> */
-    private array $data = [];
-
-    public function get(string $key, mixed $default = null): mixed
-    {
-        return $this->data[$key] ?? $default;
-    }
-
-    public function has(string $key): bool
-    {
-        return array_key_exists($key, $this->data);
-    }
-
-    public function set(string $key, mixed $value): void
-    {
-        $this->data[$key] = $value;
-    }
-
-    public function setMany(array $kvs): void
-    {
-        foreach ($kvs as $key => $value) {
-            $this->data[$key] = $value;
-        }
-    }
-
-    public function remove(string $key): void
-    {
-        unset($this->data[$key]);
-    }
-
-    public function removeMany(array $keys): void
-    {
-        foreach ($keys as $key) {
-            unset($this->data[$key]);
-        }
     }
 }

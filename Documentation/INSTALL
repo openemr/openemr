@@ -292,5 +292,15 @@ to treat those carefully.
 
 To upgrade the database, run the sql_upgrade.php script from your web
 browser (for example http://openemr.location/sql_upgrade.php).  It will
-prompt you to select the old release number, and will display the SQL
-commands issued as the upgrade occurs.
+ask you to sign in with an OpenEMR administrator account, then prompt you
+to select the old release number, and will display the SQL commands issued
+as the upgrade occurs.
+
+The sign-in works for databases from release 7.0.2 and later.  To upgrade
+an older database, or with an account whose only second factor is a
+U2F key, run the upgrade from the command line instead, from the
+openemr directory, as the user the web server runs as:
+
+  php sql_upgrade.php --from=<old release number>
+
+Add --site=<site name> to upgrade a site other than "default".

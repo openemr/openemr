@@ -22,7 +22,7 @@ use OpenEMR\Services\Search\StringSearchField;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
-class InsuranceCompanyServiceSearchTest extends TestCase
+final class InsuranceCompanyServiceSearchTest extends TestCase
 {
     private const NAME_PREFIX = 'test-fixture-Search ';
 

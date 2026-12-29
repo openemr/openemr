@@ -15,6 +15,8 @@
 require_once("../globals.php");
 
 use OpenEMR\BC\ServiceContainer;
+use OpenEMR\Common\Acl\AccessDeniedHelper;
+use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Session\SessionWrapperFactory;
@@ -23,6 +25,10 @@ use OpenEMR\Events\Patient\PatientCreatedEventNotifier;
 
 $session = SessionWrapperFactory::getInstance()->getActiveSession();
 CsrfUtils::checkCsrfInput(INPUT_POST, dieOnFail: true);
+
+if (!AclMain::aclCheckCore('patients', 'demo', '', ['write', 'addonly'])) {
+    AccessDeniedHelper::denyWithTemplate("ACL check failed for patients/demo: New Patient", xl("New Patient"));
+}
 
 // Validation for non-unique external patient identifier.
 if (!empty($_POST["pubpid"])) {
@@ -37,8 +43,8 @@ if (!empty($_POST["pubpid"])) {
 }
 
 
-//here, we lock the patient data table while we find the most recent max PID
-//other interfaces can still read the data during this lock, however
+// here, we lock the patient data table while we find the most recent max PID
+// other interfaces can still read the data during this lock, however
 sqlStatement("lock tables patient_data read");
 
 $result = sqlQuery("select max(pid)+1 as pid from patient_data");
@@ -47,7 +53,7 @@ $result = sqlQuery("select max(pid)+1 as pid from patient_data");
 // patient with its newly allocated pid!
 //
 sqlStatement("unlock tables");
-//end table lock
+// end table lock
 $newpid = 1;
 
 if ($result['pid'] > 1) {
@@ -118,11 +124,11 @@ if ($_POST['form_create']) {
         "", // genericval1
         "", // genericname2
         "", // genericval2
-        "", //billing_note
+        "", // billing_note
         "", // phone_cell
         "", // hipaa_mail
         "", // hipaa_voice
-        0,  // squad
+        "", // squad
         0,  // $pharmacy_id = 0,
         "", // $drivers_license = "",
         "", // $hipaa_notice = "",

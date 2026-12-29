@@ -16,14 +16,21 @@ require_once("../../globals.php");
 $session = \OpenEMR\Common\Session\SessionWrapperFactory::getInstance()->getActiveSession();
 $pid = $session->get('pid', 0);
 
+use OpenEMR\Common\Acl\AccessDeniedHelper;
+use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Core\Header;
 use OpenEMR\Core\OEGlobalsBag;
 
+// The copay list is part of the coding screens (coding.php)
+if (!AclMain::aclCheckCore('encounters', 'coding_a') && !AclMain::aclCheckCore('encounters', 'coding')) {
+    AccessDeniedHelper::deny('Coding not authorized');
+}
+
 
 // This may be more appropriate to move to the library
 // later
-function getInsuranceCompanies($pid)
+function getInsuranceCompanies($pid): array
 {
     $res = sqlStatement("SELECT * FROM insurance_data WHERE pid = ? " .
     "ORDER BY type ASC, date DESC", [$pid]);
@@ -41,7 +48,7 @@ function getInsuranceCompanies($pid)
     return $all;
 }
 
-//the number of rows to display before resetting and starting a new column:
+// the number of rows to display before resetting and starting a new column:
 $N = 10
 ?>
 <html>
@@ -88,19 +95,17 @@ document.copay_form.codeH.value="";
 <input type="radio" name="payment_method" value="insurance"><?php echo xlt('insurance'); ?>
 <?php
 if ($ret = getInsuranceCompanies($pid)) {
-    if (count($ret) > 0) {
-        echo "<select name='insurance_company'>\n";
-        foreach ($ret as $iter) {
-            $plan_name = trim((string) $iter['plan_name']);
-            if ($plan_name != '') {
-                echo "<option value='"
-                . attr($plan_name)
-                . "'>" . text($plan_name) . "\n";
-            }
+    echo "<select name='insurance_company'>\n";
+    foreach ($ret as $iter) {
+        $plan_name = trim((string) $iter['plan_name']);
+        if ($plan_name != '') {
+            echo "<option value='"
+            . attr($plan_name)
+            . "'>" . text($plan_name) . "\n";
         }
-
-        echo "</select>\n";
     }
+
+    echo "</select>\n";
 }
 ?>
 <br /><br />

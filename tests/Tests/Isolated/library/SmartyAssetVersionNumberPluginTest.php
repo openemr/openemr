@@ -1,8 +1,6 @@
 <?php
 
 /**
- * SmartyAssetVersionNumberPluginTest
- *
  * Tests the Smarty {assetVersionNumber} function plugin, which supplies the
  * cache-busting query value for script and style asset includes.
  *
@@ -21,7 +19,7 @@ use PHPUnit\Framework\TestCase;
 
 #[Small]
 #[BackupGlobals(true)]
-class SmartyAssetVersionNumberPluginTest extends TestCase
+final class SmartyAssetVersionNumberPluginTest extends TestCase
 {
     private const PLUGIN = __DIR__ . '/../../../../library/smarty/plugins/function.assetVersionNumber.php';
 

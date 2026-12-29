@@ -388,7 +388,7 @@ class C_FormVitals
         return $twig->render("vitals.html.twig", $data);
     }
 
-    private function get_interpretation_list_options()
+    private function get_interpretation_list_options(): array
     {
         $listService = new ListService();
         $options = $listService->getOptionsByListName(FormVitals::LIST_OPTION_VITALS_INTERPRETATION);
@@ -405,7 +405,7 @@ class C_FormVitals
         return $orderedList;
     }
 
-    private function get_interpretation_list_as_hash()
+    private function get_interpretation_list_as_hash(): array
     {
         $hashList = [];
         foreach ($this->interpretationsList as $option) {
@@ -483,9 +483,9 @@ class C_FormVitals
             $varname = preg_replace("/[^A-Za-z0-9_]/", "", (string) $varname);
             $func = "set_" . $varname;
             if ((!(str_starts_with("_", (string) $varname))) && is_callable([$obj,$func])) {
-                //echo "c: $func on w: "  . $var . "<br />";
+                // echo "c: $func on w: "  . $var . "<br />";
 
-                $obj->$func($var, $_POST);
+                $obj->{$func}($var, $_POST);
             }
         }
 
@@ -565,7 +565,7 @@ class C_FormVitals
         }
     }
 
-    private function populate_session_user_information(FormVitals $vitals)
+    private function populate_session_user_information(FormVitals $vitals): void
     {
         $session = SessionWrapperFactory::getInstance()->getActiveSession();
         $vitals->set_groupname($session->get('authProvider'));

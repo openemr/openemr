@@ -19,7 +19,7 @@ use PHPUnit\Framework\TestCase;
 
 #[Group('isolated')]
 #[Group('core')]
-class OEEnvBagIsolatedTest extends TestCase
+final class OEEnvBagIsolatedTest extends TestCase
 {
     public function testConstructFromExplicitParameters(): void
     {

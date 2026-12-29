@@ -73,25 +73,25 @@ class FHIRAdverseEventCausality extends FHIRBackboneElement implements \JsonSeri
      * Assessment of if the entity caused the event.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $assessment = null;
+    public $assessment;
 
     /**
      * AdverseEvent.suspectEntity.causalityProductRelatedness.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $productRelatedness = null;
+    public $productRelatedness;
 
     /**
      * AdverseEvent.suspectEntity.causalityAuthor.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $author = null;
+    public $author;
 
     /**
      * ProbabilityScale | Bayesian | Checklist.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $method = null;
+    public $method;
 
     /**
      * @var string

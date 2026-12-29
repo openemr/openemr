@@ -16,9 +16,12 @@
 
 use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Session\SessionWrapperFactory;
+use OpenEMR\Common\Utils\Json;
 use OpenEMR\Core\Header;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Events\Messaging\SendSmsEvent;
+use OpenEMR\Services\Globals\UserSettingsService;
+use OpenEMR\Services\PortalMessagingRecipients;
 
 // Will start the (patient) portal OpenEMR session/cookie.
 // Need access to classes, so run autoloader now instead of in globals.php.
@@ -69,13 +72,14 @@ $isEmail = !empty($globalsBag->get('oe_enable_email') ?? 0);
 $showSMS = $isSMS && IS_DASHBOARD;
 $dashuser = [];
 if (IS_DASHBOARD) {
-    $dashuser = getUserIDInfo($session->get('authUserID'));
+    $dashuser = UserSettingsService::getUserIDInfo($session->get('authUserID'));
 }
 
-function getAuthPortalUsers()
+function getAuthPortalUsers(): array
 {
-    $resultpd = $resultusers = $resultpatients = [];
-
+    $resultpd = [];
+    $resultusers = [];
+    $resultpatients = [];
     if (IS_DASHBOARD) { // admin can mail anyone
         $authusers = sqlStatement("SELECT users.username as userid,
  CONCAT(users.fname,' ',users.lname) as username, 'user' as type FROM users WHERE active = 1 AND portal_user = 1");
@@ -97,14 +101,7 @@ function getAuthPortalUsers()
 
         $resultpd = array_merge($resultusers, $resultpatients);
     } else { // patient gets only portal users
-        $resultpd = [];
-        $authusers = sqlStatement("SELECT users.username as userid, CONCAT(users.fname,' ',users.lname) as username FROM users WHERE active = 1 AND portal_user = 1");
-        while ($row = sqlFetchArray($authusers)) {
-            $resultpd[] = $row;
-        }
-        if (count($resultpd ?? []) === 0) {
-            $resultpd[] = sqlQuery("SELECT users.username as userid, CONCAT(users.fname,' ',users.lname) as username FROM users WHERE id = 1");
-        }
+        $resultpd = (new PortalMessagingRecipients())->offeredStaff();
     }
 
     return $resultpd;
@@ -138,18 +135,23 @@ $jsVersion = $globalsBag->getString('v_js_includes', '');
             isDashboard: <?php echo json_encode(IS_DASHBOARD ?: ''); ?>,
             authrecips: <?php echo json_encode(getAuthPortalUsers()); ?>,
             csrf: <?php echo js_escape(CsrfUtils::collectCsrfToken($session, 'messages-portal')); ?>,
-            strings: {
-                forwardedRe: <?php echo xlj('Forwarded Portal Message Re: '); ?>,
-                confirmOne: <?php echo xlj('Confirm to Archive Current Thread?'); ?>,
-                confirmAll: <?php echo xlj('Confirm to Archive Selected Messages?'); ?>,
-                sendingToSelf: <?php echo xlj('You are sending to yourself!'); ?>,
-                conversationFrom: <?php echo xlj('Conversation from'); ?>,
-                regarding: <?php echo xlj('regarding'); ?>,
-                onPrep: <?php echo xlj('on'); ?>,
-                archiveTitle: <?php echo xlj('Archive this message'); ?>,
-                composeReplyTitle: <?php echo xlj('Compose Reply Message'); ?>,
-                composeNewTitle: <?php echo xlj('Compose New Message'); ?>
-            }
+            strings: <?php echo Json::encode([
+                'forwardedRe' => xl('Forwarded Portal Message Re: '),
+                'confirmOne' => xl('Confirm to Archive Current Thread?'),
+                'confirmAll' => xl('Confirm to Archive Selected Messages?'),
+                'sendingToSelf' => xl('You are sending to yourself!'),
+                'replyNoRecipient' => xl('This message has no sender to reply to.'),
+                'conversationFrom' => xl('Conversation from'),
+                'regarding' => xl('regarding'),
+                'onPrep' => xl('on'),
+                'archiveTitle' => xl('Archive this message'),
+                'composeForwardTitle' => xl('Forward Message'),
+                'composeReplyTitle' => xl('Compose Reply Message'),
+                'composeNewTitle' => xl('Compose New Message'),
+                'sendUnconfirmed' => xl('We could not confirm that your message was sent. Copy your text and wait a few minutes. Then reload this page and check your sent messages before trying again.'),
+                'forwardUnconfirmed' => xl('We could not confirm that this message was forwarded. Copy your text and wait a few minutes. Then check the messages in the patient chart before trying again.'),
+                'sentUnavailable' => xl('Your sent messages could not be loaded. Reload this page to try again.'),
+            ]); ?>
         };
     </script>
     <script src="<?php echo attr($webRoot); ?>/portal/messaging/js/messages.js?v=<?php echo attr($jsVersion); ?>"></script>
@@ -254,8 +256,8 @@ $jsVersion = $globalsBag->getString('v_js_includes', '');
                 <div class="float-right my-2" id="pagingControls">
                     <span class="text-muted" id="pagingInfo"></span>
                     <div class="btn-group" id="pagingButtons">
-                        <button type="button" class="btn btn-secondary btn-lg" id="btnPrev"><i class="fa fa-chevron-left"></i></button>
-                        <button type="button" class="btn btn-secondary btn-lg" id="btnNext"><i class="fa fa-chevron-right"></i></button>
+                        <button type="button" class="btn btn-secondary btn-lg" id="btnPrev" aria-label="<?php echo xla('Previous page'); ?>"><i class="fa fa-chevron-left" aria-hidden="true"></i></button>
+                        <button type="button" class="btn btn-secondary btn-lg" id="btnNext" aria-label="<?php echo xla('Next page'); ?>"><i class="fa fa-chevron-right" aria-hidden="true"></i></button>
                     </div>
                 </div>
             </div>

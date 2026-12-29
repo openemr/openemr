@@ -15,10 +15,11 @@ namespace OpenEMR\Tests\Isolated\Common\Http;
 use OpenEMR\Common\Http\oeHttpResponse;
 use PHPUnit\Framework\TestCase;
 
-class oeHttpResponseTest extends TestCase
+final class oeHttpResponseTest extends TestCase
 {
     /**
      * Build a mock PSR-7-like response object for testing
+     *
      * @param array<string, list<string>> $headers
      */
     private function makeMockResponse(
@@ -93,61 +94,5 @@ class oeHttpResponseTest extends TestCase
 
         // Test __call directly since PHPStan can't resolve dynamic method dispatch
         $this->assertSame('custom:test', $response->__call('customMethod', ['test']));
-    }
-}
-
-/**
- * Simple mock for PSR-7-like response used by oeHttpResponse tests
- */
-class MockResponse
-{
-    /** @param array<string, list<string>> $headers */
-    public function __construct(
-        private readonly string $body = '',
-        private readonly int $statusCode = 200,
-        private readonly array $headers = [],
-    ) {
-    }
-
-    public function getBody(): MockBody
-    {
-        return new MockBody($this->body);
-    }
-
-    public function getStatusCode(): int
-    {
-        return $this->statusCode;
-    }
-
-    /** @return list<string> */
-    public function getHeader(string $name): array
-    {
-        return $this->headers[$name] ?? [];
-    }
-
-    /** @return array<string, list<string>> */
-    public function getHeaders(): array
-    {
-        return $this->headers;
-    }
-
-    public function customMethod(string $arg): string
-    {
-        return "custom:$arg";
-    }
-}
-
-/**
- * Simple mock for PSR-7-like response body
- */
-class MockBody implements \Stringable
-{
-    public function __construct(private readonly string $body)
-    {
-    }
-
-    public function __toString(): string
-    {
-        return $this->body;
     }
 }

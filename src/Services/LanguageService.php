@@ -17,6 +17,7 @@ declare(strict_types=1);
 
 namespace OpenEMR\Services;
 
+use Composer\Pcre\Preg;
 use OpenEMR\Common\Database\QueryUtils;
 
 class LanguageService extends BaseService
@@ -32,17 +33,14 @@ class LanguageService extends BaseService
     }
 
     /**
-     * Whether $data matches $pattern used as a (slash-escaped) regular expression.
+     * Whether $data matches $pattern used as a (slash-escaped) regular expression. Throws when the
+     * pattern can't run.
      *
      * Moved from interface/language/language.inc.php (check_pattern).
      */
     public static function checkPattern(string $data, string $pattern): bool
     {
-        if (preg_match("/" . addcslashes($pattern, '/') . "/", $data)) {
-            return true;
-        } else {
-            return false;
-        }
+        return Preg::isMatch('/' . addcslashes($pattern, '/') . '/', $data);
     }
 
     /**

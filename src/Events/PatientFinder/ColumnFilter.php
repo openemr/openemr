@@ -7,6 +7,8 @@
  * @license https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
+declare(strict_types=1);
+
 namespace OpenEMR\Events\PatientFinder;
 
 /**
@@ -16,7 +18,6 @@ namespace OpenEMR\Events\PatientFinder;
  * @subpackage PatientFinder
  * @author Ken Chapple <ken@mi-squared.com>
  * @copyright Copyright (c) 2019 Ken Chapple <ken@mi-squared.com>
- *
  */
 class ColumnFilter
 {

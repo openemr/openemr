@@ -2,6 +2,7 @@
 
 /**
  * SearchPaginationClauseBuilder handles the building of the pagination query clause for the search query.
+ *
  * @package openemr
  * @link      https://www.open-emr.org
  * @author    Stephen Nielson <snielson@discoverandchange.com>
@@ -54,12 +55,13 @@ class SearchConfigClauseBuilder
             return "";
         }
         $limit = $pagination->getLimit();
+        $offset = is_numeric($pagination->getCurrentOffsetId()) ? (int) $pagination->getCurrentOffsetId() : 0;
         if ($limit <= 0) {
-            return "";
+            // MySQL takes an OFFSET only after a LIMIT, hence the largest one
+            return $offset > 0 ? "LIMIT 18446744073709551615 OFFSET " . $offset : "";
         }
         // we go one beyond the pagination limit to see if we need to add a next link
         $paginationLimit = $limit + 1;
-        $offset = is_numeric($pagination->getCurrentOffsetId()) ? (int) $pagination->getCurrentOffsetId() : 0;
         return "LIMIT " . $paginationLimit . " OFFSET " . $offset;
     }
 }

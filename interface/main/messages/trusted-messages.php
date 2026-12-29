@@ -3,6 +3,7 @@
 /**
  * trusted-messages.php displays the GUI and handles the interactions with the backend ajax processor for sending
  * messages and file attachments to Trusted email addresses using the Direct protocol.
+ *
  * @package openemr
  * @link      https://www.open-emr.org
  * @author    Stephen Nielson <snielson@discoverandchange.com>
@@ -12,12 +13,18 @@
 
 require_once("../../globals.php");
 
+use OpenEMR\Common\Acl\AccessDeniedHelper;
+use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\Header;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\OeUI\OemrUI;
 use OpenEMR\Services\PatientService;
+
+if (!AclMain::aclCheckCore('patients', 'notes', '', ['write', 'addonly'])) {
+    AccessDeniedHelper::denyWithTemplate("ACL check failed for patients/notes write/addonly: Trusted Messages", xl("Trusted Messages"));
+}
 
 $session = SessionWrapperFactory::getInstance()->getActiveSession();
 $message = '';
@@ -59,10 +66,10 @@ $verifyMessageReceivedChecked = OEGlobalsBag::getInstance()->getBoolean('phimail
         'heading_title' => xlt('Messages, Reminders, Recalls'),
         'include_patient_name' => false,// use only in appropriate pages
         'expandable' => false,
-        'expandable_files' => [""],//all file names need suffix _xpd
-        'action' => "",//conceal, reveal, search, reset, link or back
+        'expandable_files' => [""],// all file names need suffix _xpd
+        'action' => "",// conceal, reveal, search, reset, link or back
         'action_title' => "",
-        'action_href' => "",//only for actions - reset, link or back
+        'action_href' => "",// only for actions - reset, link or back
         'show_help_icon' => false,
 //        'help_file_name' => ""
     ];
@@ -165,7 +172,7 @@ $verifyMessageReceivedChecked = OEGlobalsBag::getInstance()->getBoolean('phimail
                                         <?php
                                         // TODO: good future improvement is to allow selecting the address from the address book
                                         ?>
-                                        <input class="btn btn-secondary d-none" type="button" value="<?php xla('Open Address Book'); ?>" />
+                                        <input class="btn btn-secondary d-none" type="button" value="<?php echo xla('Open Address Book'); ?>" />
                                     </div>
                                 </div>
                             </div>

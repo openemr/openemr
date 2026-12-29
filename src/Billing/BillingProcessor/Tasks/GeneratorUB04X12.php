@@ -102,8 +102,6 @@ class GeneratorUB04X12 extends AbstractGenerator implements GeneratorInterface, 
      *
      * It marks the claim as billed and writes batch filename to
      * the billing table.
-     *
-     * @param BillingClaim $claim
      */
     public function generate(BillingClaim $claim)
     {

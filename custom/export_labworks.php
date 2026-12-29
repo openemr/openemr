@@ -1,11 +1,11 @@
 <?php
 
- // Copyright (C) 2005 Rod Roark <rod@sunsetsystems.com>
- //
- // This program is free software; you can redistribute it and/or
- // modify it under the terms of the GNU General Public License
- // as published by the Free Software Foundation; either version 2
- // of the License, or (at your option) any later version.
+/**
+ * @package   OpenEMR
+ * @link      https://www.open-emr.org
+ * @copyright Copyright (c) 2005 Rod Roark <rod@sunsetsystems.com>
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+ */
 
  /////////////////////////////////////////////////////////////////////
  // This program exports patient demographics on demand and sends
@@ -15,7 +15,15 @@
 
  require_once("../interface/globals.php");
 
+ use OpenEMR\Common\Acl\AccessDeniedHelper;
+ use OpenEMR\Common\Acl\AclMain;
+ use OpenEMR\Common\Csrf\CsrfUtils;
  use OpenEMR\Core\Header;
+
+if (!AclMain::aclCheckCore('patients', 'demo')) {
+    AccessDeniedHelper::denyWithTemplate("ACL check failed for patients/demo: Export Patient Demographics LabWorks", xl("Export Patient Demographics LabWorks"));
+}
+CsrfUtils::checkCsrfInput(INPUT_GET, dieOnFail: true);
 
  // FTP parameters that you must customize.  If you are not sending
  // then set $FTP_SERVER to an empty string.
@@ -33,21 +41,21 @@
  $out = "";
 
  // Add a string to output with some basic sanitizing.
-function custom_labworks_Add($field)
+function custom_labworks_Add($field): string
 {
     return "^" . trim(str_replace(["\r", "\n", "\t"], " ", $field));
 }
 
 
  // Translate a date.
-function LWDate($field)
+function LWDate($field): string
 {
     $tmp = fixDate($field);
     return substr((string) $tmp, 5, 2) . substr((string) $tmp, 8, 2) . substr((string) $tmp, 0, 4);
 }
 
  // Translate insurance type.
-function InsType($field)
+function InsType($field): string
 {
     if (! $field) {
         return "";
@@ -65,7 +73,7 @@ function InsType($field)
 }
 
  // Error abort function that does not leave the system locked.
-function mydie($msg): void
+function mydie($msg): never
 {
     global $EXPORT_PATH;
     rename("$EXPORT_PATH/locked", "$EXPORT_PATH/unlocked");
@@ -120,7 +128,7 @@ foreach (['primary','secondary'] as $value) {
  $sqlBindArray = [];
 if ($row['providerID']) {
     $query .= " AND id = ?";
-    array_push($sqlBindArray, $row['providerID']);
+    $sqlBindArray[] = $row['providerID'];
 } else {
     $query .= " ORDER BY id LIMIT 1";
 }
@@ -270,13 +278,21 @@ if ($nextnumber > 5) {
  // If we have an ftp server, send it there and then rename it.
 if ($FTP_SERVER) {
     $ftpconn = ftp_connect($FTP_SERVER) or die("FTP connection failed");
-    ftp_login($ftpconn, $FTP_USER, $FTP_PASS) or die("FTP login failed");
+    if (!ftp_login($ftpconn, $FTP_USER, $FTP_PASS)) {
+        die("FTP login failed");
+    }
     if ($FTP_DIR) {
-        ftp_chdir($ftpconn, $FTP_DIR) or die("FTP chdir failed");
+        if (!ftp_chdir($ftpconn, $FTP_DIR)) {
+            die("FTP chdir failed");
+        }
     }
 
-    ftp_put($ftpconn, $initialname, $finalpath, FTP_BINARY) or die("FTP put failed");
-    ftp_rename($ftpconn, $initialname, $finalname) or die("FTP rename failed");
+    if (!ftp_put($ftpconn, $initialname, $finalpath, FTP_BINARY)) {
+        die("FTP put failed");
+    }
+    if (!ftp_rename($ftpconn, $initialname, $finalname)) {
+        die("FTP rename failed");
+    }
     ftp_close($ftpconn);
 }
 ?>

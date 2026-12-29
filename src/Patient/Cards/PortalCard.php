@@ -18,13 +18,14 @@ use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Events\Patient\Summary\Card\CardModel;
 use OpenEMR\Events\Patient\Summary\Card\RenderEvent;
 use OpenEMR\Events\Patient\Summary\Card\SectionEvent;
+use OpenEMR\Services\Globals\UserSettingsService;
 use Symfony\Component\EventDispatcher\EventDispatcherInterface;
 
 class PortalCard extends CardModel
 {
     private const TEMPLATE_FILE = 'patient/partials/portal.html.twig';
 
-    private const CARD_ID = 'patient_portal';
+    public const CARD_ID = 'patient_portal';
 
     private $opts = [];
 
@@ -48,13 +49,13 @@ class PortalCard extends CardModel
      *
      * @return void
      */
-    private function processCard()
+    private function processCard(): void
     {
         $this->renderCard();
         $this->addListener();
     }
 
-    private function renderCard()
+    private function renderCard(): void
     {
         $dispatchResult = $this->ed->dispatch(new RenderEvent(self::CARD_ID), RenderEvent::EVENT_HANDLE);
         $this->opts['templateVariables']['prependedInjection'] = $dispatchResult->getPrependedInjection();
@@ -62,7 +63,7 @@ class PortalCard extends CardModel
     }
 
     // used in twigs
-    private function setOpts()
+    private function setOpts(): void
     {
         global $pid;
         // RM get name for 'choices' group, i.e. group 4 in 'layout_gropu_properties' table in db
@@ -73,7 +74,7 @@ class PortalCard extends CardModel
 
         $this->opts = [
             'acl' => ['patients', 'demo'],
-            'initiallyCollapsed' => (getUserSetting(self::CARD_ID . '_expand') == 0),
+            'initiallyCollapsed' => (UserSettingsService::getUserSetting(self::CARD_ID . '_expand') == 0),
             'add' => false,
             'edit' => false,
             'collapse' => true,
@@ -94,12 +95,7 @@ class PortalCard extends CardModel
         ];
     }
 
-    private function getOpts()
-    {
-        return $this->opts;
-    }
-
-    private function addListener()
+    private function addListener(): void
     {
         $this->ed->addListener(SectionEvent::EVENT_HANDLE, $this->addPatientCardToSection(...));
     }
@@ -107,7 +103,7 @@ class PortalCard extends CardModel
     public function addPatientCardToSection(SectionEvent $e)
     {
         if ($e->getSection()) {
-            $card = new CardModel($this->getOpts());
+            $card = new CardModel($this->opts);
             $e->addCard($card);
         }
         return $e;

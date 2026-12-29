@@ -1,0 +1,24 @@
+{# The data attributes a live patient search box reads (public/js/patient-lookup/patient-lookup.js):
+   where it searches, the CSRF token, the characters typed before a search starts, and its words.
+
+   Input: webroot, csrfToken, minLength (PatientLookupTerm::minLength())
+
+   @package   OpenEMR
+   @link      https://www.open-emr.org
+   @author    David Eschelbacher <psoas@tampabay.rr.com>
+   @copyright Copyright (c) 2026 David Eschelbacher <psoas@tampabay.rr.com>
+   @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3 #}
+data-lookup-endpoint="{{ (webroot ~ '/interface/main/calendar/find_patient_popup.php')|attr }}" data-lookup-csrf="{{ csrfToken|attr }}" data-lookup-min-length="{{ minLength|attr }}" data-lookup-labels="{{ {
+    dob: 'DOB %s'|xl,
+    phone: 'Phone %s'|xl,
+    id: 'ID %s'|xl,
+    inactive: 'Inactive'|xl,
+    deceased: 'Deceased'|xl,
+    found: '%s patients found'|xl,
+    none: 'No patients found'|xl,
+    incomplete: 'Type at least 4 digits of the SSN.'|xl,
+    short: 'Type at least %s characters.'|xl,
+    more: 'More patients match. Type more of the name, or the DOB, phone or ID.'|xl,
+    failed: 'The patient search failed. Try again.'|xl,
+    deceasedConfirm: '%s is deceased. Choose this patient anyway?'|xl,
+}|json_encode|attr }}"

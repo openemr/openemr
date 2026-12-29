@@ -3,22 +3,11 @@
 /**
  * CCR Script.
  *
- * Copyright (C) 2010 Garden State Health Systems <http://www.gshsys.com/>
- *
- * LICENSE: This program is free software; you can redistribute it and/or
- * modify it under the terms of the GNU General Public License
- * as published by the Free Software Foundation; either version 3
- * of the License, or (at your option) any later version.
- * This program is distributed in the hope that it will be useful,
- * but WITHOUT ANY WARRANTY; without even the implied warranty of
- * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
- * GNU General Public License for more details.
- * You should have received a copy of the GNU General Public License
- * along with this program. If not, see <http://opensource.org/licenses/gpl-license.php>;.
- *
- * @package OpenEMR
- * @author  Garden State Health Systems <http://www.gshsys.com/>
- * @link    https://www.open-emr.org
+ * @package   OpenEMR
+ * @author    Garden State Health Systems <http://www.gshsys.com/>
+ * @link      https://www.open-emr.org
+ * @copyright Copyright (c) 2010 Garden State Health Systems <http://www.gshsys.com/>
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
 use OpenEMR\BC\ServiceContainer;
@@ -32,8 +21,6 @@ $row = sqlFetchArray($result);
  */
 
 do {
-//while ($row = sqlFetchArray($result)) {
-
     $e_Alert = $ccr->createElement('Alert');
     $e_Alerts->appendChild($e_Alert);
 
@@ -103,7 +90,7 @@ do {
     $e_Code = $ccr->createElement('Code');
     $e_Description->appendChild($e_Code);
 
-    $e_Value = $ccr->createElement('Value');//,$row['codetext']
+    $e_Value = $ccr->createElement('Value');
     $e_Code->appendChild($e_Value);
 
     $e_Status = $ccr->createElement('Status');
@@ -129,4 +116,3 @@ do {
     $e_Text = $ccr->createElement('Text', 'None');
     $e_Status->appendChild($e_Text);
 } while ($row = sqlFetchArray($result));
-    //}

@@ -27,6 +27,7 @@ namespace OpenEMR\Common\Command\ReleasePrep\Mutator;
 use OpenEMR\Common\Command\ReleasePrep\MutatorContext;
 use OpenEMR\Common\Command\ReleasePrep\MutatorInterface;
 use OpenEMR\Common\Command\ReleasePrep\MutatorResult;
+use Webmozart\Assert\Assert;
 
 final readonly class DockerfileOpenemrVersionMutator implements MutatorInterface
 {
@@ -40,11 +41,7 @@ final readonly class DockerfileOpenemrVersionMutator implements MutatorInterface
     public function apply(MutatorContext $context): MutatorResult
     {
         $relBranch = $context->relBranch;
-        if ($relBranch === null) {
-            throw new \RuntimeException(
-                self::class . ' requires --rel-branch to be supplied via MutatorContext',
-            );
-        }
+        Assert::notNull($relBranch, self::class . ' requires --rel-branch to be supplied via MutatorContext');
 
         $path = $context->projectDir . '/' . self::RELATIVE_PATH;
         $original = file_get_contents($path);

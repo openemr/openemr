@@ -14,14 +14,27 @@
 
 require_once(__DIR__ . "/../../interface/globals.php");
 
+use OpenEMR\Common\Acl\AccessDeniedHelper;
+use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
+use OpenEMR\Common\Http\CurrentRequest;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Reminder\BirthdayReminder;
 
 $session = SessionWrapperFactory::getInstance()->getActiveSession();
 CsrfUtils::checkCsrfInput(INPUT_POST, dieOnFail: true);
 
-if (!empty($_POST['pid']) && !empty($_POST['user_id'])) {
-    $birthdayReminder = new BirthdayReminder($_POST['pid'], $_POST['user_id']);
-    $birthdayReminder->birthdayAlertResponse($_POST['turnOff']);
+// Same permission as the birthday alert popup that posts here.
+if (!AclMain::aclCheckCore('patients', 'appt')) {
+    AccessDeniedHelper::deny('turnoff_birthday_alert.php: patients/appt required');
+}
+
+$request = CurrentRequest::get()->request;
+$pid = $request->getInt('pid');
+// The alert setting belongs to the signed-in user.
+$userId = $session->get('authUserID');
+
+if ($pid > 0 && is_numeric($userId)) {
+    $birthdayReminder = new BirthdayReminder($pid, $userId);
+    $birthdayReminder->birthdayAlertResponse($request->getString('turnOff'));
 }

@@ -73,19 +73,19 @@ class FHIRVerificationResultValidator extends FHIRBackboneElement implements \Js
      * Reference to the organization validating information.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $organization = null;
+    public $organization;
 
     /**
      * A digital identity certificate associated with the validator.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $identityCertificate = null;
+    public $identityCertificate;
 
     /**
      * Signed assertion by the validator that they have validated the information.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRSignature
      */
-    public $attestationSignature = null;
+    public $attestationSignature;
 
     /**
      * @var string

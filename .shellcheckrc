@@ -2,3 +2,5 @@
 # Enable all optional shellcheck checks
 enable=all
 external-sources=true
+# SC2338 (shellcheck 0.12+) asks for == over = in [[ ]]; this repo uses =.
+disable=SC2338

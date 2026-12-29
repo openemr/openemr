@@ -1,11 +1,11 @@
 <?php
 
 /**
- * Production controller locator backed by the zend_modules ServiceManager.
+ * Production controller locator backed by the zend_modules controller manager.
  *
- * Resolves controllers through the Laminas ControllerManager so the existing
- * per-module controller factories run exactly as they do under laminas-mvc —
- * the strangler seam reuses the legacy DI wiring rather than re-implementing it.
+ * Resolves controllers through the container built from the modules' merged
+ * `controllers` config, so the existing per-module controller factories run
+ * as they do under laminas-mvc.
  *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
@@ -19,12 +19,12 @@ declare(strict_types=1);
 namespace OpenEMR\Core\Routing;
 
 use Laminas\Mvc\Controller\AbstractActionController;
-use Laminas\Mvc\Controller\ControllerManager;
+use Psr\Container\ContainerInterface;
 
 final readonly class ServiceManagerControllerLocator implements ZendControllerLocatorInterface
 {
     public function __construct(
-        private ControllerManager $controllerManager,
+        private ContainerInterface $controllerManager,
     ) {
     }
 

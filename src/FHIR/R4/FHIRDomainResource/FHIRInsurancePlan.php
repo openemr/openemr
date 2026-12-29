@@ -80,7 +80,7 @@ class FHIRInsurancePlan extends FHIRDomainResource implements \JsonSerializable
      * The current state of the health insurance product.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRPublicationStatus
      */
-    public $status = null;
+    public $status;
 
     /**
      * The kind of health insurance product.
@@ -92,7 +92,7 @@ class FHIRInsurancePlan extends FHIRDomainResource implements \JsonSerializable
      * Official name of the health insurance product as designated by the owner.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $name = null;
+    public $name;
 
     /**
      * A list of alternate names that the product is known as, or was known as in the past.
@@ -104,19 +104,19 @@ class FHIRInsurancePlan extends FHIRDomainResource implements \JsonSerializable
      * The period of time that the health insurance product is available.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRPeriod
      */
-    public $period = null;
+    public $period;
 
     /**
      * The entity that is providing  the health insurance product and underwriting the risk.  This is typically an insurance carriers, other third-party payers, or health plan sponsors commonly referred to as 'payers'.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $ownedBy = null;
+    public $ownedBy;
 
     /**
      * An organization which administer other services such as underwriting, customer service and/or claims processing on behalf of the health insurance product owner.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $administeredBy = null;
+    public $administeredBy;
 
     /**
      * The geographic region in which a health insurance product's benefits apply.
@@ -651,26 +651,20 @@ class FHIRInsurancePlan extends FHIRDomainResource implements \JsonSerializable
     {
         $sxe ??= new \SimpleXMLElement('<InsurancePlan xmlns="http://hl7.org/fhir"></InsurancePlan>');
         parent::xmlSerialize(true, $sxe);
-        if (0 < count($this->identifier)) {
-            foreach ($this->identifier as $identifier) {
-                $identifier->xmlSerialize(true, $sxe->addChild('identifier'));
-            }
+        foreach ($this->identifier as $identifier) {
+            $identifier->xmlSerialize(true, $sxe->addChild('identifier'));
         }
         if (isset($this->status)) {
             $this->status->xmlSerialize(true, $sxe->addChild('status'));
         }
-        if (0 < count($this->type)) {
-            foreach ($this->type as $type) {
-                $type->xmlSerialize(true, $sxe->addChild('type'));
-            }
+        foreach ($this->type as $type) {
+            $type->xmlSerialize(true, $sxe->addChild('type'));
         }
         if (isset($this->name)) {
             $this->name->xmlSerialize(true, $sxe->addChild('name'));
         }
-        if (0 < count($this->alias)) {
-            foreach ($this->alias as $alias) {
-                $alias->xmlSerialize(true, $sxe->addChild('alias'));
-            }
+        foreach ($this->alias as $alias) {
+            $alias->xmlSerialize(true, $sxe->addChild('alias'));
         }
         if (isset($this->period)) {
             $this->period->xmlSerialize(true, $sxe->addChild('period'));
@@ -681,35 +675,23 @@ class FHIRInsurancePlan extends FHIRDomainResource implements \JsonSerializable
         if (isset($this->administeredBy)) {
             $this->administeredBy->xmlSerialize(true, $sxe->addChild('administeredBy'));
         }
-        if (0 < count($this->coverageArea)) {
-            foreach ($this->coverageArea as $coverageArea) {
-                $coverageArea->xmlSerialize(true, $sxe->addChild('coverageArea'));
-            }
+        foreach ($this->coverageArea as $coverageArea) {
+            $coverageArea->xmlSerialize(true, $sxe->addChild('coverageArea'));
         }
-        if (0 < count($this->contact)) {
-            foreach ($this->contact as $contact) {
-                $contact->xmlSerialize(true, $sxe->addChild('contact'));
-            }
+        foreach ($this->contact as $contact) {
+            $contact->xmlSerialize(true, $sxe->addChild('contact'));
         }
-        if (0 < count($this->endpoint)) {
-            foreach ($this->endpoint as $endpoint) {
-                $endpoint->xmlSerialize(true, $sxe->addChild('endpoint'));
-            }
+        foreach ($this->endpoint as $endpoint) {
+            $endpoint->xmlSerialize(true, $sxe->addChild('endpoint'));
         }
-        if (0 < count($this->network)) {
-            foreach ($this->network as $network) {
-                $network->xmlSerialize(true, $sxe->addChild('network'));
-            }
+        foreach ($this->network as $network) {
+            $network->xmlSerialize(true, $sxe->addChild('network'));
         }
-        if (0 < count($this->coverage)) {
-            foreach ($this->coverage as $coverage) {
-                $coverage->xmlSerialize(true, $sxe->addChild('coverage'));
-            }
+        foreach ($this->coverage as $coverage) {
+            $coverage->xmlSerialize(true, $sxe->addChild('coverage'));
         }
-        if (0 < count($this->plan)) {
-            foreach ($this->plan as $plan) {
-                $plan->xmlSerialize(true, $sxe->addChild('plan'));
-            }
+        foreach ($this->plan as $plan) {
+            $plan->xmlSerialize(true, $sxe->addChild('plan'));
         }
         if ($returnSXE) {
             return $sxe;

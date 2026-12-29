@@ -1,18 +1,16 @@
 <?php
 
-// Copyright (C) 2011, 2016 Rod Roark <rod@sunsetsystems.com>
-//
-// This program is free software; you can redistribute it and/or
-// modify it under the terms of the GNU General Public License
-// as published by the Free Software Foundation; either version 2
-// of the License, or (at your option) any later version.
-
-// This is called to update the appointment status for a specified patient
-// with an encounter on the specified date. It does nothing unless the
-// feature to auto-update appointment statuses is enabled.
-
-// See sample code in: interface/patient_tracker/patient_tracker_status.php
-// This updates the patient tracker board as well as the appointment.
+/**
+ * Updates the appointment status for a patient with an encounter on a given date. It does
+ * nothing unless the feature to auto-update appointment statuses is enabled. This updates the
+ * patient tracker board as well as the appointment; see src/Appointment/FlowBoard/FlowBoardChange.php.
+ *
+ * @package   OpenEMR
+ * @link      https://www.open-emr.org
+ * @author    Rod Roark <rod@sunsetsystems.com>
+ * @copyright Copyright (c) 2011, 2016 Rod Roark <rod@sunsetsystems.com>
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+ */
 
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\OEGlobalsBag;
@@ -30,7 +28,7 @@ function updateAppointmentStatus($pid, $encdate, $newstatus): void
     "FROM openemr_postcalendar_events WHERE " .
     "pc_pid = ? AND pc_recurrtype = 0 AND pc_eventDate = ? " .
     "ORDER BY pc_startTime DESC, pc_eid DESC LIMIT 1";
-    $tmp = sqlQuery($query, [$pid, $encdate]);
+    $tmp = sqlQuery($query, [\OpenEMR\Services\AppointmentService::calendarPidOrNull($pid), $encdate]);
     if (!empty($tmp['pc_eid'])) {
         $appt_eid = $tmp['pc_eid'];
         $appt_status = $tmp['pc_apptstatus'];

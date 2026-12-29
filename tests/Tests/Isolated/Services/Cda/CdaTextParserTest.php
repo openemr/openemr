@@ -17,7 +17,7 @@ use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
 
 #[Group('isolated')]
-class CdaTextParserTest extends TestCase
+final class CdaTextParserTest extends TestCase
 {
     private const SECTION_CODE = '18776-5';
 

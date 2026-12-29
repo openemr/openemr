@@ -65,7 +65,7 @@ class ExportState
         $this->keyFilterer = new ExportKeyDefinitionFilterer();
     }
 
-    public function getTempSysDir()
+    public function getTempSysDir(): string
     {
         if (!isset($this->tempDir)) {
             $this->tempDir = tempnam(sys_get_temp_dir(), 'ehi-export-');
@@ -127,7 +127,7 @@ class ExportState
         throw new \RuntimeException("Invalid item in queue");
     }
 
-    public function hasTableDefinitions()
+    public function hasTableDefinitions(): bool
     {
         return !$this->queue->isEmpty();
     }
@@ -144,7 +144,7 @@ class ExportState
         }
     }
 
-    public function getKeyDataForTable(ExportTableDefinition $tableDefinition)
+    public function getKeyDataForTable(ExportTableDefinition $tableDefinition): array
     {
         $keyData = [
             'tables' => []
@@ -154,7 +154,7 @@ class ExportState
         if ($elements !== false) {
             foreach ($elements as $element) {
                 $localColumnName = (string)($element->attributes()['name'] ?? null);
-                if (isset($localColumnName) && $element->count() > 0) {
+                if ($element->count() > 0) {
                     foreach ($element->children() as $child) {
                         $foreignTableName = (string)($child->attributes()['table'] ?? null);
                         $foreignColumnName = (string)($child->attributes()['column'] ?? null);
@@ -167,9 +167,9 @@ class ExportState
                                     // we are skipping any tables that don't exist due to the fact that they may not be installed
                                     // such as an optional form.
                                     continue;
-                                } else {
-                                    $foreignTableDefinition = $this->createTableDefinition($foreignTableName);
                                 }
+
+                                $foreignTableDefinition = $this->createTableDefinition($foreignTableName);
                             } else {
                                 $foreignTableDefinition = $this->tableDefinitionsMap[$foreignTableName];
                             }
@@ -214,7 +214,7 @@ class ExportState
         }
     }
 
-    private function getDenormalizedKeys(\OpenEMR\Modules\EhiExporter\TableDefinitions\ExportTableDefinition $tableDefinition)
+    private function getDenormalizedKeys(\OpenEMR\Modules\EhiExporter\TableDefinitions\ExportTableDefinition $tableDefinition): array
     {
         // these columns are denormalized data and have the ids separated by a pipe (|)
         if ($tableDefinition->table === 'patient_data' || $tableDefinition->table == 'patient_history') {

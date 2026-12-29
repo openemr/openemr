@@ -74,31 +74,31 @@ class FHIRNamingSystem extends FHIRDomainResource implements \JsonSerializable
      * A natural language name identifying the naming system. This name should be usable as an identifier for the module by machine processing applications such as code generation.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $name = null;
+    public $name;
 
     /**
      * The status of this naming system. Enables tracking the life-cycle of the content.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRPublicationStatus
      */
-    public $status = null;
+    public $status;
 
     /**
      * Indicates the purpose for the naming system - what kinds of things does it make unique?
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRNamingSystemType
      */
-    public $kind = null;
+    public $kind;
 
     /**
      * The date  (and optionally time) when the naming system was published. The date must change when the business version changes and it must change if the status code changes. In addition, it should change when the substantive content of the naming system changes.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRDateTime
      */
-    public $date = null;
+    public $date;
 
     /**
      * The name of the organization or individual that published the naming system.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $publisher = null;
+    public $publisher;
 
     /**
      * Contact details to assist a user in finding and communicating with the publisher.
@@ -110,19 +110,19 @@ class FHIRNamingSystem extends FHIRDomainResource implements \JsonSerializable
      * The name of the organization that is responsible for issuing identifiers or codes for this namespace and ensuring their non-collision.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $responsible = null;
+    public $responsible;
 
     /**
      * Categorizes a naming system for easier search by grouping related naming systems.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $type = null;
+    public $type;
 
     /**
      * A free text natural language description of the naming system from a consumer's perspective. Details about what the namespace identifies including scope, granularity, version labeling, etc.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRMarkdown
      */
-    public $description = null;
+    public $description;
 
     /**
      * The content was developed with a focus and intent of supporting the contexts that are listed. These contexts may be general categories (gender, age, ...) or may be references to specific programs (insurance plans, studies, ...) and may be used to assist with indexing and searching for appropriate naming system instances.
@@ -140,7 +140,7 @@ class FHIRNamingSystem extends FHIRDomainResource implements \JsonSerializable
      * Provides guidance on the use of the namespace, including the handling of formatting characters, use of upper vs. lower case, etc.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $usage = null;
+    public $usage;
 
     /**
      * Indicates how the system may be identified when referenced in electronic exchange.
@@ -589,10 +589,8 @@ class FHIRNamingSystem extends FHIRDomainResource implements \JsonSerializable
         if (isset($this->publisher)) {
             $this->publisher->xmlSerialize(true, $sxe->addChild('publisher'));
         }
-        if (0 < count($this->contact)) {
-            foreach ($this->contact as $contact) {
-                $contact->xmlSerialize(true, $sxe->addChild('contact'));
-            }
+        foreach ($this->contact as $contact) {
+            $contact->xmlSerialize(true, $sxe->addChild('contact'));
         }
         if (isset($this->responsible)) {
             $this->responsible->xmlSerialize(true, $sxe->addChild('responsible'));
@@ -603,23 +601,17 @@ class FHIRNamingSystem extends FHIRDomainResource implements \JsonSerializable
         if (isset($this->description)) {
             $this->description->xmlSerialize(true, $sxe->addChild('description'));
         }
-        if (0 < count($this->useContext)) {
-            foreach ($this->useContext as $useContext) {
-                $useContext->xmlSerialize(true, $sxe->addChild('useContext'));
-            }
+        foreach ($this->useContext as $useContext) {
+            $useContext->xmlSerialize(true, $sxe->addChild('useContext'));
         }
-        if (0 < count($this->jurisdiction)) {
-            foreach ($this->jurisdiction as $jurisdiction) {
-                $jurisdiction->xmlSerialize(true, $sxe->addChild('jurisdiction'));
-            }
+        foreach ($this->jurisdiction as $jurisdiction) {
+            $jurisdiction->xmlSerialize(true, $sxe->addChild('jurisdiction'));
         }
         if (isset($this->usage)) {
             $this->usage->xmlSerialize(true, $sxe->addChild('usage'));
         }
-        if (0 < count($this->uniqueId)) {
-            foreach ($this->uniqueId as $uniqueId) {
-                $uniqueId->xmlSerialize(true, $sxe->addChild('uniqueId'));
-            }
+        foreach ($this->uniqueId as $uniqueId) {
+            $uniqueId->xmlSerialize(true, $sxe->addChild('uniqueId'));
         }
         if ($returnSXE) {
             return $sxe;

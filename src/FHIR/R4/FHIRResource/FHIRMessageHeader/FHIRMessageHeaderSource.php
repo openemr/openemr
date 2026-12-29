@@ -73,31 +73,31 @@ class FHIRMessageHeaderSource extends FHIRBackboneElement implements \JsonSerial
      * Human-readable name for the source system.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $name = null;
+    public $name;
 
     /**
      * May include configuration or other information useful in debugging.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $software = null;
+    public $software;
 
     /**
      * Can convey versions of multiple systems in situations where a message passes through multiple hands.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $version = null;
+    public $version;
 
     /**
      * An e-mail, phone, website or other contact point to use to resolve issues with message communications.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRContactPoint
      */
-    public $contact = null;
+    public $contact;
 
     /**
      * Identifies the routing target to send acknowledgements to.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRUrl
      */
-    public $endpoint = null;
+    public $endpoint;
 
     /**
      * @var string

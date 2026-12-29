@@ -16,8 +16,8 @@ use Aranyasen\HL7\Segment;
 class Parser_HL7v2
 {
     /**
-    * @var Message
-    */
+     * @var Message
+     */
     protected $message;
 
     public function __construct(string $message)
@@ -47,12 +47,12 @@ class Parser_HL7v2
             foreach ($classMethods as $method) {
                 if (
                     str_starts_with($method, "get") &&
-                    !in_array($method, $segmentMethods) &&
-                    $segment->$method()
+                    !in_array($method, $segmentMethods, true) &&
+                    $segment->{$method}()
                 ) {
-                    $data = $segment->$method();
+                    $data = $segment->{$method}();
                     if (is_array($data)) {
-                        $data = $this->implode_recursive(', ', $segment->$method());
+                        $data = $this->implode_recursive(', ', $segment->{$method}());
                     }
                     $cmp[$type][] = substr($method, 3) . " " . $data;
                 }
