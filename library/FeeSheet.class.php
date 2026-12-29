@@ -950,7 +950,10 @@ class FeeSheet
 
                         # Code to create justification for all codes based on first justification
                 if (OEGlobalsBag::getInstance()->getBoolean('replicate_justification')) {
-                    if ($justify != '') {
+                    // A justification this save filled in is only for that charge's
+                    // diagnosis type. Do not copy it onto a later unmatched charge.
+                    $generatedJustify = is_array($iter) && ($iter['justify_filled'] ?? false) === true;
+                    if ($justify != '' && !$generatedJustify) {
                          $autojustify = $justify;
                     }
                 }
