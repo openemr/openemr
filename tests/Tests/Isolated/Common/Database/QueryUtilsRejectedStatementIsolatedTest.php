@@ -29,8 +29,8 @@ use Psr\Log\LoggerInterface;
 final class QueryUtilsRejectedStatementIsolatedTest extends TestCase
 {
     private const SQL = 'INSERT INTO `patient_data` (`ss`) VALUES (?)';
-    private const SQL_ERROR = "Duplicate entry '7' for key 'pid'";
     private const BOUND_VALUE = '123-45-6789';
+    private const SQL_ERROR = "Duplicate entry '" . self::BOUND_VALUE . "' for key 'ss'";
 
     private RecordingLogger $logger;
 
@@ -103,15 +103,53 @@ final class QueryUtilsRejectedStatementIsolatedTest extends TestCase
         // Log formatters and stack traces print the previous exception's message.
         $details = $caught->getPrevious()?->getMessage() ?? '';
         $this->assertStringContainsString(self::SQL, $details);
-        $this->assertStringContainsString(self::SQL_ERROR, $details);
+        $this->assertStringContainsString("Duplicate entry '[value removed]' for key 'ss'", $details);
         $this->assertStringNotContainsString(self::BOUND_VALUE, $details);
 
         $this->assertSame([['warning', $caught]], $this->logger->entries);
     }
 
+    /**
+     * @return array<string, array{string, string}>
+     *
+     * @codeCoverageIgnore Data providers run before coverage instrumentation starts.
+     */
+    public static function databaseErrors(): array
+    {
+        return [
+            'duplicate with a quote in the value' => [
+                "Duplicate entry 'O'Brien' for key 'users.name'",
+                "Duplicate entry '[value removed]' for key 'users.name'",
+            ],
+            'wrong type' => [
+                "Incorrect date value: '1980-13-45' for column `openemr`.`patient_data`.`DOB` at row 1",
+                "Incorrect date value: '[value removed]' for column `openemr`.`patient_data`.`DOB` at row 1",
+            ],
+            'truncated' => ["Truncated incorrect DOUBLE value: 'Smith'", "Truncated incorrect DOUBLE value: '[value removed]'"],
+            'unknown column, which names no value' => [
+                "Unknown column 'nope' in 'field list'",
+                "Unknown column 'nope' in 'field list'",
+            ],
+        ];
+    }
+
+    #[DataProvider('databaseErrors')]
+    public function testTheLoggedErrorLeavesOutSubmittedValues(string $sqlError, string $logged): void
+    {
+        $exception = SqlQueryException::forRejectedStatement(self::SQL, $sqlError);
+
+        $this->assertSame($sqlError, $exception->sqlError);
+        $this->assertStringContainsString("SQL error: $logged Statement:", $exception->getPrevious()?->getMessage() ?? '');
+    }
+
     public function testAMissingTableIsAnAnswerNotALoggedFailure(): void
     {
+        $connection = new RejectingConnection();
+        OEGlobalsBag::getInstance()->set('adodb', ['db' => $connection]);
+
         $this->assertFalse(QueryUtils::existsTable('no_such_table'));
+        $this->assertFalse(QueryUtils::existsTable('users; DROP TABLE users'));
+        $this->assertSame(['SELECT 1 as id FROM no_such_table LIMIT 1'], $connection->statements);
         $this->assertSame([], $this->logger->entries);
     }
 }
@@ -121,13 +159,18 @@ final class QueryUtilsRejectedStatementIsolatedTest extends TestCase
  */
 final class RejectingConnection
 {
+    /** @var list<string> */
+    public array $statements = [];
+
     public function Execute(string $sql, mixed $inputarr = false, bool $insertNeedReturn = false): false
     {
+        $this->statements[] = $sql;
         return false;
     }
 
     public function ExecuteNoLog(string $sql, mixed $inputarr = false): false
     {
+        $this->statements[] = $sql;
         return false;
     }
 }

@@ -13,6 +13,7 @@
 
 namespace OpenEMR\Common\Database;
 
+use Composer\Pcre\Preg;
 use Throwable;
 
 class SqlQueryException extends \RuntimeException
@@ -38,15 +39,33 @@ class SqlQueryException extends \RuntimeException
      * Many callers show getMessage() to the user, so it holds neither the SQL
      * nor the database error. Both are in getSqlStatement() and $sqlError, and
      * in the message of the previous exception, so that logs and stack traces
-     * include them.
+     * include them. That message leaves out the values MySQL quotes in the
+     * error; $sqlError keeps them, so don't log it.
      */
     public static function forRejectedStatement(string $sqlStatement, string $sqlError): self
     {
+        $loggableError = self::withoutValues($sqlError);
         return new self(
             sqlStatement: $sqlStatement,
             message: 'The database rejected a query.',
-            previous: new \RuntimeException("SQL error: $sqlError Statement: $sqlStatement"),
+            previous: new \RuntimeException("SQL error: $loggableError Statement: $sqlStatement"),
             sqlError: $sqlError,
+        );
+    }
+
+    /**
+     * Removes the submitted value from errors such as "Duplicate entry 'x' for
+     * key 'pid'" and "Incorrect date value: 'x' for column 'DOB' at row 1".
+     *
+     * The match runs to the last quote that can end the value, because MySQL
+     * does not escape quotes inside it.
+     */
+    private static function withoutValues(string $sqlError): string
+    {
+        return Preg::replace(
+            "/(Duplicate entry|\\bvalue:?) (?:'.*'(?= for (?:key|column|function)\\b)|'.*'\$)/is",
+            "$1 '[value removed]'",
+            $sqlError,
         );
     }
 

@@ -16,6 +16,7 @@
 namespace OpenEMR\Common\Database;
 
 use ADORecordSet;
+use Composer\Pcre\Preg;
 use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Core\OEGlobalsBag;
 use Throwable;
@@ -338,8 +339,9 @@ class QueryUtils
      * Logs the statement the database just rejected and returns the exception to throw.
      *
      * The log entry is written here because many callers log only the
-     * exception's message, which does not say what failed. Bound values are
-     * left out: they can be patient data or secrets.
+     * exception's message, which does not say what failed. It leaves out the
+     * bound values, which can be patient data or secrets, and any value MySQL
+     * quotes in its error.
      */
     private static function rejectedStatement(string $statement): SqlQueryException
     {
@@ -354,11 +356,12 @@ class QueryUtils
      */
     public static function existsTable($tableName): bool
     {
-        if (preg_match("/^[a-zA-Z_]{1}[a-zA-Z0-9_]{1,63}$/", (string) $tableName) === false) {
+        if (!Preg::isMatch('/^[a-zA-Z_][a-zA-Z0-9_]{1,63}$/D', (string) $tableName)) {
             return false; // don't allow invalid table names
         }
+        $query = "SELECT 1 as id FROM " . $tableName . " LIMIT 1";
         // Ask the connection directly: a missing table is an answer here, not a failure to log.
-        return self::getADODB()->ExecuteNoLog("SELECT 1 as id FROM " . $tableName . " LIMIT 1") !== false;
+        return self::getADODB()->ExecuteNoLog($query) !== false;
     }
 
     /**
