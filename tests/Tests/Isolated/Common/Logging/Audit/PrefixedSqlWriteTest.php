@@ -142,11 +142,11 @@ patient_data SET fname = 'a' WHERE pid = 7", 'patient-record-update'],
 
     public function testCommentTextDoesNotChooseTheTableForAPrefixedWrite(): void
     {
-        $sql = "/* trace */ UPDATE /* billing (1) */ patient_data SET fname = 'a' WHERE pid = 7";
+        $sql = "/* trace */ UPDATE /* billing (1) */ users SET active = 1";
         $events = $this->audit($sql, false);
 
         self::assertCount(1, $events);
-        self::assertSame('patient-record-update', $events[0]->event);
+        self::assertSame('security-administration-update', $events[0]->event);
     }
 
     /**
