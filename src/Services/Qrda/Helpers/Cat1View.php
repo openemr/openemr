@@ -75,6 +75,8 @@ trait Cat1View
             $code = $code_tmp['code'] ?? null;
             $oid = $code_tmp['system_oid'] ?? null;
         }
+        // The templates write this result into the XML as it is, and some codes are typed by hand.
+        $code = is_scalar($code) ? htmlspecialchars((string) $code, ENT_XML1 | ENT_QUOTES | ENT_SUBSTITUTE) : '';
         if (empty($oid)) {
             return "nullFlavor=\"NA\" sdtc:valueSet=\"$code\"";
         }

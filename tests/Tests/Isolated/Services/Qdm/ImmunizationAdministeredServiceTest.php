@@ -34,6 +34,8 @@ final class ImmunizationAdministeredServiceTest extends TestCase
         return [
             'a SNOMED code' => ['SNOMED-CT:170378007', new Code(['code' => '170378007', 'system' => '2.16.840.1.113883.6.96'])],
             'text that is not a code' => ['parent asked', null],
+            'text with a colon' => ['parent asked: travel', null],
+            'text with two colons' => ['parent asked: travel: June', null],
             'no reason' => ['', null],
             'never set' => [null, null],
         ];
