@@ -118,6 +118,22 @@ final class StatementEntry
     }
 
     /**
+     * The web root, found the way interface/globals.php finds it.
+     */
+    public static function webRoot(Request $request, string $projectDir): string
+    {
+        $document = realpath($request->server->getString('DOCUMENT_ROOT'));
+        $document = $document === false ? '' : $document;
+        if (DIRECTORY_SEPARATOR === '\\') {
+            $document = str_replace('\\', '/', $document);
+            $projectDir = str_replace('\\', '/', $projectDir);
+        }
+        $webRoot = substr($projectDir, strspn($projectDir ^ $document, "\0"));
+
+        return $webRoot === '' || str_starts_with($webRoot, '/') ? $webRoot : '/' . $webRoot;
+    }
+
+    /**
      * nginx's generic fallback sends an unknown path to /index.php without
      * its query string. The original request URI still contains it.
      */
@@ -138,6 +154,9 @@ final class StatementEntry
         }
         $request->query = new InputBag($restored);
         $request->server->set('QUERY_STRING', $query);
+        // globals.php still reads the site from $_GET.
+        // @phpstan-ignore openemr.forbiddenRequestGlobals
+        $_GET = $parameters;
     }
 
     public static function dispatch(Request $request, string $webRoot, bool $patientPortalSession): void

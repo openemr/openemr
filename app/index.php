@@ -20,6 +20,8 @@ use OpenEMR\Services\LBF\StatementEntry;
 
 require_once dirname(__DIR__) . '/vendor/autoload.php';
 $routedRequest = CurrentRequest::get();
+// The session cookie path needs the web root, which globals.php sets later.
+OEGlobalsBag::getInstance()->set('web_root', StatementEntry::webRoot($routedRequest, dirname(__DIR__)));
 $patientPortalSession = CoreFormToPortalUtility::isPatientPortalSession($routedRequest->query->all());
 if ($patientPortalSession) {
     $session = SessionWrapperFactory::getInstance()->getPortalSession();

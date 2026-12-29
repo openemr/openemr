@@ -76,7 +76,7 @@ class Bootstrap
         $menuItem->label = xl('Form statements');
         $menuItem->url = self::menuPath('generate');
         $menuItem->children = [];
-        $menuItem->acl_req = ["encounters", "notes"];
+        $menuItem->acl_req = [["encounters", "notes"], ["encounters", "notes_a"]];
         $menuItem->global_req = [];
 
         foreach ($menu as $item) {

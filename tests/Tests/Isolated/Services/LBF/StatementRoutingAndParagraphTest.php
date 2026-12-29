@@ -40,8 +40,18 @@ namespace OpenEMR\Tests\Isolated\Services\LBF {
 
     final class StatementRoutingAndParagraphTest extends TestCase
     {
+        /** @var array<mixed> */
+        private array $originalGet = [];
+
+        protected function setUp(): void
+        {
+            parent::setUp();
+            $this->originalGet = $_GET;
+        }
+
         protected function tearDown(): void
         {
+            $_GET = $this->originalGet;
             CurrentRequest::reset();
             parent::tearDown();
         }
@@ -78,22 +88,33 @@ namespace OpenEMR\Tests\Isolated\Services\LBF {
 
         public function testRootFallbackRestoresDroppedQueryParameters(): void
         {
-            $uri = '/app/lbf-statements/open?pid=3&form_id=LBFecho&csrf_token_form=token';
+            $uri = '/app/lbf-statements/open?pid=3&form_id=LBFecho&csrf_token_form=token&site=other';
             $request = Request::create($uri);
             $request->query->replace([]);
             $request->server->set('QUERY_STRING', '');
 
             StatementEntry::restoreRootFallbackQuery($request);
 
-            self::assertSame(
-                ['pid' => '3', 'form_id' => 'LBFecho', 'csrf_token_form' => 'token'],
-                $request->query->all()
-            );
-            self::assertSame('pid=3&form_id=LBFecho&csrf_token_form=token', $request->server->getString('QUERY_STRING'));
+            $expected = ['pid' => '3', 'form_id' => 'LBFecho', 'csrf_token_form' => 'token', 'site' => 'other'];
+            self::assertSame($expected, $request->query->all());
+            // Site selection in globals.php reads $_GET.
+            self::assertSame($expected, $_GET);
+            self::assertSame('pid=3&form_id=LBFecho&csrf_token_form=token&site=other', $request->server->getString('QUERY_STRING'));
 
             $existing = Request::create('/app/lbf-statements/generate?pid=4');
             StatementEntry::restoreRootFallbackQuery($existing);
             self::assertSame(['pid' => '4'], $existing->query->all());
+        }
+
+        public function testWebRootMatchesTheInstallLocation(): void
+        {
+            $project = (string) realpath(__DIR__);
+            $request = Request::create('/app/lbf-statements/generate');
+            $request->server->set('DOCUMENT_ROOT', dirname($project));
+            self::assertSame('/' . basename($project), StatementEntry::webRoot($request, $project));
+
+            $request->server->set('DOCUMENT_ROOT', $project);
+            self::assertSame('', StatementEntry::webRoot($request, $project));
         }
 
         public function testRootFallbackRespectsDocumentRootBoundary(): void

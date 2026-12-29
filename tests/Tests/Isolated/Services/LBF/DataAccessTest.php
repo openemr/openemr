@@ -740,6 +740,39 @@ final class DataAccessTest extends TestCase
     }
 
     /**
+     * A token list with no usable token is not stored.
+     */
+    public function testSaveRuleRejectsAnEmptyTokenList(): void
+    {
+        $repo = new StatementRepository($this->sql);
+        $this->expectException(\InvalidArgumentException::class);
+        $this->expectExceptionMessage('A list or text rule needs a token.');
+        $repo->saveRule([
+            'form_id' => 'LBFecho',
+            'source_field_id' => 'n',
+            'op' => 'parse_severity',
+            'match_token' => ', ,',
+            'enabled' => 1,
+            'statement_text' => 'X',
+        ]);
+    }
+
+    /**
+     * Only the driver's missing-table error counts as a missing table.
+     */
+    public function testMissingStatementTableUsesTheErrorNumber(): void
+    {
+        $denied = \OpenEMR\Common\Database\SqlQueryException::forRejectedStatement(
+            'SELECT 1',
+            "SELECT command denied to user 'openemr1146'@'localhost'",
+            1142,
+        );
+        $missing = \OpenEMR\Common\Database\SqlQueryException::forRejectedStatement('SELECT 1', 'localized', 1146);
+        $this->assertFalse(LayoutCatalog::missingStatementTable($denied));
+        $this->assertTrue(LayoutCatalog::missingStatementTable($missing));
+    }
+
+    /**
      * A ratio rule without a denominator is not stored.
      */
     public function testSaveRuleRejectsRatioWithoutSecondField(): void

@@ -238,9 +238,14 @@ class LayoutCatalog
      */
     public static function missingStatementTable(SqlQueryException $error): bool
     {
+        $cause = $error->getPrevious()?->getMessage() ?? '';
+        if (str_starts_with($cause, 'SQL error number: ')) {
+            return str_starts_with($cause, 'SQL error number: 1146.');
+        }
         $text = $error->sqlError !== '' ? $error->sqlError : $error->getMessage();
 
-        return str_contains($text, "doesn't exist") || str_contains($text, '1146');
+        return $error->getCode() === 1146
+            || (str_starts_with($text, "Table '") && str_ends_with($text, "' doesn't exist"));
     }
 
     /**

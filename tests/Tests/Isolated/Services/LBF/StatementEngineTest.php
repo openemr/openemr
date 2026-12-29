@@ -261,6 +261,25 @@ namespace OpenEMR\Tests\Isolated\Services\LBF {
         }
 
         /**
+         * A list with a comment matches on its option only.
+         */
+        public function testAListCommentDoesNotMatchAToken(): void
+        {
+            $rules = [[
+                'form_id' => 'LBFdemo',
+                'source_field_id' => 'grade',
+                'op' => 'parse_severity',
+                'match_token' => 'mild',
+                'source_data_type' => 46,
+                'source_list_id' => 'grades',
+                'statement_text' => 'Mild.',
+                'enabled' => 1,
+            ]];
+            $this->assertSame('', $this->paragraph('LBFdemo', ['grade' => 'comment_other|mild'], $rules));
+            $this->assertSame('Mild.', $this->paragraph('LBFdemo', ['grade' => 'mild'], $rules));
+        }
+
+        /**
          * An option id is text. 01 is not 1. A whole word still matches.
          */
         public function testOptionIdsDoNotMatchByNumericValue(): void

@@ -127,7 +127,7 @@ class StatementRepository
             throw new \InvalidArgumentException('A ratio rule needs a second field.');
         }
         $matchToken = Values::asString($data['match_token'] ?? '');
-        if ($op === 'parse_severity' && trim($matchToken) === '') {
+        if ($op === 'parse_severity' && trim(str_replace(',', '', $matchToken)) === '') {
             throw new \InvalidArgumentException('A list or text rule needs a token.');
         }
         if (mb_strlen($matchToken, 'UTF-8') > 255) {

@@ -362,8 +362,13 @@ class StatementEngine
      */
     private function matchSeverity(array $rule, string $raw): bool
     {
-        if (in_array(Values::asInt($rule['source_data_type'] ?? 0), [22, 23, 25], true)) {
+        $dataType = Values::asInt($rule['source_data_type'] ?? 0);
+        if (in_array($dataType, [22, 23, 25], true)) {
             return false;
+        }
+        if ($dataType === 46) {
+            // A list with a comment stores "option_id|comment". Only the option counts.
+            $raw = explode('|', $raw, 2)[0];
         }
         $tokens = Values::asString($rule['match_token'] ?? '');
         if ($tokens === '' || trim($raw) === '') {
