@@ -378,7 +378,8 @@ class EventAuditLogger implements AuditLoggerInterface
         $patient_id = null,
         $log_from = 'open-emr',
         $menu_item = 'dashboard',
-        $ccda_doc_id = 0
+        $ccda_doc_id = 0,
+        bool $committedWrite = false,
     ) {
         $category = $event;
         // Special case delete for lists table
@@ -397,9 +398,9 @@ class EventAuditLogger implements AuditLoggerInterface
 
             $menuItemId = array_search($menu_item, $menuItems, true);
 
-            $this->recordLogItem($success, $event, $user, $groupname, $comments, $patient_id, 'Patient Portal', $log_from, $menuItemId, $ccda_doc_id);
+            $this->recordLogItem($success, $event, $user, $groupname, $comments, $patient_id, 'Patient Portal', $log_from, $menuItemId, $ccda_doc_id, committedWrite: $committedWrite);
         } else {
-            $this->recordLogItem($success, $event, $user, $groupname, $comments, $patient_id, $category);
+            $this->recordLogItem($success, $event, $user, $groupname, $comments, $patient_id, $category, committedWrite: $committedWrite);
         }
     }
 
@@ -952,6 +953,9 @@ class EventAuditLogger implements AuditLoggerInterface
                 'exceptionClass' => $failure::class,
             ]);
             $this->sink->reportUnwrittenCommitted($failure);
+            if ($committedWrite) {
+                throw $failure;
+            }
         }
     }
 
@@ -967,8 +971,10 @@ class EventAuditLogger implements AuditLoggerInterface
             return $site;
         }
         $siteId = getenv('OPENEMR_SITE');
-        if (!is_string($siteId) || in_array($siteId, ['', '.', '..'], true) || Preg::isMatch('/[^A-Za-z0-9_.-]/', $siteId)) {
+        if ($siteId === false || $siteId === '') {
             $siteId = 'default';
+        } elseif (in_array($siteId, ['.', '..'], true) || Preg::isMatch('/[^A-Za-z0-9_.-]/', $siteId)) {
+            return '';
         }
         $candidate = dirname(__DIR__, 3) . '/sites/' . $siteId;
         if (is_file($candidate . '/sqlconf.php')) {
@@ -1010,15 +1016,45 @@ class EventAuditLogger implements AuditLoggerInterface
 
     /**
      * The page still runs. This request's audit rows are only in the error log.
+     * A configured ATNA sink is still attached, because it does not use the audit database.
      */
     private static function loggerWithoutAuditDatabase(): self
     {
+        $bag = OEGlobalsBag::getInstance();
+        $sinks = [new Audit\UnavailableAuditSink()];
+        $atnaSink = self::atnaSink($bag);
+        if ($atnaSink !== null) {
+            $sinks[] = $atnaSink;
+        }
+
         return new self(
-            sink: new Audit\UnavailableAuditSink(),
+            sink: new Audit\MultiSink($sinks),
             session: SessionWrapperFactory::getInstance()->getActiveSession(),
-            config: self::auditConfig(OEGlobalsBag::getInstance()),
-            breakglassChecker: new Audit\NeverBreakglass(),
+            config: self::auditConfig($bag),
+            breakglassChecker: new Audit\UnavailableBreakglassChecker(),
             clock: ServiceContainer::getClock(),
+        );
+    }
+
+    private static function atnaSink(OEGlobalsBag $bag): ?Audit\AtnaSink
+    {
+        if (!self::flag($bag, 'enable_atna_audit')) {
+            return null;
+        }
+
+        $writer = new Audit\Atna\TcpWriter(
+            host: $bag->getString('atna_audit_host'),
+            port: $bag->getInt('atna_audit_port'),
+            localCert: $bag->getString('atna_audit_localcert'),
+            caCert: $bag->getString('atna_audit_cacert'),
+        );
+
+        return new Audit\AtnaSink(
+            clock: ServiceContainer::getClock(),
+            writer: $writer,
+            host: $bag->getString('atna_audit_host'),
+            serverName: $_SERVER['SERVER_NAME'] ?? '',
+            serverAddress: $_SERVER['SERVER_ADDR'] ?? '',
         );
     }
 

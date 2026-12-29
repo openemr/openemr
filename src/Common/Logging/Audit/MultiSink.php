@@ -26,6 +26,7 @@ readonly class MultiSink implements BatchSink
 
     public function record(Event $event): void
     {
+        $committedFailure = null;
         foreach ($this->sinks as $sink) {
             if (!$sink instanceof BatchSink) {
                 continue;
@@ -35,6 +36,9 @@ readonly class MultiSink implements BatchSink
                 $sink->flush();
             } catch (\RuntimeException $failure) {
                 $sink->reportUnwrittenCommitted($failure);
+                if ($event->committedWrite) {
+                    $committedFailure ??= $failure;
+                }
             }
         }
         foreach ($this->sinks as $sink) {
@@ -42,6 +46,9 @@ readonly class MultiSink implements BatchSink
                 continue;
             }
             $sink->record($event);
+        }
+        if ($committedFailure !== null) {
+            throw $committedFailure;
         }
     }
 

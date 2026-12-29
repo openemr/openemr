@@ -1043,7 +1043,12 @@ final class QuestionnaireAvailabilityServiceTest extends TestCase
             'auditor',
             'Default',
             1,
-            'Turned off recording observations from questionnaire "availability audited switch" (' . $id . ')'
+            'Turned off recording observations from questionnaire "availability audited switch" (' . $id . ')',
+            null,
+            'open-emr',
+            'dashboard',
+            0,
+            true,
         );
 
         (new QuestionnaireAvailabilityService($sessions, $audit, new NullLogger()))->setRecordObservations($id, false);

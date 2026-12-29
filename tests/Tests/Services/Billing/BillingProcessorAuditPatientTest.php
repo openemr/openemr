@@ -153,11 +153,9 @@ final class BillingProcessorAuditPatientTest extends TestCase
 
     public function testX12ClaimsReadOnlyTheirOwnPatientsRowsUnderTheirPatient(): void
     {
-        // X12 Direct (one batch per partner). Statement mode keeps each
-        // SELECT, which is what this test reads back out of the log.
+        // X12 Direct (one batch per partner).
         $this->setGlobal('gen_x12_based_on_ins_co', '1');
         $this->setGlobal('audit_events_query', '1');
-        $this->setGlobal('audit_events_query_mode', 'statement');
         self::resetAuditLogger();
         $this->insertX12Claims();
         $before = $this->lastLogId();

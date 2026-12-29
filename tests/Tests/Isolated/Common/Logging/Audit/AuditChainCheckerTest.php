@@ -219,7 +219,9 @@ class AuditChainCheckerTest extends TestCase
         $this->assertSame('patient-record-update', $ctx['event']);
         $this->assertSame('Patient Demographics', $ctx['category']);
         $this->assertArrayNotHasKey('comment', $ctx);
+        $this->assertArrayNotHasKey('comments', $ctx);
         $this->assertArrayNotHasKey('patientId', $ctx);
+        $this->assertSame(['current_datetime', 'event', 'category', 'user', 'group', 'success'], array_keys($ctx));
     }
 
     public function testSiteDirectoryAcceptsSiteIdsWithDots(): void

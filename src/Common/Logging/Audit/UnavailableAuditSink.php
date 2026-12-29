@@ -32,8 +32,19 @@ final readonly class UnavailableAuditSink implements BatchSink
 
     public function flush(): void
     {
-        $this->reportUnwrittenCommitted(new \RuntimeException('The audit database connection could not be opened'));
+        $failure = new \RuntimeException('The audit database connection could not be opened');
+        $committed = false;
+        foreach ($this->buffer->pending() as $event) {
+            if ($event->committedWrite) {
+                $committed = true;
+                break;
+            }
+        }
+        $this->reportUnwrittenCommitted($failure);
         $this->buffer->drain();
+        if ($committed) {
+            throw $failure;
+        }
     }
 
     public function reportUnwrittenCommitted(\Throwable $failure): void

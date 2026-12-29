@@ -3,6 +3,9 @@
 /**
  * Break-glass check used when the audit database cannot be opened.
  *
+ * Membership cannot be queried, so any signed-in user is treated as
+ * break-glass. The caller still requires gbl_force_log_breakglass.
+ *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
  * @author    Simon Quigley <squigley@altispeed.com>
@@ -16,10 +19,10 @@ namespace OpenEMR\Common\Logging\Audit;
 
 use OpenEMR\Common\Logging\BreakglassCheckerInterface;
 
-final class NeverBreakglass implements BreakglassCheckerInterface
+final class UnavailableBreakglassChecker implements BreakglassCheckerInterface
 {
     public function isBreakglassUser(string $username): bool
     {
-        return false;
+        return $username !== '';
     }
 }
