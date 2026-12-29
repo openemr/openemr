@@ -102,11 +102,13 @@ class AppointmentStatusServiceTest extends TestCase
 
         $this->deleteFixtureRows();
 
-        // OEGlobalsBag::remove() leaves the $GLOBALS copy that get() reads, so an absent key
-        // goes back as null, which get() answers the same way.
         $globals = OEGlobalsBag::getInstance();
         foreach ($this->savedGlobals as $key => $value) {
-            $globals->set($key, $value);
+            if ($value === null) {
+                $globals->remove($key);
+            } else {
+                $globals->set($key, $value);
+            }
         }
         $session = SessionWrapperFactory::getInstance()->getActiveSession();
         foreach ($this->savedSession as $key => $value) {
@@ -196,6 +198,8 @@ class AppointmentStatusServiceTest extends TestCase
             'never' => ['0', 0],
             'one a day' => ['1', 0],
             'always a new one' => ['2', 1],
+            'always, written by hand' => ['02', 1],
+            'unknown value' => ['3', 0],
         ];
     }
 
