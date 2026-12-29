@@ -27,6 +27,10 @@ final class FakeAuditedConnection
 
     public FakeRecordSet|false $result = false;
 
+    public string $error = 'Unknown column';
+
+    public int $errorNumber = 1054;
+
     public function Execute(string $sql, mixed $inputarr = false, bool $insertNeedReturn = false): FakeRecordSet|false
     {
         $this->auditedCalls[] = [$sql, $inputarr];
@@ -41,6 +45,11 @@ final class FakeAuditedConnection
 
     public function ErrorMsg(): string
     {
-        return '';
+        return $this->error;
+    }
+
+    public function ErrorNo(): int
+    {
+        return $this->errorNumber;
     }
 }
