@@ -659,16 +659,19 @@ class EventAuditLogger implements AuditLoggerInterface
          * removing any WHERE, SET, or VALUE clauses.
          */
         $truncated_sql = $prefixedWrite->statement ?? $statement;
+        // Mask comments before newlines become spaces, so a line comment still ends at its newline.
+        $boundary_sql = self::maskOrdinaryComments($truncated_sql);
         $truncated_sql = str_replace("\n", " ", $truncated_sql);
+        $boundary_sql = str_replace("\n", " ", $boundary_sql);
         if ($querytype === "select") {
-            $startwhere = stripos($truncated_sql, " where ");
+            $startwhere = stripos($boundary_sql, " where ");
             if ($startwhere > 0) {
                 $truncated_sql = substr($truncated_sql, 0, $startwhere);
             }
         } else {
-            $startparen = stripos($truncated_sql, "(");
-            $startset = stripos($truncated_sql, " set ");
-            $startvalues = stripos($truncated_sql, " values ");
+            $startparen = stripos($boundary_sql, "(");
+            $startset = stripos($boundary_sql, " set ");
+            $startvalues = stripos($boundary_sql, " values ");
 
             if ($startparen > 0) {
                 $truncated_sql = substr($truncated_sql, 0, $startparen);

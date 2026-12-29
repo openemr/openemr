@@ -97,6 +97,11 @@ final readonly class PrefixedSqlWrite
         return ord($next) <= 0x20 || $next === "\x7f";
     }
 
+    private static function startsExecutableComment(string $sql, int $offset): bool
+    {
+        return substr($sql, $offset, 2) === '/*' && self::isExecutableComment($sql, $offset);
+    }
+
     private static function isExecutableComment(string $sql, int $offset): bool
     {
         return substr($sql, $offset + 2, 1) === '!' || substr($sql, $offset + 2, 2) === 'M!';
@@ -138,6 +143,9 @@ final readonly class PrefixedSqlWrite
         while ($offset < $length) {
             $offset = self::skipTrivia($sql, $offset);
             if ($offset >= $length) {
+                return null;
+            }
+            if (self::startsExecutableComment($sql, $offset)) {
                 return null;
             }
             $char = $sql[$offset];
@@ -199,6 +207,11 @@ final readonly class PrefixedSqlWrite
                 if ($after !== $offset) {
                     $offset = $after;
                     continue;
+                }
+                // skipTrivia() stops in front of an executable comment. Its text
+                // is not SQL the server necessarily runs, so do not scan it.
+                if (self::startsExecutableComment($sql, $offset)) {
+                    return null;
                 }
             }
             $offset++;

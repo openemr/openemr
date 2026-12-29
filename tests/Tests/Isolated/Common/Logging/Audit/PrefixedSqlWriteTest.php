@@ -51,6 +51,10 @@ final class PrefixedSqlWriteTest extends TestCase
             'quoted parentheses' => ["WITH `) x` AS (SELECT ')', \"it\"\"s )\", 'a\\')', 'b'')' /* ) */ -- )\n) UPDATE patient_data SET fname = 'a'", 'patient-record-update'],
             'arithmetic minus' => ["WITH x AS (SELECT 5--1, 4/2) UPDATE patient_data SET fname = 'a'", 'patient-record-update'],
             'unprefixed' => ["UPDATE patient_data SET fname = 'a'", 'patient-record-update'],
+            'comment after verb with parenthesis' => ["/* trace */ UPDATE /* batch (1) */ patient_data SET fname = 'a' WHERE pid = 7", 'patient-record-update'],
+            'line comment after verb with parenthesis' => ["-- trace
+UPDATE -- batch (1)
+patient_data SET fname = 'a' WHERE pid = 7", 'patient-record-update'],
         ];
     }
 
@@ -107,6 +111,8 @@ final class PrefixedSqlWriteTest extends TestCase
             'closed cte with nothing after' => ['WITH x AS (SELECT 1)'],
             'mysql executable comment' => ['/*!50000 */ UPDATE t SET a = 1'],
             'mariadb executable comment' => ['/*M!100201 */ UPDATE t SET a = 1'],
+            'executable comment inside cte' => ["WITH x AS (SELECT 1 /*!99999 ) UPDATE patient_data SET fname = 'a' */) SELECT * FROM x"],
+            'mariadb executable comment inside cte' => ["WITH x AS (SELECT 1 /*M!999999 ) UPDATE patient_data SET fname = 'a' */) SELECT * FROM x"],
         ];
     }
 
