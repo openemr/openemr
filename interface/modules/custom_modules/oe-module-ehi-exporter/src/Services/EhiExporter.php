@@ -676,13 +676,16 @@ class EhiExporter
         // left around on the hard disk which we do not want to do.  Memory is harder to read against but does run the risk of overloading the server
         // if there isn't enough RAM or if the php ini max memory setting is too low.
         $csvFile = fopen("php://memory", 'r+');
-        fputcsv($csvFile, $columns);
+        if ($csvFile === false) {
+            throw new \RuntimeException('Could not open memory for the export');
+        }
+        fputcsv($csvFile, $columns, escape: '\\');
         $recordCount = 0;
         foreach ($records as $record) {
             if (is_array($record)) {
                 $record = self::csvRecord($tableName, $record, $convertUuid);
             }
-            fputcsv($csvFile, $record);
+            fputcsv($csvFile, $record, escape: '\\');
             $recordCount++;
         }
         rewind($csvFile);
