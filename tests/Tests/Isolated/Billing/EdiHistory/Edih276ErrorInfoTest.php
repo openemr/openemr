@@ -22,6 +22,7 @@ declare(strict_types=1);
 namespace OpenEMR\Tests\Isolated\Billing\EdiHistory;
 
 use Composer\Pcre\Preg;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 // edih_display_text() reports some errors through the global text() helper
@@ -64,14 +65,14 @@ final class Edih276ErrorInfoTest extends TestCase
      * Invented 276 interchange: one ST/BHT, payer, provider, patient and
      * claim HL loops, with one TRN and one AMT. Identifiers are fake.
      */
-    private function build276(): string
+    private function build276(string $isa13 = '000000001', string $st02 = '0001', string $bht03 = 'REFTEST1'): string
     {
         $isa = 'ISA*00*          *00*          '
             . '*ZZ*SENDERTEST     *ZZ*RECEIVERTEST   '
-            . '*240101*1200*^*00501*000000001*0*T*:~';
+            . '*240101*1200*^*00501*' . $isa13 . '*0*T*:~';
         $body = 'GS*HR*SENDERTEST*RECEIVERTEST*20240101*1200*1*X*005010X212~'
-            . 'ST*276*0001*005010X212~'
-            . 'BHT*0010*13*REFTEST1*20240101*1200~'
+            . 'ST*276*' . $st02 . '*005010X212~'
+            . 'BHT*0010*13*' . $bht03 . '*20240101*1200~'
             . 'HL*1**20*1~'
             . 'NM1*PR*2*PAYERTEST*****PI*99999~'
             . 'HL*2*1*19*1~'
@@ -80,9 +81,9 @@ final class Edih276ErrorInfoTest extends TestCase
             . 'NM1*IL*1*TESTPATIENT*FAKE****MI*000000001~'
             . 'TRN*1*CLAIMTEST1~'
             . 'AMT*T3*100~'
-            . 'SE*11*0001~'
+            . 'SE*11*' . $st02 . '~'
             . 'GE*1*1~'
-            . 'IEA*1*000000001~';
+            . 'IEA*1*' . $isa13 . '~';
 
         return $isa . $body;
     }
@@ -141,6 +142,113 @@ final class Edih276ErrorInfoTest extends TestCase
         $html = edih_277_text($segments, '*', '', '0000000010002*IK3*ST*1*HL*3');
 
         self::assertSame(['ST*276*0002', 'HL*2**20*1'], $this->rejectedSegments($html));
+    }
+
+    /**
+     * @return array<string, array{string}>
+     *
+     * @codeCoverageIgnore Data providers run before coverage instrumentation starts.
+     */
+    public static function longSt02Provider(): array
+    {
+        return [
+            'five digits' => ['12345'],
+            'nine digits' => ['123456789'],
+            'zero padded' => ['000012345'],
+        ];
+    }
+
+    #[DataProvider('longSt02Provider')]
+    public function testHr276HighlightsTransactionWithLongSt02(string $st02): void
+    {
+        file_put_contents($this->fixturePath, $this->build276(st02: $st02));
+
+        $html = edih_display_text($this->fixturePath, 'HR', '', false, $this->errorInfo('000000001', $st02));
+
+        self::assertSame(['BHT*0010*13*REFTEST1*20240101*1200'], $this->rejectedSegments($html));
+    }
+
+    /**
+     * @return array<string, array{string, string}>
+     *
+     * @codeCoverageIgnore Data providers run before coverage instrumentation starts.
+     */
+    public static function interchangeProvider(): array
+    {
+        return [
+            'first interchange' => ['000000001', 'REFTEST1'],
+            'second interchange' => ['000000002', 'REFTEST2'],
+        ];
+    }
+
+    #[DataProvider('interchangeProvider')]
+    public function testHr276HighlightsOnlyTheInterchangeNamedByTheTrace(string $isa13, string $bht03): void
+    {
+        $this->writeTwoInterchanges('0001');
+
+        $html = edih_display_text($this->fixturePath, 'HR', '', false, $this->errorInfo($isa13, '0001'));
+
+        self::assertSame(['BHT*0010*13*' . $bht03 . '*20240101*1200'], $this->rejectedSegments($html));
+    }
+
+    /**
+     * Position 14 is past the 11 segments of the transaction. Counted on from
+     * the first interchange it would be the ISA of the second one.
+     */
+    public function testHr276DoesNotCarrySt02IntoTheNextInterchange(): void
+    {
+        $this->writeTwoInterchanges('0001');
+
+        $html = edih_display_text($this->fixturePath, 'HR', '', false, '0000000020001*IK3*ISA*14');
+
+        self::assertSame([], $this->rejectedSegments($html));
+    }
+
+    /**
+     * @return array<string, array{string}>
+     *
+     * @codeCoverageIgnore Data providers run before coverage instrumentation starts.
+     */
+    public static function sliceSt02Provider(): array
+    {
+        return [
+            'four digits' => ['0001'],
+            'five digits' => ['12345'],
+        ];
+    }
+
+    /**
+     * Asking for one BHT03 renders the ST to SE slice, which has no ISA.
+     */
+    #[DataProvider('sliceSt02Provider')]
+    public function testHr276HighlightsATransactionSlice(string $st02): void
+    {
+        $this->writeTwoInterchanges($st02);
+
+        $html = edih_display_text($this->fixturePath, 'HR', 'REFTEST2', false, $this->errorInfo('000000002', $st02));
+
+        self::assertStringNotContainsString('ISA*', $html);
+        self::assertSame(['BHT*0010*13*REFTEST2*20240101*1200'], $this->rejectedSegments($html));
+    }
+
+    /**
+     * Two concatenated interchanges that use the same ST02.
+     */
+    private function writeTwoInterchanges(string $st02): void
+    {
+        file_put_contents(
+            $this->fixturePath,
+            $this->build276('000000001', $st02, 'REFTEST1') . $this->build276('000000002', $st02, 'REFTEST2')
+        );
+    }
+
+    /**
+     * Error info rejecting the BHT (position 2), with the trace formatted as
+     * edih_997_csv_data() formats it.
+     */
+    private function errorInfo(string $isa13, string $st02): string
+    {
+        return sprintf('%s%04d*IK3*BHT*2', $isa13, $st02);
     }
 
     /**

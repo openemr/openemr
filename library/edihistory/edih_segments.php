@@ -631,8 +631,10 @@ function edih_277_text($segments, $delimiter, $stpos = '', string $err_seg = '')
 
     //
     // to highlight identified errors listed in 999/997 ack (for 276)
+    // the trace is the 9-character ISA13 followed by ST02
     $er = $err_seg ? edih_errseg_parse($err_seg) : [];
-    $erstn = isset($er['trace']) ? substr($er['trace'], -4) : '';
+    $erisa = isset($er['trace']) ? substr($er['trace'], 0, 9) : '';
+    $erstn = isset($er['trace']) ? substr($er['trace'], 9) : '';
     $erseg = $er['err'] ?? [];
     //
     $de = $delimiter;
@@ -641,6 +643,7 @@ function edih_277_text($segments, $delimiter, $stpos = '', string $err_seg = '')
     $lx_ct = 0;
     $stsegct = 0;
     $stn = '';
+    $isa13 = ''; // stays empty for a transaction slice, which has no ISA
     //
     foreach ($segments as $idx => $seg) {
         $stsegct++;
@@ -649,11 +652,14 @@ function edih_277_text($segments, $delimiter, $stpos = '', string $err_seg = '')
         // if 276 transactions are parsed, 999 errors may be present
         // IK3 positions count from ST = 1 in the transaction named by ST02
         $sar = explode($de, $seg);
-        if ($sar[0] === 'ST') {
+        if ($sar[0] === 'ISA') {
+            $isa13 = trim($sar[13] ?? '');
+            $stn = '';
+        } elseif ($sar[0] === 'ST') {
             $stsegct = 1;
             $stn = $sar[2] ?? '';
         }
-        $bterr = ($erstn && $erstn == $stn && in_array($stsegct, $erseg)) ? 'bterr' : 'btseg';
+        $bterr = ($erstn && $erstn == $stn && ($isa13 === '' || $isa13 === $erisa) && in_array($stsegct, $erseg)) ? 'bterr' : 'btseg';
         //
         if (strncmp('ST' . $de, $seg, 3) === 0) {
             $loopid = 'Header';
