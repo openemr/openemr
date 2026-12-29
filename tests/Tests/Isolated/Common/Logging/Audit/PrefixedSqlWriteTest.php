@@ -42,6 +42,9 @@ final class PrefixedSqlWriteTest extends TestCase
             'empty dash comment' => ["--\nUPDATE patient_data SET fname = 'a'", 'patient-record-update'],
             'hash comment' => ["# note\nREPLACE INTO patient_data (fname) VALUES ('a')", 'patient-record-replace'],
             'several comments' => ["/* one */ -- two\n  # three\n\tupdate patient_data SET fname = 'a'", 'patient-record-update'],
+            'delete predicate' => ["/* trace */ DELETE FROM users WHERE username = 'billing'", 'security-administration-delete'],
+            'executable comment' => ["/* trace */ UPDATE /*! patient_data */ SET fname = 'a' WHERE pid = 7", 'patient-record-update'],
+            'mariadb executable comment' => ["/* trace */ UPDATE /*M! patient_data */ SET fname = 'a' WHERE pid = 7", 'patient-record-update'],
             'uncategorized table' => ['/* note */ UPDATE scratch_table SET value = 1', 'other-update'],
             'with update' => ["WITH target AS (SELECT id FROM users) UPDATE patient_data SET fname = 'a' WHERE pid IN (SELECT id FROM target)", 'patient-record-update'],
             'with delete' => ['WITH target AS (SELECT pid FROM patient_data WHERE pid = 7) DELETE FROM patient_data WHERE pid IN (SELECT pid FROM target)', 'patient-record-delete'],
@@ -149,10 +152,22 @@ patient_data SET fname = 'a' WHERE pid = 7", 'patient-record-update'],
         self::assertSame('security-administration-update', $events[0]->event);
     }
 
+    public function testCommentTextDoesNotChooseTheSubtypeForAPrefixedWrite(): void
+    {
+        $events = $this->audit("/* lists 'allergy' */ DELETE FROM lists WHERE id = 5", false);
+        self::assertCount(1, $events);
+        self::assertNotSame('Allergy', $events[0]->category);
+
+        $events = $this->audit("/* lists 'allergy' */ DELETE FROM lists WHERE type = ?", false, ['medication']);
+        self::assertCount(1, $events);
+        self::assertSame('Medication', $events[0]->category);
+    }
+
     /**
+     * @param list<string>|null $binds
      * @return list<Event>
      */
-    private function audit(string $sql, bool $queryEvents): array
+    private function audit(string $sql, bool $queryEvents, ?array $binds = null): array
     {
         $session = new Session(new MockArraySessionStorage());
         $session->set('authUser', 'clinician');
@@ -182,7 +197,7 @@ patient_data SET fname = 'a' WHERE pid = 7", 'patient-record-update'],
             breakglassChecker: self::createStub(BreakglassCheckerInterface::class),
             clock: new FrozenClock(new \DateTimeImmutable('2026-01-15 10:30:00')),
         );
-        $logger->auditSQLEvent($sql, true);
+        $logger->auditSQLEvent($sql, true, $binds);
 
         return $sink->events;
     }

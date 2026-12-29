@@ -661,10 +661,17 @@ class EventAuditLogger implements AuditLoggerInterface
         $truncated_sql = $prefixedWrite->statement ?? $statement;
         // Only writes this branch newly classifies skip comments when finding clause boundaries.
         // Statements that already start with a verb keep the previous truncation.
-        $boundary_sql = $prefixedWrite !== null ? self::maskOrdinaryComments($truncated_sql) : $truncated_sql;
+        $category_sql = $comments;
+        $boundary_sql = $truncated_sql;
+        if ($prefixedWrite !== null) {
+            $masked_sql = self::maskOrdinaryComments($statement);
+            $boundary_sql = substr($masked_sql, -strlen($truncated_sql));
+            // Bound values follow the statement and stay as they are.
+            $category_sql = $masked_sql . substr($comments, strlen($statement));
+        }
         $truncated_sql = str_replace("\n", " ", $truncated_sql);
         $boundary_sql = str_replace("\n", " ", $boundary_sql);
-        if ($querytype === "select") {
+        if ($querytype === "select" || ($prefixedWrite !== null && $querytype === "delete")) {
             $startwhere = stripos($boundary_sql, " where ");
             if ($startwhere > 0) {
                 $truncated_sql = substr($truncated_sql, 0, $startwhere);
