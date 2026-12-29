@@ -370,8 +370,8 @@
         warnedDraft = '';
         showOverlap('');
         setValue('rule_id', rule.id || '');
-        setValue('source_field_id', rule.source_field_id || '');
         keepStoredFallback(rule.source_field_id_2 || '', rule.source_field_id || '');
+        setValue('source_field_id', rule.source_field_id || '');
         setValue('source_field_id_2', rule.source_field_id_2 || '');
         setValue('op', rule.op || 'band');
         setValue('min_value', rule.min_value);
