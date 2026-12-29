@@ -16,7 +16,7 @@ use OpenEMR\Tests\Certification\HIT1\G10_Certification\Trait\SinglePatientApiTes
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
-class ObservationHeartRateTest extends TestCase
+final class ObservationHeartRateTest extends TestCase
 {
     use SinglePatientApiTestTrait;
 

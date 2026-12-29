@@ -27,7 +27,7 @@ use OpenEMR\Tests\E2e\Email\EmailTestingTrait;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
-class EmailTestServiceTest extends TestCase
+final class EmailTestServiceTest extends TestCase
 {
     use EmailTestingTrait;
 

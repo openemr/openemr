@@ -15,6 +15,7 @@
 require_once('../../../interface/globals.php');
 
 use OpenEMR\Common\Csrf\CsrfUtils;
+use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 
 $session = SessionWrapperFactory::getInstance()->getActiveSession();
@@ -22,13 +23,8 @@ CsrfUtils::checkCsrfInput(INPUT_GET, dieOnFail: true);
 
 if (!empty($_GET['term'])) {
     $term = $_GET['term'];
-    $return_arr = [];
-
-    $sql = "SELECT DISTINCT lot_number FROM immunizations WHERE lot_number LIKE ?";
-    $res = sqlstatement($sql, ["%" . $term . "%"]);
-    while ($row = sqlFetchArray($res)) {
-        $return_arr[] =  $row['lot_number'] ;
-    }
+    $sql = 'SELECT DISTINCT lot_number FROM immunizations WHERE lot_number LIKE ?';
+    $return_arr = QueryUtils::fetchTableColumn($sql, 'lot_number', ['%' . $term . '%']);
     /* Toss back results as json encoded array. */
     echo json_encode($return_arr);
 }

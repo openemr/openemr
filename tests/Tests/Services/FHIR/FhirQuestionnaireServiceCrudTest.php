@@ -22,7 +22,7 @@ use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\HttpFoundation\Session\SessionInterface;
 
-class FhirQuestionnaireServiceCrudTest extends TestCase
+final class FhirQuestionnaireServiceCrudTest extends TestCase
 {
     private const TITLE_PREFIX = 'test-fixture Questionnaire';
 

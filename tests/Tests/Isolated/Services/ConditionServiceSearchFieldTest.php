@@ -1,8 +1,6 @@
 <?php
 
 /**
- * ConditionServiceSearchFieldTest
- *
  * Validates that ConditionService::getAll() correctly converts UUID string
  * search parameters to TokenSearchField objects and unsets them before the
  * foreach loop to prevent overwrite.
@@ -29,7 +27,7 @@ namespace OpenEMR\Tests\Isolated\Services;
 
 use PHPUnit\Framework\TestCase;
 
-class ConditionServiceSearchFieldTest extends TestCase
+final class ConditionServiceSearchFieldTest extends TestCase
 {
     private string $conditionServiceContent = '';
     private string $allergyServiceContent = '';

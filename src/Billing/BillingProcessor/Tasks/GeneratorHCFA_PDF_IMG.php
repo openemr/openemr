@@ -39,14 +39,12 @@ class GeneratorHCFA_PDF_IMG extends GeneratorHCFA_PDF implements
      *
      * Whether this action is available is configured in Globals > Billing
      * with checkbox "Prints the CMS 1500 on the Preprinted form"
-     *
-     * @param BillingClaim $claim
      */
     protected function updateBatch(BillingClaim $claim)
     {
         $log = '';
         $hcfa = new Hcfa1500();
-        $lines = $hcfa->genHcfa1500($claim->getPid(), $claim->getEncounter(), $log);
+        $lines = $hcfa->genHcfa1500($claim->getPid(), $claim->getEncounter(), $log, $claim->getSelectedPayerId());
         $hcfa_image = OEGlobalsBag::getInstance()->getKernel()->getImagesAbsolute() . "/cms1500.png";
         $this->appendToLog($log);
         $alines = explode("\014", $lines); // form feeds may separate pages

@@ -20,7 +20,7 @@ use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\FHIR\R4\FHIRResource\FHIRBundle\FHIRBundleEntry;
 use OpenEMR\FHIR\R4\FHIRResource\FHIRDomainResource;
 use OpenEMR\FHIR\SMART\ResourceConstraintFilterer;
-use OpenEMR\RestControllers\Config\RestConfig;
+use OpenEMR\RestControllers\Authorization\RestApiAclPermissionChecker;
 use OpenEMR\RestControllers\RestControllerHelper;
 use OpenEMR\Services\FHIR\FhirResourcesService;
 use OpenEMR\Services\FHIR\FhirServiceBase;
@@ -32,9 +32,10 @@ use OpenEMR\Validators\ProcessingResult;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Response;
 
-class FhirGenericRestController implements IGlobalsAware {
-
+class FhirGenericRestController implements IGlobalsAware
+{
     use GlobalInterfaceTrait;
+
     private FhirResourcesService $fhirResourcesService;
 
     /**
@@ -55,20 +56,35 @@ class FhirGenericRestController implements IGlobalsAware {
 
     private ResourceConstraintFilterer $resourcePolicyEnforcementDecisionChecker;
 
-    public function __construct(protected HttpRestRequest $request, protected FhirServiceBase $fhirService, OEGlobalsBag $globalsBag)
-    {
+    /**
+     * Where a patient-context write goes on a route that accepts them: held for staff review,
+     * never written to the chart. Null on every other route, which refuses them with 403.
+     */
+    private ?FhirPatientAppWriteController $patientAppWrites = null;
+
+    private readonly RestApiAclPermissionChecker $aclPermissionChecker;
+
+    public function __construct(
+        protected HttpRestRequest $request,
+        protected FhirServiceBase $fhirService,
+        OEGlobalsBag $globalsBag,
+        ?RestApiAclPermissionChecker $aclPermissionChecker = null,
+    ) {
+        $this->aclPermissionChecker = $aclPermissionChecker ?? RestApiAclPermissionChecker::getInstance();
         $this->setGlobalsBag($globalsBag);
         if ($request->hasSession()) {
             $this->fhirService->setSession($request->getSession());
         }
     }
 
-    public function getResourcePolicyEnforcementDecisionChecker(): ResourceConstraintFilterer {
+    public function getResourcePolicyEnforcementDecisionChecker(): ResourceConstraintFilterer
+    {
         $this->resourcePolicyEnforcementDecisionChecker ??= new ResourceConstraintFilterer();
         return $this->resourcePolicyEnforcementDecisionChecker;
     }
 
-    public function addAclRestrictions(string $section, string $subSection = '', string $aclPermission = '') : void {
+    public function addAclRestrictions(string $section, string $subSection = '', string $aclPermission = ''): void
+    {
         $this->aclChecks[] = ['section' => $section, 'subSection' => $subSection, 'aclPermission' => $aclPermission];
     }
 
@@ -81,6 +97,48 @@ class FhirGenericRestController implements IGlobalsAware {
     public function setExpectedResourceType(string $resourceType): void
     {
         $this->expectedResourceType = $resourceType;
+    }
+
+    /**
+     * Lets this route accept patient app writes, held for staff review. The permission gates
+     * still decide whether the token may write here at all.
+     */
+    public function setPatientAppWrites(FhirPatientAppWriteController $patientAppWrites): void
+    {
+        $this->patientAppWrites = $patientAppWrites;
+    }
+
+    /**
+     * A patient-context write: held for review on a route that accepts them, 403 otherwise.
+     *
+     * @param array<string, mixed> $fhirJson
+     */
+    private function patientWrite(array $fhirJson, ?string $fhirId): Response
+    {
+        if ($this->patientAppWrites === null) {
+            // The OperationOutcome is what makes this a 403. responseHandler() treats a falsy
+            // service result as "nothing found" and answers an empty 404, discarding the status
+            // code it was passed -- so returning null here rejected the write with the wrong
+            // status and no diagnostic for the client to act on.
+            return RestControllerHelper::responseHandler(
+                UtilsService::createOperationOutcomeResource(
+                    'error',
+                    'forbidden',
+                    'FHIR write endpoints do not accept patient-context tokens'
+                ),
+                null,
+                403
+            );
+        }
+        $validationResult = (new FhirValidationService())->validate($fhirJson);
+        if ($validationResult !== null) {
+            return RestControllerHelper::responseHandler($validationResult, null, 400);
+        }
+        // The hold forces the patient, the id and the other server-set fields, and checks the
+        // resource type, so the compartment check and deserializing are not needed here.
+        return $fhirId === null
+            ? $this->patientAppWrites->create($this->getHttpRestRequest(), $fhirJson)
+            : $this->patientAppWrites->update($this->getHttpRestRequest(), $fhirId, $fhirJson);
     }
 
     protected function getFhirResourcesService(): FhirResourcesService
@@ -101,6 +159,7 @@ class FhirGenericRestController implements IGlobalsAware {
 
     /**
      * Queries for a single FHIR condition resource by FHIR id
+     *
      * @param string $fhirId The FHIR condition resource id (uuid)
      * @returns Response 200 if the operation completes successfully
      */
@@ -119,13 +178,14 @@ class FhirGenericRestController implements IGlobalsAware {
         return RestControllerHelper::handleFhirProcessingResult($processingResult, 200);
     }
 
-    protected function getAllProcessingResult(array $searchParams): ProcessingResult {
+    protected function getAllProcessingResult(array $searchParams): ProcessingResult
+    {
         if ($this->getHttpRestRequest()->isPatientRequest()) {
             $puuidBind = $this->getHttpRestRequest()->getPatientUUIDString();
         } else {
             // perform ACL checks
             foreach ($this->aclChecks as $aclCheck) {
-                RestConfig::request_authorization_check($this->getHttpRestRequest(), $aclCheck['section'], $aclCheck['subSection'], $aclCheck['aclPermission']);
+                $this->aclPermissionChecker->check($this->getHttpRestRequest(), $aclCheck['section'], $aclCheck['subSection'], $aclCheck['aclPermission']);
             }
             $puuidBind = null;
         }
@@ -145,6 +205,7 @@ class FhirGenericRestController implements IGlobalsAware {
 
     /**
      * Queries for FHIR condition resources using various search parameters.
+     *
      * @param array<string, mixed>|null $searchParams
      * @return JsonResponse|Response FHIR bundle with query results, if found
      */
@@ -157,6 +218,10 @@ class FhirGenericRestController implements IGlobalsAware {
         $bundleEntries = [];
         $resourceName = 'FhirDomainResource';
         $processingResult = $this->getAllProcessingResult($searchParams);
+        $searchError = RestControllerHelper::getFhirSearchErrorResponse($processingResult);
+        if ($searchError !== null) {
+            return $searchError;
+        }
         foreach ($processingResult->getData() as $searchResult) {
             $bundleEntry = [
                 'fullUrl' =>  $this->getGlobalsBag()->get('site_addr_oath') . $redirectUrl . '/' . $searchResult->getId(),
@@ -166,42 +231,31 @@ class FhirGenericRestController implements IGlobalsAware {
                 $resourceName = $searchResult->get_fhirElementName();
             }
             $fhirBundleEntry = new FHIRBundleEntry($bundleEntry);
-            array_push($bundleEntries, $fhirBundleEntry);
+            $bundleEntries[] = $fhirBundleEntry;
         }
         $bundleSearchResult = $this->getFhirResourcesService()->createBundle($resourceName, $bundleEntries, false);
-        $searchResponseBody = RestControllerHelper::responseHandler($bundleSearchResult, null, 200);
-        return $searchResponseBody;
+        return RestControllerHelper::responseHandler($bundleSearchResult, null, 200);
     }
 
-    public function canAccessResource(FHIRDomainResource $resource): bool {
+    public function canAccessResource(FHIRDomainResource $resource): bool
+    {
         return $this->getResourcePolicyEnforcementDecisionChecker()->canAccessResource($resource, $this->getHttpRestRequest());
     }
 
     /**
      * Creates a new FHIR resource
+     *
      * @param array<string, mixed> $fhirJson The FHIR resource as a JSON-decoded array
      * @return Response 201 if the resource is created, 400 if invalid
      */
     public function post(array $fhirJson): Response
     {
         if ($this->getHttpRestRequest()->isPatientRequest()) {
-            // The OperationOutcome is what makes this a 403. responseHandler() treats a falsy
-            // service result as "nothing found" and answers an empty 404, discarding the status
-            // code it was passed -- so returning null here rejected the write with the wrong
-            // status and no diagnostic for the client to act on.
-            return RestControllerHelper::responseHandler(
-                UtilsService::createOperationOutcomeResource(
-                    'error',
-                    'forbidden',
-                    'FHIR write endpoints do not accept patient-context tokens'
-                ),
-                null,
-                403
-            );
+            return $this->patientWrite($fhirJson, null);
         }
 
         foreach ($this->aclChecks as $aclCheck) {
-            RestConfig::request_authorization_check(
+            $this->aclPermissionChecker->check(
                 $this->getHttpRestRequest(),
                 $aclCheck['section'],
                 $aclCheck['subSection'],
@@ -257,6 +311,7 @@ class FhirGenericRestController implements IGlobalsAware {
 
     /**
      * Updates an existing FHIR resource
+     *
      * @param string $fhirId The FHIR resource id (uuid)
      * @param array<string, mixed> $fhirJson The updated FHIR resource (complete resource)
      * @return Response 200 if the resource is updated, 400 if invalid
@@ -264,20 +319,11 @@ class FhirGenericRestController implements IGlobalsAware {
     public function put(string $fhirId, array $fhirJson): Response
     {
         if ($this->getHttpRestRequest()->isPatientRequest()) {
-            // Same as post(): a null service result becomes an empty 404, not the 403 asked for.
-            return RestControllerHelper::responseHandler(
-                UtilsService::createOperationOutcomeResource(
-                    'error',
-                    'forbidden',
-                    'FHIR write endpoints do not accept patient-context tokens'
-                ),
-                null,
-                403
-            );
+            return $this->patientWrite($fhirJson, $fhirId);
         }
 
         foreach ($this->aclChecks as $aclCheck) {
-            RestConfig::request_authorization_check(
+            $this->aclPermissionChecker->check(
                 $this->getHttpRestRequest(),
                 $aclCheck['section'],
                 $aclCheck['subSection'],
@@ -458,7 +504,8 @@ class FhirGenericRestController implements IGlobalsAware {
      */
     private static function extractPatientUuidFromFhirJson(array $fhirJson): ?string
     {
-        foreach (['subject', 'patient', 'beneficiary'] as $field) {
+        // Task names its patient in `for`.
+        foreach (['subject', 'patient', 'beneficiary', 'for'] as $field) {
             $uuid = self::patientUuidFromReferenceElement($fhirJson[$field] ?? null);
             if ($uuid !== null) {
                 return $uuid;

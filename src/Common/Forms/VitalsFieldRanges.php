@@ -6,7 +6,9 @@
  * @package   OpenEMR
  * @link      https://www.open-emr.org
  * @author    Davit Mnatsakanyan
+ * @author    Michael A. Smith <michael@opencoreemr.com>
  * @copyright Copyright (c) 2026 OpenEMR Foundation
+ * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
@@ -51,7 +53,7 @@ final class VitalsFieldRanges
             'temperature' => [
                 'label' => xl('Temperature'),
                 'min' => 0, 'max' => 120, 'warningMin' => 80, 'warningMax' => 115,
-                'metricMin' => 0, 'metricMax' => 48.9, 'metricWarningMin' => 26.7, 'metricWarningMax' => 46.1,
+                'metricMin' => -17.8, 'metricMax' => 48.9, 'metricWarningMin' => 26.7, 'metricWarningMax' => 46.1,
             ],
             'oxygen_saturation' => [
                 'label' => xl('Oxygen Saturation'),
@@ -68,7 +70,7 @@ final class VitalsFieldRanges
             'head_circ' => [
                 'label' => xl('Head Circumference'),
                 'min' => 0, 'max' => 75, 'warningMin' => 0.1, 'warningMax' => 50,
-                'metricMin' => 0, 'metricMax' => 190, 'metricWarningMin' => 0.25, 'metricWarningMax' => 127,
+                'metricMin' => 0, 'metricMax' => 190.5, 'metricWarningMin' => 0.25, 'metricWarningMax' => 127,
             ],
             'waist_circ' => [
                 'label' => xl('Waist Circumference'),

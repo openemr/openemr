@@ -17,12 +17,13 @@ declare(strict_types=1);
 
 namespace OpenEMR\Tests\Isolated\Services\Search;
 
+use OpenEMR\Common\Database\QueryPagination;
 use OpenEMR\Services\Search\SearchConfigClauseBuilder;
 use OpenEMR\Services\Search\SearchFieldOrder;
 use OpenEMR\Services\Search\SearchQueryConfig;
 use PHPUnit\Framework\TestCase;
 
-class SearchConfigClauseBuilderTest extends TestCase
+final class SearchConfigClauseBuilderTest extends TestCase
 {
     private const ALLOWED_COLUMNS = ['name', 'date', 'status', 'id'];
 
@@ -89,5 +90,21 @@ class SearchConfigClauseBuilderTest extends TestCase
 
         $result = SearchConfigClauseBuilder::buildSortOrderClauseFromConfig($config, []);
         $this->assertSame('', $result);
+    }
+
+    public function testPaginationClauseReadsOneRowPastThePage(): void
+    {
+        $this->assertSame('LIMIT 6 OFFSET 10', SearchConfigClauseBuilder::buildQueryPaginationClause(new QueryPagination(5, 10)));
+    }
+
+    public function testPaginationClauseIsEmptyWithoutAPage(): void
+    {
+        $this->assertSame('', SearchConfigClauseBuilder::buildQueryPaginationClause(null));
+        $this->assertSame('', SearchConfigClauseBuilder::buildQueryPaginationClause(new QueryPagination()));
+    }
+
+    public function testPaginationClauseKeepsAnOffsetWithoutALimit(): void
+    {
+        $this->assertSame('LIMIT 18446744073709551615 OFFSET 2', SearchConfigClauseBuilder::buildQueryPaginationClause(new QueryPagination(0, 2)));
     }
 }

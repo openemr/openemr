@@ -2,6 +2,7 @@
 
 /**
  * GroupService.php
+ *
  * @package openemr
  * @link      https://www.open-emr.org
  * @author    Stephen Nielson <stephen@nielson.org>
@@ -21,9 +22,6 @@ class GroupService extends BaseService
 {
     const PRACTITIONER_TABLE = "users";
 
-    /**
-     * Default constructor.
-     */
     public function __construct()
     {
         UuidRegistry::createMissingUuidsForTables([self::PRACTITIONER_TABLE]);
@@ -38,6 +36,7 @@ class GroupService extends BaseService
 
     /**
      * Searches for patient provider groups
+     *
      * @param array $search
      * @param bool $isAndCondition
      * @return ProcessingResult

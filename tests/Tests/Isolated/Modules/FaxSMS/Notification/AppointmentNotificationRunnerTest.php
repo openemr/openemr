@@ -36,7 +36,6 @@ namespace OpenEMR\Tests\Isolated\Modules\FaxSMS\Notification;
 // to it. Alias it locally for terse references in the test class.
 use AppointmentNotificationRunnerTestSpy as RunnerTestSpy;
 use OpenEMR\Modules\FaxSMS\Controller\AppDispatch;
-use OpenEMR\Modules\FaxSMS\Controller\EmailClient;
 use OpenEMR\Modules\FaxSMS\Enums\NotificationChannel;
 use OpenEMR\Modules\FaxSMS\Exception\EmailSendFailedException;
 use OpenEMR\Modules\FaxSMS\Exception\InvalidEmailAddressException;
@@ -44,7 +43,6 @@ use OpenEMR\Modules\FaxSMS\Exception\SmtpNotConfiguredException;
 use OpenEMR\Modules\FaxSMS\Notification\AppointmentNotificationRunner;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
-use Psr\Clock\ClockInterface;
 
 // Module classes live under interface/modules/custom_modules/oe-module-faxsms/
 // and aren't covered by the root composer autoloader, which is why the isolated
@@ -77,109 +75,7 @@ spl_autoload_register(static function (string $class): void {
 // single-namespace declaration.
 require_once __DIR__ . '/runner_test_stubs.php';
 
-/**
- * AppDispatch is abstract and constructs heavy session/ACL state;
- * skip its constructor entirely and only implement the surface the
- * runner actually calls.
- */
-class FakeSmsClient extends AppDispatch
-{
-    public string|\Throwable $sendResult = '';
-    public int $sendCalls = 0;
-
-    public function __construct()
-    {
-        // Skip parent::__construct() — none of its session/crypto setup is needed.
-    }
-
-    public function sendSMS(string $toPhone = '', string $subject = '', string $message = '', string $from = ''): mixed
-    {
-        $this->sendCalls++;
-        if ($this->sendResult instanceof \Throwable) {
-            throw $this->sendResult;
-        }
-        return $this->sendResult;
-    }
-
-    // Remaining abstract surface — stubs that just satisfy the contract.
-    public function authenticate(): string|int|bool
-    {
-        return true;
-    }
-
-    public function sendFax(): string|bool
-    {
-        return true;
-    }
-
-    public function sendEmail(): mixed
-    {
-        return true;
-    }
-
-    public function fetchReminderCount(): string|bool
-    {
-        return '0';
-    }
-}
-
-class FakeEmailClient extends EmailClient
-{
-    public bool $emailIsValid = true;
-    public ?\Throwable $emailReminderThrows = null;
-    public int $emailReminderCalls = 0;
-
-    public function __construct()
-    {
-        // Skip parent::__construct() — module-enable check + crypto setup are not needed.
-    }
-
-    public function validEmail(mixed $email): bool
-    {
-        return $this->emailIsValid;
-    }
-
-    public function emailReminder(mixed $email, mixed $body): void
-    {
-        $this->emailReminderCalls++;
-        if ($this->emailReminderThrows !== null) {
-            throw $this->emailReminderThrows;
-        }
-    }
-}
-
-/**
- * Subclass that returns a canned set of "pending appointments" instead
- * of querying the database. `fetchPendingAppointments()` is `protected`
- * on the base runner specifically to support this.
- */
-class TestableRunner extends AppointmentNotificationRunner
-{
-    /** @var list<array<mixed>> */
-    public array $stubAppointments = [];
-
-    protected function fetchPendingAppointments(): array
-    {
-        return $this->stubAppointments;
-    }
-}
-
-/**
- * Deterministic clock for cron-window math.
- */
-class FixedClock implements ClockInterface
-{
-    public function __construct(private readonly \DateTimeImmutable $now)
-    {
-    }
-
-    public function now(): \DateTimeImmutable
-    {
-        return $this->now;
-    }
-}
-
-class AppointmentNotificationRunnerTest extends TestCase
+final class AppointmentNotificationRunnerTest extends TestCase
 {
     protected function setUp(): void
     {
@@ -384,6 +280,7 @@ class AppointmentNotificationRunnerTest extends TestCase
         $this->assertSame(0, $result->failed);
         $this->assertSame(1, $client->sendCalls);
         $this->assertCount(1, RunnerTestSpy::$logCalls);
+        $this->assertSame('SMS', RunnerTestSpy::$logCalls[0]['logData']['type']);
         $this->assertCount(1, RunnerTestSpy::$markCalls);
     }
 
@@ -472,6 +369,7 @@ class AppointmentNotificationRunnerTest extends TestCase
         $this->assertSame(0, $result->failed);
         $this->assertSame(1, $client->emailReminderCalls);
         $this->assertCount(1, RunnerTestSpy::$logCalls);
+        $this->assertSame('Email', RunnerTestSpy::$logCalls[0]['logData']['type']);
         $this->assertCount(1, RunnerTestSpy::$markCalls);
     }
 

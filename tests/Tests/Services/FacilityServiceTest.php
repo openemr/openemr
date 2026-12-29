@@ -9,8 +9,6 @@ use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
 /**
- * Facility Service Tests
- *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
  * @author    Yash Bothra <yashrajbothra786gmail.com>
@@ -18,17 +16,11 @@ use PHPUnit\Framework\TestCase;
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
-class FacilityServiceTest extends TestCase
+final class FacilityServiceTest extends TestCase
 {
-    /**
-     * @var FacilityService
-     */
-    private $facilityService;
+    private FacilityService $facilityService;
 
-    /**
-     * @var FacilityFixtureManager
-     */
-    private $fixtureManager;
+    private FacilityFixtureManager $fixtureManager;
 
     private array $facilityFixture;
 
@@ -166,5 +158,4 @@ class FacilityServiceTest extends TestCase
         $actualResult = $this->facilityService->getFacilityForUser(1);
         $this->assertNotNull($actualResult);
     }
-
 }

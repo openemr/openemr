@@ -73,31 +73,31 @@ class FHIRGraphDefinitionLink extends FHIRBackboneElement implements \JsonSerial
      * A FHIR expression that identifies one of FHIR References to other resources.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $path = null;
+    public $path;
 
     /**
      * Which slice (if profiled).
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $sliceName = null;
+    public $sliceName;
 
     /**
      * Minimum occurrences for this link.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRInteger
      */
-    public $min = null;
+    public $min;
 
     /**
      * Maximum occurrences for this link.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $max = null;
+    public $max;
 
     /**
      * Information about why this link is of interest in this graph definition.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $description = null;
+    public $description;
 
     /**
      * Potential target for the link.
@@ -336,10 +336,8 @@ class FHIRGraphDefinitionLink extends FHIRBackboneElement implements \JsonSerial
         if (isset($this->description)) {
             $this->description->xmlSerialize(true, $sxe->addChild('description'));
         }
-        if (0 < count($this->target)) {
-            foreach ($this->target as $target) {
-                $target->xmlSerialize(true, $sxe->addChild('target'));
-            }
+        foreach ($this->target as $target) {
+            $target->xmlSerialize(true, $sxe->addChild('target'));
         }
         if ($returnSXE) {
             return $sxe;

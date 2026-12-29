@@ -21,7 +21,7 @@ use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 use Psr\Log\NullLogger;
 
-class ClientGrantTypeGuardTraitIsolatedTest extends TestCase
+final class ClientGrantTypeGuardTraitIsolatedTest extends TestCase
 {
     private function guard(): object
     {

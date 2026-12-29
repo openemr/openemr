@@ -73,7 +73,7 @@ class FHIRSubstancePolymerMonomerSet extends FHIRBackboneElement implements \Jso
      * Todo.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $ratioType = null;
+    public $ratioType;
 
     /**
      * Todo.
@@ -196,10 +196,8 @@ class FHIRSubstancePolymerMonomerSet extends FHIRBackboneElement implements \Jso
         if (isset($this->ratioType)) {
             $this->ratioType->xmlSerialize(true, $sxe->addChild('ratioType'));
         }
-        if (0 < count($this->startingMaterial)) {
-            foreach ($this->startingMaterial as $startingMaterial) {
-                $startingMaterial->xmlSerialize(true, $sxe->addChild('startingMaterial'));
-            }
+        foreach ($this->startingMaterial as $startingMaterial) {
+            $startingMaterial->xmlSerialize(true, $sxe->addChild('startingMaterial'));
         }
         if ($returnSXE) {
             return $sxe;

@@ -21,7 +21,7 @@ use OpenEMR\Common\Utils\XmlUtils;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
-class XmlUtilsTest extends TestCase
+final class XmlUtilsTest extends TestCase
 {
     // -------------------------------------------------------------------------
     // loadString — success paths

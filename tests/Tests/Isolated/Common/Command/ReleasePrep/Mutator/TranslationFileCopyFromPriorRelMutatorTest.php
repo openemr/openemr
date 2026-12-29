@@ -72,7 +72,7 @@ final class TranslationFileCopyFromPriorRelMutatorTest extends TestCase
         $context = MutatorContext::fromVersionString($this->tmpDir, '8.2.0', 'rel-820');
 
         $factory = $this->stubProcessFactory(true, '', '');
-        $this->expectException(\RuntimeException::class);
+        $this->expectException(\InvalidArgumentException::class);
         $this->expectExceptionMessageMatches('/--prev-rel-branch/');
         (new TranslationFileCopyFromPriorRelMutator($factory))->apply($context);
     }

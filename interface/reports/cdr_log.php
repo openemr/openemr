@@ -40,13 +40,13 @@ try {
     ServiceContainer::getLogger()->error($e->getMessage(), ['exception' => $e]);
     $contents = ServiceContainer::getTwig()->render('error/404.html.twig');
     // Send the error response
-    $response = new Response($contents, 404);
+    $response = new Response($contents, Response::HTTP_NOT_FOUND);
 } catch (\Throwable $e) {
     // Log the exception
     ServiceContainer::getLogger()->error($e->getMessage(), ['exception' => $e]);
     $contents =  ServiceContainer::getTwig()->render('error/general_http_error.html.twig');
     // Send the error response
-    $response = new Response($contents, 500);
+    $response = new Response($contents, Response::HTTP_INTERNAL_SERVER_ERROR);
 }
 
 // Send the normal response

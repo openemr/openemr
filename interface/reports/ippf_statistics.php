@@ -28,10 +28,9 @@ if (!empty($_POST)) {
     CsrfUtils::checkCsrfInput(INPUT_POST, dieOnFail: true);
 }
 
-// Might want something different here.
-//
-if (!AclMain::aclCheckCore('acct', 'rep')) {
-    AccessDeniedHelper::denyWithTemplate("ACL check failed for acct/rep: Report", xl("Report"));
+// Every provider's data is shown, so require what the menu entry does: acct/rep_a.
+if (!AclMain::aclCheckCore('acct', 'rep_a')) {
+    AccessDeniedHelper::denyWithTemplate("ACL check failed for acct/rep_a: Report", xl("Report"));
 }
 
 $facilityService = new FacilityService();
@@ -63,8 +62,6 @@ if ($report_type == 'm') {
     $arr_by = [
     101 => xl('MA Category'),
     102 => xl('Specific Service'),
-    // 6   => xl('Contraceptive Method'),
-    // 104 => xl('Specific Contraceptive Service');
     17  => xl('Patient'),
     9   => xl('Internal Referrals'),
     10  => xl('External Referrals'),
@@ -145,7 +142,7 @@ $arr_titles = []; // will contain column headers
 $lres = sqlStatement("SELECT field_id, title, data_type, list_id, description " .
   "FROM layout_options WHERE " .
   "form_id = 'DEM' AND uor > 0 AND field_id NOT LIKE 'em%' " .
-  "ORDER BY group_name, seq, title");
+  "ORDER BY group_id, seq, title");
 while ($lrow = sqlFetchArray($lres)) {
     $fid = $lrow['field_id'];
     if (in_array($fid, ['fname', 'mname', 'lname'])) {
@@ -340,48 +337,6 @@ function getAbortionMethod(string $code): string
     return $key;
 }
 
-/*********************************************************************
-// Helper function to look up the GCAC issue associated with a visit.
-// Ideally this is the one and only GCAC issue linked to the encounter.
-// However if there are multiple such issues, or if only unlinked issues
-// are found, then we pick the one with its start date closest to the
-// encounter date.
-//
-function getGcacData($row, $what, $morejoins="") {
-  $patient_id = $row['pid'];
-  $encounter_id = $row['encounter'];
-  $encdate = substr($row['encdate'], 0, 10);
-  $query = "SELECT $what " .
-    "FROM lists AS l " .
-    "JOIN lists_ippf_gcac AS lg ON l.type = 'ippf_gcac' AND lg.id = l.id " .
-    "LEFT JOIN issue_encounter AS ie ON ie.pid = '$patient_id' AND " .
-    "ie.encounter = '$encounter_id' AND ie.list_id = l.id " .
-    "$morejoins " .
-    "WHERE l.pid = '$patient_id' AND " .
-    "l.activity = 1 AND l.type = 'ippf_gcac' " .
-    "ORDER BY ie.pid DESC, ABS(DATEDIFF(l.begdate, '$encdate')) ASC " .
-    "LIMIT 1";
-  // Note that reverse-ordering by ie.pid is a trick for sorting
-  // issues linked to the encounter (non-null values) first.
-  return sqlQuery($query);
-}
-
-// Get the "client status" field from the related GCAC issue.
-//
-function getGcacClientStatus($row) {
-  $irow = getGcacData($row, "lo.title", "LEFT JOIN list_options AS lo ON " .
-    "lo.list_id = 'clientstatus' AND lo.option_id = lg.client_status");
-  if (empty($irow['title'])) {
-    $key = xl('Indeterminate');
-  }
-  else {
-    // The client status description should be just fine for this.
-    $key = $irow['title'];
-  }
-  return $key;
-}
-*********************************************************************/
-
 // Determine if a recent gcac service was performed.
 //
 function hadRecentAbService($pid, $encdate): bool
@@ -436,18 +391,6 @@ function getGcacClientStatus($row)
     }
 
   // Check for a referred abortion.
-  /*
-  $query = "SELECT COUNT(*) AS count " .
-    "FROM transactions AS t, codes AS c WHERE " .
-    "t.title = 'Referral' AND " .
-    "t.refer_date IS NOT NULL AND " .
-    "t.refer_date <= '$encdate' AND " .
-    "DATE_ADD(t.refer_date, INTERVAL 14 DAY) > '$encdate' AND " .
-    "t.refer_related_code LIKE 'REF:%' AND " .
-    "c.code_type = '16' AND " .
-    "c.code = SUBSTRING(t.refer_related_code, 5) AND " .
-    "( c.related_code LIKE '%IPPF:252223%' OR c.related_code LIKE '%IPPF:252224%' )";
-  */
     $query = "SELECT COUNT(*) AS count " .
     "FROM transactions AS t " .
     "LEFT JOIN codes AS c ON t.refer_related_code LIKE 'REF:%' AND " .
@@ -478,7 +421,6 @@ function getGcacClientStatus($row)
  * @param string $key The reporting key for this row.
  * @param array $row The data for this row.
  * @param int $quantity The quantity for this row.
- * @return void
  */
 function ippfLoadColumnData(string $key, array $row, int $quantity = 1): void
 {
@@ -510,7 +452,6 @@ function ippfLoadColumnData(string $key, array $row, int $quantity = 1): void
   // If we are counting new acceptors, then require a unique patient
   // whose contraceptive start date is within the reporting period.
     if ($form_content == '3') {
-        // if ($row['pid'] == $areport[$key]['prp']) return;
         if ($row['pid'] == $areport[$key]['.prp']) {
             return;
         }
@@ -541,7 +482,6 @@ function ippfLoadColumnData(string $key, array $row, int $quantity = 1): void
     }
 
   // Flag this patient as having been encountered for this report row.
-  // $areport[$key]['prp'] = $row['pid'];
     $areport[$key]['.prp'] = $row['pid'];
 
   // Increment the correct sex category.
@@ -658,29 +598,6 @@ function process_ippf_code($row, string $code, $quantity = 1): void
             $key = 'Unspecified';
         }
 
-        /*******************************************************************
-        // Contraceptive method for new contraceptive adoption following abortion.
-        // Get it from the IPPF code if an abortion issue is linked to the visit.
-        // Note we are handling this during processing of services rather than
-        // by enumerating issues, because we need the service date.
-        //
-        else if ($form_by === '7') {
-        $key = getContraceptiveMethod($code);
-        if (empty($key)) return;
-        $patient_id = $row['pid'];
-        $encounter_id = $row['encounter'];
-        $query = "SELECT COUNT(*) AS count " .
-        "FROM lists AS l " .
-        "JOIN issue_encounter AS ie ON ie.pid = '$patient_id' AND " .
-        "ie.encounter = '$encounter_id' AND ie.list_id = l.id " .
-        "WHERE l.pid = '$patient_id' AND " .
-        "l.activity = 1 AND l.type = 'ippf_gcac'";
-        // echo "<!-- $key: $query -->\n"; // debugging
-        $irow = sqlQuery($query);
-        if (empty($irow['count'])) return;
-        }
-         *******************************************************************/
-
         // Contraceptive method for new contraceptive adoption following abortion.
         // Get it from the IPPF code if there is a suitable recent GCAC form.
         //
@@ -719,41 +636,6 @@ function process_ippf_code($row, string $code, $quantity = 1): void
             return;
         }
 
-        /*******************************************************************
-        // Complications of abortion by abortion method and complication type.
-        // These may be noted either during recovery or during a followup visit.
-        // Again, driven by services in order to report by service date.
-        // Note: If there are multiple complications, they will all be reported.
-        //
-        else if ($form_by === '11') {
-        $compl_type = '';
-        if (preg_match('/^25222[345]/', $code)) { // all abortions including incomplete
-        $compl_type = 'rec_compl';
-        }
-        else if (preg_match('/^25222[67]/', $code)) { // all post-abortion care and followup
-        $compl_type = 'fol_compl';
-        }
-        else {
-        return;
-        }
-        $irow = getGcacData($row, "lg.$compl_type, lo.title",
-        "LEFT JOIN list_options AS lo ON lo.list_id = 'in_ab_proc' AND " .
-        "lo.option_id = lg.in_ab_proc");
-        if (empty($irow)) return; // this should not happen
-        if (empty($irow[$compl_type])) return; // ok, no complications
-        // We have one or more complications.
-        $abtype = empty($irow['title']) ? xl('Indeterminate') : $irow['title'];
-        $acompl = explode('|', $irow[$compl_type]);
-        foreach ($acompl as $compl) {
-        $crow = sqlQuery("SELECT title FROM list_options WHERE " .
-        "list_id = 'complication' AND option_id = '$compl'");
-        $key = "$abtype / " . $crow['title'];
-        ippfLoadColumnData($key, $row);
-        }
-        return; // because ippfLoadColumnData() is already done.
-        }
-         *******************************************************************/
-
         // Pre-Abortion Counseling.  Three possible situations:
         //   Provided abortion in the MA clinics
         //   Referred to other service providers (govt,private clinics)
@@ -773,7 +655,7 @@ function process_ippf_code($row, string $code, $quantity = 1): void
 
   // OK we now have the reporting key for this issue.
     ippfLoadColumnData($key, $row, $quantity);
-} // end function process_ippf_code()
+}
 
 // This is called for each MA service code that is selected.
 //
@@ -845,20 +727,6 @@ function process_visit($row): void
   //
     if ($form_by === '7') {
         // We think this case goes away, but not sure yet.
-        /*****************************************************************
-      $dres = LBFgcac_query($row['pid'], $row['encounter'], 'contrameth');
-      while ($drow = sqlFetchArray($dres)) {
-        $a = explode('|', $drow['field_value']);
-        foreach ($a as $method) {
-        if (empty($method)) continue;
-        $crow = sqlQuery("SELECT title FROM list_options WHERE " .
-          "list_id = 'contrameth' AND option_id = '$methid'");
-        $key = $crow['title'];
-        if (empty($key)) $key = xl('Indeterminate');
-        ippfLoadColumnData($key, $row);
-        }
-      }
-        *****************************************************************/
     } elseif ($form_by === '11') { // Complications of abortion by abortion method and complication type.
         // These may be noted either during recovery or during a followup visit.
         // Note: If there are multiple complications, they will all be reported.
@@ -886,36 +754,6 @@ function process_visit($row): void
   // ippfLoadColumnData() already done as needed.
 }
 
-/*********************************************************************
-// This is called for each issue that is selected.
-//
-function process_issue($row) {
-  global $form_by;
-
-  $key = 'Unspecified';
-
-  // Pre-Abortion Counseling.  Three possible rows:
-  //   Provided abortion in the MA clinics
-  //   Referred to other service providers (govt,private clinics)
-  //   Decided not to have the abortion
-  //
-  if ($form_by === '12') {
-
-    // TBD: Assign one of the 3 keys, or just return.
-
-  }
-
-  // Others TBD
-
-  else {
-    return;
-  }
-
-  // TBD: Load column data from the issue.
-  // ippfLoadColumnData($key, $row);
-}
-*********************************************************************/
-
 // This is called for each selected referral.
 // Row keys are the first specified MA code, if any.
 //
@@ -938,7 +776,7 @@ function process_referral($row): void
 
             [$codetype, $code] = explode(':', $codestring);
 
-            if ($codetype == 'REF') {
+            if ($codetype === 'REF') {
                 // This is the expected case; a direct IPPF code is obsolete.
                 $rrow = sqlQuery("SELECT related_code FROM codes WHERE " .
                 "code_type = '16' AND code = ? AND active = 1 " .
@@ -1244,7 +1082,7 @@ if ($_POST['form_submit']) {
         }
 
         if (
-            in_array($askey, ['regdate', 'sex', 'DOB', 'lname', 'fname', 'mname', 'contrastart', 'referral_source'])
+            in_array($askey, ['regdate', 'sex', 'DOB', 'lname', 'fname', 'mname', 'contrastart', 'referral_source'], true)
         ) {
             continue;
         }
@@ -1286,7 +1124,7 @@ if ($_POST['form_submit']) {
 
         if ($form_facility) {
             $query .= " AND fe.facility_id = ?";
-            array_push($sqlBindArray, $form_facility);
+            $sqlBindArray[] = $form_facility;
         }
 
         $query .= " ORDER BY ds.pid, ds.encounter, ds.drug_id";
@@ -1362,69 +1200,6 @@ if ($_POST['form_submit']) {
         }
     }
 
-    /*****************************************************************
-    else if ($form_by === '12') {
-    // We are reporting on a date range, and assume the applicable date is
-    // the issue start date which is presumably also the date of pre-
-    // abortion counseling.  The issue end date and the surgery date are
-    // not of interest here.
-    $query = "SELECT " .
-      "l.type, l.begdate, l.pid, " .
-      "pd.sex, pd.DOB, pd.lname, pd.fname, pd.mname, pd.userlist5, " .
-      "pd.country_code, pd.status, pd.state, pd.occupation, " .
-      "lg.client_status, lg.ab_location " .
-      "FROM lists AS l " .
-      "JOIN patient_data AS pd ON pd.pid = l.pid $sexcond" .
-      "LEFT OUTER JOIN lists_ippf_gcac AS lg ON l.type = 'ippf_gcac' AND lg.id = l.id " .
-      // "LEFT OUTER JOIN lists_ippf_con  AS lc ON l.type = 'contraceptive' AND lc.id = l.id " .
-      "WHERE l.begdate >= '$from_date' AND l.begdate <= '$to_date' AND " .
-      "l.activity = 1 AND l.type = 'ippf_gcac' " .
-      "ORDER BY l.pid, l.id";
-    $res = sqlStatement($query);
-    while ($row = sqlFetchArray($res)) {
-      process_issue($row);
-    }
-    }
-    *****************************************************************/
-
-    // else {
-
-    /*****************************************************************
-    if ($form_by === '104' || $form_by === '105') {
-    $query = "SELECT " .
-      "d.name, d.related_code, ds.pid, ds.quantity, " .
-      "pd.regdate, pd.referral_source, " .
-      "pd.sex, pd.DOB, pd.lname, pd.fname, pd.mname, " .
-      "pd.contrastart$pd_fields " .
-      "FROM drug_sales AS ds " .
-      "JOIN drugs AS d ON d.drug_id = ds.drug_id " .
-      "JOIN patient_data AS pd ON pd.pid = ds.pid $sexcond" .
-      "WHERE ds.sale_date IS NOT NULL AND ds.pid != 0 AND " .
-      "ds.sale_date >= '$from_date' AND ds.sale_date <= '$to_date' " .
-      "ORDER BY ds.pid, ds.sale_id";
-    $res = sqlStatement($query);
-    while ($row = sqlFetchArray($res)) {
-      $key = "(Unspecified)";
-      if (!empty($row['related_code'])) {
-        $relcodes = explode(';', $row['related_code']);
-        foreach ($relcodes as $codestring) {
-          if ($codestring === '') continue;
-          list($codetype, $code) = explode(':', $codestring);
-          if ($codetype !== 'IPPF') continue;
-          $key = getContraceptiveMethod($code);
-          if (!empty($key)) break;
-          $key = "(No Method)";
-        }
-      }
-      if ($form_by === '104') $key .= " / " . $row['name'];
-      ippfLoadColumnData($key, $row, $row['quantity']);
-    }
-    }
-
-    if ($form_by !== '9' && $form_by !== '10' && $form_by !== '20' &&
-    $form_by !== '104' && $form_by !== '105')
-    *****************************************************************/
-
     if ($form_content != 5 && $form_by !== '9' && $form_by !== '10' && $form_by !== '20') {
         $sqlBindArray = [];
 
@@ -1453,7 +1228,7 @@ if ($_POST['form_submit']) {
 
         if ($form_facility) {
             $query .= "AND fe.facility_id = ? ";
-            array_push($sqlBindArray, $form_facility);
+            $sqlBindArray[] = $form_facility;
         }
 
         $query .= "ORDER BY fe.pid, fe.encounter, b.code";
@@ -1601,7 +1376,6 @@ if ($_POST['form_submit']) {
 
       // Generate data for this row.
         foreach ($form_show as $value) {
-            // if ($value == '1') { // Total Services
             if ($value == '.total') { // Total Services
                 ippf_stats_genNumCell($totalsvcs, $cnum++);
             } elseif ($value == '.age2') { // Age
@@ -1659,7 +1433,7 @@ selreport();
     <?php if ($form_output == 2) { ?>
  var win = top.printLogPrint ? top : opener.top;
  win.printLogPrint(window);
-<?php } ?>
+    <?php } ?>
 </script>
 
 </body>

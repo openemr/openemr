@@ -1,0 +1,50 @@
+{#
+ # ERA posting report: the last row of the report table, listing the claim payments left out
+ # of it because their claims were billed from another system (not in the database, and a
+ # claim number that is not pid-encounter). Closed until opened, so the report above it holds
+ # only claims that can be worked here. Rendered by interface/billing/sl_eob_process.php, and
+ # saved with the report, so it opens without a script.
+ #
+ # The names and numbers shown came from a payer's file. Autoescape is off in OpenEMR, so
+ # every value goes through |text or a translation filter.
+ #
+ # @package   OpenEMR
+ # @link      https://www.open-emr.org
+ # @author    Stephen Waite <stephen.waite@cmsvt.com>
+ # @copyright Copyright (c) 2026 Stephen Waite <stephen.waite@cmsvt.com>
+ # @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+ #}
+{% if claims is not empty %}
+<tr class="table-light" id="era-claims-billed-elsewhere">
+    <td class="infdetail" colspan="7">
+        <details>
+            <summary>
+                {{ 'Claim payments left out of this report, for claims that were not billed from here'|xlt }}: {{ claims|length|text }}.
+                {{ 'Total paid'|xlt }}: {{ totalPaid|money|text }}
+            </summary>
+            <table class="table table-sm table-borderless w-auto">
+                <thead>
+                    <tr>
+                        <th class="dehead">{{ 'Check Number'|xlt }}</th>
+                        <th class="dehead">{{ 'Claim'|xlt }}</th>
+                        <th class="dehead">{{ 'Patient'|xlt }}</th>
+                        <th class="dehead">{{ 'Date of Service'|xlt }}</th>
+                        <th class="dehead text-right">{{ 'Paid'|xlt }}</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for claim in claims %}
+                    <tr>
+                        <td class="olddetail">{{ claim.checkNumber|text }}</td>
+                        <td class="olddetail">{{ claim.ourClaimId|text }}</td>
+                        <td class="olddetail">{{ (claim.patientFirstName ~ ' ' ~ claim.patientLastName)|text }}</td>
+                        <td class="olddetail">{{ claim.serviceDay|shortDate|text }}</td>
+                        <td class="olddetail text-right">{{ claim.paymentAmount|money|text }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </details>
+    </td>
+</tr>
+{% endif %}

@@ -18,10 +18,9 @@ declare(strict_types=1);
 
 namespace OpenEMR\Tests\Isolated\USPS;
 
-use OpenEMR\USPS\USPSAddressVerifyV3;
 use PHPUnit\Framework\TestCase;
 
-class USPSAddressVerifyV3Test extends TestCase
+final class USPSAddressVerifyV3Test extends TestCase
 {
     public function testIsConfiguredReturnsFalseWhenCredentialsMissing(): void
     {
@@ -262,51 +261,5 @@ class USPSAddressVerifyV3Test extends TestCase
         $verify->verify('123 Main St', '', 'City', 'ST', '12345');
 
         $this->assertNull($verify->getAddress());
-    }
-}
-
-/**
- * Testable version that doesn't make HTTP requests
- */
-class TestableUSPSAddressVerifyV3 extends USPSAddressVerifyV3
-{
-    private array $mockResponse = [];
-    private array $lastQuery = [];
-
-    public function __construct(private string $testClientId, private string $testClientSecret)
-    {
-        // Don't call parent constructor to avoid CryptoGen dependency
-    }
-
-    public function isConfigured(): bool
-    {
-        return !empty($this->testClientId) && !empty($this->testClientSecret);
-    }
-
-    public function setCredentials(string $clientId, string $clientSecret): void
-    {
-        $this->testClientId = $clientId;
-        $this->testClientSecret = $clientSecret;
-    }
-
-    public function setMockResponse(array $response): void
-    {
-        $this->mockResponse = $response;
-    }
-
-    public function getLastQuery(): array
-    {
-        return $this->lastQuery;
-    }
-
-    protected function doRequest(array $query): array
-    {
-        $this->lastQuery = $query;
-        return $this->mockResponse;
-    }
-
-    protected function getToken(): string
-    {
-        return 'mock_token';
     }
 }

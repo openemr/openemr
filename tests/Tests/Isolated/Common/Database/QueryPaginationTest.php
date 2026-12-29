@@ -19,7 +19,7 @@ namespace OpenEMR\Tests\Isolated\Common\Database;
 use OpenEMR\Common\Database\QueryPagination;
 use PHPUnit\Framework\TestCase;
 
-class QueryPaginationTest extends TestCase
+final class QueryPaginationTest extends TestCase
 {
     public function testDefaultConstructorValues(): void
     {
@@ -218,5 +218,12 @@ class QueryPaginationTest extends TestCase
         $this->assertArrayHasKey('previous', $links);
         $this->assertIsString($links['previous']);
         $this->assertStringContainsString('_offset=0', $links['previous']);
+    }
+
+    public function testAnUnlimitedPageHasNoPreviousLink(): void
+    {
+        // without a page size the previous link would lead back to the same page
+        $this->assertSame(['first'], array_keys((new QueryPagination(0, 2))->getLinks()));
+        $this->assertSame(['first', 'previous'], array_keys((new QueryPagination(2, 2))->getLinks()));
     }
 }

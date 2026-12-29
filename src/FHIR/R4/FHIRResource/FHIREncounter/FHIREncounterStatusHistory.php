@@ -73,13 +73,13 @@ class FHIREncounterStatusHistory extends FHIRBackboneElement implements \JsonSer
      * planned | arrived | triaged | in-progress | onleave | finished | cancelled +.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIREncounterStatus
      */
-    public $status = null;
+    public $status;
 
     /**
      * The time that the episode was in the specified status.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRPeriod
      */
-    public $period = null;
+    public $period;
 
     /**
      * @var string

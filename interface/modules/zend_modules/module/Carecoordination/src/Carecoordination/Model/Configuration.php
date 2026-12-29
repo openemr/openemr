@@ -1,5 +1,15 @@
 <?php
 
+/**
+ * Configuration form for the care coordination module.
+ *
+ * @package   OpenEMR
+ * @link      https://www.open-emr.org
+ * @author    Vinish K <vinish@zhservices.com>
+ * @copyright Copyright (c) 2015 Z&H Consultancy Services Private Limited <sam@zhservices.com>
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+ */
+
 namespace Carecoordination\Model;
 
 use Laminas\Form\Form;
@@ -271,13 +281,12 @@ class Configuration extends Form implements InputFilterAwareInterface
 
     public function getAclConfig(): array
     {
-        $acl = [
+        return [
         [
         'section_id' => 'send_to_hie',
         'section_name' => 'Send To HIE',
         'parent_section' => 'carecoordination',
         ],
         ];
-        return $acl;
     }
 }

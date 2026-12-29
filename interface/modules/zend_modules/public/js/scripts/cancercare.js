@@ -26,7 +26,6 @@ $(function ()
 		changeYear: true,
 	});
 	$( ".dateClass" ).datepicker("option", "dayNamesMin", ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'] );
-//	$( ".dateClass" ).datepicker("option", "dateFormat", date_format );
 
 	$('.header_wrap_left').on("click","#searchbutton",function(){
 		var pos  = $(this).position();
