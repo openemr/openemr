@@ -211,6 +211,15 @@ namespace OpenEMR\Tests\Isolated\Services\LBF {
             $save = $make('old_paragraph', 'stale', true);
             self::assertFalse($save->mayWrite(7, 7, 'old_paragraph', 'Old draft'));
             self::assertFalse($save->mayWrite(7, 7, 'stmt_paragraph', 'New draft'));
+            $rendered = $save->render(7, null);
+            self::assertSame(['Old draft', 'New draft'], $rendered['rejected']);
+            self::assertNull($rendered['baseline']);
+            self::assertNull($rendered['baselineField']);
+
+            $save->lookupFailed = true;
+            $rendered = $save->render(7, null);
+            self::assertSame('stale', $rendered['baseline']);
+            self::assertSame('old_paragraph', $rendered['baselineField']);
 
             $save = $make('stmt_paragraph', $current, false);
             self::assertFalse($save->mayWrite(7, 7, 'stmt_paragraph', $stored));

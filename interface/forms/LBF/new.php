@@ -981,16 +981,30 @@ if ($saveRequested && !$paragraphForm->lookupFailed) {
         // small devices. In particular we prefer horizontal arrangement of multiple
         // items in the same row and column.
         $paragraphRender = $paragraphForm->render($formid, $formname);
-
-        // nosemgrep: echoed-request -- rejected drafts and hidden baselines are escaped by the Twig text and attr filters.
-        echo $paragraphRender['rejected'] . "<form method='post' class='form-inline' " .
+        $paragraphRejected = '';
+        if ($paragraphRender['rejected'] !== []) {
+            $paragraphRejected = "<div class='alert alert-warning'>"
+                . xlt('The statement paragraph was not saved. Copy this draft before leaving the page.');
+            foreach ($paragraphRender['rejected'] as $paragraphDraft) {
+                $paragraphRejected .= '<pre>' . text($paragraphDraft) . '</pre>';
+            }
+            $paragraphRejected .= '</div>';
+        }
+        $paragraphInputs = '';
+        if ($paragraphRender['baseline'] !== null) {
+            $paragraphInputs .= "<input type='hidden' name='form_statement_baseline' value='" . attr($paragraphRender['baseline']) . "' />";
+        }
+        if ($paragraphRender['baselineField'] !== null) {
+            $paragraphInputs .= "<input type='hidden' name='form_statement_field' value='" . attr($paragraphRender['baselineField']) . "' />";
+        }
+        echo $paragraphRejected . "<form method='post' class='form-inline' " .
             "action='" . attr($rootdir . '/forms/LBF/new.php?' . QueryString::buildUntyped([
                 'formname' => $formname,
                 'id' => $formid,
                 'formOrigin' => $form_origin,
                 'isPortal' => $patient_portal,
             ])) . "' " .
-            "onsubmit='return validate(this)'>\n" . $paragraphRender['inputs'];
+            "onsubmit='return validate(this)'>\n" . $paragraphInputs;
         ?>
         <!-- row width will size to col content width -->
         <!-- We need all possible viewport width sjp w-100 -->

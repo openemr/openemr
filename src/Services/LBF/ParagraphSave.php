@@ -238,7 +238,7 @@ final class ParagraphSave
     }
 
     /**
-     * @return array{field: string, text: string, loaded: bool, inputs: string, rejected: string}
+     * @return array{field: string, text: string, loaded: bool, baseline: ?string, baselineField: ?string, rejected: list<string>}
      */
     public function render(mixed $formid, mixed $formname): array
     {
@@ -293,34 +293,18 @@ final class ParagraphSave
                 }
             }
         }
-        $context = [
-            'baseline' => $baseline,
-            'baselineField' => $baselineField,
-            'rejected' => array_values($this->rejected),
-        ];
-        $inputs = '';
-        $rejected = '';
-        if ($baseline !== null || $baselineField !== null || $this->rejected !== []) {
-            $twig = ServiceContainer::getTwig();
-            if ($baseline !== null || $baselineField !== null) {
-                $inputs = $twig->render('lbf-statements/_form_paragraph_inputs.html.twig', $context);
-            }
-            if ($this->rejected !== []) {
-                $rejected = $twig->render('lbf-statements/_form_paragraph_rejected.html.twig', $context);
-            }
-        }
-
         return [
             'field' => $renderedField,
             'text' => $renderedText,
             'loaded' => $renderedLoaded,
-            'inputs' => $inputs,
-            'rejected' => $rejected,
+            'baseline' => $baseline,
+            'baselineField' => $baselineField,
+            'rejected' => array_values($this->rejected),
         ];
     }
 
     /**
-     * @param array{field: string, text: string, loaded: bool, inputs: string, rejected: string} $rendered
+     * @param array{field: string, text: string, loaded: bool, baseline: ?string, baselineField: ?string, rejected: list<string>} $rendered
      */
     public function isRenderedField(mixed $fieldId, array $rendered): bool
     {
