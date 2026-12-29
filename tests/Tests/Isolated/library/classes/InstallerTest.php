@@ -583,21 +583,19 @@ final class InstallerTest extends TestCase
     public function testGrantPrivileges(): void
     {
         $mockInstaller = $this->createMockInstaller(['dbname' => 'testdb', 'login' => 'testuser', 'loginhost' => 'localhost']);
-        $sql = [];
+
+        $mockInstaller->expects($this->exactly(2))
+            ->method('escapeSql')
+            ->willReturnArgument(0);
+
         $mockInstaller->expects($this->once())
             ->method('execute_sql')
-            ->willReturnCallback(static function (string $statement) use (&$sql): bool {
-                $sql[] = $statement;
-
-                return true;
-            });
+            ->with("GRANT ALL PRIVILEGES ON testdb.* TO 'testuser'@'localhost'")
+            ->willReturn(true);
 
         $result = $mockInstaller->grant_privileges();
 
         $this->assertTrue($result);
-        $this->assertCount(1, $sql);
-        $this->assertStringContainsString('GRANT ALL PRIVILEGES ON', $sql[0]);
-        $this->assertStringContainsString('testdb', $sql[0]);
     }
 
     public function testGrantPrivilegesWithInvalidDatabaseName(): void
@@ -3956,6 +3954,10 @@ final class InstallerTest extends TestCase
                 }
             );
 
+            if (!function_exists('posix_geteuid') && !is_readable('/proc/self/status')) {
+                $this->assertFalse($installer->installAuditAccount());
+                return;
+            }
             $this->assertTrue($installer->installAuditAccount());
             $this->assertNotEmpty($sql);
             $create = array_values(array_filter($sql, static fn(string $s): bool => str_starts_with($s, 'CREATE USER ')));
@@ -4154,6 +4156,10 @@ final class InstallerTest extends TestCase
                     return true;
                 }
             );
+            if (!function_exists('posix_geteuid') && !is_readable('/proc/self/status')) {
+                $this->assertFalse($installer->installAuditAccount());
+                return;
+            }
             $this->assertTrue($installer->installAuditAccount());
             $this->assertSame([], $sql);
             $decoded = include $path;

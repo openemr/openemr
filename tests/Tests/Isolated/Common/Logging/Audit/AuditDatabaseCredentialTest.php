@@ -77,7 +77,9 @@ final class AuditDatabaseCredentialTest extends TestCase
         mkdir($logs, 0700, true);
         try {
             $this->assertNull(AuditDatabaseCredential::read($site));
-            $this->assertTrue(AuditDatabaseCredential::canStore($site));
+            // Without a way to read the effective UID, storage fails closed.
+            $hasUid = function_exists('posix_geteuid') || is_readable('/proc/self/status');
+            $this->assertSame($hasUid, AuditDatabaseCredential::canStore($site));
         } finally {
             rmdir($logs);
             rmdir($site . '/documents');
@@ -123,16 +125,18 @@ final class AuditDatabaseCredentialTest extends TestCase
         $logs = $site . '/documents/logs_and_misc';
         mkdir($logs, 0700, true);
         $path = AuditDatabaseCredential::path($site);
-        if (!@symlink($foreign, $path)) {
-            self::markTestSkipped('This platform cannot create the ownership symlink.');
-        }
         try {
+            if (!@symlink($foreign, $path)) {
+                self::markTestSkipped('This platform cannot create the ownership symlink.');
+            }
             $this->assertSame(fileowner($foreign), fileowner($path));
             $this->assertNotSame(posix_geteuid(), fileowner($path));
             $this->assertNull(AuditDatabaseCredential::read($site));
             $this->assertFalse(AuditDatabaseCredential::canStore($site));
         } finally {
-            @unlink($path);
+            if (is_link($path)) {
+                @unlink($path);
+            }
             @rmdir($logs);
             @rmdir($site . '/documents');
             @rmdir($site);

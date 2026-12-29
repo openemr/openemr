@@ -27,14 +27,23 @@ append audit rows.
 Neither a new install nor an upgrade automatically revokes `GRANT ALL`
 from the application account, because existing integrations and schema
 migrations may still rely on database-wide privileges. A database
-administrator can narrow the application account after installation using
-`AuditLogGrantPlan::narrowApplicationStatements()`, which replaces
-`GRANT ALL` with an explicit privilege list and omits `UPDATE`, `DELETE`,
-and `DROP` on `log`, `log_comment_encrypt`, `api_log`, and
-`log_chain_anchor`. `DROP` is what `TRUNCATE` requires. `SELECT` and
-`INSERT` on those tables stay. Tables created after narrowing do not
-receive `UPDATE`, `DELETE`, or `DROP` until that per-table grant is run
-again.
+administrator can narrow the application account after installation with
+two steps that must be run together:
+
+1. `AuditLogGrantPlan::narrowApplicationStatements()` replaces `GRANT ALL`
+   with an explicit database-wide list that leaves out `UPDATE`, `DELETE`,
+   and `DROP` on every table.
+2. `AuditLogGrantPlan::tablePrivilegeStatements()` grants those three
+   privileges back on each table in the list it is given, except `log`,
+   `log_comment_encrypt`, `api_log`, and `log_chain_anchor`. Pass it the
+   current table names, for example from
+   `SELECT table_name FROM information_schema.tables WHERE table_schema = '<database>' AND table_type = 'BASE TABLE'`.
+
+The first step alone stops ordinary updates, such as saving a patient.
+Run both while the site is not in use. `DROP` is what `TRUNCATE` requires.
+`SELECT` and `INSERT` on the audit tables stay. Tables created after
+narrowing do not receive `UPDATE`, `DELETE`, or `DROP` until the
+per-table grant is run again.
 
 A database administrator can create the same account:
 
@@ -51,4 +60,6 @@ GRANT SELECT ON `<database>`.`gacl_aro_groups` TO 'oe_audit_<12-hex-sha256-of-db
 ```
 
 Place the same PHP file beside the other site logs and set its mode
-to `0600`.
+to `0600`. The file must be owned by the user that runs PHP, usually the
+web server user. A file owned by anyone else, including root, is ignored
+and the application account continues to append audit rows.
