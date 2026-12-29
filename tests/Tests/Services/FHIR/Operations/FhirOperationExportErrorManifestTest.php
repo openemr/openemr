@@ -37,9 +37,19 @@ final class FhirOperationExportErrorManifestTest extends TestCase
     private const RESOURCES = ['Patient', 'Encounter', 'Observation'];
 
     private int $jobId = 0;
+    private mixed $savedStorage = null;
+
+    protected function setUp(): void
+    {
+        // Teardown removes the documents from the filesystem.
+        $globals = OEGlobalsBag::getInstance();
+        $this->savedStorage = $globals->get('document_storage_method');
+        $globals->set('document_storage_method', Document::STORAGE_METHOD_FILESYSTEM);
+    }
 
     protected function tearDown(): void
     {
+        OEGlobalsBag::getInstance()->set('document_storage_method', $this->savedStorage);
         if ($this->jobId === 0) {
             return;
         }
@@ -54,6 +64,10 @@ final class FhirOperationExportErrorManifestTest extends TestCase
             }
             $path = substr((new Document((int) $id))->get_url() ?? '', strlen('file://'));
             QueryUtils::sqlStatementThrowException('DELETE FROM categories_to_documents WHERE document_id = ?', [$id]);
+            QueryUtils::sqlStatementThrowException(
+                'DELETE FROM uuid_registry WHERE document_drive = 1 AND uuid IN (SELECT drive_uuid FROM documents WHERE id = ?)',
+                [$id]
+            );
             UuidRegistryCleanup::sweepRowsAndUuidEntries('documents', 'id = ?', [$id]);
             if (is_file($path)) {
                 unlink($path);
