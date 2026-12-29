@@ -38,13 +38,12 @@ final class ClaimFileLocatorTest extends TestCase
         $locator = new ClaimFileLocator($storageManager);
         $result = $locator->read('2026-12-29-120000-batch-abcd1234.pdf');
 
-        $this->assertSame([
-            'contents' => '%PDF-1.4',
-            'contentType' => 'application/pdf',
-        ], $result);
+        $this->assertSame('%PDF-1.4', $result['contents'] ?? null);
+        $this->assertSame('application/pdf', $result['contentType'] ?? null);
+        $this->assertNull($result['cleanup'] ?? null);
     }
 
-    public function testReadDeletesTemporaryPreviewWhenRequested(): void
+    public function testReadReturnsCleanupClosureForTemporaryPreview(): void
     {
         $flysystem = new Filesystem(new InMemoryFilesystemAdapter());
         $flysystem->write('edi/tmp/2026-12-29-120000-batch-abcd1234.pdf', '%PDF-TMP');
@@ -55,9 +54,13 @@ final class ClaimFileLocatorTest extends TestCase
             ->willReturn($flysystem);
 
         $locator = new ClaimFileLocator($storageManager);
-        $result = $locator->read('2026-12-29-120000-batch-abcd1234.pdf', 'tmp', null, true);
+        $result = $locator->read('2026-12-29-120000-batch-abcd1234.pdf', 'tmp');
 
         $this->assertSame('%PDF-TMP', $result['contents'] ?? null);
+        $this->assertTrue($flysystem->fileExists('edi/tmp/2026-12-29-120000-batch-abcd1234.pdf'));
+        $this->assertNotNull($result['cleanup'] ?? null);
+
+        ($result['cleanup'])();
         $this->assertFalse($flysystem->fileExists('edi/tmp/2026-12-29-120000-batch-abcd1234.pdf'));
     }
 
@@ -98,10 +101,9 @@ final class ClaimFileLocatorTest extends TestCase
             $locator = new ClaimFileLocator($storageManager);
             $result = $locator->read($filename);
 
-            $this->assertSame([
-                'contents' => 'LEGACY-LOCAL',
-                'contentType' => 'text/plain',
-            ], $result);
+            $this->assertSame('LEGACY-LOCAL', $result['contents'] ?? null);
+            $this->assertSame('text/plain', $result['contentType'] ?? null);
+            $this->assertNull($result['cleanup'] ?? null);
         } finally {
             if ($previousSiteDir === null) {
                 unset($GLOBALS['OE_SITE_DIR']);

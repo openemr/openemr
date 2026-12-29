@@ -33,11 +33,12 @@ class ClaimFileLocator
     }
 
     /**
-     * Read a claim batch file's contents and optionally delete temporary previews.
+     * Read a claim batch file's contents and return an optional cleanup callback
+     * to delete temporary previews after the response is sent.
      *
-     * @return array{contents: string, contentType: string}|null
+     * @return array{contents: string, contentType: string, cleanup: (\Closure(): void)|null}|null
      */
-    public function read(string $filename, string $location = '', mixed $partnerId = null, bool $deleteTemp = false): ?array
+    public function read(string $filename, string $location = '', mixed $partnerId = null): ?array
     {
         $filesystem = ($this->storageManager ?? ServiceContainer::getStorageManager())->getStorage(Location::Documents);
         $storagePath = null;
@@ -113,16 +114,19 @@ class ClaimFileLocator
             return null;
         }
 
-        if ($isTemporary && $deleteTemp) {
-            if ($storagePath !== null) {
-                try {
-                    $filesystem->delete($storagePath);
-                } catch (FilesystemException) {
-                    // Best effort cleanup of temporary preview
+        $cleanup = null;
+        if ($isTemporary) {
+            $cleanup = static function () use ($filesystem, $storagePath, $localPath): void {
+                if ($storagePath !== null) {
+                    try {
+                        $filesystem->delete($storagePath);
+                    } catch (FilesystemException) {
+                        // Best effort cleanup of temporary preview
+                    }
+                } elseif ($localPath !== null) {
+                    @unlink($localPath);
                 }
-            } elseif ($localPath !== null) {
-                @unlink($localPath);
-            }
+            };
         }
 
         $contentType = str_ends_with(strtolower($filename), '.pdf') ? 'application/pdf' : 'text/plain';
@@ -130,6 +134,7 @@ class ClaimFileLocator
         return [
             'contents' => $contents,
             'contentType' => $contentType,
+            'cleanup' => $cleanup,
         ];
     }
 }

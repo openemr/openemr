@@ -36,7 +36,7 @@ $partnerId = $_GET['partner'] ?? null;
 $deleteTemp = isset($_GET['delete']) && $_GET['delete'] == 1;
 
 $locator = new ClaimFileLocator();
-$result = $locator->read($fname, $location, $partnerId, $deleteTemp);
+$result = $locator->read($fname, $location, $partnerId);
 
 if ($result === null) {
     echo xlt("The claim file: ") . text($_GET['key']) . xlt(" could not be accessed.");
@@ -50,6 +50,10 @@ if ($result === null) {
         'Content-Disposition' => 'attachment; filename=' . basename($fname),
     ]);
     $response->send();
+
+    if ($deleteTemp && $result['cleanup'] !== null) {
+        ($result['cleanup'])();
+    }
 }
 
 exit;

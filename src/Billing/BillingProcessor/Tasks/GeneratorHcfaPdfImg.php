@@ -47,6 +47,7 @@ class GeneratorHcfaPdfImg extends GeneratorHcfaPdf implements
         $lines = $hcfa->genHcfa1500($claim->getPid(), $claim->getEncounter(), $log, $claim->getSelectedPayerId());
         $hcfa_image = OEGlobalsBag::getInstance()->getKernel()->getImagesAbsolute() . "/cms1500.png";
         $this->appendToLog($log);
+        $this->batch->addClaim($claim);
         $alines = explode("\014", $lines); // form feeds may separate pages
         foreach ($alines as $tmplines) {
             if ($this->createNewPage) {
