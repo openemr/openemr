@@ -44,11 +44,11 @@ final class StatementRunHandler
         return $basePath . '-' . $safeId;
     }
 
+    private bool $lastPrintFailed = false;
+
     /**
      * @param string $batchFile where the batch is written ($STMT_TEMP_FILE in the site's statement.inc.php)
      */
-    private bool $lastPrintFailed = false;
-
     public function __construct(private readonly StatementRun $run, private readonly StatementOutput $output, private readonly string $batchFile)
     {
     }

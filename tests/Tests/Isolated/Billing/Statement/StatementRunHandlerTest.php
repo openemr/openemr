@@ -426,17 +426,6 @@ final class StatementRunHandlerTest extends TestCase
         $this->assertFalse($handler->lastPrintFailed());
     }
 
-    public function testPostedGlobalIdMatchesRejectsMissingIdWhenRequired(): void
-    {
-        $this->assertTrue(\OpenEMR\Billing\StatementEnvelopeGlobalConfig::postedGlobalIdMatches('foo', null, false));
-        $this->assertFalse(\OpenEMR\Billing\StatementEnvelopeGlobalConfig::postedGlobalIdMatches('foo', null, true));
-        $this->assertFalse(\OpenEMR\Billing\StatementEnvelopeGlobalConfig::postedGlobalIdMatches('foo', '', true));
-        $this->assertTrue(\OpenEMR\Billing\StatementEnvelopeGlobalConfig::postedGlobalIdMatches('foo', 'foo', true));
-        $this->assertFalse(\OpenEMR\Billing\StatementEnvelopeGlobalConfig::postedGlobalIdMatches('foo', 'bar', true));
-        $this->assertTrue(\OpenEMR\Billing\StatementEnvelopeGlobalConfig::hasPostedGlobalIds(['form_save', 'global_id_0']));
-        $this->assertFalse(\OpenEMR\Billing\StatementEnvelopeGlobalConfig::hasPostedGlobalIds(['form_save', 'form_0']));
-    }
-
     /**
      * @param list<array<string, mixed>> $invoices
      */

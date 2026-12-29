@@ -39,19 +39,21 @@ final readonly class StatementFileOutput implements StatementOutput
         private bool $rightToLeft,
         private string $printCommand,
         private LoggerInterface $logger,
+        private string $batchDownloadName = '',
+        private string $pdfDownloadName = '',
     ) {
     }
 
     public function download(string $batchFile): never
     {
-        self::send($batchFile);
+        self::send($batchFile, $this->batchDownloadName !== '' ? $this->batchDownloadName : null);
     }
 
     public function downloadPdf(string $batchFile, ?array $onlyPatient): never
     {
         $safeName = $onlyPatient === null ? '' : convert_safe_file_dir_name($onlyPatient['firstName']);
         $downloadName = $onlyPatient === null
-            ? ($this->pdfFile !== '' ? basename($this->pdfFile) : 'openemr_statements.pdf')
+            ? ($this->pdfDownloadName !== '' ? $this->pdfDownloadName : ($this->pdfFile !== '' ? basename($this->pdfFile) : 'openemr_statements.pdf'))
             : 'Stmt_' . $safeName . '_' . $onlyPatient['pid'] . '.pdf';
         $tempDir = $this->temporaryDir !== '' && is_dir($this->temporaryDir)
             ? rtrim($this->temporaryDir, '/\\')

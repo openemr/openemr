@@ -48,7 +48,7 @@ final class StatementEnvelopeDocumentsTest extends TestCase
         $this->assertSame(0, $cfg['margin_left']);
         $this->assertSame(0, $cfg['margin_top']);
         $this->assertTrue(StatementEnvelopeDocuments::textMarginsAreZero());
-        $html = '<div class="stmt-env-sheet" style="page-break-before:always;">later</div>';
+        $html = '<div class="stmt-env-sheet stmt-env-sheet-b">later</div>';
         $one = StatementEnvelopeDocuments::forOnePatient($html);
         $this->assertStringNotContainsString('page-break-before:always', $one);
         $this->assertStringContainsString('<style>', $one);

@@ -60,6 +60,12 @@ $post = CurrentRequest::get()->request;
 $today = date('Y-m-d');
 $runId = $post->getString(StatementRunOnce::FORM_FIELD) ?: StatementRunOnce::newId();
 $tempRunId = StatementRunOnce::newId();
+$batchDownloadName = isset($STMT_TEMP_FILE) && is_string($STMT_TEMP_FILE) && $STMT_TEMP_FILE !== ''
+    ? basename($STMT_TEMP_FILE)
+    : '';
+$pdfDownloadName = isset($STMT_TEMP_FILE_PDF) && is_string($STMT_TEMP_FILE_PDF) && $STMT_TEMP_FILE_PDF !== ''
+    ? basename($STMT_TEMP_FILE_PDF)
+    : '';
 $runBatchFile = isset($STMT_TEMP_FILE) && is_string($STMT_TEMP_FILE) && $STMT_TEMP_FILE !== ''
     ? StatementRunHandler::perRunPath($STMT_TEMP_FILE, $tempRunId)
     : ($STMT_TEMP_FILE ?? null);
@@ -72,7 +78,9 @@ $services = StatementPageServices::forSite(
     ServiceContainer::getLogger(),
     $runBatchFile,
     $runPdfFile,
-    $today
+    $today,
+    $batchDownloadName,
+    $pdfDownloadName
 );
 
 // Due Pt unless the biller asked for All (to resend or reprint any invoice).

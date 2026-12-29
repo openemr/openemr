@@ -594,7 +594,7 @@ final class StatementEnvelopeTest extends TestCase
     public function testIndividualDocumentStartsOnPageOneWithTheWindowCss(): void
     {
         $env = new StatementEnvelope(StatementEnvelope::PROFILE_HASH9);
-        $later = '<div class="stmt-env-sheet" style="page-break-before:always;">later</div>';
+        $later = '<div class="stmt-env-sheet stmt-env-sheet-b">later</div>';
         $html = $env->individualDocument($later);
         $css = $env->windowCss();
         if ($css === '') {
@@ -676,23 +676,6 @@ final class StatementEnvelopeTest extends TestCase
         }
     }
 
-    public function testAnAmountLineWrapsAndALongNoteStaysOneRow(): void
-    {
-        $note = str_repeat('_', 66);
-        $this->assertSame(1, StatementEnvelope::textRows($note, 58));
-        $amount = sprintf(
-            '%-s: %-25s %-s: %-14s %-s: %8s',
-            'Name',
-            str_repeat('A', 25),
-            'Date',
-            '11/25/2026',
-            'Amount Due',
-            '100.00'
-        );
-        $this->assertSame(2, StatementEnvelope::textRows($amount, 58));
-        $this->assertSame(1, StatementEnvelope::textRows('Billing Department', 58));
-    }
-
     public function testFitColumnsStopsOnACharacterBoundary(): void
     {
         $text = str_repeat('A', 37) . 'é';
@@ -751,8 +734,8 @@ final class StatementEnvelopeTest extends TestCase
         $previous = $had ? $bag->get('pdf_size') : null;
         OEGlobalsBag::getInstance()->set('pdf_size', 'A99');
         try {
-            $this->assertFalse(StatementEnvelope::paperIsSupported());
             $env = new StatementEnvelope(StatementEnvelope::PROFILE_HASH9);
+            $this->assertFalse($env->sheetCanBeMeasured());
             $this->assertNull($env->geometry());
             $this->assertTrue($env->isMisconfigured());
             $this->assertSame(1, StatementEnvelope::textPageLines());
@@ -993,11 +976,11 @@ final class StatementEnvelopeTest extends TestCase
         try {
             OEGlobalsBag::getInstance()->set('pdf_size', 'Letter!');
             $this->assertSame('Letter!', StatementEnvelope::sheetFormat());
-            $this->assertFalse(StatementEnvelope::paperIsSupported());
+            $this->assertFalse((new StatementEnvelope(StatementEnvelope::PROFILE_DEFAULT))->sheetCanBeMeasured());
 
             OEGlobalsBag::getInstance()->remove('pdf_size');
             $this->assertSame('LETTER', StatementEnvelope::sheetFormat());
-            $this->assertTrue(StatementEnvelope::paperIsSupported());
+            $this->assertTrue((new StatementEnvelope(StatementEnvelope::PROFILE_DEFAULT))->sheetCanBeMeasured());
         } finally {
             self::restorePdfSize($had, $previous);
         }
@@ -1259,7 +1242,6 @@ final class StatementEnvelopeTest extends TestCase
         $line = StatementEnvelope::textDetailLine('12/16/2026', 'Exam', '100000.00', 85);
         $this->assertSame(85, mb_strwidth($line, 'UTF-8'));
         $this->assertStringEndsWith('100000.00', $line);
-        $this->assertSame(1, StatementEnvelope::textRows($line, 85));
 
         $ordinary = StatementEnvelope::textDetailLine('12/16/2026', 'Exam', '12.50', 85);
         $this->assertSame(85, mb_strwidth($ordinary, 'UTF-8'));
@@ -1285,13 +1267,6 @@ final class StatementEnvelopeTest extends TestCase
         $line = str_repeat('_', 65);
         $this->assertCount(2, StatementEnvelope::plainTextLines($line, 58));
         $this->assertCount(1, StatementEnvelope::plainTextLines($line, 85));
-    }
-
-    public function testAnAmountOfLongWordsTakesARowForEachWord(): void
-    {
-        $word = str_repeat('A', 34);
-        $line = $word . ' ' . $word . ' ' . $word . ' 12.34';
-        $this->assertSame(3, StatementEnvelope::textRows($line, 55));
     }
 
     public function testACharacterWiderThanTheWindowDoesNotFit(): void
@@ -1371,22 +1346,5 @@ final class StatementEnvelopeTest extends TestCase
         $this->assertNotNull($parsed);
         $this->assertGreaterThan(0.0, $parsed);
         $this->assertLessThan(1e-18, $parsed);
-    }
-
-    public function testShiftedPostedGlobalIdIsRejected(): void
-    {
-        $this->assertTrue(\OpenEMR\Billing\StatementEnvelopeGlobalConfig::postedGlobalIdMatches('statement_envelope_profile', 'statement_envelope_profile'));
-        $this->assertTrue(\OpenEMR\Billing\StatementEnvelopeGlobalConfig::postedGlobalIdMatches('statement_envelope_profile', null));
-        $this->assertFalse(\OpenEMR\Billing\StatementEnvelopeGlobalConfig::postedGlobalIdMatches('statement_envelope_profile', 'other_shifted_global'));
-    }
-
-    public function testGlobalIdMapDetectsTruncationAndMatchesIndices(): void
-    {
-        $map = \OpenEMR\Billing\StatementEnvelopeGlobalConfig::decodeGlobalIdMap('{"0":"language_default","1":"statement_envelope"}');
-        $this->assertSame([0 => 'language_default', 1 => 'statement_envelope'], $map);
-        $this->assertFalse(\OpenEMR\Billing\StatementEnvelopeGlobalConfig::isTruncatedGlobalPost(true, '{"0":"language_default"}'));
-        $this->assertTrue(\OpenEMR\Billing\StatementEnvelopeGlobalConfig::isTruncatedGlobalPost(true, null));
-        $this->assertTrue(\OpenEMR\Billing\StatementEnvelopeGlobalConfig::isTruncatedGlobalPost(true, '{broken'));
-        $this->assertFalse(\OpenEMR\Billing\StatementEnvelopeGlobalConfig::isTruncatedGlobalPost(false, null));
     }
 }

@@ -44,11 +44,11 @@ final readonly class StatementEnvelope
      */
     private const FIT_SLOP_IN = 1.0e-5;
 
-    /** 12 pt Courier descenders extend this far below the baseline. */
     public const TEXT_BODY_MARGIN_COLUMNS = 5;
 
     public const TEXT_BODY_MARGIN_LINES = 3;
 
+    /** 12 pt Courier descenders extend this far below the baseline. */
     private const TEXT_DESCENDER_IN = 2.5 / 72.0;
 
     /** US #9 double-window carton, flap-up height. */
@@ -594,7 +594,6 @@ final readonly class StatementEnvelope
         if (!str_contains($html, 'stmt-env-sheet')) {
             return $html;
         }
-        $html = str_replace(' style="page-break-before:always;"', '', $html);
         $css = $this->windowCss();
         if ($css !== '' && !str_contains($html, $css)) {
             $html = $css . $html;
@@ -921,27 +920,6 @@ body { margin: 0; padding: 0; }
     }
 
     /**
-     * Keep $text inside $columns display columns without splitting a character.
-     */
-    /**
-     * Rows the text PDF paints for one source line.
-     *
-     * A line that ends with an amount wraps on spaces. Any other line
-     * that is wider than the sheet is clipped, so it stays one row.
-     */
-    public static function textRows(string $line, int $columns): int
-    {
-        if ($columns < 1 || self::displayColumns($line) <= $columns) {
-            return 1;
-        }
-        if (Preg::match('/\d+\.\d{2}$/', $line) !== 1) {
-            return 1;
-        }
-
-        return self::wrappedAmountRows($line, $columns);
-    }
-
-    /**
      * Courier columns in $text. A combining mark still takes a column.
      */
     private static function displayColumns(string $text): int
@@ -953,46 +931,6 @@ body { margin: 0; padding: 0; }
         }
 
         return $width;
-    }
-
-    /**
-     * Rows an amount line paints when the writer breaks on a space.
-     *
-     * A word that cannot share the current row starts the next one.
-     * A word wider than the sheet takes more than one row.
-     */
-    private static function wrappedAmountRows(string $line, int $columns): int
-    {
-        $words = Preg::split('/\s+/u', trim($line));
-        $rows = 1;
-        $used = 0;
-        foreach ($words as $word) {
-            if ($word === '') {
-                continue;
-            }
-            $width = self::displayColumns($word);
-            if ($width > $columns) {
-                if ($used > 0) {
-                    $rows++;
-                    $used = 0;
-                }
-                $rows += intdiv($width - 1, $columns);
-                $used = $width % $columns;
-                if ($used === 0) {
-                    $used = $columns;
-                }
-                continue;
-            }
-            $need = $used === 0 ? $width : $used + 1 + $width;
-            if ($need > $columns) {
-                $rows++;
-                $used = $width;
-                continue;
-            }
-            $used = $need;
-        }
-
-        return $rows;
     }
 
     public static function fitColumns(string $text, int $columns): string
@@ -1456,9 +1394,6 @@ body { margin: 0; padding: 0; }
     }
 
     /**
-     * Paper name safe to put in CSS. Falls back to letter when unset.
-     */
-    /**
      * Source lines that fit one sheet of the selected paper.
      *
      * Windowed text is Courier at 6 lines per inch. A shorter sheet, such as
@@ -1480,9 +1415,6 @@ body { margin: 0; padding: 0; }
         return max(1, min($raw, $cleared));
     }
 
-    /**
-     * Courier columns on one sheet. Twelve-point Courier is ten characters an inch.
-     */
     /**
      * The media box Cezpdf should draw, in points.
      *
@@ -1783,12 +1715,6 @@ body { margin: 0; padding: 0; }
     }
 
     /**
-     * Keep a Courier line on the sheet.
-     *
-     * An amount stays whole. A line that is only too long because of its
-     * indent keeps the text and gives up leading spaces first.
-     */
-    /**
      * Lines to draw for one plain-text row.
      *
      * An amount stays on its line. A line that is only too wide because
@@ -1884,14 +1810,6 @@ body { margin: 0; padding: 0; }
     }
 
     /**
-     * True when Globals names a paper size mPDF can construct.
-     */
-    public static function paperIsSupported(): bool
-    {
-        return self::pageSizeInches() !== null;
-    }
-
-    /**
      * True when this envelope's paper, or Globals when none was passed, can be measured.
      */
     public function sheetCanBeMeasured(): bool
@@ -1944,11 +1862,6 @@ body { margin: 0; padding: 0; }
     }
 
     /**
-     * One mPDF instance per paper size, used only to measure type.
-     * An unknown size is remembered as unsupported and is not replaced with Letter.
-     */
-
-    /**
      * Names mPDF 8.2 will construct. MpdfException extends ErrorException,
      * so an unknown size is rejected here instead of being caught.
      *
@@ -1967,6 +1880,10 @@ body { margin: 0; padding: 0; }
         return in_array(strtoupper($format), self::PAGE_FORMATS, true);
     }
 
+    /**
+     * One mPDF instance per paper size, used only to measure type.
+     * An unknown size is remembered as unsupported and is not replaced with Letter.
+     */
     private static function measurePdf(string $format): ?\Mpdf\Mpdf
     {
         /** @var array<string, \Mpdf\Mpdf> $cache */
