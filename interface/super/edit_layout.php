@@ -490,10 +490,9 @@ if (!empty($_POST['formaction']) && ($_POST['formaction'] == "save") && $layout_
                     $renaming = false;
                 }
                 // AI/Claude Code change: refactored to use query parameters
-                $fieldIdSet = $renaming ? "field_id = ?, " : "";
                 sqlStatement(
                     "UPDATE layout_options SET " .
-                    $fieldIdSet . "source = ?, title = ?, group_id = ?, " .
+                    "field_id = IF(? = 1, ?, field_id), source = ?, title = ?, group_id = ?, " .
                     "seq = ?, uor = ?, fld_length = ?, fld_rows = ?, " .
                     "max_length = ?, titlecols = ?, datacols = ?, data_type = ?, " .
                     "list_id = ?, list_backup_id = ?, edit_options = ?, " .
@@ -501,7 +500,7 @@ if (!empty($_POST['formaction']) && ($_POST['formaction'] == "save") && $layout_
                     "conditions = ?, validation = ? " .
                     "WHERE form_id = ? AND field_id = ?",
                     array_merge(
-                        $renaming ? [$field_id] : [],
+                        [$renaming ? 1 : 0, $field_id],
                         [
                         trim((string) $iter['source']),
                         $iter['title'],
