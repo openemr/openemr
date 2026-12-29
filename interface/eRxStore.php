@@ -18,6 +18,7 @@ use OpenEMR\Rx\Ensora\ErxIssueStore;
 use OpenEMR\Rx\Ensora\ErxStoreInterface;
 use OpenEMR\Rx\Ensora\SentAllergy;
 use OpenEMR\Rx\Ensora\SentMedication;
+use OpenEMR\Services\PatientIssuesService;
 
 class eRxStore implements ErxStoreInterface
 {
@@ -704,7 +705,7 @@ class eRxStore implements ErxStoreInterface
             ]
         );
 
-        setListTouch($patientId, 'allergy');
+        PatientIssuesService::setListTouch($patientId, 'allergy');
     }
 
     /**

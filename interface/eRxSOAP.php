@@ -10,6 +10,7 @@
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
+use OpenEMR\Services\PatientIssuesService;
 
 class eRxSOAP
 {
@@ -706,7 +707,7 @@ class eRxSOAP
 
                     ++$insertedRows;
 
-                    setListTouch($this->getPatientId(), 'prescription_erx');
+                    PatientIssuesService::setListTouch($this->getPatientId(), 'prescription_erx');
                 } else {
                     $store->updatePrescriptions(
                         $med,

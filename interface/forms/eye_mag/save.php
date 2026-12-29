@@ -848,7 +848,9 @@ if (($_REQUEST["mode"]  ?? '') == "new") {
             );
 
             // For record/reporting purposes, place entry in lists_touch table.
-            setListTouch($pid, $form_type);
+            if (is_int($pid) || is_string($pid)) {
+                PatientIssuesService::setListTouch($pid, $form_type);
+            }
 
             // If requested, link the issue to a specified encounter.
             // we always link them, automatically.

@@ -14,6 +14,8 @@ declare(strict_types=1);
 
 namespace OpenEMR\Tests\Services;
 
+use OpenEMR\BC\Deprecation;
+use OpenEMR\BC\DeprecationMode;
 use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Services\PatientIssuesService;
@@ -40,7 +42,7 @@ class PatientIssuesServiceTest extends TestCase
     private static ?SessionInterface $previousSession = null;
 
     /**
-     * Injects a deterministic session (authUser/authProvider) for the shim's addList() to
+     * Injects a deterministic session (authUser/authProvider) for the deprecated addList() to
      * read, and remembers whatever session was active before so it can be restored.
      *
      * @codeCoverageIgnore PHPUnit runs setUpBeforeClass before coverage instrumentation starts.
@@ -138,13 +140,119 @@ class PatientIssuesServiceTest extends TestCase
         return is_scalar($value) ? (string) $value : '';
     }
 
-    #[Test]
-    public function testShimAddListStoresRowWithSessionUserAndDefaults(): void
+    /**
+     * Calls a deprecated .inc.php function with its notice collected instead of thrown, checks that
+     * it named $replacement, and returns its result.
+     *
+     * @template T
+     *
+     * @param \Closure(): T $call
+     *
+     * @return T
+     */
+    private function callDeprecated(string $function, string $replacement, \Closure $call): mixed
     {
-        $id = addList(self::PID, 'lists_test_type', 'Title one', 'Some comments');
+        $notices = [];
+        $mode = Deprecation::$mode;
+        Deprecation::$mode = DeprecationMode::Warning;
+        set_error_handler(static function (int $errno, string $errstr) use (&$notices): bool {
+            $notices[] = $errstr;
+            return true;
+        }, E_USER_DEPRECATED);
+        try {
+            $result = $call();
+        } finally {
+            restore_error_handler();
+            Deprecation::$mode = $mode;
+        }
+        $this->assertSame(
+            ["Deprecated: $function() is deprecated; use " . PatientIssuesService::class . "::$replacement()."],
+            $notices
+        );
 
-        $this->assertGreaterThan(0, $id);
+        return $result;
+    }
 
+    #[Test]
+    public function testGetListTouchBeforeAnyTouch(): void
+    {
+        $this->assertNull(PatientIssuesService::getListTouch(self::PID, self::TOUCH_TYPE));
+    }
+
+    #[Test]
+    public function testSetListTouchThenGetListTouchReturnsNonEmptyDatetimeString(): void
+    {
+        PatientIssuesService::setListTouch(self::PID, self::TOUCH_TYPE);
+
+        $touch = PatientIssuesService::getListTouch(self::PID, self::TOUCH_TYPE);
+        $this->assertIsString($touch);
+        $this->assertNotSame('', $touch);
+    }
+
+    #[Test]
+    public function testSetListTouchIsANoOpWhenAlreadyTouched(): void
+    {
+        PatientIssuesService::setListTouch(self::PID, self::TOUCH_TYPE);
+        $this->assertSame(1, $this->countTouchRows());
+
+        QueryUtils::sqlStatementThrowException(
+            "UPDATE `lists_touch` SET `date` = ? WHERE `pid` = ? AND `type` = ?",
+            ['2001-02-03 04:05:06', self::PID, self::TOUCH_TYPE]
+        );
+
+        PatientIssuesService::setListTouch(self::PID, self::TOUCH_TYPE);
+
+        $this->assertSame(1, $this->countTouchRows());
+        $this->assertSame('2001-02-03 04:05:06', PatientIssuesService::getListTouch(self::PID, self::TOUCH_TYPE));
+    }
+
+    /**
+     * @deprecated since 8.7.0; delete this test with getListTouch() and setListTouch().
+     */
+    #[Test]
+    public function testLegacyListTouchFunctionsDelegateToTheService(): void
+    {
+        $read = static fn(): mixed => getListTouch(self::PID, self::TOUCH_TYPE);
+        $this->assertFalse($this->callDeprecated('getListTouch', 'getListTouch', $read));
+
+        $this->callDeprecated('setListTouch', 'setListTouch', static function (): void {
+            setListTouch(self::PID, self::TOUCH_TYPE);
+        });
+
+        $touch = PatientIssuesService::getListTouch(self::PID, self::TOUCH_TYPE);
+        $this->assertIsString($touch);
+        $this->assertSame($touch, $this->callDeprecated('getListTouch', 'getListTouch', $read));
+    }
+
+    /**
+     * @deprecated since 8.7.0; delete this test with getListTouch() and setListTouch().
+     */
+    #[Test]
+    public function testLegacyListTouchFunctionsIgnoreAnArrayPatientId(): void
+    {
+        $this->callDeprecated('setListTouch', 'setListTouch', static function (): void {
+            setListTouch([self::PID], self::TOUCH_TYPE);
+        });
+        $this->assertSame(0, $this->countTouchRows());
+
+        PatientIssuesService::setListTouch(self::PID, self::TOUCH_TYPE);
+        $touch = $this->callDeprecated('getListTouch', 'getListTouch', static fn(): mixed => getListTouch([self::PID], self::TOUCH_TYPE));
+        $this->assertFalse($touch);
+    }
+
+    /**
+     * @deprecated since 8.7.0; delete this test with addList().
+     */
+    #[Test]
+    public function testLegacyAddListStoresRowWithSessionUserAndDefaults(): void
+    {
+        $id = $this->callDeprecated(
+            'addList',
+            'createIssue',
+            static fn(): mixed => addList(self::PID, 'lists_test_type', 'Title one', 'Some comments')
+        );
+
+        $this->assertIsInt($id);
         $row = $this->fetchListRow($id);
         $this->assertIsArray($row);
         $this->assertSame((string) self::PID, $this->asString($row['pid']));
@@ -157,167 +265,51 @@ class PatientIssuesServiceTest extends TestCase
         $this->assertNotNull($row['date']);
     }
 
+    /**
+     * @deprecated since 8.7.0; delete this test with getListById().
+     */
     #[Test]
-    public function testServiceAddListStoresExplicitUserGroupnameAndActivity(): void
+    public function testLegacyGetListByIdReturnsTheColumnsAskedFor(): void
     {
-        $id = PatientIssuesService::addList(self::PID, 'lists_test_type', 'Title two', 'More comments', 'svc_user', 'svc_group', '0');
+        $id = $this->insertListRow('lists_test_type', 'A row', 'c', 'u', 'g', '1');
 
-        $row = $this->fetchListRow($id);
+        $row = $this->callDeprecated('getListById', 'getOneById', static fn(): mixed => getListById($id));
         $this->assertIsArray($row);
-        $this->assertSame('svc_user', $row['user']);
-        $this->assertSame('svc_group', $row['groupname']);
-        $this->assertSame('0', $this->asString($row['activity']));
-    }
+        $this->assertSame('A row', $row['title']);
+        $this->assertSame((string) self::PID, $this->asString($row['pid']));
 
-    #[Test]
-    public function testGetListByIdReturnsFullRowForStar(): void
-    {
-        $id = $this->insertListRow('lists_test_type', 'Full row', 'c', 'u', 'g', '1');
-
-        $shimRow = getListById($id);
-        $this->assertIsArray($shimRow);
-        $this->assertSame('Full row', $shimRow['title']);
-        $this->assertSame((string) self::PID, $this->asString($shimRow['pid']));
-
-        $svcRow = PatientIssuesService::getListById($id);
-        $this->assertIsArray($svcRow);
-        $this->assertSame('Full row', $svcRow['title']);
-    }
-
-    #[Test]
-    public function testGetListByIdRespectsColsParameter(): void
-    {
-        $id = $this->insertListRow('lists_test_type', 'Cols row', 'c', 'u', 'g', '1');
-
-        $row = getListById($id, 'id, title');
-
+        $row = $this->callDeprecated('getListById', 'getOneById', static fn(): mixed => getListById($id, 'id, title'));
         $this->assertIsArray($row);
-        $this->assertArrayHasKey('id', $row);
-        $this->assertArrayHasKey('title', $row);
-        $this->assertArrayNotHasKey('pid', $row);
-        $this->assertArrayNotHasKey('comments', $row);
+        $this->assertSame(['id', 'title'], array_keys($row));
     }
 
+    /**
+     * @deprecated since 8.7.0; delete this test with getListById().
+     */
     #[Test]
-    public function testGetListByIdUnknownIdShimReturnsFalseServiceReturnsNull(): void
+    public function testLegacyGetListByIdReturnsFalseForAnUnknownId(): void
     {
-        $this->assertFalse(getListById(self::UNKNOWN_ID));
-        $this->assertNull(PatientIssuesService::getListById(self::UNKNOWN_ID));
-    }
-
-    #[Test]
-    public function testDisappearListSetsActivityZeroAndReturnsTrue(): void
-    {
-        $id = $this->insertListRow('lists_test_type', 'Row', 'c', 'u', 'g', '1');
-
-        $result = disappearList($id);
-
-        $this->assertTrue($result);
-        $row = $this->fetchListRow($id);
-        $this->assertIsArray($row);
-        $this->assertSame('0', $this->asString($row['activity']));
-    }
-
-    #[Test]
-    public function testReappearListSetsActivityOneAndReturnsTrue(): void
-    {
-        $id = $this->insertListRow('lists_test_type', 'Row', 'c', 'u', 'g', '0');
-
-        $result = reappearList($id);
-
-        $this->assertTrue($result);
-        $row = $this->fetchListRow($id);
-        $this->assertIsArray($row);
-        $this->assertSame('1', $this->asString($row['activity']));
-    }
-
-    #[Test]
-    public function testDisappearAndReappearListOnUnknownIdReturnTrueWithoutError(): void
-    {
-        $this->assertTrue(disappearList(self::UNKNOWN_ID));
-        $this->assertTrue(reappearList(self::UNKNOWN_ID));
-    }
-
-    #[Test]
-    public function testGetListTouchBeforeAnyTouch(): void
-    {
-        $this->assertFalse(getListTouch(self::PID, self::TOUCH_TYPE));
-        $this->assertNull(PatientIssuesService::getListTouch(self::PID, self::TOUCH_TYPE));
-    }
-
-    #[Test]
-    public function testSetListTouchThenGetListTouchReturnsNonEmptyDatetimeString(): void
-    {
-        setListTouch(self::PID, self::TOUCH_TYPE);
-
-        $shimResult = getListTouch(self::PID, self::TOUCH_TYPE);
-        $this->assertIsString($shimResult);
-        $this->assertNotSame('', $shimResult);
-
-        $svcResult = PatientIssuesService::getListTouch(self::PID, self::TOUCH_TYPE);
-        $this->assertIsString($svcResult);
-        $this->assertNotSame('', $svcResult);
-    }
-
-    #[Test]
-    public function testSetListTouchIsANoOpWhenAlreadyTouched(): void
-    {
-        setListTouch(self::PID, self::TOUCH_TYPE);
-        $this->assertSame(1, $this->countTouchRows());
-
-        QueryUtils::sqlStatementThrowException(
-            "UPDATE `lists_touch` SET `date` = ? WHERE `pid` = ? AND `type` = ?",
-            ['2001-02-03 04:05:06', self::PID, self::TOUCH_TYPE]
+        $this->assertFalse(
+            $this->callDeprecated('getListById', 'getOneById', static fn(): mixed => getListById(self::UNKNOWN_ID))
         );
-
-        setListTouch(self::PID, self::TOUCH_TYPE);
-
-        $this->assertSame(1, $this->countTouchRows());
-        $touch = getListTouch(self::PID, self::TOUCH_TYPE);
-        $this->assertSame('2001-02-03 04:05:06', $touch);
     }
 
+    /**
+     * @deprecated since 8.7.0; delete this test with disappearList() and reappearList().
+     */
     #[Test]
-    public function testShimGetListByIdGuardRejectsArrayId(): void
-    {
-        $this->assertFalse(getListById([self::UNKNOWN_ID]));
-    }
-
-    #[Test]
-    public function testShimAddListGuardRejectsArrayPidAndWritesNothing(): void
-    {
-        $result = addList([self::PID], 'lists_test_type', 'T', 'C');
-
-        $this->assertSame(0, $result);
-        $this->assertNull(PatientIssuesService::getListTouch(self::PID, self::TOUCH_TYPE));
-        $rows = QueryUtils::fetchRecords("SELECT `id` FROM `lists` WHERE `pid` = ?", [self::PID]);
-        $this->assertSame([], $rows);
-    }
-
-    #[Test]
-    public function testShimDisappearAndReappearListGuardRejectArrayIdAndLeaveActivityUnchanged(): void
+    public function testLegacyDisappearAndReappearListSetActivity(): void
     {
         $id = $this->insertListRow('lists_test_type', 'Row', 'c', 'u', 'g', '1');
 
-        $this->assertFalse(disappearList([$id]));
-        $this->assertFalse(reappearList([$id]));
+        $this->assertTrue($this->callDeprecated('disappearList', 'updateIssue', static fn(): bool => disappearList($id)));
+        $row = $this->fetchListRow($id);
+        $this->assertIsArray($row);
+        $this->assertSame('0', $this->asString($row['activity']));
 
+        $this->assertTrue($this->callDeprecated('reappearList', 'updateIssue', static fn(): bool => reappearList($id)));
         $row = $this->fetchListRow($id);
         $this->assertIsArray($row);
         $this->assertSame('1', $this->asString($row['activity']));
-    }
-
-    #[Test]
-    public function testShimGetListTouchGuardRejectsArrayPatientId(): void
-    {
-        $this->assertFalse(getListTouch([self::PID], self::TOUCH_TYPE));
-    }
-
-    #[Test]
-    public function testShimSetListTouchGuardRejectsArrayPatientIdAndWritesNothing(): void
-    {
-        setListTouch([self::PID], self::TOUCH_TYPE);
-
-        $this->assertSame(0, $this->countTouchRows());
     }
 }

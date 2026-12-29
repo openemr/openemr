@@ -354,56 +354,6 @@ class PatientIssuesService extends BaseService
     }
 
     /**
-     * Most recent `lists` row by id. Null when no row matches.
-     *
-     * Moved from library/lists.inc.php (getListById).
-     *
-     * @return array<mixed>|null
-     */
-    public static function getListById(int|string $id, string $cols = '*'): ?array
-    {
-        $row = QueryUtils::querySingleRow(
-            "select " . escape_sql_column_name(process_cols_escape($cols), ['lists']) . " from lists where id=? order by date DESC limit 0,1",
-            [$id]
-        );
-
-        return is_array($row) ? $row : null;
-    }
-
-    /**
-     * Creates a `lists` row, returning the new list id.
-     *
-     * Moved from library/lists.inc.php (addList).
-     */
-    public static function addList(int|string $pid, string $type, string $title, string $comments, ?string $user, ?string $groupname, int|string $activity = '1'): int
-    {
-        return QueryUtils::sqlInsert(
-            "insert into lists (date, pid, type, title, activity, comments, user, groupname) values (NOW(), ?, ?, ?, ?, ?, ?, ?)",
-            [$pid, $type, $title, $activity, $comments, $user, $groupname]
-        );
-    }
-
-    /**
-     * Sets a `lists` row's `activity` flag to '0'.
-     *
-     * Moved from library/lists.inc.php (disappearList).
-     */
-    public static function disappearList(int|string $id): void
-    {
-        QueryUtils::sqlStatementThrowException("update lists set activity = '0' where id=?", [$id]);
-    }
-
-    /**
-     * Sets a `lists` row's `activity` flag to '1'.
-     *
-     * Moved from library/lists.inc.php (reappearList).
-     */
-    public static function reappearList(int|string $id): void
-    {
-        QueryUtils::sqlStatementThrowException("update lists set activity = '1' where id=?", [$id]);
-    }
-
-    /**
      * The `lists_touch` timestamp for a patient/type. Null when no row matches, or when the
      * matched row's `date` is not a string.
      *
