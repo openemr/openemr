@@ -50,17 +50,9 @@ if (!defined('OPENEMR_STATIC_ANALYSIS') || !OPENEMR_STATIC_ANALYSIS) {
     }
     $connectionOptions = DatabaseConnectionOptions::forSite($siteDir);
     $persistent = DatabaseConnectionFactory::detectConnectionPersistenceFromGlobalState();
-    $connectionDetail = null;
-    try {
-        $database = DatabaseConnectionFactory::createAdodb($connectionOptions, $persistent);
-        $GLOBALS['adodb']['db'] = $database;
-        $GLOBALS['dbh'] = $database->_connectionID;
-    } catch (\OpenEMR\Common\Database\DatabaseConnectException $failure) {
-        ServiceContainer::getLogger()->error('Database connection failed', [
-            'exception' => $failure,
-        ]);
-        $connectionDetail = 'The database connection failed.';
-    }
+    $database = DatabaseConnectionFactory::createAdodb($connectionOptions, $persistent);
+    $GLOBALS['adodb']['db'] = $database;
+    $GLOBALS['dbh'] = $database->_connectionID;
 
 // set up associations in adodb calls (not sure why above define
 //  command does not work)
