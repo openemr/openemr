@@ -7,8 +7,10 @@
  * @link      https://www.open-emr.org
  * @author    Kevin McCormick Longview, Texas
  * @author    Stephen Waite <stephen.waite@cmsvt.com>
+ * @author    Michael A. Smith <michael@opencoreemr.com>
  * @copyright Copyright (c) 2016 Kevin McCormick Longview, Texas
  * @copyright Copyright (c) 2021 Stephen Waite <stephen.waite@cmsvt.com>
+ * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
@@ -194,54 +196,6 @@ function edih_835_clp_summary(array $trans_array, edih_271_codes $codes27x, edih
                     $name = '';
                     $nm108 = '';
                     $nm109 = '';
-                    continue;
-                }
-
-                if (strncmp('CAS' . $de, (string) $seg, 4) === 0) {
-                    $sar = explode($de, (string) $seg);
-                    $cas_str = '';
-                    // claim adjustment group;  expect CAS segment for each adjustment group
-                    foreach ($sar as $k => $v) {
-                        switch ($k) {
-                            case 0:
-                                break;
-                            case 1:
-                                $cas_str .= "$v " . $cd835->get_835_code('CAS_GROUP', $v);
-                                break;
-                            case 2:
-                                $cas_str .= ($v) ? " $v" : "";
-                                break;
-                            case 3:
-                                $cas_str .= ($v) ? " " . edih_format_money($v) : "";
-                                break;
-                            case 4:
-                                $cas_str .= ($v) ? "x$v" : "";
-                                break;
-                            case 5:
-                                $cas_str .= ($v) ? " $v" : "";
-                                break;
-                            case 6:
-                                $cas_str .= ($v) ? " " . edih_format_money($v) : "";
-                                break;
-                            case 7:
-                                $cas_str .= ($v) ? "x$v" : "";
-                                break;
-                            case 8:
-                                $cas_str .= ($v) ? " $v" : "";
-                                break;
-                            case 9:
-                                $cas_str .= ($v) ? " " . edih_format_money($v) : "";
-                                break;
-                            case 10:
-                                $cas_str .= ($v) ? "x$v" : "";
-                                break;
-                            default:
-                                $cas_str .= " *";
-                        }
-                    }
-
-                    $clp_html .= ($cas_str) ? "<tr class='" . attr($cls) . "'><td>&gt;</td><td colspan=3>" . text($cas_str) . "</td></tr>" . PHP_EOL : "";
-                    //
                     continue;
                 }
             }
