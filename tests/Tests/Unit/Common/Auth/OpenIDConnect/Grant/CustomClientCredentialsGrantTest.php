@@ -73,6 +73,7 @@ final class CustomClientCredentialsGrantTest extends TestCase
             'DELETE FROM users WHERE username = ?',
             ['systemuser']
         );
+        UserTokenVersionGuard::clearCapture($this->systemUserUuid);
     }
 
     /**

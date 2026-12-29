@@ -16,6 +16,7 @@ use OpenEMR\Common\Auth\OpenIDConnect\Entities\ClientEntity;
 use OpenEMR\Common\Auth\OpenIDConnect\Entities\ServerScopeListEntity;
 use OpenEMR\Common\Auth\OpenIDConnect\Repositories\AccessTokenRepository;
 use OpenEMR\Common\Auth\OpenIDConnect\Repositories\ClientRepository;
+use OpenEMR\Common\Auth\OpenIDConnect\Repositories\UserTokenVersionGuard;
 use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Http\HttpRestRequest;
@@ -45,6 +46,15 @@ final class AuthorizationGrantFlowTest extends TestCase
             $clientEntity = new ClientEntity();
             $clientEntity->setIdentifier($clientIdentifier);
             $clientRepository->remove($clientEntity, true);
+        }
+        // Clear captured version for admin so later tests in same process aren't affected
+        try {
+            $adminUser = (new UserService())->getUserByUsername('admin');
+            if (is_array($adminUser) && isset($adminUser['uuid'])) {
+                UserTokenVersionGuard::clearCapture((string) $adminUser['uuid']);
+            }
+        } catch (\Throwable $e) {
+            // cleanup only
         }
     }
 
