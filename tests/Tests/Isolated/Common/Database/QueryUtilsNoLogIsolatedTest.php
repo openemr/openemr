@@ -100,7 +100,8 @@ final class QueryUtilsNoLogIsolatedTest extends TestCase
     public function testNoLogFailureThrowsWithoutTheBinds(): void
     {
         $this->connection->result = false;
-        OEGlobalsBag::getInstance()->set('last_mysql_error', 'Unknown column');
+        // ExecuteNoLog() leaves the globals alone, so they describe an earlier statement.
+        OEGlobalsBag::getInstance()->set('last_mysql_error', 'Earlier error');
 
         try {
             QueryUtils::sqlStatementThrowException(self::SECRET_SQL, ['$2y$10$hash', 1], noLog: true);
@@ -108,6 +109,7 @@ final class QueryUtilsNoLogIsolatedTest extends TestCase
         } catch (SqlQueryException $e) {
             $this->assertSame('Unknown column', $e->sqlError);
             $this->assertStringNotContainsString('$2y$10$hash', $e->getMessage());
+            $this->assertStringContainsString('1054', $e->getPrevious()?->getMessage() ?? '');
         }
         $this->assertSame([], $this->connection->auditedCalls);
     }
