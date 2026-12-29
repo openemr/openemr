@@ -689,8 +689,8 @@ final class ReferralTaskFhirApiTest extends TestCase
 
         // As getTransByPid() lists them, which is what the Transactions screen shows.
         $rows = [];
-        foreach (getTransByPid($this->patient['pid']) as $row) {
-            if (is_array($row) && is_numeric($row['id'] ?? null)) {
+        foreach (PatientTransactionService::getTransByPid($this->patient['pid']) as $row) {
+            if (is_numeric($row['id'] ?? null)) {
                 $rows[(int)$row['id']] = $row;
             }
         }

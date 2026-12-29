@@ -27,6 +27,7 @@ use OpenEMR\Common\Http\CurrentRequest;
 use OpenEMR\Core\Header;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\OeUI\OemrUI;
+use OpenEMR\Services\PatientTransactionService;
 use OpenEMR\Services\ReferralDisplay;
 use OpenEMR\Services\ReferralFormLoaded;
 use OpenEMR\Services\ReferralTaskService;
@@ -198,7 +199,7 @@ function transaction_end_group(): void
 }
 
 // If we are editing a transaction, get its ID and data.
-$trow = $transid ? getTransById($transid) : [];
+$trow = ($transid && is_numeric($transid)) ? PatientTransactionService::getTransById((int) $transid) : [];
 ?>
 <html>
 <head>
@@ -575,7 +576,7 @@ $oemr_ui = new OemrUI($arrOeUiSettings);
                             accumActionConditions($frow, $condition_str);
 
                             $currvalue  = '';
-                            if (isset($trow[$field_id])) {
+                            if (is_string($field_id) && isset($trow[$field_id])) {
                                 $currvalue = $trow[$field_id];
                             }
 
