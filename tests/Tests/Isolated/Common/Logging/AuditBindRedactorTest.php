@@ -687,4 +687,49 @@ final class AuditBindRedactorTest extends TestCase
         );
         $this->assertSame('[redacted]', AuditBindRedactor::reveal('{ssn}cipher:123456789{/ssn}', $crypto, true));
     }
+
+    public function testCharsetIntroducerDoesNotLeaveASensitiveLiteral(): void
+    {
+        $sql = "UPDATE patient_data SET ss = _utf8'12345-6789' WHERE pid = 4";
+        $this->assertSame("UPDATE patient_data SET ss = _utf8'[redacted]' WHERE pid = 4", AuditBindRedactor::comment($sql, []));
+    }
+
+    public function testNumericLiteralInASensitiveSlotIsProtected(): void
+    {
+        $sql = "UPDATE patient_data SET ss = 123456789.0 WHERE pid = 4";
+        $this->assertSame("UPDATE patient_data SET ss = '[redacted]' WHERE pid = 4", AuditBindRedactor::comment($sql, []));
+        $other = "UPDATE patient_data SET ss = '', ratio = 0.123456789 WHERE pid = 4";
+        $this->assertSame($other, AuditBindRedactor::comment($other, []));
+    }
+
+    public function testNineDigitWriteIsEncryptedOnce(): void
+    {
+        $crypto = $this->crypto();
+        $sql = "UPDATE patient_data SET ss = 123456789 WHERE id = 4";
+        $written = AuditBindRedactor::comment($sql, [], $crypto);
+        $this->assertSame("UPDATE patient_data SET ss = '{ssn}cipher:audit-ssn:123456789{/ssn}' WHERE id = 4", $written);
+        $this->assertSame("UPDATE patient_data SET ss = '123456789' WHERE id = 4", AuditBindRedactor::reveal($written, $crypto, true));
+    }
+
+    public function testARepeatedNumericSpanIsRedactedOnce(): void
+    {
+        $sql = "SELECT pid FROM patient_data WHERE ss IN (ss = 123456789.0)";
+        $this->assertSame("SELECT pid FROM patient_data WHERE ss IN (ss = '[redacted]')", AuditBindRedactor::comment($sql, []));
+    }
+
+    public function testBinaryIntroducersProtectBindsAndLiterals(): void
+    {
+        $bind = "UPDATE patient_data SET ss = BINARY ? WHERE pid = 4";
+        $this->assertSame($bind . " ('[redacted]')", AuditBindRedactor::comment($bind, ['12345-6789']));
+        $literal = "UPDATE patient_data SET ss = BINARY N'12345-6789' WHERE pid = 4";
+        $this->assertSame("UPDATE patient_data SET ss = BINARY N'[redacted]' WHERE pid = 4", AuditBindRedactor::comment($literal, []));
+    }
+
+    public function testHexLiteralInASensitiveSlotIsProtected(): void
+    {
+        $sql = "UPDATE patient_data SET ss = 0x313233343536373839 WHERE pid = 4";
+        $this->assertSame("UPDATE patient_data SET ss = '[redacted]' WHERE pid = 4", AuditBindRedactor::comment($sql, []));
+        $quoted = "UPDATE patient_data SET ss = X'313233343536373839' WHERE pid = 4";
+        $this->assertSame("UPDATE patient_data SET ss = X'[redacted]' WHERE pid = 4", AuditBindRedactor::comment($quoted, []));
+    }
 }
