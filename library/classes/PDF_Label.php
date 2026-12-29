@@ -41,6 +41,9 @@
  * @license http://www.fpdf.org/en/FAQ.php FPDF License
  */
 
+// An autoloader built before eFPDF moved to its own file maps it here.
+require_once __DIR__ . '/eFPDF.php';
+
 class PDF_Label extends FPDF
 {
     // Private properties
