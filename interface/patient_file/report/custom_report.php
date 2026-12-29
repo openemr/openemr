@@ -285,9 +285,12 @@ function getContent()
                                         } elseif ($directory !== 'newpatient' && !AclMain::aclCheckForm($directory)) {
                                             return false;
                                         }
+                                        // Forms saved outside an encounter, such as portal questionnaires, use encounter 0.
                                         $encounter = $row['encounter'] ?? null;
-                                        $encounterId = is_numeric($encounter) ? (int) $encounter : 0;
-                                        return $encounterId > 0 && $searchSensitivityGuard->mayOpen($patientId, $encounterId);
+                                        if (!is_numeric($encounter)) {
+                                            return false;
+                                        }
+                                        return $searchSensitivityGuard->mayOpen($patientId, (int) $encounter);
                                     }
                                 ));
                             }
@@ -690,7 +693,8 @@ function getContent()
                         } // end Documents loop
                         echo "</div>";
                     } elseif ($key == "procedures") { // Procedures is an array of checkboxes whose values are procedure order IDs.
-                        if ($auth_med && $patientId > 0 && is_array($val)) {
+                        // generate_order_report() checks patients/med, and the order form needs its registry permission.
+                        if ($auth_med && AclMain::aclCheckForm('procedure_order') && $patientId > 0 && is_array($val)) {
                             echo "<hr />";
                             echo "<div class='text documents'>";
                             foreach ($val as $poid) {
@@ -859,8 +863,9 @@ function getContent()
                             }
                             // Check the encounter stored on the owned form. mayOpenForm()
                             // treats form id 0 as a new form and would skip that encounter.
-                            $formEncounterId = ctype_digit($form_encounter) ? (int) $form_encounter : 0;
-                            if ($formEncounterId <= 0 || !(new EncounterSensitivityGuard())->mayOpen($patientId, $formEncounterId)) {
+                            // Forms saved outside an encounter, such as portal questionnaires, use encounter 0.
+                            // mayOpen() allows encounter 0, and refuses an encounter the user may not see.
+                            if (!ctype_digit($form_encounter) || !(new EncounterSensitivityGuard())->mayOpen($patientId, (int) $form_encounter)) {
                                 continue;
                             }
                             $formres = getFormNameByFormdirAndFormid($res[1], $form_id);

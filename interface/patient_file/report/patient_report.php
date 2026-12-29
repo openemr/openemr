@@ -362,6 +362,7 @@ $oemr_ui = new OemrUI($arrOeUiSettings);
                                         <?php
                                         $isfirst = 1;
                                         $reportSensitivityGuard = new EncounterSensitivityGuard();
+                                        $lbfAcoByFormdir = [];
                                         $res = sqlStatement("SELECT forms.encounter, forms.form_id, forms.form_name, " .
                                         "forms.formdir, forms.date AS fdate, form_encounter.date " .
                                         ",form_encounter.reason " .
@@ -380,10 +381,13 @@ $oemr_ui = new OemrUI($arrOeUiSettings);
                                         while ($result = sqlFetchArray($res)) {
                                             $listedFormdir = is_string($result['formdir'] ?? null) ? $result['formdir'] : '';
                                             if (str_starts_with($listedFormdir, 'LBF')) {
-                                                $lbfAco = QueryUtils::querySingleRow(
-                                                    "SELECT grp_aco_spec FROM layout_group_properties WHERE grp_form_id = ? AND grp_group_id = ''",
-                                                    [$listedFormdir]
-                                                );
+                                                if (!array_key_exists($listedFormdir, $lbfAcoByFormdir)) {
+                                                    $lbfAcoByFormdir[$listedFormdir] = QueryUtils::querySingleRow(
+                                                        "SELECT grp_aco_spec FROM layout_group_properties WHERE grp_form_id = ? AND grp_group_id = ''",
+                                                        [$listedFormdir]
+                                                    );
+                                                }
+                                                $lbfAco = $lbfAcoByFormdir[$listedFormdir];
                                                 $lbfAcoSpec = is_array($lbfAco) && is_string($lbfAco['grp_aco_spec'] ?? null) ? $lbfAco['grp_aco_spec'] : '';
                                                 if ($lbfAcoSpec !== '' && !AclMain::aclCheckAcoSpec($lbfAcoSpec)) {
                                                     continue;
@@ -513,8 +517,11 @@ $oemr_ui = new OemrUI($arrOeUiSettings);
                                     <td class='text'><?php echo xlt('Order Descriptions'); ?></td>
                                 </tr>
                                 <?php
-                                $res = sqlStatement(
-                                    "SELECT po.procedure_order_id, po.date_ordered, fe.date " .
+                                $procedureSensitivityGuard = new EncounterSensitivityGuard();
+                                // The order report needs patients/med, and the order form needs its registry permission.
+                                $listProcedureOrders = $auth_med && AclMain::aclCheckForm('procedure_order');
+                                $res = $listProcedureOrders ? sqlStatement(
+                                    "SELECT po.procedure_order_id, po.date_ordered, po.encounter_id, fe.date " .
                                     "FROM procedure_order AS po " .
                                     "LEFT JOIN forms AS f ON f.pid = po.patient_id AND f.formdir = 'procedure_order' AND " .
                                     "f.form_id = po.procedure_order_id AND f.deleted = 0 " .
@@ -522,15 +529,10 @@ $oemr_ui = new OemrUI($arrOeUiSettings);
                                     "WHERE po.patient_id = ? " .
                                     "ORDER BY po.date_ordered DESC, po.procedure_order_id DESC",
                                     [$pid]
-                                );
-                                $procedureSensitivityGuard = new EncounterSensitivityGuard();
+                                ) : false;
                                 while ($row = sqlFetchArray($res)) {
                                     $poid = $row['procedure_order_id'];
-                                    $orderEncounter = QueryUtils::fetchSingleValue(
-                                        'SELECT encounter_id FROM procedure_order WHERE procedure_order_id = ? AND patient_id = ?',
-                                        'encounter_id',
-                                        [$poid, $pid]
-                                    );
+                                    $orderEncounter = $row['encounter_id'] ?? null;
                                     $orderEncounterId = is_numeric($orderEncounter) ? (int) $orderEncounter : 0;
                                     $listedPid = is_numeric($pid) ? (int) $pid : 0;
                                     if ($orderEncounterId > 0 && !$procedureSensitivityGuard->mayOpen($listedPid, $orderEncounterId)) {
