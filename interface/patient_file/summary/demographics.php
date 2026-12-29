@@ -239,7 +239,7 @@ function get_document_by_catg($pid, $doc_catg, $limit = 1)
 {
     $results = null;
 
-    if ($pid and $doc_catg) {
+    if ($pid && $doc_catg) {
         $query = sqlStatement("SELECT d.id, d.date, d.url
             FROM documents AS d, categories_to_documents AS cd, categories AS c
             WHERE d.foreign_id = ?
@@ -1737,7 +1737,7 @@ $oemr_ui = new OemrUI($arrOeUiSettings);
 
                     // If there is an ID Card or any Photos show the widget
                     $photos = pic_array($pid, OEGlobalsBag::getInstance()->getString('patient_photo_category_name'));
-                    if ($photos or $idcard_doc_id) {
+                    if ($photos || $idcard_doc_id) {
                         $id = "photos_ps_expand";
                         $dispatchResult = $ed->dispatch(new CardRenderEvent('patient_photo'), CardRenderEvent::EVENT_HANDLE);
                         $viewArgs = [

@@ -3176,7 +3176,7 @@ if ($refresh !== null && $refresh !== 'fullscreen') {
                                 <td>
                                     <span id="ACTNORMAL_CHECK" name="ACTNORMAL_CHECK">
                                     <label for="ACT" class="input-helper input-helper--checkbox"><?php echo xlt('Ortho{{orthophoric}}'); ?></label>
-                                    <input type="checkbox" name="ACT" id="ACT" <?php if ($ACT == 'on' or $ACT == '1') {
+                                    <input type="checkbox" name="ACT" id="ACT" <?php if ($ACT == 'on' || $ACT == '1') {
                                         echo "checked='checked'";
                                                                                } ?> /></span>
                                 </td>

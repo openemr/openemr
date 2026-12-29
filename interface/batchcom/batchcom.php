@@ -97,34 +97,34 @@ if (!empty($_POST['form_action']) && ($_POST['form_action'] == 'process')) {
         $params = [];
 
         // appointment dates
-        if ($_POST['app_s'] != 0 and $_POST['app_s'] != '') {
+        if ($_POST['app_s'] != 0 && $_POST['app_s'] != '') {
             $sql .= " and cal_events.pc_eventDate >= ?";
             $params[] = $_POST['app_s'];
         }
 
-        if ($_POST['app_e'] != 0 and $_POST['app_e'] != '') {
+        if ($_POST['app_e'] != 0 && $_POST['app_e'] != '') {
             $sql .= " and cal_events.pc_endDate <= ?";
             $params[] = $_POST['app_e'];
         }
 
         // encounter dates
-        if ($_POST['seen_since'] != 0 and $_POST['seen_since'] != '') {
+        if ($_POST['seen_since'] != 0 && $_POST['seen_since'] != '') {
             $sql .= " and forms.date >= ?" ;
             $params[] = $_POST['seen_since'];
         }
 
-        if ($_POST['seen_before'] != 0 and $_POST['seen_before'] != '') {
+        if ($_POST['seen_before'] != 0 && $_POST['seen_before'] != '') {
             $sql .= " and forms.date <= ?" ;
             $params[] = $_POST['seen_before'];
         }
 
         // age
-        if ($_POST['age_from'] != 0 and $_POST['age_from'] != '') {
+        if ($_POST['age_from'] != 0 && $_POST['age_from'] != '') {
             $sql .= " and DATEDIFF( CURDATE( ), patient_data.DOB )/ 365.25 >= ?";
             $params[] = $_POST['age_from'];
         }
 
-        if ($_POST['age_upto'] != 0 and $_POST['age_upto'] != '') {
+        if ($_POST['age_upto'] != 0 && $_POST['age_upto'] != '') {
             $sql .= " and DATEDIFF( CURDATE( ), patient_data.DOB )/ 365.25 <= ?";
             $params[] = $_POST['age_upto'];
         }
