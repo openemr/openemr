@@ -89,9 +89,9 @@ class TherapyGroupsController extends BaseController
         }
 
         // Load models
-        $this->therapyGroupModel = $this->loadModel('therapy_groups');
-        $this->counselorsModel = $this->loadModel('Therapy_Groups_Counselors');
-        $eventsModel = $this->loadModel('Therapy_Groups_Events');
+        $this->therapyGroupModel = $this->loadModel('TherapyGroups');
+        $this->counselorsModel = $this->loadModel('TherapyGroupsCounselors');
+        $eventsModel = $this->loadModel('TherapyGroupsEvents');
         $userModel = $this->loadModel('Users');
 
         // Get group events
@@ -231,11 +231,11 @@ class TherapyGroupsController extends BaseController
         }
 
         // Load therapy groups from DB.
-        $therapy_groups_model = $this->loadModel('Therapy_Groups');
+        $therapy_groups_model = $this->loadModel('TherapyGroups');
         $therapy_groups = $therapy_groups_model->getAllGroups();
 
         // Load counselors from DB.
-        $counselors_model = $this->loadModel('Therapy_Groups_Counselors');
+        $counselors_model = $this->loadModel('TherapyGroupsCounselors');
         $counselors = $counselors_model->getAllCounselors();
 
         // Merge counselors with matching groups and prepare array for view.
@@ -325,7 +325,7 @@ class TherapyGroupsController extends BaseController
             $response['message'] = xl("Deletion failed because group has appointments or encounters");
         } else {
             // Change group status to 'canceled'.
-            $therapy_groups_model = $this->loadModel('Therapy_Groups');
+            $therapy_groups_model = $this->loadModel('TherapyGroups');
             $therapy_groups_model->changeGroupStatus($group_id, 30);
             $response['success'] = 1;
         }
@@ -338,8 +338,8 @@ class TherapyGroupsController extends BaseController
      */
     private function checkIfHasApptOrEncounter($group_id): bool
     {
-        $therapy_groups_events_model = $this->loadModel('Therapy_Groups_Events');
-        $therapy_groups_encounters_model = $this->loadModel('Therapy_Groups_Encounters');
+        $therapy_groups_events_model = $this->loadModel('TherapyGroupsEvents');
+        $therapy_groups_encounters_model = $this->loadModel('TherapyGroupsEncounters');
         $events = $therapy_groups_events_model->getGroupEvents($group_id);
         $encounters = $therapy_groups_encounters_model->getGroupEncounters($group_id);
         if (empty($events) && empty($encounters)) {

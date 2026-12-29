@@ -3,7 +3,9 @@
 /**
  * @package   OpenEMR
  * @link      https://www.open-emr.org
+ * @author    Michael A. Smith <michael@opencoreemr.com>
  * @copyright Copyright (c) 2005 Rod Roark <rod@sunsetsystems.com>
+ * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
@@ -18,7 +20,9 @@
  use OpenEMR\Common\Acl\AccessDeniedHelper;
  use OpenEMR\Common\Acl\AclMain;
  use OpenEMR\Common\Csrf\CsrfUtils;
+ use OpenEMR\Common\Http\RequestTerminator;
  use OpenEMR\Core\Header;
+ use Symfony\Component\HttpFoundation\Response;
 
 if (!AclMain::aclCheckCore('patients', 'demo')) {
     AccessDeniedHelper::denyWithTemplate("ACL check failed for patients/demo: Export Patient Demographics LabWorks", xl("Export Patient Demographics LabWorks"));
@@ -73,11 +77,11 @@ function InsType($field): string
 }
 
  // Error abort function that does not leave the system locked.
-function mydie($msg): never
+function mydie(string $msg): never
 {
     global $EXPORT_PATH;
     rename("$EXPORT_PATH/locked", "$EXPORT_PATH/unlocked");
-    die($msg);
+    (new RequestTerminator())->error(Response::HTTP_INTERNAL_SERVER_ERROR, $msg);
 }
 
  $alertmsg = ""; // anything here pops up in an alert box
@@ -228,7 +232,7 @@ if (! file_exists($EXPORT_PATH)) {
 
  // Serialize the following code; collisions would be very bad.
 if (! rename("$EXPORT_PATH/unlocked", "$EXPORT_PATH/locked")) {
-    die("Export seems to be in use by someone else; please try again.");
+    (new RequestTerminator())->error(Response::HTTP_CONFLICT, 'Export seems to be in use by someone else; please try again.');
 }
 
  // Figure out what to use for the target filename.
@@ -277,21 +281,26 @@ if ($nextnumber > 5) {
 
  // If we have an ftp server, send it there and then rename it.
 if ($FTP_SERVER) {
-    $ftpconn = ftp_connect($FTP_SERVER) or die("FTP connection failed");
+    // The FTP server is upstream of this request, so its failures are 502s.
+    $terminator = new RequestTerminator();
+    $ftpconn = ftp_connect($FTP_SERVER);
+    if (!$ftpconn instanceof FTP\Connection) {
+        $terminator->error(Response::HTTP_BAD_GATEWAY, 'FTP connection failed');
+    }
     if (!ftp_login($ftpconn, $FTP_USER, $FTP_PASS)) {
-        die("FTP login failed");
+        $terminator->error(Response::HTTP_BAD_GATEWAY, 'FTP login failed');
     }
     if ($FTP_DIR) {
         if (!ftp_chdir($ftpconn, $FTP_DIR)) {
-            die("FTP chdir failed");
+            $terminator->error(Response::HTTP_BAD_GATEWAY, 'FTP chdir failed');
         }
     }
 
     if (!ftp_put($ftpconn, $initialname, $finalpath, FTP_BINARY)) {
-        die("FTP put failed");
+        $terminator->error(Response::HTTP_BAD_GATEWAY, 'FTP put failed');
     }
     if (!ftp_rename($ftpconn, $initialname, $finalname)) {
-        die("FTP rename failed");
+        $terminator->error(Response::HTTP_BAD_GATEWAY, 'FTP rename failed');
     }
     ftp_close($ftpconn);
 }

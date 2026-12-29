@@ -16,6 +16,7 @@
 
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Database\QueryUtils;
+use OpenEMR\Common\Http\QueryString;
 use OpenEMR\Common\Lists\IssueTypeRegistry;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\OEGlobalsBag;
@@ -3573,9 +3574,7 @@ function display($pid, $encounter, $category_value): array
             . '/controller.php?document&upload&patient_id=' . urlencode((string) $pid)
             . '&parent_id=' . urlencode((string) $categoryId)
             . '&';
-        $viewUrl = OEGlobalsBag::getInstance()->getWebRoot()
-            . '/controller.php?document&view&patient_id=' . urlencode((string) $pid)
-            . '&doc_id=' . urlencode((string) $id_to_show);
+        $viewUrl = OEGlobalsBag::getInstance()->getWebRoot() . '/controller.php?document&view&' . QueryString::build(['patient_id' => (string) $pid, 'doc_id' => (string) $id_to_show]);
         $episode .= "<tr>
         <td class='right'><span class='font-weight-bold'>" . text($categoryName) . "</span>:&nbsp;</td>
         <td>

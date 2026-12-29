@@ -63,13 +63,6 @@ class TransactionRestController
 {
     private readonly PatientTransactionService $patientTransactionService;
 
-    /**
-     * White list of patient search fields
-     */
-    private const SUPPORTED_SEARCH_FIELDS = [
-        'pid'
-    ];
-
     public function __construct()
     {
         $this->patientTransactionService = new PatientTransactionService();

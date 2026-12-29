@@ -11,7 +11,7 @@
 
 declare(strict_types=1);
 
-class eFPDF extends FPDF
+class RotatedTextPdf extends FPDF
 {
     public function TextWithRotation($x, $y, $txt, $txt_angle, $font_angle = 0)
     {
@@ -31,3 +31,6 @@ class eFPDF extends FPDF
         $this->_out($s);
     }
 }
+
+// Keep the old name working for a release; see OpenEMR\BC\LegacyClassNames.
+class_alias(RotatedTextPdf::class, 'eFPDF');

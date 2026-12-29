@@ -22,6 +22,7 @@ use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\CodeTypes\CodeTypeRegistry;
 use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Database\QueryUtils;
+use OpenEMR\Common\Http\QueryString;
 use OpenEMR\Core\Header;
 
 // Coding for any encounter, or for the user's own encounter with the narrower permission (as in diagnosis.php)
@@ -123,15 +124,7 @@ while ($index < $numlines) {
         if (!empty($value[$index])) {
             $code = $value[$index];
             echo "   <dd><a class='text' ";
-            echo "href='superbill_codes.php?back=1&mode=add" .
-                "&type="     . attr_url($key) .
-                "&modifier=" . attr_url($code["modifier"]) .
-                "&units="    . attr_url($code["units"]) .
-                "&fee="      . attr_url($code["fee"]) .
-                "&code="     . attr_url($code["code"]) .
-                "&text="     . attr_url($code["code_text"]) .
-                "&csrf_token_form=" . CsrfUtils::collectCsrfToken(session: $session) .
-            "' onclick='top.restoreSession()'>";
+            echo "href='superbill_codes.php?" . QueryString::buildUntyped(['back' => '1', 'mode' => 'add', 'type' => $key, 'modifier' => $code["modifier"], 'units' => $code["units"], 'fee' => $code["fee"], 'code' => $code["code"], 'text' => $code["code_text"], 'csrf_token_form' => CsrfUtils::collectCsrfToken(session: $session)]) . "' onclick='top.restoreSession()'>";
             echo "<b>" . text($code['code']) . "</b>" . "&nbsp;" . text($code['modifier']) . "&nbsp;" . text($code['code_text']);
             echo "</a></dd>\n";
         }

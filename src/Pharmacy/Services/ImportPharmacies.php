@@ -13,7 +13,7 @@ declare(strict_types=1);
 namespace OpenEMR\Pharmacy\Services;
 
 use OpenEMR\Common\Database\QueryUtils;
-use OpenEMR\Common\Http\oeHttp;
+use OpenEMR\Common\Http\OeHttp;
 use Pharmacy;
 
 /**
@@ -50,7 +50,7 @@ class ImportPharmacies
         ];
 
         /**
-         * The function call was changed in PR#3172 from oeHttp::get() to oeHttpRequest::getCurlOptions()
+         * The function call was changed in PR#3172 from OeHttp::get() to OeHttpRequest::getCurlOptions()
          * with the 'ECDHE-RSA-AES256-GCM-SHA384' cipher passed to curl in order to handle an issue in
          * 5.0.2 (1) with OpenSSL 1.1.1c and 1.1.1d where attempting to import the pharmacies from
          * https://npiregistry.cms.hhs.gov/api/ results in the error:
@@ -61,7 +61,7 @@ class ImportPharmacies
          * apparently still used by the CMS server.  Once CMS updates their encryption it may be possible to
          * revert this back to the original call.
          */
-         $response = oeHttp::getCurlOptions(
+         $response = OeHttp::getCurlOptions(
              'https://npiregistry.cms.hhs.gov/api/',
              $query,
              [CURLOPT_SSL_CIPHER_LIST => 'ECDHE-RSA-AES256-GCM-SHA384']

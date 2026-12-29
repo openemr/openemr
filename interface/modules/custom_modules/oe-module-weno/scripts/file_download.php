@@ -1,5 +1,15 @@
 <?php
 
+/**
+ * Downloads the Weno pharmacy directory and imports it
+ *
+ * @package   OpenEMR
+ * @link      https://www.open-emr.org
+ * @author    Jerry Padgett <sjpadgett@gmail.com>
+ * @copyright Copyright (c) 2024 Jerry Padgett <sjpadgett@gmail.com>
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+ */
+
 // Disable PHP timeout
 @ini_set('max_execution_time', '0');
 
@@ -8,6 +18,7 @@ require_once dirname(__DIR__, 4) . "/globals.php";
 use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
+use OpenEMR\Common\Http\QueryString;
 use OpenEMR\Common\Logging\EventAuditLogger;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\OEGlobalsBag;
@@ -55,7 +66,7 @@ $method = 'aes-256-cbc';
 $key = substr(hash('sha256', $encryption_key, true), 0, 32);
 $iv = chr(0x0) . chr(0x0) . chr(0x0) . chr(0x0) . chr(0x0) . chr(0x0) . chr(0x0) . chr(0x0) . chr(0x0) . chr(0x0) . chr(0x0) . chr(0x0) . chr(0x0) . chr(0x0) . chr(0x0) . chr(0x0);
 $encrypted = base64_encode(openssl_encrypt($json_object, $method, $key, OPENSSL_RAW_DATA, $iv));
-$fileUrl = $baseurl . "?useremail=" . urlencode((string) $weno_username) . "&data=" . urlencode($encrypted);
+$fileUrl = $baseurl . "?" . QueryString::build(['useremail' => (string) $weno_username, 'data' => $encrypted]);
 
 $session = SessionWrapperFactory::getInstance()->getActiveSession();
 $comment = $isFullDirectory

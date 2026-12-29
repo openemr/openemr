@@ -14,6 +14,7 @@ use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Session\SessionWrapperFactory;
+use OpenEMR\Services\LanguageService;
 
 // Ensure this script is not called separately
 if (!isset($langModuleFlag) || $langModuleFlag !== true) {
@@ -35,7 +36,8 @@ if (!empty($_POST['add'])) {
 
     // validate
     $pat = "^[a-z]{2}\$";
-    if (!check_pattern($_POST['lang_code'], $pat)) {
+    $log_code = $_POST['lang_code'];
+    if (!is_string($log_code) || !LanguageService::checkPattern($log_code, $pat)) {
         echo xlt("Code must be two letter lowercase") . '<br />';
         $err = 'y';
     }
@@ -56,7 +58,10 @@ if (!empty($_POST['add'])) {
         sqlStatement($sql, [$_POST['lang_code'],$_POST['lang_name']]);
 
         // insert into the log table - to allow persistent customizations
-        insert_language_log($_POST['lang_name'], $_POST['lang_code'], '', '');
+        $log_name = $_POST['lang_name'];
+        if (is_string($log_name) && is_string($log_code)) {
+            LanguageService::insertLanguageLog($log_name, $log_code, '', '');
+        }
 
             echo xlt('Language definition added') . '<br />';
     }

@@ -57,8 +57,10 @@
  * @link      https://www.open-emr.org
  * @author    Kevin McCormick Longview, Texas
  * @author    Stephen Waite <stephen.waite@cmsvt.com>
+ * @author    Michael A. Smith <michael@opencoreemr.com>
  * @copyright Copyright (c) 2012 Kevin McCormick Longview, Texas
  * @copyright Copyright (c) 2021 Stephen Waite <stephen.waite@cmsvt.com>
+ * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
@@ -1107,62 +1109,28 @@ function csv_table_header($file_type, $csv_type)
 
     //
     if ($ct === 'file') {
-        switch ($ft) {
-            case 'f837':
-                $hdr = ['Date', 'FileName', 'Control', 'Claim_ct', 'x12Partner'];
-                break;
-            case 'ta1':
-                $hdr = ['Date', 'FileName', 'Control', 'Trace', 'Code'];
-                break;
-            case 'f997':
-                $hdr = ['Date', 'FileName', 'Control', 'Trace', 'RspType', 'RejCt'];
-                break;
-            case 'f276':
-                $hdr = ['Date', 'FileName', 'Control', 'Claim_ct', 'x12Partner'];
-                break;
-            case 'f277':
-                $hdr = ['Date', 'FileName', 'Control', 'Accept', 'AccAmt', 'Reject', 'RejAmt'];
-                break;
-            case 'f270':
-                $hdr = ['Date', 'FileName', 'Control', 'Claim_ct', 'x12Partner'];
-                break;
-            case 'f271':
-                $hdr = ['Date', 'FileName', 'Control', 'Claim_ct', 'Reject', 'Payer'];
-                break;
-            case 'f278':
-                $hdr = ['Date', 'FileName', 'Control', 'TrnCount', 'Auth', 'Payer'];
-                break;
-            case 'f835':
-                $hdr = ['Date', 'FileName', 'Control', 'Trace', 'Claim_ct', 'Denied', 'Payer'];
-                break;
-        }
+        $hdr = match ($ft) {
+            'f837', 'f276', 'f270' => ['Date', 'FileName', 'Control', 'Claim_ct', 'x12Partner'],
+            'ta1' => ['Date', 'FileName', 'Control', 'Trace', 'Code'],
+            'f997' => ['Date', 'FileName', 'Control', 'Trace', 'RspType', 'RejCt'],
+            'f277' => ['Date', 'FileName', 'Control', 'Accept', 'AccAmt', 'Reject', 'RejAmt'],
+            'f271' => ['Date', 'FileName', 'Control', 'Claim_ct', 'Reject', 'Payer'],
+            'f278' => ['Date', 'FileName', 'Control', 'TrnCount', 'Auth', 'Payer'],
+            'f835' => ['Date', 'FileName', 'Control', 'Trace', 'Claim_ct', 'Denied', 'Payer'],
+            default => [],
+        };
     } elseif ($ct === 'claim') {
-        switch ($ft) {
-            case 'f837':
-                $hdr = ['PtName', 'SvcDate', 'CLM01', 'InsLevel', 'BHT03', 'FileName', 'Fee', 'PtPaid', 'Provider' ];
-                break;
-            case 'f997':
-                $hdr = ['PtName', 'RspDate', 'Trace', 'Status', 'Control', 'FileName', 'RspType', 'err_seg'];
-                break;
-            case 'f276':
-                $hdr = ['PtName', 'SvcDate', 'CLM01', 'ClaimID', 'BHT03', 'FileName', 'Payer', 'Trace'];
-                break;
-            case 'f277':
-                $hdr = ['PtName', 'SvcDate', 'CLM01', 'Status', 'BHT03', 'FileName', 'Payer', 'Trace'];
-                break;
-            case 'f270':
-                $hdr = ['PtName', 'ReqDate', 'Trace', 'InsBnft', 'BHT03', 'FileName', 'Payer'];
-                break;
-            case 'f271':
-                $hdr = ['PtName', 'RspDate', 'Trace', 'Status', 'BHT03', 'FileName', 'Payer'];
-                break;
-            case 'f278':
-                $hdr = ['PtName', 'FileDate', 'Trace', 'Status', 'BHT03', 'FileName', 'Auth', 'Payer'];
-                break;
-            case 'f835':
-                $hdr = ['PtName', 'SvcDate', 'CLM01', 'Status', 'Trace', 'FileName', 'ClaimID', 'Pmt', 'PtResp', 'Payer'];
-                break;
-        }
+        $hdr = match ($ft) {
+            'f837' => ['PtName', 'SvcDate', 'CLM01', 'InsLevel', 'BHT03', 'FileName', 'Fee', 'PtPaid', 'Provider'],
+            'f997' => ['PtName', 'RspDate', 'Trace', 'Status', 'Control', 'FileName', 'RspType', 'err_seg'],
+            'f276' => ['PtName', 'SvcDate', 'CLM01', 'ClaimID', 'BHT03', 'FileName', 'Payer', 'Trace'],
+            'f277' => ['PtName', 'SvcDate', 'CLM01', 'Status', 'BHT03', 'FileName', 'Payer', 'Trace'],
+            'f270' => ['PtName', 'ReqDate', 'Trace', 'InsBnft', 'BHT03', 'FileName', 'Payer'],
+            'f271' => ['PtName', 'RspDate', 'Trace', 'Status', 'BHT03', 'FileName', 'Payer'],
+            'f278' => ['PtName', 'FileDate', 'Trace', 'Status', 'BHT03', 'FileName', 'Auth', 'Payer'],
+            'f835' => ['PtName', 'SvcDate', 'CLM01', 'Status', 'Trace', 'FileName', 'ClaimID', 'Pmt', 'PtResp', 'Payer'],
+            default => [],
+        };
     } else {
         // unexpected error
         csv_edihist_log('edih_csv_table_header() error: failed to match file type [' . $ft . '] or csv type [' . $ct . ']');

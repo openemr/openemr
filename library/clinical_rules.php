@@ -22,6 +22,7 @@ use OpenEMR\BC\ServiceContainer;
 use OpenEMR\ClinicalDecisionRules\AMC\CertificationReportTypes;
 use OpenEMR\ClinicalDecisionRules\ClinicRuleBatchMerger;
 use OpenEMR\Common\Acl\AclMain;
+use OpenEMR\Common\Http\QueryString;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Services\FacilityService;
@@ -117,7 +118,7 @@ function clinical_summary_widget($patient_id, $mode, $dateTarget = '', $organize
 
         if ($action['custom_flag']) {
             // Start link for reminders that use the custom rules input screen
-            $url = "../rules/patient_data.php?category=" . attr_url($action['category']);
+            $url = "../rules/patient_data.php?" . QueryString::buildUntyped(['category' => $action['category']]);
             $url .= "&item=" . attr_url($action['item']);
             echo "<a href='" . $url . "' class='medium_modal' onclick='return top.restoreSession()'>";
         } elseif ($action['clin_rem_link']) {
