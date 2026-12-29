@@ -25,7 +25,7 @@ final class LayoutFieldConstraint
      * A consecutive dot is not an address, and a trailing newline is not the end of it.
      * The server uses Unicode whitespace, matching the browser.
      */
-    private const EMAIL_BODY = '^(?:(?:(?!\s)[A-Za-z0-9\\x{007F}-\\x{FFFF}!#$%&\'*+\\/=?^_`{|}~-])+(?:\\.(?:(?!\s)[A-Za-z0-9\\x{007F}-\\x{FFFF}!#$%&\'*+\\/=?^_`{|}~-])+)*)@(?:[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?\\.)+[A-Za-z]{2,}$';
+    private const EMAIL_BODY = '^(?:(?:(?!\s)[A-Za-z0-9\\x{007F}-\\x{10FFFF}!#$%&\'*+\\/=?^_`{|}~-])+(?:\\.(?:(?!\s)[A-Za-z0-9\\x{007F}-\\x{10FFFF}!#$%&\'*+\\/=?^_`{|}~-])+)*)@(?:[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?\\.)+[A-Za-z]{2,}$';
 
     /**
      * The names rule was stored with a class that includes the characters
@@ -337,7 +337,7 @@ function lbfApplyLayoutConstraints(f) {
 }
 function lbfConstraintBad(v, rule, dateFormat, today) {
     var bad = false;
-    if (rule.email && !/^(?:(?:(?!\s)[A-Za-z0-9\u007F-\uFFFF!#$%&'*+\/=?^_`{|}~-])+(?:\.(?:(?!\s)[A-Za-z0-9\u007F-\uFFFF!#$%&'*+\/=?^_`{|}~-])+)*)@(?:[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?\.)+[A-Za-z]{2,}$/.test(v)) {
+    if (rule.email && !/^(?:(?:(?!\s)[A-Za-z0-9\u007F-\u{10FFFF}!#$%&'*+\/=?^_`{|}~-])+(?:\.(?:(?!\s)[A-Za-z0-9\u007F-\u{10FFFF}!#$%&'*+\/=?^_`{|}~-])+)*)@(?:[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?\.)+[A-Za-z]{2,}$/u.test(v)) {
         bad = true;
     }
     if (rule.url && !lbfUrl(v, rule.url)) {
@@ -365,6 +365,7 @@ function lbfConstraintBad(v, rule, dateFormat, today) {
             v = v.replace(/\s/g, ' ');
         } else {
             body = lbfAsciiSpace(body);
+            body = lbfUnicodeEscapes(body);
         }
         try {
             if (!(new RegExp('^(?:' + body + ')$', flags)).test(v)) {
@@ -413,6 +414,12 @@ function lbfConstraintBad(v, rule, dateFormat, today) {
         } else if (rule.date && typeof rule.date === 'object') {
             var earliest = typeof rule.date.earliest === 'string' ? lbfConstraintDay(rule.date.earliest, true, dateFormat) : '';
             var latest = typeof rule.date.latest === 'string' ? lbfConstraintDay(rule.date.latest, true, dateFormat) : '';
+            if (earliest === '' && typeof rule.date.earliest === 'string') {
+                earliest = lbfConstraintDay(rule.date.earliest, true, 1);
+            }
+            if (latest === '' && typeof rule.date.latest === 'string') {
+                latest = lbfConstraintDay(rule.date.latest, true, 1);
+            }
             if ((earliest !== '' && day < earliest) || (latest !== '' && day > latest)) {
                 bad = true;
             }
@@ -437,9 +444,42 @@ function lbfConstraintBad(v, rule, dateFormat, today) {
     return bad;
 }
 // The server matches \s and \S against ASCII whitespace only.
+// Unicode mode rejects a backslash before a character that is not a syntax character,
+// such as \- or \_. PCRE keeps those as the literal character. Drop that backslash,
+// and inside a class write the character as \xHH so a hyphen does not become a range.
+function lbfUnicodeEscapes(body) {
+    var syntax = '^$\\.*+?()[]{}|/';
+    var out = '';
+    var inClass = false;
+    for (var i = 0; i < body.length; i++) {
+        var ch = body.charAt(i);
+        if (ch === '\\' && i + 1 < body.length) {
+            var next = body.charAt(i + 1);
+            if (!/[A-Za-z0-9]/.test(next) && syntax.indexOf(next) < 0) {
+                i++;
+                if (inClass && next === '-') {
+                    out += '\\x2d';
+                } else {
+                    out += next;
+                }
+                continue;
+            }
+            out += ch + next;
+            i++;
+            continue;
+        }
+        if (ch === '[') {
+            inClass = true;
+        } else if (ch === ']') {
+            inClass = false;
+        }
+        out += ch;
+    }
+    return out;
+}
 function lbfAsciiSpace(body) {
     var space = '\\t\\n\\v\\f\\r ';
-    var other = '\\x00-\\x08\\x0E-\\x1F\\x21-\\uFFFF';
+    var other = '\\x00-\\x08\\x0E-\\x1F\\x21-\\u{10FFFF}';
     var out = '';
     var inClass = false;
     for (var i = 0; i < body.length; i++) {
@@ -473,7 +513,7 @@ function lbfUrl(value, rule) {
     var ipv6 = '\\[(?:[0-9A-Fa-f:.]*[0-9A-Fa-f][0-9A-Fa-f:.]*:[0-9A-Fa-f:.]*'
         + '|[0-9A-Fa-f:.]*:[0-9A-Fa-f:.]*[0-9A-Fa-f][0-9A-Fa-f:.]*)\\]';
     var match = new RegExp(
-        '^https?:\\/\\/(' + ipv6 + '|' + host + ')(?::(\\d{1,5}))?(?:[\\/?#]\\S*)?$',
+        '^[A-Za-z][A-Za-z0-9+.-]*:\\/\\/(' + ipv6 + '|' + host + ')(?::(\\d{1,5}))?(?:[\\/?#]\\S*)?$',
         'i'
     ).exec(value);
     if (!match) {
@@ -749,7 +789,7 @@ JS;
     {
         try {
             $matched = Preg::isMatch(
-                '/(*UCP)\Ahttps?:\/\/(?:'
+                '/(*UCP)\A[A-Za-z][A-Za-z0-9+.-]*:\/\/(?:'
                 . '\[(?:[0-9A-Fa-f:.]*[0-9A-Fa-f][0-9A-Fa-f:.]*:[0-9A-Fa-f:.]*'
                 . '|[0-9A-Fa-f:.]*:[0-9A-Fa-f:.]*[0-9A-Fa-f][0-9A-Fa-f:.]*)\]'
                 . '|(?:[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?\.)*'
