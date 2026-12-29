@@ -15,7 +15,9 @@ declare(strict_types=1);
 namespace OpenEMR\Tests\Isolated\Billing;
 
 use League\Flysystem\Filesystem;
+use League\Flysystem\FilesystemOperator;
 use League\Flysystem\InMemory\InMemoryFilesystemAdapter;
+use League\Flysystem\UnableToReadFile;
 use OpenEMR\Billing\BillingProcessor\ClaimFileLocator;
 use OpenEMR\Services\Storage\Location;
 use OpenEMR\Services\Storage\ManagerInterface;
@@ -71,5 +73,45 @@ final class ClaimFileLocatorTest extends TestCase
 
         $locator = new ClaimFileLocator($storageManager);
         $this->assertNull($locator->read('other-secret.txt', 'tmp'));
+    }
+
+    public function testReadFallsBackToLocalEdiWhenSharedStorageReadFails(): void
+    {
+        $siteDir = sys_get_temp_dir() . '/openemr-locator-' . bin2hex(random_bytes(6));
+        $ediDir = $siteDir . DIRECTORY_SEPARATOR . 'documents' . DIRECTORY_SEPARATOR . 'edi';
+        mkdir($ediDir, 0770, true);
+        $filename = '2026-12-29-120000-batch-fallback.txt';
+        file_put_contents($ediDir . DIRECTORY_SEPARATOR . $filename, 'LEGACY-LOCAL');
+
+        $filesystem = $this->createMock(FilesystemOperator::class);
+        $filesystem->method('fileExists')->with('edi/' . $filename)->willReturn(true);
+        $filesystem->method('read')->with('edi/' . $filename)->willThrowException(UnableToReadFile::fromLocation('edi/' . $filename));
+
+        $storageManager = $this->createMock(ManagerInterface::class);
+        $storageManager->method('getStorage')
+            ->with(Location::Documents)
+            ->willReturn($filesystem);
+
+        $previousSiteDir = $GLOBALS['OE_SITE_DIR'] ?? null;
+        $GLOBALS['OE_SITE_DIR'] = $siteDir;
+        try {
+            $locator = new ClaimFileLocator($storageManager);
+            $result = $locator->read($filename);
+
+            $this->assertSame([
+                'contents' => 'LEGACY-LOCAL',
+                'contentType' => 'text/plain',
+            ], $result);
+        } finally {
+            if ($previousSiteDir === null) {
+                unset($GLOBALS['OE_SITE_DIR']);
+            } else {
+                $GLOBALS['OE_SITE_DIR'] = $previousSiteDir;
+            }
+            @unlink($ediDir . DIRECTORY_SEPARATOR . $filename);
+            @rmdir($ediDir);
+            @rmdir($siteDir . DIRECTORY_SEPARATOR . 'documents');
+            @rmdir($siteDir);
+        }
     }
 }

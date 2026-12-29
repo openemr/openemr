@@ -147,7 +147,7 @@ class GeneratorHCFA extends AbstractGenerator implements GeneratorInterface, Gen
      */
     public function completeToFile(array $context)
     {
-        $success = $this->batch->write_batch_file();
+        $success = $this->batch->write_batch_file(false);
         if ($success) {
             $this->printToScreen(xl('HCFA Generated Successfully'));
         } else {

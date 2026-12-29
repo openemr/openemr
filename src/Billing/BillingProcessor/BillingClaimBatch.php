@@ -23,6 +23,7 @@ namespace OpenEMR\Billing\BillingProcessor;
 use League\Flysystem\FilesystemException;
 use League\Flysystem\FilesystemOperator;
 use OpenEMR\BC\ServiceContainer;
+use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Services\Storage\Location;
 use OpenEMR\Services\Storage\ManagerInterface;
@@ -49,6 +50,8 @@ class BillingClaimBatch
 
     private ?ManagerInterface $storageManager;
     private ?string $exportError = null;
+    /** @var (\Closure(array<mixed>, string, string): void)|null */
+    private ?\Closure $claimProcessFileUpdater = null;
 
     /**
      * Array of claims contained in this batch
@@ -122,6 +125,14 @@ class BillingClaimBatch
         return $this->exportError;
     }
 
+    /**
+     * @param (\Closure(array<mixed>, string, string): void)|null $updater
+     */
+    public function setClaimProcessFileUpdater(?\Closure $updater): void
+    {
+        $this->claimProcessFileUpdater = $updater;
+    }
+
     public function getBatFiledir(): string
     {
         return $this->bat_filedir;
@@ -163,15 +174,16 @@ class BillingClaimBatch
      *
      * Never overwrites or merges an existing batch file.
      */
-    public function write_batch_file(): bool
+    public function write_batch_file(bool $queueSftp = true): bool
     {
         $this->exportError = null;
         $filesystem = $this->getStorageManager()->getStorage(Location::Documents);
-        $this->bat_filename = $this->ensureUniqueFilename($filesystem, $this->bat_filename);
-        $storagePath = self::EDI_PREFIX . $this->bat_filename;
+        $originalFilename = $this->bat_filename;
         $content = $this->getBatContent();
 
         try {
+            $this->bat_filename = $this->ensureUniqueFilename($filesystem, $originalFilename);
+            $storagePath = self::EDI_PREFIX . $this->bat_filename;
             $filesystem->write($storagePath, $content);
         } catch (FilesystemException $e) {
             ServiceContainer::getLogger()->error(
@@ -181,15 +193,20 @@ class BillingClaimBatch
             return false;
         }
 
+        if ($this->bat_filename !== $originalFilename && $this->claims !== []) {
+            $this->syncClaimProcessFilenames($originalFilename, $this->bat_filename);
+        }
+
         // Optional local directory export copy (e.g. X12 Partner's SFTP Local Directory).
+        // Skip if bat_filedir points to the site's documents/edi directory where Location::Documents already wrote it.
         // Failure here does not invalidate the stored batch or block SFTP sending.
-        if (is_string($this->bat_filedir) && $this->bat_filedir !== '') {
+        if (is_string($this->bat_filedir) && $this->bat_filedir !== '' && !$this->isSiteEdiDirectoryWithFile($this->bat_filedir, $this->bat_filename)) {
             $this->writeExportCopy($this->bat_filedir, $this->bat_filename, $content);
         }
 
         // If we are automatically uploading claims to X12 partners, do that here right after we
-        // write the 'official' batch file
-        if (OEGlobalsBag::getInstance()->getBoolean('auto_sftp_claims_to_x12_partner')) {
+        // write the 'official' batch file. Paper claims (e.g. HCFA text/PDF) are never queued for SFTP.
+        if ($queueSftp && $this->ext !== '.pdf' && OEGlobalsBag::getInstance()->getBoolean('auto_sftp_claims_to_x12_partner')) {
             $unique_x12_partners = $this->extractUniqueX12PartnersFromClaims($this->claims);
             // Queue the batchfile to send to all x-12 partners
             foreach ($unique_x12_partners as $x12_partner_id) {
@@ -212,8 +229,8 @@ class BillingClaimBatch
     public function writeTempPreview(string $content): bool
     {
         $filesystem = $this->getStorageManager()->getStorage(Location::Documents);
-        $this->bat_filename = $this->ensureUniqueFilenameInPrefix($filesystem, self::EDI_TMP_PREFIX, $this->bat_filename);
         try {
+            $this->bat_filename = $this->ensureUniqueFilenameInPrefix($filesystem, self::EDI_TMP_PREFIX, $this->bat_filename);
             $filesystem->write(self::EDI_TMP_PREFIX . $this->bat_filename, $content);
             return true;
         } catch (FilesystemException $e) {
@@ -223,6 +240,40 @@ class BillingClaimBatch
             );
             return false;
         }
+    }
+
+    private function syncClaimProcessFilenames(string $oldFilename, string $newFilename): void
+    {
+        if ($this->claimProcessFileUpdater !== null) {
+            ($this->claimProcessFileUpdater)($this->claims, $oldFilename, $newFilename);
+            return;
+        }
+
+        foreach ($this->claims as $claim) {
+            if ($claim instanceof BillingClaim) {
+                QueryUtils::sqlStatementThrowException(
+                    'UPDATE `billing` SET `process_file` = ? WHERE `pid` = ? AND `encounter` = ? AND `process_file` = ?',
+                    [$newFilename, $claim->getPid(), $claim->getEncounter(), $oldFilename]
+                );
+            }
+        }
+    }
+
+    private function isSiteEdiDirectoryWithFile(string $directory, string $filename): bool
+    {
+        $siteDir = OEGlobalsBag::getInstance()->getString('OE_SITE_DIR');
+        if ($siteDir === '') {
+            return false;
+        }
+        $siteEdiDir = rtrim($siteDir, '/' . DIRECTORY_SEPARATOR) . DIRECTORY_SEPARATOR . 'documents' . DIRECTORY_SEPARATOR . 'edi';
+        $normalizedDir = rtrim($directory, '/' . DIRECTORY_SEPARATOR);
+        $realDir = realpath($normalizedDir);
+        $realSiteEdi = realpath($siteEdiDir);
+        $matches = $realDir !== false && $realSiteEdi !== false
+            ? $realDir === $realSiteEdi
+            : $normalizedDir === $siteEdiDir;
+
+        return $matches && is_file(self::directoryPrefix($directory) . $filename);
     }
 
     private function ensureUniqueFilename(FilesystemOperator $filesystem, string $filename): string
@@ -260,9 +311,11 @@ class BillingClaimBatch
             return;
         }
 
+        $failed = false;
         try {
             $written = fwrite($fh, $content);
             if ($written === false || $written < strlen($content)) {
+                $failed = true;
                 $this->exportError = "Could not write export copy to local directory: `$exportPath`";
                 ServiceContainer::getLogger()->warning(
                     'Incomplete write for optional claim batch export copy',
@@ -271,6 +324,9 @@ class BillingClaimBatch
             }
         } finally {
             fclose($fh);
+            if ($failed) {
+                @unlink($exportPath);
+            }
         }
     }
 

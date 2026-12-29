@@ -200,7 +200,7 @@ class GeneratorHcfaPdf extends AbstractGenerator implements
     {
         $pdfOutput = $this->pdf->ezOutput();
         $this->batch->setBatContent(is_string($pdfOutput) ? $pdfOutput : '');
-        $success = $this->batch->write_batch_file();
+        $success = $this->batch->write_batch_file(false);
         if ($success) {
             $this->printToScreen(xl('HCFA PDF Generated Successfully'));
         } else {

@@ -42,6 +42,7 @@ class ClaimFileLocator
         $filesystem = ($this->storageManager ?? ServiceContainer::getStorageManager())->getStorage(Location::Documents);
         $storagePath = null;
         $localPath = null;
+        $contents = null;
         $isTemporary = false;
 
         if ($location === 'tmp') {
@@ -51,14 +52,16 @@ class ClaimFileLocator
                 $tmpStoragePath = 'edi/tmp/' . $filename;
                 try {
                     if ($filesystem->fileExists($tmpStoragePath)) {
+                        $contents = $filesystem->read($tmpStoragePath);
                         $storagePath = $tmpStoragePath;
                         $isTemporary = true;
                     }
                 } catch (FilesystemException) {
-                    // Fall through to local tmp fallback
+                    $contents = null;
+                    $storagePath = null;
                 }
 
-                if ($storagePath === null) {
+                if ($contents === null) {
                     $tmpDir = rtrim(OEGlobalsBag::getInstance()->getString('temporary_files_dir'), DIRECTORY_SEPARATOR) . DIRECTORY_SEPARATOR;
                     if (is_file($tmpDir . $filename)) {
                         $localPath = $tmpDir . $filename;
@@ -71,13 +74,15 @@ class ClaimFileLocator
             $ediStoragePath = 'edi/' . $filename;
             try {
                 if ($filesystem->fileExists($ediStoragePath)) {
+                    $contents = $filesystem->read($ediStoragePath);
                     $storagePath = $ediStoragePath;
                 }
             } catch (FilesystemException) {
-                // Fall through to local filesystem fallbacks
+                $contents = null;
+                $storagePath = null;
             }
 
-            if ($storagePath === null && $partnerId !== null && $partnerId !== '') {
+            if ($contents === null && $partnerId !== null && $partnerId !== '') {
                 $row = QueryUtils::querySingleRow(
                     'SELECT `id`, `x12_sftp_local_dir` FROM `x12_partners` WHERE `id` = ? LIMIT 1',
                     [$partnerId]
@@ -91,7 +96,7 @@ class ClaimFileLocator
                 }
             }
 
-            if ($storagePath === null && $localPath === null) {
+            if ($contents === null && $localPath === null) {
                 $ediLocalPath = OEGlobalsBag::getInstance()->getString('OE_SITE_DIR') . '/documents/edi/' . $filename;
                 if (is_file($ediLocalPath)) {
                     $localPath = $ediLocalPath;
@@ -99,14 +104,7 @@ class ClaimFileLocator
             }
         }
 
-        $contents = null;
-        if ($storagePath !== null) {
-            try {
-                $contents = $filesystem->read($storagePath);
-            } catch (FilesystemException) {
-                $contents = null;
-            }
-        } elseif ($localPath !== null) {
+        if ($contents === null && $localPath !== null) {
             $read = file_get_contents($localPath);
             $contents = $read === false ? null : $read;
         }

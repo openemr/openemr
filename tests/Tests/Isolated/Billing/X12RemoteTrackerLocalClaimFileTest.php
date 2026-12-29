@@ -16,7 +16,9 @@ declare(strict_types=1);
 namespace OpenEMR\Tests\Isolated\Billing;
 
 use League\Flysystem\Filesystem as Flysystem;
+use League\Flysystem\FilesystemOperator;
 use League\Flysystem\InMemory\InMemoryFilesystemAdapter;
+use League\Flysystem\UnableToReadFile;
 use OpenEMR\Billing\BillingProcessor\X12RemoteTracker;
 use OpenEMR\Services\Storage\Location;
 use OpenEMR\Services\Storage\ManagerInterface;
@@ -125,5 +127,24 @@ final class X12RemoteTrackerLocalClaimFileTest extends TestCase
         ], $storageManager);
 
         $this->assertNull($contents);
+    }
+
+    public function testReadClaimFileContentsFallsBackToPartnerDirectoryWhenSharedStorageReadFails(): void
+    {
+        $filesystem = $this->createMock(FilesystemOperator::class);
+        $filesystem->method('fileExists')->with('edi/' . self::FILENAME)->willReturn(true);
+        $filesystem->method('read')->with('edi/' . self::FILENAME)->willThrowException(UnableToReadFile::fromLocation('edi/' . self::FILENAME));
+
+        $storageManager = $this->createMock(ManagerInterface::class);
+        $storageManager->method('getStorage')
+            ->with(Location::Documents)
+            ->willReturn($filesystem);
+
+        $contents = X12RemoteTracker::readClaimFileContents([
+            'x12_sftp_local_dir' => $this->root . '/partner',
+            'x12_filename' => self::FILENAME,
+        ], $storageManager);
+
+        $this->assertSame('ISA', $contents);
     }
 }
