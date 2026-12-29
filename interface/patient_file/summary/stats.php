@@ -22,6 +22,7 @@ use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Lists\IssueTypeRegistry;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Services\Globals\UserSettingsService;
+use OpenEMR\Services\PatientIssuesService;
 
 CsrfUtils::checkCsrfInput(INPUT_POST, dieOnFail: true);
 
@@ -221,7 +222,7 @@ foreach ($ISSUE_TYPES as $key => $arr) {
         $viewArgs['btnLink'] = str_replace("__page__", $btnLinkPage, $btnLinkBase);
 
         if (count($listData) == 0) {
-            $viewArgs['listTouched'] = (bool) getListTouch($pid, $key);
+            $viewArgs['listTouched'] = (is_int($pid) || is_string($pid)) && PatientIssuesService::getListTouch($pid, $key) !== null;
         }
 
         if ($id === "medication_ps_expand") {

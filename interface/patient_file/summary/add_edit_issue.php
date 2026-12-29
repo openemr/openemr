@@ -310,7 +310,9 @@ if (!empty($_POST['form_save'])) {
     }
 
     // For record/reporting purposes, place entry in lists_touch table.
-    setListTouch($thispid, $text_type);
+    if (is_int($thispid) || is_string($thispid)) {
+        PatientIssuesService::setListTouch($thispid, $text_type);
+    }
 
     if ($text_type == 'ippf_gcac') {
         issue_ippf_gcac_save($issue);
