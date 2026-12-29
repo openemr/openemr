@@ -18,6 +18,9 @@ declare(strict_types=1);
 
 namespace OpenEMR\Tests\Services;
 
+use Composer\Pcre\PcreException;
+use OpenEMR\BC\Deprecation;
+use OpenEMR\BC\DeprecationMode;
 use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Services\LanguageService;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -110,12 +113,14 @@ class LanguageServiceTest extends TestCase
 
     /**
      * check_pattern() through the legacy delegator.
+     *
+     * @deprecated since 8.7.0; delete this test with the .inc.php functions.
      */
     #[Test]
     #[DataProvider('patternProvider')]
     public function testLegacyCheckPattern(string $data, string $pattern, bool $expected): void
     {
-        $this->assertSame($expected, check_pattern($data, $pattern));
+        $this->assertSame($expected, $this->legacyCheckPattern($data, $pattern));
     }
 
     /**
@@ -129,8 +134,83 @@ class LanguageServiceTest extends TestCase
     }
 
     /**
+     * A pattern that can't run throws, instead of counting as "no match".
+     */
+    #[Test]
+    public function testServiceCheckPatternThrowsWhenThePatternCannotRun(): void
+    {
+        $jit = ini_set('pcre.jit', '0');
+        $limit = ini_set('pcre.backtrack_limit', '1');
+        try {
+            LanguageService::checkPattern('aaaaaaaaaa!', '^(a+)+$');
+            $this->fail('a pattern over the backtrack limit was reported as run');
+        } catch (PcreException $e) {
+            $this->assertStringContainsString('Backtrack limit exhausted', $e->getMessage());
+        } finally {
+            ini_set('pcre.jit', (string) $jit);
+            ini_set('pcre.backtrack_limit', (string) $limit);
+        }
+    }
+
+    /**
+     * The .inc.php check_pattern(), with its deprecation notice checked.
+     *
+     * @deprecated since 8.7.0; delete this method with check_pattern().
+     */
+    private function legacyCheckPattern(string $data, string $pattern): bool
+    {
+        $matches = false;
+        $this->assertNotice(
+            'check_pattern() is deprecated; use ' . LanguageService::class . '::checkPattern().',
+            static function () use ($data, $pattern, &$matches): void {
+                $matches = check_pattern($data, $pattern);
+            }
+        );
+        return $matches;
+    }
+
+    /**
+     * The .inc.php insert_language_log(), with its deprecation notice checked.
+     *
+     * @deprecated since 8.7.0; delete this method with insert_language_log().
+     */
+    private function legacyInsertLanguageLog(string $langDesc, string $langCode, string $consName, mixed $def): void
+    {
+        $this->assertNotice(
+            'insert_language_log() is deprecated; use ' . LanguageService::class . '::insertLanguageLog().',
+            static function () use ($langDesc, $langCode, $consName, $def): void {
+                insert_language_log($langDesc, $langCode, $consName, $def);
+            }
+        );
+    }
+
+    /**
+     * Runs $call with deprecation notices collected instead of thrown, and checks that it raised
+     * only $notice.
+     */
+    private function assertNotice(string $notice, \Closure $call): void
+    {
+        $notices = [];
+        $mode = Deprecation::$mode;
+        Deprecation::$mode = DeprecationMode::Warning;
+        set_error_handler(static function (int $errno, string $errstr) use (&$notices): bool {
+            $notices[] = $errstr;
+            return true;
+        }, E_USER_DEPRECATED);
+        try {
+            $call();
+        } finally {
+            restore_error_handler();
+            Deprecation::$mode = $mode;
+        }
+        $this->assertSame(['Deprecated: ' . $notice], $notices);
+    }
+
+    /**
      * A non-string argument stops at the delegator: nothing is written. (Before the move, an array
      * definition reached the query binding and failed there.)
+     *
+     * @deprecated since 8.7.0; delete this test with the .inc.php functions.
      */
     #[Test]
     public function testDelegatorIgnoresNonStringArguments(): void
@@ -138,7 +218,7 @@ class LanguageServiceTest extends TestCase
         $desc = self::TAG . 'full-array';
         $cons = self::TAG . 'const-full-array';
 
-        insert_language_log($desc, 'xx', $cons, ['not', 'a', 'string']);
+        $this->legacyInsertLanguageLog($desc, 'xx', $cons, ['not', 'a', 'string']);
 
         $this->assertCount(0, $this->fetchRows($desc, $cons));
     }
@@ -148,14 +228,16 @@ class LanguageServiceTest extends TestCase
      * '', but the freshly-inserted row's constant_name is NULL (nullable column, defaults to NULL), so
      * the guard never matches and a repeat call always inserts a second row. Preserved as-is —
      * not a behavior to fix while moving the code.
+     *
+     * @deprecated since 8.7.0; delete this test with the .inc.php functions.
      */
     #[Test]
     public function testLegacyNewLanguageRepeatInsertsDuplicateRow(): void
     {
         $desc = self::TAG . 'lang-a';
 
-        insert_language_log($desc, 'xx', '', '');
-        insert_language_log($desc, 'xx', '', '');
+        $this->legacyInsertLanguageLog($desc, 'xx', '', '');
+        $this->legacyInsertLanguageLog($desc, 'xx', '', '');
 
         $rows = $this->fetchRowsByDescription($desc);
         $this->assertCount(2, $rows);
@@ -181,14 +263,16 @@ class LanguageServiceTest extends TestCase
     /**
      * NEW CONSTANT branch (lang_description === ''): a new constant_name is inserted, and
      * repeating the same call does not create a duplicate row.
+     *
+     * @deprecated since 8.7.0; delete this test with the .inc.php functions.
      */
     #[Test]
     public function testLegacyNewConstantInsertedOnceNotDuplicated(): void
     {
         $cons = self::TAG . 'const-a';
 
-        insert_language_log('', '', $cons, '');
-        insert_language_log('', '', $cons, '');
+        $this->legacyInsertLanguageLog('', '', $cons, '');
+        $this->legacyInsertLanguageLog('', '', $cons, '');
 
         $rows = $this->fetchRows('', $cons);
         $this->assertCount(1, $rows);
@@ -229,6 +313,8 @@ class LanguageServiceTest extends TestCase
     /**
      * FULL ENTRY branch: an identical repeat call (same description, constant and definition)
      * makes no change.
+     *
+     * @deprecated since 8.7.0; delete this test with the .inc.php functions.
      */
     #[Test]
     public function testLegacyFullEntryIdenticalRepeatMakesNoChange(): void
@@ -236,8 +322,8 @@ class LanguageServiceTest extends TestCase
         $desc = self::TAG . 'full-a';
         $cons = self::TAG . 'const-full-a';
 
-        insert_language_log($desc, 'xx', $cons, 'definition one');
-        insert_language_log($desc, 'xx', $cons, 'definition one');
+        $this->legacyInsertLanguageLog($desc, 'xx', $cons, 'definition one');
+        $this->legacyInsertLanguageLog($desc, 'xx', $cons, 'definition one');
 
         $rows = $this->fetchRows($desc, $cons);
         $this->assertCount(1, $rows);
@@ -264,6 +350,8 @@ class LanguageServiceTest extends TestCase
     /**
      * FULL ENTRY branch: same description and constant, different definition, updates the
      * existing row's definition rather than inserting a second row.
+     *
+     * @deprecated since 8.7.0; delete this test with the .inc.php functions.
      */
     #[Test]
     public function testLegacyFullEntrySameKeyDifferentDefinitionUpdates(): void
@@ -271,8 +359,8 @@ class LanguageServiceTest extends TestCase
         $desc = self::TAG . 'full-c';
         $cons = self::TAG . 'const-full-c';
 
-        insert_language_log($desc, 'xx', $cons, 'definition one');
-        insert_language_log($desc, 'xx', $cons, 'definition two');
+        $this->legacyInsertLanguageLog($desc, 'xx', $cons, 'definition one');
+        $this->legacyInsertLanguageLog($desc, 'xx', $cons, 'definition two');
 
         $rows = $this->fetchRows($desc, $cons);
         $this->assertCount(1, $rows);
@@ -299,6 +387,8 @@ class LanguageServiceTest extends TestCase
     /**
      * FULL ENTRY branch: a different description/constant/definition combination is a distinct
      * entry, inserted as its own row.
+     *
+     * @deprecated since 8.7.0; delete this test with the .inc.php functions.
      */
     #[Test]
     public function testLegacyFullEntryDifferentKeyInsertsSeparateRow(): void
@@ -307,8 +397,8 @@ class LanguageServiceTest extends TestCase
         $descB = self::TAG . 'full-e-b';
         $cons = self::TAG . 'const-full-e';
 
-        insert_language_log($descA, 'xx', $cons, 'definition one');
-        insert_language_log($descB, 'xx', $cons, 'definition two');
+        $this->legacyInsertLanguageLog($descA, 'xx', $cons, 'definition one');
+        $this->legacyInsertLanguageLog($descB, 'xx', $cons, 'definition two');
 
         $this->assertCount(1, $this->fetchRows($descA, $cons));
         $this->assertCount(1, $this->fetchRows($descB, $cons));
@@ -334,6 +424,8 @@ class LanguageServiceTest extends TestCase
     /**
      * The COLLATE utf8mb4_bin comparisons are case-sensitive: a description differing only in
      * case is a distinct entry, not a repeat of the existing one.
+     *
+     * @deprecated since 8.7.0; delete this test with the .inc.php functions.
      */
     #[Test]
     public function testLegacyCaseSensitivityTreatsCaseDifferenceAsDistinct(): void
@@ -342,8 +434,8 @@ class LanguageServiceTest extends TestCase
         $descUpper = self::TAG . 'CASE-A';
         $cons = self::TAG . 'const-case-a';
 
-        insert_language_log($descLower, 'xx', $cons, 'definition');
-        insert_language_log($descUpper, 'xx', $cons, 'definition');
+        $this->legacyInsertLanguageLog($descLower, 'xx', $cons, 'definition');
+        $this->legacyInsertLanguageLog($descUpper, 'xx', $cons, 'definition');
 
         $this->assertCount(1, $this->fetchRows($descLower, $cons));
         $this->assertCount(1, $this->fetchRows($descUpper, $cons));
