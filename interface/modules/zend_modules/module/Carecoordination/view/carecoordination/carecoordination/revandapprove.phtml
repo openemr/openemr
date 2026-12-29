@@ -795,6 +795,7 @@ $insert = $this->listenerObject->z_xlt('Insert');
             <input type="hidden" name="lists1-root[]" value="<?php echo $this->escapeHtml($val['root']); ?>">
             <input type="hidden" name="lists1-observation_text[]" value="<?php echo $this->escapeHtml($val['observation_text']); ?>">
             <input type="hidden" name="lists1-observation[]" value="<?php echo $this->escapeHtml($val['observation']); ?>">
+            <input type="hidden" name="lists1-subtype[]" value="<?php echo $this->escapeHtml($val['subtype'] ?? ''); ?>">
             </tr>
             <?php
         }
