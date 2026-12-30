@@ -611,7 +611,7 @@ JS;
      */
     private static function asciiSpace(string $body): string
     {
-        $space = '\\t\\n\\v\\f\\r ';
+        $space = '\\t\\n\\x0B\\f\\r ';
         $other = '\\x00-\\x08\\x0E-\\x1F\\x21-\\x{10FFFF}';
         $out = '';
         $inClass = false;
