@@ -11,6 +11,7 @@ use OpenEMR\ClinicalDecisionRules\Interface\RuleLibrary\ReminderIntervalType;
 use OpenEMR\ClinicalDecisionRules\Interface\RuleLibrary\RuleAction;
 use OpenEMR\ClinicalDecisionRules\Interface\RuleLibrary\RuleCriteriaType;
 use OpenEMR\ClinicalDecisionRules\Interface\RuleLibrary\TimeUnit;
+use OpenEMR\Common\Http\QueryString;
 
 /**
  * interface/super/rules/controllers/edit/controller.php
@@ -88,7 +89,7 @@ class ControllerEdit extends BaseController
         // its a new rule submit
         $ruleId = $this->getRuleManager()->updateSummaryForRule($rule);
         // redirect to the intervals page
-        $this->redirect("index.php?action=edit!intervals&id=" . urlencode((string) $ruleId));
+        $this->redirect('index.php?' . QueryString::buildUntyped(['action' => 'edit!intervals', 'id' => $ruleId]));
     }
 
     /**
@@ -147,7 +148,7 @@ class ControllerEdit extends BaseController
             $this->getRuleManager()->updateIntervals($rule, $intervals);
         }
 
-        $this->redirect("index.php?action=detail!view&id=" . urlencode($ruleId));
+        $this->redirect('index.php?' . QueryString::buildUntyped(['action' => 'detail!view', 'id' => $ruleId]));
     }
 
     /**
@@ -190,7 +191,7 @@ class ControllerEdit extends BaseController
         $rule = $this->getRuleManager()->getRule($ruleId);
         $guid = Common::get('guid');
         $this->getRuleManager()->deleteRuleFilter($rule, $guid);
-        $this->redirect("index.php?action=detail!view&id=" . urlencode($ruleId));
+        $this->redirect('index.php?' . QueryString::build(['action' => 'detail!view', 'id' => $ruleId]));
     }
 
     /**
@@ -233,7 +234,7 @@ class ControllerEdit extends BaseController
         $rule = $this->getRuleManager()->getRule($ruleId);
         $guid = Common::get('guid');
         $this->getRuleManager()->deleteRuleTarget($rule, $guid);
-        $this->redirect("index.php?action=detail!view&id=" . urlencode($ruleId));
+        $this->redirect('index.php?' . QueryString::build(['action' => 'detail!view', 'id' => $ruleId]));
     }
 
     /**
@@ -354,7 +355,7 @@ class ControllerEdit extends BaseController
             }
         }
 
-        $this->redirect("index.php?action=detail!view&id=" . urlencode($ruleId));
+        $this->redirect('index.php?' . QueryString::buildUntyped(['action' => 'detail!view', 'id' => $ruleId]));
     }
 
     /**
@@ -393,7 +394,7 @@ class ControllerEdit extends BaseController
         $rule = $this->getRuleManager()->getRule($ruleId);
         $guid = Common::get('guid');
         $action = $this->getRuleManager()->deleteRuleAction($rule, $guid);
-        $this->redirect("index.php?action=detail!view&id=" . urlencode($ruleId));
+        $this->redirect('index.php?' . QueryString::build(['action' => 'detail!view', 'id' => $ruleId]));
     }
 
     /**
@@ -462,7 +463,7 @@ class ControllerEdit extends BaseController
         $action->targetCriteria = $fld_target_criteria ?? null;
 
         $this->getRuleManager()->updateRuleAction($action);
-        $this->redirect("index.php?action=detail!view&id=" . urlencode($ruleId));
+        $this->redirect('index.php?' . QueryString::buildUntyped(['action' => 'detail!view', 'id' => $ruleId]));
     }
 
     /**

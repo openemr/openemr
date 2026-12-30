@@ -266,7 +266,7 @@ function treeMenuInvokeEventHandler(handler, eventName)
       var linkEnd = nodes[i].link ? '</a>' +
         '&nbsp;&nbsp;<a href="' + editLink + '" style="text-decoration:none;">' +
         '<span style="font-size:70%; font-family: sans-serif;">(' + editLabel + ')</span></a>' +
-        '&nbsp;&nbsp;<a href="' + delLink  + 'process=1" style="text-decoration:none;">' +
+        '&nbsp;&nbsp;<a href="' + delLink  + '&process=1" style="text-decoration:none;">' +
         '<span style="color:red; font-size:70%; font-family: sans-serif;">(' + deleteLabel + ')</span></a>'
         : '';
 

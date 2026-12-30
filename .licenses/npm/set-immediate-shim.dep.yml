@@ -1,0 +1,11 @@
+---
+name: set-immediate-shim
+version: 1.0.1
+type: npm
+summary: Simple setImmediate shim
+homepage:
+license: mit
+licenses:
+- sources: readme.md
+  text: MIT © [Sindre Sorhus](http://sindresorhus.com)
+notices: []

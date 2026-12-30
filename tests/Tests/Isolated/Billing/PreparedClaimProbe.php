@@ -24,11 +24,6 @@ interface PreparedClaimProbe
     public function prepared(?string $action): array;
 
     /**
-     * @param array<BillingClaim> $claims
-     */
-    public function runProcess(\OpenEMR\Billing\BillingProcessor\ProcessingTaskInterface $task, array $claims): void;
-
-    /**
      * @return list<string>
      */
     public function screen(): array;

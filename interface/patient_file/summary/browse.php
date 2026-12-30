@@ -20,6 +20,7 @@ require_once($srcdir . "/options.inc.php");
 
 use OpenEMR\BC\Utilities;
 use OpenEMR\Common\Csrf\CsrfUtils;
+use OpenEMR\Common\Http\CurrentRequest;
 use OpenEMR\Common\Http\QueryString;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Common\Uuid\UuidRegistry;
@@ -68,7 +69,7 @@ $tback = '';
 
 <a href="javascript:window.close();"><span class="title"><?php echo xlt('Browse for Record'); ?></span><span class="back"><?php echo text($tback);?></span></a>
 
-<form border='0' method='post' name="find_patient" action="browse.php?browsenum=<?php echo attr_url($browsenum); ?>">
+<form border='0' method='post' name="find_patient" action="<?php echo attr('browse.php?' . QueryString::buildUntyped(['browsenum' => $browsenum])); ?>">
 <input type="hidden" name="csrf_token_form" value="<?php echo CsrfUtils::collectCsrfToken(session: $session); ?>" />
 <div class="form-row">
 <div class="col-auto">
@@ -156,7 +157,7 @@ function auto_populate_employer_address(){
 //-->
 </script>
 
-<form method="post" name="insurance_form" action="browse.php?browsenum=<?php echo attr_url($browsenum); ?>&set_pid=<?php echo attr_url($_GET['set_pid']); ?>">
+<form method="post" name="insurance_form" action="<?php echo attr('browse.php?' . QueryString::buildUntyped(['browsenum' => $browsenum, 'set_pid' => CurrentRequest::get()->query->getString('set_pid')])); ?>">
 <input type="hidden" name="csrf_token_form" value="<?php echo CsrfUtils::collectCsrfToken(session: $session); ?>" />
 <input type="hidden" name="browsenum" value="<?php echo attr($browsenum); ?>">
 <span class='bold'> <?php echo xlt('Insurance Provider'); ?>:</span>

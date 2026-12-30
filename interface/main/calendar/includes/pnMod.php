@@ -28,6 +28,8 @@
 // Purpose of file: Module variable handling
 // ----------------------------------------------------------------------
 
+use OpenEMR\Common\Http\QueryString;
+
 /*
  * pnModGetVar - get a module variable
  * Takes two parameters:
@@ -452,8 +454,7 @@ function pnModFunc($modname, $type, $func, $args = [])
  * @param mixed $type - type of function
  * @param mixed $func - module function
  * @param mixed $args - array of arguments to put on the URL
- * @returns string
- * @return absolute URL for call
+ * @return string|false absolute URL for call, or false when the arguments are unusable
  */
 function pnModURL($modname, $type = 'user', $func = 'main', $args = [], $path = '')
 {
@@ -471,34 +472,35 @@ function pnModURL($modname, $type = 'user', $func = 'main', $args = [], $path = 
     }
 
     // The arguments
-    $urlargs[] = "module=$modname";
+    $params = ['module' => $modname];
     if ((!empty($type)) && ($type != 'user')) {
-        $urlargs[] = "type=$type";
+        $params['type'] = $type;
     }
 
     if ((!empty($func)) && ($func != 'main')) {
-        $urlargs[] = "func=$func";
+        $params['func'] = $func;
     }
-
-    $urlargs = implode('&', $urlargs);
-    $url = "index.php?$urlargs";
-
 
     // <rabbitt> added array check on args
     // April 11, 2003
     if (!is_array($args)) {
         return false;
-    } else {
-        foreach ($args as $k => $v) {
-            if (is_array($v)) {
-                foreach ($v as $l => $w) {
-                    $url .= "&" . attr($k) . "[" . attr($l) . "]=" . attr($w);
-                }
-            } else {
-                $url .= "&" . attr($k) . "=" . attr($v);
+    }
+
+    foreach ($args as $k => $v) {
+        if (!is_string($k)) {
+            return false;
+        }
+        if (is_array($v)) {
+            foreach ($v as $l => $w) {
+                $params[$k . '[' . $l . ']'] = $w;
             }
+        } else {
+            $params[$k] = $v;
         }
     }
+
+    $url = 'index.php?' . QueryString::buildUntyped($params);
 
     //remove characters not belonging in a path, prevent possible injection
     //this may break windows path accesses?

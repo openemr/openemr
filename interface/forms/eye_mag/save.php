@@ -40,6 +40,7 @@ use OpenEMR\Billing\HcpcsDrugDefaults;
 use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Database\QueryUtils;
+use OpenEMR\Common\Http\QueryString;
 use OpenEMR\Common\Logging\EventAuditLogger;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\OEGlobalsBag;
@@ -531,7 +532,7 @@ if (($_REQUEST["mode"]  ?? '') == "new") {
             if ($FAX_PCP['ID']) { // it is here already, make them print and manually fax it.  Show icon
                 $DOCS['pcp']['fax_info'] = "&nbsp;&nbsp;
                                             <span id='status_Fax_pcp'>
-                                                <a href='" . $webRoot . "/controller.php?document&view&patient_id=" . $pid . "&doc_id=" . $FAX_PCP['DOC_ID'] . "'
+                                                <a href='" . attr($webRoot . '/controller.php?document&view&' . QueryString::buildUntyped(['patient_id' => $pid, 'doc_id' => $FAX_PCP['DOC_ID']])) . "'
                                                     target='_blank' title='" . xla('View the Summary Report sent via Fax Server on') . " " . $FAX_PCP['COMPLETED_DATE'] . ".'>
                                                     <i class='far fa-file-pdf fa-fw'></i>
                                                 </a>
@@ -568,7 +569,7 @@ if (($_REQUEST["mode"]  ?? '') == "new") {
             if ($FAX_REF['ID'] > '') { // it is here already, make them print and manually fax it.  Show icon
                 $DOCS['ref']['fax_info'] = "&nbsp;&nbsp;
                                             <span id='status_Fax_ref'>
-                                                <a href='" . $webRoot . "/controller.php?document&view&patient_id=" . $pid . "&doc_id=" . $FAX_REF['DOC_ID'] . "'
+                                                <a href='" . attr($webRoot . '/controller.php?document&view&' . QueryString::buildUntyped(['patient_id' => $pid, 'doc_id' => $FAX_REF['DOC_ID']])) . "'
                                                     target='_blank' title='" . xla('View the Summary Report sent via Fax Server on') . " " . $FAX_REF['COMPLETED_DATE'] . ".'>
                                                     <i class='far fa-file-pdf fa-fw'></i>
                                                 </a>

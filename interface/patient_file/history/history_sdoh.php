@@ -165,7 +165,7 @@ $self = basename((string) $_SERVER['PHP_SELF']);
 </head>
 <body class="body_top mt-3">
     <div class="container-xl mb-3">
-        <form method="post" action="history_sdoh_save.php?pid=<?php echo attr_url($pid); ?>" onsubmit="top.restoreSession()">
+        <form method="post" action="<?php echo attr('history_sdoh_save.php?' . QueryString::build(['pid' => $pid])); ?>" onsubmit="top.restoreSession()">
             <input type="hidden" name="csrf_token_form" value="<?php echo attr($csrf); ?>">
             <input type="hidden" name="history_sdoh_id" value="<?php echo attr($info['id'] ?? 0); ?>">
 
@@ -431,7 +431,7 @@ $self = basename((string) $_SERVER['PHP_SELF']);
             <!-- Form Actions -->
             <div class="mb-4 mt-2 float-right">
                 <button type="submit" class="btn btn-primary"><?php echo xlt("Save Assessment"); ?></button>
-                <a class="btn btn-secondary" href="history_sdoh_widget.php?pid=<?php echo attr_url($pid); ?>">
+                <a class="btn btn-secondary" href="<?php echo attr('history_sdoh_widget.php?' . QueryString::build(['pid' => $pid])); ?>">
                     <?php echo xlt("Cancel"); ?>
                 </a>
             </div>

@@ -22,6 +22,7 @@ use OpenEMR\Common\Database\LayoutColumnUpdate;
 use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Forms\CoreFormToPortalUtility;
 use OpenEMR\Common\Forms\EncounterFormAccess;
+use OpenEMR\Common\Http\QueryString;
 use OpenEMR\Common\Layouts\LayoutsUtils;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\Header;
@@ -423,12 +424,12 @@ if (
         if (!empty($_POST['bn_save_print'])) {
             echo "<script>\n" .
                 "top.restoreSession();\n" .
-                "window.open('$rootdir/forms/LBF/printable.php?" .
-                "formname=" . attr_url($formname) .
-                "&formid=" . attr_url($formid) .
-                "&visitid=" . attr_url($visitid) .
-                "&patientid=" . attr_url($pid) .
-                "', '_blank');\n" .
+                "window.open(" . js_escape($rootdir . '/forms/LBF/printable.php?' . QueryString::buildUntyped([
+                    'formname' => $formname,
+                    'formid' => $formid,
+                    'visitid' => $visitid,
+                    'patientid' => $pid,
+                ])) . ", '_blank');\n" .
                 "</script>\n";
         }
         formJump();
@@ -954,7 +955,12 @@ if (
         // small devices. In particular we prefer horizontal arrangement of multiple
         // items in the same row and column.
         echo "<form method='post' class='form-inline' " .
-            "action='$rootdir/forms/LBF/new.php?formname=" . attr_url($formname) . "&id=" . attr_url($formid) . "&formOrigin=" . attr_url($form_origin) . "&isPortal=" . attr_url($patient_portal) . "' " .
+            "action='" . attr($rootdir . '/forms/LBF/new.php?' . QueryString::buildUntyped([
+                'formname' => $formname,
+                'id' => $formid,
+                'formOrigin' => $form_origin,
+                'isPortal' => $patient_portal,
+            ])) . "' " .
             "onsubmit='return validate(this)'>\n";
         ?>
         <!-- row width will size to col content width -->
@@ -1866,7 +1872,7 @@ if (
                                     if ($form_is_graphable) {
                                         ?>
                                         <button type='button' class="btn btn-secondary btn-graph"
-                                            onclick="top.restoreSession();location='../../patient_file/encounter/trend_form.php?formname=<?php echo attr_url($formname); ?>'">
+                                            onclick="top.restoreSession();location=<?php echo attr_js('../../patient_file/encounter/trend_form.php?' . QueryString::buildUntyped(['formname' => $formname])); ?>">
                                             <?php echo xlt('Show Graph') ?>
                                         </button>
                                         &nbsp;

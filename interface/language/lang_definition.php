@@ -44,7 +44,7 @@ $session = SessionWrapperFactory::getInstance()->getActiveSession();
 ?>
 
 <form name='filterform' id='filterform' method='post'
-      action='?m=definition&csrf_token_form=<?php echo CsrfUtils::collectCsrfToken(session: $session); ?>'
+      action='<?php echo attr('?' . QueryString::build(['m' => 'definition', 'csrf_token_form' => CsrfUtils::collectCsrfToken(session: $session)])); ?>'
       onsubmit="return top.restoreSession()">
     <input type="hidden" name="csrf_token_form" value="<?php echo CsrfUtils::collectCsrfToken(session: $session); ?>" />
     <!-- Filter for Constants -->
