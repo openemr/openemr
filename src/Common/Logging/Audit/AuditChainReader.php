@@ -628,7 +628,7 @@ final class AuditChainReader
         }
 
         $stored = $rows->one(
-            'SELECT COALESCE(k.chain, c.chain) AS chain FROM log_comment_encrypt c LEFT JOIN log_chain_link k ON k.log_id = c.log_id AND c.version = 7 INNER JOIN log l ON l.id = c.log_id WHERE c.log_id = ?',
+            "SELECT CASE WHEN c.version = 7 THEN k.chain ELSE c.chain END AS chain FROM log_comment_encrypt c LEFT JOIN log_chain_link k ON k.log_id = c.log_id AND c.version = 7 INNER JOIN log l ON l.id = c.log_id WHERE c.log_id = ? AND ((c.chain IS NOT NULL AND c.chain <> '' AND c.version <> 7) OR k.log_id IS NOT NULL)",
             [$anchorLogId],
         );
         $storedChain = is_array($stored) ? ($stored['chain'] ?? null) : null;

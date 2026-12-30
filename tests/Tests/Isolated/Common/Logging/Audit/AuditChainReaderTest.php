@@ -520,6 +520,46 @@ class AuditChainReaderTest extends TestCase
         self::assertSame([AuditChainFailure::Anchor], $this->readerKinds($rows));
     }
 
+    public function testAnchorQueryRejectsAnUnlinkedDeferredRow(): void
+    {
+        $chain = AuditChain::link(AuditChain::genesis(), '5', '', self::KEY);
+        $queries = [];
+        $rows = new class (self::anchor('5', $chain), $queries) implements \OpenEMR\Common\Logging\Audit\AuditChainRows {
+            /**
+             * @param array<string, string> $anchor
+             * @param list<string> $queries
+             */
+            public function __construct(
+                private readonly array $anchor,
+                public array &$queries,
+            ) {
+            }
+
+            public function one(string $sql, array $params): ?array
+            {
+                $this->queries[] = $sql;
+                if (str_contains($sql, 'log_chain_anchor')) {
+                    return $this->anchor;
+                }
+                return null;
+            }
+
+            public function many(string $sql, array $params): array
+            {
+                return [];
+            }
+        };
+
+        $report = AuditChainReader::reportFrom($rows, '2026-01-01', '2026-01-02', self::KEY);
+        self::assertFalse($report['anchored']);
+        self::assertSame([AuditChainFailure::Anchor], array_map(static fn (AuditChainFailureItem $i): AuditChainFailure => $i->kind, $report['failures']));
+        $anchorQueries = array_values(array_filter($queries, static fn (string $q): bool => str_contains($q, 'WHERE c.log_id = ?')));
+        self::assertCount(1, $anchorQueries);
+        self::assertStringContainsString('CASE WHEN c.version = 7 THEN k.chain ELSE c.chain END', $anchorQueries[0]);
+        self::assertStringContainsString('c.version <> 7', $anchorQueries[0]);
+        self::assertStringContainsString('k.log_id IS NOT NULL', $anchorQueries[0]);
+    }
+
     public function testAForgedDeferredSealIsABreak(): void
     {
         $rows = new ScriptedChainRows(

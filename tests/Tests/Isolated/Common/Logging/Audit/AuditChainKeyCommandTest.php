@@ -76,6 +76,52 @@ final class AuditChainKeyCommandTest extends TestCase
         self::assertSame($epoch->mac, $history->seed(1));
     }
 
+    public function testRestartNumbersNextEpochPastAGapInEpochHistory(): void
+    {
+        $site = sys_get_temp_dir() . '/oe-chain-gap-' . bin2hex(random_bytes(4));
+        mkdir($site . '/documents/logs_and_misc', 0700, true);
+        $oldKey = str_repeat('a', 64);
+        file_put_contents($site . '/documents/logs_and_misc/audit-chain.key', $oldKey);
+        chmod($site . '/documents/logs_and_misc/audit-chain.key', 0600);
+        try {
+            $gapEpoch = (new AuditChainEpoch('2', AuditChainEpochKind::Rotation, '10', '2026-12-29 10:00:00', 'Jane', 'www-data', 'Rotate', AuditChainEpoch::keyId($oldKey), AuditChainEpoch::keyId('earlier'), AuditChainState::Verified, '10', 'chain', '', '10', 'digest'))->signed($oldKey, 'earlier');
+            $insertedEpoch = null;
+            $conn = $this->createMock(Connection::class);
+            $conn->method('beginTransaction');
+            $conn->method('commit');
+            $conn->method('fetchAssociative')->willReturnCallback(static fn (string $sql): array|false => match (true) {
+                str_contains($sql, 'log_chain_anchor') => ['log_id' => '10', 'chain' => 'c', 'mac' => 'bad'],
+                default => false,
+            });
+            $conn->method('fetchAllAssociative')->willReturnCallback(static fn (string $sql): array => str_contains($sql, 'log_chain_epoch') ? [$gapEpoch->columns()] : []);
+            $conn->method('fetchOne')->willReturnCallback(static fn (string $sql): string => match (true) {
+                str_contains($sql, 'MAX(epoch_no)') => '2',
+                str_contains($sql, 'MAX(id)') => '12',
+                str_contains($sql, 'MAX(log_id)') => '12',
+                default => '0',
+            });
+            $conn->method('insert')->willReturnCallback(static function (string $table, array $data) use (&$insertedEpoch): int {
+                if ($table === 'log_chain_epoch') {
+                    $insertedEpoch = $data;
+                }
+                return 1;
+            });
+            $conn->method('lastInsertId')->willReturn('13');
+            $conn->method('executeStatement')->willReturn(1);
+
+            $clock = $this->createStub(ClockInterface::class);
+            $clock->method('now')->willReturn(new \DateTimeImmutable('2026-12-30 09:00:00', new \DateTimeZone('UTC')));
+
+            $manager = new AuditChainKeyManager($conn, $site, $clock, new NullLogger(), 'cli');
+            $result = $manager->apply(new AuditChainKeyChange(AuditChainEpochKind::Restart, 'Jane', 'Recover gap', 'www-data'));
+            self::assertSame('3', $result->number);
+            self::assertIsArray($insertedEpoch);
+            self::assertSame('3', $insertedEpoch['epoch_no']);
+        } finally {
+            (new \Symfony\Component\Filesystem\Filesystem())->remove($site);
+        }
+    }
+
     public function testARestartInRangeCountsAsTampering(): void
     {
         $epoch = self::epoch(AuditChainEpochKind::Restart, AuditChainState::KeyMissing)->signed('new');

@@ -1976,8 +1976,7 @@ $config = ' . $configMarker . '; /////////////
             }
         }
         if (!$this->clone_database) {
-            // Escape the directory so brackets in the install path are not read as a pattern.
-            $files = $this->globPattern(self::globLiteral($directory . '/documents/logs_and_misc/methods') . '/*');
+            $files = $this->globPattern($directory . '/documents/logs_and_misc/methods/*');
             if ($files === false) {
                 $this->error_message = "unable to list copied encryption methods in '$directory'";
                 return false;
@@ -2468,15 +2467,28 @@ SETHLP;
      */
     protected function globPattern(string $pattern, int $flags = 0): array|false
     {
-        return glob($pattern, $flags);
-    }
+        // List plain "dir/*" patterns directly so brackets, braces, or
+        // Windows backslashes in the install path are never read as a glob.
+        if ($flags === 0 && str_ends_with($pattern, '/*')) {
+            $directory = substr($pattern, 0, -2);
+            if ($directory === '' || !is_dir($directory)) {
+                return [];
+            }
+            $entries = scandir($directory);
+            if ($entries === false) {
+                return false;
+            }
+            $files = [];
+            foreach ($entries as $entry) {
+                if (str_starts_with($entry, '.')) {
+                    continue;
+                }
+                $files[] = $directory . '/' . $entry;
+            }
+            return $files;
+        }
 
-    /**
-     * Escape the glob metacharacters in a literal path.
-     */
-    private static function globLiteral(string $path): string
-    {
-        return addcslashes($path, '\\*?[]{}');
+        return glob($pattern, $flags);
     }
 
     /**

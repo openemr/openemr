@@ -136,8 +136,9 @@ final readonly class AuditChainKeyManager
                 throw new AuditChainRefusal('There is no audit row to close an epoch after.');
             }
             [$digest, $count] = AuditChainHistory::digest($rows, $opened, $boundary);
+            $highestEpoch = (int) self::text($this->conn->fetchOne('SELECT COALESCE(MAX(epoch_no), 0) FROM log_chain_epoch'));
             $epoch = (new AuditChainEpoch(
-                number: (string) ($index + 1),
+                number: (string) (max($index, $highestEpoch) + 1),
                 kind: $change->kind,
                 afterLogId: $boundary,
                 createdAt: $now,
