@@ -24,6 +24,9 @@ declare(strict_types=1);
 
 namespace OpenEMR\PostCalendar;
 
+use Composer\Pcre\Preg;
+use Symfony\Component\HttpFoundation\ParameterBag;
+
 final class LegacyInputNarrowing
 {
     /**
@@ -126,6 +129,38 @@ final class LegacyInputNarrowing
             }
         }
         return $result;
+    }
+
+    /**
+     * Mirror the appointment editor's duration exceptions. Return null for a
+     * timed appointment with a missing or out-of-range duration.
+     */
+    public static function durationMinutes(ParameterBag $post): ?int
+    {
+        if (!in_array($post->getString('form_allday'), ['', '0'], true)) {
+            return 24 * 60;
+        }
+
+        // Check the submitted digits before conversion can round a fraction away.
+        $value = $post->all()['form_duration'] ?? '';
+        if (!is_string($value) && !is_int($value)) {
+            return null;
+        }
+        $raw = trim((string) $value);
+        if ($raw !== '' && !Preg::isMatch('/^[0-9]+(?:[.]0+)?$/D', $raw)) {
+            return null;
+        }
+        $minutes = (int) explode('.', $raw, 2)[0];
+        // pc_duration stores seconds in a signed BIGINT, including API appointments.
+        if ($minutes > intdiv(PHP_INT_MAX, 60)) {
+            return null;
+        }
+
+        // In Office (2), Out of Office (3) and Visit List patients can have no duration.
+        if ($minutes > 0 || in_array($post->getString('form_category'), ['2', '3'], true) || $post->getString('form_visit_list') === '1') {
+            return $minutes;
+        }
+        return null;
     }
 
     /**
