@@ -26,8 +26,16 @@ class PatientUpdatedEventAux extends Event
      */
     const EVENT_HANDLE = 'patient.updated.aux';
 
-    public function __construct(private $pid, private $updatedPatientData)
-    {
+    /**
+     * @param array<mixed> $updatedPatientData
+     * @param string $unsavedContactNotice plain text naming the contact data the save could not store, or ''. A
+     *        listener that ends the request must show it, because the page won't.
+     */
+    public function __construct(
+        private readonly mixed $pid,
+        private array $updatedPatientData,
+        public readonly string $unsavedContactNotice = '',
+    ) {
     }
 
     /**
