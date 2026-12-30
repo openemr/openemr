@@ -9,12 +9,12 @@
  * media download, patient match, and document storage.
  *
  * The download, the patient lookup, and the document storage all hit the
- * framework (oeHttp, the database, the Document/crypto stack), so the test
+ * framework (OeHttp, the database, the Document/crypto stack), so the test
  * drives the method through a partial mock: the original constructor is
  * disabled (no OEGlobalsBag/session/crypto/mkdir), and the three collaborator
  * methods are stubbed. The real SignalWireWebhookValidator is used because it
  * is a pure host-whitelist/coercion helper. The fetchMediaBytes() seam stands
- * in for the oeHttp transport, which is exercised by the live smoke test
+ * in for the OeHttp transport, which is exercised by the live smoke test
  * rather than here.
  *
  * @package   OpenEMR

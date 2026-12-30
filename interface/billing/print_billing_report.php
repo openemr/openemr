@@ -26,15 +26,15 @@ $patient_data_array ??= [];
 $employer_data_array ??= [];
 $insurance_data_array ??= [];
 
-//ensure user has proper access
+// ensure user has proper access
 if (!AclMain::aclCheckCore('acct', 'eob', '', 'write') && !AclMain::aclCheckCore('acct', 'bill', '', 'write')) {
     AccessDeniedHelper::denyWithTemplate("ACL check failed for acct/eob or acct/bill: Billing Manager", xl("Billing Manager"));
 }
 
-//how many columns to use when displaying information
+// how many columns to use when displaying information
 $COLS = 6;
 
-//global variables:
+// global variables:
 if (!isset($_GET["mode"])) {
     $from_date = !isset($_GET["from_date"]) ? date("Y-m-d") : $_GET["from_date"];
 

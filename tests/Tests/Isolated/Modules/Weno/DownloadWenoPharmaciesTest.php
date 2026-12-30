@@ -62,7 +62,7 @@ namespace OpenEMR\Tests\Isolated\Modules\Weno {
 
     #[Group('isolated')]
     #[Group('weno')]
-    class DownloadWenoPharmaciesTest extends TestCase
+    final class DownloadWenoPharmaciesTest extends TestCase
     {
         private DownloadWenoPharmacies $service;
 

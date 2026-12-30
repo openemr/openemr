@@ -1,3 +1,14 @@
+{#
+ # Patient dashboard Prescriptions card
+ #
+ # @package   OpenEMR
+ # @link      https://www.open-emr.org
+ # @author    Robert Down <robertdown@live.com>
+ # @author    David Eschelbacher <psoas@tampabay.rr.com>
+ # @copyright Copyright (c) 2021 Robert Down <robertdown@live.com>
+ # @copyright Copyright (c) 2026 David Eschelbacher <psoas@tampabay.rr.com>
+ # @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+ #}
 {% extends "patient/card/card_base.html.twig" %}
 
 {% block content %}
@@ -10,6 +21,33 @@
         </div>
     {% endif %}
 
-    {{ content }}
+    {% if prescriptions is empty %}
+        {{ "None"|xlt }}
+    {% else %}
+        <div class="table-responsive">
+            <table class="table table-sm table-striped">
+                <thead>
+                    <tr>
+                        <th>{{ "Drug"|xlt }}</th>
+                        <th>{{ "Details"|xlt }}</th>
+                        <th>{{ "Qty"|xlt }}</th>
+                        <th>{{ "Refills"|xlt }}</th>
+                        <th>{{ "Filled"|xlt }}</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for rx in prescriptions %}
+                        <tr>
+                            <td>{{ rx.drug|text }}</td>
+                            <td>{{ rx.details|text }}</td>
+                            <td>{{ rx.quantity|text }}</td>
+                            <td>{{ rx.refills|text }}</td>
+                            <td>{{ rx.dateAdded|text }}</td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    {% endif %}
 
 {% endblock %}

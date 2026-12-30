@@ -73,7 +73,7 @@ class FHIRBiologicallyDerivedProductStorageScale extends FHIRElement implements 
     /**
      * @var string
      */
-    public $value = null;
+    public $value;
 
     /**
      * @var string

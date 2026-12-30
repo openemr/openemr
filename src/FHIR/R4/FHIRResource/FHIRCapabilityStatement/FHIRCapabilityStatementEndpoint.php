@@ -73,13 +73,13 @@ class FHIRCapabilityStatementEndpoint extends FHIRBackboneElement implements \Js
      * A list of the messaging transport protocol(s) identifiers, supported by this endpoint.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCoding
      */
-    public $protocol = null;
+    public $protocol;
 
     /**
      * The network address of the endpoint. For solutions that do not use network addresses for routing, it can be just an identifier.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRUrl
      */
-    public $address = null;
+    public $address;
 
     /**
      * @var string

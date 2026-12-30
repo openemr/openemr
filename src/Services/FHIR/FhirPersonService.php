@@ -2,6 +2,7 @@
 
 /**
  * FHIR Person Service.
+ *
  * @package openemr
  * @link      https://www.open-emr.org
  * @author    Jerry Padgett <sjpadgett@gmail.com>
@@ -16,6 +17,7 @@ namespace OpenEMR\Services\FHIR;
 use OpenEMR\FHIR\R4\FHIRDomainResource\FHIRPerson;
 use OpenEMR\FHIR\R4\FHIRDomainResource\FHIRPractitioner;
 use OpenEMR\FHIR\R4\FHIRElement\FHIRId;
+use OpenEMR\FHIR\R4\FHIRElement\FHIRInstant;
 use OpenEMR\FHIR\R4\FHIRElement\FHIRMeta;
 use OpenEMR\FHIR\R4\FHIRResource\FHIRDomainResource;
 use OpenEMR\Services\FHIR\Traits\BulkExportSupportAllOperationsTrait;
@@ -49,15 +51,9 @@ class FhirPersonService extends FhirServiceBase implements IFhirExportableResour
 
     const RESOURCE_NAME = 'Person';
 
-    /**
-     * @var UserService
-     */
-    private $userService;
+    private readonly UserService $userService;
 
-    /**
-     * @var PractitionerService
-     */
-    private $practitionerService;
+    private readonly PractitionerService $practitionerService;
 
     /**
      * FHIR identifier system for US-NPI, used both to surface NPI in reads and to
@@ -74,9 +70,10 @@ class FhirPersonService extends FhirServiceBase implements IFhirExportableResour
 
     /**
      * Returns an array mapping FHIR Practitioner Resource search parameters to OpenEMR Practitioner search parameters
+     *
      * @return array The search parameters
      */
-    protected function loadSearchParameters()
+    protected function loadSearchParameters(): array
     {
         return  [
             // not sure if this a token or not
@@ -119,9 +116,9 @@ class FhirPersonService extends FhirServiceBase implements IFhirExportableResour
         $meta = new FHIRMeta();
         $meta->setVersionId('1');
         if (!empty($dataRecord['last_updated'])) {
-            $meta->setLastUpdated(UtilsService::getLocalDateAsUTC($dataRecord['last_updated']));
+            $meta->setLastUpdated(new FHIRInstant(UtilsService::getLocalDateAsUTC($dataRecord['last_updated'])));
         } else {
-            $meta->setLastUpdated(UtilsService::getDateFormattedAsUTC());
+            $meta->setLastUpdated(new FHIRInstant(UtilsService::getDateFormattedAsUTC()));
         }
         $person->setMeta($meta);
 
@@ -181,9 +178,9 @@ class FhirPersonService extends FhirServiceBase implements IFhirExportableResour
 
         if ($encode) {
             return json_encode($person);
-        } else {
-            return $person;
         }
+
+        return $person;
     }
 
     /**
@@ -196,10 +193,9 @@ class FhirPersonService extends FhirServiceBase implements IFhirExportableResour
      * an NPI; we extract it from a FHIR `identifier` with system US_NPI_SYSTEM. Without
      * one, insertOpenEMRRecord returns a 422-style ProcessingResult.
      *
-     * @param FHIRDomainResource $fhirResource
      * @return array<string, mixed>
      */
-    public function parseFhirResource(FHIRDomainResource $fhirResource)
+    public function parseFhirResource(FHIRDomainResource $fhirResource): array
     {
         if (!($fhirResource instanceof FHIRPerson) && !($fhirResource instanceof FHIRPractitioner)) {
             throw new \InvalidArgumentException(
@@ -374,7 +370,6 @@ class FhirPersonService extends FhirServiceBase implements IFhirExportableResour
      * Searches for OpenEMR records using OpenEMR search parameters
      *
      * @param array<string, ISearchField> $openEMRSearchParameters OpenEMR search fields
-     * @return ProcessingResult
      */
     protected function searchForOpenEMRRecords($openEMRSearchParameters): ProcessingResult
     {

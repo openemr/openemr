@@ -17,6 +17,7 @@ require_once(\OpenEMR\Core\OEGlobalsBag::getInstance()->getSrcDir() . "/options.
 
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
+use OpenEMR\Common\Http\QueryString;
 use OpenEMR\Core\Header;
 use OpenEMR\Core\OEGlobalsBag;
 
@@ -91,6 +92,11 @@ if (!AclMain::aclCheckCore('patients', 'med')) {
 
 if ($_POST['form_complete'] ?? null) {
     CsrfUtils::checkCsrfInput(INPUT_POST, dieOnFail: true);
+    if (!AclMain::aclCheckCore('patients', 'med', '', 'write')) {
+        echo "<p>(" . xlt('Not authorized') . ")</p>\n";
+        echo "</body>\n</html>\n";
+        exit();
+    }
 
     // Save that form as a row in rule_patient_data table
     //  and then close the window/module.
@@ -111,10 +117,10 @@ if ($_POST['form_complete'] ?? null) {
         sqlStatement("INSERT INTO `rule_patient_data` (`date`, `pid`, `category`, `item`, `complete`, `result`) " .
         "VALUES (?,?,?,?,?,?)", [$form_date, $pid, $form_category, $form_item, $form_complete, $form_result]);
     } else { // $form_mode == "edit"
-        // Modify selected row in rule_patient_data table
+        // Modify selected row in rule_patient_data table — bind to session pid
         sqlStatement("UPDATE `rule_patient_data` " .
         "SET `date`=?, `complete`=?, `result`=? " .
-        "WHERE `id`=?", [$form_date,$form_complete,$form_result,$form_entryID]);
+        "WHERE `id`=? AND `pid`=?", [$form_date,$form_complete,$form_result,$form_entryID,$pid]);
     }
 
     // Close this window and refresh the patient summary display.
@@ -134,11 +140,16 @@ if (isset($_GET['entryID'])) {
     $entryID = trim((string) $_GET['entryID']);
 }
 
-// Collect data if a specific entry is selected
+// Collect data if a specific entry is selected — bind to session pid
 if (isset($entryID)) {
     $selectedEntry = sqlQuery("SELECT `date`, `complete`, `result` " .
     "FROM `rule_patient_data` " .
-    "WHERE `id`=?", [$entryID]);
+    "WHERE `id`=? AND `pid`=?", [$entryID, $pid]);
+    if (!is_array($selectedEntry)) {
+        echo "<p>(" . xlt('Entry not found for this patient') . ")</p>\n";
+        echo "</body>\n</html>\n";
+        exit();
+    }
     $form_date = $selectedEntry['date'];
     $form_complete = $selectedEntry['complete'];
     $form_result = $selectedEntry['result'];
@@ -205,7 +216,7 @@ $res = sqlStatement("SELECT `id`, `date`, `complete`, `result` " .
 <br />
 <div>
 <?php
-if (sqlNumRows($res) >= 1) { //display table ?>
+if (sqlNumRows($res) >= 1) { // display table ?>
   <table class="showborder" cellspacing="0px" cellpadding="2px">
     <tr class='showborder_head'>
       <th>&nbsp;</th>
@@ -225,13 +236,7 @@ if (sqlNumRows($res) >= 1) { //display table ?>
             // hide the edit button
             echo "<td>&nbsp;</td>";
         } else { // show the edit button
-            echo "<td><a href='patient_data.php?category=" .
-            attr_url($category) . "&item=" .
-            attr_url($item) . "&entryID=" .
-            attr_url($row['id']) .
-            "' onclick='top.restoreSession()' class='btn btn-primary btn-sm'>" .
-            "<span>" . xlt('Edit') . "</span></a>" .
-            "</td>";
+            echo "<td><a href='patient_data.php?" . QueryString::buildUntyped(['category' => $category, 'item' => $item, 'entryID' => $row['id']]) . "' onclick='top.restoreSession()' class='btn btn-primary btn-sm'><span>" . xlt('Edit') . "</span></a></td>";
         }
 
         echo "<td>" . text($row['date']) . "</td>";
@@ -240,7 +245,7 @@ if (sqlNumRows($res) >= 1) { //display table ?>
         echo "</tr>";
     } ?>
   </table>
-<?php } else { //no entries
+<?php } else { // no entries
     echo "<p>" . xlt('No previous entries.') . "</p>";
 } ?>
 </div>

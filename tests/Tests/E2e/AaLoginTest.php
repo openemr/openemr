@@ -30,8 +30,6 @@ class AaLoginTest extends PantherTestCase
     use BaseTrait;
     use LoginTrait;
 
-    private $crawler;
-
     #[Test]
     public function testGoToOpenemrLoginPage(): void
     {
@@ -53,7 +51,7 @@ class AaLoginTest extends PantherTestCase
     {
         $this->base();
         try {
-            $this->login(LoginTestData::username, LoginTestData::password . "1", false);
+            $this->login(LoginTestData::USERNAME, LoginTestData::PASSWORD . "1", false);
         } catch (\Throwable $e) {
             // Close client
             $this->client->quit();

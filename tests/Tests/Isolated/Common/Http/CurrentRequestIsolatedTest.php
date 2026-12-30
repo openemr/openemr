@@ -20,7 +20,7 @@ use OpenEMR\Common\Http\CurrentRequest;
 use OpenEMR\Common\Http\HttpRestRequest;
 use PHPUnit\Framework\TestCase;
 
-class CurrentRequestIsolatedTest extends TestCase
+final class CurrentRequestIsolatedTest extends TestCase
 {
     /**
      * Saved verbatim and restored verbatim; never indexed, so the superglobals'

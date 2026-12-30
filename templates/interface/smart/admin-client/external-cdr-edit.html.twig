@@ -1,19 +1,30 @@
+{#
+Edit page for an API client's external CDR services.
+
+@package   OpenEMR
+@link      https://www.open-emr.org
+@author    Stephen Nielson <snielson@discoverandchange.com>
+@author    Michael A. Smith <michael@opencoreemr.com>
+@copyright Copyright (c) 2024 Discover and Change, Inc. <snielson@discoverandchange.com>
+@copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
+@license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+#}
 {% extends "interface/smart/admin-client/base.html.twig" %}
 {% block title %}{{ "External CDR List"|xlt }}{% endblock %}
 {% block header %}
     {{ setupHeader([]) }}
 {% endblock %}
 {% block contents %}
-    <h1><a href="{{ smartAppEdit|attr }}" class="btn btn-sm btn-secondary" onclick="top.restoreSession()">{{ "Back to API Client"|xlt }}</a></h1>
+    <h1><a href="{{ smartAppEdit|safe_href }}" class="btn btn-sm btn-secondary" onclick="top.restoreSession()">{{ "Back to API Client"|xlt }}</a></h1>
     <div class="card mt-3">
         <div class="card-header">
             <h2>{{ "Edit"|xlt }} <em>{{ service.client.name|text }}</em></h2>
             {# TODO: @adunsulag if there is time we can put this here... #}
             {#        <div class="float-right">#}
             {#            {% if service.isEnabled %}#}
-            {#                <a href="{{ disableClientUrl|attr }}" class="btn btn-sm btn-danger" onclick="top.restoreSession()">{{ "Disable Service"|xlt }}</a>#}
+            {#                <a href="{{ disableClientUrl|safe_href }}" class="btn btn-sm btn-danger" onclick="top.restoreSession()">{{ "Disable Service"|xlt }}</a>#}
             {#            {% else %}#}
-            {#                <a href="{{ enableClientUrl|attr }}" class="btn btn-sm btn-primary" onclick="top.restoreSession()">{{ "Enable Service"|xlt }}</a>#}
+            {#                <a href="{{ enableClientUrl|safe_href }}" class="btn btn-sm btn-primary" onclick="top.restoreSession()">{{ "Enable Service"|xlt }}</a>#}
             {#            {% endif %}#}
             {#        </div>#}
         </div>

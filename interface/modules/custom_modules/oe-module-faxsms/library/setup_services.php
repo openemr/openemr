@@ -13,6 +13,7 @@
 $sessionAllowWrite = true;
 require_once(__DIR__ . "/../../../../globals.php");
 
+use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Session\SessionUtil;
 use OpenEMR\Common\Session\SessionWrapperFactory;
@@ -20,6 +21,7 @@ use OpenEMR\Core\Header;
 use OpenEMR\Modules\FaxSMS\BootstrapService;
 use OpenEMR\Modules\FaxSMS\Controller\NotificationTaskManager;
 use OpenEMR\Modules\FaxSMS\Enums\ServiceType;
+use OpenEMR\Modules\FaxSMS\Service\PermissionUsers;
 
 $module_config = 1;
 
@@ -29,7 +31,6 @@ $taskManager = new NotificationTaskManager();
 $services = ['sms', 'email'];
 $actions = ['create', 'enable', 'disable', 'delete'];
 $selectedService = null;
-$period = null;
 
 if (($_POST['action'] ?? null) || ($_POST['selected_service'] ?? null)) {
     CsrfUtils::checkCsrfInput(INPUT_POST, dieOnFail: true);
@@ -38,31 +39,15 @@ if (($_POST['action'] ?? null) || ($_POST['selected_service'] ?? null)) {
     $selectedAction = $_POST['action'] ?? null;
 
     $period = $_POST['period'] ?? null;
-    if (empty($period)) {
-        $period = $taskManager->getTaskHours($selectedService);
-    }
 
     if ($selectedService && $selectedAction) {
-        if ($selectedAction === 'create') {
-            if ($period) {
-                $taskManager->manageService($selectedService, $period);
-            }
-        }
-        switch ($selectedAction) {
-            case 'create':
-                break;
-            case 'enable':
-                $taskManager->enableService($selectedService, $period);
-                break;
-            case 'disable':
-                $taskManager->disableService($selectedService);
-                break;
-            case 'delete':
-                $taskManager->deleteService($selectedService);
-                break;
-            default:
-                throw new Exception("Invalid action selected.");
-        }
+        match ($selectedAction) {
+            'create' => $taskManager->manageService($selectedService, $period),
+            'enable' => $taskManager->enableService($selectedService, $period),
+            'disable' => $taskManager->disableService($selectedService),
+            'delete' => $taskManager->deleteService($selectedService),
+            default => throw new Exception("Invalid action selected."),
+        };
     }
 }
 
@@ -76,9 +61,8 @@ if ($_POST['form_save'] ?? null) {
 if ($_POST['form_save_permissions'] ?? null) {
     CsrfUtils::checkCsrfInput(INPUT_POST, dieOnFail: true);
 
-    // Get all active users
-    $users_query = "SELECT id, username FROM users WHERE active = 1 AND username IS NOT NULL AND fname IS NOT NULL";
-    $users_result = sqlStatement($users_query);
+    // The same users the form lists: anyone else would be reset to no
+    // permission here without a checkbox to turn it back on.
 
     $services = ['fax', 'sms', 'email', 'voice'];
     $primary_user_id = $_POST['primary_user'] ?? null;
@@ -86,8 +70,8 @@ if ($_POST['form_save_permissions'] ?? null) {
     // Handle primary user reset (when value is "0" or empty)
     $reset_primary = (in_array($primary_user_id, ['0', '', null], true));
 
-    while ($user = sqlFetchArray($users_result)) {
-        $user_id = $user['id'];
+    foreach (PermissionUsers::active() as $user) {
+        $user_id = (string) $user['id'];
 
         // Handle service permissions
         foreach ($services as $service) {
@@ -159,28 +143,8 @@ if ($_POST['form_save_permissions'] ?? null) {
     }
 }
 
-// Get all active users for the form
-$usersQuery = <<<'SQL'
-    SELECT
-        id,
-        username,
-        fname,
-        lname,
-        authorized
-    FROM users
-    WHERE active = 1
-      AND username IS NOT NULL AND username <> ''
-      AND fname IS NOT NULL AND fname <> ''
-      AND abook_type = ''
-    ORDER BY
-        lname,
-        fname
-SQL;
-$users_result = sqlStatement($usersQuery);
-$active_users = [];
-while ($user = sqlFetchArray($users_result)) {
-    $active_users[] = $user;
-}
+// Every active login user, including providers with an address book type.
+$active_users = PermissionUsers::active();
 
 // Get current primary user
 $current_primary_user = BootstrapService::getPrimaryUser();
@@ -405,7 +369,7 @@ $vendors = $boot->getVendorGlobals();
                                     <select class="form-control persist" name="editingUser" id="editingUser">
                                         <option value="0"><?php echo xlt("Default (You)"); ?></option>
                                         <?php foreach ($active_users as $user) {
-                                            $user_id = $user['id'];
+                                            $user_id = (string) $user['id'];
                                             if ($session->get('authUserID') == $user_id) {
                                                 continue;
                                             }
@@ -514,9 +478,11 @@ $vendors = $boot->getVendorGlobals();
                         if ($showFlag) { ?>
                             <div class="form-group">
                                 <button type="submit" class="btn btn-primary" name="action" value="create"><?php echo xlt('Create and Run'); ?></button>
-                                <?php echo xlt('Every'); ?> <input type="text" name="period" id="period_input" class="" style="display:inline-block; max-width: 125px;" maxlength="4"
-                                    placeholder="<?php echo xla('Execute Interval'); ?>"
-                                    value="<?php echo attr($period ?? ''); ?>" /> <?php echo xlt('Hours'); ?>
+                                <?php
+                                ServiceContainer::getTwig()->display('interface/faxsms/service_interval.html.twig', [
+                                    'period' => is_string($period ?? null) ? $period : '',
+                                ]);
+                                ?>
                                 <span class="button-group">
                                 <button type="submit" class="btn btn-success" name="action" value="enable"><?php echo xlt('Enable'); ?></button>
                                 <button type="submit" class="btn btn-warning" name="action" value="disable"><?php echo xlt('Disable'); ?></button>
@@ -641,7 +607,7 @@ $vendors = $boot->getVendorGlobals();
                                 </thead>
                                 <tbody>
                                 <?php foreach ($active_users as $user) {
-                                    $user_id = $user['id'];
+                                    $user_id = (string) $user['id'];
                                     $display_name = trim($user['fname'] . ' ' . $user['lname']);
                                     if (empty($display_name)) {
                                         $display_name = $user['username'];

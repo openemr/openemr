@@ -6,8 +6,10 @@
  * @package   OpenEMR
  * @link      https://www.open-emr.org
  * @author    Jerry Padgett <sjpadgett@gmail.com>
+ * @author    Michael A. Smith <michael@opencoreemr.com>
  * @copyright Copyright (c) 2023 Jerry Padgett <sjpadgett@gmail.com>
- * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General public License 3
+ * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
 namespace OpenEMR\Modules\FaxSMS\Events;
@@ -15,6 +17,7 @@ namespace OpenEMR\Modules\FaxSMS\Events;
 use MyMailer;
 use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Common\Auth\OneTimeAuth;
+use OpenEMR\Common\Http\QueryString;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Common\Twig\TwigContainer;
 use OpenEMR\Core\Kernel;
@@ -22,6 +25,9 @@ use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Events\Main\Tabs\RenderEvent;
 use OpenEMR\Events\Messaging\SendNotificationEvent;
 use OpenEMR\Modules\FaxSMS\Controller\AppDispatch;
+use OpenEMR\Modules\FaxSMS\Controller\ClickatellSMSClient;
+use OpenEMR\Modules\FaxSMS\Controller\RCFaxClient;
+use OpenEMR\Modules\FaxSMS\Controller\TwilioSMSClient;
 use Symfony\Component\EventDispatcher\EventSubscriberInterface;
 use Symfony\Contracts\EventDispatcher\EventDispatcherInterface;
 
@@ -116,7 +122,7 @@ class NotificationEventListener implements EventSubscriberInterface
         }
     }
 
-    private function getRCCredentials($serviceType = 'voice'): array
+    private function getRCCredentials(string $serviceType = 'voice'): array
     {
         AppDispatch::setModuleType($serviceType);
         try {
@@ -132,10 +138,20 @@ class NotificationEventListener implements EventSubscriberInterface
     }
 
     /**
+     * The enabled SMS vendor's client. Only these three can send an SMS.
+     */
+    private static function smsClient(): RCFaxClient|TwilioSMSClient|ClickatellSMSClient
+    {
+        $clientApp = AppDispatch::getApiService('sms');
+        if ($clientApp instanceof RCFaxClient || $clientApp instanceof TwilioSMSClient || $clientApp instanceof ClickatellSMSClient) {
+            return $clientApp;
+        }
+        throw new \RuntimeException('No SMS service is enabled.');
+    }
+
+    /**
      * Send a onetime link to SMS and/or email.
      *
-     * @param SendNotificationEvent $event
-     * @return string
      * @throws \Exception
      */
     public function onNotifyDocumentRenderOneTime(SendNotificationEvent $event): string
@@ -158,9 +174,7 @@ class NotificationEventListener implements EventSubscriberInterface
         $includeEmail = $sendMethod == 'email' || $sendMethod == 'both';
         $parameters = [
             'pid' => $pid,
-            'redirect_link' => OEGlobalsBag::getInstance()->getWebRoot() . "/portal/patient/onsitedocuments?pid=" . urlencode($pid) .
-                "&auto_render_id=" . urlencode($document_id) . "&auto_render_name=" . urlencode($document_name) .
-                "&audit_render_id=" . urlencode((string) $audit_id) . "&site=" . urlencode((string) $site_id),
+            'redirect_link' => OEGlobalsBag::getInstance()->getWebRoot() . "/portal/patient/onsitedocuments?" . QueryString::buildUntyped(['pid' => $pid, 'auto_render_id' => $document_id, 'auto_render_name' => $document_name, 'audit_render_id' => (string) $audit_id, 'site' => (string) $site_id]),
             'email' => '',
             'expiry_interval' => $data['expiry_interval'] ?? 'PT60M',
         ];
@@ -179,12 +193,12 @@ class NotificationEventListener implements EventSubscriberInterface
 
         if ($patient['hipaa_allowsms'] == 'YES' && $includeSMS) {
             $status .= "Sending SMS to " . text($recipientPhone) . ': ';
-            $clientApp = AppDispatch::getApiService('sms');
+            $clientApp = self::smsClient();
             $status_api = $clientApp->sendSMS(
-                $recipientPhone,
+                is_string($recipientPhone) ? $recipientPhone : null,
                 "",
                 $text_message,
-                $recipientPhone
+                '' // send from the configured SMS number
             );
             if ($status_api !== true) {
                 $status .= text($status_api);
@@ -202,7 +216,7 @@ class NotificationEventListener implements EventSubscriberInterface
             $status .= text($this->emailNotification($recipientEmail, $html_message));
         }
         $status .= "\n";
-        echo(nl2br($status)); //preserve html for alert status
+        echo(nl2br($status)); // preserve html for alert status
         return 'okay';
     }
 
@@ -223,8 +237,6 @@ class NotificationEventListener implements EventSubscriberInterface
      * // Dispatch the event. In this case, the onetime is created and emailed to the recipient.
      * OEGlobalsBag::getInstance()->getKernel()->getEventDispatcher()->dispatch(new SendNotificationEvent($e_pid, $data), SendNotificationEvent::SEND_NOTIFICATION_SERVICE_UNIVERSAL_ONETIME);
      *
-     * @param SendNotificationEvent $event
-     * @return string
      * @throws \Exception
      */
     public function onNotifyUniversalOneTime(SendNotificationEvent $event): string
@@ -234,7 +246,7 @@ class NotificationEventListener implements EventSubscriberInterface
         $session = SessionWrapperFactory::getInstance()->getActiveSession();
         $site_id = $session->get('site_id') ?: 'default';
         $pid = $event->getPid();
-        $defaultUrl = OEGlobalsBag::getInstance()->getWebRoot() . "/portal/home.php?site=" . urlencode((string) $site_id) . "&landOn=MakePayment";
+        $defaultUrl = OEGlobalsBag::getInstance()->getWebRoot() . "/portal/home.php?" . QueryString::build(['site' => (string) $site_id, 'landOn' => 'MakePayment']);
         $redirectURL = $data['redirect_url'] ?? $defaultUrl;
         $data = $event->getEventData() ?? [];
         $patient = $event->fetchPatientDetails($pid);
@@ -242,8 +254,8 @@ class NotificationEventListener implements EventSubscriberInterface
         $recipientEmail = $data['email'] ?? $patient['email'];
         $recipientPhone = $patient['phone'];
         $sendMethod = $event->getSendNotificationMethod();
-        $includeSMS = ($sendMethod == 'sms' || $sendMethod == 'both') && $this->isSmsEnabled;
-        $includeEmail = $sendMethod == 'email' || $sendMethod == 'both';
+        $includeSMS = ($sendMethod === 'sms' || $sendMethod === 'both') && $this->isSmsEnabled;
+        $includeEmail = $sendMethod === 'email' || $sendMethod === 'both';
         // default actions.
         $actionDefaults = [
             'enforce_onetime_use' => false, // Enforces the onetime token to be used only once.
@@ -285,12 +297,12 @@ class NotificationEventListener implements EventSubscriberInterface
 
         if ($patient['hipaa_allowsms'] == 'YES' && $includeSMS) {
             $status .= "Sending SMS to " . text($recipientPhone) . ': ';
-            $clientApp = AppDispatch::getApiService('sms');
+            $clientApp = self::smsClient();
             $status_api = $clientApp->sendSMS(
-                $recipientPhone,
+                is_string($recipientPhone) ? $recipientPhone : null,
                 "",
                 $text_message,
-                $recipientPhone
+                '' // send from the configured SMS number
             );
             if ($status_api !== true) {
                 $status .= text($status_api);
@@ -308,15 +320,12 @@ class NotificationEventListener implements EventSubscriberInterface
             $status .= text($this->emailNotification($recipientEmail, $html_message)); // TODO use mail client
         }
         $status .= "\n";
-        echo (nl2br($status)); //preserve html for alert status
+        echo (nl2br($status)); // preserve html for alert status
         return 'okay';
     }
 
     /**
      * Use for SMS send and email
-     *
-     * @param SendNotificationEvent $event
-     * @return string
      */
     public function onNotifySendEvent(SendNotificationEvent $event): string
     {
@@ -327,15 +336,18 @@ class NotificationEventListener implements EventSubscriberInterface
         $recipientPhone = $data['recipient_phone'] ?: $patient['phone'];
         $status = '';
 
-        $message = ($data['alt_content'] ?? '') ?: xl("Please follow below link to complete the requested document.");
+        $altContent = $data['alt_content'] ?? '';
+        $message = is_string($altContent) && $altContent !== ''
+            ? $altContent
+            : xl('Please follow below link to complete the requested document.');
 
         if ($patient['hipaa_allowsms'] == 'YES') {
-            $clientApp = AppDispatch::getApiService('sms');
+            $clientApp = self::smsClient();
             $status_api = $clientApp->sendSMS(
-                $recipientPhone,
+                is_string($recipientPhone) ? $recipientPhone : null,
                 "",
                 $message,
-                null // will get the "from" phone # from credentials
+                '' // send from the configured SMS number
             );
             $status .= $status_api === true ? xlt("Message sent.") : text($status_api);
         }
@@ -346,12 +358,6 @@ class NotificationEventListener implements EventSubscriberInterface
         return $status;
     }
 
-    /**
-     * @param $email
-     * @param $body
-     * @param $file
-     * @return string
-     */
     public function emailNotification($email, $content, $file = null): string
     {
         $send = '';
@@ -389,10 +395,6 @@ class NotificationEventListener implements EventSubscriberInterface
         return $send ? xlt("Email sent.") : xlt("Email failed to send.");
     }
 
-    /**
-     * @param SendNotificationEvent $notificationEvent
-     * @return void
-     */
     public function notificationButton(SendNotificationEvent $notificationEvent): void
     {
         $p_data = $notificationEvent->fetchPatientDetails($notificationEvent->getPid());
@@ -413,9 +415,6 @@ class NotificationEventListener implements EventSubscriberInterface
 
     /**
      * Available button to use.
-     *
-     * @param SendNotificationEvent $notificationEvent
-     * @return void
      */
     public function universalSubmitButton(SendNotificationEvent $notificationEvent): void
     {
@@ -427,10 +426,6 @@ class NotificationEventListener implements EventSubscriberInterface
         <button type="button" class="btn btn-success btn-sm btn-send-msg" onclick="sendUniversalNotification(<?php echo attr_js($e_pid) ?>)"><?php echo $buttonName; ?></button>
     <?php }
 
-    /**
-     * @param SendNotificationEvent $event
-     * @return void
-     */
     public function notificationDialogFunction(SendNotificationEvent $event): void
     {
         $e = $event->getEventData();

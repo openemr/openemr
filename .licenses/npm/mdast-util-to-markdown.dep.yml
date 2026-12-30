@@ -1,0 +1,132 @@
+---
+name: mdast-util-to-markdown
+version: 2.2.6
+type: npm
+summary: mdast utility to serialize markdown
+homepage:
+license: mit
+licenses:
+- sources: license
+  text: |
+    (The MIT License)
+
+    Copyright (c) Titus Wormer <tituswormer@gmail.com>
+
+    Permission is hereby granted, free of charge, to any person obtaining
+    a copy of this software and associated documentation files (the
+    'Software'), to deal in the Software without restriction, including
+    without limitation the rights to use, copy, modify, merge, publish,
+    distribute, sublicense, and/or sell copies of the Software, and to
+    permit persons to whom the Software is furnished to do so, subject to
+    the following conditions:
+
+    The above copyright notice and this permission notice shall be
+    included in all copies or substantial portions of the Software.
+
+    THE SOFTWARE IS PROVIDED 'AS IS', WITHOUT WARRANTY OF ANY KIND,
+    EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF
+    MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT.
+    IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY
+    CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT,
+    TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE
+    SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+- sources: readme.md
+  text: |-
+    [MIT][file-license] © [Titus Wormer][wooorm]
+
+    <!-- Definitions -->
+
+    [api-attention]: #attention
+
+    [api-attention-info]: #attentioninfo
+
+    [api-construct-name]: #constructname
+
+    [api-construct-name-map]: #constructnamemap
+
+    [api-default-handlers]: #defaulthandlers
+
+    [api-handle]: #handle
+
+    [api-handlers]: #handlers
+
+    [api-info]: #info
+
+    [api-join]: #join
+
+    [api-map]: #map
+
+    [api-options]: #options
+
+    [api-safe-config]: #safeconfig
+
+    [api-state]: #state
+
+    [api-to-markdown]: #tomarkdowntree-options
+
+    [api-tracker]: #tracker
+
+    [api-unsafe]: #unsafe
+
+    [badge-build-image]: https://github.com/syntax-tree/mdast-util-to-markdown/workflows/main/badge.svg
+
+    [badge-build-url]: https://github.com/syntax-tree/mdast-util-to-markdown/actions
+
+    [badge-coverage-image]: https://img.shields.io/codecov/c/github/syntax-tree/mdast-util-to-markdown.svg
+
+    [badge-coverage-url]: https://codecov.io/github/syntax-tree/mdast-util-to-markdown
+
+    [badge-downloads-image]: https://img.shields.io/npm/dm/mdast-util-to-markdown.svg
+
+    [badge-downloads-url]: https://www.npmjs.com/package/mdast-util-to-markdown
+
+    [badge-size-image]: https://img.shields.io/bundlejs/size/mdast-util-to-markdown
+
+    [badge-size-url]: https://bundlejs.com/?q=mdast-util-to-markdown
+
+    [esmsh]: https://esm.sh
+
+    [file-license]: license
+
+    [github-gist-esm]: https://gist.github.com/sindresorhus/a39789f98801d908bbc7ff3ecc99d99c
+
+    [github-hast-util-sanitize]: https://github.com/syntax-tree/hast-util-sanitize
+
+    [github-mdast]: https://github.com/syntax-tree/mdast
+
+    [github-mdast-association]: https://github.com/syntax-tree/mdast#association
+
+    [github-mdast-nodes]: https://github.com/syntax-tree/mdast#nodes
+
+    [github-mdast-util-directive]: https://github.com/syntax-tree/mdast-util-directive
+
+    [github-mdast-util-frontmatter]: https://github.com/syntax-tree/mdast-util-frontmatter
+
+    [github-mdast-util-gfm]: https://github.com/syntax-tree/mdast-util-gfm
+
+    [github-mdast-util-math]: https://github.com/syntax-tree/mdast-util-math
+
+    [github-mdast-util-mdx]: https://github.com/syntax-tree/mdast-util-mdx
+
+    [github-remark]: https://github.com/remarkjs/remark
+
+    [github-remark-stringify]: https://github.com/remarkjs/remark/tree/main/packages/remark-stringify
+
+    [github-unist-point]: https://github.com/syntax-tree/unist#point
+
+    [health]: https://github.com/syntax-tree/.github
+
+    [health-coc]: https://github.com/syntax-tree/.github/blob/main/code-of-conduct.md
+
+    [health-contributing]: https://github.com/syntax-tree/.github/blob/main/contributing.md
+
+    [health-support]: https://github.com/syntax-tree/.github/blob/main/support.md
+
+    [npmjs-install]: https://docs.npmjs.com/cli/install
+
+    [typescript]: https://www.typescriptlang.org
+
+    [wikipedia-xss]: https://en.wikipedia.org/wiki/Cross-site_scripting
+
+    [wooorm]: https://wooorm.com
+notices: []

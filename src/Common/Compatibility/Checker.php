@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace OpenEMR\Common\Compatibility;
 
 /**
@@ -16,7 +18,7 @@ namespace OpenEMR\Common\Compatibility;
  */
 class Checker
 {
-    private static string $minimumPhpVersion = "8.3.0";
+    private static string $minimumPhpVersion = "8.4.0";
 
     /**
      * Checks to see if minimum PHP version is met.

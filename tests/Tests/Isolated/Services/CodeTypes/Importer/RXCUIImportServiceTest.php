@@ -9,7 +9,7 @@
  * @package   OpenEMR
  * @link      https://www.open-emr.org
  * @author    Stephen Nielson <snielson@discoverandchange.com>
- * @copyright Copyright (C) 2026 Open Plan IT Ltd. <support@openplanit.com>
+ * @copyright Copyright (c) 2026 Open Plan IT Ltd. <support@openplanit.com>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
@@ -24,7 +24,7 @@ use PHPUnit\Framework\TestCase;
 use ZipArchive;
 
 #[Group('isolated')]
-class RXCUIImportServiceTest extends TestCase
+final class RXCUIImportServiceTest extends TestCase
 {
     /** @var list<string> */
     private array $tempFiles = [];

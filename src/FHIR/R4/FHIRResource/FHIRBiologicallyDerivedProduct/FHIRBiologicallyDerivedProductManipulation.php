@@ -74,17 +74,17 @@ class FHIRBiologicallyDerivedProductManipulation extends FHIRBackboneElement imp
      * Description of manipulation.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $description = null;
+    public $description;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRDateTime
      */
-    public $timeDateTime = null;
+    public $timeDateTime;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRPeriod
      */
-    public $timePeriod = null;
+    public $timePeriod;
 
     /**
      * @var string

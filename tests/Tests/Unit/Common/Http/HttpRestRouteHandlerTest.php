@@ -1,5 +1,13 @@
 <?php
 
+/**
+ * Tests dispatching of REST routes to their controllers
+ *
+ * @package   OpenEMR
+ * @link      https://www.open-emr.org
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+ */
+
 namespace OpenEMR\Tests\Unit\Common\Http;
 
 use OpenEMR\BC\ServiceContainer;
@@ -15,24 +23,11 @@ class HttpRestRouteHandlerTest extends TestCase
     public function testCheckSecurityWithNoRequestUserRole(): void
     {
         $this->markTestIncomplete("This test is incomplete and needs to be implemented properly.");
-//        $kernel = $this->createMock(OEHttpKernel::class);
-//        $kernel->method('getSystemLogger')
-//            ->willReturn(new SystemLogger());
-//        $restRouteHandler = new HttpRestRouteHandler($kernel);
-//        $restRouteHandler->checkSecurity($kernel, HttpRestRequest::create('/test-route', 'GET'));
-//        $this->expectException(AccessDeniedException::class, "AccessDeniedException should be thrown when request user role is not set");
     }
 
     public function testCheckSecurityWithInvalidEventReturned(): void
     {
         $this->markTestIncomplete("This test is incomplete and needs to be implemented properly.");
-//        $this->expectException(AccessDeniedException::class, "AccessDeniedException should be thrown when request user role is invalid");
-//
-//        $kernel = $this->createMock(OEHttpKernel::class);
-//        $eventDispatcher = $this->createMock(EventDispatcher::class);
-//        $eventDispatcher->method('dispatch')
-//            ->willReturn($this->createMock(Event::class)); // needs to be a RestApiSecurityCheckEvent
-//        $this->expectException(AccessDeniedException::class, "AccessDeniedException should be thrown when event is not RestApiSecurityCheckEvent");
     }
 
     public function testDispatch(): void
@@ -54,15 +49,19 @@ class HttpRestRouteHandlerTest extends TestCase
         $request->setRequestUserRole('users');
         $request->setResource($resource);
         $restRouteHandler = new HttpRestRouteHandler($kernel);
-        $controller =  function (HttpRestRequest $request): void {};
+        $controller = static fn(HttpRestRequest $request): HttpRestRequest => $request;
         $restRouteHandler->dispatch([
-            'GET /' . $resource . '-2' => function (): void {}
+            'GET /' . $resource . '-2' => function (): void {
+            }
             ,'GET /' . $resource => $controller
         ], $request);
-        $this->assertEquals($controller, $request->attributes->get("_controller"), "Controller should be set correctly for the route");
+        $dispatchedController = $request->attributes->get("_controller");
+        $this->assertInstanceOf(\Closure::class, $dispatchedController);
+        $this->assertSame($request, $dispatchedController(), "Controller should be set correctly for the route");
     }
 
-    public function testDispatchWithOperation(): void {
+    public function testDispatchWithOperation(): void
+    {
         $resource = '';
         $path = '$bulkdata-status';
         $request = HttpRestRequest::create('/' . $path, 'GET');
@@ -82,10 +81,12 @@ class HttpRestRouteHandlerTest extends TestCase
         $request->setResource($resource);
         $request->setOperation('$bulkdata-status');
         $restRouteHandler = new HttpRestRouteHandler($kernel);
-        $controller =  function (HttpRestRequest $request): void {};
+        $controller = static fn(HttpRestRequest $request): HttpRestRequest => $request;
         $restRouteHandler->dispatch([
             'GET /' . $path => $controller
         ], $request);
-        $this->assertEquals($controller, $request->attributes->get("_controller"), "Controller should be set correctly for the route");
+        $dispatchedController = $request->attributes->get("_controller");
+        $this->assertInstanceOf(\Closure::class, $dispatchedController);
+        $this->assertSame($request, $dispatchedController(), "Controller should be set correctly for the route");
     }
 }

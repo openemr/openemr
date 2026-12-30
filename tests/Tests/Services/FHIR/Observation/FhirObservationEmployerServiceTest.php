@@ -18,7 +18,6 @@ use OpenEMR\FHIR\R4\FHIRDomainResource\FHIRObservation;
 use OpenEMR\Services\EmployerService;
 use OpenEMR\Services\FHIR\Observation\FhirObservationEmployerService;
 use OpenEMR\Services\PatientService;
-use OpenEMR\Services\UserService;
 use PHPUnit\Framework\TestCase;
 use Ramsey\Uuid\Uuid;
 use Symfony\Component\HttpFoundation\Session\SessionInterface;
@@ -31,10 +30,9 @@ use Symfony\Component\HttpFoundation\Session\SessionInterface;
  * 2. Retrieving and converting them via FhirObservationPatientService
  * 3. Validating against US Core profiles for occupation and sexual orientation observations
  */
-class FhirObservationEmployerServiceTest extends TestCase
+final class FhirObservationEmployerServiceTest extends TestCase
 {
     private PatientService $patientService;
-    private UserService $userService;
     private EmployerService $employerService;
 
     private FhirObservationEmployerService $fhirService;
@@ -48,7 +46,6 @@ class FhirObservationEmployerServiceTest extends TestCase
     {
         parent::setUp();
         $this->patientService = new PatientService();
-        $this->userService = new UserService();
         $this->employerService = new EmployerService();
         $this->fhirService = new FhirObservationEmployerService();
         $this->ensureRequiredListOptions();
@@ -156,7 +153,7 @@ class FhirObservationEmployerServiceTest extends TestCase
             [$listId, $optionId]
         );
 
-        if (!$existing) {
+        if ($existing === []) {
             QueryUtils::sqlInsert(
                 "INSERT INTO list_options (list_id, option_id, title, codes, activity) VALUES (?, ?, ?, ?, 1)",
                 [$listId, $optionId, $title, $codes]

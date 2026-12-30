@@ -62,13 +62,12 @@ class PractitionerFixtureManager
     }
 
     /**
-     *
      * This will return a recorded uuid (recorded in uuid_registry)
      *
      * @param $tableName The target OpenEMR DB table name.
      * @return string uuid
      */
-    private function getUuid($tableName)
+    private function getUuid(string $tableName)
     {
         return (new UuidRegistry(['table_name' => $tableName]))->createUuid();
     }
@@ -76,12 +75,11 @@ class PractitionerFixtureManager
     /**
      * @return int the next available practitioner id/identifier.
      */
-    private function getNextId()
+    private function getNextId(): int
     {
         $idQuery = "SELECT IFNULL(MAX(id), 0) + 1 FROM users";
         $idResult = sqlQueryNoLog($idQuery);
-        $idValue = intval(array_values($idResult)[0]);
-        return $idValue;
+        return intval(array_values($idResult)[0]);
     }
 
     /**
@@ -91,7 +89,7 @@ class PractitionerFixtureManager
      * @param $fixtures Array of fixture objects to install.
      * @return int the number of fixtures installed.
      */
-    private function installFixtures($tableName, $fixtures)
+    private function installFixtures(string $tableName, $fixtures): int
     {
         $insertCount = 0;
         $sqlInsert = "INSERT INTO " . escape_table_name($tableName) . " SET ";
@@ -102,13 +100,13 @@ class PractitionerFixtureManager
 
             foreach ($fixture as $field => $fieldValue) {
                 $sqlColumnValues .= $field . " = ?, ";
-                array_push($sqlBinds, $fieldValue);
+                $sqlBinds[] = $fieldValue;
             }
 
             // add uuid
             $sqlColumnValues .= '`uuid` = ?';
             $uuidPractitioner = $this->getUuid("users");
-            array_push($sqlBinds, $uuidPractitioner);
+            $sqlBinds[] = $uuidPractitioner;
 
             $sqlColumnValues = rtrim($sqlColumnValues, " ,");
             $isInserted = sqlInsert($sqlInsert . $sqlColumnValues, $sqlBinds);
@@ -164,17 +162,18 @@ class PractitionerFixtureManager
     /**
      * Installs Practitioner Fixtures into the OpenEMR DB.
      */
-    public function installPractitionerFixtures()
+    public function installPractitionerFixtures(): int
     {
         return $this->installFixtures("users", $this->getPractitionerFixtures());
     }
 
     /**
      * Installs a single Practitioner Fixtures into the OpenEMR DB.
+     *
      * @param $practitionerFixture - The fixture to install.
      * @return int the number of records inserted.
      */
-    public function installSinglePractitionerFixture($practitionerFixture)
+    public function installSinglePractitionerFixture($practitionerFixture): int
     {
         return $this->installFixtures("users", [$practitionerFixture]);
     }
@@ -200,9 +199,10 @@ class PractitionerFixtureManager
 
     /**
      * Returns an unregistered/unlogged UUID for use in testing fixtures
+     *
      * @return string a uuid4 string value
      */
-    public function getUnregisteredUuid()
+    public function getUnregisteredUuid(): string
     {
         $uuid4 = Uuid::uuid4();
         return $uuid4->toString();

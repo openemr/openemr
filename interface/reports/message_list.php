@@ -219,7 +219,7 @@ if (!empty($_POST['form_refresh']) || !empty($_POST['form_csvexport'])) {
 
     if (!empty($form_patient_id)) {
         $where .= " AND p.pubpid = ?";
-        array_push($sqlBindArray, $form_patient_id);
+        $sqlBindArray[] = $form_patient_id;
     }
 
     $query = "SELECT pn.id, pn.date, pn.body, pn.pid, pn.user, pn.groupname, " .

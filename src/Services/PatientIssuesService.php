@@ -2,10 +2,13 @@
 
 /**
  * PatientIssuesService.php
+ *
  * @package openemr
  * @link      https://www.open-emr.org
  * @author    Stephen Nielson <stephen@nielson.org>
+ * @author    Marcello Costagliola <marcello.costagliola1@gmail.com>
  * @copyright Copyright (c) 2021 Stephen Nielson <stephen@nielson.org>
+ * @copyright Copyright (c) 2026 Marcello Costagliola <marcello.costagliola1@gmail.com>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
@@ -159,7 +162,7 @@ class PatientIssuesService extends BaseService
         return $whiteListDict;
     }
 
-    private function validateIssueType($type)
+    private function validateIssueType($type): void
     {
         $value = QueryUtils::fetchSingleValue("select type FROM issue_types WHERE type = ? ", 'type', $type);
         if (empty($value)) {
@@ -168,7 +171,7 @@ class PatientIssuesService extends BaseService
     }
 
     // TODO: @adunsulag can this be merged with the search in ConditionService or move things to a common base class?
-    public function search($search, $isAndCondition = true)
+    public function search($search, $isAndCondition = true): ProcessingResult
     {
         $sql = "SELECT lists.*
                 ,medications.lists_medication_id
@@ -263,6 +266,7 @@ class PatientIssuesService extends BaseService
 
     /**
      * Link an issue to an encounter.  If the linkage already exists, do nothing but return the linkage uuid.
+     *
      * @param string $pid The patient pid from patient_data.pid
      * @param string $encounter The encounter id from form_encounter.encounter
      * @param string $issueId The issue id from lists.id
@@ -272,10 +276,27 @@ class PatientIssuesService extends BaseService
      */
     public function linkIssueToEncounter(string $pid, string $encounter, string $issueId, ?int $userCreatorId = null, int $resolved = 0): string
     {
-        $uuid = QueryUtils::fetchSingleValue("SELECT uuid AS count FROM issue_encounter WHERE " .
-            "pid = ? AND encounter = ? AND list_id = ?", 'uuid', [$pid, $encounter, $issueId]);
-        if (!empty($uuid)) {
-            return $uuid; // already connected
+        $existing = QueryUtils::querySingleRow(
+            "SELECT id, uuid FROM issue_encounter WHERE pid = ? AND encounter = ? AND list_id = ?",
+            [$pid, $encounter, $issueId]
+        );
+        if (is_array($existing)) {
+            $uuid = $existing['uuid'] ?? null;
+            if (is_string($uuid) && $uuid !== '') {
+                return $uuid; // already connected
+            }
+            // Linked by code that saves no uuid (e.g. the group encounter form): give the link
+            // one, unless a concurrent request already did, and return the one stored.
+            $id = $existing['id'] ?? null;
+            if (!is_int($id) && !is_string($id)) {
+                throw new \RuntimeException('issue_encounter row has no id');
+            }
+            UuidRegistry::createMissingUuidForRow('issue_encounter', 'id', $id);
+            $uuid = QueryUtils::fetchSingleValue("SELECT uuid FROM issue_encounter WHERE id = ?", 'uuid', [$id]);
+            if (!is_string($uuid) || $uuid === '') {
+                throw new \RuntimeException('issue_encounter row has no uuid after repair');
+            }
+            return $uuid;
         }
         $session = SessionWrapperFactory::getInstance()->getActiveSession();
         $userCreatorId ??= $session->get('authUserID');
@@ -297,10 +318,10 @@ class PatientIssuesService extends BaseService
 
     /**
      * Replace all the patient encounter issues for a patient.
+     *
      * @param int $pid The patient pid from patient_data.pid
      * @param array $encountersByListId An associative array where the key is the issue id and the value is an array of encounter ids that need to be linked to the issue
      * @param int|null $userCreatorId The user id of the user creating the linkages, defaults to the current user if null
-     * @return void
      */
     public function replacePatientEncounterIssues(int $pid, array $encountersByListId, ?int $userCreatorId = null): void
     {
@@ -330,5 +351,37 @@ class PatientIssuesService extends BaseService
                 }
             }
         }
+    }
+
+    /**
+     * The `lists_touch` timestamp for a patient/type. Null when no row matches, or when the
+     * matched row's `date` is not a string.
+     *
+     * Moved from library/lists.inc.php (getListTouch).
+     */
+    public static function getListTouch(int|string $patient_id, string $type): ?string
+    {
+        $row = QueryUtils::querySingleRow("SELECT `date` FROM `lists_touch` WHERE pid=? AND type=?", [$patient_id, $type]);
+        if (!is_array($row)) {
+            return null;
+        }
+
+        return is_string($row['date']) ? $row['date'] : null;
+    }
+
+    /**
+     * Records that a patient/type combination has been touched, unless it already has been.
+     *
+     * Moved from library/lists.inc.php (setListTouch).
+     */
+    public static function setListTouch(int|string $patient_id, string $type): void
+    {
+        $row = QueryUtils::querySingleRow("SELECT `date` FROM `lists_touch` WHERE pid=? AND type=?", [$patient_id, $type]);
+        if (is_array($row)) {
+            // Already touched, so can exit
+            return;
+        }
+
+        QueryUtils::sqlStatementThrowException("INSERT INTO `lists_touch` ( `pid`,`type`,`date` ) VALUES ( ?, ?, NOW() )", [$patient_id, $type]);
     }
 }

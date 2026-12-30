@@ -7,7 +7,9 @@
  * @package   OpenEMR
  * @link      https://www.open-emr.org
  * @author    Brady Miller <brady.g.miller@gmail.com>
+ * @author    Michael A. Smith <michael@opencoreemr.com>
  * @copyright Copyright (c) 2026 Brady Miller <brady.g.miller@gmail.com>
+ * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
@@ -81,6 +83,20 @@ XML;
         $result = $this->validate($xml);
         self::assertCount(1, $result->errors);
         self::assertSame('a-code', $result->errors[0]['assertionId']);
+    }
+
+    public function testADocumentCannotRebindTheSchemasNamespacePrefix(): void
+    {
+        $xml = <<<'XML'
+<?xml version="1.0" encoding="UTF-8"?>
+<ClinicalDocument xmlns="urn:hl7-org:v3" xmlns:cda="urn:other">
+    <observation><statusCode code="completed"/></observation>
+</ClinicalDocument>
+XML;
+        $result = $this->validate($xml);
+        self::assertCount(1, $result->errors);
+        self::assertSame('a-code', $result->errors[0]['assertionId']);
+        self::assertSame([], $result->ignored);
     }
 
     public function testMultipleContextNodesEachEvaluated(): void

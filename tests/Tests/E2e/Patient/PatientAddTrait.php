@@ -1,8 +1,6 @@
 <?php
 
 /**
- * PatientAddTrait
- *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
  * @author    Brady Miller <brady.g.miller@gmail.com>
@@ -75,7 +73,7 @@ trait PatientAddTrait
         }
 
         // login
-        $this->login(LoginTestData::username, LoginTestData::password);
+        $this->login(LoginTestData::USERNAME, LoginTestData::PASSWORD);
 
         // go to add patient tab
         $this->goToMainMenuLink('Patient||New/Search');

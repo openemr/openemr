@@ -4,8 +4,9 @@
 /**
  * Converts raw coverage PHP files (E2E or API) to PHPUnit .cov format.
  *
- * This script loads all the raw xdebug coverage arrays and merges them
- * into a proper SebastianBergmann\CodeCoverage\CodeCoverage object.
+ * This script loads all the raw xdebug coverage arrays (*.raw.php) under the
+ * input directory, including its subdirectories, and merges them into a
+ * proper SebastianBergmann\CodeCoverage\CodeCoverage object.
  *
  * Usage:
  *   ./convert-coverage <input-dir> <output-file>
@@ -130,9 +131,10 @@ class ConvertCoverageCommand extends Command
             return Command::FAILURE;
         }
 
-        // Find all raw coverage PHP files
-        $files = glob($coverageDir . '/*.php');
-        if (empty($files)) {
+        // Find all raw coverage files, including auto_prepend.php's per-type subdirectories
+        $fileIterator = new FileIteratorFacade();
+        $files = $fileIterator->getFilesAsArray($coverageDir, '.raw.php');
+        if ($files === []) {
             $io->error("No coverage files found in {$coverageDir}");
             return Command::FAILURE;
         }
@@ -156,9 +158,8 @@ class ConvertCoverageCommand extends Command
             $filter = new Filter();
             $coverageFilterDirs = $input->getOption('coverage-filter');
             if ($coverageFilterDirs) {
-                $facade = new FileIteratorFacade();
                 foreach ($coverageFilterDirs as $dir) {
-                    $filter->includeFiles($facade->getFilesAsArray($dir, '.php'));
+                    $filter->includeFiles($fileIterator->getFilesAsArray($dir, '.php'));
                 }
                 $io->info(sprintf('Filter includes %d files from %d directories', count($filter->files()), count($coverageFilterDirs)));
             }

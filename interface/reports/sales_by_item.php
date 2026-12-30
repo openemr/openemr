@@ -50,16 +50,6 @@ if (!empty($_POST['form_refresh']) || !empty($_POST['form_csvexport'])) {
 
 /**
  * Render a line item for the sales by item html table.
- *
- * @param int $patient_id
- * @param int $encounter_id
- * @param string $rowcat
- * @param string $description
- * @param string $transdate
- * @param int $qty
- * @param float $amount
- * @param string $irnumber
- * @return void
  */
 function salesByItemLineItem(int $patient_id, int $encounter_id, string $rowcat, string $description, string $transdate, int $qty, float $amount, string $irnumber = ''): void
 {
@@ -118,7 +108,7 @@ function salesByItemLineItem(int $patient_id, int $encounter_id, string $rowcat,
   <td>
   &nbsp;
   </td>
-    <?php } ?>
+                <?php } ?>
   <td class="text-right">
    &nbsp;
   </td>
@@ -157,7 +147,7 @@ function salesByItemLineItem(int $patient_id, int $encounter_id, string $rowcat,
   <td>
    &nbsp;
   </td>
-    <?php } ?>
+                <?php } ?>
   <td class="text-right">
    &nbsp;
   </td>
@@ -195,7 +185,6 @@ function salesByItemLineItem(int $patient_id, int $encounter_id, string $rowcat,
                 echo csvEscape($patient_id) . ',';
             }
 
-           // echo '"' . display_desc($invnumber) . '",';
             echo csvEscape(display_desc($qty)) . ',';
             echo csvEscape(FormatMoney::getBucks($rowamount));
             echo "\n";
@@ -218,17 +207,17 @@ function salesByItemLineItem(int $patient_id, int $encounter_id, string $rowcat,
   <td>
    &nbsp;
   </td>
-        <?php } ?>
+            <?php } ?>
             <?php if (OEGlobalsBag::getInstance()->get('sales_report_invoice') == 1 || OEGlobalsBag::getInstance()->get('sales_report_invoice') == 2) { ?>
   <td>
                 <?php echo text($pat_name); ?>
   </td>
-        <?php } ?>
+            <?php } ?>
   <td class="detail">
             <?php if (OEGlobalsBag::getInstance()->get('sales_report_invoice') == 0 || OEGlobalsBag::getInstance()->get('sales_report_invoice') == 2) { ?>
    <a href='../patient_file/pos_checkout.php?ptid=<?php echo attr_url($patient_id); ?>&enc=<?php echo attr_url($encounter_id); ?>' target='_blank' rel='noopener'>
                 <?php echo text($invnumber); ?></a>
-    <?php }
+            <?php }
 
             if (OEGlobalsBag::getInstance()->get('sales_report_invoice') == 1) {
                 echo text($patient_id);
@@ -239,7 +228,7 @@ function salesByItemLineItem(int $patient_id, int $encounter_id, string $rowcat,
   <td>
    &nbsp;
   </td>
-        <?php } ?>
+            <?php } ?>
       <td class="text-right">
             <?php echo text($qty); ?>
       </td>
@@ -256,7 +245,7 @@ function salesByItemLineItem(int $patient_id, int $encounter_id, string $rowcat,
     $productqty   += $qty;
     $catqty       += $qty;
     $grandqty     += $qty;
-} // end function
+}
 
 $form_from_date = (isset($_POST['form_from_date'])) ? DateToYYYYMMDD($_POST['form_from_date']) : date('Y-m-d');
 $form_to_date   = (isset($_POST['form_to_date'])) ? DateToYYYYMMDD($_POST['form_to_date']) : date('Y-m-d');
@@ -483,7 +472,7 @@ if (!empty($_POST['form_csvexport'])) {
   <th>
    &nbsp;
   </th>
-    <?php } ?>
+        <?php } ?>
  <th>
         <?php
         if (OEGlobalsBag::getInstance()->get('sales_report_invoice') == 0) {
@@ -560,12 +549,12 @@ if (!empty($_POST['form_refresh']) || !empty($_POST['form_csvexport'])) {
     // If a facility was specified.
     if ($form_facility) {
         $query .= " AND fe.facility_id = ?";
-        array_push($sqlBindArray, $form_facility);
+        $sqlBindArray[] = $form_facility;
     }
 
     if ($form_provider) {
         $query .= " AND fe.provider_id = ?";
-        array_push($sqlBindArray, $form_provider);
+        $sqlBindArray[] = $form_provider;
     }
 
     $query .= " ORDER BY lo.title, b.code, fe.date, fe.id";
@@ -598,12 +587,12 @@ if (!empty($_POST['form_refresh']) || !empty($_POST['form_csvexport'])) {
     // If a facility was specified.
     if ($form_facility) {
         $query .= " AND fe.facility_id = ?";
-        array_push($sqlBindArray, $form_facility);
+        $sqlBindArray[] = $form_facility;
     }
 
     if ($form_provider) {
         $query .= " AND fe.provider_id = ?";
-        array_push($sqlBindArray, $form_provider);
+        $sqlBindArray[] = $form_provider;
     }
 
     $query .= " ORDER BY d.name, fe.date, fe.id";
@@ -649,7 +638,7 @@ if (!empty($_POST['form_refresh']) || !empty($_POST['form_csvexport'])) {
   <td>
    &nbsp;
   </td>
-    <?php } ?>
+        <?php } ?>
   <td class="text-right">
    &nbsp;
   </td>
@@ -673,7 +662,7 @@ if (!empty($_POST['form_refresh']) || !empty($_POST['form_csvexport'])) {
   <td>
    &nbsp;
   </td>
-    <?php } ?>
+        <?php } ?>
   <td class="text-right">
    &nbsp;
   </td>
@@ -693,7 +682,7 @@ if (!empty($_POST['form_refresh']) || !empty($_POST['form_csvexport'])) {
   <td>
    &nbsp;
   </td>
-    <?php } ?>
+        <?php } ?>
   <td class="text-right">
    &nbsp;
   </td>

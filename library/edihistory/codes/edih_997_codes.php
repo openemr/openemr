@@ -1,31 +1,13 @@
 <?php
 
-/*
+/**
  * test_997_codes.php
  *
- * Copyright 2014 Kevin McCormick Longview, Texas
- *
- *
- * This program is distributed in the hope that it will be useful,
- * but WITHOUT ANY WARRANTY; without even the implied warranty of
- * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
- * GNU General Public License for more details.
- *
- * This program is free software; you can redistribute it and/or modify
- * it under the terms of the GNU General Public License as published by
- * the Free Software Foundation; version 3 or later.  You should have
- * received a copy of the GNU General Public License along with this program;
- * if not, write to the Free Software Foundation, Inc.,
- * 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301, USA.
- *  <http://opensource.org/licenses/gpl-license.php>
- *
- *
- *
- * @link    https://www.open-emr.org
- * @package ediHistory
+ * @package   ediHistory
+ * @link      https://www.open-emr.org
+ * @copyright Copyright (c) 2014 Kevin McCormick Longview, Texas
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
-
-
 
 /**
  * error code values in AK or IK segments
@@ -34,7 +16,7 @@
  * @param string $ak_code the code
  * @return string
  */
-function edih_997_code_text($ak_seg_field, $ak_code)
+function edih_997_code_text($ak_seg_field, $ak_code): string
 {
     // the Availity 997 file has codes with certain errors
     // which correspond to the messages in these arrays
@@ -111,13 +93,7 @@ function edih_997_code_text($ak_seg_field, $ak_code)
          '26' => 'S4S Security Start Segment missing for S4E Security End Segment',
          'I6' => 'Implementation dependent segment missing',
          ];
-    // array_key_exists($ak_seg_field, $aktext) && array_key_exists($ak_code, $aktext[$ak_seg_field]) )
      return $aktext[$ak_seg_field][$ak_code] ?? '';
-    //if ( isset($aktext[$ak_seg_field][$ak_code]) ) {
-    //  return $aktext[$ak_seg_field][$ak_code];
-    //} else {
-    //  return "";
-    //}
 }
 
 
@@ -127,7 +103,7 @@ function edih_997_code_text($ak_seg_field, $ak_code)
  * @param string $code the code
  * @return string
  */
-function edih_997_ta1_code($code)
+function edih_997_ta1_code($code): string
 {
     // codes in TA1 segment elements 4 and 5, since codes are distinct form, all values in one array
 

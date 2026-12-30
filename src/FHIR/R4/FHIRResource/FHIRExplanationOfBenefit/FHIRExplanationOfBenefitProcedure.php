@@ -73,7 +73,7 @@ class FHIRExplanationOfBenefitProcedure extends FHIRBackboneElement implements \
      * A number to uniquely identify procedure entries.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRPositiveInt
      */
-    public $sequence = null;
+    public $sequence;
 
     /**
      * When the condition was observed or the relative ranking.
@@ -85,17 +85,17 @@ class FHIRExplanationOfBenefitProcedure extends FHIRBackboneElement implements \
      * Date and optionally time the procedure was performed.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRDateTime
      */
-    public $date = null;
+    public $date;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $procedureCodeableConcept = null;
+    public $procedureCodeableConcept;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $procedureReference = null;
+    public $procedureReference;
 
     /**
      * Unique Device Identifiers associated with this line item.
@@ -327,10 +327,8 @@ class FHIRExplanationOfBenefitProcedure extends FHIRBackboneElement implements \
         if (isset($this->sequence)) {
             $this->sequence->xmlSerialize(true, $sxe->addChild('sequence'));
         }
-        if (0 < count($this->type)) {
-            foreach ($this->type as $type) {
-                $type->xmlSerialize(true, $sxe->addChild('type'));
-            }
+        foreach ($this->type as $type) {
+            $type->xmlSerialize(true, $sxe->addChild('type'));
         }
         if (isset($this->date)) {
             $this->date->xmlSerialize(true, $sxe->addChild('date'));
@@ -341,10 +339,8 @@ class FHIRExplanationOfBenefitProcedure extends FHIRBackboneElement implements \
         if (isset($this->procedureReference)) {
             $this->procedureReference->xmlSerialize(true, $sxe->addChild('procedureReference'));
         }
-        if (0 < count($this->udi)) {
-            foreach ($this->udi as $udi) {
-                $udi->xmlSerialize(true, $sxe->addChild('udi'));
-            }
+        foreach ($this->udi as $udi) {
+            $udi->xmlSerialize(true, $sxe->addChild('udi'));
         }
         if ($returnSXE) {
             return $sxe;

@@ -1,23 +1,27 @@
-# Coverage Collection for E2E, API, and Inferno Tests
+# Coverage Collection for E2E, API, WebUi, and Inferno Tests
 
-This directory contains scripts for capturing code coverage during end-to-end (E2E), API, and Inferno certification tests.
+This directory contains scripts for capturing code coverage during end-to-end (E2E), API, WebUi, and Inferno certification tests.
+
+These suites drive the app over HTTP, so the code they exercise runs in the web server, not in the PHPUnit process. PHPUnit's own coverage only sees the test files. The scripts here record what the server runs for each request.
 
 ## How It Works
 
 ### 1. Prepend/Shutdown Bookends (`auto_prepend.php`)
 
-A PHP auto-prepend script runs before every HTTP request during E2E, API, and Inferno tests:
+A PHP auto-prepend script runs before every HTTP request during E2E, API, WebUi, and Inferno tests:
 
-- **Prepend**: Starts Xdebug coverage collection when `ENABLE_COVERAGE=true`
+- **Prepend**: Starts coverage collection (pcov, or Xdebug) when `ENABLE_COVERAGE=true`
 - **Shutdown**: Captures raw coverage data at request end and saves to:
-  - `/tmp/openemr-coverage/e2e/coverage.e2e.*.raw.php` for E2E tests
-  - `/tmp/openemr-coverage/api/coverage.api.*.raw.php` for API tests
+  - `/tmp/openemr-coverage/e2e/coverage.e2e.*.raw.php` for requests outside `/apis/`
+  - `/tmp/openemr-coverage/api/coverage.api.*.raw.php` for `/apis/` requests
   - `/tmp/openemr-coverage/inferno/coverage.inferno.*.raw.php` for Inferno tests
 
-Each file contains a raw Xdebug coverage array from a single HTTP request. The test type is automatically detected based on:
-- `INFERNO_TEST=true` environment variable → Inferno
-- Request URI contains `/apis/*` → API
-- Otherwise → E2E
+Each file contains a raw coverage array from a single HTTP request. The subdirectory is chosen by:
+- `INFERNO_TEST=true` environment variable → `inferno`
+- Request URI contains `/apis/*` → `api`
+- Otherwise → `e2e`
+
+The subdirectory reflects the request, not the suite. In `test.yml`, each suite runs against its own stack, so every file under `/tmp/openemr-coverage` belongs to that suite: the API suite's `/oauth2/` requests land in `e2e/`, and so do the WebUi suite's `/interface/` and `/portal/` requests.
 
 ### 2. Setup (`setup_e2e_bookends` in `ciLibrary.source`)
 
@@ -37,7 +41,7 @@ The helper passes `--coverage-filter` for each source directory so the CodeCover
 populated with real files, which the Clover writer needs to produce a non-empty report.
 
 The `convert-coverage` CLI tool:
-- Loads all raw Xdebug arrays from the specified input directory
+- Loads every `*.raw.php` file under the input directory, including its subdirectories
 - Populates the coverage filter from `--coverage-filter` directories
 - Merges them into a single `CodeCoverage` object
 - Outputs `.cov` file (PHPUnit format) and Clover XML report
@@ -45,14 +49,9 @@ The `convert-coverage` CLI tool:
 Examples using the shell helper (from `ci/ciLibrary.source`):
 ```bash
 . ci/ciLibrary.source
-convert_coverage /tmp/openemr-coverage/e2e coverage/coverage.e2e.cov --clover=coverage.e2e.clover.xml
-convert_coverage /tmp/openemr-coverage/api coverage/coverage.api.cov --clover=coverage.api.clover.xml
+convert_coverage /tmp/openemr-coverage /dev/null --clover=coverage.webui.clover.xml
 convert_coverage /tmp/openemr-coverage/inferno /dev/null --clover=coverage.inferno-http.clover.xml
 ```
-
-### 4. Merging (`merge_coverage` in `ciLibrary.source`)
-
-The existing `phpcov merge` command combines all `.cov` files (unit, api, e2e, etc.) into final coverage reports.
 
 ## Environment Variables
 
@@ -64,28 +63,22 @@ The existing `phpcov merge` command combines all `.cov` files (unit, api, e2e, e
 
 ## Files
 
-- `auto_prepend.php` - Auto-prepend script with coverage hooks (supports E2E, API, and Inferno tests)
+- `auto_prepend.php` - Auto-prepend script with coverage hooks (supports E2E, API, WebUi, and Inferno tests)
 - `convert-coverage` - Generic Symfony Console CLI tool to merge raw coverage files
-- `ciLibrary.source` - Contains `setup_e2e_bookends()`, `configure_coverage()`, and `merge_coverage()`
+- `ciLibrary.source` - Contains `setup_e2e_bookends()`, `configure_coverage()`, and `convert_coverage()`
 - `inferno/run.sh` - Contains `collect_inferno_coverage()` for Inferno-specific coverage handling
 
 ## GitHub Actions Workflow
 
-In `.github/workflows/test.yml`, the coverage process happens in these steps:
+In `.github/workflows/test.yml`, each suite runs in its own job. For the `api`, `e2e`, and `webui` suites, the coverage process happens in these steps:
 
-### For API Tests:
-1. **Api testing** - Runs API tests via `build_test api`
-2. **Convert API coverage to .cov format** - Runs `convert_coverage` inside the container to merge raw files into `coverage/coverage.api.cov`
-3. **Upload api test coverage to Codecov** - Uploads the clover XML report
+1. **Setup auto_prepend for coverage** - Calls `setup_e2e_bookends()` to configure auto-prepend
+2. **Run tests** - `build_test <suite>` runs PHPUnit, collecting the test files' own coverage into `coverage.<suite>-tests.clover.xml`
+3. **Convert server-side coverage to Clover XML** - Runs `convert_coverage /tmp/openemr-coverage` inside the container, writing `coverage.<suite>.clover.xml`
+4. **Upload test coverage to Codecov** - Uploads the server-side report with the `<suite>-<config>` flag
+5. **Upload test file coverage to Codecov** - Uploads the test-file report with the `<suite>-tests-<config>` flag
 
-### For E2E Tests:
-1. **E2e setup** - Calls `setup_e2e_bookends()` to configure auto-prepend
-2. **E2e testing** - Runs E2E tests via `build_test e2e`
-3. **Convert E2E coverage to .cov format** - Runs `convert_coverage` inside the container to merge raw files into `coverage/coverage.e2e.cov`
-4. **Upload e2e test coverage to Codecov** - Uploads the clover XML report
-
-### Final Step:
-- **Combine coverage** - Calls `merge_coverage()` which runs `phpcov merge coverage/` to combine all `.cov` files into final reports
+Other suites (`services`, `email`, and so on) call PHP classes in-process, so PHPUnit's coverage alone covers them, uploaded with the `<suite>-<config>` flag.
 
 ### For Inferno Tests (in `.github/workflows/inferno-test.yml`):
 1. **Run Inferno Certification Tests** - Runs `ci/inferno/run.sh` with `ENABLE_COVERAGE=true`, `INFERNO_TEST=true`, and Xdebug enabled
@@ -95,21 +88,24 @@ In `.github/workflows/test.yml`, the coverage process happens in these steps:
    - After tests complete, calls `collect_inferno_coverage()` to:
      - Run `convert_coverage` inside the container to convert raw HTTP coverage files
      - Generate `coverage.inferno-http.clover.xml`
-2. **Upload PHPUnit coverage to Codecov** - Uploads the PHPUnit-only clover XML report with `inferno,phpunit` flags
-3. **Upload HTTP coverage to Codecov** - Uploads the HTTP request clover XML report with `inferno,http` flags
-4. **Upload combined coverage to Codecov** - Uploads the merged clover XML report with `inferno,combined` flags
-5. **Upload coverage artifacts to GitHub** - Saves all coverage reports as GitHub artifacts
+2. **Upload Inferno test results to Codecov** - Uploads the JUnit results with the `inferno-certification-php<version>` flag
+3. **Upload PHPUnit coverage to Codecov** - Uploads the PHPUnit-only clover XML report with the `inferno-phpunit-php<version>` flag
+4. **Upload HTTP coverage to Codecov** - Uploads the HTTP request clover XML report with the `inferno-http-php<version>` flag
+5. **Upload JUnit test results and coverage artifacts to GitHub** - Saves the JUnit results and both coverage reports as GitHub artifacts
+
+Codecov accepts one flag per upload, and each upload needs its own flag so
+carryforward doesn't mix them up.
 
 ## Workflow Diagram
 
 ```mermaid
 flowchart TD
-    A[Test Starts - E2E, API, or Inferno] --> B[HTTP Request]
-    B --> C[auto_prepend.php detects test type]
-    C --> D{Test Type?}
-    D -->|INFERNO_TEST=true| E[Inferno Test - save to /tmp/openemr-coverage/inferno/]
-    D -->|/apis/*| F[API Test - save to /tmp/openemr-coverage/api/]
-    D -->|Other| G[E2E Test - save to /tmp/openemr-coverage/e2e/]
+    A[Test Starts - E2E, API, WebUi, or Inferno] --> B[HTTP Request]
+    B --> C[auto_prepend.php picks a subdirectory]
+    C --> D{Request?}
+    D -->|INFERNO_TEST=true| E[save to /tmp/openemr-coverage/inferno/]
+    D -->|/apis/*| F[save to /tmp/openemr-coverage/api/]
+    D -->|Other| G[save to /tmp/openemr-coverage/e2e/]
     E --> H[PHP executes application code]
     F --> H
     G --> H
@@ -117,17 +113,14 @@ flowchart TD
     I --> J{More requests?}
     J -->|Yes| B
     J -->|No| L[convert_coverage runs inside container]
-    L --> M[Output: coverage/coverage.TYPE.cov]
-    M --> N[phpcov merge combines all .cov files]
-    N --> O[Final: coverage.clover.xml + htmlcov/]
+    L --> M[Output: coverage.SUITE.clover.xml]
+    M --> N[Upload to Codecov with the suite's flag]
 ```
 
 ## Why This Approach?
 
-- **Unified infrastructure**: Same prepend/convert scripts for E2E, API, and Inferno tests
+- **Unified infrastructure**: Same prepend/convert scripts for E2E, API, WebUi, and Inferno tests
 - **Minimal overhead**: Prepend/shutdown only capture raw data
 - **No test changes**: Works transparently with existing tests
-- **Automatic detection**: Test type determined by environment variable or request URI
-- **Standard format**: Outputs PHPUnit-compatible `.cov` files
-- **Merge-friendly**: Integrates with existing coverage workflow
-- **Dual coverage**: Inferno tests capture both PHPUnit test coverage AND HTTP request coverage from the certification test suite
+- **Standard format**: Outputs PHPUnit-compatible `.cov` files and Clover XML
+- **Dual coverage**: Each HTTP suite reports both the server-side code it reached and its own test files, under separate flags

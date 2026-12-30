@@ -12,7 +12,7 @@
  * @link      https://www.open-emr.org
  *
  * @author    Stephen Nielson <snielson@discoverandchange.com>
- * @copyright Copyright (C) 2026 Open Plan IT Ltd. <support@openplanit.com>
+ * @copyright Copyright (c) 2026 Open Plan IT Ltd. <support@openplanit.com>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
@@ -241,7 +241,7 @@ abstract class BaseCodeTypeImporter
 
     /**
      * Resolve a ct_key to its ct_id. Replaces the legacy `global $code_types` lookup; the filter on
-     * ct_active matches how custom/code_types.inc.php builds that array.
+     * ct_active matches how CodeTypeRegistry builds that array.
      *
      * @throws CodeImportException when the code type is not defined or not active.
      */

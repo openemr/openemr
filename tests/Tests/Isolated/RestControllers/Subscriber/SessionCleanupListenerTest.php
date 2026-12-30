@@ -31,7 +31,7 @@ use Symfony\Component\HttpKernel\Event\TerminateEvent;
 use Symfony\Component\HttpKernel\HttpKernelInterface;
 use Symfony\Component\HttpKernel\KernelEvents;
 
-class SessionCleanupListenerTest extends TestCase
+final class SessionCleanupListenerTest extends TestCase
 {
     public function testSubscribesToTerminateEvent(): void
     {

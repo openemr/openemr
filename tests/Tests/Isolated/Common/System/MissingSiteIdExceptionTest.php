@@ -18,7 +18,7 @@ use OpenEMR\Common\System\MissingSiteException;
 use OpenEMR\Common\System\MissingSiteIdException;
 use PHPUnit\Framework\TestCase;
 
-class MissingSiteIdExceptionTest extends TestCase
+final class MissingSiteIdExceptionTest extends TestCase
 {
     public function testDefaultMessage(): void
     {

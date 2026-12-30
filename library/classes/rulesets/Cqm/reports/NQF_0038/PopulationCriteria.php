@@ -1,53 +1,53 @@
 <?php
 
-// Copyright (C) 2011 Ken Chapple <ken@mi-squared.com>
-//
-// This program is free software; you can redistribute it and/or
-// modify it under the terms of the GNU General Public License
-// as published by the Free Software Foundation; either version 2
-// of the License, or (at your option) any later version.
-//
+/**
+ * @package   OpenEMR
+ * @link      https://www.open-emr.org
+ * @copyright Copyright (c) 2011 Ken Chapple <ken@mi-squared.com>
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+ */
+
 class NQF_0038_PopulationCriteria implements CqmPopulationCrtiteriaFactory
 {
-    public function getTitle()
+    public function getTitle(): string
     {
         return "Population Criteria";
     }
 
-    public function createInitialPatientPopulation()
+    public function createInitialPatientPopulation(): CqmFilterIF
     {
         return new NQF_0038_InitialPatientPopulation();
     }
 
-    public function createNumerators()
+    public function createNumerators(): array
     {
-        $numerators = [];
-        $numerators[] = new NQF_0038_Numerator1();
-        $numerators[] = new NQF_0038_Numerator2();
-        $numerators[] = new NQF_0038_Numerator3();
-        $numerators[] = new NQF_0038_Numerator4();
-        $numerators[] = new NQF_0038_Numerator5();
-        $numerators[] = new NQF_0038_Numerator6();
-        $numerators[] = new NQF_0038_Numerator7();
-        $numerators[] = new NQF_0038_Numerator8();
-        $numerators[] = new NQF_0038_Numerator9();
-        $numerators[] = new NQF_0038_Numerator10();
-        $numerators[] = new NQF_0038_Numerator11();
-        $numerators[] = new NQF_0038_Numerator12();
-        return $numerators;
+        return [
+            new NQF_0038_Numerator1(),
+            new NQF_0038_Numerator2(),
+            new NQF_0038_Numerator3(),
+            new NQF_0038_Numerator4(),
+            new NQF_0038_Numerator5(),
+            new NQF_0038_Numerator6(),
+            new NQF_0038_Numerator7(),
+            new NQF_0038_Numerator8(),
+            new NQF_0038_Numerator9(),
+            new NQF_0038_Numerator10(),
+            new NQF_0038_Numerator11(),
+            new NQF_0038_Numerator12(),
+        ];
     }
 
-    public function createDenominator()
+    public function createDenominator(): CqmFilterIF
     {
         return new NQF_0038_Denominator();
     }
 
-    public function createExclusion()
+    public function createExclusion(): CqmFilterIF
     {
         return new ExclusionsNone();
     }
 
-    public function createDenominatorException()
+    public function createDenominatorException(): CqmFilterIF
     {
         return new ExceptionsNone();
     }

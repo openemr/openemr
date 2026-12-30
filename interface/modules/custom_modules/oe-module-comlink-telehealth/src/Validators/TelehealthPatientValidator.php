@@ -27,7 +27,7 @@ class TelehealthPatientValidator extends PatientValidator
     protected function configureValidator(): void
     {
         parent::configureValidator();
-        array_push($this->supportedContexts, self::TELEHEALTH_INSERT_CONTEXT);
+        $this->supportedContexts[] = self::TELEHEALTH_INSERT_CONTEXT;
 
 
         // the only real change from the insert validation is that we make the telehealth email attribute required

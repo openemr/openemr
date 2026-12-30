@@ -71,8 +71,6 @@ class TelemetryRepository
     /**
      * Fetches site population data including total patients, portal patients, and active users.
      * Create by Claude.ai integrated by sjpadgett
-     *
-     * @return array
      */
     public function fetchSitePopulationData(): array
     {
@@ -95,11 +93,15 @@ class TelemetryRepository
 
         // Active users grouped by abook_type
         $sql = <<<'SQL'
-        SELECT abook_type, COUNT(*) AS user_count
-            FROM users WHERE active = 1
-                AND username IS NOT NULL
-                AND fname IS NOT NULL
-            GROUP BY abook_type
+        SELECT
+            abook_type,
+            COUNT(*) AS user_count
+        FROM users
+        WHERE
+            active = 1
+            AND username IS NOT NULL
+            AND fname IS NOT NULL
+        GROUP BY abook_type
         SQL;
         $result = $this->fetchRecords($sql, [], noLog: true);
         $population['users_by_type'] = $result;
@@ -110,8 +112,6 @@ class TelemetryRepository
     /**
      * Fetches data about enabled modules.
      *  Create by Claude.ai integrated by sjpadgett
-     *
-     * @return array
      */
     public function fetchActiveModuleCounts(): array
     {
@@ -138,10 +138,13 @@ class TelemetryRepository
     public function fetchEnabledEncounterForms(): array
     {
         $sql = <<<'SQL'
-        SELECT name as `encounter_form_name`, `directory`, `category`
-            FROM `registry`
-            WHERE `state` = 1 AND `sql_run` = 1
-            ORDER BY `name` ASC
+        SELECT
+            name AS `encounter_form_name`,
+            `directory`,
+            `category`
+        FROM `registry`
+        WHERE `state` = 1 AND `sql_run` = 1
+        ORDER BY `name` ASC
         SQL;
 
         return $this->fetchRecords($sql, [], noLog: true);

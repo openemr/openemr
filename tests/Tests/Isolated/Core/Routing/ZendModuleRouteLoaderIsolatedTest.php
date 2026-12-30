@@ -24,7 +24,7 @@ use Symfony\Component\Routing\RouteCollection;
 
 #[Group('isolated')]
 #[Group('core')]
-class ZendModuleRouteLoaderIsolatedTest extends TestCase
+final class ZendModuleRouteLoaderIsolatedTest extends TestCase
 {
     private function loader(): ZendModuleRouteLoader
     {
