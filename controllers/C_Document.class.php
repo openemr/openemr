@@ -667,16 +667,14 @@ class DocumentController extends Controller
             }
         }
 
-        switch ($context) {
-            case "patient_picture":
-                $document_id = $this->patientService->getPatientPictureDocumentId($patient_id);
-                if ($document_id === null) {
-                    if ($disable_exit == true) {
-                        return null;
-                    }
-                    $this->terminator->error(404, '');
+        if ($context == "patient_picture") {
+            $document_id = $this->patientService->getPatientPictureDocumentId($patient_id);
+            if ($document_id === null) {
+                if ($disable_exit == true) {
+                    return null;
                 }
-                break;
+                $this->terminator->error(404, '');
+            }
         }
 
         $d = new Document($document_id);

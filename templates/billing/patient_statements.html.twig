@@ -28,7 +28,7 @@
     <input type="hidden" name="{{ runIdField|attr }}" value="{{ runId|attr }}" />
     <fieldset class="px-2">
         <legend>{{ "Find Invoices"|xlt }}</legend>
-        <div class="form-row">
+        <div class="form-row align-items-end">
             <div class="form-group col-lg">
                 <label class="control-label" for="form_category">{{ "Type"|xlt }}:</label>
                 <select name="form_category" id="form_category" class="form-control">
@@ -50,6 +50,8 @@
                 <label class="control-label" for="form_encounter">{{ "Encounter"|xlt }}:</label>
                 <input type="text" name="form_encounter" id="form_encounter" class="form-control" value="{{ filters.encounter|attr }}" title="{{ 'Encounter number'|xla }}" />
             </div>
+        </div>
+        <div class="form-row align-items-end">
             <div class="form-group col-lg">
                 <label class="control-label" for="form_date">{{ "Service Date From"|xlt }}:</label>
                 <input type="text" name="form_date" id="form_date" class="form-control datepicker" value="{{ filters.serviceFrom|attr }}"

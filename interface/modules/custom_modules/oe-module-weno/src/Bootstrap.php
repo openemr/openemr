@@ -334,7 +334,7 @@ class Bootstrap
             $this->selectedPatientPharmacy->prepSelectedPharmacy($patientData);
         } catch (SqlQueryException $e) {
             // The patient exists by now; the history and insurance are saved after this event.
-            $this->endFailedSave($e, xlt('The patient was created, but the pharmacy, history and insurance were not saved. Please open the new patient chart to add them instead of creating the patient again.'));
+            $this->endFailedSave($e, xlt('The patient was created, but the pharmacy, history and insurance were not saved. Please open the new patient chart to add them instead of creating the patient again.'), $event->unsavedContactNotice);
         }
     }
 
@@ -351,14 +351,16 @@ class Bootstrap
         } catch (SqlQueryException $e) {
             // demographics_save.php catches whatever a listener throws and shows the chart as if
             // everything was saved, so end the request here.
-            $this->endFailedSave($e, xlt('The pharmacy selection was not saved. Please open the patient chart again and retry.'));
+            $this->endFailedSave($e, xlt('The pharmacy selection was not saved. Please open the patient chart again and retry.'), $event->unsavedContactNotice);
         }
     }
 
-    private function endFailedSave(SqlQueryException $e, string $message): never
+    private function endFailedSave(SqlQueryException $e, string $message, string $unsavedContactNotice): never
     {
         $this->logger->error('Failed to save the Weno pharmacy selection', ['exception' => $e]);
-        $this->terminator->error(Response::HTTP_INTERNAL_SERVER_ERROR, $message);
+        // The page can't show its own notice once the request ends here.
+        $contactMessage = $unsavedContactNotice === '' ? '' : '<br>' . nl2br(text($unsavedContactNotice));
+        $this->terminator->error(Response::HTTP_INTERNAL_SERVER_ERROR, $message . $contactMessage);
     }
 
     public function isWenoUser()

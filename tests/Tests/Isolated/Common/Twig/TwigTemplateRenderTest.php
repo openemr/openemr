@@ -1343,6 +1343,13 @@ final class TwigTemplateRenderTest extends TestCase
             $fixtureDir . '/direct-message-log-populated.html',
         ];
 
+        // The notice is escaped for the script it sits in.
+        yield 'patient/demographics/unsaved_contact_notice two parts, with markup' => [
+            'patient/demographics/unsaved_contact_notice.html.twig',
+            ['notice' => "Check the \"addresses\".\nCheck the </script> relations."],
+            $fixtureDir . '/unsaved-contact-notice.html',
+        ];
+
         // Posting Payments after an ERA upload: the company unattended posting would choose comes
         // chosen; names and the file name are escaped.
         yield 'billing/era_process a company chosen' => [

@@ -15,6 +15,8 @@
 require_once(__DIR__ . "/../../globals.php");
 
 use OpenEMR\Common\Csrf\CsrfUtils;
+use OpenEMR\Common\Forms\EncounterFormAccess;
+use OpenEMR\Common\Http\CurrentRequest;
 use OpenEMR\Common\Session\EncounterSessionUtil;
 use OpenEMR\Common\Session\PatientSessionUtil;
 use OpenEMR\Common\Session\SessionWrapperFactory;
@@ -31,10 +33,14 @@ $session = SessionWrapperFactory::getInstance()->getActiveSession();
 
 CsrfUtils::checkCsrfInput(INPUT_POST, dieOnFail: true);
 
+$formId = EncounterFormAccess::requestId(CurrentRequest::get()->query, 'id');
+EncounterFormAccess::assertFormBelongsToSessionPatient($formId, 'bronchitis');
+
 if ($_GET["mode"] == "new") {
-    $newid = formSubmit("form_bronchitis", $_POST, $_GET["id"], $userauthorized);
+    $newid = formSubmit('form_bronchitis', CurrentRequest::get()->request->all(), $formId, $userauthorized);
     (new FormService())->addForm($encounter, "Bronchitis Form", $newid, "bronchitis", $pid, $userauthorized);
 } elseif ($_GET["mode"] == "update") {
+    EncounterFormAccess::requirePositiveFormId($formId, 'bronchitis');
     sqlStatement(
         "update form_bronchitis set pid = ?,
             groupname = ?,
@@ -211,7 +217,7 @@ if ($_GET["mode"] == "new") {
             $_POST["diagnosis4_bronchitis_form"],
             $_POST["bronchitis_additional_diagnosis"],
             $_POST["bronchitis_treatment"],
-            $_GET["id"]
+            $formId
         ]
     );
 }

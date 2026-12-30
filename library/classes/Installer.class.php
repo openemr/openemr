@@ -1955,7 +1955,7 @@ $config = ' . $configMarker . '; /////////////
     public function listThemes(): array
     {
         $themes_img_dir = "public/images/stylesheets/";
-        return array_values(array_filter($this->scanDir($themes_img_dir), fn($item): bool => $item[0] !== '.'));
+        return array_values(array_filter($this->scanDir($themes_img_dir), fn(mixed $item): bool => is_string($item) && !str_starts_with($item, '.')));
     }
 
     protected function extractFileName(string $theme_file_name = ''): array
