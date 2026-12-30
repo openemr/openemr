@@ -440,9 +440,14 @@ function getContent()
                             echo "<tr><td class='font-weight-bold'>" . xlt('Code') . "</td><td class='font-weight-bold'>" . xlt('Fee') . "</td></tr>\n";
                             $total = 0.00;
                             $copays = 0.00;
+                            $billingSensitivityGuard = new EncounterSensitivityGuard();
                             foreach ($ar['newpatient'] as $be) {
                                 $ta = explode(":", (string) $be);
-                                $billing = getPatientBillingEncounter($pid, $ta[1]);
+                                $billingEncounter = isset($ta[1]) && ctype_digit($ta[1]) ? (int) $ta[1] : 0;
+                                if ($billingEncounter <= 0 || !$billingSensitivityGuard->mayOpen($patientId, $billingEncounter)) {
+                                    continue;
+                                }
+                                $billing = getPatientBillingEncounter($pid, $billingEncounter);
                                 $billings[] = $billing;
                                 foreach ($billing as $b) {
                                     echo "<tr>\n";

@@ -15,6 +15,7 @@ require_once(\OpenEMR\Core\OEGlobalsBag::getInstance()->getSrcDir() . "/options.
 use OpenEMR\BC\Utilities;
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Filesystem\SafeIncludeResolver;
+use OpenEMR\Common\Forms\EncounterSensitivityGuard;
 use OpenEMR\Common\Utils\FormatMoney;
 use OpenEMR\Core\OEGlobalsBag;
 
@@ -277,8 +278,14 @@ function printPatientTransactions($pid): void
 
 function printPatientBilling($pid): void
 {
+    $sensitivityGuard = new EncounterSensitivityGuard();
+    $patientId = is_numeric($pid) ? (int) $pid : 0;
     $res = sqlStatement("select * from billing where pid=? and activity = '1' order by date", [$pid]);
     while ($result = sqlFetchArray($res)) {
+        $billingEncounter = is_numeric($result['encounter'] ?? null) ? (int) $result['encounter'] : 0;
+        if ($billingEncounter > 0 && !$sensitivityGuard->mayOpen($patientId, $billingEncounter)) {
+            continue;
+        }
         echo "<span class='bold'>" . text(oeFormatSDFT(strtotime((string) $result["date"]))) . " : </span>";
         echo "<span class='text'>(" . text($result["code_type"]) . ") ";
         echo $result['code_type'] == 'COPAY' ? text(FormatMoney::getFormattedMoney($result['code'])) : (text($result['code']) . ":" . text($result['modifier']));

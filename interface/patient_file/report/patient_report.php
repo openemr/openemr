@@ -590,7 +590,7 @@ $oemr_ui = new OemrUI($arrOeUiSettings);
                         // and only when every assigned category allows access.
                         $documentRows = [];
                         $deniedDocuments = [];
-                        while ($result && !$result->EOF) {
+                        while ($result instanceof \ADORecordSet && !$result->EOF) {
                             $documentFields = $result->fields;
                             $result->MoveNext();
                             if (!is_array($documentFields)) {
