@@ -24,7 +24,7 @@ const template = fs.readFileSync(
     'utf8'
 );
 
-const handlerSource = template.match(/\.on\('dblclick', function \(e\) \{([\s\S]*?)\n    \}\);\n/)[1]
+const handlerSource = template.match(/\.on\('dblclick', function \(e\) \{([\s\S]*?)\n {4}\}\);\n/)[1]
     .replaceAll('{$GLOBALS.webroot}', '/openemr')
     .replaceAll('{$CSRF_TOKEN_FORM|js_escape}', '"to+ken"')
     .replace(/\{xlj t="([^"]*)"\}/g, '"$1"');
