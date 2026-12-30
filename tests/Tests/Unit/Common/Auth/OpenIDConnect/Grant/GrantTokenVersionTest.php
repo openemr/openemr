@@ -43,11 +43,13 @@ use OpenEMR\Common\Auth\OpenIDConnect\Repositories\RefreshTokenRepository;
 use OpenEMR\Common\Auth\OpenIDConnect\Repositories\UserRepository;
 use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Utils\Json;
+use OpenEMR\Common\Uuid\UuidRegistry;
 use OpenEMR\Services\JWTClientAuthenticationService;
 use OpenEMR\Services\UserService;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\NullLogger;
+use Ramsey\Uuid\Uuid;
 use Symfony\Component\HttpFoundation\Session\SessionInterface;
 
 final class GrantTokenVersionTest extends TestCase
@@ -58,6 +60,8 @@ final class GrantTokenVersionTest extends TestCase
     private const VERSION_AT_START = 7;
 
     private int $storedVersion = self::VERSION_AT_START;
+    private string $userUuid;
+    private int $userId;
 
     protected function setUp(): void
     {
@@ -67,11 +71,20 @@ final class GrantTokenVersionTest extends TestCase
             'INSERT INTO oauth_clients (client_id, client_name, token_version) VALUES (?, ?, ?)',
             [self::CLIENT_ID, 'Grant token version test', self::VERSION_AT_START]
         );
+        $this->userUuid = Uuid::uuid4()->toString();
+        QueryUtils::sqlStatementThrowException(
+            'INSERT INTO users (username, uuid, user_token_version) VALUES (?, ?, ?)',
+            ['granttestuser', UuidRegistry::uuidToBytes($this->userUuid), self::VERSION_AT_START]
+        );
+        $lastInsertId = QueryUtils::fetchSingleValue('SELECT LAST_INSERT_ID() AS id', 'id');
+        assert(is_numeric($lastInsertId));
+        $this->userId = (int) $lastInsertId;
     }
 
     protected function tearDown(): void
     {
         QueryUtils::sqlStatementThrowException('DELETE FROM oauth_clients WHERE client_id = ?', [self::CLIENT_ID]);
+        QueryUtils::sqlStatementThrowException('DELETE FROM users WHERE id = ?', [$this->userId]);
     }
 
     /**
@@ -181,14 +194,14 @@ final class GrantTokenVersionTest extends TestCase
                 return $grant;
             case 'client_credentials':
                 $users = self::createStub(UserService::class);
-                $users->method('getSystemUser')->willReturn(['uuid' => 'system-user']);
+                $users->method('getSystemUser')->willReturn(['uuid' => $this->userUuid]);
                 $grant = new CustomClientCredentialsGrant($session);
                 $grant->setUserService($users);
                 $grant->setJWTAuthenticationService($assertions);
                 return $grant;
             case 'password':
                 $user = new UserEntity();
-                $user->setIdentifier('user');
+                $user->setIdentifier($this->userUuid);
                 $users = self::createStub(UserRepository::class);
                 $users->method('getCustomUserEntityByUserCredentials')->willReturn($user);
                 return new CustomPasswordGrant($session, $users, $refreshTokens, new NullLogger());
@@ -232,16 +245,16 @@ final class GrantTokenVersionTest extends TestCase
                 'expire_time' => $expiry,
                 'redirect_uri' => null,
                 'scopes' => [],
-                'user_id' => 'user',
+                'user_id' => $this->userUuid,
             ]))],
-            'password' => ['username' => 'user', 'password' => 'password', 'user_role' => 'users'],
+            'password' => ['username' => 'granttestuser', 'password' => 'password', 'user_role' => 'users'],
             'refresh_token' => ['refresh_token' => $this->encrypt(Json::encode([
                 'access_token_id' => 'access',
                 'client_id' => self::CLIENT_ID,
                 'expire_time' => $expiry,
                 'refresh_token_id' => 'refresh',
                 'scopes' => [],
-                'user_id' => 'user',
+                'user_id' => $this->userUuid,
             ]))],
             default => [],
         };
