@@ -22,6 +22,7 @@ use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Forms\EncounterFormAccess;
 use OpenEMR\Common\Http\CurrentRequest;
+use OpenEMR\Common\Http\QueryString;
 use OpenEMR\Common\Session\PatientSessionUtil;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\Header;
@@ -100,7 +101,7 @@ echo "<html><head>";
 <title><?php echo xlt('Tracker')?></title>
 
 
-<link rel="stylesheet" href="style.css?v=<?php echo attr_url(OEGlobalsBag::getInstance()->getString('v_js_includes')); ?>">
+<link rel="stylesheet" href="<?php echo attr('style.css?' . QueryString::build(['v' => OEGlobalsBag::getInstance()->getString('v_js_includes')])); ?>">
 
 <script>
 //-------------- checkboxes checked checker --------------------

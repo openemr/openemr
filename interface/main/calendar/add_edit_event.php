@@ -45,6 +45,7 @@ use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Http\CurrentRequest;
 use OpenEMR\Common\Http\InputInt;
 use OpenEMR\Common\Http\InputString;
+use OpenEMR\Common\Http\QueryString;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\Header;
 use OpenEMR\Core\OEGlobalsBag;
@@ -1163,8 +1164,8 @@ window.addEditEventConfig = <?php echo json_encode($addEditEventConfig); ?>;
 
 <!-- Extracted JS functions (Issue #8057) — loaded before event dispatch
      so that RENDER_JAVASCRIPT listeners can call these functions immediately -->
-<script src="add_edit_event.js?v=<?php echo OEGlobalsBag::getInstance()->getString('v_js_includes'); ?>"></script>
-<script src="<?php echo attr(OEGlobalsBag::getInstance()->getWebRoot()); ?>/library/js/calendarVisitListBlock.js?v=<?php echo attr_url(OEGlobalsBag::getInstance()->getString('v_js_includes')); ?>"></script>
+<script src="<?php echo attr('add_edit_event.js?' . QueryString::build(['v' => OEGlobalsBag::getInstance()->getString('v_js_includes')])); ?>"></script>
+<script src="<?php echo attr(OEGlobalsBag::getInstance()->getWebRoot() . '/library/js/calendarVisitListBlock.js?' . QueryString::build(['v' => OEGlobalsBag::getInstance()->getString('v_js_includes')])); ?>"></script>
 
 <!-- Event listener dispatch (must remain inline for PHP event system) -->
 <script>
@@ -1215,18 +1216,17 @@ $eventDispatcher->dispatch(new AppointmentRenderEvent($row), AppointmentRenderEv
             'date'       => $dt,
             'catid'      => $cid,
         ]);
-        $baseQuery = http_build_query($tabParams);
         ?>
     <ul class="nav nav-tabs nav-fill text-body">
         <li class="nav-item">
-            <a class="nav-link<?php echo $normal;?>" href="add_edit_event.php?<?php echo attr($baseQuery);?>"><?php echo xlt('Patient');?></a>
+            <a class="nav-link<?php echo $normal;?>" href="<?php echo attr('add_edit_event.php?' . QueryString::build($tabParams));?>"><?php echo xlt('Patient');?></a>
         </li>
         <li class="nav-item">
-            <a class="nav-link<?php echo $provider_class;?>" href="add_edit_event.php?prov=true&<?php echo attr($baseQuery);?>"><?php echo xlt('Provider');?></a>
+            <a class="nav-link<?php echo $provider_class;?>" href="<?php echo attr('add_edit_event.php?' . QueryString::build(['prov' => 'true'] + $tabParams));?>"><?php echo xlt('Provider');?></a>
         </li>
         <?php if ($have_group_global_enabled) :?>
             <li class="nav-item">
-                <a class="nav-link<?php echo $group_class ;?>" href="add_edit_event.php?group=true&<?php echo attr($baseQuery);?>"><?php echo xlt('Group');?></a>
+                <a class="nav-link<?php echo $group_class ;?>" href="<?php echo attr('add_edit_event.php?' . QueryString::build(['group' => 'true'] + $tabParams));?>"><?php echo xlt('Group');?></a>
             </li>
         <?php endif ?>
     </ul>
@@ -1239,7 +1239,7 @@ if (!empty($_GET['prov']) && ($_GET['prov'] == true)) {
     $form_id = 'theform_groups';
 }
 ?>
-<form role="form" method='post' name='<?php echo attr($form_id); ?>' id='<?php echo attr($form_id); ?>' action='add_edit_event.php?eid=<?php echo attr_url($eid) ?>'>
+<form role="form" method='post' name='<?php echo attr($form_id); ?>' id='<?php echo attr($form_id); ?>' action='<?php echo attr('add_edit_event.php?' . QueryString::build(['eid' => $eid])); ?>'>
 
 <!-- ViSolve : Requirement - Redirect to Create New Patient Page -->
 <input type='hidden' size='2' name='resname' value='empty' />

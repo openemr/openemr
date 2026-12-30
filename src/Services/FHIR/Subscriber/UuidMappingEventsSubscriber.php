@@ -15,6 +15,7 @@
 
 namespace OpenEMR\Services\FHIR\Subscriber;
 
+use OpenEMR\Common\Http\QueryString;
 use OpenEMR\Common\Uuid\UuidMapping;
 use OpenEMR\Events\Patient\PatientCreatedEvent;
 use OpenEMR\Events\Services\ServiceSaveEvent;
@@ -134,7 +135,7 @@ class UuidMappingEventsSubscriber implements EventSubscriberInterface
         $columnMappings = $service->getColumnMappings();
         foreach ($columnMappings as $mapping) {
             if (isset($mapping['category']) && isset($mapping['code'])) {
-                $resourcePath = "category=" . $mapping['category'] . '&code=' . $mapping['code'];
+                $resourcePath = QueryString::buildUntyped(['category' => $mapping['category'], 'code' => $mapping['code']]);
                 $this->fhirSdohObservationResourcePaths[$resourcePath] = $resourcePath;
             }
         }
@@ -185,16 +186,16 @@ class UuidMappingEventsSubscriber implements EventSubscriberInterface
 
     private function getSocialResourcePathForCode(string $code): string
     {
-        return "category=" . FhirObservationSocialHistoryService::CATEGORY . "&code=" . $code;
+        return QueryString::buildUntyped(['category' => FhirObservationSocialHistoryService::CATEGORY, 'code' => $code]);
     }
 
     private function getVitalsResourcePathForCode(string $code): string
     {
-        return "category=" . FhirObservationVitalsService::CATEGORY . "&code=" . $code;
+        return QueryString::buildUntyped(['category' => FhirObservationVitalsService::CATEGORY, 'code' => $code]);
     }
 
     private function getPatientResourcePathForCode($code): string
     {
-        return "category=" . FhirObservationPatientService::CATEGORY_SOCIAL_HISTORY . "&code=" . $code;
+        return QueryString::buildUntyped(['category' => FhirObservationPatientService::CATEGORY_SOCIAL_HISTORY, 'code' => $code]);
     }
 }

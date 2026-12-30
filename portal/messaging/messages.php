@@ -15,6 +15,7 @@
  */
 
 use OpenEMR\Common\Csrf\CsrfUtils;
+use OpenEMR\Common\Http\QueryString;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Common\Utils\Json;
 use OpenEMR\Core\Header;
@@ -154,7 +155,7 @@ $jsVersion = $globalsBag->getString('v_js_includes', '');
             ]); ?>
         };
     </script>
-    <script src="<?php echo attr($webRoot); ?>/portal/messaging/js/messages.js?v=<?php echo attr($jsVersion); ?>"></script>
+    <script src="<?php echo attr($webRoot . '/portal/messaging/js/messages.js?' . QueryString::build(['v' => $jsVersion])); ?>"></script>
     <?php if ($showSMS) { ?>
     <script>
         <?php $globalsBag->getKernel()->getEventDispatcher()->dispatch(new SendSmsEvent($pid), SendSmsEvent::JAVASCRIPT_READY_SMS_POST); ?>

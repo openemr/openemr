@@ -16,6 +16,7 @@ require_once("gad7.inc.php"); // common strings, require_once(globals.php), othe
 use OpenEMR\Common\Csrf\CsrfUtils;    // security module
 use OpenEMR\Common\Forms\FormActionBarSettings;
 use OpenEMR\Common\Forms\Gad7Labels;
+use OpenEMR\Common\Http\QueryString;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\Header;
 use OpenEMR\Core\OEGlobalsBag;
@@ -39,7 +40,7 @@ var changes_made = false;
 </script>
 
 <SCRIPT
-  src="<?php echo $rootdir;?>/forms/gad7/gad7_javasrc.js?v=<?php echo attr_url(OEGlobalsBag::getInstance()->getString('v_js_includes')); ?>">
+  src="<?php echo attr($rootdir . '/forms/gad7/gad7_javasrc.js?' . QueryString::build(['v' => OEGlobalsBag::getInstance()->getString('v_js_includes')])); ?>">
  </script>
 
  <script>

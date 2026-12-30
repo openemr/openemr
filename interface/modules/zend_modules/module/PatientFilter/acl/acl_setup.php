@@ -1,5 +1,14 @@
 <?php
 
+/**
+ * Installs the PatientFilter module ACLs.
+ *
+ * @package   OpenEMR
+ * @link      https://www.open-emr.org
+ * @author    Yuriy Gershem <yuriyge@matrix.co.il>
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+ */
+
 /** @var bool $aclSetupFlag */
 // Ensure this script is not called separately
 if ($aclSetupFlag !== true) {
@@ -7,6 +16,7 @@ if ($aclSetupFlag !== true) {
 }
 
 use OpenEMR\Common\Acl\AclExtended;
+use OpenEMR\Common\Http\QueryString;
 use OpenEMR\Core\OEGlobalsBag;
 
 AclExtended::addObjectSectionAcl('pfeh', 'PatientFilter');
@@ -24,7 +34,7 @@ AclExtended::updateAcl($physicians_write, 'Physicians', 'pfeh', 'Parameters', 'p
 <html>
 <head>
     <title>PatientFilter ACL Setup</title>
-    <link rel=STYLESHEET href="interface/themes/style_blue.css?v=<?php echo attr_url(OEGlobalsBag::getInstance()->getString('v_js_includes')); ?>">
+    <link rel=STYLESHEET href="<?php echo attr('interface/themes/style_blue.css?' . QueryString::build(['v' => OEGlobalsBag::getInstance()->getString('v_js_includes')])); ?>">
 </head>
 <body>
 <b>OpenEMR[PatientFilter] ACL Setup</b>

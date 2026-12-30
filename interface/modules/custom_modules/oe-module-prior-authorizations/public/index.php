@@ -18,6 +18,7 @@ use OpenEMR\BC\Utilities;
 use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
+use OpenEMR\Common\Http\QueryString;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\Header;
 use OpenEMR\Core\OEGlobalsBag;
@@ -192,7 +193,7 @@ const TABLE_TD = "</td><td>";
         }
 
         function removeEntry(id) {
-            let url = 'deleter.php?id=' + encodeURIComponent(id) + '&csrf_token_form=' + <?php echo js_url(CsrfUtils::collectCsrfToken(session: $session)); ?>;
+            let url = <?php echo js_escape('deleter.php?' . QueryString::build(['csrf_token_form' => CsrfUtils::collectCsrfToken(session: $session)])); ?> + '&id=' + encodeURIComponent(id);
             ;
             dlgopen(url, '_blank', 290, 290, '', 'Delete Entry', {
                 buttons: [

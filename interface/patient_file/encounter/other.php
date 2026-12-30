@@ -13,6 +13,7 @@
 require_once("../../globals.php");
 
 use OpenEMR\Common\Csrf\CsrfUtils;
+use OpenEMR\Common\Http\QueryString;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\Header;
 
@@ -35,7 +36,7 @@ $N = 10
 
 <dl>
 
-<form method='post' name='other_form' action="diagnosis.php?mode=add&type=OTHER&csrf_token_form=<?php echo CsrfUtils::collectCsrfToken(session: $session); ?>"
+<form method='post' name='other_form' action="<?php echo attr('diagnosis.php?' . QueryString::build(['mode' => 'add', 'type' => 'OTHER', 'csrf_token_form' => CsrfUtils::collectCsrfToken(session: $session)])); ?>"
  target='Diagnosis' onsubmit='return top.restoreSession()'>
 <script>
 function clearform(atrib){

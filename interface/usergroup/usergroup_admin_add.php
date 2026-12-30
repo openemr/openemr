@@ -43,7 +43,7 @@ $session = SessionWrapperFactory::getInstance()->getActiveSession();
 
 <?php Header::setupHeader(['common','opener', 'erx']); ?>
 
-<script src="checkpwd_validation.js?v=<?php echo attr_url(OEGlobalsBag::getInstance()->getString('v_js_includes')); ?>"></script>
+<script src="<?php echo attr('checkpwd_validation.js?' . QueryString::build(['v' => OEGlobalsBag::getInstance()->getString('v_js_includes')])); ?>"></script>
 
 <!-- validation library -->
 <!--//Not lbf forms use the new validation, please make sure you have the corresponding values in the list Page validation-->
@@ -651,7 +651,7 @@ if (!OEGlobalsBag::getInstance()->getBoolean('disable_non_default_groups')) {
 
     $grouplist = [];
     foreach ($result5 as $iter) {
-        $grouplist[$iter["name"]] = ($grouplist[$iter["name"]] ?? '') . $iter["user"] . "(<a class='link_submit' href='usergroup_admin.php?" . QueryString::buildUntyped(['mode' => 'delete_group', 'id' => $iter["id"], 'csrf_token_form' => CsrfUtils::collectCsrfToken(session: $session)]) . "' onclick='top.restoreSession()'>" . xlt("Remove") . "</a>), ";
+        $grouplist[$iter["name"]] = ($grouplist[$iter["name"]] ?? '') . $iter["user"] . "(<a class='link_submit' href='" . attr('usergroup_admin.php?' . QueryString::buildUntyped(['mode' => 'delete_group', 'id' => $iter["id"], 'csrf_token_form' => CsrfUtils::collectCsrfToken(session: $session)])) . "' onclick='top.restoreSession()'>" . xlt("Remove") . "</a>), ";
     }
 
     foreach ($grouplist as $groupname => $list) {

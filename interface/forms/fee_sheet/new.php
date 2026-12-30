@@ -650,11 +650,12 @@ if (!$alertmsg && $saveFeeSheet) {
             if ($tmp_form_id) {
                 // Contraceptive method does not match existing contraception data for this visit,
                 // or there is no such data.  Open a new or existing Contraception Summary form.
-                $tmpurl = OEGlobalsBag::getInstance()->getKernel()->getRootDir() . "/patient_file/encounter/view_form.php" .
-                    "?formname=LBFcontra&id=" . ($tmp_form_id < 0 ? 0 : urlencode((string) $tmp_form_id));
+                $contraParams = ['formname' => 'LBFcontra', 'id' => $tmp_form_id < 0 ? 0 : $tmp_form_id];
                 if (!empty($_POST['bn_save_close']) && !empty($_POST['form_has_charges'])) {
-                    $tmpurl .= "&from_save_and_checkout=1";
+                    $contraParams['from_save_and_checkout'] = 1;
                 }
+                $tmpurl = OEGlobalsBag::getInstance()->getKernel()->getRootDir() . '/patient_file/encounter/view_form.php?' .
+                    QueryString::buildUntyped($contraParams);
                 formJump($tmpurl);
                 formFooter();
                 exit;
@@ -946,7 +947,7 @@ function setSaveAndClose() {
 // Open the add-event dialog.
 function newEvt() {
  var f = document.forms[0];
- var url = '../../main/calendar/add_edit_event.php?patientid=<?php echo urlencode((string) $fs->pid); ?>';
+ var url = <?php echo js_escape('../../main/calendar/add_edit_event.php?' . QueryString::buildUntyped(['patientid' => $fs->pid])); ?>;
  if (f.ProviderID && f.ProviderID.value) {
   url += '&userid=' + parseInt(f.ProviderID.value);
  }
@@ -1087,8 +1088,8 @@ $oemr_ui = new OemrUI($arrOeUiSettings);
        </div>
         <div class="row">
             <div class="col-12">
-                <form method="post" name="fee_sheet_form" id="fee_sheet_form" action="<?php echo $rootdir; ?>/forms/fee_sheet/new.php?<?php
-                echo "rde=" . attr_url($rapid_data_entry) . "&addmore=" . attr_url($add_more_items); ?>"
+                <form method="post" name="fee_sheet_form" id="fee_sheet_form" action="<?php
+                echo attr(OEGlobalsBag::getInstance()->getKernel()->getRootDir() . '/forms/fee_sheet/new.php?' . QueryString::build(['rde' => $rapid_data_entry, 'addmore' => $add_more_items])); ?>"
                 onsubmit="return validate(this)">
                     <input type="hidden" name="csrf_token_form" value="<?php echo attr(CsrfUtils::collectCsrfToken($session)); ?>" />
                     <input type='hidden' name='newcodes' value='' />
@@ -1854,8 +1855,8 @@ $oemr_ui = new OemrUI($arrOeUiSettings);
                                 <?php } else { // visit is billed ?>
                                     <?php if ($fs->hasCharges) { // billed with charges ?>
     <button type='button' class='btn btn-secondary btn-show'
-     onclick="top.restoreSession();location='../../patient_file/pos_checkout.php?framed=1<?php echo "&ptid=" .
-                                         attr_url($fs->pid) . "&enc=" . attr_url($fs->encounter); ?>'"
+     onclick="top.restoreSession();location=<?php echo attr_js('../../patient_file/pos_checkout.php?' .
+                                         QueryString::buildUntyped(['framed' => 1, 'ptid' => $fs->pid, 'enc' => $fs->encounter])); ?>"
      value='<?php echo xla('Show Receipt'); ?>'>
                                             <?php echo xlt('Show Receipt'); ?>
     </button>

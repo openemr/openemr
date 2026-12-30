@@ -29,6 +29,7 @@ use OpenEMR\Billing\Statement\InvoiceStatementHistory;
 use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
+use OpenEMR\Common\Http\QueryString;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Common\Utils\FormatMoney;
 use OpenEMR\Core\Header;
@@ -482,7 +483,7 @@ $bnrow = sqlQuery("select billing_note from form_encounter where pid = ? AND enc
         <h2><?php echo xlt('EOB Invoice'); ?></h2>
     </div>
     <div class="container-fluid">
-        <form class="form" action='sl_eob_invoice.php?id=<?php echo attr_url($trans_id); ?>' method='post' onsubmit='return validate(this)'>
+        <form class="form" action='<?php echo attr('sl_eob_invoice.php?' . QueryString::build(['id' => $trans_id])); ?>' method='post' onsubmit='return validate(this)'>
             <input type="hidden" name="csrf_token_form" value="<?php echo CsrfUtils::collectCsrfToken(session: $session); ?>"/>
             <input type="hidden" name="isPosting" value="<?php echo attr($from_posting); ?>"/>
             <input type="hidden" name="isLastClosed" value="" />

@@ -315,14 +315,15 @@ $encounterChoices = $auditForm !== null && !$auditForm->locked && $auditForm->en
     ? (new QuestionnaireEncounterFiling())->latestEncounters($auditForm->pid)
     : [];
 
-$formAction = $rootdir . '/forms/questionnaire_assessments/save.php?' . QueryString::build(['form_id' => (string) $formid]);
+$formParams = ['form_id' => $formid];
 if ($isPortal) {
-    $formAction .= '&isPortal=1';
+    $formParams['isPortal'] = 1;
 }
 if ($patientPortalOther) {
-    $formAction .= '&formOrigin=' . urlencode($scalarString($_GET['formOrigin'] ?? null));
+    $formParams['formOrigin'] = $scalarString($_GET['formOrigin'] ?? null);
 }
-$formAction .= '&mode=' . urlencode($mode);
+$formParams['mode'] = $mode;
+$formAction = $rootdir . '/forms/questionnaire_assessments/save.php?' . QueryString::build($formParams);
 ?>
 <!DOCTYPE html>
 <html>

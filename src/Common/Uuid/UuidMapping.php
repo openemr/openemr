@@ -17,6 +17,7 @@
 namespace OpenEMR\Common\Uuid;
 
 use OpenEMR\Common\Database\QueryUtils;
+use OpenEMR\Common\Http\QueryString;
 use OpenEMR\Services\FHIR\Observation\FhirObservationHistorySdohService;
 use OpenEMR\Services\FHIR\Observation\FhirObservationPatientService;
 use OpenEMR\Services\FHIR\Observation\FhirObservationSocialHistoryService;
@@ -64,7 +65,7 @@ class UuidMapping
                 $mappedCounter += $count;
             } else {
                 foreach ($mapping['codes'] as $code) {
-                    $count = self::createMissingResourceUuids($mapping['resource'], $mapping['table'], "category=" . $mapping['category'] . "&code=" . $code['code']);
+                    $count = self::createMissingResourceUuids($mapping['resource'], $mapping['table'], QueryString::buildUntyped(['category' => $mapping['category'], 'code' => $code['code']]));
                     $mappedCounter += $count;
                 }
             }

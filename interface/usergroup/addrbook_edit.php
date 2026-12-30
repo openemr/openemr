@@ -24,6 +24,7 @@ use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Http\CurrentRequest;
+use OpenEMR\Common\Http\QueryString;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\Header;
 use OpenEMR\Services\AddressBookReferrerFields;
@@ -672,7 +673,7 @@ if ($currentType !== '') {
  });
 </script>
 
-<form method='post' name='theform' id="theform" action='addrbook_edit.php?userid=<?php echo attr_url($userid) ?>'>
+<form method='post' name='theform' id="theform" action='<?php echo attr('addrbook_edit.php?' . QueryString::buildUntyped(['userid' => $userid])); ?>'>
 <input type="hidden" name="csrf_token_form" value="<?php
 echo CsrfUtils::collectCsrfToken(session: $session);
 echo '" />' . ($info_msg !== '' ? "\n" . '<div class="alert alert-danger">' . text($info_msg) . '</div>' : '');
