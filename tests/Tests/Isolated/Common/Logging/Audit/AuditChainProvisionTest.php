@@ -55,8 +55,8 @@ final class AuditChainProvisionTest extends TestCase
         );
 
         self::assertFalse($ready);
-        self::assertNotSame([], $inserted);
-        self::assertFileExists($this->root . '/documents/logs_and_misc/audit-chain.key');
+        self::assertSame([], $inserted);
+        self::assertFileDoesNotExist($this->root . '/documents/logs_and_misc/audit-chain.key');
     }
 
     public function testAnAnchorSignedByTheCurrentKeyIsReady(): void
@@ -111,11 +111,13 @@ final class AuditChainProvisionTest extends TestCase
         $tmp = $dir . '/audit-chain.key.abcd1234.tmp';
         $archiveTmp = $dir . '/audit-chain.' . str_repeat('a', 64) . '.key.abcd1234.tmp';
         $staged = $dir . '/audit-chain.abcd1234.staged';
+        $stagedTmp = $dir . '/audit-chain.abcd1234.staged.abcd1234.tmp';
         file_put_contents($tmp, 'tmp');
         file_put_contents($archiveTmp, 'tmp');
         file_put_contents($staged, 'staged');
+        file_put_contents($stagedTmp, 'staged-tmp');
         file_put_contents($dir . '/audit-chain.key', str_repeat('f', 64));
 
-        self::assertSame([$archiveTmp, $staged, $tmp], AuditChainKey::interruptedFiles($this->root));
+        self::assertSame([$archiveTmp, $staged, $stagedTmp, $tmp], AuditChainKey::interruptedFiles($this->root));
     }
 }

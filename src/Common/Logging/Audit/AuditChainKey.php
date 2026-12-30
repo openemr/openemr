@@ -114,11 +114,25 @@ final readonly class AuditChainKey
         if ($alreadyChained) {
             return true;
         }
-        self::provisionOpenLedger($siteDir, false);
+        $hadKey = true;
         try {
             $key = self::fromSiteDirectory($siteDir, false)->value();
         } catch (\RuntimeException) {
-            return false;
+            $hadKey = false;
+            $key = '';
+        }
+        if (!$hadKey) {
+            // A retained anchor belongs to the key that is gone. Creating a
+            // replacement key here would leave that anchor signed by another key.
+            if (is_array($readAnchor())) {
+                return false;
+            }
+            self::provisionOpenLedger($siteDir, false);
+            try {
+                $key = self::fromSiteDirectory($siteDir, false)->value();
+            } catch (\RuntimeException) {
+                return false;
+            }
         }
         $execute(AuditChain::genesisAnchorStatement(), AuditChain::genesisAnchorValues($key));
 
@@ -225,7 +239,7 @@ final readonly class AuditChainKey
     {
         return self::listKeyFiles(
             $siteDir,
-            '/^audit-chain\.key\.[0-9a-f]+\.tmp$|^audit-chain\.[0-9a-f]+\.key\.[0-9a-f]+\.tmp$|^audit-chain\.[0-9a-f]+\.staged$/',
+            '/^audit-chain\.key\.[0-9a-f]+\.tmp$|^audit-chain\.[0-9a-f]+\.key\.[0-9a-f]+\.tmp$|^audit-chain\.[0-9a-f]+\.staged$|^audit-chain\.[0-9a-f]+\.staged\.[0-9a-f]+\.tmp$/',
         );
     }
 

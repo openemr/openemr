@@ -116,6 +116,7 @@ class LogTablesSink implements SinkInterface
 
         $logId = '';
         $committing = false;
+        $invalidAnchor = false;
         try {
             $this->conn->beginTransaction();
             $anchor = $this->conn->fetchAssociative(
@@ -133,19 +134,17 @@ class LogTablesSink implements SinkInterface
             if ($key === '' || !AuditChain::anchorIsValid($anchorId, $previous, $mac, AuditChain::anchorKey($key, $epoch))) {
                 // Extending or replacing this anchor would hide the damage.
                 $this->rollBackQuietly();
-                $this->storeUnlinked($event, '');
-                $this->logger()->error('The audit chain anchor is missing or invalid, so this event was stored without a chain link');
-
-                return;
+                $invalidAnchor = true;
+            } else {
+                $previous = $this->linkDeferred($anchorId, $previous, $key);
+                [$logId, $chain] = $this->write($event, $previous, $key, '5');
+                $this->conn->executeStatement(
+                    'UPDATE log_chain_anchor SET log_id = ?, chain = ?, mac = ? WHERE id = 1',
+                    [$logId, $chain, AuditChain::anchorMac($logId, $chain, AuditChain::anchorKey($key, $epoch))],
+                );
+                $committing = true;
+                $this->conn->commit();
             }
-            $previous = $this->linkDeferred($anchorId, $previous, $key);
-            [$logId, $chain] = $this->write($event, $previous, $key, '5');
-            $this->conn->executeStatement(
-                'UPDATE log_chain_anchor SET log_id = ?, chain = ?, mac = ? WHERE id = 1',
-                [$logId, $chain, AuditChain::anchorMac($logId, $chain, AuditChain::anchorKey($key, $epoch))],
-            );
-            $committing = true;
-            $this->conn->commit();
         } catch (DbalException $failure) {
             $this->rollBackQuietly();
             if ($committing) {
@@ -160,6 +159,12 @@ class LogTablesSink implements SinkInterface
             $this->logger()->warning($sealed
                 ? 'The audit chain was busy, so this event waits for the next write to link it'
                 : 'The audit chain key changed or is unavailable, so this event was stored without a chain link');
+        }
+        if ($invalidAnchor) {
+            // Outside the anchor-lock catch, so a failed unlinked write is
+            // reported as unwritten instead of sealed as a busy chain.
+            $this->storeUnlinked($event, '');
+            $this->logger()->error('The audit chain anchor is missing or invalid, so this event was stored without a chain link');
         }
     }
 
