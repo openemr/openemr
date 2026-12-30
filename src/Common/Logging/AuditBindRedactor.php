@@ -679,6 +679,30 @@ final class AuditBindRedactor
 
             // Pattern A & B: <sensitive_col> (=|!=|<>|<=>|[NOT] LIKE|REGEXP|RLIKE|[NOT] IN (...)) <value>
             if ($item['kind'] === 'ident' && in_array($item['text'], $sensitiveCols, true)) {
+                // The reversed form <value> <op> <sensitive_col>, such as WHERE ? = ss.
+                $before = $i - 1;
+                if ($before >= 2 && $items[$before]['kind'] === 'sym' && $items[$before]['text'] === '.' && $items[$before - 1]['kind'] === 'ident') {
+                    // A qualified column such as p.ss.
+                    $before -= 2;
+                }
+                if ($before >= 1 && !($i + 1 < $count && $items[$i + 1]['kind'] === 'sym' && $items[$i + 1]['text'] === '.')) {
+                    $op = $items[$before];
+                    $isLike = $op['kind'] === 'ident' && in_array($op['text'], ['like', 'regexp', 'rlike'], true);
+                    $isCompare = $op['kind'] === 'op' || $isLike;
+                    if ($isLike && $before >= 2 && $items[$before - 1]['text'] === 'not') {
+                        $before--;
+                    }
+                    $prev = $items[$before - 1] ?? null;
+                    if ($isCompare && $prev !== null) {
+                        if ($prev['kind'] === 'qmark') {
+                            $sensitiveBinds[$prev['bindIndex']] = true;
+                        } elseif ($prev['kind'] === 'named') {
+                            $sensitiveNames[$prev['text']] = true;
+                        } elseif ($prev['kind'] === 'lit' || $prev['kind'] === 'num') {
+                            $markLiteral($prev['kind'], $prev['tokenIndex'], $prev['start'] ?? 0, $prev['length'] ?? 0);
+                        }
+                    }
+                }
                 $next = $i + 1;
                 if ($next < $count && $items[$next]['kind'] === 'ident' && $items[$next]['text'] === 'not') {
                     $next++;
@@ -735,11 +759,13 @@ final class AuditBindRedactor
                             $val['kind'] === 'ident'
                             && (str_starts_with($val['text'], '_') || in_array($val['text'], ['n', 'x', 'binary'], true))
                             && $next + 2 < $count
-                            && in_array($items[$next + 2]['kind'], ['lit', 'num', 'qmark'], true)
+                            && in_array($items[$next + 2]['kind'], ['lit', 'num', 'qmark', 'named'], true)
                         ) {
                             // A character-set introducer such as _utf8 or N, the X of a hex string, or BINARY, sits between the operator and the literal.
                             if ($items[$next + 2]['kind'] === 'qmark') {
                                 $sensitiveBinds[$items[$next + 2]['bindIndex']] = true;
+                            } elseif ($items[$next + 2]['kind'] === 'named') {
+                                $sensitiveNames[$items[$next + 2]['text']] = true;
                             } else {
                                 $markLiteral($items[$next + 2]['kind'], $items[$next + 2]['tokenIndex'], $items[$next + 2]['start'] ?? 0, $items[$next + 2]['length'] ?? 0);
                             }

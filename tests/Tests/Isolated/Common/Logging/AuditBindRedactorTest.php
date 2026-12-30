@@ -787,4 +787,40 @@ final class AuditBindRedactorTest extends TestCase
         $same = "UPDATE patient_data SET ss = :value, fname = :fname";
         $this->assertSame($same . " ('[redacted]','Ada')", AuditBindRedactor::comment($same, ['value' => '123/45/6789', 'fname' => 'Ada']));
     }
+
+    public function testAValueBeforeTheColumnIsProtected(): void
+    {
+        $crypto = $this->crypto();
+        $qmark = AuditBindRedactor::comment("UPDATE patient_data SET fname = ? WHERE ? = ss", ['Ada', '123/45/6789'], $crypto);
+        $this->assertStringContainsString('{ssn}cipher:audit-ssn:123/45/6789{/ssn}', $qmark);
+        $this->assertStringContainsString("'Ada'", $qmark);
+        $this->assertStringNotContainsString('123/45/6789', str_replace('{ssn}cipher:audit-ssn:123/45/6789{/ssn}', '', $qmark));
+
+        $named = AuditBindRedactor::comment("UPDATE patient_data SET fname = :fname WHERE :ssn = ss", ['fname' => 'Ada', 'ssn' => '123/45/6789'], $crypto);
+        $this->assertStringContainsString('{ssn}cipher:audit-ssn:123/45/6789{/ssn}', $named);
+        $this->assertStringContainsString("'Ada'", $named);
+
+        $qualified = "UPDATE patient_data SET fname = ? WHERE ? = p.subscriber_ss";
+        $this->assertSame($qualified . " ('Ada','[redacted]')", AuditBindRedactor::comment($qualified, ['Ada', '123/45/6789']));
+        $notLike = "UPDATE patient_data SET fname = ? WHERE ? NOT LIKE ssn";
+        $this->assertSame($notLike . " ('Ada','[redacted]')", AuditBindRedactor::comment($notLike, ['Ada', '123/45/6789']));
+        $literal = "UPDATE patient_data SET fname = 'Ada' WHERE '123/45/6789' = ss";
+        $this->assertSame("UPDATE patient_data SET fname = 'Ada' WHERE '[redacted]' = ss", AuditBindRedactor::comment($literal, []));
+
+        // A bind compared with another column stays as it is.
+        $other = "UPDATE patient_data SET lname = ? WHERE ? = fname AND ss IS NOT NULL";
+        $this->assertSame($other . " ('Lovelace','Ada')", AuditBindRedactor::comment($other, ['Lovelace', 'Ada']));
+    }
+
+    public function testANamedBinaryOperandIsProtected(): void
+    {
+        $written = AuditBindRedactor::comment(
+            "UPDATE patient_data SET ss = BINARY :ssn WHERE pid = :pid",
+            ['ssn' => '123/45/6789', 'pid' => 4],
+            $this->crypto()
+        );
+        $this->assertStringContainsString('{ssn}cipher:audit-ssn:123/45/6789{/ssn}', $written);
+        $this->assertStringContainsString("'4'", $written);
+        $this->assertStringNotContainsString('123/45/6789', str_replace('{ssn}cipher:audit-ssn:123/45/6789{/ssn}', '', $written));
+    }
 }
