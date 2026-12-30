@@ -39,7 +39,7 @@ $session = SessionWrapperFactory::getInstance()->getActiveSession();
 $FONTSIZE = 9;
 
 // The form name is passed to us as a GET parameter.
-$formname = $_GET['formname'] ?? '';
+$formname = InputString::of(CurrentRequest::get()->query, 'formname') ?? '';
 $rawFormId = $_REQUEST['formid'] ?? 0;
 $formid = is_scalar($rawFormId) ? intval($rawFormId) : 0;
 $rawVisitId = $_REQUEST['visitid'] ?? 0;

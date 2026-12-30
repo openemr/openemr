@@ -120,6 +120,39 @@ final class StatementEntry
         if (self::requestPath($request, '') !== null) {
             return true;
         }
+
+        return self::requestPath($request, self::relativeWebRoot($project, $document)) !== null;
+    }
+
+    /**
+     * The web root, found on directory boundaries so a sibling Alias install
+     * such as /var/www/html-openemr beside /var/www/html gives /html-openemr.
+     */
+    public static function webRoot(Request $request, string $projectDir): string
+    {
+        $project = realpath($projectDir);
+        $project = $project === false ? $projectDir : $project;
+        $document = realpath($request->server->getString('DOCUMENT_ROOT'));
+        $document = $document === false ? '' : $document;
+        if (DIRECTORY_SEPARATOR === '\\') {
+            $document = str_replace('\\', '/', $document);
+            $project = str_replace('\\', '/', $project);
+        }
+
+        return self::relativeWebRoot(rtrim($project, '/'), rtrim($document, '/'));
+    }
+
+    private static function relativeWebRoot(string $project, string $document): string
+    {
+        if ($document === '') {
+            return '';
+        }
+        if ($project === $document) {
+            return '';
+        }
+        if (str_starts_with($project, $document . '/')) {
+            return substr($project, strlen($document));
+        }
         // An Alias install outside the document root, such as /var/www/openemr served
         // as /openemr beside /var/www/html. The web root is what follows the parent
         // directories the two paths share, so a sibling such as /var/www/html-openemr
@@ -134,25 +167,8 @@ final class StatementEntry
         ) {
             $shared++;
         }
-        $aliasRoot = '/' . implode('/', array_slice($projectParts, $shared));
 
-        return self::requestPath($request, $aliasRoot) !== null;
-    }
-
-    /**
-     * The web root, found the way interface/globals.php finds it.
-     */
-    public static function webRoot(Request $request, string $projectDir): string
-    {
-        $document = realpath($request->server->getString('DOCUMENT_ROOT'));
-        $document = $document === false ? '' : $document;
-        if (DIRECTORY_SEPARATOR === '\\') {
-            $document = str_replace('\\', '/', $document);
-            $projectDir = str_replace('\\', '/', $projectDir);
-        }
-        $webRoot = substr($projectDir, strspn($projectDir ^ $document, "\0"));
-
-        return $webRoot === '' || str_starts_with($webRoot, '/') ? $webRoot : '/' . $webRoot;
+        return '/' . implode('/', array_slice($projectParts, $shared));
     }
 
     /**

@@ -45,17 +45,9 @@
             if (current !== startPatient) {
                 return;
             }
-            // Ask before the header changes, so a user who keeps the edits also
-            // keeps the chart they were editing in front of them.
-            if (
-                typeof nav.previousPatientTabsHaveUnsavedChanges === 'function'
-                && nav.previousPatientTabsHaveUnsavedChanges(window.name, !!current)
-                && !window.confirm(typeof shell.xl === 'function'
-                    ? shell.xl('You have unsaved changes. Do you want to proceed without saving?')
-                    : 'You have unsaved changes. Do you want to proceed without saving?')
-            ) {
-                return;
-            }
+            // The server session has already switched to this patient in encounter_top.php,
+            // so the shell header and open tabs must match it; callers ask about unsaved
+            // edits before navigating here.
             model.application_data.patient(new shell.patient_data_view_model(pname, pid, pubpid, dob, data.picture === '1'));
             model.application_data.therapy_group(null);
             if (typeof nav.clearPreviousPatientTabs === 'function') {

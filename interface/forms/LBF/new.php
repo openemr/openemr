@@ -25,6 +25,7 @@ use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Forms\CoreFormToPortalUtility;
 use OpenEMR\Common\Forms\EncounterFormAccess;
 use OpenEMR\Common\Http\CurrentRequest;
+use OpenEMR\Common\Http\InputString;
 use OpenEMR\Common\Http\QueryString;
 use OpenEMR\Common\Layouts\LayoutsUtils;
 use OpenEMR\Common\Session\SessionWrapperFactory;
@@ -304,6 +305,8 @@ if ($saveRequested && !$paragraphForm->lookupFailed) {
 
         $newhistorydata = [];
         $newPatientData = [];
+        $newEmployerData = [];
+        $newPatientData = [];
         $sets = "";
         $fres = sqlStatement("SELECT * FROM layout_options " .
             "WHERE form_id = ? AND uor > 0 AND field_id != '' AND " .
@@ -312,6 +315,7 @@ if ($saveRequested && !$paragraphForm->lookupFailed) {
         while ($frow = sqlFetchArray($fres)) {
             $field_id = $frow['field_id'];
             $data_type = $frow['data_type'];
+
         // If the field was not in the web form, skip it.
         // Except if it's checkboxes, if unchecked they are not returned.
         //
@@ -337,12 +341,12 @@ if ($saveRequested && !$paragraphForm->lookupFailed) {
                     $newhistorydata[$field_id] = $value;
                 } elseif (str_starts_with((string) $field_id, 'em_')) {
                     $field_id = substr((string) $field_id, 3);
-                    $new = [$field_id => $value];
-                    (new EmployerService())->updateEmployerData($pid, $new);
+                    $newEmployerData[$field_id] = $value;
                 } else {
                     if (!is_string($field_id)) {
                         throw new \OpenEMR\Common\Database\SqlQueryException('', 'The layout column cannot be saved.');
                     }
+                    $newPatientData[$field_id] = $value;
                     $newPatientData[$field_id] = $value;
                     sqlStatement(LayoutColumnUpdate::patientStatement($field_id), [$value, $pid]);
                 }
@@ -362,6 +366,7 @@ if ($saveRequested && !$paragraphForm->lookupFailed) {
             }
             if ($source == 'V') {
                 // Save to form_encounter.
+
                 if (!is_string($field_id)) {
                     throw new \OpenEMR\Common\Database\SqlQueryException('', 'The layout column cannot be saved.');
                 }

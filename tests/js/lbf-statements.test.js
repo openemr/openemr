@@ -203,16 +203,9 @@ describe('layout statement scripts', () => {
         expect(navigated).toEqual([]);
         expect(confirms).toBe(0);
 
-        // Unsaved edits in a tab that would close: ask before the header changes.
-        expect(run('mod', '1', { dirty: 'pat', proceed: false })).toEqual({
-            tabs: ['mod', 'enc', 'rev', 'ens', 'gdg', 'pop', 'pat', 'bil'],
-            pid: '1',
-        });
-        expect(confirms).toBe(1);
-        expect(run('mod', '1', { dirty: 'pat', proceed: true })).toEqual({ tabs: ['mod', 'bil'], pid: '2' });
-        expect(confirms).toBe(1);
-        // Unsaved edits in a tab that stays open do not ask.
-        expect(run('mod', '1', { dirty: 'bil' }).tabs).toEqual(['mod', 'bil']);
+        // Once encounter_top.php has switched the server session, shell-sync brings the
+        // header and tabs into line without prompting after the fact.
+        expect(run('mod', '1', { dirty: 'pat', proceed: false })).toEqual({ tabs: ['mod', 'bil'], pid: '2' });
         expect(confirms).toBe(0);
 
         // A load that finishes after another patient was chosen changes nothing.
@@ -239,6 +232,46 @@ describe('layout statement scripts', () => {
         document.querySelector('.lbf-stmt-pick-inst').dispatchEvent(event);
         expect(event.defaultPrevented).toBe(true);
         expect(location.href).toBe('/openemr/app/lbf-statements/generate?form_id=LBFecho&pid=9&instance_id=12');
+    });
+
+    test('opening another patient encounter asks before navigating when previous tabs are dirty', () => {
+        const runClick = (selector, { currentPid, dirty, proceed }) => {
+            document.body.innerHTML = ''
+                + '<form id="lbf-stmt-pick" data-generate-url="/app/lbf-statements/generate">'
+                + '<input id="pid" value="2" />'
+                + '<select id="form_id"><option value="LBFecho">Echo</option></select>'
+                + '</form>'
+                + '<button type="submit" name="after" value="form">Open encounter</button>'
+                + '<a class="lbf-stmt-open-encounter" href="/app/lbf-statements/open">Open encounter</a>';
+            let confirms = 0;
+            const shell = {
+                left_nav: {
+                    previousPatientTabsHaveUnsavedChanges: () => dirty,
+                },
+                app_view_model: {
+                    application_data: {
+                        patient: () => (currentPid ? { pid: () => currentPid } : null),
+                    },
+                },
+            };
+            const pageWindow = Object.create(window);
+            Object.defineProperty(pageWindow, 'parent', { value: shell });
+            Object.defineProperty(pageWindow, 'name', { value: 'mod' });
+            pageWindow.confirm = () => {
+                confirms++;
+                return proceed;
+            };
+            new Function('window', fs.readFileSync(path.resolve(__dirname, '../../public/js/lbf-statements/generate.js'), 'utf8'))(pageWindow);
+            const event = new window.MouseEvent('click', { bubbles: true, cancelable: true });
+            document.querySelector(selector).dispatchEvent(event);
+            return { prevented: event.defaultPrevented, confirms };
+        };
+
+        expect(runClick('.lbf-stmt-open-encounter', { currentPid: '1', dirty: true, proceed: false })).toEqual({ prevented: true, confirms: 1 });
+        expect(runClick('.lbf-stmt-open-encounter', { currentPid: '1', dirty: true, proceed: true })).toEqual({ prevented: false, confirms: 1 });
+        expect(runClick('button[name="after"][value="form"]', { currentPid: '1', dirty: true, proceed: false })).toEqual({ prevented: true, confirms: 1 });
+        expect(runClick('button[name="after"][value="form"]', { currentPid: '2', dirty: true, proceed: false })).toEqual({ prevented: false, confirms: 0 });
+        expect(runClick('.lbf-stmt-open-encounter', { currentPid: '1', dirty: false, proceed: false })).toEqual({ prevented: false, confirms: 0 });
     });
 
 });

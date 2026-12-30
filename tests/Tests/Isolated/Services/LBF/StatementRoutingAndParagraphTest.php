@@ -166,6 +166,14 @@ namespace OpenEMR\Tests\Isolated\Services\LBF {
                 self::assertFalse($fallback('/openemr/interface/login/login.php', $alias));
                 self::assertTrue($fallback('/html-openemr/app/lbf-statements/generate', $sibling));
                 self::assertFalse($fallback('/-openemr/app/lbf-statements/generate', $sibling));
+                $webRoot = static function (string $project) use ($document): string {
+                    $request = Request::create('/app/lbf-statements/generate');
+                    $request->server->set('DOCUMENT_ROOT', $document);
+                    return StatementEntry::webRoot($request, $project);
+                };
+                self::assertSame('', $webRoot($document));
+                self::assertSame('/openemr', $webRoot($alias));
+                self::assertSame('/html-openemr', $webRoot($sibling));
             } finally {
                 @rmdir($sibling);
                 @rmdir($alias);

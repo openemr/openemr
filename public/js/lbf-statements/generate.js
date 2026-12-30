@@ -74,6 +74,55 @@
             + '&instance_id=' + encodeURIComponent(String(instanceId || ''));
     }
 
+    /**
+     * Ask before navigating to another patient's encounter while previous patient
+     * tabs hold unsaved edits. Asking here avoids switching the server session
+     * when the user cancels.
+     * @returns {boolean}
+     */
+    function confirmPatientSwitch() {
+        const shell = window.parent;
+        if (!shell || shell === window) {
+            return true;
+        }
+        const nav = shell.left_nav;
+        const model = shell.app_view_model;
+        if (!nav || !model || !model.application_data || typeof nav.previousPatientTabsHaveUnsavedChanges !== 'function') {
+            return true;
+        }
+        const targetPid = pickPid();
+        const current = model.application_data.patient();
+        if (current && String(current.pid()) === String(targetPid)) {
+            return true;
+        }
+        if (!nav.previousPatientTabsHaveUnsavedChanges(window.name, !!current)) {
+            return true;
+        }
+        const message = typeof shell.xl === 'function'
+            ? shell.xl('You have unsaved changes. Do you want to proceed without saving?')
+            : 'You have unsaved changes. Do you want to proceed without saving?';
+        return window.confirm(message);
+    }
+
+    document.querySelectorAll('.lbf-stmt-open-encounter').forEach(function (a) {
+        a.addEventListener('click', function (e) {
+            if (e.ctrlKey || e.metaKey || e.shiftKey || e.button !== 0) {
+                return;
+            }
+            if (!confirmPatientSwitch()) {
+                e.preventDefault();
+            }
+        });
+    });
+
+    document.querySelectorAll('button[type="submit"][name="after"][value="form"]').forEach(function (btn) {
+        btn.addEventListener('click', function (e) {
+            if (!confirmPatientSwitch()) {
+                e.preventDefault();
+            }
+        });
+    });
+
     document.querySelectorAll('.lbf-stmt-pick-inst').forEach(function (a) {
         a.addEventListener('click', function (e) {
             if (e.ctrlKey || e.metaKey || e.shiftKey || e.button !== 0) {
