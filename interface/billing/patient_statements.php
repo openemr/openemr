@@ -70,8 +70,8 @@ $category = InvoiceCategory::fromForm($post->getString('form_category')) === Inv
     : InvoiceCategory::DuePt;
 $lastStatementBeforeInput = $post->getString('form_last_stmt_before');
 // A count of statements sent: a whole number, or blank for any.
-$statementsFromInput = trim($post->getString('form_stmt_count_from'));
-$statementsToInput = trim($post->getString('form_stmt_count_to'));
+$statementsFrom = InvoiceSearchCriteria::statementCount($post->getString('form_stmt_count_from'));
+$statementsTo = InvoiceSearchCriteria::statementCount($post->getString('form_stmt_count_to'));
 $criteria = new InvoiceSearchCriteria(
     $category,
     trim($post->getString('form_name')),
@@ -79,8 +79,8 @@ $criteria = new InvoiceSearchCriteria(
     trim($post->getString('form_encounter')),
     new InvoiceServiceDates(fixDate($post->getString('form_date'), ''), fixDate($post->getString('form_to_date'), '')),
     fixDate($lastStatementBeforeInput, ''),
-    ctype_digit($statementsFromInput) ? (int) $statementsFromInput : null,
-    ctype_digit($statementsToInput) ? (int) $statementsToInput : null,
+    $statementsFrom,
+    $statementsTo,
 );
 $showNothingDue = $post->getString('form_show_nothing_due') !== '';
 
@@ -179,8 +179,9 @@ echo ServiceContainer::getTwig()->render('billing/patient_statements.html.twig',
         'serviceFrom' => $post->getString('form_date'),
         'serviceTo' => $post->getString('form_to_date'),
         'lastStatementBefore' => $lastStatementBeforeInput,
-        'statementsFrom' => $statementsFromInput,
-        'statementsTo' => $statementsToInput,
+        // The counts applied, so the form never shows one the search ignored.
+        'statementsFrom' => (string) $statementsFrom,
+        'statementsTo' => (string) $statementsTo,
         'showNothingDue' => $showNothingDue,
     ],
     'categories' => [

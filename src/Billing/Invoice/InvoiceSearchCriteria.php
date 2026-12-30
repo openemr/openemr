@@ -41,6 +41,17 @@ final readonly class InvoiceSearchCriteria
     ) {
     }
 
+    /**
+     * A statement count typed in the search form, or null for any. A number input can submit a
+     * whole number as "2.0" or "2e0"; anything that isn't a whole number from 0 up is no count.
+     */
+    public static function statementCount(string $input): ?int
+    {
+        $input = trim($input);
+        $count = is_numeric($input) ? (float) $input : -1.0;
+        return $count >= 0.0 && $count <= 2147483647.0 && floor($count) === $count ? (int) $count : null;
+    }
+
     public function hasFilter(): bool
     {
         return $this->name !== '' || $this->pid !== '' || $this->encounter !== ''

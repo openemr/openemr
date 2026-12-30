@@ -99,6 +99,32 @@ final class InvoiceSearchCriteriaTest extends TestCase
         );
     }
 
+    #[DataProvider('statementCountProvider')]
+    public function testAStatementCountFromTheForm(string $input, ?int $expected): void
+    {
+        $this->assertSame($expected, InvoiceSearchCriteria::statementCount($input));
+    }
+
+    /**
+     * @return array<string, array{string, ?int}>
+     *
+     * @codeCoverageIgnore Data providers run before coverage instrumentation starts.
+     */
+    public static function statementCountProvider(): array
+    {
+        return [
+            'blank is any' => ['', null],
+            'zero is a count' => ['0', 0],
+            'a whole number' => [' 2 ', 2],
+            'a whole number with a decimal point' => ['2.0', 2],
+            'a whole number with an exponent' => ['2e0', 2],
+            'a fraction' => ['2.5', null],
+            'a negative number' => ['-1', null],
+            'too big for the column' => ['1e30', null],
+            'not a number' => ['two', null],
+        ];
+    }
+
     public function testAnErasClaims(): void
     {
         $this->assertSame(
