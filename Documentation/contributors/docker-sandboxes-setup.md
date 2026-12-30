@@ -683,8 +683,9 @@ points to the primary repository by absolute path. Then, on the new machine:
 1. Install `sbx`, sign in, and store the GitHub secret (Steps 1 and 2 and
    [Push access](#push-access)). These belong to your user on that host.
 2. Create the sandbox with the path and run the bootstrap (Steps 4 and 5).
-3. Run `openemr-cmd worktree up <branch>` from `openemr/` for each worktree you
-   need. It starts with a fresh database.
+3. Open a shell in the sandbox (`sbx exec -it <sandbox-name> bash`), go to
+   `<git-parent-dir>/openemr`, and run `openemr-cmd worktree up <branch>` for each
+   worktree you need. It starts with a fresh database.
 
 Work on a branch from one machine at a time, and move work between them by
 pushing and pulling, not by copying the directory again.
