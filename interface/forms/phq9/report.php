@@ -32,7 +32,7 @@ function phq9_report($pid, $encounter, $cols, $id): void
         print "<table><tr>";
         foreach ($data as $key => $value) {
 // include scores_array and total for backward compatibility
-            if (in_array($key, ["id", "pid", "user", "groupname", "authorized", "activity", "date"]) || Utilities::isDateEmpty($value) || $key == "scores_array" || $key == "total") {
+            if (in_array($key, ["id", "pid", "user", "groupname", "authorized", "activity", "date"], true) || Utilities::isDateEmpty($value) || $key == "scores_array" || $key == "total") {
                 continue;
             }
             if ($key == "difficulty") {
