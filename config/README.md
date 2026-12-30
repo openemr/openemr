@@ -66,3 +66,21 @@ Many existing services in OpenEMR do not yet follow DI principles. Before wiring
 3. Ensure the service can be instantiated without side effects
 
 Do not add services that still rely on global state or service locators. Migrate them first.
+
+## Front-controller contribution packages
+
+Optional extensions can contribute modern routes and DI services consumed by the
+front controller (`public/index.php`) instead of shipping private
+`public/index.php` routers. See:
+
+- [docs/architecture/contribution-packages-structure.md](../docs/architecture/contribution-packages-structure.md) — directories and integration points
+- [docs/architecture/contribution-packages.md](../docs/architecture/contribution-packages.md) — author quickstart
+- RFC: https://github.com/openemr/openemr/issues/16976
+
+Summary:
+
+- Packages implement `OpenEMR\Plugin\PluginInterface` and ship `config/routes.php` (+ optional `config/services.php`).
+- Enabled packages are listed in `{OE_SITE_DIR}/plugins.enabled.php` (no DB at bootstrap).
+- `OpenEMR\Http\PrimaryRouter` matches `/_oe/...` routes **before** `FallbackRouter`.
+- Route `_auth`: `none` (canaries only today); `session` / `oauth` fail closed (401) until middleware is complete.
+- Controllers use constructor DI and return PSR-7 responses. Domain code must not receive the container.

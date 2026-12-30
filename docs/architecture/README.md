@@ -136,6 +136,7 @@ migration.
 | A REST/FHIR endpoint, or reusing one instead of reimplementing | [api.md](api.md) |
 | Modernizing legacy code; deprecating/retiring a function | [migration.md](migration.md) |
 | Routing / the `public/index.php` front controller | [front-controller.md](front-controller.md) |
+| Contribution packages / module HTTP on the FC (routes, enable file, DI) | [contribution-packages.md](contribution-packages.md), [contribution-packages-structure.md](contribution-packages-structure.md) |
 | Choosing or retiring a library/runtime; version questions | [tech-stack.md](tech-stack.md) |
 | Anything in the patient portal | [portal.md](portal.md) |
 | Compliance-governed output (C-CDA, FHIR, QRDA, Direct), code systems/OIDs, API app approval | [compliance.md](compliance.md) |

@@ -17,6 +17,8 @@ use OpenEMR\BC\FallbackRouter;
 use OpenEMR\Common\Http\SecurityHeaders\LegacySecurityHeaders;
 use OpenEMR\Common\Http\SecurityHeaders\SecurityHeaderPolicy;
 use OpenEMR\Core\OEEnvBag;
+use OpenEMR\Http\PrimaryRouter;
+use Psr\Http\Message\ResponseInterface;
 use Psr\Log\LoggerInterface;
 
 $container = require_once __DIR__ . '/../bootstrap.php';
@@ -38,12 +40,22 @@ const FRONT_CONTROLLER_USED = true;
 $logger = $container->get(LoggerInterface::class);
 $logger->debug('Request routed through front-controller');
 
-// Future scope: Put a router ahead of the fallback routing; any well-formed
-// new routes will be executed without touching the existing systems. Such new
-// routes must rely only on modern conventions (DI, no reliance on globals,
-// etc).
-// primaryRouter = $container->get(Router::class)
-// if router would 404/405, fall back to below?
+// Primary router: modern DI controllers (core canaries + enabled contribution packages).
+// Unmatched requests fall through to FallbackRouter / legacy scripts.
+// See docs/architecture/contribution-packages.md and RFC #16976.
+$primaryRouter = $container->get(PrimaryRouter::class);
+$modernResponse = $primaryRouter->match($request);
+if ($modernResponse instanceof ResponseInterface) {
+    $logger->debug('Request handled by primary router');
+    http_response_code($modernResponse->getStatusCode());
+    foreach ($modernResponse->getHeaders() as $name => $values) {
+        foreach ($values as $value) {
+            header($name . ': ' . $value, false);
+        }
+    }
+    echo (string) $modernResponse->getBody();
+    return;
+}
 
 $router = $container->get(FallbackRouter::class);
 $fileToInclude = $router->performLegacyRouting($request);
@@ -83,7 +95,7 @@ register_shutdown_function(function ()  use ($logger) {
 // are fine, but the raw variables don't get defined when called from a function
 //
 // But at minimum, clean up the vars from _this_ file.
-unset($container, $request, $logger, $router);
+unset($container, $request, $logger, $router, $primaryRouter, $modernResponse);
 // Turn off strict-mode error handler for fallback code (see bootstrap addition
 // and #11411)
 restore_error_handler();

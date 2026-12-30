@@ -37,12 +37,20 @@ use OpenEMR\Core\{
     ErrorHandler,
     ErrorHandlingMode,
 };
+use OpenEMR\Http\Controller\CoreHealthController;
+use OpenEMR\Http\Middleware\PluginAuthMiddleware;
+use OpenEMR\Http\PrimaryRouter;
+use OpenEMR\Plugin\EnabledPluginsFile;
+use OpenEMR\Plugin\PluginAuth;
+use OpenEMR\Plugin\PluginRegistry;
+use OpenEMR\Plugin\RouteDefinition;
 use OpenEMR\Services;
 use OpenEMR\Services\Storage\{
     Location,
     Manager,
     ManagerInterface,
 };
+use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
 use Psr\Http\Message\{
     ResponseFactoryInterface,
@@ -80,6 +88,62 @@ return [
         installRoot: $c->getString('installRoot'),
         logger: $c->get(LoggerInterface::class),
     ),
+
+    // Front-controller contribution packages (RFC #16976)
+    // Enable list is DB-free: sites/{OPENEMR_SITE}/plugins.enabled.php
+    EnabledPluginsFile::class => fn (TC $c): EnabledPluginsFile => new EnabledPluginsFile(
+        siteDir: sprintf('%s/sites/%s', $c->getString('installRoot'), $c->getString('OPENEMR_SITE')),
+    ),
+
+    PluginAuthMiddleware::class => fn (TC $c): PluginAuthMiddleware => new PluginAuthMiddleware(
+        logger: $c->get(LoggerInterface::class),
+    ),
+
+    CoreHealthController::class => fn (): CoreHealthController => new CoreHealthController(),
+
+    PluginRegistry::class => fn (TC $c): PluginRegistry => new PluginRegistry(
+        enabledPluginsFile: $c->get(EnabledPluginsFile::class),
+        logger: $c->get(LoggerInterface::class),
+        installRoot: $c->getString('installRoot'),
+        coreRoutes: [
+            new RouteDefinition(
+                name: 'oe_core_health',
+                path: '/_oe/_core/health',
+                methods: ['GET'],
+                controller: CoreHealthController::class,
+                auth: PluginAuth::None,
+                csrf: false,
+                pluginId: null,
+            ),
+        ],
+    ),
+
+    PrimaryRouter::class => function (TC $c): PrimaryRouter {
+        /** @var ContainerInterface $container */
+        $container = $c;
+
+        return new PrimaryRouter(
+            pluginRegistry: $c->get(PluginRegistry::class),
+            authMiddleware: $c->get(PluginAuthMiddleware::class),
+            logger: $c->get(LoggerInterface::class),
+            controllerResolver: static function (string $class) use ($container): object {
+                if ($container->has($class)) {
+                    $resolved = $container->get($class);
+                    if (!is_object($resolved)) {
+                        throw new \RuntimeException('Controller service did not resolve to an object');
+                    }
+
+                    return $resolved;
+                }
+                if (!class_exists($class)) {
+                    throw new \RuntimeException('Controller class not found: ' . $class);
+                }
+
+                // Zero-arg fallback for canary controllers not yet compiled into the container.
+                return new $class();
+            },
+        );
+    },
 
     InstallerInterface::class => Installer::class,
     Installer::class => fn (TC $c): Installer => new Installer([], $c->get(LoggerInterface::class)),
