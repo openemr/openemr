@@ -16,6 +16,7 @@
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
+use OpenEMR\Appointment\PatientAppointments;
 use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Http\QueryString;
@@ -104,9 +105,8 @@ $messagesURL = "$web_root/portal/messaging/messages.php";
 
 $isEasyPro = $globalsBag->getBoolean('easipro_enable') && !empty($globalsBag->getString('easipro_server')) && !empty($globalsBag->getString('easipro_name'));
 
-$current_date2 = date('Y-m-d');
 $apptLimit = 10;
-$appts = fetchNextXAppts($current_date2, $pid, $apptLimit);
+$appts = is_numeric($pid ?? null) ? PatientAppointments::fromCalendar()->upcoming((int) $pid, $apptLimit) : [];
 $past_appts = fetchXPastAppts($pid, 10);
 $appointments = [];
 $past_appointments = [];

@@ -17,6 +17,7 @@
 require_once(__DIR__ . "/encounter_events.inc.php");
 require_once(__DIR__ . "/../interface/main/calendar/modules/PostCalendar/pnincludes/Date/Calc.php");
 
+use OpenEMR\Appointment\PatientAppointments;
 use OpenEMR\Common\Calendar\DayOfWeek;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Events\Appointments\AppointmentsFilterEvent;
@@ -470,42 +471,11 @@ function fetchNextXAppts($from_date, $patient_id, $nextX = 1, $group_id = null):
 
 function fetchXPastAppts($pid2, $pastApptsNumber, $orderOfAppts = '1'): array
 {
-
-    $currentDate = date("Y-m-d");
-    $totalAppts = [];
-    $res2 = sqlStatement("SELECT MIN(pc_eventDate) as minDate " .
-        "FROM openemr_postcalendar_events " .
-        "WHERE pc_pid = ? " .
-        "AND pc_eventDate < ? ;", [\OpenEMR\Services\AppointmentService::calendarPidOrNull($pid2), $currentDate]);
-    $row2 = sqlFetchArray($res2);
-
-    if ($row2['minDate']) {
-        $periodOf = '26';
-        $limitRight = date("Y-m-d", strtotime("$currentDate -1 day"));
-        $limitLeft = date("Y-m-d", strtotime("$limitRight -$periodOf weeks"));
-        $apptRangeLeft = $row2['minDate'];
-        $count2 = 0;
-
-        while (($limitRight >= $apptRangeLeft) && ($count2 < $pastApptsNumber)) {
-            $appts2 = fetchAppointments($limitLeft, $limitRight, $pid2);
-            $totalAppts = array_merge($appts2, $totalAppts);
-            $limitRight = date("Y-m-d", strtotime("$limitLeft -1 day"));
-            $limitLeft = date("Y-m-d", strtotime("$limitRight -$periodOf weeks"));
-            $count2 = count($totalAppts);
-        }
-        if ($orderOfAppts == '1') {
-            $eventDate  = array_column($totalAppts, 'pc_eventDate');
-            $eventTime  = array_column($totalAppts, 'pc_startTime');
-            array_multisort($eventDate, SORT_ASC, $eventTime, SORT_ASC, $totalAppts);
-            $totalAppts = array_slice($totalAppts, -$pastApptsNumber, $pastApptsNumber);
-        } elseif ($orderOfAppts == '2') {
-            $eventDate  = array_column($totalAppts, 'pc_eventDate');
-            $eventTime  = array_column($totalAppts, 'pc_startTime');
-            array_multisort($eventDate, SORT_DESC, $eventTime, SORT_ASC, $totalAppts);
-            $totalAppts = array_slice($totalAppts, 0, $pastApptsNumber);
-        }
+    if (!is_numeric($pid2) || !is_numeric($pastApptsNumber)) {
+        return [];
     }
-    return $totalAppts;
+
+    return PatientAppointments::fromCalendar()->past((int) $pid2, (int) $pastApptsNumber, $orderOfAppts == '2');
 }
 
 // get the event slot size in seconds
