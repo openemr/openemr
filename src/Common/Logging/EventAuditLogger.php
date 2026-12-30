@@ -691,7 +691,7 @@ class EventAuditLogger implements AuditLoggerInterface
             // UPDATE (patient_data) SET .... Those parentheses are not a column list.
             // Only a target that really opens with a parenthesis skips the cutoff.
             $updateTarget = $prefixedWrite !== null && $querytype === 'update'
-                && Preg::isMatch('/\A\s*update\s+(?:low_priority\s+)?(?:ignore\s+)?\(/i', $boundary_sql);
+                && Preg::isMatch('/\A\s*update(?:\s+low_priority)?(?:\s+ignore)?\s*\(/i', $boundary_sql);
             if ($startparen > 0 && !$updateTarget) {
                 $truncated_sql = substr($truncated_sql, 0, $startparen);
             }

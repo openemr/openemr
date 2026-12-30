@@ -60,6 +60,10 @@ UPDATE -- batch (1)
 patient_data SET fname = 'a' WHERE pid = 7", 'patient-record-update'],
             'parenthesized update target after a comment' => ["/* trace */ UPDATE (patient_data) SET fname = 'a' WHERE pid = 7", 'patient-record-update'],
             'parenthesized update target after with' => ["WITH x AS (SELECT 7 AS pid) UPDATE (patient_data AS p JOIN x ON p.pid = x.pid) SET p.fname = 'a'", 'patient-record-update'],
+            'update target parenthesis with no space' => ["/* trace */ UPDATE(patient_data) SET fname = 'a' WHERE pid = 7", 'patient-record-update'],
+            'update target parenthesis with no space after with' => ["WITH x AS (SELECT 7 AS pid) UPDATE(patient_data AS p JOIN x ON p.pid = x.pid) SET p.fname = 'a'", 'patient-record-update'],
+            'low priority update target parenthesis with no space' => ["/* trace */ UPDATE LOW_PRIORITY(patient_data) SET fname = 'a'", 'patient-record-update'],
+            'ignore update target parenthesis with no space' => ["/* trace */ UPDATE IGNORE(patient_data) SET fname = 'a'", 'patient-record-update'],
         ];
     }
 
@@ -171,11 +175,13 @@ patient_data SET fname = 'a' WHERE pid = 7", 'patient-record-update'],
     public static function clauseWhitespaceProvider(): array
     {
         return [
-            'crlf after set' => ["/* trace */ UPDATE users SET\r\nusername = CONCAT('billing', '')", 'security-administration-update'],
-            'tab before set' => ["/* trace */ UPDATE users\tSET username = CONCAT('billing', '')", 'security-administration-update'],
+            // No parenthesis comes before 'billing', so only the clause keyword can end the table part.
+            'crlf after set' => ["/* trace */ UPDATE users SET\r\nusername = 'billing'", 'security-administration-update'],
+            'carriage return before set' => ["/* trace */ UPDATE users\rSET username = 'billing'", 'security-administration-update'],
+            'tab before set' => ["/* trace */ UPDATE users\tSET username = 'billing'", 'security-administration-update'],
             'form feed after where' => ["/* trace */ DELETE FROM users WHERE\fusername = 'billing'", 'security-administration-delete'],
-            'vertical tab before values' => ["/* trace */ INSERT INTO users (username)\vVALUES ('billing')", 'security-administration-insert'],
-            'vertical tab after set' => ["/* trace */ UPDATE users SET\x0busername = CONCAT('billing', '')", 'security-administration-update'],
+            'vertical tab after insert set' => ["/* trace */ INSERT INTO users SET\vusername = 'billing'", 'security-administration-insert'],
+            'vertical tab after set' => ["/* trace */ UPDATE users SET\x0busername = 'billing'", 'security-administration-update'],
         ];
     }
 
