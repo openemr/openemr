@@ -94,6 +94,17 @@ namespace OpenEMR\Tests\Isolated\Modules\Weno {
         }
 
         #[Test]
+        public function quotesAStringUserId(): void
+        {
+            $result = TransmitProperties::buildErrorList(['REQED:{demographics}Name Missing'], '7');
+
+            $this->assertSame(
+                "<i onclick='renderDialog(&quot;demographics&quot;, &quot;7&quot;," . self::ICON_END . 'REQED:Name Missing<br>',
+                $result['errors'],
+            );
+        }
+
+        #[Test]
         public function escapesTheMessageText(): void
         {
             $result = TransmitProperties::buildErrorList(['REQED:{demographics}Name <b>'], 7);

@@ -166,7 +166,8 @@ class TransmitProperties
     public static function buildErrorList(array $values, int|string $authUserID): array
     {
         $error = ['errors' => '', 'warnings' => '', 'info' => '', 'string' => ''];
-        $uid = attr_js($authUserID);
+        // An integer ID is already a valid JavaScript literal.
+        $uid = is_int($authUserID) ? $authUserID : attr_js($authUserID);
         foreach ($values as $value) {
             if (is_string($value)) {
                 $messages = [$value];
