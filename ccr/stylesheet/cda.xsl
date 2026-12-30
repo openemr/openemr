@@ -1463,7 +1463,7 @@
          <xsl:with-param name="address" select="$contact/n1:addr"/>
       </xsl:call-template>
       <xsl:call-template name="show-telecom">
-         <xsl:with-param name="telecom" select="$contact/n1:telecom"/>
+         <xsl:with-param name="telecom" select="$contact/n1:telecom[1]"/>
       </xsl:call-template>
    </xsl:template>
    <!-- show-address -->
@@ -1552,24 +1552,27 @@
    <!-- telecom @use is a space-separated list of codes; translate each -->
    <xsl:template name="translateTelecomUseCodes">
       <xsl:param name="codes"/>
-      <xsl:choose>
-         <xsl:when test="contains($codes, ' ')">
-            <xsl:variable name="first" select="substring-before($codes, ' ')"/>
-            <xsl:variable name="rest" select="substring-after($codes, ' ')"/>
-            <xsl:call-template name="translateTelecomCode">
-               <xsl:with-param name="code" select="$first"/>
-            </xsl:call-template>
-            <xsl:text>, </xsl:text>
-            <xsl:call-template name="translateTelecomUseCodes">
-               <xsl:with-param name="codes" select="$rest"/>
-            </xsl:call-template>
-         </xsl:when>
-         <xsl:otherwise>
-            <xsl:call-template name="translateTelecomCode">
-               <xsl:with-param name="code" select="$codes"/>
-            </xsl:call-template>
-         </xsl:otherwise>
-      </xsl:choose>
+      <xsl:variable name="normalized" select="normalize-space($codes)"/>
+      <xsl:if test="$normalized">
+         <xsl:choose>
+            <xsl:when test="contains($normalized, ' ')">
+               <xsl:variable name="first" select="substring-before($normalized, ' ')"/>
+               <xsl:variable name="rest" select="substring-after($normalized, ' ')"/>
+               <xsl:call-template name="translateTelecomCode">
+                  <xsl:with-param name="code" select="$first"/>
+               </xsl:call-template>
+               <xsl:text>, </xsl:text>
+               <xsl:call-template name="translateTelecomUseCodes">
+                  <xsl:with-param name="codes" select="$rest"/>
+               </xsl:call-template>
+            </xsl:when>
+            <xsl:otherwise>
+               <xsl:call-template name="translateTelecomCode">
+                  <xsl:with-param name="code" select="$normalized"/>
+               </xsl:call-template>
+            </xsl:otherwise>
+         </xsl:choose>
+      </xsl:if>
    </xsl:template>
    <!-- Convert Telecom URL to display text -->
    <xsl:template name="translateTelecomCode">
