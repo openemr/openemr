@@ -353,9 +353,11 @@ final class AuthCodeFlow
         // final rendered page — that's where we can look for the
         // Enabled indicator.
         $action = 'edit/' . $clientId . '/enable';
-        $enableUrl = $baseUrl . '/interface/smart/admin-client.php'
-            . '?action=' . rawurlencode($action)
-            . '&csrf_token=' . rawurlencode($csrf);
+        // http_build_query(), not QueryString: release branches run this file without that class.
+        $enableUrl = $baseUrl . '/interface/smart/admin-client.php?' . http_build_query([
+            'action' => $action,
+            'csrf_token' => $csrf,
+        ]);
         $admin->followRedirects(true);
         $admin->request('GET', $enableUrl);
         Assert::assertSame(
