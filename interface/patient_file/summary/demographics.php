@@ -182,8 +182,9 @@ if (OEGlobalsBag::getInstance()->getBoolean('enable_cdr')) {
     SessionUtil::setSession('alert_notify_pid', $pid);
 }
 // demographics_save.php sets this when it could not save all of the contact data.
-$unsavedContactNotice = OEGlobalsBag::getInstance()->getString('unsaved_contact_notice');
-$unsavedContactMessage = $unsavedContactNotice === '' ? '' : '<script>alert(' . js_escape($unsavedContactNotice) . ')</script>';
+$unsavedContactMessage = $twig->getTwig()->render('patient/demographics/unsaved_contact_notice.html.twig', [
+    'notice' => OEGlobalsBag::getInstance()->getString('unsaved_contact_notice'),
+]);
 // can not output html until after above setSession call
 echo $unsavedContactMessage . $allergyWarningMessage;
 // Check to see is only one insurance is allowed
