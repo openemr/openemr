@@ -1,11 +1,14 @@
 <?php
 
- // Copyright (C) 2006-2021 Rod Roark <rod@sunsetsystems.com>
- //
- // This program is free software; you can redistribute it and/or
- // modify it under the terms of the GNU General Public License
- // as published by the Free Software Foundation; either version 2
- // of the License, or (at your option) any later version.
+/**
+ * Edit / add drug entry.
+ *
+ * @package   OpenEMR
+ * @link      https://www.open-emr.org
+ * @author    Rod Roark <rod@sunsetsystems.com>
+ * @copyright Copyright (c) 2006-2021 Rod Roark <rod@sunsetsystems.com>
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+ */
 
 require_once("../globals.php");
 require_once("drugs.inc.php");
@@ -16,6 +19,7 @@ use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Http\CurrentRequest;
+use OpenEMR\Common\Http\QueryString;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\Header;
 use OpenEMR\Core\OEGlobalsBag;
@@ -61,13 +65,6 @@ function writeTemplateLine($selector, $dosage, $period, $quantity, $refills, $pr
     echo "  <td class='tmplcell drugsonly'>";
     echo "<input class='form-control' name='form_tmpl[" . attr($tmpl_line_no) . "][refills]' value='" . attr($refills) . "' size='3' maxlength='5'>";
     echo "</td>\n";
-
-    /******************************************************************
-    echo "  <td class='tmplcell drugsonly'>";
-    echo "<input type='text' class='form-control' name='form_tmpl[" . attr($tmpl_line_no) .
-        "][pkgqty]' value='" . attr($pkgqty) . "' size='3' maxlength='5'>";
-    echo "</td>\n";
-    ******************************************************************/
 
     foreach ($prices as $pricelevel => $price) {
         echo "  <td class='tmplcell'>";
@@ -205,6 +202,13 @@ $session = SessionWrapperFactory::getInstance()->getActiveSession();
 //
 if (!empty($_POST['form_save'])) {
     CsrfUtils::checkCsrfInput(INPUT_POST, dieOnFail: true);
+    // The page-level admin/drugs check at :32 accepts any grant including
+    // read-only `view`. Mutating drug/inventory data (name, NDC, prices,
+    // reorder points, dispensable + related inventory handlers) must require
+    // the `write` return mode.
+    if (!AclMain::aclCheckCore('admin', 'drugs', '', ['write'])) {
+        AccessDeniedHelper::denyWithTemplate("ACL check failed for admin/drugs write: Edit/Add Drug", xl("Edit/Add Drug"));
+    }
 
     $drugName = trim((string) $_POST['form_name']);
     if ($drugName === '') {
@@ -407,7 +411,6 @@ if ((!empty($_POST['form_save']) || !empty($_POST['form_delete'])) && !$alertmsg
                         trim((string) $iter['quantity']),
                         trim((string) $iter['refills']),
                         $taxrates,
-                        // floatval(trim($iter['pkgqty']))
                         1.0
                     ]
                 );
@@ -448,7 +451,7 @@ if ((!empty($_POST['form_save']) || !empty($_POST['form_delete'])) && !$alertmsg
 
     echo " if (opener.refreshme) opener.refreshme();\n";
     if ($new_drug) {
-        echo " window.location.href='add_edit_lot.php?drug=" . attr_url($drug_id) . "&lot=0'\n";
+        echo " window.location.href='add_edit_lot.php?" . QueryString::build(['drug' => $drug_id, 'lot' => '0']) . "'\n";
     } else {
         echo " window.close();\n";
     }

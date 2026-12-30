@@ -72,38 +72,38 @@ class FHIRQuestionnaireAnswerOption extends FHIRBackboneElement implements \Json
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRInteger
      */
-    public $valueInteger = null;
+    public $valueInteger;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRDate
      */
-    public $valueDate = null;
+    public $valueDate;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRTime
      */
-    public $valueTime = null;
+    public $valueTime;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $valueString = null;
+    public $valueString;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCoding
      */
-    public $valueCoding = null;
+    public $valueCoding;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $valueReference = null;
+    public $valueReference;
 
     /**
      * Indicates whether the answer value is selected when the list of possible answers is initially shown.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRBoolean
      */
-    public $initialSelected = null;
+    public $initialSelected;
 
     /**
      * @var string

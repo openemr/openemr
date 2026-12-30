@@ -24,7 +24,6 @@ use OpenEMR\Common\Auth\OAuth2KeyConfig;
 use OpenEMR\Common\Auth\OpenIDConnect\Entities\AccessTokenEntity;
 use OpenEMR\Common\Auth\OpenIDConnect\Entities\ClientEntity;
 use OpenEMR\Common\Auth\OpenIDConnect\Entities\RefreshTokenEntity;
-//use OpenEMR\Common\Auth\OpenIDConnect\Entities\ScopeEntity;
 use OpenEMR\Common\Auth\OpenIDConnect\Entities\ScopeEntity;
 use OpenEMR\Common\Auth\OpenIDConnect\Entities\ServerScopeListEntity;
 use OpenEMR\Common\Auth\OpenIDConnect\Repositories\AccessTokenRepository;
@@ -80,11 +79,8 @@ class GenerateAccessTokenCommand extends Command implements IGlobalsAware
     }
     /**
      * Execute the command and spit any output to STDOUT and errors to STDERR
-     * @param InputInterface $input
-     * @param OutputInterface $output
-     * @return int
      */
-    public function execute(InputInterface $input, OutputInterface $output): int
+    protected function execute(InputInterface $input, OutputInterface $output): int
     {
         // going to hit the github api endpoint for the milestone given in the api
         $clientId = $input->getOption('client-id');
@@ -110,9 +106,9 @@ class GenerateAccessTokenCommand extends Command implements IGlobalsAware
                 unset($password);
                 unset($username);
                 return Command::FAILURE;
-            } else {
-                unset($password);
             }
+
+            unset($password);
 
             if ($input->getOption('force-system-user')) {
                 $username = UserService::SYSTEM_USER_USERNAME;
@@ -138,12 +134,9 @@ class GenerateAccessTokenCommand extends Command implements IGlobalsAware
 
             $scopes = $this->getScopesFromInput($input, $client);
             $hasOfflineScope = !empty(array_filter($scopes, static fn($scope): bool => $scope->getIdentifier() === 'offline_access'));
-//            $scopes = array_map(function($scope): ScopeEntity { $entity = new ScopeEntity(); $entity->setIdentifier($scope); return $entity; }
-//            , $scopeIdentifiers);
             $session = new Session(new MockFileSessionStorage());
             $session->set('trusted', 1); // just to have something in the cache
             $accessTokenRepository = new AccessTokenRepository(new ServerConfig(), $session);
-//            $accessTokenRepository = new AccessTokenRepository();
             $token = $accessTokenRepository->getNewToken($client, $scopes);
             if ($input->getOption('patient')) {
                 $patientService = new PatientService();
@@ -161,7 +154,6 @@ class GenerateAccessTokenCommand extends Command implements IGlobalsAware
             // we could allow the cli to determine the access token expiration time, but for now we will set it to 1 hour
             $token->setExpiryDateTime((new DateTimeImmutable())->add(new DateInterval("PT1H"))); // 1 hour expiration
             $oauth2KeyConfig = new OAuth2KeyConfig($this->globalsBag->get('OE_SITE_DIR'));
-//            $oauth2KeyConfig = new OAuth2KeyConfig();
             $oauth2KeyConfig->configKeyPairs();
             $keyLocation = $oauth2KeyConfig->getPrivateKeyLocation();
             $privateKey = new CryptKey($keyLocation, $oauth2KeyConfig->getPassPhrase());
@@ -176,6 +168,7 @@ class GenerateAccessTokenCommand extends Command implements IGlobalsAware
                 $token->setIdentifier($this->generateUniqueIdentifier());
                 try {
                     $accessTokenRepository->persistNewAccessToken($token);
+                    break;
                 } catch (UniqueTokenIdentifierConstraintViolationException $e) {
                     if ($maxGenerationAttempts === 0) {
                         throw $e;
@@ -219,11 +212,6 @@ class GenerateAccessTokenCommand extends Command implements IGlobalsAware
     }
 
     /**
-     * @param AccessTokenEntity $token
-     * @param ClientEntity $client
-     * @param array $scopeIdentifiers
-     * @param SessionInterface $session
-     * @return RefreshTokenEntity|RefreshTokenEntityInterface
      * @throws UniqueTokenIdentifierConstraintViolationException
      * @throws RandomException
      */
@@ -250,7 +238,6 @@ class GenerateAccessTokenCommand extends Command implements IGlobalsAware
     }
 
     /**
-     * @return string
      * @throws RandomException
      */
     private function generateUniqueIdentifier(): string
@@ -259,8 +246,6 @@ class GenerateAccessTokenCommand extends Command implements IGlobalsAware
     }
 
     /**
-     * @param InputInterface $input
-     * @param ClientEntity $client
      * @return ScopeEntity[]
      */
     protected function getScopesFromInput(InputInterface $input, ClientEntity $client): array
@@ -295,16 +280,16 @@ class GenerateAccessTokenCommand extends Command implements IGlobalsAware
             }
         }
 
-        if (in_array(SmartLaunchController::CLIENT_APP_STANDALONE_LAUNCH_SCOPE, $scopeIdentifiers)
-            || in_array(SmartLaunchController::CLIENT_APP_REQUIRED_LAUNCH_SCOPE, $scopeIdentifiers)) {
+        if (
+            in_array(SmartLaunchController::CLIENT_APP_STANDALONE_LAUNCH_SCOPE, $scopeIdentifiers)
+            || in_array(SmartLaunchController::CLIENT_APP_REQUIRED_LAUNCH_SCOPE, $scopeIdentifiers)
+        ) {
             // verify our input has a patient specified in our context
             if (!$input->getOption('patient')) {
                 throw new \InvalidArgumentException("Cannot use launch/patient or launch scope without specifying a patient context via the --patient argument");
             }
         }
-
-        $scopes = array_map(ScopeEntity::createFromString(...), $scopeIdentifiers);
-        return $scopes;
+        return array_map(ScopeEntity::createFromString(...), $scopeIdentifiers);
     }
 
     private function saveTrustedUser(SessionInterface $session, AccessTokenEntity $token, ClientEntity $client, array $scopeIdentifiers): void

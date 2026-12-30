@@ -2,6 +2,7 @@
 
 /**
  * ErrorConstants holds a number of string constants and error codes
+ *
  * @package openemr
  * @link      https://www.open-emr.org
  * @author    Stephen Nielson <snielson@discoverandchange.com>
@@ -9,17 +10,18 @@
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
+declare(strict_types=1);
+
 namespace OpenEMR\Common\DirectMessaging;
 
 class ErrorConstants
 {
+    // Message that is sent back to the user (translated) if messaging is unavailable
+    // xl("Direct messaging is currently unavailable.")
     /**
      * Note for translation purposes we duplicate the constant inside an xl() command
      * otherwise our translation engine won't pick it up.
      */
-
-    // Message that is sent back to the user (translated) if messaging is unavailable
-    // xl("Direct messaging is currently unavailable.")
     const MESSAGING_DISABLED = "Direct messaging is currently unavailable.";
 
     // used in the message sent back to the user when something fails

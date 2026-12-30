@@ -34,7 +34,7 @@ use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\DomCrawler\Crawler;
 
-class DisabledClientRejectionTest extends TestCase
+final class DisabledClientRejectionTest extends TestCase
 {
     private string $baseUrl;
     private ?string $clientId = null;
@@ -195,7 +195,7 @@ class DisabledClientRejectionTest extends TestCase
             401,
             $response->getStatusCode(),
             'Disabled client on authorization_code must return 401. '
-                . 'Body: ' . (string) $response->getBody()
+                . 'Body: ' . $response->getBody()
         );
         $body = json_decode((string) $response->getBody(), true);
         $this->assertIsArray($body);
@@ -234,7 +234,7 @@ class DisabledClientRejectionTest extends TestCase
             401,
             $response->getStatusCode(),
             'Disabled client on password grant must return 401. '
-                . 'Body: ' . (string) $response->getBody()
+                . 'Body: ' . $response->getBody()
         );
         $body = json_decode((string) $response->getBody(), true);
         $this->assertIsArray($body);
@@ -274,7 +274,7 @@ class DisabledClientRejectionTest extends TestCase
             200,
             $tokenResp->getStatusCode(),
             'Password grant should succeed while client is enabled. Body: '
-                . (string) $tokenResp->getBody()
+                . $tokenResp->getBody()
         );
         $tokens = json_decode((string) $tokenResp->getBody(), true);
         $this->assertIsArray($tokens);
@@ -296,11 +296,60 @@ class DisabledClientRejectionTest extends TestCase
             401,
             $refreshResp->getStatusCode(),
             'Disabled client on refresh_token must return 401. '
-                . 'Body: ' . (string) $refreshResp->getBody()
+                . 'Body: ' . $refreshResp->getBody()
         );
         $body = json_decode((string) $refreshResp->getBody(), true);
         $this->assertIsArray($body);
         $this->assertSame('invalid_client', $body['error'] ?? null);
+    }
+
+    #[Test]
+    public function testAccessTokenStopsWorkingWhenClientIsDisabled(): void
+    {
+        // Disabling a client does not revoke the access tokens it already holds, so the resource
+        // server must re-check the client on every request.
+        $globals = OEGlobalsBag::getInstance();
+        $globals->set('oauth_password_grant', 3);
+        $this->persistPasswordGrantEnabled();
+
+        $http = $this->buildClient();
+        [$clientId, $clientSecret] = $this->registerConfidentialClient($http, 'openid api:fhir user/Patient.rs');
+        $this->clientId = $clientId;
+        // user/ scopes need administrator approval before the client is enabled
+        QueryUtils::sqlStatementThrowException(
+            'UPDATE `oauth_clients` SET `is_enabled` = 1 WHERE `client_id` = ?',
+            [$clientId]
+        );
+
+        $tokenResp = $http->post($this->baseUrl . '/oauth2/default/token', [
+            'form_params' => [
+                'grant_type' => 'password',
+                'client_id' => $clientId,
+                'client_secret' => $clientSecret,
+                'scope' => 'openid api:fhir user/Patient.rs',
+                'user_role' => 'users',
+                'username' => 'admin',
+                'password' => 'pass',
+            ],
+        ]);
+        $this->assertSame(200, $tokenResp->getStatusCode(), 'Body: ' . $tokenResp->getBody());
+        $tokens = json_decode((string) $tokenResp->getBody(), true);
+        $this->assertIsArray($tokens);
+        $accessToken = $tokens['access_token'] ?? null;
+        $this->assertIsString($accessToken);
+        $headers = ['Authorization' => 'Bearer ' . $accessToken, 'Accept' => 'application/fhir+json'];
+
+        $before = $http->get($this->baseUrl . '/apis/default/fhir/Patient', ['headers' => $headers]);
+        $this->assertSame(200, $before->getStatusCode(), 'Token should work while the client is enabled. Body: ' . $before->getBody());
+
+        $this->disableClient($clientId);
+
+        $after = $http->get($this->baseUrl . '/apis/default/fhir/Patient', ['headers' => $headers]);
+        $this->assertSame(
+            401,
+            $after->getStatusCode(),
+            'An access token of a disabled client must be rejected. Body: ' . $after->getBody()
+        );
     }
 
     /**
@@ -319,11 +368,16 @@ class DisabledClientRejectionTest extends TestCase
                 'scope' => $scope,
             ],
         ]);
-        $this->assertSame(200, $reg->getStatusCode(), 'DCR should succeed');
+        $this->assertSame(201, $reg->getStatusCode(), 'DCR should succeed');
         $data = json_decode((string) $reg->getBody(), true);
         $this->assertIsArray($data);
         $this->assertIsString($data['client_id']);
         $this->assertIsString($data['client_secret']);
+        // Registration cannot grant the password grant; an administrator allows it per client.
+        QueryUtils::sqlStatementThrowException(
+            'UPDATE `oauth_clients` SET `grant_types` = ? WHERE `client_id` = ?',
+            ['authorization_code|password', $data['client_id']]
+        );
         return [$data['client_id'], $data['client_secret']];
     }
 
@@ -418,6 +472,9 @@ class DisabledClientRejectionTest extends TestCase
         return [$csrf, $action];
     }
 
+    /**
+     * An HTTP client that does not send the authorize URL as the Referer.
+     */
     private function buildClient(): Client
     {
         return new Client([
@@ -427,7 +484,8 @@ class DisabledClientRejectionTest extends TestCase
             'allow_redirects' => [
                 'max' => 10,
                 'strict' => true,
-                'referer' => true,
+                // A random client id in the Referer trips the nginx word filter.
+                'referer' => false,
                 'protocols' => ['http', 'https'],
             ],
             'timeout' => 15,

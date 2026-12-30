@@ -1,27 +1,15 @@
 <?php
 
-/*
+/**
  * edih_835_code_class.php
  *
- * Copyright 2016 Kevin McCormick <kevin@kt61p>
- *
- * This program is free software; you can redistribute it and/or modify
- * it under the terms of the GNU General Public License as published by
- * the Free Software Foundation; either version 2 of the License, or
- * (at your option) any later version.
- *
- * This program is distributed in the hope that it will be useful,
- * but WITHOUT ANY WARRANTY; without even the implied warranty of
- * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
- * GNU General Public License for more details.
- *
- * You should have received a copy of the GNU General Public License
- * along with this program; if not, write to the Free Software
- * Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston,
- * MA 02110-1301, USA.
- *
- *
+ * @package   OpenEMR
+ * @link      https://www.open-emr.org
+ * @copyright Copyright (c) 2016 Kevin McCormick <kevin@kt61p>
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
+
+use OpenEMR\Billing\BillingUtilities;
 
 /**
  * Codes that are unique to the 835 edi x12 type
@@ -37,20 +25,10 @@
  *
  * @return object
  */
-
-use OpenEMR\Billing\BillingUtilities;
-
-class edih_835_codes
+class Edih835Codes
 {
-//
-//public $code835 = array();
     private $code835 = [];
-// the key_match array is a concept of matching code lists to
-// segment elements when different segments are looking for the same
-// code or reference lists
-//  -- a very tedious project and immediately put on hold
-//public $key_match = array('HCR04'=>array('CRC02');
-//
+
     public function __construct(private $ds = '', private $dr = '')
     {
         //
@@ -218,7 +196,7 @@ class edih_835_codes
         // Remittance Advice Remark Codes
         $this->code835['RARC'] = BillingUtilities::REMITTANCE_ADVICE_REMARK_CODES;
     }
-    // edih_835_codes
+    // Edih835Codes
     public function get_835_code($elem, $code)
     {
         //
@@ -262,3 +240,6 @@ class edih_835_codes
         return array_keys($this->code835);
     }
 }
+
+// Keep the old name working for a release; see OpenEMR\BC\LegacyClassNames.
+class_alias(Edih835Codes::class, 'edih_835_codes');

@@ -73,19 +73,19 @@ class FHIRValueSetDesignation extends FHIRBackboneElement implements \JsonSerial
      * The language this designation is defined for.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCode
      */
-    public $language = null;
+    public $language;
 
     /**
      * A code that represents types of uses of designations.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCoding
      */
-    public $use = null;
+    public $use;
 
     /**
      * The text value for this designation.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $value = null;
+    public $value;
 
     /**
      * @var string

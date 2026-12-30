@@ -18,7 +18,7 @@ use OpenEMR\Forms\EyeMag\CopyForward;
 use OpenEMR\Forms\EyeMag\Zone;
 use PHPUnit\Framework\TestCase;
 
-class CopyForwardTest extends TestCase
+final class CopyForwardTest extends TestCase
 {
     public function testPickReturnsOnlyTheRequestedFields(): void
     {

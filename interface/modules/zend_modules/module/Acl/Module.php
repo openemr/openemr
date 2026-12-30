@@ -15,10 +15,12 @@ namespace Acl;
 
 use Acl\Model\AclTable;
 use Laminas\ModuleManager\ModuleManager;
+use OpenEMR\Common\Acl\AccessDeniedHelper;
+use OpenEMR\Common\Acl\AclMain;
 
 class Module
 {
-    public function getAutoloaderConfig()
+    public function getAutoloaderConfig(): array
     {
         // TODO: verify that we need this namespace autoloader... it should be on by default...
         return [
@@ -30,7 +32,7 @@ class Module
         ];
     }
 
-    public function getServiceConfig()
+    public function getServiceConfig(): array
     {
         return [
             'factories' => [
@@ -48,6 +50,11 @@ class Module
     {
         $sharedEvents = $moduleManager->getEventManager()->getSharedManager();
         $sharedEvents->attach(__NAMESPACE__, 'dispatch', function ($e): void {
+            // The module ACL editor is opened from the module manager, so every action takes the
+            // permission the module manager takes.
+            if (!AclMain::aclCheckCore('admin', 'manage_modules')) {
+                AccessDeniedHelper::deny('Acl module: admin/manage_modules');
+            }
             $controller = $e->getTarget();
             $controller->layout('acl/layout/layout');
             $route = $controller->getEvent()->getRouteMatch();

@@ -25,10 +25,7 @@ use Symfony\Component\EventDispatcher\EventDispatcherInterface;
 
 class TeleHealthPatientAdminController
 {
-    /**
-     * @var TelehealthRegistrationCodeService
-     */
-    private $registrationCodeService;
+    private readonly TelehealthRegistrationCodeService $registrationCodeService;
 
     public function __construct(private readonly TelehealthGlobalConfig $globalConfig, private readonly TeleHealthUserRepository $userRepository, private readonly TeleHealthRemoteRegistrationService $remoteRegistrationService)
     {
@@ -62,7 +59,7 @@ class TeleHealthPatientAdminController
         }
     }
 
-    private function shouldUpdateRegistrationCodeForUser(TeleHealthUser $user)
+    private function shouldUpdateRegistrationCodeForUser(TeleHealthUser $user): bool
     {
         return empty($user->getRegistrationCode()) || !empty($_POST['comlink_registration_new_code']);
     }

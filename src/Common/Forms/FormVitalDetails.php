@@ -5,6 +5,7 @@
  * For backwards compatibility it extends ORDataObject (which implements the a form of the Active record data pattern),
  * but the preferred mechanism is to use this as a POPO (Plain old PHP object) and save / retrieve data using
  * the VitalsService class.
+ *
  * @package openemr
  * @link      https://www.open-emr.org
  * @author    Stephen Nielson <stephen@nielson.org>
@@ -16,13 +17,9 @@ namespace OpenEMR\Common\Forms;
 
 use OpenEMR\Common\ORDataObject\ORDataObject;
 
-/**
- * Class FormVitalDetails
- */
 class FormVitalDetails extends ORDataObject
 {
     /**
-     *
      * @access public
      */
     const TABLE_NAME = "form_vital_details";
@@ -37,24 +34,28 @@ class FormVitalDetails extends ORDataObject
 
     /**
      * The unique id
+     *
      * @var string
      */
     private $uuid;
 
     /**
      * The name of the vitals column this detail pertains to
+     *
      * @var string
      */
     private $vitals_column;
 
     /**
      * Represents the list_options list id for the vitals interpretation
+     *
      * @var string
      */
     private $interpretation_list_id;
 
     /**
      * Represents the list_options option id for the vitals interpretation
+     *
      * @var string
      */
     private $interpretation_option_id;
@@ -106,10 +107,6 @@ class FormVitalDetails extends ORDataObject
         return $this->uuid;
     }
 
-    /**
-     * @param string $uuid
-     * @return FormVitalDetails
-     */
     public function set_uuid(string $uuid): FormVitalDetails
     {
         $this->uuid = $uuid;
@@ -124,10 +121,6 @@ class FormVitalDetails extends ORDataObject
         return $this->vitals_column;
     }
 
-    /**
-     * @param string $vitals_column
-     * @return FormVitalDetails
-     */
     public function set_vitals_column(string $vitals_column): FormVitalDetails
     {
         $this->vitals_column = $vitals_column;
@@ -142,10 +135,6 @@ class FormVitalDetails extends ORDataObject
         return $this->interpretation_list_id;
     }
 
-    /**
-     * @param string $interpretation_list_id
-     * @return FormVitalDetails
-     */
     public function set_interpretation_list_id(string $interpretation_list_id): FormVitalDetails
     {
         $this->interpretation_list_id = $interpretation_list_id;
@@ -160,10 +149,6 @@ class FormVitalDetails extends ORDataObject
         return $this->interpretation_option_id;
     }
 
-    /**
-     * @param string $interpretation_option_id
-     * @return FormVitalDetails
-     */
     public function set_interpretation_option_id(string $interpretation_option_id): FormVitalDetails
     {
         $this->interpretation_option_id = $interpretation_option_id;
@@ -179,10 +164,6 @@ class FormVitalDetails extends ORDataObject
         return $this->interpretation_title;
     }
 
-    /**
-     * @param string $interpretation_title
-     * @return FormVitalDetails
-     */
     public function set_interpretation_title(string $interpretation_title): FormVitalDetails
     {
         $this->interpretation_title = $interpretation_title;
@@ -199,7 +180,6 @@ class FormVitalDetails extends ORDataObject
 
     /**
      * @param string $interpretation_code
-     * @return FormVitalDetails
      */
     public function set_interpretation_codes(string $interpretation_codes): FormVitalDetails
     {

@@ -73,13 +73,13 @@ class FHIRHealthcareServiceEligibility extends FHIRBackboneElement implements \J
      * Coded value for the eligibility.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $code = null;
+    public $code;
 
     /**
      * Describes the eligibility conditions for the service.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRMarkdown
      */
-    public $comment = null;
+    public $comment;
 
     /**
      * @var string

@@ -30,8 +30,6 @@ class SvcCodeFinancialReportTest extends PantherTestCase
     use BaseTrait;
     use LoginTrait;
 
-    private $crawler;
-
     /**
      * Encounter number for test fixtures, chosen to avoid collisions.
      */
@@ -55,7 +53,7 @@ class SvcCodeFinancialReportTest extends PantherTestCase
     {
         $this->base();
         try {
-            $this->login(LoginTestData::username, LoginTestData::password);
+            $this->login(LoginTestData::USERNAME, LoginTestData::PASSWORD);
             $this->goToMainMenuLink('Reports||Financial||Financial Summary by Service Code');
             $this->assertActiveTab('Financial Summary by Service Code');
         } catch (\Throwable $e) {
@@ -74,7 +72,7 @@ class SvcCodeFinancialReportTest extends PantherTestCase
     {
         $this->base();
         try {
-            $this->login(LoginTestData::username, LoginTestData::password);
+            $this->login(LoginTestData::USERNAME, LoginTestData::PASSWORD);
             $this->goToMainMenuLink('Reports||Financial||Financial Summary by Service Code');
             $this->assertActiveTab('Financial Summary by Service Code');
 
@@ -103,7 +101,7 @@ class SvcCodeFinancialReportTest extends PantherTestCase
 
         $this->base();
         try {
-            $this->login(LoginTestData::username, LoginTestData::password);
+            $this->login(LoginTestData::USERNAME, LoginTestData::PASSWORD);
             $this->goToMainMenuLink('Reports||Financial||Financial Summary by Service Code');
             $this->assertActiveTab('Financial Summary by Service Code');
 
@@ -142,7 +140,7 @@ class SvcCodeFinancialReportTest extends PantherTestCase
 
         $this->base();
         try {
-            $this->login(LoginTestData::username, LoginTestData::password);
+            $this->login(LoginTestData::USERNAME, LoginTestData::PASSWORD);
             $this->goToMainMenuLink('Reports||Financial||Financial Summary by Service Code');
             $this->assertActiveTab('Financial Summary by Service Code');
 
@@ -187,7 +185,7 @@ class SvcCodeFinancialReportTest extends PantherTestCase
 
         $this->base();
         try {
-            $this->login(LoginTestData::username, LoginTestData::password);
+            $this->login(LoginTestData::USERNAME, LoginTestData::PASSWORD);
             $this->goToMainMenuLink('Reports||Financial||Financial Summary by Service Code');
             $this->assertActiveTab('Financial Summary by Service Code');
 

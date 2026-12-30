@@ -1,12 +1,12 @@
 <?php
 
-// Copyright (C) 2011 Ken Chapple <ken@mi-squared.com>
-//
-// This program is free software; you can redistribute it and/or
-// modify it under the terms of the GNU General Public License
-// as published by the Free Software Foundation; either version 2
-// of the License, or (at your option) any later version.
-//
+/**
+ * @package   OpenEMR
+ * @link      https://www.open-emr.org
+ * @copyright Copyright (c) 2011 Ken Chapple <ken@mi-squared.com>
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+ */
+
 require_once('ClinicalType.php');
 
 class LabResult extends ClinicalType
@@ -16,7 +16,7 @@ class LabResult extends ClinicalType
     const HB1AC_TEST = 'lab_hb1ac_test';
     const LDL_TEST = 'lab_ldl_test';
     const STREPTOCOCCUS_TEST = 'lab_streptococcus_test';
-    public function getListId()
+    public function getListId(): string
     {
         return 'Clinical_Rules_Lab_Res_Types';
     }

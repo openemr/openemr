@@ -20,7 +20,7 @@ use OpenEMR\Forms\EyeMag\SubtypeFilter;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
-class IssuePanelTest extends TestCase
+final class IssuePanelTest extends TestCase
 {
     /**
      * Panels built from other sources have no case, so callers can recognize

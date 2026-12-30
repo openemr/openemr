@@ -7,8 +7,6 @@
  *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
- * @author    OpenEMR Contributors
- * @copyright Copyright (c) 2026 OpenEMR Contributors
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
@@ -18,7 +16,9 @@ namespace OpenEMR\Tests\Services;
 
 use C_Document;
 use Document;
+use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Database\QueryUtils;
+use OpenEMR\Common\Http\QueryString;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Services\UserService;
 use PHPUnit\Framework\TestCase;
@@ -82,16 +82,14 @@ final class DocumentViewDeleteLinkTest extends TestCase
             (int) $systemUser['id']
         );
         $documentId = $document->get_id();
-        $this->assertTrue(is_numeric($documentId));
+        $this->assertIsNumeric($documentId);
         $this->documentId = (int) $documentId;
-        $documentFile = $document->get_url_filepath();
-        $this->assertIsString($documentFile);
-        $this->documentFile = $documentFile;
+        $this->documentFile = $document->get_url_filepath();
 
-        // Controller::_link() builds the page's action links from the request URI.
+        // Controller::link() builds the page's action links from the request URI.
         $requestUri = $_SERVER['REQUEST_URI'] ?? null;
         $this->previousRequestUri = is_string($requestUri) ? $requestUri : null;
-        $_SERVER['REQUEST_URI'] = '/controller.php?document&view&patient_id=' . self::DOC_PATIENT_ID . '&doc_id=' . $this->documentId;
+        $_SERVER['REQUEST_URI'] = '/controller.php?document&view&' . QueryString::build(['patient_id' => self::DOC_PATIENT_ID, 'doc_id' => $this->documentId]);
     }
 
     protected function tearDown(): void
@@ -130,12 +128,11 @@ final class DocumentViewDeleteLinkTest extends TestCase
 
     public function testDeleteLinkCarriesThePatientTheDocumentIsFiledUnder(): void
     {
-        $html = (new C_Document())->view_action((string) self::DOC_PATIENT_ID, $this->documentId);
-        $this->assertIsString($html);
+        $html = $this->createDocumentController()->view_action((string) self::DOC_PATIENT_ID, $this->documentId);
 
         // deleter.php denies the delete unless document_pid matches documents.foreign_id.
         $this->assertStringContainsString(
-            "deleter.php?document=' + encodeURIComponent(docid) + '&document_pid=' + encodeURIComponent(\"" . self::DOC_PATIENT_ID . "\")",
+            "deleter.php?document=' + encodeURIComponent(docid) + '&document_pid=' + encodeURIComponent(\"" . self::DOC_PATIENT_ID . '")',
             $html
         );
         // In deleter.php a `patient` parameter selects the patient itself for deletion.
@@ -145,11 +142,42 @@ final class DocumentViewDeleteLinkTest extends TestCase
 
     public function testNoDeleteLinkWhenThePageHasNoPatient(): void
     {
-        $html = (new C_Document())->view_action(null, $this->documentId);
-        $this->assertIsString($html);
+        $html = $this->createDocumentController()->view_action(null, $this->documentId);
 
         // document_pid 0 never matches a document filed under a patient, so deleter.php would refuse the delete.
         $this->assertStringContainsString("&document_pid=' + encodeURIComponent(\"0\")", $html);
         $this->assertStringNotContainsString("onclick='return deleteme(", $html);
+    }
+
+    public function testListActionHandlesPatientWithoutPatientDataRow(): void
+    {
+        $patients = QueryUtils::fetchRecords('SELECT pid FROM patient_data WHERE pid = ?', [self::DOC_PATIENT_ID]);
+        $this->assertSame([], $patients, 'the fixture patient ID must not have a patient_data row');
+
+        $warnings = [];
+        set_error_handler(static function (int $severity, string $message) use (&$warnings): bool {
+            if ($severity === E_WARNING && str_contains($message, 'array offset')) {
+                $warnings[] = $message;
+                return true;
+            }
+            return false;
+        });
+
+        try {
+            $html = $this->createDocumentController()->list_action((string) self::DOC_PATIENT_ID);
+        } finally {
+            restore_error_handler();
+        }
+
+        $this->assertSame([], $warnings);
+    }
+
+    private function createDocumentController(): C_Document
+    {
+        $controller = new C_Document();
+        $session = SessionWrapperFactory::getInstance()->getActiveSession();
+        $controller->assign('CSRF_TOKEN_FORM', CsrfUtils::collectCsrfToken($session));
+
+        return $controller;
     }
 }

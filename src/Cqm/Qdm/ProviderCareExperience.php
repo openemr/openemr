@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace OpenEMR\Cqm\Qdm;
 
 /**
@@ -17,12 +19,12 @@ class ProviderCareExperience extends QDMBaseType
     /**
      * @property BaseTypes\DateTime $authorDatetime
      */
-    public $authorDatetime = null;
+    public $authorDatetime;
 
     /**
      * @property BaseTypes\Any $recorder
      */
-    public $recorder = null;
+    public $recorder;
 
     /**
      * @property string $qdmTitle

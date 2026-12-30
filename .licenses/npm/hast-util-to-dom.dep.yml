@@ -1,0 +1,109 @@
+---
+name: hast-util-to-dom
+version: 4.1.0
+type: npm
+summary: hast utility to transform to the DOM
+homepage:
+license: isc
+licenses:
+- sources: license
+  text: |
+    (ISC License)
+
+    Copyright (c) Keith McKnight <keith@mcknig.ht>
+
+    Permission to use, copy, modify, and/or distribute this software for any purpose
+    with or without fee is hereby granted, provided that the above copyright notice
+    and this permission notice appear in all copies.
+
+    THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES WITH
+    REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF MERCHANTABILITY AND
+    FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR ANY SPECIAL, DIRECT,
+    INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES WHATSOEVER RESULTING FROM LOSS
+    OF USE, DATA OR PROFITS, WHETHER IN AN ACTION OF CONTRACT, NEGLIGENCE OR OTHER
+    TORTIOUS ACTION, ARISING OUT OF OR IN CONNECTION WITH THE USE OR PERFORMANCE OF
+    THIS SOFTWARE.
+- sources: readme.md
+  text: |-
+    [ISC][file-license] © [Keith McKnight][keith-mcknight]
+
+    <!-- Definitions -->
+
+    [api-after-transform]: #aftertransform
+
+    [api-options]: #options
+
+    [api-to-dom]: #todomtree-options
+
+    [badge-build-image]: https://github.com/syntax-tree/hast-util-to-dom/workflows/main/badge.svg
+
+    [badge-build-url]: https://github.com/syntax-tree/hast-util-to-dom/actions
+
+    [badge-coverage-image]: https://img.shields.io/codecov/c/github/syntax-tree/hast-util-to-dom.svg
+
+    [badge-coverage-url]: https://codecov.io/github/syntax-tree/hast-util-to-dom
+
+    [badge-downloads-image]: https://img.shields.io/npm/dm/hast-util-to-dom.svg
+
+    [badge-downloads-url]: https://www.npmjs.com/package/hast-util-to-dom
+
+    [badge-size-image]: https://img.shields.io/bundlejs/size/hast-util-to-dom
+
+    [badge-size-url]: https://bundlejs.com/?q=hast-util-to-dom
+
+    [esmsh]: https://esm.sh
+
+    [file-license]: license
+
+    [github-gist-esm]: https://gist.github.com/sindresorhus/a39789f98801d908bbc7ff3ecc99d99c
+
+    [github-hast]: https://github.com/syntax-tree/hast
+
+    [github-hast-nodes]: https://github.com/syntax-tree/hast#nodes
+
+    [github-hast-util-from-dom]: https://github.com/syntax-tree/hast-util-from-dom
+
+    [github-hast-util-raw]: https://github.com/syntax-tree/hast-util-raw
+
+    [github-hast-util-sanitize]: https://github.com/syntax-tree/hast-util-sanitize
+
+    [github-hast-util-to-html]: https://github.com/syntax-tree/hast-util-to-html
+
+    [github-jsdom]: https://github.com/jsdom/jsdom
+
+    [github-rehype-dom]: https://github.com/rehypejs/rehype-dom
+
+    [github-rehype-dom-stringify]: https://github.com/rehypejs/rehype-dom/tree/main/packages/rehype-dom-stringify
+
+    [health]: https://github.com/syntax-tree/.github
+
+    [health-coc]: https://github.com/syntax-tree/.github/blob/main/code-of-conduct.md
+
+    [health-contributing]: https://github.com/syntax-tree/.github/blob/main/contributing.md
+
+    [health-support]: https://github.com/syntax-tree/.github/blob/main/support.md
+
+    [keith-mcknight]: https://keith.mcknig.ht
+
+    [mozilla-comment]: https://developer.mozilla.org/docs/Web/API/Comment
+
+    [mozilla-document]: https://developer.mozilla.org/docs/Web/API/Document
+
+    [mozilla-document-fragment]: https://developer.mozilla.org/docs/Web/API/DocumentFragment
+
+    [mozilla-document-type]: https://developer.mozilla.org/docs/Web/API/DocumentType
+
+    [mozilla-dom]: https://developer.mozilla.org/docs/Web/API/Document_Object_Model
+
+    [mozilla-element]: https://developer.mozilla.org/docs/Web/API/Element
+
+    [mozilla-node]: https://developer.mozilla.org/docs/Web/API/Node
+
+    [mozilla-text]: https://developer.mozilla.org/docs/Web/API/Text
+
+    [npmjs-install]: https://docs.npmjs.com/cli/install
+
+    [typescript]: https://www.typescriptlang.org
+
+    [wikipedia-xss]: https://en.wikipedia.org/wiki/Cross-site_scripting
+notices: []

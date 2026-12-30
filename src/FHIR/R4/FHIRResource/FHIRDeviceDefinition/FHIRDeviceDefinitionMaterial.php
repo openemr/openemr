@@ -73,19 +73,19 @@ class FHIRDeviceDefinitionMaterial extends FHIRBackboneElement implements \JsonS
      * The substance.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $substance = null;
+    public $substance;
 
     /**
      * Indicates an alternative material of the device.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRBoolean
      */
-    public $alternate = null;
+    public $alternate;
 
     /**
      * Whether the substance is a known or suspected allergen.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRBoolean
      */
-    public $allergenicIndicator = null;
+    public $allergenicIndicator;
 
     /**
      * @var string

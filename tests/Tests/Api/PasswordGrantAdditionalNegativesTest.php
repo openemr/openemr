@@ -27,7 +27,7 @@ use OpenEMR\Core\OEGlobalsBag;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
-class PasswordGrantAdditionalNegativesTest extends TestCase
+final class PasswordGrantAdditionalNegativesTest extends TestCase
 {
     private string $baseUrl;
     private ?string $clientId = null;
@@ -190,7 +190,7 @@ class PasswordGrantAdditionalNegativesTest extends TestCase
         $this->assertContains(
             $response->getStatusCode(),
             [400, 401],
-            'Missing user_role must return 4xx. Body: ' . (string) $response->getBody()
+            'Missing user_role must return 4xx. Body: ' . $response->getBody()
         );
         $body = json_decode((string) $response->getBody(), true);
         $this->assertIsArray($body);
@@ -225,7 +225,7 @@ class PasswordGrantAdditionalNegativesTest extends TestCase
         $this->assertContains(
             $response->getStatusCode(),
             [400, 401],
-            'Wrong password must return 4xx. Body: ' . (string) $response->getBody()
+            'Wrong password must return 4xx. Body: ' . $response->getBody()
         );
         $body = json_decode((string) $response->getBody(), true);
         $this->assertIsArray($body);
@@ -252,11 +252,16 @@ class PasswordGrantAdditionalNegativesTest extends TestCase
                 'scope' => 'openid api:oemr',
             ],
         ]);
-        $this->assertSame(200, $reg->getStatusCode(), 'DCR should succeed');
+        $this->assertSame(201, $reg->getStatusCode(), 'DCR should succeed');
         $data = json_decode((string) $reg->getBody(), true);
         $this->assertIsArray($data);
         $this->assertIsString($data['client_id']);
         $this->assertIsString($data['client_secret']);
+        // Registration cannot grant the password grant; an administrator allows it per client.
+        QueryUtils::sqlStatementThrowException(
+            'UPDATE `oauth_clients` SET `grant_types` = ? WHERE `client_id` = ?',
+            ['password', $data['client_id']]
+        );
         return [$data['client_id'], $data['client_secret']];
     }
 

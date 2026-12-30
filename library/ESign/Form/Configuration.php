@@ -18,10 +18,13 @@ use OpenEMR\Core\OEGlobalsBag;
 
 require_once OEGlobalsBag::getInstance()->getSrcDir() . '/ESign/Abstract/Configuration.php';
 
-class Form_Configuration extends Abstract_Configuration implements ConfigurationIF
+class FormConfiguration extends AbstractConfiguration implements ConfigurationIF
 {
-    public function getModule()
+    public function getModule(): string
     {
         return "form";
     }
 }
+
+// Keep the old name working for a release; see OpenEMR\BC\LegacyClassNames.
+class_alias(FormConfiguration::class, 'ESign\\Form_Configuration');

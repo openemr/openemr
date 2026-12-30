@@ -73,31 +73,31 @@ class FHIRBundleResponse extends FHIRBackboneElement implements \JsonSerializabl
      * The status code returned by processing this entry. The status SHALL start with a 3 digit HTTP code (e.g. 404) and may contain the standard HTTP description associated with the status code.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $status = null;
+    public $status;
 
     /**
      * The location header created by processing this operation, populated if the operation returns a location.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRUri
      */
-    public $location = null;
+    public $location;
 
     /**
      * The Etag for the resource, if the operation for the entry produced a versioned resource (see [Resource Metadata and Versioning](http.html#versioning) and [Managing Resource Contention](http.html#concurrency)).
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $etag = null;
+    public $etag;
 
     /**
      * The date/time that the resource was modified on the server.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRInstant
      */
-    public $lastModified = null;
+    public $lastModified;
 
     /**
      * An OperationOutcome containing hints and warnings produced as part of processing this entry in a batch or transaction.
      * @var \OpenEMR\FHIR\R4\FHIRResourceContainer
      */
-    public $outcome = null;
+    public $outcome;
 
     /**
      * @var string

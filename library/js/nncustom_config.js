@@ -148,18 +148,6 @@
             Underline
         ],
         balloonToolbar: ['bold', 'italic', '|', 'bulletedList', 'numberedList'],
-        /* Not sure if this is needed came in the example
-        htmlSupport: {
-            allow: [
-                {
-                    name: /^.*$/,
-                    styles: true,
-                    attributes: true,
-                    classes: true
-                }
-            ]
-        },
-         */
         image: {
             toolbar: [
                 'toggleImageCaption',
@@ -193,6 +181,13 @@
         // },
         table: {
             contentToolbar: ['tableColumn', 'tableRow', 'mergeTableCells', 'tableProperties', 'tableCellProperties']
+        },
+        // CKEditor 49.2 and later turn emoticons into emoji by default, so a typed
+        // "WBC <3 " is saved as "WBC " and a heart. Keep clinical text as typed.
+        typing: {
+            transformations: {
+                remove: ['emoticons']
+            }
         }
     };
     window.oeCKEditorConfigs = configList;

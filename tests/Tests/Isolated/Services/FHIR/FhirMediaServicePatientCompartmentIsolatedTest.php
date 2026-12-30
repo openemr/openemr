@@ -24,7 +24,7 @@ use OpenEMR\Services\FHIR\IPatientCompartmentResourceService;
 use OpenEMR\Services\Search\FhirSearchParameterDefinition;
 use PHPUnit\Framework\TestCase;
 
-class FhirMediaServicePatientCompartmentIsolatedTest extends TestCase
+final class FhirMediaServicePatientCompartmentIsolatedTest extends TestCase
 {
     public function testFhirMediaServiceImplementsPatientCompartmentInterface(): void
     {

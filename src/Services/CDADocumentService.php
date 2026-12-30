@@ -6,7 +6,9 @@
  * @package   OpenEMR
  * @link      https://www.open-emr.org
  * @author    Jerry Padgett <sjpadgett@gmail.com>
+ * @author    Michael A. Smith <michael@opencoreemr.com>
  * @copyright Copyright (c) 2021-2026 Jerry Padgett <sjpadgett@gmail.com>
+ * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
@@ -26,8 +28,6 @@ use XSLTProcessor;
 use ZipArchive;
 
 /**
- * Class CDADocumentService
- *
  * @package OpenEMR\Services
  */
 class CDADocumentService extends BaseService
@@ -51,7 +51,6 @@ class CDADocumentService extends BaseService
 
     /**
      * @param int|string $pid
-     * @return array|false|null
      */
     public function getLastCdaMeta($pid): false|array|null
     {
@@ -65,7 +64,6 @@ class CDADocumentService extends BaseService
 
     /**
      * @param string $id UUID
-     * @return false|string
      */
     public function getFile(string $id): false|string
     {
@@ -85,7 +83,7 @@ class CDADocumentService extends BaseService
                 $cryptoGen = ServiceContainer::getCrypto();
                 $content = $cryptoGen->decryptFromFilesystem(is_string($respData) ? $respData : '');
             } else {
-                $content = base64_decode(is_string($respData) ? $respData : '');
+                $content = \OpenEMR\Common\Utils\LenientBase64::decode(is_string($respData) ? $respData : '');
             }
         } elseif (!empty($row['ccda_data'])) {
             $fileData = file_get_contents($row['ccda_data']);
@@ -214,6 +212,10 @@ class CDADocumentService extends BaseService
             $zip->addFile($parentDir . "/" . $filenameXml, $filenameXml);
             $zip->addFile($parentDir . "/" . $filenameHtml, $filenameHtml);
             $zip->addFile($parentDir . "/CDA.xsl", "CDA.xsl");
+            // CDA.xsl imports this partial by relative path, so it has to ship beside it.
+            if (!$zip->addFile(dirname($xslSource) . '/_narrative-block-attrs.xsl', '_narrative-block-attrs.xsl')) {
+                throw new RuntimeException(xlt("Failed to copy stylesheet"));
+            }
 
             if (!$zip->close()) {
                 throw new RuntimeException(xlt("Failed to finalize ZIP file"));
@@ -225,7 +227,6 @@ class CDADocumentService extends BaseService
             }
 
             return $zipContent;
-
         } finally {
             if (file_exists($zipPath)) {
                 unlink($zipPath);
@@ -309,7 +310,6 @@ class CDADocumentService extends BaseService
             }
 
             return $htmlContent;
-
         } finally {
             if (file_exists($outputFile)) {
                 if (!unlink($outputFile)) {

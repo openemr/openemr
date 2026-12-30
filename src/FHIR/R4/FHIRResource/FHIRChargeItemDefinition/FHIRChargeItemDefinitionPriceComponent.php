@@ -73,25 +73,25 @@ class FHIRChargeItemDefinitionPriceComponent extends FHIRBackboneElement impleme
      * This code identifies the type of the component.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRInvoicePriceComponentType
      */
-    public $type = null;
+    public $type;
 
     /**
      * A code that identifies the component. Codes may be used to differentiate between kinds of taxes, surcharges, discounts etc.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $code = null;
+    public $code;
 
     /**
      * The factor that has been applied on the base price for calculating this component.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRDecimal
      */
-    public $factor = null;
+    public $factor;
 
     /**
      * The amount calculated for this component.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRMoney
      */
-    public $amount = null;
+    public $amount;
 
     /**
      * @var string

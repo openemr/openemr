@@ -24,6 +24,7 @@ use PhpParser\Node\Expr;
 use PhpParser\Node\Scalar;
 use PhpParser\Node\Stmt;
 use PhpParser\ParserFactory;
+use Webmozart\Assert\Assert;
 
 final readonly class SqlUpgradeSkeletonMutator implements MutatorInterface
 {
@@ -59,9 +60,7 @@ final readonly class SqlUpgradeSkeletonMutator implements MutatorInterface
         }
 
         $sourcePath = $this->latestUpgradeFile($sqlDir);
-        if ($sourcePath === null) {
-            throw new \RuntimeException('No existing sql/*-to-*_upgrade.sql to copy header from');
-        }
+        Assert::notNull($sourcePath, 'No existing sql/*-to-*_upgrade.sql to copy header from');
         $sourceContents = file_get_contents($sourcePath);
         if ($sourceContents === false) {
             throw new \RuntimeException('Cannot read ' . $sourcePath);
@@ -100,9 +99,7 @@ final readonly class SqlUpgradeSkeletonMutator implements MutatorInterface
             $found[$assign->var->name] = $assign->expr->value;
         }
         foreach ($found as $name => $value) {
-            if ($value === null) {
-                throw new \RuntimeException('version.php missing $' . $name);
-            }
+            Assert::notNull($value, 'version.php missing $' . $name);
         }
         return $found['v_major'] . '.' . $found['v_minor'] . '.' . $found['v_patch'];
     }

@@ -14,45 +14,47 @@
 
 require_once(__DIR__ . "/../../interface/globals.php");
 
+use OpenEMR\Common\Acl\AccessDeniedHelper;
+use OpenEMR\Common\Acl\AccessDeniedResponseFormat;
+use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
+use OpenEMR\Common\Database\QueryUtils;
+use OpenEMR\Common\Http\CurrentRequest;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\OEGlobalsBag;
 
 $session = SessionWrapperFactory::getInstance()->getActiveSession();
 CsrfUtils::checkCsrfInput(INPUT_GET, dieOnFail: true);
 
-$req = [
-    'term' => (isset($_GET["term"]) ? filter_input(INPUT_GET, 'term') : ''),
-    'sql_limit' => (isset($_GET["limit"]) ? filter_input(INPUT_GET, 'limit') : 20),
-];
-
-function get_patients_list($req): void
-{
-    $term = "%" . $req['term'] . "%";
-    $clear = "- " . xl("Reset to no patient") . " -";
-    $sqlLimit = is_array($req) ? ($req['sql_limit'] ?? null) : null;
-    $response = sqlStatement(
-        "SELECT CONCAT(fname, ' ',lname,IF(IFNULL(deceased_date,0)=0,'','*')) as label, pid as value
-            FROM patient_data
-            HAVING label LIKE ?
-            ORDER BY IF(IFNULL(deceased_date,0)=0, 0, 1) ASC, IFNULL(deceased_date,0) DESC, lname ASC, fname ASC
-            LIMIT ?",
-        [$term, is_numeric($sqlLimit) ? (int) $sqlLimit : 0]
-    );
-    while ($row = sqlFetchArray($response)) {
-        if (OEGlobalsBag::getInstance()->get('pid') == $row['value']) {
-            $row['value'] = "00";
-            $row['label'] = xl("Locked") . "-" . xl("In Use") . ":" . $row['label'];
-        }
-
-        $resultpd[] = $row;
-    }
-    $resultpd[] = [
-        'label' => $clear,
-        'value' => '00'
-    ];
-
-    echo json_encode($resultpd);
+// The patient picker lists patient names, so it takes the demographics permission.
+if (!AclMain::aclCheckCore('patients', 'demo')) {
+    AccessDeniedHelper::deny('document_helpers.php: patients/demo required', format: AccessDeniedResponseFormat::Json);
 }
 
-get_patients_list($req);
+$query = CurrentRequest::get()->query;
+$term = "%" . $query->getString('term') . "%";
+$sqlLimit = $query->getInt('limit', 20);
+$currentPid = OEGlobalsBag::getInstance()->get('pid');
+
+$rows = QueryUtils::fetchRecords(
+    "SELECT CONCAT(fname, ' ',lname,IF(IFNULL(deceased_date,0)=0,'','*')) as label, pid as value
+        FROM patient_data
+        HAVING label LIKE ?
+        ORDER BY IF(IFNULL(deceased_date,0)=0, 0, 1) ASC, IFNULL(deceased_date,0) DESC, lname ASC, fname ASC
+        LIMIT ?",
+    [$term, $sqlLimit]
+);
+$resultpd = [];
+foreach ($rows as $row) {
+    if ($currentPid == $row['value']) {
+        $row['value'] = "00";
+        $row['label'] = xl("Locked") . "-" . xl("In Use") . ":" . $row['label'];
+    }
+    $resultpd[] = $row;
+}
+$resultpd[] = [
+    'label' => "- " . xl("Reset to no patient") . " -",
+    'value' => '00'
+];
+
+echo json_encode($resultpd);

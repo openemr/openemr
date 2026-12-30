@@ -73,23 +73,23 @@ class FHIRImplementationGuideResource1 extends FHIRBackboneElement implements \J
      * Where this resource is found.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $reference = null;
+    public $reference;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRBoolean
      */
-    public $exampleBoolean = null;
+    public $exampleBoolean;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCanonical
      */
-    public $exampleCanonical = null;
+    public $exampleCanonical;
 
     /**
      * The relative path for primary page for this resource within the IG.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRUrl
      */
-    public $relativePath = null;
+    public $relativePath;
 
     /**
      * @var string

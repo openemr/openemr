@@ -1,5 +1,16 @@
 <?php
 
+/**
+ * Sets up the site, globals, and session for an API request.
+ *
+ * @package   OpenEMR
+ * @link      https://www.open-emr.org
+ * @author    Stephen Nielson <snielson@discoverandchange.com>
+ * @copyright Copyright (c) 2025 Stephen Nielson <snielson@discoverandchange.com>
+ * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+ */
+
 namespace OpenEMR\RestControllers\Subscriber;
 
 use OpenEMR\BC\ServiceContainer;
@@ -7,10 +18,11 @@ use OpenEMR\Common\Auth\OAuth2KeyConfig;
 use OpenEMR\Common\Auth\OAuth2KeyException;
 use OpenEMR\Common\Http\HttpRestRequest;
 use OpenEMR\Common\Http\HttpSessionFactory;
-use OpenEMR\Common\Logging\SystemLoggerAwareTrait;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\OEHttpKernel;
 use OpenEMR\FHIR\Config\ServerConfig;
+use Psr\Log\LoggerAwareTrait;
+use Psr\Log\LoggerInterface;
 use Symfony\Component\EventDispatcher\EventSubscriberInterface;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Event\RequestEvent;
@@ -24,7 +36,7 @@ use Symfony\Component\HttpKernel\KernelEvents;
  */
 class SiteSetupListener implements EventSubscriberInterface
 {
-    use SystemLoggerAwareTrait;
+    use LoggerAwareTrait;
 
     public function __construct()
     {
@@ -52,7 +64,7 @@ class SiteSetupListener implements EventSubscriberInterface
         return $siteId;
     }
 
-    public static function getWebroot()
+    public static function getWebroot(): string
     {
 
         // TODO: this is copied from globals.php, we need to figure out how to share this code even though we don't have the autoload defined yet...
@@ -142,7 +154,7 @@ class SiteSetupListener implements EventSubscriberInterface
         } catch (OAuth2KeyException $e) {
             throw new HttpException(500, $e->getMessage(), $e);
         }
-        $this->getSystemLogger()->debug("SiteSetupListener::onKernelRequest site setup complete", [
+        $this->logger()->debug("SiteSetupListener::onKernelRequest site setup complete", [
             'siteId' => $siteId,
             'webroot' => $webroot,
             'isOauth2Request' => $isOauth2Request,
@@ -153,7 +165,6 @@ class SiteSetupListener implements EventSubscriberInterface
     /**
      * Start the API or OAuth session for non-local-API requests.
      * Override in tests to avoid starting real PHP sessions.
-     *
      */
     protected function setupApiSession(
         HttpRestRequest $request,
@@ -182,7 +193,6 @@ class SiteSetupListener implements EventSubscriberInterface
      * globals.php reads several variables from the caller's local scope via
      * PHP include semantics. Set them here so they remain visible to the
      * included file.
-     *
      */
     protected function loadApplicationGlobals(RequestEvent $event, bool $ignoreAuth): mixed
     {
@@ -209,7 +219,6 @@ class SiteSetupListener implements EventSubscriberInterface
     /**
      * Create a core session bridge for local API requests (APICSRFTOKEN).
      * Override in tests to avoid starting real PHP sessions.
-     *
      */
     protected function setupCoreSessionBridge(HttpRestRequest $request, string $webroot): void
     {
@@ -226,7 +235,6 @@ class SiteSetupListener implements EventSubscriberInterface
     /**
      * Ensure OAuth2 key pairs exist and set the API base URL.
      * Override in tests to avoid filesystem/config dependencies.
-     *
      */
     protected function setupOAuthKeys(mixed $globalsBag, HttpRestRequest $request): void
     {
@@ -242,5 +250,10 @@ class SiteSetupListener implements EventSubscriberInterface
     {
         $path = $request->getBasePath();
         return str_ends_with($path, "/oauth2");
+    }
+
+    private function logger(): LoggerInterface
+    {
+        return $this->logger ??= ServiceContainer::getLogger();
     }
 }

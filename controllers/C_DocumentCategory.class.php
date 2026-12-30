@@ -1,6 +1,12 @@
 <?php
 
-require_once(\OpenEMR\Core\OEGlobalsBag::getInstance()->get('fileroot') . '/custom/code_types.inc.php');
+/**
+ * Controller for the document category tree
+ *
+ * @package   OpenEMR
+ * @link      https://www.open-emr.org
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+ */
 
 use OpenEMR\Common\Acl\AclExtended;
 use OpenEMR\Core\OEGlobalsBag;
@@ -24,7 +30,6 @@ class C_DocumentCategory extends Controller
         $this->assign("V_JS_INCLUDES", OEGlobalsBag::getInstance()->get('v_js_includes'));
 
         $t = new CategoryTree(1);
-        //print_r($t->tree);
         $this->tree = $t;
     }
 
@@ -35,13 +40,11 @@ class C_DocumentCategory extends Controller
 
     public function list_action(): string
     {
-        //$this->tree->rebuild_tree(1,1);
-
         $icon         = 'folder.gif';
         $expandedIcon = 'folder-expanded.gif';
         $menu  = new HTML_TreeMenu();
         $this->_last_node = null;
-        $rnode = $this->_array_recurse($this->tree->tree);
+        $rnode = $this->arrayRecurse($this->tree->tree);
 
         $menu->addItem($rnode);
         $treeMenu = new HTML_TreeMenu_DHTML($menu, ['images' => 'public/images', 'defaultClass' => 'treeMenuDefault']);
@@ -52,10 +55,8 @@ class C_DocumentCategory extends Controller
         return $this->twig->render("document_categories/" . $this->template_mod . "_list.html.twig", $this->getTemplateVars());
     }
 
-    public function add_node_action($parent_is)
+    public function add_node_action($parent_is): string
     {
-        //echo $parent_is ."<br />";
-        //echo $this->tree->get_node_name($parent_is);
         $info = $this->tree->get_node_info($parent_is);
         $this->assign("parent_name", $this->tree->get_node_name($parent_is));
         $this->assign("parent_is", $parent_is);
@@ -85,7 +86,7 @@ class C_DocumentCategory extends Controller
         return $this->list_action();
     }
 
-    public function edit_node_action($parent_is)
+    public function edit_node_action($parent_is): string
     {
         $info = $this->tree->get_node_info($parent_is);
         $this->assign("parent_is", $parent_is);
@@ -149,7 +150,7 @@ class C_DocumentCategory extends Controller
         return $this->list_action();
     }
 
-    public function &_array_recurse($array)
+    private function &arrayRecurse($array)
     {
         if (!is_array($array)) {
             $array = [];
@@ -161,29 +162,25 @@ class C_DocumentCategory extends Controller
         foreach ($array as $id => $ar) {
             if (is_array($ar) || !empty($id)) {
                 if ($node == null) {
-                    //echo "r:" . $this->tree->get_node_name($id) . "<br />";
-                    $rnode = new HTML_TreeNode(['text' => $this->tree->get_node_name($id), 'link' => $this->_link("add_node", true) . "parent_id=" . urlencode((string) $id) . "&", 'icon' => $icon, 'expandedIcon' => $expandedIcon, 'expanded' => false]);
+                    $rnode = new HTML_TreeNode(['text' => $this->tree->get_node_name($id), 'link' => $this->link("add_node", true) . "parent_id=" . urlencode((string) $id) . "&", 'icon' => $icon, 'expandedIcon' => $expandedIcon, 'expanded' => false]);
                     $this->_last_node = &$rnode;
                     $node = &$rnode;
                 } else {
-                    //echo "p:" . $this->tree->get_node_name($id) . "<br />";
-                    $this->_last_node = &$node->addItem(new HTML_TreeNode(['text' => $this->tree->get_node_name($id), 'link' => $this->_link("add_node", true) . "parent_id=" . urlencode((string) $id) . "&", 'icon' => $icon, 'expandedIcon' => $expandedIcon]));
+                    $this->_last_node = &$node->addItem(new HTML_TreeNode(['text' => $this->tree->get_node_name($id), 'link' => $this->link("add_node", true) . "parent_id=" . urlencode((string) $id) . "&", 'icon' => $icon, 'expandedIcon' => $expandedIcon]));
                 }
 
                 if (is_array($ar)) {
-                    $this->_array_recurse($ar);
+                    $this->arrayRecurse($ar);
                 }
             } else {
                 if ($id === 0 && !empty($ar)) {
                     $info = $this->tree->get_node_info($id);
-                  //echo "b:" . $this->tree->get_node_name($id) . "<br />";
-                    $node->addItem(new HTML_TreeNode(['text' => $info['value'], 'link' => $this->_link("add_node", true) . "parent_id=" . urlencode($id) . "&", 'icon' => $icon, 'expandedIcon' => $expandedIcon]));
+                    $node->addItem(new HTML_TreeNode(['text' => $info['value'], 'link' => $this->link("add_node", true) . "parent_id=" . urlencode($id) . "&", 'icon' => $icon, 'expandedIcon' => $expandedIcon]));
                 } else {
                     //there is a third case that is implicit here when title === 0 and $ar is empty, in that case we do not want to do anything
                     //this conditional tree could be more efficient but working with trees makes my head hurt, TODO
                     if ($id !== 0 && is_object($node)) {
-                      //echo "n:" . $this->tree->get_node_name($id) . "<br />";
-                        $node->addItem(new HTML_TreeNode(['text' => $this->tree->get_node_name($id), 'link' => $this->_link("add_node", true) . "parent_id=" . urlencode($id) . "&", 'icon' => $icon, 'expandedIcon' => $expandedIcon]));
+                        $node->addItem(new HTML_TreeNode(['text' => $this->tree->get_node_name($id), 'link' => $this->link("add_node", true) . "parent_id=" . urlencode($id) . "&", 'icon' => $icon, 'expandedIcon' => $expandedIcon]));
                     }
                 }
             }

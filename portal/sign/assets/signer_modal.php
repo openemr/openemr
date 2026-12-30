@@ -11,6 +11,7 @@
  */
 
 use OpenEMR\BC\ServiceContainer;
+use OpenEMR\Common\Http\QueryString;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\OEGlobalsBag;
 
@@ -29,8 +30,8 @@ if (empty($is_portal)) {
     if ($session->has('pid') && $session->has('patient_portal_onsite_two')) {
         $pid = $session->get('pid');
     } else {
-        //landing page definition -- where to go if something goes wrong
-        $landingpage = "index.php?site=" . urlencode((string) $session->get('site_id', null));
+        // landing page definition -- where to go if something goes wrong
+        $landingpage = "index.php?" . QueryString::build(['site' => (string) $session->get('site_id', null)]);
         //
         SessionWrapperFactory::getInstance()->destroyPortalSession();
         header('Location: ' . $landingpage . '&w');

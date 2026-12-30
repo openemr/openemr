@@ -15,7 +15,7 @@ use PHPUnit\Framework\TestCase;
  * @copyright Copyright (c) 2020 Yash Bothra <yashrajbothra786gmail.com>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
-class PractitionerApiTest extends TestCase
+final class PractitionerApiTest extends TestCase
 {
     const PRACTITIONER_API_ENDPOINT = "/apis/default/api/practitioner";
 

@@ -23,7 +23,7 @@ use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 use PHPUnit\Framework\TestCase;
 
 #[RunTestsInSeparateProcesses]
-class ContentParserFunctionsTest extends TestCase
+final class ContentParserFunctionsTest extends TestCase
 {
     public static function setUpBeforeClass(): void
     {

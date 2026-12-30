@@ -5,31 +5,30 @@
  *
  * This is the base controller from which all therapy group controllers inherit.
  *
- * Copyright (C) 2016 Shachar Zilbershlag <shaharzi@matrix.co.il>
- * Copyright (C) 2016 Amiel Elboim <amielel@matrix.co.il>
- *
- * LICENSE: This program is free software; you can redistribute it and/or
- * modify it under the terms of the GNU General Public License
- * as published by the Free Software Foundation; either version 3
- * of the License, or (at your option) any later version.
- * This program is distributed in the hope that it will be useful,
- * but WITHOUT ANY WARRANTY; without even the implied warranty of
- * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
- * GNU General Public License for more details.
- * You should have received a copy of the GNU General Public License
- * along with this program. If not, see <http://opensource.org/licenses/gpl-license.php>;.
- *
- * @package OpenEMR
- * @author  Shachar Zilbershlag <shaharzi@matrix.co.il>
- * @author  Amiel Elboim <amielel@matrix.co.il>
- * @link    https://www.open-emr.org
+ * @package   OpenEMR
+ * @link      https://www.open-emr.org
+ * @author    Shachar Zilbershlag <shaharzi@matrix.co.il>
+ * @author    Amiel Elboim <amielel@matrix.co.il>
+ * @author    Michael A. Smith <michael@opencoreemr.com>
+ * @copyright Copyright (c) 2016 Shachar Zilbershlag <shaharzi@matrix.co.il>
+ * @copyright Copyright (c) 2016 Amiel Elboim <amielel@matrix.co.il>
+ * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
+
+declare(strict_types=1);
+
+use Composer\Pcre\Preg;
+use Symfony\Component\HttpFoundation\Request;
 
 class BaseController
 {
     const VIEW_FOLDER = 'therapy_groups_views';
     const MODEL_FOLDER = 'therapy_groups_models';
 
+    public function __construct(protected readonly Request $request)
+    {
+    }
 
     /**
      * @param $template view name
@@ -49,13 +48,15 @@ class BaseController
     }
 
 
-    protected function loadModel($name)
+    protected function loadModel(string $name)
     {
-        if (!isset($this->$name)) {
-            require(__DIR__ . '/../' . self::MODEL_FOLDER . '/' . strtolower((string) $name) . '_model.php');
-            $this->$name = new $name();
+        if (!isset($this->{$name})) {
+            // Model files are named for the class in snake case: TherapyGroupsEvents is therapy_groups_events_model.php.
+            $file = strtolower(Preg::replace('/(?<!^)[A-Z]/', '_$0', $name));
+            require(__DIR__ . '/../' . self::MODEL_FOLDER . '/' . $file . '_model.php');
+            $this->{$name} = new $name();
         }
 
-        return $this->$name;
+        return $this->{$name};
     }
 }

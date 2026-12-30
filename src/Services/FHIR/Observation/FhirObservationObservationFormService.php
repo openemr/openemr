@@ -26,6 +26,7 @@ use OpenEMR\Services\Search\ISearchField;
 use OpenEMR\Services\Search\SearchFieldType;
 use OpenEMR\Services\Search\ServiceField;
 use OpenEMR\Services\Search\TokenSearchField;
+use OpenEMR\Services\Search\TokenSearchValue;
 use OpenEMR\Validators\ProcessingResult;
 
 class FhirObservationObservationFormService extends FhirServiceBase implements IPatientCompartmentResourceService, IResourceUSCIGProfileService
@@ -39,7 +40,7 @@ class FhirObservationObservationFormService extends FhirServiceBase implements I
     {
         parent::__construct($fhirApiURL);
         $this->observationService = new ObservationService();
-        $this->observationService->setSystemLogger($this->getSystemLogger());
+        $this->observationService->setLogger($this->getLogger());
     }
 
     public function supportsCategory($category): bool
@@ -57,6 +58,7 @@ class FhirObservationObservationFormService extends FhirServiceBase implements I
 
     /**
      * Returns an array mapping FHIR Resource search parameters to OpenEMR search parameters
+     *
      * @return array<string, FhirSearchParameterDefinition>
      */
     protected function loadSearchParameters(): array
@@ -90,8 +92,8 @@ class FhirObservationObservationFormService extends FhirServiceBase implements I
             $meta->addProfile($this->createProfile($profile));
         }
         $categoryCodes = array_map(fn($category) => $category->getCoding()[0]->getCode(), $observation->getCategory() ?? []);
-        // check for linked questionnaire
-        if (!empty($dataRecord['questionnaire_uuid'])) {
+        // check for linked questionnaire response
+        if (!empty($dataRecord['questionnaire_response_uuid'])) {
             // verify we have a survey category
             if (in_array('survey', $categoryCodes)) {
                 foreach ($this->getProfileForVersions(self::USCGI_SCREENING_ASSESSMENT_URI, $this->getSupportedVersions()) as $profile) {
@@ -103,6 +105,7 @@ class FhirObservationObservationFormService extends FhirServiceBase implements I
 
     /**
      * Searches for OpenEMR records using OpenEMR search parameters
+     *
      * @param array<string, ISearchField> $openEMRSearchParameters OpenEMR search fields
      * @return ProcessingResult OpenEMR records
      */
@@ -122,19 +125,20 @@ class FhirObservationObservationFormService extends FhirServiceBase implements I
 
             foreach ($codeSearchField->getValues() as $codeSearchFieldValue) {
                 $system = $codeSearchFieldValue->getSystem() ?? null;
-                if (isset($systemLookupHash[$system])) {
-                    $codeTypes = $systemLookupHash[$system];
+                $systemKey = $system ?? '';
+                if (isset($systemLookupHash[$systemKey])) {
+                    $codeTypes = $systemLookupHash[$systemKey];
                 } else {
                     $codeTypes = $this->getCodeTypesService()->getCodeTypeListForSystem($system);
-                    $systemLookupHash[$system] = $codeTypes;
+                    $systemLookupHash[$systemKey] = $codeTypes;
                 }
                 if (!empty($codeTypes)) {
                     $compoundObCodeWithCodeType = new CompositeSearchField('ob_code_code_type', [], true);
-                    $compoundObCodeWithCodeType->addChild(new TokenSearchField('ob_code', [$codeSearchFieldValue->getCode()]));
+                    $compoundObCodeWithCodeType->addChild(new TokenSearchField('ob_code', [new TokenSearchValue($codeSearchFieldValue->getCode())]));
                     $compoundObCodeWithCodeType->addChild(new TokenSearchField('code_type', $codeTypes));
                     $compoundObCode->addChild($compoundObCodeWithCodeType);
                 } else {
-                    $compoundObCode->addChild(new TokenSearchField('ob_code', [$codeSearchFieldValue->getCode()]));
+                    $compoundObCode->addChild(new TokenSearchField('ob_code', [new TokenSearchValue($codeSearchFieldValue->getCode())]));
                 }
             }
             $openEMRSearchParameters['ob_code'] = $compoundObCode;
@@ -169,7 +173,7 @@ class FhirObservationObservationFormService extends FhirServiceBase implements I
         return new FhirSearchParameterDefinition('patient', SearchFieldType::REFERENCE, [new ServiceField('puuid', ServiceField::TYPE_UUID)]);
     }
 
-    public function getSupportedVersions()
+    public function getSupportedVersions(): array
     {
         return self::PROFILE_VERSIONS_V2;
     }
