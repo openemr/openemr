@@ -49,7 +49,7 @@ use PHPUnit\Framework\Attributes\Group;
  *
  * Signal covered that no other acceptance test covers:
  *   - Document blob storage / retrieval across upgrade
- *   - Documents controller URL routing (`/controller.php?document&...`)
+ *   - Documents controller URL routing (`/controller.php?controller=document&...`)
  *     across upgrade — this URL scheme has changed shape historically
  *     and a mid-upgrade router config regression would surface here.
  *   - Documents category tree rendering after upgrade

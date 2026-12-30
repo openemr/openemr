@@ -81,7 +81,7 @@ class DocumentController extends Controller
         $this->patientService = new PatientService();
         $this->documents = [];
         $this->assign("FORM_ACTION", OEGlobalsBag::getInstance()->get('webroot') . "/controller.php?" . attr($_SERVER['QUERY_STRING'] ?? ''));
-        $this->assign("CURRENT_ACTION", OEGlobalsBag::getInstance()->get('webroot') . "/controller.php?" . "document&");
+        $this->assign("CURRENT_ACTION", OEGlobalsBag::getInstance()->getWebRoot() . "/controller.php?controller=document&");
 
         if ($withCsrfToken && php_sapi_name() !== 'cli') {
             // skip when this is being called via command line for the ccda importing
@@ -475,7 +475,7 @@ class DocumentController extends Controller
         $webRoot = OEGlobalsBag::getInstance()->getWebRoot();
         $this->assign('dicom_frame_url', $webRoot . '/library/dicom_frame.php?' . QueryString::buildUntyped([
             'csrf_token_form' => $csrf_token_form,
-            'web_path' => $webRoot . '/controller.php?document',
+            'web_path' => $webRoot . '/controller.php?controller=document',
             'patient_id' => $patient_id,
             'document_id' => $d->get_id(),
         ]));

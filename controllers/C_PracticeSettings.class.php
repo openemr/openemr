@@ -23,7 +23,7 @@ class PracticeSettingsController extends Controller
     {
         parent::__construct();
         $this->assign("FORM_ACTION", OEGlobalsBag::getInstance()->get('webroot') . "/controller.php?" . attr($_SERVER['QUERY_STRING']));
-        $this->assign("TOP_ACTION", OEGlobalsBag::getInstance()->get('webroot') . "/controller.php?" . "practice_settings" . "&");
+        $this->assign("TOP_ACTION", OEGlobalsBag::getInstance()->getWebRoot() . "/controller.php?controller=practice_settings&action=");
         $this->assign("STYLE", OEGlobalsBag::getInstance()->get('style'));
         $session = SessionWrapperFactory::getInstance()->getActiveSession();
         $this->direction = $session->get('language_direction') === 'rtl' ? 'right' : 'left';

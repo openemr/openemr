@@ -26,8 +26,8 @@ final class DicomViewerUrl
      */
     public static function retrieve(string $webPath, string $patientId, string $documentId, string $type): string
     {
-        // The bare "retrieve" key selects the controller action, so it has no value.
-        return $webPath . '&retrieve&' . QueryString::build([
+        return QueryString::append($webPath, [
+            'action' => 'retrieve',
             'patient_id' => $patientId,
             'document_id' => $documentId,
             'as_file' => 'false',

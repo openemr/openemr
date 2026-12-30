@@ -24,7 +24,7 @@ final class ReportImageUrlTest extends TestCase
     public function testOriginalCarriesThePatientId(): void
     {
         $this->assertSame(
-            '/openemr/controller.php?document&retrieve&patient_id=12&document_id=34&as_file=false'
+            '/openemr/controller.php?controller=document&action=retrieve&patient_id=12&document_id=34&as_file=false'
                 . '&original_file=true&disable_exit=false&show_original=true',
             ReportImageUrl::original('/openemr', 12, '34'),
         );
@@ -33,7 +33,7 @@ final class ReportImageUrlTest extends TestCase
     public function testConvertedCarriesThePatientId(): void
     {
         $this->assertSame(
-            '/controller.php?document&retrieve&patient_id=12&document_id=34&as_file=false&original_file=false',
+            '/controller.php?controller=document&action=retrieve&patient_id=12&document_id=34&as_file=false&original_file=false',
             ReportImageUrl::converted('', '12', '34'),
         );
     }

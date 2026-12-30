@@ -4498,7 +4498,7 @@ if ($refresh !== null && $refresh !== 'fullscreen') {
                                                             ?>
                                                             <span id='pcp_fax'><?php echo text($pcp_data['fax']); ?></span>
                                                             <span id='pcp_fax_info'>
-                                                                 <a onclick="openNewForm(<?php echo attr_js(OEGlobalsBag::getInstance()->getWebRoot() . '/controller.php?document&view&' . QueryString::buildUntyped(['patient_id' => $pid, 'doc_id' => $FAX_PCP['DOC_ID']])); ?>, 'PCP: Fax Report');"
+                                                                 <a onclick="openNewForm(<?php echo attr_js(OEGlobalsBag::getInstance()->getWebRoot() . '/controller.php?' . QueryString::buildUntyped(['controller' => 'document', 'action' => 'view', 'patient_id' => $pid, 'doc_id' => $FAX_PCP['DOC_ID']])); ?>, 'PCP: Fax Report');"
                                                                     href='JavaScript:void(0);'
                                                                     title='<?php echo xla('View the Summary Report sent via Fax Server on') . "\t " . attr($FAX_PCP['COMPLETED_DATE']); ?>'>
                                                                   <i class='far fa-file-pdf fa-fw'></i></a>
@@ -4527,7 +4527,7 @@ if ($refresh !== null && $refresh !== 'fullscreen') {
                                                         if ($FAX_REF['ID'] ?? '') { // it is here already, make them print and manually fax it.  Show icon ?>
                                                              <span id='ref_fax'><?php echo text($ref_data['fax']); ?></span>
                                                              <span id='ref_fax_info'>
-                                                                 <a onclick="openNewForm(<?php echo attr_js(OEGlobalsBag::getInstance()->getWebRoot() . '/controller.php?document&view&' . QueryString::buildUntyped(['patient_id' => $pid, 'doc_id' => $FAX_REF['DOC_ID']])); ?>, 'Refer: Fax Report');"
+                                                                 <a onclick="openNewForm(<?php echo attr_js(OEGlobalsBag::getInstance()->getWebRoot() . '/controller.php?' . QueryString::buildUntyped(['controller' => 'document', 'action' => 'view', 'patient_id' => $pid, 'doc_id' => $FAX_REF['DOC_ID']])); ?>, 'Refer: Fax Report');"
                                                                     href='JavaScript:void(0);'
                                                                     title='<?php echo xla('View the Summary Report sent via Fax Server on') . "\t " . attr($FAX_REF['COMPLETED_DATE']); ?>'>
                                                                   <i class='far fa-file-pdf fa-fw'></i></a>
@@ -4651,7 +4651,7 @@ if ($refresh !== null && $refresh !== 'fullscreen') {
                                                   echo str_replace("form-control", "", $select_pharm);
                                                 ?>
                                               </td><td class="top">
-                                                  <button onclick="editScripts(<?php echo attr_js(OEGlobalsBag::getInstance()->getWebRoot() . '/controller.php?prescription&list&' . QueryString::buildUntyped(['pid' => $pat_data['pid']])); ?>);"><?php echo xlt('eRx'); ?></button>
+                                                  <button onclick="editScripts(<?php echo attr_js(OEGlobalsBag::getInstance()->getWebRoot() . '/controller.php?' . QueryString::buildUntyped(['controller' => 'prescription', 'action' => 'list', 'pid' => $pat_data['pid']])); ?>);"><?php echo xlt('eRx'); ?></button>
                                               </td></tr>
 
                                       </table>
