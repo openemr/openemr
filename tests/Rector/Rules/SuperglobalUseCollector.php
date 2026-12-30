@@ -168,6 +168,9 @@ final class SuperglobalUseCollector extends NodeVisitorAbstract
         if ($parent instanceof Cast\Array_ || ($parent instanceof Foreach_ && $parent->expr === $node)) {
             return true;
         }
+        if (($parent instanceof Arg || $parent instanceof ArrayItem) && $parent->unpack) {
+            return true;
+        }
         $call = $this->ancestors[$position - 1] ?? null;
         return $parent instanceof Arg
             && $call instanceof FuncCall

@@ -35,7 +35,6 @@ use PhpParser\Node\Expr\Ternary;
 use PhpParser\Node\Identifier;
 use PhpParser\Node\Scalar\String_;
 use PhpParser\Node\Stmt\Expression;
-use PhpParser\NodeFinder;
 use Rector\NodeTypeResolver\Node\AttributeKey;
 use Rector\PhpParser\Node\FileNode;
 use Rector\Rector\AbstractRector;
@@ -243,11 +242,15 @@ CODE_SAMPLE
         return $convertible;
     }
 
+    /**
+     * Whether $call may take $arg by reference. A callee that Rector cannot
+     * resolve, such as `$callback($_GET['k'])`, might, so it counts.
+     */
     private function takesReference(CallLike $call, Arg $arg): bool
     {
         $reflection = $this->reflectionResolver->resolveFunctionLikeReflectionFromCall($call);
         if ($reflection === null) {
-            return false;
+            return true;
         }
         $position = array_find_key($call->getArgs(), static fn (Arg $candidate): bool => $candidate === $arg);
         foreach ($reflection->getVariants() as $variant) {
@@ -265,8 +268,7 @@ CODE_SAMPLE
 
     /**
      * The offset where the file has loaded globals.php or the autoloader, or
-     * null when it loads neither. The first include that always runs decides
-     * it; without one, the last conditional include does.
+     * null when no include that always runs does so.
      */
     private function findBootstrapEnd(FileNode $file): ?int
     {
@@ -275,9 +277,7 @@ CODE_SAMPLE
                 return $stmt->getEndFilePos();
             }
         }
-        $conditional = (new NodeFinder())->findInstanceOf($file->stmts, Include_::class);
-        $last = array_find(array_reverse($conditional), $this->loadsBootstrap(...));
-        return $last?->getEndFilePos();
+        return null;
     }
 
     private function loadsBootstrap(Expr $expr): bool
