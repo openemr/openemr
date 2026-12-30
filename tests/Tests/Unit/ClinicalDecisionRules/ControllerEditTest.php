@@ -19,6 +19,7 @@ use OpenEMR\ClinicalDecisionRules\Interface\RuleLibrary\Rule;
 use OpenEMR\ClinicalDecisionRules\Interface\RuleLibrary\RuleCriteria;
 use OpenEMR\ClinicalDecisionRules\Interface\RuleLibrary\RuleManager;
 use OpenEMR\ClinicalDecisionRules\Interface\RuleLibrary\RuleType;
+use OpenEMR\Common\Http\QueryString;
 use PHPUnit\Framework\TestCase;
 
 class ControllerEditTest extends TestCase
@@ -109,8 +110,10 @@ class ControllerEditTest extends TestCase
             ->willReturn($fullExpectedRuleId);
 
         $this->controller->actionSubmitSummary();
-        $this->assertMatchesRegularExpression('/index\.php\?action=edit!intervals&id=' . $fullExpectedRuleId
-            . '/', $this->controller->viewBean->_redirect);
+        $this->assertSame(
+            'index.php?' . QueryString::build(['action' => 'edit!intervals', 'id' => $fullExpectedRuleId]),
+            $this->controller->viewBean->_redirect,
+        );
     }
 
     public function testActionIntervals(): void
@@ -134,7 +137,10 @@ class ControllerEditTest extends TestCase
         $this->ruleManagerMock->method('getRule')->with('test_rule_id')->willReturn($ruleMock);
 
         $this->controller->actionSubmitIntervals();
-        $this->assertMatchesRegularExpression('/index\.php\?action=detail!view&id=test_rule_id/', $this->controller->viewBean->_redirect);
+        $this->assertSame(
+            'index.php?' . QueryString::build(['action' => 'detail!view', 'id' => 'test_rule_id']),
+            $this->controller->viewBean->_redirect,
+        );
         $this->markTestIncomplete("Test needs to check if the intervals are updated");
     }
 

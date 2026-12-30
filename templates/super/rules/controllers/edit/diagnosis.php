@@ -13,6 +13,7 @@
  */
 
 use OpenEMR\ClinicalDecisionRules\Interface\RuleTemplateExtension;
+use OpenEMR\Common\Http\QueryString;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\OEGlobalsBag;
 
@@ -21,12 +22,12 @@ $session = SessionWrapperFactory::getInstance()->getActiveSession();
 
 <head>
     <?php if ($session->get('language_direction') === "rtl") { ?>
-        <link rel="stylesheet" href="<?php echo OEGlobalsBag::getInstance()->get('themes_static_relative'); ?>/misc/rtl_rules.css?v=<?php echo OEGlobalsBag::getInstance()->get('v_js_includes'); ?>" />
+        <link rel="stylesheet" href="<?php echo attr(OEGlobalsBag::getInstance()->getString('themes_static_relative') . '/misc/rtl_rules.css?' . QueryString::build(['v' => OEGlobalsBag::getInstance()->getString('v_js_includes')])); ?>" />
     <?php } else { ?>
-        <link rel="stylesheet" href="<?php echo OEGlobalsBag::getInstance()->get('themes_static_relative'); ?>/misc/rules.css?v=<?php echo OEGlobalsBag::getInstance()->get('v_js_includes'); ?>" />
+        <link rel="stylesheet" href="<?php echo attr(OEGlobalsBag::getInstance()->getString('themes_static_relative') . '/misc/rules.css?' . QueryString::build(['v' => OEGlobalsBag::getInstance()->getString('v_js_includes')])); ?>" />
     <?php } ?>
 
-    <script src="../../../library/dialog.js?v=<?php echo OEGlobalsBag::getInstance()->get('v_js_includes'); ?>"></script>
+    <script src="<?php echo attr('../../../library/dialog.js?' . QueryString::build(['v' => OEGlobalsBag::getInstance()->getString('v_js_includes')])); ?>"></script>
 
     <script>
         // This invokes the find-code popup.

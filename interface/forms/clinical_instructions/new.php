@@ -15,6 +15,7 @@
 require_once(__DIR__ . "/../../globals.php");
 
 use OpenEMR\Common\Csrf\CsrfUtils;
+use OpenEMR\Common\Http\QueryString;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\Header;
 use OpenEMR\Core\OEGlobalsBag;
@@ -42,7 +43,7 @@ $session = SessionWrapperFactory::getInstance()->getActiveSession();
             <div class="row">
                 <div class="col-12">
                     <h2><?php echo xlt('Clinical Instructions'); ?></h2>
-                    <form method="post" name="my_form" action="<?php echo $rootdir; ?>/forms/clinical_instructions/save.php?id=<?php echo attr_url($formid); ?>">
+                    <form method="post" name="my_form" action="<?php echo attr($rootdir . '/forms/clinical_instructions/save.php?' . QueryString::build(['id' => $formid])); ?>">
                         <input type="hidden" name="csrf_token_form" value="<?php echo CsrfUtils::collectCsrfToken(session: $session); ?>" />
                         <fieldset>
                             <legend><?php echo xlt('Instructions'); ?></legend>

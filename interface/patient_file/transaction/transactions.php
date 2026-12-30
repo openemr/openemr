@@ -19,6 +19,7 @@ require_once($srcdir . "/options.inc.php");
 
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
+use OpenEMR\Common\Http\QueryString;
 use OpenEMR\Core\Header;
 use OpenEMR\Menu\PatientMenuRole;
 use OpenEMR\OeUI\OemrUI;
@@ -41,7 +42,7 @@ use OpenEMR\Services\TransactionDisplay;
     // Process click on Delete button.
     function deleteme(transactionId) {
         top.restoreSession();
-        dlgopen('../deleter.php?transaction=' + encodeURIComponent(transactionId) + '&csrf_token_form=' + <?php echo js_url(CsrfUtils::collectCsrfToken(session: $session)); ?>, '_blank', 500, 450);
+        dlgopen(<?php echo js_escape('../deleter.php?' . QueryString::build(['csrf_token_form' => CsrfUtils::collectCsrfToken(session: $session)])); ?> + '&transaction=' + encodeURIComponent(transactionId), '_blank', 500, 450);
         return false;
     }
 <?php require_once($webserver_root . "/interface/patient_file/erx_patient_portal_js.php"); // jQuery for popups for eRx and patient portal ?>
@@ -113,7 +114,7 @@ $oemr_ui = new OemrUI($arrOeUiSettings);
                                     <tr>
                                         <td>
                                             <div class="btn-group oe-pull-toward">
-                                                <a href='add_transaction.php?transid=<?php echo attr_url($id); ?>&title=<?php echo attr_url($title); ?>&inmode=edit'
+                                                <a href='<?php echo attr('add_transaction.php?' . QueryString::buildUntyped(['transid' => $id, 'title' => $title, 'inmode' => 'edit'])); ?>'
                                                     onclick='top.restoreSession()'
                                                     class='btn btn-primary btn-edit'>
                                                     <?php echo text($edit); ?>
@@ -126,7 +127,7 @@ $oemr_ui = new OemrUI($arrOeUiSettings);
                                                     </a>
                                                 <?php } ?>
                                                 <?php if ($item['title'] == 'LBTref') { ?>
-                                                    <a href='print_referral.php?transid=<?php echo attr_url($id); ?>' onclick='top.restoreSession();'
+                                                    <a href='<?php echo attr('print_referral.php?' . QueryString::buildUntyped(['transid' => $id])); ?>' onclick='top.restoreSession();'
                                                         class='btn btn-print btn-primary'>
                                                         <?php echo text($view); ?>
                                                     </a>

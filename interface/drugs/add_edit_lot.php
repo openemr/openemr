@@ -22,6 +22,7 @@ require_once("$srcdir/options.inc.php");
 use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
+use OpenEMR\Common\Http\QueryString;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\Header;
 use OpenEMR\Core\OEGlobalsBag;
@@ -584,7 +585,7 @@ if (!$drug_id) {
     $title = $lot_id ? xl("Update Lot") : xl("Add Lot");
     ?>
     <h3 class="ml-1"><?php echo text($title); ?></h3>
-    <form method='post' name='theform' action='add_edit_lot.php?drug=<?php echo attr_url($drug_id); ?>&lot=<?php echo attr_url($lot_id); ?>' onsubmit='return validate()'>
+    <form method='post' name='theform' action='<?php echo attr('add_edit_lot.php?' . QueryString::buildUntyped(['drug' => $drug_id, 'lot' => $lot_id])); ?>' onsubmit='return validate()'>
         <input type="hidden" name="csrf_token_form" value="<?php echo CsrfUtils::collectCsrfToken(session: $session); ?>" />
 
         <table class="table table-borderless w-100">
@@ -770,7 +771,7 @@ if (!$drug_id) {
 
             <?php if ($lot_id && ($auth_admin || AclMain::aclCheckCore('inventory', 'destruction'))) { ?>
                 <input type='button' class="btn btn-danger" value='<?php echo xla('Destroy'); ?>'
-                    onclick="window.location.href='destroy_lot.php?drug=<?php echo attr_url($drug_id); ?>&lot=<?php echo attr_url($lot_id); ?>'" />
+                    onclick="window.location.href=<?php echo attr_js('destroy_lot.php?' . QueryString::buildUntyped(['drug' => $drug_id, 'lot' => $lot_id])); ?>" />
             <?php } ?>
 
             <input type='button' class="btn btn-primary btn-print" value='<?php echo xla('Print'); ?>' onclick='window.print()' />

@@ -18,6 +18,7 @@ require_once("drugs.inc.php");
 use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
+use OpenEMR\Common\Http\QueryString;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\Header;
 use OpenEMR\Core\OEGlobalsBag;
@@ -116,7 +117,7 @@ if ($_POST['form_save']) {
     ?>
 
 <form method='post' name='theform' onsubmit='return validate(this);'
- action='destroy_lot.php?drug=<?php echo attr_url($drug_id) ?>&lot=<?php echo attr_url($lot_id) ?>'>
+ action='<?php echo attr('destroy_lot.php?' . QueryString::buildUntyped(['drug' => $drug_id, 'lot' => $lot_id])); ?>'>
 
 <input type="hidden" name="csrf_token_form" value="<?php echo CsrfUtils::collectCsrfToken(session: $session); ?>" />
 
