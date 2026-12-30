@@ -1,0 +1,22 @@
+<?php
+
+/**
+ * CQM NQF 0002
+ *
+ * @package OpenEMR
+ * @author  Ensoftek
+ * @link    https://www.open-emr.org
+ * @copyright Copyright (c) 2015 Ensoftek, Inc
+ * @license https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+ */
+
+class Nqf0002 extends AbstractCqmReport
+{
+    public function createPopulationCriteria(): CqmPopulationCrtiteriaFactory
+    {
+         return new Nqf0002PopulationCriteria();
+    }
+}
+
+// Keep the old name working for a release; see OpenEMR\BC\LegacyClassNames.
+class_alias(Nqf0002::class, 'NQF_0002');
