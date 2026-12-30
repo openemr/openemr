@@ -2,13 +2,13 @@
 
 /**
  * The insurance company search/add popup and its list take demographics (write or addonly) or
- * practice administration; updating an existing company takes practice administration. The
- * patient selector used to copy insurance takes demographics. The billing note dialog shows and
+ * practice administration; updating an existing company takes demographics write or practice
+ * administration. The patient selector used to copy insurance takes demographics. The billing note dialog shows and
  * saves only the open patient's encounters, and the EOB invoice page takes the form token on each
  * of its saves.
  *
- * Setup is HTTP-only (see tests/Tests/WebUi/README.md): admin adds the test's ACL group, its
- * users, an insurance company, patients and an encounter through the usual pages. The group is
+ * Setup is HTTP-only (see tests/Tests/WebUi/README.md): admin adds the test's ACL groups, their
+ * users, an insurance company, patients and an encounter through the usual pages. The groups are
  * removed afterwards; the rest is not, because it cannot be deleted over HTTP.
  *
  * @package   OpenEMR
@@ -40,6 +40,8 @@ final class InsurancePagePermissionTest extends TestCase
     private const BILLING_NOTE = '/interface/patient_file/history/edit_billnote.php';
     private const PASSWORD = 'Fixture-insurance-pages-1';
     private const APPOINTMENTS = 'Appointments (write,wsome optional)';
+    private const DEMOGRAPHICS = 'Demographics (write,addonly optional)';
+    private const PRACTICE = 'Practice Settings';
 
     /**
      * Users added this run, by the name the test gives them.
@@ -48,8 +50,12 @@ final class InsurancePagePermissionTest extends TestCase
      */
     private static array $users = [];
 
-    /** Title of the group added this run, removed afterwards. */
-    private static string $group = '';
+    /**
+     * Return value of each group added this run, by title. The groups are removed afterwards.
+     *
+     * @var array<string, string>
+     */
+    private static array $groups = [];
 
     /** Id of the insurance company added this run. */
     private static string $companyId = '';
@@ -79,14 +85,16 @@ final class InsurancePagePermissionTest extends TestCase
 
     public static function tearDownAfterClass(): void
     {
-        if (self::$group === '') {
+        if (self::$groups === []) {
             return;
         }
         [$admin, $token] = self::signIn(self::baseUrl(), 'admin', 'pass');
-        $admin->post(self::baseUrl() . self::ACL_ADMIN, ['form_params' => [
-            'csrf_token_form' => $token, 'control' => 'acl', 'action' => 'remove', 'title' => self::$group, 'return_value' => 'write',
-        ]]);
-        self::$group = '';
+        foreach (self::$groups as $title => $returnValue) {
+            $admin->post(self::baseUrl() . self::ACL_ADMIN, ['form_params' => [
+                'csrf_token_form' => $token, 'control' => 'acl', 'action' => 'remove', 'title' => $title, 'return_value' => $returnValue,
+            ]]);
+        }
+        self::$groups = [];
     }
 
     private static function baseUrl(): string
@@ -192,13 +200,13 @@ final class InsurancePagePermissionTest extends TestCase
      * @param list<string> $permissions ACO titles, as the ACL administration page lists them
      * @return array{Client, string}
      */
-    private function signInAs(string $name, string $group, array $permissions = []): array
+    private function signInAs(string $name, string $group, array $permissions = [], string $returnValue = 'write'): array
     {
         if (!isset(self::$users[$name])) {
             [$admin, $token] = $this->admin();
             if ($permissions !== []) {
                 $group = 'Fixture ' . self::letters();
-                $this->addGroup($admin, $token, $group, $permissions);
+                $this->addGroup($admin, $token, $group, $permissions, $returnValue);
             }
             $username = 'fixture-' . bin2hex(random_bytes(4));
             $admin->post($this->baseUrl . '/interface/usergroup/usergroup_admin.php', ['form_params' => [
@@ -220,14 +228,14 @@ final class InsurancePagePermissionTest extends TestCase
     /**
      * @param list<string> $permissions
      */
-    private function addGroup(Client $admin, string $token, string $title, array $permissions): void
+    private function addGroup(Client $admin, string $token, string $title, array $permissions, string $returnValue): void
     {
         $acl = fn(array $fields): string => (string)$admin->post($this->baseUrl . self::ACL_ADMIN, [
-            'form_params' => $fields + ['csrf_token_form' => $token, 'name' => $title, 'title' => $title, 'return_value' => 'write'],
+            'form_params' => $fields + ['csrf_token_form' => $token, 'name' => $title, 'title' => $title, 'return_value' => $returnValue],
         ])->getBody();
         $added = $acl(['control' => 'acl', 'action' => 'add', 'identifier' => str_replace(' ', '', strtolower($title)), 'description' => 'Fixture group']);
         $this->assertStringContainsString('SUCCESS', $added, 'group added');
-        self::$group = $title;
+        self::$groups[$title] = $returnValue;
         $listing = $acl(['control' => 'aco', 'action' => 'list']);
         $ids = [];
         foreach ($permissions as $permission) {
@@ -248,7 +256,7 @@ final class InsurancePagePermissionTest extends TestCase
 
     private function assertRefused(ResponseInterface $response, string $what): void
     {
-        $this->assertSame(403, $response->getStatusCode(), $what . ': ' . (string)$response->getBody());
+        $this->assertSame(403, $response->getStatusCode(), $what . ': ' . $response->getBody());
     }
 
     #[Test]
@@ -263,19 +271,12 @@ final class InsurancePagePermissionTest extends TestCase
     }
 
     #[Test]
-    public function frontOfficeSearchesAndAddsCompaniesButDoesNotChangeThem(): void
+    public function demographicsAddonlySearchesAndAddsCompaniesButDoesNotChangeThem(): void
     {
-        [$http, $token] = $this->signInAs('Front', 'Front Office');
+        [$http, $token] = $this->signInAs('Addonly', '', [self::DEMOGRAPHICS], 'addonly');
 
-        $popup = (string)$http->get($this->baseUrl . self::INS_SEARCH)->getBody();
-        $this->assertStringContainsString("name='form_save'", $popup, 'add offered');
-        $this->assertStringNotContainsString("name='form_update'", $popup, 'update not offered');
-        $list = $http->get($this->baseUrl . self::INS_LIST, ['query' => ['csrf_token_form' => $token, 'form_name' => self::$companyName]]);
-        $this->assertSame(200, $list->getStatusCode());
-        $this->assertStringContainsString(self::$companyName, (string)$list->getBody(), 'company listed');
-        $added = $this->saveCompany($http, $token, ['form_save' => 'Save as New', 'form_name' => 'Fixture Front ' . self::letters()]);
-        $this->assertStringContainsString('set_insurance(', (string)$added->getBody(), 'company added');
-        $this->assertSame(200, $http->get($this->baseUrl . self::BROWSE, ['query' => ['browsenum' => '1']])->getStatusCode(), 'patient selector');
+        $this->assertSearchesAndAdds($http, $token);
+        $this->assertStringNotContainsString("name='form_update'", (string)$http->get($this->baseUrl . self::INS_SEARCH)->getBody(), 'update not offered');
 
         $this->assertRefused($this->saveCompany($http, $token, [
             'form_update' => 'Update', 'form_id' => self::$companyId, 'form_name' => 'Fixture Changed ' . self::letters(),
@@ -287,13 +288,39 @@ final class InsurancePagePermissionTest extends TestCase
     }
 
     #[Test]
-    public function practiceAdministrationChangesCompanies(): void
+    public function frontOfficeSearchesAddsAndChangesCompanies(): void
     {
-        [$admin, $token] = $this->admin();
-        $this->assertStringContainsString("name='form_update'", (string)$admin->get($this->baseUrl . self::INS_SEARCH)->getBody(), 'update offered');
+        [$http, $token] = $this->signInAs('Front', 'Front Office');
 
+        $this->assertSearchesAndAdds($http, $token);
+        $this->assertSame(200, $http->get($this->baseUrl . self::BROWSE, ['query' => ['browsenum' => '1']])->getStatusCode(), 'patient selector');
+        $this->assertChangesTheCompany($http, $token);
+    }
+
+    #[Test]
+    public function practiceAdministrationSearchesAddsAndChangesCompanies(): void
+    {
+        [$http, $token] = $this->signInAs('Practice', '', [self::PRACTICE]);
+
+        $this->assertSearchesAndAdds($http, $token);
+        $this->assertChangesTheCompany($http, $token);
+    }
+
+    private function assertSearchesAndAdds(Client $http, string $token): void
+    {
+        $this->assertStringContainsString("name='form_save'", (string)$http->get($this->baseUrl . self::INS_SEARCH)->getBody(), 'add offered');
+        $list = $http->get($this->baseUrl . self::INS_LIST, ['query' => ['csrf_token_form' => $token, 'form_name' => self::$companyName]]);
+        $this->assertSame(200, $list->getStatusCode());
+        $this->assertStringContainsString(self::$companyName, (string)$list->getBody(), 'company listed');
+        $added = $this->saveCompany($http, $token, ['form_save' => 'Save as New', 'form_name' => 'Fixture Added ' . self::letters()]);
+        $this->assertStringContainsString('set_insurance(', (string)$added->getBody(), 'company added');
+    }
+
+    private function assertChangesTheCompany(Client $http, string $token): void
+    {
+        $this->assertStringContainsString("name='form_update'", (string)$http->get($this->baseUrl . self::INS_SEARCH)->getBody(), 'update offered');
         $renamed = 'Fixture Renamed ' . self::letters();
-        $updated = $this->saveCompany($admin, $token, ['form_update' => 'Update', 'form_id' => self::$companyId, 'form_name' => $renamed]);
+        $updated = $this->saveCompany($http, $token, ['form_update' => 'Update', 'form_id' => self::$companyId, 'form_name' => $renamed]);
         $this->assertStringContainsString('set_insurance(', (string)$updated->getBody(), 'company updated');
         $this->assertSame($renamed, $this->companyName());
         self::$companyName = $renamed;

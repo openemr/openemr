@@ -38,10 +38,10 @@ use OpenEMR\Core\Header;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Services\{AddressService, InsuranceCompanyService, PhoneNumberService};
 
-// Searching and adding companies is part of entering a patient's insurance;
-// changing an existing company is practice administration.
-$canEditCompanies = AclMain::aclCheckCore('admin', 'practice', '', 'write');
-if (!$canEditCompanies && !AclMain::aclCheckCore('patients', 'demo', '', ['write', 'addonly'])) {
+// Searching, adding and updating companies is part of entering a patient's insurance.
+// Demographics addonly searches and adds; updating an existing company takes write.
+$canEditCompanies = AclMain::aclCheckCore('patients', 'demo', '', 'write') || AclMain::aclCheckCore('admin', 'practice', '', 'write');
+if (!$canEditCompanies && !AclMain::aclCheckCore('patients', 'demo', '', 'addonly')) {
     AccessDeniedHelper::denyWithTemplate("ACL check failed for patients/demo or admin/practice: Insurance Company Search/Add", xl("Insurance Company Search/Add"));
 }
 
@@ -72,7 +72,7 @@ if (
         'form_id' => InputString::of($formIdBag, 'form_id'),
     ])
 ) {
-    AccessDeniedHelper::denyWithTemplate("ACL check failed for admin/practice: Insurance Company Update", xl("Insurance Company Search/Add"));
+    AccessDeniedHelper::denyWithTemplate("ACL check failed for patients/demo write or admin/practice: Insurance Company Update", xl("Insurance Company Search/Add"));
 }
 ?>
 <html>
