@@ -686,11 +686,11 @@ class RuleManager
 
     public function getAllowedTargetCriteriaTypes(): array
     {
-        $allowed = [];
-        $allowed[] = RuleCriteriaType::from(RuleCriteriaType::LIFESTYLE);
-        $allowed[] = RuleCriteriaType::from(RuleCriteriaType::CUSTOM);
-        $allowed[] = RuleCriteriaType::from(RuleCriteriaType::CUSTOM_BUCKET);
-        return $allowed;
+        return [
+            RuleCriteriaType::from(RuleCriteriaType::LIFESTYLE),
+            RuleCriteriaType::from(RuleCriteriaType::CUSTOM),
+            RuleCriteriaType::from(RuleCriteriaType::CUSTOM_BUCKET),
+        ];
     }
 
     /**

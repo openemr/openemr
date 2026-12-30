@@ -606,15 +606,15 @@ function getAvailableSlots($from_date, $to_date, $provider_id = null, $facility_
 
 function createAvailableSlot($event_date, $start_time, $provider_fname, $provider_lname, $provider_mname = "", $cat_name = "Available"): array
 {
-    $newSlot = [];
-    $newSlot['ulname'] = $provider_lname;
-    $newSlot['ufname'] = $provider_fname;
-    $newSlot['umname'] = $provider_mname;
-    $newSlot['pc_eventDate'] = $event_date;
-    $newSlot['pc_startTime'] = $start_time;
-    $newSlot['pc_endTime'] = $start_time;
-    $newSlot['pc_catname'] = $cat_name;
-    return $newSlot;
+    return [
+        'ulname' => $provider_lname,
+        'ufname' => $provider_fname,
+        'umname' => $provider_mname,
+        'pc_eventDate' => $event_date,
+        'pc_startTime' => $start_time,
+        'pc_endTime' => $start_time,
+        'pc_catname' => $cat_name,
+    ];
 }
 
 function getCompareFunction($code)
