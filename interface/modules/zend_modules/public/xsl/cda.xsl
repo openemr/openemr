@@ -2241,6 +2241,21 @@ limitations under the License.
       <xsl:when test="$code = 'MC'">
         <xsl:text>Mobile Contact</xsl:text>
       </xsl:when>
+      <xsl:when test="$code = 'EC'">
+        <xsl:text>Emergency Contact</xsl:text>
+      </xsl:when>
+      <xsl:when test="$code = 'PG'">
+        <xsl:text>Pager</xsl:text>
+      </xsl:when>
+      <xsl:when test="$code = 'BP'">
+        <xsl:text>Bedside</xsl:text>
+      </xsl:when>
+      <xsl:when test="$code = 'CP'">
+        <xsl:text>Callback</xsl:text>
+      </xsl:when>
+      <xsl:when test="$code = 'AS'">
+        <xsl:text>Answering Service</xsl:text>
+      </xsl:when>
       <xsl:when test="$code = 'PUB'">
         <xsl:text>Pub</xsl:text>
       </xsl:when>
@@ -2251,9 +2266,7 @@ limitations under the License.
         <xsl:text>Bad or Old</xsl:text>
       </xsl:when>
       <xsl:otherwise>
-        <xsl:text>{$code='</xsl:text>
         <xsl:value-of select="$code"/>
-        <xsl:text>'?}</xsl:text>
       </xsl:otherwise>
     </xsl:choose>
   </xsl:template>
@@ -2347,9 +2360,7 @@ limitations under the License.
           <xsl:text>(Significant other)</xsl:text>
         </xsl:when>
         <xsl:otherwise>
-          <xsl:text>{$code/@code='</xsl:text>
           <xsl:value-of select="$code/@code"/>
-          <xsl:text>'?}</xsl:text>
         </xsl:otherwise>
       </xsl:choose>
     </xsl:if>
