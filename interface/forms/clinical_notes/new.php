@@ -19,6 +19,7 @@
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
+use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Forms\EncounterSensitivityGuard;
 use OpenEMR\Common\Session\EncounterSessionUtil;
@@ -44,6 +45,11 @@ $returnurl = 'encounter_top.php';
 $formid = (int)($_GET['id'] ?? 0);
 
 $session = SessionWrapperFactory::getInstance()->getActiveSession();
+
+// The form belongs to the open chart; without one there is nothing to show (#15981).
+if (PatientSessionUtil::getPid() < 1) {
+    AccessDeniedHelper::denyWithTemplate('Clinical Notes form opened with no patient selected.', xl('Clinical Notes Form'));
+}
 
 // Refuse an encounter whose sensitivity the user lacks, as load_form.php does.
 (new EncounterSensitivityGuard())->requireMayOpen(PatientSessionUtil::getPid(), EncounterSessionUtil::getEncounter());
