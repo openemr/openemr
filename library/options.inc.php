@@ -2798,19 +2798,20 @@ function generate_display_field($frow, $currvalue): string
             }
         }
     } elseif ($data_type == 54) {
-        $pid = $session->get('pid');
+        // A caller showing another patient's form passes that patient as display_pid.
+        $pid = $frow['display_pid'] ?? $session->get('pid');
         $foreign_table = 'patient_data';
         $foreign_id = $pid;
 
         include "templates/address_display.php";
     } elseif ($data_type == 55) {
-        $pid = $session->get('pid');
+        $pid = $frow['display_pid'] ?? $session->get('pid');
         $foreign_table = 'patient_data';
         $foreign_id = $pid;
 
         include "templates/telecom_display.php";
     } elseif ($data_type == 56) {
-        $pid = $session->get('pid');
+        $pid = $frow['display_pid'] ?? $session->get('pid');
         $foreign_table = 'patient_data';
         $foreign_id = $pid;
 

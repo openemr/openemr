@@ -94,34 +94,52 @@ if ($formid > 0) {
         && $encounterAllowed
         && $layoutAllowed
         && $demographicsAllowed;
-    if (!$mayPrint) {
-        ServiceContainer::getLogger()->warning(
-            "An attempt was made to view an LBF form the user may not open",
-            ['user-id' => $session->get('authUserID') ?? '', 'requested-formid' => $formid]
-        );
-        EventAuditLogger::getInstance()->newEvent(
-            "security-access",
-            $session->get('authUser') ?? '',
-            $session->get('authProvider') ?? '',
-            0,
-            "Unauthorized attempt to view LBF form " . $formid
-        );
-        http_response_code(404);
-        die(xlt('Form not found'));
+    $denied = $mayPrint ? '' : "Unauthorized attempt to view LBF form " . $formid;
+} else {
+    $patientid = is_scalar($pid) ? intval($pid) : 0;
+    $denied = '';
+    if ($visitid > 0) {
+        // A requested visit feeds visit attributes into the form, so it needs the same
+        // ownership and encounter checks as a saved form. A blank form needs no visit.
+        $reader = new \OpenEMR\Services\LBF\LbfReader();
+        $policy = $patientid > 0 ? $reader->encounterPolicy($patientid, $visitid) : null;
+        if (
+            !$reader->encounterOwnedBy($patientid, $visitid)
+            || !is_array($policy)
+            || !\OpenEMR\Services\LBF\OpenForm::mayOpenEncounter($policy)
+        ) {
+            $denied = "Unauthorized attempt to print an LBF form for visit " . $visitid;
+        }
     }
+}
+if ($denied !== '') {
+    ServiceContainer::getLogger()->warning(
+        "An attempt was made to view an LBF form the user may not open",
+        ['user-id' => $session->get('authUserID') ?? '', 'requested-formid' => $formid, 'requested-visitid' => $visitid]
+    );
+    EventAuditLogger::getInstance()->newEvent(
+        "security-access",
+        $session->get('authUser') ?? '',
+        $session->get('authProvider') ?? '',
+        0,
+        $denied
+    );
+    http_response_code(404);
+    die(xlt('Form not found'));
+}
+if ($formid > 0) {
     $patientid = $ownerPid;
     $visitid = $ownerEncounter;
     // Request-local globals drive lbf_current_value() without mutating the session chart.
     $pid = $ownerPid;
     $encounter = $ownerEncounter;
-    $formname = (string) $formOwner['formdir'];
+    $formname = is_array($formOwner) ? (string) $formOwner['formdir'] : '';
     $dateofservice = $visitid > 0 ? fetchDateService($visitid) : '';
 } else {
-    $patientid = is_scalar($pid) ? intval($pid) : 0;
     if ($visitid <= 0) {
         $visitid = (int) $encounter;
     }
-    $dateofservice = fetchDateService($encounter);
+    $dateofservice = fetchDateService($visitid);
 }
 
 $patientname = getPatientName($patientid);
@@ -554,6 +572,11 @@ while ($frow = sqlFetchArray($fres)) {
     if ($isblankform) {
         generate_print_field($frow, $currvalue);
     } else {
+        // Address, telecom, and related-person fields show this form's patient,
+        // who need not be the chart open in the session.
+        if (is_array($frow)) {
+            $frow['display_pid'] = $patientid;
+        }
         $s = generate_display_field($frow, $currvalue);
         if ($s === '') {
             $s = '&nbsp;';
