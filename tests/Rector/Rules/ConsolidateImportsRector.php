@@ -14,6 +14,8 @@ declare(strict_types=1);
 
 namespace OpenEMR\Rector\Rules;
 
+use Composer\Pcre\Preg;
+use PhpParser\Comment;
 use PhpParser\Comment\Doc;
 use PhpParser\Node;
 use PhpParser\Node\Expr\ClassConstFetch;
@@ -180,7 +182,7 @@ CODE_SAMPLE
                 return $node;
             }
 
-            return $this->hoistFileDocblock($rest, $uses[0]) ? $node : null;
+            return $this->hoistFileDocblock($rest, $uses[0], $node) ? $node : null;
         }
 
         // A single run of imports parked below leading code only has to move
@@ -220,7 +222,7 @@ CODE_SAMPLE
         // With a leading declare the file docblock already sits at the top of
         // the file, attached to that declare; only hoist when imports lead.
         if ($leading === [] && !$this->hoistDocblockFromLaterImport($uses)) {
-            $this->hoistFileDocblock($rest, $uses[0]);
+            $this->hoistFileDocblock($rest, $uses[0], $node);
         }
 
         // Drop the original-node link so the printer re-emits the imports
@@ -390,11 +392,7 @@ CODE_SAMPLE
 
         foreach (array_slice($uses, $offset) as $use) {
             $comments = $use->getComments();
-            if ($comments === [] || !$comments[0] instanceof Doc) {
-                continue;
-            }
-
-            if ($this->isAnalyserAnnotation($comments[0])) {
+            if ($comments === [] || !$this->isFileHeader($comments[0], $use)) {
                 continue;
             }
 
@@ -408,35 +406,30 @@ CODE_SAMPLE
         return false;
     }
 
-    private function isAnalyserAnnotation(Doc $docblock): bool
-    {
-        $text = strtolower($docblock->getText());
-
-        return str_contains($text, '@phpstan-') || str_contains($text, '@psalm-');
-    }
-
     /**
      * Move the file-level docblock onto the first import so it stays at the top
-     * of the file. Only a leading doc comment moves; trailing line comments
+     * of the file. Only the leading header moves; trailing line comments
      * describe the statement they sit on and stay with it.
      *
      * @param list<Node\Stmt> $rest
      *
      * @return bool whether the docblock moved
      */
-    private function hoistFileDocblock(array $rest, Use_|GroupUse $firstUse): bool
+    private function hoistFileDocblock(array $rest, Use_|GroupUse $firstUse, FileNode|Namespace_ $scope): bool
     {
         if ($rest === [] || $firstUse->getComments() !== []) {
             return false;
         }
 
         $first = $rest[0];
-        $comments = $first->getComments();
-        if ($comments === [] || !$comments[0] instanceof Doc) {
+        // In a namespace the file header precedes the namespace itself.
+        // Even multiple comments on a declaration inside it belong there.
+        if ($scope instanceof Namespace_ && ($first instanceof ClassLike || $first instanceof Function_)) {
             return false;
         }
 
-        if ($this->isCodeLevelDocblock($comments[0], $first)) {
+        $comments = $first->getComments();
+        if ($comments === [] || !$this->isFileHeader($comments[0], $first)) {
             return false;
         }
 
@@ -448,17 +441,43 @@ CODE_SAMPLE
     }
 
     /**
-     * A docblock that documents the statement it sits on is not the file
-     * header, and PSR12.Files.FileHeader agrees -- it stops treating a
-     * docblock as file-level once the code it precedes declares a symbol of
-     * its own or the block carries an `@var` annotation. Hoisting one of those
-     * would retitle the file with a class's description and leave the
-     * declaration undocumented.
+     * PHP-Parser attaches both a file header and the declaration's own
+     * docblock to the same node. Only the last Doc documents the symbol.
+     * Class docblocks can have package and license tags of their own.
+     * Only use those markers on plain block comments. A filename alone
+     * on the first line also identifies legacy headers such as smtp.php.
      */
-    private function isCodeLevelDocblock(Doc $docblock, Node\Stmt $stmt): bool
+    private function isFileHeader(Comment $comment, Node\Stmt $stmt): bool
     {
-        return $stmt instanceof ClassLike
-            || $stmt instanceof Function_
-            || str_contains(strtolower($docblock->getText()), '@var');
+        $text = strtolower($comment->getText());
+        if (
+            !str_starts_with($text, '/*')
+            || str_contains($text, '@var')
+            || str_contains($text, '@phpstan-')
+            || str_contains($text, '@psalm-')
+        ) {
+            return false;
+        }
+
+        $heading = trim($text, "/* \t\r\n");
+        if ($comment instanceof Doc) {
+            if (!($stmt instanceof ClassLike || $stmt instanceof Function_) || $stmt->getDocComment() !== $comment) {
+                return true;
+            }
+
+            // A detached filename by itself is a legacy header. Keep any
+            // description or tags on the declaration they document.
+            return $stmt->getStartLine() > $comment->getEndLine() + 1
+                && Preg::isMatch('/^[\\w.-]+\\.php$/D', $heading);
+        } elseif (
+            Preg::isMatch('/^\h*\*?\h*@(?:package|copyright|license)\b/m', $heading)
+            || Preg::isMatch('/^copyright\h+(?:\(c\)|©|\d{4}\b)/', $heading)
+            || str_starts_with($heading, 'spdx-license-identifier:')
+            || str_starts_with($heading, 'licensed under ')
+        ) {
+            return true;
+        }
+
+        return Preg::isMatch('/^[\w.-]+\.php\h*(?:\R|$)/', $heading);
     }
 }
