@@ -23,10 +23,12 @@ final class VisitFaxTest extends TestCase
 {
     /** Well above what the test database hands out. */
     private const PID = 990000004;
+    private const DOCUMENT = 990000005;
 
     protected function tearDown(): void
     {
         QueryUtils::sqlStatementThrowException('DELETE FROM form_taskman WHERE PATIENT_ID = ?', [self::PID]);
+        QueryUtils::sqlStatementThrowException('DELETE FROM documents WHERE id = ?', [self::DOCUMENT]);
     }
 
     public function testAFaxMarkedNotSentSaysSo(): void
@@ -65,6 +67,26 @@ final class VisitFaxTest extends TestCase
         $this->assertFalse(VisitFax::attachPdf($mail, false, 'Fax_1_Smith.pdf'));
         $this->assertFalse(VisitFax::attachDocument($mail, ['DOC_ID' => null]));
         $this->assertFalse($mail->attachmentExists());
+    }
+
+    public function testAMissingStoredFileIsAFailure(): void
+    {
+        $sql = <<<'SQL'
+        INSERT INTO documents (id, foreign_id, url, mimetype, storagemethod, path_depth)
+        VALUES (?, ?, 'file:///nowhere/990000004/missing', 'application/pdf', 0, 1)
+        SQL;
+        QueryUtils::sqlStatementThrowException($sql, [self::DOCUMENT, self::PID]);
+        $mail = new MyMailer();
+
+        $this->assertFalse(VisitFax::attachDocument($mail, ['DOC_ID' => self::DOCUMENT]));
+        $this->assertFalse($mail->attachmentExists());
+    }
+
+    public function testTheMessageSaysWhetherThePdfWasSaved(): void
+    {
+        $this->assertStringContainsString('was saved', VisitFax::notSentMessage(['DOC_ID' => '12']));
+        $this->assertStringContainsString('could not be saved', VisitFax::notSentMessage(['DOC_ID' => '']));
+        $this->assertStringContainsString('could not be saved', VisitFax::notSentMessage(['DOC_ID' => 0]));
     }
 
     /**

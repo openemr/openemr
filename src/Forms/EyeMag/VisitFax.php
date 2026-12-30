@@ -66,14 +66,43 @@ final class VisitFax
      */
     public static function attachDocument(PHPMailer $mail, mixed $task): bool
     {
-        $id = filter_var(is_array($task) ? $task['DOC_ID'] ?? null : null, FILTER_VALIDATE_INT);
-        $document = is_int($id) && $id > 0 ? new Document($id) : null;
-        $attached = $document !== null && self::attachPdf($mail, $document->get_data(), 'Fax_' . $id . '.pdf');
+        $id = self::documentId($task);
+        try {
+            $attached = $id !== null && self::attachPdf($mail, (new Document($id))->get_data(), 'Fax_' . $id . '.pdf');
+        } catch (\RuntimeException $e) {
+            // The stored file is missing, unreadable or can't be decrypted.
+            ServiceContainer::getLogger()->error('Eye form fax: stored PDF cannot be read', ['document_id' => $id, 'exception' => $e]);
+            return false;
+        }
         if (!$attached) {
             ServiceContainer::getLogger()->error('Eye form fax: no PDF to attach', ['document_id' => $id]);
         }
 
         return $attached;
+    }
+
+    /**
+     * What the form tells the user after a fax that didn't go out.
+     *
+     * @param mixed $task a form_taskman row
+     */
+    public static function notSentMessage(mixed $task): string
+    {
+        return self::documentId($task) === null
+            ? xl('The PDF could not be saved, and it was not faxed.')
+            : xl('The PDF was saved in the patient documents, but it was not faxed.');
+    }
+
+    /**
+     * The task's document, or null if storing it failed.
+     *
+     * @param mixed $task a form_taskman row
+     */
+    public static function documentId(mixed $task): ?int
+    {
+        $id = filter_var(is_array($task) ? $task['DOC_ID'] ?? null : null, FILTER_VALIDATE_INT);
+
+        return is_int($id) && $id > 0 ? $id : null;
     }
 
     /**

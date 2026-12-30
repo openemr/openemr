@@ -79,7 +79,7 @@ function make_task($ajax_req): void
 							    ";
             // add a resend option.
             $send['comments'] = VisitFax::wasNotSent($task)
-                ? xlt('The PDF was saved in the patient documents, but it was not faxed.')
+                ? text(VisitFax::notSentMessage($task))
                 : xlt('This fax has already been sent.');
             echo json_encode($send);
             exit;
@@ -130,10 +130,10 @@ function process_tasks($task)
 
     if (!$faxed && is_array($send)) {
         VisitFax::markNotSent($task);
-        $send['comments'] = xlt('The PDF was saved in the patient documents, but it was not faxed.');
+        $send['comments'] = text(VisitFax::notSentMessage($task));
     }
 
-    if ($task['DOC_TYPE'] == "Fax") {
+    if ($task['DOC_TYPE'] == "Fax" && VisitFax::documentId($task) !== null) {
         // now return any objects you need to Eye Form
         $send['DOC_link'] = '<a onclick="openNewForm(' . attr_js(OEGlobalsBag::getInstance()->getWebRoot() . '/controller.php?document&view&' . QueryString::buildUntyped(['patient_id' => $task['PATIENT_ID'], 'doc_id' => $task['DOC_ID']])) . ", 'Fax Report');\"
                                 href=\"JavaScript:void(0);\"
