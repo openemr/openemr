@@ -35,17 +35,13 @@ nano sbx-bootstrap.sh && chmod +x sbx-bootstrap.sh        # Step 5 (paste it)
 sbx create --name openemr claude ~/openemr-agent          # Step 4
 sbx ls                                                    # Step 4 (check it)
 sbx exec -it openemr ./sbx-bootstrap.sh                   # Step 5
-sbx exec -it openemr bash                                 # shell in the sandbox
-
-# In that shell
-cd openemr                                                # Step 6
-# Step 6
-openemr-cmd worktree add <branch-name> -b --env easy-light --start
-exit
-
-# Back on the host
-sbx port publish openemr 9301:9301 8311:8311              # Step 7
 sbx run --name openemr                                    # Step 4 (the agent)
+
+# Ask the agent (Step 6):
+#   "Create a worktree for <branch-name> with easy-light and start it"
+
+# On the host, in another terminal
+sbx port publish openemr 9301:9301 8311:8311              # Step 7
 ```
 
 ## Why this approach
@@ -410,7 +406,10 @@ freely — the script will not overwrite an existing one.
 
 ## Step 6 — Create a worktree and start a stack
 
-From the repository directory inside the sandbox:
+Normally you ask the agent for this, for example "create a worktree for
+`<branch-name>` with easy-light and start it". The rules file from Step 5 tells it
+to use `openemr-cmd`. To do it yourself, open a shell in the sandbox
+(`sbx exec -it <sandbox-name> bash`) and run, from the repository directory:
 
 ```bash
 cd <git-parent-dir>/openemr
