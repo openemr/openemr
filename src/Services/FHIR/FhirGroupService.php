@@ -2,6 +2,7 @@
 
 /**
  * FhirGroupService.php
+ *
  * @package openemr
  * @link      https://www.open-emr.org
  * @author    Stephen Nielson <stephen@nielson.org>
@@ -43,7 +44,7 @@ class FhirGroupService extends FhirServiceBase implements IFhirExportableResourc
     /**
      * Returns an array mapping FHIR Resource search parameters to OpenEMR search parameters
      */
-    protected function loadSearchParameters()
+    protected function loadSearchParameters(): array
     {
         return  [
             'patient' => $this->getPatientContextSearchField(),

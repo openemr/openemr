@@ -14,6 +14,7 @@ require_once("../../globals.php");
 
 use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Database\QueryUtils;
+use OpenEMR\Common\Http\QueryString;
 use OpenEMR\Common\Logging\EventAuditLogger;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\Header;
@@ -63,7 +64,7 @@ if (isset($_GET["mode"]) && $_GET["mode"] == "authorize" && $imauthorized) {
 //  pnotes
 //  transactions
 
-//fetch billing information:
+// fetch billing information:
 if ($res = sqlStatement("select *, concat(u.fname,' ', u.lname) as user from billing LEFT JOIN users as u on billing.user = u.id where billing.authorized=0 and groupname=?", [$groupname])) {
     for ($iter = 0; $row = sqlFetchArray($res); $iter++) {
         $result[$iter] = $row;
@@ -79,7 +80,7 @@ if ($res = sqlStatement("select *, concat(u.fname,' ', u.lname) as user from bil
     }
 }
 
-//fetch transaction information:
+// fetch transaction information:
 if ($res = sqlStatement("select * from transactions where authorized=0 and groupname=?", [$groupname])) {
     for ($iter = 0; $row = sqlFetchArray($res); $iter++) {
         $result2[$iter] = $row;
@@ -96,7 +97,7 @@ if ($res = sqlStatement("select * from transactions where authorized=0 and group
 }
 
 if (!OEGlobalsBag::getInstance()->getBoolean('ignore_pnotes_authorization')) {
-  //fetch pnotes information, exclude ALL deleted notes
+  // fetch pnotes information, exclude ALL deleted notes
     if ($res = sqlStatement("select * from pnotes where authorized=0 and deleted!=1 and groupname=?", [$groupname])) {
         for ($iter = 0; $row = sqlFetchArray($res); $iter++) {
             $result3[$iter] = $row;
@@ -113,7 +114,7 @@ if (!OEGlobalsBag::getInstance()->getBoolean('ignore_pnotes_authorization')) {
     }
 }
 
-//fetch forms information:
+// fetch forms information:
 if ($res = sqlStatement("select * from forms where authorized=0 and groupname=?", [$groupname])) {
     for ($iter = 0; $row = sqlFetchArray($res); $iter++) {
         $result4[$iter] = $row;
@@ -138,9 +139,7 @@ if ($res = sqlStatement("select * from forms where authorized=0 and groupname=?"
 foreach ($authorize as $ppid => $patient) {
     $name = getPatientData($ppid);
 
-    echo "<tr><td valign=top><span class=bold>" . text($name["fname"] . " " . $name["lname"]) .
-         "</span><br /><a class=link_submit href='authorizations_full.php?mode=authorize&pid=" .
-         attr_url($ppid) . "&csrf_token_form=" . CsrfUtils::collectCsrfToken(session: $session) . "' onclick='top.restoreSession()'>" . xlt('Authorize') . "</a></td>\n";
+    echo "<tr><td valign=top><span class=bold>" . text($name["fname"] . " " . $name["lname"]) . "</span><br /><a class=link_submit href='authorizations_full.php?" . QueryString::build(['mode' => 'authorize', 'pid' => $ppid, 'csrf_token_form' => CsrfUtils::collectCsrfToken(session: $session)]) . "' onclick='top.restoreSession()'>" . xlt('Authorize') . "</a></td>\n";
     echo "<td valign=top><span class=bold>" . xlt('Billing') .
          ":</span><span class=text><br />" . $patient["billing"] . "</td>\n";
     echo "<td valign=top><span class=bold>" . xlt('Transactions') .

@@ -1,7 +1,7 @@
 <?php
 
 /**
- * Note this is the presentation view for the ControllerLog::_action_view method
+ * Note this is the presentation view for the ControllerLog::actionView() method
  * This file is part of the Clinical Decision Rules (CDR) module for OpenEMR
  *
  * @package   OpenEMR
@@ -208,7 +208,7 @@ $session = SessionWrapperFactory::getInstance()->getActiveSession();
                         <td><?php echo text($row['category_title']); ?></td>
                         <td>
                             <?php
-                            //list off all targets with rule information shown when hover
+                            // list off all targets with rule information shown when hover
                             foreach ($row['formatted_all_alerts'] as $alert) {
                                 if (!empty($alert['rule_action_category'])) {
                                     echo "<span title='" . attr($alert['title']) . "'>" .
@@ -254,7 +254,7 @@ $session = SessionWrapperFactory::getInstance()->getActiveSession();
                             ?>
                         </td>
                     </tr>
-                    <?php endforeach; ?>
+                <?php endforeach; ?>
                 </tbody>
             </table>
         </div>  <!-- end of search results -->

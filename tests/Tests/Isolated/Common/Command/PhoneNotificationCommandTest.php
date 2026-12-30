@@ -14,18 +14,15 @@ declare(strict_types=1);
 namespace OpenEMR\Tests\Isolated\Common\Command;
 
 use MaviqClient;
-use OpenEMR\Common\Command\PhoneNotificationCommand;
-use OpenEMR\Core\OEGlobalsBag;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
-use RestResponse;
 use Symfony\Component\Console\Application;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Tester\CommandTester;
 
 // MaviqClient and RestResponse are legacy globals defined procedurally; PHPUnit
 // resolves class-level `extends` clauses at file-load time, so load the file
-// before the stub class declarations below.
+// before the autoloader loads the stub classes that extend them.
 // @codeCoverageIgnoreStart
 if (!class_exists(MaviqClient::class, false)) {
     require_once __DIR__ . '/../../../../../library/maviq_phone_api.php';
@@ -34,7 +31,7 @@ if (!class_exists(MaviqClient::class, false)) {
 
 #[Group('isolated')]
 #[Group('phone-notifications')]
-class PhoneNotificationCommandTest extends TestCase
+final class PhoneNotificationCommandTest extends TestCase
 {
     /**
      * @codeCoverageIgnore PHPUnit lifecycle hook; bootstrap only.
@@ -353,157 +350,5 @@ class PhoneNotificationCommandTest extends TestCase
         $this->assertSame('plaintext-token', $client->token);
         $this->assertSame('user', $client->siteId);
         $this->assertSame('https://example.test', $client->endpoint);
-    }
-}
-
-/**
- * Stub that replaces every external side effect with a fixture.
- */
-class PhoneNotificationCommandStub extends PhoneNotificationCommand
-{
-    /** @var list<array{type: string, pid: string, pc_eid: string}> */
-    public array $markedSent = [];
-
-    /** @var list<array{row: array<string, mixed>, message: string, gateway: string}> */
-    public array $insertedLogs = [];
-
-    /** @var list<string> */
-    public array $logEntries = [];
-
-    public int $lastTriggerHours = 0;
-
-    /**
-     * @param list<array<string, mixed>> $patients
-     * @param array{phone_map: array<int, string>, msg_map: array<int, string>} $facilitiesMap
-     * @param array<string, mixed> $globalsOverrides
-     */
-    public function __construct(
-        private readonly array $patients = [],
-        private readonly array $facilitiesMap = ['phone_map' => [], 'msg_map' => []],
-        private readonly string $decryptedPassword = 'decrypted',
-        private readonly ?FakeMaviqClient $client = null,
-        array $globalsOverrides = [],
-    ) {
-        parent::__construct();
-        $this->setGlobalsBag(new OEGlobalsBag(array_replace([
-            'phone_gateway_url' => 'https://example.test',
-            'phone_gateway_username' => 'user',
-            'phone_gateway_password' => 'encrypted-blob',
-            'phone_notification_hour' => 72,
-            'phone_time_range' => '9-17',
-            'phone_appt_message' => ['Default' => 'default hello'],
-            'phone_reminder_log_dir' => '',
-        ], $globalsOverrides)));
-    }
-
-    protected function loadHelpers(): void
-    {
-        // Skip legacy helper loading in tests.
-    }
-
-    protected function decryptPassword(string $encrypted): string
-    {
-        return $this->decryptedPassword;
-    }
-
-    protected function fetchFacilitiesMap(): array
-    {
-        return $this->facilitiesMap;
-    }
-
-    protected function fetchPendingPatients(string $type, int $triggerHours): array
-    {
-        $this->lastTriggerHours = $triggerHours;
-        return $this->patients;
-    }
-
-    protected function createMaviqClient(string $id, string $token, string $url): MaviqClient
-    {
-        $client = $this->client ?? new FakeMaviqClient([]);
-        $client->siteId = $id;
-        $client->token = $token;
-        $client->endpoint = $url;
-        return $client;
-    }
-
-    protected function markReminderSent(string $type, string $pid, string $pcEid): void
-    {
-        $this->markedSent[] = ['type' => $type, 'pid' => $pid, 'pc_eid' => $pcEid];
-    }
-
-    protected function insertLogEntry(array $row, string $phoneMsg, string $phoneGateway): void
-    {
-        $this->insertedLogs[] = ['row' => $row, 'message' => $phoneMsg, 'gateway' => $phoneGateway];
-    }
-
-    protected function writeLog(?string $path, string $data): void
-    {
-        $this->logEntries[] = $data;
-    }
-}
-
-/**
- * Stub variant that captures the log path the command would write to without
- * actually touching the filesystem.
- */
-class CapturingLogCommandStub extends PhoneNotificationCommandStub
-{
-    public ?string $logPath = null;
-
-    protected function writeLog(?string $path, string $data): void
-    {
-        $this->logPath = $path;
-        parent::writeLog($path, $data);
-    }
-}
-
-/**
- * Stand-in for MaviqClient that returns canned RestResponse objects without
- * touching the network. Supports multiple calls via an indexed queue.
- */
-class FakeMaviqClient extends MaviqClient
-{
-    public string $siteId = '';
-    public string $token = '';
-    public string $endpoint = '';
-    public int $calls = 0;
-
-    /**
-     * @param list<RestResponse> $responses
-     */
-    public function __construct(private readonly array $responses)
-    {
-        // Intentionally skip parent constructor — tests configure properties
-        // directly via PhoneNotificationCommandStub::createMaviqClient().
-    }
-
-    /**
-     * @param mixed $path
-     * @param mixed $method
-     * @param mixed $vars
-     */
-    public function sendRequest($path, $method = 'POST', $vars = []): RestResponse
-    {
-        $index = $this->calls;
-        $this->calls++;
-        if (!isset($this->responses[$index])) {
-            throw new \RuntimeException('FakeMaviqClient ran out of canned responses');
-        }
-        return $this->responses[$index];
-    }
-}
-
-/**
- * RestResponse double whose constructor skips the real XML/curl parsing
- * and only sets the properties the command consumes.
- */
-class FakeRestResponse extends RestResponse
-{
-    public function __construct(bool $isError, string $errorMessage = '')
-    {
-        // Deliberately skip parent constructor (which parses XML from curl
-        // output). The command reads only IsError and ErrorMessage.
-        $this->IsError = $isError;
-        $this->ErrorMessage = $errorMessage;
     }
 }

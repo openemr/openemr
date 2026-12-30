@@ -23,7 +23,7 @@ namespace OpenEMR\Tests\Isolated\Appointment\Reminder;
 use OpenEMR\Appointment\Reminder\ReminderRunResult;
 use PHPUnit\Framework\TestCase;
 
-class ReminderRunResultTest extends TestCase
+final class ReminderRunResultTest extends TestCase
 {
     public function testStoresAllCounts(): void
     {

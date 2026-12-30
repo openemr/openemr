@@ -17,6 +17,7 @@
  */
 
 use OpenEMR\Common\Acl\AclMain;
+use OpenEMR\Common\Http\QueryString;
 use OpenEMR\Core\OEGlobalsBag;
 
 /** @var array<string,mixed> $groupData */
@@ -31,8 +32,8 @@ use OpenEMR\Core\OEGlobalsBag;
 
 <?php if ($view || $edit) {?>
     <?php
-//If coming from participants controller groupId contains the id.
-//If from group controller it's contained in groupData array.
+// If coming from participants controller groupId contains the id.
+// If from group controller it's contained in groupData array.
     if ($groupData['group_id']) {
         $groupId = $groupData['group_id'];
     }
@@ -44,7 +45,7 @@ use OpenEMR\Core\OEGlobalsBag;
     <div class="col-md-5">
         <?php if ($edit) { ?>
         <button id="addEvent" class="float-right"><?php echo xlt('Adding')?></button>
-      <?php }?>
+        <?php }?>
     </div>
 </div>
 <div id="component-border" class="appt-widget">
@@ -52,7 +53,7 @@ use OpenEMR\Core\OEGlobalsBag;
         <div class="col-md-12">
             <?php foreach ($events as $event) { ?>
                 <?php
-                //Taken from appointments.inc.php - gets proper date details
+                // Taken from appointments.inc.php - gets proper date details
                 $dayname = date("l", strtotime((string) $event['pc_eventDate']));
                 $dispampm = "am";
                 $disphour = substr((string) $event['pc_startTime'], 0, 2) + 0;
@@ -64,12 +65,12 @@ use OpenEMR\Core\OEGlobalsBag;
                     }
                 }
 
-                //Taken from demographics.php - prepares date for add_edit_event url
+                // Taken from demographics.php - prepares date for add_edit_event url
                 $date_for_url = preg_replace("/-/", "", (string) $event['pc_eventDate']);
                 ?>
                 <div class="event_details">
                         <?php if ($edit) { ?>
-                            <a onclick="goToEvent(<?php echo attr_js(OEGlobalsBag::getInstance()->getKernel()->getRootDir() . "/main/calendar/add_edit_event.php?group=true&groupid=" . urlencode((string) $groupId) . "&date=" . urlencode((string) $date_for_url) . "&eid=" . urlencode((string) $event['pc_eid'])); ?>)">
+                            <a onclick="goToEvent(<?php echo attr_js(OEGlobalsBag::getInstance()->getKernel()->getRootDir() . "/main/calendar/add_edit_event.php?" . QueryString::build(['group' => 'true', 'groupid' => (string) $groupId, 'date' => (string) $date_for_url, 'eid' => (string) $event['pc_eid']])); ?>)">
                         <?php } ?>
                         <span class="font-weight-bold"><?php echo text($event['pc_eventDate']) . " (" . xlt($dayname) . ")" ;?></span>
                         <br />

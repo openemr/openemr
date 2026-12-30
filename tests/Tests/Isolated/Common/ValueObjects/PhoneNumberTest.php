@@ -12,13 +12,15 @@
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
+declare(strict_types=1);
+
 namespace OpenEMR\Tests\Isolated\Common\ValueObjects;
 
 use libphonenumber\NumberParseException;
 use OpenEMR\Common\ValueObjects\PhoneNumber;
 use PHPUnit\Framework\TestCase;
 
-class PhoneNumberTest extends TestCase
+final class PhoneNumberTest extends TestCase
 {
     public function testParseValidUSNumber(): void
     {

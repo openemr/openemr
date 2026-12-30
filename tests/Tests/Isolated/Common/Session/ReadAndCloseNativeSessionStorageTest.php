@@ -17,6 +17,8 @@
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
+declare(strict_types=1);
+
 namespace OpenEMR\Tests\Isolated\Common\Session;
 
 use OpenEMR\Common\Session\SessionConfiguration;
@@ -25,7 +27,7 @@ use PHPUnit\Framework\TestCase;
 use Symfony\Component\HttpFoundation\Session\Attribute\AttributeBag;
 use Symfony\Component\HttpFoundation\Session\Session;
 
-class ReadAndCloseNativeSessionStorageTest extends TestCase
+final class ReadAndCloseNativeSessionStorageTest extends TestCase
 {
     protected function setUp(): void
     {
@@ -151,9 +153,6 @@ class ReadAndCloseNativeSessionStorageTest extends TestCase
         );
     }
 
-    /**
-     * Test that start() returns true if already started
-     */
     public function testStartReturnsTrueIfAlreadyStarted(): void
     {
         $storage = new ReadAndCloseNativeSessionStorage(new SessionConfiguration(
@@ -170,9 +169,6 @@ class ReadAndCloseNativeSessionStorageTest extends TestCase
         $this->assertTrue($result, 'start() called twice should return true');
     }
 
-    /**
-     * Test that session data is accessible after read_and_close start
-     */
     public function testSessionDataAccessibleAfterReadAndCloseStart(): void
     {
         // First, create a session with some data
@@ -422,8 +418,6 @@ class ReadAndCloseNativeSessionStorageTest extends TestCase
     }
 
     /**
-     * Test that isClosedByReadAndClose returns true after reopen+save cycle.
-     *
      * After reopenForWriting() + save(), the session is closed but was originally
      * opened with read_and_close. isClosedByReadAndClose() must return true so that
      * a subsequent withWritableSession() call properly reopens instead of triggering

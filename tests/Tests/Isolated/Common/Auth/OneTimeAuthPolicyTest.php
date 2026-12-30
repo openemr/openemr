@@ -26,7 +26,7 @@ use OpenEMR\Common\Auth\OneTimeAuth;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
-class OneTimeAuthPolicyTest extends TestCase
+final class OneTimeAuthPolicyTest extends TestCase
 {
     // ---- usageLimitReached() : replay / brute-force throttling (V1, V2) ----
 

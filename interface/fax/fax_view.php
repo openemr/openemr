@@ -29,9 +29,6 @@ if ($jobid) {
 
     $jfhandle = fopen($jfname, 'r');
     if (!$jfhandle) {
-        echo "I am in these groups: ";
-        passthru("groups");
-        echo "<br />";
         die(xlt("Cannot open ") . text($jfname));
     }
 
@@ -65,9 +62,9 @@ if (!is_readable($ffname)) {
 ob_start();
 
 $ext = substr($ffname, strrpos($ffname, '.'));
-if ($ext == '.ps') {
+if ($ext === '.ps') {
     passthru("TMPDIR=/tmp ps2pdf '" . escapeshellarg($ffname) . "' -");
-} elseif ($ext == '.pdf' || $ext == '.PDF') {
+} elseif ($ext === '.pdf' || $ext === '.PDF') {
     readfile($ffname);
 } else {
     passthru("tiff2pdf '" . escapeshellarg($ffname) . "'");

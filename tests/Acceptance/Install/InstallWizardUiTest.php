@@ -12,6 +12,7 @@ declare(strict_types=1);
 
 namespace OpenEMR\Tests\Acceptance\Install;
 
+use Facebook\WebDriver\Exception\StaleElementReferenceException;
 use Facebook\WebDriver\Exception\TimeoutException;
 use Facebook\WebDriver\WebDriverBy;
 use OpenEMR\Tests\Acceptance\Support\BrowserSession;
@@ -230,8 +231,13 @@ final class InstallWizardUiTest extends TestCase
         }
 
         $url = $client->getCurrentURL();
-        $headings = $client->getCrawler()->filter('h3');
-        $currentHeading = $headings->count() > 0 ? $headings->first()->text() : '(no h3 in current DOM)';
+        try {
+            $headings = $client->getCrawler()->filter('h3');
+            $currentHeading = $headings->count() > 0 ? $headings->first()->text() : '(no h3 in current DOM)';
+        } catch (StaleElementReferenceException) {
+            // Navigation can invalidate the crawler while the wait times out.
+            $currentHeading = '(h3 became stale; see page source below)';
+        }
 
         // Look for h1/h3 first (the wizard's step markers). Fall back
         // to a body-content snippet so a validation-error page

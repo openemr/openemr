@@ -21,7 +21,7 @@ use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
 
 #[Group('isolated')]
-class ReminderIntervalsTest extends TestCase
+final class ReminderIntervalsTest extends TestCase
 {
     private ReminderIntervals $intervals;
 
@@ -120,7 +120,6 @@ class ReminderIntervalsTest extends TestCase
         $this->intervals->addDetail($this->makeDetail($clinical, 'pre', 1, 'month'));
         $this->intervals->addDetail($this->makeDetail($clinical, 'post', 2, 'week'));
 
-        /** @var string $display */
         $display = $this->intervals->displayDetails($clinical);
 
         // With disable_translation, xl() returns input unchanged

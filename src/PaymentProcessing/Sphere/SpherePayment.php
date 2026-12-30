@@ -37,9 +37,6 @@ class SpherePayment
      */
     private $mainUrlRetail;
 
-    /**
-     * Constructor
-     */
     public function __construct(private readonly string $front, private readonly int $patientIdCc)
     {
         // Set if in testing mode (or false for production mode)
@@ -48,7 +45,7 @@ class SpherePayment
         // Collect the correct trxcustid and trxcustid_licensekey and url
         $cryptoGen = ServiceContainer::getCrypto();
         try {
-            if ($this->front == 'patient') {
+            if ($this->front === 'patient') {
                 $frontSpecific = 'patient';
                 $trxcustid = $cryptoGen->decryptFromDatabase(OEGlobalsBag::getInstance()->getString('sphere_patientfront_trxcustid'));
                 $trxcustidLicensekey = $cryptoGen->decryptFromDatabase(OEGlobalsBag::getInstance()->getString('sphere_patientfront_trxcustid_licensekey'));
@@ -57,7 +54,7 @@ class SpherePayment
                 } else {
                     $url = Sphere::PATIENTFRONT_PRODUCTION_URL;
                 }
-            } else { //$this->front == 'clinic'
+            } else { // $this->front == 'clinic'
                 $frontSpecific = 'clinic-phone';
                 $frontSpecificRetail = 'clinic-retail';
                 $trxcustid = $cryptoGen->decryptFromDatabase(OEGlobalsBag::getInstance()->getString('sphere_clinicfront_trxcustid'));
@@ -80,14 +77,14 @@ class SpherePayment
         $session = SessionWrapperFactory::getInstance()->getActiveSession();
         // Calculate the $mainUrl
         $this->mainUrl = $url . '?aggregators=' . urlencode(Sphere::AGGREGATOR_ID) . '&trxcustid=' . urlencode($trxcustid) . '&trxcustid_licensekey=' . urlencode($trxcustidLicensekey) . '&trxcustomfield[1]=' . urlencode($frontSpecific) . '&trxcustomfield[2]=' . urlencode($this->patientIdCc) . '&trxcustomfield[3]=' . urlencode(CsrfUtils::collectCsrfToken($session, 'sphere'));
-        if ($this->front == 'clinic') {
+        if ($this->front === 'clinic') {
             $this->mainUrlRetail = $url . '?aggregators=' . urlencode(Sphere::AGGREGATOR_ID) . '&trxcustid=' . urlencode($trxcustidRetail) . '&trxcustid_licensekey=' . urlencode($trxcustidRetailLicensekey) . '&trxcustomfield[1]=' . urlencode($frontSpecificRetail) . '&trxcustomfield[2]=' . urlencode($this->patientIdCc) . '&trxcustomfield[3]=' . urlencode(CsrfUtils::collectCsrfToken($session, 'sphere'));
         }
 
-        if ($this->front == 'patient') {
+        if ($this->front === 'patient') {
             // Add specific parameters for patient front to the $mainUrl
             $this->mainUrl .= '&hide_ticket=y&cvc_help=y&avs=y&postal=y&fulladdress=y&show_email=y';
-        } else { //$this->front == 'clinic'
+        } else { // $this->front == 'clinic'
             // Add specific parameters for clinic front (both phone and retail) to the $mainUrl
             $operatorEntry = (new UserService())->getCurrentlyLoggedInUser();
             $operatorName = $operatorEntry['fname'] . " " . $operatorEntry['lname'];
@@ -99,22 +96,19 @@ class SpherePayment
 
     /**
      * Return sphere code in javascript block.
-     *
-     * @return string
      */
     public function renderSphereJs(): string
     {
-        if ($this->front == 'patient') {
+        if ($this->front === 'patient') {
             return '<script>' . $this->renderSphereJsPatientFront() . $this->renderSphereJsCore() . '</script>';
-        } else { // $this->front == 'clinic'
-            return '<script>' . $this->renderSphereJsClinicFront() . $this->renderSphereJsCore() . '</script>';
         }
+
+        // $this->front == 'clinic'
+        return '<script>' . $this->renderSphereJsClinicFront() . $this->renderSphereJsCore() . '</script>';
     }
 
     /**
      * Return patient front specific sphere code in javascript block.
-     *
-     * @return string
      */
     private function renderSphereJsPatientFront(): string
     {
@@ -123,7 +117,8 @@ class SpherePayment
                 let oForm = document.forms['payment-form'];
                 oForm.elements['mode'].value = 'Sphere';
 
-                let inv_values = JSON.stringify(getFormObj('invoiceForm'));
+                // The invoice selection as it was when the card was charged, not as it is now.
+                let inv_values = window.sphereInvoiceValues || JSON.stringify(getFormObj('invoiceForm'));
                 document.getElementById('invValues').value = inv_values;
 
                 // Submit payment to server (payment data is in server session, keyed by ticket)
@@ -152,8 +147,6 @@ class SpherePayment
 
     /**
      * Return clinic front specific sphere code in javascript block.
-     *
-     * @return string
      */
     private function renderSphereJsClinicFront(): string
     {
@@ -169,8 +162,6 @@ class SpherePayment
     /**
      * Return core sphere code in javascript block.
      *   Will employ the front and production status in the rendering.
-     *
-     * @return string
      */
     private function renderSphereJsCore(): string
     {
@@ -185,15 +176,33 @@ class SpherePayment
                 return result;
             }
             function paySphere(front) {
-                let total = document.querySelector(\"[name='form_paytotal']\").value;
-                let prepay = document.getElementById('form_prepayment').value;
+                // The amount charged is the amount posted: the prepayment when Pre Pay is selected,
+                // otherwise the invoice total. The other field is ignored, even when it still holds
+                // something from before the payment type changed.
+                const prepaying = document.getElementById('radio_type_of_payment4')?.checked === true;
+                const total = prepaying
+                    ? document.getElementById('form_prepayment').value.trim()
+                    : document.querySelector(\"[name='form_paytotal']\").value.trim();
+                // Only a plain amount (at most two decimals).
+                if (total !== '' && !/^\\d+(\\.\\d{1,2})?$/.test(total)) {
+                    alert(" . xlj('Enter each amount as a number such as 50.00') . ");
+                    return false;
+                }
                 if (Number(total) < 1) {
-                    if (Number(prepay) < 1) {
-                        let error = " . xlj('Please enter a payment amount') . "
-                        alert(error);
-                        return false;
-                    }
-                    total = prepay;
+                    alert(" . xlj('Please enter a payment amount') . ");
+                    return false;
+                }
+                // Every invoice line too: a negative or malformed line would make the total
+                // charged differ from the lines staff post. Cents only (\".50\") is a line amount
+                // posting accepts.
+                const lines = prepaying ? [] : [...document.querySelectorAll('input[name^=\"form_upay[\"]')];
+                if (lines.some((line) => line.value.trim() !== '' && !/^(\\d+(\\.\\d{1,2})?|\\.\\d{1,2})$/.test(line.value.trim()))) {
+                    alert(" . xlj('Enter each amount as a number such as 50.00') . ");
+                    return false;
+                }
+                // Keep the selection being charged, so the payment is recorded with exactly it.
+                if (front === 'patient' && typeof getFormObj === 'function') {
+                    window.sphereInvoiceValues = JSON.stringify(getFormObj('invoiceForm'));
                 }
                 document.getElementById('form_method').value = 'credit_card';
                 // In case the javascript random generator breaks (ideally use the javascript value in case
@@ -223,16 +232,15 @@ class SpherePayment
 
     /**
      * Return sphere code in html block (basically is just a button).
-     *
-     * @return string
      */
     public static function renderSphereHtml(string $front): string
     {
-        if ($front == 'patient') {
+        if ($front === 'patient') {
             return '<button type="button" class="btn btn-success btn-transmit mx-1" onclick="paySphere(\'patient\')">' . xlt("Credit Card Pay") . '</button>';
-        } else { //$front == 'clinic'
-            return '<button type="button" class="btn btn-success btn-transmit mx-1" onclick="paySphere(\'clinic-retail\')">' . xlt("Credit Card Pay in Person") . '</button>' .
-                   '<button type="button" class="btn btn-success btn-transmit mx-1" onclick="paySphere(\'clinic-phone\')">' . xlt("Credit Card Pay over Phone") . '</button>';
         }
+
+        // $front == 'clinic'
+        return '<button type="button" class="btn btn-success btn-transmit mx-1" onclick="paySphere(\'clinic-retail\')">' . xlt("Credit Card Pay in Person") . '</button>' .
+               '<button type="button" class="btn btn-success btn-transmit mx-1" onclick="paySphere(\'clinic-phone\')">' . xlt("Credit Card Pay over Phone") . '</button>';
     }
 }

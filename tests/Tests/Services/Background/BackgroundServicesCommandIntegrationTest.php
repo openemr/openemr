@@ -15,7 +15,6 @@ declare(strict_types=1);
 
 namespace OpenEMR\Tests\Services\Background;
 
-use OpenEMR\Common\Command\BackgroundServicesCommand;
 use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Services\Background\BackgroundServiceDefinition;
 use PHPUnit\Framework\Attributes\Group;
@@ -25,7 +24,7 @@ use PHPUnit\Framework\TestCase;
  * @phpstan-import-type BackgroundServicesQueryRow from BackgroundServiceDefinition
  */
 #[Group('background-services')]
-class BackgroundServicesCommandIntegrationTest extends TestCase
+final class BackgroundServicesCommandIntegrationTest extends TestCase
 {
     private const TEST_SERVICE = '_e2e_cmd_';
 
@@ -58,7 +57,15 @@ class BackgroundServicesCommandIntegrationTest extends TestCase
         QueryUtils::sqlStatementThrowException(
             <<<'SQL'
             INSERT INTO `background_services`
-                (`name`, `title`, `active`, `running`, `execute_interval`, `function`, `sort_order`)
+            (
+                `name`,
+                `title`,
+                `active`,
+                `running`,
+                `execute_interval`,
+                `function`,
+                `sort_order`
+            )
             VALUES (?, ?, ?, 0, ?, ?, 100)
             SQL,
             [self::TEST_SERVICE . $suffix, 'Test: ' . $suffix, $active ? 1 : 0, $interval, 'phpinfo'],
@@ -125,35 +132,5 @@ class BackgroundServicesCommandIntegrationTest extends TestCase
         $this->assertContains(self::TEST_SERVICE . 'active', $names);
         $this->assertNotContains(self::TEST_SERVICE . 'inactive', $names);
         $this->assertNotContains(self::TEST_SERVICE . 'manual', $names);
-    }
-}
-
-/**
- * Exposes the protected command methods for integration testing.
- *
- * @phpstan-import-type BackgroundServicesQueryRow from BackgroundServiceDefinition
- */
-class CommandMethodExposer extends BackgroundServicesCommand
-{
-    public function __construct()
-    {
-        parent::__construct();
-    }
-
-    public function callClearLease(string $name): bool
-    {
-        return $this->clearLease($name);
-    }
-
-    /** @return list<BackgroundServicesQueryRow> */
-    public function callFetchServices(): array
-    {
-        return $this->fetchServices();
-    }
-
-    /** @return list<BackgroundServicesQueryRow> */
-    public function callFetchActiveServices(): array
-    {
-        return $this->fetchActiveServices();
     }
 }

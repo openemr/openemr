@@ -19,7 +19,7 @@ namespace OpenEMR\Tests\Isolated\Common\Auth\OpenIDConnect\Entities;
 use OpenEMR\Common\Auth\OpenIDConnect\Entities\ScopePermissionObject;
 use PHPUnit\Framework\TestCase;
 
-class ScopePermissionObjectTest extends TestCase
+final class ScopePermissionObjectTest extends TestCase
 {
     public function testConstructorWithNoIdentifier(): void
     {

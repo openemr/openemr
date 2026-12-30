@@ -73,13 +73,13 @@ class FHIROperationDefinitionReferencedFrom extends FHIRBackboneElement implemen
      * The name of the parameter or dot-separated path of parameter names pointing to the resource parameter that is expected to contain a reference to this resource.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $source = null;
+    public $source;
 
     /**
      * The id of the element in the referencing resource that is expected to resolve to this resource.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $sourceId = null;
+    public $sourceId;
 
     /**
      * @var string

@@ -80,13 +80,13 @@ class FHIRTiming extends FHIRBackboneElement implements \JsonSerializable
      * A set of rules that describe when the event is scheduled.
      * @var \OpenEMR\FHIR\R4\FHIRResource\FHIRTiming\FHIRTimingRepeat
      */
-    public $repeat = null;
+    public $repeat;
 
     /**
      * A code for the timing schedule (or just text in code.text). Some codes such as BID are ubiquitous, but many institutions define their own additional codes. If a code is provided, the code is understood to be a complete statement of whatever is specified in the structured timing data, and either the code or the data may be used to interpret the Timing, with the exception that .repeat.bounds still applies over the code (and is not contained in the code).
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $code = null;
+    public $code;
 
     /**
      * @var string
@@ -227,10 +227,8 @@ class FHIRTiming extends FHIRBackboneElement implements \JsonSerializable
     {
         $sxe ??= new \SimpleXMLElement('<Timing xmlns="http://hl7.org/fhir"></Timing>');
         parent::xmlSerialize(true, $sxe);
-        if (0 < count($this->event)) {
-            foreach ($this->event as $event) {
-                $event->xmlSerialize(true, $sxe->addChild('event'));
-            }
+        foreach ($this->event as $event) {
+            $event->xmlSerialize(true, $sxe->addChild('event'));
         }
         if (isset($this->repeat)) {
             $this->repeat->xmlSerialize(true, $sxe->addChild('repeat'));

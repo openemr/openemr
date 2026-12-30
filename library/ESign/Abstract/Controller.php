@@ -15,23 +15,26 @@
 
 namespace ESign;
 
+use OpenEMR\Common\ESign\ESignAction;
 use OpenEMR\Core\OEGlobalsBag;
 
 require_once OEGlobalsBag::getInstance()->getSrcDir() . '/ESign/Viewer.php';
 require_once OEGlobalsBag::getInstance()->getSrcDir() . '/ESign/ViewableIF.php';
+require_once OEGlobalsBag::getInstance()->getSrcDir() . '/ESign/Abstract/Request.php';
+require_once OEGlobalsBag::getInstance()->getSrcDir() . '/ESign/Abstract/Response.php';
 
-abstract class Abstract_Controller implements ViewableIF
+abstract class AbstractController implements ViewableIF
 {
     const STATUS_SUCCESS = 'success';
     const STATUS_FAILURE = 'failure';
 
-    protected $_method = null;
-    protected $_params = null;
-    protected $_viewDir = null;
-    protected $_viewScript = null;
-    protected $_viewer = null;
-    protected $_request = null;
-    protected $_view = null;
+    protected $_method;
+    protected $_params;
+    protected $_viewDir;
+    protected $_viewScript;
+    protected $_viewer;
+    protected $_request;
+    protected $_view;
 
     public function __construct(Request $request)
     {
@@ -77,11 +80,13 @@ abstract class Abstract_Controller implements ViewableIF
 
     public function run()
     {
-        if (method_exists($this, $this->_method)) {
-            $this->{$this->_method}();
-        } else {
-            throw new \Exception("The method " . $this->_method . " does not exist and cannot be executed");
+        $action = is_string($this->_method) ? ESignAction::tryFrom($this->_method) : null;
+        // Only encounter controllers answer IsEncounterLocked.
+        if ($action === null || !method_exists($this, $action->value)) {
+            throw new \InvalidArgumentException('Unknown e-sign action requested');
         }
+
+        $this->{$action->value}();
     }
 
     public function getHtml()
@@ -95,37 +100,5 @@ abstract class Abstract_Controller implements ViewableIF
     }
 }
 
-class Request
-{
-    protected $_params = [];
-
-    public function __construct()
-    {
-        $this->parseParams();
-    }
-
-    public function getParam($key, $default = '')
-    {
-        return $this->_params[$key] ?? $default;
-    }
-
-    protected function parseParams()
-    {
-        foreach ($_REQUEST as $key => $value) {
-            $this->_params[$key] = $value;
-        }
-    }
-}
-
-class Response
-{
-    public $formId;
-    public $formDir;
-    public $encounterId;
-    public $locked;
-    public $editButtonHtml;
-
-    public function __construct(public $status, public $message)
-    {
-    }
-}
+// Keep the old name working for a release; see OpenEMR\BC\LegacyClassNames.
+class_alias(AbstractController::class, 'ESign\\Abstract_Controller');

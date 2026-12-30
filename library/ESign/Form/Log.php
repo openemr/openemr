@@ -20,12 +20,12 @@ use OpenEMR\Core\OEGlobalsBag;
 require_once OEGlobalsBag::getInstance()->getSrcDir() . '/ESign/LogIF.php';
 require_once OEGlobalsBag::getInstance()->getSrcDir() . '/ESign/Viewer.php';
 
-class Form_Log implements LogIF
+class FormLog implements LogIF
 {
-    protected $_viewer = null;
+    protected $_viewer;
 
     /**
-     * Create a new instance of Form_Log.
+     * Create a new instance of FormLog.
      *
      * We pass custom variables needed to render log through
      * the constructor because they aren't necessarily available
@@ -58,7 +58,7 @@ class Form_Log implements LogIF
         return $this->_viewer->getHtml($this);
     }
 
-    public function getViewScript()
+    public function getViewScript(): string
     {
         return OEGlobalsBag::getInstance()->getSrcDir() . '/ESign/views/default/esign_signature_log.php';
     }
@@ -78,3 +78,6 @@ class Form_Log implements LogIF
         return $viewable;
     }
 }
+
+// Keep the old name working for a release; see OpenEMR\BC\LegacyClassNames.
+class_alias(FormLog::class, 'ESign\\Form_Log');

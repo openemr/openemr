@@ -5,7 +5,7 @@
  * @link      https://www.open-emr.org
  * @author    Ken Chapple <ken@mi-squared.com>
  * @copyright Copyright (c) 2021 Ken Chapple <ken@mi-squared.com>
- * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU GeneralPublic License 3
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
 namespace OpenEMR\Services\Qrda;
@@ -90,8 +90,6 @@ class AggregateCount
 
     public function create_population_from_population_set($pop_code, PopulationSet $population_set, $cache_entry)
     {
-        // population = populations.find { |pop| pop.id == population_set.populations[pop_code]&.hqmf_id } if pop_code != 'STRAT'
-        // return population unless population.nil? && !cache_entry.pop_set_hash[:stratification_id]
         $population = null;
         foreach ($this->populations as $pop) {
             if (

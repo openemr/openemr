@@ -1,34 +1,18 @@
 <?php
 
-// +-----------------------------------------------------------------------------+
-// Copyright (C) 2011 Z&H Consultancy Services Private Limited <sam@zhservices.com>
-//
-//
-// This program is free software; you can redistribute it and/or
-// modify it under the terms of the GNU General Public License
-// as published by the Free Software Foundation; either version 2
-// of the License, or (at your option) any later version.
-//
-//
-// This program is distributed in the hope that it will be useful,
-// but WITHOUT ANY WARRANTY; without even the implied warranty of
-// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-// GNU General Public License for more details.
-//
-//
-// A copy of the GNU General Public License is included along with this program:
-// openemr/interface/login/GnuGPL.html
-// For more information write to the Free Software
-// Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
-//
-// Author:   Eldho Chacko <eldho@zhservices.com>
-//           Jacob T Paul <jacob@zhservices.com>
-//           Jerry Padgett <sjpadgett@gmail.com>
-// +------------------------------------------------------------------------------+
-
+/**
+ * @package   OpenEMR
+ * @link      https://www.open-emr.org
+ * @author    Eldho Chacko <eldho@zhservices.com>
+ * @author    Jacob T Paul <jacob@zhservices.com>
+ * @author    Jerry Padgett <sjpadgett@gmail.com>
+ * @copyright Copyright (c) 2011 Z&H Consultancy Services Private Limited <sam@zhservices.com>
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+ */
 
 require_once("../../interface/globals.php");
 
+use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\OEGlobalsBag;
@@ -42,6 +26,19 @@ $list_id = $_REQUEST['list_id'] ?? '';
 $item = $_REQUEST['item'] ?? '';
 $multi = $_REQUEST['multi'] ?? '';
 $content = $_REQUEST['content'] ?? '';
+
+// Shared-administration actions (assign templates to other users, delete
+// a shared category, or preview a shared category's affected users) require
+// nn_configure. Per-user template association actions (add_template,
+// add_item, delete_item, update_item) already scope their writes by
+// authUserID and stay open for personalize.php's per-user workflow, per
+// the advisory recommendation.
+if (
+    in_array($Source, ['save_provider', 'delete_category', 'delete_full_category'], true)
+    && !AclMain::aclCheckCore('nationnotes', 'nn_configure')
+) {
+    AccessDeniedHelper::denyWithTemplate("ACL check failed for nationnotes/nn_configure: Nation Notes shared template administration", xl("Nation Notes"));
+}
 
 if ($Source == "add_template") {
     $arr = explode("|", (string) $multi);
@@ -136,11 +133,11 @@ if ($Source == "add_template") {
     $Source = "add_template";
 } elseif ($Source == 'delete_full_category') {
     sqlStatement("UPDATE customlists SET cl_deleted=? WHERE cl_list_slno=?", [1, $templateid]);
-    sqlStatement("DELETE template_users WHERE tu_template_id=?", [$templateid]);
+    sqlStatement("DELETE FROM template_users WHERE tu_template_id=?", [$templateid]);
     $res = sqlStatement("SELECT * FROM customlists AS cl WHERE cl_list_id=?", [$templateid]);
     while ($row = sqlFetchArray($res)) {
         sqlStatement("UPDATE customlists SET cl_deleted=1 WHERE cl_list_slno=?", [$row['cl_list_slno']]);
-        sqlStatement("DELETE template_users WHERE tu_template_id=?", [$row['cl_list_slno']]);
+        sqlStatement("DELETE FROM template_users WHERE tu_template_id=?", [$row['cl_list_slno']]);
     }
 
     $Source = "add_template";

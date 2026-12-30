@@ -43,6 +43,25 @@ final readonly class SoftwareVersion implements \Stringable
         return $this->full;
     }
 
+    /**
+     * The version row an upgrade to this release records. It keeps the
+     * database's access-control version, which acl_upgrade.php records.
+     *
+     * @return array{v_major: int, v_minor: int, v_patch: int, v_realpatch: int, v_tag: string, v_database: int, v_acl: int}
+     */
+    public function upgradedRow(int $installedAcl): array
+    {
+        return [
+            'v_major' => $this->major,
+            'v_minor' => $this->minor,
+            'v_patch' => $this->patch,
+            'v_realpatch' => $this->realpatch,
+            'v_tag' => $this->tag,
+            'v_database' => $this->database,
+            'v_acl' => $installedAcl,
+        ];
+    }
+
     public static function fromGlobals(OEGlobalsBag $globals): self
     {
         return new self(

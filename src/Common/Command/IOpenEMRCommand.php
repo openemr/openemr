@@ -16,6 +16,8 @@
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
+declare(strict_types=1);
+
 namespace OpenEMR\Common\Command;
 
 use OpenEMR\Common\Command\Runner\CommandContext;
@@ -24,18 +26,19 @@ interface IOpenEMRCommand
 {
     /**
      * Prints the instructions on how to use this command
+     *
      * @param CommandContext $context All the context about the command environment.
      */
     public function printUsage(CommandContext $context);
 
     /**
      * Returns a description of the command
-     * @return string
      */
     public function getDescription(CommandContext $context): string;
 
     /**
      * Execute the command and spit any output to STDOUT and errors to STDERR
+     *
      * @param CommandContext $context All the context information needed for the CLI Command to execute
      */
     public function execute(CommandContext $context);

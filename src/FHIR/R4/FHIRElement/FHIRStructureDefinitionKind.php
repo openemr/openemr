@@ -73,7 +73,7 @@ class FHIRStructureDefinitionKind extends FHIRElement implements \JsonSerializab
     /**
      * @var string
      */
-    public $value = null;
+    public $value;
 
     /**
      * @var string

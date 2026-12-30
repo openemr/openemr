@@ -960,9 +960,8 @@ class PHPFHIRAutoloader
      * Please see associated documentation for more information on what this method looks for.
      *
      * @param string $class
-     * @return bool|null
      */
-    public static function loadClass($class)
+    public static function loadClass($class): ?bool
     {
         if (isset(self::$_classMap[$class])) {
             return (bool)require sprintf('%s/%s', self::ROOT_DIR, self::$_classMap[$class]);

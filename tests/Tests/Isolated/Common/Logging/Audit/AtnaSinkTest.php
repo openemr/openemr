@@ -23,7 +23,7 @@ use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Clock\ClockInterface;
 
-class AtnaSinkTest extends TestCase
+final class AtnaSinkTest extends TestCase
 {
     private ClockInterface&MockObject $clock;
 

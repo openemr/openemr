@@ -1,43 +1,30 @@
 <?php
 
 /**
-* library/patient_tracker.inc.php Functions used in the Patient Flow Board.
-*
-* Functions for use in the Patient Flow Board and Patient Flow Board Reports.
-*
-*
-* Copyright (C) 2015 Terry Hill <terry@lillysystems.com>
-*
-* LICENSE: This program is free software; you can redistribute it and/or
-* modify it under the terms of the GNU General Public License
-* as published by the Free Software Foundation; either version 3
-* of the License, or (at your option) any later version.
-* This program is distributed in the hope that it will be useful,
-* but WITHOUT ANY WARRANTY; without even the implied warranty of
-* MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
-* GNU General Public License for more details.
-* You should have received a copy of the GNU General Public License
-* along with this program. If not, see <http://opensource.org/licenses/gpl-license.php>;.
-*
-* @package OpenEMR
-* @author Terry Hill <terry@lillysystems.com>
-* @link https://www.open-emr.org
-*
-* Please help the overall project by sending changes you make to the author and to the OpenEMR community.
-*
-*/
+ * library/patient_tracker.inc.php Functions used in the Patient Flow Board.
+ *
+ * Functions for use in the Patient Flow Board and Patient Flow Board Reports.
+ *
+ * @package OpenEMR
+ * @author Terry Hill <terry@lillysystems.com>
+ * @link https://www.open-emr.org
+ * @copyright Copyright (c) 2015 Terry Hill <terry@lillysystems.com>
+ * @license https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+ *
+ * Please help the overall project by sending changes you make to the author and to the OpenEMR community.
+ */
 
 require_once(__DIR__ . '/appointments.inc.php');
 
 use OpenEMR\Services\AppointmentService;
 use OpenEMR\Services\PatientTrackerService;
 
-function get_Tracker_Time_Interval($tracker_from_time, $tracker_to_time, $allow_sec = false)
+function get_Tracker_Time_Interval($tracker_from_time, $tracker_to_time, $allow_sec = false): string
 {
     return PatientTrackerService::get_Tracker_Time_Interval($tracker_from_time, $tracker_to_time, $allow_sec);
 }
 
-function fetch_Patient_Tracker_Events($from_date, $to_date, $provider_id = null, $facility_id = null, $form_apptstatus = null, $form_apptcat = null, $form_patient_name = null, $form_patient_id = null)
+function fetch_Patient_Tracker_Events($from_date, $to_date, $provider_id = null, $facility_id = null, $form_apptstatus = null, $form_apptcat = null, $form_patient_name = null, $form_patient_id = null): array
 {
     // TODO: refactor this method to use the PatientTrackerService  There is a whole hierarchy of inner function calls
     // inside the fetchAppointments method scattered across several different files which will require creating lots more classes
@@ -47,9 +34,7 @@ function fetch_Patient_Tracker_Events($from_date, $to_date, $provider_id = null,
         //set null to $provider id if it's 'all'
         $provider_id = null;
     }
-
-    $events = fetchAppointments($from_date, $to_date, $form_patient_id, $provider_id, $facility_id, $form_apptstatus, null, null, $form_apptcat, true, 0, null, $form_patient_name);
-    return $events;
+    return fetchAppointments($from_date, $to_date, $form_patient_id, $provider_id, $facility_id, $form_apptstatus, null, null, $form_apptcat, true, 0, null, $form_patient_name);
 }
 
 #check to see if a status code exist as a check in

@@ -20,7 +20,7 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\HttpFoundation\Response;
 
-class RequestTerminatorIsolatedTest extends TestCase
+final class RequestTerminatorIsolatedTest extends TestCase
 {
     /**
      * Terminators must never return, so the test double throws instead of

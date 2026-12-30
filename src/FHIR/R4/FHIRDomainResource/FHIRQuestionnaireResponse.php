@@ -74,7 +74,7 @@ class FHIRQuestionnaireResponse extends FHIRDomainResource implements \JsonSeria
      * A business identifier assigned to a particular completed (or partially completed) questionnaire.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRIdentifier
      */
-    public $identifier = null;
+    public $identifier;
 
     /**
      * The order, proposal or plan that is fulfilled in whole or in part by this QuestionnaireResponse.  For example, a ServiceRequest seeking an intake assessment or a decision support recommendation to assess for post-partum depression.
@@ -92,43 +92,43 @@ class FHIRQuestionnaireResponse extends FHIRDomainResource implements \JsonSeria
      * The Questionnaire that defines and organizes the questions for which answers are being provided.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCanonical
      */
-    public $questionnaire = null;
+    public $questionnaire;
 
     /**
      * The position of the questionnaire response within its overall lifecycle.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRQuestionnaireResponseStatus
      */
-    public $status = null;
+    public $status;
 
     /**
      * The subject of the questionnaire response.  This could be a patient, organization, practitioner, device, etc.  This is who/what the answers apply to, but is not necessarily the source of information.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $subject = null;
+    public $subject;
 
     /**
      * The Encounter during which this questionnaire response was created or to which the creation of this record is tightly associated.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $encounter = null;
+    public $encounter;
 
     /**
      * The date and/or time that this set of answers were last changed.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRDateTime
      */
-    public $authored = null;
+    public $authored;
 
     /**
      * Person who received the answers to the questions in the QuestionnaireResponse and recorded them in the system.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $author = null;
+    public $author;
 
     /**
      * The person who answered the questions about the subject.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $source = null;
+    public $source;
 
     /**
      * A group or question item from the original questionnaire for which answers are provided.
@@ -504,15 +504,11 @@ class FHIRQuestionnaireResponse extends FHIRDomainResource implements \JsonSeria
         if (isset($this->identifier)) {
             $this->identifier->xmlSerialize(true, $sxe->addChild('identifier'));
         }
-        if (0 < count($this->basedOn)) {
-            foreach ($this->basedOn as $basedOn) {
-                $basedOn->xmlSerialize(true, $sxe->addChild('basedOn'));
-            }
+        foreach ($this->basedOn as $basedOn) {
+            $basedOn->xmlSerialize(true, $sxe->addChild('basedOn'));
         }
-        if (0 < count($this->partOf)) {
-            foreach ($this->partOf as $partOf) {
-                $partOf->xmlSerialize(true, $sxe->addChild('partOf'));
-            }
+        foreach ($this->partOf as $partOf) {
+            $partOf->xmlSerialize(true, $sxe->addChild('partOf'));
         }
         if (isset($this->questionnaire)) {
             $this->questionnaire->xmlSerialize(true, $sxe->addChild('questionnaire'));
@@ -535,10 +531,8 @@ class FHIRQuestionnaireResponse extends FHIRDomainResource implements \JsonSeria
         if (isset($this->source)) {
             $this->source->xmlSerialize(true, $sxe->addChild('source'));
         }
-        if (0 < count($this->item)) {
-            foreach ($this->item as $item) {
-                $item->xmlSerialize(true, $sxe->addChild('item'));
-            }
+        foreach ($this->item as $item) {
+            $item->xmlSerialize(true, $sxe->addChild('item'));
         }
         if ($returnSXE) {
             return $sxe;

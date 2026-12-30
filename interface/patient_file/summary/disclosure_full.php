@@ -21,6 +21,9 @@ use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Database\QueryUtils;
+use OpenEMR\Common\Http\CurrentRequest;
+use OpenEMR\Common\Http\InputInt;
+use OpenEMR\Common\Http\QueryString;
 use OpenEMR\Common\Logging\EventAuditLogger;
 use OpenEMR\Core\Header;
 
@@ -32,11 +35,11 @@ if (!AclMain::aclCheckCore('patients', 'disclosure')) {
 $authWrite = AclMain::aclCheckCore('patients', 'disclosure', '', 'write');
 $authAddonly = AclMain::aclCheckCore('patients', 'disclosure', '', 'addonly');
 
-//retrieve the user name
+// retrieve the user name
 $res = sqlQuery("select username from users where username=?", [$session->get("authUser")]);
 $uname = $res["username"];
-//if the mode variable is set to disclosure, retrieve the values from 'disclosure_form ' in record_disclosure.php to store it in database.
-if (isset($_POST["mode"]) and  $_POST["mode"] == "disclosure") {
+// if the mode variable is set to disclosure, retrieve the values from 'disclosure_form ' in record_disclosure.php to store it in database.
+if (isset($_POST["mode"]) && $_POST["mode"] == "disclosure") {
     CsrfUtils::checkCsrfInput(INPUT_POST, dieOnFail: true);
 
     $dates = trim((string) $_POST['dates']);
@@ -44,19 +47,19 @@ if (isset($_POST["mode"]) and  $_POST["mode"] == "disclosure") {
     $recipient_name = trim((string) $_POST['recipient_name']);
     $disclosure_desc = trim((string) $_POST['desc_disc']);
     $disclosure_id = trim($_POST['disclosure_id'] ?? '');
-    if (isset($_POST["updatemode"]) and $_POST["updatemode"] == "disclosure_update") {
+    if (isset($_POST["updatemode"]) && $_POST["updatemode"] == "disclosure_update") {
         if (!$authWrite) {
             echo xlt('Not Authorized');
             exit;
         }
-        //update the recorded disclosure in the extended_log table.
+        // update the recorded disclosure in the extended_log table.
         EventAuditLogger::getInstance()->updateRecordedDisclosure($dates, $event, $recipient_name, $disclosure_desc, $disclosure_id);
     } else {
         if (!$authWrite && !$authAddonly) {
             echo xlt('Not Authorized');
             exit;
         }
-        //insert the disclosure records in the extended_log table.
+        // insert the disclosure records in the extended_log table.
         EventAuditLogger::getInstance()->recordDisclosure($dates, $event, $pid, $recipient_name, $disclosure_desc, $uname);
     }
     // added ajax submit to record_disclosure thus an exit() 12/19/17
@@ -72,7 +75,7 @@ if (isset($_GET['deletelid'])) {
     }
 
     $deletelid = $_GET['deletelid'];
-    //function to delete the recorded disclosures
+    // function to delete the recorded disclosures
     EventAuditLogger::getInstance()->deleteDisclosure($deletelid);
 }
 
@@ -107,9 +110,7 @@ $active = $_GET['active'] ?? '';
         <div class="col-12 jumbotron mt-3 p-4">
             <?php
             $N = 15;
-            $offsetGet = filter_input(INPUT_GET, 'offset', FILTER_VALIDATE_INT);
-            $offsetPost = filter_input(INPUT_POST, 'offset', FILTER_VALIDATE_INT);
-            $offset = is_int($offsetGet) ? $offsetGet : (is_int($offsetPost) ? $offsetPost : 0);
+            $offset = InputInt::of(CurrentRequest::get()->query, 'offset') ?? InputInt::of(CurrentRequest::get()->request, 'offset') ?? 0;
             if ($offset < 0) {
                 $offset = 0;
             }
@@ -176,18 +177,14 @@ $active = $_GET['active'] ?? '';
                             <td>
                             <?php
                             if ($offset > ($N - 1) && $n != 0) {
-                                echo "   <a class='link' href='disclosure_full.php?active=" . attr_url($active) .
-                                    "&offset=" . attr_url((string) ($offset - $N)) . "' onclick='top.restoreSession()'>[" .
-                                    xlt('Previous') . "]</a>\n";
+                                echo "   <a class='link' href='disclosure_full.php?" . QueryString::buildUntyped(['active' => $active, 'offset' => (string) ($offset - $N)]) . "' onclick='top.restoreSession()'>[" . xlt('Previous') . "]</a>\n";
                             }
                             ?>
 
                             <?php
 
                             if ($n >= $N && $noOfRecordsLeft != $N) {
-                                echo "&nbsp;&nbsp;   <a class='link' href='disclosure_full.php?active=" . attr_url($active) .
-                                    "&offset=" . attr_url((string) ($offset + $N))  . "&leftrecords=" . attr_url((string) $noOfRecordsLeft) . "' onclick='top.restoreSession()'>[" .
-                                    xlt('Next') . "]</a>\n";
+                                echo "&nbsp;&nbsp;   <a class='link' href='disclosure_full.php?" . QueryString::buildUntyped(['active' => $active, 'offset' => (string) ($offset + $N), 'leftrecords' => (string) $noOfRecordsLeft]) . "' onclick='top.restoreSession()'>[" . xlt('Next') . "]</a>\n";
                             }
                             ?>
                             </td>
