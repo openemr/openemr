@@ -344,6 +344,7 @@ if (
     $newid = 0;
     $postedNewFormValues = [];
     $deferredNewFormWrites = [];
+    $newEmployerData = [];
     $postedChartValues = [];
     // Submitted text of refused fields, shown again for correction. Never saved.
     $redisplayOnlyValues = [];
@@ -575,12 +576,9 @@ if (
                 // in the history_data table for a single form save.
                 $newhistorydata[$field_id] = $value;
             } elseif (str_starts_with((string) $field_id, 'em_')) {
-                $field_id = substr((string) $field_id, 3);
-                $new = [$field_id => $value];
-                if (!$formid) {
-                    $deferredNewFormWrites[] = ['employer', $field_id, $value];
-                } else {
-                    (new EmployerService())->updateEmployerData($pid, $new);
+                $employerCol = substr((string) $field_id, 3);
+                if ($employerCol !== '') {
+                    $newEmployerData[$employerCol] = $value;
                 }
             } else {
                 if (!is_string($field_id)) {
@@ -669,8 +667,6 @@ if (
                     "user_id = ?, field_value = ?",
                     [$pid, $visitid, $deferredField, $session->get('authUserID'), $deferredValue]
                 );
-            } elseif ($deferredKind === 'employer') {
-                (new EmployerService())->updateEmployerData($pid, [$deferredField => $deferredValue]);
             } elseif ($deferredKind === 'encounter') {
                 QueryUtils::sqlStatementThrowException(LayoutColumnUpdate::encounterStatement($deferredField), [$deferredValue, $pid, $visitid]);
             }
@@ -694,59 +690,20 @@ if (
     if (!empty($newhistorydata) && ($formid || !$layoutRuleRejected)) {
         updateHistoryData($pid, $newhistorydata);
     }
-    // until more testing can be done to understand impact of sequential field saving (which demographics_save and new_comprehensive_save don't do),
-    // we will handle the employer_data saving this way for now.
-    if (!empty($newPatientData) && ($formid || !$layoutRuleRejected)) {
+    // Occupation and industry on the patient form are mirrored onto employer_data.
+    // Any other patient field must not blank those columns.
+    if ($formid || !$layoutRuleRejected) {
         if (!OEGlobalsBag::getInstance()->getBoolean('omit_employers')) {
-            $employerService = new EmployerService();
-            $touchedEmployer = false;
-            foreach (['occupation', 'industry'] as $employerName) {
-                if (array_key_exists($employerName, $newPatientData)) {
-                    $touchedEmployer = true;
-                }
+            if (array_key_exists('occupation', $newPatientData)) {
+                $newEmployerData['occupation'] = $newPatientData['occupation'];
             }
-            if ($touchedEmployer) {
-                $previousEmployer = $employerService->getMostRecentEmployerData($pid);
-                if (is_array($previousEmployer)) {
-                    $employerRow = $previousEmployer;
-                    unset($employerRow['id'], $employerRow['date'], $employerRow['uuid']);
-                } else {
-                    // A rejected occupation is absent here. The first history
-                    // row still keeps the chart value.
-                    $employerRow = [];
-                    $chartEmployer = QueryUtils::querySingleRow(
-                        <<<'SQL'
-                        SELECT
-                            occupation,
-                            industry
-                        FROM patient_data
-                        WHERE pid = ?
-                        SQL,
-                        [$pid]
-                    );
-                    if (is_array($chartEmployer)) {
-                        foreach (['occupation', 'industry'] as $chartName) {
-                            $chartValue = $chartEmployer[$chartName] ?? null;
-                            if (is_string($chartValue)) {
-                                $employerRow[$chartName] = $chartValue;
-                            }
-                        }
-                    }
-                }
-                foreach (['occupation', 'industry'] as $employerName) {
-                    if (array_key_exists($employerName, $newPatientData)) {
-                        $employerRow[$employerName] = $newPatientData[$employerName];
-                    }
-                }
-                $employerService->updateEmployerData($pid, $employerRow);
+            if (array_key_exists('industry', $newPatientData)) {
+                $newEmployerData['industry'] = $newPatientData['industry'];
             }
         }
-        if (array_key_exists('industry', $newPatientData)) {
-            $newEmployerData['industry'] = $newPatientData['industry'];
+        if ($newEmployerData !== []) {
+            (new EmployerService())->updateEmployerData($pid, $newEmployerData);
         }
-    }
-    if ($newEmployerData !== []) {
-        (new EmployerService())->updateEmployerData($pid, $newEmployerData);
     }
 
     if (isset($fs)) {
