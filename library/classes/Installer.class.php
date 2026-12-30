@@ -1976,7 +1976,8 @@ $config = ' . $configMarker . '; /////////////
             }
         }
         if (!$this->clone_database) {
-            $files = $this->globPattern($directory . '/documents/logs_and_misc/methods/*');
+            // Escape the directory so brackets in the install path are not read as a pattern.
+            $files = $this->globPattern(self::globLiteral($directory . '/documents/logs_and_misc/methods') . '/*');
             if ($files === false) {
                 $this->error_message = "unable to list copied encryption methods in '$directory'";
                 return false;
@@ -2468,6 +2469,14 @@ SETHLP;
     protected function globPattern(string $pattern, int $flags = 0): array|false
     {
         return glob($pattern, $flags);
+    }
+
+    /**
+     * Escape the glob metacharacters in a literal path.
+     */
+    private static function globLiteral(string $path): string
+    {
+        return addcslashes($path, '\\*?[]{}');
     }
 
     /**

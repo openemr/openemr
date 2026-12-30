@@ -2482,6 +2482,27 @@ final class InstallerTest extends TestCase
         }
     }
 
+    public function testAnIndependentCopyDropsMethodKeysUnderABracketedPath(): void
+    {
+        $root = sys_get_temp_dir() . '/oe-chain-key[1]-' . bin2hex(random_bytes(4));
+        $source = $root . '/source';
+        $dest = $root . '/dest';
+        mkdir($source . '/documents/logs_and_misc/methods', 0777, true);
+        file_put_contents($source . '/documents/logs_and_misc/methods/a.key', 'method');
+        file_put_contents($source . '/documents/logs_and_misc/methods/b*.cert', 'method');
+        $installer = new Installer(['clone_database' => '', 'source_site_id' => 'source', 'site' => 'unused'], new NullLogger());
+        $GLOBALS['OE_SITES_BASE'] = $root;
+        $GLOBALS['OE_SITE_DIR'] = $dest;
+        try {
+            $this->assertTrue($installer->create_site_directory());
+            $this->assertFileDoesNotExist($dest . '/documents/logs_and_misc/methods/a.key');
+            $this->assertFileDoesNotExist($dest . '/documents/logs_and_misc/methods/b*.cert');
+            $this->assertFileExists($source . '/documents/logs_and_misc/methods/a.key');
+        } finally {
+            (new Filesystem())->remove($root);
+        }
+    }
+
     public function testAnIndependentCopyDropsInterruptedKeyFilesBeforePublish(): void
     {
         $root = sys_get_temp_dir() . '/oe-chain-key-' . bin2hex(random_bytes(4));
