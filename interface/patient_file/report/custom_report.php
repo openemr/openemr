@@ -844,10 +844,13 @@ function getContent()
                             $form_encounter = (string) $val;
                             $form_id = $res[2];
                             $ownedForm = QueryUtils::querySingleRow(
-                                "SELECT 1 AS owned FROM `forms` WHERE `form_id` = ? AND `formdir` = ? AND `encounter` = ? AND `pid` = ? AND `deleted` = 0",
+                                "SELECT `formdir` FROM `forms` WHERE `form_id` = ? AND `formdir` = ? AND `encounter` = ? AND `pid` = ? AND `deleted` = 0",
                                 [$form_id, $res[1], $form_encounter, $patientId]
                             );
-                            if (!is_array($ownedForm)) {
+                            // The column compares without case, so require the stored spelling.
+                            // Otherwise a recased name would match the row but skip the
+                            // LBF and procedure order checks below.
+                            if (!is_array($ownedForm) || ($ownedForm['formdir'] ?? null) !== $res[1]) {
                                 continue;
                             }
                             $formdir = $res[1];
