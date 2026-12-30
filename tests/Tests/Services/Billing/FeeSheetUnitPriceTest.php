@@ -21,7 +21,7 @@ use ReflectionClass;
 
 require_once __DIR__ . '/../../../../library/FeeSheet.class.php';
 
-class FeeSheetUnitPriceTest extends TestCase
+final class FeeSheetUnitPriceTest extends TestCase
 {
     // Not a real HCPCS code, so the test owns its codes and prices rows.
     private const CODE = 'ZZ902';

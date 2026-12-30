@@ -58,8 +58,9 @@ final readonly class Message
         // `001`-`007`
         $numericKeyId = substr($encodedMessage, 0, 3);
 
-        $ciphertext = base64_decode(substr($encodedMessage, 3), strict: true);
-        if ($ciphertext === false) {
+        try {
+            $ciphertext = \ParagonIE\ConstantTime\Base64::decode(substr($encodedMessage, 3), true);
+        } catch (\RangeException) {
             throw new UnexpectedValueException('Could not parse ciphertext');
         }
 
@@ -83,7 +84,8 @@ final readonly class Message
     private function encodeImplicitKey(): string
     {
         // Called only from encode()'s match on $this->format === ImplicitKey.
-        return sprintf('%s%s',
+        return sprintf(
+            '%s%s',
             $this->keyId->id,
             base64_encode($this->ciphertext->value),
         );

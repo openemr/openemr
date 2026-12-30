@@ -19,7 +19,7 @@ use PHPUnit\Framework\TestCase;
 use RuntimeException;
 use Throwable;
 
-class QueryAuditorTest extends TestCase
+final class QueryAuditorTest extends TestCase
 {
     #[DataProvider('outcomeProvider')]
     public function testStopQueryDelegatesToAuditLoggerWithOutcome(

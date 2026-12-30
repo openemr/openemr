@@ -395,9 +395,6 @@ class DashboardContextService
         return $widgets;
     }
 
-    /**
-     * Get default widgets for a context
-     */
     public function getDefaultContextWidgets(string $context): array
     {
         return self::DEFAULT_CONTEXT_WIDGETS[$context] ?? self::DEFAULT_CONTEXT_WIDGETS[self::CONTEXT_PRIMARY_CARE];
@@ -438,9 +435,6 @@ class DashboardContextService
         return $contexts;
     }
 
-    /**
-     * Create a custom context
-     */
     public function createCustomContext(
         int $userId,
         string $contextName,
@@ -462,9 +456,6 @@ class DashboardContextService
         return false;
     }
 
-    /**
-     * Delete a custom context
-     */
     public function deleteCustomContext(int $contextId, int $userId): bool
     {
         return QueryUtils::sqlStatementThrowException(

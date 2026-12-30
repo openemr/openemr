@@ -38,7 +38,7 @@ use Symfony\Component\HttpFoundation\Response;
  *   array (404) for an unknown one, not OperationOutcome.
  * - Facilities have no inactive state, so "active" is always true.
  */
-class OrganizationFhirApiTest extends TestCase
+final class OrganizationFhirApiTest extends TestCase
 {
     private const ENDPOINT = "/apis/default/fhir/Organization";
 

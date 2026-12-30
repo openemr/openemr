@@ -73,13 +73,13 @@ class FHIRTestScriptRequestHeader extends FHIRBackboneElement implements \JsonSe
      * The HTTP header field e.g. "Accept".
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $field = null;
+    public $field;
 
     /**
      * The value of the header e.g. "application/fhir+xml".
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $value = null;
+    public $value;
 
     /**
      * @var string

@@ -34,8 +34,6 @@ class ContextWidgetController
     /**
      * Render a compact navbar dropdown for the page heading title nav
      * This is a streamlined version for the title bar area
-     *
-     * @return string
      */
     public function renderNavbarDropdown(): string
     {
@@ -689,8 +687,6 @@ class ContextWidgetController
 
     /**
      * Render the context manager widget (main dashboard card widget)
-     *
-     * @return string
      */
     public function renderWidget(): string
     {

@@ -1,8 +1,6 @@
 <?php
 
 /**
- * DocumentRestControllerDownloadFileIsolatedTest
- *
  * The REST document download endpoint must not feed the stored document
  * body -- which is client-supplied bytes -- into
  * Symfony\Component\HttpFoundation\BinaryFileResponse.
@@ -41,7 +39,7 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 
 #[Group('isolated')]
 #[Group('security')]
-class DocumentRestControllerDownloadFileIsolatedTest extends TestCase
+final class DocumentRestControllerDownloadFileIsolatedTest extends TestCase
 {
     private DocumentService&MockObject $documentService;
     private PatientService&MockObject $patientService;

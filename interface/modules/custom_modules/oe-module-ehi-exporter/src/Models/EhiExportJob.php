@@ -77,19 +77,19 @@ class EhiExportJob
         $this->ehi_export_job_id = $id;
     }
 
-    public function getId()
+    public function getId(): ?int
     {
         return $this->ehi_export_job_id;
     }
 
     public function isCompleted(): bool
     {
-        return $this->status == 'completed';
+        return $this->status === 'completed';
     }
 
     public function setStatus(string $status)
     {
-        if (!in_array($status, ['processing', 'completed', 'failed'])) {
+        if (!in_array($status, ['processing', 'completed', 'failed'], true)) {
             throw new \InvalidArgumentException("Invalid status");
         }
         $this->status = $status;
@@ -100,9 +100,6 @@ class EhiExportJob
         return $this->status;
     }
 
-    /**
-     * @return array
-     */
     public function getJobTasks(): array
     {
         return $this->jobTasks;

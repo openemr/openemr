@@ -56,7 +56,6 @@ class AMCItemTracker
 
     /**
      * Our summary result is empty as we don't do summarizing here.
-     * @return array
      */
     public function getSummaryResult(): array
     {

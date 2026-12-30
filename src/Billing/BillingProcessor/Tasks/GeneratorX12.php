@@ -57,8 +57,6 @@ class GeneratorX12 extends AbstractGenerator implements GeneratorInterface, Gene
      *
      * It calls the x-12 formatting function to format the individual claim
      * and appends the claim to the batch file.
-     *
-     * @param BillingClaim $claim
      */
     protected function updateBatchFile(BillingClaim $claim)
     {
@@ -74,7 +72,8 @@ class GeneratorX12 extends AbstractGenerator implements GeneratorInterface, Gene
                 $log,
                 $this->encounter_claim,
                 false,
-                $hlCount
+                $hlCount,
+                payerId: $claim->getSelectedPayerId()
             )
         );
         $this->appendToLog($log);
@@ -88,8 +87,6 @@ class GeneratorX12 extends AbstractGenerator implements GeneratorInterface, Gene
     /**
      * This function is called before main claim loop to set up this
      * generator object.
-     *
-     * @param array $context
      */
     public function setup(array $context)
     {
@@ -99,8 +96,6 @@ class GeneratorX12 extends AbstractGenerator implements GeneratorInterface, Gene
     /**
      * In running the validate-only action, this method is called
      * by AbstractGenerator's execute() method.
-     *
-     * @param BillingClaim $claim
      */
     public function validateOnly(BillingClaim $claim)
     {
@@ -114,8 +109,6 @@ class GeneratorX12 extends AbstractGenerator implements GeneratorInterface, Gene
      *
      * It marks the claim as billed, but doesn't write the final
      * batch claim file to the edi directory.
-     *
-     * @param BillingClaim $claim
      */
     public function validateAndClear(BillingClaim $claim)
     {
@@ -143,8 +136,6 @@ class GeneratorX12 extends AbstractGenerator implements GeneratorInterface, Gene
      *
      * It marks the claim as billed and writes batch filename to
      * the billing table.
-     *
-     * @param BillingClaim $claim
      */
     public function generate(BillingClaim $claim)
     {
@@ -175,8 +166,6 @@ class GeneratorX12 extends AbstractGenerator implements GeneratorInterface, Gene
      *
      * In running the validate-only, or validate-and-clear action, this method is called
      * by AbstractGenerator's complete() method.
-     *
-     * @param array $context
      */
     public function completeToScreen(array $context)
     {
@@ -193,8 +182,6 @@ class GeneratorX12 extends AbstractGenerator implements GeneratorInterface, Gene
      *
      * When running 'normal' action, this method is called
      * by AbstractGenerator's complete() method.
-     *
-     * @param array $context
      */
     public function completeToFile(array $context)
     {

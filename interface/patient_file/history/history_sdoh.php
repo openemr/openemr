@@ -7,9 +7,13 @@
  * @package   OpenEMR
  * @link      https://www.open-emr.org
  * @author    Jerry Padgett <sjpadgett@gmail.com>
+ * @author    Michael A. Smith <michael@opencoreemr.com>
  * @copyright Copyright (c) 2025 Jerry Padgett <sjpadgett@gmail.com>
+ * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
+
+declare(strict_types=1);
 
 $srcdir = dirname(__FILE__, 4) . "/library";
 require_once("../../globals.php");
@@ -20,6 +24,7 @@ use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Http\CurrentRequest;
+use OpenEMR\Common\Http\QueryString;
 use OpenEMR\Common\Session\PatientSessionUtil;
 use OpenEMR\Core\Header;
 use OpenEMR\Services\ListService;
@@ -38,8 +43,10 @@ if (!AclMain::aclCheckCore('patients', 'med', '', ['write', 'addonly'])) {
 // Deep-linked page: align session pid with the URL patient so the wrapping
 // chart header and menu render for the same patient the queries below load.
 // Fires on bootstrap (empty session) AND on context switch (bookmark for a
-// different patient while another chart is open).
+// different patient while another chart is open). Both need a CSRF token
+// in the link.
 if ($pid > 0 && $pid !== PatientSessionUtil::getPid()) {
+    PatientSessionUtil::requireCsrfForLinkSwitch(CurrentRequest::get(), $pid);
     setpid($pid);
 }
 
@@ -87,7 +94,7 @@ function render_attrs(array $attrs): string
             $out[] = attr($k) . "='" . attr((string)$v) . "'";
         }
     }
-    return $out ? ' ' . implode(' ', $out) : '';
+    return $out !== [] ? ' ' . implode(' ', $out) : '';
 }
 
 // Render a list select (safe). $attrs is an associative array of extra attributes.
@@ -100,7 +107,8 @@ function render_list_select(string $field, string $list_id, $current, string $pl
     foreach ($opts as $o) {
         $sel = ($current === $o['option_id']) ? " selected" : "";
         $codes = $o['codes'] ?? '';
-        $code = $system = '';
+        $code = '';
+        $system = '';
         if ($codes) {
             if ($codes[0] === '{') {
                 $cd = json_decode((string) $codes, true) ?: [];
@@ -169,7 +177,7 @@ $self = basename((string) $_SERVER['PHP_SELF']);
                             <?php echo xlt("Last Updated") . ": " . text(oeFormatShortDate($info['updated_at'] ?? '')); ?>
                         </span>
                     <?php endif; ?>
-                    <a class="btn btn-outline-primary btn-sm" href="<?php echo attr($self . '?pid=' . $pid . '&new=1'); ?>">
+                    <a class="btn btn-outline-primary btn-sm" href="<?php echo attr($self . '?' . QueryString::build(['pid' => $pid, 'new' => '1'])); ?>">
                         <?php echo xlt("New Assessment"); ?>
                     </a>
                 </div>

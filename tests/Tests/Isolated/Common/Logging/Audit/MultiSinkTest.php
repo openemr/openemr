@@ -19,7 +19,7 @@ use OpenEMR\Common\Logging\Audit\MultiSink;
 use OpenEMR\Common\Logging\Audit\SinkInterface;
 use PHPUnit\Framework\TestCase;
 
-class MultiSinkTest extends TestCase
+final class MultiSinkTest extends TestCase
 {
     private function createEvent(): Event
     {

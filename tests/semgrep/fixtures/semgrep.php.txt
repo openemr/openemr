@@ -1,0 +1,290 @@
+<?php
+
+declare(strict_types=1);
+
+// Test cases for the PHP rules in /semgrep.yaml. Each file in this directory
+// holds the cases for one language. Run one with:
+//   semgrep --test --config semgrep.yaml tests/semgrep/fixtures/semgrep.php.txt
+// Each "ruleid:" comment marks a line the rule must report, and each "ok:"
+// comment a line it must not. "todoruleid:" and "todook:" mark known gaps:
+// lines the rule should report but misses, or reports but should not. They
+// never fail the test, so whoever fixes a gap turns its marker into
+// "ruleid:" or "ok:". Test runs ignore a rule's paths: filter, so a case need
+// not sit under the rule's directories. Double-quoted strings appear only
+// where a case is about interpolation or about double-quoted literals.
+// Nothing executes these files, so the .txt extension keeps other tooling
+// from treating them as source; Semgrep parses each one in the rule's
+// language because the command names it directly.
+
+use OpenEMR\Common\Database\QueryUtils;
+
+// Legacy library/sql.inc.php functions
+
+// ruleid: openemr-sql-injection-dynamic-query
+sqlStatement('SELECT * FROM patient_data WHERE pid = ' . $pid);
+// ruleid: openemr-sql-injection-dynamic-query
+sqlQuery('SELECT * FROM patient_data WHERE pid = ' . $pid . ' LIMIT 1');
+// ruleid: openemr-sql-injection-dynamic-query
+sqlStatement("SELECT * FROM patient_data WHERE pid = $pid");
+// ruleid: openemr-sql-injection-dynamic-query
+sqlQuery("SELECT * FROM patient_data WHERE pid = {$row['pid']}");
+// ruleid: openemr-sql-injection-dynamic-query
+sqlStatementNoLog('SELECT * FROM patient_data WHERE pid = ' . $pid);
+// ruleid: openemr-sql-injection-dynamic-query
+sqlInsert("INSERT INTO transactions SET $sets", $binds);
+// ruleid: openemr-sql-injection-dynamic-query
+privQuery('SELECT * FROM users_secure WHERE username = ' . $username);
+// ruleid: openemr-sql-injection-dynamic-query
+sqlStatement('SELECT * FROM ' . $table . ' WHERE id = ?', [$id]);
+// ruleid: openemr-sql-injection-dynamic-query
+sqlStatement('SELECT * FROM patient_data WHERE pid = ' . "$pid");
+// ruleid: openemr-sql-injection-dynamic-query
+sqlStatement('SELECT * FROM lists WHERE id IN (' . implode(',', array_fill(0, 1, $pid)) . ')');
+// ruleid: openemr-sql-injection-dynamic-query
+sqlStatement('SELECT * FROM lists WHERE id IN (' . str_repeat("$pid", 1) . ')');
+// ruleid: openemr-sql-injection-dynamic-query
+sqlStatement('SELECT * FROM lists WHERE id IN (' . rtrim(str_repeat("$pid,", 2), ',') . ')');
+// PHP function names ignore case.
+// ruleid: openemr-sql-injection-dynamic-query
+sqlstatement('SELECT * FROM patient_data WHERE pid = ' . $pid);
+// ruleid: openemr-sql-injection-dynamic-query
+SQLQuery('SELECT * FROM patient_data WHERE pid = ' . $pid);
+
+// ok: openemr-sql-injection-dynamic-query
+sqlStatement('SELECT * FROM patient_data WHERE pid = ?', [$pid]);
+// ok: openemr-sql-injection-dynamic-query
+sqlStatement("SELECT * FROM patient_data WHERE pid = ?", [$pid]);
+// Concatenated literals stay literal.
+// ok: openemr-sql-injection-dynamic-query
+sqlStatement('SELECT * FROM patient_data ' . 'WHERE pid = ?', [$pid]);
+// ok: openemr-sql-injection-dynamic-query
+sqlStatement("SELECT * FROM patient_data " . "WHERE pid = ?", [$pid]);
+// ok: openemr-sql-injection-dynamic-query
+sqlStatement('SELECT * FROM ' . escape_table_name($table) . ' WHERE id = ?', [$id]);
+// ok: openemr-sql-injection-dynamic-query
+sqlQuery('SELECT ' . escape_sql_column_name($column, ['lists']) . ' FROM lists WHERE id = ?', [$id]);
+// ok: openemr-sql-injection-dynamic-query
+sqlStatement('SELECT * FROM lists ORDER BY date ' . escape_sort_order($direction));
+// ok: openemr-sql-injection-dynamic-query
+sqlStatement('SELECT * FROM lists ORDER BY date ' . ($descending ? 'DESC' : 'ASC'));
+// A conditional operand passes only when every value it can return does.
+// ruleid: openemr-sql-injection-dynamic-query
+sqlStatement('SELECT * FROM lists WHERE pid = ' . ('' ?: $pid));
+// ruleid: openemr-sql-injection-dynamic-query
+sqlStatement('SELECT ' . (escape_identifier($column) ?: $pid) . ' FROM lists');
+// ruleid: openemr-sql-injection-dynamic-query
+sqlStatement('SELECT * FROM lists ORDER BY date ' . ($descending ? $direction : 'ASC'));
+// ruleid: openemr-sql-injection-dynamic-query
+sqlStatement('SELECT * FROM ' . ($table ?? 'lists'));
+// ok: openemr-sql-injection-dynamic-query
+sqlStatement('SELECT * FROM ' . (escape_table_name($table) ?: 'lists'));
+// ok: openemr-sql-injection-dynamic-query
+sqlStatement('SELECT * FROM ' . escape_table_name($table ?? 'lists'));
+// ok: openemr-sql-injection-dynamic-query
+sqlStatement('SELECT * FROM lists ORDER BY date ' . escape_sort_order($descending ? $direction : 'ASC'));
+// ok: openemr-sql-injection-dynamic-query
+QueryUtils::fetchRecords('SELECT * FROM ' . QueryUtils::escapeTableName($table ?: 'lists'));
+// ok: openemr-sql-injection-dynamic-query
+sqlStatement($sql, $binds);
+
+// QueryUtils
+
+// ruleid: openemr-sql-injection-dynamic-query
+QueryUtils::fetchRecords('SELECT * FROM lists WHERE pid = ' . $pid);
+// ruleid: openemr-sql-injection-dynamic-query
+QueryUtils::querySingleRow("SELECT * FROM lists WHERE pid = $pid");
+// ruleid: openemr-sql-injection-dynamic-query
+QueryUtils::sqlStatementThrowException('DELETE FROM lists WHERE id = ' . $id);
+// ruleid: openemr-sql-injection-dynamic-query
+QueryUtils::fetchSingleValue('SELECT title FROM lists WHERE id = ' . $id, 'title');
+// ruleid: openemr-sql-injection-dynamic-query
+QueryUtils::sqlInsert('INSERT INTO lists SET ' . $setClause, $binds);
+// ruleid: openemr-sql-injection-dynamic-query
+\OpenEMR\Common\Database\QueryUtils::fetchRecords('SELECT * FROM lists WHERE pid = ' . $pid);
+// LIMIT and OFFSET take "?" placeholders with int-cast binds, not casts in the SQL.
+// ruleid: openemr-sql-injection-dynamic-query
+QueryUtils::fetchRecords('SELECT * FROM lists LIMIT ' . (int) $limit);
+// ruleid: openemr-sql-injection-dynamic-query
+QueryUtils::fetchRecords('SELECT * FROM lists LIMIT ' . intval($limit));
+
+// ok: openemr-sql-injection-dynamic-query
+QueryUtils::fetchRecords('SELECT * FROM lists WHERE pid = ?', [$pid]);
+// ok: openemr-sql-injection-dynamic-query
+QueryUtils::fetchRecords('SELECT * FROM lists LIMIT ?', [(int) $limit]);
+// ok: openemr-sql-injection-dynamic-query
+QueryUtils::fetchRecords('SELECT * FROM ' . QueryUtils::escapeTableName($table) . ' WHERE id = ?', [$id]);
+// ok: openemr-sql-injection-dynamic-query
+QueryUtils::fetchRecords('SELECT * FROM lists WHERE id IN (' . implode(',', array_fill(0, count($ids), '?')) . ')', $ids);
+// ok: openemr-sql-injection-dynamic-query
+QueryUtils::fetchRecords('SELECT * FROM lists WHERE id IN (' . rtrim(str_repeat('?,', count($ids)), ',') . ')', $ids);
+// An escaped dollar sign is literal text.
+// ok: openemr-sql-injection-dynamic-query
+QueryUtils::fetchRecords('SELECT * FROM lists WHERE note LIKE ' . "'%\$%'" . ' AND id = ?', [$id]);
+// ok: openemr-sql-injection-dynamic-query
+QueryUtils::fetchRecords('SELECT * FROM ' . self::TABLE . ' WHERE id = ?', [$id]);
+// A constant exempts only an operand that is the constant alone.
+// ruleid: openemr-sql-injection-dynamic-query
+QueryUtils::fetchRecords('SELECT * FROM ' . (self::FLAG ? $table : 'lists'));
+// ruleid: openemr-sql-injection-dynamic-query
+QueryUtils::fetchRecords('SELECT * FROM ' . (self::TABLE ?? $table));
+// ruleid: openemr-sql-injection-dynamic-query
+QueryUtils::fetchRecords('SELECT * FROM lists WHERE pid = ' . self::FINDER->pid($pid));
+
+// Semgrep cannot follow a query that code assembles before the call.
+$query = 'SELECT * FROM lists WHERE pid = ' . $pid;
+// todoruleid: openemr-sql-injection-dynamic-query
+QueryUtils::fetchRecords($query);
+
+// DatabaseQueryTrait
+
+// ruleid: openemr-sql-injection-dynamic-query
+$this->fetchRecords('SELECT * FROM lists WHERE pid = ' . $pid);
+// ok: openemr-sql-injection-dynamic-query
+$this->fetchRecords('SELECT * FROM ' . $this->escapeTableName($table) . ' WHERE id = ?', [$id]);
+
+// Doctrine DBAL, OpenEMR\BC\Database, and ADOdb
+
+// ruleid: openemr-sql-injection-dynamic-query
+$connection->executeQuery('SELECT * FROM lists WHERE pid = ' . $pid);
+// ruleid: openemr-sql-injection-dynamic-query
+$connection->executeStatement("DELETE FROM lists WHERE id = $id");
+// ruleid: openemr-sql-injection-dynamic-query
+$connection->fetchAllAssociative('SELECT * FROM lists WHERE pid = ' . $pid);
+// ruleid: openemr-sql-injection-dynamic-query
+$database->fetchOneRow('SELECT * FROM lists WHERE id = ' . $id, []);
+// ruleid: openemr-sql-injection-dynamic-query
+$connection->prepare('SELECT * FROM lists WHERE id = ' . $id);
+// ruleid: openemr-sql-injection-dynamic-query
+$GLOBALS['adodb']['db']->Execute('DELETE FROM lists WHERE id = ' . $id);
+
+// ok: openemr-sql-injection-dynamic-query
+$connection->executeStatement('DELETE FROM ' . self::TABLE_NAME);
+// ok: openemr-sql-injection-dynamic-query
+$connection->fetchOne('SELECT title FROM lists WHERE id = ?', [$id]);
+// ok: openemr-sql-injection-dynamic-query
+$connection->prepare('SELECT * FROM lists WHERE id = ?');
+
+// OAuth2 regression guards
+
+function oauthCases($request, $response, $client, $row, $token): void
+{
+    // ruleid: openemr-oauth2-pathinfo-superglobal-read
+    $path = $_SERVER['PATH_INFO'];
+    // ruleid: openemr-oauth2-pathinfo-superglobal-read
+    $path = $request->server->get('PATH_INFO');
+    // ok: openemr-oauth2-pathinfo-superglobal-read
+    $path = $request->getPathInfo();
+
+    // ruleid: openemr-oauth2-cors-reflect-origin-without-allowlist
+    $response->headers->set('Access-Control-Allow-Origin', $request->headers->get('Origin'));
+    // ruleid: openemr-oauth2-cors-reflect-origin-without-allowlist
+    $response->headers->set("Access-Control-Allow-Origin", $request->getHeader('Origin')[0]);
+    // ok: openemr-oauth2-cors-reflect-origin-without-allowlist
+    $response->headers->set('Access-Control-Allow-Origin', $allowedOrigin);
+
+    // ruleid: openemr-oauth2-nonconstant-time-secret-compare
+    if ($row['registration_token'] !== $token) {
+        return;
+    }
+    // ruleid: openemr-oauth2-nonconstant-time-secret-compare
+    if ($token === $client->getClientSecret()) {
+        return;
+    }
+    // ok: openemr-oauth2-nonconstant-time-secret-compare
+    if (!hash_equals($row['registration_token'], $token)) {
+        return;
+    }
+    // ok: openemr-oauth2-nonconstant-time-secret-compare
+    if ($row['client_id'] === $token) {
+        return;
+    }
+}
+
+// echoed-request
+
+function xssCases($request, $row): void
+{
+    // ruleid: echoed-request
+    echo $_GET['name'];
+    // ruleid: echoed-request
+    echo '<td>' . $_POST['note'] . '</td>';
+    $id = $_REQUEST['id'];
+    // ruleid: echoed-request
+    echo $id;
+    // ruleid: echoed-request
+    print $_GET['name'];
+    // ruleid: echoed-request
+    print '<td>' . $_POST['note'] . '</td>';
+    // ruleid: echoed-request
+    printf('<td>%s</td>', $_GET['name']);
+    // ruleid: echoed-request
+    vprintf('<td>%s</td>', [$_GET['name']]);
+    // ruleid: echoed-request
+    echo $_COOKIE['theme'];
+    // ruleid: echoed-request
+    echo $_SERVER['PHP_SELF'];
+    // ruleid: echoed-request
+    echo $_SERVER["REQUEST_URI"];
+    // ruleid: echoed-request
+    echo $_SERVER['HTTP_REFERER'];
+    // ruleid: echoed-request
+    echo filter_input(INPUT_GET, 'name');
+    // ruleid: echoed-request
+    echo filter_input(INPUT_GET, 'name', FILTER_UNSAFE_RAW);
+    // ruleid: echoed-request
+    echo $request->query->get('name');
+    // ruleid: echoed-request
+    echo $request->request->getString('name');
+    // ruleid: echoed-request
+    echo $request->cookies->get('theme');
+    // ruleid: echoed-request
+    echo $request->headers->get('Referer');
+    // ruleid: echoed-request
+    echo $request->getRequestUri();
+    // This flag leaves quotes unescaped.
+    // ruleid: echoed-request
+    echo '<input value="' . filter_input(INPUT_GET, 'name', FILTER_SANITIZE_FULL_SPECIAL_CHARS, FILTER_FLAG_NO_ENCODE_QUOTES) . '">';
+    // strip_tags() leaves quotes, so it does not make attribute context safe.
+    // ruleid: echoed-request
+    echo '<input value="' . strip_tags($_GET['name']) . '">';
+
+    // ok: echoed-request
+    echo text($_GET['name']);
+    // ok: echoed-request
+    echo '<input value="' . attr($_POST['note']) . '">';
+    // ok: echoed-request
+    echo xlt($_GET['label']);
+    // ok: echoed-request
+    echo xlc($_GET['label']);
+    // ok: echoed-request
+    echo js_escape($_GET['name']);
+    // ok: echoed-request
+    echo attr_url($_GET['name']);
+    // ok: echoed-request
+    echo '<a href="' . safe_href($_GET['url']) . '">';
+    $rows = textArray($_POST['rows']);
+    // ok: echoed-request
+    echo $rows['name'];
+    // ok: echoed-request
+    echo intval($_GET['count']);
+    // ok: echoed-request
+    echo 'literal text';
+    // ok: echoed-request
+    print text($_GET['name']);
+    // ok: echoed-request
+    print 'literal text';
+    // ok: echoed-request
+    printf('<td>%s</td>', text($_GET['name']));
+    // ok: echoed-request
+    echo $_SERVER['SERVER_NAME'];
+    // ok: echoed-request
+    echo filter_input(INPUT_GET, 'name', FILTER_SANITIZE_FULL_SPECIAL_CHARS);
+    // ok: echoed-request
+    echo filter_input(INPUT_GET, 'count', FILTER_VALIDATE_INT);
+    // ok: echoed-request
+    echo $request->query->getInt('count');
+    // ok: echoed-request
+    echo $request->query->getAlnum('mode');
+    // ok: echoed-request
+    echo text($request->query->getString('name'));
+}

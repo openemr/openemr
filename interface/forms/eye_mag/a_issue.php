@@ -19,12 +19,15 @@
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
+declare(strict_types=1);
+
 /*
 TODO: Code cleanup */
 
 use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Database\QueryUtils;
+use OpenEMR\Common\Forms\SmokingStatusCodes;
 use OpenEMR\Common\Http\CurrentRequest;
 use OpenEMR\Common\Lists\IssueTypeRegistry;
 use OpenEMR\Common\Session\PatientSessionUtil;
@@ -33,13 +36,13 @@ use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\Header;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Forms\EyeMag\IssueQuickPick;
+use OpenEMR\Services\CodeTypesService;
 
 $form_folder = "eye_mag";
 require_once('../../globals.php');
 
 
 require_once(OEGlobalsBag::getInstance()->getSrcDir() . '/options.inc.php');
-require_once(OEGlobalsBag::getInstance()->getProjectDir() . '/custom/code_types.inc.php');
 require_once("../../forms/" . $form_folder . "/php/" . $form_folder . "_functions.php");
 
 
@@ -84,8 +87,10 @@ if (
 // menu render for the same patient the queries below load. Placed after the
 // ACL check above so an unauthorized caller cannot pollute session pid.
 // Fires on bootstrap (empty session) AND on context switch (bookmark for a
-// different patient while another chart is open).
+// different patient while another chart is open). Both need a CSRF token
+// in the link.
 if ($requestPid > 0 && $requestPid !== PatientSessionUtil::getPid()) {
+    PatientSessionUtil::requireCsrfForLinkSwitch(CurrentRequest::get(), $requestPid);
     setpid($requestPid);
 }
 
@@ -143,7 +148,7 @@ $ROSCOMMENTS   = $rres['ROSCOMMENTS']   ?? '';
         var aitypes = new Array(); // issue type attributes
         var aopts = new Array(); // Option objects
         <?php
-//This builds the little quick pick list in this section.
+// This builds the little quick pick list in this section.
 // If the provider has more 2 items already defined in the last month, they are collated
 // and ranked by frequency, sort alphabetically and <=10 are listed.
 // If not, we use the defaults from list_options/
@@ -167,7 +172,7 @@ $ROSCOMMENTS   = $rres['ROSCOMMENTS']   ?? '';
                 $picks = QueryUtils::fetchRecords($stock->sql, $stock->params);
             }
 
-            foreach ($picks as $res) { //Should we take the top 10 and display alphabetically?
+            foreach ($picks as $res) { // Should we take the top 10 and display alphabetically?
                 echo " aopts['" . attr($key) . "'][aopts['" . attr($key) . "'].length] = new Option(" . js_escape(xl_list_label(trim((string) $res['title']))) . ", " . js_escape(trim((string) $res['option_id'])) . ", false, false);\n";
                 if ($res['codes']) {
                     echo " aopts['" . attr($key) . "'][aopts['" . attr($key) . "'].length-1].setAttribute('data-code','" . attr(trim((string) $res['codes'])) . "');\n";
@@ -443,11 +448,11 @@ $ROSCOMMENTS   = $rres['ROSCOMMENTS']   ?? '';
             <?php
             if ((($irow['type'] ?? '') == 'PMH') || (($irow['type'] ?? '') == 'POH')) {
                 ?>
-            dlgopen('../../patient_file/encounter/find_code_popup.php?codetype=<?php echo attr(collect_codetypes("medical_problem", "csv")) ?>&search_term=' + term, '_blank', 500, 400);
+            dlgopen('../../patient_file/encounter/find_code_popup.php?codetype=<?php echo attr((new CodeTypesService())->collectCodeTypes("medical_problem", "csv")) ?>&search_term=' + term, '_blank', 500, 400);
                 <?php
             } else {
                 ?>
-            dlgopen('../../patient_file/encounter/find_code_popup.php?codetype=<?php echo attr(collect_codetypes("diagnosis", "csv")) ?>&search_term=' + term, '_blank', 500, 400);
+            dlgopen('../../patient_file/encounter/find_code_popup.php?codetype=<?php echo attr((new CodeTypesService())->collectCodeTypes("diagnosis", "csv")) ?>&search_term=' + term, '_blank', 500, 400);
                 <?php
             }
             ?>
@@ -512,7 +517,7 @@ $ROSCOMMENTS   = $rres['ROSCOMMENTS']   ?? '';
             //Added on 5-jun-2k14 (regarding 'Smoking Status - display SNOMED code description')
             if (rbutton != "") {
                 if (code_options_js[rbutton] != "")
-                    $("#smoke_code").html(" ( " + code_options_js[rbutton] + " )");
+                    $("#smoke_code").text(" ( " + code_options_js[rbutton] + " )");
                 else
                     $("#smoke_code").html("");
             } else
@@ -546,22 +551,17 @@ $ROSCOMMENTS   = $rres['ROSCOMMENTS']   ?? '';
             }
         }
         //Added on 5-jun-2k14 (regarding 'Smoking Status - display SNOMED code description')
-        var code_options_js = Array();
-
         <?php
-        $smoke_codes = getSmokeCodes();
-
-        foreach ($smoke_codes as $val => $code) {
-            echo "code_options_js" . "['" . attr($val) . "']='" . attr($code) . "';\n";
-        }
+        echo 'var code_options_js = ' . SmokingStatusCodes::scriptLiteral(SmokingStatusCodes::fetch()) . ';' . PHP_EOL;
         ?>
 
     </script>
     <!-- Add Font stuff for the look and feel.  -->
 
-    <?php Header::setupHeader(['datetime-picker', 'purecss', 'shortcut', 'opener', 'dialog'  ]); ?>
+    <?php Header::setupHeader(['datetime-picker', 'purecss', 'opener', 'dialog'  ]); ?>
 
     <link rel="stylesheet" href="<?php echo OEGlobalsBag::getInstance()->getKernel()->getRootDir(); ?>/forms/<?php echo $form_folder; ?>/css/style.css?v=<?php echo attr_url(OEGlobalsBag::getInstance()->getString('v_js_includes')); ?>">
+    <script src="<?php echo OEGlobalsBag::getInstance()->getWebRoot(); ?>/interface/forms/<?php echo $form_folder; ?>/js/impplan_store.js?v=<?php echo attr_url(OEGlobalsBag::getInstance()->getString('v_js_includes')); ?>"></script>
     <script src="<?php echo OEGlobalsBag::getInstance()->getWebRoot(); ?>/interface/forms/<?php echo $form_folder; ?>/js/eye_base.php?enc=<?php echo attr($encounter); ?>&providerID=<?php echo attr($providerID); ?>"></script>
 </head>
 
@@ -609,7 +609,7 @@ $ROSCOMMENTS   = $rres['ROSCOMMENTS']   ?? '';
                         HTML;
                 }
 
-//put them in the desired display order
+// put them in the desired display order
                 echo $HELLO['POH'] . $HELLO['POS'] . $HELLO['Eye Meds'] . $HELLO['PMH'] . $HELLO['Medication'] . $HELLO['Surgery'] . $HELLO['Allergy'] . $HELLO['FH'] . $HELLO['SOCH'] . $HELLO['ROS'];
                 ?>
             </div>
@@ -1087,9 +1087,11 @@ $ROSCOMMENTS   = $rres['ROSCOMMENTS']   ?? '';
                                                                                                                                                                                           } ?> /><?php echo xlt('Quit') ?>&nbsp;</td>
                                             <td class="text"><input type="text" size="6" class="datepicker" name="date_hazardous_activities" id="date_hazardous_activities" value="" title="<?php echo xla('Hazardous activities') ?>" />&nbsp;</td>
                                             <td class="text-center"><input type="radio" name="radio_hazardous_activities" id="radio_hazardous_activities[never]" value="neverhazardous_activities" <?php if (($PMSFH[0]['SOCH']['hazardous_activities']['restype'] ?? '') == 'neverhazardous_activities') {
-                                                echo " checked"; } ?> /></td>
+                                                echo " checked";
+                                                                                                                                                                                                   } ?> /></td>
                                             <td class="text-center"><input name="radio_hazardous_activities" type="radio" id="radio_hazardous_activities[not_applicable]" <?php if (($PMSFH[0]['SOCH']['hazardous_activities']['restype'] ?? '') == 'not_applicable') {
-                                                echo " checked"; } ?> value="not_applicablehazardous_activities" onclick="hazardous_activities_statusClicked(this)" /></td>
+                                                echo " checked";
+                                                                                                                                                                          } ?> value="not_applicablehazardous_activities" onclick="hazardous_activities_statusClicked(this)" /></td>
                                         </tr>
                                     </tbody>
                                 </table>
@@ -1187,23 +1189,27 @@ $ROSCOMMENTS   = $rres['ROSCOMMENTS']   ?? '';
                         <td class="right text-nowrap"><?php echo xlt('HTN{{hypertension}}'); ?>:</td>
                         <td class="text data">
                             <input type="radio" onclick='negate_radio(this);' id="radio_relatives_high_blood_pressure" name="radio_relatives_high_blood_pressure" <?php if (!$result1['relatives_high_blood_pressure']) {
-                                echo " checked='checked'"; } ?> />
+                                echo " checked='checked'";
+                                                                                                                                                                  } ?> />
                             <input type="text" name="relatives_high_blood_pressure" id="relatives_high_blood_pressure" onclick='clear_option(this)' value="<?php echo attr($result1['relatives_high_blood_pressure']); ?>" /></td>
                         <td class="right text-nowrap"><?php echo xlt('Cardiac'); ?>:</td>
                         <td class="text data">
                             <input type="radio" onclick='negate_radio(this);' id="radio_relatives_heart_problems" name="radio_relatives_heart_problems" <?php if (!$result1['relatives_heart_problems']) {
-                                echo " checked='checked'"; } ?> />
+                                echo " checked='checked'";
+                                                                                                                                                        } ?> />
                             <input type="text" name="relatives_heart_problems" id="relatives_heart_problems" onclick='clear_option(this)' value="<?php echo attr($result1['relatives_heart_problems']); ?>" /></td>
                     </tr>
                     <tr>
                         <td class="right text-nowrap"><?php echo xlt('Stroke'); ?>:</td>
                         <td class="text data">
                             <input type="radio" onclick='negate_radio(this);' id="radio_relatives_stroke" name="radio_relatives_stroke" <?php if (!$result1['relatives_stroke']) {
-                                echo " checked='checked'"; } ?> />
+                                echo " checked='checked'";
+                                                                                                                                        } ?> />
                             <input type="text" name="relatives_stroke" id="relatives_stroke" onclick='clear_option(this)' value="<?php echo attr($result1['relatives_stroke']); ?>" /></td>
                         <td class="right text-nowrap"><?php echo xlt('Other'); ?>:</td>
                         <td class="text data"><input type="radio" onclick='negate_radio(this);' id="radio_usertext18" name="radio_usertext18" <?php if (!$result1['usertext18']) {
-                            echo " checked='checked'"; } ?> />
+                            echo " checked='checked'";
+                                                                                                                                              } ?> />
                             <input type="text" name="usertext18" id="usertext18" onclick='clear_option(this)' value="<?php echo attr($result1['usertext18']); ?>" /></td>
                     </tr>
                 </table>
@@ -1221,72 +1227,84 @@ $ROSCOMMENTS   = $rres['ROSCOMMENTS']   ?? '';
                         <td class="right text-nowrap"><label for="ROSGENERAL" class="input-helper input-helper--checkbox"><?php echo xlt('General'); ?>:</label></td>
                         <td>
                             <input type="radio" onclick='negate_radio(this);' id="radio_ROSGENERAL" name="radio_ROSGENERAL" <?php if (!$ROSGENERAL) {
-                                echo " checked='checked'"; } ?> />
+                                echo " checked='checked'";
+                                                                                                                            } ?> />
                             <input type="text" name="ROSGENERAL" id="ROSGENERAL" onclick='clear_option(this)' value="<?php echo attr($ROSGENERAL); ?>" /></td>
                         <td class="right text-nowrap"><label for="ROSHEENT" class="input-helper input-helper--checkbox"><?php echo xlt('HEENT'); ?>:</td>
                         <td>
                             <input type="radio" onclick='negate_radio(this);' id="radio_ROSHEENT" name="radio_ROSHEENT" <?php if (!$ROSHEENT) {
-                                echo " checked='checked'"; } ?> />
+                                echo " checked='checked'";
+                                                                                                                        } ?> />
                             <input type="text" name="ROSHEENT" id="ROSHEENT" onclick='clear_option(this)' value="<?php echo attr($ROSHEENT); ?>" /></td>
                     </tr>
                     <tr>
                         <td class="right text-nowrap"><label for="ROSCV" class="input-helper input-helper--checkbox"><?php echo xlt('CV{{Cardiovascular}}'); ?>:</label></td>
                         <td>
                             <input type="radio" onclick='negate_radio(this);' id="radio_ROSCV" name="radio_ROSCV" <?php if (!$ROSCV) {
-                                echo " checked='checked'"; } ?> />
+                                echo " checked='checked'";
+                                                                                                                  } ?> />
                             <input type="text" name="ROSCV" id="ROSCV" onclick='clear_option(this)' value="<?php echo attr($ROSCV); ?>" /></td>
                         <td class="right text-nowrap"><label for="ROSPULM" class="input-helper input-helper--checkbox"><?php echo xlt('Pulmonary'); ?>:</label></td>
                         <td>
                             <input type="radio" onclick='negate_radio(this);' id="radio_ROSPULM" name="radio_ROSPULM" <?php if (!$ROSPULM) {
-                                echo " checked='checked'"; } ?> />
+                                echo " checked='checked'";
+                                                                                                                      } ?> />
                             <input type="text" name="ROSPULM" id="ROSPULM" onclick='clear_option(this)' value="<?php echo attr($ROSPULM); ?>" /></td>
                     </tr>
                     <tr>
                         <td class="right text-nowrap"><label for="ROSGI" class="input-helper input-helper--checkbox"><?php echo xlt('GI{{Gastrointestinal}}'); ?>:</label></td>
                         <td>
                             <input type="radio" onclick='negate_radio(this);' id="radio_ROSGI" name="radio_ROSGI" <?php if (!$ROSGI) {
-                                echo " checked='checked'"; } ?> />
+                                echo " checked='checked'";
+                                                                                                                  } ?> />
                             <input type="text" name="ROSGI" id="ROSGI" onclick='clear_option(this)' value="<?php echo attr($ROSGI); ?>" /></td>
                         <td class="right text-nowrap"><label for="ROSGU" class="input-helper input-helper--checkbox"><?php echo xlt('GU{{Genitourinary}}'); ?>:</label></td>
                         <td>
                             <input type="radio" onclick='negate_radio(this);' id="radio_ROSGU" name="radio_ROSGU" <?php if (!$ROSGU) {
-                                echo " checked='checked'"; } ?> />
+                                echo " checked='checked'";
+                                                                                                                  } ?> />
                             <input type="text" name="ROSGU" id="ROSGU" onclick='clear_option(this)' value="<?php echo attr($ROSGU); ?>" /></td>
                     </tr>
                     <tr>
                         <td class="right text-nowrap"><label for="ROSDERM" class="input-helper input-helper--checkbox"><?php echo xlt('Derm{{dermatologic}}'); ?>:</label></td>
                         <td>
                             <input type="radio" onclick='negate_radio(this);' id="radio_ROSDERM" name="radio_ROSDERM" <?php if (!$ROSDERM) {
-                                echo " checked='checked'"; } ?> />
+                                echo " checked='checked'";
+                                                                                                                      } ?> />
                             <input type="text" name="ROSDERM" id="ROSDERM" onclick='clear_option(this)' value="<?php echo attr($ROSDERM); ?>" /></td>
                         <td class="right text-nowrap"><label for="ROSNEURO" class="input-helper input-helper--checkbox"><?php echo xlt('Neuro{{neurologic}}'); ?>:</label></td>
                         <td>
                             <input type="radio" onclick='negate_radio(this);' id="radio_ROSNEURO" name="radio_ROSNEURO" <?php if (!$ROSNEURO) {
-                                echo " checked='checked'"; } ?> />
+                                echo " checked='checked'";
+                                                                                                                        } ?> />
                             <input type="text" name="ROSNEURO" id="ROSNEURO" onclick='clear_option(this)' value="<?php echo attr($ROSNEURO); ?>" /></td>
                     </tr>
                     <tr>
                         <td class="right text-nowrap"><label for="ROSPSYCH" class="input-helper input-helper--checkbox"><?php echo xlt('Psych{{psychiatric}}'); ?>:</label></td>
                         <td>
                             <input type="radio" onclick='negate_radio(this);' id="radio_ROSPSYCH" name="radio_ROSPSYCH" <?php if (!$ROSPSYCH) {
-                                echo " checked='checked'"; } ?> />
+                                echo " checked='checked'";
+                                                                                                                        } ?> />
                             <input type="text" name="ROSPSYCH" id="ROSPSYCH" onclick='clear_option(this)' value="<?php echo attr($ROSPSYCH); ?>" /></td>
                         <td class="right text-nowrap"><label for="ROSMUSCULO" class="input-helper input-helper--checkbox"><?php echo xlt('Musculo{{musculoskeletal}}'); ?>:</label></td>
                         <td>
                             <input type="radio" onclick='negate_radio(this);' id="radio_ROSMUSCULO" name="radio_ROSMUSCULO" <?php if (!$ROSMUSCULO) {
-                                echo " checked='checked'"; } ?> />
+                                echo " checked='checked'";
+                                                                                                                            } ?> />
                             <input type="text" name="ROSMUSCULO" id="ROSMUSCULO" onclick='clear_option(this)' value="<?php echo attr($ROSMUSCULO); ?>" /></td>
                     </tr>
                     <tr>
                         <td class="right text-nowrap"><label for="ROSIMMUNO" class="input-helper input-helper--checkbox"><?php echo xlt('Immuno{{immunologic}}'); ?>:</label></td>
                         <td>
                             <input type="radio" onclick='negate_radio(this);' id="radio_ROSIMMUNO" name="radio_ROSIMMUNO" <?php if (!$ROSIMMUNO) {
-                                echo " checked='checked'"; } ?> />
+                                echo " checked='checked'";
+                                                                                                                          } ?> />
                             <input type="text" name="ROSIMMUNO" id="ROSIMMUNO" onclick='clear_option(this)' value="<?php echo attr($ROSIMMUNO); ?>" /></td>
                         <td class="right text-nowrap"><label for="ROSENDOCRINE" class="input-helper input-helper--checkbox"><?php echo xlt('Endocrine'); ?>:</label></td>
                         <td>
                             <input type="radio" onclick='negate_radio(this);' id="radio_ROSENDOCRINE" name="radio_ROSENDOCRINE" <?php if (!$ROSENDOCRINE) {
-                                echo " checked='checked'"; } ?> />
+                                echo " checked='checked'";
+                                                                                                                                } ?> />
                             <input type="text" name="ROSENDOCRINE" id="ROSENDOCRINE" onclick='clear_option(this)' value="<?php echo attr($ROSENDOCRINE); ?>" /></td>
                     </tr>
                     <tr>

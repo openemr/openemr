@@ -22,7 +22,7 @@ use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
 #[Group('isolated')]
-class DuplicatePatientCsvWriterTest extends TestCase
+final class DuplicatePatientCsvWriterTest extends TestCase
 {
     protected function setUp(): void
     {
@@ -118,7 +118,7 @@ class DuplicatePatientCsvWriterTest extends TestCase
     public function neutralisesFormulaInjectionInPatientData(): void
     {
         $hostile = DuplicatePatientRow::forPrimary(self::patientRow([
-            'lname' => '=cmd|\' /C calc\'!A0',
+            'lname' => "=cmd|' /C calc'!A0",
             'fname' => '+HYPERLINK("http://evil")',
             'street' => '@SUM(A1:A9)',
         ]), self::HIGHLIGHT);

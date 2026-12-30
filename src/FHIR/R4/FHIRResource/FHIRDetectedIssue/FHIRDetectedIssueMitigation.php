@@ -73,19 +73,19 @@ class FHIRDetectedIssueMitigation extends FHIRBackboneElement implements \JsonSe
      * Describes the action that was taken or the observation that was made that reduces/eliminates the risk associated with the identified issue.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $action = null;
+    public $action;
 
     /**
      * Indicates when the mitigating action was documented.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRDateTime
      */
-    public $date = null;
+    public $date;
 
     /**
      * Identifies the practitioner who determined the mitigation and takes responsibility for the mitigation step occurring.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $author = null;
+    public $author;
 
     /**
      * @var string

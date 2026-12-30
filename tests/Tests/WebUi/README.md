@@ -71,3 +71,5 @@ Runs in:
 - **`test.yml`** matrix (main test workflow, apache + mariadb).
 - **`test-frontcontroller.yml`** matrix (built-in PHP webserver
   variant, sanity check for front-controller routing).
+
+Coverage: the code these tests reach runs in the web server, so `test.yml` records it with `ci/auto_prepend.php` and uploads it under the `webui-<config>` Codecov flag. The test files' own coverage goes under `webui-tests-<config>`. See `ci/README-COVERAGE.md`.

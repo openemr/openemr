@@ -62,5 +62,4 @@ final class PostCalendarTwigExtension extends AbstractExtension
 
         return $eventsByDate;
     }
-
 }

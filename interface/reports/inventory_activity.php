@@ -96,17 +96,6 @@ function getEndInventory($product_id = 0, $warehouse_id = '~')
 
 /**
  * Render a line item for the inventory activity report HTML table.
- *
- * @param int $product_id
- * @param int $warehouse_id
- * @param int $patient_id
- * @param int $encounter_id
- * @param string $rowprod
- * @param string $rowwh
- * @param string $transdate
- * @param array $qtys
- * @param string $irnumber
- * @return void
  */
 function inventoryActivityLineItem(
     int $product_id,
@@ -221,10 +210,12 @@ function inventoryActivityLineItem(
 
         $secqtys = [0, 0, 0, 0, 0];
         if ($product_first) {
-            $whleft = $warehouse = $rowwh;
+            $whleft = $rowwh;
+            $warehouse = $rowwh;
             $last_warehouse_id = $warehouse_id;
         } else {
-            $prodleft = $product = $rowprod;
+            $prodleft = $rowprod;
+            $product = $rowprod;
             $last_product_id = $product_id;
         }
     }
@@ -280,10 +271,12 @@ function inventoryActivityLineItem(
 
         $priqtys = [0, 0, 0, 0, 0];
         if ($product_first) {
-            $prodleft = $product = $rowprod;
+            $prodleft = $rowprod;
+            $product = $rowprod;
             $last_product_id = $product_id;
         } else {
-            $whleft = $warehouse = $rowwh;
+            $whleft = $rowwh;
+            $warehouse = $rowwh;
             $last_warehouse_id = $warehouse_id;
         }
     }
@@ -365,7 +358,7 @@ function inventoryActivityLineItem(
         $priqtys[$i]   += $qtys[$i];
         $grandqtys[$i] += $qtys[$i];
     }
-} // end function
+}
 
 if (! AclMain::aclCheckCore('acct', 'rep')) {
     AccessDeniedHelper::denyWithTemplate("ACL check failed for acct/rep: Inventory Activity", xl("Inventory Activity"));
@@ -559,7 +552,7 @@ table.mymaintable td, table.mymaintable th {
       <a href='#' class='btn btn-primary' onclick='mysubmit("export")' style='margin-left:1em'>
        <span><?php echo xlt('CSV Export'); ?></span>
       </a>
-<?php } ?>
+    <?php } ?>
      </td>
     </tr>
    </table>
@@ -586,11 +579,11 @@ table.mymaintable td, table.mymaintable th {
   <td class="dehead">
             <?php echo xlt('Invoice'); ?>
   </td>
-<?php } else { ?>
+        <?php } else { ?>
   <td class="dehead" colspan="3">
             <?php echo text($product_first ? xl('Warehouse') : xl('Product')); ?>
   </td>
-<?php } ?>
+        <?php } ?>
   <td class="dehead" align="right" width="8%">
         <?php echo xlt('Start'); ?>
   </td>
@@ -655,7 +648,7 @@ if ($form_action) { // if submit or export
     // If a product was specified.
     if ($form_product) {
         $query .= " AND di.drug_id = ?";
-        array_push($sqlBindArray, $form_product);
+        $sqlBindArray[] = $form_product;
     }
 
     if ($product_first) {

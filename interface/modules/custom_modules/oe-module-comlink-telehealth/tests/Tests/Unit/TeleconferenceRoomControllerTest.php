@@ -14,7 +14,6 @@ namespace Comlink\OpenEMR\Modules\TeleHealthModule;
 
 use Comlink\OpenEMR\Modules\TeleHealthModule\Controller\TeleconferenceRoomController;
 use Comlink\OpenEMR\Modules\TeleHealthModule\Controller\TeleHealthFrontendSettingsController;
-use Comlink\OpenEMR\Modules\TeleHealthModule\Controller\TeleHealthVideoRegistrationController;
 use Comlink\OpenEMR\Modules\TeleHealthModule\Services\ParticipantListService;
 use Comlink\OpenEMR\Modules\TeleHealthModule\Services\TeleHealthParticipantInvitationMailerService;
 use Comlink\OpenEMR\Modules\TeleHealthModule\Services\TeleHealthProvisioningService;
@@ -23,12 +22,9 @@ use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 use Twig\Environment;
 
-class TeleconferenceRoomControllerTest extends TestCase
+final class TeleconferenceRoomControllerTest extends TestCase
 {
-    /**
-     * @var TeleconferenceRoomController
-     */
-    private $controller;
+    private TeleconferenceRoomController $controller;
 
     protected function setUp(): void
     {
@@ -36,7 +32,6 @@ class TeleconferenceRoomControllerTest extends TestCase
         $this->controller = new TeleconferenceRoomController(
             $this->createMock(Environment::class),
             $this->createMock(LoggerInterface::class),
-            $this->createMock(TeleHealthVideoRegistrationController::class),
             $this->createMock(TeleHealthParticipantInvitationMailerService::class),
             $this->createMock(TeleHealthFrontendSettingsController::class),
             $this->createMock(TelehealthGlobalConfig::class),

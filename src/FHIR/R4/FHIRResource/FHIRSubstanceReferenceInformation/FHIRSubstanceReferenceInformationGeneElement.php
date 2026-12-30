@@ -73,13 +73,13 @@ class FHIRSubstanceReferenceInformationGeneElement extends FHIRBackboneElement i
      * Todo.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $type = null;
+    public $type;
 
     /**
      * Todo.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRIdentifier
      */
-    public $element = null;
+    public $element;
 
     /**
      * Todo.
@@ -231,10 +231,8 @@ class FHIRSubstanceReferenceInformationGeneElement extends FHIRBackboneElement i
         if (isset($this->element)) {
             $this->element->xmlSerialize(true, $sxe->addChild('element'));
         }
-        if (0 < count($this->source)) {
-            foreach ($this->source as $source) {
-                $source->xmlSerialize(true, $sxe->addChild('source'));
-            }
+        foreach ($this->source as $source) {
+            $source->xmlSerialize(true, $sxe->addChild('source'));
         }
         if ($returnSXE) {
             return $sxe;

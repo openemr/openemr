@@ -73,19 +73,19 @@ class FHIRSubstanceSpecificationOfficial extends FHIRBackboneElement implements 
      * Which authority uses this official name.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $authority = null;
+    public $authority;
 
     /**
      * The status of the official name.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $status = null;
+    public $status;
 
     /**
      * Date of official name change.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRDateTime
      */
-    public $date = null;
+    public $date;
 
     /**
      * @var string

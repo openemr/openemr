@@ -32,8 +32,6 @@ enum ServiceType: int
 
     /**
      * Get the credential storage key for this service type
-     *
-     * @return string
      */
     public function getVendorKey(): string
     {
@@ -54,8 +52,6 @@ enum ServiceType: int
      *
      * Values are emitted as strings (e.g. '1') to match the output of
      * js_escape(), so JS code can use strict equality (===).
-     *
-     * @return string
      */
     public static function renderJsConstants(): string
     {
@@ -68,8 +64,6 @@ enum ServiceType: int
 
     /**
      * Get the display name for this service type
-     *
-     * @return string
      */
     public function getDisplayName(): string
     {
@@ -87,8 +81,6 @@ enum ServiceType: int
 
     /**
      * Get the translated display name for this service type
-     *
-     * @return string
      */
     public function getTranslatedDisplayName(): string
     {
@@ -106,31 +98,27 @@ enum ServiceType: int
 
     /**
      * Get the translated SMS menu label for this service type
-     *
-     * @return string
      */
     public function getSmsMenuLabel(): string
     {
         return match ($this) {
-            self::RINGCENTRAL => xlt('RingCentral SMS'),
-            self::TWILIO_SMS => xlt('Twilio SMS'),
-            self::CLICKATELL_SMS => xlt('Clickatell SMS'),
-            default => xlt('SMS'),
+            self::RINGCENTRAL => xl('RingCentral SMS'),
+            self::TWILIO_SMS => xl('Twilio SMS'),
+            self::CLICKATELL_SMS => xl('Clickatell SMS'),
+            default => xl('SMS'),
         };
     }
 
     /**
      * Get the translated fax menu label for this service type
-     *
-     * @return string
      */
     public function getFaxMenuLabel(): string
     {
         return match ($this) {
-            self::RINGCENTRAL => xlt('RingCentral Fax'),
-            self::ETHERFAX => xlt('Manage etherFAX'),
-            self::SIGNALWIRE => xlt('SignalWire Fax'),
-            default => xlt('FAX'),
+            self::RINGCENTRAL => xl('RingCentral Fax'),
+            self::ETHERFAX => xl('Manage etherFAX'),
+            self::SIGNALWIRE => xl('SignalWire Fax'),
+            default => xl('FAX'),
         };
     }
 

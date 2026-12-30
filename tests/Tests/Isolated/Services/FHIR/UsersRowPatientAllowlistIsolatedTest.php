@@ -1,8 +1,6 @@
 <?php
 
 /**
- * UsersRowPatientAllowlistIsolatedTest
- *
  * Locks the column and search-parameter allowlist governing the patient
  * caller view over `users`-backed FHIR services (Practitioner today;
  * Person is denied at the route so it does not consume the allowlist,
@@ -29,7 +27,7 @@ use OpenEMR\Services\FHIR\UsersRowPatientAllowlist;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
-class UsersRowPatientAllowlistIsolatedTest extends TestCase
+final class UsersRowPatientAllowlistIsolatedTest extends TestCase
 {
     /**
      * @return array<string, array{string}>

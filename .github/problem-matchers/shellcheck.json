@@ -1,0 +1,32 @@
+{
+    "problemMatcher": [
+        {
+            "owner": "shellcheck-error",
+            "severity": "error",
+            "pattern": [
+                {
+                    "regexp": "^(.+):(\\d+):(\\d+): error: (.+) \\[(SC\\d+)\\]$",
+                    "file": 1,
+                    "line": 2,
+                    "column": 3,
+                    "message": 4,
+                    "code": 5
+                }
+            ]
+        },
+        {
+            "owner": "shellcheck-warning",
+            "severity": "warning",
+            "pattern": [
+                {
+                    "regexp": "^(.+):(\\d+):(\\d+): (?:warning|note): (.+) \\[(SC\\d+)\\]$",
+                    "file": 1,
+                    "line": 2,
+                    "column": 3,
+                    "message": 4,
+                    "code": 5
+                }
+            ]
+        }
+    ]
+}

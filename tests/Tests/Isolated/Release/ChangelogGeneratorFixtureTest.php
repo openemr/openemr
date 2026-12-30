@@ -59,6 +59,7 @@ namespace OpenEMR\Tests\Isolated\Release;
 use DateTimeImmutable;
 use DateTimeZone;
 use Lcobucci\Clock\FrozenClock;
+use OpenEMR\Common\Utils\Json;
 use OpenEMR\Release\ChangelogGenerator;
 use PHPUnit\Framework\TestCase;
 
@@ -128,7 +129,7 @@ final class ChangelogGeneratorFixtureTest extends TestCase
         if ($raw === false) {
             throw new \RuntimeException('Cannot read fixture: ' . $path);
         }
-        $decoded = json_decode($raw, true, 512, JSON_THROW_ON_ERROR);
+        $decoded = Json::decode($raw);
         if (!is_array($decoded)) {
             throw new \RuntimeException('Fixture is not a JSON array: ' . $path);
         }

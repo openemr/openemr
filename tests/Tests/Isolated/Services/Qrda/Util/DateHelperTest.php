@@ -12,12 +12,14 @@
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
+declare(strict_types=1);
+
 namespace OpenEMR\Tests\Isolated\Services\Qrda\Util;
 
 use OpenEMR\Services\Qrda\Util\DateHelper;
 use PHPUnit\Framework\TestCase;
 
-class DateHelperTest extends TestCase
+final class DateHelperTest extends TestCase
 {
     public function testFormatDatetimeCqmWithValidDatetime(): void
     {

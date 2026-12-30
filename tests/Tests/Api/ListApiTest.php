@@ -19,7 +19,7 @@ namespace OpenEMR\Tests\Api;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
-class ListApiTest extends TestCase
+final class ListApiTest extends TestCase
 {
     private const LIST_API_ENDPOINT = "/apis/default/api/list";
 
