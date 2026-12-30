@@ -26,6 +26,7 @@ use OpenEMR\Common\Http\QueryString;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Events\Patient\PatientBeforeCreatedAuxEvent;
+use OpenEMR\Patient\UnsavedContactData;
 use OpenEMR\Services\ContactAddressService;
 use OpenEMR\Services\ContactService;
 use OpenEMR\Services\EmployerService;
@@ -96,7 +97,6 @@ if (!empty($addressFieldsToSave)) {
     try {
         // TODO: we would handle other types of address fields here, for now we will just go through and populate the patient
         // address information
-        // TODO: how are error messages supposed to display if the save fails?
         foreach ($addressFieldsToSave as $addressFieldData) {
             // if we need to save other kinds of addresses we could do that here with our field column...
             if (!empty($addressFieldData)) {
@@ -112,6 +112,9 @@ if (!empty($addressFieldsToSave)) {
             'error' => $e->getMessage(),
             'trace' => $e->getTraceAsString()
         ]);
+        // The patient exists now, so say what is missing instead of failing: a retry would add a second patient.
+        $addressNotice = UnsavedContactData::notice(UnsavedContactData::Addresses);
+        $alertmsg = $alertmsg === '' ? $addressNotice : $alertmsg . PHP_EOL . $addressNotice;
     }
 }
 

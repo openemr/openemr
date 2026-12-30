@@ -156,6 +156,7 @@ $ed = OEGlobalsBag::getInstance()->getKernel()->getEventDispatcher();
 
 $active_reminders = false;
 $all_allergy_alerts = false;
+$allergyWarningMessage = '';
 if (OEGlobalsBag::getInstance()->getBoolean('enable_cdr')) {
     // CDR Engine stuff
     if (OEGlobalsBag::getInstance()->getBoolean('enable_allergy_check') && OEGlobalsBag::getInstance()->getBoolean('enable_alert_log')) {
@@ -179,11 +180,12 @@ if (OEGlobalsBag::getInstance()->getBoolean('enable_cdr')) {
         }
     }
     SessionUtil::setSession('alert_notify_pid', $pid);
-    // can not output html until after above setSession call
-    if (!empty($allergyWarningMessage)) {
-        echo $allergyWarningMessage;
-    }
 }
+// demographics_save.php sets this when it could not save all of the contact data.
+$unsavedContactNotice = OEGlobalsBag::getInstance()->getString('unsaved_contact_notice');
+$unsavedContactMessage = $unsavedContactNotice === '' ? '' : '<script>alert(' . js_escape($unsavedContactNotice) . ')</script>';
+// can not output html until after above setSession call
+echo $unsavedContactMessage . $allergyWarningMessage;
 // Check to see is only one insurance is allowed
 $insurance_array = OEGlobalsBag::getInstance()->getBoolean('insurance_only_one') ? ['primary'] : ['primary', 'secondary', 'tertiary'];
 
