@@ -262,7 +262,14 @@ MSG;
             $encoded = false;
         }
         $plain = $encoded ? $decoded : $comments;
-        $redacted = $this->redactSensitiveQuery($this->redactCredentialBinds($plain));
+        $bound = $this->redactCredentialBinds($plain);
+        // Keys that PHP reads differently from a plain split on the separators
+        // (brackets, NUL bytes, semicolons, encoded delimiters) are not parsed
+        // here. When such a query also names a credential, every query in the
+        // comment is replaced whole.
+        $redacted = $this->hasAmbiguousCredentialQuery($bound)
+            ? $this->redactWholeQueries($bound)
+            : $this->redactSensitiveQuery($bound);
         if ($redacted === $plain) {
             return $comments;
         }
@@ -284,6 +291,58 @@ MSG;
         }
 
         return substr($plain, 0, $binds) . " ('REDACTED')";
+    }
+
+    /**
+     * True when the comment holds a query that names a credential and also
+     * uses a bracket, a NUL byte, a semicolon, or an encoded delimiter.
+     * Each decoded form is checked too, up to the nesting limit.
+     */
+    private function hasAmbiguousCredentialQuery(string $plain): bool
+    {
+        $text = $plain;
+        for ($level = 0; $level <= 3; $level++) {
+            if (
+                str_contains($text, '=')
+                && Preg::isMatch('/[\[\];\x00]|%(?:25)*(?:5b|5d|00|3b|26)/i', $text)
+                && Preg::isMatch(self::CREDENTIAL_NAME, $text)
+            ) {
+                return true;
+            }
+            $decoded = urldecode($text);
+            if ($decoded === $text) {
+                break;
+            }
+            $text = $decoded;
+        }
+
+        return false;
+    }
+
+    /**
+     * Replace every query, from its question mark up to whitespace or a
+     * fragment, with REDACTED. A comment whose query is only visible after
+     * decoding is replaced whole.
+     */
+    private function redactWholeQueries(string $plain): string
+    {
+        if (!str_contains($plain, '?')) {
+            return 'REDACTED';
+        }
+        $out = '';
+        $length = strlen($plain);
+        $cursor = 0;
+        while (($q = strpos($plain, '?', $cursor)) !== false) {
+            $out .= substr($plain, $cursor, $q - $cursor + 1) . 'REDACTED';
+            // A question mark can sit inside a bracketed key, so only
+            // whitespace or a fragment ends the query.
+            $cursor = $q + 1 + strcspn($plain, "#\n\r\t ", $q + 1);
+            if ($cursor >= $length) {
+                break;
+            }
+        }
+
+        return $out . substr($plain, $cursor);
     }
 
     private function redactSensitiveQuery(string $plain, int $depth = 0): string
@@ -465,6 +524,8 @@ MSG;
             'api_key',
         ], true);
     }
+
+    private const CREDENTIAL_NAME = '/(?:csrf|password|passwd|pwd|secret|token|api(?:[_.+ ]|%(?:25)*20)*key)/i';
 
     private function xml(string $value): string
     {

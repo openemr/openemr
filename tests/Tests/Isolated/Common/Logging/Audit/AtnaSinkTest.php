@@ -483,7 +483,7 @@ final class AtnaSinkTest extends TestCase
             ],
             'amp and semicolon separators' => [
                 '/interface/x.php?code=99213&amp;password=secret;csrf_token_js=abc',
-                '/interface/x.php?code=99213&amp;password=REDACTED;csrf_token_js=REDACTED',
+                '/interface/x.php?REDACTED',
             ],
             'credential keys and a billing code' => [
                 '/a.php?code=99213&passwd=w&pwd=x&secret=s&token=t&access_token=a&refresh_token=r&client_secret=c&api_key=k&csrf_token_api=z',
@@ -507,7 +507,7 @@ final class AtnaSinkTest extends TestCase
             ],
             'uppercase html amp entity separator' => [
                 '/a.php?code=99213&AMP;password=live-secret',
-                '/a.php?code=99213&AMP;password=REDACTED',
+                '/a.php?REDACTED',
             ],
             'leading plus decoded as whitespace' => [
                 '/a.php?+csrf_token_form=live-secret&++password=live-secret',
@@ -515,15 +515,15 @@ final class AtnaSinkTest extends TestCase
             ],
             'unclosed bracket normalized to underscore' => [
                 '/a.php?csrf[token_form=live-secret&csrf%5Btoken_form=live-secret',
-                '/a.php?csrf[token_form=REDACTED&csrf%5Btoken_form=REDACTED',
+                '/a.php?REDACTED',
             ],
             'array syntax credential keys' => [
                 '/a.php?password[]=live-secret&password[0]=live-secret',
-                '/a.php?password[]=REDACTED&password[0]=REDACTED',
+                '/a.php?REDACTED',
             ],
             'null byte truncation in key' => [
                 '/a.php?password%00foo=live-secret',
-                '/a.php?password%00foo=REDACTED',
+                '/a.php?REDACTED',
             ],
             'nested query string inside non-sensitive parameter value' => [
                 '/a.php?redirect=/login.php?csrf_token_form=live-secret&page=1',
@@ -543,7 +543,7 @@ final class AtnaSinkTest extends TestCase
             ],
             'twice-encoded segment beside a once-encoded one' => [
                 '/a.php?redirect=' . rawurlencode(rawurlencode('password=live-secret') . '&page=1'),
-                '/a.php?redirect=' . rawurlencode(rawurlencode('password=REDACTED') . '&page=1'),
+                '/a.php?REDACTED',
             ],
             'direct encoding past the limit is redacted' => [
                 '/a.php?a=' . rawurlencode(rawurlencode(rawurlencode(rawurlencode('password=live-secret')))),
@@ -575,11 +575,11 @@ final class AtnaSinkTest extends TestCase
             ],
             'semicolon inside a sensitive value' => [
                 '/a.php?password=abc;live-secret',
-                '/a.php?password=REDACTED',
+                '/a.php?REDACTED',
             ],
             'semicolon inside a sensitive value before another pair' => [
                 '/a.php?password=abc;live-secret&page=1',
-                '/a.php?password=REDACTED&page=1',
+                '/a.php?REDACTED',
             ],
             'encoded space inside a decoded nested credential' => [
                 '/a.php?next=%2Fp%3Fpassword%3Dabc%20live-secret',
@@ -591,23 +591,23 @@ final class AtnaSinkTest extends TestCase
             ],
             'semicolon continuation before another pair' => [
                 '/a.php?password=abc;live-secret;page=1',
-                '/a.php?password=REDACTED;page=1',
+                '/a.php?REDACTED',
             ],
             'semicolon before a credential in a decoded nested query' => [
                 '/a.php?next=%2Fp%3Fcode%3D99213%3Bpassword%3Dlive-secret',
-                '/a.php?next=%2Fp%3Fcode%3D99213%3Bpassword%3DREDACTED',
+                '/a.php?REDACTED',
             ],
             'encoded amp entity before a credential in a decoded nested query' => [
                 '/a.php?next=%2Fp%3Fcode%3D99213%26amp%3Bpassword%3Dlive-secret',
-                '/a.php?next=%2Fp%3Fcode%3D99213%26amp%3Bpassword%3DREDACTED',
+                '/a.php?REDACTED',
             ],
             'leading encoded ampersand before a decoded nested credential' => [
                 '/a.php?next=%26password%3Dlive-secret',
-                '/a.php?next=%26password%3DREDACTED',
+                '/a.php?REDACTED',
             ],
             'consecutive semicolons inside a sensitive value' => [
                 '/a.php?password=abc;;live-secret&page=1',
-                '/a.php?password=REDACTED&page=1',
+                '/a.php?REDACTED',
             ],
             'registration binds are not exported' => [
                 "INSERT INTO `oauth_clients` (`client_id`, `registration_token`) VALUES (?, ?) ('abc','live-secret')",
@@ -631,19 +631,71 @@ final class AtnaSinkTest extends TestCase
             ],
             'literal question mark inside sensitive array key brackets' => [
                 '/a.php?password[?]=live-secret&csrf_token_form[a?b]=live-secret',
-                '/a.php?password[?]=REDACTED&csrf_token_form[a?b]=REDACTED',
+                '/a.php?REDACTED',
             ],
             'null byte followed by literal question mark in scalar sensitive key' => [
                 '/a.php?csrf_token_form%00?x=live-secret&password%00?x=live-secret',
-                '/a.php?csrf_token_form%00?x=REDACTED&password%00?x=REDACTED',
+                '/a.php?REDACTED',
             ],
             'percent-encoded brackets with literal question mark' => [
                 '/a.php?password%5B?%5D=live-secret&password[?%5D=live-secret&password%5B?]=live-secret',
-                '/a.php?password%5B?%5D=REDACTED&password[?%5D=REDACTED&password%5B?]=REDACTED',
+                '/a.php?REDACTED',
             ],
             'nested brackets with literal question mark' => [
                 '/a.php?password[?a[b]=live-secret&password[a?b[c]=live-secret',
-                '/a.php?password[?a[b]=REDACTED&password[a?b[c]=REDACTED',
+                '/a.php?REDACTED',
+            ],
+            'bracketed key holding a semicolon' => [
+                '/a.php?password[;]=live-secret',
+                '/a.php?REDACTED',
+            ],
+            'encoded bracketed key holding a semicolon' => [
+                '/a.php?password%5B;%5D=live-secret',
+                '/a.php?REDACTED',
+            ],
+            'semicolon after a closed bracketed key' => [
+                '/a.php?password[a;b];x=live-secret',
+                '/a.php?REDACTED',
+            ],
+            'semicolon suffix of a sensitive value' => [
+                '/a.php?password=abc;page=live-secret',
+                '/a.php?REDACTED',
+            ],
+            'encoded ampersand inside a sensitive value' => [
+                'https://host/path=1/a.php?password=abc%26live-secret%3Dfoo',
+                'https://host/path=1/a.php?REDACTED',
+            ],
+            'encoded ampersand inside a nested sensitive value' => [
+                'x=/b.php?password%3Dabc%26live-secret%3Dfoo',
+                'x=/b.php?REDACTED',
+            ],
+            'question mark inside a later bracketed key' => [
+                '/a.php?csrf_token_form=abc;password[a;b?c]=live-secret',
+                '/a.php?REDACTED',
+            ],
+            'bracket after a closed bracketed key' => [
+                '/a.php?password[a];x[0]=live-secret',
+                '/a.php?REDACTED',
+            ],
+            'NUL in the path before a NUL key' => [
+                '/a%00/b.php?password%00;x=live-secret',
+                '/a%00/b.php?REDACTED',
+            ],
+            'decoded space in a nested bracketed key' => [
+                '/a.php?next=%2Fp%3Fapi%20key%5B%3Ba%5Bb%5D%3Dlive-secret',
+                '/a.php?REDACTED',
+            ],
+            'request line keeps its trailing text' => [
+                'GET /a.php?password=abc;def&flag&password[;]=live-secret HTTP/1.1',
+                'GET /a.php?REDACTED HTTP/1.1',
+            ],
+            'fragment stays after a redacted query' => [
+                '/a.php?password[;]=live-secret#kept',
+                '/a.php?REDACTED#kept',
+            ],
+            'ambiguous query without a credential stays' => [
+                '/a.php?items[0]=1;page=2',
+                '/a.php?items[0]=1;page=2',
             ],
             'deeply nested question marks do not recurse or exhaust memory' => [
                 '/a.php?' . str_repeat('a=?', 5000) . 'password=live-secret',
