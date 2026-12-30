@@ -23,7 +23,7 @@ const submitForm = fs.readFileSync(path.join(scripts, 'eye_base.php'), 'utf8')
  * Loads the page's own submit_form(), whose saves settle when settle(worked) is called.
  */
 function loadPage() {
-    const page = { alert: jest.fn(), populated: jest.fn(), addEventListener: () => {} };
+    const page = { alert: jest.fn(), populated: jest.fn(), lockedOut: jest.fn(), addEventListener: () => {} };
     let request;
     const $ = () => ({ val: () => '17', serialize: () => 'form_id=17' });
     $.ajax = () => {
@@ -35,13 +35,13 @@ function loadPage() {
         return chain;
     };
     const build = new Function(
-        '$', 'window', 'top', 'populate_form', 'formData',
+        '$', 'window', 'top', 'populate_form', 'code_400', 'formData',
         `${store}\n${submitForm}\nreturn submit_form;`
     );
-    const submit = build($, page, { restoreSession: () => {} }, page.populated, '');
-    page.save = (worked) => {
+    const submit = build($, page, { restoreSession: () => {} }, page.populated, page.lockedOut, '');
+    page.save = (worked, result = '{}') => {
         submit('0');
-        request[worked ? 'done' : 'fail'].forEach((callback) => callback('{}'));
+        request[worked ? 'done' : 'fail'].forEach((callback) => callback(result));
     };
     return page;
 }
@@ -73,4 +73,15 @@ test('a failure after a save that worked alerts again', () => {
     page.save(false);
 
     expect(page.alert).toHaveBeenCalledTimes(2);
+});
+
+test('a save refused because another user holds the form does not allow a second alert', () => {
+    const page = loadPage();
+
+    page.save(false);
+    page.save(true, 'Code 400');
+    page.save(false);
+
+    expect(page.lockedOut).toHaveBeenCalledTimes(1);
+    expect(page.alert).toHaveBeenCalledTimes(1);
 });

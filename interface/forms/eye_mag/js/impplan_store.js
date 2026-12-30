@@ -343,9 +343,11 @@ var autosave_failure_shown = false;
 /*
  * submit_form() in eye_base.php calls these after each background save. A failed save alerts the
  * user once, until a later save works: the page saves on every edit, and each save of a page left
- * open on another patient's chart fails.
+ * open on another patient's chart fails. When another user holds the form, the server answers
+ * "Code 400" with HTTP 200, and that is not a save.
  */
-function autosave_worked() {
+function autosave_worked(result) {
+    if (result === 'Code 400') return;
     autosave_failure_shown = false;
 }
 
