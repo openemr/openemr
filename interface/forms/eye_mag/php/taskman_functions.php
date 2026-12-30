@@ -16,6 +16,7 @@ use Mpdf\Mpdf;
 use OpenEMR\Common\Http\QueryString;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\OEGlobalsBag;
+use OpenEMR\Forms\EyeMag\VisitFax;
 use OpenEMR\Pdf\ConfigMpdf;
 use OpenEMR\Services\FacilityService;
 
@@ -69,8 +70,7 @@ function make_task($ajax_req): void
         if ($task['DOC_TYPE'] == 'Fax') {
             $send['DOC_link'] = "<a href=\"JavaScript:void(0);\"
                                     onclick=\"openNewForm(" . attr_js(OEGlobalsBag::getInstance()->getWebRoot() . '/controller.php?document&view&' . QueryString::buildUntyped(['patient_id' => $task['PATIENT_ID'], 'doc_id' => $task['DOC_ID']])) . ", 'Fax Report');\"
-                                    title='" . xla('View the Summary Report sent to') .
-                                            text($task['to_name']) . " " . xla('via') . " " . text($task['to_fax']) . " " . xla('on') . " " . text($sent_date) . "'>
+                                    title='" . attr(VisitFax::linkTitle($task)) . "'>
 								    <i class='far fa-file-pdf fa-fw'></i>
                                  </a>
 								 <i class='fas fa-redo-alt fa-fw'
@@ -78,7 +78,9 @@ function make_task($ajax_req): void
 								 </i>
 							    ";
             // add a resend option.
-            $send['comments'] = xlt('This fax has already been sent.');
+            $send['comments'] = VisitFax::wasNotSent($task)
+                ? xlt('The PDF was saved in the patient documents, but it was not faxed.')
+                : xlt('This fax has already been sent.');
             echo json_encode($send);
             exit;
         } elseif ($task['DOC_TYPE'] == "Fax-resend") {
@@ -119,18 +121,25 @@ function process_tasks($task)
     $task = make_document($task);
     update_taskman($task, 'created', '1');
 
+    $faxed = true;
     if (($task['DOC_TYPE'] == 'Fax') || ($task['DOC_TYPE'] == 'Fax-resend')) {
-        deliver_document($task);
+        $faxed = deliver_document($task);
     }
 
     update_taskman($task, 'completed', '1');
+
+    if (!$faxed && is_array($send)) {
+        VisitFax::markNotSent($task);
+        $send['comments'] = xlt('The PDF was saved in the patient documents, but it was not faxed.');
+    }
 
     if ($task['DOC_TYPE'] == "Fax") {
         // now return any objects you need to Eye Form
         $send['DOC_link'] = '<a onclick="openNewForm(' . attr_js(OEGlobalsBag::getInstance()->getWebRoot() . '/controller.php?document&view&' . QueryString::buildUntyped(['patient_id' => $task['PATIENT_ID'], 'doc_id' => $task['DOC_ID']])) . ", 'Fax Report');\"
                                 href=\"JavaScript:void(0);\"
-                                title='" . xlt('Report was faxed to') . " " . attr($task['to_name']) . " @ " . attr($task['to_fax']) . " on " .
-                                text($task['COMPLETED_DATE']) . ". " . xla('Click to view.') . "'><i class='far fa-file-pdf fa-fw'></i></a>";
+                                title='" . ($faxed
+                                    ? xla('Report was faxed to') . " " . attr($task['to_name']) . " @ " . attr($task['to_fax']) . ". " . xla('Click to view.')
+                                    : xla('This report was not faxed. Click to view the PDF.')) . "'><i class='far fa-file-pdf fa-fw'></i></a>";
                             // if we want a "resend" icon, add it here.
     }
 
@@ -198,19 +207,19 @@ function deliver_document($task): bool
     $to_email       = $to_fax . "@" . OEGlobalsBag::getInstance()->getString('hylafax_server');
     // consider using admin email = Notification Email Address
     // this must be a fax server approved From: address
-    $file_to_attach = preg_replace('/^file:\/\//', "", (string) $task['DOC_url']);
-    $file_name      = preg_replace('/^.*\//', "", (string) $task['DOC_url']);
 
     $mail->AddReplyTo($email_sender, $from_name);
     $mail->SetFrom($email_sender, $from_name);
     $mail->AddAddress($to_email);
     if ($from_fax == '') {
         error_log("Taskman Error: No from_fax value found", 0);
-        exit();
+        return false;
     }
     $mail->Subject = $from_fax;
     $mail->Body = ' ';
-    $mail->AddAttachment($file_to_attach, $file_name);
+    if (!VisitFax::attachDocument($mail, $task)) {
+        return false;
+    }
     if ($mail->Send()) {
         error_log("NO ERROR: email sent to " . $to_email, '0');
         return true;

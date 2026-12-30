@@ -52,6 +52,7 @@ use OpenEMR\Forms\EyeMag\PmsfhPanel;
 use OpenEMR\Forms\EyeMag\ProviderAddress;
 use OpenEMR\Forms\EyeMag\ProviderPhone;
 use OpenEMR\Forms\EyeMag\SqlFragment;
+use OpenEMR\Forms\EyeMag\VisitFax;
 use OpenEMR\Forms\EyeMag\Zone;
 use OpenEMR\Pdf\ConfigMpdf;
 use OpenEMR\Services\FormService;
@@ -533,7 +534,7 @@ if (($_REQUEST["mode"]  ?? '') == "new") {
                 $DOCS['pcp']['fax_info'] = "&nbsp;&nbsp;
                                             <span id='status_Fax_pcp'>
                                                 <a href='" . attr($webRoot . '/controller.php?document&view&' . QueryString::buildUntyped(['patient_id' => $pid, 'doc_id' => $FAX_PCP['DOC_ID']])) . "'
-                                                    target='_blank' title='" . xla('View the Summary Report sent via Fax Server on') . " " . $FAX_PCP['COMPLETED_DATE'] . ".'>
+                                                    target='_blank' title='" . attr(VisitFax::linkTitle($FAX_PCP)) . "'>
                                                     <i class='far fa-file-pdf fa-fw'></i>
                                                 </a>
                                                 <i class='fas fa-redo fa-fw'
@@ -570,7 +571,7 @@ if (($_REQUEST["mode"]  ?? '') == "new") {
                 $DOCS['ref']['fax_info'] = "&nbsp;&nbsp;
                                             <span id='status_Fax_ref'>
                                                 <a href='" . attr($webRoot . '/controller.php?document&view&' . QueryString::buildUntyped(['patient_id' => $pid, 'doc_id' => $FAX_REF['DOC_ID']])) . "'
-                                                    target='_blank' title='" . xla('View the Summary Report sent via Fax Server on') . " " . $FAX_REF['COMPLETED_DATE'] . ".'>
+                                                    target='_blank' title='" . attr(VisitFax::linkTitle($FAX_REF)) . "'>
                                                     <i class='far fa-file-pdf fa-fw'></i>
                                                 </a>
                                                 <i class='fas fa-redo fa-fw'
