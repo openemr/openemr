@@ -21,6 +21,7 @@ use OpenEMR\Common\{
     Session\SessionWrapperFactory,
 };
 use OpenEMR\Services\SpreadSheetService;
+use Symfony\Component\HttpFoundation\Response;
 
 if (!AclMain::aclCheckCore('patients', 'med')) {
     AccessDeniedHelper::denyWithTemplate("ACL check failed for patients/med: Immunization Registry", xl("Immunization Registry"));
@@ -39,5 +40,5 @@ try {
 } catch (\Throwable $e) {
     $logger = ServiceContainer::getLogger();
     $logger->error('Immunization registry spreadsheet export failed', ['exception' => $e]);
-    http_response_code(500);
+    (new Response('', Response::HTTP_INTERNAL_SERVER_ERROR))->send();
 }

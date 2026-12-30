@@ -50,6 +50,7 @@ use OpenEMR\Services\SpreadSheetService;
 use OpenEMR\Services\Utils\DateFormatterUtils;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\BC\ServiceContainer;
+use Symfony\Component\HttpFoundation\Response;
 
 $session = SessionWrapperFactory::getInstance()->getActiveSession();
 if (!empty($_POST)) {
@@ -537,7 +538,7 @@ if (!empty($_POST['form_refresh']) || !empty($_POST['form_orderby'])) {
         } catch (RuntimeException $e) {
             $logger = ServiceContainer::getLogger();
             $logger->error('Appointments report spreadsheet export failed', ['exception' => $e]);
-            http_response_code(500);
+            (new Response('', Response::HTTP_INTERNAL_SERVER_ERROR))->send();
         }
     } else {
         $pid_list = [];  // Initialize list of PIDs for Superbill option
