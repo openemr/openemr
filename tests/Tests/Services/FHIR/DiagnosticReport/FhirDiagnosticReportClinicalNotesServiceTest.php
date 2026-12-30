@@ -14,7 +14,7 @@ declare(strict_types=1);
 
 namespace OpenEMR\Tests\Services\FHIR\DiagnosticReport;
 
-use OpenEMR\FHIR\R4\FHIRDomainResource\FHIRDiagnosticReport;
+use OpenEMR\Common\Utils\Json;
 use OpenEMR\Services\FHIR\DiagnosticReport\FhirDiagnosticReportClinicalNotesService;
 use OpenEMR\Services\FHIR\UtilsService;
 use PHPUnit\Framework\Attributes\Test;
@@ -49,7 +49,6 @@ class FhirDiagnosticReportClinicalNotesServiceTest extends TestCase
         $json = $this->parseToJson('2026-03-02');
         $expected = UtilsService::getLocalDateAsUTC('2026-03-02');
 
-        $this->assertIsString($expected);
         $this->assertStringStartsWith('2026-03-0', $expected);
         $this->assertSame($expected, $json['effectiveDateTime'] ?? null);
         $this->assertSame($expected, $json['issued'] ?? null);
@@ -63,8 +62,7 @@ class FhirDiagnosticReportClinicalNotesServiceTest extends TestCase
     private function parseToJson(?string $date): array
     {
         $report = (new FhirDiagnosticReportClinicalNotesService())->parseOpenEMRRecord($this->record($date));
-        $this->assertInstanceOf(FHIRDiagnosticReport::class, $report);
-        $json = json_decode(json_encode($report, JSON_THROW_ON_ERROR), true, 512, JSON_THROW_ON_ERROR);
+        $json = Json::decode(Json::encode($report));
         $this->assertIsArray($json);
         return $json;
     }
