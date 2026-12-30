@@ -396,14 +396,57 @@ if (
             continue; // skip static text fields
         }
         $fieldKey = is_string($field_id) ? $field_id : '';
-        $rememberRejected = static function () use (&$redisplayOnlyValues, $fieldKey): void {
+        $rememberRejected = static function () use (&$redisplayOnlyValues, $fieldKey, $data_type, $frow): void {
             if ($fieldKey === '') {
                 return;
             }
-            $posted = \OpenEMR\Common\Http\CurrentRequest::get()->request->all()['form_' . $fieldKey] ?? null;
+            $request = \OpenEMR\Common\Http\CurrentRequest::get()->request->all();
+            $posted = $request['form_' . $fieldKey] ?? null;
             if (is_scalar($posted)) {
                 $redisplayOnlyValues[$fieldKey] = trim((string) $posted);
+                return;
             }
+            // Multi-entry types post one value per option. Rebuild the stored
+            // "key:value|..." form that the field display reads back.
+            if (!is_array($posted)) {
+                return;
+            }
+            $type = is_numeric($data_type) ? (int) $data_type : 0;
+            $parts = [];
+            if ($type === 21) {
+                $listId = $frow['list_id'] ?? '';
+                if ($listId === '' || $listId === 0 || $listId === '0' || $listId === false) {
+                    $redisplayOnlyValues[$fieldKey] = $posted === [] ? '' : xl('Yes');
+                    return;
+                }
+                foreach ($posted as $key => $entry) {
+                    $parts[] = (string) $key;
+                }
+            } elseif ($type === 22 || $type === 23 || $type === 25) {
+                foreach ($posted as $key => $entry) {
+                    if (!is_scalar($entry)) {
+                        continue;
+                    }
+                    $text = str_replace('|', ' ', (string) $entry);
+                    if ($type === 22) {
+                        $parts[] = $key . ':' . $text;
+                        continue;
+                    }
+                    if ($type === 23) {
+                        $radios = $request['radio_' . $fieldKey] ?? [];
+                        $choice = is_array($radios) ? ($radios[$key] ?? null) : null;
+                        $choice = ($choice === null || $choice === '' || $choice === '0' || $choice === 0 || $choice === false) ? '0' : (is_scalar($choice) ? (string) $choice : '0');
+                    } else {
+                        $checks = $request['check_' . $fieldKey] ?? [];
+                        $checked = is_array($checks) ? ($checks[$key] ?? null) : null;
+                        $choice = ($checked === null || $checked === '' || $checked === '0' || $checked === 0 || $checked === false) ? '0' : '1';
+                    }
+                    $parts[] = $key . ':' . $choice . ':' . $text;
+                }
+            } else {
+                return;
+            }
+            $redisplayOnlyValues[$fieldKey] = implode('|', $parts);
         };
         $layoutRule = $fieldKey !== '' ? ($layoutRules['form_' . $fieldKey] ?? null) : null;
         if (($data_type === 4 || $data_type === '4') && is_array($layoutRule)) {
