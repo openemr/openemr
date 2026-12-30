@@ -600,9 +600,7 @@ $oemr_ui = new OemrUI($arrOeUiSettings);
                             if (!is_int($documentKey) && !is_string($documentKey)) {
                                 continue;
                             }
-                            if (!isset($documentRows[$documentKey])) {
-                                $documentRows[$documentKey] = $documentFields;
-                            }
+                            $documentRows[$documentKey] ??= $documentFields;
                             if (!empty($documentFields['aco_spec']) && !AclMain::aclCheckAcoSpec($documentFields['aco_spec'])) {
                                 $deniedDocuments[$documentKey] = true;
                             }
