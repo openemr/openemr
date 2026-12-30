@@ -280,6 +280,26 @@ namespace OpenEMR\Tests\Isolated\Services\LBF {
         }
 
         /**
+         * Smoking status matches on its selected option, not on its note.
+         */
+        public function testSmokingStatusMatchesItsSelectedOptionOnly(): void
+        {
+            $rules = [[
+                'form_id' => 'LBFdemo',
+                'source_field_id' => 'tobacco',
+                'op' => 'parse_severity',
+                'match_token' => 'former',
+                'source_data_type' => 32,
+                'source_list_id' => 'smoking',
+                'statement_text' => 'Former smoker.',
+                'enabled' => 1,
+            ]];
+            $this->assertSame('', $this->paragraph('LBFdemo', ['tobacco' => 'former|neverstatus|2026-12-01|never|0'], $rules));
+            $this->assertSame('Former smoker.', $this->paragraph('LBFdemo', ['tobacco' => 'quit 2019|currentstatus|2026-12-01|former|0'], $rules));
+            $this->assertSame('Former smoker.', $this->paragraph('LBFdemo', ['tobacco' => 'former'], $rules));
+        }
+
+        /**
          * An option id is text. 01 is not 1. A whole word still matches.
          */
         public function testOptionIdsDoNotMatchByNumericValue(): void

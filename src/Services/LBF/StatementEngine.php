@@ -15,6 +15,7 @@ declare(strict_types=1);
 namespace OpenEMR\Services\LBF;
 
 use Composer\Pcre\Preg;
+use OpenEMR\Common\Forms\Types\SmokingStatusType;
 
 class StatementEngine
 {
@@ -369,6 +370,10 @@ class StatementEngine
         if ($dataType === 46) {
             // A list with a comment stores "option_id|comment". Only the option counts.
             $raw = explode('|', $raw, 2)[0];
+        } elseif ($dataType === 32 && str_contains($raw, '|')) {
+            // Smoking status stores "note|status|date|option_id|quantity". Only the
+            // selected option counts, not a note that happens to name another one.
+            $raw = explode('|', $raw)[SmokingStatusType::COLUMN_TOBACCO_INDEX_SMOKING_STATUS] ?? '';
         }
         $tokens = Values::asString($rule['match_token'] ?? '');
         if ($tokens === '' || trim($raw) === '') {
