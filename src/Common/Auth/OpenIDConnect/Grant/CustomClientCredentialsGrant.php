@@ -34,19 +34,10 @@ class CustomClientCredentialsGrant extends ClientCredentialsGrant
     use LoggerAwareTrait;
     use ClientGrantTypeGuardTrait;
 
-    /**
-     * @var TrustedUserService
-     */
     private readonly TrustedUserService $trustedUserService;
 
-    /**
-     * @var UserService
-     */
     private UserService $userService;
 
-    /**
-     * @var JWTClientAuthenticationService
-     */
     private JWTClientAuthenticationService $jwtAuthService;
 
     /**

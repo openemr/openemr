@@ -20,6 +20,7 @@ use Application\Plugin\CommonPlugin;
 use Carecoordination\Model\CarecoordinationTable;
 use Document;
 use Documents\Controller\DocumentsController;
+use Laminas\Http\Response;
 use Laminas\Mvc\Controller\AbstractActionController;
 use Laminas\Stdlib\Parameters;
 use Laminas\View\Model\JsonModel;
@@ -34,6 +35,7 @@ use OpenEMR\Common\Utils\ValidationUtils;
 use OpenEMR\Common\Utils\XmlParseException;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Services\Cda\CdaValidateDocuments;
+use OpenEMR\Services\Cda\ClinicalDocumentImportGuard;
 use OpenEMR\Services\Cda\ClinicalDocumentType;
 use OpenEMR\Services\Cda\UnimportedClinicalDocumentService;
 
@@ -127,12 +129,20 @@ class CarecoordinationController extends AbstractActionController
         ]);
     }
 
-    /*
-    * Upload CCDA file
-    */
-    public function uploadAction(): ViewModel
+    /**
+     * Shows the C-CDA import page, and handles the uploads and list actions it posts back.
+     */
+    public function uploadAction(): ViewModel|Response
     {
         $request = $this->getRequest();
+        // Even a plain GET imports the documents that wait, so check before anything else.
+        $guard = new ClinicalDocumentImportGuard(SessionWrapperFactory::getInstance()->getActiveSession());
+        $refusal = $guard->refusal($request->isPost(), $request->getPost('csrf_token_form'));
+        if ($refusal !== null) {
+            $response = $this->getResponse()->setStatusCode(Response::STATUS_CODE_403);
+            $response->setContent($refusal);
+            return $response;
+        }
         $action = $request->getPost('action');
         $am_id = $request->getPost('am_id');
         $document_id = $request->getPost('document_id');

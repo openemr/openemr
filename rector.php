@@ -21,15 +21,23 @@ use OpenEMR\Rector\Rules\OEGlobalsBagTypedGettersRector;
 use OpenEMR\Rector\Rules\RemoveUselessDocblockSummaryRector;
 use OpenEMR\Rector\Rules\SafeIdenticalOverEqualRector;
 use OpenEMR\Rector\Rules\StrictBase64DecodeToConstantTimeRector;
+use OpenEMR\Rector\Rules\UrlencodeConcatToQueryStringRector;
 use Rector\Caching\ValueObject\Storage\FileCacheStorage;
 use Rector\CodeQuality\Rector\Equal\UseIdenticalOverEqualWithSameTypeRector;
+use Rector\CodeQuality\Rector\Expression\InlineIfToExplicitIfRector;
+use Rector\CodeQuality\Rector\FuncCall\ChangeArrayPushToArrayAssignRector;
+use Rector\CodeQuality\Rector\LogicalAnd\LogicalToBooleanRector;
 use Rector\CodeQuality\Rector\NotEqual\CommonNotEqualRector;
 use Rector\CodingStyle\Rector\ArrowFunction\ArrowFunctionDelegatingCallToFirstClassCallableRector;
 use Rector\CodingStyle\Rector\FuncCall\StrictArraySearchRector;
 use Rector\Config\RectorConfig;
+use Rector\DeadCode\Rector\ClassConst\RemoveUnusedPrivateClassConstantRector;
 use Rector\DeadCode\Rector\ClassMethod\RemoveReturnTagIncompatibleWithNativeTypeRector;
 use Rector\DeadCode\Rector\ClassMethod\RemoveUselessUnionReturnDocblockRector;
+use Rector\DeadCode\Rector\If_\ReduceAlwaysFalseIfOrRector;
 use Rector\DeadCode\Rector\If_\RemoveAlwaysTrueIfConditionRector;
+use Rector\DeadCode\Rector\Property\RemoveUselessVarTagRector;
+use Rector\DeadCode\Rector\Switch_\RemoveDuplicatedCaseInSwitchRector;
 use Rector\Php80\Rector\Class_\ClassPropertyAssignToConstructorPromotionRector;
 use Rector\Php83\Rector\ClassConst\AddTypeToConstRector;
 use Rector\Privatization\Rector\MethodCall\PrivatizeLocalGetterToPropertyRector;
@@ -46,6 +54,7 @@ use Rector\TypeDeclaration\Rector\ClassMethod\NarrowObjectReturnTypeRector;
 use Rector\TypeDeclaration\Rector\ClassMethod\ReturnTypeFromStrictTypedPropertyRector;
 use Rector\TypeDeclaration\Rector\Closure\AddClosureNeverReturnTypeRector;
 use Rector\TypeDeclaration\Rector\Closure\ClosureReturnTypeRector;
+use Rector\TypeDeclaration\Rector\FunctionLike\AddClosureParamTypeForArrayReduceRector;
 use Rector\TypeDeclaration\Rector\FunctionLike\AddReturnTypeDeclarationFromYieldsRector;
 use Rector\TypeDeclaration\Rector\Property\TypedPropertyFromStrictSetUpRector;
 use Rector\ValueObject\PhpVersion;
@@ -209,6 +218,11 @@ return RectorConfig::configure()
             __DIR__ . '/src/Gacl/GaclApi.php',
             __DIR__ . '/src/Services/PatientIssuesService.php',
         ],
+        // Builds its landing page URL before the Composer autoloader is
+        // loaded, so QueryString would be an undefined class there.
+        UrlencodeConcatToQueryStringRector::class => [
+            __DIR__ . '/interface/modules/custom_modules/oe-module-comlink-telehealth/public/index-portal.php',
+        ],
     ])
     ->withCache(
         // ensure file system caching is used instead of in-memory
@@ -238,27 +252,36 @@ return RectorConfig::configure()
     ->withPhpVersion(PhpVersion::PHP_83)
     ->withRules([
         AddClosureNeverReturnTypeRector::class,
+        AddClosureParamTypeForArrayReduceRector::class,
         AddMethodCallBasedStrictParamTypeRector::class,
         AddParamTypeBasedOnPHPUnitDataProviderRector::class,
         AddReturnTypeDeclarationFromYieldsRector::class,
         CatchExceptionToThrowableRector::class,
+        ChangeArrayPushToArrayAssignRector::class,
         ClosureReturnTypeRector::class,
         CommonNotEqualRector::class,
         ConsolidateImportsRector::class,
         FilterInputToRequestRector::class,
         IfElseIfChainToMatchRector::class,
+        InlineIfToExplicitIfRector::class,
         JsonThrowOnErrorToJsonWrapperRector::class,
         KnownMagicClassMethodTypeRector::class,
+        LogicalToBooleanRector::class,
         NarrowObjectReturnTypeRector::class,
         OEGlobalsBagTypedGettersRector::class,
+        ReduceAlwaysFalseIfOrRector::class,
         RemoveAlwaysTrueIfConditionRector::class,
+        RemoveDuplicatedCaseInSwitchRector::class,
+        RemoveUnusedPrivateClassConstantRector::class,
         RemoveReturnTagIncompatibleWithNativeTypeRector::class,
         RemoveUselessUnionReturnDocblockRector::class,
+        RemoveUselessVarTagRector::class,
         RemoveUselessDocblockSummaryRector::class,
         SafeIdenticalOverEqualRector::class,
         StrictBase64DecodeToConstantTimeRector::class,
         TypedPropertyFromDocblockSetUpDefinedRector::class,
         TypedPropertyFromStrictSetUpRector::class,
+        UrlencodeConcatToQueryStringRector::class,
     ])
     ->withPhpSets()
     ->withPreparedSets(

@@ -33,6 +33,7 @@ require_once('interface/globals.php');
 
 use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Common\Auth\UpgradeSignIn\UpgradeSignInPage;
+use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Http\CurrentRequest;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Common\Uuid\UuidRegistry;
@@ -119,17 +120,32 @@ $sqlUpgradeService = new SQLUpgradeService();
     }
     $sqlUpgradeService->flush_echo();
 
-    echo '<p style="font-weight:bold; text-align:left; color:green">',xlt('Updating global configuration defaults'),'...</p>';
-    $skipGlobalEvent = true; // use in globals.inc.php script to skip event stuff
-    require_once("library/globals.inc.php");
-    foreach ($GLOBALS_METADATA as $grparr) {
-        foreach ($grparr as $fldid => $fldarr) {
-            [$fldname, $fldtype, $flddef, $flddesc] = $fldarr;
-            if (is_array($fldtype) || (!str_starts_with((string) $fldtype, 'm_'))) {
-                $row = sqlQuery("SELECT count(*) AS count FROM globals WHERE gl_name = '$fldid'");
-                if (empty($row['count'])) {
-                    sqlStatement("INSERT INTO globals ( gl_name, gl_index, gl_value ) " .
-                    "VALUES ( '$fldid', '0', '$flddef' )");
+    if ($sqlUpgradeService->getFailureCount() === 0) {
+        echo '<p style="font-weight:bold; text-align:left; color:green">',xlt('Updating global configuration defaults'),'...</p>';
+        $skipGlobalEvent = true; // use in globals.inc.php script to skip event stuff
+        require_once("library/globals.inc.php");
+        // A site without language_default never ran the upgrade insert.
+        // Store the setting off before the defaults pass stores the
+        // new-install value.
+        $npiRow = QueryUtils::querySingleRow(
+            "SELECT gl_name FROM globals WHERE gl_name = ?",
+            ['addrbook_require_npi']
+        );
+        if ($npiRow === false) {
+            QueryUtils::sqlStatementThrowException(
+                "INSERT INTO globals (gl_name, gl_index, gl_value) VALUES (?, '0', '0')",
+                ['addrbook_require_npi']
+            );
+        }
+        foreach ($GLOBALS_METADATA as $grparr) {
+            foreach ($grparr as $fldid => $fldarr) {
+                [$fldname, $fldtype, $flddef, $flddesc] = $fldarr;
+                if (is_array($fldtype) || (!str_starts_with((string) $fldtype, 'm_'))) {
+                    $row = sqlQuery("SELECT count(*) AS count FROM globals WHERE gl_name = '$fldid'");
+                    if (empty($row['count'])) {
+                        sqlStatement("INSERT INTO globals ( gl_name, gl_index, gl_value ) " .
+                        "VALUES ( '$fldid', '0', '$flddef' )");
+                    }
                 }
             }
         }
@@ -168,3 +184,8 @@ $sqlUpgradeService = new SQLUpgradeService();
 </div>
 </body>
 </html>
+<?php
+// Tell a command-line caller that the patch still has to be applied.
+if (PHP_SAPI === 'cli' && $failureCount > 0) {
+    exit(1);
+}

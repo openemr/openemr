@@ -48,11 +48,6 @@ class BulkPatientExport311APITest extends TestCase
     {
         self::teardownG10Test();
     }
-//    private function getFakeTestGroupResponse() : array {
-//        $response = file_get_contents(__DIR__ . '/../../../data/single_patient_api_test_run_20250624.json');
-//        $response = json_decode($response, true);
-//        return $response;
-//    }
 
     /**
      * @throws GuzzleException
@@ -67,18 +62,6 @@ class BulkPatientExport311APITest extends TestCase
         }
             return json_decode($jwksResponse->getBody()->getContents());
     }
-//    #[Test]
-//    public function testPatientIds() {
-//        self::$testClient = new BulkAPITestClient(self::$baseUrl);
-//        self::$testClient->setAuthToken(ApiTestClient::OPENEMR_AUTH_ENDPOINT);
-//        $response = self::$testClient->get("/apis/default/fhir/Group/" . self::DEFAULT_FHIR_GROUP_ID);
-//        $result = $response->getBody()->getContents();
-//        $this->assertNotEmpty($result);
-//        $data = json_decode($result, true);
-//        $this->assertEquals(self::DEFAULT_FHIR_GROUP_ID, $data['id'], "Expected group ID to be " . self::DEFAULT_FHIR_GROUP_ID);
-//        $this->assertEquals("Group", $data['resourceType'], "Expected resource type to be Group");
-//        $this->assertCount(4, $data['member'], "Expected 3 members in the group");
-//    }
     #[Test]
     /**
      * Test the Bulk Patient Export API functionality.
@@ -98,8 +81,6 @@ class BulkPatientExport311APITest extends TestCase
         $inputs = $this->getTestInputs($client->getIdentifier(), 'bulk_smart_auth_info');
         // we will use the filesystem to write out the test run settings so that we can see them in the code coverage report
         $response = $this->getTestGroupResponse($this->getTestSuitePrefix() . 'multi_patient_api', $inputs);
-        // useful for debugging the unit test...
-//        $response = $this->getFakeTestGroupResponse();
         $this->assertNotEmpty($response['results'], "Test run results are empty for Bulk Patient Export API tests");
         // assert that the results are all passed
         $testsFailed = 0;

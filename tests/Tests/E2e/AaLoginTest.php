@@ -51,7 +51,7 @@ class AaLoginTest extends PantherTestCase
     {
         $this->base();
         try {
-            $this->login(LoginTestData::username, LoginTestData::password . "1", false);
+            $this->login(LoginTestData::USERNAME, LoginTestData::PASSWORD . "1", false);
         } catch (\Throwable $e) {
             // Close client
             $this->client->quit();

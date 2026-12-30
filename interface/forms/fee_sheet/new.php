@@ -36,11 +36,13 @@ use OpenEMR\Common\CodeTypes\CodeTypeRegistry;
 use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Forms\FormActionBarSettings;
 use OpenEMR\Common\Http\CurrentRequest;
+use OpenEMR\Common\Http\QueryString;
 use OpenEMR\Common\Logging\EventAuditLogger;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\Header;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\OeUI\OemrUI;
+use OpenEMR\Services\AppointmentStatusService;
 
 // acl check
 if (!AclMain::aclCheckForm('fee_sheet')) { ?>
@@ -634,7 +636,9 @@ if (!$alertmsg && $saveFeeSheet) {
     } elseif (!isset($_POST['bn_save_stay'])) { // not running as ajax
         // If appropriate, update the status of the related appointment to
         // "In exam room".
-        updateAppointmentStatus($fs->pid, $fs->visit_date, '<');
+        if ((is_int($fs->pid) || is_string($fs->pid)) && is_string($fs->visit_date)) {
+            AppointmentStatusService::updateAppointmentStatus($fs->pid, $fs->visit_date, '<');
+        }
 
         // More Family Planning stuff.
         if (isset($_POST['ippfconmeth'])) {
@@ -663,8 +667,7 @@ if (!$alertmsg && $saveFeeSheet) {
         if (($rapid_data_entry || $saveAndCheckout) && ($ippf_can_checkout || !$ippf_specific)) {
             // In rapid data entry mode or if "Save and Checkout" was clicked,
             // we go directly to the Checkout page, unless IPPF checkout would refuse the user.
-            formJump(OEGlobalsBag::getInstance()->getKernel()->getRootDir() . "/patient_file/pos_checkout.php?framed=1" .
-            "&ptid=" . urlencode((string) $fs->pid) . "&enid=" . urlencode((string) $fs->encounter) . "&rde=" . urlencode((string) $rapid_data_entry));
+            formJump(OEGlobalsBag::getInstance()->getKernel()->getRootDir() . "/patient_file/pos_checkout.php?" . QueryString::build(['framed' => '1', 'ptid' => (string) $fs->pid, 'enid' => (string) $fs->encounter, 'rde' => (string) $rapid_data_entry]));
         } else {
             // Otherwise return to the normal encounter summary frameset.
             //
@@ -1117,7 +1120,6 @@ $oemr_ui = new OemrUI($arrOeUiSettings);
                                 $plres = sqlStatement("SELECT option_id, title FROM list_options " .
                                 "WHERE list_id = 'pricelevel' AND activity = 1 ORDER BY seq, title");
                                 $pricelevel = $fs->getPriceLevel();
-                                // echo "   <span class='billcell'><b>" . xlt('Default Price Level') . ":</b></span>\n";
                                 echo "   <select name='pricelevel' class='form-control' onchange='defaultPriceLevelChanged(this)' ";
                                 if ($isBilled) {
                                     echo " disabled";
@@ -1385,7 +1387,6 @@ $oemr_ui = new OemrUI($arrOeUiSettings);
                                     // Generate lines for items already in the billing table for this encounter,
                                     // and also set the rendering provider if we come across one.
                                     //
-                                    // $bill_lino = 0;
                                 foreach ($billresult as $iter) {
                                     if (empty($fs->ALLOW_COPAYS) && ($iter["code_type"] == 'COPAY')) {
                                         continue;
@@ -1393,7 +1394,6 @@ $oemr_ui = new OemrUI($arrOeUiSettings);
                                     if ($iter["code_type"] == 'TAX') {
                                         continue;
                                     }
-                                    // ++$bill_lino;
                                     $bill_lino = count($fs->serviceitems);
                                     $bline = FeeSheetPostedLine::forSavedLine($_POST['bill']["$bill_lino"] ?? null, 'id', $iter['id']);
                                     $del = $bline['del'] ?? null; // preserve Delete if checked
@@ -1565,9 +1565,7 @@ $oemr_ui = new OemrUI($arrOeUiSettings);
                                     "ds.pid = ? AND ds.encounter = ?  AND di.inventory_id = ds.inventory_id " .
                                     "ORDER BY sale_id";
                                     $sres = sqlStatement($query, [$fs->pid, $fs->encounter]);
-                                    // $prod_lino = 0;
                                 while ($srow = sqlFetchArray($sres)) {
-                                    // ++$prod_lino;
                                     $del = 0;
                                     $prod_lino = count($fs->productitems);
                                     $rx    = !empty($srow['prescription_id']);
@@ -1706,7 +1704,6 @@ $oemr_ui = new OemrUI($arrOeUiSettings);
                                                 "FROM drug_templates AS dt, drugs AS d WHERE " .
                                                 "dt.drug_id = ? AND dt.selector = ? AND " .
                                                 "d.drug_id = dt.drug_id", [$newcode,$newsel]);
-                                                // $units = max(1, intval($result['quantity']));
                                                 $units = 1; // user units, not inventory units
                                                 // By default create a prescription if drug route is set.
                                                 $rx = !empty($result['route']);

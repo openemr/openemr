@@ -237,8 +237,6 @@ class DrugSalesService extends BaseService
             $userId = $userRecord['id'];
         }
 
-        // error_log("quantity = '$quantity'"); // debugging
-
         // Sanity check.
         if (!$testonly) {
             if (empty($encounter_id) || $encounter_id == 0) {
@@ -292,7 +290,6 @@ class DrugSalesService extends BaseService
         }
 
         $rows = [];
-        // $firstrow = false;
         $qty_left = $quantity;
         $bad_lot_list = '';
         $total_on_hand = 0;

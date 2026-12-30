@@ -11,7 +11,6 @@
  */
 
 require_once("../globals.php");
-require_once("language.inc.php");
 
 use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Session\SessionWrapperFactory;

@@ -182,7 +182,7 @@ $ignoreErrors[] = [
     'path' => __DIR__ . '/../../library/classes/TreeMenu.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Call to an undefined method object\\:\\:_ensureVisible\\(\\)\\.$#',
+    'message' => '#^Call to an undefined method object\\:\\:ensureVisible\\(\\)\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/TreeMenu.php',
 ];
@@ -224,22 +224,22 @@ $ignoreErrors[] = [
 $ignoreErrors[] = [
     'message' => '#^Call to an undefined method object\\:\\:getBody\\(\\)\\.$#',
     'count' => 2,
-    'path' => __DIR__ . '/../../src/Common/Http/oeHttpResponse.php',
+    'path' => __DIR__ . '/../../src/Common/Http/OeHttpResponse.php',
 ];
 $ignoreErrors[] = [
     'message' => '#^Call to an undefined method object\\:\\:getHeader\\(\\)\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../src/Common/Http/oeHttpResponse.php',
+    'path' => __DIR__ . '/../../src/Common/Http/OeHttpResponse.php',
 ];
 $ignoreErrors[] = [
     'message' => '#^Call to an undefined method object\\:\\:getHeaders\\(\\)\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../src/Common/Http/oeHttpResponse.php',
+    'path' => __DIR__ . '/../../src/Common/Http/OeHttpResponse.php',
 ];
 $ignoreErrors[] = [
     'message' => '#^Call to an undefined method object\\:\\:getStatusCode\\(\\)\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../src/Common/Http/oeHttpResponse.php',
+    'path' => __DIR__ . '/../../src/Common/Http/OeHttpResponse.php',
 ];
 $ignoreErrors[] = [
     'message' => '#^Call to an undefined method OpenEMR\\\\Common\\\\ORDataObject\\\\ORDataObject\\:\\:get_id\\(\\)\\.$#',

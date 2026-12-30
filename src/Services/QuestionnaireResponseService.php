@@ -229,8 +229,6 @@ class QuestionnaireResponseService extends BaseService
         }
 
         $question_results = [];
-        // rewind($out);
-        // $question_results['csv_dictionary'] = stream_get_contents($out);
         rewind($out);
         $keys = fgetcsv($out, 1000);
         while (($d = fgetcsv($out, 5000)) !== false) {

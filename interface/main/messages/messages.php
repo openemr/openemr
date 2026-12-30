@@ -407,7 +407,7 @@ if (!empty($_REQUEST['go'])) { ?>
                     $sortorder = (isset($_REQUEST['sortorder']) && ($_REQUEST['sortorder'] != "")) ? $_REQUEST['sortorder'] : "desc";
                     $begin = $_REQUEST['begin'] ?? 0;
 
-                    if ($task == "addnew" or $task == "edit") {
+                    if ($task == "addnew" || $task == "edit") {
                         // Display the Messages page layout.
                         echo "<form name='form_patient' id='new_note'
                                 class='form-horizontal'
@@ -610,7 +610,7 @@ if (!empty($_REQUEST['go'])) { ?>
                         // Manage page numbering and display beneath the Messages table.
                         $listnumber = 25;
                         $total = getPnotesByUser($active, $show_all, $session->get('authUser'), true);
-                        if ($begin == "" or $begin == 0) {
+                        if ($begin == "" || $begin == 0) {
                             $begin = 0;
                         }
                         $prev = $begin - $listnumber;
@@ -829,7 +829,6 @@ if (!empty($_REQUEST['go'])) { ?>
     <?php $oemr_ui->oeBelowContainerDiv();?>
     <?php
     // home of the help modal ;)
-    // $GLOBALS['enable_help'] = 0; // Please comment out line if you want help modal to function on this page
     if (OEGlobalsBag::getInstance()->get('enable_help') == 1) {
         echo "<script>var helpFile = 'message_center_help.php'</script>";
         // help_modal.php lives in interface, set path accordingly

@@ -22,6 +22,7 @@ use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Core\Header;
 use OpenEMR\Menu\PatientMenuRole;
 use OpenEMR\OeUI\OemrUI;
+use OpenEMR\Services\PatientTransactionService;
 use OpenEMR\Services\ReferralDisplay;
 use OpenEMR\Services\TransactionDisplay;
 
@@ -82,7 +83,8 @@ $oemr_ui = new OemrUI($arrOeUiSettings);
         <div class="row">
             <div class="col-sm-12 text jumbotron py-4">
                 <?php
-                if ($result = getTransByPid($pid)) {
+                $result = (is_int($pid) || is_string($pid)) ? PatientTransactionService::getTransByPid($pid) : [];
+                if ($result !== []) {
                     ?>
                     <div class="table-responsive">
                         <table class="table table-hover">

@@ -55,6 +55,7 @@ function showUploading(doc, win, message) {
 async function send(file, settings, win) {
     const body = new win.FormData();
     body.append('file', file);
+    body.append('csrf_token_form', settings.csrfToken);
     body.append('document_category', settings.documentCategory);
     body.append('file_location', settings.fileLocation);
     body.append('patient_id', settings.patientId);

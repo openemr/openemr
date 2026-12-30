@@ -73,7 +73,7 @@ trait PatientAddTrait
         }
 
         // login
-        $this->login(LoginTestData::username, LoginTestData::password);
+        $this->login(LoginTestData::USERNAME, LoginTestData::PASSWORD);
 
         // go to add patient tab
         $this->goToMainMenuLink('Patient||New/Search');

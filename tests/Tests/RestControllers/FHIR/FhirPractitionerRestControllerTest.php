@@ -25,9 +25,6 @@ final class FhirPractitionerRestControllerTest extends TestCase
     use JsonResponseHandlerTrait;
     use FhirResponseAssertionTrait;
 
-    /**
-     * @var FhirPractitionerRestController
-     */
     private FhirPractitionerRestController $fhirPractitionerController;
 
     private PractitionerFixtureManager $fixtureManager;

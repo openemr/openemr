@@ -18,6 +18,7 @@
 
 declare(strict_types=1);
 
+use Composer\Pcre\Preg;
 use Symfony\Component\HttpFoundation\Request;
 
 class BaseController
@@ -47,10 +48,12 @@ class BaseController
     }
 
 
-    protected function loadModel($name)
+    protected function loadModel(string $name)
     {
         if (!isset($this->{$name})) {
-            require(__DIR__ . '/../' . self::MODEL_FOLDER . '/' . strtolower((string) $name) . '_model.php');
+            // Model files are named for the class in snake case: TherapyGroupsEvents is therapy_groups_events_model.php.
+            $file = strtolower(Preg::replace('/(?<!^)[A-Z]/', '_$0', $name));
+            require(__DIR__ . '/../' . self::MODEL_FOLDER . '/' . $file . '_model.php');
             $this->{$name} = new $name();
         }
 

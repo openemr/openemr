@@ -48,10 +48,6 @@ class ExportOnsiteMessagesTableDefinition extends ExportTableDefinition
             foreach ($records as $record) {
                 $recipIdDecoded = json_decode((string) $record['recip_id'], true);
                 if (is_array($recipIdDecoded)) {
-                    // don't think I need the string piece here.
-//                    $recipIdDecoded = array_map(function($pid) {
-//                        return (string) $pid;
-//                    }, $recipIdDecoded);
                     $recipIdDecoded = array_combine($recipIdDecoded, $recipIdDecoded);
                     $recipIdDecoded = array_intersect_key($recipIdDecoded, $patientPidsHash);
                     $recipIdDecoded = array_values($recipIdDecoded);

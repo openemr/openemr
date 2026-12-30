@@ -33,38 +33,15 @@
 // Modified to function in Open-emr 8-19-2014 Terry Hill terry@lillysystems.com
 
 /**
- * PDF_Label - PDF label editing
+ * PdfLabel - PDF label editing
+ *
  * @package PDF_Label
  * @author Laurent PASSEBECQ
  * @copyright 2003 Laurent PASSEBECQ
  * @license http://www.fpdf.org/en/FAQ.php FPDF License
-**/
+ */
 
-
-
-class eFPDF extends FPDF
-{
-    public function TextWithRotation($x, $y, $txt, $txt_angle, $font_angle = 0)
-    {
-        $font_angle += 90 + $txt_angle;
-        $txt_angle *= M_PI / 180;
-        $font_angle *= M_PI / 180;
-
-        $txt_dx = cos($txt_angle);
-        $txt_dy = sin($txt_angle);
-        $font_dx = cos($font_angle);
-        $font_dy = sin($font_angle);
-
-        $s = sprintf('BT %.2F %.2F %.2F %.2F %.2F %.2F Tm (%s) Tj ET', $txt_dx, $txt_dy, $font_dx, $font_dy, $x * $this->k, ($this->h - $y) * $this->k, $this->_escape($txt));
-        if ($this->ColorFlag) {
-            $s = 'q ' . $this->TextColor . ' ' . $s . ' Q';
-        }
-        $this->_out($s);
-    }
-}
-
-
-class PDF_Label extends FPDF
+class PdfLabel extends FPDF
 {
     // Private properties
     public $_Margin_Left;           // Left margin of labels
@@ -102,14 +79,15 @@ class PDF_Label extends FPDF
         } else {
             // Built-in format
             if (!isset($this->_Avery_Labels[$format])) {
-                $this->Error('Unknown label format: ' . $format);
+                // Throw what FPDF::Error() throws; it has no never return type, so PHPStan can't tell it stops
+                throw new \Exception('FPDF error: Unknown label format: ' . var_export($format, true));
             }
             $Tformat = $this->_Avery_Labels[$format];
         }
 
         parent::__construct('P', $unit, $Tformat['paper-size']);
         $this->_Metric_Doc = $unit;
-        $this->_Set_Format($Tformat);
+        $this->setFormat($Tformat);
         $this->SetFont('Arial');
         $this->SetMargins(0, 0);
         $this->SetAutoPageBreak(false);
@@ -117,23 +95,23 @@ class PDF_Label extends FPDF
         $this->_COUNTY = $posY - 1;
     }
 
-    public function _Set_Format($format)
+    private function setFormat($format)
     {
-        $this->_Margin_Left = $this->_Convert_Metric($format['marginLeft'], $format['metric']);
-        $this->_Margin_Top  = $this->_Convert_Metric($format['marginTop'], $format['metric']);
-        $this->_X_Space     = $this->_Convert_Metric($format['SpaceX'], $format['metric']);
-        $this->_Y_Space     = $this->_Convert_Metric($format['SpaceY'], $format['metric']);
+        $this->_Margin_Left = $this->convertMetric($format['marginLeft'], $format['metric']);
+        $this->_Margin_Top  = $this->convertMetric($format['marginTop'], $format['metric']);
+        $this->_X_Space     = $this->convertMetric($format['SpaceX'], $format['metric']);
+        $this->_Y_Space     = $this->convertMetric($format['SpaceY'], $format['metric']);
         $this->_X_Number    = $format['NX'];
         $this->_Y_Number    = $format['NY'];
-        $this->_Width       = $this->_Convert_Metric($format['width'], $format['metric']);
-        $this->_Height      = $this->_Convert_Metric($format['height'], $format['metric']);
+        $this->_Width       = $this->convertMetric($format['width'], $format['metric']);
+        $this->_Height      = $this->convertMetric($format['height'], $format['metric']);
         $this->Set_Font_Size($format['font-size']);
-        $this->_Padding     = $this->_Convert_Metric(3, 'mm');
+        $this->_Padding     = $this->convertMetric(3, 'mm');
     }
 
     // convert units (in to mm, mm to in)
     // $src must be 'in' or 'mm'
-    public function _Convert_Metric($value, $src)
+    private function convertMetric($value, $src)
     {
         $dest = $this->_Metric_Doc;
         if ($src != $dest) {
@@ -146,20 +124,20 @@ class PDF_Label extends FPDF
     }
 
     // Give the line height for a given font size
-    public function _Get_Height_Chars($pt)
+    private function getHeightChars($pt)
     {
         $a = [6 => 2, 7 => 2.5, 8 => 3, 9 => 4, 10 => 5, 11 => 6, 12 => 7, 13 => 8, 14 => 9, 15 => 10];
         if (!isset($a[$pt])) {
-            $this->Error('Invalid font size: ' . $pt);
+            throw new \Exception('FPDF error: Invalid font size: ' . var_export($pt, true));
         }
-        return $this->_Convert_Metric($a[$pt], 'mm');
+        return $this->convertMetric($a[$pt], 'mm');
     }
 
     // Set the character size
     // This changes the line height too
     public function Set_Font_Size($pt)
     {
-        $this->_Line_Height = $this->_Get_Height_Chars($pt);
+        $this->_Line_Height = $this->getHeightChars($pt);
         $this->SetFontSize($pt);
     }
 
@@ -184,10 +162,14 @@ class PDF_Label extends FPDF
         $this->MultiCell($this->_Width - $this->_Padding, $this->_Line_Height, $text, 0, 'L');
     }
 
+    // phpcs:ignore PSR2.Methods.MethodDeclaration.Underscore -- overrides FPDF::_putcatalog()
     protected function _putcatalog()
     {
         parent::_putcatalog();
         // Disable the page scaling option in the printing dialog
-        $this->_out('/ViewerPreferences <</PrintScaling /None>>');
+        $this->_put('/ViewerPreferences <</PrintScaling /None>>');
     }
 }
+
+// Keep the old name working for a release; see OpenEMR\BC\LegacyClassNames.
+class_alias(PdfLabel::class, 'PDF_Label');

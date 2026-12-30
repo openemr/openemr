@@ -47,6 +47,7 @@ use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Forms\EncounterSensitivityGuard;
 use OpenEMR\Common\Forms\FormRegistry;
 use OpenEMR\Common\Http\CurrentRequest;
+use OpenEMR\Common\Http\QueryString;
 use OpenEMR\Common\Logging\EventAuditLogger;
 use OpenEMR\Common\Session\PatientSessionUtil;
 use OpenEMR\Common\Session\SessionUtil;
@@ -239,7 +240,7 @@ function get_document_by_catg($pid, $doc_catg, $limit = 1)
 {
     $results = null;
 
-    if ($pid and $doc_catg) {
+    if ($pid && $doc_catg) {
         $query = sqlStatement("SELECT d.id, d.date, d.url
             FROM documents AS d, categories_to_documents AS cd, categories AS c
             WHERE d.foreign_id = ?
@@ -354,13 +355,7 @@ function image_widget($doc_id, $doc_catg): void
     $extension = substr((string) $image_file_name, strrpos((string) $image_file_name, "."));
     $viewable_types = ['.png', '.jpg', '.jpeg', '.png', '.bmp', '.PNG', '.JPG', '.JPEG', '.PNG', '.BMP'];
     if (in_array($extension, $viewable_types, true)) { // extension matches list
-        $to_url = "<td> <a href = '$web_root" .
-            "/controller.php?document&retrieve&patient_id=" . attr_url($pid) . "&document_id=" . attr_url($doc_id) . "&as_file=false&original_file=true&disable_exit=false&show_original=true'" .
-            " onclick='top.restoreSession();' class='image_modal'>" .
-            " <img src = '$web_root" .
-            "/controller.php?document&retrieve&patient_id=" . attr_url($pid) . "&document_id=" . attr_url($doc_id) . "&as_file=false'" .
-            " $image_width alt='" . attr($doc_catg) . ":" . attr($image_file_name) . "'>  </a> </td> <td class='align-middle'>" .
-            text($doc_catg) . '<br />&nbsp;' . text($image_file_name) . "</td>";
+        $to_url = "<td> <a href = '$web_root" . "/controller.php?document&retrieve&" . QueryString::buildUntyped(['patient_id' => $pid, 'document_id' => $doc_id, 'as_file' => 'false', 'original_file' => 'true', 'disable_exit' => 'false', 'show_original' => 'true']) . "' onclick='top.restoreSession();' class='image_modal'>" . " <img src = '$web_root" . "/controller.php?document&retrieve&" . QueryString::buildUntyped(['patient_id' => $pid, 'document_id' => $doc_id, 'as_file' => 'false']) . "'" . " $image_width alt='" . attr($doc_catg) . ":" . attr($image_file_name) . "'>  </a> </td> <td class='align-middle'>" . text($doc_catg) . "<br />&nbsp;" . text($image_file_name) . "</td>";
     } else {
         $to_url = "<td> <a href='" . $web_root . "/controller.php?document&retrieve" .
             "&patient_id=" . attr_url($pid) . "&document_id=" . attr_url($doc_id) . "'" .
@@ -1158,7 +1153,7 @@ $oemr_ui = new OemrUI($arrOeUiSettings);
                         'initiallyCollapsed' => UserSettingsService::getUserSetting($id) == 0,
                         'linkMethod' => "javascript",
                         'list' => $_rawAllergies,
-                        'listTouched' => !empty(getListTouch($pid, 'allergy')),
+                        'listTouched' => (is_int($pid) || is_string($pid)) && PatientIssuesService::getListTouch($pid, 'allergy') !== null,
                         'auth' => true,
                         'btnLabel' => 'Edit',
                         'btnLink' => "return load_location('" . OEGlobalsBag::getInstance()->getWebRoot() . "/interface/patient_file/summary/stats_full.php?active=all&category=allergy')"
@@ -1182,7 +1177,7 @@ $oemr_ui = new OemrUI($arrOeUiSettings);
                         'initiallyCollapsed' => UserSettingsService::getUserSetting($id) == 0,
                         'linkMethod' => "javascript",
                         'list' => filterActiveIssues($_rawPL),
-                        'listTouched' => !empty(getListTouch($pid, 'medical_problem')),
+                        'listTouched' => (is_int($pid) || is_string($pid)) && PatientIssuesService::getListTouch($pid, 'medical_problem') !== null,
                         'scrollLongList' => OEGlobalsBag::getInstance()->getBoolean('gbl_dashboard_scroll_long_lists'),
                         'auth' => true,
                         'btnLabel' => 'Edit',
@@ -1205,7 +1200,7 @@ $oemr_ui = new OemrUI($arrOeUiSettings);
                         'initiallyCollapsed' => UserSettingsService::getUserSetting($id) == 0,
                         'linkMethod' => "javascript",
                         'list' => filterActiveIssues($_rawMedList),
-                        'listTouched' => !empty(getListTouch($pid, 'medication')),
+                        'listTouched' => (is_int($pid) || is_string($pid)) && PatientIssuesService::getListTouch($pid, 'medication') !== null,
                         'scrollLongList' => OEGlobalsBag::getInstance()->getBoolean('gbl_dashboard_scroll_long_lists'),
                         'auth' => true,
                         'btnLabel' => 'Edit',
@@ -1260,7 +1255,7 @@ $oemr_ui = new OemrUI($arrOeUiSettings);
                         $viewArgs['btnLink'] = OEGlobalsBag::getInstance()->getWebRoot() . "/interface/eRx.php?page=compose";
                         $viewArgs['linkMethod'] = 'html';
                     } else {
-                        $viewArgs['btnLink'] = "editScripts('" . OEGlobalsBag::getInstance()->getWebRoot() . "/controller.php?prescription&list&id=" . attr_url($pid) . "')";
+                        $viewArgs['btnLink'] = "editScripts('" . OEGlobalsBag::getInstance()->getWebRoot() . "/controller.php?prescription&list&" . QueryString::buildUntyped(['id' => $pid]) . "')";
                         $viewArgs['linkMethod'] = "javascript";
                         $viewArgs['btnClass'] = "iframe";
                     }
@@ -1473,7 +1468,7 @@ $oemr_ui = new OemrUI($arrOeUiSettings);
                             'id' => $id,
                             'initiallyCollapsed' => UserSettingsService::getUserSetting($id) == 0,
                             'btnLabel' => 'Edit',
-                            'btnLink' => '../reminder/patient_reminders.php?mode=simple&patient_id=' . attr_url($pid),
+                            'btnLink' => '../reminder/patient_reminders.php?' . QueryString::buildUntyped(['mode' => 'simple', 'patient_id' => $pid]),
                             'linkMethod' => 'html',
                             'bodyClass' => 'notab collapse show',
                             'auth' => AclMain::aclCheckCore('patients', 'reminder', '', 'write'),
@@ -1524,7 +1519,7 @@ $oemr_ui = new OemrUI($arrOeUiSettings);
                             'id' => $id,
                             'initiallyCollapsed' => UserSettingsService::getUserSetting($id) == 0,
                             'btnLabel' => 'Edit',
-                            'btnLink' => OEGlobalsBag::getInstance()->getWebRoot() . "/interface/patient_file/summary/list_amendments.php?id=" . attr_url($pid),
+                            'btnLink' => OEGlobalsBag::getInstance()->getWebRoot() . "/interface/patient_file/summary/list_amendments.php?" . QueryString::buildUntyped(['id' => $pid]),
                             'btnCLass' => '',
                             'linkMethod' => 'html',
                             'bodyClass' => 'notab collapse show',
@@ -1607,7 +1602,6 @@ $oemr_ui = new OemrUI($arrOeUiSettings);
                         ORDER BY grp_seq, grp_title");
 
                     while ($gfrow = sqlFetchArray($gfres)) :
-                        // $jobj = json_decode($gfrow['notes'], true);
                         $LBF_ACO = empty($gfrow['grp_aco_spec']) ? false : explode('|', (string) $gfrow['grp_aco_spec']);
                         if ($LBF_ACO && !AclMain::aclCheckCore($LBF_ACO[0], $LBF_ACO[1])) {
                             continue;
@@ -1738,7 +1732,7 @@ $oemr_ui = new OemrUI($arrOeUiSettings);
 
                     // If there is an ID Card or any Photos show the widget
                     $photos = pic_array($pid, OEGlobalsBag::getInstance()->getString('patient_photo_category_name'));
-                    if ($photos or $idcard_doc_id) {
+                    if ($photos || $idcard_doc_id) {
                         $id = "photos_ps_expand";
                         $dispatchResult = $ed->dispatch(new CardRenderEvent('patient_photo'), CardRenderEvent::EVENT_HANDLE);
                         $viewArgs = [
@@ -1835,7 +1829,7 @@ $oemr_ui = new OemrUI($arrOeUiSettings);
                             'id' => $id,
                             'initiallyCollapsed' => UserSettingsService::getUserSetting($id) == 0,
                             'btnLabel' => "Edit",
-                            'btnLink' => "../reminder/clinical_reminders.php?patient_id=" . attr_url($pid),
+                            'btnLink' => "../reminder/clinical_reminders.php?" . QueryString::buildUntyped(['patient_id' => $pid]),
                             'linkMethod' => "html",
                             'auth' => AclMain::aclCheckCore('patients', 'alert', '', 'write'),
                             'prependedInjection' => $dispatchResult->getPrependedInjection(),

@@ -766,12 +766,24 @@ class Installer implements InstallerInterface
         // Treat any return value shorter than strlen() as a failure.
         $writeFull = fn(string $data): bool => $this->writeToFile($fd, $data) === strlen($data);
 
-        $writeFull($string) or $it_died++;
-        $writeFull("\$host\t= '$this->server';\n") or $it_died++;
-        $writeFull("\$port\t= '$this->port';\n") or $it_died++;
-        $writeFull("\$login\t= '$this->login';\n") or $it_died++;
-        $writeFull("\$pass\t= '$this->pass';\n") or $it_died++;
-        $writeFull("\$dbase\t= '$this->dbname';\n") or $it_died++;
+        if (!$writeFull($string)) {
+            $it_died++;
+        }
+        if (!$writeFull("\$host\t= '$this->server';\n")) {
+            $it_died++;
+        }
+        if (!$writeFull("\$port\t= '$this->port';\n")) {
+            $it_died++;
+        }
+        if (!$writeFull("\$login\t= '$this->login';\n")) {
+            $it_died++;
+        }
+        if (!$writeFull("\$pass\t= '$this->pass';\n")) {
+            $it_died++;
+        }
+        if (!$writeFull("\$dbase\t= '$this->dbname';\n")) {
+            $it_died++;
+        }
 
         // The $config marker tells the docker entrypoint (and setup.php
         // web flow) whether install has fully committed. Callers writing
@@ -801,8 +813,12 @@ $config = ' . $configMarker . '; /////////////
 ?>
 ';
 
-        $writeFull($string) or $it_died++;
-        $this->closeFile($fd) or $it_died++;
+        if (!$writeFull($string)) {
+            $it_died++;
+        }
+        if (!$this->closeFile($fd)) {
+            $it_died++;
+        }
 
         // it's rather irresponsible to not report errors when writing this file.
         if ($it_died != 0) {
@@ -1863,16 +1879,18 @@ $config = ' . $configMarker . '; /////////////
 
         include("$OE_SITES_BASE/$source_site_id/sqlconf.php");
 
-        if (empty($config)) {
-            $this->die("Source site $source_site_id has not been set up!");
-        }
-
         /**
+         * sqlconf.php sets these.
+         *
          * @var string $login
          * @var string $host
          * @var string $pass
          * @var string $dbase
          */
+        if (empty($config)) {
+            $this->die("Source site $source_site_id has not been set up!");
+        }
+
         $backup_file = $this->get_backup_filename();
         $cmd = "mysqldump -u " . escapeshellarg($login) .
         " -h " . $host .

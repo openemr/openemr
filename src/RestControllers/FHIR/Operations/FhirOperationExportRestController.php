@@ -82,9 +82,6 @@ class FhirOperationExportRestController
      */
     const FHIR_DOCUMENT_CATEGORY = 'FHIR Export Document';
 
-    /**
-     * @var LoggerInterface
-     */
     private readonly LoggerInterface $logger;
 
     /**
@@ -92,9 +89,6 @@ class FhirOperationExportRestController
      */
     private array $resourceRegistry = [];
 
-    /**
-     * @var bool
-     */
     private readonly bool $isExportDisabled;
 
     private readonly FhirExportJobService $fhirExportJobService;

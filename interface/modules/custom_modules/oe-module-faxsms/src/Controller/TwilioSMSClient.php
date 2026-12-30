@@ -54,7 +54,7 @@ class TwilioSMSClient extends AppDispatch implements SmsChannelInterface
 
     public function fetchSMSList(bool $uiDateRangeFlag = true): false|string|null
     {
-        return $this->_getPending();
+        return $this->fetchPending();
     }
 
     /**
@@ -119,9 +119,9 @@ class TwilioSMSClient extends AppDispatch implements SmsChannelInterface
     }
 
     /**
-     * @return false|string|void
+     * @return false|string
      */
-    public function _getPending()
+    private function fetchPending()
     {
         $dateFrom = $this->getRequest('datefrom');
         $dateTo = $this->getRequest('dateto');

@@ -440,7 +440,6 @@ if ($acl_version < $upgrade_acl) {
     $back_write = AclExtended::getAclIdNumber('Accounting', 'write');
 
     // Add new object Sections
-    // echo "<BR/><B>Adding new object sections</B><BR/>";
 
     // Add new Objects
     echo "<BR/><B>Adding new objects</B><BR/>";
@@ -458,11 +457,9 @@ if ($acl_version < $upgrade_acl) {
     AclExtended::addObjectAcl('patients', 'Patients', 'lab', 'Lab Results (write,addonly optional)');
 
     // Update already existing Objects
-    // echo "<BR/><B>Upgrading objects</B><BR/>";
 
     // Add new ACLs here (will return the ACL ID of newly created or already existing ACL)
     // (will also place in the appropriate group and CREATE a new group if needed)
-    // echo "<BR/><B>Adding ACLs(Access Control Lists) and groups</B><BR/>";
 
     // Update the ACLs
     echo "<BR/><B>Updating the ACLs(Access Control Lists)</B><BR/>";

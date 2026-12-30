@@ -19,9 +19,11 @@ require_once($srcdir . "/options.inc.php");
 use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
+use OpenEMR\Common\Http\QueryString;
 use OpenEMR\Common\Lists\IssueTypeRegistry;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Services\Globals\UserSettingsService;
+use OpenEMR\Services\PatientIssuesService;
 
 CsrfUtils::checkCsrfInput(INPUT_POST, dieOnFail: true);
 
@@ -216,12 +218,12 @@ foreach ($ISSUE_TYPES as $key => $arr) {
             $btnLinkPage = "eRx.php?page=medentry";
         } else {
             $viewArgs['btnLabel'] = "Edit";
-            $btnLinkPage = "patient_file/summary/stats_full.php?active=all&category=" . attr_url($key);
+            $btnLinkPage = "patient_file/summary/stats_full.php?" . QueryString::build(['active' => 'all', 'category' => $key]);
         }
         $viewArgs['btnLink'] = str_replace("__page__", $btnLinkPage, $btnLinkBase);
 
         if (count($listData) == 0) {
-            $viewArgs['listTouched'] = (bool) getListTouch($pid, $key);
+            $viewArgs['listTouched'] = (is_int($pid) || is_string($pid)) && PatientIssuesService::getListTouch($pid, $key) !== null;
         }
 
         if ($id === "medication_ps_expand") {
@@ -294,7 +296,7 @@ if (!OEGlobalsBag::getInstance()->getBoolean('disable_immunizations') && !OEGlob
             }
         }
 
-        $row['url'] = attr_js("immunizations.php?mode=edit&id=" . urlencode((string) $row['id']) . "&csrf_token_form=" . urlencode(CsrfUtils::collectCsrfToken(session: $session)));
+        $row['url'] = attr_js("immunizations.php?" . QueryString::build(['mode' => 'edit', 'id' => (string) $row['id'], 'csrf_token_form' => CsrfUtils::collectCsrfToken(session: $session)]));
         $imxList[] = $row;
     }
     $id = "immunizations_ps_expand";

@@ -17,6 +17,7 @@ use Carecoordination\Model\CcdaGlobalsConfiguration;
 use Carecoordination\Model\CcdaUserPreferencesTransformer;
 use DOMDocument;
 use OpenEMR\BC\ServiceContainer;
+use OpenEMR\Common\Http\QueryString;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Events\Globals\GlobalsInitializedEvent;
 use OpenEMR\Events\PatientDocuments\PatientDocumentCreateCCDAEvent;
@@ -174,7 +175,7 @@ class CCDAEventsSubscriber implements EventSubscriberInterface
             // TODO: do we want to look at our LOINC codes here as that seems to be more accurate than if we went with just names...
             if (in_array(strtoupper(trim($categoryInfo['name'] ?? "")), ["CCR","CCDA","CCD"], true)) {
                 $htmlNode = $event->getHtmlTreeNode();
-                $url = $this->viewCcdaUrl . "?docId=" . attr_url($event->getDocumentId());
+                $url = $this->viewCcdaUrl . "?" . QueryString::buildUntyped(['docId' => $event->getDocumentId()]);
                 $htmlNode->events = [
                     'onClick' => "javascript:newwindow=window.open('" . $url . "','_blank');"
                 ];

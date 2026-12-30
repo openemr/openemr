@@ -25,6 +25,7 @@
 // This issue no longer exists - epsdky 2019
 
 use OpenEMR\Common\Calendar\ConfiguredScheduleHours;
+use OpenEMR\Common\Http\QueryString;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\Header;
 use OpenEMR\Core\OEGlobalsBag;
@@ -44,7 +45,7 @@ if (!empty($session->get('pid')) && !empty($session->get('patient_portal_onsite_
     $site_id = $session->get('site_id');
     SessionWrapperFactory::getInstance()->destroyPortalSession();
     // landing page definition -- where to go if something goes wrong
-    $landingpage = "index.php?site=" . urlencode((string) $site_id);
+    $landingpage = "index.php?" . QueryString::build(['site' => (string) $site_id]);
     header('Location: ' . $landingpage . '&w');
     exit();
 }
@@ -183,7 +184,6 @@ if ($providerid) {
     $slots = array_pad([], $slotcount, 0);
 
     // Note there is no need to sort the query results.
-    //  echo $sdate." -- ".$edate;
     $query = "SELECT pc_eventDate, pc_endDate, pc_startTime, pc_duration, " .
         "pc_recurrtype, pc_recurrspec, pc_alldayevent, pc_catid, pc_prefcatid, pc_title " .
         "FROM openemr_postcalendar_events " .

@@ -18,6 +18,7 @@ use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Forms\ReasonStatusCodes;
+use OpenEMR\Common\Http\QueryString;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Common\Uuid\UuidRegistry;
 use OpenEMR\Core\OEGlobalsBag;
@@ -667,9 +668,7 @@ class ObservationController
 
     private function buildObservationFormUrl(int|string $formId, string $status): string
     {
-        return OEGlobalsBag::getInstance()->getWebRoot()
-            . "/interface/forms/observation/new.php?id=" . urlencode((string) $formId)
-            . "&status=" . urlencode($status);
+        return OEGlobalsBag::getInstance()->getWebRoot() . "/interface/forms/observation/new.php?" . QueryString::build(['id' => (string) $formId, 'status' => $status]);
     }
 
     /**

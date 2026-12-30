@@ -1,5 +1,7 @@
 <?php
 
+// phpcs:disable Squiz.Classes.ValidClassName.NotPascalCase -- bundled PEAR Date_Calc, kept until #16806 adopts it
+
 // The constant telling us what day starts the week. Monday (1) is the
 // international standard. Redefine this to 0 if you want weeks to
 // begin on Sunday.
@@ -841,7 +843,7 @@ class Date_Calc
             } else {
                 return 28;
             }
-        } elseif ($month == 4 or $month == 6 or $month == 9 or $month == 11) {
+        } elseif (in_array($month, [4, 6, 9, 11])) {
             return 30;
         } else {
             return 31;

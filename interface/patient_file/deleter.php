@@ -161,7 +161,6 @@ function form_delete($formdir, $formid, $patient_id, $encounter_id): void
           "f.deleted = 0 AND f.form_id != ? AND " .
           "lo.form_id = f.formdir AND lo.source = 'E' AND lo.uor > 0)";
         $binds = [$patient_id, $encounter_id, $patient_id, $encounter_id, $formid];
-        // echo "<!-- $where -->\n"; // debugging
         deleter_row_delete("shared_attributes", $where, $binds);
     } elseif ($formdir == 'procedure_order') {
         $tres = QueryUtils::sqlStatementThrowException("SELECT procedure_report_id FROM procedure_report " .
@@ -338,7 +337,6 @@ function popup_close() {
                 }
 
                 [$patient_id, $timestamp, $ref_id] = $deletion->paymentParts();
-                // if (empty($ref_id)) $ref_id = -1;
                 $timestamp = decorateString('....-..-.. ..:..:..', $timestamp);
                 $payres = QueryUtils::sqlStatementThrowException("SELECT * FROM payments WHERE " .
                 "pid = ? AND dtime = ?", [$patient_id, $timestamp]);

@@ -53,10 +53,8 @@ if (isset($_POST['submit'])) {
         if ($_POST['action'] == 'createExport') {
             if ($pid > 0) {
                 $job = $exporter->createExportPatientJob($pid, $includeDocuments, $fileSizeLimit);
-//                $result = $exporter->exportPatient($pid, $includeDocuments, $fileSizeLimit);
             } else {
                 $job = $exporter->createExportPatientPopulationJob($includeDocuments, $fileSizeLimit);
-//                $result = $exporter->exportAll($includeDocuments, $fileSizeLimit);
             }
             echo $twig->render(
                 Bootstrap::MODULE_NAME . DIRECTORY_SEPARATOR . 'ehi-exporter-tasks.html.twig',

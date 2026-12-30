@@ -149,23 +149,17 @@ final class MeasurementUtilsTest extends TestCase
     {
         // Test that converting back and forth gives approximately the same value
         $originalKg = 75.5;
-        /** @var string $lb */
         $lb = MeasurementUtils::kgToLb($originalKg);
-        /** @var string $backToKg */
         $backToKg = MeasurementUtils::lbToKg(floatval($lb));
         $this->assertEqualsWithDelta($originalKg, floatval($backToKg), 0.0001);
 
         $originalCm = 180.0;
-        /** @var string $inches */
         $inches = MeasurementUtils::cmToInches($originalCm);
-        /** @var string $backToCm */
         $backToCm = MeasurementUtils::inchesToCm(floatval($inches));
         $this->assertEqualsWithDelta($originalCm, floatval($backToCm), 0.0001);
 
         $originalCelsius = 37.5;
-        /** @var string $fh */
         $fh = MeasurementUtils::celsiusToFh($originalCelsius);
-        /** @var string $backToCelsius */
         $backToCelsius = MeasurementUtils::fhToCelsius(floatval($fh));
         $this->assertEqualsWithDelta($originalCelsius, floatval($backToCelsius), 0.0001);
     }

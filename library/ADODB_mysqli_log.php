@@ -1,5 +1,7 @@
 <?php
 
+// phpcs:disable Squiz.Classes.ValidClassName.NotPascalCase -- ADOdb loads drivers by the name "ADODB_" . $driver
+
 /**
  * ADODB custom wrapper class to support auditing engine in main.
  *

@@ -20,9 +20,6 @@ use OpenEMR\Services\FHIR\FhirResourcesService;
 
 class FhirLocationRestController
 {
-    /**
-     * @var FhirLocationService
-     */
     private readonly FhirLocationService $fhirLocationService;
 
     private readonly FhirResourcesService $fhirService;

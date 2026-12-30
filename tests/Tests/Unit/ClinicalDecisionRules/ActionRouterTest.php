@@ -33,7 +33,7 @@ class ActionRouterTest extends TestCase
                 ];
             }
 
-            public function _action_list(): void
+            public function actionList(): void
             {
             }
         };
@@ -61,10 +61,10 @@ class ActionRouterTest extends TestCase
                 ];
             }
 
-            public function _action_list(): void
+            public function actionList(): void
             {
             }
-            public function _action_forward(): void
+            public function actionForward(): void
             {
             }
         };
@@ -94,7 +94,7 @@ class ActionRouterTest extends TestCase
                 ];
             }
 
-            public function _action_list(): void
+            public function actionList(): void
             {
             }
         };

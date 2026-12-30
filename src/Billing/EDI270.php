@@ -24,7 +24,7 @@
 
 namespace OpenEMR\Billing;
 
-use edih_271_codes;
+use Edih271Codes;
 use GuzzleHttp\Client;
 use GuzzleHttp\Psr7\MultipartStream;
 use OpenEMR\BC\ServiceContainer;
@@ -927,7 +927,7 @@ HTML;
     public static function parseEdi271($content): string
     {
 
-        $codes = new edih_271_codes('*', '^');
+        $codes = new Edih271Codes('*', '^');
         $target = OEGlobalsBag::getInstance()->get('edi_271_file_path');
         $log = "";
         // not sure if want to save yet

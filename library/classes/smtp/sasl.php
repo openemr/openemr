@@ -7,6 +7,8 @@
  *
  */
 
+// phpcs:disable PSR1.Classes.ClassDeclaration.MultipleClasses,Squiz.Classes.ValidClassName.NotPascalCase -- bundled SASL classes, removed by #16801
+
 define("SASL_INTERACT", 2);
 define("SASL_CONTINUE", 1);
 define("SASL_OK", 0);

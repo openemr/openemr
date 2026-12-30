@@ -21,6 +21,7 @@ use OpenEMR\Common\Auth\OpenIDConnect\Repositories\ClientRepository;
 use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Http\HttpRestRequest;
 use OpenEMR\Common\Http\Psr17Factory;
+use OpenEMR\Common\Http\QueryString;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Core\OEHttpKernel;
 use OpenEMR\Events\Core\TemplatePageEvent;
@@ -39,14 +40,8 @@ use Twig\Environment;
 
 class SMARTAuthorizationController
 {
-    /**
-     * @var LoggerInterface
-     */
     private readonly LoggerInterface $logger;
 
-    /**
-     * @var EventDispatcherInterface
-     */
     private readonly EventDispatcherInterface $dispatcher;
 
     private PatientContextSearchController $patientContextSearchController;
@@ -226,7 +221,7 @@ class SMARTAuthorizationController
             // error occurred, no patients found just display the screen with an error message
             $this->logger->error("AuthorizationController->patientSelect() Exception thrown", ['exception' => $error->getMessage()]);
             $errorMessage = "There was a server error in loading patients.  Contact your system administrator for assistance";
-            $url = $this->authBaseFullURL . self::PATIENT_SELECT_PATH . "?error=" . urlencode($errorMessage);
+            $url = $this->authBaseFullURL . self::PATIENT_SELECT_PATH . "?" . QueryString::build(['error' => $errorMessage]);
             return (new Psr17Factory())->createResponse()->withStatus(Response::HTTP_TEMPORARY_REDIRECT) // 307 Temporary Redirect
             ->withHeader('Location', $url);
         }

@@ -15,7 +15,7 @@
 use Mpdf\Mpdf;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\OEGlobalsBag;
-use OpenEMR\Pdf\Config_Mpdf;
+use OpenEMR\Pdf\ConfigMpdf;
 use OpenEMR\Services\FacilityService;
 
 $facilityService = new FacilityService();
@@ -263,8 +263,6 @@ function make_document($task)
     if (!empty($from_data['suffix'])) {
         $from_name .= ", " . $from_data['suffix'];
     }
- //   $from_fax       = preg_replace("/[^0-9]/", "", $facility_data['fax']);
- //   $email_sender   = $GLOBALS['patient_reminder_sender_email'];
 
     $to_data        = sqlQuery($query, [$task['TO_ID']]);
     $to_name        = $to_data['fname'] . " " . $to_data['lname'];
@@ -281,7 +279,6 @@ function make_document($task)
 
     $encounter      = $task['ENC_ID'];
 
- //   $mail           = new MyMailer();
     $to_email       = $to_fax . "@" . OEGlobalsBag::getInstance()->getString('hylafax_server');
 
     $query = "select  *,form_encounter.date as encounter_date
@@ -330,7 +327,6 @@ function make_document($task)
     if (($task['DOC_TYPE'] == 'Fax') || ($task['DOC_TYPE'] == 'Fax-resend')) {
         $category_name  = "Communication%"; // Faxes are stored in the Documents->Eye Module->Communication-Eye category.
         // Do we need to translate this?
-        // $category_name = xl('Communication');
         $query          = "select id from categories where name  like ?";
         $ID             = sqlQuery($query, [$category_name]);
         $category_id    = $ID['id'];
@@ -357,7 +353,7 @@ function make_document($task)
         sqlQuery($sql, ["%" . $filename]);
     }
 
-    $config_mpdf = Config_Mpdf::getConfigMpdf();
+    $config_mpdf = ConfigMpdf::getConfigMpdf();
     $pdf = new mPDF($config_mpdf);
     $session = SessionWrapperFactory::getInstance()->getActiveSession();
     if ($session->get('language_direction') === 'rtl') {
@@ -557,7 +553,6 @@ mpdf-->
 
     $stylesheet = file_get_contents('/var/www/localhost/htdocs/openemr/interface/forms/eye_mag/css/report.css');
 
-    // $pdf->WriteHTML($stylesheet,\Mpdf\HTMLParserMode::HEADER_CSS);
     $pdf->WriteHTML($header);
     $pdf->writeHTML($content);
 

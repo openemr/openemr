@@ -16,7 +16,6 @@ declare(strict_types=1);
 namespace OpenEMR\Tests\Isolated\Validators;
 
 use OpenEMR\Validators\BaseValidator;
-use OpenEMR\Validators\PractitionerValidator;
 use PHPUnit\Framework\TestCase;
 
 final class PractitionerValidatorTest extends TestCase
@@ -266,20 +265,5 @@ final class PractitionerValidatorTest extends TestCase
         $result = $this->validator->validate($updateData, BaseValidator::DATABASE_UPDATE_CONTEXT);
 
         $this->assertTrue($result->isValid(), 'Update with optional fields should pass');
-    }
-}
-
-/**
- * Test stub that overrides database-dependent methods
- */
-class PractitionerValidatorStub extends PractitionerValidator
-{
-    /**
-     * Override validateId to avoid database calls
-     */
-    public static function validateId($field, $table, $lookupId, $isUuid = false): bool
-    {
-        // For testing purposes, assume all IDs are valid
-        return true;
     }
 }

@@ -42,9 +42,6 @@ class CustomRefreshTokenGrant extends RefreshTokenGrant
     use ClientTokenVersionTrait;
 
 
-    /**
-     * @var JWTClientAuthenticationService
-     */
     private JWTClientAuthenticationService $jwtAuthService;
 
     /**

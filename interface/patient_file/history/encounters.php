@@ -33,6 +33,7 @@ use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Forms\FormLocator;
 use OpenEMR\Common\Forms\FormReportRenderer;
 use OpenEMR\Common\Http\CurrentRequest;
+use OpenEMR\Common\Http\QueryString;
 use OpenEMR\Common\Lists\IssueTypeRegistry;
 use OpenEMR\Common\Session\PatientSessionUtil;
 use OpenEMR\Common\Session\SessionWrapperFactory;
@@ -64,9 +65,6 @@ if ($requestPid > 0 && $requestPid !== PatientSessionUtil::getPid()) {
 // in the left_nav menu.  Currently that is just for athletic teams.  In this
 // case we only display encounters that are linked to the specified issue.
 $issue = empty($_GET['issue']) ? 0 : 0 + $_GET['issue'];
-
- // maximum number of encounter entries to display on this page:
- // $N = 12;
 
  // Get the default encounter from Globals
  $default_encounter = OEGlobalsBag::getInstance()->get('default_encounter_view'); // '0'=clinical, '1' = billing
@@ -131,7 +129,7 @@ function getDocListByEncID($encounter, $raw_encounter_date, $pid): void
             }
             $docTitle = $note ?: xl("View document");
 
-            $docHref = OEGlobalsBag::getInstance()->getWebRoot() . "/controller.php?document&view&patient_id=" . attr_url($pid) . "&doc_id=" . attr_url($documentrow['id']);
+            $docHref = OEGlobalsBag::getInstance()->getWebRoot() . "/controller.php?document&view&" . QueryString::buildUntyped(['patient_id' => $pid, 'doc_id' => $documentrow['id']]);
             echo "<div class='text docrow' id='" . attr($documentrow['id']) . "'data-toggle='tooltip' data-placement='top' title='" . attr($docTitle) . "'>\n";
             echo "<a href='$docHref' onclick='top.restoreSession()' >" . xlt('Document') . ": " . text($documentrow['document_name'])  . '-' . $documentrow['id'] . ' (' . text(xl_document_category($documentrow['name'])) . ')' . "</a>";
             echo "</div>";
@@ -191,7 +189,7 @@ function generatePageElement($start, $pagesize, $billing, $issue, $text): void
     if ($start < 0) {
         $start = 0;
     }
-    $url = "encounters.php?pagestart=" . attr_url($start) . "&pagesize=" . attr_url($pagesize);
+    $url = "encounters.php?" . QueryString::buildUntyped(['pagestart' => $start, 'pagesize' => $pagesize]);
     $url .= "&billing=" . attr_url($billing);
     $url .= "&issue=" . attr_url($issue);
 
@@ -500,7 +498,6 @@ window.onload = function() {
 
 
             while ($result4 = sqlFetchArray($res4)) {
-                    // $href = "javascript:window.toencounter(" . $result4['encounter'] . ")";
                     $reason_string = "";
                     $auth_sensitivity = true;
 
@@ -519,9 +516,6 @@ window.onload = function() {
                 if (!empty($result4["reason"])) {
                     $reason_string .= text($result4["reason"]) . "<br />\n";
                 }
-
-                    // else
-                    //   $reason_string = "(No access)";
 
                 if ($result4['sensitivity']) {
                     $auth_sensitivity = AclMain::aclCheckCore('sensitivities', $result4['sensitivity']);

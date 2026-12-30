@@ -26,7 +26,6 @@ use OpenEMR\Common\Uuid\UuidRegistry;
 
 class DemographicsRelatedPersonsService
 {
-    /** @var string */
     private string $table = 'patient_related_persons';
 
     /** @var string[] Base column name stems for each related person */
