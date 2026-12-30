@@ -28,8 +28,20 @@ function oeLayoutExtPlace(panel, anchor, viewportWidth, topOf) {
     if (bar) {
         clearance = Math.max(8, Math.round(bar.getBoundingClientRect().bottom) + 8);
     }
-    // Keep the height inside the space below the toolbar, even when that space is under 120px.
+    // Keep the height inside the space below the toolbar.
     var available = Math.max(0, viewH - clearance - 8);
+    if (panel.getAttribute('data-oe-z') === null) {
+        panel.setAttribute('data-oe-z', panel.style.zIndex || '');
+    }
+    if (available < 120) {
+        // Too little room below the toolbar to use the panel. Lay it over the toolbar
+        // inside the viewport instead of pushing it off screen.
+        clearance = 8;
+        available = Math.max(0, viewH - clearance - 8);
+        panel.style.zIndex = '1040';
+    } else {
+        panel.style.zIndex = panel.getAttribute('data-oe-z');
+    }
     panel.style.maxHeight = available + 'px';
     var panelH = panel.offsetHeight || 200;
     if (y + panelH > scrollY + viewH - 8) {

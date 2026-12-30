@@ -102,7 +102,7 @@ final class LayoutFieldConstraint
                 // u mode makes PCRE \s match Unicode spaces. Rewrite \s and \S to ASCII first,
                 // the same way the browser checker does, unless this is the stock names rule.
                 if (self::repairPattern($pattern) !== self::NAMES_PATTERN && $pattern !== "[A-Za-z]+(?:[ '-][A-Za-z]+)*") {
-                    $pattern = self::asciiSpace($pattern);
+                    $pattern = self::literalBraces(self::asciiSpace($pattern));
                 }
                 $pattern = self::anchored($pattern);
                 if (!self::matches($pattern, $patternValue, self::patternFlags($format['flags'] ?? null))) {
@@ -365,6 +365,7 @@ function lbfConstraintBad(v, rule, dateFormat, today) {
             v = v.replace(/\s/g, ' ');
         } else {
             body = lbfAsciiSpace(body);
+            body = lbfLiteralBraces(body);
             body = lbfUnicodeEscapes(body);
         }
         try {
@@ -472,6 +473,78 @@ function lbfUnicodeEscapes(body) {
             inClass = true;
         } else if (ch === ']') {
             inClass = false;
+        }
+        out += ch;
+    }
+    return out;
+}
+// PCRE reads a brace or bracket that does not open a quantifier or a class as a literal.
+// Unicode mode refuses those, so escape them. Quantifiers are written without the spaces
+// and empty minimum that only newer PCRE accepts. The server makes the same change.
+function lbfLiteralBraces(body) {
+    var out = '';
+    var inClass = false;
+    var classStart = -1;
+    for (var i = 0; i < body.length; i++) {
+        var ch = body.charAt(i);
+        if (ch === '\\' && i + 1 < body.length) {
+            var next = body.charAt(i + 1);
+            var stop = i + 2;
+            if (next === 'Q') {
+                var quoteEnd = body.indexOf('\\E', i + 2);
+                stop = quoteEnd < 0 ? body.length : quoteEnd + 2;
+            } else if ('xopPNgk'.indexOf(next) >= 0 && body.charAt(i + 2) === '{') {
+                var argEnd = body.indexOf('}', i + 3);
+                stop = argEnd < 0 ? i + 2 : argEnd + 1;
+            }
+            out += body.slice(i, stop);
+            i = stop - 1;
+            continue;
+        }
+        if (inClass) {
+            if (ch === '[' && body.charAt(i + 1) === ':') {
+                var posixEnd = body.indexOf(':]', i + 2);
+                if (posixEnd >= 0) {
+                    out += body.slice(i, posixEnd + 2);
+                    i = posixEnd + 1;
+                    continue;
+                }
+            }
+            if (ch === ']') {
+                if (i === classStart) {
+                    out += '\\]';
+                    continue;
+                }
+                inClass = false;
+            }
+            out += ch;
+            continue;
+        }
+        if (ch === '[') {
+            inClass = true;
+            classStart = i + 1;
+            if (body.charAt(classStart) === '^') {
+                out += '[^';
+                i++;
+                classStart++;
+                continue;
+            }
+            out += ch;
+            continue;
+        }
+        if (ch === '{') {
+            var quantifier = body.slice(i).match(/^\{ *(\d*) *(?:(,) *(\d*) *)?\}/);
+            if (quantifier && (quantifier[1] !== '' || (quantifier[2] === ',' && quantifier[3] !== ''))) {
+                out += '{' + (quantifier[1] === '' ? '0' : quantifier[1]) + (quantifier[2] === ',' ? ',' + quantifier[3] : '') + '}';
+                i += quantifier[0].length - 1;
+                continue;
+            }
+            out += '\\{';
+            continue;
+        }
+        if (ch === '}' || ch === ']') {
+            out += '\\' + ch;
+            continue;
         }
         out += ch;
     }
@@ -633,6 +706,89 @@ JS;
                 $inClass = true;
             } elseif ($ch === ']') {
                 $inClass = false;
+            }
+            $out .= $ch;
+        }
+
+        return $out;
+    }
+
+    /**
+     * PCRE reads a brace or bracket that does not open a quantifier or a class as a
+     * literal, but the browser's Unicode mode refuses it. Escape those literals and
+     * write quantifiers without the spaces and empty minimum that only newer PCRE
+     * accepts, so both sides read the pattern the same way. lbfLiteralBraces() in
+     * the browser checker makes the same change.
+     */
+    private static function literalBraces(string $body): string
+    {
+        $out = '';
+        $inClass = false;
+        $classStart = -1;
+        $len = strlen($body);
+        for ($i = 0; $i < $len; $i++) {
+            $ch = $body[$i];
+            if ($ch === '\\' && $i + 1 < $len) {
+                $next = $body[$i + 1];
+                $stop = $i + 2;
+                if ($next === 'Q') {
+                    $quoteEnd = strpos($body, '\\E', $i + 2);
+                    $stop = $quoteEnd === false ? $len : $quoteEnd + 2;
+                } elseif (str_contains('xopPNgk', $next) && ($body[$i + 2] ?? '') === '{') {
+                    $argEnd = strpos($body, '}', $i + 3);
+                    $stop = $argEnd === false ? $i + 2 : $argEnd + 1;
+                }
+                $out .= substr($body, $i, $stop - $i);
+                $i = $stop - 1;
+                continue;
+            }
+            if ($inClass) {
+                if ($ch === '[' && ($body[$i + 1] ?? '') === ':') {
+                    $posixEnd = strpos($body, ':]', $i + 2);
+                    if ($posixEnd !== false) {
+                        $out .= substr($body, $i, $posixEnd + 2 - $i);
+                        $i = $posixEnd + 1;
+                        continue;
+                    }
+                }
+                if ($ch === ']') {
+                    if ($i === $classStart) {
+                        $out .= '\\]';
+                        continue;
+                    }
+                    $inClass = false;
+                }
+                $out .= $ch;
+                continue;
+            }
+            if ($ch === '[') {
+                $inClass = true;
+                $classStart = $i + 1;
+                if (($body[$classStart] ?? '') === '^') {
+                    $out .= '[^';
+                    $i++;
+                    $classStart++;
+                    continue;
+                }
+                $out .= $ch;
+                continue;
+            }
+            if ($ch === '{') {
+                if (
+                    Preg::match('/\G\{ *(\d*) *(?:(,) *(\d*) *)?\}/', $body, $quantifier, 0, $i) === 1
+                    && (($quantifier[1] ?? '') !== '' || (($quantifier[2] ?? '') === ',' && ($quantifier[3] ?? '') !== ''))
+                ) {
+                    $min = ($quantifier[1] ?? '') === '' ? '0' : $quantifier[1];
+                    $out .= '{' . $min . (($quantifier[2] ?? '') === ',' ? ',' . ($quantifier[3] ?? '') : '') . '}';
+                    $i += strlen($quantifier[0] ?? '{') - 1;
+                    continue;
+                }
+                $out .= '\\{';
+                continue;
+            }
+            if ($ch === '}' || $ch === ']') {
+                $out .= '\\' . $ch;
+                continue;
             }
             $out .= $ch;
         }

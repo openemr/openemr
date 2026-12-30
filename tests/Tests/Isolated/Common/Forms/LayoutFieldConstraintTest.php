@@ -16,7 +16,10 @@ declare(strict_types=1);
 namespace OpenEMR\Tests\Isolated\Common\Forms;
 
 use OpenEMR\Common\Forms\LayoutFieldConstraint;
+use OpenEMR\Common\Utils\Json;
 use PHPUnit\Framework\TestCase;
+use Symfony\Component\Process\ExecutableFinder;
+use Symfony\Component\Process\Process;
 
 final class LayoutFieldConstraintTest extends TestCase
 {
@@ -455,6 +458,159 @@ final class LayoutFieldConstraintTest extends TestCase
         $this->assertSame(3, substr_count($save, '$rememberRejected();'));
         $this->assertStringContainsString('array_key_exists($field_id, $redisplayOnlyValues)', $save);
         $this->assertStringNotContainsString('$postedNewFormValues[$fieldKey] = $redisplayOnlyValues', $save);
+    }
+
+    /**
+     * @return list<array{0: string, 1: string, 2: bool}>
+     */
+    private static function literalBraceCases(): array
+    {
+        return [
+            ['foo{bar}', 'foo{bar}', false],
+            ['foo{bar}', 'foobar', true],
+            ['foo]bar', 'foo]bar', false],
+            ['a}b', 'a}b', false],
+            ['[]a]+', ']a]', false],
+            ['[^]a]', 'b', false],
+            ['[^]a]', ']', true],
+            ['\\d{1, 3}', '12', false],
+            ['\\d{1, 3}', '1234', true],
+            ['\\d{,2}', '12', false],
+            ['\\d{,2}', '123', true],
+            ['x{2}}', 'xx}', false],
+            ['\\x{41}', 'A', false],
+            ['\\Q{a}\\E', '{a}', false],
+            ['[[:digit:]]+', '42', false],
+            ['[[:digit:]]+', 'ab', true],
+        ];
+    }
+
+    public function testLiteralBracesAndBracketsInACustomPatternAreKept(): void
+    {
+        foreach (self::literalBraceCases() as [$pattern, $value, $rejected]) {
+            $server = LayoutFieldConstraint::rejects($value, ['format' => ['pattern' => $pattern]]);
+            $this->assertSame($rejected, $server !== null, 'server ' . $pattern . ' on ' . $value);
+        }
+        $source = LayoutFieldConstraint::checkerSource();
+        $this->assertStringContainsString('body = lbfLiteralBraces(body);', $source);
+    }
+
+    public function testBrowserCheckerReadsLiteralBracesLikeTheServer(): void
+    {
+        // These cases do not use the POSIX or \x{} forms, which the browser does not support.
+        $cases = array_values(array_filter(
+            self::literalBraceCases(),
+            static fn (array $case): bool => !str_contains($case[0], '[:') && !str_contains($case[0], '\\x') && !str_contains($case[0], '\\Q')
+        ));
+        $rules = array_map(static fn (array $case): array => ['format' => ['pattern' => $case[0]]], $cases);
+        $script = LayoutFieldConstraint::checkerSource() . "\nvar cases = " . Json::encode(array_map(
+            static fn (array $case, array $rule): array => [$case[1], $rule],
+            $cases,
+            $rules
+        )) . ";\nprocess.stdout.write(JSON.stringify(cases.map(function (c) { return lbfConstraintBad(c[0], c[1], 1, '2026-12-30'); })));\n";
+        $browser = self::runNode($script);
+        if ($browser === null) {
+            $this->markTestSkipped('node is not installed');
+        }
+        $results = Json::decode($browser);
+        $this->assertIsArray($results);
+        foreach ($cases as $index => $case) {
+            $server = LayoutFieldConstraint::rejects($case[1], $rules[$index]);
+            $this->assertSame($server !== null, $results[$index] ?? null, 'browser ' . $case[0] . ' on ' . $case[1]);
+        }
+    }
+
+    public function testCompoundFieldsCheckThePostedPrimaryControl(): void
+    {
+        $save = (string) file_get_contents(dirname(__DIR__, 5) . '/interface/forms/LBF/new.php');
+        $this->assertStringContainsString("in_array((int) \$data_type, [28, 32, 46], true)", $save);
+        $this->assertStringContainsString("\$checkedValue = is_scalar(\$postedPrimary) ? trim((string) \$postedPrimary) : '';", $save);
+        // The serialized value a type-28 field stores would never pass an integer rule.
+        $this->assertSame('integer', LayoutFieldConstraint::rejects('42|0|', ['numericality' => ['onlyInteger' => true]]));
+        $this->assertNull(LayoutFieldConstraint::rejects('42', ['numericality' => ['onlyInteger' => true]]));
+    }
+
+    public function testRefusedMultiSelectAndCompoundValuesAreRebuilt(): void
+    {
+        $save = (string) file_get_contents(dirname(__DIR__, 5) . '/interface/forms/LBF/new.php');
+        $this->assertStringContainsString('in_array($type, [28, 32, 33, 36, 44, 45, 46, 52], true)', $save);
+        $this->assertStringContainsString('$rebuilt = get_layout_form_value($frow);', $save);
+        $this->assertStringContainsString('$redisplayOnlyValues[$fieldKey] = $rebuilt;', $save);
+    }
+
+    public function testRefusedDateTextIsRedisplayedAsTyped(): void
+    {
+        $save = (string) file_get_contents(dirname(__DIR__, 5) . '/interface/forms/LBF/new.php');
+        $this->assertStringContainsString('$retainedDateText = $currvalue;', $save);
+        $this->assertStringContainsString('generate_form_field($frow, \'\');', $save);
+        $this->assertStringContainsString("\"' value='\" . attr(\$dateText) . \"'\"", $save);
+        $this->assertStringContainsString('ob_start(static function (string $dateField) use ($dateFieldId, $dateText): string {', $save);
+    }
+
+    public function testExtraFieldPanelStaysUsableWithLittleRoomBelowTheToolbar(): void
+    {
+        $panel = (string) file_get_contents(dirname(__DIR__, 5) . '/library/js/layout_ext_panel.js');
+        $script = <<<'JS'
+var bottom = 160;
+var window = {innerHeight: 180, pageXOffset: 0, pageYOffset: 0};
+var document = {
+    documentElement: {scrollLeft: 0, scrollTop: 0},
+    body: {clientHeight: 180},
+    querySelector: function () { return {getBoundingClientRect: function () { return {bottom: bottom}; }}; }
+};
+function makePanel() {
+    var attrs = {};
+    return {
+        style: {zIndex: '1000'},
+        offsetWidth: 300,
+        offsetHeight: 400,
+        getAttribute: function (name) { return Object.prototype.hasOwnProperty.call(attrs, name) ? attrs[name] : null; },
+        setAttribute: function (name, value) { attrs[name] = String(value); }
+    };
+}
+var anchor = {offsetHeight: 20};
+var topOf = function () { return 100; };
+var tight = makePanel();
+var tightAt = oeLayoutExtPlace(tight, anchor, 800, topOf);
+bottom = 40;
+window.innerHeight = 800;
+var roomy = makePanel();
+var roomyAt = oeLayoutExtPlace(roomy, anchor, 800, topOf);
+process.stdout.write(JSON.stringify({
+    tightHeight: tight.style.maxHeight, tightZ: tight.style.zIndex, tightY: tightAt.y,
+    roomyHeight: roomy.style.maxHeight, roomyZ: roomy.style.zIndex, roomyY: roomyAt.y
+}));
+JS;
+        $out = self::runNode($panel . "\n" . $script);
+        if ($out === null) {
+            $this->markTestSkipped('node is not installed');
+        }
+        $placed = Json::decode($out);
+        $this->assertIsArray($placed);
+        // 180px viewport, toolbar ends at 160px: the panel lays over the toolbar with usable height.
+        $this->assertSame('164px', $placed['tightHeight'] ?? null);
+        $this->assertSame('1040', $placed['tightZ'] ?? null);
+        $this->assertSame(8, $placed['tightY'] ?? null);
+        // With room below the toolbar the panel keeps its own stacking order and stays below it.
+        $this->assertSame('744px', $placed['roomyHeight'] ?? null);
+        $this->assertSame('1000', $placed['roomyZ'] ?? null);
+        $this->assertSame(120, $placed['roomyY'] ?? null);
+    }
+
+    private static function runNode(string $script): ?string
+    {
+        $node = (new ExecutableFinder())->find('node');
+        if ($node === null) {
+            return null;
+        }
+        $process = new Process([$node, '-']);
+        $process->setInput($script);
+        $process->run();
+        if (!$process->isSuccessful()) {
+            throw new \RuntimeException('node failed: ' . $process->getErrorOutput());
+        }
+
+        return $process->getOutput();
     }
 
     public function testExtraFieldPanelStaysInsideTheViewport(): void

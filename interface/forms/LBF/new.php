@@ -402,6 +402,28 @@ if (
             }
             $request = \OpenEMR\Common\Http\CurrentRequest::get()->request->all();
             $posted = $request['form_' . $fieldKey] ?? null;
+            $type = is_numeric($data_type) ? (int) $data_type : 0;
+            // Multi-select lists and compound fields (notes with status and date, smoking
+            // status, list with comment) store one "|"-joined value. Rebuild it from every
+            // posted control so the companion values come back on redisplay too.
+            if (in_array($type, [28, 32, 33, 36, 44, 45, 46, 52], true)) {
+                try {
+                    $rebuilt = get_layout_form_value($frow);
+                } catch (\DateMalformedStringException) {
+                    $rebuilt = null;
+                }
+                if (is_string($rebuilt)) {
+                    $redisplayOnlyValues[$fieldKey] = $rebuilt;
+                    return;
+                }
+                if ($type === 28 && is_scalar($posted)) {
+                    // The date did not parse. Keep the notes and the status.
+                    $status = $request['radio_' . $fieldKey] ?? '';
+                    $status = is_scalar($status) && (string) $status !== '' ? (string) $status : '0';
+                    $redisplayOnlyValues[$fieldKey] = str_replace('|', ' ', trim((string) $posted)) . '|' . $status . '|';
+                    return;
+                }
+            }
             if (is_scalar($posted)) {
                 $redisplayOnlyValues[$fieldKey] = trim((string) $posted);
                 return;
@@ -411,7 +433,6 @@ if (
             if (!is_array($posted)) {
                 return;
             }
-            $type = is_numeric($data_type) ? (int) $data_type : 0;
             $parts = [];
             if ($type === 21) {
                 $listId = $frow['list_id'] ?? '';
@@ -496,6 +517,11 @@ if (
             $checkedValue = (string) $value;
             if (($data_type === 4 || $data_type === '4') && isset($postedDate) && is_string($postedDate)) {
                 $checkedValue = trim($postedDate);
+            } elseif (is_numeric($data_type) && in_array((int) $data_type, [28, 32, 46], true)) {
+                // These store a joined value such as "notes|status|date". The browser checks
+                // the primary control form_<field>, so check the text posted there.
+                $postedPrimary = \OpenEMR\Common\Http\CurrentRequest::get()->request->all()['form_' . $fieldKey] ?? '';
+                $checkedValue = is_scalar($postedPrimary) ? trim((string) $postedPrimary) : '';
             }
             // Multi-entry layout types (e.g. types 21, 22, 23, 25) post form_<field>[<option>] arrays.
             // Check each non-empty posted scalar entry, matching the client-side group check.
@@ -1450,6 +1476,7 @@ if (
 
                     $currvalue = '';
                     $keptPosted = false;
+                    $retainedDateText = null;
 
                     if (LayoutsUtils::isOption($edit_options, 'H')) {
                         // This data comes from static history
@@ -1461,6 +1488,10 @@ if (
                         if (!$formid && ($layoutRuleRejected ?? false) === true && is_string($field_id) && array_key_exists($field_id, $redisplayOnlyValues)) {
                             $currvalue = $redisplayOnlyValues[$field_id];
                             $keptPosted = true;
+                            if ($data_type == 4) {
+                                // Refused text as typed. Date formatting would scramble it.
+                                $retainedDateText = $currvalue;
+                            }
                         } elseif (!$formid && ($layoutRuleRejected ?? false) === true && is_string($field_id) && array_key_exists($field_id, $postedNewFormValues)) {
                             $currvalue = $postedNewFormValues[$field_id];
                             $keptPosted = true;
@@ -1760,7 +1791,23 @@ if (
                             echo generate_display_field($frow, $currvalue);
                         } else {
                             $frow['smallform'] = ' form-control-sm mw-100';
-                            generate_form_field($frow, $currvalue);
+                            if ($retainedDateText !== null) {
+                                // Draw an empty date control, then put the refused text back as typed.
+                                $dateFieldId = $field_id;
+                                $dateText = $retainedDateText;
+                                ob_start(static function (string $dateField) use ($dateFieldId, $dateText): string {
+                                    $emptyValue = "id='form_" . attr($dateFieldId) . "' value=''";
+                                    $emptyAt = strpos($dateField, $emptyValue);
+                                    if ($emptyAt === false) {
+                                        return $dateField;
+                                    }
+                                    return substr_replace($dateField, "id='form_" . attr($dateFieldId) . "' value='" . attr($dateText) . "'", $emptyAt, strlen($emptyValue));
+                                });
+                                generate_form_field($frow, '');
+                                ob_end_flush();
+                            } else {
+                                generate_form_field($frow, $currvalue);
+                            }
                         }
                     }
 
