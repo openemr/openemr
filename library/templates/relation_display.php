@@ -30,6 +30,7 @@ $addressService = new ContactAddressService();
 $telecomService = new ContactTelecomService();
 
 $relatedPersons = [];
+$relationsLoadFailed = false;
 
 try {
     // Get the contact for this entity
@@ -122,6 +123,7 @@ try {
         }
     }
 } catch (\Throwable $e) {
+    $relationsLoadFailed = true;
     $logger->error("Error loading relations for display", [
         'foreign_table' => $foreign_table,
         'foreign_id' => $foreign_id,
@@ -144,6 +146,7 @@ $table_id = uniqid("table_display_relations_");
 $templateVars = [
     'table_id' => $table_id,
     'relatedPersons' => $relatedPersons,
+    'relations_load_failed' => $relationsLoadFailed,
     'list_relationships' => $list_relationships,
     'list_roles' => $list_roles,
     'list_address_types' => $list_address_types,

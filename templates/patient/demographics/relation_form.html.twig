@@ -1,8 +1,14 @@
 {#
-  Relation Form Template - Complete Version
-  Handles editing, creating, and deleting relationships with person search
-  No modal popups - uses inline expansion for better UX
-#}
+ # Relation Form Template - Complete Version
+ # Handles editing, creating, and deleting relationships with person search
+ # No modal popups - uses inline expansion for better UX
+ #
+ # @package   OpenEMR
+ # @link      https://www.open-emr.org
+ # @author    David Eschelbacher <psoas@tampabay.rr.com>
+ # @copyright Copyright (c) 2025 David Eschelbacher <psoas@tampabay.rr.com>
+ # @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+ #}
 
 <style>
     div.table_edit_relations div.label_custom, div.form_relations div.label_custom {
@@ -36,8 +42,10 @@
         <div class="display_relations_header pl-1" style="display: flex; justify-content: space-between; align-items: center; line-height: 1.5; padding-top: 0.1rem; background: var(--gray300)">
             <div style="display: flex; align-items: center;">
                 <div class="label_custom mb-0">{{ 'Related Persons'|xlt }}</div>
+                {% if owner_contact_id %}
                 <div class="fas fa-plus-square text-primary pl-3" id="btn_add_relation_{{ table_id|attr }}"
                     style="display: inline-block; line-height: 1.5; cursor: pointer;"></div>
+                {% endif %}
             </div>
             <div class="form-check mr-3" style="margin-bottom: 0;">
                 <input type="checkbox" class="form-check-input" id="show_inactive_relations_{{ table_id|attr }}">
@@ -47,13 +55,17 @@
             </div>
         </div>
 
-        {# Include Person Search and Create Component #}
+        {# Include Person Search and Create Component. Without the owner contact, an added person would not be saved. #}
+        {% if owner_contact_id %}
         {% include 'patient/demographics/relation_form_search.html.twig'  with {
                         'owner_contact_id': owner_contact_id,
                         'csrfToken': csrfToken
         } %}
+        {% endif %}
 
-        {% if relatedPersons|length == 0 %}
+        {% if relations_load_failed %}
+        {% include 'patient/demographics/relation_load_failed.html.twig' %}
+        {% elseif relatedPersons|length == 0 %}
         <div class="no_relations">
             <span class="label_custom pl-1" style="line-height: 2.0;">{{ 'NO RELATED PERSONS'|xlt }}</span>
             <hr class="m-0 p-0" style="border-top-width: 2px; border-color: var(--gray300)" />
