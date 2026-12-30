@@ -11,6 +11,7 @@
 
 require_once("../../interface/globals.php");
 
+use OpenEMR\Common\Http\QueryString;
 use OpenEMR\Core\Header;
 use OpenEMR\Core\OEGlobalsBag;
 
@@ -20,7 +21,7 @@ $res = sqlStatement("SELECT * FROM customlists as cl left outer join users as u 
     <head>
         <title><!-- Insert your title here --></title>
         <?php Header::setupHeader('opener'); ?>
-        <script src="<?php echo OEGlobalsBag::getInstance()->getWebRoot() ?>/library/js/ajax_functions_writer.js?v=<?php echo attr_url(OEGlobalsBag::getInstance()->getString('v_js_includes')); ?>"></script>
+        <script src="<?php echo attr(OEGlobalsBag::getInstance()->getWebRoot() . '/library/js/ajax_functions_writer.js?' . QueryString::build(['v' => OEGlobalsBag::getInstance()->getString('v_js_includes')])); ?>"></script>
 
         <script>
         function delete_full_category(id){

@@ -23,6 +23,7 @@ use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Http\CurrentRequest;
+use OpenEMR\Common\Http\QueryString;
 use OpenEMR\Core\Header;
 use OpenEMR\Services\Insurance\InsuranceLevel;
 use OpenEMR\Services\Insurance\PoliciesOnDay;
@@ -167,7 +168,7 @@ function generate_order_summary($orderid): void
 
 </style>
 
-<form method='post' action='order_manifest.php?orderid=<?php echo attr_url($orderid); ?>'>
+<form method='post' action='<?php echo attr('order_manifest.php?' . QueryString::buildUntyped(['orderid' => $orderid])); ?>'>
 <input type="hidden" name="csrf_token_form" value="<?php echo attr(CsrfUtils::collectCsrfToken(\OpenEMR\Common\Session\SessionWrapperFactory::getInstance()->getActiveSession())); ?>" />
 
 <div class='ordsum table-responsive'>

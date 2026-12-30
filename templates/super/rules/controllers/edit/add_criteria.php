@@ -12,6 +12,8 @@
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
+use OpenEMR\Common\Http\QueryString;
+
 ?>
 <?php $allowed = $viewBean->allowed?>
 <?php $ruleId = $viewBean->id;?>
@@ -21,7 +23,7 @@
   <tr>
         <td class="title"><?php echo xlt('Rule Edit'); ?></td>
         <td>
-            <a href="index.php?action=detail!view&id=<?php echo attr_url($ruleId); ?>" class="iframe_medium btn btn-secondary" onclick="top.restoreSession()">
+            <a href="<?php echo attr('index.php?' . QueryString::buildUntyped(['action' => 'detail!view', 'id' => $ruleId])); ?>" class="iframe_medium btn btn-secondary" onclick="top.restoreSession()">
                 <span><?php echo xlt('Cancel'); ?></span>
             </a>
         </td>
@@ -33,7 +35,7 @@
     <ul>
     <?php foreach ($allowed as $type) { ?>
         <li>
-        <a href="index.php?action=edit!choose_criteria&id=<?php echo attr_url($ruleId); ?>&group_id=<?php echo attr_url($groupId); ?>&type=<?php echo attr_url($viewBean->type); ?>&criteriaType=<?php echo attr_url($type->code); ?>" onclick="top.restoreSession()">
+        <a href="<?php echo attr('index.php?' . QueryString::buildUntyped(['action' => 'edit!choose_criteria', 'id' => $ruleId, 'group_id' => $groupId, 'type' => $viewBean->type, 'criteriaType' => $type->code])); ?>" onclick="top.restoreSession()">
             <?php echo xlt($type->lbl); ?>
         </a>
         </li>

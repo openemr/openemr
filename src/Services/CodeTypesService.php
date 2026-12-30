@@ -547,6 +547,28 @@ class CodeTypesService
     }
 
     /**
+     * The active code types of several categories, each listed once.
+     *
+     * @param string ...$categories categories collectCodeTypes() accepts
+     * @return list<string>
+     */
+    public function collectCodeTypesForCategories(string ...$categories): array
+    {
+        $codeTypes = [];
+        foreach ($categories as $category) {
+            foreach ((array) $this->collectCodeTypes($category) as $codeType) {
+                // PHP stores an all-digit array key as an int.
+                $key = is_int($codeType) ? (string) $codeType : $codeType;
+                if (is_string($key) && !in_array($key, $codeTypes, true)) {
+                    $codeTypes[] = $key;
+                }
+            }
+        }
+
+        return $codeTypes;
+    }
+
+    /**
      * The configured code types, reduced to what the callers below need.
      *
      * The registry holds the active code types only.

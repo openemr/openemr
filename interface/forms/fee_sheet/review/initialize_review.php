@@ -15,6 +15,7 @@
  */
 
 use OpenEMR\Common\Csrf\CsrfUtils;
+use OpenEMR\Common\Http\QueryString;
 use OpenEMR\Common\Session\EncounterSessionUtil;
 use OpenEMR\Common\Session\PatientSessionUtil;
 use OpenEMR\Common\Session\SessionWrapperFactory;
@@ -54,10 +55,10 @@ if (!$isBilled) {
         return this;
     }
 </script>
-<script src="<?php echo $web_root;?>/interface/forms/fee_sheet/review/initialize_review.js?v=<?php echo OEGlobalsBag::getInstance()->get('v_js_includes'); ?>"></script>
-<script src="<?php echo $web_root;?>/interface/forms/fee_sheet/review/js/fee_sheet_core.js?v=<?php echo OEGlobalsBag::getInstance()->get('v_js_includes'); ?>"></script>
-<script src="<?php echo $web_root;?>/interface/forms/fee_sheet/review/fee_sheet_review_view_model.js?v=<?php echo OEGlobalsBag::getInstance()->get('v_js_includes'); ?>"></script>
-<script src="<?php echo $web_root;?>/interface/forms/fee_sheet/review/fee_sheet_justify_view_model.js?v=<?php echo OEGlobalsBag::getInstance()->get('v_js_includes'); ?>"></script>
+<script src="<?php echo attr($web_root . '/interface/forms/fee_sheet/review/initialize_review.js?' . QueryString::build(['v' => OEGlobalsBag::getInstance()->getString('v_js_includes')])); ?>"></script>
+<script src="<?php echo attr($web_root . '/interface/forms/fee_sheet/review/js/fee_sheet_core.js?' . QueryString::build(['v' => OEGlobalsBag::getInstance()->getString('v_js_includes')])); ?>"></script>
+<script src="<?php echo attr($web_root . '/interface/forms/fee_sheet/review/fee_sheet_review_view_model.js?' . QueryString::build(['v' => OEGlobalsBag::getInstance()->getString('v_js_includes')])); ?>"></script>
+<script src="<?php echo attr($web_root . '/interface/forms/fee_sheet/review/fee_sheet_justify_view_model.js?' . QueryString::build(['v' => OEGlobalsBag::getInstance()->getString('v_js_includes')])); ?>"></script>
 
     <?php
     // knockoutjs template files

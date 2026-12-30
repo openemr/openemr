@@ -14,6 +14,7 @@
 
 namespace OpenEMR\Billing;
 
+use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Billing\BillingProcessor\BillingClaimBatchControlNumber;
 
 class X125010837I
@@ -101,7 +102,8 @@ class X125010837I
 
     public static function generateX12837I($pid, $encounter, $x12_partner, &$log, $ub04id)
     {
-        $today = time();
+        $now = ServiceContainer::getClock()->now();
+        $today = $now->getTimestamp();
         $out = '';
         $claim = new Claim($pid, $encounter, $x12_partner);
         $edicount = 0;
@@ -116,7 +118,7 @@ class X125010837I
             $claim->patientFirstName() . ' ' .
             $claim->patientMiddleName() . ' ' .
             $claim->patientLastName() . ' on ' .
-            date('Y-m-d H:i', $today) . ".\n";
+            ClaimLogTime::format($now) . ".\n";
         $out .= "ISA" .
             "*" . $claim->x12gsisa01() .
             "*" . $claim->x12gsisa02() .

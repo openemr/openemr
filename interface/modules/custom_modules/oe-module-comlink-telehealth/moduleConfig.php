@@ -21,6 +21,7 @@ use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
+use OpenEMR\Common\Http\QueryString;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 
 // The module manager that shows this page takes admin/manage_modules.
@@ -78,7 +79,7 @@ if (!empty($_GET['setup']) ?? null) {
             }
             // fix twig single quote escaping of passed in object.
             let prepared = e.data.replace(/&quot;/ig, '"');
-            let url = 'moduleConfig.php?setup=1&csrf_token_form=' + <?php echo js_url(CsrfUtils::collectCsrfToken(session: $session)); ?>;
+            let url = <?php echo js_escape('moduleConfig.php?' . QueryString::build(['setup' => '1', 'csrf_token_form' => CsrfUtils::collectCsrfToken(session: $session)])); ?>;
             fetch(url, {
                 method: 'POST',
                 credentials: 'same-origin',

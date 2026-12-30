@@ -108,6 +108,18 @@ final class QrdaReportControllerTest extends TestCase
     }
 
     #[Test]
+    public function anXmlExportHoldsTheStylesheets(): void
+    {
+        $pid = QueryUtils::fetchSingleValue('SELECT MIN(pid) AS pid FROM patient_data WHERE pubpid LIKE ?', 'pid', ['test-fixture%']);
+        self::assertIsNumeric($pid);
+
+        $names = $this->export((int) $pid, [self::MEASURE], 'xml');
+
+        self::assertContains('qrda.xsl', $names);
+        self::assertContains('_narrative-block-attrs.xsl', $names);
+    }
+
+    #[Test]
     public function onlyTheZipIsLeftWhenAQrdaIIIDownloadStarts(): void
     {
         $controller = new class extends QrdaReportController {
@@ -146,7 +158,7 @@ final class QrdaReportControllerTest extends TestCase
     /**
      * @return list<string>
      */
-    private function export(int $pid, mixed $measures): array
+    private function export(int $pid, mixed $measures, string $type = 'html'): array
     {
         $controller = new class extends QrdaReportController {
             public function getCategoryIReport(mixed $pid, mixed $measures, mixed $type = 'xml', mixed $options = []): string
@@ -155,7 +167,7 @@ final class QrdaReportControllerTest extends TestCase
             }
         };
         $directory = $this->makeDirectory();
-        $path = $controller->buildQrdaIZip($directory, [$pid], $measures, 'html');
+        $path = $controller->buildQrdaIZip($directory, [$pid], $measures, $type);
         self::assertStringStartsWith($directory->path . '/', $path);
         self::assertSame([$path], $this->contentsOf($directory->path));
 

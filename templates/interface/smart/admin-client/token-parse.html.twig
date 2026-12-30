@@ -31,7 +31,7 @@ Shows the parts of a parsed access or refresh token.
         <li>{{ "Token Type"|xlt }}: {{ parts.token_type|text }}</li>
         <li>{{ "Token Expiration"|xlt }}: {{ databaseRecord.expiry|text }}</li>
         <li>{{ "User UUID"|xlt }}:
-            <a href="{{ parts.user_link|attr_url }}">
+            <a href="{{ parts.user_link|safe_href }}">
                 {{ databaseRecord.user_id|text }}
             </a>
         </li>

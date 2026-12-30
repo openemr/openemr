@@ -42,7 +42,7 @@ final readonly class LockedEncounterBillingForms
     /**
      * Whether a form is signed and locked on its own, which keeps it locked
      * whatever its encounter. This is the form's own part of
-     * ESign\Form_Signable::isLocked().
+     * ESign\FormSignable::isLocked().
      *
      * @param int $formsId the form's forms.id
      */

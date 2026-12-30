@@ -181,7 +181,9 @@ EOF;
         $dels = implode(',', $del);
         $delText = _PC_DELETE_CATS . $dels . '.';
     }
-    $body .= $output->generateFormStart(pnModURL(__POSTCALENDAR__, 'admin', 'categoriesUpdate'));
+    // pnModURL() returns false only without a host; keep the empty action that false printed as.
+    $categoriesUpdateUrl = pnModURL(__POSTCALENDAR__, 'admin', 'categoriesUpdate');
+    $body .= $output->generateFormStart($categoriesUpdateUrl === false ? '' : $categoriesUpdateUrl);
     $body .= $output->generateText(_PC_ARE_YOU_SURE);
     $body .= $output->generateLinebreak(2);
     // deletions

@@ -34,7 +34,7 @@ final class CodeTypesServiceTest extends TestCase
     }
 
     /**
-     * @param array<string, array<string, mixed>> $codeTypes
+     * @param array<array-key, array<string, mixed>> $codeTypes
      */
     private function seedCodeTypes(array $codeTypes): void
     {
@@ -377,6 +377,30 @@ final class CodeTypesServiceTest extends TestCase
     }
 
     // end AI Generated Tests for collectCodeTypes method
+
+    public function testCollectCodeTypesForCategoriesListsEachTypeOnce(): void
+    {
+        $this->setupMockCodeTypes();
+
+        $this->assertSame(
+            ['ICD10', 'SNOMED-CT', 'RXNORM', 'LOINC'],
+            $this->codeTypesService->collectCodeTypesForCategories('diagnosis', 'drug', 'clinical_term')
+        );
+    }
+
+    public function testCollectCodeTypesForCategoriesKeepsATypeNamedInsideAnother(): void
+    {
+        $this->seedCodeTypes([
+            'LOCAL DX' => ['active' => true, 'diag' => true],
+            'LOCAL D' => ['active' => true, 'drug' => true],
+            '42' => ['active' => true, 'drug' => true],
+        ]);
+
+        $this->assertSame(
+            ['LOCAL DX', 'LOCAL D', '42'],
+            $this->codeTypesService->collectCodeTypesForCategories('diagnosis', 'drug')
+        );
+    }
 
     public function testCollectCodeTypesInvalidReturnTypeThrowsException(): void
     {

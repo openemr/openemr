@@ -14,6 +14,7 @@
 require_once(\OpenEMR\Core\OEGlobalsBag::getInstance()->getSrcDir() . "/options.inc.php");
 
 use OpenEMR\Common\Acl\AclMain;
+use OpenEMR\Common\Http\QueryString;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Services\Procedure\LatestResultSelector;
@@ -221,8 +222,7 @@ function generate_result_row(&$ctx, &$row, &$rrow, $priors_omitted = false): voi
             $d = new Document($result_document_id);
             echo "  <td colspan='3'>";
             if (empty(OEGlobalsBag::getInstance()->get('PATIENT_REPORT_ACTIVE'))) {
-                echo "<a href='" . OEGlobalsBag::getInstance()->getWebRoot() . "/controller.php?document";
-                echo "&retrieve&patient_id=" . attr_url($ctx['patient_id']) . "&document_id=" . attr_url($result_document_id) . "' ";
+                echo "<a href='" . attr(OEGlobalsBag::getInstance()->getWebRoot() . '/controller.php?document&retrieve&' . QueryString::buildUntyped(['patient_id' => $ctx['patient_id'], 'document_id' => $result_document_id])) . "' ";
                 echo "onclick='top.restoreSession()'>";
             }
 
@@ -399,7 +399,7 @@ function generate_order_report($orderid, $input_form = false, $genstyles = true,
     <?php } ?>
 
     <?php if ($input_form) { ?>
-        <script src="<?php echo OEGlobalsBag::getInstance()->getWebRoot(); ?>/library/textformat.js?v=<?php echo attr_url(OEGlobalsBag::getInstance()->getString('v_js_includes')); ?>"></script>
+        <script src="<?php echo attr(OEGlobalsBag::getInstance()->getWebRoot() . '/library/textformat.js?' . QueryString::build(['v' => OEGlobalsBag::getInstance()->getString('v_js_includes')])); ?>"></script>
     <?php } // end if input form
     ?>
 
@@ -414,24 +414,23 @@ function generate_order_report($orderid, $input_form = false, $genstyles = true,
 
     // This works even if we are in a separate window.
     function showpnotes(orderid) {
-        let url = top.webroot_url + '/interface/patient_file/summary/pnotes_full.php?orderid=' + <?php echo js_url($orderid); ?>;
+        let url = top.webroot_url + <?php echo js_escape('/interface/patient_file/summary/pnotes_full.php?' . QueryString::buildUntyped(['orderid' => $orderid])); ?>;
         dlgopen(url, 'notes', 950, 750, false, '');
         return false;
     }
 
     // Process click on LOINC code for patient education popup.
     function educlick(codetype, codevalue) {
-        dlgopen(top.webroot_url + '/interface/patient_file/education.php' +
-            '?type=' + encodeURIComponent(codetype) +
-            '&code=' + encodeURIComponent(codevalue) +
-            '&language=' + <?php echo js_url($language); ?>,
+        dlgopen(top.webroot_url + <?php echo js_escape('/interface/patient_file/education.php?' . QueryString::buildUntyped(['language' => $language])); ?> +
+            '&type=' + encodeURIComponent(codetype) +
+            '&code=' + encodeURIComponent(codevalue),
             '_blank', 1024, 750, true); // Force a new window instead of iframe to address cross site scripting potential
     }
 </script>
 
     <?php } // end if not patient report ?>
     <?php if ($input_form) { ?>
-<form method='post' action='single_order_results.php?orderid=<?php echo attr_url($orderid); ?>'>
+<form method='post' action='<?php echo attr('single_order_results.php?' . QueryString::buildUntyped(['orderid' => $orderid])); ?>'>
     <?php } // end if input form
     ?>
 

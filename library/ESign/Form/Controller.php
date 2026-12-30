@@ -29,7 +29,7 @@ use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\OEGlobalsBag;
 
-class Form_Controller extends Abstract_Controller
+class FormController extends AbstractController
 {
     /**
      *
@@ -44,7 +44,7 @@ class Form_Controller extends Abstract_Controller
         $form->encounterId = $this->getRequest()->getParam('encounterid', 0);
         $form->userId = $session->get('authUserID');
         $form->action = '#';
-        $signable = new Form_Signable($form->formId, $form->formDir, $form->encounterId);
+        $signable = new FormSignable($form->formId, $form->formDir, $form->encounterId);
         $form->showLock = false;
         $form->displayGoogleSignin = OEGlobalsBag::getInstance()->getBoolean('google_signin_enabled') && !empty(OEGlobalsBag::getInstance()->getString('google_signin_client_id'));
         $form->googleSigninClientID = OEGlobalsBag::getInstance()->getString('google_signin_client_id');
@@ -66,7 +66,7 @@ class Form_Controller extends Abstract_Controller
         $formId = $this->getRequest()->getParam('formId', '');
         $formDir = $this->getRequest()->getParam('formDir', '');
         $encounterId = $this->getRequest()->getParam('encounterId', '');
-        $factory = new Form_Factory($formId, $formDir, $encounterId);
+        $factory = new FormFactory($formId, $formDir, $encounterId);
         $signable = $factory->createSignable(); // Contains features that make object signable
         $log = $factory->createLog(); // Make the log behavior
         $html = $log->getHtml($signable);
@@ -128,7 +128,7 @@ class Form_Controller extends Abstract_Controller
             if (!$this->callerMaySignForm($formDirStr, $formIdInt, $encounterIdInt)) {
                 $message = xlt("You are not authorized to sign this form");
             } else {
-                $factory = new Form_Factory($formId, $formDir, $encounterId);
+                $factory = new FormFactory($formId, $formDir, $encounterId);
                 $signable = $factory->createSignable();
                 if ($signable->sign($session->get('authUserID'), $lock, $amendment)) {
                     $message = xlt("Form signed successfully");
@@ -262,3 +262,6 @@ class Form_Controller extends Abstract_Controller
         return true;
     }
 }
+
+// Keep the old name working for a release; see OpenEMR\BC\LegacyClassNames.
+class_alias(FormController::class, 'ESign\\Form_Controller');

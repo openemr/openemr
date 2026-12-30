@@ -66,9 +66,9 @@ final class EncountermanagerDownloadTest extends TestCase
     }
 
     #[Test]
-    public function downloadHoldsTheStylesheet(): void
+    public function downloadHoldsTheStylesheets(): void
     {
-        self::assertSame(['CDA.xsl'], $this->filesInDownload());
+        self::assertEqualsCanonicalizing(['CDA.xsl', '_narrative-block-attrs.xsl'], $this->filesInDownload());
     }
 
     #[Test]
