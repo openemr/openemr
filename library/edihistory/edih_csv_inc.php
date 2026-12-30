@@ -589,12 +589,17 @@ function csv_check_x12_obj($filepath, $type = ''): edih_x12_file|false
  * and return the complete path.
  *
  * @uses csv_parameters()
- * @param string $filename    name of a file that is one of our types
+ * @param mixed  $filename    name of a file that is one of our types
  * @param string $type        optional; one of our file types
  * @return string             either an empty string or a readable filepath
  */
-function csv_check_filepath($filename, $type = 'ALL'): string
+function csv_check_filepath(mixed $filename, $type = 'ALL'): string
 {
+    // an upload that was not recognized has no file name
+    if (!is_string($filename)) {
+        return '';
+    }
+
     $edidir = dirname(csv_edih_basedir() ?: '');
     //
     // a full path is accepted when it is a readable file in the edi directory
