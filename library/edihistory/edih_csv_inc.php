@@ -581,7 +581,8 @@ function csv_check_x12_obj($filepath, $type = ''): edih_x12_file|false
 
 /**
  * Check that the file path we are working with is a readable file
- * in the edi history directory.
+ * in the edi directory: claim batches are there, and the other types
+ * are in its history directory.
  *
  * If it is a file we have uploaded and we have only the file name
  * this function will type the file and find it in the uploaded files directories
@@ -594,10 +595,10 @@ function csv_check_x12_obj($filepath, $type = ''): edih_x12_file|false
  */
 function csv_check_filepath($filename, $type = 'ALL'): string
 {
-    $basedir = csv_edih_basedir() ?: '';
+    $edidir = dirname(csv_edih_basedir() ?: '');
     //
-    // a full path is accepted when it is a readable file in the edi history directory
-    $inBase = EdiPath::fileInDirectory($filename, $basedir);
+    // a full path is accepted when it is a readable file in the edi directory
+    $inBase = EdiPath::fileInDirectory($filename, $edidir);
     if ($inBase !== null) {
         return $inBase;
     }
@@ -624,7 +625,7 @@ function csv_check_filepath($filename, $type = 'ALL'): string
     }
 
     // otherwise look for the file name in the directory for its type
-    return EdiPath::fileInDirectory($fp, $basedir) ?? '';
+    return EdiPath::fileInDirectory($fp, $edidir) ?? '';
 }
 
 /**
