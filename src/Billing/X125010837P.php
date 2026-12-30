@@ -26,12 +26,6 @@ use OpenEMR\Core\OEGlobalsBag;
 class X125010837P
 {
     /**
-     * Billing-provider ZIP, loop 2010AA. The 837P guide requires 9 digits for a US address.
-     */
-    private const BILLING_ZIP_LOG = '*** Billing facility zip is not 9 digits. '
-        . '837P loop 2010AA requires a 9-digit ZIP for US addresses; payers may reject the claim.';
-
-    /**
      * Billing-facility postal code, loop 2010AA. Letters do not survive digit reduction.
      */
     private const BILLING_POSTAL_LOSS_LOG = '*** Billing facility postal code lost letters when reduced to digits. '
@@ -45,45 +39,6 @@ class X125010837P
 
     /** SBR05 is required when Medicare is not the primary payer; payers reject the claim without it. */
     private const MSP_TYPE_LOG = '*** Medicare is not the primary payer and its Secondary Medicare Type is empty.';
-
-    /**
-     * Service-facility ZIP, loop 2310C. The 837P guide requires 9 digits for a US address.
-     */
-    private const SERVICE_ZIP_LOG = '*** Service facility zip is not 9 digits. '
-        . '837P loop 2310C requires a 9-digit ZIP for US addresses; payers may reject the claim.';
-
-    /**
-     * Country names and codes whose postal code is a USPS ZIP, with punctuation removed.
-     * The British Virgin Islands are not in this list.
-     *
-     * @var list<non-empty-string>
-     */
-    private const UNITED_STATES_POSTAL = [
-        'US',
-        'USA',
-        'UNITEDSTATES',
-        'UNITEDSTATESOFAMERICA',
-        'PR',
-        'PRI',
-        'PUERTORICO',
-        'COMMONWEALTHOFPUERTORICO',
-        'GU',
-        'GUM',
-        'GUAM',
-        'VI',
-        'VIR',
-        'VIRGINISLANDSUS',
-        'USVI',
-        'USVIRGINISLANDS',
-        'UNITEDSTATESVIRGINISLANDS',
-        'AS',
-        'ASM',
-        'AMERICANSAMOA',
-        'MP',
-        'MNP',
-        'NORTHERNMARIANAISLANDS',
-        'CNMI',
-    ];
 
     /**
      * Build one X12 5010 837P claim.
@@ -118,6 +73,7 @@ class X125010837P
         $today = time();
         $out = '';
         $claim = new Claim($pid, $encounter, $x12_partner, $payerId);
+        $zipDenial = FacilityZipDenial::forClaim($claim);
 
         // Name the claim in the billing log as the HCFA and 837I generators do.
         $claimId = (is_int($pid) || is_string($pid) ? $pid : '') . '-'
@@ -235,7 +191,7 @@ class X125010837P
                     "*" . $claim->billingIdCode();
                 // else use provider's group name
                 } else {
-                    $billingFacilityName = substr((string) $claim->billingFacilityName(), 0, 60);
+                    $billingFacilityName = substr($claim->billingFacilityName(), 0, 60);
                     if ($billingFacilityName == '') {
                         $log .= "*** billing facility name in 1000A loop is empty\n";
                     }
@@ -313,7 +269,7 @@ class X125010837P
                 "*" . // Name Prefix not used
                 "*";
             } else {
-                $billingFacilityName = substr((string) $claim->billingFacilityName(), 0, 60);
+                $billingFacilityName = substr($claim->billingFacilityName(), 0, 60);
                 if ($billingFacilityName == '') {
                     $log .= "*** billing facility name in 2010A loop is empty.\n";
                 }
@@ -359,10 +315,10 @@ class X125010837P
             }
             $out .= "*";
             // X12 requires a 9 digit zip in loop 2010AA but we output it anyways
-            if (self::nineDigitZipApplies($claim->billingFacilityCountry(), (string) $claim->billingFacilityZip())) {
-                $log .= self::BILLING_ZIP_LOG . "\n";
+            if ($zipDenial->billing) {
+                $log .= FacilityZipDenial::BILLING_ZIP_LOG . "\n";
             }
-            if (self::foreignPostalLosesLetters($claim->billingFacilityCountry(), $claim->billingFacilityPostalCode())) {
+            if (FacilityZipDenial::foreignPostalLosesLetters($claim->billingFacilityCountry(), $claim->billingFacilityPostalCode())) {
                 $log .= self::BILLING_POSTAL_LOSS_LOG . "\n";
             }
             $out .= $claim->billingFacilityZip();
@@ -540,10 +496,7 @@ class X125010837P
             }
             $out .= "*";
             if (
-                !(
-                    (strlen((string) $claim->x12Zip($claim->insuredZip())) == 5)
-                    || (strlen((string) $claim->x12Zip($claim->insuredZip())) == 9)
-                )
+                strlen($claim->x12Zip($claim->insuredZip())) !== 5 && strlen($claim->x12Zip($claim->insuredZip())) !== 9
             ) {
                 $log .= "*** Insured zip is not 5 or 9 digits.\n";
             }
@@ -574,7 +527,7 @@ class X125010837P
         // Segment PER*IC (Property and Casualty Subscriber Contact Information) omitted.
 
         ++$edicount;
-        $payerName = substr((string) $claim->payerName(), 0, 60);
+        $payerName = substr($claim->payerName(), 0, 60);
         $out .= "NM1" .       // Loop 2010BB Payer
             "*" . "PR" .
             "*" . "2" .
@@ -617,7 +570,7 @@ class X125010837P
             if (!$claim->payerState()) {
                 $log .= "*** Missing payer state.\n";
             }
-            if (!in_array(strlen((string) $claim->payerZip()), [5, 9], true)) {
+            if (!in_array(strlen($claim->payerZip()), [5, 9], true)) {
                 $log .= "*** Payer zip is not 5 or 9 digits.\n";
             }
             $log .= "*** Payer address is incomplete (street, city, state and a 5 or 9 digit zip are needed): N3/N4 omitted.\n";
@@ -688,8 +641,8 @@ class X125010837P
             }
             $out .= "*";
             if (
-                (strlen((string) $claim->patientZip()) == 5)
-                || (strlen((string) $claim->patientZip()) == 9)
+                (strlen($claim->patientZip()) === 5)
+                || (strlen($claim->patientZip()) === 9)
             ) {
                 $out .= $claim->patientZip();
             } else {
@@ -1063,7 +1016,7 @@ class X125010837P
             $out .= "NM1" .       // Loop 2310C Service Location
                 "*" . "77" .
                 "*" . "2";
-            $facilityName = substr((string) $claim->facilityName(), 0, 60);
+            $facilityName = substr($claim->facilityName(), 0, 60);
             if ($claim->facilityName() || $claim->facilityNPI() || $claim->facilityETIN()) {
                 $out .=
                     "*" . $facilityName;
@@ -1113,10 +1066,10 @@ class X125010837P
                 $log .= "*** Missing service facility state.\n";
             }
             $out .= "*";
-            if (self::nineDigitZipApplies($claim->facilityCountry(), (string) $claim->facilityZip())) {
-                $log .= self::SERVICE_ZIP_LOG . "\n";
+            if ($zipDenial->service) {
+                $log .= FacilityZipDenial::SERVICE_ZIP_LOG . "\n";
             }
-            if (self::foreignPostalLosesLetters($claim->facilityCountry(), $claim->facilityPostalCode())) {
+            if (FacilityZipDenial::foreignPostalLosesLetters($claim->facilityCountry(), $claim->facilityPostalCode())) {
                 $log .= self::SERVICE_POSTAL_LOSS_LOG . "\n";
             }
             $out .= $claim->facilityZip();
@@ -1194,7 +1147,7 @@ class X125010837P
                 "*" . $claim->payerSequence($ins) .
                 "*" . $claim->insuredRelationship($ins) .
                 "*" . $claim->groupNumber($ins) .
-                "*" . ($claim->groupNumber() ? '' : $claim->groupName()) .
+                "*" . ($claim->groupNumber($ins) ? '' : $claim->groupName($ins)) .
                 "*" . $claim->insuredTypeCode($ins) .
                 "*" .
                 "*" .
@@ -1298,10 +1251,7 @@ class X125010837P
             }
             $out .= "*";
             if (
-                !(
-                    (strlen((string) $claim->insuredZip($ins)) == 5)
-                    || (strlen((string) $claim->insuredZip($ins)) == 9)
-                )
+                strlen($claim->insuredZip($ins)) !== 5 && strlen($claim->insuredZip($ins)) !== 9
             ) {
                 $log .= "*** Other insco insured zip is not 5 or 9 digits.\n";
             }
@@ -1311,7 +1261,7 @@ class X125010837P
 
             // Segment REF (Other Subscriber Secondary Identification) omitted.
             ++$edicount;
-            $payerName = substr((string) $claim->payerName($ins), 0, 60);
+            $payerName = substr($claim->payerName($ins), 0, 60);
             $out .= "NM1" . // Loop 2330B Payer info for other insco. Page 322/359.
                 "*" . "PR" .
                 "*" . "2" .
@@ -1356,7 +1306,7 @@ class X125010837P
                 if (!$claim->payerState($ins)) {
                     $log .= "*** Missing other payer state.\n";
                 }
-                if (!in_array(strlen((string) $claim->payerZip($ins)), [5, 9], true)) {
+                if (!in_array(strlen($claim->payerZip($ins)), [5, 9], true)) {
                     $log .= "*** Other payer zip is not 5 or 9 digits.\n";
                 }
                 $log .= "*** Other payer address is incomplete (street, city, state and a 5 or 9 digit zip are needed): N3/N4 omitted.\n";
@@ -1491,7 +1441,7 @@ class X125010837P
                     "~\n";
             }
 
-            $testnote = rtrim((string) $claim->cptNotecodes($prockey));
+            $testnote = rtrim($claim->cptNotecodes($prockey));
             if (!empty($testnote)) {
                 ++$edicount;
                 $out .= "NTE" .     // Explain Unusual Circumstances.
@@ -1542,7 +1492,7 @@ class X125010837P
                     "*" . $ndc .
                     "~\n";
 
-                if (!preg_match('/^\d\d\d\d\d-\d\d\d\d-\d\d$/', (string) $ndc, $tmp) && !preg_match('/^\d{11}$/', (string) $ndc)) {
+                if (!preg_match('/^\d\d\d\d\d-\d\d\d\d-\d\d$/', $ndc, $tmp) && !preg_match('/^\d{11}$/', $ndc)) {
                     $log .= "*** NDC code '$ndc' has invalid format!\n";
                 }
 
@@ -1776,58 +1726,6 @@ class X125010837P
 
         $log .= "\n";
         return $out;
-    }
-
-    /**
-     * A short ZIP is logged for a blank country, the United States, or a US territory.
-     *
-     * Puerto Rico, Guam, American Samoa, the Northern Mariana Islands, and the
-     * US Virgin Islands use a USPS ZIP. A named country outside that list does not.
-     */
-    private static function nineDigitZipApplies(string $country, string $zip): bool
-    {
-        if (strlen($zip) === 9) {
-            return false;
-        }
-        $letters = self::countryLetters($country);
-        if ($letters === '') {
-            return true;
-        }
-
-        return self::isUnitedStates($letters);
-    }
-
-    /**
-     * A named country outside the United States and its territories whose stored
-     * postal code contains a letter. Digit reduction drops that letter. This
-     * generator does not send N404, so the stored code is not what goes out.
-     */
-    private static function foreignPostalLosesLetters(string $country, string $postal): bool
-    {
-        if (preg_match('/\p{L}/u', $postal) !== 1) {
-            return false;
-        }
-        $letters = self::countryLetters($country);
-        if ($letters === '') {
-            return false;
-        }
-
-        return !self::isUnitedStates($letters);
-    }
-
-    private static function countryLetters(string $country): string
-    {
-        $letters = preg_replace('/[^\p{L}]/u', '', $country) ?? '';
-
-        return mb_strtoupper($letters, 'UTF-8');
-    }
-
-    /**
-     * @param non-empty-string $letters country with punctuation and spaces removed
-     */
-    private static function isUnitedStates(string $letters): bool
-    {
-        return in_array($letters, self::UNITED_STATES_POSTAL, true);
     }
 
     /**

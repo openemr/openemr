@@ -18,7 +18,7 @@
 {% extends "oauth2/oauth2-base.html.twig" %}
 {% block title %}{{ "OpenEMR Authorization"|xlt }}{% endblock %}
 {% block content %}
-    <form method="post" name="userLogin" id="userLogin" action="{{ redirect|attr }}">
+    <form method="post" name="userLogin" id="userLogin" action="{{ redirect|safe_href }}">
         {% block form_header %}{% endblock %}
         <div class="row w-100">
             <div class="col-12 col-sm-10 col-lg-9 bg-light text-dark mt-2 mt-sm-5 mt-lg-3 ml-auto mr-auto">

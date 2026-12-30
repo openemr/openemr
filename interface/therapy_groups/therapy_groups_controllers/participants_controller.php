@@ -29,9 +29,9 @@ class ParticipantsController extends BaseController
     public function __construct(Request $request)
     {
         parent::__construct($request);
-        $this->groupParticipantsModel = $this->loadModel('therapy_groups_participants');
-        $this->groupEventsModel = $this->loadModel('Therapy_Groups_Events');
-        $this->groupModel = $this->loadModel('therapy_groups');
+        $this->groupParticipantsModel = $this->loadModel('TherapyGroupsParticipants');
+        $this->groupEventsModel = $this->loadModel('TherapyGroupsEvents');
+        $this->groupModel = $this->loadModel('TherapyGroups');
     }
 
     /**
@@ -56,7 +56,7 @@ class ParticipantsController extends BaseController
                     'group_patient_end' => FILTER_SANITIZE_SPECIAL_CHARS,
                     'group_patient_comment' => FILTER_UNSAFE_RAW,
                 ];
-                //filter and sanitize all post data.
+                // filter and sanitize all post data.
                 $participant = filter_var_array($patient, $filters);
                 $this->groupParticipantsModel->updateParticipant($participant, $patient['pid'], $_POST['group_id']);
                 unset($_GET['editParticipants']);

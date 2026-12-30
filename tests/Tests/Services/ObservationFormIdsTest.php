@@ -59,7 +59,7 @@ final class ObservationFormIdsTest extends TestCase
     {
         $before = self::sequence();
         try {
-            QueryUtils::inTransaction(function (): void {
+            QueryUtils::inTransaction(function (): never {
                 (new ObservationFormIds())->next();
                 throw new \RuntimeException('the save fails');
             });

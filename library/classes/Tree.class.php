@@ -14,7 +14,6 @@ define("ROOT_TYPE_ID", 1);
 define("ROOT_TYPE_NAME", 2);
 
 /**
- * class Tree
  * This class is a clean implementation of a modified preorder tree traversal hierarchy to relational model
  * Don't use this class directly as it won't work, extend it and set the $this->_table variable, currently
  * this class needs its own sequence per table. MPTT uses a lot of self referential parent child relationships
@@ -69,7 +68,7 @@ class Tree
         $tree = [];
         $tree_tmp = [];
 
-        //get the left and right value of the root node
+        // get the left and right value of the root node
         $sql = "SELECT * FROM " . $this->_table . " WHERE id=?";
 
         if ($this->_root_type == ROOT_TYPE_NAME) {
@@ -109,8 +108,8 @@ class Tree
         }
 
         foreach ($descendants as $descendant) {
-            //create a lookup table of id to name for every node that will end up in this tree, this is used
-            //by the array building code below to find the chain of parents for each node
+            // create a lookup table of id to name for every node that will end up in this tree, this is used
+            // by the array building code below to find the chain of parents for each node
             $id_name = [];
             foreach ($descendant as $key => $value) {
                 $id_name[$key] = $value;
@@ -152,7 +151,7 @@ class Tree
                 }
             }
 
-            //set up necessary variables to then determine the chain of parents for each node
+            // set up necessary variables to then determine the chain of parents for each node
             $parent = $row['parent'];
             $loop = 0;
 
@@ -161,8 +160,8 @@ class Tree
             // up the hierarchy via the id -> parent lookup table.
             $keys = [$row['id']];
 
-            //if parent is 0 then the node has no parents, the number of nodes in the id_name lookup always includes any nodes
-            //that could be the parent of any future node in the record set, the order is deterministic because of the algorithm
+            // if parent is 0 then the node has no parents, the number of nodes in the id_name lookup always includes any nodes
+            // that could be the parent of any future node in the record set, the order is deterministic because of the algorithm
             while ($parent != 0 && $loop < count($this->_id_name)) {
                 array_unshift($keys, $this->_id_name[$parent]['id']);
                 $loop++;
@@ -182,10 +181,10 @@ class Tree
             $ref = $row['value'];
             unset($ref);
 
-            //merge the evaled array with all of the already existing tree elements,
-            //merge recursive is used so that no keys are replaced in other words a key
-            //with a specific value will not be replace but instead that value will be turned into an array
-            //consisting of the previous value and the new value
+            // merge the evaled array with all of the already existing tree elements,
+            // merge recursive is used so that no keys are replaced in other words a key
+            // with a specific value will not be replace but instead that value will be turned into an array
+            // consisting of the previous value and the new value
             $tree = array_merge_n($tree, $ar);
 
             // add this node to the stack
@@ -216,7 +215,7 @@ class Tree
     public function rebuild_tree($parent, $left = null)
     {
 
-        //if no left is supplied assume the existing left is proper
+        // if no left is supplied assume the existing left is proper
         if ($left == null) {
             $sql = "SELECT lft FROM " . $this->_table . " WHERE id=?;";
             $result = $this->_db->Execute($sql, [$parent]) or die("Error: " . text($this->_db->ErrorMsg()));
@@ -224,8 +223,8 @@ class Tree
             if ($result && !$result->EOF) {
                 $left = $result->fields['lft'];
             } else {
-                //the node you are rebuilding below if goofed up and you didn't supply a proper value
-                //nothing we can do so error
+                // the node you are rebuilding below if goofed up and you didn't supply a proper value
+                // nothing we can do so error
                 die("Error: The node you are rebuilding from could not be found, please supply an existing node id.");
             }
         }
@@ -250,8 +249,7 @@ class Tree
         // we've got the left value, and now that we've processed
         // the children of this node we also know the right value
         $sql = "UPDATE " . $this->_table . " SET lft=?, rght=? WHERE id=?;";
-        //echo $sql . "<br />";
-        $this->_db->Execute($sql, [$left, $right, $parent]) or die("Error: " . text($sql) . " " . text($this->_db->ErrorMsg()));
+        $this->_db->Execute($sql, [$left, $right, $parent]) || die("Error: " . text($sql) . " " . text($this->_db->ErrorMsg()));
 
         // return the right value of this node + 1
         return $right + 1;
@@ -287,14 +285,13 @@ class Tree
         }
 
         $sql = "UPDATE " . $this->_table . " SET rght=rght+2 WHERE rght>=?";
-        $this->_db->Execute($sql, [$next_right]) or die("Error: " . text($this->_db->ErrorMsg()));
+        $this->_db->Execute($sql, [$next_right]) || die("Error: " . text($this->_db->ErrorMsg()));
         $sql = "UPDATE " . $this->_table . " SET lft=lft+2 WHERE lft>=?";
-        $this->_db->Execute($sql, [$next_right]) or die("Error: " . text($this->_db->ErrorMsg()));
+        $this->_db->Execute($sql, [$next_right]) || die("Error: " . text($this->_db->ErrorMsg()));
 
         $id = $this->_db->GenID($this->_table . "_seq");
         $sql = "INSERT INTO " . $this->_table . " SET name=?, value=?, aco_spec=?, codes=?, lft=?, rght=?, parent=?, id=?";
-        $this->_db->Execute($sql, [$name, $value, $aco_spec, $codes, $next_right, ($next_right + 1), $parent_id, $id]) or die("Error: " . text($sql) . " :: " . text($this->_db->ErrorMsg()));
-      //$this->rebuild_tree(1,1);
+        $this->_db->Execute($sql, [$name, $value, $aco_spec, $codes, $next_right, ($next_right + 1), $parent_id, $id]) || die("Error: " . text($sql) . " :: " . text($this->_db->ErrorMsg()));
         $this->load_tree();
         return $id;
     }
@@ -318,7 +315,7 @@ class Tree
         }
 
         $sql = "UPDATE " . $this->_table . " SET name = ?, value = ?, aco_spec = ?, codes = ? WHERE id = ?";
-        $this->_db->Execute($sql, [$name, $value, $aco_spec, $codes, $id]) or die(xlt('Error') . ": " . text($this->_db->ErrorMsg()));
+        $this->_db->Execute($sql, [$name, $value, $aco_spec, $codes, $id]) || die(xlt('Error') . ": " . text($this->_db->ErrorMsg()));
         $this->load_tree();
         return $id;
     }
@@ -332,7 +329,6 @@ class Tree
     {
 
         $sql = "SELECT * from " . $this->_table . " where id = ?";
-        //echo $sql . "<br />";
         $result = $this->_db->Execute($sql, [$id]) or die("Error: " . text($this->_db->ErrorMsg()));
 
         $left = 0;
@@ -346,27 +342,22 @@ class Tree
         }
 
         $sql = "UPDATE " . $this->_table . " SET rght=rght-2 WHERE rght>?";
-        //echo $sql . "<br />";
-        $this->_db->Execute($sql, [$right]) or die("Error: " . text($this->_db->ErrorMsg()));
+        $this->_db->Execute($sql, [$right]) || die("Error: " . text($this->_db->ErrorMsg()));
 
         $sql = "UPDATE " . $this->_table . " SET lft=lft-2 WHERE lft>?";
-        //echo $sql . "<br />";
-        $this->_db->Execute($sql, [$right]) or die("Error: " . text($this->_db->ErrorMsg()));
+        $this->_db->Execute($sql, [$right]) || die("Error: " . text($this->_db->ErrorMsg()));
 
         $sql = "UPDATE " . $this->_table . " SET lft=lft-1, rght=rght-1 WHERE lft>? and rght < ?";
-        //echo $sql . "<br />";
-        $this->_db->Execute($sql, [$left, $right]) or die("Error: " . text($this->_db->ErrorMsg()));
+        $this->_db->Execute($sql, [$left, $right]) || die("Error: " . text($this->_db->ErrorMsg()));
 
-        //only update the children's parent setting if the node has children
+        // only update the children's parent setting if the node has children
         if ($right > ($left + 1)) {
             $sql = "UPDATE " . $this->_table . " SET parent=? WHERE parent=?";
-            //echo $sql . "<br />";
-            $this->_db->Execute($sql, [$new_parent, $id]) or die("Error: " . text($this->_db->ErrorMsg()));
+            $this->_db->Execute($sql, [$new_parent, $id]) || die("Error: " . text($this->_db->ErrorMsg()));
         }
 
         $sql = "DELETE FROM " . $this->_table . " where id=?";
-        //echo $sql . "<br />";
-        $this->_db->Execute($sql, [$id]) or die("Error: " . text($this->_db->ErrorMsg()));
+        $this->_db->Execute($sql, [$id]) || die("Error: " . text($this->_db->ErrorMsg()));
         $this->load_tree();
 
         return true;
@@ -376,18 +367,18 @@ class Tree
     {
         if (!empty($this->_id_name[$id])) {
             return $this->_id_name[$id];
-        } else {
-            return [];
         }
+
+        return [];
     }
 
     public function get_node_name($id)
     {
         if (!empty($this->_id_name[$id])) {
             return $this->_id_name[$id]['name'];
-        } else {
-            return false;
         }
+
+        return false;
     }
 }
 
@@ -419,13 +410,10 @@ function array_merge_2(&$array, &$array_i): void
 }
 
 
-function array_merge_n()
+function array_merge_n(mixed ...$arrays)
 {
     // Initialization of the resulting array:
     $array = [];
-
-    // Arrays to be merged (function's arguments):
-    $arrays = func_get_args();
 
     // Merging of each array with the resulting one:
     foreach ($arrays as $array_i) {

@@ -77,7 +77,7 @@ class ModuleService
         $vendors['weno_provider_email'] = '';
         $vendors['weno_provider_password'] = '';
 
-        $us = $gl = [];
+        $us = [];
 
         $gl = sqlStatementNoLog(
             "SELECT gl_name, gl_value FROM `globals` WHERE `gl_name` IN(?, ?, ?, ?, ?)",
@@ -212,9 +212,6 @@ class ModuleService
                 return true;
             }
             // TODO need to add lookup for last 3 failed status and if it's been over three attempts then stop trying.
-            //$sql = "UPDATE `background_services` SET `next_run` = current_timestamp(), `active` = '1' WHERE `name` = ? && `next_run` > current_timestamp()";
-            //sqlQuery($sql, array('WenoExchangePharmacies'));
-            //return true;
         }
         return false;
     }

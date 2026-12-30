@@ -1,8 +1,6 @@
 <?php
 
 /**
- * class ORDataObject
- *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
  * @author    Michael A. Smith <michael@opencoreemr.com>
@@ -103,7 +101,7 @@ class ORDataObject
             if (!is_callable([$this, $func])) {
                 continue;
             }
-            $val = $this->$func();
+            $val = $this->{$func}();
 
             if (in_array($field, $pkeys, true) && in_array($val, [null, '', '0', 0, 0.0, false], true)) {
                 $last_id = QueryUtils::generateId();
@@ -191,7 +189,7 @@ class ORDataObject
             if (!is_callable([$this, $getter])) {
                 continue;
             }
-            $val = $this->$getter();
+            $val = $this->{$getter}();
             if ($val !== null && $val !== '') {
                 $this->fieldsLoadedWithValue[$field] = true;
             } else {
@@ -212,10 +210,9 @@ class ORDataObject
         if (is_array($results)) {
             foreach ($results as $field_name => $field) {
                 $func = "set_" . $field_name;
-                //echo "f: $field m: $func status: " .  (is_callable(array($this,$func))? "yes" : "no") . "<br />";
                 // Pass a stored '0' to its setter; skip only values that hold nothing.
                 if (is_callable([$this, $func]) && !in_array($field, [null, '', []], true)) {
-                    $this->$func($field);
+                    $this->{$func}($field);
                 }
             }
             $this->recordLoadedFields($results);
@@ -228,7 +225,7 @@ class ORDataObject
         foreach ($fields as $field) {
             $func = "get_" . $field;
             if (is_callable([$this, $func])) {
-                $val = $this->$func();
+                $val = $this->{$func}();
                 $values[$field] = $val;
             }
         }
@@ -253,7 +250,7 @@ class ORDataObject
      * @param bool   $blank      include an empty element at position 0 (default true)
      * @return array<string, int> values as name-to-index pairs
      */
-    protected function _load_enum(string $field_name, bool $blank = true): array
+    protected function loadEnum(string $field_name, bool $blank = true): array
     {
         if ($this->_table === null || $this->_table === '') {
             return [];
@@ -295,7 +292,18 @@ class ORDataObject
         return array_flip($enum);
     }
 
-    public function _utility_array($obj_ar, $reverse = false, $blank = true, $name_func = "get_name", $value_func = "get_id"): array
+    /**
+     * @param string $field_name name of the enumeration in this object's table
+     * @param bool   $blank      include an empty element at position 0 (default true)
+     * @return array<string, int> values as name-to-index pairs
+     */
+    #[\Deprecated('use loadEnum(); a release no earlier than 8.8.0 removes it', since: '8.7.0')]
+    protected function _load_enum(string $field_name, bool $blank = true): array // phpcs:ignore PSR2.Methods.MethodDeclaration.Underscore -- deprecated alias
+    {
+        return $this->loadEnum($field_name, $blank);
+    }
+
+    public function utilityArray($obj_ar, $reverse = false, $blank = true, $name_func = "get_name", $value_func = "get_id"): array
     {
         $ar = [];
         if ($blank) {
@@ -307,7 +315,7 @@ class ORDataObject
         }
 
         foreach ($obj_ar as $obj) {
-            $ar[$obj->$value_func()] = $obj->$name_func();
+            $ar[$obj->{$value_func}()] = $obj->{$name_func}();
         }
 
         if ($reverse) {
@@ -316,4 +324,18 @@ class ORDataObject
 
         return $ar;
     }
-} // end of ORDataObject
+
+    /**
+     * @param mixed $obj_ar
+     * @param mixed $reverse
+     * @param mixed $blank
+     * @param mixed $name_func
+     * @param mixed $value_func
+     * @return array<mixed>
+     */
+    #[\Deprecated('use utilityArray(); a release no earlier than 8.8.0 removes it', since: '8.7.0')]
+    public function _utility_array($obj_ar, $reverse = false, $blank = true, $name_func = "get_name", $value_func = "get_id"): array // phpcs:ignore PSR2.Methods.MethodDeclaration.Underscore -- deprecated alias
+    {
+        return $this->utilityArray($obj_ar, $reverse, $blank, $name_func, $value_func);
+    }
+}

@@ -97,14 +97,14 @@ class EncounterListOptionType implements IOptionFormType
             }
         }
         $html = [];
-        $html[] = "<select class=\"form-control " . attr($smallform) . "\" name=\"" . attr($field_id)
-            . "\" id=\"" . attr($field_id) . "\" title=\"" . attr($title) . "\" " . $disabled . ">";
+        $html[] = '<select class="form-control ' . attr($smallform) . '" name="' . attr($field_id)
+            . '" id="' . attr($field_id) . '" title="' . attr($title) . '" ' . $disabled . ">";
         if (!empty($frow['empty_name'])) {
-            $html[] = "<option value=\"\">" . text($frow['empty_name']) . "</option>";
+            $html[] = '<option value="">' . text($frow['empty_name']) . "</option>";
         }
         foreach ($optionsList as $value => $text) {
             $selected = ($value == $currvalue) ? ' selected' : '';
-            $html[] = "<option value=\"" . attr($value) . "\"" . $selected . ">" . text($text) . "</option>";
+            $html[] = '<option value="' . attr($value) . '"' . $selected . ">" . text($text) . "</option>";
         }
         $html[] = "</select>";
         return implode("", $html);

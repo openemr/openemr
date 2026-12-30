@@ -1,11 +1,11 @@
 <?php
 
-// Copyright (C) 2010-2011 Aron Racho <aron@mi-squred.com>
-//
-// This program is free software; you can redistribute it and/or
-// modify it under the terms of the GNU General Public License
-// as published by the Free Software Foundation; either version 2
-// of the License, or (at your option) any later version.
+/**
+ * @package   OpenEMR
+ * @link      https://www.open-emr.org
+ * @copyright Copyright (c) 2010-2011 Aron Racho <aron@mi-squred.com>
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+ */
 
 namespace OpenEMR\ClinicalDecisionRules\Interface\Controller;
 
@@ -19,7 +19,7 @@ class ControllerDetail extends BaseController
         parent::__construct();
     }
 
-    public function _action_view()
+    public function actionView()
     {
         $ruleId = Common::get('id');
         $rule = $this->getRuleManager()->getRule($ruleId);
@@ -31,5 +31,14 @@ class ControllerDetail extends BaseController
             $this->viewBean->rule = $rule;
             $this->set_view("view.php");
         }
+    }
+
+    /**
+     * @return mixed
+     */
+    #[\Deprecated('use actionView(); a release no earlier than 8.8.0 removes it', since: '8.7.0')]
+    public function _action_view() // phpcs:ignore PSR2.Methods.MethodDeclaration.Underscore -- deprecated alias
+    {
+        return $this->actionView();
     }
 }

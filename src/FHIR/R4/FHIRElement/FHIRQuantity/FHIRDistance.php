@@ -108,8 +108,7 @@ class FHIRDistance extends FHIRQuantity implements \JsonSerializable
      */
     public function jsonSerialize(): mixed
     {
-        $json = parent::jsonSerialize();
-        return $json;
+        return parent::jsonSerialize();
     }
 
     /**

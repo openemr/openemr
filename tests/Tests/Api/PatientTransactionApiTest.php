@@ -120,7 +120,7 @@ final class PatientTransactionApiTest extends TestCase
         $this->assertEquals(201, $response->getStatusCode(), 'POST should 201. Body: ' . $raw);
         $payload = json_decode($raw, true);
         $this->assertIsArray($payload);
-        // handleProcessingResult may wrap in {validationErrors, internalErrors, data: [{...}]}
+        // createProcessingResultResponse may wrap in {validationErrors, internalErrors, data: [{...}]}
         // or return the single row directly depending on $isMultipleResultResponse.
         if (isset($payload['data']) && is_array($payload['data'])) {
             $row = $payload['data'];
@@ -195,7 +195,7 @@ final class PatientTransactionApiTest extends TestCase
                 'validThrough' => '',
             ]
         );
-        $this->assertEquals(200, $putResponse->getStatusCode(), 'PUT should 200. Body: ' . (string) $putResponse->getBody());
+        $this->assertEquals(200, $putResponse->getStatusCode(), 'PUT should 200. Body: ' . $putResponse->getBody());
 
         $follow = $this->testClient->get($this->listEndpoint());
         $followBody = json_decode((string) $follow->getBody(), true);

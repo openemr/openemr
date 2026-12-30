@@ -6,6 +6,7 @@ require_once("../../interface/globals.php");
 use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
+use OpenEMR\Common\Http\QueryString;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 
 $session = SessionWrapperFactory::getInstance()->getActiveSession();
@@ -61,7 +62,7 @@ switch ($postAction) {
 
         //Insert Object -> GROUP mappings
         foreach ($selected_object_array as $object_section_value => $object_array) {
-            $gacl_api->debug_text('Assign: Object ID: '. $object_section_value .' to Group: '. $_POST['group_id']);
+            $gacl_api->debug_text('Assign: Object ID: ' . $object_section_value . ' to Group: ' . $_POST['group_id']);
 
             foreach ($object_array as $object_value) {
                 $gacl_api->del_group_object($_POST['group_id'], $object_section_value, $object_value, $group_type);
@@ -69,7 +70,7 @@ switch ($postAction) {
         }
 
         //Return page.
-        $gacl_api->return_page($_SERVER['PHP_SELF'] .'?group_type='. urlencode((string) $_POST['group_type']) .'&group_id='. urlencode((string) $_POST['group_id']));
+        $gacl_api->return_page($_SERVER['PHP_SELF'] . '?' . QueryString::build(['group_type' => (string) $_POST['group_type'], 'group_id' => (string) $_POST['group_id']]));
 
         break;
     case 'Submit':
@@ -79,28 +80,28 @@ switch ($postAction) {
         //Parse the form values
         //foreach ($_POST['selected_aro'] as $aro_value) {
         $selected_object_array = [];
-        foreach ($_POST['selected_'.$_POST['group_type']] as $object_value) {
+        foreach ($_POST['selected_' . $_POST['group_type']] as $object_value) {
             $split_object_value = explode('^', (string) $object_value);
             $selected_object_array[$split_object_value[0]][] = $split_object_value[1];
         }
 
         //Insert ARO -> GROUP mappings
         foreach ($selected_object_array as $object_section_value => $object_array) {
-            $gacl_api->debug_text('Assign: Object ID: '. $object_section_value .' to Group: '. $_POST['group_id']);
+            $gacl_api->debug_text('Assign: Object ID: ' . $object_section_value . ' to Group: ' . $_POST['group_id']);
 
             foreach ($object_array as $object_value) {
                 $gacl_api->add_group_object($_POST['group_id'], $object_section_value, $object_value, $group_type);
             }
         }
 
-        $gacl_api->return_page($_SERVER['PHP_SELF'] .'?group_type='. urlencode((string) $_POST['group_type']) .'&group_id='. urlencode((string) $_POST['group_id']));
+        $gacl_api->return_page($_SERVER['PHP_SELF'] . '?' . QueryString::build(['group_type' => (string) $_POST['group_type'], 'group_id' => (string) $_POST['group_id']]));
 
         break;
     default:
     //
     //Grab all sections for select box
     //
-        $query = 'SELECT value,name FROM '. $group_sections_table .' ORDER BY order_value,name';
+        $query = 'SELECT value,name FROM ' . $group_sections_table . ' ORDER BY order_value,name';
         $rs = $db->Execute($query);
 
         $options_sections = [];
@@ -118,13 +119,13 @@ switch ($postAction) {
     //
     //Grab all objects for select box
     //
-        $query = 'SELECT section_value,value,name FROM '. $table .' ORDER BY section_value,order_value,name';
+        $query = 'SELECT section_value,value,name FROM ' . $table . ' ORDER BY section_value,order_value,name';
         $rs = $db->SelectLimit($query, $gacl_api->_max_select_box_items);
 
-        $js_array_name = 'options[\''. $group_type .'\']';
+        $js_array_name = "options['" . $group_type . "']";
     //Init the main aro js array.
         $js_array = 'var options = new Array();' . "\n";
-        $js_array .= $js_array_name .' = new Array();' . "\n";
+        $js_array .= $js_array_name . ' = new Array();' . "\n";
 
         unset($tmp_section_value);
 
@@ -139,7 +140,7 @@ switch ($postAction) {
 
                 //Prepare javascript code for dynamic select box.
                 //Init the javascript sub-array.
-                if (!isset($tmp_section_value) OR $section_value != $tmp_section_value) {
+                if (!isset($tmp_section_value) || $section_value != $tmp_section_value) {
                     $i = 0;
                     $js_array .= $js_array_name . '[' . js_escape($section_value) . '] = new Array();' . "\n";
                 }
@@ -158,10 +159,10 @@ switch ($postAction) {
     //Grab list of assigned Objects
         $query = '
 		SELECT	b.section_value,b.value,b.name AS b_name,c.name AS c_name
-		FROM	'. $group_map_table .' a
-		INNER JOIN	'. $table .' b ON b.id=a.'. $group_type .'_id
-		INNER JOIN	'. $group_sections_table .' c ON c.value=b.section_value
-		WHERE   a.group_id='. $db->qStr($_GET['group_id']) .'
+		FROM	' . $group_map_table . ' a
+		INNER JOIN	' . $table . ' b ON b.id=a.' . $group_type . '_id
+		INNER JOIN	' . $group_sections_table . ' c ON c.value=b.section_value
+		WHERE   a.group_id=' . $db->qStr($_GET['group_id']) . '
 		ORDER BY c.name, b.name';
     //$rs = $db->Execute($query);
         $rs = $db->PageExecute($query, $gacl_api->_items_per_page, ($_GET['page'] ?? null));
@@ -195,21 +196,20 @@ switch ($postAction) {
         $smarty->assign('group_id', $_GET['group_id']);
         $smarty->assign('group_id_escaped', attr($_GET['group_id']));
 
-    break;
+        break;
 }
 
 $smarty->assign('group_type', $group_type);
 $smarty->assign('group_type_escaped', attr($group_type));
 $smarty->assign('object_type', $object_type);
-$smarty->assign('return_page', $_SERVER['REQUEST_URI'] );
+$smarty->assign('return_page', $_SERVER['REQUEST_URI']);
 
-$smarty->assign('current','assign_group_'. $group_type);
-$smarty->assign('page_title', 'Assign Group - '. strtoupper($group_type));
+$smarty->assign('current', 'assign_group_' . $group_type);
+$smarty->assign('page_title', 'Assign Group - ' . strtoupper($group_type));
 
-$smarty->assign('phpgacl_version', $gacl_api->get_version() );
-$smarty->assign('phpgacl_schema_version', $gacl_api->get_schema_version() );
+$smarty->assign('phpgacl_version', $gacl_api->get_version());
+$smarty->assign('phpgacl_schema_version', $gacl_api->get_schema_version());
 
 $smarty->assign("CSRF_TOKEN_FORM", CsrfUtils::collectCsrfToken(session: $session));
 
 $smarty->display('phpgacl/assign_group.tpl');
-?>

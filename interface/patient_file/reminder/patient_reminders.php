@@ -21,6 +21,7 @@ require_once($srcdir . "/clinical_rules.php");
 use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
+use OpenEMR\Common\Http\QueryString;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\Header;
 use OpenEMR\OeUI\OemrUI;
@@ -61,7 +62,7 @@ $sortorder = $_GET['sortorder'] ?? null;
 $begin = $_GET['begin'] ?? null;
 
 if (!empty($patient_id)) {
-    //Only update one patient
+    // Only update one patient
     $update_rem_log = update_reminders('', $patient_id);
 }
 
@@ -87,18 +88,18 @@ if ($mode == "simple") {
     }
 </script>
 <?php
-$oemr_ui = new OemrUI(); //to display heading with selected icons and help modal if needed
+$oemr_ui = new OemrUI(); // to display heading with selected icons and help modal if needed
 
-//begin - edit as needed
+// begin - edit as needed
 if ($mode == "simple") {
         $arrOeUiSettings = [
             'heading_title' => xl('Patient Reminders'),
             'include_patient_name' => true,
             'expandable' => true,
-            'expandable_files' => ['patient_reminders_patient_xpd'],//all file names need suffix _xpd
-            'action' => "back",//conceal, reveal, search, reset, link or back
+            'expandable_files' => ['patient_reminders_patient_xpd'],// all file names need suffix _xpd
+            'action' => "back",// conceal, reveal, search, reset, link or back
             'action_title' => "",
-            'action_href' => "../summary/demographics.php",//only for actions - reset, link or back
+            'action_href' => "../summary/demographics.php",// only for actions - reset, link or back
             'show_help_icon' => false,
             'help_file_name' => ""
         ];
@@ -107,10 +108,10 @@ if ($mode == "simple") {
             'heading_title' => xl('Patient Reminders'),
             'include_patient_name' => false,
             'expandable' => true,
-            'expandable_files' => ['patient_reminders_xpd'],//all file names need suffix _xpd
-            'action' => "conceal",//conceal, reveal, search, reset, link or back
+            'expandable_files' => ['patient_reminders_xpd'],// all file names need suffix _xpd
+            'action' => "conceal",// conceal, reveal, search, reset, link or back
             'action_title' => "",
-            'action_href' => "",//only for actions - reset, link or back
+            'action_href' => "",// only for actions - reset, link or back
             'show_help_icon' => false,
             'help_file_name' => ""
         ];
@@ -139,19 +140,16 @@ $oemr_ui = new OemrUI($arrOeUiSettings);
                 }
                 $sortlink = [];
                 for ($i = 0; $i < count($sort); $i++) {
-                    $sortlink[$i] = "<a class='arrowhead' href=\"patient_reminders.php?patient_id=" . attr_url($patient_id) . "&mode=" . attr_url($mode) . "&sortby=" . attr_url($sort[$i]) . "&sortorder=asc\" onclick=\"top.restoreSession()\" title ='" . xla('Sort Up') . "'>" .
-                    "<i class='fa fa-sort-desc fa-lg'></i></a>";
+                    $sortlink[$i] = "<a class='arrowhead' href=\"patient_reminders.php?" . QueryString::buildUntyped(['patient_id' => $patient_id, 'mode' => $mode, 'sortby' => $sort[$i], 'sortorder' => 'asc']) . "\" onclick=\"top.restoreSession()\" title ='" . xla('Sort Up') . "'><i class='fa fa-sort-desc fa-lg'></i></a>";
                 }
                 for ($i = 0; $i < count($sort); $i++) {
                     if ($sortby == $sort[$i]) {
                         switch ($sortorder) {
                             case "asc":
-                                $sortlink[$i] = "<a class='arrowhead' href=\"patient_reminders.php?patient_id=" . attr_url($patient_id) . "&mode=" . attr_url($mode) . "&sortby=" . attr_url($sortby) . "&sortorder=desc\" onclick=\"top.restoreSession()\" title ='" . xla('Sort Up') . "'>" .
-                                          "<i class='fa fa-sort-asc fa-lg'></i></a>";
+                                $sortlink[$i] = "<a class='arrowhead' href=\"patient_reminders.php?" . QueryString::buildUntyped(['patient_id' => $patient_id, 'mode' => $mode, 'sortby' => $sortby, 'sortorder' => 'desc']) . "\" onclick=\"top.restoreSession()\" title ='" . xla('Sort Up') . "'><i class='fa fa-sort-asc fa-lg'></i></a>";
                                 break;
                             case "desc":
-                                $sortlink[$i] = "<a class='arrowhead' href=\"patient_reminders.php?patient_id=" . attr_url($patient_id) . "&mode=" . attr_url($mode) . "&sortby=" . attr_url($sortby) . "&sortorder=asc\" onclick=\"top.restoreSession()\" title ='" . xla('Sort Down') . "'>" .
-                                          "<i class='fa fa-sort-desc fa-lg'></i></a>";
+                                $sortlink[$i] = "<a class='arrowhead' href=\"patient_reminders.php?" . QueryString::buildUntyped(['patient_id' => $patient_id, 'mode' => $mode, 'sortby' => $sortby, 'sortorder' => 'asc']) . "\" onclick=\"top.restoreSession()\" title ='" . xla('Sort Down') . "'><i class='fa fa-sort-desc fa-lg'></i></a>";
                                 break;
                         } break;
                     }
@@ -171,7 +169,7 @@ $oemr_ui = new OemrUI($arrOeUiSettings);
                 $result = sqlStatement($sql, $sqlBindArray);
                 $total = sqlNumRows($result) != 0 ? sqlNumRows($result) : 0;
 
-                if ($begin == "" or $begin == 0) {
+                if ($begin == "" || $begin == 0) {
                     $begin = 0;
                 }
 
@@ -188,13 +186,13 @@ $oemr_ui = new OemrUI($arrOeUiSettings);
                 }
 
                 if ($prev >= 0) {
-                    $prevlink = "<a href=\"patient_reminders.php?patient_id=" . attr_url($patient_id) . "&mode=" . attr_url($mode) . "&sortby=" . attr_url($sortby) . "&sortorder=" . attr_url($sortorder) . "&begin=" . attr_url($prev) . "\" onclick=\"top.restoreSession()\"><<</a>";
+                    $prevlink = '<a href="patient_reminders.php?' . QueryString::buildUntyped(['patient_id' => $patient_id, 'mode' => $mode, 'sortby' => $sortby, 'sortorder' => $sortorder, 'begin' => $prev]) . '" onclick="top.restoreSession()"><<</a>';
                 } else {
                     $prevlink = "<<";
                 }
 
                 if ($next < $total) {
-                    $nextlink = "<a href=\"patient_reminders.php?patient_id=" . attr_url($patient_id) . "&mode=" . attr_url($mode) . "&sortby=" . attr_url($sortby) . "&sortorder=" . attr_url($sortorder) . "&begin=" . attr_url($next) . "\" onclick=\"top.restoreSession()\">>></a>";
+                    $nextlink = '<a href="patient_reminders.php?' . QueryString::buildUntyped(['patient_id' => $patient_id, 'mode' => $mode, 'sortby' => $sortby, 'sortorder' => $sortorder, 'begin' => $next]) . '" onclick="top.restoreSession()">>></a>';
                 } else {
                     $nextlink = ">>";
                 }
@@ -266,7 +264,7 @@ $oemr_ui = new OemrUI($arrOeUiSettings);
                       <tbody>
                 <?php
 
-                    //Escape sort by parameter
+                    // Escape sort by parameter
                     $escapedsortby = explode(',', (string) $sortby);
                 foreach ($escapedsortby as $key => $columnName) {
                     $escapedsortby[$key] = escape_sql_column_name(trim($columnName), ['patient_reminders','patient_data']);
@@ -335,9 +333,9 @@ $oemr_ui = new OemrUI($arrOeUiSettings);
                                     }
                                 } ?>
                               <select class="patient_reminder form-control" name="<?php echo attr($rule['id']); ?>">
-                                <option value="default" <?php echo ($select == "default") ? "selected" : ""; ?>><?php echo xlt('Default'); ?></option>
-                                <option value="on" <?php echo ($select == "on") ? "selected" : ""; ?>><?php echo xlt('On'); ?></option>
-                                <option value="off" <?php echo ($select == "off") ? "selected" : ""; ?>><?php echo xlt('Off'); ?></option>
+                                <option value="default" <?php echo ($select === "default") ? "selected" : ""; ?>><?php echo xlt('Default'); ?></option>
+                                <option value="on" <?php echo ($select === "on") ? "selected" : ""; ?>><?php echo xlt('On'); ?></option>
+                                <option value="off" <?php echo ($select === "off") ? "selected" : ""; ?>><?php echo xlt('Off'); ?></option>
                               </select>
                             </td>
                             <td class="text-center">

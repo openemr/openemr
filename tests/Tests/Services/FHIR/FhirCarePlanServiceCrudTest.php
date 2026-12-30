@@ -19,8 +19,6 @@ use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 
 /**
- * FHIR CarePlan Service CRUD Tests
- *
  * Each FHIR CarePlan = one care_plan form on an encounter, aggregating N form_care_plan rows.
  * Tests require an existing encounter, which we build via FhirEncounterService in setUp.
  *

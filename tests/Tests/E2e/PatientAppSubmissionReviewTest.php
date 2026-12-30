@@ -38,6 +38,7 @@ use OpenEMR\Services\QuestionnaireService;
 use OpenEMR\Tests\E2e\Base\BaseTrait;
 use OpenEMR\Tests\E2e\Login\LoginTestData;
 use OpenEMR\Tests\E2e\Login\LoginTrait;
+use ParagonIE\ConstantTime\Base64;
 use PHPUnit\Framework\Attributes\Depends;
 use PHPUnit\Framework\Attributes\Test;
 use Symfony\Component\Panther\PantherTestCase;
@@ -70,7 +71,7 @@ class PatientAppSubmissionReviewTest extends PantherTestCase
         try {
             $this->insertFixtureData();
             $this->base();
-            $this->login(LoginTestData::username, LoginTestData::password);
+            $this->login(LoginTestData::USERNAME, LoginTestData::PASSWORD);
             // Built while the app shell is loaded: it carries the shell's CSRF token.
             $dashboard = $this->dashboardUrl($this->pid);
             $this->openSubmission();
@@ -104,10 +105,10 @@ class PatientAppSubmissionReviewTest extends PantherTestCase
                     [self::PORTAL_USERNAME, 'submitted as pending', ''],
                     [self::PORTAL_USERNAME, 'read', ''],
                     // Shown on Patient App Submissions.
-                    [LoginTestData::username, 'read', ''],
+                    [LoginTestData::USERNAME, 'read', ''],
                     // Approved, then completed once it is in the chart.
-                    [LoginTestData::username, 'pending to approved', ''],
-                    [LoginTestData::username, 'approved to completed; written to the chart as QuestionnaireResponse/' . $this->requestUuid, ''],
+                    [LoginTestData::USERNAME, 'pending to approved', ''],
+                    [LoginTestData::USERNAME, 'approved to completed; written to the chart as QuestionnaireResponse/' . $this->requestUuid, ''],
                 ],
                 $this->auditTrail(),
                 'The write and the read must be audited as the patient, the view and approval as the staff user'
@@ -153,7 +154,7 @@ class PatientAppSubmissionReviewTest extends PantherTestCase
         try {
             $this->insertFixtureData();
             $this->base();
-            $this->login(LoginTestData::username, LoginTestData::password);
+            $this->login(LoginTestData::USERNAME, LoginTestData::PASSWORD);
             $this->openSubmission();
 
             $note = '#note-' . $this->requestId;
@@ -193,9 +194,9 @@ class PatientAppSubmissionReviewTest extends PantherTestCase
                     [self::PORTAL_USERNAME, 'submitted as pending', ''],
                     [self::PORTAL_USERNAME, 'read', ''],
                     // Shown on the page, and again after the denial with no reason was refused.
-                    [LoginTestData::username, 'read', ''],
-                    [LoginTestData::username, 'read', ''],
-                    [LoginTestData::username, 'pending to denied', 'Answered for the wrong visit'],
+                    [LoginTestData::USERNAME, 'read', ''],
+                    [LoginTestData::USERNAME, 'read', ''],
+                    [LoginTestData::USERNAME, 'pending to denied', 'Answered for the wrong visit'],
                 ],
                 $this->auditTrail(),
                 'The denial must be audited as the staff user, with the reason'
@@ -270,8 +271,15 @@ class PatientAppSubmissionReviewTest extends PantherTestCase
         $suffix = ' for QuestionnaireResponse via API client ' . self::CLIENT_ID;
         $trail = [];
         foreach ($rows as $row) {
-            $comment = is_string($row['comments']) ? base64_decode($row['comments'], true) : false;
-            if ($comment === false || !str_starts_with($comment, $prefix)) {
+            if (!is_string($row['comments'])) {
+                continue;
+            }
+            try {
+                $comment = Base64::decode($row['comments'], true);
+            } catch (\RangeException) {
+                continue;
+            }
+            if (!str_starts_with($comment, $prefix)) {
                 continue;
             }
             // An approval's completed entry goes on to name the chart record written.

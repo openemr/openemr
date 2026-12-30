@@ -17,8 +17,13 @@ namespace OpenEMR\Task;
 
 interface TaskCommands
 {
-    /** Creates the task, requested by the actor, and returns its uuid. */
-    public function create(NewTask $task, TaskActor $actor): string;
+    /**
+     * Creates the task, requested by the actor: its uuid, and whether everything told about it
+     * afterwards took it.
+     *
+     * @throws \DomainException when the patient, owner or queue named doesn't exist
+     */
+    public function create(NewTask $task, TaskActor $actor): TaskCreated;
 
     /**
      * Moves the task along: TaskAction::target() is its new status. Accepting or starting a task no

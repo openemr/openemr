@@ -1,8 +1,6 @@
 <?php
 
 /**
- * LegacyFlowBoardStore
- *
  * FlowBoardStore over the patient tracker service and the calendar's encounter helper, as
  * the old status popup used them. The caller loads library/encounter_events.inc.php.
  *
@@ -139,7 +137,7 @@ final readonly class LegacyFlowBoardStore implements FlowBoardStore
     public function createArrivalEncounter(FlowBoardAppointment $appointment): int
     {
         if ($this->encounterCheck === null) {
-            throw new \LogicException('Creating the arrival encounter needs the calendar\'s encounter check');
+            throw new \LogicException("Creating the arrival encounter needs the calendar's encounter check");
         }
         $encounter = ($this->encounterCheck)(
             $appointment->patientId,

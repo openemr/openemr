@@ -23,8 +23,8 @@ A legacy `interface/.../new.php` becomes a shim that bootstraps the environment,
 the controller with its dependencies, and delegates. Everything it used to do inline now
 lives in typed classes. From `interface/forms/care_plan/new.php` (abbreviated — the real file
 also carries the `use` imports, the `$globalsBag` setup (`$globalsBag = OEGlobalsBag::getInstance()`,
-`$srcdir = $globalsBag->getSrcDir()`) that the lines below rely on, and the `options.inc.php` /
-`custom/code_types.inc.php` includes the controller needs):
+`$srcdir = $globalsBag->getSrcDir()`) that the lines below rely on, and the `options.inc.php`
+include the controller needs):
 
 ```php
 require_once(__DIR__ . "/../../globals.php");   // legacy bootstrap stays, for now
@@ -144,19 +144,8 @@ function legacy_do_thing(int $pid, string $type): array
   attribute is an option too, but `Deprecation::emit()` is the portable path today and can be
   placed on specific branches, not just whole symbols.
 
-  > **Caveat — the mode is not uniform, and it bites the facade promise.** The two bootstraps
-  > set the mode differently: `interface/globals.php` uses `Warning` **unless**
-  > `OPENEMR_DEPRECATION_MODE=error` is set (so legacy-routed requests *log* by default, and a
-  > facade keeps every caller working), **but `public/index.php` unconditionally sets
-  > `DeprecationMode::Error`** (`public/index.php:25`). So a request served through the **front
-  > controller** — the architecture these docs recommend ([front-controller.md](front-controller.md))
-  > — currently **throws** on a deprecated call rather than logging, which breaks the "every
-  > existing caller keeps working unchanged" promise of the facade step. This is tracked as
-  > **[openemr/openemr#15217](https://github.com/openemr/openemr/issues/15217)**: the intended
-  > resolution is for `public/index.php` to **log in production and throw only in
-  > development/test** (honoring `OPENEMR_DEPRECATION_MODE`, as `interface/globals.php` does).
-  > Until that lands, treat front-controller deprecation behavior as an open issue, not settled
-  > guidance.
+  > **Deprecation mode behavior.** Both `public/index.php` and `interface/globals.php` log
+  > deprecations by default and throw only when `OPENEMR_DEPRECATION_MODE=error` is set.
 - **Always pair the runtime notice with a `@deprecated` docblock** that names the
   replacement *and* the earliest removal version, so the migration path and the clock are
   discoverable from the source and from IDE tooling.
@@ -175,6 +164,27 @@ caller is independently shippable.
 **Step 3 — remove the facade, then the file.** Once the last caller of a deprecated function
 is gone, the facade can be deleted. When every function in a legacy `library/` file has been
 retired this way, the file itself is removed.
+
+### When a facade doesn't fit
+
+Two kinds of legacy function can't become a behavior-preserving facade:
+
+- **The replacement deliberately behaves differently.** When the old behavior is the bug (the
+  function picks the wrong row, or reads a date wrong), a facade over the new logic changes
+  every caller at once with no review of what each one shows, and a facade over the old logic
+  moves code you mean to delete into `src/`.
+- **The signature can't be kept.** A parameter a service can't sensibly take, such as a raw
+  SQL column list, can't be passed through.
+
+For these, swap steps 1 and 2: move the callers to the replacement first, each change saying
+what it changes for its screen, then deprecate the function where it is, with the
+`@deprecated` docblock (the replacement, the reason, the earliest removal) and
+`Deprecation::emit()`. The deprecation-mode behavior above applies. The function keeps its old
+behavior until it is removed; it does not delegate to the replacement. Step 3 is unchanged.
+
+`getInsuranceDataByDate()` went this way: the screens that called it moved to the coverage
+service's rule, `PoliciesOnDay` over `InsuranceService` (#16572), and then it was deprecated
+in place.
 
 ### Removal policy and versioning
 

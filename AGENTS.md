@@ -52,7 +52,7 @@ These documents own the structural "why"; this file owns the line-level mechanic
 - **Frontend:** Angular 1.8, jQuery 3.7, Bootstrap 4.6
 - **Build:** Webpack 5, SASS
 - **Database:** MySQL via Doctrine DBAL 4.x (ADODB surface API for legacy code)
-- **Testing:** PHPUnit 11, Jest 29
+- **Testing:** PHPUnit 12, Jest 29
 - **Static Analysis:** PHPStan level 10, Rector, custom rules in `tests/PHPStan/Rules/`
 
 ## Local Development
@@ -446,9 +446,10 @@ messages), [PSR-15](https://www.php-fig.org/psr/psr-15/) (middleware),
   that sqruff cannot parse another label: `MYSQL` for valid MySQL that sqruff
   does not support, `SQLITE` for SQLite, `SQL_UPGRADE` for upgrade scripts with
   `#If` directives.
-- **SQL files:** In `sql/*.sql`, write keywords, functions, and literals in
-  uppercase, column types in lowercase (`int(11)`, `varchar(255)`), and commas
-  at line ends. The `SQL Lint` check and the `sql-file-lint` hook check the
+- **SQL files:** In `sql/*.sql` and in the `.sql` files under
+  `interface/forms/` and `interface/modules/`, write keywords, functions, and
+  literals in uppercase, column types in lowercase (`int(11)`, `varchar(255)`),
+  and commas at line ends. The `SQL Lint` check and the `sql-file-lint` hook check the
   lines a change touches against `sql/.sqruff`; to run it by hand, use
   `php bin/console --skip-globals openemr:sql-file-lint <files>`. Fix findings
   by hand: `sqruff fix` would rewrite every line of the file.
@@ -475,6 +476,7 @@ messages), [PSR-15](https://www.php-fig.org/psr/psr-15/) (middleware),
   - `getString($key)` instead of `(string) get($key)`
   - `getInt($key)` instead of `(int) get($key)`
   - `getBoolean($key)` instead of `(bool) get($key)`
+  - `getArray($key)` instead of `(array) get($key)`
   - `getKernel()` for the Kernel instance
   - Check the parent class for more: `getAlpha()`, `getAlnum()`, `getDigits()`, `getEnum()`
 
@@ -484,6 +486,12 @@ Every new PHP file starts with `declare(strict_types=1)`. When the calling
 file does not declare it, PHP silently coerces scalar arguments to the
 declared type: `true` becomes `1` for an `int` parameter and `"1e3"` becomes
 `1000`, hiding bugs that surface later as data corruption.
+`RequireStrictTypesRule` enforces this, with the older files in its baseline.
+
+Don't add the declaration to an existing file as part of an unrelated change.
+It changes how every call in that file coerces scalars, so it is a behavior
+change of its own; see
+[RequireStrictTypesRule](.phpstan/README.md#requirestricttypesrule).
 
 Every property, parameter, and return type should have a native type
 declaration. Reserve PHPDoc types for information native types cannot express
@@ -577,6 +585,14 @@ where the user who saved it will see it. A log line alone looks like a bug.
 **Let exceptions propagate.** Only catch when the caller can meaningfully
 recover. Do not catch-log-continue — it hides failures from callers.
 
+**Telling listeners about a committed write.** Dispatch the event after the
+outermost commit, through `OpenEMR\Events\FailOpenEventDispatch`. It calls each
+listener on its own, logs a listener's `\RuntimeException` with the listener's
+name, and returns the failures, so the caller can report the write as saved
+with a listener's failure instead of failed. A `\LogicException` or `\Error`
+from a listener still propagates. It throws a `\LogicException` if a
+transaction is open, because the write may not commit.
+
 **Never expose `$e->getMessage()` in user-facing output.** Exception messages
 may contain internal details (SQL, file paths). Log the exception and return a
 generic message to the user.
@@ -627,8 +643,23 @@ $request->request->all('items');          // arrays
 $request->files->get('upload');
 $request->server->getString('SERVER_NAME');
 $request->headers->get('Content-Type');   // headers, not the raw server bag
-$request->getMethod();                    // prefer named accessors where they exist
+$request->isMethod('POST');               // prefer named accessors where they exist
 ```
+
+Check the request method with `$request->isMethod('POST')` or `getMethod()`.
+Neither can be spoofed: `src/Common/Http/disable_method_override.php`, which
+Composer autoloads, makes Symfony ignore the `X-HTTP-Method-Override` header.
+New code has no need for `getRealMethod()`. Never enable overrides, whether
+with `Request::setAllowedHttpMethodOverride()` or
+`Request::enableHttpMethodParameterOverride()`.
+
+Release branches without that file still honor the header. When you backport
+code to one, use `getRealMethod()` where a CSRF check or a POST-only guard
+depends on the method the client really sent. Leave REST routing and its
+permission checks on `getMethod()`: both must see the same method, or a request
+routed as a DELETE could be checked for create permission. Don't backport the
+file itself to a release that sites update without running Composer, because
+their autoloader won't load it. The file's docblock says what to do instead.
 
 Symfony deliberately keeps query and body data separate and has no merged
 `$_REQUEST` bag. Converting a `$_REQUEST` read therefore requires deciding
@@ -670,7 +701,8 @@ site. The `InputBag` getters have none of this: `getInt()` returns `int`,
 rather than a sentinel.
 
 Existing `filter_input()` calls are legacy to be converted, not a pattern to
-copy.
+copy. `ForbiddenFunctionsRule` flags `filter_input()`, `filter_input_array()`
+and `filter_has_var()` as `openemr.forbiddenFilterInput`.
 
 ### Null Safety
 
@@ -715,13 +747,21 @@ PHPStan runs at level 10 (`max`). Key principles:
   the type not match, and can the source be fixed?
 - **Avoid baselines.** Never add new baseline entries — fix the underlying type
   error. When you change a line that has baseline entries, fix those errors and
-  lower the baseline counts in the same change. Entries on lines you didn't
+  lower the baseline counts in the same change by running
+  `composer phpstan-baseline`. Editing the baseline files by hand makes CI much
+  more likely to fail, because the PHPStan check fails when they differ from what
+  that command generates. The command also records any new errors, so check that
+  the diff adds none. Entries on lines you didn't
   change are out of scope, so a one-line fix in a large legacy file stays one
   line instead of becoming a cleanup of hundreds of entries. The baseline
   records errors by file and message, not by line, so to find the ones on your
   lines, temporarily replace `.phpstan/baseline/loader.php` with
   `<?php return [];`, run `composer phpstan -- --error-format=json`, keep the
   errors on lines your diff changes, and restore the file.
+  A change made entirely by a tool, such as a Rector rule, a php-cs-fixer
+  fixer or `composer phpcbf`, doesn't have to fix the baseline errors on the
+  lines it touches: re-indenting or re-spacing a line does not make its errors
+  part of the change. Such a change still must not add baseline entries.
 - **Array typing progression** (worst to best): bare `array` → `array<K, V>` →
   `list<T>` → `non-empty-list<T>` → array shape → `@phpstan-type` alias → DTO.
   Convert shapes to DTOs when they exceed 3-4 keys or appear in multiple places.
@@ -744,6 +784,14 @@ function approveOrder(ClinicalUser $approver, OrderId $orderId): void {}
 When an operation is scoped to a facility or tenant, encode that scope in the
 type (e.g., a scoped repository) rather than relying on runtime checks scattered
 through the codebase.
+
+## Clinical Changes
+
+Keep a change to what clinical information people see, enter, exchange, or act on
+out of a pull request that fixes other bugs or refactors. Clinical changes wait
+for a medical informatics reviewer, and a mixed pull request makes everything in
+it wait too. See
+[Keep Clinical Changes Separate](CONTRIBUTING.md#keep-clinical-changes-separate).
 
 ## Commit Messages
 
@@ -873,6 +921,17 @@ CSS, SCSS, and Twig file a change touches. Each needs a `@license` tag whose
 value `.license-headers.yaml` allows for its path; JS, CSS, and SCSS use the
 same `/** */` header, and Twig uses `{# #}`. Third-party and generated code is
 exempt there instead: never add a GPL tag to code the project does not own.
+
+The same check requires every copyright notice in the header to read
+`@copyright Copyright (c) <years> <holder>`, one tag per line. Add `--fix` to
+the command to rewrite other forms, such as an untagged `Copyright (C) ...`
+line; it keeps the years and holder as written. A `@copyright` tag that holds a
+statement instead of a notice, such as a public-domain note, is left as written.
+So are notices that may belong to someone else: the check skips a header whose
+`@license` is missing or not the standard one, and an untagged notice quoted
+inside prose, such as a BSD notice kept with ported code. An untagged line
+counts as a header credit only when it starts its comment or follows a blank
+line, a tag, or another copyright line.
 
 ## Common Gotchas
 

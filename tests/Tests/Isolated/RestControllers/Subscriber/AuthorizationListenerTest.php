@@ -141,6 +141,7 @@ final class AuthorizationListenerTest extends TestCase
 
     /**
      * Test that security check is skipped when the event indicates it should be skipped
+     *
      * @throws Exception
      * @throws AccessDeniedException
      */
@@ -163,6 +164,7 @@ final class AuthorizationListenerTest extends TestCase
 
     /**
      * Test patient request requires patient UUID
+     *
      * @throws AccessDeniedException
      * @throws Exception
      */
@@ -197,6 +199,7 @@ final class AuthorizationListenerTest extends TestCase
 
     /**
      * Test local API request skips authorization
+     *
      * @throws AccessDeniedException
      * @throws Exception
      */
@@ -232,6 +235,7 @@ final class AuthorizationListenerTest extends TestCase
 
     /**
      * Test skip authorization attribute
+     *
      * @throws AccessDeniedException
      * @throws Exception
      */
@@ -274,6 +278,7 @@ final class AuthorizationListenerTest extends TestCase
 
     /**
      * Test FHIR patient write request denied for patient role
+     *
      * @throws AccessDeniedException
      * @throws Exception
      */
@@ -389,6 +394,7 @@ final class AuthorizationListenerTest extends TestCase
 
     /**
      * Test standard API request requires users role
+     *
      * @throws AccessDeniedException
      * @throws Exception
      */
@@ -437,6 +443,7 @@ final class AuthorizationListenerTest extends TestCase
 
     /**
      * Test portal request requires patient role
+     *
      * @throws AccessDeniedException
      * @throws Exception
      */
@@ -488,6 +495,7 @@ final class AuthorizationListenerTest extends TestCase
 
     /**
      * Test invalid request type throws exception
+     *
      * @throws AccessDeniedException
      * @throws Exception
      */
@@ -536,6 +544,7 @@ final class AuthorizationListenerTest extends TestCase
 
     /**
      * Test scope checking without resource
+     *
      * @throws AccessDeniedException
      * @throws Exception
      */
@@ -566,6 +575,7 @@ final class AuthorizationListenerTest extends TestCase
 
     /**
      * Test scope checking with resource and permission
+     *
      * @throws AccessDeniedException
      * @throws Exception
      */
@@ -598,6 +608,7 @@ final class AuthorizationListenerTest extends TestCase
 
     /**
      * Test scope validation failure
+     *
      * @throws AccessDeniedException
      */
     public function testOnRestApiSecurityCheckDeniesInvalidScope(): void
@@ -686,6 +697,7 @@ final class AuthorizationListenerTest extends TestCase
 
     /**
      * Test that no constraints are applied when no scope entities match
+     *
      * @throws AccessDeniedException
      */
     public function testOnRestApiSecurityCheckNoConstraintsWhenScopeHasEmptyConstraints(): void

@@ -26,9 +26,9 @@
  * get fresh state per test method. Inject at the controller boundary; do not
  * call from inside services.
  *
- * `$_SERVER['CONTENT_TYPE']` and `$_SERVER['CONTENT_LENGTH']` are read
- * intentionally as a transitional pattern at the legacy-script boundary. Do
- * not add further superglobal reads here.
+ * `fromGlobals()` reads the `Content-Type` and `Content-Length` headers from
+ * `CurrentRequest::get()`, a transitional seam for the legacy scripts that
+ * call it.
  *
  * Limitation: the merge step uses `array_replace_recursive`, which does not
  * append-merge bracket-bare auto-indexed arrays (`foo[]=1&foo[]=2`). Rather
@@ -46,6 +46,8 @@
 declare(strict_types=1);
 
 namespace OpenEMR\Common\Http;
+
+use OpenEMR\Common\Utils\ValidationUtils;
 
 final class RawPostParser
 {
@@ -87,24 +89,21 @@ final class RawPostParser
 
     /**
      * Factory using the request's Content-Type / Content-Length headers and
-     * the default php://input stream — the production path. Tests should
-     * construct directly.
+     * the default php://input stream — the production path. Tests of the
+     * parsing itself should construct directly.
      */
     public static function fromGlobals(): self
     {
-        // Transitional: these two headers are available on the Request as
-        // $request->headers->get('Content-Type'/'Content-Length'), and this
-        // factory should take a Request rather than reading $_SERVER. Note
-        // the body itself must stay raw — the whole point of this class is
+        // The body itself must stay raw: the whole point of this class is
         // that $_POST, and therefore $request->request, is already truncated.
-        // filter_input() here is legacy, not a pattern to copy. Header is
-        // normalised by PHP to CONTENT_TYPE.
-        $contentType = filter_input(INPUT_SERVER, 'CONTENT_TYPE') ?? '';
-        $contentLength = filter_input(INPUT_SERVER, 'CONTENT_LENGTH', FILTER_VALIDATE_INT);
+        $headers = CurrentRequest::get()->headers;
+        // Ignore a malformed Content-Length rather than guess at it. A length
+        // of 0 can never flag truncation, so treating it as absent is safe.
+        $contentLength = ValidationUtils::parsePositiveInt($headers->get('Content-Length'));
         return new self(
             new RawRequestBodyReader(),
-            (string) $contentType,
-            is_int($contentLength) ? $contentLength : null,
+            $headers->get('Content-Type') ?? '',
+            $contentLength,
         );
     }
 

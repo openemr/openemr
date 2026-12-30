@@ -141,7 +141,7 @@ $simpleSearch = $_GET['simple_search'] ?? null;
             }
             // pubpid requires special treatment.  Match on that is fatal.
             $quotedField = "`" . $fldname . "`";
-            if ($fldname == 'pubpid') {
+            if ($fldname === 'pubpid') {
                 $relevance .= " + 1000 * ( " . $quotedField . " LIKE ? )";
                 $sqlBindArray[] = $value;
             } else {

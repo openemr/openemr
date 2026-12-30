@@ -46,8 +46,6 @@ class DateSearchField extends BasicSearchField
     // the same format for a value that has no timezone
     private const DATE_LOCAL_MILLISECONDS = 'Y-m-d\TH:i:s.u';
 
-    private const COMPARATOR_INDEX_FULL = 0;
-
     private const COMPARATOR_INDEX_COMPARATOR = 1;
     private const COMPARATOR_INDEX_YEAR = 2;
     private const COMPARATOR_INDEX_MONTH = 3;
@@ -56,9 +54,6 @@ class DateSearchField extends BasicSearchField
     private const COMPARATOR_INDEX_SECONDS = 6;
     private const COMPARATOR_INDEX_MILLISECONDS = 7;
     private const COMPARATOR_INDEX_TIMEZONE = 8;
-    private const COMPARATOR_INDEX_TIMEZONE_SIGN = 9;
-    private const COMPARATOR_INDEX_TIMEZONE_HOUR = 10;
-    private const COMPARATOR_INDEX_TIMEZONE_MINUTE = 11;
 
     /**
      * The different types of dates that are available
@@ -73,6 +68,7 @@ class DateSearchField extends BasicSearchField
     /**
      * DateSearchField constructor.  Constructs the object and parses all values into valid SearchFieldComparableValue objects
      * that can be used by OpenEMR services to perform searches.
+     *
      * @param bool $isAnd
      */
     public function __construct($field, $values, $dateType = self::DATE_TYPE_DATETIME, $isAnd = false)

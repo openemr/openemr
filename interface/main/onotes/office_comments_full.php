@@ -14,9 +14,11 @@
 
 require_once("../../globals.php");
 
+use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
+use OpenEMR\Common\Http\QueryString;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\Header;
 use OpenEMR\Services\ONoteService;
@@ -28,6 +30,7 @@ if (!AclMain::aclCheckCore('encounters', 'notes')) {
 }
 
 $oNoteService = new ONoteService();
+$officeNotesTwig = ServiceContainer::getTwig();
 
 // Number of records per page
 $N = 8;
@@ -63,7 +66,7 @@ if (isset($_POST['mode'])) {
         $oNoteService->deleteNoteById($_POST['note_id']);
     }
 
-    header("Location: office_comments_full.php?offset=" . attr_url($_POST['offset']) . "&active=" . attr_url($_POST['active']));
+    header("Location: office_comments_full.php?" . QueryString::buildUntyped(['offset' => $_POST['offset'], 'active' => $_POST['active']]));
     exit;
 }
 // Calculate total notes count and total pages
@@ -163,10 +166,13 @@ function renderPaginationControls($currentPage, $totalPages, $active): string
                             <input type="checkbox" <?php echo ($note['activity'] == 1) ? 'checked' : ''; ?> onchange="toggleActivity(<?php echo attr($note['id']); ?>, this.checked);">
                         </form>
                     </td>
-                    <td class="text-left">
-                        <?php echo text(DateFormatterUtils::oeFormatDateTime((new DateTime($note['date']))->format('Y-m-d H:i:s'))) . " (" . text($note['user']) . ")"; ?>
-                    </td>
-                    <td class="text-left"><?php echo nl2br(text($note['body'])); ?></td>
+                    <?php
+                    $officeNotesTwig->display('office_notes/cells.html.twig', [
+                        'timestamp' => DateFormatterUtils::formatDbDateTime($note['date']),
+                        'user' => $note['user'] ?? '',
+                        'body' => $note['body'] ?? '',
+                    ]);
+                    ?>
                     <td class="text-center">
                         <button type="button" class="btn btn-sm btn-outline-warning" data-toggle="modal" data-target="#editNoteModal<?php echo attr($note['id']); ?>">
                             <i class="fa fa-pencil"></i>
@@ -194,7 +200,7 @@ function renderPaginationControls($currentPage, $totalPages, $active): string
                                     <input type="hidden" name="active" value="<?php echo attr($active); ?>">
                                     <input type="hidden" name="note_id" value="<?php echo attr($note['id']); ?>">
                                     <div class="form-group">
-                                        <textarea name="note" class="form-control" rows="15" required="required"><?php echo text($note['body']); ?></textarea>
+                                        <?php $officeNotesTwig->display('office_notes/edit_body.html.twig', ['body' => $note['body'] ?? '']); ?>
                                     </div>
                                 </div>
                                 <div class="modal-footer">

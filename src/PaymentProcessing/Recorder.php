@@ -120,24 +120,27 @@ class Recorder
      *
      * payerType seems to be a number in [0-3]
      *
+     * A null codeType is stored as an empty string, since ar_activity.code_type is
+     * NOT NULL. Product (PROD) lines have no code type.
+     *
      * @param mixed $data array{
-     *   patientId: string,
-     *   encounterId: string,
-     *   codeType: string,
+     *   patientId: int|string,
+     *   encounterId: int|string,
+     *   codeType: ?string,
      *   code: string,
      *   modifier: string,
-     *   payerType: string,
-     *   postUser: string,
-     *   sessionId: string,
-     *   payAmount: string,
-     *   adjustmentAmount: string,
+     *   payerType: int|string,
+     *   postUser: int|string,
+     *   sessionId: int|string,
+     *   payAmount: int|float|string,
+     *   adjustmentAmount: int|float|string,
      *   memo?: string,
      *   accountCode?: string,
-     *   followUp?: true,
-     *   followUpNote?: string,
-     *   reasonCode?: string,
-     *   postDate?: string,
-     *   payerClaimNumber?: string,
+     *   followUp?: bool,
+     *   followUpNote?: ?string,
+     *   reasonCode?: ?string,
+     *   postDate?: ?string,
+     *   payerClaimNumber?: ?string,
      * } $data
      */
     public function recordActivity(array $data): void
@@ -177,7 +180,7 @@ class Recorder
                 $data['patientId'],
                 $data['encounterId'],
                 $next,
-                $data['codeType'],
+                $data['codeType'] ?? '',
                 $data['code'],
                 $data['modifier'],
                 $data['payerType'],

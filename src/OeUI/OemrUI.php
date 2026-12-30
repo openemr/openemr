@@ -220,8 +220,10 @@ class OemrUI
             'title' => $title,
             'href' => "#",
             'iconClass' => "fa fa-fw fa-lg $icon",
+            // The link is the control screen readers announce; its icon is decoration.
             'attributes' => [
-                'aria-hidden' => 'true',
+                'role' => 'button',
+                'aria-label' => $title,
             ],
             'anchorClasses' => [
                 $anchor_class,
@@ -242,8 +244,7 @@ class OemrUI
      */
     public function oeContainer(): string
     {
-        $container = ($this->current_state) ? 'container-fluid' : 'container';
-        return $container;
+        return ($this->current_state) ? 'container-fluid' : 'container';
     }
 
     /**
@@ -255,7 +256,6 @@ class OemrUI
      * * $action_href, the HREF (used only for reset, link, and back)
      *
      * @TBD this was narrowly scoped when introduced. These actions should probably be there own separate buttons with custom listeners
-     *
      */
     public function actionIconListener(PageHeadingRenderEvent $e)
     {
@@ -336,7 +336,6 @@ class OemrUI
      * @param int|bool $display_help_icon
      *
      * @return string $help_icon that will output the help icon html string
-     *
      */
     public function helpIconListener(PageHeadingRenderEvent $e)
     {
@@ -378,7 +377,6 @@ class OemrUI
      * @return void
      *
      * @todo Move this to a twig file, RD 1/12/2023
-     *
      */
     private function helpFileModal($help_file = ''): void
     {
@@ -450,7 +448,6 @@ class OemrUI
      * @return void
      *
      * @todo Move this to a twig file, RD 1/12/2023
-     *
      */
     private function headerExpandJs($arrFiles = []): void
     {
@@ -475,6 +472,16 @@ class OemrUI
         });
 
         $(function () {
+            // The link is announced as a button, so Space works it as Enter does, without scrolling the page.
+            $('.expand_contract').on('keydown', function (e) {
+                if (e.key === ' ') {
+                    e.preventDefault();
+                    // Held down, Space repeats: toggle once per press.
+                    if (!e.originalEvent || !e.originalEvent.repeat) {
+                        $(this).trigger('click');
+                    }
+                }
+            });
             $('.expand_contract').click(function () {
                 var elementTitle;
                 var expandTitle = {$expandTitle};
@@ -515,7 +522,7 @@ class OemrUI
                         });
                     }
                 }
-                $(this).prop('title', elementTitle);
+                $(this).prop('title', elementTitle).attr('aria-label', elementTitle);
             });
         });
         </script>
@@ -533,7 +540,6 @@ class OemrUI
      * @return void
      *
      * @todo Move this to a twig file, RD 1/12/2023
-     *
      */
     private function headerActionJs($arrAction = []): void
     {
@@ -632,7 +638,6 @@ class OemrUI
      * for consistency always call this function just below the container div on the page
      *
      * @return void
-     *
      */
     public function oeBelowContainerDiv()
     {

@@ -43,7 +43,7 @@ final readonly class ProviderController
             return new Response(
                 'Shared session not allowed with Portal!!!  <br />Onsite portal is using this session<br />Destroying Onsite Portal session and logging it out........',
                 Response::HTTP_OK,
-                ['refresh' => '4;url= ./provider'],
+                ['Refresh' => '4;url= ./provider'],
             );
         }
 

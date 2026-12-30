@@ -164,6 +164,14 @@ files:
 # exclusion applies (that branch doesn't carry the reusable).
 - path: .github/scripts/dockerhub-delete-tag.sh
   exclude-branches: [rel-800]
+# mirror-to-ghcr (composite action + script, openemr/openemr#16430) is
+# called from reusable-docker-publish.yml's mirror-ghcr job, so every
+# branch that carries the reusable must also carry both. Same rel-800
+# exclusion applies.
+- path: .github/actions/mirror-to-ghcr/action.yml
+  exclude-branches: [rel-800]
+- path: .github/scripts/mirror-image-to-ghcr.sh
+  exclude-branches: [rel-800]
 - .github/workflows/docker-test-core.yml
 # check-release-image-export-ignore.sh is called from docker-test-core.yml
 # (every branch, rel-800 included) and docker-build-release.yml. It decides

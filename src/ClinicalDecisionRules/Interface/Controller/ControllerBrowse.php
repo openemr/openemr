@@ -12,13 +12,6 @@
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
-// Copyright (C) 2010-2011 Aron Racho <aron@mi-squred.com>
-//
-// This program is free software; you can redistribute it and/or
-// modify it under the terms of the GNU General Public License
-// as published by the Free Software Foundation; either version 2
-// of the License, or (at your option) any later version.
-
 namespace OpenEMR\ClinicalDecisionRules\Interface\Controller;
 
 use OpenEMR\ClinicalDecisionRules\Interface\BaseController;
@@ -34,20 +27,38 @@ class ControllerBrowse extends BaseController
         parent::__construct();
     }
 
-    public function _action_list()
+    public function actionList()
     {
         $this->set_view("list.php");
     }
 
-    public function _action_plans_config()
+    /**
+     * @return mixed
+     */
+    #[\Deprecated('use actionList(); a release no earlier than 8.8.0 removes it', since: '8.7.0')]
+    public function _action_list() // phpcs:ignore PSR2.Methods.MethodDeclaration.Underscore -- deprecated alias
+    {
+        return $this->actionList();
+    }
+
+    public function actionPlansConfig()
     {
         $this->set_view("plans_config.php");
     }
 
     /**
+     * @return mixed
+     */
+    #[\Deprecated('use actionPlansConfig(); a release no earlier than 8.8.0 removes it', since: '8.7.0')]
+    public function _action_plans_config() // phpcs:ignore PSR2.Methods.MethodDeclaration.Underscore -- deprecated alias
+    {
+        return $this->actionPlansConfig();
+    }
+
+    /**
      * Emits the rule rows as JSON for the rules list (list.js requests browse!getrows).
      */
-    public function _action_getrows()
+    public function actionGetRows()
     {
         $rows = [];
 
@@ -65,5 +76,14 @@ class ControllerBrowse extends BaseController
         }
 
         $this->emit_json($rows);
+    }
+
+    /**
+     * @return mixed
+     */
+    #[\Deprecated('use actionGetRows(); a release no earlier than 8.8.0 removes it', since: '8.7.0')]
+    public function _action_getrows() // phpcs:ignore PSR2.Methods.MethodDeclaration.Underscore -- deprecated alias
+    {
+        return $this->actionGetRows();
     }
 }

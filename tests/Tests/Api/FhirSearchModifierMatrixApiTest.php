@@ -652,7 +652,7 @@ final class FhirSearchModifierMatrixApiTest extends TestCase
         self::assertSame(
             200,
             $resp->getStatusCode(),
-            "GET $path must return 200. Body: " . (string) $resp->getBody(),
+            "GET $path must return 200. Body: " . $resp->getBody(),
         );
         $decoded = json_decode((string) $resp->getBody(), true);
         self::assertIsArray($decoded);
@@ -666,7 +666,7 @@ final class FhirSearchModifierMatrixApiTest extends TestCase
     private function authHeaders(): array
     {
         return [
-            'Authorization' => 'Bearer ' . (string) $this->accessToken,
+            'Authorization' => 'Bearer ' . $this->accessToken,
             'Accept' => 'application/fhir+json',
         ];
     }

@@ -21,6 +21,7 @@ require_once dirname(__DIR__, 3) . '/vendor/autoload.php';
 
 use OpenEMR\Common\Forms\EncounterSensitivityGuard;
 use OpenEMR\Common\Http\CurrentRequest;
+use OpenEMR\Common\Http\QueryString;
 use OpenEMR\Common\Session\PatientSessionUtil;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\Header;
@@ -68,7 +69,7 @@ $tabset->declareInitialTab(
 // We might have been invoked to load a particular encounter form.
 // In that case it will be the second tab, and removable.
 if (!empty($_GET['formname'])) {
-    $url = $rootdir . "/patient_file/encounter/load_form.php?formname=" . attr_url($_GET['formname']);
+    $url = $rootdir . "/patient_file/encounter/load_form.php?" . QueryString::buildUntyped(['formname' => $_GET['formname']]);
     $tabset->declareInitialTab(
         $_GET['formdesc'],
         "<iframe name='enctabs-2' class='w-100' style='height:94.5vh;border: 0;' src='$url'>" . xlt('Problem loading.') . "</iframe>",

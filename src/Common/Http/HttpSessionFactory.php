@@ -55,7 +55,7 @@ class HttpSessionFactory implements SessionFactoryInterface
         ?LoggerInterface $logger = null,
     ) {
         $this->logger = $logger ?? ServiceContainer::getLogger();
-        if (!in_array($sessionType, [self::SESSION_TYPE_OAUTH, self::SESSION_TYPE_API, self::SESSION_TYPE_CORE, self::SESSION_TYPE_PORTAL])) {
+        if (!in_array($sessionType, [self::SESSION_TYPE_OAUTH, self::SESSION_TYPE_API, self::SESSION_TYPE_CORE, self::SESSION_TYPE_PORTAL], true)) {
             throw new \InvalidArgumentException("Invalid session type: $sessionType");
         }
         $this->sessionType = $sessionType;
@@ -69,9 +69,7 @@ class HttpSessionFactory implements SessionFactoryInterface
 
         $storage = new ReadAndCloseNativeSessionStorage($settings, $sessionHandler);
         $this->lastCreatedStorage = $storage;
-
-        $session = new WriteThroughSession($storage, new AttributeBag($sessionKey));
-        return $session;
+        return new WriteThroughSession($storage, new AttributeBag($sessionKey));
     }
 
     public function getRequest(): HttpRestRequest

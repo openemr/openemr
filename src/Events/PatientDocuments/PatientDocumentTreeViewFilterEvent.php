@@ -3,6 +3,7 @@
 /**
  * PatientDocumentTreeViewFilterEvent is fired when patient documents are rendered in the html tree view widget.  It
  * enables event listeners to modify the html element that is displayed for each patient document.
+ *
  * @see Carecoordination\Listener\CCDAEventsSubscriber::onPatientDocumentTreeViewFilter for an example.
  *
  * @package openemr

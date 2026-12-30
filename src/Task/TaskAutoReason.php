@@ -34,4 +34,16 @@ enum TaskAutoReason: string
 
     /** A value in the result it was opened for came back abnormal after the task was. */
     case AbnormalResult = 'openemr:abnormal-result';
+
+    /** The portal message it was opened for was read, answered or finished by staff. */
+    case MessageHandled = 'openemr:message-handled';
+
+    /** The portal message it was opened for was deleted. */
+    case MessageDeleted = 'openemr:message-deleted';
+
+    /** The patient's flag it was opened for no longer has the answer that called for it. */
+    case FlagChanged = 'openemr:flag-changed';
+
+    /** The patient's flag it was opened to renew was answered again. */
+    case FlagRenewed = 'openemr:flag-renewed';
 }

@@ -265,4 +265,37 @@ final class SQLUpgradeServiceGuardTest extends TestCase
             ],
         ];
     }
+
+    public function testAMissingUpgradeFileIsAFailure(): void
+    {
+        $service = (new SQLUpgradeService())
+            ->setRenderOutputToScreen(false);
+        $service->upgradeFromSqlFile('missing.sql', $this->scriptDir);
+        $this->assertSame(1, $service->getFailureCount());
+    }
+
+    public function testADirectoryUpgradePathIsAFailure(): void
+    {
+        $subdir = 'subdir_not_a_file';
+        mkdir($this->scriptDir . '/' . $subdir);
+        try {
+            $service = (new SQLUpgradeService())
+                ->setRenderOutputToScreen(false);
+            $service->upgradeFromSqlFile($subdir, $this->scriptDir);
+            $this->assertSame(1, $service->getFailureCount());
+        } finally {
+            rmdir($this->scriptDir . '/' . $subdir);
+        }
+    }
+
+    public function testSqlPatchSeedsAddrbookRequireNpiOffBeforeDefaultsLoop(): void
+    {
+        $patchSource = file_get_contents(dirname(__DIR__, 4) . '/sql_patch.php');
+        $this->assertIsString($patchSource);
+        $seedPos = strpos($patchSource, "['addrbook_require_npi']");
+        $defaultsPos = strpos($patchSource, 'foreach ($GLOBALS_METADATA as $grparr)');
+        $this->assertNotFalse($seedPos);
+        $this->assertNotFalse($defaultsPos);
+        $this->assertLessThan($defaultsPos, $seedPos);
+    }
 }

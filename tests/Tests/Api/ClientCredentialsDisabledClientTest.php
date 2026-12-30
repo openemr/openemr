@@ -118,7 +118,7 @@ final class ClientCredentialsDisabledClientTest extends TestCase
             401,
             $response->getStatusCode(),
             'Disabled client on client_credentials must return 401. '
-                . 'Body: ' . (string) $response->getBody()
+                . 'Body: ' . $response->getBody()
         );
         $body = json_decode((string) $response->getBody(), true);
         $this->assertIsArray($body);

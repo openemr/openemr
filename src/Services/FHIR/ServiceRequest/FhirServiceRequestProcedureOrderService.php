@@ -178,7 +178,7 @@ class FhirServiceRequestProcedureOrderService extends FhirServiceBase implements
      */
     protected function loadSearchParameters(): array
     {
-        $return = [
+        return [
             'patient' => $this->getPatientContextSearchField(),
             'category' => new FhirSearchParameterDefinition('category', SearchFieldType::TOKEN, ['procedure_order_type']),
             'code' => new FhirSearchParameterDefinition('code', SearchFieldType::TOKEN, ['procedure_code']),
@@ -188,7 +188,6 @@ class FhirServiceRequestProcedureOrderService extends FhirServiceBase implements
             '_id' => new FhirSearchParameterDefinition('_id', SearchFieldType::TOKEN, [new ServiceField('order_uuid', ServiceField::TYPE_UUID)]),
             '_lastUpdated' => $this->getLastModifiedSearchField(),
         ];
-        return $return;
     }
 
     public function getLastModifiedSearchField(): FhirSearchParameterDefinition
@@ -198,6 +197,7 @@ class FhirServiceRequestProcedureOrderService extends FhirServiceBase implements
 
     /**
      * Searches for OpenEMR records using OpenEMR search parameters
+     *
      * @param array<mixed> $openEMRSearchParameters OpenEMR search fields
      */
     protected function searchForOpenEMRRecords($openEMRSearchParameters): ProcessingResult
@@ -736,6 +736,7 @@ class FhirServiceRequestProcedureOrderService extends FhirServiceBase implements
      * Build reason codes from diagnosis string
      * Format in OpenEMR: "ICD10:E11.9;ICD10:I10" or similar
      * Can be from order_diagnosis (procedure_order) or diagnoses (procedure_order_code)
+     *
      * @return list<FHIRCodeableConcept>
      */
     private function buildReasonCodes(string $diagnosisString): array

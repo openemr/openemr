@@ -62,9 +62,9 @@ if (!is_readable($ffname)) {
 ob_start();
 
 $ext = substr($ffname, strrpos($ffname, '.'));
-if ($ext == '.ps') {
+if ($ext === '.ps') {
     passthru("TMPDIR=/tmp ps2pdf '" . escapeshellarg($ffname) . "' -");
-} elseif ($ext == '.pdf' || $ext == '.PDF') {
+} elseif ($ext === '.pdf' || $ext === '.PDF') {
     readfile($ffname);
 } else {
     passthru("tiff2pdf '" . escapeshellarg($ffname) . "'");

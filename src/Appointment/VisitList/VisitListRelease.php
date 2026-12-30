@@ -1,8 +1,6 @@
 <?php
 
 /**
- * VisitListRelease
- *
  * Works out the times a Visit List's patients get when their block is deleted (or changed to
  * another category): in list order, one calendar interval apart, starting at the block's
  * start. Times run past the block's old end if need be, but not past the end of the day: the

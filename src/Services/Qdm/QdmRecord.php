@@ -16,9 +16,6 @@ class QdmRecord
     protected $pid;
     protected $entityCount ;
 
-    /**
-     * QdmRecord constructor.
-     */
     public function __construct(array $data, int $pid, int $entityCount)
     {
         $this->data = $data;

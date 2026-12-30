@@ -25,6 +25,6 @@ final readonly class ApcuClaimStore implements ClaimStoreInterface
 
     public function claim(string $key, int $ttlSeconds): bool
     {
-        return apcu_add($this->prefix . $key, true, $ttlSeconds) === true;
+        return apcu_add($this->prefix . $key, true, $ttlSeconds);
     }
 }

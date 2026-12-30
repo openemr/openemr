@@ -1,8 +1,6 @@
 <?php
 
 /**
- * FlowBoardStore
- *
  * What a Flow Board change reads and writes: the appointment, the status and room lists, the
  * patient tracker and the arrival encounter, and the visit types and providers.
  *

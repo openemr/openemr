@@ -191,12 +191,12 @@ class PatientAccessOnsiteService
                 'success' => true
                 , 'plainMessage' => $plainMessage
             ];
-        } else {
-            return [
-                'success' => false
-                , 'plainMessage' => $plainMessage
-            ];
         }
+
+        return [
+            'success' => false
+            , 'plainMessage' => $plainMessage
+        ];
     }
 
 
@@ -309,11 +309,11 @@ class PatientAccessOnsiteService
 
         if ($mail->Send()) {
             return true;
-        } else {
-            $email_status = $mail->ErrorInfo;
-            $this->logger->error("Failed to send email through Mymailer: {ErrorInfo}", ['ErrorInfo' => $email_status]);
-            return false;
         }
+
+        $email_status = $mail->ErrorInfo;
+        $this->logger->error("Failed to send email through Mymailer: {ErrorInfo}", ['ErrorInfo' => $email_status]);
+        return false;
     }
 
     private function validEmail($email): bool

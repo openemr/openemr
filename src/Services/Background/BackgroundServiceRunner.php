@@ -110,6 +110,7 @@ class BackgroundServiceRunner
      * @return list<array{name: string, status: string}> Results per service
      *   Possible status values:
      *   - 'executed'        — service ran successfully
+     *   - 'deferred'        — service chose not to work this run (BackgroundServiceDeferredException)
      *   - 'skipped'         — inactive, or manual-mode without --force
      *   - 'already_running' — another process holds an unexpired lease
      *   - 'not_due'         — interval has not elapsed yet (NOW() <= next_run)
@@ -286,6 +287,13 @@ class BackgroundServiceRunner
         try {
             $this->executeService($service);
             return ['name' => $name, 'status' => 'executed'];
+        } catch (BackgroundServiceDeferredException $e) {
+            // A routine state, not a failure: the service said why, and its next run does the work.
+            $this->logger->info('Background service deferred its work to a later run.', [
+                'service' => $name,
+                'reason' => $e->getMessage(),
+            ]);
+            return ['name' => $name, 'status' => 'deferred'];
         } catch (\Throwable $e) {
             // Without this log the orchestrator records status=error with
             // no exception class, message, file, line, or trace anywhere.

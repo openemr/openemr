@@ -9,8 +9,6 @@ use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
 /**
- * Facility Service Tests
- *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
  * @author    Yash Bothra <yashrajbothra786gmail.com>
@@ -160,5 +158,4 @@ final class FacilityServiceTest extends TestCase
         $actualResult = $this->facilityService->getFacilityForUser(1);
         $this->assertNotNull($actualResult);
     }
-
 }

@@ -14,7 +14,11 @@ use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Database\SqlQueryException;
 use OpenEMR\Common\Logging\EventAuditLogger;
 use OpenEMR\Common\Session\SessionWrapperFactory;
+use OpenEMR\Services\PortalMessageDelivery;
 
+/**
+ * @deprecated Stores one copy. Use PortalMessageDelivery::send(), which stores both.
+ */
 function addPortalMailboxMail(
     $owner,
     $newtext,
@@ -31,42 +35,9 @@ function addPortalMailboxMail(
     $rn = '',
     $replyid = 0
 ): int {
-    if (empty($datetime)) {
-        $datetime = date('Y-m-d H:i:s');
-    }
+    $delivery = new PortalMessageDelivery(SessionWrapperFactory::getInstance()->getActiveSession());
 
-    $session = SessionWrapperFactory::getInstance()->getActiveSession();
-    $user = $session->get('portal_username') ?: $session->get('authUser');
-    // make inactive if set as Done
-    if ($message_status == "Done") {
-        $activity = 0;
-    }
-
-    $body = $newtext;
-    if ($master_note == '0') {
-        $n = sqlQueryNoLog("SELECT MAX(id) as newid from onsite_mail");
-        $master_note = $n['newid'] + 1;
-    }
-
-    if ($replyid) {
-        if ($owner != $sid) {
-            $hold = $master_note;
-            $master_note = $replyid;
-            $replyid = $hold;
-        } else {
-            $replyid = $master_note;
-        }
-    } elseif ($owner != $sid) {
-        $replyid = $master_note - 1;
-    } else {
-        $replyid = $master_note;
-    }
-
-    return sqlInsert(
-        "INSERT INTO onsite_mail (date, body, owner, user, groupname, " .
-            "authorized, activity, title, assigned_to, message_status, mail_chain, sender_id, sender_name, recipient_id, recipient_name, reply_mail_chain) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?,?)",
-        [$datetime, $body, $owner, $user, 'Default', $authorized, $activity, $title, $assigned_to, $message_status,$master_note,$sid,$sn,$rid,$rn,$replyid]
-    );
+    return $delivery->storeCopy($owner, $newtext, $authorized, $activity, $title, $assigned_to, $datetime, $message_status, $master_note, $sid, $sn, $rid, $rn, $replyid);
 }
 
 function getPortalPatientDeleted($owner = '', $limit = '', $offset = 0, $search = ''): array
@@ -101,7 +72,8 @@ function getPortalPatientDeleted($owner = '', $limit = '', $offset = 0, $search 
 	ORDER BY `date` desc
 	$limitSql
 	";
-    $all = $row = [];
+    $all = [];
+    $row = [];
     $data = [$owner,$owner];
     if ($search) {
         $data = [$owner,$owner,$owner];
@@ -148,7 +120,8 @@ function getPortalPatientNotes($owner = '', $limit = '', $offset = 0, $search = 
 	ORDER BY `date` desc
 	$limitSql
 	";
-    $all = $row = [];
+    $all = [];
+    $row = [];
     $data = [$owner,$owner];
     if ($search) {
         $data = [$owner,$owner,$owner];
@@ -302,30 +275,27 @@ function getMails($owner, $dotype, $nsrch, $nfsrch)
                 $result_notes = getPortalPatientNotes($owner);
                 $result_notifications = getPortalPatientNotifications($owner);
                 $result = array_merge($result_notes, $result_notifications);
-                //$result = $result_notes;
             }
 
             return $result;
         } elseif ($dotype == "sent") {
-            $result_sent_notes = $nsrch ? getPortalPatientSentNotes($owner, '', '0', $nsrch) : getPortalPatientSentNotes($owner);
-
-            return $result_sent_notes;
+            return $nsrch ? getPortalPatientSentNotes($owner, '', '0', $nsrch) : getPortalPatientSentNotes($owner);
         } elseif ($dotype == "all") {
             $result = [];
             $result_notes = getPortalPatientNotes($owner, '', '0', "OR (p.deleted != 1 AND (p.owner = ?)) ");
             $result_notifications = getPortalPatientNotifications($owner);
-            $result = array_merge($result_notes, $result_notifications);
-            return $result;
+            return array_merge($result_notes, $result_notifications);
         } elseif ($dotype == "deleted") {
-            $result = [];
-            $result = getPortalPatientDeleted($owner, '', '0', "OR (p.deleted = 1 AND (p.owner = ?)) ");
-            return $result;
+            return getPortalPatientDeleted($owner, '', '0', "OR (p.deleted = 1 AND (p.owner = ?)) ");
         }
     } else {
         return 'failed';
     }
 }
 
+/**
+ * @deprecated Stores one copy, so the other can be lost. Use PortalMessageDelivery::send().
+ */
 function sendMail($owner, $note, $title, $to, $noteid, $sid, $sn, $rid, $rn, $status = 'New', $replyid = ''): int|string
 {
     if (!$title) {
@@ -334,7 +304,7 @@ function sendMail($owner, $note, $title, $to, $noteid, $sid, $sn, $rid, $rn, $st
     if ($owner) {
         addPortalMailboxMail($owner, $note, '1', '1', $title, $to, '', $status, $noteid, $sid, $sn, $rid, $rn, $replyid);
         return 1;
-    } else {
-        return 'failed';
     }
+
+    return 'failed';
 }

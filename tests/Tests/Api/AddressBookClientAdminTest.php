@@ -18,6 +18,7 @@ namespace OpenEMR\Tests\Api;
 use GuzzleHttp\Client;
 use GuzzleHttp\Cookie\CookieJar;
 use OpenEMR\Common\Database\QueryUtils;
+use OpenEMR\Common\Http\QueryString;
 use OpenEMR\Common\Uuid\UuidRegistry;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
@@ -160,7 +161,7 @@ final class AddressBookClientAdminTest extends TestCase
      */
     public function aLinkOrAWrongTokenChangesNothing(): void
     {
-        $url = $this->baseUrl . self::SCREEN . '?action=' . urlencode('edit/' . $this->clientId . '/address-book');
+        $url = $this->baseUrl . self::SCREEN . '?' . QueryString::build(['action' => 'edit/' . $this->clientId . '/address-book']);
 
         $get = $this->http->get($url . '&csrf_token=' . $this->token . '&address_book_uuid=' . $this->entryUuid);
         $this->assertSame(405, $get->getStatusCode());
@@ -176,14 +177,14 @@ final class AddressBookClientAdminTest extends TestCase
     #[Test]
     public function theScreensLinksChangeNothingWithoutTheToken(): void
     {
-        $url = $this->baseUrl . self::SCREEN . '?action=' . urlencode('edit/' . $this->clientId . '/disable');
+        $url = $this->baseUrl . self::SCREEN . '?' . QueryString::build(['action' => 'edit/' . $this->clientId . '/disable']);
 
         $this->assertSame(403, $this->http->get($url)->getStatusCode(), 'no token');
         $this->assertSame(403, $this->http->get($url . '&csrf_token=wrong')->getStatusCode(), 'a wrong token');
         $this->assertSame(1, $this->storedEnabled());
 
         $this->http->get($url . '&csrf_token=' . $this->token);
-        $this->assertSame(0, $this->storedEnabled(), 'the screen\'s own token');
+        $this->assertSame(0, $this->storedEnabled(), "the screen's own token");
     }
 
     /**

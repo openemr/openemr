@@ -53,9 +53,6 @@ final class ReferralNoticeSubscriberTest extends TestCase
         $this->result = PhiMailSendResult::sent('msg-1');
     }
 
-    /**
-     * Listens for the notice.
-     */
     public function testListensForTheNotice(): void
     {
         self::assertSame([ReferralDirectNoticeEvent::EVENT_NAME => 'onReferralDirectNotice'], ReferralNoticeSubscriber::getSubscribedEvents());
@@ -192,9 +189,6 @@ final class ReferralNoticeSubscriberTest extends TestCase
         self::assertNotNull($event->failure());
     }
 
-    /**
-     * With Direct off the notice is left for core to report.
-     */
     public function testWithDirectOffTheNoticeIsLeftForCoreToReport(): void
     {
         $this->generator->expects(self::never())->method('generate');

@@ -29,7 +29,7 @@ use OpenEMR\Tabs\PatientNameDisplay;
 
 $search_any_type = OEGlobalsBag::getInstance()->get('search_any_patient');
 
-//Modes for search box :comprehensive, dual, fixed and the default is none
+// Modes for search box :comprehensive, dual, fixed and the default is none
 switch ($search_any_type) {
     case 'dual':
         $any_search_class = "any-search-legacy";

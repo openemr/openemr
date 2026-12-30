@@ -53,6 +53,7 @@ These doc rules already fail CI. No new work — cited so the docs and the check
 | No raw `$_SESSION` read or write | `ForbiddenSessionSuperglobalRule`, `ForbidDirectSessionWriteRule` |
 | No `global` keyword; no `$GLOBALS` | `ForbiddenGlobalKeywordRule`, `ForbiddenGlobalsAccessRule` |
 | No new functions defined in the global namespace | `ForbiddenGlobalNamespaceRule` |
+| New PHP files start with `declare(strict_types=1)` | `RequireStrictTypesRule` |
 | Use `OEGlobalsBag` typed getters, not `get()` + cast | `OEGlobalsBagTypedGetterRule` |
 | A catch that could catch an `\Error` or `\ErrorException` ends with a `throw`; no exit in catch/finally | `ForbiddenCatchTypeRule`, `ForbiddenExitInCatchFinallyRule` |
 | No raw `sqlStatement()`/`sqlQuery()` in `src/` (use `QueryUtils`) | scoped forbidden-functions rule (`.phpstan/extension.neon`) |

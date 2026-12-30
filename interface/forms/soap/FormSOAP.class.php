@@ -19,10 +19,6 @@ define("EVENT_SLIP_FALL", 3);
 define("EVENT_OTHER", 4);
 
 
-/**
- * class FormHpTjePrimary
- *
- */
 class FormSOAP extends ORDataObject
 {
     /**
@@ -63,13 +59,11 @@ class FormSOAP extends ORDataObject
         $this->pid = OEGlobalsBag::getInstance()->get('pid');
         if ($id != "") {
             $this->populate();
-            //$this->date = $this->get_date();
         }
     }
     public function populate()
     {
         parent::populate();
-        //$this->temp_methods = parent::_load_enum("temp_locations",false);
     }
 
     public function toString($html = false): string
@@ -169,4 +163,4 @@ class FormSOAP extends ORDataObject
             $this->plan = $data;
         }
     }
-}   // end of Form
+}

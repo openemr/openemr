@@ -1,8 +1,6 @@
 <?php
 
 /**
- * FhirRelatedPersonService
- *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
  * @author    Jerry Padgett <sjpadgett@gmail.com>
@@ -37,7 +35,7 @@ class FhirRelatedPersonService extends FhirServiceBase implements IResourceUSCIG
     use FhirBulkExportDomainResourceTrait;
     use VersionedProfileTrait;
 
-    const RESOURCE_NAME="RelatedPerson";
+    const RESOURCE_NAME = "RelatedPerson";
 
     const USCGI_PROFILE_URI = 'http://hl7.org/fhir/us/core/StructureDefinition/us-core-relatedperson';
 
@@ -124,7 +122,8 @@ class FhirRelatedPersonService extends FhirServiceBase implements IResourceUSCIG
                     'system' => FhirCodeSystemConstants::HL7_ROLE_CODE,
                     'description' => $description
                 ]
-            ]);
+            ]
+        );
         $fhirRelatedPerson->addRelationship($concept);
     }
 
@@ -138,8 +137,11 @@ class FhirRelatedPersonService extends FhirServiceBase implements IResourceUSCIG
     {
         if (!empty($dataRecord['telecom'])) {
             foreach ($dataRecord['telecom'] as $telecom) {
-                $contactPoint = UtilsService::createContactPoint($telecom['value']
-                    , $telecom['system'], $telecom['use']);
+                $contactPoint = UtilsService::createContactPoint(
+                    $telecom['value'],
+                    $telecom['system'],
+                    $telecom['use']
+                );
                 $fhirRelatedPerson->addTelecom($contactPoint);
             }
         }

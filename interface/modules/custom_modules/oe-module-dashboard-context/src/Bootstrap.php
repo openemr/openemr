@@ -45,7 +45,7 @@ class Bootstrap
     {
         $this->registerMenuItems();
         $this->registerPageHeadingWidget();
-        //$this->registerDashboardWidget(); // TODO sjp Save if we want to allow user to move the dropdown to top of view.
+        // $this->registerDashboardWidget(); // TODO sjp Save if we want to allow user to move the dropdown to top of view.
     }
 
     public function registerDashboardWidget(): void
@@ -106,7 +106,7 @@ class Bootstrap
         $this->logger->debug("DashboardContext: PageHeadingRenderEvent fired", ['page_id' => $pageId]);
 
         // Only render on demographics/patient dashboard page
-        if (!in_array($pageId, ['core.mrd'])) {
+        if ($pageId !== 'core.mrd') {
             $this->logger->debug("DashboardContext: Skipping - page_id not matched", ['page_id' => $pageId]);
             return $event;
         }
@@ -145,7 +145,7 @@ class Bootstrap
                 $contextMenuItem->requirement = 0;
                 $contextMenuItem->target = 'adm0';
                 $contextMenuItem->menu_id = 'dashctx0';
-                $contextMenuItem->label = xlt("Dashboard Contexts");
+                $contextMenuItem->label = xl("Dashboard Contexts");
                 $contextMenuItem->url = self::MODULE_INSTALLATION_PATH . "/public/admin.php";
                 $contextMenuItem->children = [];
                 $contextMenuItem->acl_req = ["admin", "users"];

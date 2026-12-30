@@ -12,6 +12,7 @@ declare(strict_types=1);
 
 namespace OpenEMR\Tests\Isolated\Release;
 
+use OpenEMR\Common\Utils\Json;
 use OpenEMR\Release\TagCreationRequest;
 use OpenEMR\Release\TagCreator;
 use PHPUnit\Framework\TestCase;
@@ -34,7 +35,7 @@ final class TagCreatorTest extends TestCase
                 ];
                 if (str_ends_with($url, '/git/tags')) {
                     return new MockResponse(
-                        json_encode(['sha' => 'a' . str_repeat('b', 39)], JSON_THROW_ON_ERROR),
+                        Json::encode(['sha' => 'a' . str_repeat('b', 39)]),
                         ['http_code' => 201],
                     );
                 }
@@ -60,7 +61,7 @@ final class TagCreatorTest extends TestCase
 
         self::assertSame('POST', $captured[0]['method']);
         self::assertStringContainsString('/repos/openemr/openemr/git/tags', $captured[0]['url']);
-        $tagBody = json_decode($captured[0]['body'], true, 512, JSON_THROW_ON_ERROR);
+        $tagBody = Json::decode($captured[0]['body']);
         self::assertIsArray($tagBody);
         self::assertSame('v8_1_0', $tagBody['tag']);
         self::assertIsString($tagBody['message']);
@@ -69,7 +70,7 @@ final class TagCreatorTest extends TestCase
 
         self::assertSame('POST', $captured[1]['method']);
         self::assertStringContainsString('/repos/openemr/openemr/git/refs', $captured[1]['url']);
-        $refBody = json_decode($captured[1]['body'], true, 512, JSON_THROW_ON_ERROR);
+        $refBody = Json::decode($captured[1]['body']);
         self::assertIsArray($refBody);
         self::assertSame('refs/tags/v8_1_0', $refBody['ref']);
     }

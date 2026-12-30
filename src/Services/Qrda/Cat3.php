@@ -88,8 +88,8 @@ class Cat3 extends \Mustache_Engine
 
     public function renderXml()
     {
-        $xml = $this->render($this->template, $this); // we pass in ourselves as the context so mustache can see all of our methods, and helper methods
-        return $xml;
+        // we pass in ourselves as the context so mustache can see all of our methods, and helper methods
+        return $this->render($this->template, $this);
     }
 
     protected function agg_results($measure_id, $cache_entries, $population_sets): AggregateCount
@@ -112,10 +112,10 @@ class Cat3 extends \Mustache_Engine
     {
         return $this->submission_program == 'CPCPLUS';
         /**
-        def cpcplus?
+         * def cpcplus?
          *
-        @submission_program == 'CPCPLUS'
-        end
+         * @submission_program == 'CPCPLUS'
+         * end
          */
     }
 
@@ -123,10 +123,10 @@ class Cat3 extends \Mustache_Engine
     {
         return $this->ry2022_submission;
         /**
-        def ry2022_submission?
+         * def ry2022_submission?
          *
-        @ry2022_submission
-        end
+         * @ry2022_submission
+         * end
          */
     }
 }

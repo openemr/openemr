@@ -1,8 +1,6 @@
 <?php
 
 /**
- * DocumentService
- *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
  * @author    Matthew Vita <matthewvita48@gmail.com>
@@ -37,6 +35,7 @@ class DocumentService extends BaseService
     /**
      * Retrieves a browser download link to retrieve a document given a document id.  The link assumes a valid
      * OpenEMR session
+     *
      * @return string The absolute path download link to retrieve a document
      */
     public function getDownloadLink($documentId, $pid = null): string

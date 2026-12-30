@@ -24,7 +24,7 @@ class TelehealthRegistrationCodeService
     {
     }
 
-    public function getRegistrationCodeForPatient($pid)
+    public function getRegistrationCodeForPatient($pid): ?string
     {
         $registrationCode = null;
         // first we check to see if the table already has a registration code
@@ -43,12 +43,11 @@ class TelehealthRegistrationCodeService
         return RandomGenUtils::createUniqueToken($this->globalConfig->getAppRegistrationCodeLength());
     }
 
-    private function getTelehealthUserForPid($pid)
+    private function getTelehealthUserForPid($pid): ?\Comlink\OpenEMR\Modules\TeleHealthModule\Models\TeleHealthUser
     {
         $patientService = new PatientService();
         $patient = $patientService->findByPid($pid);
         $patientUsername = UuidRegistry::uuidToString($patient['uuid']);
-        $user = $this->userRepository->getUser($patientUsername);
-        return $user;
+        return $this->userRepository->getUser($patientUsername);
     }
 }

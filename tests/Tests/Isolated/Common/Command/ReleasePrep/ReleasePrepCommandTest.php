@@ -21,9 +21,7 @@ use OpenEMR\Common\Command\ReleasePrep\Mutator\GlobalsIncMutator;
 use OpenEMR\Common\Command\ReleasePrep\Mutator\OpenApiVersionMutator;
 use OpenEMR\Common\Command\ReleasePrep\Mutator\SwaggerRegenMutator;
 use OpenEMR\Common\Command\ReleasePrep\Mutator\VersionPhpMutator;
-use OpenEMR\Common\Command\ReleasePrep\MutatorContext;
 use OpenEMR\Common\Command\ReleasePrep\MutatorInterface;
-use OpenEMR\Common\Command\ReleasePrep\MutatorResult;
 use OpenEMR\Common\Command\ReleasePrepCommand;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
@@ -166,45 +164,5 @@ final class ReleasePrepCommandTest extends TestCase
         self::assertIsArray($result);
         /** @var list<MutatorInterface> $result */
         return $result;
-    }
-}
-
-final class RecordingMutator implements MutatorInterface
-{
-    private static int $sequence = 0;
-
-    public int $callCount = 0;
-    public int $lastCalledAt = -1;
-
-    public function __construct(private readonly string $label)
-    {
-    }
-
-    public function name(): string
-    {
-        return $this->label;
-    }
-
-    public function apply(MutatorContext $context): MutatorResult
-    {
-        $this->callCount++;
-        $this->lastCalledAt = self::$sequence++;
-        return MutatorResult::noop();
-    }
-}
-
-final class ContextRecordingMutator implements MutatorInterface
-{
-    public ?MutatorContext $lastContext = null;
-
-    public function name(): string
-    {
-        return 'context-recording-mutator';
-    }
-
-    public function apply(MutatorContext $context): MutatorResult
-    {
-        $this->lastContext = $context;
-        return MutatorResult::noop();
     }
 }

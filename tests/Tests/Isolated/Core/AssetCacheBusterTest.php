@@ -27,9 +27,11 @@ declare(strict_types=1);
 
 namespace OpenEMR\Tests\Isolated\Core;
 
+use Composer\Pcre\Preg;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
+use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Process\Process;
 
@@ -96,16 +98,44 @@ final class AssetCacheBusterTest extends TestCase
 
     private const ATTR_PATTERN = '/\b(?:src|href)\s*=\s*(?:"([^"]*)"|\'([^\']*)\'|([^\s>]+))/i';
 
+    /**
+     * Stand-in for a `'v' =>` array key. flattenPhp() strips quotes, so text
+     * alone cannot tell that key from a value that contains `v =`.
+     */
+    private const V_KEY = "\x02";
+
+    /**
+     * A literal `?v=` / `&v=`, or a `v` key handed to QueryString::build().
+     * The scan reads a URL up to its `?`, so write an asset URL as
+     * `'x.js?' . QueryString::build(...)`; it does not see one made by append().
+     */
+    private const CACHE_BUSTER_PATTERN = '/[?&]v=|QueryString::build(?:Untyped)?\(.*' . self::V_KEY . '/s';
+
+    #[Test]
+    #[TestWith(["['v' => \$v]", true])]
+    #[TestWith(["['a' => \$a, 'v' => \$v]", true])]
+    #[TestWith(["['a' => \$row['a'], 'v' => \$v]", true])]
+    #[TestWith(["[\n    'v' => \$v,\n]", true])]
+    #[TestWith(["['x' => \$v]", false])]
+    #[TestWith(["['cache-v' => \$v]", false])]
+    #[TestWith(["['x' => 'v = 1']", false])]
+    #[TestWith(["['x' => 'foo, v = 1']", false])]
+    public function cacheBusterPatternNeedsAnExactKey(string $params, bool $expected): void
+    {
+        $url = self::markupStream('x.php', "<?php echo 'x.js?' . QueryString::build($params) ?>");
+        self::assertSame($expected, Preg::isMatch(self::CACHE_BUSTER_PATTERN, $url), $url);
+    }
+
     #[Test]
     #[DataProvider('webReferenceProvider')]
     public function webReferenceCarriesACacheBuster(string $where, string $url): void
     {
         self::assertMatchesRegularExpression(
-            '/[?&]v=/',
+            self::CACHE_BUSTER_PATTERN,
             $url,
             "$where: asset URL has no ?v= cache-buster, so a browser that cached the"
-            . ' previous copy keeps using it after the file changes (see version.php). Append'
-            . " ?v=<?php echo attr_url(OEGlobalsBag::getInstance()->getString('v_js_includes')); ?>"
+            . ' previous copy keeps using it after the file changes (see version.php). Build it with'
+            . " QueryString::build(['v' => OEGlobalsBag::getInstance()->getString('v_js_includes')])"
             . ' (Twig: ?v={{ assetVersion|attr_url }}, Smarty: ?v={assetVersionNumber}).'
         );
     }
@@ -245,7 +275,8 @@ final class AssetCacheBusterTest extends TestCase
     private static function flattenPhp(string $code): string
     {
         $out = '';
-        foreach (token_get_all($code) as $token) {
+        $tokens = token_get_all($code);
+        foreach ($tokens as $index => $token) {
             if (!is_array($token)) {
                 $out .= str_replace(['"', "'", '<', '>'], ' ', $token);
                 continue;
@@ -254,7 +285,8 @@ final class AssetCacheBusterTest extends TestCase
             if ($id === T_INLINE_HTML || $id === T_ENCAPSED_AND_WHITESPACE) {
                 $out .= $text;
             } elseif ($id === T_CONSTANT_ENCAPSED_STRING) {
-                $out .= substr($text, 1, -1);
+                $body = substr($text, 1, -1);
+                $out .= $body === 'v' && self::isArrayKey($tokens, $index) ? self::V_KEY : $body;
             } elseif (in_array($id, [T_OPEN_TAG, T_OPEN_TAG_WITH_ECHO, T_CLOSE_TAG, T_START_HEREDOC, T_END_HEREDOC], true)) {
                 $out .= str_repeat("\n", substr_count($text, "\n"));
             } else {
@@ -263,6 +295,17 @@ final class AssetCacheBusterTest extends TestCase
             }
         }
         return $out;
+    }
+
+    /** @param list<array{int, string, int}|string> $tokens */
+    private static function isArrayKey(array $tokens, int $index): bool
+    {
+        do {
+            $index++;
+            $id = $tokens[$index][0] ?? null;
+        } while (in_array($id, [T_WHITESPACE, T_COMMENT, T_DOC_COMMENT], true));
+
+        return $id === T_DOUBLE_ARROW;
     }
 
     /** @param array<int, string> $attr */

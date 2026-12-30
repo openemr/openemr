@@ -2,6 +2,7 @@
 
 /**
  * ExportJob.php
+ *
  * @package openemr
  * @link      https://www.open-emr.org
  * @author    Stephen Nielson <stephen@nielson.org>
@@ -11,6 +12,7 @@
 
 /**
  * ExportJob represents a FHIR export job as part of the bulk on fhir specification.
+ *
  * @package openemr
  * @link      https://www.open-emr.org
  * @author    Stephen Nielson <stephen@nielson.org>
@@ -70,12 +72,14 @@ class ExportJob
     /**
      * Resources will be included in the export if their state has changed after the supplied time
      * (e.g. if Resource.meta.lastUpdated is later than the supplied
+     *
      * @var \DateTime
      */
     private $resourceIncludeTime;
 
     /**
      * The format to send the resources out in
+     *
      * @var string
      */
     private $outputFormat;
@@ -221,7 +225,7 @@ class ExportJob
 
     public function setOutputFormat(string $outputFormat): void
     {
-        if (!in_array($outputFormat, self::ALLOWED_OUTPUT_FORMATS)) {
+        if (!in_array($outputFormat, self::ALLOWED_OUTPUT_FORMATS, true)) {
             throw new \InvalidArgumentException("outputFormat is invalid");
         }
         $this->outputFormat = $outputFormat;
@@ -308,7 +312,7 @@ class ExportJob
 
     public function setStatus(string $status): void
     {
-        if (!in_array($status, self::ALLOWED_STATII)) {
+        if (!in_array($status, self::ALLOWED_STATII, true)) {
             throw new \InvalidArgumentException("status is invalid");
         }
         $this->status = $status;
@@ -368,7 +372,7 @@ class ExportJob
 
     public function setExportType(string $exportType): void
     {
-        if (!in_array($exportType, self::ALLOWED_EXPORT_OPERATIONS)) {
+        if (!in_array($exportType, self::ALLOWED_EXPORT_OPERATIONS, true)) {
             throw new \InvalidArgumentException("exportType is invalid");
         }
         $this->exportType = $exportType;

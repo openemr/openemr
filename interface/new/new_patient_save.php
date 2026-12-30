@@ -43,8 +43,8 @@ if (!empty($_POST["pubpid"])) {
 }
 
 
-//here, we lock the patient data table while we find the most recent max PID
-//other interfaces can still read the data during this lock, however
+// here, we lock the patient data table while we find the most recent max PID
+// other interfaces can still read the data during this lock, however
 sqlStatement("lock tables patient_data read");
 
 $result = sqlQuery("select max(pid)+1 as pid from patient_data");
@@ -53,7 +53,7 @@ $result = sqlQuery("select max(pid)+1 as pid from patient_data");
 // patient with its newly allocated pid!
 //
 sqlStatement("unlock tables");
-//end table lock
+// end table lock
 $newpid = 1;
 
 if ($result['pid'] > 1) {
@@ -124,7 +124,7 @@ if ($_POST['form_create']) {
         "", // genericval1
         "", // genericname2
         "", // genericval2
-        "", //billing_note
+        "", // billing_note
         "", // phone_cell
         "", // hipaa_mail
         "", // hipaa_voice

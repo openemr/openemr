@@ -2,6 +2,7 @@
 
 /**
  * procedure_reason_row.php is a template file for the procedure order reason data elements.
+ *
  * @package openemr
  * @link      https://www.open-emr.org
  * @author    Stephen Nielson <snielson@discoverandchange.com>
@@ -36,7 +37,8 @@
                             <?php foreach ($reasonCodeStatii as $code => $codeDesc) : ?>
                                 <option value="<?php echo attr($code); ?>"
                                     <?php if (($oprow['reason_status'] ?? "") == $code) {
-                                        echo "selected";} ?> >
+                                        echo "selected";
+                                    } ?> >
                                     <?php echo text($codeDesc['description']); ?>
                                 </option>
                             <?php endforeach; ?>

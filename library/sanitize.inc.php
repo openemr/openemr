@@ -14,6 +14,7 @@
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
+use Composer\Pcre\Preg;
 use OpenEMR\Common\Http\ClientIpResolver;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Events\Core\Sanitize\IsAcceptedFileFilterEvent;
@@ -60,10 +61,10 @@ function json_sanitize($json)
 {
     if (json_decode((string) $json)) {
         return json_encode(json_decode((string) $json, true));
-    } else {
-        error_log("OPENEMR ERROR: " . errorLogEscape($json) . " is not a valid json ");
-        return false;
     }
+
+    error_log("OPENEMR ERROR: " . errorLogEscape($json) . " is not a valid json ");
+    return false;
 }
 
 // If the label contains any illegal characters, then the script will die.
@@ -72,21 +73,21 @@ function check_file_dir_name($label)
     if (preg_match('/[^A-Za-z0-9_.-]/', (string) $label)) {
         error_log("ERROR: The following variable contains invalid characters:" . errorLogEscape($label));
         die(xlt("ERROR: The following variable contains invalid characters") . ": " . attr($label));
-    } else {
-        return $label;
     }
+
+    return $label;
 }
 
 // Convert all illegal characters to _
-function convert_safe_file_dir_name($label)
+function convert_safe_file_dir_name($label): string
 {
-    return preg_replace('/[^A-Za-z0-9_.-]/', '_', (string) $label);
+    return Preg::replace('/[^A-Za-z0-9_.-]/', '_', (string) $label);
 }
 
 // Convert all non A-Z a-z 0-9 characters to _
-function convert_very_strict_label($label)
+function convert_very_strict_label($label): string
 {
-    return preg_replace('/[^A-Za-z0-9]/', '_', (string) $label);
+    return Preg::replace('/[^A-Za-z0-9]/', '_', (string) $label);
 }
 
 // Check integer
@@ -95,7 +96,7 @@ function check_integer($value): bool
     return (empty(preg_match('/[^0-9]/', (string) $value)));
 }
 
-//Basename functionality for nonenglish languages (without this, basename function omits nonenglish characters).
+// Basename functionality for nonenglish languages (without this, basename function omits nonenglish characters).
 function basename_international($path): string
 {
     $parts = preg_split('~[\\\\/]~', (string) $path);
@@ -106,20 +107,19 @@ function basename_international($path): string
 
     $encoded_path = implode("/", $parts);
     $encoded_file_name = basename($encoded_path);
-    $decoded_file_name = urldecode($encoded_file_name);
 
-    return $decoded_file_name;
+    return urldecode($encoded_file_name);
 }
 
 
-/**
- * This function detects a MIME type for a file and check if it in the white list of the allowed mime types.
- * @param string $file - file location.
- * @param array|null $whiteList - array of mime types that allowed to upload.
- */
 // Regarding the variable below. In the case of multiple file upload the isWhiteList function will run multiple
 // times, therefore, storing the white list in the variable below to prevent multiple requests from database.
 $white_list = null;
+/**
+ * This function detects a MIME type for a file and check if it in the white list of the allowed mime types.
+ *
+ * @param $file - file location.
+ */
 function isWhiteFile($file)
 {
     global $white_list;
@@ -165,10 +165,10 @@ function sanitizeNumber($number)
 
     if ($clean_number == $number) {
         return $clean_number;
-    } else {
-        error_log('Custom validation error: Parameter contains non-numeric value (A numeric value expected)');
-        return $clean_number;
     }
+
+    error_log('Custom validation error: Parameter contains non-numeric value (A numeric value expected)');
+    return $clean_number;
 }
 
 /**
@@ -203,6 +203,7 @@ function dateEmptySql($sqlColumn, $time = false, $rev = false): string
  * Compares a multibyte unicode string identifier in a case insensitive way to see if the two strings
  * are semantically identical.  Note that NFKC will treat several 'similar' semantically meaning texts as the same and so
  * should be used for identifiers (things such as proper nouns, etc).
+ *
  * @see https://learn.microsoft.com/en-us/windows/win32/intl/using-unicode-normalization-to-represent-strings - * Note if trying to understand string normalization, Microsoft has a good explanation here
  * @see https://www.unicode.org/faq/normalization.html#2 for explanation on why we use NFKC
  * @see https://stackoverflow.com/a/38855868

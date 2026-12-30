@@ -57,7 +57,7 @@ class EhiExportJobTask
         $this->ehi_task_id = $id;
     }
 
-    public function getId()
+    public function getId(): ?int
     {
         return $this->ehi_task_id;
     }
@@ -69,7 +69,7 @@ class EhiExportJobTask
 
     public function setStatus(string $status)
     {
-        if (!in_array($status, ['pending', 'processing', 'completed', 'failed'])) {
+        if (!in_array($status, ['pending', 'processing', 'completed', 'failed'], true)) {
             throw new \InvalidArgumentException("Invalid status");
         }
         $this->status = $status;
@@ -117,7 +117,7 @@ class EhiExportJobTask
             $data['downloadLink'] = $this->exportedResult->downloadLink;
             $data['downloadName'] = $this->document->get_name();
         } elseif ($this->status == 'failed') {
-            $data['errorMessage'] = $this->error_message;
+            $data['error_message'] = $this->error_message;
         }
         return $data;
     }

@@ -133,7 +133,7 @@ function inventoryTransactionsLineItem(array $row, bool $xfer = false): void
         $row['fee'] = 0 - $row['fee'];
         inventoryTransactionsLineItem($row, true);
     }
-} // end function
+}
 
 if (! AclMain::aclCheckCore('acct', 'rep')) {
     AccessDeniedHelper::denyWithTemplate("ACL check failed for acct/rep: Inventory Transactions", xl("Inventory Transactions"));
@@ -311,7 +311,7 @@ if ($form_action == 'export') {
       <a href='#' class='btn btn-primary' onclick='mysubmit("export")' style='margin-left:1em'>
        <span><?php echo xlt('CSV Export'); ?></span>
       </a>
-<?php } ?>
+    <?php } ?>
      </td>
     </tr>
    </table>

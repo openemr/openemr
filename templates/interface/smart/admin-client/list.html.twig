@@ -1,3 +1,14 @@
+{#
+List of registered API clients.
+
+@package   OpenEMR
+@link      https://www.open-emr.org
+@author    Stephen Nielson <snielson@discoverandchange.com>
+@author    Michael A. Smith <michael@opencoreemr.com>
+@copyright Copyright (c) 2024 Discover and Change, Inc. <snielson@discoverandchange.com>
+@copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
+@license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+#}
 {% extends "interface/smart/admin-client/base.html.twig" %}
 {% block title %}{{ "Client Registrations"|xlt }}{% endblock %}
 {% block contents %}
@@ -26,7 +37,7 @@
                 {% set hasFhirWriteScopes = clientNavigationRecord.client.getFhirWriteScopes()|length > 0 %}
                 <tr>
                     <td>
-                        <a class="btn {{ hasFhirWriteScopes ? 'btn-warning' : 'btn-primary' }} btn-sm" href="{{ clientNavigationRecord.link|attr }}" onclick="top.restoreSession()">{{ "Edit"|xlt }}</a>
+                        <a class="btn {{ hasFhirWriteScopes ? 'btn-warning' : 'btn-primary' }} btn-sm" href="{{ clientNavigationRecord.link|safe_href }}" onclick="top.restoreSession()">{{ "Edit"|xlt }}</a>
                         {% if hasFhirWriteScopes %}
                             <small class="d-block text-warning mt-1">{{ "FHIR writes"|xlt }}</small>
                         {% endif %}
