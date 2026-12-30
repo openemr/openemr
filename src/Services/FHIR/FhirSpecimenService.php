@@ -33,8 +33,10 @@ use OpenEMR\Services\Search\FhirSearchWhereClauseBuilder;
 use OpenEMR\Services\Search\ISearchField;
 use OpenEMR\Services\Search\SearchFieldException;
 use OpenEMR\Services\Search\SearchFieldType;
+use OpenEMR\Services\Search\SearchModifier;
 use OpenEMR\Services\Search\ServiceField;
 use OpenEMR\Services\Search\TokenSearchField;
+use OpenEMR\Services\Search\TokenSearchValue;
 use OpenEMR\Validators\ProcessingResult;
 
 class FhirSpecimenService extends FhirServiceBase implements
@@ -83,15 +85,21 @@ class FhirSpecimenService extends FhirServiceBase implements
         $processingResult = new ProcessingResult();
 
         try {
-            // Translate FHIR status values to database values before search
-            if (isset($openEMRSearchParameters['deleted'])) {
-                $openEMRSearchParameters['deleted'] = $this->translateStatusToDeleted(
-                    $openEMRSearchParameters['deleted']
-                );
-            } elseif (!isset($openEMRSearchParameters['ps.uuid'])) {
+            $status = $openEMRSearchParameters['deleted'] ?? null;
+            $id = $openEMRSearchParameters['ps.uuid'] ?? null;
+            // status:missing is read as for any token: every specimen has a status
+            if ($status instanceof TokenSearchField && $status->getModifier() !== SearchModifier::MISSING) {
+                // Translate FHIR status values to database values before search
+                $deletedValues = $this->translateStatusToDeleted($status);
+                if ($deletedValues === []) {
+                    // no stored specimen can have any of the requested statuses
+                    return $processingResult;
+                }
+                $openEMRSearchParameters['deleted'] = new TokenSearchField('deleted', $deletedValues);
+            } elseif ($status === null && (!$id instanceof TokenSearchField || $id->getModifier() === SearchModifier::MISSING)) {
                 // Default: exclude deleted specimens (only show 'available' status).
                 // Not when the search names specimens by _id: whatever a search can return must
-                // be readable by id, and the read (getOne()) goes through _id.
+                // be readable by id, and the read (getOne()) goes through _id. _id:missing names none.
                 $openEMRSearchParameters['deleted'] = new TokenSearchField('deleted', ['0']);
             }
 
@@ -109,42 +117,33 @@ class FhirSpecimenService extends FhirServiceBase implements
     }
 
     /**
-     * Translate FHIR status parameter to database deleted field values
+     * Translate the FHIR statuses a search asks for to values of the database 'deleted' column
      *
-     * @param ISearchField $statusField TokenSearchField or other ISearchField with FHIR status values
-     * @return mixed TokenSearchField with database deleted values ('0' or '1')
+     * @return list<string> '0' and/or '1'; empty when no stored specimen can have any of them, as for
+     *                      'unavailable': a deleted specimen reads back as entered-in-error
      */
-    private function translateStatusToDeleted(ISearchField $statusField)
+    private function translateStatusToDeleted(TokenSearchField $statusField): array
     {
-        // If it's not a TokenSearchField, return as-is (shouldn't happen, but be defensive)
-        if (!($statusField instanceof TokenSearchField)) {
-            return $statusField;
-        }
-
-        $values = $statusField->getValues();
-        $translatedValues = [];
-
-        foreach ($values as $tokenValue) {
-            $code = method_exists($tokenValue, 'getCode') ? $tokenValue->getCode() : (string)$tokenValue;
-
-            // Translate FHIR status to database deleted flag
-            switch ($code) {
-                case 'available':
-                    $translatedValues[] = '0';
+        $deletedValues = [];
+        foreach (['0', '1'] as $deleted) {
+            $status = $this->mapDeletedToFhirStatus($deleted);
+            foreach ($statusField->getValues() as $value) {
+                if (!$value instanceof TokenSearchValue) {
+                    continue;
+                }
+                $system = $value->getSystem();
+                $isSpecimenStatus = $system === FhirCodeSystemConstants::SPECIMEN_STATUS;
+                // a code alone matches in any system; system| (no code) is any status of that system
+                if (
+                    ($value->getCode() === $status && ($system === null || $isSpecimenStatus))
+                    || ($value->getCode() === '' && $isSpecimenStatus)
+                ) {
+                    $deletedValues[] = $deleted;
                     break;
-                case 'entered-in-error':
-                    // a deleted specimen reads back as entered-in-error (mapDeletedToFhirStatus()),
-                    // so no stored specimen is ever 'unavailable': that value falls to the default
-                    $translatedValues[] = '1';
-                    break;
-                default:
-                    // Unknown status - skip it
-                    break;
+                }
             }
         }
-
-        // Return new TokenSearchField with translated values
-        return new TokenSearchField('deleted', $translatedValues);
+        return $deletedValues;
     }
 
     /**

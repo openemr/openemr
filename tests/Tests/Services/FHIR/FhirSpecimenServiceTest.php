@@ -47,4 +47,15 @@ final class FhirSpecimenServiceTest extends TestCase
         $this->assertIsString($uuid);
         $this->assertSame(16, strlen($uuid));
     }
+
+    /**
+     * A status no stored specimen can have is a valid search that finds nothing, not a validation error.
+     */
+    public function testSearchByStatusNoSpecimenHasIsValidAndEmpty(): void
+    {
+        $result = (new FhirSpecimenService())->getAll(['status' => 'unavailable']);
+
+        $this->assertSame([], $result->getValidationMessages());
+        $this->assertSame([], $result->getData());
+    }
 }

@@ -181,6 +181,14 @@ class SpecimenFhirApiTest extends TestCase
             // a deleted specimen reads back as entered-in-error, so nothing stored is unavailable
             'status unavailable' => [['status' => 'unavailable'], []],
             'status unknown' => [['status' => 'test-fixture-none'], []],
+            'status with its own system' => [['status' => 'http://hl7.org/fhir/specimen-status|entered-in-error'], ['deleted']],
+            'status with another system' => [['status' => 'http://loinc.org|entered-in-error'], []],
+            'any status of its own system' => [['status' => 'http://hl7.org/fhir/specimen-status|'], ['available', 'deleted']],
+            // every specimen has a status
+            'status not missing' => [['status:missing' => 'false'], ['available', 'deleted']],
+            'status missing' => [['status:missing' => 'true'], []],
+            // names no specimen, so deleted ones stay out as in any other search
+            '_id not missing' => [['_id:missing' => 'false'], ['available']],
         ];
     }
 
