@@ -1522,10 +1522,10 @@
                <xsl:call-template name="translateTelecomCode">
                   <xsl:with-param name="code" select="$type"/>
                </xsl:call-template>
-               <xsl:if test="@use">
+               <xsl:if test="$telecom/@use">
                   <xsl:text> (</xsl:text>
-                  <xsl:call-template name="translateTelecomCode">
-                     <xsl:with-param name="code" select="@use"/>
+                  <xsl:call-template name="translateTelecomUseCodes">
+                     <xsl:with-param name="codes" select="$telecom/@use"/>
                   </xsl:call-template>
                   <xsl:text>)</xsl:text>
                </xsl:if>
@@ -1547,6 +1547,28 @@
          <xsl:when test="$typeCode='PRCP'">Primary Recipient:</xsl:when>
          <xsl:when test="$typeCode='TRC'">Secondary Recipient:</xsl:when>
          <xsl:otherwise>Recipient:</xsl:otherwise>
+      </xsl:choose>
+   </xsl:template>
+   <!-- telecom @use is a space-separated list of codes; translate each -->
+   <xsl:template name="translateTelecomUseCodes">
+      <xsl:param name="codes"/>
+      <xsl:choose>
+         <xsl:when test="contains($codes, ' ')">
+            <xsl:variable name="first" select="substring-before($codes, ' ')"/>
+            <xsl:variable name="rest" select="substring-after($codes, ' ')"/>
+            <xsl:call-template name="translateTelecomCode">
+               <xsl:with-param name="code" select="$first"/>
+            </xsl:call-template>
+            <xsl:text>, </xsl:text>
+            <xsl:call-template name="translateTelecomUseCodes">
+               <xsl:with-param name="codes" select="$rest"/>
+            </xsl:call-template>
+         </xsl:when>
+         <xsl:otherwise>
+            <xsl:call-template name="translateTelecomCode">
+               <xsl:with-param name="code" select="$codes"/>
+            </xsl:call-template>
+         </xsl:otherwise>
       </xsl:choose>
    </xsl:template>
    <!-- Convert Telecom URL to display text -->
