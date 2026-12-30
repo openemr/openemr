@@ -76,7 +76,9 @@ final class GrantTokenVersionTest extends TestCase
             'INSERT INTO users (username, uuid, user_token_version) VALUES (?, ?, ?)',
             ['granttestuser', UuidRegistry::uuidToBytes($this->userUuid), self::VERSION_AT_START]
         );
-        $this->userId = (int) QueryUtils::fetchSingleValue('SELECT LAST_INSERT_ID() AS id', 'id');
+        $lastInsertId = QueryUtils::fetchSingleValue('SELECT LAST_INSERT_ID() AS id', 'id');
+        assertIsNumeric($lastInsertId);
+        $this->userId = (int) $lastInsertId;
     }
 
     protected function tearDown(): void
