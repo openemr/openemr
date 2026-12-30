@@ -56,7 +56,11 @@ final readonly class PrefixedSqlWrite
         }
 
         // "INSERT(" and "REPLACE(" after a CTE are not write statements.
-        if ($afterWith && ($sql[self::skipTrivia($sql, $offset + strlen($word))] ?? '') === '(') {
+        if (
+            $afterWith
+            && in_array($word, ['insert', 'replace'], true)
+            && ($sql[self::skipTrivia($sql, $offset + strlen($word))] ?? '') === '('
+        ) {
             return null;
         }
 

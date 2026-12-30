@@ -667,7 +667,9 @@ class EventAuditLogger implements AuditLoggerInterface
             $masked_sql = self::maskOrdinaryComments($statement);
             $boundary_sql = substr($masked_sql, -strlen($truncated_sql));
             // Bound values follow the statement and stay as they are.
-            $category_sql = substr($masked_sql, -strlen($prefixedWrite->statement)) . substr($comments, strlen($statement));
+            $prefix = substr($masked_sql, 0, strlen($masked_sql) - strlen($prefixedWrite->statement));
+            $category_sql = substr($masked_sql, -strlen($prefixedWrite->statement))
+                . self::bindSuffixFromVerb(substr($comments, strlen($statement)), self::countPlaceholders($prefix), $binds);
         }
         $truncated_sql = str_replace("\n", " ", $truncated_sql);
         $boundary_sql = str_replace("\n", " ", $boundary_sql);
@@ -681,7 +683,10 @@ class EventAuditLogger implements AuditLoggerInterface
             $startset = stripos($boundary_sql, " set ");
             $startvalues = stripos($boundary_sql, " values ");
 
-            if ($startparen > 0) {
+            // A prefixed UPDATE can group its target in parentheses, as in
+            // UPDATE (patient_data) SET .... Those parentheses are not a column list.
+            $updateTarget = $prefixedWrite !== null && $querytype === 'update';
+            if ($startparen > 0 && !$updateTarget) {
                 $truncated_sql = substr($truncated_sql, 0, $startparen);
             }
 
