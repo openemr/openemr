@@ -10,37 +10,8 @@
 
 declare(strict_types=1);
 
-namespace OpenEMR\Tests\Isolated\Core\Autoloaded {
-    final class Module
-    {
-    }
-}
-
 namespace OpenEMR\Core {
-    final class ModulesApplicationTestSqlResult
-    {
-        /** @param list<array<string, mixed>> $rows */
-        public function __construct(private array $rows)
-        {
-        }
-
-        /** @return array<string, mixed>|false */
-        public function fetchArray(): array|false
-        {
-            return array_shift($this->rows) ?? false;
-        }
-    }
-
-    final class ModulesApplicationTestSqlState
-    {
-        /** @var list<array<string, mixed>> */
-        public static array $rows = [];
-
-        public static function reset(): void
-        {
-            self::$rows = [];
-        }
-    }
+    use OpenEMR\Tests\Isolated\Common\Database\FakeRecordSet;
 
     // Stub the unqualified database functions ModulesApplication uses, in the
     // same namespace as the code under test so PHP resolves to these before the
@@ -54,8 +25,8 @@ namespace OpenEMR\Core {
             string $statement,
             array|false $binds = false,
             bool $throw_exception_on_error = false
-        ): ModulesApplicationTestSqlResult {
-            return new ModulesApplicationTestSqlResult([]);
+        ): FakeRecordSet {
+            return new FakeRecordSet([]);
         }
     }
 
@@ -63,7 +34,7 @@ namespace OpenEMR\Core {
         /** @return array<string, mixed>|false */
         function sqlFetchArray(mixed $resultSet): array|false
         {
-            return $resultSet instanceof ModulesApplicationTestSqlResult ? $resultSet->fetchArray() : false;
+            return $resultSet instanceof FakeRecordSet ? $resultSet->FetchRow() : false;
         }
     }
 }
@@ -71,9 +42,10 @@ namespace OpenEMR\Core {
 namespace OpenEMR\Tests\Isolated\Core {
     use OpenEMR\BC\ServiceContainer;
     use OpenEMR\Core\ModulesApplication;
-    use OpenEMR\Core\ModulesApplicationTestSqlState;
     use OpenEMR\Core\ModulesClassLoader;
     use OpenEMR\Events\Core\ModuleLoadEvents;
+    use OpenEMR\Tests\Isolated\Common\Database\FakeAuditedConnection;
+    use OpenEMR\Tests\Isolated\Common\Database\FakeRecordSet;
     use PHPUnit\Framework\Attributes\Group;
     use PHPUnit\Framework\TestCase;
     use Psr\Log\AbstractLogger;
@@ -84,53 +56,6 @@ namespace OpenEMR\Tests\Isolated\Core {
     use Symfony\Component\EventDispatcher\EventDispatcher;
     use Symfony\Component\Filesystem\Filesystem;
 
-    final class ModulesApplicationTestAdodb
-    {
-        /** @var list<array{statement: string, binds: mixed}> */
-        public array $executeNoLogCalls = [];
-
-        public function executeNoLog(string $statement, mixed $binds = false): \stdClass
-        {
-            $this->executeNoLogCalls[] = ['statement' => $statement, 'binds' => $binds];
-            return new \stdClass();
-        }
-    }
-
-    final class ProductionModulesApplication extends ModulesApplication
-    {
-        public static function forceDisableZendModuleForTest(mixed $moduleId): void
-        {
-            static::forceDisableZendModule($moduleId);
-        }
-    }
-
-    final class TestableModulesApplication extends ModulesApplication
-    {
-        /** @var list<mixed> */
-        private static array $disabledModuleIds = [];
-
-        public static function reset(): void
-        {
-            self::$disabledModuleIds = [];
-        }
-
-        /** @return list<mixed> */
-        public static function disabledModuleIds(): array
-        {
-            return self::$disabledModuleIds;
-        }
-
-        protected static function fetchEnabledZendModules(): array
-        {
-            return ModulesApplicationTestSqlState::$rows;
-        }
-
-        protected static function forceDisableZendModule(mixed $moduleId): void
-        {
-            self::$disabledModuleIds[] = $moduleId;
-        }
-    }
-
     #[Group('isolated')]
     #[Group('core')]
     class ModulesApplicationIsolatedTest extends TestCase
@@ -139,7 +64,6 @@ namespace OpenEMR\Tests\Isolated\Core {
 
         protected function setUp(): void
         {
-            ModulesApplicationTestSqlState::reset();
             TestableModulesApplication::reset();
             ServiceContainer::reset();
             $this->temporaryDirectory = sys_get_temp_dir() . '/openemr-modules-test-' . uniqid();
@@ -149,7 +73,6 @@ namespace OpenEMR\Tests\Isolated\Core {
         protected function tearDown(): void
         {
             (new Filesystem())->remove($this->temporaryDirectory);
-            ModulesApplicationTestSqlState::reset();
             TestableModulesApplication::reset();
             ServiceContainer::reset();
         }
@@ -197,7 +120,7 @@ namespace OpenEMR\Tests\Isolated\Core {
             $this->createModule($coreModulePath . '/Ccr');
             mkdir($vendorPath, 0777, true);
 
-            ModulesApplicationTestSqlState::$rows = [
+            TestableModulesApplication::$rows = [
                 ['mod_id' => 11, 'mod_name' => 'ExistingModule', 'mod_directory' => 'ExistingModule'],
                 ['mod_id' => 17, 'mod_name' => 'Ccr', 'mod_directory' => 'Ccr'],
                 ['mod_id' => 22, 'mod_name' => 'Multipledb', 'mod_directory' => 'Multipledb'],
@@ -222,7 +145,7 @@ namespace OpenEMR\Tests\Isolated\Core {
             );
 
             $this->assertSame(['ExistingModule'], $modules);
-            $this->assertSame([22], TestableModulesApplication::disabledModuleIds());
+            $this->assertSame([22], TestableModulesApplication::$disabledModuleIds);
             $this->assertCount(1, $logger->records);
             $this->assertSame(LogLevel::ERROR, $logger->records[0]['level']);
             $this->assertSame('Multipledb', $logger->records[0]['context']['module'] ?? null);
@@ -249,14 +172,15 @@ namespace OpenEMR\Tests\Isolated\Core {
                 define('OPENEMR_STATIC_ANALYSIS', true);
             }
 
-            $database = new ModulesApplicationTestAdodb();
+            $database = new FakeAuditedConnection();
+            $database->result = new FakeRecordSet([]);
             $hadAdodb = array_key_exists('adodb', $GLOBALS);
             $previousAdodb = $GLOBALS['adodb'] ?? null;
             $adodb = is_array($previousAdodb) ? $previousAdodb : [];
             $adodb['db'] = $database;
             $GLOBALS['adodb'] = $adodb;
             try {
-                ProductionModulesApplication::forceDisableZendModuleForTest(22);
+                (new ReflectionMethod(ModulesApplication::class, 'forceDisableZendModule'))->invoke(null, 22);
             } finally {
                 if ($hadAdodb) {
                     $GLOBALS['adodb'] = $previousAdodb;
@@ -267,10 +191,10 @@ namespace OpenEMR\Tests\Isolated\Core {
 
             $this->assertSame(
                 [[
-                    'statement' => 'UPDATE modules SET mod_active = 0 WHERE mod_id = ? AND type = 1',
-                    'binds' => [22],
+                    'UPDATE modules SET mod_active = 0 WHERE mod_id = ? AND type = 1',
+                    [22],
                 ]],
-                $database->executeNoLogCalls
+                $database->noLogCalls
             );
         }
 
