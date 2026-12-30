@@ -482,7 +482,7 @@ class C_FormVitals
         foreach ($_POST as $varname => $var) {
             $varname = preg_replace("/[^A-Za-z0-9_]/", "", (string) $varname);
             $func = "set_" . $varname;
-            if ((!(str_starts_with("_", (string) $varname))) && is_callable([$obj,$func])) {
+            if ((!(str_starts_with((string) $varname, "_"))) && is_callable([$obj,$func])) {
                 // echo "c: $func on w: "  . $var . "<br />";
 
                 $obj->{$func}($var, $_POST);
