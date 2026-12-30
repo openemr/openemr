@@ -586,9 +586,8 @@ $oemr_ui = new OemrUI($arrOeUiSettings);
                         if ($db->ErrorMsg()) {
                             echo $db->ErrorMsg();
                         }
-                        // The query returns one row per category. Document::can_access()
-                        // denies a document when any of its categories is denied, so a
-                        // document is listed once, and only when every category allows it.
+                        // The query returns one row per category. A document is listed once,
+                        // and only when every assigned category allows access.
                         $documentRows = [];
                         $deniedDocuments = [];
                         while ($result && !$result->EOF) {

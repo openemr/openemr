@@ -271,8 +271,12 @@ function getContent()
                                 $searchSensitivityGuard = new EncounterSensitivityGuard();
                                 $rows = array_values(array_filter(
                                     $rows,
-                                    static function (array $row) use ($patientId, $searchSensitivityGuard): bool {
+                                    static function (array $row) use ($patientId, $searchSensitivityGuard, $auth_med): bool {
                                         $directory = is_string($row['formdir'] ?? null) ? $row['formdir'] : '';
+                                        // A procedure order form name holds the procedure names and the order date.
+                                        if ($directory === 'procedure_order' && !$auth_med) {
+                                            return false;
+                                        }
                                         if (str_starts_with($directory, 'LBF')) {
                                             $lbfAco = QueryUtils::fetchSingleValue(
                                                 "SELECT grp_aco_spec FROM layout_group_properties WHERE grp_form_id = ? AND grp_group_id = ''",
@@ -859,6 +863,10 @@ function getContent()
                                     continue;
                                 }
                             } elseif ($formdir !== 'newpatient' && !AclMain::aclCheckForm($formdir)) {
+                                continue;
+                            }
+                            // A procedure order form name holds the procedure names and the order date.
+                            if ($formdir === 'procedure_order' && !$auth_med) {
                                 continue;
                             }
                             // Check the encounter stored on the owned form. mayOpenForm()
