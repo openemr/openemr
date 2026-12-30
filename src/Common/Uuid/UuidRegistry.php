@@ -273,7 +273,7 @@ class UuidRegistry
                 "UuidRegistry::createMissingUuidForRow: unknown table '" . $tableName . "'"
             );
         }
-        if (preg_match('/^[A-Za-z_][A-Za-z0-9_]*$/', $idColumn) !== 1) {
+        if (! \Composer\Pcre\Preg::isMatch('/^[A-Za-z_][A-Za-z0-9_]*$/', $idColumn)) {
             throw new \InvalidArgumentException(
                 "UuidRegistry::createMissingUuidForRow: invalid id column '" . $idColumn . "'"
             );
@@ -301,7 +301,7 @@ class UuidRegistry
      * @param string     $tableName  table registered in UUID_TABLE_DEFINITIONS
      * @param string     $idColumn   column to match in the WHERE clause
      * @param int|string $idValue    id value to match
-     * @return array|null the row with uuid populated, or null if no row exists
+     * @return array<string, mixed>|null the row with uuid populated, or null if no row exists
      */
     public static function ensureUuidAndGetRow(string $tableName, string $idColumn, int|string $idValue): ?array
     {
@@ -310,7 +310,7 @@ class UuidRegistry
                 "UuidRegistry::ensureUuidAndGetRow: unknown table '" . $tableName . "'"
             );
         }
-        if (preg_match('/^[A-Za-z_][A-Za-z0-9_]*$/', $idColumn) !== 1) {
+        if (! \Composer\Pcre\Preg::isMatch('/^[A-Za-z_][A-Za-z0-9_]*$/', $idColumn)) {
             throw new \InvalidArgumentException(
                 "UuidRegistry::ensureUuidAndGetRow: invalid id column '" . $idColumn . "'"
             );
@@ -320,7 +320,7 @@ class UuidRegistry
             [$idValue],
             false
         );
-        if (is_array($row) && (($row['uuid'] ?? null) === null || ($row['uuid'] ?? '') === '')) {
+        if (is_array($row) && ($row['uuid'] === null || $row['uuid'] === '')) {
             self::createMissingUuidForRow($tableName, $idColumn, $idValue);
             $row = QueryUtils::querySingleRow(
                 'SELECT * FROM `' . $tableName . '` WHERE BINARY `' . $idColumn . '` = ?',

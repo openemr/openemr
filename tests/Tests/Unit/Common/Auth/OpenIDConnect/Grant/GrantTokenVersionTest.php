@@ -77,7 +77,7 @@ final class GrantTokenVersionTest extends TestCase
             ['granttestuser', UuidRegistry::uuidToBytes($this->userUuid), self::VERSION_AT_START]
         );
         $lastInsertId = QueryUtils::fetchSingleValue('SELECT LAST_INSERT_ID() AS id', 'id');
-        assertIsNumeric($lastInsertId);
+        assert(is_numeric($lastInsertId));
         $this->userId = (int) $lastInsertId;
     }
 

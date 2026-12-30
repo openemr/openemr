@@ -679,6 +679,16 @@ $ignoreErrors[] = [
 $ignoreErrors[] = [
     'message' => '#^Cannot cast mixed to int\\.$#',
     'count' => 1,
+    'path' => __DIR__ . '/../../tests/Tests/Services/Common/Auth/OpenIDConnect/Grant/RefreshTokenRevocationRaceTest.php',
+];
+$ignoreErrors[] = [
+    'message' => '#^Cannot cast mixed to int\\.$#',
+    'count' => 1,
+    'path' => __DIR__ . '/../../tests/Tests/Services/Common/Auth/OpenIDConnect/Repositories/UserTokenRevocationRaceTest.php',
+];
+$ignoreErrors[] = [
+    'message' => '#^Cannot cast mixed to int\\.$#',
+    'count' => 1,
     'path' => __DIR__ . '/../../tests/Tests/Services/Modules/Carecoordination/Controller/CarecoordAuthzTraitTest.php',
 ];
 

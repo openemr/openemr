@@ -52,7 +52,7 @@ final class AuthorizationGrantFlowTest extends TestCase
             if (is_array($adminUser) && isset($adminUser['uuid'])) {
                 UserTokenVersionGuard::clearCapture((string) $adminUser['uuid']);
             }
-        } catch (\Throwable $e) {
+        } catch (\Exception $e) {
             // cleanup only
         }
     }
