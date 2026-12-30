@@ -82,7 +82,7 @@ function generate_html_u2f(): void
 {
     global $appId;
     ?>
-    <script src="<?php echo OEGlobalsBag::getInstance()->getWebRoot() ?>/library/js/u2f-api.js?v=<?php echo attr_url(OEGlobalsBag::getInstance()->getString('v_js_includes')); ?>"></script>
+    <script src="<?php echo attr(OEGlobalsBag::getInstance()->getWebRoot() . '/library/js/u2f-api.js?' . QueryString::build(['v' => OEGlobalsBag::getInstance()->getString('v_js_includes')])); ?>"></script>
     <script>
         function doAuth() {
             var f = document.getElementById("u2fform");
@@ -332,7 +332,7 @@ if (isset($_POST['new_login_session_management'])) {
 
                 echo '<div class="row">';
                 echo '  <div class="col-sm-12">';
-                echo '      <form method="post" action="main_screen.php?' . QueryString::buildUntyped(['auth' => 'login', 'site' => $_GET['site']]) . '" target="_top" name="challenge_form" id="challenge_form">';
+                echo '      <form method="post" action="' . attr('main_screen.php?' . QueryString::build(['auth' => 'login', 'site' => CurrentRequest::get()->query->getString('site')])) . '" target="_top" name="challenge_form" id="challenge_form">';
                 echo '              <fieldset>';
                 echo '                  <legend>' . xlt('Provide TOTP code') . '</legend>';
                 echo '                  <div class="form-group">';
@@ -373,7 +373,7 @@ if (isset($_POST['new_login_session_management'])) {
                 }
                 echo '<div class="row">';
                 echo '  <div class="col-sm-12">';
-                echo '          <form method="post" name="u2fform" id="u2fform" action="main_screen.php?' . QueryString::buildUntyped(['auth' => 'login', 'site' => $_GET['site']]) . '" target="_top">';
+                echo '          <form method="post" name="u2fform" id="u2fform" action="' . attr('main_screen.php?' . QueryString::build(['auth' => 'login', 'site' => CurrentRequest::get()->query->getString('site')])) . '" target="_top">';
                 echo '              <fieldset>';
                 echo '                  <legend>' . xlt('Insert U2F Key') . '</legend>';
                 echo '                  <div class="form-group">';
@@ -545,10 +545,13 @@ if ($is_expired) {
     ]);
 } elseif (isset($_GET['mode']) && $_GET['mode'] == "loadcalendar") {
     // Load the calendar, at the end
-    $_notes = "calendar/index.php?" . QueryString::buildUntyped(['pid' => $_GET['pid']]);
-    $_notes = (isset($_GET['date'])) ? $_notes . "&date=" . attr_url($_GET['date']) : $_notes;
+    $query = CurrentRequest::get()->query;
+    $calendarParams = ['pid' => $query->getString('pid')];
+    if ($query->has('date')) {
+        $calendarParams['date'] = $query->getString('date');
+    }
     $_tabs[] = [
-        'notes' => $_notes,
+        'notes' => 'calendar/index.php?' . QueryString::build($calendarParams),
         'id' => "cal",
         "label" => xl("Calendar"),
     ];

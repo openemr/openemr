@@ -17,6 +17,8 @@
 use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclMain;
+use OpenEMR\Common\Http\CurrentRequest;
+use OpenEMR\Common\Http\QueryString;
 use OpenEMR\Common\Http\RequestTerminator;
 use OpenEMR\Core\ControllerActionArguments;
 use OpenEMR\Core\ControllerInterface;
@@ -78,6 +80,7 @@ class Controller extends Smarty implements ControllerInterface
     protected $template_dir;
     public string $_current_action; // seems to be unneeded in practice
     public bool $_state;
+    /** @var array<string, mixed> Query parameters every link() carries */
     public $_args = [];
     protected $form;
     protected TwigEnvironment $twig;
@@ -322,43 +325,44 @@ class Controller extends Smarty implements ControllerInterface
         return '';
     }
 
-    protected function link($action = "default", $inlining = false): string
+    /**
+     * Link back to this controller for $action, carrying $this->_args and
+     * $params in the query string.
+     *
+     * The controller name and action are valueless routing flags, so they stay
+     * in the literal part of the URL. When $inlining, the current sub-controller
+     * flag is kept and the action is passed as an action= parameter instead.
+     * The result is URL-encoded, not HTML- or JS-escaped.
+     *
+     * @param array<string, mixed> $params
+     */
+    protected function link(string $action = 'default', bool $inlining = false, array $params = []): string
     {
-         $url_parts = explode("&", (string) $_SERVER['REQUEST_URI']);
-         $link = array_shift($url_parts);
-         // print_r($url_parts);
-
-        $inline_arg = '';
-        $first_part = $url_parts[0] ?? '';
-        if (!str_contains($first_part, "=")) {
-            $inline_arg = $first_part;
-            $url_parts[0] = $action;
-        } else {
-            array_unshift($url_parts, $action);
-        }
+        $url_parts = explode('&', CurrentRequest::get()->server->getString('REQUEST_URI'));
+        $link = array_shift($url_parts);
+        $current_flag = $url_parts[0] ?? '';
 
         if ($inlining) {
-            $link .= "&" . urlencode($inline_arg);
-            $link .= "&action=" . urlencode((string) $url_parts[0]);
+            $inline_arg = str_contains($current_flag, '=') ? '' : $current_flag;
+            $link .= '&' . urlencode($inline_arg);
+            $params = array_merge(['action' => $action], $this->_args, $params);
         } else {
-            $link .= "&" . urlencode((string) $url_parts[0]);
+            $link .= '&' . urlencode($action);
+            $params = array_merge($this->_args, $params);
         }
 
-        foreach ($this->_args as $arg_name => $arg) {
-            $link .= "&" . urlencode((string) $arg_name) . "=" . urlencode((string) $arg);
-        }
-
-            $link .= "&";
-            return  $link;
+        $query = QueryString::buildUntyped($params);
+        return $query === '' ? $link : $link . '&' . $query;
     }
 
     /**
-     * @param mixed $action
-     * @param mixed $inlining
+     * @param string $action
+     * @param bool $inlining
      */
     #[\Deprecated('use link(); a release no earlier than 8.8.0 removes it', since: '8.7.0')]
     protected function _link($action = "default", $inlining = false): string // phpcs:ignore PSR2.Methods.MethodDeclaration.Underscore -- deprecated alias
     {
-        return $this->link($action, $inlining);
+        // Callers of the old name append "key=value" to the result, so it still ends in "&".
+        return $this->link($action, $inlining) . '&';
     }
 }

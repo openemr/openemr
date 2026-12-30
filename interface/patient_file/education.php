@@ -17,6 +17,7 @@ require_once(\OpenEMR\Core\OEGlobalsBag::getInstance()->getSrcDir() . "/options.
 
 use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Common\Csrf\CsrfUtils;
+use OpenEMR\Common\Http\QueryString;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\Header;
 
@@ -36,31 +37,31 @@ if (!empty($_POST['bn_submit'])) {
     if ($source == 'MLP') {
         // MedlinePlus Connect Web Application.  See:
         // https://www.nlm.nih.gov/medlineplus/connect/application.html
-        $url = 'https://connect.medlineplus.gov/application';
+        $params = [];
         // Set code type in URL.
-        $url .= '?mainSearchCriteria.v.cs=';
         if ('ICD9'   == $codetype) {
-            $url .= '2.16.840.1.113883.6.103';
+            $params['mainSearchCriteria.v.cs'] = '2.16.840.1.113883.6.103';
         } elseif ('ICD10'  == $codetype) {
-            $url .= '2.16.840.1.113883.6.90' ;
+            $params['mainSearchCriteria.v.cs'] = '2.16.840.1.113883.6.90';
         } elseif ('SNOMED' == $codetype) {
-            $url .= '2.16.840.1.113883.6.96' ;
+            $params['mainSearchCriteria.v.cs'] = '2.16.840.1.113883.6.96';
         } elseif ('RXCUI'  == $codetype) {
-            $url .= '2.16.840.1.113883.6.88' ;
+            $params['mainSearchCriteria.v.cs'] = '2.16.840.1.113883.6.88';
         } elseif ('NDC'    == $codetype) {
-            $url .= '2.16.840.1.113883.6.69' ;
+            $params['mainSearchCriteria.v.cs'] = '2.16.840.1.113883.6.69';
         } elseif ('LOINC'  == $codetype) {
-            $url .= '2.16.840.1.113883.6.1'  ;
+            $params['mainSearchCriteria.v.cs'] = '2.16.840.1.113883.6.1';
         } else {
             die(xlt('Code type not recognized') . ': ' . text($codetype));
         }
 
         // Set code value in URL.
-        $url .= '&mainSearchCriteria.v.c=' . urlencode((string) $codevalue);
+        $params['mainSearchCriteria.v.c'] = $codevalue;
         // Set language in URL if relevant. MedlinePlus supports only English or Spanish.
         if ($language === 'es' || $language === 'spanish') {
-            $url .= '&informationRecipient.languageCode.c=es';
+            $params['informationRecipient.languageCode.c'] = 'es';
         }
+        $url = 'https://connect.medlineplus.gov/application?' . QueryString::buildUntyped($params);
 
         echo "<html><body>"
         // ."<script type=\"text/javascript\" src=\"". $webroot ."/interface/main/tabs/js/include_opener.js\"></script>"

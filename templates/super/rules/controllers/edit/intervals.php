@@ -16,6 +16,7 @@ use OpenEMR\ClinicalDecisionRules\Interface\Common;
 use OpenEMR\ClinicalDecisionRules\Interface\RuleLibrary\ReminderIntervalRange;
 use OpenEMR\ClinicalDecisionRules\Interface\RuleLibrary\ReminderIntervalType;
 use OpenEMR\ClinicalDecisionRules\Interface\RuleTemplateExtension;
+use OpenEMR\Common\Http\QueryString;
 
 ?>
 <?php $rule = $viewBean->rule ?>
@@ -30,7 +31,7 @@ use OpenEMR\ClinicalDecisionRules\Interface\RuleTemplateExtension;
   <tr>
         <td class="title"><?php echo xlt('Rule Edit'); ?></td>
         <td>
-            <a href="index.php?action=detail!view&id=<?php echo attr_url($rule->id); ?>" class="iframe_medium btn btn-secondary" onclick="top.restoreSession()">
+            <a href="<?php echo attr('index.php?' . QueryString::buildUntyped(['action' => 'detail!view', 'id' => $rule->id])); ?>" class="iframe_medium btn btn-secondary" onclick="top.restoreSession()">
                 <span><?php echo xlt('Cancel'); ?></span>
             </a>
             <a href="javascript:;" class="iframe_medium btn btn-primary" id="btn_save" onclick="top.restoreSession()"><span><?php echo xlt('Save'); ?></span></a>

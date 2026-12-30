@@ -14,6 +14,8 @@ declare(strict_types=1);
 
 namespace OpenEMR\Common\Layouts;
 
+use OpenEMR\Common\Http\QueryString;
+
 final readonly class SignerHead
 {
     public function __construct(
@@ -26,14 +28,16 @@ final readonly class SignerHead
     /** signature_pad comes first because signer_api.js uses its SignaturePad global. */
     public function render(): string
     {
-        $signDir = attr($this->webRoot) . '/portal/sign';
-        $assetsDir = attr($this->assetsDir);
-        $version = attr_url($this->assetVersion);
+        $signDir = $this->webRoot . '/portal/sign';
+        $version = ['v' => $this->assetVersion];
+        $modalCss = attr($signDir . '/css/signer_modal.css?' . QueryString::build($version));
+        $signaturePad = attr($this->assetsDir . '/signature_pad/dist/signature_pad.umd.js?' . QueryString::build($version));
+        $signerApi = attr($signDir . '/assets/signer_api.js?' . QueryString::build($version));
 
         return <<<HTML
-        <link href="{$signDir}/css/signer_modal.css?v={$version}" rel="stylesheet"/>
-        <script src="{$assetsDir}/signature_pad/dist/signature_pad.umd.js?v={$version}"></script>
-        <script src="{$signDir}/assets/signer_api.js?v={$version}"></script>
+        <link href="{$modalCss}" rel="stylesheet"/>
+        <script src="{$signaturePad}"></script>
+        <script src="{$signerApi}"></script>
         HTML;
     }
 }
