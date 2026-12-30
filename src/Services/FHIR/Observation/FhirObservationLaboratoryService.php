@@ -303,7 +303,7 @@ class FhirObservationLaboratoryService extends FhirServiceBase implements IPatie
             // Optional: Add a note if there are multiple specimens
             if (count($dataRecord['specimens']) > 1) {
                 $specimenNote = "Multiple specimens collected: ";
-                $specimenIdentifiers = array_map(fn($spec): mixed => $spec['identifier'] ?? $spec['type'] ?? 'Unknown', $dataRecord['specimens']);
+                $specimenIdentifiers = array_map(fn(array $spec): mixed => $spec['identifier'] ?? $spec['type'] ?? 'Unknown', $dataRecord['specimens']);
                 $specimenNote .= implode(', ', $specimenIdentifiers);
                 $observation->addNote(['text' => $specimenNote]);
             }

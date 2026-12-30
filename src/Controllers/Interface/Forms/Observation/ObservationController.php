@@ -347,7 +347,7 @@ class ObservationController
             $observation['authorized'] = $session->get('userauthorized') ?? 0;
 
             // grab any ids before postData can overwrite them
-            $originalIds = array_filter(array_map(fn($sub) => $sub['id'] ?? 0, $observation['sub_observations'] ?? []));
+            $originalIds = array_filter(array_map(fn(array $sub) => $sub['id'] ?? 0, $observation['sub_observations'] ?? []));
 
             // Merge only the clinical fields the enhanced observation form
             // legitimately edits. Server-controlled identity + provenance

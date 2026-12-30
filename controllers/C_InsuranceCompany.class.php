@@ -70,7 +70,7 @@ class InsuranceCompanyController extends Controller
                 ];
                 $iCompanies[] = $company;
             }
-            usort($iCompanies, fn($a, $b): int => strcasecmp($a['name'] ?? '', $b['name'] ?? ''));
+            usort($iCompanies, fn(array $a, array $b): int => strcasecmp($a['name'] ?? '', $b['name'] ?? ''));
         }
         $templateVars = [
             'CURRENT_ACTION' => OEGlobalsBag::getInstance()->getWebRoot() . "/controller.php?controller=practice_settings&action=insurance_company&"

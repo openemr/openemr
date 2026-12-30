@@ -82,7 +82,7 @@ class CreateAPIDocumentationCommand extends Command
         if (isset($data['tags'])) {
             usort(
                 $data['tags'],
-                static fn($a, $b): int => strcmp((string) $a['name'], (string) $b['name'])
+                static fn(array $a, array $b): int => strcmp((string) $a['name'], (string) $b['name'])
             );
         }
 

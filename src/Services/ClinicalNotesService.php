@@ -645,7 +645,7 @@ class ClinicalNotesService extends BaseService
         if (empty($records)) {
             return [];
         }
-        $clinicalNoteIds = array_map(fn($record) => $record['id'], $records);
+        $clinicalNoteIds = array_map(fn(array $record) => $record['id'], $records);
         // Batch fetch all linked documents
         $linkedDocuments = $this->getLinkedDocumentsBatch($clinicalNoteIds);
 

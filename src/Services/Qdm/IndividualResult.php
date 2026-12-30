@@ -170,7 +170,7 @@ class IndividualResult extends AbstractType
         $population_set = reset($pop_sets);
         // collect the observation_statements for the population_set. There may be more than one. episode_results are recorded in the same order
         $observation_statements = array_map(
-            fn($obs) => $obs['observation_parameter']['statement_name'],
+            fn(array $obs) => $obs['observation_parameter']['statement_name'],
             $population_set->observations // was this->population_set
         );
         // collect the observation_values from and individual_result
