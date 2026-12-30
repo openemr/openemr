@@ -127,7 +127,7 @@ function submit_form(action) {
            type   : 'POST',
            url    : url,
            data   : formData //,           dataType: "json"
-           }).done(autosave_worked).fail(autosave_failed).done(function(result) {
+           }).done(function(result) {
                    if (result == 'Code 400') {
                    code_400(); //Not the owner: read-only mode or take ownership
                    } else {

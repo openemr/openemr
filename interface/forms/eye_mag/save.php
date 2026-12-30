@@ -60,6 +60,7 @@ use OpenEMR\Services\FormService;
 use OpenEMR\Services\Globals\UserSettingsService;
 use OpenEMR\Services\PatientIssuesService;
 use Symfony\Component\HttpFoundation\Request;
+use Symfony\Component\HttpFoundation\Response;
 
 $srcdir = OEGlobalsBag::getInstance()->getSrcDir();
 require_once("php/" . $form_name . "_functions.php");
@@ -342,8 +343,11 @@ if ($request->request->getString('unlock') === '1') {
 }
 
 // The page releases its lock as it closes, when another chart may already be open, so check the
-// form's patient only after that.
-EncounterFormAccess::assertFormBelongsToSessionPatient((int) $form_id, $form_folder);
+// form's patient only after that. A drawing names its form in the id parameter instead of form_id.
+EncounterFormAccess::assertFormBelongsToSessionPatient(
+    $form_id !== '' ? (int) $form_id : EncounterFormAccess::requestId($request->query, 'id'),
+    $form_folder
+);
 
 if ($request->request->getString('acquire_lock') === '1') {
     // we are taking over the form's active state, others will go read-only
@@ -615,6 +619,11 @@ if (($_REQUEST["mode"]  ?? '') == "new") {
         $panelType = $form_type;
         $r_PMSFH = $_REQUEST['r_PMSFH'] ?? '';
         if ($deletion == 1 && $issue !== '') {
+            // The issue popup sends no form_id, so it may still show another patient's issue.
+            if (QueryUtils::fetchSingleValue('SELECT id FROM lists WHERE id = ? AND pid = ?', 'id', [$issue, $pid]) === null) {
+                AccessDeniedHelper::deny('Eye exam issue to delete is not in the open chart', httpStatus: Response::HTTP_NOT_FOUND);
+            }
+
             eye_mag_row_delete("issue_encounter", "list_id = '" . add_escape_custom($issue) . "' AND pid = " . PatientSessionUtil::getPid());
             eye_mag_row_delete("lists", "id = '" . add_escape_custom($issue) . "' AND pid = " . PatientSessionUtil::getPid());
             $PMSFH = build_PMSFH($pid);

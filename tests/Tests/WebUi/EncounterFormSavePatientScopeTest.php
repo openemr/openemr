@@ -114,7 +114,15 @@ final class EncounterFormSavePatientScopeTest extends TestCase
             'encounter' => $encounter, 'form_id' => $ownForm, 'uniqueID' => '1', 'LOCKEDBY' => '1', 'ownership' => '1',
             'action' => 'code_PMSFH', 'issue' => $issue, 'code' => $overwrite,
         ]]);
-        $this->eyePost($admin, $encounter, $ownForm, ['issue' => $issue, 'deletion' => '1', 'form_type' => 'POH']);
+        // The issue popup sends no form_id when it deletes.
+        $kept = $admin->post($this->baseUrl . self::EYE_SAVE . '?PMSFH_save=1&mode=update&form_save=1', [
+            'form_params' => ['issue' => $issue, 'deletion' => '1', 'PMSFH' => '1'],
+        ]);
+        self::assertSame(404, $kept->getStatusCode(), 'deleting the issue of another patient');
+        $drawn = $this->saveDrawing($admin, $encounter, $form);
+        self::assertSame(404, $drawn->getStatusCode(), 'saving a drawing from the eye exam of another patient');
+        $drawn = $this->saveDrawing($admin, $encounter, $ownForm);
+        self::assertSame(200, $drawn->getStatusCode(), "saving a drawing from the open patient's eye exam");
 
         $this->openEncounter($admin, $token, $owner, $ownerEncounter);
         $second = ['uniqueID' => '3', 'ownership' => '3'];
@@ -223,6 +231,17 @@ final class EncounterFormSavePatientScopeTest extends TestCase
         }
         return $http->post($this->baseUrl . self::EYE_SAVE . '?PMSFH_save=1&mode=update', [
             'form_params' => $posted + ['encounter' => $encounter, 'form_id' => $form, 'form_type' => 'ROS', 'uniqueID' => '1', 'LOCKEDBY' => '1', 'ownership' => '1'],
+        ]);
+    }
+
+    /**
+     * Saves a drawing the way submit_canvas() does, naming the form only in the query string.
+     */
+    private function saveDrawing(Client $http, string $encounter, string $form): ResponseInterface
+    {
+        return $http->post($this->baseUrl . self::EYE_SAVE, [
+            'query' => ['id' => $form, 'canvas' => 'RETINA'],
+            'form_params' => ['imgBase64' => 'data:image/jpeg;base64,/9j/2Q==', 'zone' => 'RETINA', 'encounter' => $encounter],
         ]);
     }
 

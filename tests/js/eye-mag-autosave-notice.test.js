@@ -1,4 +1,8 @@
 /**
+ * @jest-environment jsdom
+ */
+
+/**
  * The eye exam page saves in the background. It alerts the user when a save fails, once until a
  * later save works.
  *
@@ -13,75 +17,85 @@
 
 const fs = require('fs');
 const path = require('path');
+const $ = require('jquery');
 
-const scripts = path.resolve(__dirname, '../../interface/forms/eye_mag/js');
-const store = fs.readFileSync(path.join(scripts, 'impplan_store.js'), 'utf8');
-const submitForm = fs.readFileSync(path.join(scripts, 'eye_base.php'), 'utf8')
-    .match(/function submit_form\(action\) \{[\s\S]*?\n\};/)[0];
+const forms = path.resolve(__dirname, '../../interface/forms/eye_mag');
+const store = fs.readFileSync(path.join(forms, 'js/impplan_store.js'), 'utf8');
+
+const EXAM = '../../forms/eye_mag/save.php?sub=1&mode=update&id=17';
+
+let answer;
+let alerted;
 
 /**
- * Loads the page's own submit_form(), whose saves settle when settle(worked) is called.
+ * Sends one of the page's requests and has the server answer it.
  */
-function loadPage() {
-    const page = { alert: jest.fn(), populated: jest.fn(), lockedOut: jest.fn(), addEventListener: () => {} };
-    let request;
-    const $ = () => ({ val: () => '17', serialize: () => 'form_id=17' });
-    $.ajax = () => {
-        request = { done: [], fail: [] };
-        const chain = {
-            done: (callback) => { request.done.push(callback); return chain; },
-            fail: (callback) => { request.fail.push(callback); return chain; },
-        };
-        return chain;
-    };
-    const build = new Function(
-        '$', 'window', 'top', 'populate_form', 'code_400', 'formData',
-        `${store}\n${submitForm}\nreturn submit_form;`
-    );
-    const submit = build($, page, { restoreSession: () => {} }, page.populated, page.lockedOut, '');
-    page.save = (worked, result = '{}') => {
-        submit('0');
-        request[worked ? 'done' : 'fail'].forEach((callback) => callback(result));
-    };
-    return page;
+function request(url, status, text = '{}') {
+    answer = { status, text };
+    $.ajax({ type: 'POST', url });
 }
 
-test('a failed save alerts the user once', () => {
-    const page = loadPage();
-
-    page.save(false);
-    page.save(false);
-
-    expect(page.alert).toHaveBeenCalledTimes(1);
-    expect(page.alert.mock.calls[0][0]).toContain('could not be saved');
+beforeAll(() => {
+    alerted = jest.spyOn(window, 'alert').mockImplementation(() => {});
+    $.ajaxTransport('+*', () => ({
+        send: (headers, complete) => complete(answer.status, '', { text: answer.text }),
+        abort: () => {},
+    }));
+    new Function('$', store)($);
 });
 
-test('a save that works shows no alert and still fills the form', () => {
-    const page = loadPage();
+beforeEach(() => {
+    request(EXAM, 200);
+    alerted.mockClear();
+});
 
-    page.save(true);
+test('failed saves alert the user once', () => {
+    request(EXAM, 404);
+    request(EXAM, 404);
 
-    expect(page.alert).not.toHaveBeenCalled();
-    expect(page.populated).toHaveBeenCalledWith('{}');
+    expect(alerted).toHaveBeenCalledTimes(1);
+    expect(alerted.mock.calls[0][0]).toContain('could not be saved');
+});
+
+test.each([
+    ['the Impression/Plan', '../../forms/eye_mag/save.php?mode=update&store_IMPPLAN'],
+    ['an issue', '../../forms/eye_mag/save.php?PMSFH_save=1&mode=update'],
+    ['a drawing', '../../forms/eye_mag/save.php?id=17&canvas=RETINA'],
+    ['the visit codes', '../../forms/eye_mag/save.php?mode=update&track=ThingOne'],
+])('a failed save of %s alerts the user', (name, url) => {
+    request(url, 404);
+
+    expect(alerted).toHaveBeenCalledTimes(1);
+});
+
+test.each([
+    ['a copy from a prior visit', '../../forms/eye_mag/save.php?copy=READONLY&skip_timeout_reset=1'],
+    ['the preferences', '../../forms/eye_mag/save.php'],
+    ['another page', '../../forms/eye_mag/view.php?display=PMSFH&id=17'],
+])('a failed request for %s shows no alert', (name, url) => {
+    request(url, 500);
+
+    expect(alerted).not.toHaveBeenCalled();
 });
 
 test('a failure after a save that worked alerts again', () => {
-    const page = loadPage();
+    request(EXAM, 404);
+    request(EXAM, 200);
+    request(EXAM, 404);
 
-    page.save(false);
-    page.save(true);
-    page.save(false);
-
-    expect(page.alert).toHaveBeenCalledTimes(2);
+    expect(alerted).toHaveBeenCalledTimes(2);
 });
 
 test('a save refused because another user holds the form does not allow a second alert', () => {
-    const page = loadPage();
+    request(EXAM, 404);
+    request(EXAM, 200, 'Code 400');
+    request(EXAM, 404);
 
-    page.save(false);
-    page.save(true, 'Code 400');
-    page.save(false);
+    expect(alerted).toHaveBeenCalledTimes(1);
+});
 
-    expect(page.lockedOut).toHaveBeenCalledTimes(1);
-    expect(page.alert).toHaveBeenCalledTimes(1);
+test('the issue popup loads the script that shows the alert', () => {
+    const popup = fs.readFileSync(path.join(forms, 'a_issue.php'), 'utf8');
+
+    expect(popup).toContain('/js/impplan_store.js?');
 });

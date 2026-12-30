@@ -341,15 +341,28 @@ window.addEventListener('pagehide', function() {
 var autosave_failure_shown = false;
 
 /*
- * submit_form() in eye_base.php calls these after each background save. A failed save alerts the
- * user once, until a later save works: the page saves on every edit, and each save of a page left
- * open on another patient's chart fails. When another user holds the form, the server answers
- * "Code 400" with HTTP 200, and that is not a save.
+ * Every request the page sends to save.php reports here, so no kind of save fails silently. A failed
+ * save alerts the user once, until a later save works: the page saves on every edit, and each save
+ * of a page left open on another patient's chart fails. The issue popup loads this file too, for its
+ * own saves.
  */
-function autosave_worked(result) {
-    if (result === 'Code 400') return;
-    autosave_failure_shown = false;
+function autosave_settled(xhr, settings, worked) {
+    // Preferences and copies from a prior visit have no mode or id here, and store nothing in the exam.
+    if (!/\/eye_mag\/save\.php\?(.*&)?(mode=update|id=)/.test(settings.url)) return;
+    // Another user holds the form. The caller says so, and nothing was saved.
+    if (xhr.responseText === 'Code 400') return;
+    if (worked) {
+        autosave_failure_shown = false;
+    } else {
+        autosave_failed();
+    }
 }
+
+$(document).on('ajaxSuccess', function(event, xhr, settings) {
+    autosave_settled(xhr, settings, true);
+}).on('ajaxError', function(event, xhr, settings) {
+    autosave_settled(xhr, settings, false);
+});
 
 function autosave_failed() {
     if (autosave_failure_shown) return;
