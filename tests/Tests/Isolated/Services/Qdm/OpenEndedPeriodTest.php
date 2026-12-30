@@ -18,6 +18,7 @@ declare(strict_types=1);
 
 namespace OpenEMR\Tests\Isolated\Services\Qdm;
 
+use OpenEMR\Common\Utils\Json;
 use OpenEMR\Cqm\Qdm\Patient;
 use OpenEMR\Services\CodeTypesService;
 use OpenEMR\Services\Qdm\CqmCalculator;
@@ -35,7 +36,7 @@ use OpenEMR\Services\Qdm\Services\SymptomService;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
-class OpenEndedPeriodTest extends TestCase
+final class OpenEndedPeriodTest extends TestCase
 {
     private const MEASURES = __DIR__ . '/../../../../../vendor/openemr/oe-cqm-parsers/2025_reporting_period/json_measures/';
 
@@ -87,6 +88,50 @@ class OpenEndedPeriodTest extends TestCase
         $this->assertIsString($interval['high']);
         $this->assertStringStartsWith('2025-06-30', $interval['high']);
         $this->assertTrue($interval['highClosed']);
+    }
+
+    /**
+     * @param class-string<QdmServiceInterface> $class
+     * @param array<string, mixed>              $record
+     */
+    #[DataProvider('ongoingRecords')]
+    public function testAZeroEndDateIsNoEndDate(string $class, array $record, string $period): void
+    {
+        $record[$class === MedicationActiveService::class ? 'end_date' : 'enddate'] = '0000-00-00';
+        $interval = $this->interval($class, $record, $period);
+        $this->assertNull($interval['high']);
+        $this->assertTrue($interval['highClosed']);
+    }
+
+    public function testAMedicationWithAZeroStartDateStartsWhenItWasAdded(): void
+    {
+        [$class, $record, $period] = self::ongoingRecords()['medication'];
+        $record['start_date'] = '0000-00-00';
+        $record['date_added'] = '2024-02-03 09:00:00';
+        $interval = $this->interval($class, $record, $period);
+        $this->assertSame('2024-02-03T09:00:00.000+00:00', $interval['low']);
+        $this->assertTrue($interval['lowClosed']);
+    }
+
+    public function testAnAllergyWithAZeroStartDateHasAnUnknownStart(): void
+    {
+        [$class, $record, $period] = self::ongoingRecords()['allergy'];
+        $record['begdate'] = '0000-00-00 00:00:00';
+        $interval = $this->interval($class, $record, $period);
+        $this->assertNull($interval['low']);
+        $this->assertFalse($interval['lowClosed']);
+    }
+
+    public function testAVisitWithAZeroEndTimeEndsWhenItStarts(): void
+    {
+        $visit = self::visit('0000-00-00 00:00:00');
+        $interval = $this->interval(EncounterService::class, $visit, 'relevantPeriod');
+        $this->assertSame($interval['low'], $interval['high']);
+
+        $model = Json::decode(Json::encode($this->service(EncounterService::class)->makeQdmModel(new QdmRecord($visit, 1, 1))));
+        $this->assertIsArray($model);
+        $this->assertIsArray($model['lengthOfStay']);
+        $this->assertSame(0, $model['lengthOfStay']['value']);
     }
 
     public function testAVisitWithNoEndTimeEndsWhenItStarts(): void
@@ -167,7 +212,7 @@ class OpenEndedPeriodTest extends TestCase
     private function interval(string $class, array $record, string $period): array
     {
         $model = $this->service($class)->makeQdmModel(new QdmRecord($record, 1, 1));
-        $json = json_decode(json_encode($model, JSON_THROW_ON_ERROR), true, 512, JSON_THROW_ON_ERROR);
+        $json = Json::decode(Json::encode($model));
         $this->assertIsArray($json);
         $interval = $json[$period] ?? null;
         $this->assertIsArray($interval);

@@ -19,6 +19,7 @@ require_once('../globals.php');
 
 use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclMain;
+use OpenEMR\Common\Http\QueryString;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\Header;
 use OpenEMR\Core\OEGlobalsBag;
@@ -178,9 +179,9 @@ $display_div = "style='display:block;'";
         $toDate = DateToYYYYMMDD($form_to_doc_date);
 
         // Get the category ID for lab reports.
-        $query = "SELECT rght FROM categories WHERE name = ?";
+        $query = "SELECT id FROM categories WHERE name = ?";
         $catIDRs = sqlQuery($query, [OEGlobalsBag::getInstance()->getString('lab_results_category_name')]);
-        $catID = is_array($catIDRs) && is_numeric($catIDRs['rght'] ?? null) ? (int) $catIDRs['rght'] : 0;
+        $catID = is_array($catIDRs) && is_numeric($catIDRs['id'] ?? null) ? (int) $catIDRs['id'] : 0;
 
         $labQuery = (new LabDocumentQuery())->build(
             $catID,
@@ -204,7 +205,7 @@ $display_div = "style='display:block;'";
                 <?php
                 if (sqlNumRows($resultSet)) {
                     while ($row = sqlFetchArray($resultSet)) {
-                        $url = OEGlobalsBag::getInstance()->getWebRoot() . "/controller.php?document&retrieve&patient_id=" . attr_url($row["foreign_id"]) . "&document_id=" . attr_url($row["id"]) . '&as_file=false';
+                        $url = OEGlobalsBag::getInstance()->getWebRoot() . "/controller.php?document&retrieve&" . QueryString::buildUntyped(['patient_id' => $row["foreign_id"], 'document_id' => $row["id"], 'as_file' => 'false']);
                         // Get the notes for this document.
                         $notes = [];
                         $note = '';

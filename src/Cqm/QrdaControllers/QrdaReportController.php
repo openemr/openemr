@@ -6,26 +6,30 @@
  * @package   OpenEMR
  * @link      https://www.open-emr.org
  * @author    Jerry Padgett <sjpadgett@gmail.com>
+ * @author    Michael A. Smith <michael@opencoreemr.com>
  * @copyright Copyright (c) 2022 Jerry Padgett <sjpadgett@gmail.com>
+ * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
 namespace OpenEMR\Cqm\QrdaControllers;
 
-use DOMDocument;
 use OpenEMR\BC\ServiceContainer;
+use OpenEMR\Common\Filesystem\TemporaryDirectory;
 use OpenEMR\Common\Logging\EventAuditLogger;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Common\Utils\XmlUtils;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Services\Qdm\MeasureCalculationException;
 use OpenEMR\Services\Qrda\QrdaReportService;
-use XSLTProcessor;
+use Symfony\Component\Filesystem\Filesystem;
+use Symfony\Component\Finder\Finder;
 
 class QrdaReportController
 {
-    private $reportService;
-    public $reportMeasures;
+    private readonly QrdaReportService $reportService;
+    /** @var array<mixed> */
+    public array $reportMeasures;
 
     public function __construct()
     {
@@ -37,9 +41,8 @@ class QrdaReportController
      * @param $pid      mixed
      * @param $measures mixed array or string
      * @param $type     string xml, html,
-     * @return mixed
      */
-    public function getCategoryIReport($pid, $measures, $type = 'xml', $options = [])
+    public function getCategoryIReport($pid, $measures, $type = 'xml', $options = []): string
     {
         // Handle different measure parameter types
         if ($measures === '' || $measures === null || (is_array($measures) && count($measures) === 0)) {
@@ -53,16 +56,7 @@ class QrdaReportController
             return '';
         }
         if ($type === 'html') {
-            $xml = XmlUtils::loadString($document);
-            $xsl = new DOMDocument();
-            $xsl->load(__DIR__ . '/../../../interface/modules/zend_modules/public/xsl/qrda.xsl');
-            $proc = new XSLTProcessor();
-            if (!$proc->importStyleSheet($xsl)) { // attach the xsl rules
-                throw new \RuntimeException("QRDA Stylesheet could not be found");
-            }
-            $outputFile = sys_get_temp_dir() . '/out_' . time() . '.html';
-            $proc->transformToURI($xml, $outputFile);
-            $document = file_get_contents($outputFile);
+            return XmlUtils::transform($document, __DIR__ . '/../../../interface/modules/zend_modules/public/xsl/qrda.xsl');
         }
 
         return $document;
@@ -100,12 +94,20 @@ class QrdaReportController
         return $this->reportService->generateConsolidatedCategoryIIIXml($pids, $measures);
     }
 
+    public function downloadQrdaIAsZip($pids, $measures = '', string $type = 'xml', $options = []): void
+    {
+        $zip_path = $this->buildQrdaIZip(TemporaryDirectory::create('qrda_export_'), $pids, $measures, $type, $options);
+        $this->streamZipDownload(basename($zip_path), $zip_path);
+    }
+
     /**
-     * @param $pids
-     * @param $measures
-     * @return void
+     * Writes the QRDA I reports and their zip into the given directory, and saves a copy of each report in the site's documents.
+     *
+     * @param mixed $pids     one patient id, or an array of them
+     * @param mixed $measures the requested measures, or `all`
+     * @return string the path of the zip
      */
-    public function downloadQrdaIAsZip($pids, $measures = '', $type = 'xml', $options = []): void
+    public function buildQrdaIZip(TemporaryDirectory $temporary_directory, mixed $pids, mixed $measures = '', string $type = 'xml', mixed $options = []): string
     {
         $bypid = false;
         // Handle different measure parameter types
@@ -116,14 +118,7 @@ class QrdaReportController
             $bypid = true;
         }
 
-        $zip_directory = sys_get_temp_dir() . ($bypid ? '/ep_measures_' : "/qrda_export_") . time();
-
-        if (!is_dir($zip_directory)) {
-            if (!mkdir($zip_directory, true, true) && !is_dir($zip_directory)) {
-                throw new \RuntimeException(sprintf('Directory "%s" was not created', $zip_directory));
-            }
-            chmod($zip_directory, 0777);
-        }
+        $zip_directory = $temporary_directory->makeSubdirectory('reports');
         // local xml save directory
         $directory = OEGlobalsBag::getInstance()->get('OE_SITE_DIR') . '/documents/' . 'cat1_reports';
         $directory .= ($bypid ? '/all_measures' : "/measures");
@@ -136,15 +131,21 @@ class QrdaReportController
         $pids = is_array($pids) ? $pids : [$pids];
         if (!$bypid) {
             foreach ($measures as $measure) {
-                $dir_measure = is_array($measure) ? $measure['measure_id'] : $measure;
-                $measure_directory = $zip_directory . "/" . $dir_measure;
-                $local_directory = $directory . "/" . $dir_measure;
-                if (!is_dir($measure_directory)) {
-                    if (!mkdir($measure_directory, true, true) && !is_dir($measure_directory)) {
-                        throw new \RuntimeException(sprintf('Directory "%s" was not created', $measure_directory));
-                    }
-                    chmod($measure_directory, 0777);
+                // measure_id arrives from POST and is spliced into two
+                // filesystem paths below (`$zip_directory` under
+                // this request's temporary directory and `$directory` under
+                // `OE_SITE_DIR/documents/cat1_reports/measures`). Skip a value
+                // that could change either path, so mkdir / glob-unlink /
+                // write stay inside each base directory. The validated raw
+                // value is used for both the directory name and downstream
+                // report resolution to avoid a mismatch between what gets
+                // cleared and what gets written.
+                $dir_measure = MeasureFileName::fromMeasure($measure);
+                if ($dir_measure === null) {
+                    continue;
                 }
+                $measure_directory = $temporary_directory->makeSubdirectory('reports/' . $dir_measure);
+                $local_directory = $directory . "/" . $dir_measure;
                 if (!is_dir($local_directory)) {
                     if (!mkdir($local_directory, true, true) && !is_dir($local_directory)) {
                         throw new \RuntimeException(sprintf('Directory "%s" was not created', $local_directory));
@@ -178,18 +179,19 @@ class QrdaReportController
                     gc_mem_caches();
                     gc_collect_cycles(); // attempt to force memory collection here.
                     if ($type === 'xml') {
-                        copy(
-                            __DIR__ . '/../../../interface/modules/zend_modules/public/xsl/qrda.xsl',
-                            $measure_directory . "/qrda.xsl"
+                        // qrda.xsl imports the partial by relative path, so it has to ship beside it.
+                        $xslDir = __DIR__ . '/../../../interface/modules/zend_modules/public/xsl/';
+                        $filesystem = new Filesystem();
+                        $filesystem->copy($xslDir . 'qrda.xsl', $measure_directory . '/qrda.xsl', true);
+                        $filesystem->copy(
+                            $xslDir . '_narrative-block-attrs.xsl',
+                            $measure_directory . '/_narrative-block-attrs.xsl',
+                            true
                         );
                     }
                 }
             }
-            $zip_measure = 'measures';
-            if (count($measures ?? []) === 1) {
-                $zip_measure = is_array($measures[0]) ? $measures[0]['measure_id'] : $measures[0];
-            }
-            $zip_name = "QRDA1_" . $zip_measure . "_" . time() . ".zip";
+            $zip_name = 'QRDA1_' . MeasureFileName::zipLabel($measures) . '_' . time() . '.zip';
         } elseif ($bypid) {
             $content = '';
             $file = '';
@@ -209,49 +211,26 @@ class QrdaReportController
             $zip_name = "ep_measures_" . time() . ".zip";
         }
 
-        $save_path = sys_get_temp_dir() . "/" . $zip_name;
+        $save_path = $temporary_directory->path . '/' . $zip_name;
         $zip = new \ZipArchive();
         $ret = $zip->open($save_path, \ZipArchive::CREATE | \ZipArchive::OVERWRITE);
         if ($ret !== true) {
             throw new \RuntimeException(sprintf('Zip file "%s" was not created due to "%s"', $save_path, $ret));
-        } else {
-            $dir = opendir($zip_directory);
-            $filename = '';
-            while ($filename = readdir($dir)) {
-                $filename_path = $zip_directory . "/" . $filename;
-                if (is_file($filename_path)) {
-                    $zip->addFile($filename_path, $filename);
-                }
-                if (
-                    is_dir($filename_path) &&
-                    (
-                    !($filename == "." || $filename == "..")
-                    )
-                ) {
-                    $dir_in_dir = opendir($filename_path);
-                    while ($filename_in_dir = readdir($dir_in_dir)) {
-                        if (!($filename_in_dir == "." || $filename_in_dir == "..")) {
-                            $zip->addFile($filename_path . "/" . $filename_in_dir, $filename_in_dir);
-                        }
-                    }
-                }
-            }
-            $zip->close();
         }
 
-        ob_clean();
-        header("Pragma: public");
-        header("Expires: 0");
-        header("Cache-Control: must-revalidate, post-check=0, pre-check=0");
-        header("Cache-Control: private", false);
-        header('Content-type: application/zip');
-        header("Content-Disposition: attachment; filename=\"" . $zip_name . "\";");
-        header("Content-Transfer-Encoding: binary");
-        header("Content-Length: " . filesize($save_path));
-        flush();
-        readfile($save_path);
-        flush();
-        exit;
+        // A patient's report has the same file name for every measure, so several measures need a folder each.
+        $folder_per_measure = is_array($measures) && count($measures) > 1;
+        foreach (Finder::create()->files()->in($zip_directory) as $file) {
+            $entry = $file->getFilename();
+            if ($folder_per_measure) {
+                $entry = $file->getRelativePath() . '/' . $entry;
+            }
+            $zip->addFile($file->getPathname(), $entry);
+        }
+        $zip->close();
+        $temporary_directory->removeSubdirectory('reports');
+
+        return $save_path;
     }
 
 
@@ -271,13 +250,8 @@ class QrdaReportController
         }
 
         // Create temporary zip directory
-        $zip_directory = sys_get_temp_dir() . "/qrda3_export_" . time();
-        if (!is_dir($zip_directory)) {
-            if (!mkdir($zip_directory, 0777, true) && !is_dir($zip_directory)) {
-                throw new \RuntimeException(sprintf('Directory "%s" was not created', $zip_directory));
-            }
-            chmod($zip_directory, 0777);
-        }
+        $temporary_directory = TemporaryDirectory::create('qrda3_export_');
+        $zip_directory = $temporary_directory->makeSubdirectory('reports');
 
         // Create local storage directory for permanent copies
         $directory = OEGlobalsBag::getInstance()->get('OE_SITE_DIR') . DIRECTORY_SEPARATOR . 'documents' . DIRECTORY_SEPARATOR . 'cat3_reports';
@@ -297,7 +271,16 @@ class QrdaReportController
 
         // Generate files for each measure
         foreach ($measures as $measure) {
-            $measure_id = is_array($measure) ? $measure['measure_id'] : $measure;
+            // measure_id reaches the `$filename = $measure_id . ...` sinks
+            // below (and the error-path file_put_contents) as a path
+            // component. Skip a value that could change the path, so the
+            // writes stay inside $zip_directory. The validated raw value is
+            // used for both the filename and the downstream report call to
+            // avoid a mismatch between the file name and the resolved measure.
+            $measure_id = MeasureFileName::fromMeasure($measure);
+            if ($measure_id === null) {
+                continue;
+            }
 
             try {
                 $xml = $this->getCategoryIIIReport($pids, $measure_id, $options);
@@ -314,7 +297,6 @@ class QrdaReportController
             if (empty($xml)) {
                 continue;
             }
-            $filename = '';
             // Determine filename based on patient count
             if (count($pids) === 1 && !empty($pids[0])) {
                 $meta = sqlQuery("SELECT `fname`, `lname`, `pid` FROM `patient_data` WHERE `pid` = ?", [$pids[0]]);
@@ -339,20 +321,14 @@ class QrdaReportController
         }
 
         // Create zip filename
-        $zip_measure = 'measures';
-        if (count($measures) === 1) {
-            $zip_measure = is_array($measures[0]) ? $measures[0]['measure_id'] : $measures[0];
-        }
-        $zip_name = "QRDA3_" . $zip_measure . "_" . time() . ".zip";
-        $zip_path = sys_get_temp_dir() . DIRECTORY_SEPARATOR . $zip_name;
+        $zip_name = 'QRDA3_' . MeasureFileName::zipLabel($measures) . '_' . time() . '.zip';
+        $zip_path = $temporary_directory->path . DIRECTORY_SEPARATOR . $zip_name;
 
         // Create zip archive
         $zip = new \ZipArchive();
         $ret = $zip->open($zip_path, \ZipArchive::CREATE | \ZipArchive::OVERWRITE);
 
         if ($ret !== true) {
-            // Clean up temporary directory before throwing exception
-            $this->cleanupDirectory($zip_directory);
             throw new \RuntimeException(sprintf('Zip file "%s" was not created due to error code: %s', $zip_path, $ret));
         }
 
@@ -366,9 +342,7 @@ class QrdaReportController
         }
         closedir($dir);
         $zip->close();
-
-        // Clean up temporary directory
-        $this->cleanupDirectory($zip_directory);
+        $temporary_directory->removeSubdirectory('reports');
 
         $session = SessionWrapperFactory::getInstance()->getActiveSession();
         // Log the event
@@ -385,35 +359,9 @@ class QrdaReportController
     }
 
     /**
-     * Helper method to clean up temporary directories
-     *
-     * @param string $directory
+     * Helper method to stream zip download
      */
-    private function cleanupDirectory($directory): void
-    {
-        if (!is_dir($directory)) {
-            return;
-        }
-
-        $files = array_diff(scandir($directory), ['.', '..']);
-        foreach ($files as $file) {
-            $file_path = $directory . DIRECTORY_SEPARATOR . $file;
-            if (is_dir($file_path)) {
-                $this->cleanupDirectory($file_path);
-            } else {
-                unlink($file_path);
-            }
-        }
-        rmdir($directory);
-    }
-
-    /**
-     * Helper method to stream zip download and cleanup
-     *
-     * @param string $filename
-     * @param string $file_path
-     */
-    private function streamZipDownload($filename, $file_path): void
+    protected function streamZipDownload(string $filename, string $file_path): never
     {
         // Clean any output
         ob_clean();
@@ -424,7 +372,7 @@ class QrdaReportController
         header("Cache-Control: must-revalidate, post-check=0, pre-check=0");
         header("Cache-Control: private", false);
         header('Content-type: application/zip');
-        header("Content-Disposition: attachment; filename=\"" . $filename . "\"");
+        header('Content-Disposition: attachment; filename="' . $filename . '"');
         header("Content-Transfer-Encoding: binary");
         header("Content-Length: " . filesize($file_path));
 
@@ -432,9 +380,6 @@ class QrdaReportController
         flush();
         readfile($file_path);
         flush();
-
-        // Clean up zip file after download
-        unlink($file_path);
 
         exit;
     }
@@ -496,11 +441,8 @@ class QrdaReportController
 
     /**
      * Helper method to stream XML download
-     *
-     * @param string $filename
-     * @param string $content
      */
-    private function streamXmlDownload($filename, $content): void
+    private function streamXmlDownload(string $filename, string $content): void
     {
         // Clean any output
         ob_clean();
@@ -511,7 +453,7 @@ class QrdaReportController
         header("Cache-Control: must-revalidate, post-check=0, pre-check=0");
         header("Cache-Control: private", false);
         header('Content-type: application/xml');
-        header("Content-Disposition: attachment; filename=\"" . $filename . "\"");
+        header('Content-Disposition: attachment; filename="' . $filename . '"');
         header("Content-Transfer-Encoding: binary");
         header("Content-Length: " . strlen($content));
 

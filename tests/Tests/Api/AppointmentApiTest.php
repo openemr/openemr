@@ -26,7 +26,7 @@ use PHPUnit\Framework\TestCase;
  * @copyright Copyright (c) 2026 Miguel Montano
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
-class AppointmentApiTest extends TestCase
+final class AppointmentApiTest extends TestCase
 {
     const APPOINTMENT_API_ENDPOINT = "/apis/default/api/appointment";
     const PATIENT_APPOINTMENT_API_ENDPOINT = "/apis/default/api/patient";
@@ -169,7 +169,7 @@ class AppointmentApiTest extends TestCase
         $this->assertNotContains(
             $otherAppointmentEid,
             $eids,
-            'the pid-scoped route must not surface another patient\'s appointment'
+            "the pid-scoped route must not surface another patient's appointment"
         );
 
         // An appointment posted through the pid with a leading zero is stored as the plain pid, so the
@@ -241,7 +241,7 @@ class AppointmentApiTest extends TestCase
         $this->assertEquals(
             404,
             $actualResponse->getStatusCode(),
-            'wrong-pid compartment GET must not return another patient\'s appointment'
+            "wrong-pid compartment GET must not return another patient's appointment"
         );
     }
 

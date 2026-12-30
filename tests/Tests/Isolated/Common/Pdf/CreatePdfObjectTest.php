@@ -46,10 +46,10 @@ use Symfony\Component\HttpFoundation\Session\Attribute\AttributeBag;
 use Symfony\Component\HttpFoundation\Session\SessionInterface;
 use Symfony\Component\HttpFoundation\Session\Storage\SessionStorageInterface;
 
-class CreatePdfObjectTest extends TestCase
+final class CreatePdfObjectTest extends TestCase
 {
     /**
-     * Globals Config_Mpdf and PatientPortalPDFDocumentCreator read through
+     * Globals ConfigMpdf and PatientPortalPDFDocumentCreator read through
      * OEGlobalsBag (which sources values from $GLOBALS).
      */
     private const PDF_GLOBALS = [

@@ -22,6 +22,7 @@ use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Core\Header;
 use OpenEMR\Menu\PatientMenuRole;
 use OpenEMR\OeUI\OemrUI;
+use OpenEMR\Services\PatientTransactionService;
 use OpenEMR\Services\ReferralDisplay;
 use OpenEMR\Services\TransactionDisplay;
 
@@ -50,10 +51,10 @@ $arrOeUiSettings = [
     'heading_title' => xl('Patient Transactions'),
     'include_patient_name' => true,
     'expandable' => false,
-    'expandable_files' => [],//all file names need suffix _xpd
-    'action' => "",//conceal, reveal, search, reset, link or back
+    'expandable_files' => [],// all file names need suffix _xpd
+    'action' => "",// conceal, reveal, search, reset, link or back
     'action_title' => "",
-    'action_href' => "",//only for actions - reset, link or back
+    'action_href' => "",// only for actions - reset, link or back
     'show_help_icon' => true,
     'help_file_name' => "transactions_dashboard_help.php"
 ];
@@ -63,16 +64,10 @@ $oemr_ui = new OemrUI($arrOeUiSettings);
 
 <body>
     <div id="container_div" class="<?php echo $oemr_ui->oeContainer();?> mt-3">
-        <div class="row">
-            <div class="col-sm-12">
-                <?php require_once($webserver_root . "/interface/patient_file/summary/dashboard_header.php");?>
-            </div>
-        </div>
         <?php
-        $list_id = "transactions"; // to indicate nav item is active, count and give correct id
         // Collect the patient menu then build it
         $menuPatient = new PatientMenuRole();
-        $menuPatient->displayHorizNavBarMenu();
+        $menuPatient->displayHorizNavBarMenu($oemr_ui->tabRowControls(), 'transactions', $oemr_ui->screenReaderHeading());
         ?>
         <div class="row mt-3">
             <div class="col-sm-12">
@@ -88,7 +83,8 @@ $oemr_ui = new OemrUI($arrOeUiSettings);
         <div class="row">
             <div class="col-sm-12 text jumbotron py-4">
                 <?php
-                if ($result = getTransByPid($pid)) {
+                $result = (is_int($pid) || is_string($pid)) ? PatientTransactionService::getTransByPid($pid) : [];
+                if ($result !== []) {
                     ?>
                     <div class="table-responsive">
                         <table class="table table-hover">
@@ -110,7 +106,7 @@ $oemr_ui = new OemrUI($arrOeUiSettings);
                                 foreach ($result as $item) {
                                     $id = $item['id'];
                                     $edit = xl('View/Edit');
-                                    $view = xl('Print'); //actually prints or displays ready to print
+                                    $view = xl('Print'); // actually prints or displays ready to print
                                     $delete = xl('Delete');
                                     $title = xl($item['title']);
                                     ?>
@@ -155,16 +151,10 @@ $oemr_ui = new OemrUI($arrOeUiSettings);
                 <span class="text">
                     <i class="fa fa-exclamation-circle oe-text-orange" aria-hidden="true"></i> <?php echo xlt('There are no transactions on file for this patient.'); ?>
                 </span>
-                    <?php } ?>
+                <?php } ?>
             </div>
         </div>
     </div><!--end of container div-->
     <?php $oemr_ui->oeBelowContainerDiv();?>
-    <script>
-        var listId = '#' + <?php echo js_escape($list_id); ?>;
-        $(function () {
-            $(listId).addClass("active");
-        });
-    </script>
 </body>
 </html>

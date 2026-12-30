@@ -26,7 +26,7 @@ use OpenEMR\Services\Search\ServiceField;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
-class FHIRSearchFieldFactorySyntaxTest extends TestCase
+final class FHIRSearchFieldFactorySyntaxTest extends TestCase
 {
     private function factory(): FHIRSearchFieldFactory
     {

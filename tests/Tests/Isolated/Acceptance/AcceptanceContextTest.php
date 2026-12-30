@@ -27,7 +27,7 @@ use RuntimeException;
  * here first, with a clear message.
  */
 #[Group('isolated')]
-class AcceptanceContextTest extends TestCase
+final class AcceptanceContextTest extends TestCase
 {
     /**
      * @var array<string, string|false> pristine values to restore after each test

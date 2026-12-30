@@ -5,7 +5,7 @@
  * @link      https://www.open-emr.org
  * @author    Ken Chapple <ken@mi-squared.com>
  * @copyright Copyright (c) 2021 Ken Chapple <ken@mi-squared.com>
- * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU GeneralPublic License 3
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
 namespace OpenEMR\Services\Qrda;
@@ -63,11 +63,11 @@ class Cat1 extends \Mustache_Engine
         $this->submission_program = $options['submission_program'] ?? null;
     }
 
-    public function renderCat1Xml()
+    public function renderCat1Xml(): string
     {
-        $xml = $this->render($this->template, $this); // we pass in ourselves as the context so mustache can see all of our methods, and helper methods
+        // we pass in ourselves as the context so mustache can see all of our methods, and helper methods
 
-        return $xml;
+        return $this->render($this->template, $this);
     }
 
     public function patient_characteristic_payer()
@@ -77,14 +77,12 @@ class Cat1 extends \Mustache_Engine
 
     public function patient_characteristic_birthdate()
     {
-        $elements = json_decode(json_encode($this->patient->get_data_elements('patient_characteristic', 'birthdate')), true);
-        return $elements;
+        return json_decode(json_encode($this->patient->get_data_elements('patient_characteristic', 'birthdate')), true);
     }
 
     public function patient_characteristic_sex()
     {
-        $value = json_decode(json_encode($this->patient->get_data_elements('patient_characteristic', 'gender')), true);
-        return $value;
+        return json_decode(json_encode($this->patient->get_data_elements('patient_characteristic', 'gender')), true);
     }
 
     public function patient_characteristic_race()
@@ -253,7 +251,7 @@ class Cat1 extends \Mustache_Engine
     {
         // TODO: @sjpadgett, @adunsulag, @ken.matrix need to implement this method with helper util
         return [];
-        //JSON.parse(@qdmPatient.dataElements.where(hqmfOid: { '$in' => HQMF::Util::HQMFTemplateHelper.get_all_hqmf_oids('patient_care_experience', '') }).to_json)
+        // JSON.parse(@qdmPatient.dataElements.where(hqmfOid: { '$in' => HQMF::Util::HQMFTemplateHelper.get_all_hqmf_oids('patient_care_experience', '') }).to_json)
     }
 
     public function patient_characteristic_clinical_trial_participant()
@@ -305,7 +303,7 @@ class Cat1 extends \Mustache_Engine
     {
         // TODO: @sjpadgett, @adunsulag, @ken.matrix need to implement this method with helper util
         return [];
-        //JSON.parse(@qdmPatient.dataElements.where(hqmfOid: { '$in' => HQMF::Util::HQMFTemplateHelper.get_all_hqmf_oids('provider_care_experience', '') }).to_json)
+        // JSON.parse(@qdmPatient.dataElements.where(hqmfOid: { '$in' => HQMF::Util::HQMFTemplateHelper.get_all_hqmf_oids('provider_care_experience', '') }).to_json)
     }
 
     public function related_person()

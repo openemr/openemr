@@ -21,7 +21,7 @@ use OpenEMR\Services\FHIR\Questionnaire\QuestionnaireItemNormalizer;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
-class QuestionnaireItemNormalizerTest extends TestCase
+final class QuestionnaireItemNormalizerTest extends TestCase
 {
     public function testWellFormedItemPassesThroughUnchanged(): void
     {

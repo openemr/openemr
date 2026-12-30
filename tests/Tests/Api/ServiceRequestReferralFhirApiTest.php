@@ -31,7 +31,7 @@ use Symfony\Component\HttpFoundation\Response;
  * Transactions screen saves them; the order is made through the API. All are
  * removed in tearDown, with the address book entries and the two fixture patients.
  */
-class ServiceRequestReferralFhirApiTest extends TestCase
+final class ServiceRequestReferralFhirApiTest extends TestCase
 {
     private const RESOURCE_URL = '/apis/default/fhir/ServiceRequest';
     private const REFERRAL = FhirCodeSystemConstants::SNOMED_CT . '|3457005';
@@ -41,9 +41,6 @@ class ServiceRequestReferralFhirApiTest extends TestCase
 
     /** @var array{uuid: string, pid: int} */
     private array $patient;
-
-    /** @var array{uuid: string, pid: int} */
-    private array $otherPatient;
 
     /** @var array<string, array{uuid: string, id: int}> referrals by name */
     private array $referrals = [];
@@ -61,7 +58,7 @@ class ServiceRequestReferralFhirApiTest extends TestCase
         $this->testClient->setAuthToken(ApiTestClient::OPENEMR_AUTH_ENDPOINT);
         $this->fixtures = new ConditionFixtureManager();
         $this->patient = self::patientOf($this->fixtures->createTestPatient());
-        $this->otherPatient = self::patientOf($this->fixtures->createTestPatient());
+        $otherPatient = self::patientOf($this->fixtures->createTestPatient());
 
         // A specialist FHIR serves as a Practitioner (an NPI and an address book type
         // PractitionerService includes), and a community organization it doesn't.
@@ -82,7 +79,7 @@ class ServiceRequestReferralFhirApiTest extends TestCase
             'body' => 'Food insecurity',
             'reply_date' => '2026-10-12',
         ]);
-        $this->referrals['other'] = $this->insertReferral($this->otherPatient['pid'], ['refer_date' => '2026-10-05', 'body' => 'Other patient']);
+        $this->referrals['other'] = $this->insertReferral($otherPatient['pid'], ['refer_date' => '2026-10-05', 'body' => 'Other patient']);
     }
 
     protected function tearDown(): void
@@ -90,14 +87,17 @@ class ServiceRequestReferralFhirApiTest extends TestCase
         foreach ($this->referrals as $referral) {
             QueryUtils::sqlStatementThrowException('DELETE FROM lbt_data WHERE form_id = ?', [$referral['id']]);
             QueryUtils::sqlStatementThrowException('DELETE FROM transactions WHERE id = ?', [$referral['id']]);
+            self::forgetUuid('transactions', $referral['uuid']);
         }
         foreach ($this->people as $person) {
             QueryUtils::sqlStatementThrowException('DELETE FROM users WHERE id = ?', [$person['id']]);
+            self::forgetUuid('users', $person['uuid']);
         }
         foreach ($this->orderUuids as $orderUuid) {
             $orderId = QueryUtils::fetchSingleValue('SELECT procedure_order_id FROM procedure_order WHERE uuid = ?', 'procedure_order_id', [UuidRegistry::uuidToBytes($orderUuid)]);
             QueryUtils::sqlStatementThrowException('DELETE FROM procedure_order_code WHERE procedure_order_id = ?', [$orderId]);
             QueryUtils::sqlStatementThrowException('DELETE FROM procedure_order WHERE procedure_order_id = ?', [$orderId]);
+            self::forgetUuid('procedure_order', $orderUuid);
         }
         $this->fixtures->removeFixtures();
         $this->testClient->cleanupRevokeAuth();
@@ -113,7 +113,7 @@ class ServiceRequestReferralFhirApiTest extends TestCase
         $this->assertContains($this->referrals['open']['uuid'], $ids);
         $this->assertContains($this->referrals['replied']['uuid'], $ids);
         $this->assertContains($order, $ids, 'the order is still there');
-        $this->assertNotContains($this->referrals['other']['uuid'], $ids, 'another patient\'s referral is not');
+        $this->assertNotContains($this->referrals['other']['uuid'], $ids, "another patient's referral is not");
     }
 
     public function testTheCategorySelectsTheStore(): void
@@ -469,6 +469,14 @@ class ServiceRequestReferralFhirApiTest extends TestCase
             throw new \RuntimeException('the fixture patient has no uuid or pid');
         }
         return ['uuid' => $uuid, 'pid' => $pid];
+    }
+
+    /**
+     * Deleting a row leaves its uuid_registry row behind; this removes it.
+     */
+    private static function forgetUuid(string $table, string $uuid): void
+    {
+        QueryUtils::sqlStatementThrowException('DELETE FROM uuid_registry WHERE table_name = ? AND uuid = ?', [$table, UuidRegistry::uuidToBytes($uuid)]);
     }
 
     /**

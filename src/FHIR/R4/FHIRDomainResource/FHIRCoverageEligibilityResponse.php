@@ -80,7 +80,7 @@ class FHIRCoverageEligibilityResponse extends FHIRDomainResource implements \Jso
      * The status of the resource instance.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRFinancialResourceStatusCodes
      */
-    public $status = null;
+    public $status;
 
     /**
      * Code to specify whether requesting: prior authorization requirements for some service categories or billing codes; benefits for coverages specified or discovered; discovery and return of coverages for the patient; and/or validation that the specified coverage is in-force at the date/period specified or 'now' if not specified.
@@ -92,53 +92,53 @@ class FHIRCoverageEligibilityResponse extends FHIRDomainResource implements \Jso
      * The party who is the beneficiary of the supplied coverage and for whom eligibility is sought.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $patient = null;
+    public $patient;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRDate
      */
-    public $servicedDate = null;
+    public $servicedDate;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRPeriod
      */
-    public $servicedPeriod = null;
+    public $servicedPeriod;
 
     /**
      * The date this resource was created.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRDateTime
      */
-    public $created = null;
+    public $created;
 
     /**
      * The provider which is responsible for the request.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $requestor = null;
+    public $requestor;
 
     /**
      * Reference to the original request resource.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $request = null;
+    public $request;
 
     /**
      * The outcome of the request processing.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRRemittanceOutcome
      */
-    public $outcome = null;
+    public $outcome;
 
     /**
      * A human readable description of the status of the adjudication.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $disposition = null;
+    public $disposition;
 
     /**
      * The Insurer who issued the coverage in question and is the author of the response.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $insurer = null;
+    public $insurer;
 
     /**
      * Financial instruments for reimbursement for the health care products and services.
@@ -150,13 +150,13 @@ class FHIRCoverageEligibilityResponse extends FHIRDomainResource implements \Jso
      * A reference from the Insurer to which these services pertain to be used on further communication and as proof that the request occurred.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $preAuthRef = null;
+    public $preAuthRef;
 
     /**
      * A code for the form to be used for printing the content.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $form = null;
+    public $form;
 
     /**
      * Errors encountered during the processing of the request.
@@ -664,18 +664,14 @@ class FHIRCoverageEligibilityResponse extends FHIRDomainResource implements \Jso
     {
         $sxe ??= new \SimpleXMLElement('<CoverageEligibilityResponse xmlns="http://hl7.org/fhir"></CoverageEligibilityResponse>');
         parent::xmlSerialize(true, $sxe);
-        if (0 < count($this->identifier)) {
-            foreach ($this->identifier as $identifier) {
-                $identifier->xmlSerialize(true, $sxe->addChild('identifier'));
-            }
+        foreach ($this->identifier as $identifier) {
+            $identifier->xmlSerialize(true, $sxe->addChild('identifier'));
         }
         if (isset($this->status)) {
             $this->status->xmlSerialize(true, $sxe->addChild('status'));
         }
-        if (0 < count($this->purpose)) {
-            foreach ($this->purpose as $purpose) {
-                $purpose->xmlSerialize(true, $sxe->addChild('purpose'));
-            }
+        foreach ($this->purpose as $purpose) {
+            $purpose->xmlSerialize(true, $sxe->addChild('purpose'));
         }
         if (isset($this->patient)) {
             $this->patient->xmlSerialize(true, $sxe->addChild('patient'));
@@ -704,10 +700,8 @@ class FHIRCoverageEligibilityResponse extends FHIRDomainResource implements \Jso
         if (isset($this->insurer)) {
             $this->insurer->xmlSerialize(true, $sxe->addChild('insurer'));
         }
-        if (0 < count($this->insurance)) {
-            foreach ($this->insurance as $insurance) {
-                $insurance->xmlSerialize(true, $sxe->addChild('insurance'));
-            }
+        foreach ($this->insurance as $insurance) {
+            $insurance->xmlSerialize(true, $sxe->addChild('insurance'));
         }
         if (isset($this->preAuthRef)) {
             $this->preAuthRef->xmlSerialize(true, $sxe->addChild('preAuthRef'));
@@ -715,10 +709,8 @@ class FHIRCoverageEligibilityResponse extends FHIRDomainResource implements \Jso
         if (isset($this->form)) {
             $this->form->xmlSerialize(true, $sxe->addChild('form'));
         }
-        if (0 < count($this->error)) {
-            foreach ($this->error as $error) {
-                $error->xmlSerialize(true, $sxe->addChild('error'));
-            }
+        foreach ($this->error as $error) {
+            $error->xmlSerialize(true, $sxe->addChild('error'));
         }
         if ($returnSXE) {
             return $sxe;

@@ -1,10 +1,13 @@
 <?php
 
 /**
+ * Tests conversion of internal clinical data to C-CDA.
+ *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
  * @author    Eric Stern <erics@opencoreemr.com>
  * @author    Jerry Padgett <sjpadgett@gmail.com>
+ * @author    Michael A. Smith <michael@opencoreemr.com>
  * @copyright Copyright (c) 2026 OpenCoreEMR <https://opencoreemr.com>
  * @copyright Copyright (c) 2026 Jerry Padgett <sjpadgett@gmail.com>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
@@ -20,7 +23,7 @@ use OpenEMR\Cda\InternalToCdaConverter;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
-class InternalToCdaConverterTest extends TestCase
+final class InternalToCdaConverterTest extends TestCase
 {
     private const FIXTURE_DIR = __DIR__ . '/../../data/Services/Modules/CareCoordination/Model/CcdaServiceDocumentRequestor/';
 
@@ -78,6 +81,14 @@ class InternalToCdaConverterTest extends TestCase
         self::assertNotFalse($selfCareObs, 'Self Care Activities query must be valid');
         self::assertSame(1, $selfCareObs->length, 'Self Care Activities (4.128) must be its own component');
 
+        // OpenEMR records no level of self care, so the required value states none.
+        $level = $xpath->query(
+            "hl7:component/hl7:observation[hl7:templateId[@root='2.16.840.1.113883.10.20.22.4.128']][count(hl7:value) = 1]/hl7:value[@nullFlavor='NI' and not(@code)]",
+            $organizer
+        );
+        self::assertNotFalse($level, 'Self-care value query must be valid');
+        self::assertSame(1, $level->length, 'Self Care Activities (4.128) must not claim a level');
+
         $misplaced = $xpath->query(
             "hl7:component/hl7:observation[hl7:templateId[@root='2.16.840.1.113883.10.20.22.4.67']]"
             . "/hl7:templateId[@root='2.16.840.1.113883.10.20.22.4.128']",
@@ -85,6 +96,246 @@ class InternalToCdaConverterTest extends TestCase
         );
         self::assertNotFalse($misplaced, 'Misplaced-templateId query must be valid');
         self::assertSame(0, $misplaced->length, 'Self Care Activities templateId must not be nested in the Functional Status Observation');
+    }
+
+    /** The service event's performer is the primary care provider, not the document's author. */
+    public function testPerformerDescribesThePrimaryCareProvider(): void
+    {
+        $performer = $this->performerFacts(<<<'XML'
+            <primary_care_provider>
+                <provider>
+                    <fname>Tracy</fname>
+                    <lname>Provider</lname>
+                    <table_id>provider-6</table_id>
+                    <npi>1111111112</npi>
+                    <taxonomy></taxonomy>
+                    <taxonomy_description></taxonomy_description>
+                </provider>
+            </primary_care_provider>
+            XML);
+
+        self::assertSame(
+            [
+                'root' => '2.16.840.1.113883.4.6',
+                'id' => '1111111112',
+                'family' => 'Provider',
+                'given' => 'Tracy',
+                'code' => '',
+                'nullFlavor' => 'UNK',
+            ],
+            $performer
+        );
+    }
+
+    /**
+     * @return array<string, array{string, string, string}>
+     *
+     * @codeCoverageIgnore Data providers run before coverage instrumentation starts.
+     */
+    public static function authorIdentifierProvider(): array
+    {
+        return [
+            'NPI' => ['<npi>1111111112</npi><id>author-uuid</id>', '2.16.840.1.113883.4.6', '1111111112'],
+            'UUID' => ['<id>author-uuid</id>', 'author-uuid', ''],
+            'none' => ['', '2.16.840.1.113883.19.5.99999.1', 'NI'],
+        ];
+    }
+
+    /** With no primary care provider, the author stands in, with the author's own identifier. */
+    #[DataProvider('authorIdentifierProvider')]
+    public function testPerformerFallsBackToTheAuthor(string $identifiers, string $root, string $extension): void
+    {
+        self::assertSame(
+            [
+                'root' => $root,
+                'id' => $extension,
+                'family' => 'Author',
+                'given' => 'Albert',
+                'code' => '207Q00000X',
+                'nullFlavor' => '',
+            ],
+            $this->performerFacts('<primary_care_provider></primary_care_provider>', $identifiers)
+        );
+    }
+
+    /** A SNOMED CT specialty must not pass for a taxonomy code. */
+    public function testPerformerOmitsAnAuthorSpecialtyOutsideTheTaxonomy(): void
+    {
+        $performer = $this->performerFacts(
+            '<primary_care_provider></primary_care_provider>',
+            specialtySystem: '2.16.840.1.113883.6.96'
+        );
+
+        self::assertSame('', $performer['code']);
+        self::assertSame('UNK', $performer['nullFlavor']);
+    }
+
+    /**
+     * @return array{root: string, id: string, family: string, given: string, code: string, nullFlavor: string}
+     */
+    private function performerFacts(
+        string $primaryCareProvider,
+        string $authorIdentifiers = '',
+        string $specialtySystem = '2.16.840.1.114222.4.11.1066'
+    ): array {
+        $input = <<<XML
+            <CCDA>
+                <author>
+                    {$authorIdentifiers}
+                    <fname>Albert</fname>
+                    <lname>Author</lname>
+                    <physician_type>Family Medicine</physician_type>
+                    <physician_type_code>207Q00000X</physician_type_code>
+                    <physician_type_system>{$specialtySystem}</physician_type_system>
+                </author>
+                {$primaryCareProvider}
+            </CCDA>
+            XML;
+        $xpath = new DOMXPath($this->loadDom((new InternalToCdaConverter())->convert($input)));
+        $xpath->registerNamespace('hl7', 'urn:hl7-org:v3');
+        $entity = '//hl7:serviceEvent/hl7:performer/hl7:assignedEntity';
+
+        return [
+            'root' => $this->evaluateString($xpath, "$entity/hl7:id/@root"),
+            'id' => $this->evaluateString($xpath, "$entity/hl7:id/@extension"),
+            'family' => $this->evaluateString($xpath, "$entity//hl7:family"),
+            'given' => $this->evaluateString($xpath, "$entity//hl7:given"),
+            'code' => $this->evaluateString($xpath, "$entity/hl7:code/@code"),
+            'nullFlavor' => $this->evaluateString($xpath, "$entity/hl7:code/@nullFlavor"),
+        ];
+    }
+
+    private function evaluateString(DOMXPath $xpath, string $expression): string
+    {
+        $value = $xpath->evaluate("string($expression)");
+        self::assertIsString($value, "$expression must be a valid expression");
+        return $value;
+    }
+
+    /**
+     * Each interval on the drug_interval list, by its code and title.
+     *
+     * @return array<string, array{string, string, string, ?string, ?string, ?string}>
+     *
+     * @codeCoverageIgnore Data providers run before coverage instrumentation starts.
+     */
+    public static function dosingIntervalProvider(): array
+    {
+        return [
+            'no interval' => ['', '', '1', null, null, null],
+            'twice daily' => ['BID', 'b.i.d.', '1', '12', 'h', 'true'],
+            'three times daily' => ['TID', 't.i.d.', '2', '8', 'h', 'true'],
+            'four times daily' => ['QID', 'q.i.d.', '1', '6', 'h', 'true'],
+            'every 3 hours' => ['Q3H', 'q.3h', '1', '3', 'h', 'false'],
+            'every 4 hours' => ['Q4H', 'q.4h', '1', '4', 'h', 'false'],
+            'every 5 hours, which has no code' => ['', 'q.5h', '1', '5', 'h', 'false'],
+            'every 6 hours' => ['Q6H', 'q.6h', '2', '6', 'h', 'false'],
+            'every 8 hours' => ['Q8H', 'q.8h', '1', '8', 'h', 'false'],
+            'daily' => ['QD', 'Daily', '2', '1', 'd', 'true'],
+            'before meals' => ['', 'a.c.', '1', null, null, null],
+            'after meals' => ['', 'p.c.', '1', null, null, null],
+            'morning' => ['AM', 'a.m.', '1', '1', 'd', 'true'],
+            'evening' => ['PM', 'p.m.', '1', '1', 'd', 'true'],
+            'before' => ['', 'ante', '1', null, null, null],
+            'every N hours, with N as the dosage' => ['Q1H', 'h', '24', '24', 'h', 'false'],
+            'every N hours, without N' => ['Q1H', 'h', '', null, null, null],
+            'every hour, with a dosage too large to be a number' => ['Q1H', 'h', '1e999', null, null, null],
+            'a code whose title is h' => ['Q4H', 'h', '2', '4', 'h', 'false'],
+            'a code that is not on the list, with a known title' => ['PRN', 'Daily', '1', null, null, null],
+            'every N hours, with a lowercase code' => ['q1h', 'h', '24', '24', 'h', 'false'],
+            'every hour, with a dosage range' => ['Q1H', 'h', '2-4', null, null, null],
+            'every hour, with a fractional dosage' => ['Q1H', 'h', '1/2', null, null, null],
+            'bedtime' => ['HS', 'h.s.', '1', '1', 'd', 'true'],
+            'as needed' => ['', 'p.r.n.', '1', null, null, null],
+            'immediately' => ['', 'stat', '1', null, null, null],
+            'weekly' => ['WK', 'Weekly', '1', '1', 'wk', 'true'],
+            'monthly' => ['MO', 'Monthly', '1', '1', 'mo', 'true'],
+            'translated title' => ['BID', 'dos veces al día', '1', '12', 'h', 'true'],
+            'site-defined interval' => ['', 'with snacks', '1', null, null, null],
+        ];
+    }
+
+    /**
+     * The same intervals on a list whose entries have no codes.
+     *
+     * @return array<string, array{string, string, string, ?string, ?string, ?string}>
+     *
+     * @codeCoverageIgnore Data providers run before coverage instrumentation starts.
+     */
+    public static function uncodedDosingIntervalProvider(): array
+    {
+        $cases = [];
+        foreach (self::dosingIntervalProvider() as $name => $case) {
+            $case[0] = '';
+            $cases["$name, uncoded"] = $case;
+        }
+        // Without a code, nothing identifies a translated title.
+        $cases['translated title, uncoded'] = ['', 'dos veces al día', '1', null, null, null];
+        // Without a code, the title decides.
+        $cases['a code whose title is h, uncoded'] = ['', 'h', '2', '2', 'h', 'false'];
+        $cases['a code that is not on the list, with a known title, uncoded'] = ['', 'Daily', '1', '1', 'd', 'true'];
+
+        return $cases;
+    }
+
+    /** An interval without a code still matches when the export language translates its title. */
+    public function testMedicationPeriodMatchesTheUntranslatedTitle(): void
+    {
+        $xpath = new DOMXPath($this->loadDom((new InternalToCdaConverter())->convert(<<<'XML'
+            <CCDA>
+                <medications>
+                    <medication>
+                        <extension>MED-1</extension>
+                        <drug>Test drug</drug>
+                        <interval>cada 5 horas</interval>
+                        <interval_title>q.5h</interval_title>
+                        <interval_code></interval_code>
+                        <rxnorm>197361</rxnorm>
+                    </medication>
+                </medications>
+            </CCDA>
+            XML)));
+        $xpath->registerNamespace('hl7', 'urn:hl7-org:v3');
+
+        self::assertSame('5', $this->evaluateString($xpath, '//hl7:substanceAdministration//hl7:period/@value'));
+        self::assertSame('h', $this->evaluateString($xpath, '//hl7:substanceAdministration//hl7:period/@unit'));
+    }
+
+    /** The dosage never sets how often, except to say N in "every N hours." */
+    #[DataProvider('dosingIntervalProvider')]
+    #[DataProvider('uncodedDosingIntervalProvider')]
+    public function testMedicationPeriodComesFromTheInterval(
+        string $code,
+        string $title,
+        string $dosage,
+        ?string $value,
+        ?string $unit,
+        ?string $institutionSpecified
+    ): void {
+        $xpath = new DOMXPath($this->loadDom((new InternalToCdaConverter())->convert(<<<XML
+            <CCDA>
+                <medications>
+                    <medication>
+                        <extension>MED-1</extension>
+                        <drug>Test drug</drug>
+                        <direction>as directed</direction>
+                        <dosage>{$dosage}</dosage>
+                        <interval>{$title}</interval>
+                        <interval_code>{$code}</interval_code>
+                        <rxnorm>197361</rxnorm>
+                    </medication>
+                </medications>
+            </CCDA>
+            XML)));
+        $xpath->registerNamespace('hl7', 'urn:hl7-org:v3');
+        $administration = "//hl7:substanceAdministration[hl7:text='as directed']";
+        self::assertSame('as directed', $this->evaluateString($xpath, "$administration/hl7:text"));
+
+        $period = "$administration/hl7:effectiveTime[hl7:period]";
+        self::assertSame($value ?? '', $this->evaluateString($xpath, "$period/hl7:period/@value"));
+        self::assertSame($unit ?? '', $this->evaluateString($xpath, "$period/hl7:period/@unit"));
+        self::assertSame($institutionSpecified ?? '', $this->evaluateString($xpath, "$period/@institutionSpecified"));
+        self::assertSame($value === null ? '' : 'PIVL_TS', $this->evaluateString($xpath, "$period/@*[local-name()='type']"));
     }
 
     /**
@@ -1536,6 +1787,115 @@ class InternalToCdaConverterTest extends TestCase
     }
 
     /**
+     * CONF:1198-32852: the Policy Activity code SHALL carry at least one
+     * translation (Payer value set). There is no mapping to that value set in
+     * the input, so the translation is stated as nullFlavor.
+     */
+    public function testPolicyActivityCodeCarriesATranslation(): void
+    {
+        $xpath = $this->convertToXPath($this->payerInput(
+            '<code code="512" code_system="2.16.840.1.113883.3.221.5" code_system_name="Source of Payment Typology" name="" />',
+            '<code name="self" code="SELF" code_system="2.16.840.1.113883.5.111" code_system_name="HL7 RoleCode" />',
+        ));
+
+        $translation = $this->singleElement($xpath, "//hl7:act[hl7:templateId/@root='2.16.840.1.113883.10.20.22.4.61']/hl7:code/hl7:translation");
+        self::assertSame('UNK', $translation->getAttribute('nullFlavor'));
+    }
+
+    /**
+     * CONF:1198-19158: the Allergy Concern Act code is the fixed concern code
+     * CONC (HL7ActClass), not the LOINC code of the allergies section.
+     */
+    public function testAllergyConcernActUsesTheFixedConcernCode(): void
+    {
+        $xpath = $this->convertToXPath(<<<'XML'
+            <CCDA>
+                <allergies>
+                    <allergy>
+                        <id>1</id>
+                        <sha_id>2.16.840.1.113883.19.5</sha_id>
+                        <title>Penicillin</title>
+                        <startdate>2020-01-01</startdate>
+                    </allergy>
+                </allergies>
+            </CCDA>
+            XML);
+
+        $code = $this->singleElement($xpath, "//hl7:act[hl7:templateId/@root='2.16.840.1.113883.10.20.22.4.30']/hl7:code");
+        self::assertSame('CONC', $code->getAttribute('code'));
+        self::assertSame('2.16.840.1.113883.5.6', $code->getAttribute('codeSystem'));
+        self::assertSame('HL7ActClass', $code->getAttribute('codeSystemName'));
+        self::assertSame('Concern', $code->getAttribute('displayName'));
+    }
+
+    /**
+     * II/@extension has a minimum length of 1 in the CDA schema, so an empty
+     * extension is not written. A non-empty one is kept.
+     */
+    public function testEmptyIdExtensionIsNotWritten(): void
+    {
+        $xpath = $this->convertToXPath(<<<'XML'
+            <CCDA>
+                <allergies>
+                    <allergy>
+                        <id></id>
+                        <sha_id>2.16.840.1.113883.19.5</sha_id>
+                        <title>Penicillin</title>
+                    </allergy>
+                    <allergy>
+                        <id>7</id>
+                        <sha_id>2.16.840.1.113883.19.5</sha_id>
+                        <title>Latex</title>
+                    </allergy>
+                </allergies>
+            </CCDA>
+            XML);
+
+        $empty = $xpath->query('//hl7:id[@extension=""]');
+        self::assertNotFalse($empty, 'Query must be valid');
+        self::assertSame(0, $empty->length, 'No id may carry an empty extension attribute');
+
+        $kept = $xpath->query("//hl7:act[hl7:templateId/@root='2.16.840.1.113883.10.20.22.4.30']/hl7:id[@extension='7']");
+        self::assertNotFalse($kept, 'Query must be valid');
+        self::assertSame(1, $kept->length, 'A non-empty extension must be kept');
+    }
+
+    public function testAllergyObservationIdsUseUniqueUuidRootsWhenShaExtensionIsMissing(): void
+    {
+        $xpath = $this->convertToXPath(<<<'XML'
+            <CCDA>
+                <allergies>
+                    <allergy>
+                        <title>Penicillin</title>
+                    </allergy>
+                    <allergy>
+                        <title>Latex</title>
+                    </allergy>
+                    <allergy>
+                        <sha_extension>2.16.840.1.113883.19.5.999</sha_extension>
+                        <title>Peanuts</title>
+                    </allergy>
+                </allergies>
+            </CCDA>
+            XML);
+
+        $ids = $xpath->query("//hl7:observation[hl7:templateId/@root='2.16.840.1.113883.10.20.22.4.7']/hl7:id");
+        self::assertNotFalse($ids, 'Query must be valid');
+        self::assertSame(3, $ids->length, 'Each allergy should have an observation ID');
+
+        $roots = [];
+        foreach ($ids as $id) {
+            self::assertInstanceOf(\DOMElement::class, $id);
+            $roots[] = $id->getAttribute('root');
+        }
+
+        self::assertTrue(\Ramsey\Uuid\Uuid::isValid($roots[0]));
+        self::assertTrue(\Ramsey\Uuid\Uuid::isValid($roots[1]));
+        self::assertNotSame($roots[0], $roots[1], 'Allergies without sha_extension need distinct roots');
+        self::assertSame('2.16.840.1.113883.19.5.999', $roots[2], 'A supplied root should be preserved');
+    }
+
+    /**
      * A care team member with no phone or start date carries nullFlavor. An
      * empty TEL has no URL scheme and an empty TS is not a date.
      */
@@ -2234,6 +2594,11 @@ class InternalToCdaConverterTest extends TestCase
         $this->replaceRootIdForQuery("//hl7:observation/hl7:code[@code='76690-7']", $xpath, $xpathExpected);
         $this->replaceRootIdForQuery("//hl7:section/hl7:entry/hl7:organizer/hl7:code[@code='86744-0']", $xpath, $xpathExpected);
         $this->replaceRootIdForQuery("//hl7:component/hl7:act/hl7:code[@code='85847-2']", $xpath, $xpathExpected);
+        $this->replaceRootIdForQuery(
+            "//hl7:observation[hl7:templateId/@root='2.16.840.1.113883.10.20.22.4.7']/hl7:code[@code='ASSERTION']",
+            $xpath,
+            $xpathExpected
+        );
 
         // The document id and setId are generated per document.
         foreach (['/hl7:ClinicalDocument/hl7:id', '/hl7:ClinicalDocument/hl7:setId'] as $query) {
@@ -2283,7 +2648,12 @@ class InternalToCdaConverterTest extends TestCase
             $actualId = $actualIdList->item(0);
             $expectedId = $expectedIdList->item(0);
             if ($actualId instanceof \DOMElement && $expectedId instanceof \DOMElement) {
-                $actualId->setAttribute('root', $expectedId->getAttribute('root'));
+                $expectedRoot = $expectedId->getAttribute('root');
+                if ($expectedRoot !== '') {
+                    $actualId->setAttribute('root', $expectedRoot);
+                } else {
+                    $actualId->removeAttribute('root');
+                }
             }
         }
     }

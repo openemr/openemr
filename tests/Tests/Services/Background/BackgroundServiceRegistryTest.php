@@ -25,7 +25,7 @@ use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
 
 #[Group('background-services')]
-class BackgroundServiceRegistryTest extends TestCase
+final class BackgroundServiceRegistryTest extends TestCase
 {
     private const TEST_PREFIX = '_e2e_bsr_';
 
@@ -98,6 +98,23 @@ class BackgroundServiceRegistryTest extends TestCase
         $this->assertSame(200, $fetched->sortOrder);
         // active should remain true (admin decision preserved)
         $this->assertTrue($fetched->active);
+    }
+
+    public function testRegistrationWithoutOverrideKeepsTheIntervalAtWriteTime(): void
+    {
+        $original = $this->makeDefinition('preserve_interval');
+        $this->registry->register($original);
+        $changed = new BackgroundServiceDefinition(
+            name: $original->name,
+            title: $original->title,
+            function: $original->function,
+            executeInterval: 120,
+        );
+        $this->registry->register($changed);
+
+        // A registration prepared before the schedule change must not undo it.
+        $this->registry->register($original, preservePositiveInterval: true);
+        self::assertSame(120, $this->registry->get($original->name)?->executeInterval);
     }
 
     public function testRegisterRespectsActiveOnFirstInsertWhenTrue(): void

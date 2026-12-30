@@ -56,7 +56,7 @@ use OpenEMR\Tests\Support\OAuth2\PasswordGrant;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
-class AuditLogIntegrityApiTest extends TestCase
+final class AuditLogIntegrityApiTest extends TestCase
 {
     private const SCOPE = 'openid api:oemr user/patient.read';
     private const PROBE_URL_PATH = '/apis/default/api/version';
@@ -338,7 +338,7 @@ class AuditLogIntegrityApiTest extends TestCase
             0,
             $listenerRowId,
             'ApiResponseLoggerListener must write a success row joined to an '
-            . 'api_log row carrying this probe\'s client_id + request_url. '
+            . "api_log row carrying this probe's client_id + request_url. "
             . "No matching row found for client $this->clientId at $probePathSuffix.",
         );
 

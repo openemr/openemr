@@ -35,7 +35,7 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
-class SearchFieldStatementResolverTest extends TestCase
+final class SearchFieldStatementResolverTest extends TestCase
 {
     /**
      * Field names that must be rejected because they would otherwise be
@@ -320,6 +320,41 @@ class SearchFieldStatementResolverTest extends TestCase
             $fragment->getFragment()
         );
         $this->assertEmpty($fragment->getBoundValues());
+    }
+
+    #[Test]
+    public function testTokenFieldMissingModifierReadsTheRequestValue(): void
+    {
+        // a FHIR request sends :missing=true or :missing=false as a string, not a boolean
+        $notMissing = new TokenSearchField('sex', ['false']);
+        $notMissing->setModifier(SearchModifier::MISSING);
+        $this->assertSame(
+            "(sex IS NOT NULL AND (CAST(sex AS CHAR) != '' OR TRIM(CAST(sex AS BINARY)) != '')) ",
+            SearchFieldStatementResolver::resolveTokenField($notMissing)->getFragment()
+        );
+
+        $missing = new TokenSearchField('sex', ['true']);
+        $missing->setModifier(SearchModifier::MISSING);
+        $this->assertSame(
+            "(sex IS NULL OR (CAST(sex AS CHAR) = '' AND TRIM(CAST(sex AS BINARY)) = '')) ",
+            SearchFieldStatementResolver::resolveTokenField($missing)->getFragment()
+        );
+    }
+
+    #[Test]
+    public function testStringFieldMissingModifierFragments(): void
+    {
+        $missing = SearchFieldStatementResolver::resolveStringSearchField(
+            new StringSearchField('lname', ['true'], SearchModifier::MISSING)
+        );
+        $this->assertSame("(lname IS NULL OR lname = '')", $missing->getFragment());
+        $this->assertSame([], $missing->getBoundValues());
+
+        $notMissing = SearchFieldStatementResolver::resolveStringSearchField(
+            new StringSearchField('lname', ['false'], SearchModifier::MISSING)
+        );
+        $this->assertSame("(lname IS NOT NULL AND lname != '')", $notMissing->getFragment());
+        $this->assertSame([], $notMissing->getBoundValues());
     }
 
     #[Test]

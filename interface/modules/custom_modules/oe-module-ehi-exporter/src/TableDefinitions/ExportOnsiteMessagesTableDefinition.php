@@ -48,10 +48,6 @@ class ExportOnsiteMessagesTableDefinition extends ExportTableDefinition
             foreach ($records as $record) {
                 $recipIdDecoded = json_decode((string) $record['recip_id'], true);
                 if (is_array($recipIdDecoded)) {
-                    // don't think I need the string piece here.
-//                    $recipIdDecoded = array_map(function($pid) {
-//                        return (string) $pid;
-//                    }, $recipIdDecoded);
                     $recipIdDecoded = array_combine($recipIdDecoded, $recipIdDecoded);
                     $recipIdDecoded = array_intersect_key($recipIdDecoded, $patientPidsHash);
                     $recipIdDecoded = array_values($recipIdDecoded);
@@ -65,11 +61,10 @@ class ExportOnsiteMessagesTableDefinition extends ExportTableDefinition
         // note if its a provider sending the message, the sender_id is the username
         $senderSql = "SELECT $selectQuery FROM onsite_messages WHERE sender_id IN (" . str_repeat('?,', count($patientPids) - 1) . "?)";
         $senderRecords = QueryUtils::fetchRecords($senderSql, $patientPids);
-        $resultRecords = array_merge($resultRecords, $senderRecords);
 
         // TODO: @adunsulag if for some reason the user ends up not being collected in the export somewhere else, we will need to
         // make sure they get added in a special way to the keys.
 
-        return $resultRecords;
+        return array_merge($resultRecords, $senderRecords);
     }
 }

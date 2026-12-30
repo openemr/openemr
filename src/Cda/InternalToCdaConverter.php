@@ -1,10 +1,13 @@
 <?php
 
 /**
+ * Converts internal clinical data to a C-CDA document.
+ *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
  * @author    Eric Stern <erics@opencoreemr.com>
  * @author    Jerry Padgett <sjpadgett@gmail.com>
+ * @author    Michael A. Smith <michael@opencoreemr.com>
  * @copyright Copyright (c) 2026 OpenCoreEMR <https://opencoreemr.com>
  * @copyright Copyright (c) 2026 Jerry Padgett <sjpadgett@gmail.com>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
@@ -19,6 +22,7 @@ use DOMElement;
 use DOMNodeList;
 use DOMXPath;
 use OpenEMR\Cqm\Cql\Ucum\Ucum;
+use OpenEMR\Services\CodeTypesService;
 use Ramsey\Uuid\Uuid;
 
 class InternalToCdaConverter
@@ -97,6 +101,13 @@ class InternalToCdaConverter
 
     private function serializeDocument(): string
     {
+        // II/@extension has a minimum length of 1 in the CDA schema: an empty one is dropped, not written.
+        $xpath = new DOMXPath($this->output);
+        foreach ($xpath->query('//id[@extension=""]') ?: [] as $emptyExtension) {
+            if ($emptyExtension instanceof DOMElement) {
+                $emptyExtension->removeAttribute('extension');
+            }
+        }
         $xml = $this->output->saveXML();
         if ($xml === false) {
             throw new \RuntimeException('Failed to serialize XML');
@@ -909,23 +920,45 @@ class InternalToCdaConverter
 
         $providerNpi = $this->xpathValue('/CCDA/primary_care_provider/provider/npi');
         $providerTableId = $this->xpathValue('/CCDA/primary_care_provider/provider/table_id');
+        $authorUuid = '';
+        $familyName = $this->xpathValue('/CCDA/primary_care_provider/provider/lname');
+        $givenName = $this->xpathValue('/CCDA/primary_care_provider/provider/fname');
+        $taxonomy = $this->xpathValue('/CCDA/primary_care_provider/provider/taxonomy');
+        $taxonomyDesc = $this->xpathValue('/CCDA/primary_care_provider/provider/taxonomy_description');
+        // Every field must describe one person, so the author stands in only when
+        // the patient has no primary care provider at all.
+        if ($providerNpi . $providerTableId . $familyName . $givenName === '') {
+            $providerNpi = $this->xpathValue('/CCDA/author/npi');
+            $authorUuid = $this->xpathValue('/CCDA/author/id');
+            $familyName = $this->xpathValue('/CCDA/author/lname');
+            $givenName = $this->xpathValue('/CCDA/author/fname');
+            // The author's specialty can also be a SNOMED CT code, which is not a taxonomy code.
+            $isTaxonomy = in_array(
+                $this->xpathValue('/CCDA/author/physician_type_system'),
+                [CodeTypesService::CODE_TYPE_OID_HEALTHCARE_PROVIDER_TAXONOMY, '2.16.840.1.113883.6.101'],
+                true
+            );
+            $taxonomy = $isTaxonomy ? $this->xpathValue('/CCDA/author/physician_type_code') : '';
+            $taxonomyDesc = $isTaxonomy ? $this->xpathValue('/CCDA/author/physician_type') : '';
+        }
+
         $id = $this->createElement('id');
         if ($providerNpi !== '') {
             $id->setAttribute('root', '2.16.840.1.113883.4.6');
             $id->setAttribute('extension', $providerNpi);
+        } elseif ($authorUuid !== '') {
+            $id->setAttribute('root', $authorUuid);
         } else {
             $id->setAttribute('root', $facilityOid);
             $id->setAttribute('extension', $providerTableId !== '' ? $providerTableId : 'NI');
         }
         $assignedEntity->appendChild($id);
 
-        $taxonomy = $this->xpathValue('/CCDA/primary_care_provider/provider/taxonomy');
-        $taxonomyDesc = $this->xpathValue('/CCDA/primary_care_provider/provider/taxonomy_description');
         $code = $this->createElement('code');
         $this->applyCodedOrNullFlavor(
             $code,
-            $taxonomy !== '' ? $taxonomy : $this->xpathValue('/CCDA/author/physician_type_code'),
-            $taxonomyDesc !== '' ? $taxonomyDesc : $this->xpathValue('/CCDA/author/physician_type'),
+            $taxonomy,
+            $taxonomyDesc,
             '2.16.840.1.113883.6.101',
             'NUCC Health Care Provider Taxonomy',
         );
@@ -963,8 +996,8 @@ class InternalToCdaConverter
 
         $assignedPerson = $this->createElement('assignedPerson');
         $assignedPerson->appendChild($this->createPersonName(
-            family: $this->xpathValue('/CCDA/author/lname'),
-            given: $this->xpathValue('/CCDA/author/fname'),
+            family: $familyName,
+            given: $givenName,
         ));
         $assignedEntity->appendChild($assignedPerson);
 
@@ -1378,8 +1411,7 @@ class InternalToCdaConverter
         if ($input === '' || $input === '0000-00-00') {
             return '';
         }
-        $input = str_replace(['-', ' ', ':'], '', $input);
-        return $input;
+        return str_replace(['-', ' ', ':'], '', $input);
     }
 
     private function renderAllergiesSection(DOMElement $structuredBody): void
@@ -1476,7 +1508,13 @@ class InternalToCdaConverter
         $idEl->setAttribute('extension', $id);
         $act->appendChild($idEl);
 
-        $act->appendChild($this->createLoincCode('48765-2', 'Allergies, adverse reactions, alerts'));
+        // Allergy Concern Act: the act code is the fixed concern code (CONF:1198-19158), not the section code.
+        $concernCode = $this->createElement('code');
+        $concernCode->setAttribute('code', 'CONC');
+        $concernCode->setAttribute('displayName', 'Concern');
+        $concernCode->setAttribute('codeSystem', '2.16.840.1.113883.5.6');
+        $concernCode->setAttribute('codeSystemName', 'HL7ActClass');
+        $act->appendChild($concernCode);
 
         $this->appendStatusCode($act, ActStatus::Active);
 
@@ -1518,7 +1556,7 @@ class InternalToCdaConverter
         $shaExt = $this->xpathValue('sha_extension', $allergy);
         $id = $this->xpathValue('id', $allergy);
         $obsId = $this->createElement('id');
-        $obsId->setAttribute('root', $shaExt !== '' ? $shaExt : '2a620155-9d11-439e-92b3-5d9815ff4ee8');
+        $obsId->setAttribute('root', $shaExt !== '' ? $shaExt : $this->generateUuid());
         $obsId->setAttribute('extension', $id !== '' ? $id . '1' : '');
         $obs->appendChild($obsId);
 
@@ -1978,6 +2016,49 @@ class InternalToCdaConverter
         $section->appendChild($text);
     }
 
+    /**
+     * Append how often the patient takes the medication.
+     *
+     * Appends nothing when the interval has no fixed schedule. The entry's text
+     * still carries the direction as the prescriber entered it.
+     */
+    private function appendDosingPeriod(DOMElement $subAdmin, DOMElement $med): void
+    {
+        $code = $this->xpathValue('interval_code', $med);
+        // The interval element holds the title in the export language, so match the
+        // untranslated title when the document carries one.
+        $title = $this->xpathValue('interval_title', $med);
+        $title = $title !== '' ? $title : $this->xpathValue('interval', $med);
+
+        if (strtoupper($code) === 'Q1H' || ($code === '' && $title === 'h')) {
+            // The list has no "every N hours" entry for most N, so users enter N as
+            // the dosage: 24 with "h" means every 24 hours. A dosage that is not one
+            // number, such as "2-4" or "1/2", gives no N.
+            $dosage = $this->xpathValue('dosage', $med);
+            $value = is_numeric($dosage) && is_finite((float) $dosage) ? (float) $dosage : 0;
+            $unit = 'h';
+            $institutionSpecified = false;
+        } else {
+            $interval = DosingInterval::fromListOption($code, $title);
+            $value = $interval?->periodValue() ?? 0;
+            $unit = $interval?->periodUnit() ?? '';
+            $institutionSpecified = $interval?->isInstitutionSpecified() ?? false;
+        }
+        if ($value <= 0) {
+            return;
+        }
+
+        $effectiveTime = $this->output->createElement('effectiveTime');
+        $this->setXsiType($effectiveTime, 'PIVL_TS');
+        $effectiveTime->setAttribute('institutionSpecified', $institutionSpecified ? 'true' : 'false');
+        $effectiveTime->setAttribute('operator', 'A');
+        $period = $this->createElement('period');
+        $period->setAttribute('value', (string) $value);
+        $period->setAttribute('unit', $unit);
+        $effectiveTime->appendChild($period);
+        $subAdmin->appendChild($effectiveTime);
+    }
+
     private function appendMedicationEntry(DOMElement $section, DOMElement $med, int $index): void
     {
         $entry = $this->createElement('entry');
@@ -2015,25 +2096,7 @@ class InternalToCdaConverter
         $effTime1->appendChild($high);
         $subAdmin->appendChild($effTime1);
 
-        $dosage = $this->xpathValue('dosage', $med);
-        $interval = $this->xpathValue('interval', $med);
-        $dosageFloat = floatval($dosage);
-        // Node.js only renders period when there's actual data
-        if ($dosageFloat > 0 || $interval !== '') {
-            $effTime2 = $this->output->createElement('effectiveTime');
-            $this->setXsiType($effTime2, 'PIVL_TS');
-            $effTime2->setAttribute('institutionSpecified', 'true');
-            $effTime2->setAttribute('operator', 'A');
-            $period = $this->createElement('period');
-            if ($dosageFloat > 0) {
-                $period->setAttribute('value', (string) $dosageFloat);
-            }
-            if ($interval !== '') {
-                $period->setAttribute('unit', $interval);
-            }
-            $effTime2->appendChild($period);
-            $subAdmin->appendChild($effTime2);
-        }
+        $this->appendDosingPeriod($subAdmin, $med);
 
         $routeCode = $this->createElement('routeCode');
         $route = $this->mapRouteCode($this->xpathValue('route_code', $med));
@@ -2122,9 +2185,7 @@ class InternalToCdaConverter
     private function isBlankDate(string $date): bool
     {
         $trimmed = trim($date);
-        return $trimmed === ''
-            || $trimmed === '0000-00-00'
-            || $trimmed === '0000-00-00 00:00:00'
+        return in_array($trimmed, ['', '0000-00-00', '0000-00-00 00:00:00'], true)
             || (int) $trimmed === 0;
     }
 
@@ -4381,8 +4442,7 @@ class InternalToCdaConverter
         DOMElement $section,
         string $tribalCode,
         string $tribalTitle = ''
-    ): void
-    {
+    ): void {
         if ($tribalCode === '') {
             return;
         }
@@ -4930,12 +4990,20 @@ class InternalToCdaConverter
         // Coverage type in Source of Payment Typology (2.16.840.1.113883.3.221.5).
         // Node defaults a missing type to 72 (PPO) named "Self"; an unknown
         // coverage type is carried as nullFlavor instead of asserting one.
-        $policyAct->appendChild($this->createPayerCode(
+        $payerCodeEl = $this->createPayerCode(
             $policyCode,
             $policyName,
             $policyCodeSystem !== '' ? $policyCodeSystem : '2.16.840.1.113883.3.221.5',
             $policyCodeSystemName !== '' ? $policyCodeSystemName : 'Source of Payment Typology',
-        ));
+        );
+        // CONF:1198-32852: the policy code SHALL carry at least one translation (Payer value set). The outer code
+        // is already a Source of Payment Typology code, but the builder writes the same default (72) for every
+        // policy, so copying it here would only repeat that default. The per-payer value is the insurance
+        // company's cqm_sop; until the payer input carries it, the translation is stated as nullFlavor.
+        $payerTranslation = $this->createElement('translation');
+        $payerTranslation->setAttribute('nullFlavor', 'UNK');
+        $payerCodeEl->appendChild($payerTranslation);
+        $policyAct->appendChild($payerCodeEl);
 
         $this->appendStatusCode($policyAct, ActStatus::Completed);
 
@@ -5711,10 +5779,9 @@ class InternalToCdaConverter
 
         $value = $this->output->createElement('value');
         $this->setXsiType($value, 'CD');
-        $value->setAttribute('code', '371153006');
-        $value->setAttribute('displayName', 'Independent');
-        $value->setAttribute('codeSystem', '2.16.840.1.113883.6.96');
-        $value->setAttribute('codeSystemName', 'SNOMED CT');
+        // The organizer template requires this observation, and the observation
+        // template requires a value, but OpenEMR records no level of self care.
+        $value->setAttribute('nullFlavor', 'NI');
         $obs->appendChild($value);
 
         $authorEl = $this->xpath('/CCDA/author')->item(0);

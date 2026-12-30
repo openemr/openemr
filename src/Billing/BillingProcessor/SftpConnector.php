@@ -59,7 +59,7 @@ class SftpConnector
      */
     public function __construct(
         int $attempts = self::DEFAULT_ATTEMPTS,
-        private array $backoffSeconds = self::DEFAULT_BACKOFF_SECONDS,
+        private readonly array $backoffSeconds = self::DEFAULT_BACKOFF_SECONDS,
         ?LoggerInterface $logger = null
     ) {
         $this->attempts = max(1, $attempts);

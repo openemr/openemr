@@ -73,7 +73,7 @@ class FHIRImplementationGuideManifest extends FHIRBackboneElement implements \Js
      * A pointer to official web page, PDF or other rendering of the implementation guide.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRUrl
      */
-    public $rendering = null;
+    public $rendering;
 
     /**
      * A resource that is part of the implementation guide. Conformance resources (value set, structure definition, capability statements etc.) are obvious candidates for inclusion, but any kind of resource can be included as an example resource.
@@ -319,25 +319,17 @@ class FHIRImplementationGuideManifest extends FHIRBackboneElement implements \Js
         if (isset($this->rendering)) {
             $this->rendering->xmlSerialize(true, $sxe->addChild('rendering'));
         }
-        if (0 < count($this->resource)) {
-            foreach ($this->resource as $resource) {
-                $resource->xmlSerialize(true, $sxe->addChild('resource'));
-            }
+        foreach ($this->resource as $resource) {
+            $resource->xmlSerialize(true, $sxe->addChild('resource'));
         }
-        if (0 < count($this->page)) {
-            foreach ($this->page as $page) {
-                $page->xmlSerialize(true, $sxe->addChild('page'));
-            }
+        foreach ($this->page as $page) {
+            $page->xmlSerialize(true, $sxe->addChild('page'));
         }
-        if (0 < count($this->image)) {
-            foreach ($this->image as $image) {
-                $image->xmlSerialize(true, $sxe->addChild('image'));
-            }
+        foreach ($this->image as $image) {
+            $image->xmlSerialize(true, $sxe->addChild('image'));
         }
-        if (0 < count($this->other)) {
-            foreach ($this->other as $other) {
-                $other->xmlSerialize(true, $sxe->addChild('other'));
-            }
+        foreach ($this->other as $other) {
+            $other->xmlSerialize(true, $sxe->addChild('other'));
         }
         if ($returnSXE) {
             return $sxe;

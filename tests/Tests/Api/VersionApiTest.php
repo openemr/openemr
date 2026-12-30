@@ -19,7 +19,7 @@ namespace OpenEMR\Tests\Api;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
-class VersionApiTest extends TestCase
+final class VersionApiTest extends TestCase
 {
     private const VERSION_API_ENDPOINT = "/apis/default/api/version";
 

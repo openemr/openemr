@@ -11,7 +11,9 @@
  * @package   OpenEMR
  * @link      https://www.open-emr.org
  * @author    Brady Miller <brady.g.miller@gmail.com>
+ * @author    Michael A. Smith <michael@opencoreemr.com>
  * @copyright Copyright (c) 2026 Brady Miller <brady.g.miller@gmail.com>
+ * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
@@ -19,7 +21,9 @@ declare(strict_types=1);
 
 namespace OpenEMR\Tests\Isolated\RestControllers;
 
+use Lcobucci\Clock\FrozenClock;
 use OpenEMR\Common\Http\HttpRestRequest;
+use OpenEMR\Common\Utils\Json;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\FHIR\Config\ServerConfig;
 use OpenEMR\RestControllers\TokenIntrospectionRestController;
@@ -34,7 +38,7 @@ final class TokenIntrospectionRestControllerIsolatedTest extends TestCase
 {
     private function newController(): TokenIntrospectionRestController
     {
-        $controller = new TokenIntrospectionRestController(new OEGlobalsBag([]));
+        $controller = new TokenIntrospectionRestController(new OEGlobalsBag([]), new FrozenClock(new \DateTimeImmutable()));
         $controller->setLogger(new NullLogger());
         // ServerConfig::__construct reads the ambient session + globals + $_SERVER;
         // inject a mock so validateInitialRequestParameters()'s JWT-assertion probe
@@ -164,7 +168,7 @@ final class TokenIntrospectionRestControllerIsolatedTest extends TestCase
         $body = (string) $response->getBody();
         self::assertJson($body);
         /** @var array<string, mixed> $decoded */
-        $decoded = json_decode($body, true, 512, JSON_THROW_ON_ERROR);
+        $decoded = Json::decode($body);
         self::assertSame(['active' => false], $decoded, 'Inactive response must be a bare {"active":false} object');
     }
 
@@ -200,7 +204,7 @@ final class TokenIntrospectionRestControllerIsolatedTest extends TestCase
         $response = $this->newController()->postAction($request);
 
         /** @var array<string, mixed> $decoded */
-        $decoded = json_decode((string) $response->getBody(), true, 512, JSON_THROW_ON_ERROR);
+        $decoded = Json::decode((string) $response->getBody());
         self::assertArrayNotHasKey('status', $decoded);
         self::assertArrayNotHasKey('client_id', $decoded);
         self::assertArrayNotHasKey('scope', $decoded);

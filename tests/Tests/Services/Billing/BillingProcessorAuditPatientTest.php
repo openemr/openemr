@@ -21,11 +21,12 @@ use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Logging\EventAuditLogger;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\OEGlobalsBag;
+use ParagonIE\ConstantTime\Base64;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use ReflectionProperty;
 
-class BillingProcessorAuditPatientTest extends TestCase
+final class BillingProcessorAuditPatientTest extends TestCase
 {
     /** Synthetic ids, clear of the demo data. */
     private const OPEN_CHART_PID = 99990041;
@@ -172,8 +173,15 @@ class BillingProcessorAuditPatientTest extends TestCase
             );
             $reads = 0;
             foreach ($statements as $comments) {
-                $statement = is_string($comments) ? base64_decode($comments, true) : false;
-                if (is_string($statement) && str_contains($statement, 'FROM `patient_data` WHERE pid = ?') && str_contains($statement, "'" . $readPid . "'")) {
+                if (!is_string($comments)) {
+                    continue;
+                }
+                try {
+                    $statement = Base64::decode($comments, true);
+                } catch (\RangeException) {
+                    continue;
+                }
+                if (str_contains($statement, 'FROM `patient_data` WHERE pid = ?') && str_contains($statement, "'" . $readPid . "'")) {
                     $reads++;
                 }
             }
@@ -181,6 +189,61 @@ class BillingProcessorAuditPatientTest extends TestCase
         };
         $this->assertGreaterThan(0, $readsOf(self::CLAIM_PID, self::CLAIM_PID), "The first claim's own reads are audited against its patient");
         $this->assertSame(0, $readsOf(self::SECOND_PID, self::CLAIM_PID), "The first claim's patient isn't read while the second claim's patient is audited");
+    }
+
+    public function testHoldPreflightReadsAreNotAuditedAgainstTheOpenChart(): void
+    {
+        $this->setGlobal('gen_x12_based_on_ins_co', '1');
+        $this->setGlobal('audit_events_query', '1');
+        $this->setGlobal('gbl_hold_claims_that_will_deny', '1');
+        self::resetAuditLogger();
+        $this->insertX12Claims();
+        $before = $this->lastLogId();
+
+        $claim = ['bill' => '1', 'partner' => (string) self::X12_PARTNER, 'payer' => 'p' . self::PAYER];
+        $processor = new class ([
+            'bn_x12' => '1',
+            'btn-validate' => '1',
+            'claims' => [
+                self::CLAIM_PID . '-' . self::CLAIM_ENCOUNTER => $claim,
+                self::SECOND_PID . '-' . self::SECOND_ENCOUNTER => $claim,
+            ],
+        ]) extends BillingProcessor {
+            public function preflight(): void
+            {
+                $this->prepareClaims(BillingProcessor::VALIDATE_ONLY);
+            }
+        };
+        $processor->preflight();
+
+        $readsOf = function (int $auditedAs, int $readPid) use ($before): int {
+            $statements = QueryUtils::fetchTableColumn(
+                "SELECT comments FROM log WHERE id > ? AND event = 'patient-record-select' AND patient_id = ?",
+                'comments',
+                [$before, $auditedAs]
+            );
+            $reads = 0;
+            foreach ($statements as $comments) {
+                if (!is_string($comments)) {
+                    continue;
+                }
+                try {
+                    $statement = Base64::decode($comments, true);
+                } catch (\RangeException) {
+                    continue;
+                }
+                if (str_contains($statement, 'FROM `patient_data` WHERE pid = ?') && str_contains($statement, "'" . $readPid . "'")) {
+                    $reads++;
+                }
+            }
+            return $reads;
+        };
+        $this->assertSame(0, $readsOf(self::OPEN_CHART_PID, self::CLAIM_PID), "The hold's preflight reads aren't audited against the open chart");
+        $this->assertSame(0, $readsOf(self::OPEN_CHART_PID, self::SECOND_PID), "The second claim's preflight reads aren't audited against the open chart");
+        $this->assertGreaterThan(0, $readsOf(self::CLAIM_PID, self::CLAIM_PID), "The first claim's preflight reads are audited against its patient");
+        $this->assertGreaterThan(0, $readsOf(self::SECOND_PID, self::SECOND_PID), "The second claim's preflight reads are audited against its patient");
+        $this->assertSame(0, $readsOf(self::SECOND_PID, self::CLAIM_PID), "The first claim's patient isn't read while the second claim's patient is audited");
+        $this->assertSame(0, $readsOf(self::CLAIM_PID, self::SECOND_PID), "The second claim's patient isn't read while the first claim's patient is audited");
     }
 
     private function setGlobal(string $name, string $value): void

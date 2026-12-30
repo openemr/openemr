@@ -7,8 +7,8 @@
  * @link       https://www.open-emr.org
  * @author     Stephen Nielson <stephen@nielson.org>
  * @author     Jerry Padgett <sjpadgett@gmail.com>
- * @copyright  Copyright (c) 2021 Stephen Nielson <stephen@nielson.org>
- * @copyright  Copyright (c) 2025 Jerry Padgett <sjpadgett@gmail.com>
+ * @copyright Copyright (c) 2021 Stephen Nielson <stephen@nielson.org>
+ * @copyright Copyright (c) 2025 Jerry Padgett <sjpadgett@gmail.com>
  * @license    https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
@@ -19,7 +19,9 @@ use OpenEMR\Common\Uuid\UuidRegistry;
 use OpenEMR\FHIR\R4\FHIRDomainResource\FHIRCarePlan;
 use OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept;
 use OpenEMR\FHIR\R4\FHIRElement\FHIRCoding;
+use OpenEMR\FHIR\R4\FHIRElement\FHIRDateTime;
 use OpenEMR\FHIR\R4\FHIRElement\FHIRId;
+use OpenEMR\FHIR\R4\FHIRElement\FHIRInstant;
 use OpenEMR\FHIR\R4\FHIRElement\FHIRMeta;
 use OpenEMR\FHIR\R4\FHIRElement\FHIRNarrative;
 use OpenEMR\FHIR\R4\FHIRElement\FHIRPeriod;
@@ -46,10 +48,7 @@ class FhirCarePlanService extends FhirServiceBase implements IResourceUSCIGProfi
     use FhirBulkExportDomainResourceTrait;
     use VersionedProfileTrait;
 
-    /**
-     * @var CarePlanService
-     */
-    private $service;
+    private readonly CarePlanService $service;
 
     const USCGI_PROFILE_URI = 'http://hl7.org/fhir/us/core/StructureDefinition/us-core-careplan';
 
@@ -64,7 +63,6 @@ class FhirCarePlanService extends FhirServiceBase implements IResourceUSCIGProfi
      *
      * @return array The search parameters
      */
-    // In FhirCarePlanService.php - Update loadSearchParameters()
     protected function loadSearchParameters(): array
     {
         return [
@@ -79,8 +77,6 @@ class FhirCarePlanService extends FhirServiceBase implements IResourceUSCIGProfi
 
     /**
      * Get the last modified search field definition
-     *
-     * @return FhirSearchParameterDefinition|null
      */
     public function getLastModifiedSearchField(): ?FhirSearchParameterDefinition
     {
@@ -90,8 +86,6 @@ class FhirCarePlanService extends FhirServiceBase implements IResourceUSCIGProfi
 
     /**
      * Get the patient context search field definition
-     *
-     * @return FhirSearchParameterDefinition
      */
     public function getPatientContextSearchField(): FhirSearchParameterDefinition
     {
@@ -151,9 +145,9 @@ class FhirCarePlanService extends FhirServiceBase implements IResourceUSCIGProfi
 
         if ($encode) {
             return json_encode($carePlanResource);
-        } else {
-            return $carePlanResource;
         }
+
+        return $carePlanResource;
     }
 
     /**
@@ -169,9 +163,9 @@ class FhirCarePlanService extends FhirServiceBase implements IResourceUSCIGProfi
         $fhirMeta->addProfile(self::USCGI_PROFILE_URI);
 
         if (!empty($dataRecord['creation_date'])) {
-            $fhirMeta->setLastUpdated(UtilsService::getLocalDateAsUTC($dataRecord['creation_date']));
+            $fhirMeta->setLastUpdated(new FHIRInstant(UtilsService::getLocalDateAsUTC($dataRecord['creation_date'])));
         } else {
-            $fhirMeta->setLastUpdated(UtilsService::getDateFormattedAsUTC());
+            $fhirMeta->setLastUpdated(new FHIRInstant(UtilsService::getDateFormattedAsUTC()));
         }
 
         $carePlanResource->setMeta($fhirMeta);
@@ -247,10 +241,10 @@ class FhirCarePlanService extends FhirServiceBase implements IResourceUSCIGProfi
         if ($hasStartDate || $hasEndDate) {
             $period = new FHIRPeriod();
             if ($hasStartDate) {
-                $period->setStart(UtilsService::getLocalDateAsUTC($startDate));
+                $period->setStart(new FHIRDateTime(UtilsService::getLocalDateAsUTC($startDate)));
             }
             if ($hasEndDate) {
-                $period->setEnd(UtilsService::getLocalDateAsUTC($endDate));
+                $period->setEnd(new FHIRDateTime(UtilsService::getLocalDateAsUTC($endDate)));
             }
             $carePlanResource->setPeriod($period);
         }
@@ -387,9 +381,9 @@ class FhirCarePlanService extends FhirServiceBase implements IResourceUSCIGProfi
             // Ensure activity status is consistent with CarePlan status
             // If CarePlan is completed/revoked/entered-in-error, activities should not be active
             $carePlanStatus = $dataRecord['plan_status'] ?? '';
-            if (in_array(strtolower($carePlanStatus), ['completed', 'revoked', 'entered-in-error'])) {
+            if (in_array(strtolower($carePlanStatus), ['completed', 'revoked', 'entered-in-error'], true)) {
                 // Override active statuses to match the completed plan
-                if (in_array($activityStatus, ['not-started', 'scheduled', 'in-progress', 'on-hold'])) {
+                if (in_array($activityStatus, ['not-started', 'scheduled', 'in-progress', 'on-hold'], true)) {
                     $activityStatus = 'completed';
                 }
             }
@@ -400,10 +394,10 @@ class FhirCarePlanService extends FhirServiceBase implements IResourceUSCIGProfi
             if (!empty($detail['date']) || !empty($detail['date_end'])) {
                 $scheduledPeriod = new FHIRPeriod();
                 if (!empty($detail['date'])) {
-                    $scheduledPeriod->setStart(UtilsService::getLocalDateAsUTC($detail['date']));
+                    $scheduledPeriod->setStart(new FHIRDateTime(UtilsService::getLocalDateAsUTC($detail['date'])));
                 }
                 if (!empty($detail['date_end'])) {
-                    $scheduledPeriod->setEnd(UtilsService::getLocalDateAsUTC($detail['date_end']));
+                    $scheduledPeriod->setEnd(new FHIRDateTime(UtilsService::getLocalDateAsUTC($detail['date_end'])));
                 }
                 $activityDetail->setScheduledPeriod($scheduledPeriod);
             }
@@ -676,7 +670,6 @@ class FhirCarePlanService extends FhirServiceBase implements IResourceUSCIGProfi
      * Searches for OpenEMR records using OpenEMR search parameters
      *
      * @param array<string, ISearchField> $openEMRSearchParameters OpenEMR search fields
-     * @return ProcessingResult
      */
     protected function searchForOpenEMRRecords($openEMRSearchParameters): ProcessingResult
     {
@@ -720,7 +713,6 @@ class FhirCarePlanService extends FhirServiceBase implements IResourceUSCIGProfi
      * as opaque uuid strings here; they are resolved to numeric ids inside
      * insertOpenEMRRecord/updateOpenEMRRecord.
      *
-     * @param FHIRDomainResource $fhirResource
      * @return array<string, mixed> {
      *   uuid?: surrogate-key (encounter-uuid + "-SK-" + form_id) for updates,
      *   puuid?: patient uuid,
@@ -925,7 +917,6 @@ class FhirCarePlanService extends FhirServiceBase implements IResourceUSCIGProfi
      * encounter, returns a 422-style ProcessingResult.
      *
      * @param mixed $openEmrRecord The parsed record from parseFhirResource()
-     * @return ProcessingResult
      */
     protected function insertOpenEMRRecord($openEmrRecord): ProcessingResult
     {
@@ -959,7 +950,6 @@ class FhirCarePlanService extends FhirServiceBase implements IResourceUSCIGProfi
      *
      * @param string $fhirResourceId The surrogate key (encounter-uuid + "-SK-" + form_id).
      * @param array<array-key, mixed> $updatedOpenEMRRecord
-     * @return ProcessingResult
      */
     protected function updateOpenEMRRecord($fhirResourceId, $updatedOpenEMRRecord): ProcessingResult
     {
@@ -1034,7 +1024,6 @@ class FhirCarePlanService extends FhirServiceBase implements IResourceUSCIGProfi
 
     /**
      * @param array<array-key, mixed> $record
-     * @return int|ProcessingResult
      */
     private function resolveEncounterId(array $record): int|ProcessingResult
     {

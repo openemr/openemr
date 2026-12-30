@@ -1,12 +1,14 @@
 <?php
 
 /**
- * Vitals entered in the Vitals form reach the eCQMs as Physical Exam, Performed.
+ * Vitals entered in the Vitals form reach the eCQMs as Physical Exam, Performed, or Not Performed.
  *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
  * @author    anun333 <anun333@posteo.net>
+ * @author    Michael A. Smith <michael@opencoreemr.com>
  * @copyright Copyright (c) 2026 anun333 <anun333@posteo.net>
+ * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
@@ -14,6 +16,7 @@ declare(strict_types=1);
 
 namespace OpenEMR\Tests\Isolated\Services\Qdm;
 
+use OpenEMR\Common\Utils\Json;
 use OpenEMR\Cqm\Qdm\Patient;
 use OpenEMR\Cqm\Qdm\PhysicalExamPerformed;
 use OpenEMR\Services\CodeTypesService;
@@ -30,7 +33,7 @@ use OpenEMR\Services\Qdm\Services\VitalSignsService;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
-class VitalSignsServiceTest extends TestCase
+final class VitalSignsServiceTest extends TestCase
 {
     private const MEASURES = __DIR__ . '/../../../../../vendor/openemr/oe-cqm-parsers/2025_reporting_period/json_measures/';
 
@@ -40,6 +43,7 @@ class VitalSignsServiceTest extends TestCase
         CodeTypesService::CODE_TYPE_CPT4 => '2.16.840.1.113883.6.12',
         CodeTypesService::CODE_TYPE_ICD10 => '2.16.840.1.113883.6.90',
         CodeTypesService::CODE_TYPE_LOINC => self::LOINC,
+        CodeTypesService::CODE_TYPE_SNOMED_CT => '2.16.840.1.113883.6.96',
     ];
 
     /**
@@ -131,6 +135,40 @@ class VitalSignsServiceTest extends TestCase
         $this->assertSame(['DENEX' => 0, 'DENOM' => 1, 'IPP' => 1, 'NUMER' => 0], self::sorted($only($this->populations('CMS22v13', 1975, 'PopulationSet_1', [], false))));
     }
 
+    /**
+     * @return array<string, array{string, list<string>, string, array{int, int}}>
+     *
+     * @codeCoverageIgnore Data providers run before coverage instrumentation starts.
+     */
+    public static function vitalsNotDone(): array
+    {
+        $contraindicated = 'SNOMED-CT:183932001';
+        $declined = 'SNOMED-CT:183945002';
+        return [
+            'CMS69 BMI not taken for a medical reason' => ['CMS69v13', ['39156-5'], $contraindicated, [0, 1]],
+            'CMS69 BMI declined by the patient' => ['CMS69v13', ['39156-5'], $declined, [0, 1]],
+            'CMS69 BMI not taken for a reason the measure does not accept' => ['CMS69v13', ['39156-5'], 'SNOMED-CT:397709008', [0, 0]],
+            'CMS69 weight declined, nothing said about the BMI' => ['CMS69v13', ['29463-7'], $declined, [0, 0]],
+            'CMS22 blood pressure not taken for a medical reason' => ['CMS22v13', ['8480-6', '8462-4'], $contraindicated, [0, 1]],
+            'CMS22 blood pressure declined by the patient' => ['CMS22v13', ['8480-6', '8462-4'], $declined, [0, 1]],
+        ];
+    }
+
+    /**
+     * @param list<string>    $loincs
+     * @param array{int, int} $expected NUMER, DENEXCEP
+     */
+    #[DataProvider('vitalsNotDone')]
+    public function testAVitalNotDoneForAnAcceptedReasonIsADenominatorException(string $measureName, array $loincs, string $reason, array $expected): void
+    {
+        $vitals = array_map(static fn (string $loinc): array => [$loinc, '', '', $reason], $loincs);
+        $populations = $this->populations($measureName, 1975, 'PopulationSet_1', $vitals, false);
+        $this->assertSame(
+            ['DENOM' => 1, 'NUMER' => $expected[0], 'DENEXCEP' => $expected[1]],
+            ['DENOM' => $populations['DENOM'] ?? null, 'NUMER' => $populations['NUMER'] ?? null, 'DENEXCEP' => $populations['DENEXCEP'] ?? null],
+        );
+    }
+
     public function testAVitalThatIsNotANumberIsNoResult(): void
     {
         // A Quantity with no value would stop the measure from being calculated at all.
@@ -151,7 +189,7 @@ class VitalSignsServiceTest extends TestCase
      * One patient's populations for a measure: a 2025 office visit, hypertension on the problem
      * list unless left out, and these vitals from the Vitals form.
      *
-     * @param list<array{string, string, string}> $vitals
+     * @param list<array{0: string, 1: string, 2: string, 3?: string}> $vitals [LOINC, unit, value, reason not done]
      * @return array<string, mixed>
      */
     private function populations(string $measureName, int $born, string $set, array $vitals, bool $hypertension = true): array
@@ -167,9 +205,10 @@ class VitalSignsServiceTest extends TestCase
                 'pid' => 1, 'begdate' => '2024-01-01', 'enddate' => '2026-12-31', 'date' => '2024-01-01 00:00:00', 'diagnosis' => 'ICD10:I10',
             ]);
         }
-        foreach ($vitals as $i => [$loinc, $unit, $value]) {
+        foreach ($vitals as $i => $vital) {
+            [$loinc, $unit, $value] = $vital;
             $patient->add_data_element($this->vitalSigns()->makeQdmModel(new QdmRecord(
-                ['pid' => 1, 'date' => '2025-03-10 10:15:00', 'code' => "LOINC:$loinc", 'value' => $value, 'unit' => $unit],
+                ['pid' => 1, 'date' => '2025-03-10 10:15:00', 'code' => "LOINC:$loinc", 'value' => $value, 'unit' => $unit, 'reason_code' => $vital[3] ?? null],
                 1,
                 3 + $i,
             )));
@@ -205,7 +244,7 @@ class VitalSignsServiceTest extends TestCase
      */
     private function json(object $model): array
     {
-        $json = json_decode(json_encode($model, JSON_THROW_ON_ERROR), true, 512, JSON_THROW_ON_ERROR);
+        $json = Json::decode(Json::encode($model));
         $this->assertIsArray($json);
         return $json;
     }

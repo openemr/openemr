@@ -3,22 +3,10 @@
 /**
  * edih_277_html.php.php
  *
- * Copyright 2016 Kevin McCormick <kevin@kt61p>
- *
- * This program is free software; you can redistribute it and/or modify
- * it under the terms of the GNU General Public License as published by
- * the Free Software Foundation; either version 2 of the License, or
- * (at your option) any later version.
- *
- * This program is distributed in the hope that it will be useful,
- * but WITHOUT ANY WARRANTY; without even the implied warranty of
- * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
- * GNU General Public License for more details.
- *
- * You should have received a copy of the GNU General Public License
- * along with this program; if not, write to the Free Software
- * Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston,
- * MA 02110-1301, USA.
+ * @package   OpenEMR
+ * @link      https://www.open-emr.org
+ * @copyright Copyright (c) 2016 Kevin McCormick <kevin@kt61p>
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
 use OpenEMR\Billing\EdiHistory\Claim277Renderer;
@@ -27,7 +15,7 @@ use OpenEMR\Billing\EdiHistory\Claim277Renderer;
  * Produce an html display of information in
  * the x12 edi 271 eligibility report for a particular patient
  *
- * @uses edih_271_codes()
+ * @uses Edih271Codes()
  * @uses edih_format_money()
  * @uses edih_format_date()
  * @uses edih_format_percent()
@@ -93,7 +81,7 @@ function edih_277_transaction_html($obj277, string $bht03, bool $accordion = fal
         return "<p>Did not find transaction {$bht03Text} in {$fnAttr}</p>";
     }
 
-    $cd27x = new edih_271_codes($ds, $dr);
+    $cd27x = new Edih271Codes($ds, $dr);
 
     $h3_lbl = '';
     $str_html = "";

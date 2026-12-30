@@ -46,9 +46,7 @@ class Common
      * array $funcs on each piece in the array $pieces
      *
      * @param string $glue
-     * @param array $pieces
      * @param list<callable> $funcs
-     * @return string
      */
     public static function implode_funcs($glue, array $pieces, array $funcs): string
     {
@@ -69,7 +67,6 @@ class Common
      *
      * @param string $var
      * @param string $default
-     * @return string
      */
     public static function get($var, $default = ''): string
     {

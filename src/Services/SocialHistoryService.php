@@ -48,14 +48,16 @@ class SocialHistoryService extends BaseService
             $where = 'tobacco is not null and';
         }
 
+        // Rows written in the same second share a date: the later id is the later version, as
+        // getHistoryData() in library/patient.inc.php already takes it.
         if ($dateStart && $dateEnd) {
-            $res = sqlQuery("select $given from history_data where $where pid = ? and date >= ? and date <= ? order by date DESC limit 0,1", [$pid, $dateStart, $dateEnd]);
+            $res = sqlQuery("select $given from history_data where $where pid = ? and date >= ? and date <= ? order by date DESC, id DESC limit 0,1", [$pid, $dateStart, $dateEnd]);
         } elseif ($dateStart && !$dateEnd) {
-            $res = sqlQuery("select $given from history_data where $where pid = ? and date >= ? order by date DESC limit 0,1", [$pid, $dateStart]);
+            $res = sqlQuery("select $given from history_data where $where pid = ? and date >= ? order by date DESC, id DESC limit 0,1", [$pid, $dateStart]);
         } elseif (!$dateStart && $dateEnd) {
-            $res = sqlQuery("select $given from history_data where $where pid = ? and date <= ? order by date DESC limit 0,1", [$pid, $dateEnd]);
+            $res = sqlQuery("select $given from history_data where $where pid = ? and date <= ? order by date DESC, id DESC limit 0,1", [$pid, $dateEnd]);
         } else {
-            $res = sqlQuery("select $given from history_data where $where pid=? order by date DESC limit 0,1", [$pid]);
+            $res = sqlQuery("select $given from history_data where $where pid=? order by date DESC, id DESC limit 0,1", [$pid]);
         }
 
         return $res;
@@ -217,15 +219,14 @@ class SocialHistoryService extends BaseService
         $record['id'] = $insertId;
         $record['uuid'] = $uuid;
         $record['pid'] = $pid;
-        $record = $this->dispatchSaveEvent(ServiceSaveEvent::EVENT_POST_SAVE, $record);
-        return $record;
+        return $this->dispatchSaveEvent(ServiceSaveEvent::EVENT_POST_SAVE, $record);
     }
 
     public function getUuidFields(): array
     {
         // note the uuid here is the uuid_mapping table's uuid since each column in the table has its own distinct uuid
         // in the system.
-        return ['puuid', 'uuid'];
+        return ['puuid', 'uuid', 'provider_uuid'];
     }
 
     public function updateHistoryDataForPatientPid($pid, $new)

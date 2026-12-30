@@ -1,8 +1,6 @@
 <?php
 
 /**
- * UserCreatedEvent
- *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
  * @author    Ken Chapple <ken@mi-squared.com>
@@ -22,10 +20,6 @@ class UserCreatedEvent extends Event
      */
     const EVENT_HANDLE = 'user.created';
 
-    /**
-     * UserCreatedEvent constructor.
-     * @param $userData
-     */
     public function __construct(private $userData)
     {
     }

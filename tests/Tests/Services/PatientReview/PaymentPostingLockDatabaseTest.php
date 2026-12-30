@@ -18,7 +18,7 @@ use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Services\PatientReview\Portal\PaymentPostingLock;
 use PHPUnit\Framework\TestCase;
 
-class PaymentPostingLockDatabaseTest extends TestCase
+final class PaymentPostingLockDatabaseTest extends TestCase
 {
     /** A patient id no fixture uses. */
     private const PID = 990091;

@@ -186,11 +186,12 @@ final class LegacyKeychainLoader
             return null;
         }
 
+        // A key file edited by hand can pick up line breaks.
+        $data = \OpenEMR\Common\Utils\Base64Whitespace::strip($data);
         try {
             return Message::parse($data);
         } catch (Throwable) {
             return null;
         }
     }
-
 }

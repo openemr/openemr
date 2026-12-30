@@ -24,7 +24,7 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Ramsey\Uuid\Uuid;
 
-class ReviewRequestMapperIsolatedTest extends TestCase
+final class ReviewRequestMapperIsolatedTest extends TestCase
 {
     private const UUID = '0193a7c4-5b1e-4f6a-9c2d-7e8f9a0b1c2d';
 

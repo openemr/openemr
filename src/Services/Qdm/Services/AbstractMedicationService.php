@@ -5,11 +5,12 @@
  * @link      https://www.open-emr.org
  * @author    Ken Chapple <ken@mi-squared.com>
  * @copyright Copyright (c) 2021 Ken Chapple <ken@mi-squared.com>
- * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU GeneralPublic License 3
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
 namespace OpenEMR\Services\Qdm\Services;
 
+use OpenEMR\BC\Utilities;
 use OpenEMR\Cqm\Qdm\BaseTypes\Code;
 use OpenEMR\Cqm\Qdm\BaseTypes\DateTime;
 use OpenEMR\Cqm\Qdm\BaseTypes\Interval;
@@ -24,7 +25,7 @@ abstract class AbstractMedicationService extends AbstractQdmService implements Q
 
     public function getSqlStatement()
     {
-        $sql = "SELECT
+        return "SELECT
                     patient_id AS pid,
                     drug,
                     rxnorm_drugcode,
@@ -42,13 +43,6 @@ abstract class AbstractMedicationService extends AbstractQdmService implements Q
                 LEFT JOIN list_options RL ON P.route = RL.option_id AND RL.list_id = 'drug_routes'
                 LEFT JOIN list_options FL ON P.interval = FL.option_id AND FL.list_id = 'drug_intervals'
                 ";
-
-        return $sql;
-    }
-
-    public function getPatientIdColumn()
-    {
-        return 'patient_id';
     }
 
     public function makeQdmModel(QdmRecord $recordObj)
@@ -56,10 +50,10 @@ abstract class AbstractMedicationService extends AbstractQdmService implements Q
         $record = $recordObj->getData();
         // If we don't have a start date, use date added
         // TODO no start date in QRDA Import
-        $start_date = !empty($record['start_date']) ? $record['start_date'] : $record['date_added'];
+        $start_date = Utilities::isDateEmpty($record['start_date']) ? $record['date_added'] : $record['start_date'];
 
         // If no end date, use a null
-        $end_date = !empty($record['end_date']) ? $record['end_date'] : null;
+        $end_date = Utilities::isDateEmpty($record['end_date']) ? null : $record['end_date'];
 
         $modelClass = $this->getModelClass();
 

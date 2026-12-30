@@ -2,6 +2,7 @@
 
 /**
  * FhirPersonRestController.php
+ *
  * @package openemr
  * @link      https://www.open-emr.org
  * @author    Stephen Nielson <stephen@nielson.org>
@@ -21,20 +22,15 @@ use OpenEMR\FHIR\R4\FHIRResource\FHIRBundle\FHIRBundleEntry;
 use OpenEMR\RestControllers\RestControllerHelper;
 use OpenEMR\Services\FHIR\FhirPersonService;
 use OpenEMR\Services\FHIR\FhirResourcesService;
-use OpenEMR\Services\FHIR\FhirValidationService;
 
 /**
  * Supports REST interactions with the FHIR practitioner resource
  */
 class FhirPersonRestController
 {
-    /**
-     * @var FhirPersonService
-     */
-    private $fhirPersonService;
+    private readonly FhirPersonService $fhirPersonService;
 
-    private $fhirService;
-    private $fhirValidate;
+    private readonly FhirResourcesService $fhirService;
     private $logger;
 
     public function __construct()
@@ -42,11 +38,11 @@ class FhirPersonRestController
         $this->logger = ServiceContainer::getLogger();
         $this->fhirService = new FhirResourcesService();
         $this->fhirPersonService = new FhirPersonService();
-        $this->fhirValidate = new FhirValidationService();
     }
 
     /**
      * Queries for a single FHIR person resource by FHIR id
+     *
      * @param string $fhirId The FHIR person resource id (uuid)
      * @param string|null $puuidBind - Optional variable to only allow visibility of the patient with this puuid.
      * @returns 200 if the operation completes successfully
@@ -165,6 +161,7 @@ class FhirPersonRestController
      * - name (title, first name, middle name, last name)
      * - phone (phone, work, cell)
      * - telecom (email, phone)
+     *
      * @return \Symfony\Component\HttpFoundation\Response FHIR bundle with query results, if found
      */
     #[OA\Get(
@@ -314,12 +311,12 @@ class FhirPersonRestController
                 'resource' => $searchResult
             ];
             $fhirBundleEntry = new FHIRBundleEntry($bundleEntry);
-            array_push($bundleEntries, $fhirBundleEntry);
+            $bundleEntries[] = $fhirBundleEntry;
         }
         $bundleSearchResult = $this->fhirService->createBundle(FhirPersonService::RESOURCE_NAME, $bundleEntries, false);
-        $searchResponseBody = RestControllerHelper::responseHandler($bundleSearchResult, null, 200);
-        return $searchResponseBody;
+        return RestControllerHelper::responseHandler($bundleSearchResult, null, 200);
     }
+    // @codeCoverageIgnoreStart
     /**
      * Creates a new FHIR Person resource.
      * Routed via FhirGenericRestController::post(). This method exists only
@@ -327,7 +324,6 @@ class FhirPersonRestController
      *
      * @param array<string, mixed> $fhirJson
      */
-    // @codeCoverageIgnoreStart
     #[OA\Post(
         path: '/fhir/Person',
         description: 'Creates a new Person resource. Person writes back the same users-table row that the Practitioner endpoint writes; an NPI identifier (system http://hl7.org/fhir/sid/us-npi) is required.',

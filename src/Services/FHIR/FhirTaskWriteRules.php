@@ -55,8 +55,12 @@ final class FhirTaskWriteRules
         FhirTaskService::SDOHCC_TEMP_SYSTEM => ['make-contact', 'review-material', 'general-information'],
     ];
 
-    /** The two workflows #14521 builds for: a referral being worked, and a questionnaire assigned to a patient. */
-    public const FOCUS_TYPES = ['ServiceRequest', 'Questionnaire'];
+    /**
+     * What a task can be about: the two workflows #14521 builds for, a referral being worked and a
+     * questionnaire assigned to a patient, and what the clinical task list (#15721) follows up on:
+     * a visit, a result, a document, or a questionnaire's answers.
+     */
+    public const FOCUS_TYPES = ['ServiceRequest', 'Questionnaire', 'Encounter', 'DiagnosticReport', 'DocumentReference', 'QuestionnaireResponse'];
 
     /** Who does the work: a community organization, a clinician, the patient, or someone for them (a parent). */
     public const OWNER_TYPES = ['Organization', 'Practitioner', 'PractitionerRole', 'Patient', 'RelatedPerson'];
@@ -205,6 +209,32 @@ final class FhirTaskWriteRules
             $errors['authoredOn'] = 'Task.authoredOn must be a FHIR dateTime with a time zone, such as 2026-10-18T09:30:00-05:00';
         }
 
+        // When the work is due: Task.restriction.period.end. A date alone means by the end of that day.
+        // A body without Task.restriction leaves the due date as it is, so a client that doesn't know
+        // the element doesn't erase the date staff set; a restriction without an end clears it.
+        // A restriction or period that isn't an object is refused, not read as no due date. A JSON
+        // list decodes to an array too, so a nonempty one is refused; [] is how an empty object decodes.
+        $isObject = static fn(mixed $value): bool => is_array($value) && ($value === [] || !array_is_list($value));
+        $restriction = $json['restriction'] ?? null;
+        $period = is_array($restriction) ? ($restriction['period'] ?? null) : null;
+        if ($restriction !== null && (!$isObject($restriction) || ($period !== null && !$isObject($period)))) {
+            $errors['restriction'] = 'Task.restriction must be an object, and its period an object with an end';
+            $restriction = null;
+            $period = null;
+        }
+        if ($restriction !== null) {
+            $fields['due_date'] = null;
+        }
+        $end = is_array($period) ? ($period['end'] ?? null) : null;
+        if ($end !== null) {
+            try {
+                $due = FhirDateTimeParser::toDbDateTime($end, 'Task.restriction.period.end');
+                $fields['due_date'] = $due !== null && is_string($end) && !str_contains($end, 'T') ? substr($due, 0, 10) . ' 23:59:59' : $due;
+            } catch (\InvalidArgumentException) {
+                $errors['restriction'] = 'Task.restriction.period.end must be a FHIR date, or a dateTime with a time zone, such as 2026-10-18 or 2026-10-18T17:00:00-05:00';
+            }
+        }
+
         $inputs = self::parameters($json, 'input', self::INPUT_VALUES, self::INPUT_TYPES, $errors);
         $outputs = self::parameters($json, 'output', self::OUTPUT_VALUES, self::OUTPUT_TYPES, $errors);
 
@@ -277,8 +307,10 @@ final class FhirTaskWriteRules
             return 'needs a type: a coding with a system and a code, or text';
         }
         // Longer than its column, a value would be cut short or fail the insert: refuse it here instead.
-        if (($text !== null && mb_strlen($text) > self::MAX_SYSTEM) || mb_strlen($display) > self::MAX_SYSTEM
-            || ($system !== '' && $code !== '' && !self::fits($system, $code))) {
+        if (
+            ($text !== null && mb_strlen($text) > self::MAX_SYSTEM) || mb_strlen($display) > self::MAX_SYSTEM
+            || ($system !== '' && $code !== '' && !self::fits($system, $code))
+        ) {
             return 'type is too long: its text, coding system and display take at most ' . self::MAX_SYSTEM . ' characters, its code ' . self::MAX_CODE;
         }
         $given = array_values(array_filter(array_keys($entry), static fn(int|string $key): bool => is_string($key) && str_starts_with($key, 'value')));
@@ -331,8 +363,10 @@ final class FhirTaskWriteRules
             if ($valueText === null && $valueSystem === '') {
                 return 'needs a coding with a system and a code, or text';
             }
-            if (($valueSystem !== '' && $valueCode !== '' && !self::fits($valueSystem, $valueCode)) || mb_strlen($valueDisplay) > self::MAX_SYSTEM
-                || ($valueText !== null && mb_strlen($valueText) > self::MAX_TEXT)) {
+            if (
+                ($valueSystem !== '' && $valueCode !== '' && !self::fits($valueSystem, $valueCode)) || mb_strlen($valueDisplay) > self::MAX_SYSTEM
+                || ($valueText !== null && mb_strlen($valueText) > self::MAX_TEXT)
+            ) {
                 return 'valueCodeableConcept is too long: its coding system and display take at most ' . self::MAX_SYSTEM . ' characters, its code '
                     . self::MAX_CODE . ', its text ' . self::MAX_TEXT;
             }
@@ -414,8 +448,10 @@ final class FhirTaskWriteRules
         $parsed = UtilsService::parseReferenceString($literal);
         $type = $parsed['type'];
         $uuid = $parsed['uuid'];
-        if (!$parsed['localResource'] || !is_string($type) || !in_array($type, $types, true)
-            || !is_string($uuid) || !UuidRegistry::isValidStringUUID($uuid)) {
+        if (
+            !$parsed['localResource'] || !is_string($type) || !in_array($type, $types, true)
+            || !is_string($uuid) || !UuidRegistry::isValidStringUUID($uuid)
+        ) {
             return null;
         }
         return ['type' => $type, 'uuid' => $uuid];

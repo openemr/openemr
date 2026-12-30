@@ -26,15 +26,16 @@
 
 // All of the common initialization steps for the get_* patient portal functions are now in this single include.
 
+use OpenEMR\Common\Http\QueryString;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 
-//continue session
+// continue session
 // Will start the (patient) portal OpenEMR session/cookie.
 // Need access to classes, so run autoloader now instead of in globals.php.
 require_once(__DIR__ . "/../vendor/autoload.php");
 $session = SessionWrapperFactory::getInstance()->getPortalSession();
 
-$landingpage ??= "index.php?site=" . urlencode((string) ($session->get('site_id', null) ?? null));
+$landingpage ??= "index.php?" . QueryString::build(['site' => (string) ($session->get('site_id', null) ?? null)]);
 
 $skipLandingPageError ??= false;
 //

@@ -18,13 +18,13 @@
 # BASE IMAGE CONFIGURATION
 # ============================================================================
 # Alpine Linux version - centralized setting for easy updates
-ARG ALPINE_VERSION=3.24
+ARG ALPINE_VERSION=3.25
 FROM alpine:${ALPINE_VERSION} AS base
 
 # OpenEMR version and binary release information
-ARG OPENEMR_VERSION=8_4_1
-ARG BINARY_RELEASE_DATE=10212026
-ARG PHP_VERSION=8.5
+ARG OPENEMR_VERSION=8_6_0
+ARG BINARY_RELEASE_DATE=12092026
+ARG PHP_VERSION=8.6
 # Forge tags use an abbreviated PHP version (e.g. "8.5" -> "php85"). Derived
 # once here rather than per-RUN, the same way docker/flex/Dockerfile does it.
 ARG PHP_VERSION_ABBR=${PHP_VERSION//./}
@@ -131,37 +131,6 @@ RUN ARCH_SUFFIX="${TARGETARCH}" \
     && mkdir -p /tmp/openemr \
     && /usr/local/bin/php -d memory_limit=512M -r "try { \$phar = new Phar('openemr.phar'); \$phar->extractTo('/tmp/openemr'); } catch (Exception \$e) { echo 'Error: ' . \$e->getMessage() . PHP_EOL; exit(1); }" \
     && rm openemr.phar
-
-# Overlay the test harness from the matching OpenEMR tag.
-# Use git clone, not the GitHub source archive: .gitattributes marks
-# tests/ as export-ignore, so tag tarballs omit it (same reason
-# docker/release/ clones instead of downloading the archive).
-#
-# The phpunit configs need the same treatment. v8_3_0 added
-# `phpunit*.xml export-ignore`, which v7_0_4 did not have, so the PHAR
-# built from the release package no longer carries phpunit.xml. Without
-# it `phpunit --testsuite unit` has no configuration, prints its usage
-# and exits 1 -- which is how this surfaced, as a container-functionality
-# failure rather than a build failure.
-RUN apk add --no-cache --virtual .fetch-tests git \
-    && git clone --depth 1 --branch "v${OPENEMR_VERSION}" \
-        https://github.com/openemr/openemr.git /tmp/openemr-src \
-    && if [ ! -d /tmp/openemr-src/tests ]; then \
-        echo "ERROR: tests directory not found in cloned v${OPENEMR_VERSION}"; \
-        echo "Top-level entries:"; \
-        ls -la /tmp/openemr-src; \
-        exit 1; \
-    fi \
-    && mv /tmp/openemr-src/tests /tmp/openemr/tests \
-    && for cfg in phpunit.xml phpunit-isolated.xml phpunit.integration.xml; do \
-        if [ ! -f "/tmp/openemr-src/${cfg}" ]; then \
-            echo "ERROR: ${cfg} not found in cloned v${OPENEMR_VERSION}"; \
-            exit 1; \
-        fi; \
-        mv "/tmp/openemr-src/${cfg}" "/tmp/openemr/${cfg}"; \
-    done \
-    && rm -rf /tmp/openemr-src \
-    && apk del .fetch-tests
 
 # ============================================================================
 # OPENEMR SETUP AND PERMISSIONS
@@ -319,7 +288,44 @@ CMD [ "./openemr.sh" ]
 EXPOSE 80 443
 
 # ============================================================================
-# FINAL BUILD TARGET (ALIAS)
+# TEST TARGET
 # ============================================================================
-# This target is an alias for the base target
+# The published image (`final`, below) ships what the PHAR ships: the release
+# package, without tests/ or the phpunit configs, like the release tarball and
+# the release image. CI runs PHPUnit in this stage instead.
+#
+# Use git clone, not the GitHub source archive: .gitattributes marks
+# tests/ and phpunit*.xml export-ignore, so tag tarballs omit them. The
+# files match the pinned tag, which is the code the PHAR was built from.
+FROM base AS test
+RUN apk add --no-cache --virtual .fetch-tests git \
+    && git clone --depth 1 --branch "v${OPENEMR_VERSION}" \
+        https://github.com/openemr/openemr.git /tmp/openemr-src \
+    && if [ ! -d /tmp/openemr-src/tests ]; then \
+        echo "ERROR: tests directory not found in cloned v${OPENEMR_VERSION}"; \
+        echo "Top-level entries:"; \
+        ls -la /tmp/openemr-src; \
+        exit 1; \
+    fi \
+    && mv /tmp/openemr-src/tests /var/www/localhost/htdocs/openemr/tests \
+    && for cfg in phpunit.xml phpunit-isolated.xml phpunit.integration.xml; do \
+        if [ ! -f "/tmp/openemr-src/${cfg}" ]; then \
+            echo "ERROR: ${cfg} not found in cloned v${OPENEMR_VERSION}"; \
+            exit 1; \
+        fi; \
+        mv "/tmp/openemr-src/${cfg}" "/var/www/localhost/htdocs/openemr/${cfg}"; \
+    done \
+    && rm -rf /tmp/openemr-src \
+    && apk del .fetch-tests \
+    # Same modes and owner the base stage gives the rest of the tree.
+    && cd /var/www/localhost/htdocs/openemr \
+    && find tests -type d -exec chmod 500 {} + \
+    && find tests phpunit.xml phpunit-isolated.xml phpunit.integration.xml -type f -exec chmod 400 {} + \
+    && chown -R apache:apache tests phpunit.xml phpunit-isolated.xml phpunit.integration.xml
+
+# ============================================================================
+# FINAL BUILD TARGET
+# ============================================================================
+# The published image: the base stage, without the test files. It must stay
+# the last stage, since the publish workflow builds without --target.
 FROM base AS final

@@ -18,7 +18,9 @@
  * @package   OpenEMR
  * @link      https://www.open-emr.org
  * @author    Stephen Waite <stephen.waite@cmsvt.com>
+ * @author    Michael A. Smith <michael@opencoreemr.com>
  * @copyright Copyright (c) 2026 Stephen Waite <stephen.waite@cmsvt.com>
+ * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
@@ -26,7 +28,10 @@ declare(strict_types=1);
 
 namespace OpenEMR\Tests\E2e;
 
+use Facebook\WebDriver\WebDriverBy;
+use Facebook\WebDriver\WebDriverExpectedCondition;
 use OpenEMR\Common\Database\QueryUtils;
+use OpenEMR\Common\Utils\Json;
 use OpenEMR\Services\PatientReview\ReviewActor;
 use OpenEMR\Services\PatientReview\ReviewQueueFactory;
 use OpenEMR\Tests\E2e\Base\BaseTrait;
@@ -71,9 +76,9 @@ class PortalPaymentStaffReviewTest extends PantherTestCase
         $this->insertFixtureData();
         try {
             $this->base();
-            $this->login(LoginTestData::username, LoginTestData::password);
+            $this->login(LoginTestData::USERNAME, LoginTestData::PASSWORD);
             if ($openAnotherChart) {
-                $this->client->request('GET', '/interface/patient_file/summary/demographics.php?set_pid=' . $this->openPid);
+                $this->client->request('GET', $this->dashboardUrl($this->openPid));
             }
             $this->openPaymentFromPortalActivity();
 
@@ -153,8 +158,8 @@ class PortalPaymentStaffReviewTest extends PantherTestCase
         $this->insertFixtureData();
         try {
             $this->base();
-            $this->login(LoginTestData::username, LoginTestData::password);
-            $this->client->request('GET', '/interface/patient_file/summary/demographics.php?set_pid=' . $this->openPid);
+            $this->login(LoginTestData::USERNAME, LoginTestData::PASSWORD);
+            $this->client->request('GET', $this->dashboardUrl($this->openPid));
             $this->openPaymentFromPortalActivity();
 
             // The record stops being a payment between opening the dialog and posting.
@@ -191,7 +196,7 @@ class PortalPaymentStaffReviewTest extends PantherTestCase
         $this->insertFixtureData();
         try {
             $this->base();
-            $this->login(LoginTestData::username, LoginTestData::password);
+            $this->login(LoginTestData::USERNAME, LoginTestData::PASSWORD);
             $this->openPaymentFromPortalActivity();
 
             // Clear the amount and submit the form itself, past the page's validate(), as a
@@ -249,6 +254,13 @@ class PortalPaymentStaffReviewTest extends PantherTestCase
             fn(): bool => $this->client->executeScript('return typeof jsondata !== "undefined";') === true,
             'The payment dialog did not load the stored payment'
         );
+        $this->client->wait(10)->until(
+            WebDriverExpectedCondition::elementTextContains(
+                WebDriverBy::tagName('body'),
+                'Paying Portalpay (' . $this->payingPid . ')'
+            ),
+            'The payment dialog did not render the paying patient'
+        );
     }
 
     private function insertFixtureData(): void
@@ -280,14 +292,14 @@ class PortalPaymentStaffReviewTest extends PantherTestCase
         }
         // What the portal's card payment saves for staff to review: the
         // invoice form as the patient filled it in, and the card result.
-        $invoice = json_encode([
+        $invoice = Json::encode([
             'form_pid' => (string) $this->payingPid,
             'form_method' => 'credit_card',
             'radio_type_of_payment' => 'invoice_balance',
             'form_upay[' . $this->payingEncounter . ']' => '1.00',
             'form_paytotal' => '1.00',
-        ], JSON_THROW_ON_ERROR);
-        $card = json_encode([
+        ]);
+        $card = Json::encode([
             'cardHolderName' => 'Paying Portalpay',
             'status' => 'approved',
             'authCode' => 'E2EAUTH',
@@ -295,7 +307,7 @@ class PortalPaymentStaffReviewTest extends PantherTestCase
             'cardNumber' => 'XXXX1111',
             'cc_type' => 'Visa',
             'zip' => '05701',
-        ], JSON_THROW_ON_ERROR);
+        ]);
         $this->recordId = ReviewQueueFactory::portalWorkflows()->submitPayment(
             $this->payingPid,
             $invoice,

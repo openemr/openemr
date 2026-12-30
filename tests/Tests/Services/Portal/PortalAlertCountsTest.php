@@ -24,7 +24,7 @@ use PHPUnit\Framework\TestCase;
 
 require_once __DIR__ . '/../../../../library/dated_reminder_functions.php';
 
-class PortalAlertCountsTest extends TestCase
+final class PortalAlertCountsTest extends TestCase
 {
     /** A patient id no fixture uses. */
     private const PID = 9913961;
@@ -62,7 +62,7 @@ class PortalAlertCountsTest extends TestCase
         $patient = ReviewActor::patient(self::PID, 'phpunit-portal-alert-counts');
         $staff = ReviewActor::user(1, 'admin');
 
-        $workflows->submitPayment(self::PID, '{}', '', false, $patient);
+        $workflows->submitPayment(self::PID, '{}', '', true, $patient);
         $workflows->submitProfileChange(self::PID, ['fname' => 'Ann'], $patient);
         // An invoice waits on the patient, not on staff: not counted.
         $workflows->requestInvoicePayment(self::PID, [], $staff);

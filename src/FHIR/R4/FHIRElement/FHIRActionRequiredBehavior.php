@@ -73,7 +73,7 @@ class FHIRActionRequiredBehavior extends FHIRElement implements \JsonSerializabl
     /**
      * @var string
      */
-    public $value = null;
+    public $value;
 
     /**
      * @var string

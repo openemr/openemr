@@ -2,8 +2,9 @@
 
 /**
  * A referral's reply and its Task (#14710): a reply recorded in the Counter-Referral section
- * completes the Task with the reply filed as its output, and the one who made the referral
- * hears when the receiving system accepts, rejects, completes or fails the Task through the API.
+ * completes the Task with the reply filed as its output (a Reply Date the referral screen clears
+ * again undoes that and makes a new Task), and the one who made the referral hears when the
+ * receiving system accepts, rejects, completes, fails or cancels the Task through the API.
  *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
@@ -19,6 +20,7 @@ namespace OpenEMR\Tests\Api;
 use Document;
 use Lcobucci\Clock\FrozenClock;
 use OpenEMR\Common\Database\QueryUtils;
+use OpenEMR\Common\DirectMessaging\DirectMessageLogRepository;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Common\Translation\TranslationCache;
 use OpenEMR\Common\Uuid\UuidRegistry;
@@ -26,17 +28,22 @@ use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\FHIR\R4\FHIRDomainResource\FHIRTask;
 use OpenEMR\Services\FHIR\FhirTaskService;
 use OpenEMR\Services\Globals\GlobalConnectorsEnum;
+use OpenEMR\Services\ReferralDisplay;
+use OpenEMR\Services\ReferralFormLoaded;
+use OpenEMR\Services\ReferralNoticeOutcome;
 use OpenEMR\Services\ReferralService;
 use OpenEMR\Services\ReferralTaskService;
 use OpenEMR\Services\TaskService;
 use OpenEMR\Services\UserService;
 use OpenEMR\Services\Utils\DateFormatterUtils;
 use OpenEMR\Tests\Fixtures\ConditionFixtureManager;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\AbstractLogger;
+use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 
-class ReferralReplyFhirApiTest extends TestCase
+final class ReferralReplyFhirApiTest extends TestCase
 {
     private const FHIR_URL = '/apis/default/fhir/';
 
@@ -60,6 +67,12 @@ class ReferralReplyFhirApiTest extends TestCase
 
     /** @var list<int> transaction ids */
     private array $transactions = [];
+
+    /** @var list<int> documents a test filed as a Direct reply's; tearDown() removes their links, and them with the referral's */
+    private array $directDocuments = [];
+
+    /** @var list<string> addresses a test's notices emailed, whose queued emails tearDown() removes */
+    private array $emailsQueuedTo = [];
 
     /** @var list<string> the fields a test added to the referral's layout */
     private array $layoutFields = [];
@@ -97,6 +110,9 @@ class ReferralReplyFhirApiTest extends TestCase
         $this->people['pantry'] = $this->insertPerson(['abook_type' => 'external_org', 'organization' => 'Zq Reply Pantry']);
     }
 
+    /**
+     * Removes what each test made: notices, Direct log rows, queued emails, documents, Tasks, referrals and people.
+     */
     protected function tearDown(): void
     {
         foreach ($this->movedLayoutFields as [$field, $seq, $group]) {
@@ -133,6 +149,16 @@ class ReferralReplyFhirApiTest extends TestCase
             }
         }
         foreach ($this->transactions as $id) {
+            QueryUtils::sqlStatementThrowException('DELETE FROM referral_notice WHERE transaction_id = ?', [$id]);
+            QueryUtils::sqlStatementThrowException('DELETE FROM direct_message_log WHERE referral_id = ?', [$id]);
+        }
+        foreach ($this->directDocuments as $documentId) {
+            QueryUtils::sqlStatementThrowException('DELETE FROM gprelations WHERE type1 = 1 AND id1 = ?', [$documentId]);
+        }
+        foreach ($this->emailsQueuedTo as $address) {
+            QueryUtils::sqlStatementThrowException('DELETE FROM email_queue WHERE recipient = ?', [$address]);
+        }
+        foreach ($this->transactions as $id) {
             foreach (QueryUtils::fetchRecords("SELECT id FROM documents WHERE foreign_reference_table = 'transactions' AND foreign_reference_id = ?", [$id]) as $row) {
                 if (!is_numeric($row['id'] ?? null)) {
                     continue;
@@ -144,7 +170,7 @@ class ReferralReplyFhirApiTest extends TestCase
                 QueryUtils::sqlStatementThrowException('DELETE FROM uuid_registry WHERE document_drive = 1 AND uuid IN (SELECT drive_uuid FROM documents WHERE id = ?)', [$row['id']]);
                 QueryUtils::sqlStatementThrowException('DELETE FROM categories_to_documents WHERE document_id = ?', [$row['id']]);
                 QueryUtils::sqlStatementThrowException('DELETE FROM documents WHERE id = ?', [$row['id']]);
-                if (is_string($file) && is_file($file)) {
+                if (is_file($file)) {
                     unlink($file);
                     $directory = dirname($file);
                     if (scandir($directory) === ['.', '..']) {
@@ -175,8 +201,6 @@ class ReferralReplyFhirApiTest extends TestCase
             unset($GLOBALS['document_storage_method']);
         }
         $this->fixtures->removeFixtures();
-        // The fixture removes its patient but not the patient's uuid.
-        QueryUtils::sqlStatementThrowException("DELETE FROM uuid_registry WHERE table_name = 'patient_data' AND uuid = ?", [UuidRegistry::uuidToBytes($this->patient['uuid'])]);
         $this->testClient->cleanupRevokeAuth();
         $this->testClient->cleanupClient();
     }
@@ -239,6 +263,441 @@ class ReferralReplyFhirApiTest extends TestCase
 
         $this->assertSame('rejected', $this->onlyTask($id)['status'] ?? null);
         $this->assertSame([], QueryUtils::fetchRecords("SELECT id FROM documents WHERE foreign_reference_table = 'transactions' AND foreign_reference_id = ?", [$id]));
+    }
+
+    /**
+     * @return array<string, array{string}>
+     *
+     * @codeCoverageIgnore Data providers run before coverage instrumentation starts.
+     */
+    public static function reasonsThatOnlyLookLikeTheServicesOwn(): array
+    {
+        return [
+            'another case' => [strtolower(ReferralTaskService::REASON_SENT_ELSEWHERE)],
+            'a trailing space' => [ReferralTaskService::REASON_SENT_ELSEWHERE . ' '],
+            'an accent' => [str_replace('recipient', "r\u{00E9}cipient", ReferralTaskService::REASON_SENT_ELSEWHERE)],
+        ];
+    }
+
+    /**
+     * A recipient's cancellation whose reason only looks like one of the service's (another case, a
+     * trailing space, an accent) is the recipient's own, which the table's collation would take for
+     * the service's: the service counts it, so a save makes no new Task, and the referral's status
+     * reads it too.
+     */
+    #[DataProvider('reasonsThatOnlyLookLikeTheServicesOwn')]
+    public function testAReasonThatOnlyLooksLikeTheServicesOwnIsTheRecipients(string $reason): void
+    {
+        $id = $this->saveReferral(['refer_from' => $this->people['doctor']['id'], 'refer_to' => $this->people['pantry']['id'], 'body' => 'x']);
+        $this->afterSave($id);
+        $taskUuid = $this->onlyTask($id)['id'] ?? null;
+        $this->assertIsString($taskUuid);
+        // As the recipient's write stores it.
+        (new TaskService())->update($taskUuid, ['status' => 'cancelled', 'status_reason' => $reason], null);
+
+        $this->afterSave($id);
+
+        $this->assertSame($reason, self::at($this->onlyTask($id), 'statusReason', 'text'), 'no new Task');
+        $this->assertSame('cancelled', $this->taskStatus($id));
+        $this->assertSame([$id => 'cancelled'], (new ReferralService(createMissingUuids: false))->getTaskStatuses([$id]));
+    }
+
+    /**
+     * A Reply Date saved by mistake, then cleared: the reply completed the Task with the reply's own
+     * reason, and the save that clears it marks that Task entered-in-error with the service's reason
+     * and gives the recipient one new Task, which the referral's status then reads. The filed reply
+     * stays in the chart and on the old Task, as a record, and a later save adds no Task.
+     */
+    public function testAClearedReplyDateUndoesTheTaskItCompletedAndMakesOneNewTask(): void
+    {
+        $id = $this->saveReferral(['refer_date' => '2026-10-10', 'refer_from' => $this->people['doctor']['id'], 'refer_to' => $this->people['pantry']['id'], 'body' => 'x']);
+        $this->afterSave($id);
+        $this->saveFields($id, ['reply_date' => '2026-10-18', 'reply_findings' => 'Enrolled']);
+        $this->afterSave($id);
+        $replied = $this->onlyTask($id);
+        $this->assertSame('completed', $replied['status'] ?? null);
+        $this->assertSame(ReferralTaskService::REASON_REPLY_RECORDED, self::at($replied, 'statusReason', 'text'));
+        $repliedUuid = $replied['id'] ?? null;
+        $this->assertIsString($repliedUuid);
+
+        // As the Transactions screen clears a field: its lbt_data row is deleted. Its form had loaded the date.
+        QueryUtils::sqlStatementThrowException("DELETE FROM lbt_data WHERE form_id = ? AND field_id = 'reply_date'", [$id]);
+        $this->saveFromForm($id, '2026-10-18', 'pantry');
+
+        $undone = $this->read('Task', $repliedUuid);
+        $this->assertSame('entered-in-error', $undone['status'] ?? null);
+        $this->assertSame(ReferralTaskService::REASON_REPLY_CLEARED, self::at($undone, 'statusReason', 'text'));
+        $this->assertStringContainsString("Findings: Enrolled\n", $this->outputText($undone, 0), 'the reply stays on it, as a record');
+        $this->assertCount(1, $this->replyDocuments($id), 'and in the chart');
+        $tasks = $this->tasksOf($id);
+        $this->assertCount(2, $tasks, 'one new Task');
+        $new = array_values(array_filter($tasks, static fn(array $task): bool => ($task['id'] ?? null) !== $repliedUuid));
+        $this->assertCount(1, $new);
+        $this->assertSame('requested', $new[0]['status'] ?? null);
+        $this->assertSame('Organization/' . $this->people['pantry']['uuid'], self::at($new[0], 'owner', 'reference'));
+        // The referral's status reads the new Task, wherever it's read.
+        $referral = (new ReferralService(createMissingUuids: false))->getReferral($id);
+        $this->assertIsArray($referral);
+        $this->assertSame('requested', $referral['task_status'] ?? null);
+        $this->assertSame([$id => 'requested'], (new ReferralService(createMissingUuids: false))->getTaskStatuses([$id]));
+        $this->assertSame('active', $this->read('ServiceRequest', $this->referralUuid($id))['status'] ?? null);
+
+        $this->afterSave($id);
+        $this->assertCount(2, $this->tasksOf($id), 'a later save adds none');
+    }
+
+    /**
+     * A cleared reply is undone even for a recipient FHIR no longer serves (their NPI cleared), who
+     * can't be given a new Task: the referral then has no Task that decides its status, so it reads
+     * open, not entered in error.
+     */
+    public function testAClearedReplyWithNoNewTaskLeavesTheReferralOpen(): void
+    {
+        $this->people['specialist'] = $this->insertPerson(['abook_type' => 'spe', 'fname' => 'Cara', 'lname' => 'Zq', 'npi' => '1234567893']);
+        $id = $this->saveReferral(['refer_from' => $this->people['doctor']['id'], 'refer_to' => $this->people['specialist']['id'], 'body' => 'x']);
+        $this->afterSave($id);
+        $this->saveFields($id, ['reply_date' => '2026-10-18', 'reply_findings' => 'Seen']);
+        $this->afterSave($id);
+        $this->assertSame('completed', $this->onlyTask($id)['status'] ?? null);
+        QueryUtils::sqlStatementThrowException("UPDATE users SET npi = '' WHERE id = ?", [$this->people['specialist']['id']]);
+
+        $this->saveFields($id, ['reply_date' => '']);
+        $this->saveFromForm($id, '2026-10-18', 'specialist');
+
+        $this->assertSame('entered-in-error', $this->onlyTask($id)['status'] ?? null, 'undone, and no new Task');
+        $referral = (new ReferralService(createMissingUuids: false))->getReferral($id);
+        $this->assertIsArray($referral);
+        $this->assertNull($referral['task_status'] ?? null);
+        $this->assertSame([$id => null], (new ReferralService(createMissingUuids: false))->getTaskStatuses([$id]));
+        $this->assertSame('active', $this->read('ServiceRequest', $this->referralUuid($id))['status'] ?? null);
+    }
+
+    /**
+     * A Task the recipient completed carries no reason of the reply's: a Reply Date recorded after it
+     * leaves it as it is, and clearing the Reply Date doesn't undo it or make a new Task.
+     */
+    public function testAClearedReplyDateLeavesATaskTheRecipientCompleted(): void
+    {
+        $id = $this->saveReferral(['refer_date' => '2026-10-10', 'refer_from' => $this->people['doctor']['id'], 'refer_to' => $this->people['pantry']['id'], 'body' => 'x']);
+        $this->afterSave($id);
+        $this->assertSame(Response::HTTP_OK, $this->putStatus($this->onlyTask($id), 'completed'));
+        $this->saveFields($id, ['reply_date' => '2026-10-18', 'reply_findings' => 'Enrolled']);
+        $this->afterSave($id);
+
+        $this->saveFields($id, ['reply_date' => '']);
+        $this->saveFromForm($id, '2026-10-18', 'pantry');
+
+        $task = $this->onlyTask($id);
+        $this->assertSame('completed', $task['status'] ?? null);
+        $this->assertNull(self::at($task, 'statusReason'));
+    }
+
+    /**
+     * The Transactions screen deletes every field a save leaves blank, so a form loaded before another
+     * user recorded the reply, and saved after, deletes the Reply Date. That form loaded none, so its
+     * save undoes nothing: the Task stays completed by the reply, and no new Task is made. Nor does a
+     * save through the REST API, which never writes the Reply Date and passes no form's.
+     */
+    public function testAStaleFormThatDeletesTheReplyDateUndoesNothing(): void
+    {
+        $id = $this->saveReferral(['refer_from' => $this->people['doctor']['id'], 'refer_to' => $this->people['pantry']['id'], 'body' => 'x']);
+        $this->afterSave($id);
+        // Another user records the reply.
+        $this->saveFields($id, ['reply_date' => '2026-10-18', 'reply_findings' => 'Enrolled']);
+        $this->afterSave($id);
+
+        // The form loaded before that saves its blank Reply Date: the row is deleted.
+        QueryUtils::sqlStatementThrowException("DELETE FROM lbt_data WHERE form_id = ? AND field_id = 'reply_date'", [$id]);
+        $this->saveFromForm($id, '', 'pantry');
+        $this->afterSave($id);
+
+        $task = $this->onlyTask($id);
+        $this->assertSame('completed', $task['status'] ?? null);
+        $this->assertSame(ReferralTaskService::REASON_REPLY_RECORDED, self::at($task, 'statusReason', 'text'));
+        $this->assertSame('completed', $this->taskStatus($id));
+    }
+
+    /**
+     * A layout that makes the Reply Date read-only renders it disabled, so the form doesn't post it
+     * and the screen deletes the stored date as a blank. Nobody cleared it, so the save undoes
+     * nothing, though the form loaded the date.
+     */
+    public function testAReadOnlyReplyDateFieldUndoesNothing(): void
+    {
+        $id = $this->saveReferral(['refer_from' => $this->people['doctor']['id'], 'refer_to' => $this->people['pantry']['id'], 'body' => 'x']);
+        $this->afterSave($id);
+        $this->saveFields($id, ['reply_date' => '2026-10-18', 'reply_findings' => 'Enrolled']);
+        $this->afterSave($id);
+
+        QueryUtils::sqlStatementThrowException("DELETE FROM lbt_data WHERE form_id = ? AND field_id = 'reply_date'", [$id]);
+        $this->saveFromForm($id, '2026-10-18', 'pantry', replyDatePosted: false);
+
+        $task = $this->onlyTask($id);
+        $this->assertSame('completed', $task['status'] ?? null);
+        $this->assertSame(ReferralTaskService::REASON_REPLY_RECORDED, self::at($task, 'statusReason', 'text'));
+    }
+
+    /**
+     * Clearing the Reply Date in the same save that sends the referral to someone else undoes the
+     * Task the reply completed, though it's the earlier recipient's: the new recipient gets a Task,
+     * and when the referral comes back to the first, they get a new one too.
+     */
+    public function testAReplyClearedAsTheReferralGoesElsewhereIsUndone(): void
+    {
+        $this->people['clinic'] = $this->insertPerson(['abook_type' => 'external_org', 'organization' => 'Zq Reply Clinic']);
+        $id = $this->saveReferral(['refer_from' => $this->people['doctor']['id'], 'refer_to' => $this->people['pantry']['id'], 'body' => 'x']);
+        $this->afterSave($id);
+        $this->saveFields($id, ['reply_date' => '2026-10-18', 'reply_findings' => 'Enrolled']);
+        $this->afterSave($id);
+        $repliedUuid = $this->onlyTask($id)['id'] ?? null;
+        $this->assertIsString($repliedUuid);
+
+        QueryUtils::sqlStatementThrowException("DELETE FROM lbt_data WHERE form_id = ? AND field_id = 'reply_date'", [$id]);
+        $this->saveFields($id, ['refer_to' => $this->people['clinic']['id']]);
+        $this->saveFromForm($id, '2026-10-18', 'pantry');
+
+        $undone = $this->read('Task', $repliedUuid);
+        $this->assertSame('entered-in-error', $undone['status'] ?? null);
+        $this->assertSame(ReferralTaskService::REASON_REPLY_CLEARED, self::at($undone, 'statusReason', 'text'));
+        $this->assertSame('requested', $this->taskOf($id, 'clinic')['status'] ?? null);
+        $this->assertSame('requested', $this->taskStatus($id));
+
+        // Back to the pantry, from a form that loaded no Reply Date.
+        $this->saveFields($id, ['refer_to' => $this->people['pantry']['id']]);
+        $this->saveFromForm($id, '', 'clinic');
+
+        $pantry = array_values(array_filter(
+            $this->tasksOf($id),
+            fn(array $task): bool => self::at($task, 'owner', 'reference') === 'Organization/' . $this->people['pantry']['uuid'] && ($task['id'] ?? null) !== $repliedUuid
+        ));
+        $this->assertCount(1, $pantry, 'the pantry gets a new Task');
+        $this->assertSame('requested', $pantry[0]['status'] ?? null);
+        $this->assertSame('cancelled', $this->taskOf($id, 'clinic')['status'] ?? null);
+        $this->assertSame('requested', $this->taskStatus($id));
+    }
+
+    /**
+     * Clearing the Reply Date in the same save that clears Refer To undoes the Task the reply
+     * completed too: the referral then has no recipient, and no Task decides its status.
+     */
+    public function testAReplyClearedWithTheRecipientIsUndone(): void
+    {
+        $id = $this->saveReferral(['refer_from' => $this->people['doctor']['id'], 'refer_to' => $this->people['pantry']['id'], 'body' => 'x']);
+        $this->afterSave($id);
+        $this->saveFields($id, ['reply_date' => '2026-10-18', 'reply_findings' => 'Enrolled']);
+        $this->afterSave($id);
+
+        QueryUtils::sqlStatementThrowException("DELETE FROM lbt_data WHERE form_id = ? AND field_id IN ('reply_date', 'refer_to')", [$id]);
+        $this->saveFromForm($id, '2026-10-18', 'pantry');
+
+        $task = $this->onlyTask($id);
+        $this->assertSame('entered-in-error', $task['status'] ?? null);
+        $this->assertSame(ReferralTaskService::REASON_REPLY_CLEARED, self::at($task, 'statusReason', 'text'));
+        $this->assertNull($this->taskStatus($id));
+    }
+
+    /**
+     * A Reply Date written over for another recipient is no longer the first recipient's reply. The
+     * pantry replied, completing its Task; staff then sent the referral to the clinic and wrote the
+     * clinic's Reply Date over the pantry's (the clinic had no Task, so nothing was completed).
+     * Clearing that date from a form that showed the clinic finds no Task of the clinic's that a reply
+     * completed: the log says nothing was undone, and the pantry's answer stands. The clinic gets a
+     * Task, and a return to the pantry asks it nothing more.
+     */
+    public function testAReplyDateWrittenOverForAnotherRecipientLeavesTheFirstAnswer(): void
+    {
+        $this->people['clinic'] = $this->insertPerson(['abook_type' => 'external_org', 'organization' => 'Zq Reply Clinic']);
+        $id = $this->saveReferral(['refer_from' => $this->people['doctor']['id'], 'refer_to' => $this->people['pantry']['id'], 'body' => 'x']);
+        $this->afterSave($id);
+        $this->saveFields($id, ['reply_date' => '2026-10-18', 'reply_findings' => 'Enrolled']);
+        $this->afterSave($id);
+        $answeredUuid = $this->onlyTask($id)['id'] ?? null;
+        $this->assertIsString($answeredUuid);
+        $this->saveFields($id, ['refer_to' => $this->people['clinic']['id'], 'reply_date' => '2026-10-25', 'reply_findings' => 'Seen in clinic']);
+        $this->afterSave($id);
+        $this->assertCount(1, $this->tasksOf($id), 'the clinic has no Task');
+
+        QueryUtils::sqlStatementThrowException("DELETE FROM lbt_data WHERE form_id = ? AND field_id = 'reply_date'", [$id]);
+        $logger = self::logger();
+        $this->saveFromForm($id, '2026-10-25', 'clinic', logger: $logger);
+
+        $answered = $this->read('Task', $answeredUuid);
+        $this->assertSame('completed', $answered['status'] ?? null);
+        $this->assertSame(ReferralTaskService::REASON_REPLY_RECORDED, self::at($answered, 'statusReason', 'text'));
+        $this->assertContains(['info', "A referral's Reply Date was cleared, and the recipient its form showed has no Task of the referral's, so there was nothing to undo"], $logger->records);
+        $this->assertSame('requested', $this->taskOf($id, 'clinic')['status'] ?? null);
+
+        // Back to the pantry, from a form that showed no Reply Date.
+        $this->saveFields($id, ['refer_to' => $this->people['pantry']['id']]);
+        $this->saveFromForm($id, '', 'clinic');
+
+        $this->assertSame('completed', $this->taskOf($id, 'pantry')['status'] ?? null, 'no new Task for the pantry');
+        $this->assertSame('completed', $this->taskStatus($id));
+    }
+
+    /**
+     * A recipient whose address book entry was deleted after their reply completed their Task can't
+     * be found from the Refer To the form showed: clearing the Reply Date undoes nothing, the Task
+     * stays completed, and the log says that Refer To no longer exists.
+     */
+    public function testAClearedReplyOfADeletedRecipientIsLoggedNotUndone(): void
+    {
+        $id = $this->saveReferral(['refer_from' => $this->people['doctor']['id'], 'refer_to' => $this->people['pantry']['id'], 'body' => 'x']);
+        $this->afterSave($id);
+        $this->saveFields($id, ['reply_date' => '2026-10-18', 'reply_findings' => 'Enrolled']);
+        $this->afterSave($id);
+        $taskUuid = $this->onlyTask($id)['id'] ?? null;
+        $this->assertIsString($taskUuid);
+        QueryUtils::sqlStatementThrowException('DELETE FROM users WHERE id = ?', [$this->people['pantry']['id']]);
+
+        QueryUtils::sqlStatementThrowException("DELETE FROM lbt_data WHERE form_id = ? AND field_id = 'reply_date'", [$id]);
+        $logger = self::logger();
+        $this->saveFromForm($id, '2026-10-18', 'pantry', logger: $logger);
+
+        // Read as stored: the Task's owner is gone, so the API wouldn't serve it whole.
+        $task = (new TaskService())->getOne($taskUuid);
+        $this->assertIsArray($task);
+        $this->assertSame('completed', $task['status'] ?? null);
+        $this->assertSame(ReferralTaskService::REASON_REPLY_RECORDED, $task['status_reason'] ?? null);
+        $this->assertContains(['warning', "A referral's Reply Date was cleared but the Refer To its form showed no longer exists, so its reply's Task was not undone"], $logger->records);
+    }
+
+    /**
+     * A Reply Date recorded on a referral that names no recipient completed no Task: clearing it from
+     * a form that showed no Refer To undoes nothing, and the log says the form showed none.
+     */
+    public function testAClearedReplyFromAFormThatShowedNoRecipientIsLogged(): void
+    {
+        $id = $this->saveReferral(['refer_from' => $this->people['doctor']['id'], 'reply_date' => '2026-10-18', 'body' => 'x']);
+        $this->afterSave($id);
+
+        QueryUtils::sqlStatementThrowException("DELETE FROM lbt_data WHERE form_id = ? AND field_id = 'reply_date'", [$id]);
+        $logger = self::logger();
+        $this->saveFromForm($id, '2026-10-18', null, logger: $logger);
+
+        $this->assertSame([], $this->tasksOf($id));
+        $this->assertContains(['warning', "A referral's Reply Date was cleared but its form showed no Refer To, so no reply's Task was undone"], $logger->records);
+    }
+
+    /**
+     * Clearing a Reply Date undoes the latest Task a reply completed for the recipient the form
+     * showed, not an earlier one. The pantry's first reply completed its Task; a stale form deleted
+     * that Reply Date, undoing nothing; an API client then made the pantry another Task of the
+     * referral's kind, and a second reply completed it. Clearing the second Reply Date undoes the
+     * second Task and leaves the first reply's.
+     */
+    public function testAClearedReplyDateUndoesTheLatestReplyOfTheRecipientTheFormShowed(): void
+    {
+        $id = $this->saveReferral(['refer_from' => $this->people['doctor']['id'], 'refer_to' => $this->people['pantry']['id'], 'body' => 'x']);
+        $this->afterSave($id);
+        $this->saveFields($id, ['reply_date' => '2026-10-18', 'reply_findings' => 'Enrolled']);
+        $this->afterSave($id);
+        $firstUuid = $this->onlyTask($id)['id'] ?? null;
+        $this->assertIsString($firstUuid);
+        QueryUtils::sqlStatementThrowException("DELETE FROM lbt_data WHERE form_id = ? AND field_id = 'reply_date'", [$id]);
+        $this->saveFromForm($id, '', 'pantry');
+        $secondUuid = $this->postTaskFor($id, 'pantry');
+        $this->saveFields($id, ['reply_date' => '2026-10-25', 'reply_findings' => 'Seen again']);
+        $this->afterSave($id);
+        $this->assertSame('completed', $this->read('Task', $secondUuid)['status'] ?? null, 'the second reply completed the second Task');
+
+        QueryUtils::sqlStatementThrowException("DELETE FROM lbt_data WHERE form_id = ? AND field_id = 'reply_date'", [$id]);
+        $this->saveFromForm($id, '2026-10-25', 'pantry');
+
+        $second = $this->read('Task', $secondUuid);
+        $this->assertSame('entered-in-error', $second['status'] ?? null);
+        $this->assertSame(ReferralTaskService::REASON_REPLY_CLEARED, self::at($second, 'statusReason', 'text'));
+        $first = $this->read('Task', $firstUuid);
+        $this->assertSame('completed', $first['status'] ?? null);
+        $this->assertSame(ReferralTaskService::REASON_REPLY_RECORDED, self::at($first, 'statusReason', 'text'));
+    }
+
+    /**
+     * Undoing the reply names the Task's version it read: a recipient who marks the Task
+     * entered-in-error themselves just before keeps their reason, their Task still counts, and the
+     * save makes no new one.
+     */
+    public function testARecipientsChangeJustBeforeTheReplyIsUndoneStands(): void
+    {
+        $id = $this->saveReferral(['refer_from' => $this->people['doctor']['id'], 'refer_to' => $this->people['pantry']['id'], 'body' => 'x']);
+        $this->afterSave($id);
+        $this->saveFields($id, ['reply_date' => '2026-10-18', 'reply_findings' => 'Enrolled']);
+        $this->afterSave($id);
+        $this->saveFields($id, ['reply_date' => '']);
+
+        $this->replyRacing(['status' => 'entered-in-error', 'status_reason' => 'Recorded for the wrong patient'])->afterSave($id, null, new ReferralFormLoaded(true, $this->people['pantry']['id']));
+
+        $task = $this->onlyTask($id);
+        $this->assertSame('entered-in-error', $task['status'] ?? null);
+        $this->assertSame('Recorded for the wrong patient', self::at($task, 'statusReason', 'text'));
+    }
+
+    /**
+     * A reply cleared by mistake and then recorded again: the undone Task stays entered-in-error,
+     * and the reply completes the recipient's new Task, with the reply already filed as its output.
+     */
+    public function testAReplyRecordedAgainAfterBeingClearedCompletesTheNewTask(): void
+    {
+        $id = $this->saveReferral(['refer_from' => $this->people['doctor']['id'], 'refer_to' => $this->people['pantry']['id'], 'body' => 'x']);
+        $this->afterSave($id);
+        $this->saveFields($id, ['reply_date' => '2026-10-18', 'reply_findings' => 'Enrolled']);
+        $this->afterSave($id);
+        $firstUuid = $this->onlyTask($id)['id'] ?? null;
+        $this->assertIsString($firstUuid);
+        $filed = self::at($this->read('Task', $firstUuid), 'output', 0, 'valueReference', 'reference');
+        $this->assertIsString($filed);
+        QueryUtils::sqlStatementThrowException("DELETE FROM lbt_data WHERE form_id = ? AND field_id = 'reply_date'", [$id]);
+        $this->saveFromForm($id, '2026-10-18', 'pantry');
+
+        $this->saveFields($id, ['reply_date' => '2026-10-18']);
+        $this->afterSave($id);
+
+        $this->assertSame('entered-in-error', $this->read('Task', $firstUuid)['status'] ?? null);
+        $second = array_values(array_filter($this->tasksOf($id), static fn(array $task): bool => ($task['id'] ?? null) !== $firstUuid));
+        $this->assertCount(1, $second);
+        $this->assertSame('completed', $second[0]['status'] ?? null);
+        $this->assertSame(ReferralTaskService::REASON_REPLY_RECORDED, self::at($second[0], 'statusReason', 'text'));
+        $this->assertSame($filed, self::at($second[0], 'output', 0, 'valueReference', 'reference'), 'the reply already filed');
+        $this->assertCount(1, $this->replyDocuments($id));
+        $this->assertSame('completed', $this->taskStatus($id));
+    }
+
+    /**
+     * An undo that's skipped (here the save's Task step doesn't get the referral's lock) isn't
+     * retried, since the Reply Date is already deleted: the Task stays completed by the reply.
+     * Entering the Reply Date again leaves that Task as it is, and clearing it again from a form
+     * that shows it undoes it.
+     */
+    public function testASkippedUndoIsMadeUpByEnteringTheReplyDateAgainAndClearingIt(): void
+    {
+        $id = $this->saveReferral(['refer_from' => $this->people['doctor']['id'], 'refer_to' => $this->people['pantry']['id'], 'body' => 'x']);
+        $this->afterSave($id);
+        $this->saveFields($id, ['reply_date' => '2026-10-18', 'reply_findings' => 'Enrolled']);
+        $this->afterSave($id);
+        $taskUuid = $this->onlyTask($id)['id'] ?? null;
+        $this->assertIsString($taskUuid);
+        QueryUtils::sqlStatementThrowException("DELETE FROM lbt_data WHERE form_id = ? AND field_id = 'reply_date'", [$id]);
+        $lockMissed = new class (new UserService()) extends ReferralTaskService {
+            // As createForReferral() returns when the lock isn't acquired: before it undoes anything.
+            public function createForReferral(int $transactionId, ?int $userId, ?ReferralFormLoaded $loaded = null): ?string
+            {
+                return null;
+            }
+        };
+        $lockMissed->createForSavedTransaction('LBTref', $id, null, new ReferralFormLoaded(true, $this->people['pantry']['id']));
+        $this->assertSame('completed', $this->read('Task', $taskUuid)['status'] ?? null, 'not undone');
+
+        $this->saveFields($id, ['reply_date' => '2026-10-18']);
+        $this->afterSave($id);
+        $this->assertSame('completed', $this->read('Task', $taskUuid)['status'] ?? null, 'entered again, it changes nothing');
+        $this->assertCount(1, $this->tasksOf($id));
+        QueryUtils::sqlStatementThrowException("DELETE FROM lbt_data WHERE form_id = ? AND field_id = 'reply_date'", [$id]);
+        $this->saveFromForm($id, '2026-10-18', 'pantry');
+
+        $undone = $this->read('Task', $taskUuid);
+        $this->assertSame('entered-in-error', $undone['status'] ?? null);
+        $this->assertSame(ReferralTaskService::REASON_REPLY_CLEARED, self::at($undone, 'statusReason', 'text'));
+        $this->assertCount(2, $this->tasksOf($id), 'and one new Task');
     }
 
     /**
@@ -391,6 +850,48 @@ class ReferralReplyFhirApiTest extends TestCase
     }
 
     /**
+     * A recipient that cancels the Task through the API is news to the referrer, with their reason
+     * (Task.statusReason) when they gave one, as a rejection is.
+     */
+    public function testTheReferrerHearsWhenTheRecipientCancelsTheTask(): void
+    {
+        $id = $this->saveReferral(['refer_date' => '2026-10-10', 'refer_from' => $this->people['doctor']['id'], 'refer_to' => $this->people['pantry']['id'], 'body' => 'x']);
+        $this->afterSave($id);
+
+        $this->assertSame(Response::HTTP_OK, $this->putStatus($this->onlyTask($id), 'cancelled', ['statusReason' => ['text' => 'Client moved away']]));
+
+        $notes = QueryUtils::fetchRecords('SELECT title, assigned_to, body FROM pnotes WHERE pid = ?', [$this->patient['pid']]);
+        $this->assertCount(1, $notes);
+        $this->assertSame('Referral', $notes[0]['title'] ?? null);
+        $this->assertSame('zq-reply-referrer', $notes[0]['assigned_to'] ?? null);
+        $body = $notes[0]['body'] ?? null;
+        $this->assertIsString($body);
+        $this->assertStringEndsWith(' to zq-reply-referrer) The Task for the referral to Zq Reply Pantry made on 2026-10-10 was marked cancelled: Client moved away', $body);
+    }
+
+    /**
+     * The service's own cancellations are written without the API, so they tell no one: the
+     * referral sent to another recipient, then deleted, cancels each open Task with the service's
+     * reason and files no message.
+     */
+    public function testTheServicesOwnCancellationsTellNoOne(): void
+    {
+        $this->people['clinic'] = $this->insertPerson(['abook_type' => 'external_org', 'organization' => 'Zq Reply Clinic']);
+        $id = $this->saveReferral(['refer_date' => '2026-10-10', 'refer_from' => $this->people['doctor']['id'], 'refer_to' => $this->people['pantry']['id'], 'body' => 'x']);
+        $this->afterSave($id);
+
+        $this->saveFields($id, ['refer_to' => $this->people['clinic']['id']]);
+        $this->afterSave($id);
+        $pantry = $this->taskOf($id, 'pantry');
+        $this->assertSame('cancelled', $pantry['status'] ?? null);
+        $this->assertSame(ReferralTaskService::REASON_SENT_ELSEWHERE, self::at($pantry, 'statusReason', 'text'));
+        $this->assertSame(1, (new ReferralTaskService(new UserService()))->cancelForDeletedReferral($id, null));
+        $this->assertSame('cancelled', $this->taskOf($id, 'clinic')['status'] ?? null);
+
+        $this->assertSame([], QueryUtils::fetchRecords('SELECT id FROM pnotes WHERE pid = ?', [$this->patient['pid']]));
+    }
+
+    /**
      * The notice and the filed reply keep the referral's dates as stored (YYYY-MM-DD), whatever date
      * format the site or the user saving it shows: the text is stored, then read by people whose
      * formats differ and by the receiving system.
@@ -484,7 +985,7 @@ class ReferralReplyFhirApiTest extends TestCase
             'focus_uuid' => UuidRegistry::uuidToString($referralUuid), 'owner_type' => 'Organization', 'owner_uuid' => $this->people['pantry']['uuid'],
         ], $this->patient['pid'], null);
 
-        foreach (['the referral\'s Task' => $referralTask, 'an approval Task' => $this->read('Task', $approval)] as $which => $task) {
+        foreach (["the referral's Task" => $referralTask, 'an approval Task' => $this->read('Task', $approval)] as $which => $task) {
             $taskUuid = $task['id'] ?? null;
             $this->assertIsString($taskUuid);
             $reads = new class extends TaskService {
@@ -506,7 +1007,7 @@ class ReferralReplyFhirApiTest extends TestCase
             $this->assertTrue($result->isValid(), (string)json_encode($result->getValidationMessages()));
             $this->assertSame(1, $reads->reads, $which);
         }
-        $this->assertCount(1, QueryUtils::fetchRecords('SELECT id FROM pnotes WHERE pid = ?', [$this->patient['pid']]), 'the referral\'s Task only');
+        $this->assertCount(1, QueryUtils::fetchRecords('SELECT id FROM pnotes WHERE pid = ?', [$this->patient['pid']]), "the referral's Task only");
     }
 
     /**
@@ -534,7 +1035,7 @@ class ReferralReplyFhirApiTest extends TestCase
         $this->assertSame([], QueryUtils::fetchRecords('SELECT id FROM pnotes WHERE pid = ?', [$this->patient['pid']]));
 
         $this->assertSame(Response::HTTP_OK, $this->putStatus($this->read('Task', $ownUuid), 'accepted'));
-        $this->assertCount(1, QueryUtils::fetchRecords('SELECT id FROM pnotes WHERE pid = ?', [$this->patient['pid']]), 'the referral\'s own Task');
+        $this->assertCount(1, QueryUtils::fetchRecords('SELECT id FROM pnotes WHERE pid = ?', [$this->patient['pid']]), "the referral's own Task");
     }
 
     /**
@@ -553,7 +1054,69 @@ class ReferralReplyFhirApiTest extends TestCase
         $this->assertSame([], QueryUtils::fetchRecords('SELECT id FROM pnotes WHERE pid = ?', [$this->patient['pid']]));
 
         $this->assertSame(Response::HTTP_OK, $this->putStatus($this->taskOf($id, 'pantry'), 'accepted'));
-        $this->assertCount(1, QueryUtils::fetchRecords('SELECT id FROM pnotes WHERE pid = ?', [$this->patient['pid']]), 'Refer To\'s Task');
+        $this->assertCount(1, QueryUtils::fetchRecords('SELECT id FROM pnotes WHERE pid = ?', [$this->patient['pid']]), "Refer To's Task");
+    }
+
+    /**
+     * A PUT can't take a referral's Task away from the referral (#15137). What's refused changes
+     * nothing, and the same Task still takes a status: a recipient's usual PUT.
+     */
+    public function testAPutCanNotTakeTheTaskAwayFromTheReferral(): void
+    {
+        $this->people['clinic'] = $this->insertPerson(['abook_type' => 'external_org', 'organization' => 'Zq Reply Clinic']);
+        $id = $this->saveReferral(['refer_from' => $this->people['doctor']['id'], 'refer_to' => $this->people['pantry']['id'], 'body' => 'x']);
+        $this->afterSave($id);
+        $task = $this->taskOf($id, 'pantry');
+        $taskUuid = $task['id'] ?? null;
+        $this->assertIsString($taskUuid);
+        $clinic = ['reference' => 'Organization/' . $this->people['clinic']['uuid']];
+        $body = [];
+        foreach ($task as $name => $value) {
+            if (is_string($name)) {
+                $body[$name] = $value;
+            }
+        }
+
+        foreach (
+            [
+                'owner' => ['owner' => $clinic],
+                'code' => ['code' => ['coding' => [['system' => FhirTaskService::TASK_CODE_SYSTEM, 'code' => 'approve']]]],
+                'partOf' => ['partOf' => [['reference' => 'Task/' . $this->postTaskFor($id, 'clinic')]]],
+            ] as $element => $change
+        ) {
+            $response = $this->testClient->put(self::FHIR_URL . 'Task', $taskUuid, array_merge($body, $change));
+            $this->assertSame(Response::HTTP_BAD_REQUEST, $response->getStatusCode(), $element);
+            $result = json_decode((string)$response->getBody(), true);
+            $this->assertIsArray($result);
+            $this->assertIsArray($result['validationErrors'] ?? null);
+            $this->assertSame([$element], array_keys($result['validationErrors']));
+        }
+
+        $this->assertSame($task, $this->taskOf($id, 'pantry'), 'nothing changed');
+        $this->assertSame(Response::HTTP_OK, $this->putStatus($task, 'accepted'));
+        $this->assertSame('accepted', $this->taskOf($id, 'pantry')['status'] ?? null);
+    }
+
+    /**
+     * After a re-send (#15137), the reply completes the new Task, and the Task they turned down stays
+     * as it was.
+     */
+    public function testAReplyAfterAReSendCompletesTheNewTask(): void
+    {
+        $id = $this->saveReferral(['refer_from' => $this->people['doctor']['id'], 'refer_to' => $this->people['pantry']['id'], 'body' => 'x']);
+        $this->afterSave($id);
+        $rejected = $this->taskOf($id, 'pantry');
+        $rejectedUuid = $rejected['id'] ?? null;
+        $this->assertIsString($rejectedUuid);
+        $this->assertSame(Response::HTTP_OK, $this->putStatus($rejected, 'rejected'));
+        $new = (new ReferralTaskService(new UserService()))->resend($id, $rejectedUuid, null);
+        $this->assertIsString($new);
+        $this->saveFields($id, ['reply_date' => '2026-10-18', 'reply_findings' => 'Enrolled']);
+
+        $this->afterSave($id);
+
+        $this->assertSame('completed', $this->read('Task', $new)['status'] ?? null);
+        $this->assertSame('rejected', $this->read('Task', $rejectedUuid)['status'] ?? null);
     }
 
     /**
@@ -576,6 +1139,311 @@ class ReferralReplyFhirApiTest extends TestCase
         $other = $this->read('Task', $theirs);
         $this->assertNotSame('completed', $other['status'] ?? null);
         $this->assertArrayNotHasKey('output', $other);
+    }
+
+    /**
+     * A new Task tells the recipient by email without patient details.
+     */
+    public function testANewTaskTellsTheRecipientByEmailWithoutPatientDetails(): void
+    {
+        $this->people['clinic'] = $this->insertPerson(['abook_type' => 'external_org', 'organization' => 'Zq Notice Clinic', 'email' => 'intake@zq-clinic.example']);
+        $this->emailsQueuedTo[] = 'intake@zq-clinic.example';
+        $this->setGlobal(GlobalConnectorsEnum::FHIR_REFERRAL_NOTIFY_RECIPIENT->value, '1');
+        $this->setGlobal('patient_reminder_sender_email', 'front@zq-practice.example');
+        $id = $this->saveReferral(['refer_from' => $this->people['doctor']['id'], 'refer_to' => $this->people['clinic']['id'], 'body' => 'Zq private reason']);
+
+        $this->afterSave($id);
+
+        $notice = QueryUtils::querySingleRow('SELECT outcome, address, task_uuid FROM referral_notice WHERE transaction_id = ?', [$id]);
+        $this->assertIsArray($notice);
+        $this->assertSame(ReferralNoticeOutcome::EmailQueued->value, $notice['outcome'] ?? null);
+        $this->assertSame('intake@zq-clinic.example', $notice['address'] ?? null);
+        $this->assertIsString($notice['task_uuid'] ?? null);
+        $this->assertSame($this->taskOf($id, 'clinic')['id'] ?? null, UuidRegistry::uuidToString($notice['task_uuid']));
+        $emails = QueryUtils::fetchRecords('SELECT sender, subject, body FROM email_queue WHERE recipient = ?', ['intake@zq-clinic.example']);
+        $this->assertCount(1, $emails);
+        $this->assertSame('front@zq-practice.example', $emails[0]['sender'] ?? null);
+        $subject = $emails[0]['subject'] ?? null;
+        $body = $emails[0]['body'] ?? null;
+        $this->assertIsString($subject);
+        $this->assertIsString($body);
+        $email = $subject . ' ' . $body;
+        $this->assertStringContainsString('has sent you a referral', $email);
+        // Nothing of the patient or the referral goes by plain email.
+        $patient = QueryUtils::querySingleRow('SELECT fname, lname FROM patient_data WHERE pid = ?', [$this->patient['pid']]);
+        $this->assertIsArray($patient);
+        foreach ([$patient['fname'] ?? '', $patient['lname'] ?? '', 'Zq private reason'] as $detail) {
+            $this->assertIsString($detail);
+            if ($detail !== '') {
+                $this->assertStringNotContainsString($detail, $email);
+            }
+        }
+
+        // A later save makes no new Task, so no new notice.
+        $this->afterSave($id);
+        $this->assertCount(1, QueryUtils::fetchRecords('SELECT id FROM referral_notice WHERE transaction_id = ?', [$id]));
+    }
+
+    /**
+     * A recipient who can not be told is shown to staff.
+     */
+    public function testARecipientWhoCanNotBeToldIsShownToStaff(): void
+    {
+        $this->setGlobal(GlobalConnectorsEnum::FHIR_REFERRAL_NOTIFY_RECIPIENT->value, '1');
+        $id = $this->saveReferral(['refer_from' => $this->people['doctor']['id'], 'refer_to' => $this->people['pantry']['id'], 'body' => 'x']);
+
+        $this->afterSave($id);
+
+        $this->assertSame(ReferralNoticeOutcome::NoAddress->value, QueryUtils::fetchSingleValue('SELECT outcome FROM referral_notice WHERE transaction_id = ?', 'outcome', [$id]));
+        $block = (new ReferralDisplay())->communicationForTransactionPage('LBTref', $id);
+        $this->assertStringContainsString('Recipient could not be notified', $block);
+        $this->assertStringContainsString('Please contact the recipient.', $block);
+    }
+
+    /**
+     * A re-send tells the recipient again.
+     */
+    public function testAReSendTellsTheRecipientAgain(): void
+    {
+        $this->setGlobal(GlobalConnectorsEnum::FHIR_REFERRAL_NOTIFY_RECIPIENT->value, '1');
+        $id = $this->saveReferral(['refer_from' => $this->people['doctor']['id'], 'refer_to' => $this->people['pantry']['id'], 'body' => 'x']);
+        $this->afterSave($id);
+        $rejected = $this->taskOf($id, 'pantry');
+        $rejectedUuid = $rejected['id'] ?? null;
+        $this->assertIsString($rejectedUuid);
+        $this->assertSame(Response::HTTP_OK, $this->putStatus($rejected, 'rejected'));
+
+        $new = (new ReferralTaskService(new UserService()))->resend($id, $rejectedUuid, null);
+
+        $this->assertIsString($new);
+        $told = QueryUtils::fetchRecords('SELECT task_uuid FROM referral_notice WHERE transaction_id = ? ORDER BY id', [$id]);
+        $this->assertCount(2, $told);
+        $this->assertIsString($told[1]['task_uuid'] ?? null);
+        $this->assertSame($new, UuidRegistry::uuidToString($told[1]['task_uuid']));
+    }
+
+    public function testWithNoticesOffTheRecipientIsNotTold(): void
+    {
+        $this->setGlobal(GlobalConnectorsEnum::FHIR_REFERRAL_NOTIFY_RECIPIENT->value, '0');
+        $id = $this->saveReferral(['refer_from' => $this->people['doctor']['id'], 'refer_to' => $this->people['pantry']['id'], 'body' => 'x']);
+
+        $this->afterSave($id);
+
+        $this->assertSame([], QueryUtils::fetchRecords('SELECT id FROM referral_notice WHERE transaction_id = ?', [$id]));
+        $this->assertSame('', (new ReferralDisplay())->communicationForTransactionPage('LBTref', $id));
+    }
+
+    /**
+     * A confirmed Direct reply completes the Task with its documents.
+     */
+    public function testAConfirmedDirectReplyCompletesTheTaskWithItsDocuments(): void
+    {
+        $id = $this->saveReferral(['refer_from' => $this->people['doctor']['id'], 'refer_to' => $this->people['pantry']['id'], 'body' => 'x']);
+        $this->afterSave($id);
+        $documentId = $this->fileInChart($id, 'consult.xml', '<ClinicalDocument/>');
+        $replyId = $this->receiveDirectReply($id, 'Consult attached.', [$documentId]);
+        $service = new ReferralTaskService(new UserService());
+        $taskUuid = $service->confirmableTask($id);
+        $this->assertSame($this->taskOf($id, 'pantry')['id'] ?? null, $taskUuid);
+        $this->assertIsString($taskUuid);
+        $this->assertStringContainsString('Confirm it completes the referral', (new ReferralDisplay())->communicationForTransactionPage('LBTref', $id, true));
+
+        $this->assertSame($taskUuid, $service->completeWithDirectReply($id, $taskUuid, $replyId, null));
+
+        $task = $this->read('Task', $taskUuid);
+        $this->assertSame('completed', $task['status'] ?? null);
+        $this->assertSame(ReferralTaskService::REPLY_OUTPUT_TYPE['type_text'], self::at($task, 'output', 0, 'type', 'text'));
+        $documentUuid = QueryUtils::fetchSingleValue('SELECT uuid FROM documents WHERE id = ?', 'uuid', [$documentId]);
+        $this->assertIsString($documentUuid);
+        $this->assertSame('DocumentReference/' . UuidRegistry::uuidToString($documentUuid), self::at($task, 'output', 0, 'valueReference', 'reference'));
+        // The referral reads as answered, on the day the reply came.
+        $received = QueryUtils::fetchSingleValue('SELECT create_ts FROM direct_message_log WHERE id = ?', 'create_ts', [$replyId]);
+        $this->assertIsString($received);
+        $this->assertSame(substr($received, 0, 10), QueryUtils::fetchSingleValue("SELECT field_value FROM lbt_data WHERE form_id = ? AND field_id = 'reply_date'", 'field_value', [$id]));
+        $this->assertNull($service->confirmableTask($id));
+        // A second click does nothing.
+        $this->assertNull($service->completeWithDirectReply($id, $taskUuid, $replyId, null));
+    }
+
+    /**
+     * A confirmed text-only Direct reply is filed as a document.
+     */
+    public function testAConfirmedTextOnlyDirectReplyIsFiledAsADocument(): void
+    {
+        $id = $this->saveReferral(['refer_from' => $this->people['doctor']['id'], 'refer_to' => $this->people['pantry']['id'], 'body' => 'x']);
+        $this->afterSave($id);
+        $replyId = $this->receiveDirectReply($id, 'Seen today, plan to follow up.', []);
+        $service = new ReferralTaskService(new UserService());
+        $taskUuid = $service->confirmableTask($id);
+        $this->assertIsString($taskUuid);
+
+        $this->assertSame($taskUuid, $service->completeWithDirectReply($id, $taskUuid, $replyId, null));
+
+        $documents = QueryUtils::fetchRecords("SELECT id, name FROM documents WHERE foreign_reference_table = 'transactions' AND foreign_reference_id = ?", [$id]);
+        $this->assertCount(1, $documents);
+        $this->assertSame('direct-reply-' . $replyId . '.txt', $documents[0]['name'] ?? null);
+        $this->assertIsNumeric($documents[0]['id'] ?? null);
+        $this->assertStringContainsString('Seen today, plan to follow up.', (string)(new Document((int)$documents[0]['id']))->get_data());
+        $this->assertSame('completed', $this->read('Task', $taskUuid)['status'] ?? null);
+    }
+
+    /**
+     * A stale confirm changes nothing.
+     */
+    public function testAStaleConfirmChangesNothing(): void
+    {
+        $id = $this->saveReferral(['refer_from' => $this->people['doctor']['id'], 'refer_to' => $this->people['pantry']['id'], 'body' => 'x']);
+        $this->afterSave($id);
+        $replyId = $this->receiveDirectReply($id, 'Seen.', []);
+        $service = new ReferralTaskService(new UserService());
+        $task = $this->taskOf($id, 'pantry');
+        $taskUuid = $task['id'] ?? null;
+        $this->assertIsString($taskUuid);
+
+        // A Task id the page didn't show, and a reply filed with another referral, both do nothing.
+        $this->assertNull($service->completeWithDirectReply($id, '00000000-0000-4000-8000-000000000000', $replyId, null));
+        $this->assertNull($service->completeWithDirectReply($id, $taskUuid, $replyId + 1000000, null));
+        // Nor does a Task the recipient has since rejected.
+        $this->assertSame(Response::HTTP_OK, $this->putStatus($task, 'rejected'));
+        $this->assertNull($service->completeWithDirectReply($id, $taskUuid, $replyId, null));
+        $this->assertSame('rejected', $this->read('Task', $taskUuid)['status'] ?? null);
+        $this->assertNull(QueryUtils::fetchSingleValue("SELECT field_value FROM lbt_data WHERE form_id = ? AND field_id = 'reply_date'", 'field_value', [$id]));
+    }
+
+    /**
+     * The Reply Date goes in before the Task is completed, and comes back out when the Task's update
+     * fails, so a referral never reads as answered while its Task stays open from a confirm.
+     */
+    public function testAConfirmWhoseTaskUpdateFailsLeavesNoReplyDate(): void
+    {
+        $id = $this->saveReferral(['refer_from' => $this->people['doctor']['id'], 'refer_to' => $this->people['pantry']['id'], 'body' => 'x']);
+        $this->afterSave($id);
+        $replyId = $this->receiveDirectReply($id, 'Seen.', []);
+        $taskUuid = (new ReferralTaskService(new UserService()))->confirmableTask($id);
+        $this->assertIsString($taskUuid);
+        $failing = new class extends TaskService {
+            public ?string $replyDateDuringUpdate = null;
+
+            /**
+             * Notes the referral's Reply Date as the Task is updated, then fails.
+             */
+            public function update(string $uuid, array $fields, ?int $userId, ?int $expectedVersion = null, ?array $inputs = null, ?array $outputs = null, ?string $reason = null): bool
+            {
+                $date = QueryUtils::fetchSingleValue("SELECT field_value FROM lbt_data WHERE field_id = 'reply_date' AND form_id = (SELECT id FROM transactions WHERE uuid = (SELECT focus_uuid FROM task WHERE uuid = ?))", 'field_value', [UuidRegistry::uuidToBytes($uuid)]);
+                $this->replyDateDuringUpdate = is_string($date) ? $date : null;
+                throw new \RuntimeException('database went away');
+            }
+        };
+
+        try {
+            (new ReferralTaskService(new UserService(), taskService: $failing))->completeWithDirectReply($id, $taskUuid, $replyId, null);
+            $this->fail('the failure of the update is thrown');
+        } catch (\RuntimeException $e) {
+            $this->assertSame('database went away', $e->getMessage());
+        }
+
+        $this->assertNotNull($failing->replyDateDuringUpdate, 'the Reply Date was in place while the Task was updated');
+        $this->assertNull(QueryUtils::fetchSingleValue("SELECT field_value FROM lbt_data WHERE form_id = ? AND field_id = 'reply_date'", 'field_value', [$id]));
+        $this->assertSame($taskUuid, (new ReferralTaskService(new UserService()))->confirmableTask($id), 'and confirming can be tried again');
+    }
+
+    /**
+     * A Reply Date a user saves while a confirm is under way is theirs: the confirm's failure takes out
+     * only the date it wrote.
+     */
+    public function testAFailedConfirmKeepsAReplyDateAUserSavedMeanwhile(): void
+    {
+        $id = $this->saveReferral(['refer_from' => $this->people['doctor']['id'], 'refer_to' => $this->people['pantry']['id'], 'body' => 'x']);
+        $this->afterSave($id);
+        $replyId = $this->receiveDirectReply($id, 'Seen.', []);
+        $taskUuid = (new ReferralTaskService(new UserService()))->confirmableTask($id);
+        $this->assertIsString($taskUuid);
+        $failing = new class ($id) extends TaskService {
+            /**
+             * Keeps the referral whose Reply Date the user saves.
+             */
+            public function __construct(private readonly int $referralId)
+            {
+                parent::__construct();
+            }
+
+            /**
+             * Saves a Reply Date as a user on the Transactions screen would, then fails.
+             */
+            public function update(string $uuid, array $fields, ?int $userId, ?int $expectedVersion = null, ?array $inputs = null, ?array $outputs = null, ?string $reason = null): bool
+            {
+                QueryUtils::sqlStatementThrowException("REPLACE INTO lbt_data SET form_id = ?, field_id = 'reply_date', field_value = '2026-01-02'", [$this->referralId]);
+                throw new \RuntimeException('database went away');
+            }
+        };
+
+        try {
+            (new ReferralTaskService(new UserService(), taskService: $failing))->completeWithDirectReply($id, $taskUuid, $replyId, null);
+            $this->fail('the failure of the update is thrown');
+        } catch (\RuntimeException $e) {
+            $this->assertSame('database went away', $e->getMessage());
+        }
+
+        $this->assertSame('2026-01-02', QueryUtils::fetchSingleValue("SELECT field_value FROM lbt_data WHERE form_id = ? AND field_id = 'reply_date'", 'field_value', [$id]));
+    }
+
+    /**
+     * A Reply Date a user saved after the page was shown, before the confirm, is theirs: the confirm
+     * writes nothing over it and leaves the Task for that save to complete.
+     */
+    public function testAConfirmAfterAUserSavedAReplyDateChangesNothing(): void
+    {
+        $id = $this->saveReferral(['refer_from' => $this->people['doctor']['id'], 'refer_to' => $this->people['pantry']['id'], 'body' => 'x']);
+        $this->afterSave($id);
+        $replyId = $this->receiveDirectReply($id, 'Seen.', []);
+        $service = new ReferralTaskService(new UserService());
+        $taskUuid = $service->confirmableTask($id);
+        $this->assertIsString($taskUuid);
+        $this->saveFields($id, ['reply_date' => '2026-01-02']);
+
+        $this->assertNull($service->completeWithDirectReply($id, $taskUuid, $replyId, null));
+
+        $this->assertSame('2026-01-02', QueryUtils::fetchSingleValue("SELECT field_value FROM lbt_data WHERE form_id = ? AND field_id = 'reply_date'", 'field_value', [$id]));
+        $this->assertSame('requested', $this->read('Task', $taskUuid)['status'] ?? null);
+    }
+
+    /**
+     * A file in the patient's chart, as PhiMailReceiver stores a matched reply's attachment. It names the
+     * referral only so tearDown() removes it with the referral's documents.
+     */
+    private function fileInChart(int $transactionId, string $name, string $content): int
+    {
+        $category = QueryUtils::fetchSingleValue("SELECT id FROM categories WHERE name = 'Medical Record' ORDER BY id LIMIT 1", 'id', []);
+        $this->assertIsNumeric($category);
+        $document = new Document();
+        $this->assertSame('', $document->createDocument((string)$this->patient['pid'], (int)$category, $name, 'text/xml', $content, '', 1, 1, null, null, (string)$transactionId, 'transactions'));
+        $id = $document->get_id();
+        $this->assertIsNumeric($id);
+        $this->directDocuments[] = (int)$id;
+        return (int)$id;
+    }
+
+    /**
+     * A Direct reply as PhiMailReceiver files one it matched to a message sent with the referral: a note
+     * in the patient's chart linked to its documents, logged with the referral.
+     *
+     * @param list<int> $documentIds
+     * @return int its direct_message_log id
+     */
+    private function receiveDirectReply(int $transactionId, string $text, array $documentIds): int
+    {
+        $noteId = (int)QueryUtils::sqlInsert(
+            "INSERT INTO pnotes (date, body, pid, user, groupname, activity, authorized, title, assigned_to, deleted, message_status) VALUES (NOW(), ?, ?, 'phimail-service', 'Default', 1, 0, 'Unassigned', 'admin', 0, 'New')",
+            [$text, $this->patient['pid']]
+        );
+        foreach ($documentIds as $documentId) {
+            QueryUtils::sqlStatementThrowException('INSERT INTO gprelations (type1, id1, type2, id2) VALUES (1, ?, 6, ?)', [$documentId, $noteId]);
+        }
+        $messageId = 'zq-reply-' . uniqid('', true);
+        (new DirectMessageLogRepository())->recordReceived($messageId, 'consult@zq-clinic.example', 'practice@direct.example', 1, $this->patient['pid'], $transactionId, $noteId);
+        $id = QueryUtils::fetchSingleValue("SELECT id FROM direct_message_log WHERE msg_type = 'R' AND msg_id = ?", 'id', [$messageId]);
+        $this->assertIsNumeric($id);
+        return (int)$id;
     }
 
     /**
@@ -631,7 +1499,7 @@ class ReferralReplyFhirApiTest extends TestCase
         $this->assertIsString($taskUuid);
         $logger = self::logger();
         (new ReferralTaskService(new UserService(), logger: $logger))->taskStatusChanged($this->taskRecord($taskUuid), 'accepted', 'completed', null);
-        $this->assertSame([['warning', 'A referral\'s Task changed status but its referrer is not an active user, so no one was told']], $logger->records);
+        $this->assertSame([['warning', "A referral's Task changed status but its referrer is not an active user, so no one was told"]], $logger->records);
         $this->assertSame([], QueryUtils::fetchRecords('SELECT id FROM pnotes WHERE pid = ?', [$this->patient['pid']]));
     }
 
@@ -652,7 +1520,7 @@ class ReferralReplyFhirApiTest extends TestCase
 
         (new ReferralTaskService(new UserService(), referralService: $referrals, logger: $logger))->taskStatusChanged($task, 'requested', 'accepted', null);
 
-        $this->assertSame([['error', 'A referral\'s Task changed status but the referrer was not told']], $logger->records);
+        $this->assertSame([['error', "A referral's Task changed status but the referrer was not told"]], $logger->records);
     }
 
     /**
@@ -975,7 +1843,7 @@ class ReferralReplyFhirApiTest extends TestCase
         $this->saveFields($id, ['refer_to' => $this->people['clinic']['id'], 'reply_date' => '2026-10-25', 'reply_findings' => 'Seen in clinic']);
         $lockMissed = new class (new UserService()) extends ReferralTaskService {
             // As createForReferral() returns when the lock isn't acquired: before it cancels anything.
-            public function createForReferral(int $transactionId, ?int $userId): ?string
+            public function createForReferral(int $transactionId, ?int $userId, ?ReferralFormLoaded $loaded = null): ?string
             {
                 return null;
             }
@@ -1023,7 +1891,7 @@ class ReferralReplyFhirApiTest extends TestCase
         $this->assertNull((new ReferralTaskService(new UserService(), logger: $logger, documentFactory: $unsaved))->recordReply($id, null));
 
         $this->assertSame('requested', $this->onlyTask($id)['status'] ?? null);
-        $this->assertSame([['warning', 'A referral\'s reply was not filed, so its Task was left open']], $logger->records);
+        $this->assertSame([['warning', "A referral's reply was not filed, so its Task was left open"]], $logger->records);
     }
 
     /**
@@ -1100,7 +1968,7 @@ class ReferralReplyFhirApiTest extends TestCase
 
         $this->assertSame('requested', $this->onlyTask($id)['status'] ?? null);
         $this->assertSame([], $this->replyDocuments($id));
-        $this->assertContains(['warning', 'A referral\'s reply was not filed: there is no user to file it under'], $logger->records);
+        $this->assertContains(['warning', "A referral's reply was not filed: there is no user to file it under"], $logger->records);
     }
 
     /**
@@ -1124,7 +1992,7 @@ class ReferralReplyFhirApiTest extends TestCase
         $this->assertCount(1, $outputs);
         $this->assertCount(1, $this->replyDocuments($id));
         $this->assertStringContainsString("Findings: Enrolled\n", $this->outputText($task, 0));
-        $this->assertSame([['info', 'A referral\'s reply was filed as its Task reached a final status, so it was attached to the Task as it is']], $logger->records);
+        $this->assertSame([['info', "A referral's reply was filed as its Task reached a final status, so it was attached to the Task as it is"]], $logger->records);
 
         // The next save finds it attached and changes nothing.
         $this->afterSave($id);
@@ -1205,7 +2073,7 @@ class ReferralReplyFhirApiTest extends TestCase
         $this->assertArrayNotHasKey('output', $task);
         $this->assertSame([], $this->replyDocuments($id));
         $this->assertCount(1, $uploads, 'uploaded once, though the Task was read again');
-        $this->assertContains(['info', 'A referral\'s reply went to remote storage, so its Task was completed without the reply as its output'], $logger->records);
+        $this->assertContains(['info', "A referral's reply went to remote storage, so its Task was completed without the reply as its output"], $logger->records);
 
         $this->assertNull((new ReferralTaskService(new UserService(), logger: self::logger(), documentFactory: $counting))->recordReply($id, null));
         $this->assertCount(1, $uploads, 'the next save uploads nothing more');
@@ -1229,7 +2097,7 @@ class ReferralReplyFhirApiTest extends TestCase
         $task = $this->onlyTask($id);
         $this->assertSame('rejected', $task['status'] ?? null);
         $this->assertArrayNotHasKey('output', $task);
-        $this->assertSame([['info', 'A referral\'s reply went to remote storage but its Task went final first, so it isn\'t attached']], $logger->records);
+        $this->assertSame([['info', "A referral's reply went to remote storage but its Task went final first, so it isn't attached"]], $logger->records);
     }
 
     /**
@@ -1303,7 +2171,8 @@ class ReferralReplyFhirApiTest extends TestCase
     private static function tasksThatFailToUpdate(): TaskService
     {
         return new class extends TaskService {
-            public function update(string $uuid, array $fields, ?int $userId, ?int $expectedVersion = null, ?array $inputs = null, ?array $outputs = null): bool
+            /** Fails every update, as a store whose write breaks. */
+            public function update(string $uuid, array $fields, ?int $userId, ?int $expectedVersion = null, ?array $inputs = null, ?array $outputs = null, ?string $reason = null): bool
             {
                 throw new \RuntimeException('the Task could not be updated');
             }
@@ -1406,13 +2275,14 @@ class ReferralReplyFhirApiTest extends TestCase
                 parent::__construct();
             }
 
-            public function update(string $uuid, array $fields, ?int $userId, ?int $expectedVersion = null, ?array $inputs = null, ?array $outputs = null): bool
+            /** Lands the other writer's change first, once, then writes this one. */
+            public function update(string $uuid, array $fields, ?int $userId, ?int $expectedVersion = null, ?array $inputs = null, ?array $outputs = null, ?string $reason = null): bool
             {
                 if (!$this->raced) {
                     $this->raced = true;
                     parent::update($uuid, $this->change, null, null, null, $this->theirOutputs);
                 }
-                return parent::update($uuid, $fields, $userId, $expectedVersion, $inputs, $outputs);
+                return parent::update($uuid, $fields, $userId, $expectedVersion, $inputs, $outputs, $reason);
             }
         };
         return new ReferralTaskService(new UserService(), taskService: $tasks, logger: $logger ?? self::logger(), documentFactory: $documentFactory);
@@ -1452,6 +2322,36 @@ class ReferralReplyFhirApiTest extends TestCase
     private function afterSave(int $transactionId): void
     {
         (new ReferralTaskService(new UserService()))->afterSave($transactionId, null);
+    }
+
+    /**
+     * A save from the Transactions screen whose form showed this Reply Date ('' for none) and one of
+     * the test's people as Refer To (null for none), posted with the Reply Date's own field left
+     * blank, or without it, as a read-only one (disabled) is, and handed over as add_transaction.php
+     * hands it.
+     */
+    private function saveFromForm(int $transactionId, string $replyDateLoaded, ?string $personLoaded, bool $replyDatePosted = true, ?AbstractLogger $logger = null): void
+    {
+        $posted = [
+            ReferralFormLoaded::REPLY_DATE_FIELD => $replyDateLoaded,
+            ReferralFormLoaded::REFER_TO_FIELD => $personLoaded === null ? '' : (string)$this->people[$personLoaded]['id'],
+        ] + ($replyDatePosted ? ['form_reply_date' => ''] : []);
+        (new ReferralTaskService(new UserService(), logger: $logger))
+            ->createForSavedTransaction('LBTref', $transactionId, null, ReferralFormLoaded::fromRequest(new Request([], $posted)));
+    }
+
+    /**
+     * The referral's Task status as ReferralService reads it (taskStatusSql()).
+     *
+     * @phpstan-impure the Task changes between reads
+     */
+    private function taskStatus(int $transactionId): ?string
+    {
+        $referral = (new ReferralService(createMissingUuids: false))->getReferral($transactionId);
+        $this->assertIsArray($referral);
+        $status = $referral['task_status'] ?? null;
+        $this->assertTrue($status === null || is_string($status));
+        return $status;
     }
 
     /**
@@ -1495,6 +2395,37 @@ class ReferralReplyFhirApiTest extends TestCase
         $task = self::at($entries, 0, 'resource');
         $this->assertIsArray($task);
         return $task;
+    }
+
+    /**
+     * Each of the referral's Tasks, read through the API.
+     *
+     * @return list<array<mixed>>
+     * @phpstan-impure the Tasks change between reads
+     */
+    private function tasksOf(int $transactionId): array
+    {
+        $response = $this->testClient->get(self::FHIR_URL . 'Task', ['focus' => 'ServiceRequest/' . $this->referralUuid($transactionId)]);
+        $this->assertSame(Response::HTTP_OK, $response->getStatusCode(), (string)$response->getBody());
+        $bundle = json_decode((string)$response->getBody(), true);
+        $this->assertIsArray($bundle);
+        $tasks = [];
+        foreach (is_array($bundle['entry'] ?? null) ? $bundle['entry'] : [] as $entry) {
+            if (is_array($entry) && is_array($entry['resource'] ?? null)) {
+                $tasks[] = $entry['resource'];
+            }
+        }
+        return $tasks;
+    }
+
+    /**
+     * The referral's uuid, as text.
+     */
+    private function referralUuid(int $transactionId): string
+    {
+        $uuid = QueryUtils::fetchSingleValue('SELECT uuid FROM transactions WHERE id = ?', 'uuid', [$transactionId]);
+        $this->assertIsString($uuid);
+        return UuidRegistry::uuidToString($uuid);
     }
 
     /**

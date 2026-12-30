@@ -29,7 +29,7 @@ use PHPUnit\Framework\TestCase;
 use Psr\Clock\ClockInterface;
 use Symfony\Component\HttpFoundation\Session\SessionInterface;
 
-class EventAuditLoggerTest extends TestCase
+final class EventAuditLoggerTest extends TestCase
 {
     private SessionInterface&MockObject $session;
     private AuditConfig $config;
@@ -376,6 +376,20 @@ class EventAuditLoggerTest extends TestCase
 
         self::assertCount(1, $events);
         self::assertSame(0, $events[0]->patientId);
+    }
+
+    public function testSqlEventCommentQuotesEachBind(): void
+    {
+        $events = [];
+        $logger = $this->patientRecordLogger($events, '7');
+
+        $logger->auditSQLEvent('UPDATE users SET active = ? WHERE id = ? AND note = ?', true, [1, null, ['x']]);
+
+        self::assertCount(1, $events);
+        self::assertSame(
+            base64_encode("UPDATE users SET active = ? WHERE id = ? AND note = ? ('1','','array')"),
+            $events[0]->comments,
+        );
     }
 
     #[DataProvider('unusableSessionPidProvider')]

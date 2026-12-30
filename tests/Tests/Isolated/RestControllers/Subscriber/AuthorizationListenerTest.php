@@ -13,6 +13,7 @@
 namespace OpenEMR\Tests\Isolated\RestControllers\Subscriber;
 
 use OpenEMR\Common\Acl\AccessDeniedException;
+use OpenEMR\Common\Auth\OpenIDConnect\Entities\ScopeEntity;
 use OpenEMR\Common\Auth\OpenIDConnect\Validators\ScopeValidatorFactory;
 use OpenEMR\Common\Http\HttpRestRequest;
 use OpenEMR\Common\Logging\SystemLogger;
@@ -21,6 +22,8 @@ use OpenEMR\Core\OEHttpKernel;
 use OpenEMR\Events\RestApiExtend\RestApiSecurityCheckEvent;
 use OpenEMR\RestControllers\Authorization\IAuthorizationStrategy;
 use OpenEMR\RestControllers\Subscriber\AuthorizationListener;
+use OpenEMR\Services\Globals\GlobalConnectorsEnum;
+use OpenEMR\Services\PatientReview\FhirWrite\PatientWriteMode;
 use PHPUnit\Framework\MockObject\Exception;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
@@ -28,14 +31,13 @@ use Symfony\Component\HttpFoundation\ParameterBag;
 use Symfony\Component\HttpKernel\Event\RequestEvent;
 use Symfony\Component\HttpKernel\KernelEvents;
 
-class AuthorizationListenerTest extends TestCase
+final class AuthorizationListenerTest extends TestCase
 {
     private AuthorizationListener $authListener;
     private MockObject $mockLogger;
     private MockObject $mockGlobalsBag;
 
     /**
-     * @return void
      * @throws Exception
      */
     protected function setUp(): void
@@ -64,7 +66,6 @@ class AuthorizationListenerTest extends TestCase
     }
 
     /**
-     * @return void
      * @throws Exception
      */
     public function testOnKernelRequestSkipsProcessing(): void
@@ -98,7 +99,6 @@ class AuthorizationListenerTest extends TestCase
     }
 
     /**
-     * @return void
      * @throws Exception
      */
     public function testOnKernelRequestProcessesSecondStrategyIfFirstIsSkipped(): void
@@ -141,7 +141,7 @@ class AuthorizationListenerTest extends TestCase
 
     /**
      * Test that security check is skipped when the event indicates it should be skipped
-     * @return void
+     *
      * @throws Exception
      * @throws AccessDeniedException
      */
@@ -164,7 +164,7 @@ class AuthorizationListenerTest extends TestCase
 
     /**
      * Test patient request requires patient UUID
-     * @return void
+     *
      * @throws AccessDeniedException
      * @throws Exception
      */
@@ -199,7 +199,7 @@ class AuthorizationListenerTest extends TestCase
 
     /**
      * Test local API request skips authorization
-     * @return void
+     *
      * @throws AccessDeniedException
      * @throws Exception
      */
@@ -235,7 +235,7 @@ class AuthorizationListenerTest extends TestCase
 
     /**
      * Test skip authorization attribute
-     * @return void
+     *
      * @throws AccessDeniedException
      * @throws Exception
      */
@@ -278,7 +278,7 @@ class AuthorizationListenerTest extends TestCase
 
     /**
      * Test FHIR patient write request denied for patient role
-     * @return void
+     *
      * @throws AccessDeniedException
      * @throws Exception
      */
@@ -326,8 +326,75 @@ class AuthorizationListenerTest extends TestCase
     }
 
     /**
+     * A type the site opened to patient apps passes the patient write gate and goes on to the
+     * usual scope check. Its route then holds the write for staff review.
+     */
+    public function testOnRestApiSecurityCheckLetsAPatientWriteToAnOpenedTypeReachTheScopeCheck(): void
+    {
+        $this->authListener->setGlobals(new OEGlobalsBag([
+            GlobalConnectorsEnum::FHIR_PATIENT_WRITE_MODE->value => PatientWriteMode::ConfidentialAndPublic->value,
+            GlobalConnectorsEnum::FHIR_PATIENT_WRITE_QUESTIONNAIRE_RESPONSE->value => '1',
+        ]));
+        $mockAttributes = $this->createMock(ParameterBag::class);
+        $mockAttributes->method('get')->willReturn(false);
+        $mockRestRequest = $this->createMock(HttpRestRequest::class);
+        $mockRestRequest->method('isPatientRequest')->willReturn(true);
+        $mockRestRequest->method('getPatientUUIDString')->willReturn('9a3c1f2e-5b6d-4e7f-8a9b-0c1d2e3f4a5b');
+        $mockRestRequest->method('isLocalApi')->willReturn(false);
+        $mockRestRequest->method('isFhir')->willReturn(true);
+        $mockRestRequest->method('isPatientWriteRequest')->willReturn(true);
+        $mockRestRequest->method('getRequestUserRole')->willReturn('patient');
+        $mockRestRequest->expects($this->once())
+            ->method('requestHasScopeEntity')
+            ->with($this->callback(static fn (ScopeEntity $scope): bool => $scope->getIdentifier() === 'patient/QuestionnaireResponse.c'))
+            ->willReturn(true);
+        $mockRestRequest->attributes = $mockAttributes;
+
+        $event = $this->createMock(RestApiSecurityCheckEvent::class);
+        $event->method('shouldSkipSecurityCheck')->willReturn(false);
+        $event->method('getRestRequest')->willReturn($mockRestRequest);
+        $event->method('getScopeType')->willReturn('patient');
+        $event->method('getResource')->willReturn('QuestionnaireResponse');
+        $event->method('getPermission')->willReturn('c');
+
+        $this->assertSame($event, $this->authListener->onRestApiSecurityCheck($event));
+    }
+
+    /**
+     * MedicationRequest is never open to patient apps, whatever the site's settings.
+     */
+    public function testOnRestApiSecurityCheckStillDeniesAPatientWriteToATypeNeverOpened(): void
+    {
+        $this->authListener->setGlobals(new OEGlobalsBag([
+            GlobalConnectorsEnum::FHIR_PATIENT_WRITE_MODE->value => PatientWriteMode::ConfidentialAndPublic->value,
+            GlobalConnectorsEnum::FHIR_PATIENT_WRITE_QUESTIONNAIRE_RESPONSE->value => '1',
+        ]));
+        $mockAttributes = $this->createMock(ParameterBag::class);
+        $mockAttributes->method('get')->willReturn(false);
+        $mockRestRequest = $this->createMock(HttpRestRequest::class);
+        $mockRestRequest->method('isPatientRequest')->willReturn(true);
+        $mockRestRequest->method('getPatientUUIDString')->willReturn('9a3c1f2e-5b6d-4e7f-8a9b-0c1d2e3f4a5b');
+        $mockRestRequest->method('isLocalApi')->willReturn(false);
+        $mockRestRequest->method('isFhir')->willReturn(true);
+        $mockRestRequest->method('isPatientWriteRequest')->willReturn(true);
+        $mockRestRequest->method('getRequestUserRole')->willReturn('patient');
+        $mockRestRequest->attributes = $mockAttributes;
+
+        $event = $this->createMock(RestApiSecurityCheckEvent::class);
+        $event->method('shouldSkipSecurityCheck')->willReturn(false);
+        $event->method('getRestRequest')->willReturn($mockRestRequest);
+        $event->method('getScopeType')->willReturn('patient');
+        $event->method('getResource')->willReturn('MedicationRequest');
+
+        $this->expectException(AccessDeniedException::class);
+        $this->expectExceptionMessage('Patient user role is not allowed to write FHIR resources.');
+
+        $this->authListener->onRestApiSecurityCheck($event);
+    }
+
+    /**
      * Test standard API request requires users role
-     * @return void
+     *
      * @throws AccessDeniedException
      * @throws Exception
      */
@@ -376,7 +443,7 @@ class AuthorizationListenerTest extends TestCase
 
     /**
      * Test portal request requires patient role
-     * @return void
+     *
      * @throws AccessDeniedException
      * @throws Exception
      */
@@ -428,7 +495,7 @@ class AuthorizationListenerTest extends TestCase
 
     /**
      * Test invalid request type throws exception
-     * @return void
+     *
      * @throws AccessDeniedException
      * @throws Exception
      */
@@ -477,7 +544,7 @@ class AuthorizationListenerTest extends TestCase
 
     /**
      * Test scope checking without resource
-     * @return void
+     *
      * @throws AccessDeniedException
      * @throws Exception
      */
@@ -508,7 +575,7 @@ class AuthorizationListenerTest extends TestCase
 
     /**
      * Test scope checking with resource and permission
-     * @return void
+     *
      * @throws AccessDeniedException
      * @throws Exception
      */
@@ -541,7 +608,7 @@ class AuthorizationListenerTest extends TestCase
 
     /**
      * Test scope validation failure
-     * @return void
+     *
      * @throws AccessDeniedException
      */
     public function testOnRestApiSecurityCheckDeniesInvalidScope(): void
@@ -558,7 +625,6 @@ class AuthorizationListenerTest extends TestCase
 
     /**
      * Test that constraints from matching scope entities are added to request query parameters
-     * @throws AccessDeniedException
      */
     public function testOnRestApiSecurityCheckUpdatesRequestWithConstraints(): void
     {
@@ -595,7 +661,6 @@ class AuthorizationListenerTest extends TestCase
 
     /**
      * Test that constraints are merged when multiple scope entities match
-     * @throws AccessDeniedException
      */
     public function testOnRestApiSecurityCheckMergesConstraintsFromMultipleScopes(): void
     {
@@ -632,6 +697,7 @@ class AuthorizationListenerTest extends TestCase
 
     /**
      * Test that no constraints are applied when no scope entities match
+     *
      * @throws AccessDeniedException
      */
     public function testOnRestApiSecurityCheckNoConstraintsWhenScopeHasEmptyConstraints(): void
@@ -657,7 +723,6 @@ class AuthorizationListenerTest extends TestCase
     }
 
     /**
-     * @return void
      * @throws Exception
      */
     public function testClearAndAddAuthorizationStrategy(): void

@@ -47,7 +47,7 @@ use PHPUnit\Framework\TestCase;
 /**
  * @phpstan-type ProvenanceServiceClass class-string<FhirCoverageService|FhirMedicationRequestService|FhirQuestionnaireService|FhirQuestionnaireFormService|FhirQuestionnaireResponseFormService|FhirObservationVitalsService|FhirDiagnosticReportLaboratoryService|FhirTaskService>
  */
-class FhirProvenanceNullHandlingTest extends TestCase
+final class FhirProvenanceNullHandlingTest extends TestCase
 {
     /**
      * Each entry pairs the service class with the FHIR domain resource class its

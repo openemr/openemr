@@ -30,7 +30,7 @@ use Symfony\Component\HttpFoundation\Session\Session;
 use Symfony\Component\HttpFoundation\Session\Storage\MockFileSessionStorage;
 use Symfony\Component\HttpKernel\Controller\ControllerResolverInterface;
 
-class AuthorizationGrantFlowTest extends TestCase
+final class AuthorizationGrantFlowTest extends TestCase
 {
     private array $clientsToCleanup = [];
 
@@ -54,7 +54,6 @@ class AuthorizationGrantFlowTest extends TestCase
     }
 
     /**
-     * @return void
      * @throws \League\OAuth2\Server\Exception\OAuthServerException
      * @throws \PHPUnit\Framework\MockObject\Exception
      */
@@ -63,7 +62,6 @@ class AuthorizationGrantFlowTest extends TestCase
         $serverScopes = new ServerScopeListEntity();
         $scopes = $serverScopes->getAllSupportedScopesList();
         $scopesString = implode(" ", $scopes);
-//        $scopesString = ApiTestClient::ALL_SCOPES;
         $redirectUri = "http://localhost:8080/oauth2/callback";
         $kernel = $this->createTestKernel();
         [$clientIdentifier, $clientSecret] = $this->requestTestRegistrationEndpoint($kernel, $redirectUri, $scopesString);
@@ -75,7 +73,6 @@ class AuthorizationGrantFlowTest extends TestCase
 
         // now attempt the login flow, redirecting to the blank login screen
         $patientSelectPage = $this->requestTestLoginFlow($loginLocation, $session, $kernel);
-//        $this->assertStringEndsWith(AuthorizationController::ENDPOINT_SCOPE_AUTHORIZE_CONFIRM, $scopeConfirmationPage, 'Redirect location should end with scope authorize confirm endpoint');
         $this->assertStringEndsWith(SMARTAuthorizationController::PATIENT_SELECT_PATH, $patientSelectPage, 'Redirect location should end with SMART on FHIR patient select path');
 
         // now do the patient selection flow
@@ -351,11 +348,6 @@ class AuthorizationGrantFlowTest extends TestCase
         return $kernel;
     }
 
-    /**
-     * @param string $redirectUri
-     * @param string $scopesString
-     * @return array
-     */
     private function requestTestRegistrationEndpoint(OEHttpKernel $kernel, string $redirectUri, string $scopesString): array
     {
         $jsonRequest = [
@@ -376,7 +368,7 @@ class AuthorizationGrantFlowTest extends TestCase
             'CONTENT_TYPE' => 'application/json',
         ], json_encode($jsonRequest));
         $response = $authController->clientRegistration($registrationRequest);
-        $this->assertEquals(200, $response->getStatusCode(), " Request to register client should have been successful");
+        $this->assertEquals(201, $response->getStatusCode(), " Request to register client should have been successful");
 
         $contents = $response->getBody()->getContents();
         $this->assertNotEmpty($contents, 'Response body should not be empty');
@@ -399,12 +391,6 @@ class AuthorizationGrantFlowTest extends TestCase
         return [$clientIdentifier, $clientSecret];
     }
 
-    /**
-     * @param string $scopesString
-     * @param mixed $clientIdentifier
-     * @param OEHttpKernel $kernel
-     * @return string
-     */
     private function requestTestAuthorizeEndpoint(Session $session, string $scopesString, mixed $clientIdentifier, OEHttpKernel $kernel): string
     {
         $request = HttpRestRequest::create("/oauth2/default/authorize", "GET", [
@@ -426,9 +412,6 @@ class AuthorizationGrantFlowTest extends TestCase
 
     /**
      * @param array|null $loginLocation
-     * @param Session $session
-     * @param OEHttpKernel $kernel
-     * @return string
      */
     private function requestTestLoginFlow(string $loginLocation, Session $session, OEHttpKernel $kernel): string
     {
@@ -490,21 +473,14 @@ class AuthorizationGrantFlowTest extends TestCase
 
     private function getAuthorizationController(Session $session, OEHttpKernel $kernel): AuthorizationController
     {
-        $authController = new AuthorizationController(
+        return new AuthorizationController(
             session: $session,
             kernel: $kernel,
             providerForm: true,
             logger: $this->createMock(LoggerInterface::class)
         );
-        return $authController;
     }
 
-    /**
-     * @param Session $session
-     * @param string $scopeConfirmationPage
-     * @param OEHttpKernel $kernel
-     * @return array
-     */
     private function requestTestScopeConfirmationPageEndpoint(Session $session, string $scopeConfirmationPage, OEHttpKernel $kernel): void
     {
         $originalSessionId = $session->getId();
@@ -514,13 +490,6 @@ class AuthorizationGrantFlowTest extends TestCase
         $this->assertEquals(Response::HTTP_OK, $scopeConfirmationResponse->getStatusCode(), 'Scope confirmation page should return 200 status code');
     }
 
-    /**
-     * @param Session $session
-     * @param string $scopesString
-     * @param OEHttpKernel $kernel
-     * @param string $redirectUri
-     * @return string
-     */
     private function requestTestAuthorizationCodeEndpoint(
         Session $session,
         string $scopesString,
@@ -548,16 +517,6 @@ class AuthorizationGrantFlowTest extends TestCase
         return $location;
     }
 
-    /**
-     * @param string $location
-     * @param string $redirectUri
-     * @param string $clientIdentifier
-     * @param string $clientSecret
-     * @param Session $session
-     * @param string $scopesString
-     * @param OEHttpKernel $kernel
-     * @return void
-     */
     private function requestTestTokenEndpoint(
         string $location,
         string $redirectUri,
@@ -604,14 +563,13 @@ class AuthorizationGrantFlowTest extends TestCase
         $this->assertNotEquals($originalSessionId, $session->getId(), "Session ID should be a new session");
     }
 
-    private function requestTestPatientSelectionFlow(string $patientSelectPage, Session $session, OEHttpKernel $kernel)
+    private function requestTestPatientSelectionFlow(string $patientSelectPage, Session $session, OEHttpKernel $kernel): string
     {
         // we will grab the patient selection page and then simulate the user selecting a patient
         $request = HttpRestRequest::create($patientSelectPage);
         $authController = $this->getAuthorizationController($session, $kernel);
         $patientSelectionResponse = $authController->dispatchSMARTAuthorizationEndpoint($patientSelectPage, $request);
         $this->assertEquals(Response::HTTP_OK, $patientSelectionResponse->getStatusCode(), 'Patient selection page should return 200 status code');
-        //$this->assertStringContainsString(SMARTAuthorizationController::PATIENT_SELECT_PATH, $patientSelectionResponse->getContent(), 'Patient selection page should contain patient select path');
 
         // now we will make a post request to select a patient
         $patientSelectionSubmissionPage = $authController->authBaseFullUrl . SMARTAuthorizationController::PATIENT_SELECT_CONFIRM_ENDPOINT;
@@ -628,9 +586,6 @@ class AuthorizationGrantFlowTest extends TestCase
         return $scopeConfirmationPage;
     }
 
-    /**
-     * @return string
-     */
     private function getBaseUrlApi(): string
     {
         $url = getenv("OPENEMR_BASE_URL_API", true);
@@ -638,8 +593,8 @@ class AuthorizationGrantFlowTest extends TestCase
             return (string)$url[0];
         } elseif (is_string($url)) {
             return $url;
-        } else {
-            return "https://localhost:9300";
         }
+
+        return "https://localhost:9300";
     }
 }

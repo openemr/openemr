@@ -5,7 +5,7 @@
  * @link      https://www.open-emr.org
  * @author    Ken Chapple <ken@mi-squared.com>
  * @copyright Copyright (c) 2021 Ken Chapple <ken@mi-squared.com>
- * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU GeneralPublic License 3
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
 namespace OpenEMR\Tests\ECQM;
@@ -18,13 +18,13 @@ use OpenEMR\Services\Qdm\QdmRequestOne;
 use PHPUnit\Framework\ExpectationFailedException;
 use PHPUnit\Framework\TestCase;
 
-class MeasureResultsTest extends TestCase
+final class MeasureResultsTest extends TestCase
 {
     /** @var array<string, string> measure name => measure directory */
-    protected array $measureOptions = [];
-    protected $measure_result_map = [];
+    private array $measureOptions = [];
+    private $measure_result_map = [];
 
-    public function setUp(): void
+    protected function setUp(): void
     {
         parent::setUp();
 

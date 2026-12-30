@@ -63,6 +63,9 @@ class FhirServiceRequestReferralService extends FhirServiceBase implements IPati
 
     private ?ReferralService $referralService = null;
 
+    /** The address book entry whose referrals alone are read (restrictToRecipient()), or null for all. */
+    private ?string $recipientOnly = null;
+
     private function getReferralService(): ReferralService
     {
         return $this->referralService ??= new ReferralService();
@@ -99,9 +102,20 @@ class FhirServiceRequestReferralService extends FhirServiceBase implements IPati
         ];
     }
 
+    /**
+     * The search parameter for when a referral last changed.
+     */
     public function getLastModifiedSearchField(): FhirSearchParameterDefinition
     {
         return new FhirSearchParameterDefinition('_lastUpdated', SearchFieldType::DATETIME, ['last_modified']);
+    }
+
+    /**
+     * Limits this service to the referrals an address book entry is the current recipient of.
+     */
+    public function restrictToRecipient(string $recipientUuid): void
+    {
+        $this->recipientOnly = $recipientUuid;
     }
 
     /**
@@ -139,7 +153,7 @@ class FhirServiceRequestReferralService extends FhirServiceBase implements IPati
             $fields[$name] = $field;
         }
 
-        $result = $this->getReferralService()->search($fields);
+        $result = $this->getReferralService()->search($fields, true, $this->recipientOnly);
         if (!$result->isValid() || $code === null) {
             return $result;
         }
@@ -364,7 +378,7 @@ class FhirServiceRequestReferralService extends FhirServiceBase implements IPati
             }
             $system = $value->getSystem();
             foreach ($codings as [$codingSystem, $codingCode]) {
-                if ((string)$value->getCode() === $codingCode && ($system === null || $system === '' || $system === $codingSystem)) {
+                if ((string)$value->getCode() === $codingCode && in_array($system, [null, '', $codingSystem], true)) {
                     return true;
                 }
             }
@@ -396,7 +410,6 @@ class FhirServiceRequestReferralService extends FhirServiceBase implements IPati
     /** A local date and time from the database, as FHIR's UTC form. */
     private static function utc(string $localDateTime): string
     {
-        $utc = UtilsService::getLocalDateAsUTC($localDateTime);
-        return is_string($utc) ? $utc : $localDateTime;
+        return UtilsService::getLocalDateAsUTC($localDateTime);
     }
 }

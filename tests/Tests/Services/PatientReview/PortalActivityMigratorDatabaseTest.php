@@ -23,7 +23,7 @@ use OpenEMR\Services\PatientReview\ReviewStatus;
 use OpenEMR\Services\PatientReview\ReviewType;
 use PHPUnit\Framework\TestCase;
 
-class PortalActivityMigratorDatabaseTest extends TestCase
+final class PortalActivityMigratorDatabaseTest extends TestCase
 {
     /** A patient id no fixture uses. */
     private const PID = 990081;
@@ -168,10 +168,7 @@ class PortalActivityMigratorDatabaseTest extends TestCase
         $this->assertSame(ReviewStatus::Completed->value, $postedRow['status']);
         $this->assertSame('payment posted', $postedRow['review_note']);
         $this->assertSame(1, $this->intOf($postedRow['reviewed_by']));
-        $this->assertFalse(
-            is_array(QueryUtils::querySingleRow('SELECT 1 AS `found` FROM `patient_review_secret` WHERE `request_id` = ?', [$this->intOf($postedRow['id'])])),
-            'a posted payment does not keep card data'
-        );
+        $this->assertIsNotArray(QueryUtils::querySingleRow('SELECT 1 AS `found` FROM `patient_review_secret` WHERE `request_id` = ?', [$this->intOf($postedRow['id'])]), 'a posted payment does not keep card data');
         $this->assertCount(2, $queue->history($this->intOf($postedRow['id'])));
 
         $documentRow = $this->migratedRow($document);

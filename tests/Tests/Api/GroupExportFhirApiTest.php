@@ -1,5 +1,19 @@
 <?php
 
+/**
+ * API-tier coverage for `/fhir/Group/{id}/$export`.
+ *
+ * @package   OpenEMR
+ * @link      https://www.open-emr.org
+ * @author    Stephen Nielson <snielson@discoverandchange.com>
+ * @author    Michael A. Smith <michael@opencoreemr.com>
+ * @author    Brady Miller <brady.g.miller@gmail.com>
+ * @copyright Copyright (c) 2025 Stephen Nielson <snielson@discoverandchange.com>
+ * @copyright Copyright (c) 2026 Michael A. Smith <michael@opencoreemr.com>
+ * @copyright Copyright (c) 2026 Brady Miller <brady.g.miller@gmail.com>
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+ */
+
 namespace OpenEMR\Tests\Api;
 
 use OpenEMR\Common\Database\QueryUtils;
@@ -11,7 +25,7 @@ use OpenEMR\Tests\RestControllers\FHIR\Trait\JsonResponseHandlerTrait;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\HttpFoundation\Response;
 
-class GroupExportFhirApiTest extends TestCase
+final class GroupExportFhirApiTest extends TestCase
 {
     use JsonResponseHandlerTrait;
 
@@ -45,7 +59,7 @@ class GroupExportFhirApiTest extends TestCase
         QueryUtils::sqlStatementThrowException("UPDATE globals SET gl_value = ? WHERE gl_name = 'site_addr_oath'", [$baseUrl]);
     }
 
-    public function tearDown(): void
+    protected function tearDown(): void
     {
         // try/finally so the site_addr_oath restore always runs even if a
         // cleanup HTTP call throws (Guzzle can raise on connection errors).
@@ -67,11 +81,7 @@ class GroupExportFhirApiTest extends TestCase
         $this->testClient->setAuthToken(BulkAPITestClient::OPENEMR_AUTH_ENDPOINT);
         // the audience and internal oauth server url need to match, if the internal oauth server is not the same as the external
         // phpunit endpoint location we are going to have issues with the test client not being able to get an access token.
-//        $this->markTestIncomplete("Incomplete until we figure out how to deal with localhost differences in test environments and inferno environments.");
-//        // we just want to execute the code
-//        // non-existent group, but make sure the route exists
         $groupId = '99999999-511f-4f6d-bc97-b65a78cf1996';
-//
         $this->testClient->setHeaders([
             'Accept' => FhirOperationExportRestController::ACCEPT_HEADER_OPERATION_OUTCOME,
             'Prefer' => FhirOperationExportRestController::PREFER_HEADER,
@@ -90,5 +100,4 @@ class GroupExportFhirApiTest extends TestCase
         $bulkStatusData = json_decode((string) $bulkStatusResponse->getBody()->getContents(), true);
         $this->assertNotEmpty($bulkStatusData, "Bulk status data should not be empty");
     }
-    // TODO: @adunsulag need to fix a bulkdata-status test where there is no job id.  Should not throw a 500 error.
 }

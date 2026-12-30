@@ -24,7 +24,7 @@ namespace OpenEMR\Tests\Api;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
-class InsuranceTypeApiTest extends TestCase
+final class InsuranceTypeApiTest extends TestCase
 {
     private const INSURANCE_TYPE_API_ENDPOINT = "/apis/default/api/insurance_type";
 

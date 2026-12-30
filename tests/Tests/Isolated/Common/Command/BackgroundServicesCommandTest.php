@@ -13,10 +13,7 @@ declare(strict_types=1);
 
 namespace OpenEMR\Tests\Isolated\Common\Command;
 
-use OpenEMR\Common\Command\BackgroundServicesCommand;
-use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Services\Background\BackgroundServiceDefinition;
-use OpenEMR\Services\Background\BackgroundServiceRunner;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Console\Application;
@@ -28,7 +25,7 @@ use Symfony\Component\Console\Tester\CommandTester;
  */
 #[Group('isolated')]
 #[Group('background-services')]
-class BackgroundServicesCommandTest extends TestCase
+final class BackgroundServicesCommandTest extends TestCase
 {
     private function createTester(BackgroundServicesCommandStub $command): CommandTester
     {
@@ -587,87 +584,5 @@ class BackgroundServicesCommandTest extends TestCase
         $this->assertSame(Command::SUCCESS, $tester->getStatusCode());
         $this->assertStringContainsString("Lease cleared for service 'svc'", $tester->getDisplay());
         $this->assertContains('svc', $command->unlockedServices);
-    }
-}
-
-/**
- * Stub that provides fixture data instead of hitting the database.
- *
- * @phpstan-import-type BackgroundServicesQueryRow from BackgroundServiceDefinition
- */
-class BackgroundServicesCommandStub extends BackgroundServicesCommand
-{
-    public ?BackgroundServiceRunnerFixture $runner = null;
-
-    /** @var list<string> */
-    public array $unlockedServices = [];
-
-    /**
-     * @param list<BackgroundServicesQueryRow> $services
-     * @param list<array{name: string, status: string}> $runnerResults
-     */
-    public function __construct(
-        private readonly array $services = [],
-        private readonly array $runnerResults = [],
-    ) {
-        parent::__construct();
-        $this->setGlobalsBag(new OEGlobalsBag(['fileroot' => '/var/www/openemr']));
-    }
-
-    protected function fetchServices(): array
-    {
-        return $this->services;
-    }
-
-    protected function fetchActiveServices(): array
-    {
-        return array_values(array_filter(
-            $this->services,
-            fn(array $s): bool => (int) $s['active'] !== 0 && (int) $s['execute_interval'] > 0,
-        ));
-    }
-
-    protected function createRunner(): BackgroundServiceRunner
-    {
-        $this->runner ??= new BackgroundServiceRunnerFixture($this->runnerResults);
-        return $this->runner;
-    }
-
-    protected function clearLease(string $name): bool
-    {
-        $exists = array_filter($this->services, fn(array $s): bool => $s['name'] === $name);
-        if ($exists === []) {
-            return false;
-        }
-        $this->unlockedServices[] = $name;
-        return true;
-    }
-}
-
-/**
- * Runner fixture that returns a canned results array without touching the DB.
- *
- * Records the arguments of the last run() call so tests can assert that the
- * command layer forwarded them correctly (e.g., dropping --force when no
- * --name was given).
- */
-class BackgroundServiceRunnerFixture extends BackgroundServiceRunner
-{
-    public ?string $lastServiceName = null;
-
-    public ?bool $lastForce = null;
-
-    /**
-     * @param list<array{name: string, status: string}> $results
-     */
-    public function __construct(private readonly array $results)
-    {
-    }
-
-    public function run(?string $serviceName = null, bool $force = false): array
-    {
-        $this->lastServiceName = $serviceName;
-        $this->lastForce = $force;
-        return $this->results;
     }
 }

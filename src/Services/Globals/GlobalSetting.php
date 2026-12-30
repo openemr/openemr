@@ -129,9 +129,6 @@ class GlobalSetting
         return $this->isUserSetting;
     }
 
-    /**
-     * @return array
-     */
     public function getFieldOptions(): array
     {
         return $this->fieldOptions;

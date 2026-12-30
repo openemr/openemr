@@ -6,6 +6,9 @@ parameters:
   strictRules:
     allRules: false
     disallowedEmpty: true
+    # A method or property named by a variable is invisible to analysis and
+    # grep, so removing its target breaks only at run time (see README).
+    noVariableVariables: true
   scanDirectories:
     - ../vendor/adodb/adodb-php
   scanFiles:

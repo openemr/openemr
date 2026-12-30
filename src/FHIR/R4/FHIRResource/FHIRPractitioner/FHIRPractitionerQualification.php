@@ -79,19 +79,19 @@ class FHIRPractitionerQualification extends FHIRBackboneElement implements \Json
      * Coded representation of the qualification.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $code = null;
+    public $code;
 
     /**
      * Period during which the qualification is valid.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRPeriod
      */
-    public $period = null;
+    public $period;
 
     /**
      * Organization that regulates and issues the qualification.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $issuer = null;
+    public $issuer;
 
     /**
      * @var string
@@ -257,10 +257,8 @@ class FHIRPractitionerQualification extends FHIRBackboneElement implements \Json
     {
         $sxe ??= new \SimpleXMLElement('<PractitionerQualification xmlns="http://hl7.org/fhir"></PractitionerQualification>');
         parent::xmlSerialize(true, $sxe);
-        if (0 < count($this->identifier)) {
-            foreach ($this->identifier as $identifier) {
-                $identifier->xmlSerialize(true, $sxe->addChild('identifier'));
-            }
+        foreach ($this->identifier as $identifier) {
+            $identifier->xmlSerialize(true, $sxe->addChild('identifier'));
         }
         if (isset($this->code)) {
             $this->code->xmlSerialize(true, $sxe->addChild('code'));

@@ -21,7 +21,7 @@ use OpenEMR\Forms\NewPatient\EncounterPosCode;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
-class EncounterPosCodeTest extends TestCase
+final class EncounterPosCodeTest extends TestCase
 {
     /**
      * @return array<string, array{bool, mixed, mixed, ?string}>

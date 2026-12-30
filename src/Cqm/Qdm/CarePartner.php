@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace OpenEMR\Cqm\Qdm;
 
 /**
@@ -17,7 +19,7 @@ class CarePartner extends Entity
     /**
      * @property BaseTypes\Code $relationship
      */
-    public $relationship = null;
+    public $relationship;
 
     /**
      * @property string $hqmfOid

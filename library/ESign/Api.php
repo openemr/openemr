@@ -35,28 +35,26 @@ class Api
 
     public function formConfigToJson()
     {
-        $configuration = new Form_Configuration();
+        $configuration = new FormConfiguration();
         return $this->configToJson($configuration);
     }
 
     public function createFormESign($formId, $formDir, $encounterId): ESign
     {
-        $factory = new Form_Factory($formId, $formDir, $encounterId);
-        $esign = $this->createESign($factory);
-        return $esign;
+        $factory = new FormFactory($formId, $formDir, $encounterId);
+        return $this->createESign($factory);
     }
 
     public function encounterConfigToJson()
     {
-        $configuration = new Encounter_Configuration();
+        $configuration = new EncounterConfiguration();
         return $this->configToJson($configuration);
     }
 
     public function createEncounterESign($encounterId): ESign
     {
-        $factory = new Encounter_Factory($encounterId);
-        $esign = $this->createESign($factory);
-        return $esign;
+        $factory = new EncounterFactory($encounterId);
+        return $this->createESign($factory);
     }
 
     /**
@@ -80,20 +78,17 @@ class Api
         return $esign->isSigned() || $esign->isLocked();
     }
 
-    public function createEncounterSignable($encounterId): Encounter_Signable
+    public function createEncounterSignable($encounterId): EncounterSignable
     {
-        $signable = new Encounter_Signable($encounterId);
-        return $signable;
+        return new EncounterSignable($encounterId);
     }
 
     public function createESign(FactoryIF $factory): ESign
     {
-        $configuration = $factory->createConfiguration();
         $signable = $factory->createSignable();
         $button = $factory->createButton();
         $log = $factory->createLog();
-        $esign = new ESign($configuration, $signable, $button, $log);
-        return $esign;
+        return new ESign($signable, $button, $log);
     }
 
     /**
@@ -110,16 +105,13 @@ class Api
             'formSubmitAction' => $configuration->getFormSubmitAction(),
             'module' => $configuration->getModule()
         ];
-
-        $json = json_encode($params);
-        return $json;
+        return json_encode($params);
     }
 
     public function sign(SignableIF $signable, $userId, $lock = false, $amendment = null)
     {
         try {
-            $ret = $signable->sign($userId, $lock, $amendment);
-            return $ret;
+            return $signable->sign($userId, $lock, $amendment);
         } catch (\Throwable $e) {
             error_log(errorLogEscape($e->getMessage()));
             return false;

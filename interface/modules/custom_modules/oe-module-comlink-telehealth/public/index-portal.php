@@ -10,7 +10,7 @@
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
-//landing page definition -- where to go if something goes wrong
+// landing page definition -- where to go if something goes wrong
 // this should trim the following path /interface/modules/custom_modules/oe-module-comlink-telehealth/public/
 // this should get us to the main openemr directory and include the webroot path if we have it
 // we have to do this as we don't have access to the globals.php file yet.
@@ -29,6 +29,8 @@ $skipLandingPageError = true;
 require_once "../../../../../portal/verify_session.php";
 
 use Comlink\OpenEMR\Modules\TeleHealthModule\Bootstrap;
+use Comlink\OpenEMR\Modules\TeleHealthModule\Controller\TeleconferenceRoomController;
+use OpenEMR\Common\Http\CurrentRequest;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\OEGlobalsBag;
 
@@ -36,11 +38,13 @@ $session = SessionWrapperFactory::getInstance()->getActiveSession();
 $kernel = OEGlobalsBag::getInstance()->getKernel();
 $bootstrap = new Bootstrap($kernel->getEventDispatcher(), $kernel);
 $roomController = $bootstrap->getTeleconferenceRoomController(true);
-if (!empty($_SERVER['HTTP_APICSRFTOKEN'])) {
-    $queryVars['csrf_token'] = $_SERVER['HTTP_APICSRFTOKEN'];
-}
-$action = $_GET['action'] ?? '';
-$queryVars = $_GET ?? [];
-$queryVars['pid'] = $session->get('pid'); // we overwrite any pid value to make sure we only grab this patient.
+$request = CurrentRequest::get();
+$sessionPid = $session->get('pid');
+$queryVars = TeleconferenceRoomController::portalQueryVars(
+    $request->query->all(),
+    is_int($sessionPid) || is_string($sessionPid) ? $sessionPid : null,
+    $request->headers->get('apicsrftoken')
+);
+$action = $queryVars['action'] ?? '';
 $roomController->dispatch($action, $queryVars);
 exit;

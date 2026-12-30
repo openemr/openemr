@@ -13,6 +13,7 @@ use OpenEMR\FHIR\R4\FHIRElement\FHIRDateTime;
 use OpenEMR\FHIR\R4\FHIRElement\FHIRDecimal;
 use OpenEMR\FHIR\R4\FHIRElement\FHIRId;
 use OpenEMR\FHIR\R4\FHIRElement\FHIRImmunizationStatusCodes;
+use OpenEMR\FHIR\R4\FHIRElement\FHIRInstant;
 use OpenEMR\FHIR\R4\FHIRElement\FHIRMeta;
 use OpenEMR\FHIR\R4\FHIRElement\FHIRQuantity;
 use OpenEMR\FHIR\R4\FHIRElement\FHIRReference;
@@ -34,8 +35,6 @@ use OpenEMR\Services\Search\ServiceField;
 use OpenEMR\Validators\ProcessingResult;
 
 /**
- * FHIR Immunization Service
- *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
  * @author    Yash Bothra <yashrajbothra786gmail.com>
@@ -51,10 +50,7 @@ class FhirImmunizationService extends FhirServiceBase implements IResourceUSCIGP
     use FhirBulkExportDomainResourceTrait;
     use VersionedProfileTrait;
 
-    /**
-     * @var ImmunizationService
-     */
-    private $immunizationService;
+    private readonly ImmunizationService $immunizationService;
 
     const USCGI_PROFILE_URI = 'http://hl7.org/fhir/us/core/StructureDefinition/us-core-immunization';
 
@@ -71,6 +67,7 @@ class FhirImmunizationService extends FhirServiceBase implements IResourceUSCIGP
 
     /**
      * Returns an array mapping FHIR Immunization Resource search parameters to OpenEMR Immunization search parameters
+     *
      * @return array The search parameters
      */
     protected function loadSearchParameters(): array
@@ -101,9 +98,9 @@ class FhirImmunizationService extends FhirServiceBase implements IResourceUSCIGP
         $meta = new FHIRMeta();
         $meta->setVersionId('1');
         if (!empty($dataRecord['update_date'])) {
-            $meta->setLastUpdated(UtilsService::getLocalDateAsUTC($dataRecord['update_date']));
+            $meta->setLastUpdated(new FHIRInstant(UtilsService::getLocalDateAsUTC($dataRecord['update_date'])));
         } else {
-            $meta->setLastUpdated(UtilsService::getDateFormattedAsUTC());
+            $meta->setLastUpdated(new FHIRInstant(UtilsService::getDateFormattedAsUTC()));
         }
         $immunizationResource->setMeta($meta);
 
@@ -252,9 +249,9 @@ class FhirImmunizationService extends FhirServiceBase implements IResourceUSCIGP
 
         if ($encode) {
             return json_encode($immunizationResource);
-        } else {
-            return $immunizationResource;
         }
+
+        return $immunizationResource;
     }
 
     /**
@@ -573,7 +570,6 @@ class FhirImmunizationService extends FhirServiceBase implements IResourceUSCIGP
      * Searches for OpenEMR records using OpenEMR search parameters
      *
      * @param array<string, ISearchField> $openEMRSearchParameters OpenEMR search fields
-     * @return ProcessingResult
      */
     protected function searchForOpenEMRRecords($openEMRSearchParameters): ProcessingResult
     {
@@ -595,15 +591,16 @@ class FhirImmunizationService extends FhirServiceBase implements IResourceUSCIGP
         $fhirProvenance = $fhirProvenanceService->createProvenanceForDomainResource($dataRecord, $author);
         if ($encode) {
             return json_encode($fhirProvenance);
-        } else {
-            return $fhirProvenance;
         }
+
+        return $fhirProvenance;
     }
 
     /**
      * Returns the Canonical URIs for the FHIR resource for each of the US Core Implementation Guide Profiles that the
      * resource implements.  Most resources have only one profile, but several like DiagnosticReport and Observation
      * has multiple profiles that must be conformed to.
+     *
      * @see https://www.hl7.org/fhir/us/core/CapabilityStatement-us-core-server.html for the list of profiles
      * @return string[]
      */

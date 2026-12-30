@@ -34,7 +34,7 @@ class EmailTestCommand extends Command implements IGlobalsAware
     {
         $this
             ->setName('email:test')
-            ->setDescription('Send a test email via one or more of OpenEMR\'s email code paths')
+            ->setDescription("Send a test email via one or more of OpenEMR's email code paths")
             ->setDefinition(
                 new InputDefinition([
                     new InputOption('sender', 's', InputOption::VALUE_REQUIRED, 'Sender email address'),
@@ -97,7 +97,7 @@ class EmailTestCommand extends Command implements IGlobalsAware
         foreach ($raw as $value) {
             $method = EmailSendMethod::tryFrom($value);
             if ($method === null) {
-                $valid = implode(', ', array_map(fn(EmailSendMethod $m) => $m->value, EmailSendMethod::cases()));
+                $valid = implode(', ', array_map(fn(EmailSendMethod $m): string => $m->value, EmailSendMethod::cases()));
                 $io->error("Unknown method '{$value}'. Valid methods: {$valid}");
                 return null;
             }

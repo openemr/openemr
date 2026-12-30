@@ -15,7 +15,9 @@
  * @package   OpenEMR
  * @link      https://www.open-emr.org
  * @author    Stephen Waite <stephen.waite@cmsvt.com>
+ * @author    Michael A. Smith <michael@opencoreemr.com>
  * @copyright Copyright (c) 2026 Stephen Waite <stephen.waite@cmsvt.com>
+ * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
@@ -25,6 +27,7 @@ namespace OpenEMR\Tests\E2e;
 
 use Facebook\WebDriver\WebDriverBy;
 use OpenEMR\Common\Database\QueryUtils;
+use OpenEMR\Common\Http\QueryString;
 use OpenEMR\Tests\E2e\Base\BaseTrait;
 use OpenEMR\Tests\E2e\Login\LoginTestData;
 use OpenEMR\Tests\E2e\Login\LoginTrait;
@@ -50,6 +53,7 @@ class EncounterLockedFeeSheetTest extends PantherTestCase
     private int $pid = 0;
     private int $lockedEncounter = 0;
     private int $unlockedEncounter = 0;
+    private string $csrfToken = '';
 
     #[Test]
     #[Depends('testLoginAuthorized')]
@@ -58,8 +62,9 @@ class EncounterLockedFeeSheetTest extends PantherTestCase
         try {
             $this->insertFixtureData();
             $this->base();
-            $this->login(LoginTestData::username, LoginTestData::password);
-            $this->client->request('GET', '/interface/patient_file/summary/demographics.php?set_pid=' . $this->pid);
+            $this->login(LoginTestData::USERNAME, LoginTestData::PASSWORD);
+            $this->csrfToken = $this->shellCsrfToken();
+            $this->client->request('GET', $this->dashboardUrl($this->pid));
 
             $this->assertEqualsCanonicalizing(
                 ['fee_sheet', 'misc_billing_options'],
@@ -89,13 +94,16 @@ class EncounterLockedFeeSheetTest extends PantherTestCase
         try {
             $this->insertFixtureData();
             $this->base();
-            $this->login(LoginTestData::username, LoginTestData::password);
+            $this->login(LoginTestData::USERNAME, LoginTestData::PASSWORD);
 
             // Select the patient and the locked encounter in the app shell, as
             // opening them from the dashboard does, so the main menu's
             // encounter items are enabled.
             $this->client->executeScript(
-                'navigateTab(webroot_url + "/interface/patient_file/summary/demographics.php?set_pid=" + arguments[0], "pat");',
+                <<<'JS'
+                const params = new URLSearchParams({set_pid: arguments[0], csrf_token_form: csrf_token_js});
+                navigateTab(webroot_url + '/interface/patient_file/summary/demographics.php?' + params, 'pat');
+                JS,
                 [$this->pid]
             );
             $this->client->wait(30)->until(
@@ -117,6 +125,18 @@ class EncounterLockedFeeSheetTest extends PantherTestCase
             $this->client->switchTo()->defaultContent();
             $this->client->switchTo()->frame($this->client->findElement(WebDriverBy::xpath(XpathsConstants::ENCOUNTER_IFRAME)));
             $this->client->waitFor('//iframe[contains(@src, "formname=fee_sheet")]', 30);
+            // Wait for the fee sheet page to finish loading, not just for its
+            // iframe. Ending the test while the iframe's request is still in
+            // flight lets the cleanup below delete the patient and encounters
+            // under it, and that request then dies on the missing rows. The
+            // form alone is not enough: PHP can stream it out before the rest
+            // of the page has run, so wait for readyState as well.
+            $this->client->switchTo()->frame($this->client->findElement(WebDriverBy::xpath('//iframe[contains(@src, "formname=fee_sheet")]')));
+            $this->client->waitFor('//form[@id="fee_sheet_form"]', 30);
+            $this->client->wait(30)->until(
+                fn(): bool => $this->client->executeScript('return document.readyState;') === 'complete',
+                'The fee sheet page did not finish loading'
+            );
         } finally {
             try {
                 if (isset($this->client)) {
@@ -143,8 +163,9 @@ class EncounterLockedFeeSheetTest extends PantherTestCase
             $this->insertLockingSignature('forms', $signedMiscBilling);
 
             $this->base();
-            $this->login(LoginTestData::username, LoginTestData::password);
-            $this->client->request('GET', '/interface/patient_file/summary/demographics.php?set_pid=' . $this->pid);
+            $this->login(LoginTestData::USERNAME, LoginTestData::PASSWORD);
+            $this->csrfToken = $this->shellCsrfToken();
+            $this->client->request('GET', $this->dashboardUrl($this->pid));
 
             $this->openFormsList($this->lockedEncounter);
             $this->assertSame('edit', $this->formButtonState('misc_billing_options', $miscBilling), 'Misc Billing Options locked only by the encounter should stay editable');
@@ -159,11 +180,11 @@ class EncounterLockedFeeSheetTest extends PantherTestCase
 
             // Reviewing another encounter keeps the session encounter, whose
             // Misc Billing Options form the menu would open, so it's left out.
-            $this->client->request('GET', '/interface/patient_file/encounter/encounter_top.php?set_encounter=' . $this->lockedEncounter);
-            $this->client->request('GET', '/interface/patient_file/encounter/forms.php?review_id=' . $this->unlockedEncounter);
+            $this->client->request('GET', $this->encounterTopUrl($this->lockedEncounter));
+            $this->client->request('GET', '/interface/patient_file/encounter/forms.php?' . QueryString::build(['review_id' => $this->unlockedEncounter]));
             $this->client->waitFor('#navbarEncounterTitle');
             $reviewed = $this->menuForms();
-            $this->assertNotContains('misc_billing_options', $reviewed, 'Reviewing another encounter should not offer the session encounter\'s Misc Billing Options');
+            $this->assertNotContains('misc_billing_options', $reviewed, "Reviewing another encounter should not offer the session encounter's Misc Billing Options");
             $this->assertContains('fee_sheet', $reviewed);
         } finally {
             try {
@@ -176,9 +197,21 @@ class EncounterLockedFeeSheetTest extends PantherTestCase
         }
     }
 
+    /**
+     * URL that opens $encounter. Switching encounters needs the CSRF token
+     * read from the app shell after login.
+     */
+    private function encounterTopUrl(int $encounter): string
+    {
+        return '/interface/patient_file/encounter/encounter_top.php?' . http_build_query([
+            'set_encounter' => $encounter,
+            'csrf_token_form' => $this->csrfToken,
+        ]);
+    }
+
     private function openFormsList(int $encounter): void
     {
-        $this->client->request('GET', '/interface/patient_file/encounter/encounter_top.php?set_encounter=' . $encounter);
+        $this->client->request('GET', $this->encounterTopUrl($encounter));
         $this->client->request('GET', '/interface/patient_file/encounter/forms.php');
         $this->client->waitFor('#partable');
     }
@@ -222,7 +255,7 @@ class EncounterLockedFeeSheetTest extends PantherTestCase
      */
     private function encounterMenuForms(int $encounter): array
     {
-        $this->client->request('GET', '/interface/patient_file/encounter/encounter_top.php?set_encounter=' . $encounter);
+        $this->client->request('GET', $this->encounterTopUrl($encounter));
         $this->client->request('GET', '/interface/patient_file/encounter/forms.php');
         $this->client->waitFor('#navbarEncounterTitle');
         return $this->menuForms();

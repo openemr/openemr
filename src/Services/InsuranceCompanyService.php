@@ -1,8 +1,6 @@
 <?php
 
 /**
- * InsuranceCompanyService
- *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
  * @author    Matthew Vita <matthewvita48@gmail.com>
@@ -25,7 +23,9 @@ use OpenEMR\Services\{
     PhoneNumberService,
     Search\FhirSearchWhereClauseBuilder,
     Search\ISearchField,
-    Search\SearchFieldException
+    Search\SearchConfigClauseBuilder,
+    Search\SearchFieldException,
+    Search\SearchQueryConfig
 };
 use OpenEMR\Validators\InsuranceCompanyValidator;
 use OpenEMR\Validators\ProcessingResult;
@@ -37,27 +37,24 @@ class InsuranceCompanyService extends BaseService
     private const INSURANCE_TABLE = "insurance_companies";
     private readonly InsuranceCompanyValidator $insuranceCompanyValidator;
     private readonly AddressService $addressService;
-    private $phoneNumberService = null;
+    private readonly PhoneNumberService $phoneNumberService;
 
     /**
      * @var null | array $cqm_sops cached CQM SOPS
      */
-    private $cqm_sops = null;
+    private $cqm_sops;
 
     /**
      * @var null | array $types cached insurance types
      */
-    private $types = null;
+    private $types;
 
     /**
      * @var null | array $claim_types cached claim types
      */
-    private $claim_types = null;
+    private $claim_types;
 
 
-    /**
-     * Default constructor.
-     */
     public function __construct()
     {
         $this->addressService = new AddressService();
@@ -121,7 +118,7 @@ class InsuranceCompanyService extends BaseService
         return ['uuid'];
     }
 
-    public function search(array $search, $isAndCondition = true): ProcessingResult
+    public function search(array $search, $isAndCondition = true, ?SearchQueryConfig $config = null): ProcessingResult
     {
         // the foreign_id here is a globally unique sequence so there is no conflict.
         // I don't like the assumption here as it should be more explicit what table we are pulling
@@ -129,7 +126,8 @@ class InsuranceCompanyService extends BaseService
         // foreign id could be ambiguous here... but since the sequence is globally unique @see \generate_id() we can
         // join here safely...
         $sql = <<<'SQL'
-            SELECT i.id,
+            SELECT
+                i.id,
                 i.uuid,
                 i.name,
                 i.attn,
@@ -165,30 +163,59 @@ class InsuranceCompanyService extends BaseService
                 i.last_updated
             FROM insurance_companies i
             LEFT JOIN (
-                SELECT line1, line2, city, state, zip, plus_four, country, foreign_id
+                SELECT
+                    id AS address_id,
+                    line1,
+                    line2,
+                    city,
+                    state,
+                    zip,
+                    plus_four,
+                    country,
+                    foreign_id
                 FROM addresses
             ) a ON i.id = a.foreign_id
             LEFT JOIN (
-                SELECT id AS work_id, foreign_id, country_code, area_code, prefix, number
+                SELECT
+                    id AS work_id,
+                    foreign_id,
+                    country_code,
+                    area_code,
+                    prefix,
+                    number
                 FROM phone_numbers
                 WHERE number IS NOT NULL AND type = ?
             ) work_number ON i.id = work_number.foreign_id
             LEFT JOIN (
-                SELECT id AS fax_id, foreign_id, country_code, area_code, prefix, number
+                SELECT
+                    id AS fax_id,
+                    foreign_id,
+                    country_code,
+                    area_code,
+                    prefix,
+                    number
                 FROM phone_numbers
                 WHERE number IS NOT NULL AND type = ?
             ) fax_number ON i.id = fax_number.foreign_id
             LEFT JOIN (
-                SELECT id AS x12_default_partner_id, name AS x12_default_partner_name
+                SELECT
+                    id AS x12_default_partner_id,
+                    name AS x12_default_partner_name
                 FROM x12_partners
             ) x12 ON i.x12_default_partner_id = x12.x12_default_partner_id
             SQL;
         $typeBindings = [PhoneType::WORK->value, PhoneType::FAX->value];
 
         $processingResult = new ProcessingResult();
+        $pagination = $config?->getPagination();
+        if ($pagination !== null) {
+            $processingResult->setPagination($pagination);
+        }
         try {
             $whereFragment = FhirSearchWhereClauseBuilder::build($search, $isAndCondition);
-            $sql .= $whereFragment->getFragment();
+            // a page needs a fixed order; a company has one row per address and phone number
+            $sql .= $whereFragment->getFragment() . ' ORDER BY i.id, a.address_id, work_number.work_id, fax_number.fax_id '
+                . SearchConfigClauseBuilder::buildQueryPaginationClause($pagination);
             $boundValues = array_merge($typeBindings, $whereFragment->getBoundValues());
             $records = QueryUtils::fetchRecords($sql, $boundValues);
 
@@ -255,8 +282,8 @@ class InsuranceCompanyService extends BaseService
             $sql .= ' AND ';
             $whereClauses = [];
             foreach ($search as $fieldName => $fieldValue) {
-                array_push($whereClauses, $fieldName . ' = ?');
-                array_push($sqlBindArray, $fieldValue);
+                $whereClauses[] = $fieldName . ' = ?';
+                $sqlBindArray[] = $fieldValue;
             }
             $sqlCondition = ($isAndCondition == true) ? 'AND' : 'OR';
             $sql .= implode(' ' . $sqlCondition . ' ', $whereClauses);
@@ -469,7 +496,8 @@ class InsuranceCompanyService extends BaseService
         $sql .= "     x12_receiver_id=?,";
         $sql .= "     x12_default_partner_id=?,";
         $sql .= "     alt_cms_id=?,";
-        $sql .= "     cqm_sop=?";
+        $sql .= "     cqm_sop=?,";
+        $sql .= "     inactive=?";
 
         // throws an exception if the record doesn't insert
         QueryUtils::sqlInsert(
@@ -485,6 +513,7 @@ class InsuranceCompanyService extends BaseService
                 $data["x12_default_partner_id"] ?? '',
                 $data["alt_cms_id"],
                 $data["cqm_sop"] ?? null,
+                is_array($data) ? ($data["inactive"] ?? 0) : 0,
             ]
         );
 

@@ -10,19 +10,30 @@
  * - /oauth2/*\/registration (RFC 7591 Dynamic Client Registration)
  *
  * The listed field values are replaced with "[REDACTED]" rather than
- * removed, so an audit reader can still see which fields were present. All
- * other endpoints pass through unchanged.
+ * removed, so an audit reader can still see which fields were present.
+ *
+ * Every other /oauth2/ request body (login, MFA, introspection, logout,
+ * consent) carries passwords, one-time codes, tokens, or client secrets
+ * with no field policy here, so the whole body is replaced with the
+ * sentinel. A token or registration body that looks like JSON but does
+ * not decode is replaced whole too, because it cannot be redacted field
+ * by field. The query string of an /oauth2/ URL is replaced with the
+ * sentinel too. Non-OAuth2 endpoints pass through unchanged.
  *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
  * @author    Brady Miller <brady.g.miller@gmail.com>
+ * @author    Michael A. Smith <michael@opencoreemr.com>
  * @copyright Copyright (c) 2026 Brady Miller <brady.g.miller@gmail.com>
+ * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
 declare(strict_types=1);
 
 namespace OpenEMR\Common\Logging\Audit;
+
+use OpenEMR\Common\Utils\Json;
 
 final class ApiLogRedactor
 {
@@ -31,10 +42,19 @@ final class ApiLogRedactor
     /**
      * Fields whose values are replaced on the OAuth2 token endpoint request
      * body (both JSON and form-encoded forms are handled the same way).
+     * Each one either is a credential or can be exchanged for a token.
      *
      * @var list<string>
      */
-    private const TOKEN_REQUEST_FIELDS = ['password', 'client_secret', 'code_verifier'];
+    private const TOKEN_REQUEST_FIELDS = [
+        'client_assertion',
+        'client_secret',
+        'code',
+        'code_verifier',
+        'device_code',
+        'password',
+        'refresh_token',
+    ];
 
     /**
      * Fields whose values are replaced on the OAuth2 token endpoint response.
@@ -66,6 +86,9 @@ final class ApiLogRedactor
         if (self::isRegistrationUrl($url)) {
             return self::redactKeys($body, self::REGISTRATION_FIELDS);
         }
+        if (self::isOAuth2Url($url)) {
+            return self::SENTINEL;
+        }
         return $body;
     }
 
@@ -81,6 +104,27 @@ final class ApiLogRedactor
             return self::redactKeys($body, self::REGISTRATION_FIELDS);
         }
         return $body;
+    }
+
+    /**
+     * Replaces the query string of an /oauth2/ URL with SENTINEL. Other URLs
+     * pass through unchanged.
+     */
+    public function redactUrl(string $url): string
+    {
+        if (!self::isOAuth2Url($url)) {
+            return $url;
+        }
+        $parts = explode('?', $url, 2);
+        if (count($parts) === 1 || $parts[1] === '') {
+            return $url;
+        }
+        return $parts[0] . '?' . self::SENTINEL;
+    }
+
+    private static function isOAuth2Url(string $url): bool
+    {
+        return str_contains(self::stripQuery($url), '/oauth2/');
     }
 
     private static function isTokenUrl(string $url): bool
@@ -108,21 +152,35 @@ final class ApiLogRedactor
      * nested arrays. Handles both JSON object bodies and
      * application/x-www-form-urlencoded bodies — a token endpoint accepts
      * either per RFC 6749 and we may be asked to redact whichever shape
-     * was actually sent.
+     * was actually sent. A body that opens like JSON but fails to decode or
+     * re-encode comes back as SENTINEL, never as the original text: the
+     * form parser below would not find its keys, so returning it would log
+     * them in the clear.
      *
      * @param list<string> $keys
      */
     private static function redactKeys(string $body, array $keys): string
     {
-        $decoded = json_decode($body, true);
-        if (is_array($decoded)) {
+        $trimmed = ltrim($body);
+        if (str_starts_with($trimmed, '{') || str_starts_with($trimmed, '[')) {
+            try {
+                $decoded = Json::decode($body);
+            } catch (\JsonException) {
+                return self::SENTINEL;
+            }
+            if (!is_array($decoded)) {
+                return self::SENTINEL;
+            }
             $redactedAny = false;
             $decoded = self::redactNested($decoded, $keys, $redactedAny);
             if (!$redactedAny) {
                 return $body;
             }
-            $encoded = json_encode($decoded);
-            return $encoded === false ? $body : $encoded;
+            try {
+                return Json::encode($decoded);
+            } catch (\JsonException) {
+                return self::SENTINEL;
+            }
         }
 
         // parse_str is permissive — it will produce a non-empty array for any

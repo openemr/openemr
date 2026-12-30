@@ -37,7 +37,7 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\HttpFoundation\Response;
 
-class ReferralTaskFhirApiTest extends TestCase
+final class ReferralTaskFhirApiTest extends TestCase
 {
     private const FHIR_URL = '/apis/default/fhir/';
 
@@ -86,13 +86,21 @@ class ReferralTaskFhirApiTest extends TestCase
         foreach ($this->transactions as $id) {
             $uuid = QueryUtils::fetchSingleValue('SELECT uuid FROM transactions WHERE id = ?', 'uuid', [$id]);
             if (is_string($uuid)) {
+                foreach (QueryUtils::fetchTableColumn('SELECT uuid FROM task WHERE focus_uuid = ?', 'uuid', [$uuid]) as $taskUuid) {
+                    self::forgetUuid('task', $taskUuid);
+                }
                 QueryUtils::sqlStatementThrowException('DELETE FROM task WHERE focus_uuid = ?', [$uuid]);
+                self::forgetUuid('transactions', $uuid);
             }
             QueryUtils::sqlStatementThrowException('DELETE FROM lbt_data WHERE form_id = ?', [$id]);
             QueryUtils::sqlStatementThrowException('DELETE FROM transactions WHERE id = ?', [$id]);
         }
         foreach ($this->people as $person) {
+            self::forgetUuid('users', QueryUtils::fetchSingleValue('SELECT uuid FROM users WHERE id = ?', 'uuid', [$person['id']]));
             QueryUtils::sqlStatementThrowException('DELETE FROM users WHERE id = ?', [$person['id']]);
+        }
+        if (isset($this->patient)) {
+            self::forgetUuid('patient_data', UuidRegistry::uuidToBytes($this->patient['uuid']));
         }
         $this->fixtures->removeFixtures();
         $this->testClient->cleanupRevokeAuth();
@@ -186,7 +194,9 @@ class ReferralTaskFhirApiTest extends TestCase
             $referral = (new ReferralService(createMissingUuids: false))->getReferral($id);
             $this->assertIsArray($referral);
             $this->assertSame($taskStatus, $referral['task_status'] ?? null, "the pantry's Task $taskStatus");
-            $this->assertSame($label, ReferralStatus::ofReferral($referral, $today, 14)->label());
+            $status = ReferralStatus::ofReferral($referral, $today, 14);
+            $this->assertSame($label, $status->label());
+            $this->assertTrue($status->isOpen(), "the pantry's Task $taskStatus, not the cardiologist's rejection");
             $this->assertSame([$id => $taskStatus], (new ReferralService(createMissingUuids: false))->getTaskStatuses([$id]), 'and as the Transactions list finds it');
         }
     }
@@ -212,6 +222,146 @@ class ReferralTaskFhirApiTest extends TestCase
     }
 
     /**
+     * A recipient who rejected the referral has a Task too, so a referral that comes back to them makes
+     * none, and it stays closed with their rejection: nothing more is expected of them.
+     */
+    public function testARecipientWhoRejectedStaysClosedWhenTheReferralReturns(): void
+    {
+        $id = $this->saveReferral(['refer_date' => '2026-01-05', 'refer_from' => $this->people['doctor']['id'], 'refer_to' => $this->people['pantry']['id'], 'body' => 'Food insecurity']);
+        $pantry = $this->createTask($id);
+        $this->assertIsString($pantry);
+        (new TaskService())->update($pantry, ['status' => 'rejected'], null);
+        $this->sendTo($id, 'cardiologist');
+        $this->assertIsString($this->createTask($id));
+        $this->sendTo($id, 'pantry');
+
+        $this->assertNull($this->createTask($id), 'the pantry has a Task');
+        $referral = (new ReferralService(createMissingUuids: false))->getReferral($id);
+        $this->assertIsArray($referral);
+        $this->assertSame('rejected', $referral['task_status'] ?? null);
+        $this->assertSame('active', $this->read('ServiceRequest', $this->referralUuid($id))['status'] ?? null, 'the request stays in force');
+        $status = ReferralStatus::ofReferral($referral, new \DateTimeImmutable('2026-10-19'), 14);
+        $this->assertSame('Rejected', $status->label());
+        $this->assertFalse($status->isOpen());
+        $this->assertFalse($status->overdue);
+    }
+
+    /**
+     * @return array<string, array{string, ?string, bool}>
+     *
+     * @codeCoverageIgnore Data providers run before coverage instrumentation starts.
+     */
+    public static function recipientAnswers(): array
+    {
+        // the recipient Task's status, its reason => whether the referral can be re-sent
+        return [
+            'rejected' => ['rejected', 'Not taking new patients', true],
+            'failed' => ['failed', null, true],
+            'cancelled by the recipient' => ['cancelled', 'Moved away', true],
+            'cancelled by this service' => ['cancelled', ReferralTaskService::REASON_NO_RECIPIENT, false],
+            'still requested' => ['requested', null, false],
+            'accepted' => ['accepted', null, false],
+            'completed' => ['completed', null, false],
+            'entered in error' => ['entered-in-error', null, false],
+        ];
+    }
+
+    /**
+     * A Task this service set aside isn't the recipient's answer, and only their refusal can be re-sent.
+     */
+    #[DataProvider('recipientAnswers')]
+    public function testOnlyTheRecipientsOwnRefusalCanBeReSent(string $status, ?string $reason, bool $resendable): void
+    {
+        $id = $this->saveReferral(['refer_from' => $this->people['doctor']['id'], 'refer_to' => $this->people['pantry']['id'], 'body' => 'x']);
+        $task = $this->createTask($id);
+        $this->assertIsString($task);
+        (new TaskService())->update($task, ['status' => $status, 'status_reason' => $reason], null);
+
+        $this->assertSame($resendable ? $task : null, $this->service()->resendableTask($id));
+    }
+
+    public function testAReSendIsANewTaskThatReopensTheReferralAndKeepsTheOldOne(): void
+    {
+        $id = $this->saveReferral(['refer_date' => '2026-01-05', 'refer_from' => $this->people['doctor']['id'], 'refer_to' => $this->people['pantry']['id'], 'body' => 'x']);
+        $rejected = $this->createTask($id);
+        $this->assertIsString($rejected);
+        (new TaskService())->update($rejected, ['status' => 'rejected'], null);
+        $this->assertNull($this->createTask($id), 'a save alone never re-sends');
+
+        $new = $this->service()->resend($id, $rejected, null);
+
+        $this->assertIsString($new);
+        $this->assertNotSame($rejected, $new);
+        $this->assertSame(2, $this->taskCount());
+        $this->assertSame('rejected', $this->read('Task', $rejected)['status'] ?? null, 'the old Task stays as the record');
+        $task = $this->read('Task', $new);
+        $this->assertSame('requested', $task['status'] ?? null);
+        $this->assertSame('Organization/' . $this->people['pantry']['uuid'], self::at($task, 'owner', 'reference'));
+        $this->assertSame('Practitioner/' . $this->people['doctor']['uuid'], self::at($task, 'requester', 'reference'));
+        $this->assertSame('ServiceRequest/' . $this->referralUuid($id), self::at($task, 'focus', 'reference'));
+        $referral = (new ReferralService(createMissingUuids: false))->getReferral($id);
+        $this->assertIsArray($referral);
+        $this->assertSame('requested', $referral['task_status'] ?? null);
+        $this->assertTrue(ReferralStatus::ofReferral($referral, new \DateTimeImmutable('2026-01-06'), 14)->isOpen());
+        $this->assertNull($this->service()->resendableTask($id), 'there is nothing to re-send now');
+        $this->assertNull($this->createTask($id), 'and the next save adds no other Task');
+        $this->assertSame(2, $this->taskCount());
+    }
+
+    /**
+     * Two clicks, or a page left open while someone else re-sent, make one new Task.
+     */
+    public function testASecondReSendFromTheSamePageMakesNothing(): void
+    {
+        $id = $this->saveReferral(['refer_from' => $this->people['doctor']['id'], 'refer_to' => $this->people['pantry']['id'], 'body' => 'x']);
+        $rejected = $this->createTask($id);
+        $this->assertIsString($rejected);
+        (new TaskService())->update($rejected, ['status' => 'rejected'], null);
+        $new = $this->service()->resend($id, $rejected, null);
+        $this->assertIsString($new);
+
+        $this->assertNull($this->service()->resend($id, $rejected, null), 'the page showed the old Task');
+        $this->assertNull($this->service()->resend($id, $new, null), 'the new Task is still requested');
+        $this->assertSame(2, $this->taskCount());
+    }
+
+    public function testAnotherReferralsTaskIsNotReSent(): void
+    {
+        $id = $this->saveReferral(['refer_from' => $this->people['doctor']['id'], 'refer_to' => $this->people['pantry']['id'], 'body' => 'x']);
+        $other = $this->saveReferral(['refer_from' => $this->people['doctor']['id'], 'refer_to' => $this->people['pantry']['id'], 'body' => 'y']);
+        $rejected = $this->createTask($id);
+        $otherRejected = $this->createTask($other);
+        $this->assertIsString($rejected);
+        $this->assertIsString($otherRejected);
+        (new TaskService())->update($rejected, ['status' => 'rejected'], null);
+        (new TaskService())->update($otherRejected, ['status' => 'rejected'], null);
+
+        $this->assertNull($this->service()->resend($id, $otherRejected, null));
+        $this->assertSame(2, $this->taskCount());
+    }
+
+    public function testNoReSendOnceAnsweredWithoutARecipientOrWithTheGlobalOff(): void
+    {
+        $answered = $this->saveReferral(['refer_from' => $this->people['doctor']['id'], 'refer_to' => $this->people['pantry']['id'], 'body' => 'x']);
+        $task = $this->createTask($answered);
+        $this->assertIsString($task);
+        (new TaskService())->update($task, ['status' => 'rejected'], null);
+        $this->assertSame($task, $this->service()->resendableTask($answered));
+        OEGlobalsBag::getInstance()->set(GlobalConnectorsEnum::FHIR_REFERRAL_TASKS->value, '0');
+        $this->assertNull($this->service()->resendableTask($answered), 'the global off');
+        $this->assertNull($this->service()->resend($answered, $task, null), 'the global off');
+        OEGlobalsBag::getInstance()->set(GlobalConnectorsEnum::FHIR_REFERRAL_TASKS->value, '1');
+
+        QueryUtils::sqlStatementThrowException("INSERT INTO lbt_data (form_id, field_id, field_value) VALUES (?, 'reply_date', '2026-10-18')", [$answered]);
+        $this->assertNull($this->service()->resendableTask($answered), 'a Reply Date');
+        $this->assertNull($this->service()->resend($answered, $task, null), 'a Reply Date');
+        QueryUtils::sqlStatementThrowException("DELETE FROM lbt_data WHERE form_id = ? AND field_id IN ('reply_date', 'refer_to')", [$answered]);
+        $this->assertNull($this->service()->resendableTask($answered), 'no Refer To');
+        $this->assertNull($this->service()->resend($answered, $task, null), 'no Refer To');
+        $this->assertSame(1, $this->taskCount());
+    }
+
+    /**
      * As the Transactions screen clears a field: its lbt_data row is deleted.
      */
     public function testClearingTheRecipientCancelsTheOpenTask(): void
@@ -233,12 +383,14 @@ class ReferralTaskFhirApiTest extends TestCase
 
     /**
      * @return array<string, array{string, int, string}>
+     *
+     * @codeCoverageIgnore Data providers run before coverage instrumentation starts.
      */
     public static function changesAfterTheRead(): array
     {
         // the recipient's change between the cancellation's read and its write => Tasks cancelled, the status after
         return [
-            'completed: it stands, and isn\'t counted' => ['completed', 0, 'completed'],
+            "completed: it stands, and isn't counted" => ['completed', 0, 'completed'],
             'accepted, still open: read again and cancelled' => ['accepted', 1, 'cancelled'],
         ];
     }
@@ -312,7 +464,7 @@ class ReferralTaskFhirApiTest extends TestCase
 
         $referral = (new ReferralService(createMissingUuids: false))->getReferral($id);
         $this->assertIsArray($referral);
-        $this->assertNull($referral['task_status'] ?? null, 'no Task of the pantry\'s answers for it');
+        $this->assertNull($referral['task_status'] ?? null, "no Task of the pantry's answers for it");
         $this->assertSame('active', $this->read('ServiceRequest', $this->referralUuid($id))['status'] ?? null);
     }
 
@@ -327,7 +479,7 @@ class ReferralTaskFhirApiTest extends TestCase
         $this->assertIsString($taskUuid);
         QueryUtils::sqlStatementThrowException("UPDATE users SET npi = '' WHERE id = ?", [$this->people['cardiologist']['id']]);
 
-        $this->assertNull($this->createTask($id), 'no Task for a recipient FHIR doesn\'t serve');
+        $this->assertNull($this->createTask($id), "no Task for a recipient FHIR doesn't serve");
         $this->assertSame('requested', $this->read('Task', $taskUuid)['status'] ?? null);
     }
 
@@ -394,14 +546,14 @@ class ReferralTaskFhirApiTest extends TestCase
         ], $this->patient['pid'], null);
 
         $referral = (new ReferralService(createMissingUuids: false))->getReferral($id);
-        $this->assertSame('requested', $referral['task_status'] ?? null, 'the referral\'s own Task, not the newer sub-Task');
+        $this->assertSame('requested', $referral['task_status'] ?? null, "the referral's own Task, not the newer sub-Task");
         // The referral and its own Task last changed long ago; only the sub-Task changes now.
         QueryUtils::sqlStatementThrowException("UPDATE transactions SET date = '2026-01-05 09:00:00' WHERE id = ?", [$id]);
         QueryUtils::sqlStatementThrowException("UPDATE task SET last_modified = '2026-01-05 09:00:00' WHERE uuid = ?", [UuidRegistry::uuidToBytes($taskUuid)]);
         (new TaskService())->update($subTask, ['status' => 'in-progress'], null);
         $lastUpdated = self::at($this->read('ServiceRequest', $this->referralUuid($id)), 'meta', 'lastUpdated');
         $this->assertIsString($lastUpdated);
-        $this->assertLessThan('2026-01-06', $lastUpdated, 'a sub-Task\'s change isn\'t the referral\'s');
+        $this->assertLessThan('2026-01-06', $lastUpdated, "a sub-Task's change isn't the referral's");
         $this->sendTo($id, 'cardiologist');
         $this->assertIsString($this->createTask($id));
         $this->assertSame('in-progress', $this->read('Task', $subTask)['status'] ?? null, 'the sub-Task is left alone');
@@ -445,7 +597,9 @@ class ReferralTaskFhirApiTest extends TestCase
         $referral = $this->referralUuid($id);
 
         $this->assertSame('active', $this->read('ServiceRequest', $referral)['status'] ?? null, 'requested');
-        foreach (['accepted' => 'active', 'completed' => 'completed', 'cancelled' => 'revoked', 'entered-in-error' => 'entered-in-error'] as $taskStatus => $requestStatus) {
+        // A recipient's refusal or failure is the Task's; the request stays in force.
+        $statuses = ['accepted' => 'active', 'rejected' => 'active', 'failed' => 'active', 'completed' => 'completed', 'cancelled' => 'revoked', 'entered-in-error' => 'entered-in-error'];
+        foreach ($statuses as $taskStatus => $requestStatus) {
             (new TaskService())->update($taskUuid, ['status' => $taskStatus], null);
             $this->assertSame($requestStatus, $this->read('ServiceRequest', $referral)['status'] ?? null, "Task $taskStatus");
         }
@@ -474,6 +628,39 @@ class ReferralTaskFhirApiTest extends TestCase
         $this->assertSame([$referral], self::ids($this->search('ServiceRequest', ['patient' => $this->patient['uuid'], '_lastUpdated' => 'gt2026-06-01'])));
     }
 
+    /**
+     * A lower bound narrows the referrals before they're grouped, by the transaction's date or its
+     * Tasks' last change, and has to find just what the last update itself would.
+     */
+    public function testASearchByLastUpdateFindsWhatEitherDateMoved(): void
+    {
+        $patient = ['patient' => $this->patient['uuid']];
+        $byTask = $this->saveReferral(['refer_from' => $this->people['doctor']['id'], 'refer_to' => $this->people['pantry']['id'], 'body' => 'by its Task']);
+        $task = $this->createTask($byTask);
+        $this->assertIsString($task);
+        $byDate = $this->saveReferral(['refer_from' => $this->people['doctor']['id'], 'body' => 'by its date']);
+        $this->assertNull($this->createTask($byDate), 'it has no recipient, but gets its uuid');
+        $neither = $this->saveReferral(['refer_from' => $this->people['doctor']['id'], 'refer_to' => $this->people['pantry']['id'], 'body' => 'neither']);
+        $old = $this->createTask($neither);
+        $this->assertIsString($old);
+        $sql = 'UPDATE task SET last_modified = ? WHERE uuid = ?';
+        QueryUtils::sqlStatementThrowException($sql, ['2026-02-01 09:00:00', UuidRegistry::uuidToBytes($old)]);
+        QueryUtils::sqlStatementThrowException($sql, ['2026-08-01 09:00:00', UuidRegistry::uuidToBytes($task)]);
+        QueryUtils::sqlStatementThrowException('UPDATE transactions SET date = ? WHERE id IN (?, ?)', ['2026-01-05 09:00:00', $byTask, $neither]);
+        QueryUtils::sqlStatementThrowException('UPDATE transactions SET date = ? WHERE id = ?', ['2026-08-01 09:00:00', $byDate]);
+        $recent = [$this->referralUuid($byTask), $this->referralUuid($byDate)];
+        $all = [...$recent, $this->referralUuid($neither)];
+
+        foreach (['gt', 'ge', 'sa'] as $comparator) {
+            $this->assertSame($recent, self::ids($this->search('ServiceRequest', $patient + ['_lastUpdated' => $comparator . '2026-06-01'])), $comparator);
+            $this->assertSame([], self::ids($this->search('ServiceRequest', $patient + ['_lastUpdated' => $comparator . '2026-09-01'])), $comparator);
+            $this->assertSame($all, self::ids($this->search('ServiceRequest', $patient + ['_lastUpdated' => $comparator . '2026-01-01'])), $comparator);
+        }
+        $this->assertSame([$this->referralUuid($neither)], self::ids($this->search('ServiceRequest', $patient + ['_lastUpdated' => 'lt2026-06-01'])), 'an upper bound');
+        $this->assertSame($recent, self::ids($this->search('ServiceRequest', $patient + ['_lastUpdated' => 'eq2026-08-01'])), 'an exact day');
+        $this->assertSame($all, self::ids($this->search('ServiceRequest', $patient + ['_lastUpdated' => 'lt2026-06-01,gt2026-06-01'])), 'alternatives');
+    }
+
     public function testDeletingAReferralCancelsItsOpenTask(): void
     {
         $id = $this->saveReferral(['refer_from' => $this->people['doctor']['id'], 'refer_to' => $this->people['pantry']['id'], 'body' => 'Food insecurity']);
@@ -493,22 +680,33 @@ class ReferralTaskFhirApiTest extends TestCase
         $taskUuid = $this->createTask($referral);
         $this->assertIsString($taskUuid);
         (new TaskService())->update($taskUuid, ['status' => 'rejected'], null);
+        $accepted = $this->saveReferral(['refer_date' => '2026-01-05', 'refer_from' => $this->people['doctor']['id'], 'refer_to' => $this->people['cardiologist']['id'], 'body' => 'x']);
+        $acceptedTask = $this->createTask($accepted);
+        $this->assertIsString($acceptedTask);
+        (new TaskService())->update($acceptedTask, ['status' => 'accepted'], null);
         $other = $this->saveTransaction('LBTptreq', ['body' => 'x']);
         $today = new \DateTimeImmutable('2026-10-19');
 
         // As getTransByPid() lists them, which is what the Transactions screen shows.
         $rows = [];
-        foreach (getTransByPid($this->patient['pid']) as $row) {
-            if (is_array($row) && is_numeric($row['id'] ?? null)) {
+        foreach (PatientTransactionService::getTransByPid($this->patient['pid']) as $row) {
+            if (is_numeric($row['id'] ?? null)) {
                 $rows[(int)$row['id']] = $row;
             }
         }
-        $statuses = (new ReferralService(createMissingUuids: false))->getTaskStatuses([$referral, $other]);
-        $this->assertSame([$referral => 'rejected'], $statuses, 'one query, for referrals only');
+        $statuses = (new ReferralService(createMissingUuids: false))->getTaskStatuses([$referral, $accepted, $other]);
+        ksort($statuses);
+        $this->assertSame([$referral => 'rejected', $accepted => 'accepted'], $statuses, 'one query, for referrals only');
+        $open = ReferralStatus::ofTransaction($rows[$accepted] ?? null, $statuses, $today, 14);
+        $this->assertNotNull($open);
+        $this->assertSame('Accepted', $open->label());
+        $this->assertTrue($open->isOpen());
+        $this->assertTrue($open->overdue);
         $status = ReferralStatus::ofTransaction($rows[$referral] ?? null, $statuses, $today, 14);
         $this->assertNotNull($status);
         $this->assertSame('Rejected', $status->label());
-        $this->assertTrue($status->overdue);
+        $this->assertFalse($status->isOpen(), 'a rejected Task closes the referral');
+        $this->assertFalse($status->overdue);
         $this->assertNull(ReferralStatus::ofTransaction($rows[$other] ?? null, $statuses, $today, 14));
     }
 
@@ -563,6 +761,11 @@ class ReferralTaskFhirApiTest extends TestCase
     private function createTask(int $transactionId): ?string
     {
         return (new ReferralTaskService(new UserService()))->createForReferral($transactionId, null);
+    }
+
+    private function service(): ReferralTaskService
+    {
+        return new ReferralTaskService(new UserService());
     }
 
     /**
@@ -675,6 +878,16 @@ class ReferralTaskFhirApiTest extends TestCase
             $value = $value[$key];
         }
         return $value;
+    }
+
+    /**
+     * Deleting a row leaves its uuid_registry row behind; this removes it.
+     */
+    private static function forgetUuid(string $table, mixed $uuid): void
+    {
+        if (is_string($uuid) && $uuid !== '') {
+            QueryUtils::sqlStatementThrowException('DELETE FROM uuid_registry WHERE table_name = ? AND uuid = ?', [$table, $uuid]);
+        }
     }
 
     /**

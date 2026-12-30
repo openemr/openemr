@@ -21,7 +21,7 @@ use Psr\Http\Message\ResponseInterface;
  * @author    studebaker8
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
-class PatientAllergyConditionApiTest extends TestCase
+final class PatientAllergyConditionApiTest extends TestCase
 {
     private const PATIENT_API_ENDPOINT = "/apis/default/api/patient";
 
@@ -91,7 +91,7 @@ class PatientAllergyConditionApiTest extends TestCase
         $this->assertContains(
             $response->getStatusCode(),
             [200, 201],
-            "Failed to create allergy: " . (string) $response->getBody()
+            "Failed to create allergy: " . $response->getBody()
         );
         return $this->decodeBody($response);
     }
@@ -109,7 +109,7 @@ class PatientAllergyConditionApiTest extends TestCase
         $this->assertContains(
             $response->getStatusCode(),
             [200, 201],
-            "Failed to create condition: " . (string) $response->getBody()
+            "Failed to create condition: " . $response->getBody()
         );
         return $this->decodeBody($response);
     }
@@ -326,8 +326,11 @@ class PatientAllergyConditionApiTest extends TestCase
         $result1 = $this->getAndDecode($url1);
         $body1 = $result1['body'];
         $this->assertIsArray($body1["data"]);
-        $this->assertGreaterThan(0, count($body1["data"]),
-            "Patient 1 should have at least 1 allergy");
+        $this->assertGreaterThan(
+            0,
+            count($body1["data"]),
+            "Patient 1 should have at least 1 allergy"
+        );
 
         $url2 = self::PATIENT_API_ENDPOINT . "/" . $patientUuid2 . "/allergy";
         $result2 = $this->getAndDecode($url2);
@@ -342,9 +345,11 @@ class PatientAllergyConditionApiTest extends TestCase
                 break;
             }
         }
-        $this->assertFalse($found,
+        $this->assertFalse(
+            $found,
             "Patient 2 should NOT have Patient 1's allergy (Codeine). "
-            . "If this fails, per-patient filtering is broken.");
+            . "If this fails, per-patient filtering is broken."
+        );
     }
 
     /**
@@ -366,11 +371,17 @@ class PatientAllergyConditionApiTest extends TestCase
         $url = self::PATIENT_API_ENDPOINT . "/" . $patientUuid . "/allergy";
         $response = $this->testClient->post($url, $allergyData);
 
-        $this->assertEquals(201, $response->getStatusCode(),
-            "POST should return 201. Body: " . (string) $response->getBody());
+        $this->assertEquals(
+            201,
+            $response->getStatusCode(),
+            "POST should return 201. Body: " . $response->getBody()
+        );
         $body = $this->decodeBody($response);
-        $this->assertSame([], $body["validationErrors"] ?? ["SENTINEL"],
-            "Create must produce no validation errors. Body: " . (string) $response->getBody());
+        $this->assertSame(
+            [],
+            $body["validationErrors"] ?? ["SENTINEL"],
+            "Create must produce no validation errors. Body: " . $response->getBody()
+        );
         $this->assertIsArray($body["data"]);
         $this->assertArrayHasKey("id", $body["data"]);
         $this->assertArrayHasKey("uuid", $body["data"]);
@@ -410,8 +421,11 @@ class PatientAllergyConditionApiTest extends TestCase
             "begdate" => "2018-03-15",
             "diagnosis" => "ICD10:T78.00XA",
         ]);
-        $this->assertEquals(200, $putResponse->getStatusCode(),
-            "PUT should return 200. Body: " . (string) $putResponse->getBody());
+        $this->assertEquals(
+            200,
+            $putResponse->getStatusCode(),
+            "PUT should return 200. Body: " . $putResponse->getBody()
+        );
 
         $follow = $this->testClient->get($url . "/" . $allergyUuid);
         $this->assertEquals(200, $follow->getStatusCode());
@@ -429,7 +443,7 @@ class PatientAllergyConditionApiTest extends TestCase
      * DELETE /api/patient/:puuid/allergy/:auuid — hard-deletes the row from
      * `lists` (AllergyIntoleranceService::delete runs a `DELETE FROM lists
      * WHERE pid = ? AND uuid = ? AND type = 'allergy'`). After the delete,
-     * the single-GET returns an empty-data response (handleProcessingResult
+     * the single-GET returns an empty-data response (createProcessingResultResponse
      * flattens zero records to `data: []`), locking that shape too.
      */
     public function testDeleteAllergyRemovesRecord(): void
@@ -450,14 +464,20 @@ class PatientAllergyConditionApiTest extends TestCase
 
         $baseUrl = self::PATIENT_API_ENDPOINT . "/" . $patientUuid . "/allergy";
         $deleteResponse = $this->testClient->delete($baseUrl, $allergyUuid);
-        $this->assertEquals(200, $deleteResponse->getStatusCode(),
-            "DELETE should return 200. Body: " . (string) $deleteResponse->getBody());
+        $this->assertEquals(
+            200,
+            $deleteResponse->getStatusCode(),
+            "DELETE should return 200. Body: " . $deleteResponse->getBody()
+        );
 
         $follow = $this->testClient->getOne($baseUrl, $allergyUuid);
         $followBody = $this->decodeBody($follow);
         $this->assertIsArray($followBody["data"]);
-        $this->assertSame([], $followBody["data"],
-            "After DELETE, single-GET on the same uuid must return empty data.");
+        $this->assertSame(
+            [],
+            $followBody["data"],
+            "After DELETE, single-GET on the same uuid must return empty data."
+        );
     }
 
     /**
@@ -478,11 +498,17 @@ class PatientAllergyConditionApiTest extends TestCase
         $url = self::PATIENT_API_ENDPOINT . "/" . $patientUuid . "/medical_problem";
         $response = $this->testClient->post($url, $conditionData);
 
-        $this->assertEquals(201, $response->getStatusCode(),
-            "POST should return 201. Body: " . (string) $response->getBody());
+        $this->assertEquals(
+            201,
+            $response->getStatusCode(),
+            "POST should return 201. Body: " . $response->getBody()
+        );
         $body = $this->decodeBody($response);
-        $this->assertSame([], $body["validationErrors"] ?? ["SENTINEL"],
-            "Create must produce no validation errors. Body: " . (string) $response->getBody());
+        $this->assertSame(
+            [],
+            $body["validationErrors"] ?? ["SENTINEL"],
+            "Create must produce no validation errors. Body: " . $response->getBody()
+        );
         $this->assertIsArray($body["data"]);
         $this->assertArrayHasKey("id", $body["data"]);
         $this->assertArrayHasKey("uuid", $body["data"]);
@@ -519,8 +545,11 @@ class PatientAllergyConditionApiTest extends TestCase
             "enddate" => "2024-08-01",
             "diagnosis" => "ICD10:I10",
         ]);
-        $this->assertEquals(200, $putResponse->getStatusCode(),
-            "PUT should return 200. Body: " . (string) $putResponse->getBody());
+        $this->assertEquals(
+            200,
+            $putResponse->getStatusCode(),
+            "PUT should return 200. Body: " . $putResponse->getBody()
+        );
 
         $follow = $this->testClient->get($url . "/" . $conditionUuid);
         $this->assertEquals(200, $follow->getStatusCode());
@@ -555,14 +584,20 @@ class PatientAllergyConditionApiTest extends TestCase
 
         $baseUrl = self::PATIENT_API_ENDPOINT . "/" . $patientUuid . "/medical_problem";
         $deleteResponse = $this->testClient->delete($baseUrl, $conditionUuid);
-        $this->assertEquals(200, $deleteResponse->getStatusCode(),
-            "DELETE should return 200. Body: " . (string) $deleteResponse->getBody());
+        $this->assertEquals(
+            200,
+            $deleteResponse->getStatusCode(),
+            "DELETE should return 200. Body: " . $deleteResponse->getBody()
+        );
 
         $follow = $this->testClient->getOne($baseUrl, $conditionUuid);
         $followBody = $this->decodeBody($follow);
         $this->assertIsArray($followBody["data"]);
-        $this->assertSame([], $followBody["data"],
-            "After DELETE, single-GET on the same uuid must return empty data.");
+        $this->assertSame(
+            [],
+            $followBody["data"],
+            "After DELETE, single-GET on the same uuid must return empty data."
+        );
     }
 
     /**
@@ -589,15 +624,21 @@ class PatientAllergyConditionApiTest extends TestCase
         $body = $this->decodeBody($response);
         $this->assertArrayHasKey("data", $body);
         $this->assertIsArray($body["data"]);
-        $this->assertGreaterThan(0, count($body["data"]),
-            "Top-level GET /api/allergy must return at least the one we created.");
+        $this->assertGreaterThan(
+            0,
+            count($body["data"]),
+            "Top-level GET /api/allergy must return at least the one we created."
+        );
 
         $uuids = array_map(
             static fn($row): string => is_array($row) && is_string($row["uuid"] ?? null) ? (string) $row["uuid"] : '',
             $body["data"]
         );
-        $this->assertContains($createdUuid, $uuids,
-            "Top-level /api/allergy must include the just-created allergy.");
+        $this->assertContains(
+            $createdUuid,
+            $uuids,
+            "Top-level /api/allergy must include the just-created allergy."
+        );
     }
 
     /**
@@ -649,8 +690,11 @@ class PatientAllergyConditionApiTest extends TestCase
         $body = $this->decodeBody($response);
         $this->assertArrayHasKey("data", $body);
         $this->assertIsArray($body["data"]);
-        $this->assertGreaterThan(0, count($body["data"]),
-            "Top-level GET /api/medical_problem must return at least the one we created.");
+        $this->assertGreaterThan(
+            0,
+            count($body["data"]),
+            "Top-level GET /api/medical_problem must return at least the one we created."
+        );
 
         $uuids = array_map(
             static fn($row): string => is_array($row) && is_string($row["uuid"] ?? null) ? (string) $row["uuid"] : '',
@@ -688,7 +732,7 @@ class PatientAllergyConditionApiTest extends TestCase
     /**
      * GET /api/allergy/:auuid — unknown UUID returns 404 with empty data.
      * AllergyIntoleranceRestController::getOne calls
-     * handleProcessingResult(..., 404) when zero rows match.
+     * createProcessingResultResponse(..., 404) when zero rows match.
      */
     public function testGetAllergyTopLevelSingleNotFound(): void
     {
@@ -697,8 +741,11 @@ class PatientAllergyConditionApiTest extends TestCase
         );
         $this->assertEquals(404, $response->getStatusCode());
         $body = $this->decodeBody($response);
-        $this->assertSame([], $body["data"] ?? null,
-            "Unknown-UUID allergy lookup must not return any row.");
+        $this->assertSame(
+            [],
+            $body["data"] ?? null,
+            "Unknown-UUID allergy lookup must not return any row."
+        );
     }
 
     /**
@@ -712,8 +759,11 @@ class PatientAllergyConditionApiTest extends TestCase
         );
         $this->assertEquals(404, $response->getStatusCode());
         $body = $this->decodeBody($response);
-        $this->assertSame([], $body["data"] ?? null,
-            "Unknown-UUID medical_problem lookup must not return any row.");
+        $this->assertSame(
+            [],
+            $body["data"] ?? null,
+            "Unknown-UUID medical_problem lookup must not return any row."
+        );
     }
 
     /**
@@ -763,7 +813,7 @@ class PatientAllergyConditionApiTest extends TestCase
         $this->assertNotEquals(
             200,
             $putResponse->getStatusCode(),
-            "Wrong-patient PUT must not report success. Body: " . (string) $putResponse->getBody()
+            "Wrong-patient PUT must not report success. Body: " . $putResponse->getBody()
         );
 
         $owningPath = self::PATIENT_API_ENDPOINT . "/" . $owningPatientUuid . "/allergy";
@@ -820,7 +870,7 @@ class PatientAllergyConditionApiTest extends TestCase
         $this->assertNotEquals(
             200,
             $putResponse->getStatusCode(),
-            "Wrong-patient PUT must not report success. Body: " . (string) $putResponse->getBody()
+            "Wrong-patient PUT must not report success. Body: " . $putResponse->getBody()
         );
 
         $owningPath = self::PATIENT_API_ENDPOINT . "/" . $owningPatientUuid . "/medical_problem";
@@ -872,7 +922,7 @@ class PatientAllergyConditionApiTest extends TestCase
         $this->assertNotEquals(
             200,
             $putResponse->getStatusCode(),
-            "Unknown-puuid PUT must not report success. Body: " . (string) $putResponse->getBody()
+            "Unknown-puuid PUT must not report success. Body: " . $putResponse->getBody()
         );
 
         $owningPath = self::PATIENT_API_ENDPOINT . "/" . $owningPatientUuid . "/allergy";
@@ -915,7 +965,7 @@ class PatientAllergyConditionApiTest extends TestCase
         $this->assertNotEquals(
             200,
             $putResponse->getStatusCode(),
-            "Unknown-puuid PUT must not report success. Body: " . (string) $putResponse->getBody()
+            "Unknown-puuid PUT must not report success. Body: " . $putResponse->getBody()
         );
 
         $owningPath = self::PATIENT_API_ENDPOINT . "/" . $owningPatientUuid . "/medical_problem";

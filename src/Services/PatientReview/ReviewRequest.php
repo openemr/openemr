@@ -15,6 +15,7 @@ declare(strict_types=1);
 namespace OpenEMR\Services\PatientReview;
 
 use DateTimeImmutable;
+use OpenEMR\Common\Utils\Json;
 
 final readonly class ReviewRequest
 {
@@ -42,5 +43,16 @@ final readonly class ReviewRequest
         public ?DateTimeImmutable $reviewedAt,
         public ?string $reviewNote,
     ) {
+    }
+
+    /**
+     * Names the content as it is now: it changes when the payload is replaced, and only then.
+     *
+     * A reviewer's decision carries the revision they were shown, so it can be refused if the
+     * submitter replaced the content in the meantime.
+     */
+    public function revision(): string
+    {
+        return hash('sha256', Json::encode($this->payload));
     }
 }

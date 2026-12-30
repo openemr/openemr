@@ -26,7 +26,7 @@ use OpenEMR\Tests\Fixtures\FixtureManager;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\HttpFoundation\Response;
 
-class MedicationRequestFhirWriteApiTest extends TestCase
+final class MedicationRequestFhirWriteApiTest extends TestCase
 {
     private const RESOURCE_URL = '/apis/default/fhir/MedicationRequest';
     private const RESOURCE_TYPE = 'MedicationRequest';
@@ -35,7 +35,6 @@ class MedicationRequestFhirWriteApiTest extends TestCase
     private FixtureManager $fixtureManager;
     /** @var array<string, mixed> */
     private array $fhirFixture;
-    private string $patientUuid;
 
     protected function setUp(): void
     {
@@ -53,7 +52,7 @@ class MedicationRequestFhirWriteApiTest extends TestCase
             [$firstPatient['pubpid']]
         );
         $this->assertIsArray($patientRecord);
-        $this->patientUuid = UuidRegistry::uuidToString($patientRecord['uuid']);
+        $patientUuid = UuidRegistry::uuidToString($patientRecord['uuid']);
 
         $fixtureData = json_decode(
             (string) file_get_contents(__DIR__ . '/../Fixtures/FHIR/medication-request.json'),
@@ -62,7 +61,7 @@ class MedicationRequestFhirWriteApiTest extends TestCase
         $this->assertIsArray($fixtureData);
         $fixture = $fixtureData[0];
         $this->assertIsArray($fixture);
-        $fixture['subject'] = ['reference' => 'Patient/' . $this->patientUuid];
+        $fixture['subject'] = ['reference' => 'Patient/' . $patientUuid];
         unset($fixture['id']);
         $stringKeyedFixture = [];
         foreach ($fixture as $key => $value) {

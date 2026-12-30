@@ -17,7 +17,7 @@ use OpenEMR\Tests\Certification\HIT1\G10_Certification\Trait\G10ApiTestTrait;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
-class CapabilityStatementTest extends TestCase
+final class CapabilityStatementTest extends TestCase
 {
     use G10ApiTestTrait;
 

@@ -9,6 +9,8 @@
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
+declare(strict_types=1);
+
 namespace OpenEMR\Common\Auth\OpenIDConnect\Entities;
 
 class ServerScopeListEntity
@@ -23,6 +25,13 @@ class ServerScopeListEntity
 
     private array $v2ApiScopes = [];
 
+    /**
+     * FHIR resource types a site opened to patient app writes, held for staff review.
+     *
+     * @var list<string>
+     */
+    private array $patientWriteResources = [];
+
     public function __construct()
     {
     }
@@ -31,6 +40,17 @@ class ServerScopeListEntity
     {
         $this->systemScopesEnabled = $enabled;
         // reset the cached scopes so we can rebuild them
+        $this->clearCachedScopes();
+    }
+
+    /**
+     * The resource types to offer patient/<Resource>.cu for: what PatientWritePolicy advertises.
+     *
+     * @param list<string> $resources FHIR resource types
+     */
+    public function setPatientWriteResources(array $resources): void
+    {
+        $this->patientWriteResources = $resources;
         $this->clearCachedScopes();
     }
 
@@ -243,14 +263,18 @@ class ServerScopeListEntity
             // create+update+delete and requires a v2 permission to be an ordered CRUDS substring,
             // so 'cud' is what the endpoint's derived 'c' / 'u' / 'd' requirement resolves against.
             //
-            // No patient/ variant. FhirGenericRestController answers 403 for a patient-context
-            // token on every write path, so a patient/<Resource>.cud scope could be granted and
-            // never exercised -- advertising it would misrepresent what the server accepts.
+            // A patient/ variant only for a type the site opened to patient apps, and only
+            // create and update: each such write is held for staff review, and an app can't
+            // delete. Every other patient-context write is answered 403, so offering a scope for
+            // it would misrepresent what the server accepts.
             foreach ($writeResources as $resource) {
                 $scopes[] = "user/$resource.cud";
                 if ($systemEnabled) {
                     $scopes[] = "system/$resource.cud";
                 }
+            }
+            foreach ($this->patientWriteResources as $resource) {
+                $scopes[] = "patient/$resource.cu";
             }
             // now add the restrictions
             $restrictedScopes = [
@@ -385,6 +409,7 @@ class ServerScopeListEntity
                 $scopes[] = "user/$resource.$actionString";
             }
             $scopes[] = 'user/insurance.$swap-insurance';
+            $scopes[] = 'user/insurance.$reopen-charges';
             $scopes[] = 'user/background_service.$run';
             $patientResources = [
                 'patient' => ['s']
@@ -450,11 +475,6 @@ class ServerScopeListEntity
         return $requiredSmart[$scope] ?? "";
     }
 
-    /**
-     * @param $resource
-     * @param $context
-     * @return string
-     */
     public function lookupDescriptionForResourceScope($resource, $context): string
     {
         $description = "";

@@ -11,6 +11,7 @@ use OpenEMR\FHIR\R4\FHIRElement\FHIRCode;
 use OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept;
 use OpenEMR\FHIR\R4\FHIRElement\FHIRCoding;
 use OpenEMR\FHIR\R4\FHIRElement\FHIRId;
+use OpenEMR\FHIR\R4\FHIRElement\FHIRInstant;
 use OpenEMR\FHIR\R4\FHIRElement\FHIRMeta;
 use OpenEMR\FHIR\R4\FHIRElement\FHIRReference;
 use OpenEMR\FHIR\R4\FHIRResource\FHIRAllergyIntolerance\FHIRAllergyIntoleranceReaction;
@@ -30,8 +31,6 @@ use OpenEMR\Services\Search\ServiceField;
 use OpenEMR\Validators\ProcessingResult;
 
 /**
- * FHIR AllergyIntolerance Service
- *
  * @package   OpenEMR
  * @author    Yash Bothra <yashrajbothra786gmail.com>
  * @author    Jerry Padgett <sjpadgett@gmail.com>
@@ -47,10 +46,7 @@ class FhirAllergyIntoleranceService extends FhirServiceBase implements IResource
     use FhirBulkExportDomainResourceTrait;
     use VersionedProfileTrait;
 
-    /**
-     * @var AllergyIntoleranceService
-     */
-    private $allergyIntoleranceService;
+    private readonly AllergyIntoleranceService $allergyIntoleranceService;
 
     const USCGI_PROFILE_URI = 'http://hl7.org/fhir/us/core/StructureDefinition/us-core-allergyintolerance';
 
@@ -62,6 +58,7 @@ class FhirAllergyIntoleranceService extends FhirServiceBase implements IResource
 
     /**
      * Returns an array mapping FHIR AllergyIntolerance Resource search parameters to OpenEMR AllergyIntolerance search parameters
+     *
      * @return array The search parameters
      */
     protected function loadSearchParameters(): array
@@ -94,9 +91,9 @@ class FhirAllergyIntoleranceService extends FhirServiceBase implements IResource
         $fhirProvenance = $fhirProvenanceService->createProvenanceForDomainResource($dataRecord, $dataRecord->getRecorder());
         if ($encode) {
             return json_encode($fhirProvenance);
-        } else {
-            return $fhirProvenance;
         }
+
+        return $fhirProvenance;
     }
 
     /**
@@ -112,9 +109,9 @@ class FhirAllergyIntoleranceService extends FhirServiceBase implements IResource
         $fhirMeta = new FHIRMeta();
         $fhirMeta->setVersionId("1");
         if (!empty($dataRecord['date'])) {
-            $fhirMeta->setLastUpdated(UtilsService::getLocalDateAsUTC($dataRecord['modifydate']));
+            $fhirMeta->setLastUpdated(new FHIRInstant(UtilsService::getLocalDateAsUTC($dataRecord['modifydate'])));
         } else {
-            $fhirMeta->setLastUpdated(UtilsService::getDateFormattedAsUTC());
+            $fhirMeta->setLastUpdated(new FHIRInstant(UtilsService::getDateFormattedAsUTC()));
         }
         $allergyIntoleranceResource->setMeta($fhirMeta);
 
@@ -252,9 +249,9 @@ class FhirAllergyIntoleranceService extends FhirServiceBase implements IResource
 
         if ($encode) {
             return json_encode($allergyIntoleranceResource);
-        } else {
-            return $allergyIntoleranceResource;
         }
+
+        return $allergyIntoleranceResource;
     }
 
     /**
@@ -498,7 +495,6 @@ class FhirAllergyIntoleranceService extends FhirServiceBase implements IResource
      * Searches for OpenEMR records using OpenEMR search parameters
      *
      * @param array<string, ISearchField> $openEMRSearchParameters OpenEMR search fields
-     * @return ProcessingResult
      */
     protected function searchForOpenEMRRecords($openEMRSearchParameters): ProcessingResult
     {

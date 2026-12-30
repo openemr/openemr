@@ -28,9 +28,6 @@ class ModuleLoadEvents extends Event
         $this->modules = $modules;
     }
 
-    /**
-     * @return array
-     */
     public function getModulesLoadStatus(): array
     {
         return $this->modules;

@@ -1,14 +1,14 @@
 <?php
 
-// This program is free software; you can redistribute it and/or
-// modify it under the terms of the GNU General Public License
-// as published by the Free Software Foundation; either version 2
-// of the License, or (at your option) any later version.
+/**
+ * Forms administration page.
+ *
+ * @package   OpenEMR
+ * @link      https://www.open-emr.org
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+ */
 
-
-
-
-//INCLUDES, DO ANY ACTIONS, THEN GET OUR DATA
+// INCLUDES, DO ANY ACTIONS, THEN GET OUR DATA
 require_once("../globals.php");
 
 use OpenEMR\Common\Acl\AccessDeniedHelper;
@@ -16,6 +16,8 @@ use OpenEMR\Common\Acl\AclExtended;
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Forms\CoreFormToPortalUtility;
+use OpenEMR\Common\Http\CurrentRequest;
+use OpenEMR\Common\Http\QueryString;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\Header;
 use OpenEMR\Core\InfoTxt;
@@ -25,6 +27,19 @@ $session = SessionWrapperFactory::getInstance()->getActiveSession();
 
 if (!AclMain::aclCheckCore('admin', 'forms')) {
     AccessDeniedHelper::denyWithTemplate("ACL check failed for admin/forms: Forms Administration", xl("Forms Administration"));
+}
+
+// Mutating form registration (the enable/disable/install_db/register GET
+// branches below + the POST metadata save at :87) must additionally require
+// the `write` return mode. The gate above accepts any grant on admin/forms
+// including read-only `view`; the stronger `write` mode matches the
+// mutation intent and stays consistent with how the UI composes the two.
+$formsRequest = CurrentRequest::get();
+// Use getRealMethod() so a POST carrying `X-HTTP-METHOD-OVERRIDE: GET` can't
+// trick `isMethod('POST')` into reporting GET while $_POST is still populated.
+$isMutating = $formsRequest->query->getAlpha('method') !== '' || $formsRequest->getRealMethod() === 'POST';
+if ($isMutating && !AclMain::aclCheckCore('admin', 'forms', '', ['write'])) {
+    AccessDeniedHelper::denyWithTemplate("ACL check failed for admin/forms write: Forms Administration", xl("Forms Administration"));
 }
 
 if (!empty($_GET['method']) && ($_GET['method'] == "enable")) {
@@ -53,7 +68,7 @@ if (!empty($_GET['method']) && ($_GET['method'] == "enable")) {
 
 $bigdata = getRegistered("%") or $bigdata = false;
 
-//START OUT OUR PAGE....
+// START OUT OUR PAGE....
 ?>
 
 <html>
@@ -89,13 +104,13 @@ $bigdata = getRegistered("%") or $bigdata = false;
             }
             ?>
 
-            <?php //ERROR REPORTING
+            <?php // ERROR REPORTING
             if (!empty($err)) {
                 echo "<span>" . text($err) . "</span>\n";
             }
             ?>
 
-            <?php //REGISTERED SECTION ?>
+            <?php // REGISTERED SECTION ?>
             <span class="font-weight-bold"><?php echo xlt('Registered');?></span>
             <form method="post" action ='./forms_admin.php'>
                 <span class="font-italic">
@@ -138,9 +153,9 @@ $bigdata = getRegistered("%") or $bigdata = false;
                                 if ($registry['sql_run'] == 0) {
                                     echo "<td><span class='text'>" . xlt('registered') . "</span>";
                                 } elseif ($registry['state'] == "0") {
-                                    echo "<td><a class='link_submit text-danger' href='./forms_admin.php?id=" . attr_url($registry['id']) . "&method=enable&csrf_token_form=" . CsrfUtils::collectCsrfToken(session: $session) . "'>" . xlt('disabled') . "</a>";
+                                    echo "<td><a class='link_submit text-danger' href='./forms_admin.php?" . QueryString::buildUntyped(['id' => $registry['id'], 'method' => 'enable', 'csrf_token_form' => CsrfUtils::collectCsrfToken(session: $session)]) . "'>" . xlt('disabled') . "</a>";
                                 } else {
-                                    echo "<td><a class='link_submit text-success' href='./forms_admin.php?id=" . attr_url($registry['id']) . "&method=disable&csrf_token_form=" . CsrfUtils::collectCsrfToken(session: $session) . "'>" . xlt('enabled') . "</a>";
+                                    echo "<td><a class='link_submit text-success' href='./forms_admin.php?" . QueryString::buildUntyped(['id' => $registry['id'], 'method' => 'disable', 'csrf_token_form' => CsrfUtils::collectCsrfToken(session: $session)]) . "'>" . xlt('enabled') . "</a>";
                                 }
                                 ?>
                                 </td>
@@ -159,7 +174,7 @@ $bigdata = getRegistered("%") or $bigdata = false;
                                     if ($registry['sql_run']) {
                                         echo "<span class='text'>" . xlt('DB installed') . "</span>";
                                     } else {
-                                        echo "<a class='link_submit' href='./forms_admin.php?id=" . attr_url($registry['id']) . "&method=install_db&csrf_token_form=" . CsrfUtils::collectCsrfToken(session: $session) . "'>" . xlt('install DB') . "</a>";
+                                        echo "<a class='link_submit' href='./forms_admin.php?" . QueryString::buildUntyped(['id' => $registry['id'], 'method' => 'install_db', 'csrf_token_form' => CsrfUtils::collectCsrfToken(session: $session)]) . "'>" . xlt('install DB') . "</a>";
                                     }
                                     ?>
                                 </td>
@@ -176,14 +191,14 @@ $bigdata = getRegistered("%") or $bigdata = false;
                                 ?>
                             </tr>
                                 <?php
-                            } //end of foreach
+                            } // end of foreach
                         }
                         ?>
                     </table>
                 </div>
                 <hr>
 
-                <?php  //UNREGISTERED SECTION ?>
+                <?php  // UNREGISTERED SECTION ?>
                 <span class="font-weight-bold"><?php echo xlt('Unregistered'); ?></span>
                 <div class="table-responsive mt-3">
                     <table class="table table-striped table-sm">
@@ -193,7 +208,7 @@ $bigdata = getRegistered("%") or $bigdata = false;
 
                         for ($i = 0; false != ($fname = readdir($dp)); $i++) {
                             if (
-                                !in_array($fname, [".", "..", "CVS", "LBF"]) &&
+                                !in_array($fname, [".", "..", "CVS", "LBF"], true) &&
                                 (is_dir($dpath . $fname) || stristr($fname, ".tar.gz") ||
                                 stristr($fname, ".tar") || stristr($fname, ".zip") ||
                                 stristr($fname, ".gz"))
@@ -205,7 +220,7 @@ $bigdata = getRegistered("%") or $bigdata = false;
                         // ballards 11/05/2005 fixed bug in removing registered form from the list
                         if ($bigdata != false) {
                             foreach ($bigdata as $registry) {
-                                $key = array_search($registry['directory'], $inDir) ;  /* returns integer or FALSE */
+                                $key = array_search($registry['directory'], $inDir, true) ;  /* returns integer or FALSE */
                                 unset($inDir[$key]);
                             }
                         }
@@ -230,8 +245,8 @@ $bigdata = getRegistered("%") or $bigdata = false;
                                 </td>
                                 <td>
                                     <?php
-                                    if ($phpState == "PHP extracted") {
-                                        echo '<a class="link_submit" href="./forms_admin.php?name=' . attr_url($fname) . '&method=register&csrf_token_form=' . CsrfUtils::collectCsrfToken(session: $session) . '">' . xlt('register') . '</a>';
+                                    if ($phpState === "PHP extracted") {
+                                        echo '<a class="link_submit" href="./forms_admin.php?' . QueryString::buildUntyped(['name' => $fname, 'method' => 'register', 'csrf_token_form' => CsrfUtils::collectCsrfToken(session: $session)]) . '">' . xlt('register') . '</a>';
                                     } else {
                                         echo '<span class="text">' . xlt('n/a') . '</span>';
                                     }
@@ -246,7 +261,7 @@ $bigdata = getRegistered("%") or $bigdata = false;
                             </tr>
                             <?php
                             flush();
-                        }//end of foreach
+                        }// end of foreach
                         ?>
                     </table>
                 </div>

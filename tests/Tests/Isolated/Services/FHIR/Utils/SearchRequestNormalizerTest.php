@@ -17,7 +17,7 @@ use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\HttpFoundation\Session\Session;
 
-class SearchRequestNormalizerTest extends TestCase
+final class SearchRequestNormalizerTest extends TestCase
 {
     public function testNormalizeSearchRequest(): void
     {
@@ -47,12 +47,6 @@ class SearchRequestNormalizerTest extends TestCase
         $request->setRequestUserRole('users');
         $request->setResource('Patient');
         $request->setAccessTokenId('some-access-token-id');
-        $request->setAccessTokenScopes([
-            'user/patient.read'
-            ,'user/Patient.read'
-            ,'api:fhir'
-            ,'api:oemr'
-        ]);
         $request->setQueryParams([
             'name' => 'Jason'
             ,'date' => 'lt2000-01-01'
@@ -60,7 +54,6 @@ class SearchRequestNormalizerTest extends TestCase
         $normalizedRequest = $normalizer->normalizeSearchRequest($request);
         $this->assertEquals('GET', $normalizedRequest->getMethod());
         $this->assertEquals('/default/fhir/Patient', $normalizedRequest->getRequestPath());
-//        $expectedQueryString = urlencode('date[0]=lt2000-01-01&date[1]=gt1980-01-01&name[0]=John&name[1]=Jason');
         $dataParams = [
             'date' => ['lt2000-01-01', 'gt1980-01-01']
             ,'name' => ['Jason', 'John']

@@ -42,7 +42,7 @@ use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\DomCrawler\Crawler;
 
-class AuthorizationGrantJwtAssertionFlowTest extends TestCase
+final class AuthorizationGrantJwtAssertionFlowTest extends TestCase
 {
     private const REDIRECT_URI = 'https://client.example/cb';
     private const STATE = 'jwtflow-state-abc';
@@ -51,6 +51,7 @@ class AuthorizationGrantJwtAssertionFlowTest extends TestCase
     private string $baseUrl;
     private ?string $originalSiteAddrOath = null;
     private bool $siteAddrOathWasInserted = false;
+    /** @var ?non-empty-string */
     private ?string $clientId = null;
 
     protected function setUp(): void
@@ -65,14 +66,14 @@ class AuthorizationGrantJwtAssertionFlowTest extends TestCase
         if (getenv('OPENEMR_ALLOW_OAUTH_HTTPS_SKIP') === '1') {
             $this->markTestSkipped(
                 'Skipping per OPENEMR_ALLOW_OAUTH_HTTPS_SKIP=1 — this runner is known to be'
-                . ' unable to serve OpenEMR\'s Secure-cookie OAuth session (typically php -S over HTTP).'
+                . " unable to serve OpenEMR's Secure-cookie OAuth session (typically php -S over HTTP)."
             );
         }
         $probe = $this->buildClient()->get($this->baseUrl . '/');
         if ($probe->getHeaderLine('Server') === '') {
             $message = 'OAuth flow requires a webserver that carries session cookies with the Secure flag'
                 . ' (Apache/nginx). Server did not respond with a Server header, so this looks like'
-                . ' PHP\'s built-in webserver (php -S) or similar stripped-down setup.';
+                . " PHP's built-in webserver (php -S) or similar stripped-down setup.";
             if (getenv('CI') !== false) {
                 self::fail($message . ' In CI this is a hard failure — a real webserver runner unexpectedly'
                     . ' stopped emitting the Server header, which would silently disable this test if we only'
@@ -104,6 +105,13 @@ class AuthorizationGrantJwtAssertionFlowTest extends TestCase
             );
             $this->siteAddrOathWasInserted = true;
         }
+    }
+
+    /** @return non-empty-string */
+    private function registeredClientId(): string
+    {
+        $this->assertNotNull($this->clientId, 'The test must register a client first');
+        return $this->clientId;
     }
 
     protected function tearDown(): void
@@ -151,7 +159,7 @@ class AuthorizationGrantJwtAssertionFlowTest extends TestCase
             $privateKey,
             $publicKey,
             $this->baseUrl . '/oauth2/default/token',
-            (string) $this->clientId,
+            $this->registeredClientId(),
         );
         $tokenResp = $http->post($this->baseUrl . '/oauth2/default/token', [
             'form_params' => [
@@ -184,7 +192,7 @@ class AuthorizationGrantJwtAssertionFlowTest extends TestCase
         // stale token pulled from an earlier session with a different aud).
         $tokenParts = explode('.', $tokens['id_token']);
         $this->assertCount(3, $tokenParts, 'id_token should be a JWT with three segments');
-        $payload = json_decode((string) base64_decode(strtr($tokenParts[1], '-_', '+/'), true), true);
+        $payload = json_decode(\ParagonIE\ConstantTime\Base64::decode(strtr($tokenParts[1], '-_', '+/'), true), true);
         $this->assertIsArray($payload);
         $this->assertSame($this->clientId, $payload['aud'] ?? '', 'id_token aud should match client_id');
         $this->assertSame(self::NONCE, $payload['nonce'] ?? '', 'id_token nonce should match the value sent to /authorize');
@@ -207,7 +215,7 @@ class AuthorizationGrantJwtAssertionFlowTest extends TestCase
             $privateKey,
             $publicKey,
             $this->baseUrl . '/oauth2/default/token',
-            (string) $this->clientId,
+            $this->registeredClientId(),
         );
         // Replace the signature segment with a valid-base64url string of
         // the same length. 'A' decodes to six zero bits, so the segment
@@ -264,7 +272,7 @@ class AuthorizationGrantJwtAssertionFlowTest extends TestCase
             $privateKey,
             $publicKey,
             $this->baseUrl . '/oauth2/default/token',
-            (string) $this->clientId,
+            $this->registeredClientId(),
         );
         $codeResp = $http->post($this->baseUrl . '/oauth2/default/token', [
             'form_params' => [
@@ -291,7 +299,7 @@ class AuthorizationGrantJwtAssertionFlowTest extends TestCase
             $privateKey,
             $publicKey,
             $this->baseUrl . '/oauth2/default/token',
-            (string) $this->clientId,
+            $this->registeredClientId(),
         );
         $parts = explode('.', $refreshAssertion);
         $parts[2] = str_repeat('A', strlen($parts[2]));
@@ -311,7 +319,7 @@ class AuthorizationGrantJwtAssertionFlowTest extends TestCase
             $refreshResp->getStatusCode(),
             [400, 401],
             'Refresh with a JWT client_assertion whose signature does not verify against '
-                . 'the registered JWKS must be rejected. Body: ' . (string) $refreshResp->getBody()
+                . 'the registered JWKS must be rejected. Body: ' . $refreshResp->getBody()
         );
         $body = json_decode((string) $refreshResp->getBody(), true);
         $this->assertIsArray($body);
@@ -350,7 +358,7 @@ class AuthorizationGrantJwtAssertionFlowTest extends TestCase
             $privateKey,
             $publicKey,
             $this->baseUrl . '/oauth2/default/token',
-            (string) $this->clientId,
+            $this->registeredClientId(),
         );
         $codeResp = $http->post($this->baseUrl . '/oauth2/default/token', [
             'form_params' => [
@@ -377,7 +385,7 @@ class AuthorizationGrantJwtAssertionFlowTest extends TestCase
             $privateKey,
             $publicKey,
             $this->baseUrl . '/oauth2/default/token',
-            (string) $this->clientId,
+            $this->registeredClientId(),
         );
         $refreshResp = $http->post($this->baseUrl . '/oauth2/default/token', [
             'form_params' => [
@@ -416,7 +424,7 @@ class AuthorizationGrantJwtAssertionFlowTest extends TestCase
             $privateKey,
             $publicKey,
             $this->baseUrl . '/oauth2/default/token',
-            (string) $this->clientId,
+            $this->registeredClientId(),
         );
         $refreshResp2 = $http->post($this->baseUrl . '/oauth2/default/token', [
             'form_params' => [
@@ -472,11 +480,12 @@ class AuthorizationGrantJwtAssertionFlowTest extends TestCase
                 'jwks' => $jwks,
             ],
         ]);
-        $this->assertSame(200, $reg->getStatusCode(), 'DCR registration should succeed');
+        $this->assertSame(201, $reg->getStatusCode(), 'DCR registration should succeed');
         $clientData = json_decode((string) $reg->getBody(), true);
         $this->assertIsArray($clientData);
         $this->assertArrayHasKey('client_id', $clientData);
         $this->assertIsString($clientData['client_id']);
+        $this->assertNotSame('', $clientData['client_id']);
         $this->clientId = $clientData['client_id'];
 
         // /authorize → login → consent → code, identical to the
@@ -546,6 +555,9 @@ class AuthorizationGrantJwtAssertionFlowTest extends TestCase
         return [$privateKey, $publicKey, $callbackQuery['code']];
     }
 
+    /**
+     * An HTTP client that does not send the authorize URL as the Referer.
+     */
     private function buildClient(): Client
     {
         return new Client([
@@ -555,7 +567,8 @@ class AuthorizationGrantJwtAssertionFlowTest extends TestCase
             'allow_redirects' => [
                 'max' => 10,
                 'strict' => true,
-                'referer' => true,
+                // A random client id in the Referer trips the nginx word filter.
+                'referer' => false,
                 'protocols' => ['http', 'https'],
             ],
             'timeout' => 15,

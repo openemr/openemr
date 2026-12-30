@@ -22,7 +22,7 @@ use OpenEMR\Tests\Api\ApiTestClient;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\HttpFoundation\Response;
 
-class CCDADocRefGenerationTest extends TestCase
+final class CCDADocRefGenerationTest extends TestCase
 {
     // due to the code sets used in the CCDA generation we have to use a specific expected output file that's stored
     // in a private location not accessible to the public repo

@@ -23,17 +23,9 @@ declare(strict_types=1);
 
 namespace OpenEMR\Tests\Isolated\Services\FHIR;
 
-use OpenEMR\FHIR\R4\FHIRResource\FHIRDomainResource;
-use OpenEMR\Services\FHIR\FhirServiceBase;
-use OpenEMR\Services\FHIR\INonPatientCompartmentResourceService;
-use OpenEMR\Services\FHIR\IPatientCompartmentResourceService;
-use OpenEMR\Services\Search\FhirSearchParameterDefinition;
-use OpenEMR\Services\Search\SearchFieldType;
-use OpenEMR\Services\Search\ServiceField;
-use OpenEMR\Validators\ProcessingResult;
 use PHPUnit\Framework\TestCase;
 
-class FhirServiceBaseFailClosedIsolatedTest extends TestCase
+final class FhirServiceBaseFailClosedIsolatedTest extends TestCase
 {
     private const FAKE_RESOURCE_UUID = '11111111-2222-3333-4444-555555555555';
     private const FAKE_PATIENT_UUID  = 'aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee';
@@ -161,125 +153,4 @@ class FhirServiceBaseFailClosedIsolatedTest extends TestCase
             "The 'patient' key must carry the token-bound patient UUID."
         );
     }
-}
-
-/**
- * Shared skeleton for the three FhirServiceBase test fixtures — implements the
- * abstract methods with strict types so the parent's contract stays satisfied
- * without pulling in FhirServiceBaseEmptyTrait (whose loose parameter typing
- * would spray missingType.iterableValue / parameter.defaultValue errors across
- * each concrete fixture).
- *
- * @internal Test fixture — not production code.
- *
- * @codeCoverageIgnore Test fixture — not production code.
- */
-abstract class FailClosedTestServiceBase extends FhirServiceBase
-{
-    public bool $searchWasReached = false;
-
-    /** @var array<string, mixed> */
-    public array $lastSearchParams = [];
-
-    /**
-     * @return array<string, FhirSearchParameterDefinition>
-     */
-    protected function loadSearchParameters(): array
-    {
-        return [
-            '_id' => new FhirSearchParameterDefinition('_id', SearchFieldType::TOKEN, [new ServiceField('uuid', ServiceField::TYPE_UUID)]),
-        ];
-    }
-
-    /**
-     * @return array<string, mixed>
-     */
-    public function parseFhirResource(FHIRDomainResource $fhirResource): array
-    {
-        return [];
-    }
-
-    /**
-     * @phpstan-ignore missingType.iterableValue
-     */
-    public function parseOpenEMRRecord($dataRecord = [], $encode = false): FHIRDomainResource
-    {
-        // Never invoked in these tests — return an empty resource to satisfy
-        // the parent's non-nullable return type.
-        return new FHIRDomainResource();
-    }
-
-    /**
-     * @phpstan-ignore missingType.parameter
-     */
-    protected function insertOpenEMRRecord($openEmrRecord): ProcessingResult
-    {
-        return new ProcessingResult();
-    }
-
-    /**
-     * @phpstan-ignore missingType.iterableValue
-     */
-    protected function updateOpenEMRRecord($fhirResourceId, $updatedOpenEMRRecord): ProcessingResult
-    {
-        return new ProcessingResult();
-    }
-
-    /**
-     * @phpstan-ignore missingType.iterableValue
-     */
-    protected function searchForOpenEMRRecords($openEMRSearchParameters): ProcessingResult
-    {
-        $this->searchWasReached = true;
-        // @phpstan-ignore assign.propertyType
-        $this->lastSearchParams = $openEMRSearchParameters;
-        return new ProcessingResult();
-    }
-
-    public function createProvenanceResource($dataRecord, $encode = false): null
-    {
-        return null;
-    }
-}
-
-/**
- * @internal Test fixture — extends FhirServiceBase without either marker.
- *
- * @codeCoverageIgnore Test fixture — not production code.
- */
-final class FailClosedTestNonCompartmentService extends FailClosedTestServiceBase
-{
-}
-
-/**
- * @internal Test fixture — extends FhirServiceBase and implements the compartment marker.
- *
- * @codeCoverageIgnore Test fixture — not production code.
- */
-final class FailClosedTestCompartmentService extends FailClosedTestServiceBase implements IPatientCompartmentResourceService
-{
-    /**
-     * @return array<string, FhirSearchParameterDefinition>
-     */
-    protected function loadSearchParameters(): array
-    {
-        return [
-            '_id' => new FhirSearchParameterDefinition('_id', SearchFieldType::TOKEN, [new ServiceField('uuid', ServiceField::TYPE_UUID)]),
-            'patient' => $this->getPatientContextSearchField(),
-        ];
-    }
-
-    public function getPatientContextSearchField(): FhirSearchParameterDefinition
-    {
-        return new FhirSearchParameterDefinition('patient', SearchFieldType::REFERENCE, [new ServiceField('puuid', ServiceField::TYPE_UUID)]);
-    }
-}
-
-/**
- * @internal Test fixture — extends FhirServiceBase and opts out via the non-patient-compartment marker.
- *
- * @codeCoverageIgnore Test fixture — not production code.
- */
-final class FailClosedTestNonPatientCompartmentService extends FailClosedTestServiceBase implements INonPatientCompartmentResourceService
-{
 }

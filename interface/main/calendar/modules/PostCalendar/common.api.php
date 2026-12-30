@@ -271,8 +271,7 @@ function postcalendar_userapi_jsPopup()
                        . 'resizable=no,'
                        . 'width=600,'
                        . 'height=300';
-
-    $output = <<<EOF
+    return <<<EOF
 
 <script>
 <!--
@@ -293,7 +292,6 @@ function opencal(eid,date) {
 </script>
 
 EOF;
-    return $output;
 }
 
 /**
@@ -320,8 +318,7 @@ function postcalendar_userapi_loadPopups()
     $capicon = '';
     $close = _PC_OL_CLOSE;
     $assetVersion = attr_url(OEGlobalsBag::getInstance()->getString('v_js_includes'));
-
-    $output = <<<EOF
+    return <<<EOF
 
 <script>
 <!-- overLIB configuration -->
@@ -363,7 +360,6 @@ ol_vauto = 1;
 </script>
 
 EOF;
-    return $output;
 }
 
 /**
@@ -602,7 +598,7 @@ function findFirstInDay($day, $date): array
         }
     }
 
-    if ($intime == false or $outtime == false) {
+    if ($intime == false || $outtime == false) {
         return [];
     }
 
@@ -623,13 +619,13 @@ function findFirstInDay($day, $date): array
                 $estart = dtSec($date, $event['startTime']) ;
                 $eend = dtSecDur($date, $event['startTime'], $event['duration']);
 
-                if ($eend < $intime_sec or $estart > $outtime_sec) {
+                if ($eend < $intime_sec || $estart > $outtime_sec) {
                     //event ends before intime or starts after outtime we don't care move on;
                     continue;
                 } elseif ($eend < $i) {
                     //event ended before time currently being evaluated, we don't care move on;
                     continue;
-                } elseif ($estart < $i and $eend > $i) {
+                } elseif ($estart < $i && $eend > $i) {
                     //event occupies part of the time we are looking at, look at another time
                     continue;
                 } elseif ($estart >= $i) {
@@ -761,9 +757,9 @@ function sort_byTimeD($a, $b)
 function pc_clean($s): string
 {
     $display_type = substr((string) $s, 0, 6);
-    if ($display_type == ':text:') {
+    if ($display_type === ':text:') {
         $s = substr((string) $s, 6);
-    } elseif ($display_type == ':html:') {
+    } elseif ($display_type === ':html:') {
         $s = substr((string) $s, 6);
     }
 

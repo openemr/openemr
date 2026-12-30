@@ -71,7 +71,6 @@ if ($_POST['form_save']) {
     }
 
     echo " window.close();\n";
-  // echo " opener.location.reload();\n";
     echo " if (opener.refreshme) opener.refreshme();\n";
     echo "</script></body></html>\n";
     exit();

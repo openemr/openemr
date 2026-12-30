@@ -43,7 +43,6 @@ abstract class CqlTemporal
 
     abstract public function getPrecision(): ?Precision;
 
-    /** @return static */
     abstract public function reducedPrecision(?Precision $precision = null): static;
 
     abstract protected function toZoned(): ZonedInstant;
@@ -213,7 +212,6 @@ abstract class CqlTemporal
      * none either.
      *
      * @param static $result
-     * @return static
      */
     protected function keepTimezoneOffsetOf(self $result): static
     {

@@ -29,7 +29,7 @@ use PHPUnit\Framework\TestCase;
  * Functional Status Observation (4.67) and Self Care Activities (4.128) as two
  * separate member observations, with 4.128 not nested inside 4.67.
  */
-class FunctionalStatusCcdaIntegrationTest extends TestCase
+final class FunctionalStatusCcdaIntegrationTest extends TestCase
 {
     private FunctionalStatusFixtureManager $fixtures;
 
@@ -81,6 +81,14 @@ class FunctionalStatusCcdaIntegrationTest extends TestCase
         $selfCareObs = $xpath->query("hl7:component/hl7:observation[hl7:templateId[@root='2.16.840.1.113883.10.20.22.4.128']]", $organizer);
         self::assertNotFalse($selfCareObs, 'Self Care Activities query must be valid');
         self::assertSame(1, $selfCareObs->length, 'Self Care Activities (4.128) must be its own component');
+
+        // OpenEMR records no level of self care, so the required value states none.
+        $level = $xpath->query(
+            "hl7:component/hl7:observation[hl7:templateId[@root='2.16.840.1.113883.10.20.22.4.128']][count(hl7:value) = 1]/hl7:value[@nullFlavor='NI' and not(@code)]",
+            $organizer
+        );
+        self::assertNotFalse($level, 'Self-care value query must be valid');
+        self::assertSame(1, $level->length, 'Self Care Activities (4.128) must not claim a level');
 
         $misplaced = $xpath->query(
             "hl7:component/hl7:observation[hl7:templateId[@root='2.16.840.1.113883.10.20.22.4.67']]"

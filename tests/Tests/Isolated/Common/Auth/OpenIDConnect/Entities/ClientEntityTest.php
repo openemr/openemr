@@ -16,7 +16,7 @@ use OpenEMR\Common\Auth\OpenIDConnect\Entities\ClientEntity;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
-class ClientEntityTest extends TestCase
+final class ClientEntityTest extends TestCase
 {
     /**
      * @return array<string, array{list<mixed>, list<string>}>

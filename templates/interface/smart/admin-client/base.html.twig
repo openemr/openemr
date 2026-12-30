@@ -1,3 +1,14 @@
+{#
+Base layout for the API client admin pages.
+
+@package   OpenEMR
+@link      https://www.open-emr.org
+@author    Stephen Nielson <snielson@discoverandchange.com>
+@author    Michael A. Smith <michael@opencoreemr.com>
+@copyright Copyright (c) 2024 Discover and Change, Inc. <snielson@discoverandchange.com>
+@copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
+@license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+#}
 <html>
 <head>
     <title>{% block title %}{{ nav.title|text }}{% endblock %}</title>
@@ -14,7 +25,7 @@
                 <h2>
                     {{ nav.title|text }}
                     {% for index, nav in nav.navs %}
-                        <a class="btn btn-secondary btn-sm {% if index > 0 %} mr-2 {% endif%} float-right" href="{{ nav.url|attr }}" onclick="top.restoreSession()">{{ nav.title|text }}</a>
+                        <a class="btn btn-secondary btn-sm {% if index > 0 %} mr-2 {% endif%} float-right" href="{{ nav.url|safe_href }}" onclick="top.restoreSession()">{{ nav.title|text }}</a>
                     {% endfor %}
                 </h2>
             </div>
