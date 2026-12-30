@@ -16,7 +16,7 @@ A failing run uploads its updated records as the `license-records` artifact. Unz
 | `license needs review: other` | `licensed` could not identify the license, or the text changed after someone classified it. Read the text in the package's record. If it is an allowed license, change `license: other` in the record to its name and commit the record. |
 | `license needs review: <name>` | The license is not on the allowed list. Replace the package, or ask the maintainers whether to accept it. |
 | `license text has changed and needs re-review` | Compare the new text with the old one. If the terms are still acceptable, delete the `review_changed_license` line and commit the record. |
-| `missing license text` | Find the package's license notice in its source or its repository. Save it in `terms/` and list it under `additional_terms`. |
+| `missing license text` | Find the package's license notice in its source or its repository. Save it in `terms/` and list it under `additional_terms`. Then delete the package's record from `.licenses/`, because `licensed` reuses a record until the package's version changes. The next run writes a new one with the added text. |
 
 Read the license text before you accept anything. CKEditor 5 shows why: 47.6.2 and 47.7.0 have the same `license` value in their npm metadata, but the first is GPL-2.0-or-later and the second is commercial only.
 
