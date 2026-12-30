@@ -147,6 +147,19 @@ final class EncounterFormSavePatientScopeTest extends TestCase
     }
 
     /**
+     * A refused autosave, as from a page left open on another patient's chart, tells the user.
+     */
+    public function testEyeExamScriptTellsTheUserWhenASaveFails(): void
+    {
+        [$admin] = $this->signIn('admin', 'pass');
+        $response = $admin->get($this->baseUrl . '/interface/forms/eye_mag/js/eye_base.php', ['query' => ['providerID' => '1']]);
+        self::assertSame(200, $response->getStatusCode());
+        $script = (string)$response->getBody();
+        self::assertMatchesRegularExpression('/\.fail\(function\(\) \{\s*if \(save_failure_shown\) return;/', $script, 'the autosave handles a failure');
+        self::assertStringContainsString('alert("This eye exam could not be saved', $script, 'the user is told');
+    }
+
+    /**
      * Registers a form that ships unregistered and installs its tables, as the Forms Administration
      * page does, unless that has been done already.
      */

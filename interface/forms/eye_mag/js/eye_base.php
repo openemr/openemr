@@ -115,7 +115,10 @@ function fill_QP_field(PEZONE, ODOSOU, LOCATION_text, selection, fill_action, Co
  * It returns either "Code 400" or positive hits from the clinical data passed through the Coding engine.
  * It ensures ownership of the form or provides background updates to READ-ONLY instances of the form.
  * It doesn't unlock a form to change ownership/provide write privileges.  This is done via the unlock() function.
+ * A failed save tells the user once, until a later save works, so a page left open on another
+ * patient's chart does not lose edits without notice.
  */
+var save_failure_shown = false;
 function submit_form(action) {
     var url = "../../forms/eye_mag/save.php?sub=1&mode=update&id=" + $("#form_id").val();
     if ($("#COPY_SECTION").value == "READONLY") return;
@@ -127,7 +130,12 @@ function submit_form(action) {
            type   : 'POST',
            url    : url,
            data   : formData //,           dataType: "json"
+           }).fail(function() {
+                   if (save_failure_shown) return;
+                   save_failure_shown = true;
+                   alert(<?php echo xlj('This eye exam could not be saved, so your recent changes are not saved. If you opened another patient\'s chart, reopen this patient before you continue.'); ?>);
            }).done(function(result) {
+                   save_failure_shown = false;
                    if (result == 'Code 400') {
                    code_400(); //Not the owner: read-only mode or take ownership
                    } else {
