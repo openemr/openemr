@@ -67,7 +67,7 @@ final class VisitDocumentTask
     }
 
     /**
-     * The fax of this visit to this person, whoever sent it, if any.
+     * The latest fax of this visit to this person, whoever sent it, if any.
      *
      * @return ?array<mixed>
      */
@@ -81,6 +81,8 @@ final class VisitDocumentTask
             AND PATIENT_ID = ?
             AND ENC_ID = ?
             AND NOT (DOC_TYPE <=> 'Report')
+        ORDER BY ID DESC
+        LIMIT 1
         SQL;
         $row = QueryUtils::querySingleRow($sql, [$toId, $pid, $encounter]);
 

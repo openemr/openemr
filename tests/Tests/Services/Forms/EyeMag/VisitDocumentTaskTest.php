@@ -63,6 +63,18 @@ final class VisitDocumentTaskTest extends TestCase
         $this->assertSame('Fax', $this->find('Fax-resend')['DOC_TYPE'] ?? null);
     }
 
+    public function testFindFaxReturnsTheLatest(): void
+    {
+        $this->addTask('Fax');
+        $first = VisitDocumentTask::findFax(self::PROVIDER, self::PID, self::ENCOUNTER);
+        $this->addTask('Fax');
+        $latest = VisitDocumentTask::findFax(self::PROVIDER, self::PID, self::ENCOUNTER);
+
+        $this->assertNotNull($first);
+        $this->assertNotNull($latest);
+        $this->assertGreaterThan($first['ID'], $latest['ID']);
+    }
+
     public function testDeletingOneKindKeepsTheOther(): void
     {
         $this->addTask('Report');
