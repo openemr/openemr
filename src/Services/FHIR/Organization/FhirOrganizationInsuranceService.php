@@ -2,6 +2,7 @@
 
 /**
  * FhirOrganizationInsuranceService.php
+ *
  * @package openemr
  * @link      https://www.open-emr.org
  * @author    Stephen Nielson <stephen@nielson.org>
@@ -56,7 +57,7 @@ class FhirOrganizationInsuranceService extends FhirServiceBase implements INonPa
 
     private const ADDRESS_NEEDS_CITY_AND_STATE = 'An insurance company address needs a city and a state';
 
-    private InsuranceCompanyService $insuranceService;
+    private readonly InsuranceCompanyService $insuranceService;
 
     /**
      * Today, for whether an address or contact point has ended.
@@ -205,9 +206,9 @@ class FhirOrganizationInsuranceService extends FhirServiceBase implements INonPa
 
         if ($encode) {
             return json_encode($organizationResource);
-        } else {
-            return $organizationResource;
         }
+
+        return $organizationResource;
     }
 
     /**

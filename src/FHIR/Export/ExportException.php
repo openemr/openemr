@@ -3,6 +3,7 @@
 /**
  * ExportException thrown when the system experiences an error during the export operations.  It tracks the last resource
  * identifier that was successfully exported so the system can attempt to retry or resume operation at a later point
+ *
  * @package openemr
  * @link      https://www.open-emr.org
  * @author    Stephen Nielson <stephen@nielson.org>

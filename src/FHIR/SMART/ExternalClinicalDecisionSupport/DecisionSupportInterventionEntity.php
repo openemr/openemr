@@ -1,5 +1,17 @@
 <?php
 
+/**
+ * Base entity for an external clinical decision support intervention
+ *
+ * @package   OpenEMR
+ * @link      https://www.open-emr.org
+ * @author    Stephen Nielson <snielson@discoverandchange.com>
+ * @author    Michael A. Smith <michael@opencoreemr.com>
+ * @copyright Copyright (c) 2024 Discover and Change, Inc. <snielson@discoverandchange.com>
+ * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+ */
+
 namespace OpenEMR\FHIR\SMART\ExternalClinicalDecisionSupport;
 
 use OpenEMR\Common\Auth\OpenIDConnect\Entities\ClientEntity;
@@ -77,7 +89,7 @@ abstract class DecisionSupportInterventionEntity
 
     public function setType(string $type): void
     {
-        if (!in_array($type, ['predictive', 'evidence-based'])) {
+        if (!in_array($type, ['predictive', 'evidence-based'], true)) {
             throw new \InvalidArgumentException("Invalid type");
         }
         $this->type = $type;

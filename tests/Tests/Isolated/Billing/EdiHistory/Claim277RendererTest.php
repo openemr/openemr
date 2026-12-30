@@ -6,7 +6,7 @@
  * The renderers are pure functions over a split X12 segment: every value a
  * segment needs is passed in and everything it produces is returned, so each
  * branch is exercised in isolation. The code-lookup collaborator is the real
- * edih_271_codes class (a stateless value-lookup table), loaded here because
+ * Edih271Codes class (a stateless value-lookup table), loaded here because
  * it lives outside the PSR-4 tree and is not autoloaded.
  *
  * @package   OpenEMR
@@ -20,7 +20,7 @@ declare(strict_types=1);
 
 namespace OpenEMR\Tests\Isolated\Billing\EdiHistory;
 
-use edih_271_codes;
+use Edih271Codes;
 use OpenEMR\Billing\EdiHistory\Claim277Renderer;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
@@ -30,7 +30,7 @@ final class Claim277RendererTest extends TestCase
     /** Sub-element (composite) delimiter used throughout the 277 fixtures. */
     private const DS = ':';
 
-    private edih_271_codes $cd;
+    private Edih271Codes $cd;
 
     public static function setUpBeforeClass(): void
     {
@@ -40,7 +40,7 @@ final class Claim277RendererTest extends TestCase
     protected function setUp(): void
     {
         // ds = sub-element delimiter, dr = repetition delimiter.
-        $this->cd = new edih_271_codes(self::DS, '^');
+        $this->cd = new Edih271Codes(self::DS, '^');
     }
 
     #[DataProvider('rowClassProvider')]

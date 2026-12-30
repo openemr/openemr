@@ -27,22 +27,6 @@ use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\NullLogger;
 
-interface TestableCreateTableMigration
-{
-    public function runCreateTable(Table $table): void;
-
-    /**
-     * @param non-empty-string $column
-     * @param non-empty-string ...$otherColumns
-     */
-    public function runAddPrimaryKey(Table $table, string $column, string ...$otherColumns): Table;
-
-    /**
-     * @return list<\Doctrine\Migrations\Query\Query>
-     */
-    public function getSql(): array;
-}
-
 #[Group('isolated')]
 #[Group('core')]
 #[Group('migrations')]
@@ -60,7 +44,7 @@ final class CreateTableTraitTest extends TestCase
         $platform = $this->createMock(AbstractPlatform::class);
         $platform->expects(self::once())
             ->method('getCreateTableSQL')
-            ->with(self::callback(function (Table $t) {
+            ->with(self::callback(function (Table $t): bool {
                 self::assertSame('utf8mb4', $t->getOption('charset'));
                 self::assertSame('utf8mb4_general_ci', $t->getOption('collation'));
                 return true;
@@ -89,7 +73,7 @@ final class CreateTableTraitTest extends TestCase
         $platform = $this->createMock(AbstractPlatform::class);
         $platform->expects(self::once())
             ->method('getCreateTableSQL')
-            ->with(self::callback(function (Table $t) {
+            ->with(self::callback(function (Table $t): bool {
                 self::assertSame('InnoDB', $t->getOption('engine'));
                 self::assertSame('a table with options', $t->getComment());
                 self::assertSame('utf8mb4', $t->getOption('charset'));

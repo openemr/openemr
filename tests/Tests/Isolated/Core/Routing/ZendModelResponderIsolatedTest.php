@@ -42,7 +42,7 @@ final class ZendModelResponderIsolatedTest extends TestCase
 
     public function testResponsePassThrough(): void
     {
-        $original = new Response('already a response', 201);
+        $original = new Response('already a response', Response::HTTP_CREATED);
         $responder = new ZendModelResponder(fn($m): string => 'unused');
 
         $this->assertSame($original, $responder->toResponse($original));

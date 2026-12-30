@@ -1,8 +1,6 @@
 <?php
 
 /**
- * ChangeChoices
- *
  * The choices the hover box offers for a line of an appointment.
  *
  * @package   OpenEMR

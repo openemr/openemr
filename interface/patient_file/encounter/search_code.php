@@ -13,21 +13,21 @@
 require_once("../../globals.php");
 $session = \OpenEMR\Common\Session\SessionWrapperFactory::getInstance()->getActiveSession();
 $pid = $session->get('pid', 0);
-require_once("../../../custom/code_types.inc.php");
 
+use OpenEMR\Common\CodeTypes\CodeTypeRegistry;
 use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Http\CurrentRequest;
+use OpenEMR\Common\Http\QueryString;
 use OpenEMR\Core\Header;
 use OpenEMR\Core\OEGlobalsBag;
 
-/** @var array<string, array<string, mixed>> $code_types */
-$code_types = OEGlobalsBag::getInstance()->get('code_types');
+$code_types = CodeTypeRegistry::codeTypes();
 
-//the maximum number of records to pull out with the search:
+// the maximum number of records to pull out with the search:
 $M = 30;
 
-//the number of records to display before starting a second column:
+// the number of records to display before starting a second column:
 $N = 15;
 
 $code_type = $_GET['type'];
@@ -133,15 +133,7 @@ if (isset($_POST["mode"]) && $_POST["mode"] == "search" && $_POST["text"] != "")
         $codeText = is_scalar($iter['code_text']) ? (string) $iter['code_text'] : '';
 
         echo "<div class='oneresult' style='padding: 3px 0 3px 0;'>";
-        echo "<a target='" . xla('Diagnosis') . "' href='diagnosis.php?mode=add" .
-            "&type="     . attr_url($codeTypeKey) .
-            "&code="     . attr_url($code) .
-            "&modifier=" . attr_url($modifier) .
-            "&units="    . attr_url($units) .
-            "&fee="      . attr_url($price) .
-            "&text="     . attr_url($codeText) .
-            "&csrf_token_form=" . CsrfUtils::collectCsrfToken(session: $session) .
-            "' onclick='top.restoreSession()'>";
+        echo "<a target='" . xla('Diagnosis') . "' href='diagnosis.php?" . QueryString::build(['mode' => 'add', 'type' => $codeTypeKey, 'code' => $code, 'modifier' => $modifier, 'units' => $units, 'fee' => $price, 'text' => $codeText, 'csrf_token_form' => CsrfUtils::collectCsrfToken(session: $session)]) . "' onclick='top.restoreSession()'>";
         echo ucwords("<b>" . text(strtoupper($code)) . "&nbsp;" . text($modifier) .
             "</b>" . " " . text(strtolower($codeText)));
         echo "</a><br />\n";

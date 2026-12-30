@@ -41,4 +41,17 @@ interface TaskStore
 
     /** Adds a note to a task (FHIR Task.note), returning the task's status as the note was saved; null when there is no such task. */
     public function addNote(string $uuid, string $text, ?int $userId): ?string;
+
+    /**
+     * Runs $action in one transaction that the store's own writes join: everything it writes is
+     * committed together, or rolled back together when it throws.
+     *
+     * @template T
+     * @param callable(): T $action
+     * @return T
+     *
+     * When $action returns but the transaction can't be committed, this throws SqlQueryException;
+     * what $action throws passes through as is.
+     */
+    public function atomically(callable $action): mixed;
 }

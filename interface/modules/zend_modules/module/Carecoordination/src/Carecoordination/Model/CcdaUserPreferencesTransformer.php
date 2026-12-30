@@ -31,7 +31,6 @@ class CcdaUserPreferencesTransformer
     private $maxSections;
 
     /**
-     * CcdaUserPreferencesTransformer constructor.
      * @param int|null $maxSections The maximum number of sections to display, null or 0 for unlimited
      * @param array $sortPreferences map of templateDocumentOids to array of section oids where the order of the array is the sort preference for the document
      */
@@ -136,10 +135,10 @@ class CcdaUserPreferencesTransformer
      * given an array of user preferences per document type we search through the given document and determine from
      * the templateId what type of document we are dealing with.  We can then grab our sorted section array values
      * that have been set by the user.
-     * @param \DOMXPath $xpath
+     *
      * @param array $sortedSections
      */
-    private function getDocumentSortPreferencesForCcda(&$xpath, $sortedSections)
+    private function getDocumentSortPreferencesForCcda(\DOMXPath &$xpath, $sortedSections)
     {
         $baseQuery = "/n1:ClinicalDocument/n1:templateId";
         foreach ($sortedSections as $docTemplateOid => $sections) {

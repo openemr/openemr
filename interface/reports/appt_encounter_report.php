@@ -29,13 +29,11 @@
  */
 
 require_once("../globals.php");
-require_once("../../custom/code_types.inc.php");
-
-/** @var array<string, array<string, mixed>> $code_types */
 
 use OpenEMR\Billing\BillingUtilities;
 use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclMain;
+use OpenEMR\Common\CodeTypes\CodeTypeRegistry;
 use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Common\Utils\FormatMoney;
@@ -46,6 +44,8 @@ use OpenEMR\Services\FacilityService;
 if (!AclMain::aclCheckCore('acct', 'rep_a')) {
     AccessDeniedHelper::denyWithTemplate("ACL check failed for acct/rep_a: Appointments and Encounters", xl("Appointments and Encounters"));
 }
+
+$code_types = CodeTypeRegistry::codeTypes();
 
 $session = SessionWrapperFactory::getInstance()->getActiveSession();
 if (!empty($_POST)) {
@@ -128,7 +128,6 @@ if (!empty($_POST['form_refresh'])) {
     "ON fe.date = e.pc_eventDate AND fe.pid = e.pc_pid " .
     "LEFT OUTER JOIN forms AS f ON f.pid = fe.pid AND f.encounter = fe.encounter AND f.formdir = 'newpatient' " .
     "LEFT OUTER JOIN patient_data AS p ON p.pid = e.pc_pid " .
-    // "LEFT OUTER JOIN users AS u ON BINARY u.username = BINARY f.user WHERE ";
     "LEFT OUTER JOIN users AS u ON u.id = fe.provider_id WHERE ";
     if ($form_to_date) {
         $query .= "e.pc_eventDate >= ? AND e.pc_eventDate <= ? ";
@@ -143,7 +142,6 @@ if (!empty($_POST['form_refresh'])) {
         $sqlBindArray[] = $form_facility;
     }
 
-    // $query .= "AND ( e.pc_catid = 5 OR e.pc_catid = 9 OR e.pc_catid = 10 ) " .
     $query .= "AND e.pc_pid != '' AND e.pc_apptstatus != ? " .
     ") UNION ( " .
     "SELECT " .
@@ -159,15 +157,12 @@ if (!empty($_POST['form_refresh'])) {
     "e.pc_pid != '' AND e.pc_apptstatus != ? " .
     "LEFT OUTER JOIN forms AS f ON f.pid = fe.pid AND f.encounter = fe.encounter AND f.formdir = 'newpatient' " .
     "LEFT OUTER JOIN patient_data AS p ON p.pid = fe.pid " .
-    // "LEFT OUTER JOIN users AS u ON BINARY u.username = BINARY f.user WHERE ";
     "LEFT OUTER JOIN users AS u ON u.id = fe.provider_id WHERE ";
     array_push($sqlBindArray, '?', '?');
     if ($form_to_date) {
-        // $query .= "LEFT(fe.date, 10) >= '$form_from_date' AND LEFT(fe.date, 10) <= '$form_to_date' ";
         $query .= "fe.date >= ? AND fe.date <= ? ";
         array_push($sqlBindArray, $form_from_date . ' 00:00:00', $form_to_date . ' 23:59:59');
     } else {
-       // $query .= "LEFT(fe.date, 10) = '$form_from_date' ";
         $query .= "fe.date >= ? AND fe.date <= ? ";
         array_push($sqlBindArray, $form_from_date . ' 00:00:00', $form_from_date . ' 23:59:59');
     }

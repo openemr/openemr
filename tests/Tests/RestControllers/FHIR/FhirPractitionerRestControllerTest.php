@@ -25,9 +25,6 @@ final class FhirPractitionerRestControllerTest extends TestCase
     use JsonResponseHandlerTrait;
     use FhirResponseAssertionTrait;
 
-    /**
-     * @var FhirPractitionerRestController
-     */
     private FhirPractitionerRestController $fhirPractitionerController;
 
     private PractitionerFixtureManager $fixtureManager;
@@ -36,7 +33,7 @@ final class FhirPractitionerRestControllerTest extends TestCase
     protected function setUp(): void
     {
         $this->fhirPractitionerController = new FhirPractitionerRestController();
-        $this->fhirPractitionerController->setSystemLogger($this->createMock(LoggerInterface::class));
+        $this->fhirPractitionerController->setLogger($this->createMock(LoggerInterface::class));
         $this->fixtureManager = new PractitionerFixtureManager();
 
         $this->fhirFixture = (array) $this->fixtureManager->getSingleFhirPractitionerFixture();

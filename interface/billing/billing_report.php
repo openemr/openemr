@@ -22,14 +22,15 @@
  */
 
 require_once "../globals.php";
-require_once "../../custom/code_types.inc.php";
 
 use OpenEMR\Billing\BillingReport;
 use OpenEMR\Billing\PaidOriginalClaim;
 use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclMain;
+use OpenEMR\Common\CodeTypes\CodeTypeRegistry;
 use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Database\QueryUtils;
+use OpenEMR\Common\Http\QueryString;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\Header;
 use OpenEMR\Core\OEGlobalsBag;
@@ -37,13 +38,14 @@ use OpenEMR\OeUI\OemrUI;
 
 require_once OEGlobalsBag::getInstance()->getSrcDir() . '/options.inc.php';
 
-//ensure user has proper access
+// ensure user has proper access
 if (!AclMain::aclCheckCore('acct', 'eob', '', 'write') && !AclMain::aclCheckCore('acct', 'bill', '', 'write')) {
     AccessDeniedHelper::denyWithTemplate("ACL check failed for acct/eob or acct/bill: Billing Manager", xl("Billing Manager"));
 }
 
+$code_types = CodeTypeRegistry::codeTypes();
+
 $EXPORT_INC = OEGlobalsBag::getInstance()->getString('webserver_root') . '/custom/BillingExport.php';
-// echo $GLOBALS['daysheet_provider_totals'];
 
 $daysheet = false;
 $daysheet_total = false;
@@ -117,7 +119,7 @@ $ocode_type = $code_type;
 $ounbilled = $unbilled;
 $oauthorized = $my_authorized;
 $x = new X12Partner();
-$partners = $x->_utility_array($x->x12_partner_factory());
+$partners = $x->utilityArray($x->x12_partner_factory());
 ?>
 <!DOCTYPE html>
 <html>
@@ -328,14 +330,14 @@ $partners = $x->_utility_array($x->x12_partner_factory());
             f.bn_x12_support.disabled = !can_generate;
                 <?php if (OEGlobalsBag::getInstance()->getBoolean('support_encounter_claims')) { ?>
             f.bn_x12_encounter.disabled = !can_generate;
-            <?php } ?>
+                <?php } ?>
             f.bn_process_hcfa_support.disabled = !can_generate;
                 <?php if (OEGlobalsBag::getInstance()->getBoolean('preprinted_cms_1500')) { ?>
             f.bn_process_hcfa_form.disabled = !can_generate;
-            <?php } ?>
+                <?php } ?>
                 <?php if (OEGlobalsBag::getInstance()->getBoolean('ub04_support')) { ?>
             f.bn_process_ub04_support.disabled = !can_generate;
-            <?php } ?>
+                <?php } ?>
             f.bn_hcfa_txt_file.disabled = !can_generate;
             f.bn_reopen.disabled = !can_bill;
             <?php } ?>
@@ -611,10 +613,10 @@ $partners = $x->_utility_array($x->x12_partner_factory());
         'heading_title' => xl('Billing Manager'),
         'include_patient_name' => false,// use only in appropriate pages
         'expandable' => false,
-        'expandable_files' => ['billing_report_xpd'],//all file names need suffix _xpd
-        'action' => "conceal",//conceal, reveal, search, reset, link or back
+        'expandable_files' => ['billing_report_xpd'],// all file names need suffix _xpd
+        'action' => "conceal",// conceal, reveal, search, reset, link or back
         'action_title' => "",
-        'action_href' => "",//only for actions - reset, link or back
+        'action_href' => "",// only for actions - reset, link or back
         'show_help_icon' => false,
         'help_file_name' => ""
     ];
@@ -666,7 +668,7 @@ $partners = $x->_utility_array($x->x12_partner_factory());
                             ['display' => xl("Patient Id"), 'key' => 'form_encounter.pid', 'type' => 'text'],
                             [
                                 'display' => xl("Insurance Company"), 'key' => 'claims.payer_id', 'type' => 'include',
-                                'function' => "OpenEMR\Billing\BillingReport::insuranceCompanyDisplay",
+                                'function' => \OpenEMR\Billing\BillingReport::class . '::insuranceCompanyDisplay',
                             ],
                             [
                                 'display' => xl("Primary Insurance"), 'key' => BillingReport::PRIMARY_INSURANCE_KEY, 'type' => 'query_drop_down',
@@ -1101,7 +1103,7 @@ $partners = $x->_utility_array($x->x12_partner_factory());
                                 // Changed "To xxx" buttons to allow room for encounter date display 2/17/09 JCH
                                 $lhtml .= "<a class='btn btn-sm btn-primary' role='button' " .
                                     "href='javascript:window.toInsurance(" .
-                                        "\"ins\"" . "," .
+                                        '"ins"' . "," .
                                         attr_js($iter['enc_pid']) . "," .
                                         attr_js($name['pubpid']) . "," .
                                         attr_js($ptname) . "," .
@@ -1151,7 +1153,7 @@ $partners = $x->_utility_array($x->x12_partner_factory());
                                 }
                                 $lhtml .= "</div>";
                                 $divnos += 1;
-                                $lhtml .= "&nbsp;&nbsp;&nbsp;<a onclick='divtoggle(" . attr_js("spanid_" . $divnos) . "," . attr_js("divid_" . $divnos) . ");' class='small' id='aid_" . attr($divnos) . "' href=\"JavaScript:void(0);" . "\">(<span id=spanid_" . attr($divnos) . " class=\"indicator\">" . xlt('Expand') . '</span>)<br /></a>';
+                                $lhtml .= "&nbsp;&nbsp;&nbsp;<a onclick='divtoggle(" . attr_js("spanid_" . $divnos) . "," . attr_js("divid_" . $divnos) . ");' class='small' id='aid_" . attr($divnos) . "' href=\"JavaScript:void(0);" . '">(<span id=spanid_' . attr($divnos) . ' class="indicator">' . xlt('Expand') . '</span>)<br /></a>';
                                 if (OEGlobalsBag::getInstance()->get('notes_to_display_in_Billing') == 2 || OEGlobalsBag::getInstance()->get('notes_to_display_in_Billing') == 3) {
                                     $lhtml .= '<span class="font-weight-bold text-danger" style="margin-left: 20px;">' . text($billing_note) . '</span>';
                                 }
@@ -1165,10 +1167,10 @@ $partners = $x->_utility_array($x->x12_partner_factory());
                                     foreach ($effective_insurances as $key => $row) {
                                         $insuranceName = sqlQuery("SELECT `name` FROM `insurance_companies` WHERE `id` = ?", [$row['provider']])['name'];
                                         $x12Partner = sqlQuery("SELECT `x12_default_partner_id` FROM `insurance_companies` WHERE `id` = ?", [$row['provider']])['x12_default_partner_id'];
-                                        $lhtml .= "<option value=\"" . attr(substr((string) $row['type'], 0, 1) . $row['provider']) . "\"";
+                                        $lhtml .= '<option value="' . attr(substr((string) $row['type'], 0, 1) . $row['provider']) . '"';
                                         if (
                                             $key == $last_level_closed
-                                            || $insuranceCount == 1
+                                            || $insuranceCount === 1
                                         ) {
                                             $lhtml .= " selected";
                                             $default_x12_partner = $x12Partner;
@@ -1268,7 +1270,7 @@ $partners = $x->_utility_array($x->x12_partner_factory());
                                         }
 
                                         if ($crow['process_time']) {
-                                            $lhtml .= "<br />\n&nbsp;" . text(oeFormatShortDate(substr((string) $crow['process_time'], 0, 10))) . text(substr((string) $crow['process_time'], 10, 6)) . " " . xlt("Claim was generated to file") . " " . "<a href='get_claim_file.php?key=" . attr_url($crow['process_file']) . "&csrf_token_form=" . CsrfUtils::collectCsrfToken(session: $session) . "' onclick='top.restoreSession()'>" . text($crow['process_file']) . "</a>";
+                                            $lhtml .= "<br />\n&nbsp;" . text(oeFormatShortDate(substr((string) $crow['process_time'], 0, 10))) . text(substr((string) $crow['process_time'], 10, 6)) . " " . xlt("Claim was generated to file") . " <a href='get_claim_file.php?" . QueryString::buildUntyped(['key' => $crow['process_file'], 'csrf_token_form' => CsrfUtils::collectCsrfToken(session: $session)]) . "' onclick='top.restoreSession()'>" . text($crow['process_file']) . "</a>";
                                             ++$lcount;
                                         }
 
@@ -1418,7 +1420,7 @@ $partners = $x->_utility_array($x->x12_partner_factory());
                                         } else {
                                             $rhtml2 .= "<td></td>\n";
                                         }
-                                        if (!$iter['id'] && $rowcnt == 1) {
+                                        if (!$iter['id'] && $rowcnt === 1) {
                                             $rhtml2 .= "<td class='text-center'><input type='checkbox' value='0' name='claims[" . attr($this_encounter_id) . "][bill]' onclick='set_button_states()' id='CheckBoxBilling" . $CheckBoxBilling . "' aria-label='" . attr(xl("Select claim for billing")) . "'></td>\n";
                                             $CheckBoxBilling++;
                                         } else {

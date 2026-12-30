@@ -155,7 +155,7 @@ $to_date   = (isset($_POST['form_to_date'])) ? DateToYYYYMMDD($_POST['form_to_da
                     # so the selection and the report's filter agree.
                     $posted_provider = CurrentRequest::get()->request->getString('form_provider');
                     $query = "SELECT id, lname, fname FROM users WHERE " .
-                    "(authorized = 1 OR id = ?) ORDER BY lname, fname"; #(CHEMED) facility filter
+                    "(authorized = 1 OR id = ?) ORDER BY lname, fname"; # (CHEMED) facility filter
 
                     $ures = sqlStatement($query, [$posted_provider]);
 
@@ -270,7 +270,6 @@ if (!empty($_POST['form_refresh']) || !empty($_POST['form_orderby'])) {
         }
         $query .= "1 GROUP BY r.dtime, r.pid ORDER BY r.dtime, r.pid";
 
-        // echo " $query \n"; // debugging
         $res = sqlStatement($query, $inputArray);
 
         while ($row = sqlFetchArray($res)) {

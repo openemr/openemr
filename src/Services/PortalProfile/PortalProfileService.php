@@ -232,7 +232,7 @@ final readonly class PortalProfileService
     public static function applyRequest(array $record, \stdClass $body, array $fields): array
     {
         foreach ($fields as $field) {
-            $value = property_exists($body, $field) ? $body->$field : ($record[$field] ?? null);
+            $value = property_exists($body, $field) ? $body->{$field} : ($record[$field] ?? null);
             $record[$field] = match ($field) {
                 'dob', 'regdate' => date('Y-m-d', self::timestamp($value)),
                 'date' => date('Y-m-d H:i:s', self::timestamp($value)),

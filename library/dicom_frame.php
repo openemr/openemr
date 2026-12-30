@@ -26,6 +26,7 @@ use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\OEGlobalsBag;
+use OpenEMR\Documents\DicomViewerUrl;
 
 if (!AclMain::aclCheckCore('patients', 'docs')) {
     AccessDeniedHelper::denyWithTemplate("ACL check failed for patients/docs: Dicom Viewer", xl("Dicom Viewer"));
@@ -51,7 +52,7 @@ if ($web_path) {
     $session = SessionWrapperFactory::getInstance()->getActiveSession();
     $csrf = CsrfUtils::collectCsrfToken(session: $session);
     $state_url = OEGlobalsBag::getInstance()->getWebRoot() . "/library/ajax/upload.php";
-    $web_path = attr($web_path) . '&retrieve&patient_id=' . attr_url($patid) . '&document_id=' . attr_url($docid) . '&as_file=false&type=' . attr_url($type);
+    $web_path = DicomViewerUrl::retrieve($web_path, is_string($patid) ? $patid : '', is_string($docid) ? $docid : '', $type);
 }
 $twig = ServiceContainer::getTwig();
 echo $twig->render("dicom/dicom-viewer.html.twig", [

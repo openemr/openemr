@@ -1,8 +1,6 @@
 <?php
 
 /**
- * AddressService
- *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
  * @author    Matthew Vita <matthewvita48@gmail.com>
@@ -61,7 +59,6 @@ class AddressService extends BaseService
      */
     public function insert(AddressData $data, int $foreignId): int|false
     {
-        /** @var int $freshId */
         $freshId = $this->getFreshId("id", "addresses");
 
         $addressesSql  = " INSERT INTO addresses SET";

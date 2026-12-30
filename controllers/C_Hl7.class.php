@@ -32,7 +32,7 @@ class C_Hl7 extends Controller
             $msg = $_POST['hl7data'];
         }
 
-        $hp = new Parser_HL7v2($msg);
+        $hp = new ParserHl7V2($msg);
         $this->assign("hl7_array", $hp->parse());
         return;
     }

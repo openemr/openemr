@@ -1,5 +1,15 @@
 <?php
 
+/**
+ * API tests for the FHIR Patient resource
+ *
+ * @package   OpenEMR
+ * @link      https://www.open-emr.org
+ * @author    Stephen Nielson <snielson@discoverandchange.com>
+ * @copyright Copyright (c) 2025 Stephen Nielson <snielson@discoverandchange.com>
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+ */
+
 namespace OpenEMR\Tests\Api;
 
 use OpenEMR\RestControllers\FHIR\FhirPatientRestController;
@@ -38,8 +48,6 @@ class PatientFhirApiTest extends TestCase
         $baseUrl = getenv("OPENEMR_BASE_URL_API", true) ?: "https://localhost";
         $this->testClient = new ApiTestClient($baseUrl, false);
         $this->testClient->setAuthToken(ApiTestClient::OPENEMR_AUTH_ENDPOINT);
-//        $this->baseUrl = $baseUrl;
-//        $this->oauthBaseUrl = $baseUrl . self::CAPABILITY_OAUTH_PREFIX;
 
         $this->fixtureManager = new FixtureManager();
         $this->fhirFixture = (array) $this->fixtureManager->getSingleFhirPatientFixture();
@@ -48,7 +56,7 @@ class PatientFhirApiTest extends TestCase
         unset($this->fhirFixture['meta']);
     }
 
-    public function tearDown(): void
+    protected function tearDown(): void
     {
         $this->fixtureManager->removePatientFixtures();
         $this->testClient->cleanupRevokeAuth();

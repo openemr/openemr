@@ -17,7 +17,9 @@ use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Forms\CoreFormToPortalUtility;
 use OpenEMR\Common\Forms\EncounterFormAccess;
+use OpenEMR\Common\Http\QueryString;
 use OpenEMR\Common\Session\SessionWrapperFactory;
+use OpenEMR\Common\Utils\Json;
 use OpenEMR\Core\Header;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Services\Questionnaire\QuestionnaireEncounterFiling;
@@ -192,7 +194,7 @@ try {
 
     $questionnaire = null;
     if ($questionnaireJson !== '') {
-        $questionnaire = json_decode($questionnaireJson, true, 512, JSON_THROW_ON_ERROR);
+        $questionnaire = Json::decode($questionnaireJson);
         if (!is_array($questionnaire) || ($questionnaire['resourceType'] ?? null) !== 'Questionnaire') {
             throw new RuntimeException(xlt('The selected repository record does not contain a FHIR Questionnaire.'));
         }
@@ -201,7 +203,7 @@ try {
 
     $questionnaireResponse = null;
     if ($questionnaireResponseJson !== '') {
-        $questionnaireResponse = json_decode($questionnaireResponseJson, true, 512, JSON_THROW_ON_ERROR);
+        $questionnaireResponse = Json::decode($questionnaireResponseJson);
         if (!is_array($questionnaireResponse) || ($questionnaireResponse['resourceType'] ?? null) !== 'QuestionnaireResponse') {
             throw new RuntimeException(xlt('The saved response is not a FHIR QuestionnaireResponse.'));
         }
@@ -313,7 +315,7 @@ $encounterChoices = $auditForm !== null && !$auditForm->locked && $auditForm->en
     ? (new QuestionnaireEncounterFiling())->latestEncounters($auditForm->pid)
     : [];
 
-$formAction = $rootdir . '/forms/questionnaire_assessments/save.php?form_id=' . urlencode((string) $formid);
+$formAction = $rootdir . '/forms/questionnaire_assessments/save.php?' . QueryString::build(['form_id' => (string) $formid]);
 if ($isPortal) {
     $formAction .= '&isPortal=1';
 }

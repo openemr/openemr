@@ -5,24 +5,14 @@
  * patients Medications TTL status and perform a SOAP call to Ensora if
  * elapsed.
  *
- * Copyright (C) 2011 ZMG LLC <sam@zhservices.com>
- *
- * LICENSE: This program is free software; you can redistribute it and/or modify
- * it under the terms of the GNU General Public License as published by the Free
- * Software Foundation; either version 3 of the License, or (at your option) any
- * later version.  This program is distributed in the hope that it will be
- * useful, but WITHOUT ANY WARRANTY; without even the implied warranty of
- * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the GNU General
- * Public License for more details.  You should have received a copy of the GNU
- * General Public License along with this program.
- * If not, see <http://opensource.org/licenses/gpl-license.php>.
- *
  * @package    OpenEMR
  * @subpackage Ensora
+ * @link       https://www.open-emr.org
  * @author     Eldho Chacko <eldho@zhservices.com>
  * @author     Vinish K <vinish@zhservices.com>
  * @author     Sam Likins <sam.likins@wsi-services.com>
- * @link       https://www.open-emr.org
+ * @copyright Copyright (c) 2011 ZMG LLC <sam@zhservices.com>
+ * @license    https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
 use OpenEMR\Common\Session\SessionWrapperFactory;
@@ -38,10 +28,10 @@ require_once(OEGlobalsBag::getInstance()->getProjectDir() . '/interface/eRx_xml.
 set_time_limit(0);
 
 $session = SessionWrapperFactory::getInstance()->getActiveSession();
-$eRxSOAP = new eRxSOAP();
+$eRxSOAP = new ERxSoap();
 $GLOBALS_REF = $GLOBALS;
-$eRxSOAP->setGlobals(new eRxGlobals($GLOBALS_REF))
-    ->setStore(new eRxStore())
+$eRxSOAP->setGlobals(new ERxGlobals($GLOBALS_REF))
+    ->setStore(new ERxStore())
     ->setAuthUserId($session->get('authUserID'));
 
 if (array_key_exists('patient', $_REQUEST)) {
@@ -53,8 +43,8 @@ if (array_key_exists('patient', $_REQUEST)) {
 if (
     (array_key_exists('refresh', $_REQUEST)
         && $_REQUEST['refresh'] == 'true')
-    || $eRxSOAP->elapsedTTL(eRxSOAP::ACTION_MEDICATIONS)
-    || $eRxSOAP->checkPatientImportStatus(eRxSOAP::FLAG_PRESCRIPTION_PRESS)
+    || $eRxSOAP->elapsedTTL(ERxSoap::ACTION_MEDICATIONS)
+    || $eRxSOAP->checkPatientImportStatus(ERxSoap::FLAG_PRESCRIPTION_PRESS)
 ) {
     $insertedRows = $eRxSOAP->insertUpdateMedications();
 
@@ -62,8 +52,8 @@ if (
         ? xl('Prescription History import successfully completed')
         : xl('Nothing to import for Prescription');
 
-    $eRxSOAP->updatePatientImportStatus(eRxSOAP::FLAG_PRESCRIPTION_IMPORT)
-        ->updateTTL(eRxSOAP::ACTION_MEDICATIONS);
+    $eRxSOAP->updatePatientImportStatus(ERxSoap::FLAG_PRESCRIPTION_IMPORT)
+        ->updateTTL(ERxSoap::ACTION_MEDICATIONS);
 } else {
     $message = xl('Import deferred for time-to-live');
 }

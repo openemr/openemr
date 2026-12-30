@@ -1,5 +1,11 @@
 <?php
 
+/**
+ * @package   OpenEMR
+ * @link      https://www.open-emr.org
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+ */
+
 namespace OpenEMR\Services\Qrda\Helpers;
 
 trait Cat3View
@@ -15,9 +21,9 @@ trait Cat3View
             return $type;
         }
         /**
-         *     def population_type
-                self['type'] == 'IPP' ? 'IPOP' : self['type']
-                end
+         * def population_type
+         * self['type'] == 'IPP' ? 'IPOP' : self['type']
+         * end
          */
     }
 
@@ -37,9 +43,9 @@ trait Cat3View
         $type = $context->find('type');
         return $type == 'MSRPOPL';
         /**
-        def msrpopl?
-        self['type'] == 'MSRPOPL'
-        end
+         * def msrpopl?
+         * self['type'] == 'MSRPOPL'
+         * end
          */
     }
 
@@ -48,9 +54,9 @@ trait Cat3View
         $type = $context->find('type');
         return $type != 'OBSERV';
         /**
-        def not_observ?
-        self['type'] != 'OBSERV'
-        end
+         * def not_observ?
+         * self['type'] != 'OBSERV'
+         * end
          */
     }
 
@@ -58,9 +64,9 @@ trait Cat3View
     {
         return $context->find('observation');
         /**
-        def stratification_observation
-        self['observation']
-        end
+         * def stratification_observation
+         * self['observation']
+         * end
          */
     }
 
@@ -68,9 +74,9 @@ trait Cat3View
     {
         return $context->find('observation');
         /**
-        def population_observation
-        self['observation']
-        end
+         * def population_observation
+         * self['observation']
+         * end
          */
     }
 
@@ -92,20 +98,20 @@ trait Cat3View
                 ['tid' => '2.16.840.1.113883.10.20.27.3.18', 'extension' => '2018-05-01']
             ],
             /**
-                    def supplemental_template_ids
-                    case self['type']
-                    when 'RACE'
-                    [{ tid: '2.16.840.1.113883.10.20.27.3.8', extension: '2016-09-01' }]
-                    when 'ETHNICITY'
-                    [{ tid: '2.16.840.1.113883.10.20.27.3.7', extension: '2016-09-01' }]
-                    when 'SEX'
-                    [{ tid: '2.16.840.1.113883.10.20.27.3.6', extension: '2016-09-01' }]
-                    when 'PAYER'
-                    [{ tid: '2.16.840.1.113883.10.20.27.3.9', extension: '2016-02-01' },
-                    { tid: '2.16.840.1.113883.10.20.27.3.18', extension: '2018-05-01' }]
-                    end
-                    end
-            */
+             * def supplemental_template_ids
+             * case self['type']
+             * when 'RACE'
+             * [{ tid: '2.16.840.1.113883.10.20.27.3.8', extension: '2016-09-01' }]
+             * when 'ETHNICITY'
+             * [{ tid: '2.16.840.1.113883.10.20.27.3.7', extension: '2016-09-01' }]
+             * when 'SEX'
+             * [{ tid: '2.16.840.1.113883.10.20.27.3.6', extension: '2016-09-01' }]
+             * when 'PAYER'
+             * [{ tid: '2.16.840.1.113883.10.20.27.3.9', extension: '2016-02-01' },
+             * { tid: '2.16.840.1.113883.10.20.27.3.18', extension: '2018-05-01' }]
+             * end
+             * end
+             */
             default => [],
         };
     }
@@ -119,9 +125,9 @@ trait Cat3View
             return 'D';
         }
         /**
-        def cms_payer_code
-        PAYER_MAP[self['code'][0]] || 'D'
-        end
+         * def cms_payer_code
+         * PAYER_MAP[self['code'][0]] || 'D'
+         * end
          */
     }
 
@@ -130,9 +136,9 @@ trait Cat3View
         $type = $context->find('type');
         return $type == 'PAYER';
         /**
-        def payer_code?
-        self['type'] == 'PAYER'
-        end
+         * def payer_code?
+         * self['type'] == 'PAYER'
+         * end
          */
     }
 
@@ -153,19 +159,19 @@ trait Cat3View
                 ["supplemental_data_code" => '48768-6', "supplemental_data_code_system" => '2.16.840.1.113883.6.1']
             ],
             /**
-                    def supplemental_data_code
-                    case self['type']
-                    when 'RACE'
-                    [{ supplemental_data_code: '72826-1', supplemental_data_code_system: '2.16.840.1.113883.6.1' }]
-                    when 'ETHNICITY'
-                    [{ supplemental_data_code: '69490-1', supplemental_data_code_system: '2.16.840.1.113883.6.1' }]
-                    when 'SEX'
-                    [{ supplemental_data_code: '76689-9', supplemental_data_code_system: '2.16.840.1.113883.6.1' }]
-                    when 'PAYER'
-                    [{ supplemental_data_code: '48768-6', supplemental_data_code_system: '2.16.840.1.113883.6.1' }]
-                    end
-                    end
-            */
+             * def supplemental_data_code
+             * case self['type']
+             * when 'RACE'
+             * [{ supplemental_data_code: '72826-1', supplemental_data_code_system: '2.16.840.1.113883.6.1' }]
+             * when 'ETHNICITY'
+             * [{ supplemental_data_code: '69490-1', supplemental_data_code_system: '2.16.840.1.113883.6.1' }]
+             * when 'SEX'
+             * [{ supplemental_data_code: '76689-9', supplemental_data_code_system: '2.16.840.1.113883.6.1' }]
+             * when 'PAYER'
+             * [{ supplemental_data_code: '48768-6', supplemental_data_code_system: '2.16.840.1.113883.6.1' }]
+             * end
+             * end
+             */
             default => [],
         };
     }
@@ -179,19 +185,19 @@ trait Cat3View
             'SEX' => '2.16.840.1.113883.5.1',
             'PAYER' => '2.16.840.1.113883.3.221.5',
             /**
-                    def supplemental_data_value_code_system
-                    case self['type']
-                    when 'RACE'
-                    '2.16.840.1.113883.6.238'
-                    when 'ETHNICITY'
-                    '2.16.840.1.113883.6.238'
-                    when 'SEX'
-                    '2.16.840.1.113883.5.1'
-                    when 'PAYER'
-                    '2.16.840.1.113883.3.221.5'
-                    end
-                    end
-            */
+             * def supplemental_data_value_code_system
+             * case self['type']
+             * when 'RACE'
+             * '2.16.840.1.113883.6.238'
+             * when 'ETHNICITY'
+             * '2.16.840.1.113883.6.238'
+             * when 'SEX'
+             * '2.16.840.1.113883.5.1'
+             * when 'PAYER'
+             * '2.16.840.1.113883.3.221.5'
+             * end
+             * end
+             */
             default => '',
         };
     }
@@ -212,9 +218,9 @@ trait Cat3View
     public function population_supplemental_data(\Mustache_Context $context)
     {
         /**
-        def population_supplemental_data
-        reformat_supplemental_data(self['supplemental_data'])
-        end
+         * def population_supplemental_data
+         * reformat_supplemental_data(self['supplemental_data'])
+         * end
          */
         $supplemental_data = $context->find('supplemental_data');
         return $this->reformat_supplemental_data($supplemental_data);
@@ -231,16 +237,16 @@ trait Cat3View
         }
         return $supplemental_data_array;
         /**
-        def reformat_supplemental_data(supplemental_data)
-        supplemental_data_array = []
-        supplemental_data.each do |supplemental_data_key, counts|
-        counts.each do |key, value|
-        supplemental_data_count = { code: key, value: value, type: supplemental_data_key }
-        supplemental_data_array << supplemental_data_count
-        end
-        end
-        supplemental_data_array
-        end
+         * def reformat_supplemental_data(supplemental_data)
+         * supplemental_data_array = []
+         * supplemental_data.each do |supplemental_data_key, counts|
+         * counts.each do |key, value|
+         * supplemental_data_count = { code: key, value: value, type: supplemental_data_key }
+         * supplemental_data_array << supplemental_data_count
+         * end
+         * end
+         * supplemental_data_array
+         * end
          */
     }
 }

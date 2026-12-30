@@ -21,7 +21,7 @@ trait Cat1View
     public function negation_ind(Mustache_Context $context): string
     {
         $negationRationale = $context->find('negationRationale');
-        return empty($negationRationale) ? "" : " negationInd=\"true\"";
+        return empty($negationRationale) ? "" : ' negationInd="true"';
     }
 
     public function negated(Mustache_Context $context): bool
@@ -59,56 +59,65 @@ trait Cat1View
         $value = $context->find('value');
 
         if (empty($namingSystem) && empty($value)) {
-            return "<id nullFlavor=\"NA\"/>";
-        } else {
-            return "<id root=\"" . $namingSystem . "\" extension=\"" . $value . "\"/>";
+            return '<id nullFlavor="NA"/>';
         }
+
+        return '<id root="' . $namingSystem . '" extension="' . $value . '"/>';
     }
 
     public function code_and_codesystem(Mustache_Context $context): string
     {
-        $oid = $context->find('system');
-        $code = $context->find('code');
-        if (empty($oid) && !empty($code)) {
-            $codeService = new CodeTypesService();
-            $code_tmp = $codeService->resolveCode($code, '', '');
-            $code = $code_tmp['code'] ?? null;
-            $oid = $code_tmp['system_oid'] ?? null;
-        }
-        if (empty($oid)) {
-            return "nullFlavor=\"NA\" sdtc:valueSet=\"$code\"";
-        } else {
-            $codeSystem = $this->get_code_system_for_oid($oid);
-            return "code=\"" . $code . "\" codeSystem=\"" . $oid . "\" codeSystemName=\"" . $codeSystem . "\"";
-        }
+        return $this->codeAttributes($context->find('code'), $context->find('system'));
     }
 
     public function primary_code_and_codesystem(Mustache_Context $context): string
     {
-        $codes = $context->find('dataElementCodes');
-        $oid = $codes[0]['system'] || $codes[0]['codeSystem'];
-        $code = $codes[0]['code'];
-        $system = $this->get_code_system_for_oid($oid);
-        return "code=\"" . $code . "\" codeSystem=\"" . $oid . "\" codeSystemName=\"" . $system . "\"";
+        return $this->dataElementCodeAttributes($context)[0] ?? '';
     }
 
-    public function translation_codes_and_codesystem_list(Mustache_Context $context)
+    public function translation_codes_and_codesystem_list(Mustache_Context $context): string
     {
-        $translation_list = "";
+        // Skip the first code: primary_code_and_codesystem() writes it.
+        $translations = array_slice($this->dataElementCodeAttributes($context), 1);
+        return implode('', array_map(
+            static fn(string $attributes): string => '<translation ' . $attributes . '/>',
+            $translations
+        ));
+    }
+
+    /**
+     * The XML attributes of each code of the data element, in order.
+     *
+     * @return list<string>
+     */
+    private function dataElementCodeAttributes(Mustache_Context $context): array
+    {
         $codes = $context->find('dataElementCodes');
-        $count = count($codes);
-        for ($i = 0; $i < $count; $i++) {
-            // this skip was from the original ruby code.  Why do we skip the first one?
-            if ($i == 0) {
-                continue;
+        $attributes = [];
+        foreach (is_array($codes) ? $codes : [] as $code) {
+            if (is_array($code)) {
+                $attributes[] = $this->codeAttributes($code['code'] ?? null, $code['system'] ?? $code['codeSystem'] ?? null);
             }
-            $oid = $codes[$i]['system'] ?? $codes[$i]['codeSystem'];
-            $code = $codes[$i]['code'];
-            $system = $this->get_code_system_for_oid($oid);
-            $translation_list += "<translation code=\"" . $code . "\" codeSystem=\"" . $oid
-                . "\" codeSystemName=\"" . $system . "\"/>";
         }
-        return $translation_list;
+        return $attributes;
+    }
+
+    private function codeAttributes(mixed $code, mixed $oid): string
+    {
+        $code = is_scalar($code) ? (string) $code : '';
+        $oid = is_string($oid) ? $oid : '';
+        if ($oid === '' && $code !== '') {
+            $resolvedOid = (new CodeTypesService())->resolveCode($code, '', '')['system_oid'] ?? null;
+            $oid = is_string($resolvedOid) ? $resolvedOid : '';
+        }
+        // The templates write this result into the XML as it is, and some codes are typed by hand.
+        $code = htmlspecialchars($code, ENT_XML1 | ENT_QUOTES | ENT_SUBSTITUTE);
+        if ($oid === '') {
+            return 'nullFlavor="NA" sdtc:valueSet="' . $code . '"';
+        }
+
+        $codeSystem = $this->get_code_system_for_oid($oid);
+        return 'code="' . $code . '" codeSystem="' . $oid . '" codeSystemName="' . $codeSystem . '"';
     }
 
     public function value_as_float(Mustache_Context $context): float
@@ -122,17 +131,17 @@ trait Cat1View
         $value = $this->value_as_float($context);
         $unit = $context->find('unit');
         if (!empty($unit)) {
-            return "<doseQuantity value=\"" . $value . "\" unit=\"" . $unit . "\"/>";
-        } else {
-            return "<doseQuantity value=\"" . $value . "\" />";
+            return '<doseQuantity value="' . $value . '" unit="' . $unit . '"/>';
         }
+
+        return '<doseQuantity value="' . $value . '" />';
     }
 
     public function result_value(Mustache_Context $context)
     {
         $result = $context->find('result');
         if (empty($result)) {
-            return "<value xsi:type=\"CD\" nullFlavor=\"UNK\"/>";
+            return '<value xsi:type="CD" nullFlavor="UNK"/>';
         }
         if (is_array($result)) {
             // indexed array
@@ -143,13 +152,13 @@ trait Cat1View
             }
             // string
         } elseif (is_string($result)) {
-            $result_string = "<value xsi:type=\"ST\">" . $result . "</value>";
+            $result_string = '<value xsi:type="ST">' . $result . "</value>";
             // non-null value
         } else {
             if (is_numeric($result ?? null)) {
-                $result_string = "<value xsi:type=\"PQ\" value=\"" . $result . "\" unit=\"1\"/>";
+                $result_string = '<value xsi:type="PQ" value="' . $result . '" unit="1"/>';
             } else {
-                return "<value xsi:type=\"CD\" nullFlavor=\"UNK\"/>";
+                return '<value xsi:type="CD" nullFlavor="UNK"/>';
             }
         }
         return $result_string;
@@ -159,20 +168,20 @@ trait Cat1View
     {
         // Result could be a code or value, but if we have neither, we return null/UNK
         if (empty($result['code']) && empty($result['value'])) {
-            return "<value xsi:type=\"CD\" nullFlavor=\"UNK\"/>";
+            return '<value xsi:type="CD" nullFlavor="UNK"/>';
         }
         // Not all results will have code
         $oid = $result['system'] ?? $result['codeSystem'] ?? '';
         if (!empty($result['code']) && !empty($oid)) {
             $system = $this->get_code_system_for_oid($oid) ?: $result['codeSystem'];
-            return "<value xsi:type=\"CD\" code=\"" . $result['code'] . "\" codeSystem=\"" . $oid
-                . "\" codeSystemName=\"" . $system . "\"/>";
+            return '<value xsi:type="CD" code="' . $result['code'] . '" codeSystem="' . $oid
+                . '" codeSystemName="' . $system . '"/>';
         } elseif (is_numeric($result['value'])) {
             // Such as value 10.2 unit ml/??
-            return "<value xsi:type=\"PQ\" value=\"" . $result['value'] . "\" unit=\"" . ($result['unit'] ?: "UNK") . "\"/>";
+            return '<value xsi:type="PQ" value="' . $result['value'] . '" unit="' . ($result['unit'] ?: "UNK") . '"/>';
         } elseif (is_string($result['value'])) {
             // Such as urine color YELLOW
-            return "<value xsi:type=\"ST\" value=\"" . $result['value'] . "\"/>";
+            return '<value xsi:type="ST" value="' . $result['value'] . '"/>';
         }
         return "";
     }

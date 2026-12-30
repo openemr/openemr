@@ -328,8 +328,8 @@ trait BaseTrait
                     // just clicking a simple/single menu item
                     $menuLink = '//div[@id="mainMenu"]/div/div/div[text()="' . $menuLinkItem . '"]';
                 }
-            } elseif ($counter == 1) {
-                if (count($menuLinkSequenceArray) == 2) {
+            } elseif ($counter === 1) {
+                if (count($menuLinkSequenceArray) === 2) {
                     // click the nested menu item
                     $menuLink = '//div[@id="mainMenu"]/div/div/div/div[text()="' . $menuLinkSequenceArray[0] . '"]/../ul/li/div[text()="' . $menuLinkItem . '"]';
                 } else {

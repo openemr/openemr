@@ -11,7 +11,7 @@
 <head>
     <title>{{ "Vitals"|xlt }}</title>
     {{ setupHeader(["datetime-picker","reason-code-widget"]) }}
-<script src="{{ FORM_ACTION|attr }}/interface/forms/vitals/vitals.js?v={{ assetVersion|attr_url }}" type="text/javascript"></script>
+<script src="{{ (FORM_ACTION ~ '/interface/forms/vitals/vitals.js?v=' ~ assetVersion|url_encode)|safe_href }}" type="text/javascript"></script>
 <script>
     let vitalsTranslations = {
         'weight_input_usa': window.xl("Weight") + ' (' + window.xl("lbs") + ')'
@@ -32,7 +32,7 @@
         console.error("Failed to find vitalsForm object to initialize javascript vitals form");
     }
 </script>
-<link rel="stylesheet" href="{{ FORM_ACTION|attr }}/interface/forms/vitals/vitals.css?v={{ assetVersion|attr_url }}" />
+<link rel="stylesheet" href="{{ (FORM_ACTION ~ '/interface/forms/vitals/vitals.css?v=' ~ assetVersion|url_encode)|safe_href }}" />
 </head>
 <body>
 
@@ -66,7 +66,7 @@
         </div>
         {% endif %}
         <div class="col-sm-12">
-            <form id="vitalsForm" name="vitals" method="post" action="{{ FORM_ACTION|attr }}/interface/forms/vitals/save.php">
+            <form id="vitalsForm" name="vitals" method="post" action="{{ (FORM_ACTION ~ '/interface/forms/vitals/save.php')|safe_href }}">
                 <input type="hidden" name="csrf_token_form" value="{{ CSRF_TOKEN_FORM|attr }}" />
                 {% if has_id %}
                 <div class="row">

@@ -14,6 +14,7 @@ declare(strict_types=1);
 
 namespace OpenEMR\Common\Http;
 
+use Composer\Pcre\Preg;
 use Symfony\Component\HttpFoundation\InputBag;
 
 final class InputString
@@ -31,5 +32,20 @@ final class InputString
     {
         $value = $bag->all()[$key] ?? null;
         return is_string($value) ? $value : null;
+    }
+
+    /**
+     * The field's value with every character but digits, plus and minus
+     * removed, or null when it is absent or not a string.
+     *
+     * It keeps the characters filter_input(..., FILTER_SANITIZE_NUMBER_INT)
+     * kept, so '2026-12-22' stays as it is and '2026/12/22' becomes '20261222'.
+     *
+     * @param InputBag<string> $bag
+     */
+    public static function numberCharsOf(InputBag $bag, string $key): ?string
+    {
+        $value = self::of($bag, $key);
+        return $value === null ? null : Preg::replace('/[^0-9+\-]/', '', $value);
     }
 }

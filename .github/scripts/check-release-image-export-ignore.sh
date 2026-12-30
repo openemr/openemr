@@ -59,6 +59,7 @@
 #       can't be read, or a sanity guard tripped
 
 set -euo pipefail
+shopt -s inherit_errexit
 
 FIRST_VERSION_WITH_TEST_STAGE=8.7.0
 WEB_ROOT=/var/www/localhost/htdocs/openemr

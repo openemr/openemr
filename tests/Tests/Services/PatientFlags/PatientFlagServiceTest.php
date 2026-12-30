@@ -210,7 +210,7 @@ final class PatientFlagServiceTest extends TestCase
     public function aListenerThatFailsDoesNotUndoTheChange(): void
     {
         $id = $this->flag('Controlled substance');
-        $this->dispatcher->addListener(PatientFlagChangedEvent::EVENT_NAME, static function (): void {
+        $this->dispatcher->addListener(PatientFlagChangedEvent::EVENT_NAME, static function (): never {
             throw new \RuntimeException('listener failed');
         });
 

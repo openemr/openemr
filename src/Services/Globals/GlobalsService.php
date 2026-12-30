@@ -20,7 +20,6 @@ namespace OpenEMR\Services\Globals;
 class GlobalsService
 {
     /**
-     * GlobalsInitEvent constructor.
      * @param mixed[] $globalsMetadata The entire globals structure
      * @param mixed[] $userSpecificGlobals User-specific globals
      * @param mixed[] $userSpecificTabs User specific tabs
@@ -45,7 +44,7 @@ class GlobalsService
 
     /**
      * @param $section Section name
-     * @param bool $beforeSection Section name we want to insert this section before (false for at the end)
+     * @param string|false $beforeSection Section name we want to insert this section before (false for at the end)
      * @throws \Exception
      *
      * Create a section, or TAB in the Admin > Globals screen
@@ -57,7 +56,7 @@ class GlobalsService
                 $beforeSection !== false &&
                 isset($this->globalsMetadata[$beforeSection])
             ) {
-                $beforeSectionIndex = array_search($beforeSection, array_keys($this->globalsMetadata));
+                $beforeSectionIndex = array_search($beforeSection, array_map(strval(...), array_keys($this->globalsMetadata)), true);
                 $this->globalsMetadata = array_slice($this->globalsMetadata, 0, $beforeSectionIndex, true) +
                     [$section => []] +
                     array_slice($this->globalsMetadata, $beforeSectionIndex, count($this->globalsMetadata) - 1, true) ;
@@ -72,6 +71,7 @@ class GlobalsService
     /**
      * Creates a section in the User Settings global pane.  If this section doesn't exist in the global panes it will
      * add it at the end of the list.
+     *
      * @param $tab The name of the tab
      */
     public function addUserSpecificTab($tab)

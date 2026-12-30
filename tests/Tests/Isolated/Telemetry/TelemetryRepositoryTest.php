@@ -220,7 +220,7 @@ final class TelemetryRepositoryTest extends TestCase
         // Mock fetchRecords to return empty array
         $repository->expects($this->once())
             ->method('fetchRecords')
-            ->with($this->isType('string'), [], true) // noLog: true
+            ->with($this->isString(), [], true) // noLog: true
             ->willReturn([]);
 
         $result = $repository->fetchUsageRecords();

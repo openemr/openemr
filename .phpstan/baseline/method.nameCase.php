@@ -182,34 +182,9 @@ $ignoreErrors[] = [
     'path' => __DIR__ . '/../../interface/modules/zend_modules/module/Acl/src/Acl/Controller/AclController.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Call to method XSLTProcessor\\:\\:importStylesheet\\(\\) with incorrect case\\: importStyleSheet$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../interface/modules/zend_modules/module/Carecoordination/src/Carecoordination/Controller/EncounterccdadispatchController.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^Call to method XSLTProcessor\\:\\:transformToUri\\(\\) with incorrect case\\: transformToURI$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../interface/modules/zend_modules/module/Carecoordination/src/Carecoordination/Controller/EncounterccdadispatchController.php',
-];
-$ignoreErrors[] = [
     'message' => '#^Call to method Application\\\\Model\\\\SendtoTable\\:\\:getCCDAComponents\\(\\) with incorrect case\\: getCcdaComponents$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/modules/zend_modules/module/Carecoordination/src/Carecoordination/Model/EncounterccdadispatchTable.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^Call to method XSLTProcessor\\:\\:importStylesheet\\(\\) with incorrect case\\: importStyleSheet$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../interface/modules/zend_modules/module/Carecoordination/src/Carecoordination/Model/EncountermanagerTable.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^Call to method XSLTProcessor\\:\\:transformToUri\\(\\) with incorrect case\\: transformToURI$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../interface/modules/zend_modules/module/Carecoordination/src/Carecoordination/Model/EncountermanagerTable.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^Call to method DOMNode\\:\\:lookupNamespaceURI\\(\\) with incorrect case\\: lookupNamespaceUri$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../interface/modules/zend_modules/module/Ccr/src/Ccr/Model/CcrTable.php',
 ];
 $ignoreErrors[] = [
     'message' => '#^Call to method XSLTProcessor\\:\\:importStylesheet\\(\\) with incorrect case\\: importStyleSheet$#',
@@ -325,16 +300,6 @@ $ignoreErrors[] = [
     'message' => '#^Call to method Laminas\\\\Code\\\\Generator\\\\ClassGenerator\\:\\:setDocBlock\\(\\) with incorrect case\\: setDocblock$#',
     'count' => 1,
     'path' => __DIR__ . '/../../src/Cqm/Generator.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^Call to method XSLTProcessor\\:\\:importStylesheet\\(\\) with incorrect case\\: importStyleSheet$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../src/Cqm/QrdaControllers/QrdaReportController.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^Call to method XSLTProcessor\\:\\:transformToUri\\(\\) with incorrect case\\: transformToURI$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../src/Cqm/QrdaControllers/QrdaReportController.php',
 ];
 $ignoreErrors[] = [
     'message' => '#^Call to method PHPMailer\\\\PHPMailer\\\\PHPMailer\\:\\:addAddress\\(\\) with incorrect case\\: AddAddress$#',

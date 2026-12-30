@@ -14,10 +14,13 @@
 
 namespace OpenEMR\Modules\FaxSMS\Controller;
 
+use Doctrine\DBAL\Exception as DBALException;
 use Document;
 use Exception;
 use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Common\Crypto\CryptoInterface;
+use OpenEMR\Common\Database\QueryUtils;
+use OpenEMR\Common\Database\SqlQueryException;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Common\Utils\Json;
 use OpenEMR\Core\OEGlobalsBag;
@@ -25,6 +28,7 @@ use OpenEMR\Modules\FaxSMS\Contracts\FaxChannelInterface;
 use OpenEMR\Modules\FaxSMS\Contracts\FaxDocumentDisposalInterface;
 use OpenEMR\Modules\FaxSMS\EtherFax\EtherFaxClient;
 use OpenEMR\Modules\FaxSMS\EtherFax\FaxResult;
+use OpenEMR\Modules\FaxSMS\EtherFax\FaxStatus;
 use OpenEMR\Modules\FaxSMS\Exception\FaxDocumentAccessException;
 use OpenEMR\Modules\FaxSMS\Service\FaxMailer;
 use OpenEMR\Modules\FaxSMS\Service\FaxUploadStaging;
@@ -35,10 +39,12 @@ class EtherFaxActions extends AppDispatch implements FaxChannelInterface, FaxDoc
 {
     use FaxDocumentDisposalTrait;
 
+    // Poll a forwarded fax three times, five seconds apart. See waitForForwardedFax() for the worst case.
+    private const FORWARD_POLL_ATTEMPTS = 3;
+    private const FORWARD_POLL_SECONDS = 5;
+
     public static $timeZone;
     protected string $baseDir = '';
-    protected $uriDir;
-    protected $serverUrl;
     protected $credentials;
     public string $portalUrl;
     protected CryptoInterface $crypto;
@@ -54,7 +60,6 @@ class EtherFaxActions extends AppDispatch implements FaxChannelInterface, FaxDoc
         $this->crypto = ServiceContainer::getCrypto();
         $this->uploadStaging = FaxUploadStaging::create();
         $this->baseDir = OEGlobalsBag::getInstance()->getString('temporary_files_dir');
-        $this->uriDir = OEGlobalsBag::getInstance()->get('OE_SITE_WEBROOT');
         $this->credentials = $this->getCredentials();
         $this->client = new EtherFaxClient();
         $this->client->setCredentials(
@@ -69,12 +74,7 @@ class EtherFaxActions extends AppDispatch implements FaxChannelInterface, FaxDoc
 
     public function getCredentials(): mixed
     {
-        $credentials = AppDispatch::getSetup();
-
-        $this->serverUrl = (isset($_SERVER['HTTPS']) && $_SERVER['HTTPS'] === 'on' ? "https" : "http") . "://" . $_SERVER['HTTP_HOST'];
-        $this->uriDir = $this->serverUrl . $this->uriDir;
-
-        return $credentials;
+        return AppDispatch::getSetup();
     }
 
     /**
@@ -251,14 +251,14 @@ class EtherFaxActions extends AppDispatch implements FaxChannelInterface, FaxDoc
                 $isDocuments,
                 $fileName
             );
-            // FaxResult::Success = 0, FaxResult::InProgress = 2
-            if (!is_object($fax) || !property_exists($fax, 'FaxResult')) {
+            if (!property_exists($fax, 'FaxResult')) {
                 return 'Error: ' . json_encode(xlt('Unable to send fax (no response)'));
             }
             $status = $fax;
+            $result = FaxResult::fromApi($fax->FaxResult);
             // If InProgress, poll for a short time to catch early failure/success,
             // but do NOT block indefinitely.
-            if (!empty($fax->JobId) && ($fax->FaxResult == FaxResult::InProgress)) {
+            if (!empty($fax->JobId) && $result === FaxResult::IN_PROGRESS) {
                 $jobId = $fax->JobId;
                 $maxSeconds = 15; // keep short to avoid blocking request
                 $deadline = time() + $maxSeconds;
@@ -270,8 +270,9 @@ class EtherFaxActions extends AppDispatch implements FaxChannelInterface, FaxDoc
                     $http = (int)($this->client->getHttpCode() ?? 0);
                     if (!empty($polled) && isset($polled->FaxResult)) {
                         $status = $polled;
+                        $result = FaxResult::fromApi($polled->FaxResult);
                         $nullCount = 0;
-                        if ($status->FaxResult != FaxResult::InProgress) {
+                        if ($result !== FaxResult::IN_PROGRESS) {
                             break;
                         }
                     } else {
@@ -296,7 +297,7 @@ class EtherFaxActions extends AppDispatch implements FaxChannelInterface, FaxDoc
                 if (!empty($fax->FaxImage)) {
                     $status->FaxImage = $fax->FaxImage;
                 }
-                $this->insertSentFaxQueue($status, $phone, $csid, $tag, $fileName);
+                $this->recordSentFax($status, $phone, $csid, is_string($tag) ? $tag : '', $fileName);
             }
         } catch (\Throwable $e) {
             error_log('EtherFaxActions: ' . $e->getMessage());
@@ -308,13 +309,9 @@ class EtherFaxActions extends AppDispatch implements FaxChannelInterface, FaxDoc
                 $emailPath
             );
         }
-        $resultName = FaxResult::getFaxResult($status->FaxResult ?? null);
-        // Treat InProgress as non-error (queued for tracking)
-        if (($status->FaxResult ?? null) === FaxResult::InProgress) {
-            return json_encode($resultName);
-        }
-        // Success => OK
-        if (($status->FaxResult ?? null) === FaxResult::Success) {
+        $resultName = $result?->label();
+        // InProgress (queued for tracking) and Success are not errors.
+        if ($result === FaxResult::IN_PROGRESS || $result === FaxResult::SUCCESS) {
             return json_encode($resultName);
         }
         // Everything else => Error (include mapped name)
@@ -370,7 +367,7 @@ class EtherFaxActions extends AppDispatch implements FaxChannelInterface, FaxDoc
         $c_header = (string)$fax->DocumentParams->Type;
         $stagedPath = $this->uploadStaging->stageInternalPayload(
             $this->baseDir,
-            base64_decode((string)$content),
+            \OpenEMR\Common\Utils\LenientBase64::decode((string)$content),
             (string)$jobId,
             $c_header
         );
@@ -391,23 +388,36 @@ class EtherFaxActions extends AppDispatch implements FaxChannelInterface, FaxDoc
 
             if ($faxNumber) {
                 try {
-                    $fax = $this->client->etherFaxSend($faxNumber, $plainPath, null, $facility, $csid, $tag, false);
-                    if (!$fax->FaxResult) {
-                        return js_escape('Error: ' . $fax->Message . ' ' . FaxResult::getFaxResult($fax->Result));
+                    $params = $fax instanceof \stdClass ? ($fax->DocumentParams ?? null) : null;
+                    $fileName = $params instanceof \stdClass && is_string($params->Name ?? null) ? $params->Name : '';
+                    $sent = $this->client->etherFaxSend($faxNumber, $plainPath, null, $facility, $csid, $tag, false);
+                    $fax = $sent;
+                    $sendResult = FaxResult::fromApi($sent->FaxResult);
+                    if ($sendResult === FaxResult::IN_PROGRESS && is_string($sent->JobId)) {
+                        // Report a finished fax from the status that finished it.
+                        $fax = $this->waitForForwardedFax($sent->JobId) ?? $sent;
+                        $sendResult = FaxResult::fromApi($fax->FaxResult);
                     }
-                    if ($fax->FaxResult == FaxResult::InProgress) {
-                        while (true) {
-                            $status = $this->client->getFaxStatus($fax->JobId);
-                            if (!$status || $status->FaxResult != FaxResult::InProgress) {
-                                break;
-                            }
-                            sleep(5);
-                        }
+                    // Record the forward in the sent list, as sendFax() does, so an
+                    // outcome the poll didn't reach still shows up there.
+                    if (is_string($sent->JobId) && $sent->JobId !== '') {
+                        $fax->JobId ??= $sent->JobId;
+                        $fax->FaxImage ??= $sent->FaxImage;
+                        $this->recordSentFax($fax, $faxNumber, $csid, $tag, $fileName, FaxUploadStaging::mediaType($c_header));
                     }
-                    $statusMsg .= xlt("Successfully forwarded fax to") . ' ' . text($faxNumber) . "<br />";
+                    if ($sendResult === FaxResult::IN_PROGRESS) {
+                        $statusMsg .= xlt("Fax forward is still in progress to") . ' ' . text($faxNumber) . "<br />";
+                    } elseif ($sendResult === FaxResult::SUCCESS) {
+                        $statusMsg .= xlt("Successfully forwarded fax to") . ' ' . text($faxNumber) . "<br />";
+                    } else {
+                        // Keep the email outcome in the reply, so the user does not resend it.
+                        // The dialog renders the reply as HTML, so escape EtherFax's text.
+                        $message = is_string($fax->Message) ? $fax->Message : '';
+                        return js_escape($statusMsg . 'Error: ' . text(trim($message . ' ' . $sendResult?->label())));
+                    }
                 } catch (\Throwable $e) {
                     error_log('EtherFaxActions: ' . $e->getMessage());
-                    return js_escape('Error: ' . xlt('fax operation failed'));
+                    return js_escape($statusMsg . 'Error: ' . xlt('fax operation failed'));
                 }
             }
         } finally {
@@ -415,6 +425,35 @@ class EtherFaxActions extends AppDispatch implements FaxChannelInterface, FaxDoc
         }
 
         return js_escape($statusMsg);
+    }
+
+    /**
+     * Poll a forwarded fax that EtherFax accepted as in progress, and return
+     * the status that ends it. Return null when the fax is still in progress
+     * after the last poll, or its status can't be read.
+     *
+     * Each status request can take up to EtherFaxClient::DEFAULT_TIMEOUT, so
+     * the worst case is FORWARD_POLL_ATTEMPTS * (FORWARD_POLL_SECONDS +
+     * DEFAULT_TIMEOUT) seconds, about 105.
+     */
+    protected function waitForForwardedFax(string $jobId): ?FaxStatus
+    {
+        for ($attempt = 1; $attempt <= self::FORWARD_POLL_ATTEMPTS; $attempt++) {
+            $this->pauseBeforePoll(self::FORWARD_POLL_SECONDS);
+            $status = $this->client->getFaxStatus($jobId);
+            if (!$status instanceof FaxStatus) {
+                return null;
+            }
+            if (FaxResult::fromApi($status->FaxResult) !== FaxResult::IN_PROGRESS) {
+                return $status;
+            }
+        }
+        return null;
+    }
+
+    protected function pauseBeforePoll(int $seconds): void
+    {
+        sleep($seconds);
     }
 
     /**
@@ -491,7 +530,7 @@ class EtherFaxActions extends AppDispatch implements FaxChannelInterface, FaxDoc
         exit();
     }
 
-    private function getTransactionTypeWord($transactionType): string
+    private function getTransactionTypeWord(int $transactionType): string
     {
         $transactionTypes = [
             '0' => xlt('Received'),
@@ -623,7 +662,7 @@ class EtherFaxActions extends AppDispatch implements FaxChannelInterface, FaxDoc
             // Write encrypted-at-rest; disposeDocument's download branch
             // decrypts via FaxUploadStaging::decryptFileBytes when streaming
             // the file to the browser.
-            file_put_contents($file_name, $this->crypto->encryptForFilesystem(base64_decode((string)$faxImage)));
+            file_put_contents($file_name, $this->crypto->encryptForFilesystem(\OpenEMR\Common\Utils\LenientBase64::decode((string)$faxImage)));
             $this->setSession('where', $file_name);
             $this->setFaxDeleted($apiResponse->JobId);
 
@@ -733,9 +772,11 @@ SQL;
      * @param string $callerId   The sender's caller ID
      * @param string $tag        Optional tag for the fax
      * @param string $fileName   Original filename
+     * @param string $mimeType   The MIME type of the fax image
      * @return int The inserted record ID
+     * @throws SqlQueryException when the insert fails
      */
-    public function insertSentFaxQueue($faxStatus, string $dialNumber, string $callerId, string $tag = '', string $fileName = ''): int
+    public function insertSentFaxQueue($faxStatus, string $dialNumber, string $callerId, string $tag = '', string $fileName = '', string $mimeType = 'application/pdf'): int
     {
         $account = $this->credentials['account'];
         $session = SessionWrapperFactory::getInstance()->getActiveSession();
@@ -749,8 +790,8 @@ SQL;
         $details->CalledNumber = $dialNumber;
         $details->CallingNumber = $callerId;
         $details->Tag = $tag;
-        $details->FaxResult = $faxStatus->FaxResult ?? FaxResult::InProgress;
-        $details->FaxResultText = FaxResult::getFaxResult($details->FaxResult);
+        $details->FaxResult = $faxStatus->FaxResult ?? FaxResult::IN_PROGRESS->value;
+        $details->FaxResultText = FaxResult::fromApi($details->FaxResult)?->label();
         $details->SentOn = date('c'); // ISO 8601 format
         $details->CompletedOn = $faxStatus->CompletedOn ?? '';
         $details->PagesDelivered = $faxStatus->PagesDelivered ?? 0;
@@ -759,17 +800,47 @@ SQL;
         // DocumentParams for consistency
         $details->DocumentParams = new \stdClass();
         $details->DocumentParams->Name = $fileName;
-        $details->DocumentParams->Type = 'application/pdf';
+        $details->DocumentParams->Type = $mimeType;
         $details->DocumentParams->Length = strlen($details->FaxImage);
 
         $details_encoded = json_encode($details);
         $sentDate = date('Y-m-d H:i:s');
 
         // direction defaults to 'inbound', so a sent fax must say so.
-        $sql = "INSERT INTO `oe_faxsms_queue` (`id`, `uid`, `account`, `job_id`, `date`, `receive_date`, `calling_number`, `called_number`, `mime`, `details_json`, `direction`)
-        VALUES (NULL, ?, ?, ?, current_timestamp(), ?, ?, ?, 'application/pdf', ?, 'outbound')";
+        $sql = <<<'SQL'
+            INSERT INTO `oe_faxsms_queue` (
+                `id`,
+                `uid`,
+                `account`,
+                `job_id`,
+                `date`,
+                `receive_date`,
+                `calling_number`,
+                `called_number`,
+                `mime`,
+                `details_json`,
+                `direction`
+            )
+            VALUES (NULL, ?, ?, ?, CURRENT_TIMESTAMP(), ?, ?, ?, ?, ?, 'outbound')
+            SQL;
 
-        return sqlInsert($sql, [$uid, $account, $jobId, $sentDate, $callerId, $dialNumber, $details_encoded]);
+        return QueryUtils::sqlInsert($sql, [$uid, $account, $jobId, $sentDate, $callerId, $dialNumber, $mimeType, $details_encoded]);
+    }
+
+    /**
+     * Record a fax EtherFax accepted in the sent list. The fax has already
+     * gone out, so a failed insert is logged and the request carries on to
+     * report the send and clean up its files. With SQL auditing on, the
+     * audit row is written through Doctrine DBAL inside the same insert, so
+     * its failure arrives as a DBAL exception.
+     */
+    private function recordSentFax(FaxStatus $status, string $dialNumber, string $callerId, string $tag, string $fileName, string $mimeType = 'application/pdf'): void
+    {
+        try {
+            $this->insertSentFaxQueue($status, $dialNumber, $callerId, $tag, $fileName, $mimeType);
+        } catch (SqlQueryException | DBALException $e) {
+            ServiceContainer::getLogger()->error('EtherFaxActions: failed to record sent fax', ['jobId' => $status->JobId, 'exception' => $e]);
+        }
     }
 
     /**
@@ -843,9 +914,8 @@ SQL;
         $pid = $this->getRequest('pid');
         $docId = $this->getRequest('docid') ?? $this->getRequest('docId');
         $fileName = $this->getRequest('file_name');
-        $result = $this->chartFaxDocument($pid, $docId, $fileName);
 
-        return $result;
+        return $this->chartFaxDocument($pid, $docId, $fileName);
     }
 
     public function chartFaxDocument($pid, $docId, $fileName = null): string
@@ -855,7 +925,7 @@ SQL;
         $mime = $fax->DocumentParams->Type;
         $ext = $mime == 'application/pdf' ? '.pdf' : ($mime == 'image/tiff' || $mime == 'image/tif' ? '.tiff' : '.txt');
         $fileName ??= xlt("fax") . '_' . text($docId) . $ext;
-        $content = base64_decode((string)$fax->FaxImage);
+        $content = \OpenEMR\Common\Utils\LenientBase64::decode((string)$fax->FaxImage);
         $document = new Document();
 
         $result = $document->createDocument($pid, $catid, $fileName, $mime, $content);
@@ -880,9 +950,9 @@ SQL;
             foreach ($val as $k => $v) {
                 foreach ($v as $s) {
                     if (stripos((string)$src->Name, $s) !== false) {
-                        if ($k == "sex") {
+                        if ($k === "sex") {
                             $src->Text = ucfirst((string)$src->Text);
-                            $src->Text = stripos((string)$src->Name, 'Male') !== false ? 'Male' : (stripos((string)$src->Name, 'Female') !== false ? 'Female' : ($src->Text == 'M' ? 'Male' : ($src->Text == 'F' ? 'Female' : $src->Text)));
+                            $src->Text = stripos((string)$src->Name, 'Male') !== false ? 'Male' : (stripos((string)$src->Name, 'Female') !== false ? 'Female' : ($src->Text === 'M' ? 'Male' : ($src->Text === 'F' ? 'Female' : $src->Text)));
                         }
                         $rtn[$k] = $src->Text;
                     }
@@ -900,5 +970,4 @@ SQL;
     {
         $this->openRequestedPatient();
     }
-
 }

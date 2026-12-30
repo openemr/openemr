@@ -22,7 +22,7 @@ use HTMLPurifier_URIDefinition;
 use Mpdf\Mpdf;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\OEGlobalsBag;
-use OpenEMR\Pdf\Config_Mpdf;
+use OpenEMR\Pdf\ConfigMpdf;
 use OpenEMR\Pdf\SameOriginUriFilter;
 
 class PatientPortalPDFDocumentCreator
@@ -30,7 +30,7 @@ class PatientPortalPDFDocumentCreator
     public function createPdfObject($htmlIn): Mpdf
     {
         $html = is_string($htmlIn) ? $htmlIn : '';
-        $config_mpdf = Config_Mpdf::getConfigMpdf();
+        $config_mpdf = ConfigMpdf::getConfigMpdf();
         $pdf = new Mpdf($config_mpdf);
         $session = SessionWrapperFactory::getInstance()->getActiveSession();
         if ($session->get('language_direction') === 'rtl') {
@@ -90,9 +90,9 @@ class PatientPortalPDFDocumentCreator
         $rc = $d->createDocument($cpid, $documentCategory, $formFilename, 'application/pdf', $data);
         if (empty($rc)) {
             return $d;
-        } else {
-            throw new \RuntimeException("Failed to create document: " . $rc);
         }
+
+        throw new \RuntimeException("Failed to create document: " . $rc);
     }
 
     /**

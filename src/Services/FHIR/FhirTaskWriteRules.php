@@ -307,8 +307,10 @@ final class FhirTaskWriteRules
             return 'needs a type: a coding with a system and a code, or text';
         }
         // Longer than its column, a value would be cut short or fail the insert: refuse it here instead.
-        if (($text !== null && mb_strlen($text) > self::MAX_SYSTEM) || mb_strlen($display) > self::MAX_SYSTEM
-            || ($system !== '' && $code !== '' && !self::fits($system, $code))) {
+        if (
+            ($text !== null && mb_strlen($text) > self::MAX_SYSTEM) || mb_strlen($display) > self::MAX_SYSTEM
+            || ($system !== '' && $code !== '' && !self::fits($system, $code))
+        ) {
             return 'type is too long: its text, coding system and display take at most ' . self::MAX_SYSTEM . ' characters, its code ' . self::MAX_CODE;
         }
         $given = array_values(array_filter(array_keys($entry), static fn(int|string $key): bool => is_string($key) && str_starts_with($key, 'value')));
@@ -361,8 +363,10 @@ final class FhirTaskWriteRules
             if ($valueText === null && $valueSystem === '') {
                 return 'needs a coding with a system and a code, or text';
             }
-            if (($valueSystem !== '' && $valueCode !== '' && !self::fits($valueSystem, $valueCode)) || mb_strlen($valueDisplay) > self::MAX_SYSTEM
-                || ($valueText !== null && mb_strlen($valueText) > self::MAX_TEXT)) {
+            if (
+                ($valueSystem !== '' && $valueCode !== '' && !self::fits($valueSystem, $valueCode)) || mb_strlen($valueDisplay) > self::MAX_SYSTEM
+                || ($valueText !== null && mb_strlen($valueText) > self::MAX_TEXT)
+            ) {
                 return 'valueCodeableConcept is too long: its coding system and display take at most ' . self::MAX_SYSTEM . ' characters, its code '
                     . self::MAX_CODE . ', its text ' . self::MAX_TEXT;
             }
@@ -444,8 +448,10 @@ final class FhirTaskWriteRules
         $parsed = UtilsService::parseReferenceString($literal);
         $type = $parsed['type'];
         $uuid = $parsed['uuid'];
-        if (!$parsed['localResource'] || !is_string($type) || !in_array($type, $types, true)
-            || !is_string($uuid) || !UuidRegistry::isValidStringUUID($uuid)) {
+        if (
+            !$parsed['localResource'] || !is_string($type) || !in_array($type, $types, true)
+            || !is_string($uuid) || !UuidRegistry::isValidStringUUID($uuid)
+        ) {
             return null;
         }
         return ['type' => $type, 'uuid' => $uuid];

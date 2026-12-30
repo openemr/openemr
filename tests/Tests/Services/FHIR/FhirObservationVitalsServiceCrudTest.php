@@ -461,7 +461,7 @@ final class FhirObservationVitalsServiceCrudTest extends TestCase
             $originalPulse,
             $this->currentPulse(),
             0.001,
-            'the rejected update must not have reached the first patient\'s record'
+            "the rejected update must not have reached the first patient's record"
         );
     }
 

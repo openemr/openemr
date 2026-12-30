@@ -1,5 +1,13 @@
 <?php
 
+/**
+ * Join and split comma-separated values with CSV-style quoting.
+ *
+ * @package   OpenEMR
+ * @link      https://www.open-emr.org
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+ */
+
 function csv_like_join($array, $quote_all = false): string
 {
     $result = '';
@@ -38,16 +46,10 @@ function maybe_csv_quote($string)
 
 function need_csv_quote($string): bool
 {
-    if (
-        !str_contains((string) $string, ',')
-        && !str_contains((string) $string, '"')
-        && !str_contains((string) $string, "\r")
-        && !str_contains((string) $string, "\n")
-    ) {
-        return false;
-    }
-
-    return true;
+    return str_contains((string) $string, ',')
+        || str_contains((string) $string, '"')
+        || str_contains((string) $string, "\r")
+        || str_contains((string) $string, "\n");
 }
 
 function split_csv_line($record)

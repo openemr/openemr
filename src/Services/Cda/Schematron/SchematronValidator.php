@@ -28,7 +28,9 @@
  * @package   OpenEMR
  * @link      https://www.open-emr.org
  * @author    Brady Miller <brady.g.miller@gmail.com>
+ * @author    Michael A. Smith <michael@opencoreemr.com>
  * @copyright Copyright (c) 2026 Brady Miller <brady.g.miller@gmail.com>
+ * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
@@ -90,7 +92,9 @@ final readonly class SchematronValidator
             throw new RuntimeException('failed to parse target XML');
         }
 
-        $xpath = new DOMXPath($doc);
+        // Only the schema's prefixes may count: by default DOMXPath lets a document rebind `cda:`,
+        // so its rules would match nothing and an invalid document would pass.
+        $xpath = new DOMXPath($doc, registerNodeNS: false);
         foreach ($schematron->namespaceMap as $prefix => $uri) {
             $xpath->registerNamespace($prefix, $uri);
         }

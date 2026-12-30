@@ -30,7 +30,7 @@ final class ReferralDisplay
 
     /**
      * The referral lookups are closures, not a ReferralService, so the isolated tests can stand in
-     * for them: loading BaseService requires custom/code_types.inc.php, which queries the database.
+     * for them without a database.
      *
      * @param ?\Closure(int): ?array<mixed> $findReferral a referral by its transaction id; ReferralService::getReferral() when null
      * @param ?\Closure(list<int>): array<int, ?string> $findTaskStatuses referrals' Task statuses by transaction id; ReferralService::getTaskStatuses() when null

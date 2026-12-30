@@ -44,6 +44,6 @@ final class TaskServiceSnapshotTest extends TestCase
         $kept = QueryUtils::fetchSingleValue('SELECT COUNT(*) AS n FROM task WHERE description = ?', 'n', [self::MARK]);
         QueryUtils::sqlStatementThrowException('DELETE FROM task WHERE description = ?', [self::MARK]);
         $this->assertTrue($refused, 'a Task read inside an open transaction is refused');
-        $this->assertSame('0', is_scalar($kept) ? (string)$kept : '', 'the caller\'s transaction was rolled back, not committed by the read');
+        $this->assertSame('0', is_scalar($kept) ? (string)$kept : '', "the caller's transaction was rolled back, not committed by the read");
     }
 }

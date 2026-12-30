@@ -95,7 +95,7 @@ class FhirConditionHealthConcernService extends FhirServiceBase implements IPati
             self::CATEGORY_ASSESSMENT_CONDITION_COGNITIVE_STATUS,
             self::CATEGORY_ASSESSMENT_CONDITION_TREATMENT_INTERVENTION_STATUS,
             self::CATEGORY_ASSESSMENT_CONDITION_CARE_EXPERIENCE_PREFERENCE
-        ]);
+        ], true);
     }
 
     public function getPatientContextSearchField(): FhirSearchParameterDefinition
@@ -255,9 +255,9 @@ class FhirConditionHealthConcernService extends FhirServiceBase implements IPati
 
         if ($encode) {
             return json_encode($conditionResource);
-        } else {
-            return $conditionResource;
         }
+
+        return $conditionResource;
     }
     // end AI Generated
 
@@ -270,6 +270,7 @@ class FhirConditionHealthConcernService extends FhirServiceBase implements IPati
      * Returns the Canonical URIs for the FHIR resource for each of the US Core Implementation Guide Profiles that the
      * resource implements.  Most resources have only one profile, but several like DiagnosticReport and Observation
      * has multiple profiles that must be conformed to.
+     *
      * @see https://www.hl7.org/fhir/us/core/CapabilityStatement-us-core-server.html for the list of profiles
      * @return string[]
      */
@@ -278,8 +279,7 @@ class FhirConditionHealthConcernService extends FhirServiceBase implements IPati
         $profileSets = [];
         $profileSets[] = $this->getProfileForVersions(self::USCGI_PROFILE_URI_3_1_1, ['', '3.1.1']);
         $profileSets[] = $this->getProfileForVersions(self::USCGI_PROFILE_PROBLEMS_HEALTH_CONCERNS_URI, $this->getSupportedVersions());
-        $profiles = array_merge(...$profileSets);
-        return $profiles;
+        return array_merge(...$profileSets);
     }
 
 

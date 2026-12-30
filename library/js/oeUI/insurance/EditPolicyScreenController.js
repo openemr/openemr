@@ -266,7 +266,6 @@ export class EditPolicyScreenController
                         this.__currentFocusedInputName = evt.target.name;
                     });
                     $(input).on('select2:select', (evt) => {
-                    // this.addEvent(input, 'select2:select', (evt) => {
                         let input = evt.target;
                         let key = input.name.replace('form_', '');
                         let value = input.value;
@@ -297,8 +296,6 @@ export class EditPolicyScreenController
                 });
             });
         }
-        // let's destroy any existing date pickers and destroy them
-        // $(insuranceInfoContainer).find('.datepicker').datetimepicker('destroy');
         // setup the event listeners for the date picker fields
         datetimepickerTranslated("#" + insuranceInfoContainer.id + " .datepicker", {
             timepicker: false
@@ -307,7 +304,6 @@ export class EditPolicyScreenController
             ,minDate: false
             ,maxDate: false
             ,onClose: (selectedDateTime, $input) => {
-            //,onSelectDate: (selectedDateTime, $input) => {
                 let input = $input[0];
                 let key = input.name.replace('form_', '');
                 let value = input.value;
@@ -340,7 +336,6 @@ export class EditPolicyScreenController
         insuranceInfoContainer.querySelector('.subscriber-relationship-open-finder').addEventListener('click', (evt) => {
                 let input = evt.target;
                 let url = new URL(input.href);
-                // url.searchParams.append('csrf_token_form', this.__csrfToken);
                 let dlgUrl = url.pathname + url.search;
                 evt.preventDefault();
                 window.top.restoreSession();
@@ -883,8 +878,6 @@ export class EditPolicyScreenController
                 } else {
                     input.value = "";
                 }
-                // $(input).val(value); // use jquery to set the value so we trigger plugin formatting
-                // input.value = window.top.oeFormatters.DateFormatRead('jquery-datetimepicker');
             }
             else if (input.nodeName != "SELECT") {
                 input.value = value;

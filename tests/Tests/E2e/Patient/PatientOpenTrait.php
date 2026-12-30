@@ -1,8 +1,6 @@
 <?php
 
 /**
- * PatientOpenTrait
- *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
  * @author    Brady Miller <brady.g.miller@gmail.com>
@@ -56,7 +54,7 @@ trait PatientOpenTrait
 
         if ($login) {
             // login
-            $this->login(LoginTestData::username, LoginTestData::password);
+            $this->login(LoginTestData::USERNAME, LoginTestData::PASSWORD);
         }
 
         // search for last name via anySearchBox

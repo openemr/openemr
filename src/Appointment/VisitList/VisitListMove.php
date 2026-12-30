@@ -1,8 +1,6 @@
 <?php
 
 /**
- * VisitListMove
- *
  * One Visit List patient to move to a block occurrence, after the block was saved with a new
  * date, start time or provider.
  *

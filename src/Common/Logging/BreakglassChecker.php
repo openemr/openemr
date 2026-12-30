@@ -20,6 +20,7 @@ class BreakglassChecker implements BreakglassCheckerInterface
 {
     /**
      * Memoized results keyed by username
+     *
      * @var array<string, bool>
      */
     private array $cache = [];

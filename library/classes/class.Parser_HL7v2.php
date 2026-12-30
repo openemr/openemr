@@ -1,7 +1,7 @@
 <?php
 
 /**
- * Parser_HL7v2 Class.
+ * ParserHl7V2 Class.
  *
  * @package OpenEMR
  * @link    https://www.open-emr.org
@@ -13,11 +13,11 @@
 use Aranyasen\HL7\Message;
 use Aranyasen\HL7\Segment;
 
-class Parser_HL7v2
+class ParserHl7V2
 {
     /**
-    * @var Message
-    */
+     * @var Message
+     */
     protected $message;
 
     public function __construct(string $message)
@@ -47,12 +47,12 @@ class Parser_HL7v2
             foreach ($classMethods as $method) {
                 if (
                     str_starts_with($method, "get") &&
-                    !in_array($method, $segmentMethods) &&
-                    $segment->$method()
+                    !in_array($method, $segmentMethods, true) &&
+                    $segment->{$method}()
                 ) {
-                    $data = $segment->$method();
+                    $data = $segment->{$method}();
                     if (is_array($data)) {
-                        $data = $this->implode_recursive(', ', $segment->$method());
+                        $data = $this->implode_recursive(', ', $segment->{$method}());
                     }
                     $cmp[$type][] = substr($method, 3) . " " . $data;
                 }
@@ -84,3 +84,6 @@ class Parser_HL7v2
         return $string;
     }
 }
+
+// Keep the old name working for a release; see OpenEMR\BC\LegacyClassNames.
+class_alias(ParserHl7V2::class, 'Parser_HL7v2');

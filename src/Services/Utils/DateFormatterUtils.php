@@ -66,6 +66,18 @@ class DateFormatterUtils
         return $date->format('Y-m-d');
     }
 
+    /**
+     * Format a MySQL DATETIME for display, leaving missing or invalid timestamps blank.
+     */
+    public static function formatDbDateTime(?string $value, ?ParameterBag $globals = null): string
+    {
+        if ($value === null || strlen($value) !== 19 || self::dbDateToYmd($value) === null) {
+            return '';
+        }
+
+        return self::oeFormatDateTime($value, globals: $globals);
+    }
+
     public static function isNotEmptyDateTimeString(?string $dateString): bool
     {
         return !in_array($dateString, [null, '', '0000-00-00 00:00:00', '1970-01-01 00:00:00'], true);

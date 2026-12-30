@@ -100,7 +100,7 @@ final readonly class ReferralNoticeSubscriber implements EventSubscriberInterfac
                 $event->referralId
             );
         } catch (\RuntimeException | \LogicException | DbalException | CcdaServiceConnectionException $e) {
-            $this->logger()->error('The Referral C-CDA for a referral\'s Direct notice could not be made', [
+            $this->logger()->error("The Referral C-CDA for a referral's Direct notice could not be made", [
                 'transaction_id' => $event->referralId,
                 'exception' => $e,
             ]);
@@ -109,7 +109,7 @@ final readonly class ReferralNoticeSubscriber implements EventSubscriberInterfac
         }
         $content = $ccda->getContent();
         if ($content === '' || str_starts_with($content, 'ERROR:')) {
-            $this->logger()->error('The Referral C-CDA for a referral\'s Direct notice came back empty or as an error', [
+            $this->logger()->error("The Referral C-CDA for a referral's Direct notice came back empty or as an error", [
                 'transaction_id' => $event->referralId,
             ]);
             $event->failed(xl('The Referral C-CDA could not be made. See the log.'));

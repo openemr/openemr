@@ -15,6 +15,7 @@ declare(strict_types=1);
 namespace OpenEMR\Console\Command;
 
 use OpenEMR\Common\Installer\InstallerInterface;
+use OpenEMR\Common\Utils\Json;
 use OpenEMR\Services\Globals\GlobalConnectorsEnum;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Attribute\Option;
@@ -97,7 +98,7 @@ class InstallCommand extends Command
             siteAddress: $siteAddress,
         );
         if ($customGlobals !== []) {
-            $params['custom_globals'] = json_encode($customGlobals, JSON_THROW_ON_ERROR);
+            $params['custom_globals'] = Json::encode($customGlobals);
         }
 
         $this->installer->setLogger(new ConsoleLogger($output));

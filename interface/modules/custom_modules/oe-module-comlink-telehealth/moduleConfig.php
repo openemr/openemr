@@ -40,7 +40,6 @@ if (!empty($_GET['setup']) ?? null) {
      * 'ctsiOrgUid' => 'OPEN5xxxxx',
      * 'ctsiOrgPwd' => 'DD71C92B-xxxx-xx',
      * 'ctsiOrgId' => 'OPENEM2xxxx']];
-     *
      * */
     CsrfUtils::checkCsrfInput(INPUT_GET, dieOnFail: true);
 

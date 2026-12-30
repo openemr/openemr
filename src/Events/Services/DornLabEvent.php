@@ -28,8 +28,7 @@ class DornLabEvent extends Event
         private readonly int $ppid,
         ?string &$hl7 = null,
         ?string &$reqStr = null
-    )
-    {
+    ) {
         if ($hl7 !== null) {
             $this->hl7 =& $hl7;
         }

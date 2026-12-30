@@ -18,6 +18,8 @@ declare(strict_types=1);
 
 namespace OpenEMR\Tests\Isolated\Common\Http;
 
+use OpenEMR\Common\Http\CurrentRequest;
+use OpenEMR\Common\Http\HttpRestRequest;
 use OpenEMR\Common\Http\RawPostParser;
 use OpenEMR\Common\Http\RawPostParserException;
 use OpenEMR\Common\Http\RawRequestBodyReader;
@@ -299,5 +301,50 @@ final class RawPostParserIsolatedTest extends TestCase
         } finally {
             $_POST = $originalPost;
         }
+    }
+
+    public function testFromGlobalsReadsContentLengthFromTheCurrentRequest(): void
+    {
+        $this->publishServer([
+            'CONTENT_TYPE' => 'application/x-www-form-urlencoded',
+            'CONTENT_LENGTH' => '200',
+        ]);
+
+        $this->expectException(RawPostParserException::class);
+        $this->expectExceptionMessage('Content-Length 200');
+        RawPostParser::fromGlobals()->parse();
+    }
+
+    public function testFromGlobalsReadsContentTypeFromTheCurrentRequest(): void
+    {
+        $this->publishServer(['CONTENT_TYPE' => 'multipart/form-data; boundary=x']);
+
+        $this->expectException(RawPostParserException::class);
+        $this->expectExceptionMessage('multipart/form-data');
+        RawPostParser::fromGlobals()->parse();
+    }
+
+    public function testFromGlobalsIgnoresAMalformedContentLength(): void
+    {
+        $this->publishServer([
+            'CONTENT_TYPE' => 'application/x-www-form-urlencoded',
+            'CONTENT_LENGTH' => 'abc',
+        ]);
+
+        $this->assertSame([], RawPostParser::fromGlobals()->parse());
+    }
+
+    protected function tearDown(): void
+    {
+        CurrentRequest::reset();
+        parent::tearDown();
+    }
+
+    /**
+     * @param array<string, string> $server
+     */
+    private function publishServer(array $server): void
+    {
+        CurrentRequest::set(new HttpRestRequest(server: $server));
     }
 }

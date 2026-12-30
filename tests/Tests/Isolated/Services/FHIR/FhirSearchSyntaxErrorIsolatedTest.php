@@ -27,17 +27,13 @@ namespace OpenEMR\Services\FHIR\Traits {
 
 namespace OpenEMR\Tests\Isolated\Services\FHIR {
 
-    use OpenEMR\FHIR\R4\FHIRResource\FHIRDomainResource;
     use OpenEMR\RestControllers\RestControllerHelper;
     use OpenEMR\Services\FHIR\FhirSearchSyntaxError;
-    use OpenEMR\Services\FHIR\FhirServiceBase;
-    use OpenEMR\Services\Search\FhirSearchParameterDefinition;
     use OpenEMR\Services\Search\SearchFieldException;
-    use OpenEMR\Services\Search\SearchFieldType;
     use OpenEMR\Services\Search\SearchParameterSyntaxException;
-    use OpenEMR\Services\Search\ServiceField;
     use OpenEMR\Validators\ProcessingResult;
     use PHPUnit\Framework\TestCase;
+    use Symfony\Component\HttpFoundation\Response;
 
     final class FhirSearchSyntaxErrorIsolatedTest extends TestCase
     {
@@ -181,7 +177,7 @@ namespace OpenEMR\Tests\Isolated\Services\FHIR {
 
             $response = RestControllerHelper::getFhirSearchErrorResponse($result);
             $this->assertNotNull($response);
-            $this->assertSame(400, $response->getStatusCode());
+            $this->assertSame(Response::HTTP_BAD_REQUEST, $response->getStatusCode());
             $body = json_decode((string) $response->getContent(), true);
             $this->assertIsArray($body);
             $this->assertSame('OperationOutcome', $body['resourceType'] ?? null);
@@ -240,86 +236,6 @@ namespace OpenEMR\Tests\Isolated\Services\FHIR {
                 $this->assertNotInstanceOf(SearchParameterSyntaxException::class, $exception);
                 $this->assertSame('nosuchparam', $exception->getField());
             }
-        }
-    }
-
-    /**
-     * @internal A FhirServiceBase with one date and one uuid search parameter, and no records.
-     */
-    final class SearchSyntaxTestService extends FhirServiceBase
-    {
-        public bool $searchWasReached = false;
-
-        /**
-         * @param array<string, mixed> $fhirSearchParameters
-         * @return array<mixed>
-         */
-        public function searchFields(array $fhirSearchParameters): array
-        {
-            return $this->createOpenEMRSearchParameters($fhirSearchParameters);
-        }
-
-        /**
-         * @return array<string, FhirSearchParameterDefinition>
-         */
-        protected function loadSearchParameters(): array
-        {
-            return [
-                '_id' => new FhirSearchParameterDefinition('_id', SearchFieldType::TOKEN, [new ServiceField('uuid', ServiceField::TYPE_UUID)]),
-                'birthdate' => new FhirSearchParameterDefinition('birthdate', SearchFieldType::DATE, ['DOB']),
-            ];
-        }
-
-        /**
-         * @return array<string, mixed>
-         */
-        public function parseFhirResource(FHIRDomainResource $fhirResource): array
-        {
-            return [];
-        }
-
-        /**
-         * @param array<mixed> $dataRecord
-         * @param bool $encode
-         */
-        public function parseOpenEMRRecord($dataRecord = [], $encode = false): FHIRDomainResource
-        {
-            return new FHIRDomainResource();
-        }
-
-        /**
-         * @param mixed $openEmrRecord
-         */
-        protected function insertOpenEMRRecord($openEmrRecord): ProcessingResult
-        {
-            return new ProcessingResult();
-        }
-
-        /**
-         * @param string $fhirResourceId
-         * @param array<mixed> $updatedOpenEMRRecord
-         */
-        protected function updateOpenEMRRecord($fhirResourceId, $updatedOpenEMRRecord): ProcessingResult
-        {
-            return new ProcessingResult();
-        }
-
-        /**
-         * @param array<mixed> $openEMRSearchParameters
-         */
-        protected function searchForOpenEMRRecords($openEMRSearchParameters): ProcessingResult
-        {
-            $this->searchWasReached = true;
-            return new ProcessingResult();
-        }
-
-        /**
-         * @param mixed $dataRecord
-         * @param bool $encode
-         */
-        public function createProvenanceResource($dataRecord, $encode = false): null
-        {
-            return null;
         }
     }
 }

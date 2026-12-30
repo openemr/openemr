@@ -2,6 +2,7 @@
 
 /**
  * CommandContext.php
+ *
  * @package openemr
  * @link      https://www.open-emr.org
  * @author    Stephen Nielson <stephen@nielson.org>
@@ -11,6 +12,7 @@
 
 /**
  * CommandContext.php
+ *
  * @package openemr
  * @link      https://www.open-emr.org
  * @author    Stephen Nielson <stephen@nielson.org>

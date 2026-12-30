@@ -420,6 +420,19 @@ jobs:
       && needs.fetch-source-run-outputs.result == 'success'
       && needs.acceptance-gate.result != 'failure'
       && needs.acceptance-gate.result != 'cancelled'
+    # One release publish at a time across this workflow and its sibling
+    # (docker-build-release.yml / docker-acceptance-only.yml), so two runs
+    # aliasing the same tags can't leave GHCR on a different digest than
+    # Docker Hub. queue: max keeps every waiting publish.
+    concurrency:
+      group: docker-release-publish
+      queue: max
+    # packages: write and id-token: write let the reusable's mirror-ghcr
+    # job push to GHCR, ECR Public, and Quay.io.
+    permissions:
+      contents: read
+      packages: write
+      id-token: write
     uses: ./.github/workflows/reusable-docker-publish.yml
     with:
       candidate_tag: ${{ needs.fetch-source-run-outputs.outputs.candidate_tag }}

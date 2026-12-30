@@ -64,7 +64,7 @@ final readonly class ZendModuleConfigLoader
                 }
                 $providerConfig[$scope->value] = ArrayUtils::merge(
                     $providerConfig[$scope->value] ?? [],
-                    self::toArray($module->$method(), $moduleName),
+                    self::toArray($module->{$method}(), $moduleName),
                 );
             }
         }

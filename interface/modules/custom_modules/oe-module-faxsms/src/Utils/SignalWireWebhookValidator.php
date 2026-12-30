@@ -247,7 +247,7 @@ final class SignalWireWebhookValidator
         $signedData = $requestUrl;
 
         foreach ($postParams as $key => $value) {
-            $signedData .= (string)$key . self::signatureValue($value);
+            $signedData .= $key . self::signatureValue($value);
         }
 
         return base64_encode(hash_hmac('sha1', $signedData, $signingKey, true));

@@ -39,7 +39,7 @@ if ($post_items['task_name_history'] === 'delete') {
     nameHistoryDelete($post_items['id']);
 }
 
-function nameHistoryDelete($id): void
+function nameHistoryDelete($id): never
 {
     $patientNameService = new PatientNameHistoryService();
     $is_ok = $patientNameService->deletePatientNameHistoryById($id);

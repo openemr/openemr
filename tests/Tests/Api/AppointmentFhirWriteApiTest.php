@@ -112,7 +112,7 @@ final class AppointmentFhirWriteApiTest extends TestCase
         // uninitialized; PHPUnit still runs tearDown(), and touching a typed property before
         // initialization raises an Error that skips the OAuth cleanup below it.
         if (isset($this->facilityFixtureManager)) {
-            $this->facilityFixtureManager->removeInstalledFixtures();
+            $this->facilityFixtureManager->removeFixtures();
         }
         // cleanupClient() goes in finally. setAuthTokenOrFail() can fail after getClient()
         // has already registered the OAuth client, and id_token is still null at that point,

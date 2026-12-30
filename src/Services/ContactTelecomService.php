@@ -29,7 +29,6 @@ class ContactTelecomService extends BaseService
     private readonly ListService $listService;
 
 
-    // Default constructor
     public function __construct($base_table = null)
     {
         parent::__construct($base_table ?? self::TABLE_NAME);
@@ -204,7 +203,7 @@ class ContactTelecomService extends BaseService
     }
 
 
-     /**
+    /**
      * Get all telecoms for a contact
      */
     public function getTelecomsForContact(int $contactId, bool $includeInactive = false): array
@@ -304,9 +303,6 @@ class ContactTelecomService extends BaseService
     }
 
 
-    /**
-     * Get telecoms by system
-     */
     public function getTelecomsBySystem(int $contactId, string $system, bool $includeInactive = false): array
     {
         $sql = "SELECT * FROM contact_telecom
@@ -321,9 +317,6 @@ class ContactTelecomService extends BaseService
         return QueryUtils::fetchRecords($sql, [$contactId, $system]) ?? [];
     }
 
-    /**
-     * Get telecoms by use
-     */
     public function getTelecomsByUse(int $contactId, string $use, bool $includeInactive = false): array
     {
         $sql = "SELECT * FROM contact_telecom
@@ -339,7 +332,7 @@ class ContactTelecomService extends BaseService
     }
 
 
-     /**
+    /**
      * Validate telecom data
      */
     public function validateTelecom(array $telecomData): ProcessingResult
@@ -407,16 +400,13 @@ class ContactTelecomService extends BaseService
     }
 
 
-    /**
-     * Get valid telecom systems
-     */
     public function getValidTelecomSystems(): array
     {
         static $systems = null;
 
         if ($systems === null) {
             $systemsList = $this->listService->getOptionsByListName('telecom_systems');
-            $systems = array_reduce($systemsList, function ($map, $item) {
+            $systems = array_reduce($systemsList, function (array $map, $item): array {
                 $map[$item['option_id']] = $item['title'];
                 return $map;
             }, []);
@@ -426,16 +416,13 @@ class ContactTelecomService extends BaseService
     }
 
 
-    /**
-     * Get valid telecom uses
-     */
     public function getValidTelecomUses(): array
     {
         static $uses = null;
 
         if ($uses === null) {
             $usesList = $this->listService->getOptionsByListName('telecom_uses');
-            $uses = array_reduce($usesList, function ($map, $item) {
+            $uses = array_reduce($usesList, function (array $map, $item): array {
                 $map[$item['option_id']] = $item['title'];
                 return $map;
             }, []);

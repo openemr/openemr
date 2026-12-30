@@ -1,8 +1,6 @@
 <?php
 
 /**
- * UsersRowPatientAllowlistIsolatedTest
- *
  * Locks the column and search-parameter allowlist governing the patient
  * caller view over `users`-backed FHIR services (Practitioner today;
  * Person is denied at the route so it does not consume the allowlist,

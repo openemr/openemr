@@ -37,7 +37,7 @@ trait CarecoordAuthzTrait
         if ($pid <= 0) {
             return false;
         }
-        if (AclMain::aclCheckCore('patients', 'docs') !== false) {
+        if (AclMain::aclCheckCore('patients', 'docs')) {
             return true;
         }
         $session = SessionWrapperFactory::getInstance()->getActiveSession();
