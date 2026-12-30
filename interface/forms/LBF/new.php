@@ -1135,6 +1135,9 @@ if ($saveRequested && !$paragraphForm->lookupFailed) {
                     accumActionConditions($frow, $condition_str);
 
                     $currvalue = '';
+                    // A value restored from the refused save, even a blank one, is what the
+                    // user submitted, so no copy-forward or default may replace it.
+                    $restoredFromSubmission = false;
 
                     if (LayoutsUtils::isOption($edit_options, 'H')) {
                         // This data comes from static history
@@ -1158,6 +1161,7 @@ if ($saveRequested && !$paragraphForm->lookupFailed) {
                             $readOnly = LayoutsUtils::isOption($edit_options, '0');
                             if (($omittedWhenEmpty && !$readOnly) || array_key_exists('form_' . $field_id, $posted)) {
                                 $currvalue = get_layout_form_value($frow);
+                                $restoredFromSubmission = true;
                             }
                         }
 
@@ -1166,7 +1170,7 @@ if ($saveRequested && !$paragraphForm->lookupFailed) {
                         }
 
                         // Handle "P" edit option to default to the previous value of a form field.
-                        if (!$from_trend_form && empty($currvalue) && LayoutsUtils::isOption($edit_options, 'P')) {
+                        if (!$from_trend_form && !$restoredFromSubmission && empty($currvalue) && LayoutsUtils::isOption($edit_options, 'P')) {
                             if ($source == 'F' && !$formid) {
                                 // Form attribute for new form, get value from most recent form instance.
                                 // Form attributes of existing forms are expected to have existing values.
@@ -1209,7 +1213,7 @@ if ($saveRequested && !$paragraphForm->lookupFailed) {
                     // stays cleared.
                     $is_form_field = !in_array($source, ['D', 'H', 'E', 'V'], true);
                     $default_value = is_array($frow) ? ($frow['default_value'] ?? '') : '';
-                    if (!$formid && $is_form_field && $default_value !== '' && ($currvalue === '' || $currvalue === null)) {
+                    if (!$formid && !$restoredFromSubmission && $is_form_field && $default_value !== '' && ($currvalue === '' || $currvalue === null)) {
                         $currvalue = $default_value;
                     }
 

@@ -25,6 +25,8 @@ final class ParagraphSave
     public bool $lookupFailed = false;
     public bool $kept = false;
     public string $error = '';
+    /** A paragraph check failed during the save, so the paragraph was kept from saving. */
+    private bool $checkFailed = false;
 
     private string $field = '';
     private string $openedField = '';
@@ -92,21 +94,28 @@ final class ParagraphSave
     public function lock(mixed $formid, mixed $my_form_id, mixed $formname): void
     {
         $this->kept = false;
+        $this->checkFailed = false;
         $this->rejected = [];
         if ($formid && ($this->field !== '' || $this->openedField !== '')) {
             // The generator and a signature lock forms.id. form_id is the
             // layout row, and locking that does not exclude the other save.
-            $formsRow = $this->queries->querySingleRow(
-                <<<'SQL'
-                SELECT id
-                FROM forms
-                WHERE
-                    form_id = ?
-                    AND formdir = ?
-                    AND deleted = 0
-                SQL,
-                [$my_form_id, $formname]
-            );
+            try {
+                $formsRow = $this->queries->querySingleRow(
+                    <<<'SQL'
+                    SELECT id
+                    FROM forms
+                    WHERE
+                        form_id = ?
+                        AND formdir = ?
+                        AND deleted = 0
+                    SQL,
+                    [$my_form_id, $formname]
+                );
+            } catch (SqlQueryException $formLookupError) {
+                // Without the lock, mayWrite() keeps the paragraph and shows the draft.
+                $this->logCheckFailure($formLookupError);
+                return;
+            }
             $formsId = is_array($formsRow) ? ($formsRow['id'] ?? null) : null;
             if (is_int($formsId)) {
                 $this->lockId = $formsId;
@@ -134,20 +143,11 @@ final class ParagraphSave
             && $field_id === $this->openedField
             && $this->openedField !== $this->field
         ) {
-            $openedStored = '';
-            $openedRow = $this->queries->querySingleRow(
-                <<<'SQL'
-                SELECT field_value
-                FROM lbf_data
-                WHERE
-                    form_id = ?
-                    AND field_id = ?
-                SQL,
-                [$formid, $field_id]
-            );
-            if (is_array($openedRow)) {
-                $rawOpened = $openedRow['field_value'] ?? '';
-                $openedStored = is_scalar($rawOpened) ? (string) $rawOpened : '';
+            $openedStored = $this->storedText($formid, $field_id);
+            if ($openedStored === null) {
+                $this->kept = true;
+                $this->rejected[$field_id] = is_scalar($value) ? (string) $value : '';
+                return false;
             }
             $rawOpenedBaseline = CurrentRequest::get()->request->all()['form_statement_baseline'] ?? null;
             $openedBaseline = is_string($rawOpenedBaseline) ? $rawOpenedBaseline : '';
@@ -172,20 +172,11 @@ final class ParagraphSave
             && $field_id === $this->field
             && $this->field !== ''
         ) {
-            $storedText = '';
-            $storedRow = $this->queries->querySingleRow(
-                <<<'SQL'
-                SELECT field_value
-                FROM lbf_data
-                WHERE
-                    form_id = ?
-                    AND field_id = ?
-                SQL,
-                [$formid, $field_id]
-            );
-            if (is_array($storedRow)) {
-                $rawStored = $storedRow['field_value'] ?? '';
-                $storedText = is_scalar($rawStored) ? (string) $rawStored : '';
+            $storedText = $this->storedText($formid, $field_id);
+            if ($storedText === null) {
+                $this->kept = true;
+                $this->rejected[$field_id] = is_scalar($value) ? (string) $value : '';
+                return false;
             }
             $rawPostedBaseline = CurrentRequest::get()->request->all()['form_statement_baseline'] ?? null;
             $postedBaseline = is_string($rawPostedBaseline) ? $rawPostedBaseline : '';
@@ -212,6 +203,43 @@ final class ParagraphSave
         return true;
     }
 
+    /**
+     * The stored text of a paragraph field, or null when it could not be read.
+     * A failed read must not look like an empty paragraph.
+     */
+    private function storedText(mixed $formid, mixed $fieldId): ?string
+    {
+        try {
+            $row = $this->queries->querySingleRow(
+                <<<'SQL'
+                SELECT field_value
+                FROM lbf_data
+                WHERE
+                    form_id = ?
+                    AND field_id = ?
+                SQL,
+                [$formid, $fieldId]
+            );
+        } catch (SqlQueryException $readError) {
+            $this->logCheckFailure($readError);
+            return null;
+        }
+        if (!is_array($row)) {
+            return '';
+        }
+        $raw = $row['field_value'] ?? '';
+
+        return is_scalar($raw) ? (string) $raw : '';
+    }
+
+    private function logCheckFailure(SqlQueryException $error): void
+    {
+        ServiceContainer::getLogger()->error('Could not check the statement paragraph while saving an LBF form', [
+            'exception' => $error,
+        ]);
+        $this->checkFailed = true;
+    }
+
     public function release(): void
     {
         if ($this->locked) {
@@ -235,7 +263,9 @@ final class ParagraphSave
         if (!$this->kept) {
             return $message;
         }
-        $kept = xl('The statement paragraph changed after this form was opened, so that field was not saved.');
+        $kept = $this->checkFailed
+            ? xl('Could not check the statement paragraph, so that field was not saved. Try again.')
+            : xl('The statement paragraph changed after this form was opened, so that field was not saved.');
 
         return is_string($message) && $message !== '' ? $message . ' ' . $kept : $kept;
     }
@@ -258,21 +288,13 @@ final class ParagraphSave
             } catch (SqlQueryException | \InvalidArgumentException) {
                 $renderedField = '';
             }
-            if ($renderedField !== '') {
-                $renderedStored = $this->queries->querySingleRow(
-                    <<<'SQL'
-                    SELECT field_value
-                    FROM lbf_data
-                    WHERE
-                        form_id = ?
-                        AND field_id = ?
-                    SQL,
-                    [$formid, $renderedField]
-                );
-                if (is_array($renderedStored)) {
-                    $rawRendered = $renderedStored['field_value'] ?? '';
-                    $renderedText = is_scalar($rawRendered) ? (string) $rawRendered : '';
-                }
+            $renderedStored = $renderedField !== '' ? $this->storedText($formid, $renderedField) : null;
+            if ($renderedField !== '' && $renderedStored === null) {
+                // The paragraph could not be read. Without a baseline the next save keeps
+                // the stored paragraph, and the field shows what the layout reads.
+                $renderedField = '';
+            } elseif ($renderedField !== '') {
+                $renderedText = (string) $renderedStored;
                 $renderedLoaded = true;
                 if ($this->lookupFailed) {
                     $postedStatement = CurrentRequest::get()->request->all();

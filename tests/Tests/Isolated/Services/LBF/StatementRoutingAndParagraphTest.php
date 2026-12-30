@@ -28,6 +28,7 @@ namespace OpenEMR\Services\LBF {
 }
 
 namespace OpenEMR\Tests\Isolated\Services\LBF {
+    use OpenEMR\Common\Database\SqlQueryException;
     use OpenEMR\Common\Http\CurrentRequest;
     use OpenEMR\Common\Http\HttpRestRequest;
     use OpenEMR\Services\LBF\Controller\GenerateController;
@@ -253,6 +254,78 @@ namespace OpenEMR\Tests\Isolated\Services\LBF {
 
             $save = $make('stmt_paragraph', $current, false);
             self::assertFalse($save->mayWrite(7, 7, 'stmt_paragraph', $stored));
+        }
+
+        public function testAFailedParagraphReadKeepsTheDraft(): void
+        {
+            $queries = new class extends Queries {
+                public int $reads = 0;
+
+                public function querySingleRow(string $sql, array $params = []): mixed
+                {
+                    $this->reads++;
+                    throw new SqlQueryException($sql, 'read failed');
+                }
+            };
+            CurrentRequest::set(HttpRestRequest::create('/interface/forms/LBF/new.php', 'POST', [
+                'form_statement_field' => 'stmt_paragraph',
+                'form_statement_baseline' => 'baseline',
+            ]));
+            $save = new ParagraphSave($queries);
+            foreach (['field' => 'stmt_paragraph', 'locked' => true] as $name => $value) {
+                (new \ReflectionProperty(ParagraphSave::class, $name))->setValue($save, $value);
+            }
+
+            // The stored paragraph could not be read, so it is not overwritten and the draft is kept.
+            self::assertFalse($save->mayWrite(7, 7, 'stmt_paragraph', 'Draft'));
+            self::assertTrue($save->mayWrite(7, 7, 'other_field', 'Other'));
+            self::assertTrue($save->kept);
+            self::assertSame(
+                'Could not check the statement paragraph, so that field was not saved. Try again.',
+                $save->appendConflictMessage('')
+            );
+            $rendered = $save->render(7, null);
+            self::assertSame(['Draft'], $rendered['rejected']);
+
+            // A failed forms lookup leaves the paragraph unlocked, so it is kept as well.
+            $unlocked = new ParagraphSave($queries);
+            (new \ReflectionProperty(ParagraphSave::class, 'field'))->setValue($unlocked, 'stmt_paragraph');
+            $unlocked->lock(7, 7, 'LBFecho');
+            self::assertFalse($unlocked->mayWrite(7, 7, 'stmt_paragraph', 'Draft'));
+            self::assertSame(
+                'Could not check the statement paragraph, so that field was not saved. Try again.',
+                $unlocked->appendConflictMessage(null)
+            );
+        }
+
+        public function testAFailedParagraphReadOnRenderGivesNoBaseline(): void
+        {
+            $queries = new class extends Queries {
+                public int $paragraphReads = 0;
+
+                public function querySingleRow(string $sql, array $params = []): mixed
+                {
+                    if (str_contains($sql, 'lbf_data')) {
+                        $this->paragraphReads++;
+                        throw new SqlQueryException($sql, 'read failed');
+                    }
+                    return str_contains($sql, 'lbf_statement_forms')
+                        ? ['paragraph_field_id' => 'stmt_paragraph']
+                        : ['grp_form_id' => 'LBFecho'];
+                }
+
+                public function fetchRecords(string $sql, array $binds = []): array
+                {
+                    return [['field_id' => 'stmt_paragraph', 'data_type' => 3, 'source' => 'F', 'edit_options' => '']];
+                }
+            };
+            CurrentRequest::set(HttpRestRequest::create('/interface/forms/LBF/new.php', 'GET'));
+            $rendered = (new ParagraphSave($queries))->render(7, 'LBFecho');
+            self::assertSame(1, $queries->paragraphReads);
+            self::assertFalse($rendered['loaded']);
+            self::assertSame('', $rendered['field']);
+            self::assertNull($rendered['baseline']);
+            self::assertNull($rendered['baselineField']);
         }
 
         public function testFailedLayoutLockStopsTheSave(): void
