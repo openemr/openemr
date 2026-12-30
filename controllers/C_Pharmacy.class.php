@@ -1,7 +1,7 @@
 <?php
 
 /**
- * C_Pharmacy class
+ * PharmacyController class
  *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
@@ -12,7 +12,7 @@
 
 use OpenEMR\Core\OEGlobalsBag;
 
-class C_Pharmacy extends Controller
+class PharmacyController extends Controller
 {
     public $pharmacies;
     public $totalpages;
@@ -70,3 +70,6 @@ class C_Pharmacy extends Controller
         header('Location:' . OEGlobalsBag::getInstance()->get('webroot') . "/controller.php?" . "practice_settings&pharmacy&action=list");// Z&H
     }
 }
+
+// Keep the old name working for a release; see OpenEMR\BC\LegacyClassNames.
+class_alias(PharmacyController::class, 'C_Pharmacy');

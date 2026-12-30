@@ -16,7 +16,7 @@ namespace OpenEMR\Tests\Isolated\Forms\NewPatient;
 
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\OEGlobalsBag;
-use OpenEMR\Forms\NewPatient\C_EncounterVisitForm;
+use OpenEMR\Forms\NewPatient\EncounterVisitFormController;
 use OpenEMR\Services\UserService;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\HttpFoundation\Session\Session;
@@ -140,7 +140,7 @@ class EncounterVisitFormProvidersTest extends TestCase
             fn(int|string $id): array|false => (int) $id === self::INACTIVE_PROVIDER ? $this->user(self::INACTIVE_PROVIDER, 1, 'Ina') : false
         );
 
-        $form = (new \ReflectionClass(C_EncounterVisitForm::class))->newInstanceWithoutConstructor();
+        $form = (new \ReflectionClass(EncounterVisitFormController::class))->newInstanceWithoutConstructor();
         /** @var list<array{id: int, name: string, selected: bool}> */
         return $form->getProvidersForTemplate($userService, ['provider_id' => $encounterProviderId], $isUpdate);
     }

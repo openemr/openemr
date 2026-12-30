@@ -18,6 +18,7 @@ require_once("../globals.php");
 use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Http\CurrentRequest;
+use OpenEMR\Common\Http\InputInt;
 use OpenEMR\Common\Http\QueryString;
 use OpenEMR\Core\Header;
 use OpenEMR\Core\OEGlobalsBag;
@@ -41,7 +42,7 @@ if ($popup && !AclMain::aclCheckCore('patients', 'lab') && !AclMain::aclCheckCor
 // If Save was clicked, set the result, close the window and exit.
 //
 if ($popup && $_POST['form_save'] ?? '') {
-    $form_order = isset($_REQUEST['form_order']) ? $_REQUEST['form_order'] + 0 : 0;
+    $form_order = InputInt::of(CurrentRequest::get()->request, 'form_order') ?? 0;
     $ptrow = sqlQuery("SELECT name FROM procedure_type WHERE procedure_type_id = ?", [$form_order]);
     $name = $ptrow['name'];
     ?>
@@ -50,7 +51,7 @@ if ($popup && $_POST['form_save'] ?? '') {
     if (opener.closed || ! opener.set_proc_type) {
         alert(<?php echo xlj('The destination form was closed; I cannot act on your selection.'); ?>);
     } else {
-        opener.set_proc_type(<?php echo js_escape($form_order) . ", " . js_escape($name); ?>);
+        opener.set_proc_type(<?php echo $form_order . ", " . js_escape($name); ?>);
         <?php
             // This is to generate the "Questions at Order Entry" for the Procedure Order form.
             // GET parms needed for this are: formid, formseq.
