@@ -196,6 +196,30 @@ final class DataAccessTest extends TestCase
             static fn (array $call): bool => $call['op'] === 'exec' && str_contains($call['sql'], 'INSERT INTO layout_options')
         ));
         $this->assertSame(['LBFecho', '2'], $inserts[0]['binds'] ?? null);
+        $revisions = array_values(array_filter(
+            $this->sql->calls,
+            static fn (array $call): bool => $call['op'] === 'exec' && str_contains($call['sql'], 'grp_last_update')
+        ));
+        $this->assertCount(1, $revisions);
+        $this->assertSame(['LBFecho'], $revisions[0]['binds']);
+    }
+
+    /**
+     * A layout that already has stmt_paragraph keeps its revision date.
+     */
+    public function testEnsureParagraphFieldKeepsTheRevisionWhenTheFieldExists(): void
+    {
+        $catalog = new LayoutCatalog($this->sql);
+        $this->sql->queue[] = ['paragraph_field_id' => ''];
+        $this->sql->queue[] = ['field_id' => 'stmt_paragraph'];
+        $this->sql->queue[] = [
+            ['field_id' => 'stmt_paragraph', 'data_type' => 3, 'title' => 'Generated statements', 'list_id' => '', 'seq' => 1, 'group_id' => '2'],
+        ];
+        $this->assertSame('stmt_paragraph', $catalog->ensureParagraphField('LBFecho'));
+        foreach ($this->sql->calls as $call) {
+            $this->assertStringNotContainsString('grp_last_update', $call['sql']);
+            $this->assertStringNotContainsString('INSERT INTO layout_options', $call['sql']);
+        }
     }
 
     /**

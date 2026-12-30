@@ -430,6 +430,12 @@ class LayoutCatalog
                 "'Narrative written by Form statements. Printed on the form PDF.', 4, '', 'F', NULL, NULL, '')",
                 [$formId, $gid]
             );
+            // The form and its PDF show this as the layout revision, as the layout editor does.
+            $this->sql->sqlStatementThrowException(
+                "UPDATE layout_group_properties SET grp_last_update = CURRENT_TIMESTAMP " .
+                "WHERE grp_form_id = ? AND grp_group_id = ''",
+                [$formId]
+            );
         }
         $this->writeParagraphField($formId, 'stmt_paragraph');
 
