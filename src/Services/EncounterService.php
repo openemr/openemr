@@ -927,8 +927,10 @@ class EncounterService extends BaseService implements EncounterSensitivityLookup
      */
     public static function fetchCategoryIdByEncounter(int|string $encounter): ?int
     {
-        $table = OEGlobalsBag::getInstance()->getString('attendant_type') === 'pid' ? 'form_encounter' : 'form_groups_encounter';
-        $row = QueryUtils::querySingleRow("SELECT `pc_catid` FROM `" . $table . "` WHERE `encounter` = ? LIMIT 1", [$encounter]);
+        $sql = OEGlobalsBag::getInstance()->getString('attendant_type') === 'pid'
+            ? 'SELECT `pc_catid` FROM `form_encounter` WHERE `encounter` = ? LIMIT 1'
+            : 'SELECT `pc_catid` FROM `form_groups_encounter` WHERE `encounter` = ? LIMIT 1';
+        $row = QueryUtils::querySingleRow($sql, [$encounter]);
         $categoryId = is_array($row) ? ($row['pc_catid'] ?? null) : null;
         return is_numeric($categoryId) ? (int) $categoryId : null;
     }
