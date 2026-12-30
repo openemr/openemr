@@ -148,11 +148,6 @@ function send_IMPPLAN() {
            dataType     : 'json',
            data         : IMPPLAN_save_data(pending.parameter)
            }).done(function(result) {
-                   if (result == "Code 400") {
-                       IMPPLAN_save_failed = true;
-                       code_400(); //the user does not have write privileges!
-                       return;
-                   }
                    // Edits made since this save was sent are newer than its reply.
                    if (IMPPLAN_save_pending !== null || pending.edits !== IMPPLAN_edits) return;
                    IMPPLAN_save_failed = false;
@@ -190,8 +185,15 @@ function send_IMPPLAN() {
                            again.setSelectionRange(selStart, selEnd);
                        }
                    }
-           }).fail(function() {
+           }).fail(function(xhr) {
                    IMPPLAN_save_failed = true;
+                   // Another user holds the form. The reply is plain text, not JSON, so it lands here.
+                   if (xhr.responseText === 'Code 400') {
+                       // Drop a queued list: the server would refuse it too.
+                       IMPPLAN_save_pending = null;
+                       // Another refused save may have made the chart READ-ONLY already.
+                       if (IMPPLAN_chart_active()) code_400();
+                   }
            }).always(function() {
                    IMPPLAN_save_active = false;
                    send_IMPPLAN();

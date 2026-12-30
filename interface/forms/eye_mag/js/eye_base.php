@@ -145,18 +145,16 @@ function submit_form(action) {
  *  In READ-ONLY mode the form is refreshed every 15 seconds showing changes made by the user with write privileges.
  */
 function code_400() {
-        //User lost ownership.  Just watching now...
-        //now we should get every variable and update the form, every 15 seconds...
+        //User lost ownership.  Just watching now, and updating the form every 15 seconds...
     $("#active_flag").html(" READ-ONLY ");
-    toggle_active_flags("off");
+        //toggle_active_flags() would make a READ-ONLY chart active again, so two refused saves must not both call it.
+    if (IMPPLAN_chart_active()) toggle_active_flags("off");
     alert("Another user has taken control of this form.\rEntering READ-ONLY mode.");
     update_READONLY();
     this_form_id = $("#form_id").val();
     $("#COPY_SECTION").val("READONLY");
-    update_chart = setInterval(function() {
-                               if ($("#chart_status").value == "on") { clearInterval(update_chart); }
-                               update_READONLY();
-                               }, 15000);
+    clearInterval(update_chart);
+    update_chart = setInterval(update_READONLY, 15000);
 }
 
 /**

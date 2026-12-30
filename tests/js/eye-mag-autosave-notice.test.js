@@ -26,6 +26,8 @@ const EXAM = '../../forms/eye_mag/save.php?sub=1&mode=update&id=17';
 
 let answer;
 let alerted;
+let page;
+let sent;
 
 /**
  * Sends one of the page's requests and has the server answer it.
@@ -38,13 +40,18 @@ function request(url, status, text = '{}') {
 beforeAll(() => {
     alerted = jest.spyOn(window, 'alert').mockImplementation(() => {});
     $.ajaxTransport('+*', () => ({
-        send: (headers, complete) => complete(answer.status, '', { text: answer.text }),
+        send: (headers, complete) => {
+            const reply = ({ status, text }) => complete(status, '', { text });
+            sent.push(reply);
+            if (answer !== null) reply(answer);
+        },
         abort: () => {},
     }));
-    new Function('$', store)($);
+    page = new Function('$', `${store}; return { store_IMPPLAN };`)($);
 });
 
 beforeEach(() => {
+    sent = [];
     request(EXAM, 200);
     alerted.mockClear();
 });
@@ -92,6 +99,43 @@ test('a save refused because another user holds the form does not allow a second
     request(EXAM, 404);
 
     expect(alerted).toHaveBeenCalledTimes(1);
+});
+
+describe('an Impression/Plan save refused because another user holds the form', () => {
+    const LOCKED = { status: 200, text: 'Code 400' };
+
+    beforeEach(() => {
+        document.body.innerHTML = '<input id="chart_status" value="on">';
+        window.restoreSession = () => {};
+        // The page's own code_400() makes the chart READ-ONLY and tells the user.
+        window.code_400 = jest.fn(() => $('#chart_status').val('off'));
+        sent = [];
+        answer = null;
+    });
+
+    afterEach(() => {
+        delete window.restoreSession;
+        delete window.code_400;
+        document.body.innerHTML = '';
+    });
+
+    test('makes the chart READ-ONLY once and does not send the queued list', () => {
+        page.store_IMPPLAN([{ title: 'Cataract' }], '1');
+        page.store_IMPPLAN([{ title: 'Glaucoma' }], '1');
+        sent[0](LOCKED);
+
+        expect(window.code_400).toHaveBeenCalledTimes(1);
+        expect(sent).toHaveLength(1);
+        expect(alerted).not.toHaveBeenCalled();
+    });
+
+    test('leaves a chart alone that is already READ-ONLY', () => {
+        page.store_IMPPLAN([{ title: 'Cataract' }], '1');
+        $('#chart_status').val('off');
+        sent[0](LOCKED);
+
+        expect(window.code_400).not.toHaveBeenCalled();
+    });
 });
 
 test('the issue popup loads the script that shows the alert', () => {
