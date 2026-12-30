@@ -47,13 +47,9 @@ final class AuthorizationGrantFlowTest extends TestCase
             $clientRepository->remove($clientEntity, true);
         }
         // Clear captured version for admin so later tests in same process aren't affected
-        try {
-            $adminUser = (new UserService())->getUserByUsername('admin');
-            if (is_array($adminUser) && isset($adminUser['uuid'])) {
-                UserTokenVersionGuard::clearCapture((string) $adminUser['uuid']);
-            }
-        } catch (\Exception $e) {
-            // cleanup only
+        $adminUser = (new UserService())->getUserByUsername('admin');
+        if (is_array($adminUser) && isset($adminUser['uuid'])) {
+            UserTokenVersionGuard::clearCapture((string) $adminUser['uuid']);
         }
     }
 

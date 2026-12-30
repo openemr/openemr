@@ -75,7 +75,9 @@ final class UserTokenRevocationRaceTest extends TestCase
             'INSERT INTO users (username, uuid, user_token_version) VALUES (?, ?, 0)',
             ['usertokentest', UuidRegistry::uuidToBytes($this->userUuid)]
         );
-        $this->userId = (int) QueryUtils::fetchSingleValue('SELECT LAST_INSERT_ID() AS id', 'id');
+        $lastInsertId = QueryUtils::fetchSingleValue('SELECT LAST_INSERT_ID() AS id', 'id');
+        assert(is_numeric($lastInsertId));
+        $this->userId = (int) $lastInsertId;
         $this->other = DriverManager::getConnection(
             DatabaseConnectionOptions::forSite(OEGlobalsBag::getInstance()->getString('OE_SITE_DIR'))->toDbalParams()
         );

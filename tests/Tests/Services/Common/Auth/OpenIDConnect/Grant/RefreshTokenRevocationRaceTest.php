@@ -70,7 +70,9 @@ final class RefreshTokenRevocationRaceTest extends TestCase
             'INSERT INTO users (username, uuid, user_token_version) VALUES (?, ?, 0)',
             ['refreshracetest', UuidRegistry::uuidToBytes($this->userUuid)]
         );
-        $this->userId = (int) QueryUtils::fetchSingleValue('SELECT LAST_INSERT_ID() AS id', 'id');
+        $lastInsertId = QueryUtils::fetchSingleValue('SELECT LAST_INSERT_ID() AS id', 'id');
+        assert(is_numeric($lastInsertId));
+        $this->userId = (int) $lastInsertId;
         QueryUtils::sqlStatementThrowException(
             'INSERT INTO api_token (client_id, user_id, token, expiry) VALUES (?, ?, ?, DATE_ADD(NOW(), INTERVAL 1 HOUR))',
             [$this->clientId, $this->userUuid, $this->accessTokenId]

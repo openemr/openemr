@@ -328,7 +328,11 @@ class UuidRegistry
                 false
             );
         }
-        return is_array($row) ? $row : null;
+        if (!is_array($row)) {
+            return null;
+        }
+        /** @var array<string, mixed> $row */
+        return $row;
     }
 
 
