@@ -448,12 +448,14 @@ if (!empty($relationFieldsToSave)) {
     }
 }
 
+$unsavedContactNotice = UnsavedContactData::notice(...$unsavedContactData);
+
 /**
  * Trigger events for listeners
  */
 try {
     OEGlobalsBag::getInstance()->getKernel()->getEventDispatcher()->dispatch(
-        new PatientUpdatedEventAux($pid, $_POST),
+        new PatientUpdatedEventAux($pid, $_POST, $unsavedContactNotice),
         PatientUpdatedEventAux::EVENT_HANDLE
     );
 } catch (\Throwable $e) {
@@ -463,6 +465,6 @@ try {
 }
 
 // The chart shows this when it loads.
-OEGlobalsBag::getInstance()->set('unsaved_contact_notice', UnsavedContactData::notice(...$unsavedContactData));
+OEGlobalsBag::getInstance()->set('unsaved_contact_notice', $unsavedContactNotice);
 
 include_once("demographics.php");

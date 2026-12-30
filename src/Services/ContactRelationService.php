@@ -1345,7 +1345,11 @@ class ContactRelationService extends BaseService
 
                         // UPDATE
                         $personService = new PersonService();
-                        $this->assertStored($personService->update($targetId, $person_metadata));
+                        $personResult = $personService->update($targetId, $person_metadata);
+                        if (!$personResult->isValid()) {
+                            throw new \RuntimeException("A related person's details were rejected");
+                        }
+                        $this->assertStored($personResult);
                     }
 
                     $contact_relation_metadata = [

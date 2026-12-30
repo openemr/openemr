@@ -73,6 +73,29 @@ final class ContactRelationStorageFailureTest extends TestCase
         $this->assertSame('First', $this->firstName($this->firstPerson));
     }
 
+    public function testARejectedPersonLeavesTheRelationUnchanged(): void
+    {
+        $relation = QueryUtils::sqlInsert(
+            "INSERT INTO contact_relation (contact_id, target_table, target_id, role) VALUES (?, 'person', ?, 'before')",
+            [$this->contact, $this->firstPerson]
+        );
+
+        $this->assertNotStored([
+            [
+                'role' => 'after',
+                'owner_contact_relation_id' => (string) $relation,
+                // A person can't be born in the future.
+                'birth_date' => '2999-01-01',
+            ] + $this->relationForm('UPDATE', $this->firstPerson),
+        ]);
+
+        $this->assertSame('First', $this->firstName($this->firstPerson));
+        $this->assertSame(
+            'before',
+            QueryUtils::fetchSingleValue('SELECT role FROM contact_relation WHERE id = ?', 'role', [$relation])
+        );
+    }
+
     public function testAPatientWhoCannotBeRelatedIsReported(): void
     {
         $this->assertNotStored([

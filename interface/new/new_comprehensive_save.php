@@ -93,6 +93,7 @@ if (!OEGlobalsBag::getInstance()->getBoolean('omit_employers')) {
     (new EmployerService())->updateEmployerData($pid, $newdata['employer_data'], true, $newdata['patient_data']);
 }
 
+$addressNotice = '';
 if (!empty($addressFieldsToSave)) {
     try {
         // TODO: we would handle other types of address fields here, for now we will just go through and populate the patient
@@ -122,7 +123,7 @@ if (!empty($addressFieldsToSave)) {
  * Parse demographics data to listeners who want data that is not directly available in
  * the patient_data table on update
  */
-OEGlobalsBag::getInstance()->getKernel()->getEventDispatcher()->dispatch(new PatientBeforeCreatedAuxEvent($pid, $_POST), PatientBeforeCreatedAuxEvent::EVENT_HANDLE);
+OEGlobalsBag::getInstance()->getKernel()->getEventDispatcher()->dispatch(new PatientBeforeCreatedAuxEvent($pid, $_POST, $addressNotice), PatientBeforeCreatedAuxEvent::EVENT_HANDLE);
 
 
 newHistoryData($pid);
