@@ -6,7 +6,9 @@
  * @package   OpenEMR
  * @link      https://www.open-emr.org
  * @author    Jerry Padgett <sjpadgett@gmail.com>
+ * @author    Michael A. Smith <michael@opencoreemr.com>
  * @copyright Copyright (c) 2022 Jerry Padgett <sjpadgett@gmail.com>
+ * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
@@ -20,6 +22,7 @@ use OpenEMR\Common\Utils\XmlUtils;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Services\Qdm\MeasureCalculationException;
 use OpenEMR\Services\Qrda\QrdaReportService;
+use Symfony\Component\Filesystem\Filesystem;
 use Symfony\Component\Finder\Finder;
 
 class QrdaReportController
@@ -176,9 +179,14 @@ class QrdaReportController
                     gc_mem_caches();
                     gc_collect_cycles(); // attempt to force memory collection here.
                     if ($type === 'xml') {
-                        copy(
-                            __DIR__ . '/../../../interface/modules/zend_modules/public/xsl/qrda.xsl',
-                            $measure_directory . "/qrda.xsl"
+                        // qrda.xsl imports the partial by relative path, so it has to ship beside it.
+                        $xslDir = __DIR__ . '/../../../interface/modules/zend_modules/public/xsl/';
+                        $filesystem = new Filesystem();
+                        $filesystem->copy($xslDir . 'qrda.xsl', $measure_directory . '/qrda.xsl', true);
+                        $filesystem->copy(
+                            $xslDir . '_narrative-block-attrs.xsl',
+                            $measure_directory . '/_narrative-block-attrs.xsl',
+                            true
                         );
                     }
                 }
