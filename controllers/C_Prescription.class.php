@@ -1,7 +1,7 @@
 <?php
 
 /**
- * C_Prescription class
+ * PrescriptionController class
  *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
@@ -33,7 +33,7 @@ use OpenEMR\Services\CodeTypesService;
 use OpenEMR\Services\DrugSalesService;
 use OpenEMR\Services\PatientIssuesService;
 
-class C_Prescription extends Controller
+class PrescriptionController extends Controller
 {
     public $pconfig;
     public $providerid = 0;
@@ -1385,3 +1385,6 @@ class C_Prescription extends Controller
         return $formattedCodes;
     }
 }
+
+// Keep the old name working for a release; see OpenEMR\BC\LegacyClassNames.
+class_alias(PrescriptionController::class, 'C_Prescription');

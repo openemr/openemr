@@ -36,55 +36,55 @@ final class ControllerActionArguments
      * @var array<string, array<string, list<string>>>
      */
     private const LEGACY_PARAMETER_ALIASES = [
-        'C_Document::upload_action' => [
+        'DocumentController::upload_action' => [
             'category_id' => ['parent_id'],
         ],
-        'C_Document::view_action' => [
+        'DocumentController::view_action' => [
             'doc_id' => ['document_id'],
         ],
-        'C_Document::retrieve_action' => [
+        'DocumentController::retrieve_action' => [
             'document_id' => ['doc_id'],
         ],
-        'C_DocumentCategory::add_node_action' => [
+        'DocumentCategoryController::add_node_action' => [
             'parent_is' => ['parent_id'],
         ],
-        'C_DocumentCategory::edit_node_action' => [
+        'DocumentCategoryController::edit_node_action' => [
             'parent_is' => ['parent_id'],
         ],
-        'C_DocumentCategory::delete_node_action_process' => [
+        'DocumentCategoryController::delete_node_action_process' => [
             'id' => ['parent_id'],
         ],
-        'C_PracticeSettings::pharmacy_action' => [
+        'PracticeSettingsController::pharmacy_action' => [
             'arg' => ['sub_action'],
         ],
-        'C_PracticeSettings::insurance_company_action' => [
+        'PracticeSettingsController::insurance_company_action' => [
             'arg' => ['sub_action'],
         ],
-        'C_PracticeSettings::insurance_numbers_action' => [
+        'PracticeSettingsController::insurance_numbers_action' => [
             'arg' => ['sub_action'],
         ],
-        'C_PracticeSettings::document_action' => [
+        'PracticeSettingsController::document_action' => [
             'arg' => ['sub_action'],
         ],
-        'C_PracticeSettings::document_category_action' => [
+        'PracticeSettingsController::document_category_action' => [
             'arg' => ['sub_action'],
         ],
-        'C_PracticeSettings::x12_partner_action' => [
+        'PracticeSettingsController::x12_partner_action' => [
             'arg' => ['sub_action'],
         ],
-        'C_PracticeSettings::hl7_action' => [
+        'PracticeSettingsController::hl7_action' => [
             'arg' => ['sub_action'],
         ],
-        'C_Prescription::edit_action' => [
+        'PrescriptionController::edit_action' => [
             'patient_id' => ['pid'],
         ],
-        'C_Prescription::list_action' => [
+        'PrescriptionController::list_action' => [
             'id' => ['pid'],
         ],
-        'C_Prescription::block_action' => [
+        'PrescriptionController::block_action' => [
             'id' => ['pid'],
         ],
-        'C_X12Partner::edit_action' => [
+        'X12PartnerController::edit_action' => [
             'id' => ['x12_partner_id'],
         ],
     ];
@@ -95,7 +95,7 @@ final class ControllerActionArguments
      * Controller::act() behavior. A missing required parameter is an error,
      * never guessed from another value: that could swap a patient ID with a
      * document ID. Remaining string-keyed parameters go to a variadic parameter
-     * (C_PracticeSettings forwards them to a child controller), and are
+     * (PracticeSettingsController forwards them to a child controller), and are
      * ignored when the method has no variadic parameter.
      *
      * @param object $controller Controller instance that owns the method

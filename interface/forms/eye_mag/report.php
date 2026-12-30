@@ -777,8 +777,8 @@ function narrative($pid, $encounter, $cols, $form_id, $choice = 'full'): void
                     // echo "no photo";
                 } else {
                     // get patient photo
-                    $tempDocC = new C_Document();
-                    // The report embeds the file itself (disable_exit), which C_Document only
+                    $tempDocC = new DocumentController();
+                    // The report embeds the file itself (disable_exit), which DocumentController only
                     // allows once the caller has asked for the retrieve key.
                     $tempDocC->onReturnRetrieveKey();
                     try {
@@ -2819,7 +2819,7 @@ function display_draw_image($zone, $encounter, $pid): void
         }
 
         if ($PDF_OUTPUT) {
-            $tempDocC = new C_Document();
+            $tempDocC = new DocumentController();
             $tempDocC->onReturnRetrieveKey();
             $fileTemp = $tempDocC->retrieve_action($pid, $doc['id'], false, true, true);
             // tmp file in ../documents/temp since need to be available via webroot

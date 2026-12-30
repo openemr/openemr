@@ -12,7 +12,7 @@
 
 use OpenEMR\Core\OEGlobalsBag;
 
-class C_Hl7 extends Controller
+class Hl7Controller extends Controller
 {
     public function __construct()
     {
@@ -37,3 +37,6 @@ class C_Hl7 extends Controller
         return;
     }
 }
+
+// Keep the old name working for a release; see OpenEMR\BC\LegacyClassNames.
+class_alias(Hl7Controller::class, 'C_Hl7');

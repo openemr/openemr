@@ -901,7 +901,7 @@ if (OEGlobalsBag::getInstance()->getBoolean('google_signin_enabled') && !empty(O
             <div class='enc_docs'>
                 <span class="font-weight-bold"><?php echo xlt("Document(s)"); ?>:</span>
                 <?php
-                $doc = new C_Document();
+                $doc = new DocumentController();
                 foreach ($docs_list as $doc_iter) {
                     $doc_url = $doc->getTemplateVars('CURRENT_ACTION') . "&view&patient_id=" . attr_url($pid) . "&document_id=" . attr_url($doc_iter['id']) . "&";
                     // Get notes for this document.

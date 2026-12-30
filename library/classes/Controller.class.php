@@ -31,7 +31,8 @@ use Twig\Environment as TwigEnvironment;
 class Controller extends Smarty implements ControllerInterface
 {
     /**
-     * Valid controller names mapped to class suffixes.
+     * Valid controller names mapped to the name each controller class and file
+     * is built from: <name>Controller, in controllers/C_<name>.class.php.
      *
      * TODO: Once controllers move to src/ with PSR-4 autoloading, this can be
      * replaced by checking class_exists() and instanceof ControllerInterface.
@@ -232,7 +233,8 @@ class Controller extends Smarty implements ControllerInterface
         if (!isset(self::VALID_CONTROLLERS[$controllerParam])) {
             throw new BadRequestHttpException("Missing or invalid 'controller' parameter");
         }
-        $className = "C_" . self::VALID_CONTROLLERS[$controllerParam];
+        $baseName = self::VALID_CONTROLLERS[$controllerParam];
+        $className = $baseName . "Controller";
 
         // ACL check
         $this->checkControllerAcl($controllerParam);
@@ -245,7 +247,7 @@ class Controller extends Smarty implements ControllerInterface
         }
 
         // Load controller file
-        $controllerFile = OEGlobalsBag::getInstance()->getProjectDir() . "/controllers/$className.class.php";
+        $controllerFile = OEGlobalsBag::getInstance()->getProjectDir() . "/controllers/C_$baseName.class.php";
         if (!$this->i_once($controllerFile)) {
             throw new NotFoundHttpException("Unable to load controller: $className");
         }

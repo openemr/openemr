@@ -15,7 +15,7 @@
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\OEGlobalsBag;
 
-class C_PracticeSettings extends Controller
+class PracticeSettingsController extends Controller
 {
     public $direction;
 
@@ -107,3 +107,6 @@ class C_PracticeSettings extends Controller
         return $this->default_action($display);
     }
 }
+
+// Keep the old name working for a release; see OpenEMR\BC\LegacyClassNames.
+class_alias(PracticeSettingsController::class, 'C_PracticeSettings');

@@ -44,12 +44,12 @@ class Documents extends AbstractPlugin
     {
         // Load the document's owning pid first so retrieve_action()'s
         // pid-vs-document check actually runs. An empty $patient_id string
-        // trips an escape hatch in C_Document::retrieve_action() that
+        // trips an escape hatch in DocumentController::retrieve_action() that
         // collapses the ownership assertion to 0===0 — defense in depth
         // against a controller that forgets its own ownership gate.
         $d = new \Document((int) $documentId);
         $foreignId = (int) $d->get_foreign_id();
-        $obj = new \C_Document();
+        $obj = new \DocumentController();
         $obj->onReturnRetrieveKey();
         $content = $obj->retrieve_action((string) $foreignId, $documentId, true, true, true);
         return is_string($content) ? $content : '';

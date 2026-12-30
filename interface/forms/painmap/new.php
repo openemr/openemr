@@ -18,7 +18,7 @@ require_once(__DIR__ . '/../../globals.php');
 require('C_FormPainMap.class.php');
 
 /* Create a form object. */
-$c = new C_FormPainMap();
+$c = new FormPainMapController();
 
 /* Render a 'new form' page. */
 echo $c->default_action();
