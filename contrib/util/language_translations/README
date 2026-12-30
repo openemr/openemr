@@ -42,6 +42,21 @@ manuallyAddedConstants.txt files.
 The current official list of constants are kept in the currentConstants.txt file,
 which are produced by the collectConstants.pl script.
 
+To review a simple list from collectConstants.pl before updating the spreadsheet,
+run the following command from this directory:
+
+  perl reportSimilarConstants.pl constants.txt
+
+The report groups spellings that differ in case, surrounding whitespace, or
+trailing periods, colons, question marks or exclamation marks. It also flags
+individual constants with leading or trailing whitespace. Line numbers refer
+to the input list. Review each group in context before changing any source
+strings. The list can include constants retained for older releases.
+
+The report leaves the files unchanged. Run its tests with:
+
+  prove reportSimilarConstants.t
+
 The most current spreadsheet is kept in the current_spreadsheet.tsv file (this
 file is taken after being processed with buildLanguageDatabase.pl script).
 
