@@ -613,25 +613,13 @@ function getCodeText($code)
     // This invokes the find-code popup.
     function onAddCode() {
         <?php
-        if (!empty($irow['type']) && ($irow['type'] == 'medical_problem')) {
-            $codetypes = $codeTypesService->collectCodeTypes("medical_problem", "csv");
-        } else {
-            $codetypes = $codeTypesService->collectCodeTypes("diagnosis", "csv");
-        }
-        if (!is_string($codetypes)) {
-            throw new \UnexpectedValueException('Expected code types as a CSV string');
-        }
         // Allergies and medications also offer the drug and clinical term code types.
-        // Keep every code type inside the codetype query parameter.
-        if (in_array($irow['type'] ?? '', ['allergy', 'medication'], true)) {
-            $tmp_csv = $codeTypesService->collectCodeTypes("drug", "csv");
-            $tmp_csv .= "," . $codeTypesService->collectCodeTypes("clinical_term", "csv");
-            foreach (explode(",", $tmp_csv) as $item) {
-                if (!str_contains($codetypes, $item)) {
-                    $codetypes .= ",$item";
-                }
-            }
-        }
+        $categories = match ($irow['type'] ?? '') {
+            'medical_problem' => ['medical_problem'],
+            'allergy', 'medication' => ['diagnosis', 'drug', 'clinical_term'],
+            default => ['diagnosis'],
+        };
+        $codetypes = implode(',', $codeTypesService->collectCodeTypesForCategories(...$categories));
         $url = '../encounter/select_codes.php?' . QueryString::build(['codetype' => $codetypes]);
         ?>
         dlgopen(<?php echo js_escape($url); ?>, '_blank', 985, 800, '', <?php echo xlj("Select Codes"); ?>);
