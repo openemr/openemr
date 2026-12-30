@@ -2262,22 +2262,22 @@ $ignoreErrors[] = [
     'path' => __DIR__ . '/../../library/ADODB_mysqli_log.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method ESign\\\\Abstract_Model\\:\\:__construct\\(\\) has parameter \\$args with no value type specified in iterable type array\\.$#',
+    'message' => '#^Method ESign\\\\AbstractModel\\:\\:__construct\\(\\) has parameter \\$args with no value type specified in iterable type array\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/ESign/Abstract/Model.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method ESign\\\\Encounter_Signable\\:\\:getData\\(\\) return type has no value type specified in iterable type array\\.$#',
+    'message' => '#^Method ESign\\\\EncounterSignable\\:\\:getData\\(\\) return type has no value type specified in iterable type array\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/ESign/Encounter/Signable.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method ESign\\\\Form_LBF_Signable\\:\\:getData\\(\\) return type has no value type specified in iterable type array\\.$#',
+    'message' => '#^Method ESign\\\\FormLbfSignable\\:\\:getData\\(\\) return type has no value type specified in iterable type array\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/ESign/Form/LBF/Signable.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method ESign\\\\Form_Signable\\:\\:getData\\(\\) return type has no value type specified in iterable type array\\.$#',
+    'message' => '#^Method ESign\\\\FormSignable\\:\\:getData\\(\\) return type has no value type specified in iterable type array\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/ESign/Form/Signable.php',
 ];
@@ -2287,7 +2287,7 @@ $ignoreErrors[] = [
     'path' => __DIR__ . '/../../library/ESign/Signature.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method ESign\\\\Utils_Verification\\:\\:stringifyArray\\(\\) has parameter \\$arr with no value type specified in iterable type array\\.$#',
+    'message' => '#^Method ESign\\\\UtilsVerification\\:\\:stringifyArray\\(\\) has parameter \\$arr with no value type specified in iterable type array\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/ESign/Utils/Verification.php',
 ];
@@ -8763,11 +8763,6 @@ $ignoreErrors[] = [
 ];
 $ignoreErrors[] = [
     'message' => '#^Method OpenEMR\\\\FHIR\\\\SMART\\\\ActionUrlBuilder\\:\\:buildUrl\\(\\) has parameter \\$action with no value type specified in iterable type array\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../src/FHIR/SMART/ActionUrlBuilder.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^Method OpenEMR\\\\FHIR\\\\SMART\\\\ActionUrlBuilder\\:\\:buildUrl\\(\\) has parameter \\$options with no value type specified in iterable type array\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../src/FHIR/SMART/ActionUrlBuilder.php',
 ];

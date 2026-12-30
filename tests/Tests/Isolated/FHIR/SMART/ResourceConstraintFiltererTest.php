@@ -14,6 +14,7 @@ namespace OpenEMR\Tests\Isolated\FHIR\SMART;
 use OpenEMR\Common\Auth\OpenIDConnect\Entities\ScopeEntity;
 use OpenEMR\Common\Auth\OpenIDConnect\Validators\ScopeValidatorFactory;
 use OpenEMR\Common\Http\HttpRestRequest;
+use OpenEMR\Common\Http\QueryString;
 use OpenEMR\FHIR\R4\FHIRDomainResource\FHIRCondition;
 use OpenEMR\FHIR\R4\FHIRDomainResource\FHIRDocumentReference;
 use OpenEMR\FHIR\R4\FHIRDomainResource\FHIRObservation;
@@ -87,7 +88,7 @@ final class ResourceConstraintFiltererTest extends TestCase
 //        Condition.rs?category=http://hl7.org/fhir/us/core/CodeSystem/condition-category|health-concern
 //        Observation.rs?category=http://terminology.hl7.org/CodeSystem/observation-category|laboratory
 //        Observation.rs?category=http://terminology.hl7.org/CodeSystem/observation-category|social-history
-        $httpRestRequest = HttpRestRequest::create('/fhir/Observation?category=' . $searchParam, 'GET');
+        $httpRestRequest = HttpRestRequest::create('/fhir/Observation?' . QueryString::build(['category' => $searchParam]), 'GET');
         $httpRestRequest->setRequestRequiredScope(ScopeEntity::createFromString($scope));
         $httpRestRequest->setAccessTokenScopeValidationArray($scopeValidatorArray);
         $observation = $this->createObservationWithCategories($observationCategories);
@@ -122,7 +123,7 @@ final class ResourceConstraintFiltererTest extends TestCase
             'user/Condition.rs?category=http://terminology.hl7.org/CodeSystem/condition-category|encounter-diagnosis'
             , 'user/Condition.rs?category=http://hl7.org/fhir/us/core/CodeSystem/condition-category|health-concern'
         ]);
-        $httpRestRequest = HttpRestRequest::create('/fhir/Condition?category=' . $searchParam, 'GET');
+        $httpRestRequest = HttpRestRequest::create('/fhir/Condition?' . QueryString::build(['category' => $searchParam]), 'GET');
         $httpRestRequest->setRequestRequiredScope(ScopeEntity::createFromString($scope));
         $httpRestRequest->setAccessTokenScopeValidationArray($scopeValidatorArray);
 

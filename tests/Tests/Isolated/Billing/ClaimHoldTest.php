@@ -204,9 +204,9 @@ class ClaimHoldTest extends TestCase
                 ]],
                 ['10-20' => $c1, '11-21' => $c2, '12-22' => $c3],
                 [
-                    '10-20' => [$this->denial('10101')],
-                    '11-21' => [$this->denial('123456789')],
-                    '12-22' => [$this->denial('123456789')],
+                    '10-20' => $this->denial('10101'),
+                    '11-21' => $this->denial('123456789'),
+                    '12-22' => $this->denial('123456789'),
                 ],
             );
 
@@ -241,8 +241,8 @@ class ClaimHoldTest extends TestCase
                 ]],
                 ['10-20' => $c1, '11-21' => $c2],
                 [
-                    '10-20' => [$this->denial('123456789')],
-                    '11-21' => [$this->denial('10101')],
+                    '10-20' => $this->denial('123456789'),
+                    '11-21' => $this->denial('10101'),
                 ],
             );
 
@@ -275,9 +275,9 @@ class ClaimHoldTest extends TestCase
             ]],
             ['10-20' => $c1, '11-21' => $c2, '12-22' => $c3],
             [
-                '10-20' => [$this->denial('10101')],
-                '11-21' => [$this->denial('123456789')],
-                '12-22' => [$this->denial('123456789')],
+                '10-20' => $this->denial('10101'),
+                '11-21' => $this->denial('123456789'),
+                '12-22' => $this->denial('123456789'),
             ],
         );
 
@@ -301,28 +301,25 @@ class ClaimHoldTest extends TestCase
     /**
      * @param array<string, mixed> $post
      * @param array<string, BillingClaim> $claimsById
-     * @param array<string, list<FacilityZipDenial>> $denialQueues
+     * @param array<string, FacilityZipDenial> $denialsById
      */
-    private function customProbe(array $post, array $claimsById, array $denialQueues): PreparedClaimProbe
+    private function customProbe(array $post, array $claimsById, array $denialsById): PreparedClaimProbe
     {
         $files = $this->createStub(FilesystemOperator::class);
         $storage = $this->createStub(ManagerInterface::class);
         $storage->method('getStorage')->willReturn($files);
         $logger = new BillingLogger($storage, $this->createStub(CryptoInterface::class));
 
-        return new class ($post, $claimsById, $denialQueues, $logger) extends BillingProcessor implements PreparedClaimProbe {
-            /** @var array<string, int> */
-            private array $readIndex = [];
-
+        return new class ($post, $claimsById, $denialsById, $logger) extends BillingProcessor implements PreparedClaimProbe {
             /**
              * @param array<string, mixed> $post
              * @param array<string, BillingClaim> $claimsById
-             * @param array<string, list<FacilityZipDenial>> $denialQueues
+             * @param array<string, FacilityZipDenial> $denialsById
              */
             public function __construct(
                 array $post,
                 private readonly array $claimsById,
-                private readonly array $denialQueues,
+                private readonly array $denialsById,
                 BillingLogger $logger,
             ) {
                 parent::__construct($post, $logger);
@@ -334,18 +331,6 @@ class ClaimHoldTest extends TestCase
             public function prepared(?string $action): array
             {
                 return $this->prepareClaims($action);
-            }
-
-            /**
-             * @param array<BillingClaim> $claims
-             */
-            public function runProcess(\OpenEMR\Billing\BillingProcessor\ProcessingTaskInterface $task, array $claims): void
-            {
-                $this->processClaims($task, $claims);
-            }
-
-            protected function setAuditRequestPatientId(?int $pid): void
-            {
             }
 
             /**
@@ -387,11 +372,8 @@ class ClaimHoldTest extends TestCase
             {
                 $id = $billingClaim->getId();
                 $key = is_string($id) ? $id : (is_int($id) ? sprintf('%d', $id) : '');
-                $idx = $this->readIndex[$key] ?? 0;
-                $queue = $this->denialQueues[$key];
-                $this->readIndex[$key] = $idx + 1;
 
-                return $queue[min($idx, count($queue) - 1)];
+                return $this->denialsById[$key];
             }
         };
     }
@@ -459,14 +441,6 @@ class ClaimHoldTest extends TestCase
             public function prepared(?string $action): array
             {
                 return $this->prepareClaims($action);
-            }
-
-            /**
-             * @param array<BillingClaim> $claims
-             */
-            public function runProcess(\OpenEMR\Billing\BillingProcessor\ProcessingTaskInterface $task, array $claims): void
-            {
-                $this->processClaims($task, $claims);
             }
 
             /**

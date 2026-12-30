@@ -1491,7 +1491,7 @@ $partners = $x->utilityArray($x->x12_partner_factory());
                 var checkstr = confirm(<?php echo xlj("Do you really want to clear the log?"); ?>);
                 if (checkstr == true) {
                     top.restoreSession();
-                    dlgopen("clear_log.php?csrf_token_form=" + <?php echo js_escape(CsrfUtils::collectCsrfToken(session: $session)); ?>, '_blank', 500, 400);
+                    dlgopen(<?php echo js_escape('clear_log.php?' . QueryString::build(['csrf_token_form' => CsrfUtils::collectCsrfToken(session: $session)])); ?>, '_blank', 500, 400);
                 } else {
                     return false;
                 }

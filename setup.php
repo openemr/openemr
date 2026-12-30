@@ -61,6 +61,7 @@ require_once __DIR__ . "/vendor/autoload.php";
 use Dotenv\Dotenv;
 use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Common\Csrf\CsrfUtils;
+use OpenEMR\Common\Http\QueryString;
 use OpenEMR\Common\Http\SecurityHeaders\LegacySecurityHeaders;
 use OpenEMR\Common\Http\SecurityHeaders\SecurityHeaderPolicy;
 use OpenEMR\Common\Session\SessionUtil;
@@ -537,7 +538,7 @@ function cloneClicked() {
             <p>Click to start using OpenEMR.</p>
             <div class="row">
                 <div class="col-12">
-                    <a href='./?site=<?php echo attr_url($site_id); ?>' class='btn btn-primary'>
+                    <a href='<?php echo attr('./?' . QueryString::buildUntyped(['site' => $site_id])); ?>' class='btn btn-primary'>
                         <i class="fas fa-chevron-right"></i> Start
                     </a>
                 </div>

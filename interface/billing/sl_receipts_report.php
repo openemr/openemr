@@ -36,6 +36,7 @@ require_once('../forms/fee_sheet/codes.php');
 use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
+use OpenEMR\Common\Http\QueryString;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Common\Utils\FormatMoney;
 use OpenEMR\Core\Header;
@@ -147,12 +148,12 @@ $form_facility   = $_POST['form_facility'] ?? null;
 
         // This invokes the find-code (procedure/service codes) popup.
         function sel_procedure() {
-            dlgopen('../patient_file/encounter/find_code_popup.php?target_element=form_proc_codefull&codetype=' + <?php echo js_url((new CodeTypesService())->collectCodeTypes("procedure", "csv")); ?>, '_blank', 500, 400);
+            dlgopen(<?php echo js_escape('../patient_file/encounter/find_code_popup.php?' . QueryString::buildUntyped(['target_element' => 'form_proc_codefull', 'codetype' => (new CodeTypesService())->collectCodeTypes('procedure', 'csv')])); ?>, '_blank', 500, 400);
         }
 
         // This invokes the find-code (diagnosis codes) popup.
         function sel_diagnosis() {
-            dlgopen('../patient_file/encounter/find_code_popup.php?target_element=form_dx_codefull&codetype=' + <?php echo js_url((new CodeTypesService())->collectCodeTypes("diagnosis", "csv")); ?>, '_blank', 500, 400);
+            dlgopen(<?php echo js_escape('../patient_file/encounter/find_code_popup.php?' . QueryString::buildUntyped(['target_element' => 'form_dx_codefull', 'codetype' => (new CodeTypesService())->collectCodeTypes('diagnosis', 'csv')])); ?>, '_blank', 500, 400);
         }
 
     </script>

@@ -27,6 +27,7 @@ require_once(\OpenEMR\Core\OEGlobalsBag::getInstance()->getSrcDir() . "/options.
 use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
+use OpenEMR\Common\Http\QueryString;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Common\Utils\FormatMoney;
 use OpenEMR\Core\Header;
@@ -323,7 +324,7 @@ $form_proc_code = $tmp_code_array[1] ?? null;
 
         // This invokes the find-code popup.
         function sel_procedure() {
-            dlgopen('../patient_file/encounter/find_code_popup.php?codetype=<?php echo attr_url((new CodeTypesService())->collectCodeTypes("procedure", "csv")) ?>', '_blank', 500, 400);
+            dlgopen(<?php echo js_escape('../patient_file/encounter/find_code_popup.php?' . QueryString::buildUntyped(['codetype' => (new CodeTypesService())->collectCodeTypes("procedure", "csv")])); ?>, '_blank', 500, 400);
         }
 
         function editInvoice(e, id) {

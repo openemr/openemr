@@ -24,6 +24,7 @@
 
 
 use OpenEMR\BC\ServiceContainer;
+use OpenEMR\Common\Http\QueryString;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Events\Messaging\SendSmsEvent;
@@ -168,7 +169,12 @@ function oe_module_faxsms_add_menu_item(MenuEvent $event): MenuEvent
     $menuItem3->target = 'fax';
     $menuItem3->menu_id = 'mod1';
     $menuItem3->label = xl("Test Email Reminders");
-    $menuItem3->url = "/interface/modules/custom_modules/oe-module-faxsms/library/rc_sms_notification.php?dryrun=1&alert=0&type=email&site=" . $session->get('site_id');
+    $menuItem3->url = '/interface/modules/custom_modules/oe-module-faxsms/library/rc_sms_notification.php?' . QueryString::buildUntyped([
+        'dryrun' => 1,
+        'alert' => 0,
+        'type' => 'email',
+        'site' => $session->get('site_id'),
+    ]);
     $menuItem3->children = [];
     $menuItem3->acl_req = ["patients", "demo"];
     $menuItem3->global_req = ["oe_enable_email"];
@@ -178,7 +184,11 @@ function oe_module_faxsms_add_menu_item(MenuEvent $event): MenuEvent
     $menuItem4->target = 'fax';
     $menuItem4->menu_id = 'mod1';
     $menuItem4->label = xl("Send Email Reminders");
-    $menuItem4->url = "/interface/modules/custom_modules/oe-module-faxsms/library/rc_sms_notification.php?alert=1&type=email&site=" . $session->get('site_id');
+    $menuItem4->url = '/interface/modules/custom_modules/oe-module-faxsms/library/rc_sms_notification.php?' . QueryString::buildUntyped([
+        'alert' => 1,
+        'type' => 'email',
+        'site' => $session->get('site_id'),
+    ]);
     $menuItem4->children = [];
     $menuItem4->acl_req = ["patients", "demo"];
     $menuItem4->global_req = ["oe_enable_email"];

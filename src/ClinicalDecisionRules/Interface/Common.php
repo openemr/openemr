@@ -138,13 +138,19 @@ class Common
         return self::library_dir() . "/$file";
     }
 
-    public static function js_src($file): void
+    /**
+     * Prints the URL escaped for an HTML attribute; callers place it in src="".
+     */
+    public static function js_src(string $file): void
     {
-        echo self::base_url() . '/www/js/' . $file;
+        echo attr(self::base_url() . '/www/js/' . $file);
     }
 
-    public static function css_src($file): void
+    /**
+     * Prints the URL escaped for an HTML attribute; callers place it in href="".
+     */
+    public static function css_src(string $file): void
     {
-        echo self::base_url() . '/www/css/' . $file;
+        echo attr(self::base_url() . '/www/css/' . $file);
     }
 }

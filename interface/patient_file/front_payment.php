@@ -724,7 +724,7 @@ function toencounter(enc, datestr, topframe) {
 
     <?php echo Header::setupAssets(['topdialog']); ?>
 
-<script src="<?php echo OEGlobalsBag::getInstance()->getKernel()->getAssetsRelative(); ?>/jquery-creditcardvalidator/jquery.creditCardValidator.js?v=<?php echo attr_url(OEGlobalsBag::getInstance()->getString('v_js_includes')); ?>"></script>
+<script src="<?php echo attr(OEGlobalsBag::getInstance()->getKernel()->getAssetsRelative() . '/jquery-creditcardvalidator/jquery.creditCardValidator.js?' . QueryString::build(['v' => OEGlobalsBag::getInstance()->getString('v_js_includes')])); ?>"></script>
 
 <script>
     var chargeMsg = <?php echo xlj('Payment was successfully authorized and charged. Thank You.'); ?>;
@@ -1215,8 +1215,8 @@ function make_insurance() {
                                     <label class="control-label" for="unallocated"><?php
                                                 echo xlt('Patient has an unallocated pre-payment amount of ') .
                                                     text($prepayment_bal); ?></label><br>
-                                    <a href="../billing/edit_payment.php?payment_id=<?php
-                                        echo attr_url(get_unallocated_payment_id($pid)); ?>"
+                                    <a href="<?php
+                                        echo attr('../billing/edit_payment.php?' . QueryString::buildUntyped(['payment_id' => get_unallocated_payment_id($pid)])); ?>"
                                        target="_self"><?php echo xlt('Apply unallocated pre-payments here') ?></a>
                                 </div><br>
                         <?php endif;  ?>

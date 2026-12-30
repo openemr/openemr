@@ -19,6 +19,7 @@ use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Http\CurrentRequest;
+use OpenEMR\Common\Http\QueryString;
 use OpenEMR\Common\Session\PatientSessionUtil;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\Header;
@@ -76,7 +77,7 @@ if (QueryUtils::fetchSingleValue("SELECT id FROM form_encounter WHERE id = ? AND
 
     <div class="container">
         <h2><?php echo xlt('Billing Note'); ?></h2>
-        <form method='post' action='edit_billnote.php?feid=<?php echo attr_url((string) $feid); ?>' onsubmit='return top.restoreSession()'>
+        <form method='post' action='<?php echo attr('edit_billnote.php?' . QueryString::build(['feid' => $feid])); ?>' onsubmit='return top.restoreSession()'>
             <div class="form-group">
                 <input type="hidden" name="csrf_token_form" value="<?php echo CsrfUtils::collectCsrfToken(session: $session); ?>" />
                 <textarea class='form-control' name='form_note' id='form_note' rows='<?php echo $noteRows; ?>'><?php echo text($fenote); ?></textarea>
