@@ -267,9 +267,10 @@ MSG;
         // (brackets, NUL bytes, semicolons, encoded delimiters) are not parsed
         // here. When such a query also names a credential, every query in the
         // comment is replaced whole.
-        $redacted = $this->hasAmbiguousCredentialQuery($bound)
-            ? $this->redactWholeQueries($bound)
-            : $this->redactSensitiveQuery($bound);
+        $redacted = $this->redactSensitiveQuery($bound);
+        if ($this->hasAmbiguousCredentialQuery($bound)) {
+            $redacted = $this->redactAmbiguousComment($bound, $redacted);
+        }
         if ($redacted === $plain) {
             return $comments;
         }
@@ -324,9 +325,57 @@ MSG;
      * fragment, with REDACTED. A comment whose query is only visible after
      * decoding is replaced whole.
      */
+    private function redactAmbiguousComment(string $bound, string $perValue): string
+    {
+        // A SQL audit comment starts with the statement. Its question marks
+        // are placeholders, so only the bound values after it are replaced.
+        if (Preg::isMatch('/\A\s*(?:SELECT|INSERT|UPDATE|DELETE|REPLACE)\b/i', $bound)) {
+            $binds = strpos($bound, " ('");
+            if ($binds === false) {
+                return $perValue;
+            }
+            $values = substr($bound, $binds);
+            if ($this->hasAmbiguousCredentialQuery($values) || $this->decodedQueryHasCredential($values)) {
+                return $this->redactSensitiveQuery(substr($bound, 0, $binds)) . " ('REDACTED')";
+            }
+
+            return $perValue;
+        }
+
+        return $this->redactWholeQueries($bound);
+    }
+
+    private function decodedQueryHasCredential(string $text): bool
+    {
+        for ($level = 0; $level <= 3; $level++) {
+            if (str_contains($text, '=') && Preg::isMatch(self::CREDENTIAL_NAME, $text)) {
+                return true;
+            }
+            $decoded = urldecode($text);
+            if ($decoded === $text) {
+                break;
+            }
+            $text = $decoded;
+        }
+
+        return false;
+    }
+
+    /**
+     * Replace every query, from its question mark up to whitespace or a
+     * fragment, with REDACTED. Text before the first question mark is kept
+     * only when the per-value redaction already cleared it. Otherwise, and
+     * when the query is visible only after decoding, the comment is replaced
+     * whole.
+     */
     private function redactWholeQueries(string $plain): string
     {
-        if (!str_contains($plain, '?')) {
+        $q = strpos($plain, '?');
+        if ($q === false) {
+            return 'REDACTED';
+        }
+        $prefix = substr($plain, 0, $q);
+        if (str_contains($prefix, '=') || Preg::isMatch('/%(?:25)*3[df]/i', $prefix)) {
             return 'REDACTED';
         }
         $out = '';
@@ -525,7 +574,7 @@ MSG;
         ], true);
     }
 
-    private const CREDENTIAL_NAME = '/(?:csrf|password|passwd|pwd|secret|token|api(?:[_.+ ]|%(?:25)*20)*key)/i';
+    private const CREDENTIAL_NAME = '/(?<![A-Za-z0-9])(?:csrf|password|passwd|pwd|secret|token|api(?:[_.+\[ ]|%(?:25)*(?:20|5b))*key)(?![A-Za-z0-9])/i';
 
     private function xml(string $value): string
     {

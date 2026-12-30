@@ -663,11 +663,11 @@ final class AtnaSinkTest extends TestCase
             ],
             'encoded ampersand inside a sensitive value' => [
                 'https://host/path=1/a.php?password=abc%26live-secret%3Dfoo',
-                'https://host/path=1/a.php?REDACTED',
+                'REDACTED',
             ],
             'encoded ampersand inside a nested sensitive value' => [
                 'x=/b.php?password%3Dabc%26live-secret%3Dfoo',
-                'x=/b.php?REDACTED',
+                'REDACTED',
             ],
             'question mark inside a later bracketed key' => [
                 '/a.php?csrf_token_form=abc;password[a;b?c]=live-secret',
@@ -692,6 +692,42 @@ final class AtnaSinkTest extends TestCase
             'fragment stays after a redacted query' => [
                 '/a.php?password[;]=live-secret#kept',
                 '/a.php?REDACTED#kept',
+            ],
+            'credential before a later question mark' => [
+                'password=live-secret&redirect=/a.php?foo[0]=1',
+                'REDACTED',
+            ],
+            'credential before an html ampersand and a later question mark' => [
+                'password=live-secret&amp;redirect=/login.php?page=1',
+                'REDACTED',
+            ],
+            'encoded credential before a later question mark' => [
+                'x=%2Fb.php%3Fpassword%3Dabc%26live-secret%3Dfoo&y=/c.php?p=1',
+                'REDACTED',
+            ],
+            'ambiguous credential before a question mark in its value' => [
+                'password[;]=live-secret?x',
+                'REDACTED',
+            ],
+            'unclosed bracket in an api key' => [
+                '/a.php?api[key=abc;page=live-secret',
+                '/a.php?REDACTED',
+            ],
+            'encoded unclosed bracket in an api key' => [
+                '/a.php?redirect=%2Fb.php%3Fapi%5Bkey%3Dabc%26live-secret%3Dfoo',
+                '/a.php?REDACTED',
+            ],
+            'sql binds holding an encoded ambiguous credential' => [
+                "UPDATE pnotes SET body = ? ('redirect=%2Fp%3Fpassword%3Dlive-secret%26a%3D1')",
+                "UPDATE pnotes SET body = ? ('REDACTED')",
+            ],
+            'sql placeholders stay when a bind mentions secretions' => [
+                "UPDATE form_soap SET subjective = ? WHERE id = ? ('secretions; mild','42')",
+                "UPDATE form_soap SET subjective = ? WHERE id = ? ('secretions; mild','42')",
+            ],
+            'sql text mentioning secretions stays' => [
+                "UPDATE form_soap SET subjective='bronchial secretions; mild' WHERE id=42",
+                "UPDATE form_soap SET subjective='bronchial secretions; mild' WHERE id=42",
             ],
             'ambiguous query without a credential stays' => [
                 '/a.php?items[0]=1;page=2',
