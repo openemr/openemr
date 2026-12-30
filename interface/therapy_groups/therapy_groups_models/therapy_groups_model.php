@@ -14,7 +14,7 @@
  * @license https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
-class Therapy_Groups
+class TherapyGroups
 {
     const TABLE = 'therapy_groups';
 
@@ -58,7 +58,7 @@ class Therapy_Groups
 
         $sql = substr($sql, 0, -1);
         $sql .= ' WHERE group_id = ?';
-        array_push($groupData, $groupData['group_id']);
+        $groupData[] = $groupData['group_id'];
         $result = sqlStatement($sql, $groupData);
         return (bool) $result;
     }
@@ -74,8 +74,6 @@ class Therapy_Groups
             $conditions[] = $groupId;
         }
 
-//        $result = sqlStatement($sql, $conditions);
-//        $count = sqlFetchArray($result);
         $count = sqlQuery($sql, $conditions);
         return$count['count'] > 0;
     }
@@ -113,3 +111,6 @@ class Therapy_Groups
         return $final_result;
     }
 }
+
+// Keep the old name working for a release; see OpenEMR\BC\LegacyClassNames.
+class_alias(TherapyGroups::class, 'Therapy_Groups');

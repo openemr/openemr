@@ -32,6 +32,7 @@ use OpenEMR\Billing\Statement\StatementLogEntry;
 use OpenEMR\Common\DirectMessaging\DirectMessageLogRecord;
 use OpenEMR\Common\DirectMessaging\DirectMessageLogStatus;
 use OpenEMR\Common\DirectMessaging\DirectMessageType;
+use OpenEMR\Common\Http\QueryString;
 use OpenEMR\Common\Twig\TwigContainer;
 use OpenEMR\Controllers\Interface\Billing\ClaimStatusController;
 use OpenEMR\Controllers\Interface\Billing\EraWorklistController;
@@ -220,8 +221,11 @@ final class TwigTemplateRenderTest extends TestCase
     {
         $html = self::twigEnvironment()->render('patient/card/photo_image.html.twig', [
             'webroot' => $webroot,
-            'pid' => '101 &+',
-            'documentId' => '7#&as_file=true',
+            'imageQuery' => QueryString::build([
+                'patient_id' => '101 &+',
+                'document_id' => '7#&as_file=true',
+                'as_file' => 'false',
+            ]),
             'category' => 'Patient Photograph',
             'filename' => 'portrait "A&B".jpg',
             'isPhoto' => true,
@@ -231,7 +235,7 @@ final class TwigTemplateRenderTest extends TestCase
         $page = new Crawler($html);
         $link = $page->filterXPath('//a[img]');
         $image = $link->filterXPath('descendant::img');
-        $src = $controller . '?document&retrieve&patient_id=101%20%26%2B&document_id=7%23%26as_file%3Dtrue&as_file=false';
+        $src = $controller . '?document&retrieve&patient_id=101+%26%2B&document_id=7%23%26as_file%3Dtrue&as_file=false';
 
         self::assertSame('Patient Photograph:portrait "A&B".jpg', $image->attr('alt'));
         self::assertSame($src, $image->attr('src'));
@@ -439,8 +443,7 @@ final class TwigTemplateRenderTest extends TestCase
             'patient/card/photo_image.html.twig',
             [
                 'webroot' => '/openemr',
-                'pid' => 101,
-                'documentId' => 7,
+                'imageQuery' => 'patient_id=101&document_id=7&as_file=false',
                 'category' => 'Profile & Portraits',
                 'filename' => 'portrait "front".jpg',
                 'isPhoto' => true,
@@ -453,8 +456,7 @@ final class TwigTemplateRenderTest extends TestCase
             'patient/card/photo_image.html.twig',
             [
                 'webroot' => '/openemr',
-                'pid' => 101,
-                'documentId' => 8,
+                'imageQuery' => 'patient_id=101&document_id=8&as_file=false',
                 'category' => 'Patient ID Card',
                 'filename' => 'front.png',
                 'isPhoto' => false,

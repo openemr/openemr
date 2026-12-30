@@ -11,7 +11,7 @@
     // $Id$
     // $Author$
 
-class Handler_HL7v2
+class HandlerHl7V2
 {
     public $parser;
 
@@ -27,7 +27,7 @@ class Handler_HL7v2
 
     //----- Internal methods
 
-    public function _StripToNumeric($string): string
+    public function stripToNumeric($string): string
     {
         $target = '';
         for ($pos = 0; $pos < strlen((string) $string); $pos++) {
@@ -51,4 +51,16 @@ class Handler_HL7v2
 
         return $target;
     }
+
+    /**
+     * @param mixed $string
+     */
+    #[\Deprecated('use stripToNumeric(); a release no earlier than 8.8.0 removes it', since: '8.7.0')]
+    public function _StripToNumeric($string): string // phpcs:ignore PSR2.Methods.MethodDeclaration.Underscore -- deprecated alias
+    {
+        return $this->stripToNumeric($string);
+    }
 }
+
+// Keep the old name working for a release; see OpenEMR\BC\LegacyClassNames.
+class_alias(HandlerHl7V2::class, 'Handler_HL7v2');

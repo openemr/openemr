@@ -26,6 +26,7 @@ use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Forms\SmokingStatusCodes;
+use OpenEMR\Common\Http\QueryString;
 use OpenEMR\Core\Header;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\OeUI\OemrUI;
@@ -48,9 +49,7 @@ if (!AclMain::aclCheckCore('patients', 'med', '', ['write','addonly'])) {
 <?php include_once($srcdir . "/options.js.php"); ?>
 
 <?php
-echo '<script type="module" src="' . attr(OEGlobalsBag::getInstance()->getWebRoot()) . '/public/js/smoking_status_code.js?v='
-    . attr_url(OEGlobalsBag::getInstance()->getString('v_js_includes'))
-    . '" data-smoking-status-codes="' . attr(SmokingStatusCodes::scriptLiteral(SmokingStatusCodes::fetch())) . '"></script>' . PHP_EOL;
+echo '<script type="module" src="' . attr(OEGlobalsBag::getInstance()->getWebRoot()) . '/public/js/smoking_status_code.js?' . QueryString::build(['v' => OEGlobalsBag::getInstance()->getString('v_js_includes')]) . '" data-smoking-status-codes="' . attr(SmokingStatusCodes::scriptLiteral(SmokingStatusCodes::fetch())) . '"></script>' . PHP_EOL;
 ?>
 
 <script>
@@ -255,7 +254,7 @@ $oemr_ui = new OemrUI($arrOeUiSettings);
             $condition_str = '';
 
             /* Get the constraint from the DB-> LBF forms accordinf the form_id */
-            $constraints = LBF_Validation::generate_validate_constraints("HIS");
+            $constraints = LbfValidation::generate_validate_constraints("HIS");
             ?>
             <script> var constraints = <?php echo $constraints;?>; </script>
 

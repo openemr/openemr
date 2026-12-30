@@ -353,7 +353,7 @@ function srchDone(pid){
 
 <?php
 /* Get the constraint from the DB-> LBF forms accordinf the form_id */
-$constraints = LBF_Validation::generate_validate_constraints("DEM");
+$constraints = LbfValidation::generate_validate_constraints("DEM");
 ?>
 <script> var constraints = <?php echo $constraints; ?>; </script>
     <div class="container-xl">

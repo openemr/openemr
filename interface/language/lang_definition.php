@@ -20,8 +20,10 @@
 
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
+use OpenEMR\Common\Http\QueryString;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Common\Translation\TranslationCache;
+use OpenEMR\Services\LanguageService;
 
 // Ensure this script is not called separately
 if (!isset($langModuleFlag) || $langModuleFlag !== true) {
@@ -131,14 +133,18 @@ if (!empty($_POST['load'])) {
             $sql = "SELECT constant_name FROM lang_constants WHERE cons_id=? LIMIT 1";
             $res = sqlStatement($sql, [$key]);
             $row_c = sqlFetchArray($res);
-            insert_language_log($row_l['lang_description'], $row_l['lang_code'], $row_c['constant_name'], $value);
+            $log_name = $row_l['lang_description'];
+            $log_code = $row_l['lang_code'];
+            $log_constant = $row_c['constant_name'];
+            if (is_string($log_name) && is_string($log_code) && is_string($log_constant)) {
+                LanguageService::insertLanguageLog($log_name, $log_code, $log_constant, $value);
+            }
 
             $go = 'yes';
         }
     }
 
   // query for updating preexistant definitions uses def_id because there is no def yet.
-  // echo ('<pre>');    print_r($_POST['def_id']);  echo ('</pre>');
     if (!empty($_POST['def_id'])) {
         foreach ($_POST['def_id'] as $key => $value) {
             $value = trim((string) $value);
@@ -158,7 +164,12 @@ if (!empty($_POST['load'])) {
                 $sql .= "AND ll.lang_id = ld.lang_id AND lc.cons_id = ld.cons_id LIMIT 1";
                 $res = sqlStatement($sql, [$key]);
                 $row = sqlFetchArray($res);
-                insert_language_log($row['lang_description'], $row['lang_code'], $row['constant_name'], $value);
+                $log_name = $row['lang_description'];
+                $log_code = $row['lang_code'];
+                $log_constant = $row['constant_name'];
+                if (is_string($log_name) && is_string($log_code) && is_string($log_constant)) {
+                    LanguageService::insertLanguageLog($log_name, $log_code, $log_constant, $value);
+                }
 
                 $go = 'yes';
             }
@@ -208,8 +219,7 @@ if (!empty($_POST['edit'])) {
     $res = sqlStatement($sql, $bind_sql_array);
 
         $isResults = false; // flag to record whether there are any results
-    echo ('<table><form method="post" action="?m=definition&csrf_token_form='
-        . CsrfUtils::collectCsrfToken(session: $session) . '" onsubmit="return top.restoreSession()">');
+    echo ('<table><form method="post" action="?' . QueryString::build(['m' => 'definition', 'csrf_token_form' => CsrfUtils::collectCsrfToken(session: $session)]) . '" onsubmit="return top.restoreSession()">');
     echo ('<input type="hidden" name="csrf_token_form" value="' . CsrfUtils::collectCsrfToken(session: $session) . '" />');
     // only english definitions
     if ($lang_id === 1) {
@@ -255,11 +265,11 @@ if (!empty($_POST['edit'])) {
 
                 $isShow = false; // flag if passes the definition filter
             $stringTemp = '<tr><td>' . text($row['constant_name']) . '</td>';
-            $def = ($row['definition'] == '' or $row['definition'] == 'NULL') ? " " : $row['definition'];
+            $def = ($row['definition'] == '' || $row['definition'] == 'NULL') ? " " : $row['definition'];
 
             $stringTemp .= '<td>' . text($def) . '</td>';
             $row = sqlFetchArray($res); // jump one to get the second language selected
-            if ($row['def_id'] == '' or $row['def_id'] == 'NULL') {
+            if ($row['def_id'] == '' || $row['def_id'] == 'NULL') {
                 $cons_name = "cons_id[" . $row['cons_id'] . "]";
                 if ($lang_filter_def === '%') {
                     $isShow = true;

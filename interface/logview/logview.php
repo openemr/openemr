@@ -228,7 +228,6 @@ if (!empty($_GET)) {
                                         $j += 1;
                                     }
                                     $res1 = sqlStatement("select distinct event from extended_log order by event ASC");
-                                    // $j=0; // This can't be right!  -- Rod 2013-08-23
                                     while ($row = sqlFetchArray($res1)) {
                                         if (!trim((string) $row['event'])) {
                                             continue;

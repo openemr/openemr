@@ -33,13 +33,13 @@ class RuleCriteriaDatabaseBuilder extends RuleCriteriaBuilder
         if (strpos((string) $method, "database")) {
             $exploded = explode("::", (string) $value);
             if ($exploded[0] == "LIFESTYLE") {
-                return RuleCriteriaType::from(RuleCriteriaType::lifestyle);
+                return RuleCriteriaType::from(RuleCriteriaType::LIFESTYLE);
             }
 
             if ($exploded[0] == 'CUSTOM') {
-                return RuleCriteriaType::from(RuleCriteriaType::custom_bucket);
+                return RuleCriteriaType::from(RuleCriteriaType::CUSTOM_BUCKET);
             } else {
-                return RuleCriteriaType::from(RuleCriteriaType::custom);
+                return RuleCriteriaType::from(RuleCriteriaType::CUSTOM);
             }
         }
 
@@ -53,12 +53,12 @@ class RuleCriteriaDatabaseBuilder extends RuleCriteriaBuilder
     {
         $exploded = explode("::", (string) $value);
 
-        if ($ruleCriteriaType->code == RuleCriteriaType::lifestyle) {
+        if ($ruleCriteriaType->code == RuleCriteriaType::LIFESTYLE) {
             $type = $exploded[1];
             return new RuleCriteriaLifestyle($type, count($exploded) > 2 ? $exploded[2] : null);
         }
 
-        if ($ruleCriteriaType->code == RuleCriteriaType::custom_bucket) {
+        if ($ruleCriteriaType->code == RuleCriteriaType::CUSTOM_BUCKET) {
             $category = $exploded[1];
             $item = $exploded[2];
             $completed = $exploded[3] == "YES";
@@ -73,7 +73,7 @@ class RuleCriteriaDatabaseBuilder extends RuleCriteriaBuilder
             );
         }
 
-        if ($ruleCriteriaType->code == RuleCriteriaType::custom) {
+        if ($ruleCriteriaType->code == RuleCriteriaType::CUSTOM) {
             // Pad to exactly 6 segments so a malformed/short stored value
             // cannot blow up the typed RuleCriteriaDatabaseCustom constructor
             // with a null TypeError.
@@ -90,15 +90,15 @@ class RuleCriteriaDatabaseBuilder extends RuleCriteriaBuilder
      */
     public function newInstance($ruleCriteriaType): ?RuleCriteria
     {
-        if ($ruleCriteriaType->code == RuleCriteriaType::lifestyle) {
+        if ($ruleCriteriaType->code == RuleCriteriaType::LIFESTYLE) {
             return new RuleCriteriaLifestyle(null, null);
         }
 
-        if ($ruleCriteriaType->code == RuleCriteriaType::custom_bucket) {
+        if ($ruleCriteriaType->code == RuleCriteriaType::CUSTOM_BUCKET) {
             return new RuleCriteriaDatabaseBucket("", "", true, "", "");
         }
 
-        if ($ruleCriteriaType->code == RuleCriteriaType::custom) {
+        if ($ruleCriteriaType->code == RuleCriteriaType::CUSTOM) {
             $table = "";
             $column = "";
             $valueComparator = "";

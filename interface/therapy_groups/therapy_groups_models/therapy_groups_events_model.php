@@ -16,7 +16,7 @@
 
 use OpenEMR\Core\OEGlobalsBag;
 
-class Therapy_Groups_Events
+class TherapyGroupsEvents
 {
     const TABLE = 'openemr_postcalendar_events';
 
@@ -31,3 +31,6 @@ class Therapy_Groups_Events
         return fetchNextXAppts($current_date, null, $appts_to_show, $gid);
     }
 }
+
+// Keep the old name working for a release; see OpenEMR\BC\LegacyClassNames.
+class_alias(TherapyGroupsEvents::class, 'Therapy_Groups_Events');

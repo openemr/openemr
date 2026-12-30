@@ -10,11 +10,7 @@
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
-// Control access
-if (!OpenEMR\Common\Acl\AclMain::aclCheckCore('admin', 'super')) {
-    echo xlt('Not Authorized');
-    exit;
-}
+$csrfToken = \OpenEMR\Common\Csrf\CsrfUtils::collectCsrfToken(\OpenEMR\Common\Session\SessionWrapperFactory::getInstance()->getActiveSession());
 
 echo $this->headLink()->prependStylesheet($this->basePath() . '/css/autosuggest/autosuggest.css');
 echo $this->headScript()->prependFile($this->basePath() . '/js/autosuggest/autosuggest.js');
@@ -144,7 +140,7 @@ echo $this->headScript()->prependFile($this->basePath() . '/js/autosuggest/autos
         let url = "<?php echo $this->basePath();?>/carecoordination/deleteAudit";
         let fd = new FormData();
         fd.append('am_id', amid);
-        fd.append('csrf_token_form', <?php echo js_escape(\OpenEMR\Common\Csrf\CsrfUtils::collectCsrfToken(\OpenEMR\Common\Session\SessionWrapperFactory::getInstance()->getActiveSession())); ?>);
+        fd.append('csrf_token_form', <?php echo js_escape($csrfToken); ?>);
         fetch(url, {
             method: "POST",
             body: fd
@@ -194,6 +190,7 @@ echo $this->headScript()->prependFile($this->basePath() . '/js/autosuggest/autos
 <script type="module" src="<?php echo attr(\OpenEMR\Core\OEGlobalsBag::getInstance()->getWebRoot()); ?>/public/js/carecoordination/ccda-upload.js?v=<?php echo attr_url(\OpenEMR\Core\OEGlobalsBag::getInstance()->getString('v_js_includes')); ?>"></script>
 <body id="dragandrophandler" style="min-height: 600px">
     <form class="form-inline" method="post" enctype="multipart/form-data" id="form_ccda_import">
+        <input type="hidden" name="csrf_token_form" value="<?php echo attr($csrfToken); ?>">
         <input type="hidden" name="action" id="action">
         <input type="hidden" name="am_id" id="am_id">
         <input type="hidden" name="document_id" id="document_id">
@@ -230,6 +227,7 @@ echo $this->headScript()->prependFile($this->basePath() . '/js/autosuggest/autos
                 <div id="uploader">
                     <input type="file" id="file_uploader" multiple
                         data-upload-url="<?php echo attr($this->basePath()); ?>/carecoordination/upload"
+                        data-csrf-token="<?php echo attr($csrfToken); ?>"
                         data-drop-image="<?php echo attr($this->basePath()); ?>/css/icons/ark.png"
                         data-document-category="<?php echo attr($this->category_id); ?>"
                         data-file-location="<?php echo attr($this->file_location); ?>"

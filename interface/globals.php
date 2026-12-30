@@ -21,6 +21,7 @@ use OpenEMR\Common\Auth\PreAuthModuleGate;
 use OpenEMR\Common\CodeTypes\CodeTypeRegistry;
 use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Http\CurrentRequest;
+use OpenEMR\Common\Http\QueryString;
 use OpenEMR\Common\Http\SecurityHeaders\LegacySecurityHeaders;
 use OpenEMR\Common\Http\SecurityHeaders\SecurityHeaderPolicy;
 use OpenEMR\Common\Logging\EventAuditLogger;
@@ -326,10 +327,10 @@ if (empty($siteId) || !empty($_GET['site'])) {
         SessionUtil::clearSession();
         if (isset($landingpage) && !empty($landingpage)) {
             // OpenEMR Patient Portal use
-            header('Location: index.php?site=' . urlencode((string)$tmp));
+            header('Location: index.php?' . QueryString::build(['site' => (string)$tmp]));
         } else {
             // Main OpenEMR use
-            header('Location: ../login/login.php?site=' . urlencode((string)$tmp)); // Assuming in the interface/main directory
+            header('Location: ../login/login.php?' . QueryString::build(['site' => (string)$tmp])); // Assuming in the interface/main directory
         }
 
         exit(1);
@@ -337,7 +338,6 @@ if (empty($siteId) || !empty($_GET['site'])) {
 
     if ($siteId === null || $siteId != $tmp) {
         SessionUtil::setSession('site_id', $tmp);
-        // error_log("Session site ID has been set to '$tmp'"); // debugging
     }
 }
 

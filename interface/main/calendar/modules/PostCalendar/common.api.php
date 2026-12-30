@@ -598,7 +598,7 @@ function findFirstInDay($day, $date): array
         }
     }
 
-    if ($intime == false or $outtime == false) {
+    if ($intime == false || $outtime == false) {
         return [];
     }
 
@@ -619,13 +619,13 @@ function findFirstInDay($day, $date): array
                 $estart = dtSec($date, $event['startTime']) ;
                 $eend = dtSecDur($date, $event['startTime'], $event['duration']);
 
-                if ($eend < $intime_sec or $estart > $outtime_sec) {
+                if ($eend < $intime_sec || $estart > $outtime_sec) {
                     //event ends before intime or starts after outtime we don't care move on;
                     continue;
                 } elseif ($eend < $i) {
                     //event ended before time currently being evaluated, we don't care move on;
                     continue;
-                } elseif ($estart < $i and $eend > $i) {
+                } elseif ($estart < $i && $eend > $i) {
                     //event occupies part of the time we are looking at, look at another time
                     continue;
                 } elseif ($estart >= $i) {

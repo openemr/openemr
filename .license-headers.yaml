@@ -38,6 +38,7 @@ licenses:
   reason: PDF_Label script from fpdf.org (script 29), released under the FPDF license.
   paths:
   - library/classes/PDF_Label.php
+  - library/classes/RotatedTextPdf.php
 - value: http://www.gnu.org/licenses/licenses.html#GPL GNU GPL V3+
   reason: Files that grant GPL version 3 or later.
   paths:
@@ -126,9 +127,6 @@ exempt:
 - reason: Smarty plugins, bundled third-party code.
   paths:
   - library/smarty/*
-- reason: FPDF, bundled third-party code.
-  paths:
-  - library/classes/fpdf/*
 - reason: PEAR HTML_TreeMenu, bundled third-party code.
   paths:
   - library/classes/TreeMenu.php

@@ -1,5 +1,7 @@
 <?php
 
+// phpcs:disable Squiz.Classes.ValidClassName.NotPascalCase -- bundled SMTP class, removed by #16801
+
 /*
  * smtp.php
  *

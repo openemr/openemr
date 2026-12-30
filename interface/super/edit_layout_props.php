@@ -150,7 +150,6 @@ if (!empty($_POST['form_submit']) && !$alertmsg) {
             intval($_POST['form_size']),
             $_POST['form_issue'],
             $_POST['form_aco'],
-            // empty($_POST['form_save_close']) ? 0 : 1,
             empty($_POST['form_init_open' ]) ? 0 : 1,
             empty($_POST['form_referrals']) ? 0 : 1,
             empty($_POST['form_unchecked']) ? 0 : 1,

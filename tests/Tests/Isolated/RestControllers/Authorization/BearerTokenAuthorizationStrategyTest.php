@@ -125,7 +125,7 @@ final class BearerTokenAuthorizationStrategyTest extends TestCase
             $accessToken->addScope($entity);
         }
         $accessTokenRepository = $this->createMock(AccessTokenRepository::class);
-        $accessTokenRepository // ->expects($this->once())
+        $accessTokenRepository
         ->method('getTokenExpiration')
             ->with($accessToken->getIdentifier(), $accessToken->getClient()->getIdentifier(), $accessToken->getUserIdentifier())
             ->willReturn(date("Y-m-d H:i:s", strtotime("+1 hour"))); // Simulating a valid token expiration time

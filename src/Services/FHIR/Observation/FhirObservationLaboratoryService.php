@@ -54,9 +54,6 @@ class FhirObservationLaboratoryService extends FhirServiceBase implements IPatie
     const CATEGORY = "laboratory";
     const USCDI_PROFILE = 'http://hl7.org/fhir/us/core/StructureDefinition/us-core-observation-lab';
 
-    /**
-     * @var ProcedureService
-     */
     private ProcedureService $service;
 
     private const COLUMN_MAPPINGS = [
@@ -141,9 +138,6 @@ class FhirObservationLaboratoryService extends FhirServiceBase implements IPatie
 
             if (!empty($openEMRSearchParameters['result_code'])) {
                 if ($openEMRSearchParameters['result_code'] instanceof TokenSearchField) {
-                    /**
-                     * @var TokenSearchField
-                     */
                     $codeField = $openEMRSearchParameters['result_code'];
                     // transform the code values into something our procedure service can understand
                     $codeField->transformValues(function ($tokenValue) {
@@ -156,7 +150,6 @@ class FhirObservationLaboratoryService extends FhirServiceBase implements IPatie
                     });
                 }
             }
-//            $result = $this->service->search($newSearchParams, true);
             $result = $this->getProcedureService()->search($openEMRSearchParameters, true);
             $data = $result->getData() ?? [];
 

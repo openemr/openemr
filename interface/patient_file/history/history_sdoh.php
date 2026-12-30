@@ -24,6 +24,7 @@ use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Http\CurrentRequest;
+use OpenEMR\Common\Http\QueryString;
 use OpenEMR\Common\Session\PatientSessionUtil;
 use OpenEMR\Core\Header;
 use OpenEMR\Services\ListService;
@@ -176,7 +177,7 @@ $self = basename((string) $_SERVER['PHP_SELF']);
                             <?php echo xlt("Last Updated") . ": " . text(oeFormatShortDate($info['updated_at'] ?? '')); ?>
                         </span>
                     <?php endif; ?>
-                    <a class="btn btn-outline-primary btn-sm" href="<?php echo attr($self . '?pid=' . $pid . '&new=1'); ?>">
+                    <a class="btn btn-outline-primary btn-sm" href="<?php echo attr($self . '?' . QueryString::build(['pid' => $pid, 'new' => '1'])); ?>">
                         <?php echo xlt("New Assessment"); ?>
                     </a>
                 </div>

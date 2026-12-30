@@ -97,7 +97,7 @@ class EmailTestCommand extends Command implements IGlobalsAware
         foreach ($raw as $value) {
             $method = EmailSendMethod::tryFrom($value);
             if ($method === null) {
-                $valid = implode(', ', array_map(fn(EmailSendMethod $m) => $m->value, EmailSendMethod::cases()));
+                $valid = implode(', ', array_map(fn(EmailSendMethod $m): string => $m->value, EmailSendMethod::cases()));
                 $io->error("Unknown method '{$value}'. Valid methods: {$valid}");
                 return null;
             }

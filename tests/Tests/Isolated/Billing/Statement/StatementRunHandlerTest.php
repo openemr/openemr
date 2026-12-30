@@ -15,11 +15,8 @@ declare(strict_types=1);
 namespace OpenEMR\Tests\Isolated\Billing\Statement;
 
 use OpenEMR\Billing\Statement\StatementDelivery;
-use OpenEMR\Billing\Statement\StatementOutput;
 use OpenEMR\Billing\Statement\StatementRun;
 use OpenEMR\Billing\Statement\StatementRunHandler;
-use OpenEMR\Billing\Statement\StatementRunSteps;
-use OpenEMR\Billing\Statement\StatementVisit;
 use OpenEMR\Core\OEGlobalsBag;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\NullLogger;
@@ -231,98 +228,4 @@ final class StatementRunHandlerTest extends TestCase
             'guardianstate' => '', 'guardianpostalcode' => '',
         ];
     }
-}
-
-/**
- * Each invoice's encounter owes $owed[encounter] (10.00 when not set).
- */
-final class HandlerTestSteps implements StatementRunSteps
-{
-    /** @var array<int, float> */
-    public array $owed = [];
-    /** @var list<int> pids whose email fails */
-    public array $emailFailsFor = [];
-    public bool $portalAuthorized = true;
-    public bool $portalFails = false;
-    /** @var list<int> pids whose statement the print rules leave empty */
-    public array $emptyFor = [];
-    /** @var list<list<int>> */
-    public array $recorded = [];
-
-    public function appendInvoice(array &$stmt, int $pid, int $encounter, string $serviceDate, int $notice): void
-    {
-        $amount = is_numeric($stmt['amount'] ?? null) ? (float) $stmt['amount'] : 0.0;
-        $stmt['amount'] = sprintf('%.2f', $amount + ($this->owed[$encounter] ?? 10.0));
-    }
-
-    public function creditEncounters(int $pid, array $excludedEncounterIds): array
-    {
-        return [];
-    }
-
-    public function buildStatement(array $stmt): string
-    {
-        $pid = is_numeric($stmt['pid'] ?? null) ? (int) $stmt['pid'] : 0;
-        return in_array($pid, $this->emptyFor, true) ? '' : 'statement ' . $pid . '|';
-    }
-
-    public function saveDocument(int $pid, string $statement): ?int
-    {
-        return null;
-    }
-
-    public function email(int $pid, string $statement): void
-    {
-        if (in_array($pid, $this->emailFailsFor, true)) {
-            throw new \RuntimeException('Patient email address is invalid');
-        }
-    }
-
-    public function isPortalAuthorized(int $pid): bool
-    {
-        return $this->portalAuthorized;
-    }
-
-    public function notifyPortal(int $pid, array $invoices, string $statement, string $invoiceId): bool
-    {
-        return !$this->portalFails;
-    }
-
-    public function recordStatement(int $pid, StatementDelivery $delivery, array $visits, ?int $documentId): void
-    {
-        $this->recorded[] = array_map(static fn(StatementVisit $visit): int => $visit->invoiceId, $visits);
-    }
-}
-
-final class RecordingStatementOutput implements StatementOutput
-{
-    /** @var list<list<mixed>> */
-    public array $calls = [];
-
-    public bool $printWorks = true;
-
-    public function download(string $batchFile): never
-    {
-        $this->calls[] = ['download', $batchFile];
-        throw new DownloadSent();
-    }
-
-    public function downloadPdf(string $batchFile, ?array $onlyPatient): never
-    {
-        $this->calls[] = ['downloadPdf', $batchFile, $onlyPatient];
-        throw new DownloadSent();
-    }
-
-    public function print(string $batchFile): bool
-    {
-        $this->calls[] = ['print', $batchFile];
-        return $this->printWorks;
-    }
-}
-
-/**
- * Stands in for the end of the request that a real download makes.
- */
-final class DownloadSent extends \RuntimeException
-{
 }

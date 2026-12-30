@@ -21,9 +21,6 @@ use Symfony\Component\HttpFoundation\Response;
 
 class FhirMediaRestController
 {
-    /**
-     * @var FhirMediaService
-     */
     private readonly FhirMediaService $fhirMediaService;
 
 

@@ -35,6 +35,7 @@ use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Database\SqlQueryException;
 use OpenEMR\Common\Http\CurrentRequest;
+use OpenEMR\Common\Http\QueryString;
 use OpenEMR\Common\Session\PatientSessionUtil;
 use OpenEMR\Core\Header;
 use OpenEMR\Core\OEGlobalsBag;
@@ -143,7 +144,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $committed = true;
         }
         // Redirect to SDOH summary
-        $redirectUrl = OEGlobalsBag::getInstance()->getWebRoot() . "/interface/patient_file/history/history_sdoh_widget.php?pid=" . urlencode((string) $pid);
+        $redirectUrl = OEGlobalsBag::getInstance()->getWebRoot() . "/interface/patient_file/history/history_sdoh_widget.php?" . QueryString::build(['pid' => (string) $pid]);
         header("Location: " . $redirectUrl);
         exit();
     } catch (SqlQueryException $exception) {
@@ -267,7 +268,7 @@ $csrf = CsrfUtils::collectCsrfToken(session: $session);
                         <?php echo xlt("Add Selected Concerns"); ?>
                     </button>
 
-                    <a href="<?php echo attr(OEGlobalsBag::getInstance()->getWebRoot() . "/interface/patient_file/history/history_sdoh_widget.php?pid=" . urlencode((string) $pid)); ?>"
+                    <a href="<?php echo attr(OEGlobalsBag::getInstance()->getWebRoot() . "/interface/patient_file/history/history_sdoh_widget.php?" . QueryString::build(['pid' => (string) $pid])); ?>"
                        class="btn btn-secondary btn-lg">
                         <i class="fa fa-times"></i>
                         <?php echo xlt("Skip - No Concerns"); ?>

@@ -21,6 +21,7 @@ use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Http\CurrentRequest;
 use OpenEMR\Common\Http\InputInt;
 use OpenEMR\Common\Http\InputString;
+use OpenEMR\Common\Http\QueryString;
 use OpenEMR\Common\Session\SessionUtil;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\OEGlobalsBag;
@@ -33,7 +34,7 @@ $session = SessionWrapperFactory::getInstance()->getActiveSession();
 $globalsBag = OEGlobalsBag::getInstance();
 
 // landing page definition -- where to go if something goes wrong
-$landingpage = "index.php?site=" . urlencode((string) $session->get('site_id'));
+$landingpage = "index.php?" . QueryString::build(['site' => (string) $session->get('site_id')]);
 //
 
 // kick out if patient not authenticated
@@ -614,7 +615,6 @@ if ($userid) {
         }
 
         echo " durations[" . attr($crow['pc_catid']) . "] = " . attr($duration) . ";\n";
-        // echo " rectypes[" . $crow['pc_catid'] . "] = " . $crow['pc_recurrtype'] . "\n";
         $catoptions .= "    <option value='" . attr($crow['pc_catid']) . "'";
         if ($eid !== 0) {
             if ($crow['pc_catid'] == $row['pc_catid']) {

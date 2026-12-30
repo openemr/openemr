@@ -48,6 +48,9 @@ final class PatientPhotoCardTest extends TestCase
         self::assertCount(1, $photo);
         self::assertStringContainsString('mx-auto', $photo->attr('class') ?? '');
         self::assertSame('', $photo->text());
+        $src = $photo->filterXPath('descendant::img')->attr('src') ?? '';
+        self::assertMatchesRegularExpression('~/controller[.]php[?]document&retrieve&patient_id=' . preg_quote($pid, '~') . '&document_id=[0-9]+&as_file=false$~', $src);
+        self::assertSame($src . '&original_file=true&disable_exit=false&show_original=true', $photo->filterXPath('descendant::a')->attr('href'));
         $card = $page->filterXPath('//img[@alt="Patient ID card:card.png"]/ancestor::table[1]');
         self::assertMatchesRegularExpression('/Patient ID card\s+card\.png/u', $card->text());
         self::assertStringContainsString('Patient Photograph - description.txt', $page->text());

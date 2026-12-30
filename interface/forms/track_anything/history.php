@@ -217,8 +217,6 @@ $myrow = sqlQuery($spell, [$formid]);
     $the_procedure_name = $myrow["the_name"];
 
 
-// echo "<div>";
-
 // print out track report
 //###########################
 echo "<h3>" . xlt('Track Report') . "</h3>";

@@ -76,9 +76,6 @@ class FhirQuestionnaireResponseFormService extends FhirServiceBase implements
      */
     public const CAREGIVER_SOURCE_REFERENCE = '#^RelatedPerson/([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})$#';
 
-    /**
-     * @var QuestionnaireResponseService
-     */
     private readonly QuestionnaireResponseService $service;
 
     public function __construct($fhirApiURL = null)
@@ -406,8 +403,6 @@ class FhirQuestionnaireResponseFormService extends FhirServiceBase implements
     public function createProvenanceResource($dataRecord, $encode = false): FHIRProvenance|string|false
     {
         // we don't return any provenance authorship for this custom resource
-        // if we did return it, we would fill out the following record
-//        $provenance = new FHIRProvenance();
         if (!($dataRecord instanceof OpenEMRFhirQuestionnaireResponse)) {
             throw new BadMethodCallException("Data record should be correct instance class");
         }

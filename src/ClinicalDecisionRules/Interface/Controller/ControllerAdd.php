@@ -18,8 +18,17 @@ class ControllerAdd extends BaseController
         parent::__construct();
     }
 
-    public function _action_add()
+    public function actionAdd()
     {
         $this->viewBean->_view = "add.php";
+    }
+
+    /**
+     * @return mixed
+     */
+    #[\Deprecated('use actionAdd(); a release no earlier than 8.8.0 removes it', since: '8.7.0')]
+    public function _action_add() // phpcs:ignore PSR2.Methods.MethodDeclaration.Underscore -- deprecated alias
+    {
+        return $this->actionAdd();
     }
 }

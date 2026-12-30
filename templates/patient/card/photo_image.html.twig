@@ -7,7 +7,7 @@
 #}
 {# Keep one literal leading slash on both local URLs, including at the site root. #}
 {% set basePath = webroot|trim('/') %}
-{% set imagePath = (basePath is empty ? '' : basePath ~ '/') ~ 'controller.php?document&retrieve&patient_id=' ~ (pid|url_encode) ~ '&document_id=' ~ (documentId|url_encode) ~ '&as_file=false' %}
+{% set imagePath = (basePath is empty ? '' : basePath ~ '/') ~ 'controller.php?document&retrieve&' ~ imageQuery %}
 <table{% if isPhoto %} class="mx-auto"{% endif %}>
     <tr>
         <td>

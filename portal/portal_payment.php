@@ -24,6 +24,7 @@ use OpenEMR\Common\CodeTypes\CodeTypeRegistry;
 use OpenEMR\Common\Crypto\CryptoGenException;
 use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Http\CurrentRequest;
+use OpenEMR\Common\Http\QueryString;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Common\Utils\FormatMoney;
 use OpenEMR\Common\Utils\ValidationUtils;
@@ -689,7 +690,7 @@ if ($alertmsg === '' && ($isSave || $isReceipt)) {
                 document.getElementById('radio_type_of_payment1').checked == false
                 && document.getElementById('radio_type_of_payment2').checked == false
                 && document.getElementById('radio_type_of_payment4').checked == false) {
-                alert("<?php // echo addslashes( xl('Please Select Type Of Payment.')) ?>");
+                alert(<?php echo xlj('Please Select Type Of Payment.'); ?>);
                 return false;
             }
             if (document.getElementById('radio_type_of_payment_self1').checked == true || document.getElementById('radio_type_of_payment1').checked == true) {
@@ -840,7 +841,7 @@ if ($alertmsg === '' && ($isSave || $isReceipt)) {
     // A staff posting carries the payment record, so the save finds the same patient.
     $invoiceAction = $globalsBag->getString('webroot') . '/portal/portal_payment.php';
     if ($recid) {
-        $invoiceAction .= '?recid=' . urlencode((string) $recid);
+        $invoiceAction .= '?' . QueryString::build(['recid' => (string) $recid]);
     }
     ?>
     <form id="invoiceForm" method='post' action='<?php echo attr($invoiceAction); ?>'>

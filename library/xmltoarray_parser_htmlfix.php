@@ -10,8 +10,8 @@
  */
 
 /*
- * Proper usage for xmltoarray_parser_htmlfix class:
- * $xmltoarray = new xmltoarray_parser_htmlfix(); //create instance of class
+ * Proper usage for XmlToArrayParserHtmlFix class:
+ * $xmltoarray = new XmlToArrayParserHtmlFix(); //create instance of class
  * $xmltoarray->xmlparser_setoption(XML_OPTION_SKIP_WHITE, 1); //set options same as xml_parser_set_option
  * $xmltoarray->xmlparser_setoption(XML_OPTION_CASE_FOLDING, 0);
  * $xmltoarray->xmlparser_fix_into_struct($xmlstring); //fixes html values for XML
@@ -20,7 +20,7 @@
  *	$array[$key] = $xmltoarray->fix_html_entities($value); //returns proper html values
  * }
  */
-class xmltoarray_parser_htmlfix
+class XmlToArrayParserHtmlFix
 {
     public $values;
     public $index;
@@ -81,29 +81,29 @@ class xmltoarray_parser_htmlfix
         $i = 0;
         $name = $this->values[$i]['tag'] ?? '';
         $this->thearray[$name] = $this->values[$i]['attributes'] ?? '';
-        $this->thearray[$name] = $this->_struct_to_array($this->values, $i);
+        $this->thearray[$name] = $this->structToArray($this->values, $i);
         return $this->thearray;
     }
 
     /**
-     * _struct_to_array is a recursive function that takes the values and creates the array.
+     * structToArray() is a recursive function that takes the values and creates the array.
      *
      * @param array $values The values of the XML
      * @param int $i The index value
      * @return array The child
      */
-    public function _struct_to_array($values, &$i): array
+    private function structToArray($values, &$i): array
     {
         $child = [];
         if (isset($values[$i]['value'])) {
-            array_push($child, $values[$i]['value']);
+            $child[] = $values[$i]['value'];
         }
 
         while ($i++ < count($values)) {
             if (isset($values[$i])) {
                 switch ($values[$i]['type']) {
                     case 'cdata':
-                        array_push($child, $values[$i]['value']);
+                        $child[] = $values[$i]['value'];
                         break;
 
                     case 'complete':
@@ -119,7 +119,7 @@ class xmltoarray_parser_htmlfix
                     case 'open':
                         $name = $values[$i]['tag'];
                         $size = isset($child[$name]) ? count($child[$name]) : 0;
-                        $child[$name][$size] = $this->_struct_to_array($values, $i);
+                        $child[$name][$size] = $this->structToArray($values, $i);
                         break;
 
                     case 'close':
@@ -143,3 +143,6 @@ class xmltoarray_parser_htmlfix
         return str_replace("%and%", "&", $string);
     }
 }
+
+// Keep the old name working for a release; see OpenEMR\BC\LegacyClassNames.
+class_alias(XmlToArrayParserHtmlFix::class, 'xmltoarray_parser_htmlfix');

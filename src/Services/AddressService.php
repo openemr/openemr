@@ -59,7 +59,6 @@ class AddressService extends BaseService
      */
     public function insert(AddressData $data, int $foreignId): int|false
     {
-        /** @var int $freshId */
         $freshId = $this->getFreshId("id", "addresses");
 
         $addressesSql  = " INSERT INTO addresses SET";

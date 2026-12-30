@@ -114,17 +114,6 @@ function createCCR($action, $raw = "no", $requested_by = ""): void
        $e_Body->appendChild($e_Results);
 
 
-       // ///////////////// Procedures
-
-       // $e_Procedures = $ccr->createElement('Procedures');
-       // require_once("createCCRProcedure.php");
-       // $e_Body->appendChild($e_Procedures);
-
-       // ////////////////// Footer
-
-       // $e_VitalSigns = $ccr->createElement('VitalSigns');
-       // $e_Body->appendChild($e_VitalSigns);
-
        // ///////////// Actors
 
        $e_Actors = $ccr->createElement('Actors');

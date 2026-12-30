@@ -179,8 +179,6 @@ class SmokingStatusType implements IOptionFormType
             $res = xl('N/A');
         }
 
-        // $s .= "<td class='text align-top'>$restype</td></tr>";
-        // $s .= "<td class='text align-top'>$resnote</td></tr>";
        // VicarePlus :: Tobacco field has a listbox, text box, date field and 3 radio buttons.
         // changes on 5-jun-2k14 (regarding 'Smoking Status - display SNOMED code description')
         $smoke_codes = getSmokeCodes();

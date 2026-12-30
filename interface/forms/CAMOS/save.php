@@ -39,7 +39,7 @@ if (InputString::of(CurrentRequest::get()->query, 'mode') === "delete") {
     $pid = $session->get('pid');
     $postData = CurrentRequest::get()->request->all();
     foreach ($postData as $key => $val) {
-        if (!(str_starts_with((string) $key, 'ch_') and $val === 'on')) {
+        if (!str_starts_with((string) $key, 'ch_') || $val !== 'on') {
             continue;
         }
         $id = filter_var(substr((string) $key, 3), FILTER_VALIDATE_INT);

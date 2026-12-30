@@ -120,7 +120,8 @@ class QueryPagination implements \JsonSerializable
         $links = [
             'first' => $searchQueryUri . "&_offset=" . $this->firstOffsetId . "&_count=" . $this->limit
         ];
-        if ($this->currentOffsetId > 0) {
+        // without a limit there are no pages, so a previous link would point back to this one
+        if ($this->limit > 0 && $this->currentOffsetId > 0) {
             $links['previous'] = $searchQueryUri . "&_offset=" . $this->previousOffsetId . "&_count=" . $this->limit;
         }
         if ($this->hasMore) {

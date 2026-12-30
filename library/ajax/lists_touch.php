@@ -18,6 +18,7 @@ use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Http\CurrentRequest;
 use OpenEMR\Common\Session\SessionWrapperFactory;
+use OpenEMR\Services\PatientIssuesService;
 
 $session = SessionWrapperFactory::getInstance()->getActiveSession();
 CsrfUtils::checkCsrfInput(INPUT_POST, dieOnFail: true);
@@ -40,5 +41,5 @@ if ($postedPatientId !== '' && $type !== '') {
     if ($sessionPid === '' || $postedPatientId !== $sessionPid) {
         AccessDeniedHelper::deny('lists_touch patient_id does not match the active session patient');
     }
-    setListTouch($postedPatientId, $type);
+    PatientIssuesService::setListTouch($postedPatientId, $type);
 }
