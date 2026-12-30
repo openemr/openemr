@@ -686,6 +686,7 @@ points to the primary repository by absolute path. Then, on the new machine:
 3. Start the agent as usual (`cd ~/openemr-agent && sbx run --name
    <sandbox-name>`) and ask it to bring up the worktree you need. Its database
    starts out new, because the old one stays in the first machine's sandbox.
+4. Publish the worktree's ports on the new machine (Step 7).
 
 Work on a branch from one machine at a time, and move work between them by
 pushing and pulling, not by copying the directory again. Files outside the
