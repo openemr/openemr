@@ -54,10 +54,6 @@
   text-decoration: none;
 }
 
-.lbf-stmt-inst tbody td a.lbf-stmt-date {
-  color: #0056b3;
-}
-
 .lbf-stmt-inst tbody tr:hover td a.lbf-stmt-date {
   text-decoration: underline;
 }
@@ -67,8 +63,15 @@
 }
 
 .lbf-stmt-inst .lbf-stmt-action {
-  color: #0056b3;
   white-space: nowrap;
+}
+
+/* Other rows follow the theme, so only these light rows get a fixed link color. */
+.lbf-stmt-inst tbody tr.lbf-stmt-current td a.lbf-stmt-date,
+.lbf-stmt-inst tbody tr.lbf-stmt-current td a.lbf-stmt-action,
+.lbf-stmt-inst tbody tr:hover td a.lbf-stmt-date,
+.lbf-stmt-inst tbody tr:hover td a.lbf-stmt-action {
+  color: #0056b3;
 }
 
 .lbf-stmt-current-banner {
