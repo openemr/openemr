@@ -69,7 +69,12 @@ final class AuthorizationGrantFlowTest extends TestCase
     {
         $serverScopes = new ServerScopeListEntity();
         $scopes = $serverScopes->getAllSupportedScopesList();
-        $scopesString = implode(" ", $scopes);
+        $scopeStrings = [];
+        foreach ($scopes as $scope) {
+            self::assertIsString($scope);
+            $scopeStrings[] = $scope;
+        }
+        $scopesString = implode(" ", $scopeStrings);
         $redirectUri = "http://localhost:8080/oauth2/callback";
         $kernel = $this->createTestKernel();
         [$clientIdentifier, $clientSecret] = $this->requestTestRegistrationEndpoint($kernel, $redirectUri, $scopesString);
@@ -162,7 +167,12 @@ final class AuthorizationGrantFlowTest extends TestCase
 
         $kernelB = $this->createTestKernel();
         $scopes = (new ServerScopeListEntity())->getAllSupportedScopesList();
-        $scopesString = implode(' ', $scopes);
+        $scopeStrings = [];
+        foreach ($scopes as $scope) {
+            self::assertIsString($scope);
+            $scopeStrings[] = $scope;
+        }
+        $scopesString = implode(' ', $scopeStrings);
         [$cidB, $csecB] = $this->requestTestRegistrationEndpoint($kernelB, $flow['redirect_uri'], $scopesString);
         $this->assertIsString($cidB);
         $this->assertIsString($csecB);
@@ -181,7 +191,12 @@ final class AuthorizationGrantFlowTest extends TestCase
         // The capture was done at sign-in time (before password confirmation),
         // so the version bump from revocation will invalidate the exchange.
         $scopes = (new ServerScopeListEntity())->getAllSupportedScopesList();
-        $scopesString = implode(' ', $scopes);
+        $scopeStrings = [];
+        foreach ($scopes as $scope) {
+            self::assertIsString($scope);
+            $scopeStrings[] = $scope;
+        }
+        $scopesString = implode(' ', $scopeStrings);
         $redirectUri = 'http://localhost:8080/oauth2/callback';
         $kernel = $this->createTestKernel();
         [$cid, $csec] = $this->requestTestRegistrationEndpoint($kernel, $redirectUri, $scopesString);
@@ -230,6 +245,7 @@ final class AuthorizationGrantFlowTest extends TestCase
         $this->assertGreaterThanOrEqual(400, $response->getStatusCode(), 'Exchange should fail after revocation');
         $this->assertLessThan(500, $response->getStatusCode(), 'Rejection must be a 4xx client-error, not 5xx');
         $responseBody = json_decode((string) $response->getBody(), true);
+        self::assertIsArray($responseBody);
         $this->assertArrayHasKey('error', $responseBody, 'Response should contain error field');
         $this->assertSame('invalid_grant', $responseBody['error'], 'Error should be invalid_grant');
 
@@ -253,7 +269,12 @@ final class AuthorizationGrantFlowTest extends TestCase
     protected function obtainAuthorizationCode(): array
     {
         $scopes = (new ServerScopeListEntity())->getAllSupportedScopesList();
-        $scopesString = implode(' ', $scopes);
+        $scopeStrings = [];
+        foreach ($scopes as $scope) {
+            self::assertIsString($scope);
+            $scopeStrings[] = $scope;
+        }
+        $scopesString = implode(' ', $scopeStrings);
         $redirectUri = 'http://localhost:8080/oauth2/callback';
         $kernel = $this->createTestKernel();
 
