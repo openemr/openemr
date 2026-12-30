@@ -14,7 +14,6 @@ namespace OpenEMR\Tests\Acceptance\Support\OAuth2;
 
 use Lcobucci\JWT\Signer\Key;
 use Lcobucci\JWT\Signer\Key\InMemory;
-use OpenEMR\Common\Http\QueryString;
 use OpenEMR\Common\Utils\Json;
 use OpenEMR\Tests\Acceptance\Support\ArtifactBrowser;
 use OpenEMR\Tests\Acceptance\Support\LoginFlow;
@@ -354,7 +353,8 @@ final class AuthCodeFlow
         // final rendered page — that's where we can look for the
         // Enabled indicator.
         $action = 'edit/' . $clientId . '/enable';
-        $enableUrl = $baseUrl . '/interface/smart/admin-client.php?' . QueryString::build([
+        // http_build_query(), not QueryString: release branches run this file without that class.
+        $enableUrl = $baseUrl . '/interface/smart/admin-client.php?' . http_build_query([
             'action' => $action,
             'csrf_token' => $csrf,
         ]);
