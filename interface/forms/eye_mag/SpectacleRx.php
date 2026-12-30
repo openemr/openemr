@@ -21,6 +21,7 @@ use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Http\CurrentRequest;
+use OpenEMR\Common\Http\QueryString;
 use OpenEMR\Common\Http\RequestTerminator;
 use OpenEMR\Common\Session\PatientSessionUtil;
 use OpenEMR\Common\Session\SessionWrapperFactory;
@@ -376,7 +377,7 @@ if ($_REQUEST['dispensed'] ?? '') {
 
         <?php Header::setupHeader(['opener', 'pure', 'jscolor']); ?>
 
-        <link rel="stylesheet" href="../../forms/<?php echo $form_folder; ?>/css/style.css?v=<?php echo attr_url(OEGlobalsBag::getInstance()->getString('v_js_includes')); ?>" type="text/css">
+        <link rel="stylesheet" href="<?php echo attr('../../forms/' . $form_folder . '/css/style.css?' . QueryString::build(['v' => OEGlobalsBag::getInstance()->getString('v_js_includes')])); ?>" type="text/css">
 
         <style>
             .title {
@@ -758,7 +759,7 @@ if ($_REQUEST['dispensed'] ?? '') {
 <html>
 <head>
     <?php Header::setupHeader([ 'opener', 'jquery-ui', 'jquery-ui-redmond', 'pure', 'jscolor' ]); ?>
-    <link rel="stylesheet" href="../../forms/<?php echo $form_folder; ?>/css/style.css?v=<?php echo attr_url(OEGlobalsBag::getInstance()->getString('v_js_includes')); ?>">
+    <link rel="stylesheet" href="<?php echo attr('../../forms/' . $form_folder . '/css/style.css?' . QueryString::build(['v' => OEGlobalsBag::getInstance()->getString('v_js_includes')])); ?>">
 
     <style>
         .title {

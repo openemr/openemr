@@ -234,7 +234,7 @@ $csrfToken = CsrfUtils::collectCsrfToken(SessionWrapperFactory::getInstance()->g
 
     function refreshme() {
         top.restoreSession();
-        location.href = <?php echo js_escape(OEGlobalsBag::getInstance()->getWebRoot()); ?> + '/interface/therapy_groups/index.php?method=groupDetails&group_id=' + <?php echo js_url($groupId); ?> + '&csrf_token_form=' + <?php echo js_url($csrfToken); ?>;
+        location.href = <?php echo js_escape(OEGlobalsBag::getInstance()->getWebRoot() . '/interface/therapy_groups/index.php?' . QueryString::buildUntyped(['method' => 'groupDetails', 'group_id' => $groupId, 'csrf_token_form' => $csrfToken])); ?>;
     }
 
     function newGroup(){

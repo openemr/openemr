@@ -642,7 +642,7 @@ if ($userid) {
 </script>
 <body class="skin-blue">
     <div class="container-fluid">
-        <form method='post' name='theaddform' id='theaddform' action='add_edit_event_user.php?eid=<?php echo attr_url($eid); ?>'>
+        <form method='post' name='theaddform' id='theaddform' action='<?php echo attr('add_edit_event_user.php?' . QueryString::build(['eid' => $eid])); ?>'>
 <input type="hidden" name="csrf_token_form" value="<?php echo CsrfUtils::collectCsrfToken($session, 'portal-appointment'); ?>" />
             <div class="col-12">
                 <input type="hidden" name="form_action" id="form_action" value="" />

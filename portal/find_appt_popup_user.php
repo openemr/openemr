@@ -297,7 +297,7 @@ if ($providerid) {
 <body class="body_top">
 
     <div class="table-primary" id="searchCriteria">
-        <form method='post' name='theform' action='./find_appt_popup_user.php?providerid=<?php echo attr_url($providerid); ?>&catid=<?php echo attr_url($input_catid); ?>'>
+        <form method='post' name='theform' action='<?php echo attr('./find_appt_popup_user.php?' . QueryString::buildUntyped(['providerid' => $providerid, 'catid' => $input_catid])); ?>'>
             <input type="hidden" name='bypatient' />
             <div class="form-row mx-0 align-items-center">
                 <label for="startdate" class="col-1 mx-2 col-form-label"><?php echo xlt('Start date:'); ?></label>

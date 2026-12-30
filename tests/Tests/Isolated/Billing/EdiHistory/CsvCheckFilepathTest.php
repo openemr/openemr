@@ -25,6 +25,7 @@ final class CsvCheckFilepathTest extends TestCase
     private const BATCH = '2026-12-30-1200-batch.txt';
 
     private string $site;
+    private bool $hadSiteDir;
     private mixed $priorSiteDir;
 
     public static function setUpBeforeClass(): void
@@ -35,6 +36,7 @@ final class CsvCheckFilepathTest extends TestCase
     protected function setUp(): void
     {
         $globals = OEGlobalsBag::getInstance();
+        $this->hadSiteDir = $globals->has('OE_SITE_DIR');
         $this->priorSiteDir = $globals->get('OE_SITE_DIR');
         $this->site = sys_get_temp_dir() . '/edisite-' . bin2hex(random_bytes(6));
         $globals->set('OE_SITE_DIR', $this->site);
@@ -48,7 +50,13 @@ final class CsvCheckFilepathTest extends TestCase
 
     protected function tearDown(): void
     {
-        OEGlobalsBag::getInstance()->set('OE_SITE_DIR', $this->priorSiteDir);
+        $globals = OEGlobalsBag::getInstance();
+        if ($this->hadSiteDir) {
+            $globals->set('OE_SITE_DIR', $this->priorSiteDir);
+        } else {
+            // a null value would still count as set for the tests that run after this one
+            $globals->remove('OE_SITE_DIR');
+        }
         (new Filesystem())->remove($this->site);
     }
 

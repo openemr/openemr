@@ -240,7 +240,8 @@ final class AuthorizationLogoutFullFlowTest extends TestCase
         ]);
         $this->assertSame(307, $logoutResp->getStatusCode(), 'Logout with valid id_token + registered URI should redirect');
         $this->assertSame(
-            self::LOGOUT_URI . '?state=' . rawurlencode(self::STATE),
+            // Mirror the server, which encodes the logout state per RFC 3986.
+            self::LOGOUT_URI . '?' . http_build_query(['state' => self::STATE], '', '&', PHP_QUERY_RFC3986),
             $logoutResp->getHeaderLine('Location'),
             'Logout Location should be the registered post_logout_redirect_uri with state preserved'
         );

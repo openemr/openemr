@@ -18,6 +18,7 @@ use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
+use OpenEMR\Common\Http\CurrentRequest;
 use OpenEMR\Common\Http\QueryString;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\Header;
@@ -66,7 +67,8 @@ if (isset($_POST['mode'])) {
         $oNoteService->deleteNoteById($_POST['note_id']);
     }
 
-    header("Location: office_comments_full.php?" . QueryString::buildUntyped(['offset' => $_POST['offset'], 'active' => $_POST['active']]));
+    $post = CurrentRequest::get()->request;
+    header('Location: office_comments_full.php?' . QueryString::build(['offset' => $post->getString('offset'), 'active' => $post->getString('active')]));
     exit;
 }
 // Calculate total notes count and total pages
@@ -82,18 +84,18 @@ function renderPaginationControls($currentPage, $totalPages, $active): string
     $paginationHtml = '<ul class="pagination justify-content-center">';
     if ($currentPage > 0) {
         $prevOffset = ($currentPage - 1) * $N;
-        $paginationHtml .= "<li class='page-item'><a class='page-link' href='office_comments_full.php?offset=" . attr($prevOffset) . "&active=" . attr($active) . "'>&laquo; " . xlt('Previous') . "</a></li>";
+        $paginationHtml .= "<li class='page-item'><a class='page-link' href='" . attr('office_comments_full.php?' . QueryString::buildUntyped(['offset' => $prevOffset, 'active' => $active])) . "'>&laquo; " . xlt('Previous') . "</a></li>";
     } else {
         $paginationHtml .= "<li class='page-item disabled'><span class='page-link'>&laquo; " . xlt('Previous') . "</span></li>";
     }
     for ($i = 0; $i < $totalPages; $i++) {
         $offset = $i * $N;
         $activeClass = ($offset == ($_REQUEST['offset'] ?? 0)) ? 'active' : '';
-        $paginationHtml .= "<li class='page-item " . attr($activeClass) . "'><a class='page-link' href='office_comments_full.php?offset=" . attr($offset) . "&active=" . attr($active) . "'>" . attr($i + 1) . "</a></li>";
+        $paginationHtml .= "<li class='page-item " . attr($activeClass) . "'><a class='page-link' href='" . attr('office_comments_full.php?' . QueryString::buildUntyped(['offset' => $offset, 'active' => $active])) . "'>" . attr($i + 1) . "</a></li>";
     }
     if ($currentPage < $totalPages - 1) {
         $nextOffset = ($currentPage + 1) * $N;
-        $paginationHtml .= "<li class='page-item'><a class='page-link' href='office_comments_full.php?offset=" . attr($nextOffset) . "&active=" . attr($active) . "'>" . xlt('Next') . " &raquo;</a></li>";
+        $paginationHtml .= "<li class='page-item'><a class='page-link' href='" . attr('office_comments_full.php?' . QueryString::buildUntyped(['offset' => $nextOffset, 'active' => $active])) . "'>" . xlt('Next') . " &raquo;</a></li>";
     } else {
         $paginationHtml .= "<li class='page-item disabled'><span class='page-link'>" . xlt('Next') . " &raquo;</span></li>";
     }

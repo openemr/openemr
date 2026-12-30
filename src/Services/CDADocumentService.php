@@ -6,7 +6,9 @@
  * @package   OpenEMR
  * @link      https://www.open-emr.org
  * @author    Jerry Padgett <sjpadgett@gmail.com>
+ * @author    Michael A. Smith <michael@opencoreemr.com>
  * @copyright Copyright (c) 2021-2026 Jerry Padgett <sjpadgett@gmail.com>
+ * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
@@ -210,6 +212,10 @@ class CDADocumentService extends BaseService
             $zip->addFile($parentDir . "/" . $filenameXml, $filenameXml);
             $zip->addFile($parentDir . "/" . $filenameHtml, $filenameHtml);
             $zip->addFile($parentDir . "/CDA.xsl", "CDA.xsl");
+            // CDA.xsl imports this partial by relative path, so it has to ship beside it.
+            if (!$zip->addFile(dirname($xslSource) . '/_narrative-block-attrs.xsl', '_narrative-block-attrs.xsl')) {
+                throw new RuntimeException(xlt("Failed to copy stylesheet"));
+            }
 
             if (!$zip->close()) {
                 throw new RuntimeException(xlt("Failed to finalize ZIP file"));

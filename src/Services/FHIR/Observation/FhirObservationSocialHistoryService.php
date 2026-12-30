@@ -12,6 +12,7 @@
 
 namespace OpenEMR\Services\FHIR\Observation;
 
+use OpenEMR\Common\Http\QueryString;
 use OpenEMR\Common\Uuid\UuidRegistry;
 use OpenEMR\FHIR\R4\FHIRDomainResource\FHIRObservation;
 use OpenEMR\FHIR\R4\FHIRDomainResource\FHIRProvenance;
@@ -80,7 +81,7 @@ class FhirObservationSocialHistoryService extends FhirServiceBase implements IPa
 
     public function getResourcePathForCode($code): string
     {
-        return "category=" . self::CATEGORY . "&code=" . $code;
+        return QueryString::buildUntyped(['category' => self::CATEGORY, 'code' => $code]);
     }
 
     public function supportsCategory($category): bool

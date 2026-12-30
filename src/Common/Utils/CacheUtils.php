@@ -16,6 +16,7 @@ declare(strict_types=1);
 
 namespace OpenEMR\Common\Utils;
 
+use OpenEMR\Common\Http\QueryString;
 use OpenEMR\Core\OEGlobalsBag;
 
 class CacheUtils
@@ -29,15 +30,22 @@ class CacheUtils
      */
     public static function getAssetCacheParam(): string
     {
-        $v = OEGlobalsBag::getInstance()->get('v_js_includes');
-        return "v={$v}";
+        return QueryString::build(self::assetCacheParams());
     }
 
     /**
-     * Adds a URL parameter for the cache busting parameter to the passed in path
+     * Adds the cache-busting parameter to $path, joining with '&' if it already has a query.
      */
-    public static function addAssetCacheParamToPath($path): string
+    public static function addAssetCacheParamToPath(string $path): string
     {
-        return $path . "?" . self::getAssetCacheParam();
+        return QueryString::append($path, self::assetCacheParams());
+    }
+
+    /**
+     * @return array{v: string}
+     */
+    private static function assetCacheParams(): array
+    {
+        return ['v' => OEGlobalsBag::getInstance()->getString('v_js_includes')];
     }
 }

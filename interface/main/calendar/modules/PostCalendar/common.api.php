@@ -29,6 +29,7 @@
 //=================================================================
 //  define constants used to make the code more readable
 //=================================================================
+use OpenEMR\Common\Http\QueryString;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\OEGlobalsBag;
 
@@ -315,9 +316,13 @@ function postcalendar_userapi_loadPopups()
     $modinfo = pnModGetInfo(pnModGetIDFromName(__POSTCALENDAR__));
     $pcDir = pnVarPrepForOS($modinfo['directory']);
     unset($modinfo);
+    if (!is_string($pcDir)) {
+        return false;
+    }
     $capicon = '';
     $close = _PC_OL_CLOSE;
-    $assetVersion = attr_url(OEGlobalsBag::getInstance()->getString('v_js_includes'));
+    $overlibSrc = attr('modules/' . $pcDir . '/pnincludes/overlib_mini.js?'
+        . QueryString::build(['v' => OEGlobalsBag::getInstance()->getString('v_js_includes')]));
     return <<<EOF
 
 <script>
@@ -355,7 +360,7 @@ ol_hauto = 1;
 ol_vauto = 1;
 </script>
 <div id="overDiv" style="position:absolute; top:0px; left:0px; visibility:hidden; z-index:1000;"></div>
-<script src="modules/$pcDir/pnincludes/overlib_mini.js?v=$assetVersion">
+<script src="$overlibSrc">
 <!-- overLIB (c) Erik Bosrup -->
 </script>
 

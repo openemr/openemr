@@ -1,0 +1,34 @@
+---
+name: php-date-formatter
+version: 1.3.7
+type: npm
+summary: A Javascript datetime formatting and manipulation library using PHP date-time
+  formats.
+homepage: https://github.com/kartik-v/php-date-formatter
+license: bsd-3-clause
+licenses:
+- sources: LICENSE.md
+  text: "Copyright (c) 2014 - 2025, Kartik Visweswaran  \nKrajee.com  \nAll rights
+    reserved.  \n\nRedistribution and use in source and binary forms, with or without
+    modification,\nare permitted provided that the following conditions are met:\n\n*
+    Redistributions of source code must retain the above copyright notice, this\n
+    \ list of conditions and the following disclaimer.\n\n* Redistributions in binary
+    form must reproduce the above copyright notice, this\n  list of conditions and
+    the following disclaimer in the documentation and/or\n  other materials provided
+    with the distribution.\n\n* Neither the names of Kartik Visweswaran or Krajee
+    nor the names of its\n  contributors may be used to endorse or promote products
+    derived from\n  this software without specific prior written permission.\n\nTHIS
+    SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS \"AS IS\" AND\nANY
+    EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED\nWARRANTIES
+    OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE\nDISCLAIMED. IN NO
+    EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE FOR\nANY DIRECT, INDIRECT,
+    INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES\n(INCLUDING, BUT NOT
+    LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES;\nLOSS OF USE, DATA, OR
+    PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON\nANY THEORY OF LIABILITY,
+    WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT\n(INCLUDING NEGLIGENCE OR OTHERWISE)
+    ARISING IN ANY WAY OUT OF THE USE OF THIS\nSOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY
+    OF SUCH DAMAGE."
+- sources: README.md
+  text: "**php-date-formatter** is released under the BSD 3-Clause License. See the
+    bundled `LICENSE.md` for details."
+notices: []

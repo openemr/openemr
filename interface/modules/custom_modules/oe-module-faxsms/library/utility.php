@@ -17,6 +17,7 @@ require_once(__DIR__ . "/../../../../globals.php");
 use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
+use OpenEMR\Common\Http\QueryString;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\Header;
 use OpenEMR\Core\OEGlobalsBag;
@@ -236,7 +237,7 @@ $form_regdate = $_POST['regdate'] ?? '' ? trim((string) $_POST['regdate']) : dat
 
             function searchme() {
                 var f = document.forms[0];
-                var url = top.webroot_url + '/interface/main/finder/patient_select.php?popup=1&csrf_token_form=<?php echo CsrfUtils::collectCsrfToken(session: $session); ?>';
+                var url = top.webroot_url + <?php echo js_escape('/interface/main/finder/patient_select.php?' . QueryString::build(['popup' => 1, 'csrf_token_form' => CsrfUtils::collectCsrfToken(session: $session)])); ?>;
                 <?php
                 $lres = getLayoutRes($SHORT_FORM);
                 while ($lrow = sqlFetchArray($lres)) {
@@ -255,7 +256,7 @@ $form_regdate = $_POST['regdate'] ?? '' ? trim((string) $_POST['regdate']) : dat
                         case 4:
                             echo
                                 " if ((f." . attr($fldname) . ".value) > '') {\n" .
-                                "  url += '&" . attr($field_id) . "=' + encodeURIComponent(f." . attr($fldname) . ".value);\n" .
+                                "  url += " . js_escape('&' . QueryString::build([$fldname => ''])) . " + encodeURIComponent(f." . attr($fldname) . ".value);\n" .
                                 " }\n";
                             break;
                         case 1:
@@ -268,7 +269,7 @@ $form_regdate = $_POST['regdate'] ?? '' ? trim((string) $_POST['regdate']) : dat
                         case 35:
                             echo
                                 " if (f." . attr($fldname) . ".selectedIndex > 0) {\n" .
-                                "  url += '&" . attr($field_id) . "=' + encodeURIComponent(f." . attr($fldname) . ".options[f." . attr($fldname) . ".selectedIndex].value);\n" .
+                                "  url += " . js_escape('&' . QueryString::build([$fldname => ''])) . " + encodeURIComponent(f." . attr($fldname) . ".options[f." . attr($fldname) . ".selectedIndex].value);\n" .
                                 " }\n";
                             break;
                     }
