@@ -1508,7 +1508,7 @@ class AuthorizationController implements LoggerAwareInterface
         }
         if (is_array($uuidRow)) {
             $uuid = $uuidRow['uuid'] ?? null;
-            if ($uuid === null || $uuid === '') {
+            if ($uuid === null || $uuid === '' || $uuid === str_repeat("\0", 16)) {
                 // UUID is NULL - create it before capture
                 $id = $uuidRow['id'] ?? $uuidRow['pid'] ?? null;
                 if ($id !== null && (is_int($id) || is_string($id))) {
@@ -1518,7 +1518,7 @@ class AuthorizationController implements LoggerAwareInterface
                     $uuid = $uuidRow['uuid'] ?? null;
                 }
             }
-            if ($uuid !== null && $uuid !== '') {
+            if ($uuid !== null && $uuid !== '' && $uuid !== str_repeat("\0", 16)) {
                 $userUuid = UuidRegistry::uuidToString($uuid);
                 if (!$isPatient) {
                     $userTokenVersion = ClientTokenVersionGuard::fromColumn($uuidRow['user_token_version'] ?? null);

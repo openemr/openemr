@@ -320,7 +320,7 @@ class UuidRegistry
             [$idValue],
             false
         );
-        if (is_array($row) && ($row['uuid'] === null || $row['uuid'] === '')) {
+        if (is_array($row) && ($row['uuid'] === null || $row['uuid'] === '' || $row['uuid'] === str_repeat("\0", 16))) {
             self::createMissingUuidForRow($tableName, $idColumn, $idValue);
             $row = QueryUtils::querySingleRow(
                 'SELECT * FROM `' . $tableName . '` WHERE BINARY `' . $idColumn . '` = ?',
