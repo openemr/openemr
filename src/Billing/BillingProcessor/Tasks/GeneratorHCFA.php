@@ -44,6 +44,11 @@ class GeneratorHCFA extends AbstractGenerator implements GeneratorInterface, Gen
      *
      * Here we set up our PDF canvas and our batch file.
      */
+    public function refusalReason(array $claims): ?string
+    {
+        return $this->writesClaimFile() ? $this->unwritableReason($this->ediDirectory()) : null;
+    }
+
     public function setup(array $context)
     {
         // Instantiate mainly for the filename creation

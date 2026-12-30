@@ -44,6 +44,7 @@
 
 namespace OpenEMR\Billing\BillingProcessor;
 
+use OpenEMR\Billing\BillingProcessor\Tasks\AbstractGenerator;
 use OpenEMR\Billing\Claim;
 use OpenEMR\Billing\FacilityZipDenial;
 use OpenEMR\Common\Logging\EventAuditLogger;
@@ -157,6 +158,14 @@ class BillingProcessor
      */
     protected function processClaims(ProcessingTaskInterface $processingTask, array $claims)
     {
+        if ($processingTask instanceof AbstractGenerator) {
+            $refusal = $processingTask->refusalReason($claims);
+            if ($refusal !== null) {
+                $this->logger->printToScreen($refusal);
+                return;
+            }
+        }
+
         // Call setup on our processing task. If the task is a file-generator,
         // this calls setup on the generator (to set up batch file, etc)
         $processingTask->setup([

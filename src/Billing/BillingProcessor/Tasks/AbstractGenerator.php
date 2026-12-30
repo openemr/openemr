@@ -28,6 +28,70 @@ use OpenEMR\Core\OEGlobalsBag;
 abstract class AbstractGenerator extends AbstractProcessingTask implements GeneratorInterface
 {
     /**
+     * Why this run must not start, or null when it may. The processor asks before it sets up the
+     * task, so no claim is marked as billed for a refused run.
+     *
+     * @param array<BillingClaim> $claims
+     */
+    public function refusalReason(array $claims): ?string
+    {
+        return null;
+    }
+
+    /**
+     * Whether this run saves a claim file, rather than only showing one.
+     */
+    protected function writesClaimFile(): bool
+    {
+        return $this->getAction() === BillingProcessor::NORMAL || $this->getAction() === null;
+    }
+
+    /**
+     * Why a claim file cannot be saved in the directory, or null when it can.
+     * A missing directory can be saved to when it can be created.
+     */
+    protected function unwritableReason(string $directory, bool $mayCreate = false): ?string
+    {
+        $existing = $directory;
+        while ($mayCreate && !file_exists($existing) && dirname($existing) !== $existing) {
+            $existing = dirname($existing);
+        }
+
+        if (is_dir($existing) && is_writable($existing)) {
+            return null;
+        }
+
+        return xl('No claims were processed. The claim file cannot be saved in this directory') . ': ' . $directory;
+    }
+
+    protected function ediDirectory(): string
+    {
+        return OEGlobalsBag::getInstance()->getString('OE_SITE_DIR') . '/documents/edi';
+    }
+
+    /**
+     * A batch file has one envelope, taken from its first claim, so it can only serve one partner.
+     *
+     * @param array<BillingClaim> $claims
+     */
+    protected function mixedPartnersReason(array $claims): ?string
+    {
+        $partners = [];
+        foreach ($claims as $claim) {
+            $partner = $claim->getPartner();
+            if (is_int($partner) || is_string($partner)) {
+                $partners[$partner] = true;
+            }
+        }
+
+        if (count($partners) < 2) {
+            return null;
+        }
+
+        return xl('No claims were processed. The selected claims belong to more than one X12 partner. Select the claims of one partner at a time.');
+    }
+
+    /**
      * This abstract class for generators implements the execute method
      * so we can further hone exactly which operation we want to run.
      *

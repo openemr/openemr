@@ -59,6 +59,12 @@ class GeneratorUB04X12 extends AbstractGenerator implements GeneratorInterface, 
         $this->batch->addClaim($claim);
     }
 
+    public function refusalReason(array $claims): ?string
+    {
+        return $this->mixedPartnersReason($claims)
+            ?? ($this->writesClaimFile() ? $this->unwritableReason($this->ediDirectory()) : null);
+    }
+
     public function setup(array $context)
     {
         $this->batch = new BillingClaimBatch('.txt');

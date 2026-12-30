@@ -28,6 +28,7 @@ use OpenEMR\Billing\BillingUtilities;
 use OpenEMR\Billing\Claim;
 use OpenEMR\Billing\X125010837P;
 use OpenEMR\Common\Csrf\CsrfUtils;
+use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Http\QueryString;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\OEGlobalsBag;
@@ -94,6 +95,40 @@ class GeneratorX12Direct extends AbstractGenerator implements GeneratorInterface
      * We also set up a BillingClaimBatch for each x-12 partner in case
      * we have any claims to write to them in this group of claims.
      */
+    public function refusalReason(array $claims): ?string
+    {
+        if (!$this->writesClaimFile()) {
+            return null;
+        }
+
+        $selected = [];
+        foreach ($claims as $claim) {
+            $partnerId = $claim->getPartner();
+            if (is_int($partnerId) || is_string($partnerId)) {
+                $selected[$partnerId] = true;
+            }
+        }
+
+        foreach (QueryUtils::fetchRecords('SELECT id, name, x12_sftp_local_dir FROM x12_partners') as $partner) {
+            $id = $partner['id'] ?? null;
+            if ((!is_int($id) && !is_string($id)) || !isset($selected[$id])) {
+                continue;
+            }
+
+            // A partner with no local directory has its file saved in the site's EDI directory.
+            $directory = $partner['x12_sftp_local_dir'] ?? null;
+            $reason = is_string($directory)
+                ? $this->unwritableReason($directory, true)
+                : $this->unwritableReason($this->ediDirectory());
+            if ($reason !== null) {
+                $name = $partner['name'] ?? null;
+                return is_string($name) ? $reason . ' (' . $name . ')' : $reason;
+            }
+        }
+
+        return null;
+    }
+
     public function setup(array $context)
     {
         // We have to prepare our batches here
@@ -297,8 +332,13 @@ class GeneratorX12Direct extends AbstractGenerator implements GeneratorInterface
             $html .= "<ul class='list-group'>";
             foreach ($created_batches as $x12_partner_id => $created_batch) {
                 // This is the final, validated claim, write to the edi location for this x12 partner
-                $created_batch->write_batch_file($x12_partner_id);
                 $x12_partner_name = text($this->x12_partners[$x12_partner_id]['name']);
+                if (!$created_batch->write_batch_file()) {
+                    $html .= "<li class='list-group-item list-group-item-danger'>" .
+                        xlt('Error Generating Batch File') . ": " . $x12_partner_name . ". " .
+                        xlt('The claims are marked as billed. Reopen them and generate the file again.') . "</li>";
+                    continue;
+                }
                 // For the modal, build a list of downloads
                 $file = $created_batch->getBatFilename();
                 $url = OEGlobalsBag::getInstance()->getKernel()->getWebRoot() . '/interface/billing/get_claim_file.php?' . QueryString::buildUntyped([
