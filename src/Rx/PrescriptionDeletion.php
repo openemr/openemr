@@ -66,6 +66,9 @@ final readonly class PrescriptionDeletion
 
     /**
      * The rows are already gone, so a failure here must not look like a failed deletion.
+     *
+     * If the request stops before this runs, the deletion is still on record: EventAuditLogger
+     * logged both DELETE statements, on its own connection, as they ran.
      */
     private function audit(string $comments, ?int $patientId): void
     {
