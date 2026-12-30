@@ -148,11 +148,6 @@ function send_IMPPLAN() {
            dataType     : 'json',
            data         : IMPPLAN_save_data(pending.parameter)
            }).done(function(result) {
-                   if (result == "Code 400") {
-                       IMPPLAN_save_failed = true;
-                       code_400(); //the user does not have write privileges!
-                       return;
-                   }
                    // Edits made since this save was sent are newer than its reply.
                    if (IMPPLAN_save_pending !== null || pending.edits !== IMPPLAN_edits) return;
                    IMPPLAN_save_failed = false;
@@ -190,8 +185,15 @@ function send_IMPPLAN() {
                            again.setSelectionRange(selStart, selEnd);
                        }
                    }
-           }).fail(function() {
+           }).fail(function(xhr) {
                    IMPPLAN_save_failed = true;
+                   // Another user holds the form. The reply is plain text, not JSON, so it lands here.
+                   if (xhr.responseText === 'Code 400') {
+                       // Drop a queued list: the server would refuse it too.
+                       IMPPLAN_save_pending = null;
+                       // Another refused save may have made the chart READ-ONLY already.
+                       if (IMPPLAN_chart_active()) code_400();
+                   }
            }).always(function() {
                    IMPPLAN_save_active = false;
                    send_IMPPLAN();
@@ -337,3 +339,35 @@ window.addEventListener('pagehide', function() {
         new URLSearchParams(IMPPLAN_save_data(JSON.stringify(obj.IMPPLAN_items)))
     );
 });
+
+var autosave_failure_shown = false;
+
+/*
+ * Every request the page sends to save.php reports here, so no kind of save fails silently. A failed
+ * save alerts the user once, until a later save works: the page saves on every edit, and each save
+ * of a page left open on another patient's chart fails. The issue popup loads this file too, for its
+ * own saves.
+ */
+function autosave_settled(xhr, settings, worked) {
+    // Preferences and copies from a prior visit have no mode or id here, and store nothing in the exam.
+    if (!/\/eye_mag\/save\.php\?(.*&)?(mode=update|id=)/.test(settings.url)) return;
+    // Another user holds the form. The caller says so, and nothing was saved.
+    if (xhr.responseText === 'Code 400') return;
+    if (worked) {
+        autosave_failure_shown = false;
+    } else {
+        autosave_failed();
+    }
+}
+
+$(document).on('ajaxSuccess', function(event, xhr, settings) {
+    autosave_settled(xhr, settings, true);
+}).on('ajaxError', function(event, xhr, settings) {
+    autosave_settled(xhr, settings, false);
+});
+
+function autosave_failed() {
+    if (autosave_failure_shown) return;
+    autosave_failure_shown = true;
+    window.alert(IMPPLAN_xl("This eye exam could not be saved, so your recent changes are not saved. If you opened another patient's chart, reopen this patient before you continue."));
+}

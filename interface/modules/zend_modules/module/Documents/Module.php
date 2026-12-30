@@ -32,10 +32,7 @@ class Module implements AutoloaderProviderInterface
             $controller             = $e->getTarget();
             $route                      = $controller->getEvent()->getRouteMatch();
             $controller_name    = $route->getParam('controller');
-            switch ($controller_name) {
-                default:
-                    $controller->layout('documents/layout');
-            };
+            $controller->layout('documents/layout');
             $controller->getEvent()->getViewModel()->setVariables([
                         'current_controller' => $route->getParam('controller'),
                         'current_action'         => $route->getParam('action'),

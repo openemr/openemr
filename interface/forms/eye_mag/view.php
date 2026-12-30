@@ -25,6 +25,7 @@ use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\Header;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Forms\EyeMag\DimPupils;
+use OpenEMR\Forms\EyeMag\VisitDocumentTask;
 use OpenEMR\Services\CodeTypesService;
 use OpenEMR\Services\Globals\UserSettingsService;
 use OpenEMR\Services\Insurance\InsuranceLevel;
@@ -4492,9 +4493,8 @@ if ($refresh !== null && $refresh !== 'fullscreen') {
                                                     <?php
                                                     if (($pcp_data['fax'] ?? null) > '') {
                                                         // does the fax already exist?
-                                                        $query    = "SELECT * FROM form_taskman WHERE TO_ID=? and PATIENT_ID=? and ENC_ID=?";
-                                                        $FAX_PCP  =  sqlQuery($query, [$pat_data['providerID'],$pid,$encounter]);
-                                                        if ($FAX_PCP['ID']) { // it is here already, make them print and manually fax it.  Show icon
+                                                        $FAX_PCP = VisitDocumentTask::findFax($pat_data['providerID'], $pid, $encounter);
+                                                        if ($FAX_PCP !== null) { // it is here already, make them print and manually fax it.  Show icon
                                                             ?>
                                                             <span id='pcp_fax'><?php echo text($pcp_data['fax']); ?></span>
                                                             <span id='pcp_fax_info'>
@@ -4522,9 +4522,8 @@ if ($refresh !== null && $refresh !== 'fullscreen') {
                                               <td class="bold">
                                                   <?php if (($ref_data['fax'] ?? null) > '') {
                                                       // does the fax already exist?
-                                                        $query    = "SELECT * FROM form_taskman WHERE TO_ID=? and PATIENT_ID=? and ENC_ID=?";
-                                                        $FAX_REF  =  sqlQuery($query, [$pat_data['ref_providerID'],$pid,$encounter]);
-                                                        if ($FAX_REF['ID'] ?? '') { // it is here already, make them print and manually fax it.  Show icon ?>
+                                                        $FAX_REF = VisitDocumentTask::findFax($pat_data['ref_providerID'], $pid, $encounter);
+                                                        if ($FAX_REF !== null) { // it is here already, make them print and manually fax it.  Show icon ?>
                                                              <span id='ref_fax'><?php echo text($ref_data['fax']); ?></span>
                                                              <span id='ref_fax_info'>
                                                                  <a onclick="openNewForm(<?php echo attr_js(OEGlobalsBag::getInstance()->getWebRoot() . '/controller.php?document&view&' . QueryString::buildUntyped(['patient_id' => $pid, 'doc_id' => $FAX_REF['DOC_ID']])); ?>, 'Refer: Fax Report');"
