@@ -1,0 +1,198 @@
+{# Test cases for the Twig rules in /semgrep.yaml. semgrep.php.txt explains
+   the annotations and how to run them. #}
+
+<!-- ruleid: openemr-twig-unfiltered-url-attribute -->
+<a href="{{ url }}">Open</a>
+<!-- ruleid: openemr-twig-unfiltered-url-attribute -->
+<a href="{{ item.url }}">Open</a>
+<!-- ruleid: openemr-twig-unfiltered-url-attribute -->
+<a href="{{ url|raw }}">Open</a>
+<!-- attr escapes quotes but lets a javascript: URL through. -->
+<!-- ruleid: openemr-twig-unfiltered-url-attribute -->
+<a href="{{ url|attr }}">Open</a>
+<!-- A data- attribute ending in src or href still feeds a URL attribute when script copies it. -->
+<!-- ruleid: openemr-twig-unfiltered-url-attribute -->
+<iframe data-src="{{ url|attr }}"></iframe>
+<!-- ruleid: openemr-twig-unfiltered-url-attribute -->
+<a href='{{ url }}'>Open</a>
+<!-- ruleid: openemr-twig-unfiltered-url-attribute -->
+<a HREF = "{{- url -}}">Open</a>
+<!-- ruleid: openemr-twig-unfiltered-url-attribute -->
+<img src="{{ image_url }}" alt="">
+<!-- ruleid: openemr-twig-unfiltered-url-attribute -->
+<form action="{{ form.action }}" method="post"></form>
+<!-- ruleid: openemr-twig-unfiltered-url-attribute -->
+<button formaction="{{ url }}">Save</button>
+<!-- ruleid: openemr-twig-unfiltered-url-attribute -->
+<a href="{{ url|safe_href|raw }}">Open</a>
+<!-- ruleid: openemr-twig-unfiltered-url-attribute -->
+<a href="{{
+    url }}">Open</a>
+<!-- The filter applies to id alone, not to the joined URL. -->
+<!-- ruleid: openemr-twig-unfiltered-url-attribute -->
+<a href="{{ url ~ id|attr_url }}">Open</a>
+<!-- The filter applies to the fallback branch alone. -->
+<!-- ruleid: openemr-twig-unfiltered-url-attribute -->
+<a href="{{ enabled ? url : fallback|safe_href }}">Open</a>
+<!-- ruleid: openemr-twig-unfiltered-url-attribute -->
+<a href="{{ url ?? fallback|safe_href }}">Open</a>
+<!-- A filtered tag in a later attribute does not cover this one. -->
+<!-- ruleid: openemr-twig-unfiltered-url-attribute -->
+<a href="{{ url }}" title="{{ name|safe_href }}">Open</a>
+<!-- ruleid: openemr-twig-unfiltered-url-attribute -->
+<a href="{{ (url ~ ')') }}" title="{{ name|safe_href }}">Open</a>
+<!-- A closing delimiter inside a string does not end the tag. -->
+<!-- ruleid: openemr-twig-unfiltered-url-attribute -->
+<a href="{{ url|default('}}') }}">Open</a>
+<!-- ruleid: openemr-twig-unfiltered-url-attribute -->
+<a href="{{ item[']('] ~ url ~ item[')[']|safe_href }}">Open</a>
+<!-- ruleid: openemr-twig-unfiltered-url-attribute -->
+<a href="{{ url|default('first
+second') }}">Open</a>
+<!-- A filter on one deeply nested operand does not cover the value. -->
+<!-- ruleid: openemr-twig-unfiltered-url-attribute -->
+<a href="{{ fn(g(h('x'))) ~ url|safe_href }}">Open</a>
+<!-- An escaped quote does not end a string, so |safe_href covers only the last group. -->
+<!-- ruleid: openemr-twig-unfiltered-url-attribute -->
+<a href="{{ ('a\''|slice(0,0)) ~ url ~ ('b\''|slice(0,0))|safe_href }}">Open</a>
+
+<!-- ok: openemr-twig-unfiltered-url-attribute -->
+<a href="{{ url|safe_href }}">Open</a>
+<!-- ok: openemr-twig-unfiltered-url-attribute -->
+<a href='{{ item.url | safe_href }}'>Open</a>
+<!-- ok: openemr-twig-unfiltered-url-attribute -->
+<a href="{{- url|safe_href -}}">Open</a>
+<!-- ok: openemr-twig-unfiltered-url-attribute -->
+<a href="{{ id|attr_url }}">Open</a>
+<!-- ok: openemr-twig-unfiltered-url-attribute -->
+<a href="{{ id|js_url }}">Open</a>
+<!-- ok: openemr-twig-unfiltered-url-attribute -->
+<a href="{{
+    url|safe_href
+}}">Open</a>
+<!-- ok: openemr-twig-unfiltered-url-attribute -->
+<a href="{{ (url ~ id)|safe_href }}">Open</a>
+<!-- ok: openemr-twig-unfiltered-url-attribute -->
+<a href="{{ (enabled ? url : fallback)|safe_href }}">Open</a>
+<!-- ok: openemr-twig-unfiltered-url-attribute -->
+<a href="{{ url|trim|safe_href }}">Open</a>
+<!-- ok: openemr-twig-unfiltered-url-attribute -->
+<a href="{{ item['url']|safe_href }}">Open</a>
+<!-- ok: openemr-twig-unfiltered-url-attribute -->
+<a href="{{ item[')['].url|safe_href }}">Open</a>
+<!-- ok: openemr-twig-unfiltered-url-attribute -->
+<a href="{{ linkFor(item.id)|safe_href }}">Open</a>
+<!-- ok: openemr-twig-unfiltered-url-attribute -->
+<a href="{{ linkFor(item.id|default('x'))|safe_href }}">Open</a>
+<!-- ok: openemr-twig-unfiltered-url-attribute -->
+<a href="{{ linkFor(')')|safe_href }}">Open</a>
+<!-- ok: openemr-twig-unfiltered-url-attribute -->
+<a href="{{ linkFor(item.id|default(fn(g('x'))))|safe_href }}">Open</a>
+<!-- ok: openemr-twig-unfiltered-url-attribute -->
+<a href="{{ url|default('first
+second')|safe_href }}">Open</a>
+<!-- ok: openemr-twig-unfiltered-url-attribute -->
+<a href="{{ linkFor('it\'s')|safe_href }}">Open</a>
+<!-- ok: openemr-twig-unfiltered-url-attribute -->
+<a href="{{ linkFor("say \"hi\"")|safe_href }}">Open</a>
+<!-- ok: openemr-twig-unfiltered-url-attribute -->
+<a href="{{ (url ~ '(')|safe_href }}">Open</a>
+<!-- ok: openemr-twig-unfiltered-url-attribute -->
+<form action="{{ url|safe_href }}" method="post"></form>
+<!-- ok: openemr-twig-unfiltered-url-attribute -->
+<a href="{{ webroot }}/interface/main.php?id={{ id|attr_url }}">Open</a>
+<!-- ok: openemr-twig-unfiltered-url-attribute -->
+<a href="/interface/main.php">Open</a>
+<!-- Not a URL attribute. -->
+<!-- ok: openemr-twig-unfiltered-url-attribute -->
+<a title="{{ name|attr }}">Open</a>
+<!-- The leading tag picks the scheme, so text after it does not help. -->
+<!-- ruleid: openemr-twig-unfiltered-url-attribute -->
+<a href="{{ url }}&page=2">Open</a>
+<!-- attr escapes quotes but lets a javascript: URL through. -->
+<!-- ruleid: openemr-twig-unfiltered-url-attribute -->
+<a href="{{ portalLoginHref|attr }}?patient={{ pid|attr_url }}">Open</a>
+<!-- ruleid: openemr-twig-unfiltered-url-attribute -->
+<form action="{{ page|attr }}?site={{ site|attr_url }}" method="post"></form>
+<!-- ruleid: openemr-twig-unfiltered-url-attribute -->
+<script src="{{ assetPath }}js/app.js"></script>
+<!-- ruleid: openemr-twig-unfiltered-url-attribute -->
+<a href="{{ CONTROLLER }}prescription&edit">Open</a>
+<!-- A trusted path does not cover a tag that follows it directly: an empty
+     web root leaves that tag to pick the scheme. -->
+<!-- ruleid: openemr-twig-unfiltered-url-attribute -->
+<form action="{{ webroot }}{{ formAction }}" method="post"></form>
+<!-- ruleid: openemr-twig-unfiltered-url-attribute -->
+<a href="{{ webroot }}
+{{ url }}">Open</a>
+<!-- A filtered tag can end without a scheme, so the next tag or a
+     colon can still finish one, and the URL parser drops line breaks. -->
+<!-- ruleid: openemr-twig-unfiltered-url-attribute -->
+<a href="{{ url|safe_href }}{{ rest|attr }}">Open</a>
+<!-- ruleid: openemr-twig-unfiltered-url-attribute -->
+<a href="{{ id|attr_url }}:alert(1)">Open</a>
+<!-- ruleid: openemr-twig-unfiltered-url-attribute -->
+<a href="{{ url|safe_href }}
+{{ rest|attr }}">Open</a>
+<!-- ruleid: openemr-twig-unfiltered-url-attribute -->
+<a href="{{ url|safe_href }}{% if x %}{{ rest }}{% endif %}">Open</a>
+<!-- An entity decodes before the URL is parsed, so &colon; is a colon. -->
+<!-- ruleid: openemr-twig-unfiltered-url-attribute -->
+<a href="{{ url|safe_href }}&colon;alert(1)">Open</a>
+<!-- ruleid: openemr-twig-unfiltered-url-attribute -->
+<a href="{{ url|safe_href }}&{{ rest|attr }}">Open</a>
+<!-- Only the bare path globals are trusted. -->
+<!-- ruleid: openemr-twig-unfiltered-url-attribute -->
+<a href="{{ webroot_url }}/x">Open</a>
+<!-- ruleid: openemr-twig-unfiltered-url-attribute -->
+<a href="{{ settings.webroot }}/x">Open</a>
+<!-- ruleid: openemr-twig-unfiltered-url-attribute -->
+<a href="{{ webroot ~ path }}/x">Open</a>
+<!-- ruleid: openemr-twig-unfiltered-url-attribute -->
+<a href="{{ webroot|raw }}/x">Open</a>
+<!-- ruleid: openemr-twig-unfiltered-url-attribute -->
+<a href="{{ webroot|attr_url|attr }}/x">Open</a>
+<!-- ruleid: openemr-twig-unfiltered-url-attribute -->
+<a href="{{ WebRoot }}/x">Open</a>
+<!-- An exempt attribute inside a Twig string does not hide the one around it. -->
+<!-- ruleid: openemr-twig-unfiltered-url-attribute -->
+<a href="{{ url ~ 'href="{{ webroot }}/"' }}">Open</a>
+<!-- ruleid: openemr-twig-unfiltered-url-attribute -->
+<a href="{{ url ~ 'href="{{ x|safe_href }}"' }}">Open</a>
+
+<!-- ok: openemr-twig-unfiltered-url-attribute -->
+<a href="{{ url|safe_href }}#top">Open</a>
+<!-- ok: openemr-twig-unfiltered-url-attribute -->
+<a href="{{ url|safe_href }}?id={{ id|attr_url }}">Open</a>
+<!-- ok: openemr-twig-unfiltered-url-attribute -->
+<a href="{{ id|attr_url }}/edit">Open</a>
+<!-- ok: openemr-twig-unfiltered-url-attribute -->
+<a href="{{ url|safe_href }} ">Open</a>
+<!-- ok: openemr-twig-unfiltered-url-attribute -->
+<a href="{{ webroot }}">Open</a>
+<!-- ok: openemr-twig-unfiltered-url-attribute -->
+<a href="{{- webroot -}}/interface/main.php">Open</a>
+<!-- ok: openemr-twig-unfiltered-url-attribute -->
+<a href="{{ web_root }}/interface/main.php">Open</a>
+<!-- ok: openemr-twig-unfiltered-url-attribute -->
+<form action="{{ rootdir|attr }}/forms/save.php?id={{ id|attr_url }}" method="post"></form>
+<!-- ok: openemr-twig-unfiltered-url-attribute -->
+<form action='{{ rootdir }}/forms/save.php'></form>
+<!-- ok: openemr-twig-unfiltered-url-attribute -->
+<script src="{{ assets_static_relative }}/jquery/dist/jquery.min.js"></script>
+<!-- ok: openemr-twig-unfiltered-url-attribute -->
+<link rel="stylesheet" href="{{ assets_dir }}/app.css?v={{ assetVersion|attr_url }}">
+<!-- ok: openemr-twig-unfiltered-url-attribute -->
+<img src="{{ images_static_relative | attr }}/logo.png" alt="">
+<!-- ok: openemr-twig-unfiltered-url-attribute -->
+<img src="{{ globals.images_static_relative }}/info.png" alt="">
+<!-- An href inside the string of an exempt tag is not reported. -->
+<!-- ok: openemr-twig-unfiltered-url-attribute -->
+<a href="{{ linkFor('href="{{ url }}"')|safe_href }}">Open</a>
+<!-- ok: openemr-twig-unfiltered-url-attribute -->
+<a href="{{ (webroot ~ 'href="{{ url }}"')|safe_href }}/x">Open</a>
+<!-- An attribute that only ends in "action", like data-action, is not a URL attribute. -->
+<!-- ok: openemr-twig-unfiltered-url-attribute -->
+<input type="checkbox" data-action="{{ actionKey|attr }}">
+<!-- ok: openemr-twig-unfiltered-url-attribute -->
+<button data-formaction="{{ key|attr }}">Go</button>

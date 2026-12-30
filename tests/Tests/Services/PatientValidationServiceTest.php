@@ -19,7 +19,7 @@ use OpenEMR\Services\PatientValidationService;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
-class PatientValidationServiceTest extends TestCase
+final class PatientValidationServiceTest extends TestCase
 {
     private const MODULE_NAME = 'Patientvalidation';
 

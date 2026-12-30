@@ -18,7 +18,7 @@ require_once __DIR__ . '/../../../../library/htmlspecialchars.inc.php';
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
-class SafeHrefTest extends TestCase
+final class SafeHrefTest extends TestCase
 {
     #[DataProvider('safeUrlProvider')]
     public function testSafeUrlsAreAllowed(string $input, string $expected): void

@@ -2,9 +2,9 @@
 
 namespace OpenEMR\Services\FHIR;
 
-use OpenEMR\Common\Logging\SystemLoggerAwareTrait;
 use OpenEMR\Common\Uuid\UuidRegistry;
 use OpenEMR\FHIR\R4\FHIRDomainResource\FHIRCondition;
+use OpenEMR\FHIR\R4\FHIRElement\FHIRDateTime;
 use OpenEMR\FHIR\R4\FHIRResource\FHIRDomainResource;
 use OpenEMR\Services\BaseService;
 use OpenEMR\Services\CodeTypesService;
@@ -26,13 +26,11 @@ use OpenEMR\Validators\ProcessingResult;
 use Psr\Log\LoggerInterface;
 
 /**
- * FHIR Condition Service
- *
  * @package            OpenEMR
  * @link               https://www.open-emr.org
  * @author             Yash Bothra <yashrajbothra786gmail.com>
  * @author    Jerry Padgett <sjpadgett@gmail.com>
- * @copyright          Copyright (c) 2020 Yash Bothra <yashrajbothra786gmail.com>
+ * @copyright Copyright (c) 2020 Yash Bothra <yashrajbothra786gmail.com>
  * @copyright Copyright (c) 2026 Jerry Padgett <sjpadgett@gmail.com>
  * @license            https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
@@ -43,14 +41,10 @@ class FhirConditionService extends FhirServiceBase implements IResourceUSCIGProf
     use FhirBulkExportDomainResourceTrait;
     use VersionedProfileTrait;
     use MappedServiceCodeTrait;
-    use SystemLoggerAwareTrait;
 
-    /**
-     * @var ConditionService
-     */
-    private $conditionService;
+    private readonly ConditionService $conditionService;
 
-    private FhirConditionProblemListItemService $problemListItemService;
+    private readonly FhirConditionProblemListItemService $problemListItemService;
 
     public function __construct()
     {
@@ -77,11 +71,13 @@ class FhirConditionService extends FhirServiceBase implements IResourceUSCIGProf
         return $this->problemListItemService->parseOpenEMRRecord($dataRecord, $encode);
     }
 
-    public function setSystemLogger(LoggerInterface $systemLogger): void
+    public function setLogger(LoggerInterface $logger): void
     {
-        $this->logger = $systemLogger;
+        $this->logger = $logger;
         foreach ($this->getMappedServices() as $service) {
-            $service->setSystemLogger($systemLogger);
+            if ($service instanceof FhirServiceBase) {
+                $service->setLogger($logger);
+            }
         }
     }
 
@@ -90,7 +86,7 @@ class FhirConditionService extends FhirServiceBase implements IResourceUSCIGProf
      *
      * @return array The search parameters
      */
-    protected function loadSearchParameters()
+    protected function loadSearchParameters(): array
     {
         return  [
             'patient' => $this->getPatientContextSearchField(),
@@ -122,8 +118,7 @@ class FhirConditionService extends FhirServiceBase implements IResourceUSCIGProf
                 $category = $fhirSearchParameters['category'];
 
                 $catServices = $this->getServiceListForCategory(
-                    // TODO: @adunsulag should we put inside TokenSearchValue the exploding of the comma separated values?
-                    new TokenSearchField('category', explode(",", $category))
+                    TokenSearchField::fromEscapedFHIRString('category', $category)
                 );
                 foreach ($catServices as $service) {
                     $servicesMap[$service::class] = $service;
@@ -135,7 +130,7 @@ class FhirConditionService extends FhirServiceBase implements IResourceUSCIGProf
             }
             $fhirSearchResult = $this->searchServices($services, $fhirSearchParameters, $puuidBind);
         } catch (SearchFieldException $exception) {
-            $systemLogger = $this->getSystemLogger();
+            $systemLogger = $this->getLogger();
             $systemLogger->error("exception thrown", ['exception' => $exception,
                 'field' => $exception->getField()]);
             // put our exception information here
@@ -145,12 +140,21 @@ class FhirConditionService extends FhirServiceBase implements IResourceUSCIGProf
     }
 
     /**
+     * jsonSerialize() keeps typed elements as objects, while client-supplied JSON stays a raw string.
+     * Reduce typed date elements to their string value so both reach the parser the same way.
+     */
+    private static function scalarDateTime(mixed $value): mixed
+    {
+        return $value instanceof FHIRDateTime ? $value->getValue() : $value;
+    }
+
+    /**
      * Parses a FHIR Condition resource, returning the equivalent OpenEMR record.
      *
      * @param FHIRDomainResource $fhirResource The source FHIR resource
      * @return array a mapped OpenEMR data record
      */
-    public function parseFhirResource(FHIRDomainResource $fhirResource)
+    public function parseFhirResource(FHIRDomainResource $fhirResource): array
     {
         if (!($fhirResource instanceof FHIRCondition)) {
             throw new \InvalidArgumentException(
@@ -237,13 +241,13 @@ class FhirConditionService extends FhirServiceBase implements IResourceUSCIGProf
         // Partial precision (YYYY, YYYY-MM) is rejected rather than widened:
         // lists.begdate is a DATE column and a year-only onset cannot be stored
         // faithfully, so the caller gets a 400 instead of a fabricated day.
-        $begdate = FhirDateTimeParser::toDbDate($json['onsetDateTime'] ?? null, 'Condition.onsetDateTime');
+        $begdate = FhirDateTimeParser::toDbDate(self::scalarDateTime($json['onsetDateTime'] ?? null), 'Condition.onsetDateTime');
         if ($begdate !== null) {
             $data['begdate'] = $begdate;
         }
 
         // abatementDateTime -> enddate
-        $enddate = FhirDateTimeParser::toDbDate($json['abatementDateTime'] ?? null, 'Condition.abatementDateTime');
+        $enddate = FhirDateTimeParser::toDbDate(self::scalarDateTime($json['abatementDateTime'] ?? null), 'Condition.abatementDateTime');
         if ($enddate !== null) {
             $data['enddate'] = $enddate;
         }
@@ -319,6 +323,7 @@ class FhirConditionService extends FhirServiceBase implements IResourceUSCIGProf
      * Returns the Canonical URIs for the FHIR resource for each of the US Core Implementation Guide Profiles that the
      * resource implements.  Most resources have only one profile, but several like DiagnosticReport and Observation
      * has multiple profiles that must be conformed to.
+     *
      * @see https://www.hl7.org/fhir/us/core/CapabilityStatement-us-core-server.html for the list of profiles
      * @return string[]
      */
@@ -328,8 +333,7 @@ class FhirConditionService extends FhirServiceBase implements IResourceUSCIGProf
         $profileSets[] = $this->getProfileForVersions(FhirConditionProblemListItemService::USCGI_PROFILE_URI_3_1_1, ['', '3.1.1']);
         $profileSets[] = $this->getProfileForVersions(FhirConditionEncounterDiagnosisService::USCGI_PROFILE_ENCOUNTER_DIAGNOSIS_URI, $this->getSupportedVersions());
         $profileSets[] = $this->getProfileForVersions(FhirConditionProblemListItemService::USCGI_PROFILE_PROBLEMS_HEALTH_CONCERNS_URI, $this->getSupportedVersions());
-        $profiles = array_merge(...$profileSets);
-        return $profiles;
+        return array_merge(...$profileSets);
     }
 
     protected function getSupportedVersions(): array

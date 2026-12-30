@@ -3,6 +3,7 @@
 /**
  * ehr-launch-client.php  Main entry point for the OpenEMR OAUTH2 / SMART client in ehr launch
  * Allows a smart app to launch into the OpenEMR EHR in a seamless interaction
+ *
  * @package openemr
  * @link      https://www.open-emr.org
  * @author    Stephen Nielson <snielson@discoverandchange.com>
@@ -18,15 +19,20 @@ use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Common\Acl\AccessDeniedException;
 use OpenEMR\Common\Csrf\CsrfInvalidException;
 use OpenEMR\Common\Csrf\CsrfUtils;
+use OpenEMR\Common\Http\CurrentRequest;
+use OpenEMR\Common\Http\InputString;
+use OpenEMR\Common\Logging\EventAuditLogger;
+use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\FHIR\SMART\SmartLaunchController;
+use OpenEMR\Services\Questionnaire\QuestionnaireAvailabilityService;
 
-$controller = new SmartLaunchController();
+$controller = new SmartLaunchController(new QuestionnaireAvailabilityService(SessionWrapperFactory::getInstance(), EventAuditLogger::getInstance(), ServiceContainer::getLogger()));
 
 $intentData = [];
 try {
     $intentData['appointment_id'] = $_REQUEST['appointment_id'] ?? null;
-    $intentData['questionnaire_id'] = filter_input(INPUT_GET, 'questionnaire_id', FILTER_UNSAFE_RAW);
-    $intentData['questionnaire_response_id'] = filter_input(INPUT_GET, 'questionnaire_response_id', FILTER_UNSAFE_RAW);
+    $intentData['questionnaire_id'] = InputString::of(CurrentRequest::get()->query, 'questionnaire_id');
+    $intentData['questionnaire_response_id'] = InputString::of(CurrentRequest::get()->query, 'questionnaire_response_id');
     $controller->redirectAndLaunchSmartApp(
         $_REQUEST['intent'] ?? null,
         $_REQUEST['client_id'] ?? null,

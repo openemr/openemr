@@ -41,13 +41,11 @@ if (!empty($_POST['form_csvexport'])) {
     header("Content-Disposition: attachment; filename=insurance_distribution.csv");
     header("Content-Description: File Transfer");
     // CSV headers:
-    if (true) {
-        echo csvEscape("Insurance") . ',';
-        echo csvEscape("Charges") . ',';
-        echo csvEscape("Visits") . ',';
-        echo csvEscape("Patients") . ',';
-        echo csvEscape("Pt Pct") . "\n";
-    }
+    echo csvEscape("Insurance") . ',';
+    echo csvEscape("Charges") . ',';
+    echo csvEscape("Visits") . ',';
+    echo csvEscape("Patients") . ',';
+    echo csvEscape("Pt Pct") . "\n";
 } else {
     ?>
 <html>

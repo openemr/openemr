@@ -22,7 +22,6 @@ namespace OpenEMR\Tests\Services\Background;
 
 use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Database\TableTypes;
-use OpenEMR\Services\Background\BackgroundServiceRunner;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
 
@@ -30,7 +29,7 @@ use PHPUnit\Framework\TestCase;
  * @phpstan-import-type BackgroundServicesRow from TableTypes
  */
 #[Group('background-services')]
-class BackgroundServiceRunnerIntegrationTest extends TestCase
+final class BackgroundServiceRunnerIntegrationTest extends TestCase
 {
     private const TEST_SERVICE = '_e2e_runner_lease';
 
@@ -101,8 +100,8 @@ class BackgroundServiceRunnerIntegrationTest extends TestCase
         $liveRow = QueryUtils::querySingleRow(
             <<<'SQL'
             SELECT 1 AS live
-              FROM `background_services`
-             WHERE `name` = ? AND `lock_expires_at` > NOW()
+            FROM `background_services`
+            WHERE `name` = ? AND `lock_expires_at` > NOW()
             SQL,
             [self::TEST_SERVICE],
             false,
@@ -157,7 +156,16 @@ class BackgroundServiceRunnerIntegrationTest extends TestCase
         QueryUtils::sqlStatementThrowException(
             <<<'SQL'
             INSERT INTO `background_services`
-                (`name`, `title`, `active`, `running`, `next_run`, `execute_interval`, `function`, `sort_order`)
+            (
+                `name`,
+                `title`,
+                `active`,
+                `running`,
+                `next_run`,
+                `execute_interval`,
+                `function`,
+                `sort_order`
+            )
             VALUES (?, ?, 1, 0, NOW() + INTERVAL ? MINUTE, 5, ?, 100)
             SQL,
             [self::TEST_SERVICE, 'Runner Lease Test', $nextRunMinutesFromNow, 'phpinfo'],
@@ -175,9 +183,10 @@ class BackgroundServiceRunnerIntegrationTest extends TestCase
         QueryUtils::sqlStatementThrowException(
             <<<'SQL'
             UPDATE `background_services`
-               SET `running` = 1,
-                   `lock_expires_at` = NOW() + INTERVAL ? MINUTE
-             WHERE `name` = ?
+            SET
+                `running` = 1,
+                `lock_expires_at` = NOW() + INTERVAL ? MINUTE
+            WHERE `name` = ?
             SQL,
             [$minutesFromNow, self::TEST_SERVICE],
             true,
@@ -196,26 +205,5 @@ class BackgroundServiceRunnerIntegrationTest extends TestCase
         );
         $this->assertNotEmpty($rows, 'Test service row must exist');
         return $rows[0];
-    }
-}
-
-/**
- * Exposes the protected acquireLock/releaseLock methods for testing.
- *
- * @phpstan-import-type BackgroundServicesRow from TableTypes
- */
-class LeaseExposingRunner extends BackgroundServiceRunner
-{
-    /**
-     * @param BackgroundServicesRow $service
-     */
-    public function callAcquireLock(array $service, bool $force): ?string
-    {
-        return $this->acquireLock($service, $force);
-    }
-
-    public function callReleaseLock(string $serviceName): void
-    {
-        $this->releaseLock($serviceName);
     }
 }

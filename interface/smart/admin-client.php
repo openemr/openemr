@@ -4,10 +4,13 @@
  * admin-client.php  Main entry point for the OpenEMR OAUTH2 / SMART client registration management page
  * Provides functionality to see the list of registered client's and the ability to enable / disable
  * client registrations.
+ *
  * @package openemr
  * @link      https://www.open-emr.org
  * @author    Stephen Nielson <stephen@nielson.org>
+ * @author    Michael A. Smith <michael@opencoreemr.com>
  * @copyright Copyright (c) 2020 Stephen Nielson <stephen@nielson.org>
+ * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
@@ -35,7 +38,8 @@ try {
         $oeGlobals,
         $session,
         new ClientRepository(),
-        'admin-client.php'
+        'admin-client.php',
+        ServiceContainer::getClock(),
     );
     $response = $router->dispatch($request);
     $response->send();

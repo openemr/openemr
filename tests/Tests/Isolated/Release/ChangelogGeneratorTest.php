@@ -16,7 +16,9 @@
  * @package   OpenEMR
  * @link      http://www.open-emr.org
  * @author    Brady Miller <brady.g.miller@gmail.com>
+ * @author    Michael A. Smith <michael@opencoreemr.com>
  * @copyright Copyright (c) 2026 Brady Miller <brady.g.miller@gmail.com>
+ * @copyright Copyright (c) 2026 OpenCoreEMR Inc.
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
@@ -28,7 +30,6 @@ use DateTimeImmutable;
 use DateTimeZone;
 use Lcobucci\Clock\FrozenClock;
 use OpenEMR\Release\ChangelogGenerator;
-use OpenEMR\Release\GitHubApi;
 use PHPUnit\Framework\TestCase;
 
 final class ChangelogGeneratorTest extends TestCase
@@ -234,6 +235,49 @@ final class ChangelogGeneratorTest extends TestCase
         self::assertLessThan($depsPos, $changedPos);
     }
 
+    public function testBreakingChangeRendersFirstUnderItsOwnHeading(): void
+    {
+        $out = $this->generate([
+            $this->pr(1, 'fix: date parsing bug'),
+            $this->pr(2, 'feat(questionnaire)!: require a clock in the importer'),
+        ]);
+
+        $breakingPos = strpos($out, '### Breaking Changes');
+        $fixedPos = strpos($out, '### Fixed');
+        self::assertIsInt($breakingPos);
+        self::assertIsInt($fixedPos);
+        self::assertLessThan($fixedPos, $breakingPos);
+        self::assertStringContainsString('  - require a clock in the importer ([#2]', $out);
+        self::assertStringNotContainsString('### Added', $out);
+    }
+
+    public function testDevelopersLabeledBreakingChangeStaysInMainList(): void
+    {
+        $out = $this->generate([
+            $this->pr(1, 'refactor!: drop the legacy session parameter', labels: ['developers']),
+        ]);
+
+        self::assertStringContainsString('### Breaking Changes', $out);
+        self::assertStringNotContainsString('OpenEMR Developer Changes', $out);
+    }
+
+    public function testRevertTitlesParseAsConventionalCommits(): void
+    {
+        $out = $this->generate([
+            $this->pr(1, 'revert!: restore the legacy endpoint'),
+            $this->pr(2, 'revert: undo the calendar cache'),
+        ]);
+
+        $breakingPos = strpos($out, '### Breaking Changes');
+        $changedPos = strpos($out, '### Changed');
+        self::assertIsInt($breakingPos);
+        self::assertIsInt($changedPos);
+        self::assertLessThan($changedPos, $breakingPos);
+        self::assertStringContainsString('  - restore the legacy endpoint ([#1]', $out);
+        self::assertStringContainsString('  - undo the calendar cache ([#2]', $out);
+        self::assertStringNotContainsString('revert', $out);
+    }
+
     public function testDevelopersLabeledPrsSeparateIntoDeveloperChangesBucket(): void
     {
         $out = $this->generate([
@@ -416,51 +460,5 @@ final class ChangelogGeneratorTest extends TestCase
         );
 
         self::assertStringContainsString('## [8.2.1](https://github.com/openemr/openemr/compare/v8_2_0...rel-820) - 2026-01-15', $out);
-    }
-}
-
-/**
- * Test-only override of GitHubApi that returns injected data instead of
- * shelling out to `gh`. Kept alongside the tests since it has no other
- * consumers.
- */
-final class FakeGitHubApi extends GitHubApi
-{
-    /**
-     * @param list<string> $shas
-     * @param list<array{number: int, title: string, labels: list<array{name: string}>, url: string, author: string}> $prs
-     * @param list<array<string, mixed>> $advisories
-     */
-    public function __construct(
-        private readonly array $shas,
-        private readonly array $prs,
-        private readonly array $advisories,
-    ) {
-        parent::__construct('openemr/openemr');
-    }
-
-    /**
-     * @return list<string>
-     */
-    public function commitsBetweenRefs(string $base, string $head): array
-    {
-        return $this->shas;
-    }
-
-    /**
-     * @param list<string> $shas
-     * @return list<array{number: int, title: string, labels: list<array{name: string}>, url: string, author: string}>
-     */
-    public function prsForCommits(array $shas): array
-    {
-        return $this->prs;
-    }
-
-    /**
-     * @return list<array<string, mixed>>
-     */
-    public function publishedAdvisories(): array
-    {
-        return $this->advisories;
     }
 }

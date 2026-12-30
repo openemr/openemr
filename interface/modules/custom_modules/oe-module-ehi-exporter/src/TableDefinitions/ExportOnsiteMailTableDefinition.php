@@ -22,7 +22,7 @@ use OpenEMR\Modules\EhiExporter\TableDefinitions\ExportTableDefinition;
 class ExportOnsiteMailTableDefinition extends ExportTableDefinition
 {
     const TABLE_NAME = 'onsite_mail';
-    public function getRecords()
+    public function getRecords(): array
     {
         $selectQuery = $this->getSelectClause(); // make sure we only grab the clauses we allow
 
@@ -44,11 +44,10 @@ class ExportOnsiteMailTableDefinition extends ExportTableDefinition
                     )
                  ) AND owner=sender_id
             )";
-        $resultRecords = QueryUtils::fetchRecords($query, array_merge($patientPids, $patientPids));
 
         // TODO: @adunsulag if for some reason the user ends up not being collected in the export somewhere else, we will need to
         // make sure the sender_id/recipient_id that reference the users.username table get added.
 
-        return $resultRecords;
+        return QueryUtils::fetchRecords($query, array_merge($patientPids, $patientPids));
     }
 }

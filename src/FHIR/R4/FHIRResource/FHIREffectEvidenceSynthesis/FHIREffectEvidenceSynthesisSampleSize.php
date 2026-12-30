@@ -73,19 +73,19 @@ class FHIREffectEvidenceSynthesisSampleSize extends FHIRBackboneElement implemen
      * Human-readable summary of sample size.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $description = null;
+    public $description;
 
     /**
      * Number of studies included in this evidence synthesis.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRInteger
      */
-    public $numberOfStudies = null;
+    public $numberOfStudies;
 
     /**
      * Number of participants included in this evidence synthesis.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRInteger
      */
-    public $numberOfParticipants = null;
+    public $numberOfParticipants;
 
     /**
      * @var string

@@ -20,7 +20,7 @@ use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
 #[Group('isolated')]
-class DuplicatePatientReportColumnsEventTest extends TestCase
+final class DuplicatePatientReportColumnsEventTest extends TestCase
 {
     protected function setUp(): void
     {

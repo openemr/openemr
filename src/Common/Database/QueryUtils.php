@@ -3,6 +3,7 @@
 /**
  * QueryUtils.php  Is a helper class for commonly used database functions.  Eventually everything in the sql.inc.php file
  * could be migrated to this file or at least contained in this namespace.
+ *
  * @package openemr
  * @link      https://www.open-emr.org
  * @author    Stephen Nielson <stephen@nielson.org>
@@ -15,6 +16,7 @@
 namespace OpenEMR\Common\Database;
 
 use ADORecordSet;
+use Composer\Pcre\Preg;
 use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Core\OEGlobalsBag;
 use Throwable;
@@ -32,6 +34,9 @@ class QueryUtils
     /** @var array<string, list<array<mixed>>> */
     private static array $autoIncrementCache = [];
 
+    /** @var array<string, list<string>> */
+    private static array $nullableFieldsCache = [];
+
     /**
      * Drop memoized schema reads. Required after any DDL executed within the
      * same request (which really shouldn't happen), otherwise subsequent reads
@@ -42,6 +47,7 @@ class QueryUtils
         self::$tableListCache = null;
         self::$tableFieldsCache = [];
         self::$autoIncrementCache = [];
+        self::$nullableFieldsCache = [];
     }
 
     /**
@@ -82,7 +88,7 @@ class QueryUtils
         if (!array_key_exists($table, self::$tableFieldsCache)) {
             $sql = "SHOW COLUMNS FROM " . self::escapeTableName($table);
             $field_list = [];
-            $records = self::fetchRecords($sql, [], false);
+            $records = self::fetchRecordsNoLog($sql);
             foreach ($records as $record) {
                 $field = $record["Field"] ?? null;
                 if (is_string($field)) {
@@ -113,6 +119,27 @@ class QueryUtils
         return self::$autoIncrementCache[$table];
     }
 
+    /**
+     * Names of the columns in a table that accept NULL.
+     *
+     * @return list<string>
+     */
+    public static function listNullableTableFields(string $table): array
+    {
+        if (!array_key_exists($table, self::$nullableFieldsCache)) {
+            self::$nullableFieldsCache[$table] = array_values(array_filter(
+                self::fetchTableColumn(
+                    'SHOW COLUMNS FROM ' . self::escapeTableName($table) . ' WHERE `Null` = ?',
+                    'Field',
+                    ['YES'],
+                ),
+                is_string(...),
+            ));
+        }
+
+        return self::$nullableFieldsCache[$table];
+    }
+
     public static function escapeTableName(string $table): string
     {
         // Reject table names containing backticks to prevent identifier-context injection
@@ -135,11 +162,29 @@ class QueryUtils
     }
 
     /**
+     * Escape the LIKE wildcard characters (% and _) and the escape character itself in a
+     * user-supplied value so that a parameterised LIKE matches the value literally.
+     *
+     * Binding a parameter quotes the value but does NOT neutralise LIKE wildcards: a bound
+     * "50%" still matches "50" followed by anything. Doctrine DBAL behaves the same way - it
+     * has no automatic LIKE-wildcard escaping - so these metacharacters must be escaped by
+     * hand regardless of the driver. The caller still supplies the surrounding "%"/"_" that
+     * define the match shape (prefix, suffix, contains); this escapes only the literal part.
+     *
+     * Uses the backslash escape character that MySQL/MariaDB apply to LIKE by default, so no
+     * explicit ESCAPE clause is required.
+     */
+    public static function escapeForLike(string $value): string
+    {
+        return addcslashes($value, '%_\\');
+    }
+
+    /**
      * @param string $sqlStatement
      * @param mixed[] $binds
      * @return list<array<mixed>>
      */
-    public static function fetchRecordsNoLog($sqlStatement, $binds = [])
+    public static function fetchRecordsNoLog($sqlStatement, $binds = []): array
     {
         // Below line is to avoid a nasty bug in windows.
         if (empty($binds)) {
@@ -149,12 +194,7 @@ class QueryUtils
         $recordset = self::getADODB()->ExecuteNoLog($sqlStatement, $binds);
 
         if ($recordset === false) {
-            $error = self::getLastError();
-            throw new SqlQueryException(
-                sqlStatement: $sqlStatement,
-                message: "Failed to execute statement. Error: " . $error . " Statement: " . $sqlStatement,
-                sqlError: $error,
-            );
+            throw self::rejectedStatement($sqlStatement, noLog: true);
         }
         $list = [];
         while ($record = self::fetchArrayFromResultSet($recordset)) {
@@ -164,13 +204,14 @@ class QueryUtils
     }
     /**
      * Executes the SQL statement passed in and returns a list of all of the values contained in the column
+     *
      * @param string $sqlStatement
      * @param string $column column you want returned
      * @param mixed[] $binds
      * @throws SqlQueryException Thrown if there is an error in the database executing the statement
      * @return list<mixed>
      */
-    public static function fetchTableColumn($sqlStatement, $column, $binds = [])
+    public static function fetchTableColumn($sqlStatement, $column, $binds = []): array
     {
         $recordSet = self::sqlStatementThrowException($sqlStatement, $binds);
         $list = [];
@@ -197,7 +238,7 @@ class QueryUtils
      * @param bool $noLog
      * @return list<array<mixed>>
      */
-    public static function fetchRecords($sqlStatement, $binds = [], $noLog = false)
+    public static function fetchRecords($sqlStatement, $binds = [], $noLog = false): array
     {
         $result = self::sqlStatementThrowException($sqlStatement, $binds, $noLog);
         $list = [];
@@ -209,13 +250,14 @@ class QueryUtils
 
     /**
      * Executes the sql statement and returns an associative array for a single column of a table
+     *
      * @param string $sqlStatement The statement to run
      * @param string $column The column you want returned
      * @param mixed[] $binds
      * @throws SqlQueryException Thrown if there is an error in the database executing the statement
      * @return array<mixed>
      */
-    public static function fetchTableColumnAssoc($sqlStatement, $column, $binds = [])
+    public static function fetchTableColumnAssoc($sqlStatement, $column, $binds = []): array
     {
         $recordSet = self::sqlStatementThrowException($sqlStatement, $binds);
         $list = [];
@@ -231,14 +273,14 @@ class QueryUtils
      * Function that will allow use of the adodb binding
      * feature to prevent sql-injection.
      * It will act upon the object returned from the
-     * sqlStatement() function (and sqlQ() function).
+     * sqlStatement() function.
      *
      * @param ADORecordSet|false $resultSet
      * @return array<mixed>|false
      */
     public static function fetchArrayFromResultSet($resultSet)
     {
-        //treat as an adodb recordset
+        // treat as an adodb recordset
         if ($resultSet === false) {
             return false;
         }
@@ -247,7 +289,7 @@ class QueryUtils
             return false;
         }
 
-        //ensure it's an object (ie. is set)
+        // ensure it's an object (ie. is set)
         if (!is_object($resultSet)) {
             return false;
         }
@@ -279,7 +321,7 @@ class QueryUtils
             $binds = false;
         }
 
-        //Run a adodb execute
+        // Run a adodb execute
         // Note the auditSQLEvent function is embedded in the
         //   Execute function.
         if ($noLog) {
@@ -288,42 +330,59 @@ class QueryUtils
             $recordset = self::getADODB()->Execute($statement, $binds, true);
         }
         if ($recordset === false) {
-            $error = self::getLastError();
-            throw new SqlQueryException(
-                sqlStatement: $statement,
-                message: "Failed to execute statement. Error: " . $error . " Statement: " . $statement,
-                sqlError: $error,
-            );
+            throw self::rejectedStatement($statement, $noLog);
         }
         return $recordset;
     }
 
     /**
+     * Logs the statement the database just rejected and returns the exception to throw.
+     *
+     * The log entry is written here because many callers log only the
+     * exception's message, which does not say what failed. It leaves out the
+     * bound values, which can be patient data or secrets, and the database
+     * error text, which can quote one of them.
+     *
+     * @param bool $noLog Whether the statement ran through ExecuteNoLog(). Only
+     *     Execute() saves its error in the globals, so after ExecuteNoLog() they
+     *     can hold an earlier statement's error; the connection has the right one.
+     */
+    private static function rejectedStatement(string $statement, bool $noLog = false): SqlQueryException
+    {
+        if ($noLog) {
+            $connection = self::getADODB();
+            $error = (string) $connection->ErrorMsg();
+            $errorNumber = (int) $connection->ErrorNo();
+        } else {
+            $error = self::getLastError();
+            $errorNumber = OEGlobalsBag::getInstance()->getInt('last_mysql_error_no');
+        }
+        $exception = SqlQueryException::forRejectedStatement($statement, $error, $errorNumber);
+        // A warning, because some callers expect a failure and retry.
+        // It lists the call sites instead of passing the exception, whose trace
+        // includes the callers' arguments when zend.exception_ignore_args is off.
+        ServiceContainer::getLogger()->warning('The database rejected a query', [
+            'sql' => $statement,
+            'errorNumber' => $errorNumber,
+            'calledFrom' => array_map(
+                static fn(array $frame): string => ($frame['file'] ?? '[internal]') . ':' . ($frame['line'] ?? 0),
+                $exception->getTrace(),
+            ),
+        ]);
+        return $exception;
+    }
+
+    /**
      * @param string $tableName Table name to check if it exists must conform to the following regex ^[a-zA-Z_]{1}[a-zA-Z0-9_]{1,63}$
-     * @return bool
      */
     public static function existsTable($tableName): bool
     {
-
-        try {
-            if (preg_match("/^[a-zA-Z_]{1}[a-zA-Z0-9_]{1,63}$/", (string) $tableName) === false) {
-                return false; // don't allow invalid table names
-            }
-            // escape table name just DIES if the table name is not valid so we need to handle that here
-            // to determine if it exists
-            // normally we'd skip throwing the exception but default OpenEMR behavior is to die if the exception isn't
-            // thrown which doesn't help us at all.
-
-            $query = "SELECT 1 as id FROM " . $tableName . " LIMIT 1";
-            $statement = self::sqlStatementThrowException($query, [], noLog: true);
-            if ($statement !== false) {
-                unset($statement); // free the resource
-                return true;
-            }
-        } catch (SqlQueryException) {
-            // do nothing as we know the table doesn't exist
+        if (!Preg::isMatch('/^[a-zA-Z_][a-zA-Z0-9_]{1,63}$/D', (string) $tableName)) {
+            return false; // don't allow invalid table names
         }
-        return false;
+        $query = "SELECT 1 as id FROM " . $tableName . " LIMIT 1";
+        // Ask the connection directly: a missing table is an answer here, not a failure to log.
+        return self::getADODB()->ExecuteNoLog($query) !== false;
     }
 
     /**
@@ -350,17 +409,12 @@ class QueryUtils
             $binds = false;
         }
 
-        //Run a adodb execute
+        // Run a adodb execute
         // Note the auditSQLEvent function is embedded in the
         //   Execute function.
         $recordset = self::getADODB()->Execute($statement, $binds, true);
         if ($recordset === false) {
-            $error = self::getLastError();
-            throw new SqlQueryException(
-                sqlStatement: $statement,
-                message: "Insert failed. SQL error " . $error . " Query: " . $statement,
-                sqlError: $error,
-            );
+            throw self::rejectedStatement($statement);
         }
 
         // Return the correct last id generated using function
@@ -380,9 +434,9 @@ class QueryUtils
      *   limit?: int,
      * } $map - Query information (where clause(s), join clause(s), order, data, etc).
      * @throws SqlQueryException If the query is invalid
-     * @return array of associative arrays | one associative array.
+     * @return ?array list of associative arrays, or for a limit of 1 the single row (null if none matched)
      */
-    public static function selectHelper($sqlUpToFromStatement, $map)
+    public static function selectHelper($sqlUpToFromStatement, $map): ?array
     {
         $where = $map["where"] ?? null;
         $data  = isset($map["data"]) && is_array($map['data']) ? $map["data"]  : [];
@@ -402,11 +456,11 @@ class QueryUtils
         $results = [];
 
         while ($row = self::fetchArrayFromResultSet($multipleResults)) {
-            array_push($results, $row);
+            $results[] = $row;
         }
 
         if ($limit === 1) {
-            return $results[0];
+            return $results[0] ?? null;
         }
 
         return $results;
@@ -433,9 +487,31 @@ class QueryUtils
         self::getADODB()->BeginTrans();
     }
 
+    /**
+     * Commits the transaction that startTransaction() began.
+     *
+     * The connection is out of the transaction afterwards even when this
+     * throws. A failed COMMIT means the server did not commit the writes,
+     * except when the connection drops while the COMMIT is in flight: then
+     * nobody knows whether it did.
+     *
+     * The exception's code is the driver's error number, so a caller can
+     * tell a deadlock, after which the server rolled back and a retry is
+     * safe, from a lost connection, where a retry may write twice.
+     *
+     * @throws SqlQueryException if the COMMIT statement failed, for example
+     *     because the connection was lost
+     */
     public static function commitTransaction(): void
     {
-        self::getADODB()->CommitTrans();
+        if (self::getADODB()->CommitTrans() !== true) {
+            throw new SqlQueryException(
+                'COMMIT',
+                'The transaction could not be committed',
+                OEGlobalsBag::getInstance()->getInt('last_mysql_error_no'),
+                sqlError: self::getLastError(),
+            );
+        }
     }
 
     public static function rollbackTransaction(): void
@@ -445,7 +521,9 @@ class QueryUtils
 
     /**
      * Runs the $action within a database transaction, automatically committing
-     * it on success and rolling back if there's an exception.
+     * it on success and rolling back if there's an exception. When $action
+     * returns but the commit fails, it throws commitTransaction()'s
+     * SqlQueryException.
      *
      * @phpstan-template T
      * @param callable(): T $action
@@ -464,6 +542,45 @@ class QueryUtils
             self::rollbackTransaction();
             throw $e;
         }
+    }
+
+    /**
+     * Like inTransaction(), but transactions that $action's own callees
+     * start (inTransaction(), startTransaction() and so on, as many services
+     * do) join this one instead of committing it.
+     *
+     * Plain transactions don't nest: each one sends BEGIN, which commits
+     * whatever came before it. This uses ADODB's smart transactions, which
+     * turn the inner begin, commit and rollback calls into no-ops, so
+     * everything $action writes is committed or rolled back together.
+     *
+     * An inner rollback is one of those no-ops: it undoes nothing until this
+     * block ends, and then only if the exception reaches it. A callee that
+     * catches its own failure and carries on has its writes committed with
+     * the rest.
+     *
+     * A failed COMMIT at the end throws, like a database error inside the
+     * block does.
+     *
+     * @phpstan-template T
+     * @param callable(): T $action
+     * @return T
+     */
+    public static function inOuterTransaction(callable $action): mixed
+    {
+        $database = self::getADODB();
+        $database->StartTrans();
+        try {
+            $return = $action();
+        } catch (Throwable $e) {
+            $database->FailTrans();
+            $database->CompleteTrans();
+            throw $e;
+        }
+        if ($database->CompleteTrans() !== true) {
+            throw new \RuntimeException('The transaction failed and its writes may not have been saved');
+        }
+        return $return;
     }
 
     /**
@@ -519,6 +636,18 @@ class QueryUtils
         return !empty(OEGlobalsBag::getInstance()->get('last_mysql_error'))
             ? (string) OEGlobalsBag::getInstance()->get('last_mysql_error')
             : (string) OEGlobalsBag::getInstance()->get('adodb')['db']->ErrorMsg();
+    }
+
+    /**
+     * Whether a transaction is open on the application connection, from startTransaction(),
+     * inTransaction() or inOuterTransaction().
+     */
+    public static function isInTransaction(): bool
+    {
+        $database = self::getADODB();
+
+        return (is_int($database->transOff) && $database->transOff > 0)
+            || (is_int($database->transCnt) && $database->transCnt > 0);
     }
 
     /**

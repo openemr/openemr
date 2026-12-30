@@ -286,7 +286,7 @@ final class PatchPrepReleaseTargetsMutatorTest extends TestCase
         $input = "- branch: master\n  docker_tags: 8.2.0,dev\n  openemr_version_ref: master\n";
         $this->writeTarget($input);
         $context = MutatorContext::fromVersionString($this->tmpDir, '8.1.2');
-        $this->expectException(\RuntimeException::class);
+        $this->expectException(\InvalidArgumentException::class);
         $this->expectExceptionMessageMatches('/--rel-branch/');
         (new PatchPrepReleaseTargetsMutator())->apply($context);
     }

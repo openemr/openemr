@@ -1,8 +1,6 @@
 <?php
 
 /**
- * ScopeDelimiterRejectionIsolatedTest
- *
  * Locks the parse-time defense in ScopeEntity::createFromString: colon-form
  * scope delimiter is rejected for permission-bearing contexts (system, user,
  * patient, and anything outside the COLON_LEGACY_CONTEXTS allow-list), so
@@ -31,7 +29,7 @@ use OpenEMR\Common\Auth\OpenIDConnect\Entities\ScopeEntity;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
-class ScopeDelimiterRejectionIsolatedTest extends TestCase
+final class ScopeDelimiterRejectionIsolatedTest extends TestCase
 {
     /**
      * @return array<string, array{string}>

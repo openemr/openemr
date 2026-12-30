@@ -1,11 +1,16 @@
 <?php
 
+/**
+ * @package   OpenEMR
+ * @link      https://www.open-emr.org
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+ */
+
 namespace OpenEMR\Tests\Isolated\Telemetry;
 
-use OpenEMR\Telemetry\BackgroundTaskManager;
 use PHPUnit\Framework\TestCase;
 
-class BackgroundTaskManagerTest extends TestCase
+final class BackgroundTaskManagerTest extends TestCase
 {
     private BackgroundTaskManagerStub $taskManager;
 
@@ -63,41 +68,5 @@ class BackgroundTaskManagerTest extends TestCase
         $expectedSql = "UPDATE `background_services` SET `active` = '0' WHERE `name` = 'Telemetry_Task'";
         $this->assertEquals($expectedSql, $this->taskManager->getLastSql());
         $this->assertEquals([], $this->taskManager->getLastBinds());
-    }
-}
-
-class BackgroundTaskManagerStub extends BackgroundTaskManager
-{
-    private $mockFetchSingleValue = null;
-    private $lastSql = '';
-    private $lastBinds = [];
-
-    public function setMockFetchSingleValue($value): void
-    {
-        $this->mockFetchSingleValue = $value;
-    }
-
-    public function getLastSql(): string
-    {
-        return $this->lastSql;
-    }
-
-    public function getLastBinds(): array
-    {
-        return $this->lastBinds;
-    }
-
-    protected function fetchSingleValue($sqlStatement, $column, $binds = [])
-    {
-        $this->lastSql = $sqlStatement;
-        $this->lastBinds = $binds;
-        return $this->mockFetchSingleValue;
-    }
-
-    protected function fetchRecordsNoLog($sqlStatement, $binds)
-    {
-        $this->lastSql = $sqlStatement;
-        $this->lastBinds = $binds;
-        return [];
     }
 }

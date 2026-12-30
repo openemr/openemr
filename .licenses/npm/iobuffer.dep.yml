@@ -1,0 +1,45 @@
+---
+name: iobuffer
+version: 5.4.0
+type: npm
+summary: Read and write binary data on ArrayBuffers
+homepage: https://github.com/image-js/iobuffer#readme
+license: mit
+licenses:
+- sources: LICENSE
+  text: |+
+    The MIT License (MIT)
+
+    Copyright (c) 2015 Michaël Zasso
+
+    Permission is hereby granted, free of charge, to any person obtaining a copy
+    of this software and associated documentation files (the "Software"), to deal
+    in the Software without restriction, including without limitation the rights
+    to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+    copies of the Software, and to permit persons to whom the Software is
+    furnished to do so, subject to the following conditions:
+
+    The above copyright notice and this permission notice shall be included in all
+    copies or substantial portions of the Software.
+
+    THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+    IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+    FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+    AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+    LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+    OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+    SOFTWARE.
+
+- sources: README.md
+  text: |-
+    [MIT](./LICENSE)
+
+    [npm-image]: https://img.shields.io/npm/v/iobuffer.svg
+    [npm-url]: https://www.npmjs.com/package/iobuffer
+    [ci-image]: https://github.com/image-js/iobuffer/workflows/Node.js%20CI/badge.svg?branch=main
+    [ci-url]: https://github.com/image-js/iobuffer/actions?query=workflow%3A%22Node.js+CI%22
+    [codecov-image]: https://img.shields.io/codecov/c/github/image-js/iobuffer.svg
+    [codecov-url]: https://codecov.io/gh/image-js/iobuffer
+    [download-image]: https://img.shields.io/npm/dm/iobuffer.svg
+    [download-url]: https://www.npmjs.com/package/iobuffer
+notices: []

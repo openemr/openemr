@@ -73,7 +73,7 @@ class FHIRInsurancePlanSpecificCost extends FHIRBackboneElement implements \Json
      * General category of benefit (Medical; Dental; Vision; Drug; Mental Health; Substance Abuse; Hospice, Home Health).
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $category = null;
+    public $category;
 
     /**
      * List of the specific benefits under this category of benefit.
@@ -196,10 +196,8 @@ class FHIRInsurancePlanSpecificCost extends FHIRBackboneElement implements \Json
         if (isset($this->category)) {
             $this->category->xmlSerialize(true, $sxe->addChild('category'));
         }
-        if (0 < count($this->benefit)) {
-            foreach ($this->benefit as $benefit) {
-                $benefit->xmlSerialize(true, $sxe->addChild('benefit'));
-            }
+        foreach ($this->benefit as $benefit) {
+            $benefit->xmlSerialize(true, $sxe->addChild('benefit'));
         }
         if ($returnSXE) {
             return $sxe;

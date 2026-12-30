@@ -36,7 +36,7 @@ return [
     'race' => 'white',
     'ethnicity' => 'hisp_or_latin',
     'language' => 'latin',
-    'deceased_date' => NULL,
+    'deceased_date' => null,
     ],
     [
     'pubpid' => 'test-fixture-8',
@@ -62,7 +62,7 @@ return [
     'race' => 'amer_ind_or_alaska_native',
     'ethnicity' => 'not_hisp_or_latin',
     'language' => 'deaf',
-    'deceased_date' => NULL,
+    'deceased_date' => null,
     ],
     [
     'pubpid' => 'test-fixture-17',
@@ -114,7 +114,7 @@ return [
     'race' => 'white',
     'ethnicity' => 'not_hisp_or_latin',
     'language' => 'English',
-    'deceased_date' => NULL,
+    'deceased_date' => null,
     ],
     [
     'pubpid' => 'test-fixture-22',
@@ -140,7 +140,7 @@ return [
     'race' => 'black_or_afri_amer',
     'ethnicity' => 'hisp_or_latin',
     'language' => 'latin',
-    'deceased_date' => NULL,
+    'deceased_date' => null,
     ],
     [
     'pubpid' => 'test-fixture-25',
@@ -166,7 +166,7 @@ return [
     'race' => 'decline_to_specify',
     'ethnicity' => 'hisp_or_latin',
     'language' => 'decline_to_specify',
-    'deceased_date' => NULL,
+    'deceased_date' => null,
     ],
     [
     'pubpid' => 'test-fixture-26',
@@ -192,7 +192,7 @@ return [
     'race' => 'white',
     'ethnicity' => 'not_hisp_or_latin',
     'language' => 'danish',
-    'deceased_date' => NULL,
+    'deceased_date' => null,
     ],
     [
     'pubpid' => 'test-fixture-30',
@@ -218,7 +218,7 @@ return [
     'race' => 'white',
     'ethnicity' => 'not_hisp_or_latin',
     'language' => 'russian',
-    'deceased_date' => NULL,
+    'deceased_date' => null,
     ],
     [
     'pubpid' => 'test-fixture-34',
@@ -244,7 +244,7 @@ return [
     'race' => 'white',
     'ethnicity' => 'not_hisp_or_latin',
     'language' => 'polish',
-    'deceased_date' => NULL,
+    'deceased_date' => null,
     ],
     [
     'pubpid' => 'test-fixture-35',
@@ -270,7 +270,7 @@ return [
     'race' => 'white',
     'ethnicity' => 'not_hisp_or_latin',
     'language' => 'greek',
-    'deceased_date' => NULL,
+    'deceased_date' => null,
     ],
     [
     'pubpid' => 'test-fixture-40',
@@ -322,7 +322,7 @@ return [
     'race' => 'white',
     'ethnicity' => 'not_hisp_or_latin',
     'language' => 'german',
-    'deceased_date' => NULL,
+    'deceased_date' => null,
     ],
     [
     'pubpid' => 'test-fixture-1002',
@@ -348,6 +348,6 @@ return [
     'race' => 'black_or_afri_amer',
     'ethnicity' => 'not_hisp_or_latin',
     'language' => 'decline_to_specify',
-    'deceased_date' => NULL,
+    'deceased_date' => null,
     ],
 ];

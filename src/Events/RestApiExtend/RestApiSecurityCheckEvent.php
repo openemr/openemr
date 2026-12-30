@@ -45,9 +45,6 @@ class RestApiSecurityCheckEvent extends Event
      */
     private string $permission;
 
-    /**
-     * @param HttpRestRequest|null $restRequest
-     */
     public function __construct(private ?HttpRestRequest $restRequest = null)
     {
         $this->permission = "";
@@ -57,9 +54,6 @@ class RestApiSecurityCheckEvent extends Event
         $this->skipSecurityCheck = false;
     }
 
-    /**
-     * @param HttpRestRequest $restRequest
-     */
     public function setRestRequest(HttpRestRequest $restRequest): void
     {
         $this->restRequest = $restRequest;

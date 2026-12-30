@@ -21,7 +21,7 @@ use Ramsey\Uuid\Rfc4122\UuidV4;
 use Symfony\Component\HttpFoundation\Session\SessionInterface;
 
 // AI Generated Test Class for ObservationService
-class ObservationServiceTest extends TestCase
+final class ObservationServiceTest extends TestCase
 {
     private ObservationService $service;
 

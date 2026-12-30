@@ -27,6 +27,7 @@ use OpenEMR\Common\Command\ReleasePrep\MutatorInterface;
 use OpenEMR\Common\Command\ReleasePrep\MutatorResult;
 use Symfony\Component\Yaml\Exception\ParseException;
 use Symfony\Component\Yaml\Yaml;
+use Webmozart\Assert\Assert;
 
 final readonly class DockerComposeProductionMutator implements MutatorInterface
 {
@@ -65,11 +66,7 @@ final readonly class DockerComposeProductionMutator implements MutatorInterface
         if ($updated === null) {
             throw new \RuntimeException('preg_replace_callback failed for docker-compose.yml');
         }
-        if ($count === 0) {
-            throw new \RuntimeException(
-                'Expected an `image: openemr/openemr:<tag>` line in docker-compose.yml',
-            );
-        }
+        Assert::positiveInteger($count, 'Expected an `image: openemr/openemr:<tag>` line in docker-compose.yml');
         if ($updated === $contents) {
             return MutatorResult::noop();
         }

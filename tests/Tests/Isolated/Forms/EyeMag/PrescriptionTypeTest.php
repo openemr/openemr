@@ -19,7 +19,7 @@ use OpenEMR\Forms\EyeMag\RxType;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
-class PrescriptionTypeTest extends TestCase
+final class PrescriptionTypeTest extends TestCase
 {
     public function testOnlyContactLensPrescriptionsAreContactLenses(): void
     {

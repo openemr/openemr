@@ -2,6 +2,7 @@
 
 /**
  * FhirAppointmentService handles the mapping of data from the OpenEMR appointment service into FHIR resources.
+ *
  * @package openemr
  * @link      https://www.open-emr.org
  * @author    Stephen Nielson <snielson@discoverandchange.com>
@@ -83,10 +84,7 @@ class FhirAppointmentService extends FhirServiceBase implements IPatientCompartm
      */
     private const DEFAULT_DURATION_SECONDS = 900;
 
-    /**
-     * @var AppointmentService
-     */
-    private $appointmentService;
+    private readonly AppointmentService $appointmentService;
 
     public function __construct($fhirApiURL = null)
     {
@@ -97,7 +95,7 @@ class FhirAppointmentService extends FhirServiceBase implements IPatientCompartm
     /**
      * Returns an array mapping FHIR Resource search parameters to OpenEMR search parameters
      */
-    protected function loadSearchParameters()
+    protected function loadSearchParameters(): array
     {
         return  [
             'patient' => $this->getPatientContextSearchField(),
@@ -117,15 +115,14 @@ class FhirAppointmentService extends FhirServiceBase implements IPatientCompartm
      *
      * @param $dataRecord The source OpenEMR data record
      * @param $encode Indicates if the returned resource is encoded into a string. Defaults to True.
-     * @return the FHIR Resource. Returned format is defined using $encode parameter.
      */
-    public function parseOpenEMRRecord($dataRecord = [], $encode = false)
+    public function parseOpenEMRRecord($dataRecord = [], $encode = false): FHIRAppointment
     {
         $appt = new FHIRAppointment();
 
         $fhirMeta = new FHIRMeta();
         $fhirMeta->setVersionId("1");
-        $fhirMeta->setLastUpdated(UtilsService::getLocalDateAsUTC($dataRecord['pc_time']));
+        $fhirMeta->setLastUpdated(new FHIRInstant(UtilsService::getLocalDateAsUTC($dataRecord['pc_time'])));
         $appt->setMeta($fhirMeta);
 
         $id = new FHIRId();
@@ -192,7 +189,6 @@ class FhirAppointmentService extends FhirServiceBase implements IPatientCompartm
             $code = new FHIRCoding();
             $code->setCode($category[ 0 ][ 'pc_constant_id' ]);
             $code->setDisplay($category[ 0 ][ 'pc_catname' ]);
-            // var_dump( $_SERVER );
             $system = str_replace('/Appointment', '/ValueSet/appointment-type', OEGlobalsBag::getInstance()->get('site_addr_oath') . ($_SERVER['REDIRECT_URL'] ?? ''));
             $code->setSystem($system);
             $appointmentType->addCoding($code);
@@ -276,8 +272,14 @@ class FhirAppointmentService extends FhirServiceBase implements IPatientCompartm
             $appt->setStart(new FHIRInstant($startInstant));
         }
 
-        // if we have a start date and and end time we will use that
-        if (!empty($dataRecord['pc_eventDate']) && !empty($dataRecord['pc_endTime'])) {
+        // The end is the start plus the length: the stored end time counts on past midnight
+        // (34:30:00), which is no time of day, or starts again at 0, before the start.
+        $durationSeconds = filter_var($dataRecord['pc_duration'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+        if (isset($startInstant) && is_int($durationSeconds)) {
+            $endInstant = (new \DateTimeImmutable($startInstant))->modify('+' . $durationSeconds . ' seconds')->format(DATE_ATOM);
+            $appt->setEnd(new FHIRInstant($endInstant));
+        } elseif (!empty($dataRecord['pc_eventDate']) && !empty($dataRecord['pc_endTime'])) {
+            // With no length (a Visit List patient), the stored end time
             $concatenatedDate = $dataRecord['pc_eventDate'] . ' ' . $dataRecord['pc_endTime'];
             $endInstant = UtilsService::getLocalDateAsUTC($concatenatedDate);
             $appt->setEnd(new FHIRInstant($endInstant));
@@ -301,7 +303,7 @@ class FhirAppointmentService extends FhirServiceBase implements IPatientCompartm
      * @param FHIRDomainResource $fhirResource The source FHIR resource
      * @return array a mapped OpenEMR data record
      */
-    public function parseFhirResource(FHIRDomainResource $fhirResource)
+    public function parseFhirResource(FHIRDomainResource $fhirResource): array
     {
         if (!($fhirResource instanceof FHIRAppointment)) {
             throw new \InvalidArgumentException(
@@ -497,9 +499,8 @@ class FhirAppointmentService extends FhirServiceBase implements IPatientCompartm
      * Inserts an OpenEMR record into the system.
      *
      * @param mixed $openEmrRecord The parsed record from parseFhirResource()
-     * @return ProcessingResult
      */
-    protected function insertOpenEMRRecord($openEmrRecord)
+    protected function insertOpenEMRRecord($openEmrRecord): ProcessingResult
     {
         if (!is_array($openEmrRecord)) {
             throw new \InvalidArgumentException('Expected a parsed OpenEMR Appointment record array');
@@ -566,7 +567,7 @@ class FhirAppointmentService extends FhirServiceBase implements IPatientCompartm
         if ($insertId) {
             // Fetch the created appointment to return full data
             $appointment = $this->appointmentService->getAppointment($insertId);
-            if (is_array($appointment) && isset($appointment[0])) {
+            if (isset($appointment[0])) {
                 $processingResult->addData($appointment[0]);
             } else {
                 $processingResult->addData(['pc_eid' => $insertId]);
@@ -580,8 +581,9 @@ class FhirAppointmentService extends FhirServiceBase implements IPatientCompartm
 
     /**
      * Searches for OpenEMR records using OpenEMR search parameters
+     *
      * @param array<string, ISearchField> $openEMRSearchParameters OpenEMR search fields
-    * @return ProcessingResult OpenEMR records
+     * @return ProcessingResult OpenEMR records
      */
     protected function searchForOpenEMRRecords($openEMRSearchParameters): ProcessingResult
     {
@@ -605,8 +607,8 @@ class FhirAppointmentService extends FhirServiceBase implements IPatientCompartm
         $fhirProvenance = $fhirProvenanceService->createProvenanceForDomainResource($dataRecord);
         if ($encode) {
             return json_encode($fhirProvenance);
-        } else {
-            return $fhirProvenance;
         }
+
+        return $fhirProvenance;
     }
 }

@@ -23,10 +23,9 @@ use PHPUnit\Framework\TestCase;
 use Psr\Http\Message\ResponseInterface;
 use Symfony\Component\HttpFoundation\Response;
 
-class FhirQuestionnaireRestControllerTest extends TestCase
+final class FhirQuestionnaireRestControllerTest extends TestCase
 {
     /**
-     * @return void
      * @throws Exception
      */
     public function test__construct(): void
@@ -39,7 +38,6 @@ class FhirQuestionnaireRestControllerTest extends TestCase
     }
 
     /**
-     * @return void
      * @throws Exception
      */
     public function testOne(): void
@@ -64,7 +62,6 @@ class FhirQuestionnaireRestControllerTest extends TestCase
      * INonPatientCompartmentResourceService), so there is no patient compartment to scope the
      * lookup to and nothing for the binding to narrow.
      *
-     * @return void
      * @throws Exception
      */
     public function testOnePatientScopedRequestStillLooksUpByResourceId(): void
@@ -119,7 +116,6 @@ class FhirQuestionnaireRestControllerTest extends TestCase
     }
 
     /**
-     * @return void
      * @throws Exception
      */
     public function testList(): void

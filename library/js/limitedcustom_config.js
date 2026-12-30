@@ -121,7 +121,6 @@
                     editor.model.change( (writer) => {
 
                         // Insert the text at the user's current position.
-                        // CKEDITOR.instances.textarea1.insertText('\r\n');
                         const textNode = writer.createText('?');
                         const position = editor.model.document.selection.getFirstPosition();
                         editor.model.insertContent(textNode, position);

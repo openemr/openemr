@@ -73,25 +73,25 @@ class FHIREncounterLocation extends FHIRBackboneElement implements \JsonSerializ
      * The location where the encounter takes place.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $location = null;
+    public $location;
 
     /**
      * The status of the participants' presence at the specified location during the period specified. If the participant is no longer at the location, then the period will have an end date/time.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIREncounterLocationStatus
      */
-    public $status = null;
+    public $status;
 
     /**
      * This will be used to specify the required levels (bed/ward/room/etc.) desired to be recorded to simplify either messaging or query.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $physicalType = null;
+    public $physicalType;
 
     /**
      * Time period during which the patient was present at the location.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRPeriod
      */
-    public $period = null;
+    public $period;
 
     /**
      * @var string
