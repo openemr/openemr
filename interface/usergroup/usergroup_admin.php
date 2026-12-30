@@ -64,6 +64,10 @@ if (!AclMain::aclCheckCore('admin', 'super')) {
             if (AclExtended::isGroupIncludeSuperuser($aro_group)) {
                 die(xlt('Saving denied'));
             };
+            // a user can only assign groups whose permissions they hold
+            if (!is_string($aro_group) || !AclExtended::iHaveGroupPermissions($aro_group)) {
+                die(xlt('Saving denied'));
+            }
         }
     }
     if (($_POST['mode'] ?? '') === 'update') {
