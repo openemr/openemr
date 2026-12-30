@@ -14,6 +14,8 @@
 // script is brought in as require_once in index.php when applicable
 
 use OpenEMR\BC\ServiceContainer;
+use OpenEMR\Common\Csrf\CsrfUtils;
+use OpenEMR\Common\Http\QueryString;
 use OpenEMR\Common\Session\SessionUtil;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\OEGlobalsBag;
@@ -41,13 +43,20 @@ if (!$globalsBag->getBoolean('portal_onsite_two_register') || empty($globalsBag-
     die();
 }
 
+// The emailed verify link can open in a fresh session; the patient API iframe needs a CSRF key.
+// Keep an existing key so the patient's other open portal tabs still validate.
+$csrfKey = $session->get('csrf_private_key');
+if ($csrfKey === null || $csrfKey === '') {
+    CsrfUtils::setupCsrfKey($session);
+}
+
 SessionUtil::unsetSession('itsme');
 SessionUtil::setSession('authUser', 'portal-user');
 SessionUtil::setSession('pid', true);
 SessionUtil::setSession('register', true);
 SessionUtil::setSession('register_silo_ajax', true);
 
-$landingpage = "index.php?site=" . urlencode((string) $session->get('site_id'));
+$landingpage = "index.php?" . QueryString::build(['site' => (string) $session->get('site_id')]);
 
 // Prepare data for the template
 $data = [

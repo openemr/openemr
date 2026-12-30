@@ -73,13 +73,13 @@ class FHIRPractitionerRoleNotAvailable extends FHIRBackboneElement implements \J
      * The reason that can be presented to the user as to why this time is not available.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $description = null;
+    public $description;
 
     /**
      * Service is not available (seasonally or for a public holiday) from this date.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRPeriod
      */
-    public $during = null;
+    public $during;
 
     /**
      * @var string

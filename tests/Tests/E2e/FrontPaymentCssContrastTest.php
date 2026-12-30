@@ -24,15 +24,12 @@ use OpenEMR\Tests\E2e\Login\LoginTestData;
 use OpenEMR\Tests\E2e\Login\LoginTrait;
 use PHPUnit\Framework\Attributes\Depends;
 use PHPUnit\Framework\Attributes\Test;
-use Symfony\Component\DomCrawler\Crawler;
 use Symfony\Component\Panther\PantherTestCase;
 
 class FrontPaymentCssContrastTest extends PantherTestCase
 {
     use BaseTrait;
     use LoginTrait;
-
-    private ?Crawler $crawler = null;
 
     /**
      * Verify that the front payment receipt CSS includes explicit text
@@ -48,7 +45,7 @@ class FrontPaymentCssContrastTest extends PantherTestCase
     {
         $this->base();
         try {
-            $this->login(LoginTestData::username, LoginTestData::password);
+            $this->login(LoginTestData::USERNAME, LoginTestData::PASSWORD);
 
             // Navigate to front_payment.php receipt view. The receipt=1
             // parameter triggers the receipt rendering path which includes

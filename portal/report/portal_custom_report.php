@@ -17,12 +17,15 @@
 use ESign\Api;
 use Mpdf\Mpdf;
 use OpenEMR\BC\ServiceContainer;
+use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Forms\FormLocator;
 use OpenEMR\Common\Forms\FormReportRenderer;
+use OpenEMR\Common\Http\QueryString;
 use OpenEMR\Common\Lists\IssueTypeRegistry;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\OEGlobalsBag;
-use OpenEMR\Pdf\Config_Mpdf;
+use OpenEMR\Pdf\ConfigMpdf;
+use OpenEMR\Services\EmployerService;
 
 // Will start the (patient) portal OpenEMR session/cookie.
 // Need access to classes, so run autoloader now instead of in globals.php.
@@ -33,7 +36,7 @@ $session = SessionWrapperFactory::getInstance()->getActiveSession();
 // kick out if patient not authenticated
 if (empty($session->get('pid')) || empty($session->get('patient_portal_onsite_two'))) {
     // landing page definition -- where to go if something goes wrong
-    $landingpage = "../index.php?site=" . urlencode((string) $session->get('site_id'));
+    $landingpage = "../index.php?" . QueryString::build(['site' => (string) $session->get('site_id')]);
 
     SessionWrapperFactory::getInstance()->destroyPortalSession();
     header('Location: ' . $landingpage . '&w');
@@ -52,7 +55,6 @@ $srcdir = $globalsBag->getString('srcdir');
 require_once('../../interface/globals.php');
 require_once("$srcdir/options.inc.php");
 require_once("$srcdir/report.inc.php");
-require_once(__DIR__ . "/../../custom/code_types.inc.php");
 require_once("$srcdir/ESign/Api.php");
 require_once("{$globalsBag->getIncludeRoot()}/orders/single_order_results.inc.php");
 require_once("{$globalsBag->getString('fileroot')}/controllers/C_Document.class.php");
@@ -63,7 +65,7 @@ $globalsBag->set('PATIENT_REPORT_ACTIVE', true);
 $PDF_OUTPUT = empty($_POST['pdf']) ? 0 : intval($_POST['pdf']);
 
 if ($PDF_OUTPUT) {
-    $config_mpdf = Config_Mpdf::getConfigMpdf();
+    $config_mpdf = ConfigMpdf::getConfigMpdf();
     $pdf = new mPDF($config_mpdf);
     if ($session->get('language_direction') == 'rtl') {
         $pdf->SetDirectionality('rtl');
@@ -72,13 +74,13 @@ if ($PDF_OUTPUT) {
 }
 
 // get various authorization levels
-$auth_notes_a  = true; //AclMain::aclCheckCore('encounters', 'notes_a');
-$auth_notes    = true; //AclMain::aclCheckCore('encounters', 'notes');
-$auth_coding_a = true; //AclMain::aclCheckCore('encounters', 'coding_a');
-$auth_coding   = true; //AclMain::aclCheckCore('encounters', 'coding');
-$auth_relaxed  = true; //AclMain::aclCheckCore('encounters', 'relaxed');
-$auth_med      = true; //AclMain::aclCheckCore('patients'  , 'med');
-$auth_demo     = true; //AclMain::aclCheckCore('patients'  , 'demo');
+$auth_notes_a  = true; // AclMain::aclCheckCore('encounters', 'notes_a');
+$auth_notes    = true; // AclMain::aclCheckCore('encounters', 'notes');
+$auth_coding_a = true; // AclMain::aclCheckCore('encounters', 'coding_a');
+$auth_coding   = true; // AclMain::aclCheckCore('encounters', 'coding');
+$auth_relaxed  = true; // AclMain::aclCheckCore('encounters', 'relaxed');
+$auth_med      = true; // AclMain::aclCheckCore('patients'  , 'med');
+$auth_demo     = true; // AclMain::aclCheckCore('patients'  , 'demo');
 
 $esignApi = new Api();
 
@@ -100,7 +102,7 @@ $logger = ServiceContainer::getLogger();
 $formLocator = new FormLocator($logger);
 $formReportRenderer = new FormReportRenderer($formLocator, $logger);
 
-function postToGet($arin)
+function postToGet($arin): string
 {
     $getstring = "";
     foreach ($arin as $key => $val) {
@@ -410,10 +412,6 @@ input[type="radio"] {
 $ar = count($_GET) > 0 ? $_GET : $_POST;
 
 if ($printable) {
-  /*******************************************************************
-  $titleres = getPatientData($pid, "fname,lname,providerID");
-  $sql = "SELECT * FROM facility ORDER BY billing_location DESC LIMIT 1";
-  *******************************************************************/
     $titleres = getPatientData($pid, "fname,lname,providerID,DATE_FORMAT(DOB,'%m/%d/%Y') as DOB_TS");
     if ($session->has('pc_facility')) {
         $sql = "select * from facility where id=" . add_escape_custom($session->get('pc_facility'));
@@ -474,9 +472,8 @@ foreach ($ar as $key => $val) {
             echo "<hr />";
             echo "<div class='text demographics' id='DEM'>\n";
             print "<h1>" . xlt('Patient Data') . ":</h1>";
-            // printRecDataOne($patient_data_array, getRecPatientData ($pid), $N);
             $result1 = getPatientData($pid);
-            $result2 = getEmployerData($pid);
+            $result2 = (new EmployerService())->getMostRecentEmployerData($pid);
             echo "   <table>\n";
             display_layout_rows('DEM', $result1, $result2);
             echo "   </table>\n";
@@ -484,19 +481,12 @@ foreach ($ar as $key => $val) {
         } elseif ($val == "history") {
             echo "<hr />";
             echo "<div class='text history' id='HIS'>\n";
-            //if (AclMain::aclCheckCore('patients', 'med')) {
                 print "<h1>" . xlt('History Data') . ":</h1>";
-                // printRecDataOne($history_data_array, getRecHistoryData ($pid), $N);
                 $result1 = getHistoryData($pid);
                 echo "   <table>\n";
                 display_layout_rows('HIS', $result1);
                 echo "   </table>\n";
-            //}
             echo "</div>";
-
-            // } elseif ($val == "employer") {
-            //   print "<br /><span class='bold'>".xl('Employer Data').":</span><br />";
-            //   printRecDataOne($employer_data_array, getRecEmployerData ($pid), $N);
         } elseif ($val == "insurance") {
             echo "<hr />";
             echo "<div class='text insurance'>";
@@ -544,34 +534,13 @@ foreach ($ar as $key => $val) {
                 echo "<tr><td class='font-weight-bold'>" . xlt('Total') . "</td><td class='text'>" . text(oeFormatMoney($total)) . "</td></tr>";
                 echo "</table>";
                 echo "<pre>";
-                //print_r($billings);
                 echo "</pre>";
             } else {
                 printPatientBilling($pid);
             }
 
             echo "</div>\n"; // end of billing DIV
-
-    /****
-
-        } elseif ($val == "allergies") {
-
-            print "<span class='font-weight-bold'>Patient Allergies:</span><br />";
-            printListData($pid, "allergy", "1");
-
-        } elseif ($val == "medications") {
-
-            print "<span class='font-weight-bold'>Patient Medications:</span><br />";
-            printListData($pid, "medication", "1");
-
-        } elseif ($val == "medical_problems") {
-
-            print "<span class='font-weight-bold'>Patient Medical Problems:</span><br />";
-            printListData($pid, "medical_problem", "1");
-
-    ****/
         } elseif ($val == "immunizations") {
-            //if (AclMain::aclCheckCore('patients', 'med')) {
                 echo "<hr />";
                 echo "<div class='text immunizations'>\n";
                 print "<h1>" . xlt('Patient Immunization') . ":</h1>";
@@ -603,7 +572,6 @@ foreach ($ar as $key => $val) {
             }
 
                 echo "</div>\n";
-            //}
 
         // communication report
         } elseif ($val == "batchcom") {
@@ -611,7 +579,6 @@ foreach ($ar as $key => $val) {
             echo "<div class='text transactions'>\n";
             print "<h1>" . xlt('Patient Communication sent') . ":</h1>";
             $sql = "SELECT concat( 'Messsage Type: ', batchcom.msg_type, ', Message Subject: ', batchcom.msg_subject, ', Sent on:', batchcom.msg_date_sent ) AS batchcom_data, batchcom.msg_text, concat( users.fname, users.lname ) AS user_name FROM `batchcom` JOIN `users` ON users.id = batchcom.sent_by WHERE batchcom.patient_id=?";
-            // echo $sql;
             $result = sqlStatement($sql, [$pid]);
             while ($row = sqlFetchArray($result)) {
                 echo text($row['batchcom_data']) . ", " . xlt('By') . ": " . text($row['user_name']) . "<br />" . xlt('Text') . ":<br /> " . text($row['msg_txt']) . "<br />\n";
@@ -659,7 +626,9 @@ foreach ($ar as $key => $val) {
                 echo "<h1>" . xlt("Issues") . "</h1>";
             }
 
-            preg_match('/^(.*)_(\d+)$/', (string) $key, $res);
+            if (preg_match('/^(.*)_(\d+)$/', (string) $key, $res) !== 1) {
+                continue;
+            }
             $rowid = $res[2];
             // Bind the lookup to the session patient so a supplied rowid
             // can only surface issues belonging to this chart.
@@ -688,10 +657,9 @@ foreach ($ar as $key => $val) {
                 $dcodes = explode(";", (string) $diagnosis);
                 foreach ($dcodes as $dcode) {
                     echo "<span class='italic'>" . text($dcode) . "</span>: ";
-                    echo lookup_code_descriptions($dcode) . "<br />\n";
+                    echo text(lookup_code_descriptions($dcode)) . "<br />\n";
                 }
 
-                //echo $diagnosis." -- ".lookup_code_descriptions($diagnosis)."\n";
                 echo "</div>";
             }
 
@@ -706,7 +674,7 @@ foreach ($ar as $key => $val) {
                 echo "   </table>\n";
             }
 
-            echo "</div>\n"; //end the issue DIV
+            echo "</div>\n"; // end the issue DIV
         } else {
             // we have an "encounter form" form field whose name is like
             // dirname_formid, with a value which is the encounter ID.
@@ -716,8 +684,20 @@ foreach ($ar as $key => $val) {
 
             if (($auth_notes_a || $auth_notes || $auth_coding_a || $auth_coding || $auth_med || $auth_relaxed)) {
                 $form_encounter = $val;
-                preg_match('/^(.*)_(\d+)$/', (string) $key, $res);
+                if (preg_match('/^(.*)_(\d+)$/', (string) $key, $res) !== 1) {
+                    continue;
+                }
                 $form_id = $res[2];
+                // Render only forms registered to the session patient's own
+                // encounter; the encounter header and the form report below
+                // both read by the ids taken from the request.
+                $ownedForm = QueryUtils::querySingleRow(
+                    "SELECT 1 AS owned FROM `forms` WHERE `form_id` = ? AND `formdir` = ? AND `encounter` = ? AND `pid` = ? AND `deleted` = 0",
+                    [$form_id, $res[1], $form_encounter, $pid]
+                );
+                if (!is_array($ownedForm)) {
+                    continue;
+                }
                 $formres = getFormNameByFormdirAndFormid($res[1], $form_id);
                 $dateres = getEncounterDateByEncounter($form_encounter);
                 $formId = getFormIdByFormdirAndFormid($res[1], $form_id);
@@ -808,7 +788,7 @@ if ($PDF_OUTPUT) {
         die(text($exception));
     }
 
-    if ($PDF_OUTPUT == 1) {
+    if ($PDF_OUTPUT === 1) {
         try {
             $pdf->Output($fn, $globalsBag->get('pdf_output')); // D = Download, I = Inline
         } catch (\Throwable $exception) {

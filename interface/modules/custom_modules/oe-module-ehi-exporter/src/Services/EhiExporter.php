@@ -42,6 +42,8 @@ use OpenEMR\Modules\EhiExporter\TableDefinitions\ExportTrackAnythingFormTableDef
 use OpenEMR\Services\DocumentService;
 use Psr\Log\LoggerInterface;
 use Ramsey\Uuid\Rfc4122\UuidV4;
+use Symfony\Component\Filesystem\Exception\IOException;
+use Symfony\Component\Filesystem\Filesystem;
 use Symfony\Component\HttpFoundation\Session\Session;
 use Twig\Environment;
 
@@ -56,8 +58,22 @@ class EhiExporter
      */
     const EHI_DOCUMENT_FOLDER = 'system-ehi-export';
 
+    // A task's inputs and outputs are its children (task_input.task_id, task_output.task_id), and a review request's
+    // history is its child (patient_review_event.request_id), so they are only reached by following child keys.
     const PARENT_FK_TABLES_TRAVERSAL = ['patient_data', 'insurance_data', 'eligibility_verification', 'form_vitals'
-        , 'lbt_data',  'lbf_data', 'patient_tracker', 'documents', 'form_track_anything', 'contact'];
+        , 'lbt_data',  'lbf_data', 'patient_tracker', 'documents', 'form_track_anything', 'contact', 'task'
+        , 'patient_review_request'];
+    /**
+     * Binary uuids that the uuid registry doesn't cover: written to the CSV as uuid strings, as `uuid` is. That's the
+     * task tables' references and a review request's own uuid, which the queue issues. Other tables' binary columns
+     * (documents.drive_uuid, form_vitals_calculation_*.fvc_uuid) are written as stored.
+     */
+    private const BINARY_UUID_COLUMNS = [
+        'patient_review_request' => ['uuid'],
+        'task' => ['focus_uuid', 'requester_uuid', 'owner_uuid', 'part_of_uuid'],
+        'task_input' => ['value_uuid'],
+        'task_output' => ['value_uuid'],
+    ];
     const ZIP_MIME_TYPE = "application/zip";
     const PATIENT_TASK_BATCH_FETCH_LIMIT = 5000;
     const CYCLE_MAX_ITERATIONS_LIMIT = 1500;
@@ -72,8 +88,12 @@ class EhiExporter
 
     private ?Session $session = null;
 
-    public function __construct(private $modulePublicDir, private $modulePublicUrl, private $xmlConfigPath, private Environment $twig, ?LoggerInterface $logger = null)
-    {
+    public function __construct(
+        private readonly string $xmlConfigPath,
+        private Environment $twig,
+        ?LoggerInterface $logger = null,
+        private readonly Filesystem $filesystem = new Filesystem(),
+    ) {
         $this->logger = $logger ?? ServiceContainer::getLogger();
         $this->taskService = new EhiExportJobTaskService();
         $this->jobService = new EhiExportJobService();
@@ -173,8 +193,6 @@ class EhiExporter
     }
 
     /**
-     * @param array $patientPids
-     * @param bool $includePatientDocuments
      * @param int $defaultZipSize
      * @return EhiExportJob
      * @throws \Exception
@@ -210,8 +228,6 @@ class EhiExporter
     }
 
     /**
-     * @param $job
-     * @param $patientPids
      * @return mixed
      * @throws \Exception
      */
@@ -223,24 +239,22 @@ class EhiExporter
         }
         foreach ($jobTasks as $jobTask) {
             $jobTask = $this->processJobTask($jobTask);
-            if ($jobTask->getStatus() == 'failed') {
+            if ($jobTask->getStatus() === 'failed') {
                 $job->setStatus($jobTask->getStatus());
             }
             $job->addJobTask($jobTask);
         };
-        if ($job->getStatus() != 'failed') {
+        if ($job->getStatus() !== 'failed') {
             $job->setStatus('completed');
         }
         return $this->jobService->update($job);
     }
 
     /**
-     * @param EhiExportJob $job
      * @param array $patientPids
-     * @return array
      * @throws \Exception
      */
-    private function createExportTasksFromJob(EhiExportJob $job)
+    private function createExportTasksFromJob(EhiExportJob $job): array
     {
         $hasMorePatients = true;
         $iterations = -1;
@@ -329,21 +343,26 @@ class EhiExporter
         return $tasks;
     }
 
-    private function processJobTask(EhiExportJobTask $jobTask)
+    private function processJobTask(EhiExportJobTask $jobTask): EhiExportJobTask
     {
         $updatedJobTask = $jobTask;
         try {
-            $updatedJobTask = $this->exportBreadthAlgorithm($jobTask);
+            $updatedJobTask = $this->exportJobTask($jobTask);
             $updatedJobTask->setStatus("completed"); // we've finished the task
             $updatedJobTask = $this->taskService->update($updatedJobTask);
         } catch (\Throwable $exception) {
+            $this->logger->error('EhiExporter: Export task {taskId} failed', [
+                'taskId' => $updatedJobTask->getId(),
+                'exception' => $exception,
+            ]);
             $updatedJobTask->error_message = $exception->getMessage();
             $updatedJobTask->setStatus('failed');
+            $updatedJobTask = $this->taskService->update($updatedJobTask);
         }
         return $updatedJobTask;
     }
 
-    private function getXmlNode(string $path)
+    private function getXmlNode(string $path): \SimpleXMLElement
     {
         $contents = file_get_contents($path);
         if ($contents === false) {
@@ -352,14 +371,31 @@ class EhiExporter
         return XmlUtils::loadString($contents);
     }
 
-    private function exportBreadthAlgorithm(EhiExportJobTask $jobTask): EhiExportJobTask
+    private function exportJobTask(EhiExportJobTask $jobTask): EhiExportJobTask
     {
-        $patientPids = $jobTask->getPatientIds();
         $xmlTableStructure = $this->getXmlNode($this->xmlConfigPath . DIRECTORY_SEPARATOR . 'docs' . DIRECTORY_SEPARATOR . 'openemr.openemr.xml');
         $xmlMetaStructure = $this->getXmlNode($this->xmlConfigPath . DIRECTORY_SEPARATOR . 'schemaspy'
             . DIRECTORY_SEPARATOR . 'schemas' . DIRECTORY_SEPARATOR . 'openemr.meta.xml');
-        $exportState = new Models\ExportState($this->logger, $xmlTableStructure, $xmlMetaStructure, $jobTask);
+        $exportState = new Models\ExportState($this->logger, $xmlTableStructure, $xmlMetaStructure, $jobTask, $this->filesystem);
+        try {
+            return $this->exportBreadthAlgorithm($jobTask, $exportState);
+        } finally {
+            // Remove the exported patient data now, because one request can run several tasks. A failure to
+            // remove it must not replace the export's own result; PHP tries again when the request ends.
+            try {
+                $exportState->removeTempSysDir();
+            } catch (IOException $exception) {
+                $this->logger->error('EhiExporter: Failed to remove temporary export data for task {taskId}', [
+                    'taskId' => $jobTask->getId(),
+                    'exception' => $exception,
+                ]);
+            }
+        }
+    }
 
+    private function exportBreadthAlgorithm(EhiExportJobTask $jobTask, ExportState $exportState): EhiExportJobTask
+    {
+        $patientPids = $jobTask->getPatientIds();
         $pidKey = new Models\ExportKeyDefinition();
         $pidKey->foreignKeyTable = "patient_data";
         $pidKey->foreignKeyColumn = "pid";
@@ -422,6 +458,9 @@ class EhiExporter
             }
 
             $keyDefinitions = $exportState->getKeyDataForTable($tableDefinition);
+            if ($tableDefinition->table === null) {
+                throw new \RuntimeException('Export table definition has no table name');
+            }
             // write out the csv file
             $this->writeCsvFile($jobTask, $records, $tableDefinition->table, $exportState->getTempSysDir(), $tableDefinition->getColumnNames());
             $exportState->addExportResultTable($tableDefinition->table, count($records));
@@ -475,19 +514,14 @@ class EhiExporter
         return $jobTask;
     }
 
-    private function generateZipfile(EhiExportJobTask $jobTask, $exportedResult, ExportState $exportState)
+    private function generateZipfile(EhiExportJobTask $jobTask, ExportResult $exportedResult, ExportState $exportState): \Document
     {
         $zip = new \ZipArchive();
 
-        $tempDir = OEGlobalsBag::getInstance()->getString('temporary_files_dir');
-        if (!file_exists($tempDir)) {
-            throw new \RuntimeException("Could not access globals temporary_files_dir location. Verify the property is set correctly and the webserver has write access to the location.");
-        }
-
         $zipName = uniqid('ehi-export-') . '.zip';
-        $zipOutput = $tempDir . DIRECTORY_SEPARATOR . $zipName;
+        $zipOutput = $exportState->getTempSysDir() . DIRECTORY_SEPARATOR . $zipName;
         $openStatus = $zip->open($zipOutput, \ZipArchive::CREATE | \ZipArchive::OVERWRITE);
-        if ($openStatus == false) {
+        if ($openStatus !== true) {
             throw new \RuntimeException("Failed to open zip archive at location " . $zipOutput);
         }
         foreach ($exportedResult->exportedTables as $result) {
@@ -511,33 +545,10 @@ class EhiExporter
             throw new \Exception("Failed to generate zip file for job " . $jobTask->ehi_task_id . " zip status is " . $zip->status);
         }
         unset($zip);
-        $document = $this->createDatabaseDocumentFromZip($jobTask, $zipOutput, $zipName);
-        // now we remove the zip file
-        if (!unlink($zipOutput)) {
-            $this->logger->error("EhiExporter: Failed to unlink EHI zip file {zipName}", ['zipName' => $zipOutput]);
-        }
-        $this->clearResultFilesForJob($jobTask, $exportState);
-        return $document;
+        return $this->createDatabaseDocumentFromZip($jobTask, $zipOutput, $zipName);
     }
 
-    private function clearResultFilesForJob(EhiExportJobTask $jobTask, ExportState $state)
-    {
-        $tempDir = $state->getTempSysDir();
-        // grab list of files in the directory
-        // unlink each file
-        $files = glob($tempDir . '/*'); // get all file names
-        if ($files === false) {
-            $this->logger->error("EhiExporter: Failed to retrieve file list from temporary directory {tempDir}", ['tempDir' => $tempDir]);
-            return;
-        }
-        foreach ($files as $file) { // iterate files
-            if (is_file($file)) {
-                unlink($file); // delete file
-            }
-        }
-    }
-
-    private function getCsvFileContents(ExportState $state, string $tableName)
+    private function getCsvFileContents(ExportState $state, string $tableName): string
     {
         // now we need to decrypt the contents and add them to the export.
         $filePath = $state->getTempSysDir() . DIRECTORY_SEPARATOR . $tableName . '.csv';
@@ -585,25 +596,25 @@ class EhiExporter
         return $document;
     }
 
-    private function exportCustomTables(EhiExportJobTask $jobTask, Models\ExportState $state)
+    private function exportCustomTables(EhiExportJobTask $jobTask, Models\ExportState $state): void
     {
         // if we have to do anything custom that is different than our custom table definition
     }
 
-    private function shouldProcessForeignKey(Models\ExportKeyDefinition $definition)
+    private function shouldProcessForeignKey(Models\ExportKeyDefinition $definition): bool
     {
         // we don't want to traverse keys that are not unique as we risk jeopardizing patient data following the references
         if ($this->isNonUniqueKey($definition)) {
             return false;
         }
-        if ($definition->keyType == 'parent') {
+        if ($definition->keyType === 'parent') {
             return true; // we process parent keys as we want to traverse all of the data
         }
-        if ($definition->keyType == 'child') {
+        if ($definition->keyType === 'child') {
             $tableName = $definition->localTable;
             // TODO: @adunsulag need to test and make sure we get eligibility_verification AND benefit_eligibility as part of our export here.
             $parentTraversalTables = self::PARENT_FK_TABLES_TRAVERSAL;
-            return in_array($tableName, $parentTraversalTables);
+            return in_array($tableName, $parentTraversalTables, true);
         }
         return false;
     }
@@ -615,21 +626,21 @@ class EhiExporter
         // are filled out from the code properly)
         // the only form that misbehaves this way is the form_clinical_notes which has no pid column and needs to be
         // handled separately, we'll grab it like we do the esignatures.
-        if ($definition->foreignKeyTable == 'forms' && $definition->foreignKeyColumn == 'form_id') {
+        if ($definition->foreignKeyTable === 'forms' && $definition->foreignKeyColumn === 'form_id') {
             return true;
         }
         // procedure_order_seq is not a unique key and we grab the records already with procedure_order_id in these cases
-        if ($definition->foreignKeyTable == 'procedure_order_code' && $definition->foreignKeyColumn == 'procedure_order_seq') {
+        if ($definition->foreignKeyTable === 'procedure_order_code' && $definition->foreignKeyColumn === 'procedure_order_seq') {
             return true;
         }
     }
 
-    private function shouldExportAdditionalAssets($tableName)
+    private function shouldExportAdditionalAssets($tableName): bool
     {
         $additionalAssets = ['form_painmap'];
         return in_array($tableName, $additionalAssets);
     }
-    private function exportAdditionalAssets(\ZipArchive $zip, $tableName)
+    private function exportAdditionalAssets(\ZipArchive $zip, $tableName): void
     {
         $additionalAssets = [
             'form_painmap' => [
@@ -648,7 +659,11 @@ class EhiExporter
         }
     }
 
-    private function writeCsvFile($jobTask, &$records, $tableName, $outputLocation, array $overrideHeaderColumns = [])
+    /**
+     * @param array<mixed> $records
+     * @param array<string> $overrideHeaderColumns
+     */
+    private function writeCsvFile(EhiExportJobTask $jobTask, array $records, string $tableName, string $outputLocation, array $overrideHeaderColumns = []): int
     {
         $uuidDefinition = UuidRegistry::getUuidTableDefinitionForTable($tableName);
         $convertUuid = !empty($uuidDefinition);
@@ -661,13 +676,16 @@ class EhiExporter
         // left around on the hard disk which we do not want to do.  Memory is harder to read against but does run the risk of overloading the server
         // if there isn't enough RAM or if the php ini max memory setting is too low.
         $csvFile = fopen("php://memory", 'r+');
-        fputcsv($csvFile, $columns);
+        if ($csvFile === false) {
+            throw new \RuntimeException('Could not open memory for the export');
+        }
+        fputcsv($csvFile, $columns, escape: '\\');
         $recordCount = 0;
         foreach ($records as $record) {
-            if ($convertUuid && !empty($record['uuid'])) {
-                $record['uuid'] = UuidRegistry::uuidToString($record['uuid']);
+            if (is_array($record)) {
+                $record = self::csvRecord($tableName, $record, $convertUuid);
             }
-            fputcsv($csvFile, $record);
+            fputcsv($csvFile, $record, escape: '\\');
             $recordCount++;
         }
         rewind($csvFile);
@@ -686,7 +704,29 @@ class EhiExporter
         return $recordCount;
     }
 
-    private function addPatientDocuments(ExportState $exportState, ExportResult $exportedResult, \ZipArchive $zip, array $patientPids)
+    /**
+     * A record as its CSV row: `uuid`, when the table is in the uuid registry, and the columns in
+     * BINARY_UUID_COLUMNS, as uuid strings.
+     *
+     * @param array<mixed> $record
+     * @return array<mixed>
+     */
+    public static function csvRecord(string $tableName, array $record, bool $convertUuid): array
+    {
+        $columns = self::BINARY_UUID_COLUMNS[$tableName] ?? [];
+        if ($convertUuid) {
+            $columns[] = 'uuid';
+        }
+        foreach ($columns as $column) {
+            $value = $record[$column] ?? null;
+            if (is_string($value) && $value !== '') {
+                $record[$column] = UuidRegistry::uuidToString($value);
+            }
+        }
+        return $record;
+    }
+
+    private function addPatientDocuments(ExportState $exportState, ExportResult $exportedResult, \ZipArchive $zip, array $patientPids): void
     {
         $tableDef = $exportState->getTableDefinitionForTable('documents');
         $documentRecords = $tableDef->getRecords();
@@ -723,7 +763,7 @@ class EhiExporter
         $exportedResult->exportedDocumentCount = $docCount;
     }
 
-    public function getExportSizeSettings()
+    public function getExportSizeSettings(): array
     {
         $maxDocSize = QueryUtils::fetchSingleValue("select max(size) as size FROM documents WHERE foreign_id != 0", 'size', []);
         $totalPatients = QueryUtils::fetchSingleValue("select count(*) as cnt FROM patient_data", 'cnt', []);
@@ -742,7 +782,7 @@ class EhiExporter
         ];
     }
 
-    private function addDocumentationReadme(\ZipArchive $zip)
+    private function addDocumentationReadme(\ZipArchive $zip): void
     {
         $readmeContents = $this->twig->render(Bootstrap::MODULE_NAME . '/README.text.twig', [
             'webBaseUrl' => OEGlobalsBag::getInstance()->get('site_addr_oath') . OEGlobalsBag::getInstance()->getWebRoot()
@@ -754,7 +794,7 @@ class EhiExporter
         }
     }
 
-    private function createExportTasksFromJobWithoutDocuments(EhiExportJob $job, array &$jobPatientIds, int $jobPatientIdsCount)
+    private function createExportTasksFromJobWithoutDocuments(EhiExportJob $job, array &$jobPatientIds, int $jobPatientIdsCount): array
     {
         $tasks = [];
         $currentDocumentSize = 0;
@@ -808,11 +848,12 @@ class EhiExporter
             throw new \InvalidArgumentException("Invalid job id.  This should never happen and indicates there is a system error");
         }
         $task->ehiExportJob = $job;
-        if ($task->getStatus() == 'completed') {
+        if ($task->getStatus() === 'completed') {
             // if the task is already complete we are just going to return it.
             return $task;
         }
         $task->setStatus('processing');
+        $task->error_message = null; // a retry starts without the last attempt's error
         $updatedTask  = $this->taskService->update($task);
         return $this->processJobTask($updatedTask);
     }

@@ -80,19 +80,19 @@ class FHIRMedicationRequest extends FHIRDomainResource implements \JsonSerializa
      * A code specifying the current state of the order.  Generally, this will be active or completed state.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRMedicationrequestStatus
      */
-    public $status = null;
+    public $status;
 
     /**
      * Captures the reason for the current state of the MedicationRequest.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $statusReason = null;
+    public $statusReason;
 
     /**
      * Whether the request is a proposal, plan, or an original order.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRMedicationRequestIntent
      */
-    public $intent = null;
+    public $intent;
 
     /**
      * Indicates the type of medication request (for example, where the medication is expected to be consumed or administered (i.e. inpatient or outpatient)).
@@ -104,45 +104,45 @@ class FHIRMedicationRequest extends FHIRDomainResource implements \JsonSerializa
      * Indicates how quickly the Medication Request should be addressed with respect to other requests.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRRequestPriority
      */
-    public $priority = null;
+    public $priority;
 
     /**
      * If true indicates that the provider is asking for the medication request not to occur.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRBoolean
      */
-    public $doNotPerform = null;
+    public $doNotPerform;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRBoolean
      */
-    public $reportedBoolean = null;
+    public $reportedBoolean;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $reportedReference = null;
+    public $reportedReference;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $medicationCodeableConcept = null;
+    public $medicationCodeableConcept;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $medicationReference = null;
+    public $medicationReference;
 
     /**
      * A link to a resource representing the person or set of individuals to whom the medication will be given.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $subject = null;
+    public $subject;
 
     /**
      * The Encounter during which this [x] was created or to which the creation of this record is tightly associated.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $encounter = null;
+    public $encounter;
 
     /**
      * Include additional information (for example, patient height and weight) that supports the ordering of the medication.
@@ -154,31 +154,31 @@ class FHIRMedicationRequest extends FHIRDomainResource implements \JsonSerializa
      * The date (and perhaps time) when the prescription was initially written or authored on.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRDateTime
      */
-    public $authoredOn = null;
+    public $authoredOn;
 
     /**
      * The individual, organization, or device that initiated the request and has responsibility for its activation.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $requester = null;
+    public $requester;
 
     /**
      * The specified desired performer of the medication treatment (e.g. the performer of the medication administration).
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $performer = null;
+    public $performer;
 
     /**
      * Indicates the type of performer of the administration of the medication.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $performerType = null;
+    public $performerType;
 
     /**
      * The person who entered the order on behalf of another individual for example in the case of a verbal or a telephone order.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $recorder = null;
+    public $recorder;
 
     /**
      * The reason or the indication for ordering or not ordering the medication.
@@ -214,13 +214,13 @@ class FHIRMedicationRequest extends FHIRDomainResource implements \JsonSerializa
      * A shared identifier common to all requests that were authorized more or less simultaneously by a single author, representing the identifier of the requisition or prescription.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRIdentifier
      */
-    public $groupIdentifier = null;
+    public $groupIdentifier;
 
     /**
      * The description of the overall patte3rn of the administration of the medication to the patient.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $courseOfTherapyType = null;
+    public $courseOfTherapyType;
 
     /**
      * Insurance plans, coverage extensions, pre-authorizations and/or pre-determinations that may be required for delivering the requested service.
@@ -244,19 +244,19 @@ class FHIRMedicationRequest extends FHIRDomainResource implements \JsonSerializa
      * Indicates the specific details for the dispense or medication supply part of a medication request (also known as a Medication Prescription or Medication Order).  Note that this information is not always sent with the order.  There may be in some settings (e.g. hospitals) institutional or system support for completing the dispense details in the pharmacy department.
      * @var \OpenEMR\FHIR\R4\FHIRResource\FHIRMedicationRequest\FHIRMedicationRequestDispenseRequest
      */
-    public $dispenseRequest = null;
+    public $dispenseRequest;
 
     /**
      * Indicates whether or not substitution can or should be part of the dispense. In some cases, substitution must happen, in other cases substitution must not happen. This block explains the prescriber's intent. If nothing is specified substitution may be done.
      * @var \OpenEMR\FHIR\R4\FHIRResource\FHIRMedicationRequest\FHIRMedicationRequestSubstitution
      */
-    public $substitution = null;
+    public $substitution;
 
     /**
      * A link to a resource representing an earlier order related order or prescription.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $priorPrescription = null;
+    public $priorPrescription;
 
     /**
      * Indicates an actual or potential clinical issue with or between one or more active or proposed clinical actions for a patient; e.g. Drug-drug interaction, duplicate therapy, dosage alert etc.
@@ -1315,10 +1315,8 @@ class FHIRMedicationRequest extends FHIRDomainResource implements \JsonSerializa
     {
         $sxe ??= new \SimpleXMLElement('<MedicationRequest xmlns="http://hl7.org/fhir"></MedicationRequest>');
         parent::xmlSerialize(true, $sxe);
-        if (0 < count($this->identifier)) {
-            foreach ($this->identifier as $identifier) {
-                $identifier->xmlSerialize(true, $sxe->addChild('identifier'));
-            }
+        foreach ($this->identifier as $identifier) {
+            $identifier->xmlSerialize(true, $sxe->addChild('identifier'));
         }
         if (isset($this->status)) {
             $this->status->xmlSerialize(true, $sxe->addChild('status'));
@@ -1329,10 +1327,8 @@ class FHIRMedicationRequest extends FHIRDomainResource implements \JsonSerializa
         if (isset($this->intent)) {
             $this->intent->xmlSerialize(true, $sxe->addChild('intent'));
         }
-        if (0 < count($this->category)) {
-            foreach ($this->category as $category) {
-                $category->xmlSerialize(true, $sxe->addChild('category'));
-            }
+        foreach ($this->category as $category) {
+            $category->xmlSerialize(true, $sxe->addChild('category'));
         }
         if (isset($this->priority)) {
             $this->priority->xmlSerialize(true, $sxe->addChild('priority'));
@@ -1358,10 +1354,8 @@ class FHIRMedicationRequest extends FHIRDomainResource implements \JsonSerializa
         if (isset($this->encounter)) {
             $this->encounter->xmlSerialize(true, $sxe->addChild('encounter'));
         }
-        if (0 < count($this->supportingInformation)) {
-            foreach ($this->supportingInformation as $supportingInformation) {
-                $supportingInformation->xmlSerialize(true, $sxe->addChild('supportingInformation'));
-            }
+        foreach ($this->supportingInformation as $supportingInformation) {
+            $supportingInformation->xmlSerialize(true, $sxe->addChild('supportingInformation'));
         }
         if (isset($this->authoredOn)) {
             $this->authoredOn->xmlSerialize(true, $sxe->addChild('authoredOn'));
@@ -1378,30 +1372,20 @@ class FHIRMedicationRequest extends FHIRDomainResource implements \JsonSerializa
         if (isset($this->recorder)) {
             $this->recorder->xmlSerialize(true, $sxe->addChild('recorder'));
         }
-        if (0 < count($this->reasonCode)) {
-            foreach ($this->reasonCode as $reasonCode) {
-                $reasonCode->xmlSerialize(true, $sxe->addChild('reasonCode'));
-            }
+        foreach ($this->reasonCode as $reasonCode) {
+            $reasonCode->xmlSerialize(true, $sxe->addChild('reasonCode'));
         }
-        if (0 < count($this->reasonReference)) {
-            foreach ($this->reasonReference as $reasonReference) {
-                $reasonReference->xmlSerialize(true, $sxe->addChild('reasonReference'));
-            }
+        foreach ($this->reasonReference as $reasonReference) {
+            $reasonReference->xmlSerialize(true, $sxe->addChild('reasonReference'));
         }
-        if (0 < count($this->instantiatesCanonical)) {
-            foreach ($this->instantiatesCanonical as $instantiatesCanonical) {
-                $instantiatesCanonical->xmlSerialize(true, $sxe->addChild('instantiatesCanonical'));
-            }
+        foreach ($this->instantiatesCanonical as $instantiatesCanonical) {
+            $instantiatesCanonical->xmlSerialize(true, $sxe->addChild('instantiatesCanonical'));
         }
-        if (0 < count($this->instantiatesUri)) {
-            foreach ($this->instantiatesUri as $instantiatesUri) {
-                $instantiatesUri->xmlSerialize(true, $sxe->addChild('instantiatesUri'));
-            }
+        foreach ($this->instantiatesUri as $instantiatesUri) {
+            $instantiatesUri->xmlSerialize(true, $sxe->addChild('instantiatesUri'));
         }
-        if (0 < count($this->basedOn)) {
-            foreach ($this->basedOn as $basedOn) {
-                $basedOn->xmlSerialize(true, $sxe->addChild('basedOn'));
-            }
+        foreach ($this->basedOn as $basedOn) {
+            $basedOn->xmlSerialize(true, $sxe->addChild('basedOn'));
         }
         if (isset($this->groupIdentifier)) {
             $this->groupIdentifier->xmlSerialize(true, $sxe->addChild('groupIdentifier'));
@@ -1409,20 +1393,14 @@ class FHIRMedicationRequest extends FHIRDomainResource implements \JsonSerializa
         if (isset($this->courseOfTherapyType)) {
             $this->courseOfTherapyType->xmlSerialize(true, $sxe->addChild('courseOfTherapyType'));
         }
-        if (0 < count($this->insurance)) {
-            foreach ($this->insurance as $insurance) {
-                $insurance->xmlSerialize(true, $sxe->addChild('insurance'));
-            }
+        foreach ($this->insurance as $insurance) {
+            $insurance->xmlSerialize(true, $sxe->addChild('insurance'));
         }
-        if (0 < count($this->note)) {
-            foreach ($this->note as $note) {
-                $note->xmlSerialize(true, $sxe->addChild('note'));
-            }
+        foreach ($this->note as $note) {
+            $note->xmlSerialize(true, $sxe->addChild('note'));
         }
-        if (0 < count($this->dosageInstruction)) {
-            foreach ($this->dosageInstruction as $dosageInstruction) {
-                $dosageInstruction->xmlSerialize(true, $sxe->addChild('dosageInstruction'));
-            }
+        foreach ($this->dosageInstruction as $dosageInstruction) {
+            $dosageInstruction->xmlSerialize(true, $sxe->addChild('dosageInstruction'));
         }
         if (isset($this->dispenseRequest)) {
             $this->dispenseRequest->xmlSerialize(true, $sxe->addChild('dispenseRequest'));
@@ -1433,15 +1411,11 @@ class FHIRMedicationRequest extends FHIRDomainResource implements \JsonSerializa
         if (isset($this->priorPrescription)) {
             $this->priorPrescription->xmlSerialize(true, $sxe->addChild('priorPrescription'));
         }
-        if (0 < count($this->detectedIssue)) {
-            foreach ($this->detectedIssue as $detectedIssue) {
-                $detectedIssue->xmlSerialize(true, $sxe->addChild('detectedIssue'));
-            }
+        foreach ($this->detectedIssue as $detectedIssue) {
+            $detectedIssue->xmlSerialize(true, $sxe->addChild('detectedIssue'));
         }
-        if (0 < count($this->eventHistory)) {
-            foreach ($this->eventHistory as $eventHistory) {
-                $eventHistory->xmlSerialize(true, $sxe->addChild('eventHistory'));
-            }
+        foreach ($this->eventHistory as $eventHistory) {
+            $eventHistory->xmlSerialize(true, $sxe->addChild('eventHistory'));
         }
         if ($returnSXE) {
             return $sxe;

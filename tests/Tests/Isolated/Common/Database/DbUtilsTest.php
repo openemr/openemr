@@ -18,7 +18,7 @@ use InvalidArgumentException;
 use OpenEMR\Common\Database\DbUtils;
 use PHPUnit\Framework\TestCase;
 
-class DbUtilsTest extends TestCase
+final class DbUtilsTest extends TestCase
 {
     public function testBuildMysqlDsnWithAllParameters(): void
     {

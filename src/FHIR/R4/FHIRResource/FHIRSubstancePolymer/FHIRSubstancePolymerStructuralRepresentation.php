@@ -73,19 +73,19 @@ class FHIRSubstancePolymerStructuralRepresentation extends FHIRBackboneElement i
      * Todo.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $type = null;
+    public $type;
 
     /**
      * Todo.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $representation = null;
+    public $representation;
 
     /**
      * Todo.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRAttachment
      */
-    public $attachment = null;
+    public $attachment;
 
     /**
      * @var string

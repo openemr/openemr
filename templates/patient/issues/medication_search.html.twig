@@ -1,0 +1,53 @@
+{#
+ # Medication terminology search of the issue form (add_edit_issue.php): the search box, the results list and
+ # the Database select. library/js/issue_medication_search.js wires it from the data attributes.
+ #
+ # Variables:
+ #   medicationIssueTypeIndex index of the medication issue type, for showFor()
+ #   medicationCodeTypes      map of ct_key => label, the active drug and clinical-term code systems, RXCUI first
+ #   allMedicationCodeTypes   list of every configured drug or clinical-term ct_key, active or not
+ #   allSelectableCodeTypes   list of the active diagnosis, drug and clinical-term ct_key
+ #   csrfToken                CSRF token for the code search request
+ #   ajaxUrl, selectCodesUrl  the code search endpoint and the selector popup url (up to codetype=)
+ #   messages                 translated texts for the script: noResults, selectCodes
+ #
+ # @package   OpenEMR
+ # @link      https://www.open-emr.org
+ # @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+ #}
+<div id="issue_medication_search_wrap" style="display:none; position:relative;"
+    data-medication-code-types="{{ medicationCodeTypes|keys|json_encode|attr }}"
+    data-all-medication-code-types="{{ allMedicationCodeTypes|json_encode|attr }}"
+    data-all-selectable-code-types="{{ allSelectableCodeTypes|json_encode|attr }}"
+    data-medication-issue-type-index="{{ medicationIssueTypeIndex|attr }}"
+    data-csrf-token="{{ csrfToken|attr }}"
+    data-ajax-url="{{ ajaxUrl|attr }}"
+    data-select-codes-url="{{ selectCodesUrl|attr }}"
+    data-messages="{{ messages|json_encode|attr }}">
+    <label for="issue_medication_search_input">{{ 'Medication Search'|xlt }}:</label>
+    <input
+        type="text"
+        id="issue_medication_search_input"
+        class="form-control"
+        autocomplete="off"
+        placeholder="{{ 'Start typing medication name'|xla }}"
+    />
+    <div
+        id="issue_medication_search_results"
+        class="dropdown-menu w-100"
+        style="display:none; position:absolute; left:0; right:0; top:100%; max-height:320px; overflow-y:auto; z-index:2000;"
+    ></div>
+    <small class="form-text text-muted">
+        {{ 'Results appear after you type 2 or more characters.'|xlt }}
+    </small>
+
+    <div id="issue_medication_database_group" class="mt-2">
+        <label for="issue_medication_database">{{ 'Database'|xlt }}:</label>
+        <select id="issue_medication_database" class="form-control">
+            {% for codeType, label in medicationCodeTypes %}
+                <option value="{{ codeType|attr }}"{% if codeType == 'RXCUI' %} selected{% endif %}>{{ label|text }}</option>
+            {% endfor %}
+        </select>
+    </div>
+</div>
+<script src="{{ webroot|attr }}/library/js/issue_medication_search.js?v={{ assetVersion|attr }}"></script>

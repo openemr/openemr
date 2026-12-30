@@ -12,6 +12,8 @@
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
+declare(strict_types=1);
+
 namespace OpenEMR\Common\Utils;
 
 use OpenEMR\Core\OEGlobalsBag;
@@ -24,9 +26,8 @@ class CacheUtils
     }
     /**
      * Returns the asset cache param that is used to bust the cache when the javascript versions change on the frontend.
-     * @return string
      */
-    public static function getAssetCacheParam()
+    public static function getAssetCacheParam(): string
     {
         $v = OEGlobalsBag::getInstance()->get('v_js_includes');
         return "v={$v}";
@@ -34,10 +35,8 @@ class CacheUtils
 
     /**
      * Adds a URL parameter for the cache busting parameter to the passed in path
-     * @param $path
-     * @return string
      */
-    public static function addAssetCacheParamToPath($path)
+    public static function addAssetCacheParamToPath($path): string
     {
         return $path . "?" . self::getAssetCacheParam();
     }

@@ -6,7 +6,7 @@
  * @package   OpenEMR
  * @link      https://www.open-emr.org
  * @author    Stephen Waite <stephen.waite@cmsvt.com>
- * @copyright Copyright (C) 2026 Stephen Waite <stephen.waite@cmsvt.com>
+ * @copyright Copyright (c) 2026 Stephen Waite <stephen.waite@cmsvt.com>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
@@ -22,7 +22,7 @@ use PHPUnit\Framework\TestCase;
  * narrowing in PrepaymentBalance::fromRow() and the footer arithmetic, neither
  * of which needs a database.
  */
-class PrepaymentBalanceTest extends TestCase
+final class PrepaymentBalanceTest extends TestCase
 {
     /**
      * @param array<string, mixed> $overrides

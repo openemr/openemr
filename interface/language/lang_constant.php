@@ -10,11 +10,11 @@
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
-require_once("language.inc.php");
-
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
+use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Session\SessionWrapperFactory;
+use OpenEMR\Services\LanguageService;
 
 // Ensure this script is not called separately
 if (!isset($langModuleFlag) || $langModuleFlag !== true) {
@@ -34,14 +34,14 @@ $session = SessionWrapperFactory::getInstance()->getActiveSession();
 if (!empty($_POST['add'])) {
     CsrfUtils::checkCsrfInput(INPUT_POST, dieOnFail: true);
 
-    //validate
+    // validate
     if ($_POST['constant_name'] == "") {
             echo xlt('Constant name is blank') . '<br />';
             $err = 'y';
     }
 
     $sql = "SELECT * FROM lang_constants WHERE constant_name=? limit 1" ;
-    $res = SqlQuery($sql, [$_POST['constant_name']]);
+    $res = QueryUtils::querySingleRow($sql, [$_POST['constant_name']]);
     if ($res) {
         echo xlt('Data Alike is already in database, please change constant name') . '<br />';
         $err = 'y';
@@ -50,19 +50,18 @@ if (!empty($_POST['add'])) {
     if (!empty($err) && ($err == 'y')) {
         $val_constant = $_POST['constant_name'];
     } else {
-            //insert into the main table
+            // insert into the main table
         $sql = "INSERT INTO lang_constants SET constant_name=?";
         sqlStatement($sql, [$_POST['constant_name']]);
 
-                //insert into the log table - to allow persistent customizations
-            insert_language_log('', '', $_POST['constant_name'], '');
+                // insert into the log table - to allow persistent customizations
+        $log_constant = $_POST['constant_name'];
+        if (is_string($log_constant)) {
+            LanguageService::insertLanguageLog('', '', $log_constant, '');
+        }
 
         echo xlt('Constant') . ' ' . text($_POST['constant_name']) . ' ' . xlt('added') . '<br />';
     }
-
-
-
-// echo "$sql here ";
 }
 
 ?>

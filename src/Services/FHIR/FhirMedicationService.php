@@ -7,6 +7,7 @@ use OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept;
 use OpenEMR\FHIR\R4\FHIRElement\FHIRCoding;
 use OpenEMR\FHIR\R4\FHIRElement\FHIRDateTime;
 use OpenEMR\FHIR\R4\FHIRElement\FHIRId;
+use OpenEMR\FHIR\R4\FHIRElement\FHIRInstant;
 use OpenEMR\FHIR\R4\FHIRElement\FHIRMeta;
 use OpenEMR\FHIR\R4\FHIRResource\FHIRDomainResource;
 use OpenEMR\FHIR\R4\FHIRResource\FHIRMedication\FHIRMedicationBatch;
@@ -22,13 +23,11 @@ use OpenEMR\Services\Search\ServiceField;
 use OpenEMR\Validators\ProcessingResult;
 
 /**
- * FHIR Medication Service
- *
  * @package            OpenEMR
  * @link               https://www.open-emr.org
  * @author             Yash Bothra <yashrajbothra786gmail.com>
  * @author    Jerry Padgett <sjpadgett@gmail.com>
- * @copyright          Copyright (c) 2020 Yash Bothra <yashrajbothra786gmail.com>
+ * @copyright Copyright (c) 2020 Yash Bothra <yashrajbothra786gmail.com>
  * @copyright Copyright (c) 2026 Jerry Padgett <sjpadgett@gmail.com>
  * @license            https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
@@ -39,10 +38,7 @@ class FhirMedicationService extends FhirServiceBase implements IResourceUSCIGPro
 
     const USCGI_PROFILE_URI = 'http://hl7.org/fhir/us/core/StructureDefinition/us-core-medication';
 
-    /**
-     * @var DrugService
-     */
-    private $medicationService;
+    private readonly DrugService $medicationService;
 
     public function __construct()
     {
@@ -55,7 +51,7 @@ class FhirMedicationService extends FhirServiceBase implements IResourceUSCIGPro
      *
      * @return array The search parameters
      */
-    protected function loadSearchParameters()
+    protected function loadSearchParameters(): array
     {
         return  [
             '_id' => new FhirSearchParameterDefinition('uuid', SearchFieldType::TOKEN, [new ServiceField('uuid', ServiceField::TYPE_UUID)]),
@@ -82,9 +78,9 @@ class FhirMedicationService extends FhirServiceBase implements IResourceUSCIGPro
         $meta = new FHIRMeta();
         $meta->setVersionId('1');
         if (!empty($dataRecord['drug_last_updated'])) {
-            $meta->setLastUpdated(UtilsService::getLocalDateAsUTC($dataRecord['drug_last_updated']));
+            $meta->setLastUpdated(new FHIRInstant(UtilsService::getLocalDateAsUTC($dataRecord['drug_last_updated'])));
         } else {
-            $meta->setLastUpdated(UtilsService::getDateFormattedAsUTC());
+            $meta->setLastUpdated(new FHIRInstant(UtilsService::getDateFormattedAsUTC()));
         }
         $medicationResource->setMeta($meta);
 
@@ -98,19 +94,15 @@ class FhirMedicationService extends FhirServiceBase implements IResourceUSCIGPro
             $medicationResource->setStatus("inactive");
         }
 
-        if (!empty($dataRecord['drug_code'])) {
-            $medicationCoding = new FHIRCoding();
-            $medicationCode = new FHIRCodeableConcept();
-            foreach ($dataRecord['drug_code'] as $code => $codeValues) {
-                $medicationCoding->setSystem($codeValues['system']);
-                $medicationCoding->setCode($code);
-                $medicationCoding->setDisplay($codeValues['description']);
-                $medicationCode->addCoding($medicationCoding);
-            }
-            $medicationResource->setCode($medicationCode);
+        $drugCodes = $dataRecord['drug_code'] ?? null;
+        if (is_array($drugCodes) && $drugCodes !== []) {
+            // drug_code is keyed by code, so PHP turns numeric codes (all RxNorm codes) into int
+            // keys. createCodeableConcept() writes them back as strings, as FHIR requires, and
+            // builds a separate coding for each code.
+            $medicationResource->setCode(UtilsService::createCodeableConcept($drugCodes));
         }
 
-        //alternative for switch case
+        // alternative for switch case
         [$formDisplay, $formCode] = [
             '1' => ['suspension', 'C60928'],
             '2' => ['tablet', 'C42998'],
@@ -150,9 +142,9 @@ class FhirMedicationService extends FhirServiceBase implements IResourceUSCIGPro
 
         if ($encode) {
             return json_encode($medicationResource);
-        } else {
-            return $medicationResource;
         }
+
+        return $medicationResource;
     }
 
     /**
@@ -167,10 +159,9 @@ class FhirMedicationService extends FhirServiceBase implements IResourceUSCIGPro
      * Batch (lot/expiration) is read-only at this layer — those columns live on drug_inventory,
      * not drugs — so we ignore them on write.
      *
-     * @param FHIRDomainResource $fhirResource
      * @return array<string, mixed>
      */
-    public function parseFhirResource(FHIRDomainResource $fhirResource)
+    public function parseFhirResource(FHIRDomainResource $fhirResource): array
     {
         if (!($fhirResource instanceof FHIRMedication)) {
             throw new \InvalidArgumentException(
@@ -354,7 +345,6 @@ class FhirMedicationService extends FhirServiceBase implements IResourceUSCIGPro
      * Searches for OpenEMR records using OpenEMR search parameters
      *
      * @param array<string, ISearchField> $openEMRSearchParameters OpenEMR search fields
-     * @return ProcessingResult
      */
     protected function searchForOpenEMRRecords($openEMRSearchParameters): ProcessingResult
     {
@@ -365,6 +355,7 @@ class FhirMedicationService extends FhirServiceBase implements IResourceUSCIGPro
      * Returns the Canonical URIs for the FHIR resource for each of the US Core Implementation Guide Profiles that the
      * resource implements.  Most resources have only one profile, but several like DiagnosticReport and Observation
      * has multiple profiles that must be conformed to.
+     *
      * @see https://www.hl7.org/fhir/us/core/CapabilityStatement-us-core-server.html for the list of profiles
      * @return string[]
      */

@@ -55,11 +55,6 @@ class ContactRelation extends ORDataObject implements \JsonSerializable, \String
     private $start_date;
     private $end_date;
     private $notes;
-    //private $metadata;
-    //private $created_at;
-    //private $updated_at;
-    //private $created_by;
-    //private $updated_by;
 
     // Object references
     private $_contact;
@@ -82,13 +77,8 @@ class ContactRelation extends ORDataObject implements \JsonSerializable, \String
         $this->relationship = null;
         $this->role = null;
         $this->notes = null;
-        //$this->metadata = null;
         $this->start_date = null;
         $this->end_date = null;
-        //$this->created_at = new DateTime();
-        //$this->created_by = $session->get('authUser');
-        //$this->updated_at = new DateTime();
-        //$this->updated_by = $session->get('authUser');
 
         if (!empty($this->id)) {
             $this->populate();
@@ -177,37 +167,6 @@ class ContactRelation extends ORDataObject implements \JsonSerializable, \String
     {
         return $this->notes;
     }
-
-    /*public function get_metadata(): ?string
-    {
-        return $this->metadata;
-    }
-
-    public function get_created_at(): ?string
-    {
-        if ($this->created_at instanceof DateTime) {
-            return $this->created_at->format('Y-m-d H:i:s');
-        }
-        return $this->created_at;
-    }
-
-    public function get_updated_at(): ?string
-    {
-        if ($this->updated_at instanceof DateTime) {
-            return $this->updated_at->format('Y-m-d H:i:s');
-        }
-        return $this->updated_at;
-    }
-
-    public function get_created_by(): ?int
-    {
-        return $this->created_by;
-    }
-
-    public function get_updated_by(): ?int
-    {
-        return $this->updated_by;
-    }*/
 
     // ==================== Setters ====================
 
@@ -377,20 +336,6 @@ class ContactRelation extends ORDataObject implements \JsonSerializable, \String
         return $this;
     }
 
-    /*public function set_metadata(?string $metadata): self
-    {
-        // Validate JSON if provided
-        if ($metadata !== null && !empty($metadata)) {
-            $decoded = json_decode($metadata);
-            if (json_last_error() !== JSON_ERROR_NONE) {
-                throw new \InvalidArgumentException("Invalid JSON in metadata");
-            }
-        }
-        $this->metadata = $metadata;
-        $this->setIsObjectModified(true);
-        return $this;
-    }*/
-
     // ==================== Object References ====================
 
     /**
@@ -507,11 +452,6 @@ class ContactRelation extends ORDataObject implements \JsonSerializable, \String
             'start_date' => $this->get_start_date(),
             'end_date' => $this->get_end_date(),
             'notes' => $this->get_notes(),
-            //'metadata' => $this->get_metadata(),
-            //'created_at' => $this->get_created_at(),
-            //'updated_at' => $this->get_updated_at(),
-            //'created_by' => $this->get_created_by(),
-            //'updated_by' => $this->get_updated_by()
         ];
     }
 

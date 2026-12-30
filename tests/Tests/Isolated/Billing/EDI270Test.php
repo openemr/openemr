@@ -15,7 +15,7 @@ namespace OpenEMR\Tests\Isolated\Billing;
 use OpenEMR\Billing\EDI270;
 use PHPUnit\Framework\TestCase;
 
-class EDI270Test extends TestCase
+final class EDI270Test extends TestCase
 {
     private string $segTer = '~';
     private string $compEleSep = ':';
@@ -60,6 +60,7 @@ class EDI270Test extends TestCase
 
     /**
      * Assert result is a string and parse an EDI segment into fields
+     *
      * @return list<string>
      */
     private function assertAndParseSegment(mixed $result): array
@@ -71,7 +72,6 @@ class EDI270Test extends TestCase
     public function testCreateSTReturnsCorrectSegment(): void
     {
         $result = EDI270::createST($this->row, $this->X12info, $this->segTer, $this->compEleSep);
-        $this->assertIsString($result);
 
         $this->assertStringStartsWith('ST*270*', $result);
         $this->assertStringEndsWith('~', $result);
@@ -87,7 +87,6 @@ class EDI270Test extends TestCase
     public function testCreateBHTReturnsCorrectStructure(): void
     {
         $result = EDI270::createBHT($this->row, $this->X12info, $this->segTer, $this->compEleSep);
-        $this->assertIsString($result);
 
         $this->assertStringStartsWith('BHT*0022*13*PROVTest600*', $result);
         $this->assertStringEndsWith('~', $result);

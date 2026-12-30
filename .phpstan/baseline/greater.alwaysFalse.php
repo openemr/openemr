@@ -21,10 +21,5 @@ $ignoreErrors[] = [
     'count' => 1,
     'path' => __DIR__ . '/../../src/Common/Auth/UuidUserAccount.php',
 ];
-$ignoreErrors[] = [
-    'message' => '#^Comparison operation "\\>" between 0 and 0 is always false\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../tests/eventdispatcher/RestApiEventHookExample/Module.php',
-];
 
 return ['parameters' => ['ignoreErrors' => $ignoreErrors]];

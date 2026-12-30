@@ -5,8 +5,10 @@
  * @link      https://www.open-emr.org
  * @author    Ken Chapple <ken@mi-squared.com>
  * @copyright Copyright (c) 2021 Ken Chapple <ken@mi-squared.com>
- * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU GeneralPublic License 3
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
+
+declare(strict_types=1);
 
 namespace OpenEMR\Services\Qdm\Services;
 
@@ -28,14 +30,9 @@ use OpenEMR\Services\Qdm\QdmRecord;
 
 class PatientService extends AbstractQdmService implements QdmServiceInterface
 {
-    public function getPatientIdColumn()
+    public function getSqlStatement(): string
     {
-        return 'P.pid';
-    }
-
-    public function getSqlStatement()
-    {
-        $sql = "SELECT
+        return "SELECT
                     P.pid,
                     fname,
                     lname,
@@ -64,10 +61,9 @@ class PatientService extends AbstractQdmService implements QdmServiceInterface
             LEFT JOIN insurance_data INS ON P.pid = INS.pid AND INS.type = 'primary'
             LEFT JOIN insurance_companies INSCO ON INS.provider = INSCO.id
             ";
-        return $sql;
     }
 
-    public static function makeQdmIdentifier($namingSystem, $value)
+    public static function makeQdmIdentifier($namingSystem, $value): Identifier
     {
         return new Identifier(
             [
@@ -77,7 +73,7 @@ class PatientService extends AbstractQdmService implements QdmServiceInterface
         );
     }
 
-    public function makeQdmModel(QdmRecord $recordObj)
+    public function makeQdmModel(QdmRecord $recordObj): Patient
     {
         $record = $recordObj->getData();
         // Make a BSON-formatted ID that the CQM-execution service will preserve when results returned

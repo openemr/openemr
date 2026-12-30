@@ -47,11 +47,7 @@ if ($the_checked_cols == null) {
     echo "nothing to plot."; // DEBUG ONLY! COMMENT ME OUT!
     exit;
 }
-
-// end check if NULL data
-
 // build labels
-$data_final = [];
 $data_final = xl('Date');
 foreach ($the_checked_cols as $col) {
     if (is_numeric($the_value_array[$col][0])) {

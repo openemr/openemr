@@ -16,8 +16,6 @@ namespace OpenEMR\Tests\Isolated\Services\Background;
 use OpenEMR\Services\Background\SymfonyBackgroundServiceSpawner;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
-use Psr\Log\AbstractLogger;
-use Psr\Log\LoggerInterface;
 
 /**
  * Covers SymfonyBackgroundServiceSpawner's error/parse paths using a
@@ -28,7 +26,7 @@ use Psr\Log\LoggerInterface;
  */
 #[Group('isolated')]
 #[Group('background-services')]
-class SymfonyBackgroundServiceSpawnerTest extends TestCase
+final class SymfonyBackgroundServiceSpawnerTest extends TestCase
 {
     private string $fakeProjectDir;
 
@@ -58,10 +56,14 @@ class SymfonyBackgroundServiceSpawnerTest extends TestCase
             # Check for --force flag once, used by fixtures that want to
             # branch on it. Looped separately from the per-name dispatch.
             force=0
+            site=""
             for arg in "$@"; do
                 if [ "$arg" = "--force" ]; then
                     force=1
                 fi
+                case "$arg" in
+                    --site=*) site="${arg#--site=}" ;;
+                esac
             done
             for arg in "$@"; do
                 case "$arg" in
@@ -135,6 +137,17 @@ class SymfonyBackgroundServiceSpawnerTest extends TestCase
                             printf '{"name":"reports_force","status":"executed","nonce":"%s"}\n' "$n"
                         else
                             printf '{"name":"reports_force","status":"skipped","nonce":"%s"}\n' "$n"
+                        fi
+                        exit 0
+                        ;;
+                    --name=reports_site)
+                        # Reports the --site it was given in the status
+                        # ("executed" for site2, "skipped" without one)
+                        # so the test can confirm the spawner forwards it.
+                        if [ "$site" = "site2" ]; then
+                            printf '{"name":"reports_site","status":"executed","nonce":"%s"}\n' "$n"
+                        elif [ -z "$site" ]; then
+                            printf '{"name":"reports_site","status":"skipped","nonce":"%s"}\n' "$n"
                         fi
                         exit 0
                         ;;
@@ -389,6 +402,26 @@ class SymfonyBackgroundServiceSpawnerTest extends TestCase
         );
     }
 
+    public function testSiteIsForwardedToChildProcess(): void
+    {
+        // A parent running for a non-default site must start its children
+        // for the same site; bin/console bootstraps `default` otherwise.
+        $withSite = (new SymfonyBackgroundServiceSpawner($this->fakeProjectDir, $this->logger, '/bin/sh', 'site2'))
+            ->spawn('reports_site', false, 60);
+        $withoutSite = $this->makeSpawner()->spawn('reports_site', false, 60);
+
+        $this->assertSame(
+            ['name' => 'reports_site', 'status' => 'executed'],
+            $withSite,
+            '--site must reach the child when the spawner has a site',
+        );
+        $this->assertSame(
+            ['name' => 'reports_site', 'status' => 'skipped'],
+            $withoutSite,
+            'no --site must reach the child when the spawner has none',
+        );
+    }
+
     public function testStderrOverflowTerminatesChildAndReturnsError(): void
     {
         // Symmetric to the stdout overflow case: a service that dumps
@@ -557,27 +590,5 @@ class SymfonyBackgroundServiceSpawnerTest extends TestCase
         $value = $reflect->getValue($spawner);
         self::assertIsString($value);
         return $value;
-    }
-}
-
-/**
- * PSR-3 logger double that records warning calls for assertion.
- */
-class CapturingLogger extends AbstractLogger implements LoggerInterface
-{
-    /** @var list<array{level: mixed, message: string|\Stringable, context: array<mixed>}> */
-    public array $warnings = [];
-
-    /**
-     * @param array<mixed> $context
-     */
-    public function log($level, string|\Stringable $message, array $context = []): void
-    {
-        // PSR-3 permits $level as any scalar; CapturingLogger only needs
-        // to match the literal 'warning' level, so compare after a
-        // string check rather than casting mixed.
-        if (is_string($level) && $level === 'warning') {
-            $this->warnings[] = ['level' => $level, 'message' => $message, 'context' => $context];
-        }
     }
 }

@@ -10,6 +10,7 @@
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
+use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 
 $session = SessionWrapperFactory::getInstance()->getActiveSession();
@@ -52,6 +53,9 @@ echo $this->doctype();
 					->prependFile($this->basePath() . '/js/lib/jquery.custom-scrollbar.js')
 					->prependFile($this->basePath() . '/js/lib/jquery-1.8.0.min.js')
 					?>
+        <script>
+            window.csrfTokenForm = <?php echo json_encode(CsrfUtils::collectCsrfToken($session)); ?>;
+        </script>
     </head>
     <body  class="container_body">
         <div class="container2" style="width:100%">

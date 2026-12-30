@@ -225,7 +225,11 @@ Composer wiring: `autoload-dev` PSR-4 entry mapping
 
 ```yaml
 inputs:
-  from_tag        # default: latest
+  from_tag        # default: empty -> derive per-row from checkout's
+                  #                   sql/*-to-*_upgrade.sql filenames
+                  #                   (resolve-from-tag step in
+                  #                   detect-mode job); explicit tag
+                  #                   string overrides. See G50.
   to_tag          # default: next
   # Optionally: build_locally: bool -- for PR validation of Dockerfile
   #             changes, build from the PR's docker/release/Dockerfile
@@ -364,11 +368,11 @@ job that produces the `pr-built` image the matrix cells then load.
 
 | # | Trigger | Artifact source | Expected-version source | Matrix |
 |---|---------|-----------------|-------------------------|--------|
-| 1 | `schedule` (09:00 UTC daily) | Docker Hub `openemr/openemr:latest` (from) + `:next` (to) | OCI label `org.opencontainers.image.version` on the running image (X.Y.Z prefix); `version.php` fallback | Default (fresh-install-from + fresh-install-to + upgrade) |
+| 1 | `schedule` (09:00 UTC daily) | Docker Hub `openemr/openemr:<from_tag>` (from) + `:next` (to); `from_tag` resolved per-row by `detect-mode`'s `resolve-from-tag` step via [`derive_from_version_sql_candidates`](../.github/scripts/lib/derive-from-version.sh) from the checkout's own `sql/*-to-*_upgrade.sql` filenames (rel-820 → `8.1.1`, rel-830 → `8.2.0`, rel-840 → `8.3.0`, master during active cycle → prior shipped) | OCI label `org.opencontainers.image.version` on the running image (X.Y.Z prefix); `version.php` fallback | Default (fresh-install-from + fresh-install-to + upgrade) |
 | 2 | `push` (see paths + branch exclusions below) | Same as (1) unless `docker/release/**` diff triggers `build_locally=true` → `pr-built` image via `build-image` job | Same OCI-first path (OCI label may be empty on `pr-built` → `version.php` fallback fires) | Default → adds `build-image` when build_locally |
 | 3 | `pull_request` (same paths as push) | Same detection as (2) | Same | Same |
-| 4 | `workflow_dispatch` | Docker Hub OR `pr-built` per operator input | Same OCI-first path | Default (operator picks tags) |
-| 5 | `workflow_call` (from `docker-build-release.yml` Phase 7c-docker gate + `docker-acceptance-only.yml` recovery) | Caller-supplied `pr-built` image (docker-load'd from build-image artifact) | Same | Default |
+| 4 | `workflow_dispatch` | Docker Hub OR `pr-built` per operator input; `from_tag` honors an explicit operator string, otherwise derives per (1) | Same OCI-first path | Default (operator picks tags) |
+| 5 | `workflow_call` (from `docker-build-release.yml` Phase 7c-docker gate + `docker-acceptance-only.yml` recovery) | Caller-supplied `pr-built` image (docker-load'd from build-image artifact); `from_tag` empty-default → derives per (1), caller may override | Same | Default |
 
 *Push/PR paths filter:* `.github/workflows/acceptance-docker.yml`, `.github/docker/acceptance-docker-compose.yml`, `tests/Acceptance/**`, `composer.json`, `composer.lock`, `docker/release/**`.
 
@@ -385,11 +389,30 @@ job that produces the `pr-built` image the matrix cells then load.
 - Package treats `wizard-install` and `wizard-upgrade` as first-class
   scenarios in the expanded matrix. Docker doesn't yet (friction point
   #7 in the refactor plan).
-- Docker's `upgrade` scenario has an [auto-skip
-  path](../.github/scripts/detect-upgrade-cell-skip.sh) for
-  between-cycles master state (Item 4); package has no equivalent
-  because tarball upgrades resolve `from_version` from
-  `sql/*-to-*_upgrade.sql`, which always includes a valid ancestor.
+- Docker and package have fundamentally different coupling to their FROM
+  selection. Package runs `sql_upgrade.php` directly (works for any
+  X.Y.Z → next with a valid sql chain), so it uses sql-latest + manifest-
+  intersect via
+  [`derive_from_version_sql_candidates`](../.github/scripts/lib/derive-from-version.sh).
+  Docker gates on docker-version delta + `$v_database` delta inside the
+  entrypoint's `check_upgrade`/`check_schema_upgrade` chain (see
+  `docker/release/openemr.sh`), so it needs a FROM at docker-version=TO-1
+  to exercise a real fsupgrade walk — provided by
+  [`derive_from_version_fsupgrade`](../.github/scripts/lib/derive-from-version.sh)
+  which reads the checkout's own `docker-version` + `fsupgrade-N.sh`
+  scaffolding (`priorOpenemrVersion`), intersects against the shipped-
+  versions manifest with an X.Y.Z-only fallback for legacy branches
+  with abandoned-version scaffolding (rel-820's abandoned rel-810
+  cycle). This uniform fsupgrade-based rule eliminates the pre-G56
+  "auto-skip on between-cycles" / `require_upgrade_cell` guardrail /
+  `master_row_carries_next` orchestrator enrichment — none of those
+  surfaces are needed because the new rule produces a real-delta FROM
+  in every cycle state. See G56 in
+  [`release-mechanism-gaps.md`](release-mechanism-gaps.md#g56) for
+  the full forensic + supersession history (iterations through G50 +
+  G49 to the current fsupgrade-based shape).
+  See the "Item 4 followup: orchestrator between-cycles tolerance"
+  shipped-item entry below for the full fix shape + regression wall.
 
 ### Scenario → step sequence
 
@@ -1372,6 +1395,24 @@ merge to start.
 Both 4d and 4e are independent of Phase 7d, Phase 3.6, and each
 other. Ordering: after 7d + 3.6 finish, pick whichever slice-1
 lands cleanest given whoever picks it up.
+
+**4h — SHIPPED 2026-10-19 (#14707, resolves issue #14706)**.
+Post-upgrade DB-state assertion in `tests/Acceptance/bin/upgrade-package.sh`:
+after `sql_upgrade.php` completes, assert Clinicians hold exactly one
+`write` ACL carrying both `patients/med` and `patients/appt` — the
+merged union of a duplicate pair that had sat on every install since
+8.2.0's openemr/openemr#8087. Guarded by a `test -f
+.../src/Common/Acl/DuplicateAclMerger.php` probe on the TO package,
+so targets predating the merger (any shipped tarball ≤ 8.4.1) skip
+cleanly without a false-negative. The assertion's in-script
+`::error::` output + comment reference the issue (#14706) rather
+than the fix PR (#14707) because the error is operator-facing. Second
+shell-level post-upgrade assertion since #13635's version-display DB
+check; follows the same "shell SQL + explicit `::error::` prefix +
+skip-when-feature-absent" shape. See `release-mechanism-gaps.md` G52
+for the underlying discovery (the 8.5.0 `acl_upgrade.php` ERROR line
+that was failing `wizard-upgrade` acceptance cells on every
+`tools/release/**` PR, e.g. openemr/openemr#14487).
 
 Original Phase 4 scope preserved below for reference:
 
@@ -2765,6 +2806,31 @@ install); the rest remain worth periodic re-visit.
   may not match post-upgrade if a migration renamed a column. Phase 4g
   persistence-flow tests deliberately use fixed-identity UI-seeded
   fixtures precisely so both phases exercise the same read path.
+- **Product bugs frozen into from_tag images.** The "Fresh install of
+  from_tag" and upgrade cells boot already-released images, which never
+  change. A product bug fixed on master after that release can keep
+  flaking those cells indefinitely, and a backport does not help unless
+  a patch release ships. When that happens, prefer a test-side
+  workaround gated on `AcceptanceContext::expectedVersion()` being below
+  the first fixed release, so newer versions still exercise the real
+  code, over skipping the test (which drops upgrade-persistence
+  coverage). Name the fix PR and the removal condition in the
+  workaround's docblock. Example: `UiSeedingTrait::patchLegacyDialogIdOnPreFixRelease()`
+  for the pre-8.6.0 `dialogID()` bug (openemr/openemr#15247).
+  The same gate applies to intentional behavior changes, not just
+  bugs: when a release changes a response the acceptance tests assert,
+  pin the old value below the first changed version and the new value
+  from it on, rather than accepting both everywhere (which leaves the
+  new behavior untested). Example: `OAuth2\DcrStatus` for DCR's 200 to
+  201 change (openemr/openemr#15449). Since `tests/Acceptance/**` is
+  synced to the rel branches, every assertion that checks a changed
+  response has to go through the gate. A missed one passes on released
+  artifacts but fails master's nightly docker gate, which stops `dev` /
+  `next` from publishing, with nothing else going red. Pin it in two
+  steps: the PR that changes the behavior accepts both values, because
+  its docker cells boot the published `next` image, which still has the
+  old behavior. A follow-up PR adds the version gate once a nightly
+  build has published a `next` with the new behavior.
 - **Compose file drift.** `docker/production/docker-compose.yml`
   evolves over time (new services, env vars). The acceptance override
   needs to track these; a `docker-compose config` sanity step in the
@@ -2965,6 +3031,45 @@ Real signal preserved: `fresh-install-from` + `fresh-install-to` cells still exe
 - `.github/scripts/read-version-php.php` — `$v_major.$v_minor.$v_patch` reader with is_int-or-ctype_digit validation (PHPUnit-isolated: `tests/Tests/Isolated/Common/Command/Ci/ReadVersionPhpTest.php`, 14 cases).
 
 The workflow steps now compose `docker inspect` / `docker compose exec` (both need the Docker daemon so stay inline) with `bash <script>` invocations that own the pure logic. All three scripts added to `.github/byte-identical.yml` with `exclude-branches: [rel-800]` per G45/G47 pattern (script referenced by synced workflow must itself sync).
+
+**Item 4 followup: release-mode guardrail** — **SHIPPED (openemr/openemr#14215, 2026-09-23)**. The Item 4 upgrade-cell skip logic is silent by design (correct for tolerant paths — daily schedule, arbitrary workflow_dispatch — where the skip is a legitimate "no meaningful signal to produce" answer during between-cycles). In *release mode* the same silent skip is a red flag: we're about to publish an artifact whose auto-upgrade path was never validated. Guardrail: new `require_upgrade_cell` boolean input on `acceptance-docker.yml` (default false, backward-compatible) on both `workflow_dispatch` and `workflow_call`. When true, a step immediately after `detect_upgrade_skip` fails the job with a descriptive error naming which skip criterion fired. Callers who set it: `release-prep.yml`'s `gh workflow run acceptance-docker.yml` dispatch (release-prep-time), `docker-build-release.yml`'s acceptance-gate `workflow_call` (ship-time), `docker-acceptance-only.yml`'s recovery `workflow_call` (recovery-time). Scheduled runs and push/PR triggers can't override the default false and keep tolerant skip behavior; operator `workflow_dispatch` runs default to false but can be flipped from the Actions UI if the operator wants the same guardrail for a manual re-run. Package side needs no equivalent because `acceptance-package.yml` has no runtime skip mechanism — its "conditional coverage" is matrix-level and caller-driven, and release-time callers unconditionally trigger the expanded matrix that includes upgrade + wizard-upgrade cells.
+
+**Item 4 followup: orchestrator between-cycles tolerance** — **SHIPPED (openemr/openemr#TBD, 2026-10-06)**. The release-mode guardrail above landed with the correct behavior for every caller that genuinely represents a ship moment, but [`docker-release-orchestrator.yml`](../.github/workflows/docker-release-orchestrator.yml) fans out to [`docker-build-release.yml`](../.github/workflows/docker-build-release.yml) on a daily cron (plus push + manual dispatch), and that caller hardcoded `require_upgrade_cell: true` on its inner `acceptance-docker.yml` `workflow_call`. For the daily master-row dispatch during a between-cycles window (post-finalize, pre-patch-prep — master's row carries `next`) the result was: real ship = correctly loud-fail (as designed); daily master refresh = loud-fail *every day* until the next patch-prep PR stripped `next` from master. Observed between 2026-09-23 (guardrail landed) and 2026-10-06 (fix): `openemr/openemr:dev`, `:next`, and `:8.5.0` tags frozen at the 2026-09-23 digest for 13 days despite daily orchestrator runs succeeding at the dispatch step; the acceptance gate inside each dispatched build loudly refused to publish an artifact it couldn't validate.
+
+**The fix extracts the Item-4 criterion-2 predicate into a shared lib** (`.github/scripts/lib/release-targets-queries.sh::master_row_carries_next`) so the orchestrator and `detect-upgrade-cell-skip.sh` consume the exact same signal. In `docker-release-orchestrator.yml`'s compute-matrix step, the predicate runs once against master's authoritative `release-targets.yml` and enriches each matrix row with `require_upgrade_cell`: non-master rows always get `true` (they ship real version-tagged artifacts and keep the loud-fail); master's row gets `false` only when the predicate fires (between-cycles state) — in that window the dispatched build's acceptance gate inherits the pre-Item-4-followup tolerant-skip behavior (silent skip on criterion 2, downstream `fresh-install-*` cells still exercise the image, publish proceeds on that reduced signal). `docker-build-release.yml` grew a `require_upgrade_cell` input (default `true` for backward compatibility) that passes through to its `acceptance-docker.yml` `workflow_call`. The orchestrator only emits `-f require_upgrade_cell=false` when the per-row value is `false`, following the same "omit on default" pattern as `gate_with_acceptance` to protect branches whose `docker-build-release.yml` predates the input (rel-800, pre-sync rel-820/830).
+
+**Guardrail against false-skip regressions** — the predicate's BATS corpus at [`tests/bats/ci-scripts/release-targets-queries/`](../tests/bats/ci-scripts/release-targets-queries/) explicitly covers both directions: positive cases (master carries `next` in various list positions, with surrounding whitespace, alongside other floating tags) and the negative wall (master carries `dev` only, `next-dev` hyphenated, `nothing-next` suffix, `nextbuild` concatenation, master row missing `docker_tags` entirely, no master row at all, a rel-XXX row carries `next` but master doesn't). The negative cases exist because a false positive in this predicate silently stands down the release-mode guardrail on a day when loud-fail is the correct answer; the test wall is what prevents a future predicate change (wider match, different anchor) from drifting into that failure mode without a visible test flip. The existing [`detect-upgrade-cell-skip`](../tests/bats/ci-scripts/detect-upgrade-cell-skip/) BATS suite stays unchanged — the extracted predicate preserves its external behavior and all 18 cases still pass.
+
+**Signal single-sourcing**: both consumers (acceptance side via criterion 2, orchestrator side via per-row enrichment) read `master_row_carries_next`. A future contract change (predicate semantics, match rule, or row-identity concept) propagates to both call sites at once, so false-positive and false-negative behavior cannot drift between them. The lib file is byte-identical-synced with the same `exclude-branches: [rel-800]` as its first caller (G45/G47 pattern); `release-targets.yml` itself remains master-authoritative and is NOT synced, which is why rel-branch callers of `detect-upgrade-cell-skip.sh` must fetch master's copy explicitly (see `acceptance-docker.yml`'s "release-targets.yml is master-authoritative" step for the pattern — the orchestrator doesn't need this dance because it only runs from master).
+
+**Item 4 followup: per-row from_tag derivation on docker side** — **SHIPPED (openemr/openemr#TBD, 2026-10-06)**. The orchestrator between-cycles tolerance above fixed master's row; two rel-branch rows (rel-820, rel-830) were ALSO failing their orchestrator-dispatched acceptance gates but for a different reason — the upgrade cell's `from_tag` defaulted to the literal string `'latest'`, which currently resolves to rel-840's build (`8.4.1`). For rel-820's build (`8.2.0`) the "upgrade" cell was attempting `8.4.1 → 8.2.0`, a downgrade; OpenEMR has no DB-downgrade machinery, so the DB stayed at `8.4.1` while code advanced to `8.2.0`, and the version-check test loudly failed with `/api/version returned '8.4.1' does not match expected '8.2.0'`. rel-830 hit the same shape (`8.4.1 → 8.3.0`). rel-840 passed vacuously via a degenerate self-upgrade (`from=latest=8.4.1 → to=self=8.4.1`, no-op "upgrade" + matching version). Fix: port the sql-file-based `from_version` derivation already in `detect-acceptance-mode.sh::derive_from_version` (package side, openemr/openemr#13573) to the docker side as a shared lib, and have `acceptance-docker.yml`'s detect-mode job resolve `from_tag` per-row from the checkout's own `sql/*-to-*_upgrade.sql` filenames. Each rel branch's acceptance now exercises its actual intended upgrade path (rel-820 → 8.1.1→8.2.0, rel-830 → 8.2.0→8.3.0, rel-840 → 8.3.0→8.4.1 replacing the degenerate self-upgrade). Master's row during active cycle derives similarly (from the branch-cut-added `sql/<prior>-to-<master-version>_upgrade.sql`); during between-cycles, criterion 2 of `detect-upgrade-cell-skip.sh` still fires first and skips the cell (fsupgrade machinery not cross-propagated yet). PR-triggered acceptance runs on rel branches during release cycles continue to execute the upgrade cell — the invariant is preserved and strengthened (every row now has a legitimate upgrade path, not just the one that holds `latest`).
+
+**Docker-vs-package asymmetry — why no manifest intersect on the docker side.** The package-side derivation intersects sql candidates with a shipped-versions manifest so tarball downloads from GitHub Releases can't 404 (openemr/openemr#13573 rationale). On the docker side, Docker Hub carries pre-production tags alongside shipped releases (`openemr/openemr:8.5.0` currently points at master's dev build), so a manifest intersect wouldn't distinguish shipped from pre-shipped tags anyway. The docker side uses sql-only derivation: if the derived version was never actually published (rare — a rel branch that cut but never shipped), the downstream `docker pull openemr/openemr:<version>` fails loud naming the exact tag. The "nothing-breaks-on-unreleased-version" invariant depends on that loud-pull-fail; the lib header documents it, and the BATS corpus covers the sql-side derivation shape without expecting the manifest filter.
+
+**Guardrail against false-skip regressions on the derivation.** The new BATS corpus at [`tests/bats/ci-scripts/derive-from-version/`](../tests/bats/ci-scripts/derive-from-version/) is weighted toward negative-case coverage because the primary failure mode to prevent is **upgrade cell skip when it should run** — a false "no derivation possible" result would cause the acceptance gate to skip or hard-fail an otherwise-valid upgrade test. The corpus explicitly covers each release-cycle shape (rel-820/830/840 fixtures, master active-cycle, master between-cycles), the exclude-version recovery mode (to-equals-max case), and bad-input cases (missing `sql/`, empty `sql/`, non-upgrade files only, malformed `X_Y_Z-to-A_B_C` filenames). The existing `detect-acceptance-mode.sh` 36-test BATS corpus is preserved unchanged — the refactor factors the sql-parse logic into the lib while keeping the package side's manifest-intersect + exclude-after-intersect wrapper, so external behavior and all error-message shapes stay identical.
+
+**Signal single-sourcing (part 2)**: both consumers (package via `detect-acceptance-mode.sh::derive_from_version`, docker via `acceptance-docker.yml::resolve-from-tag`) now read `derive_from_version_sql_candidates` from the shared lib. The sql-side enumeration is one implementation; package layers manifest-intersect + to-exclude on top for its stronger "tarball-must-exist-on-Releases" guarantee; docker consumes the sql result directly. Same lib, two legitimate different wrappings — no duplication, consistent signal.
+
+**Item 4 followup: AppointmentPersistence flake fix + on-failure capture infrastructure** — **SHIPPED (openemr/openemr#TBD, 2026-10-09)**. `AppointmentPersistenceAcceptanceTest::testSeedsAndFlowBoardShowsAppointmentInPostInstall` was flaking ~1-2 times a day across both acceptance workflows and accounting for roughly half of all docker-side acceptance failures. The Oct 1 `add_edit_event.php` response-path fix (openemr/openemr#14325) covered one throw path (`window.opener.pattrk` on null opener), but the sibling `find_appt_popup.php` confirm branches (holiday / provider-not-available / slot-already-used, lines 486-505, unchanged since 2017-2019) still had an unguarded `opener.top.restoreSession(); opener.document.forms[0].submit(); dlgclose();` chain. The `opener` reference comes through `include_opener.js:21-24`'s `opener = top.get_opener(window.name)` fallback, which depends on `dialog.js:678`'s `top.set_opener(winname, window)` having already completed. The two run in independent script contexts (parent frame vs iframe); the iframe can parse its include_opener.js before the parent's set_opener call completes in some scheduling windows, leaving `opener` undefined. Any one of the three member accesses in the confirm branch then throws, `dlgclose()` never fires, the modalframe stays open, and the acceptance harness times out on `invisibilityOfElementLocated`.
+
+**Fix A — guard the find_appt_popup.php confirm branches.** All three branches now share a `$submitParentJs` heredoc that wraps the restore + submit chain in try/catch and resolves the parent window robustly (prefers `opener` if it has a `document`, else re-queries `top.get_opener(window.name)` at use time instead of load time to avoid the race). `dlgclose()` always fires regardless. Same shape as the openemr/openemr#14325 fix on `add_edit_event.php`'s response-path. The alert-only branches (ACL-less read-only path, no form submission) stay unchanged.
+
+**Fix B — on-failure capture in `PantherAcceptanceTestCase`.** Overrides PHPUnit 11's `onNotSuccessfulTest(Throwable $t): never` hook, which fires BEFORE `tearDown()` runs — so the Panther client is still live and able to screenshot / dump the DOM / read the browser console log at the exact moment of failure. Captures:
+
+- `screenshot.png` — via `Client::takeScreenshot`
+- `page-source.html` — via `Client::getPageSource`
+- `browser-console.json` — via `WebDriver::manage()->getLog('browser')` (JS errors from the opener-chain throw land here with file:line, the exact signal needed to pinpoint which throw fired next time this flake class re-emerges)
+- `context.txt` — URL, title, exception shape, stack trace, timestamp
+
+All four captures land under `tmp/acceptance-failure-artifacts/<class-short-name>__<test-method>/`. Each capture isolated in its own `catch (WebDriverException | \JsonException)` so a dead WebDriver session can't block the others, and the hook always re-throws the original `Throwable` per PHPUnit convention so the test's real failure propagates unmasked.
+
+Both `acceptance-docker.yml` and `acceptance-package.yml` grew an `actions/upload-artifact@v7` step with `if: ${{ !cancelled() && failure() && hashFiles('tmp/acceptance-failure-artifacts/**') != '' }}` targeting `tmp/acceptance-failure-artifacts/`. Hash check avoids a warning + spurious empty artifact when the failure happened before any Panther client was alive (compose boot timeout, chromedriver install fail) and the hook never ran. Mirrors the pattern `test.yml` uses for e2e's `selenium-videos` upload.
+
+**Why screenshot + DOM + console (not video)**: the e2e workflow's selenium/video sidecar needs a selenium grid container to attach to via `DISPLAY_CONTAINER_NAME: selenium`. `acceptance-docker.yml` runs host-level Chrome + ChromeDriver (via `.github/actions/setup-chromedriver-multiarch`), not a grid service, so the e2e pattern doesn't drop in cleanly. For this specific flake class (single-moment Selenium-wait timeout) the signal density of a screenshot + DOM + browser console log at the moment of failure is higher per byte than a 30-second video of a mostly-static modal; the console log in particular surfaces the throwing line in the opener-chain, which is the key diagnostic. Switching to grid-mode for video is a separate larger refactor worth considering if other flake classes emerge that need time-sequence signal rather than moment-state signal.
+
+**Item 4 followup: AppointmentPersistence residual flake — pre-8.6.0 `dialogID()` on from_tag images** — **SHIPPED (openemr/openemr#15552, 2026-11-25)**. After the Fix A / Fix B work above, the same test still failed occasionally (master scheduled 2026-11-23, master push 2026-11-24, the rel-850 byte-identical sync PR), always on a cell booting the released `8.4.1` image and always as the `invisibilityOfElementLocated` timeout after Save. The Fix B capture artifacts pinned it: in each failure the add-event dialog's id was in exponent form (`…1e+46…`, `…1e+52…`, `…5e+45…`). Before openemr/openemr#15247, `library/dialog.js` `dialogID()` had a stray unary plus on one segment, so about 1% of dialog names contain `e+`. `dlgclose()` finds its dialog with `top.$("div#" + name)`, where `+` is a sibling combinator, so such a dialog can never close; the save itself commits (container access log shows the `add_edit_event.php` POST and the calendar refresh). Master is fixed, but `8.4.1` / `8.5.0` and the rel branches still carry the bug and no further patch releases are planned, so every cell that boots one of those images keeps rolling the dice.
+
+**Fix — version-gated test-side shim.** `UiSeedingTrait::patchLegacyDialogIdOnPreFixRelease()` runs just before `createCalendarEvent()` calls `newEvt()`. When `AcceptanceContext::hasExpectedVersion()` is true and the expected version is below `FIRST_FIXED_DIALOG_ID_VERSION` (`8.6.0`), it replaces `dialogID` in the calendar frame (and top) with the fixed implementation; `dlgopen()` resolves `dialogID` at call time, so the next dialog gets a clean name. On `8.6.0`+ (master / rel-860 onward), or with no expected version, it is a no-op and the shipped `dialogID()` is what gets exercised. Because `tests/Acceptance/**` is in the byte-identical manifest, rel-branch rows pick up the shim too, and there it also covers their pre-fix to_tag images. Remove the shim once every row's from_tag is at or above `8.6.0`. See [Risks and wrinkles](#risks-and-wrinkles) for the general pattern.
 
 **Item 5 (hygiene): "Invocation contexts" reference section in this doc** — **SHIPPED (openemr/openemr#TBD, 2026-09-22)**. New [Invocation contexts reference](#invocation-contexts-reference) section added above between "What lives where (concrete)" and "What stays unchanged". Four subsections: trigger contexts (per-workflow trigger × artifact × version × matrix), scenario → step sequence, group → tests → scenario cells, `AcceptanceContext` env contract. Also closes Friction point #6 (no mapping-doc reference table). The pre-Item-1..4 "Current-state snapshot" tables under this section were superseded and trimmed to a pointer.
 

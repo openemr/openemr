@@ -74,29 +74,29 @@ class FHIRBiologicallyDerivedProductProcessing extends FHIRBackboneElement imple
      * Description of of processing.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $description = null;
+    public $description;
 
     /**
      * Processing code.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $procedure = null;
+    public $procedure;
 
     /**
      * Substance added during processing.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $additive = null;
+    public $additive;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRDateTime
      */
-    public $timeDateTime = null;
+    public $timeDateTime;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRPeriod
      */
-    public $timePeriod = null;
+    public $timePeriod;
 
     /**
      * @var string

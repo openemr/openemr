@@ -25,7 +25,7 @@ use OpenEMR\Tests\Fixtures\PractitionerFixtureManager;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\HttpFoundation\Response;
 
-class PersonFhirWriteApiTest extends TestCase
+final class PersonFhirWriteApiTest extends TestCase
 {
     private const RESOURCE_URL = '/apis/default/fhir/Person';
     private const RESOURCE_TYPE = 'Person';

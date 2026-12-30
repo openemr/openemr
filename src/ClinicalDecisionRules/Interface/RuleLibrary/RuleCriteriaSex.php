@@ -19,8 +19,6 @@ use OpenEMR\ClinicalDecisionRules\Interface\RuleLibrary\RuleCriteria;
 use OpenEMR\Services\ListService;
 
 /**
- * Description of OpenEMR\ClinicalDecisionRules\Interface\RuleLibrary\RuleCriteriaSex
- *
  * @author aron
  */
 class RuleCriteriaSex extends RuleCriteria
@@ -34,17 +32,17 @@ class RuleCriteriaSex extends RuleCriteria
         return xl_list_label($this->value);
     }
 
-    public function getTitle()
+    public function getTitle(): string
     {
         return xl("Sex");
     }
 
-    public function getView()
+    public function getView(): string
     {
         return "sex.php";
     }
 
-    public function getOptions()
+    public function getOptions(): array
     {
         $listService = new ListService();
         $optionsByListName  = $listService->getOptionsByListName('sex', ['active' => 1]);

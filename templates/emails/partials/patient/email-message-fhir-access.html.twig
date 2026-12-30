@@ -1,4 +1,15 @@
+{#
+Email section giving a patient their 3rd party API access details.
+
+@package   OpenEMR
+@link      https://www.open-emr.org
+@author    Stephen Nielson <stephen@nielson.org>
+@author    Michael A. Smith <michael@opencoreemr.com>
+@copyright Copyright (c) 2022 Stephen Nielson <stephen@nielson.org>
+@copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
+@license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+#}
 <p><strong>{{ "3rd Party API Access"|xlt }}</strong></p>
-<p><strong>{{ "API Access Address"|xlt }}: </strong><a href="{{ fhir_address|attr }}">{{ fhir_address|text }}</a></p>
-<p><strong>{{ "Technical Requirements Documentation"|xlt }}: </strong><a href='{{ fhir_requirements_address|attr }}' rel='noopener' target='_blank'>{{ fhir_requirements_address|text }}</a></p>
+<p><strong>{{ "API Access Address"|xlt }}: </strong><a href="{{ fhir_address|safe_href }}">{{ fhir_address|text }}</a></p>
+<p><strong>{{ "Technical Requirements Documentation"|xlt }}: </strong><a href='{{ fhir_requirements_address|safe_href }}' rel='noopener' target='_blank'>{{ fhir_requirements_address|text }}</a></p>
 <p>{{ "You can use the above API Address with any app of your choice to access your patient data as long as it meets the technical requirements for our service."|xlt }}</p>

@@ -79,13 +79,13 @@ class FHIRCapabilityStatementMessaging extends FHIRBackboneElement implements \J
      * Length if the receiver's reliable messaging cache in minutes (if a receiver) or how long the cache length on the receiver should be (if a sender).
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRUnsignedInt
      */
-    public $reliableCache = null;
+    public $reliableCache;
 
     /**
      * Documentation about the system's messaging capabilities for this endpoint not otherwise documented by the capability statement.  For example, the process for becoming an authorized messaging exchange partner.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRMarkdown
      */
-    public $documentation = null;
+    public $documentation;
 
     /**
      * References to message definitions for messages this system can send or receive.
@@ -266,10 +266,8 @@ class FHIRCapabilityStatementMessaging extends FHIRBackboneElement implements \J
     {
         $sxe ??= new \SimpleXMLElement('<CapabilityStatementMessaging xmlns="http://hl7.org/fhir"></CapabilityStatementMessaging>');
         parent::xmlSerialize(true, $sxe);
-        if (0 < count($this->endpoint)) {
-            foreach ($this->endpoint as $endpoint) {
-                $endpoint->xmlSerialize(true, $sxe->addChild('endpoint'));
-            }
+        foreach ($this->endpoint as $endpoint) {
+            $endpoint->xmlSerialize(true, $sxe->addChild('endpoint'));
         }
         if (isset($this->reliableCache)) {
             $this->reliableCache->xmlSerialize(true, $sxe->addChild('reliableCache'));
@@ -277,10 +275,8 @@ class FHIRCapabilityStatementMessaging extends FHIRBackboneElement implements \J
         if (isset($this->documentation)) {
             $this->documentation->xmlSerialize(true, $sxe->addChild('documentation'));
         }
-        if (0 < count($this->supportedMessage)) {
-            foreach ($this->supportedMessage as $supportedMessage) {
-                $supportedMessage->xmlSerialize(true, $sxe->addChild('supportedMessage'));
-            }
+        foreach ($this->supportedMessage as $supportedMessage) {
+            $supportedMessage->xmlSerialize(true, $sxe->addChild('supportedMessage'));
         }
         if ($returnSXE) {
             return $sxe;

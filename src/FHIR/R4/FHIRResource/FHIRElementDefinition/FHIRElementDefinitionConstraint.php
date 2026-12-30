@@ -74,43 +74,43 @@ class FHIRElementDefinitionConstraint extends FHIRBackboneElement implements \Js
      * Allows identification of which elements have their cardinalities impacted by the constraint.  Will not be referenced for constraints that do not affect cardinality.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRId
      */
-    public $key = null;
+    public $key;
 
     /**
      * Description of why this constraint is necessary or appropriate.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $requirements = null;
+    public $requirements;
 
     /**
      * Identifies the impact constraint violation has on the conformance of the instance.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRConstraintSeverity
      */
-    public $severity = null;
+    public $severity;
 
     /**
      * Text that can be used to describe the constraint in messages identifying that the constraint has been violated.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $human = null;
+    public $human;
 
     /**
      * A [FHIRPath](fhirpath.html) expression of constraint that can be executed to see if this constraint is met.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $expression = null;
+    public $expression;
 
     /**
      * An XPath expression of constraint that can be executed to see if this constraint is met.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $xpath = null;
+    public $xpath;
 
     /**
      * A reference to the original source of the constraint, for traceability purposes.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCanonical
      */
-    public $source = null;
+    public $source;
 
     /**
      * @var string

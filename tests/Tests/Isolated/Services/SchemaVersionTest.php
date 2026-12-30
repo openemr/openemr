@@ -14,7 +14,7 @@ use OpenEMR\Services\SchemaVersion;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
-class SchemaVersionTest extends TestCase
+final class SchemaVersionTest extends TestCase
 {
     #[Test]
     public function fromDatabaseRowMapsFields(): void

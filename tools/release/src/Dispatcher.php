@@ -17,6 +17,7 @@ declare(strict_types=1);
 namespace OpenEMR\Release;
 
 use JsonSchema\Validator;
+use OpenEMR\Common\Utils\Json;
 use Symfony\Contracts\HttpClient\HttpClientInterface;
 
 final readonly class Dispatcher
@@ -82,13 +83,8 @@ final readonly class Dispatcher
         if ($contents === false) {
             throw new \RuntimeException('Cannot read schema at ' . $this->schemaPath);
         }
-        $schema = json_decode($contents, false, 512, JSON_THROW_ON_ERROR);
-        $payload = json_decode(
-            json_encode($request->toEnvelope(), JSON_THROW_ON_ERROR),
-            false,
-            512,
-            JSON_THROW_ON_ERROR,
-        );
+        $schema = Json::decodeObjects($contents);
+        $payload = Json::decodeObjects(Json::encode($request->toEnvelope()));
 
         $validator = new Validator();
         $validator->validate($payload, $schema);

@@ -73,13 +73,13 @@ class FHIRTestReportTest extends FHIRBackboneElement implements \JsonSerializabl
      * The name of this test used for tracking/logging purposes by test engines.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $name = null;
+    public $name;
 
     /**
      * A short description of the test used by test engines for tracking and reporting purposes.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $description = null;
+    public $description;
 
     /**
      * Action would contain either an operation or an assertion.
@@ -231,10 +231,8 @@ class FHIRTestReportTest extends FHIRBackboneElement implements \JsonSerializabl
         if (isset($this->description)) {
             $this->description->xmlSerialize(true, $sxe->addChild('description'));
         }
-        if (0 < count($this->action)) {
-            foreach ($this->action as $action) {
-                $action->xmlSerialize(true, $sxe->addChild('action'));
-            }
+        foreach ($this->action as $action) {
+            $action->xmlSerialize(true, $sxe->addChild('action'));
         }
         if ($returnSXE) {
             return $sxe;

@@ -1,6 +1,9 @@
 # Mark all PHPStan baseline files as generated
 .phpstan/baseline/ linguist-generated=true
 
+# Mark the generated license records as generated
+.licenses/** linguist-generated=true
+
 # Exclude dev-only infrastructure from release archives and Composer installs.
 # GitHub uses these rules when generating source downloads for tagged releases.
 # Keep anything needed to install, configure, or run OpenEMR.
@@ -27,6 +30,8 @@ tools/                         export-ignore
 .dclintrc.yaml                 export-ignore
 .editorconfig                  export-ignore
 .hadolint.yaml                 export-ignore
+.licensed.yml                  export-ignore
+.licenses/                     export-ignore
 .pre-commit-config.yaml        export-ignore
 .shellcheckrc                  export-ignore
 .stylelintignore               export-ignore
@@ -41,6 +46,7 @@ phpunit*.xml                   export-ignore
 rector*.php                    export-ignore
 run-semgrep.sh                 export-ignore
 semgrep.yaml                   export-ignore
+AGENTS.md                      export-ignore
 CLAUDE.md                      export-ignore
 DOCKER_README.md               export-ignore
 README-Isolated-Testing.md     export-ignore

@@ -1,0 +1,23 @@
+{#
+The Portal, Active and Force Password Change checkboxes on the Edit User form.
+force_new_password_shown carries the value the form loaded with, so a save
+writes the setting only when the administrator changed it. force_new_password_for
+names the password the form was opened against, so a save without a reset
+doesn't apply to a password set since.
+
+@package   OpenEMR
+@link      https://www.open-emr.org
+@author    Michael A. Smith <michael@opencoreemr.com>
+@copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
+@license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+#}
+<span class="text">{{ 'Portal'|xlt }}:
+<input type="checkbox" name="portal_user"{% if portalUser %} checked{% endif %} /></span>
+<span class="text">{{ 'Active'|xlt }}:
+    <input type="checkbox" name="active"{% if active %} checked{% endif %} /></span>
+{% if showForcePasswordChange %}
+<label class="text" title="{{ 'Require this user to choose a new password at their next sign-in'|xla }}">{{ 'Force Password Change'|xlt }}:
+    <input type="checkbox" name="force_new_password" value="1"{% if forcePasswordChange %} checked{% endif %} /></label>
+<input type="hidden" name="force_new_password_shown" value="{{ (forcePasswordChange ? '1' : '0')|attr }}" />
+<input type="hidden" name="force_new_password_for" value="{{ passwordVersion|attr }}" />
+{% endif %}

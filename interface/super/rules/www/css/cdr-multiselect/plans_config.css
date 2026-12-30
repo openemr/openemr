@@ -1,3 +1,12 @@
+/**
+ * Styles for the clinical decision rules plan configuration page.
+ *
+ * @package   OpenEMR
+ * @link      https://www.open-emr.org
+ * @author    Jan Jajalla <Jajalla23@gmail.com>
+ * @copyright Copyright (c) 2014 Jan Jajalla <Jajalla23@gmail.com>
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+ */
 .cdr-mappings {
   display: table;
   margin-left: 15px;
@@ -14,7 +23,7 @@
  our animation centered, and no-repeating */
 .modal {
   /* stylelint-disable-next-line color-function-notation */
-  background: rgba(255, 255, 255, 80%) url('ajax_wait.gif') 50% 50% no-repeat;
+  background: rgb(255, 255, 255, 80%) url('ajax_wait.gif') 50% 50% no-repeat;
   display: none;
   height: 100%;
   left: 0;

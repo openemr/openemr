@@ -1,8 +1,6 @@
 <?php
 
 /**
- * ImmunizationService
- *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
  * @author    Yash Bothra <yashrajbothra786gmail.com>
@@ -31,9 +29,6 @@ class ImmunizationService extends BaseService
     private const PATIENT_TABLE = "patient_data";
     private readonly ImmunizationValidator $immunizationValidator;
 
-    /**
-     * Default constructor.
-     */
     public function __construct()
     {
         parent::__construct(self::IMMUNIZATION_TABLE);
@@ -41,12 +36,13 @@ class ImmunizationService extends BaseService
         $this->immunizationValidator = new ImmunizationValidator();
     }
 
-    public function createResultRecordFromDatabaseResult($row)
+    protected function createResultRecordFromDatabaseResult($row)
     {
         $record = parent::createResultRecordFromDatabaseResult($row);
 
         $record['primarySource'] = $record['primarySource'] === '1';
-        $record['amount_administered'] = intval($record['amount_administered']);
+        // A float, as the column is: intval() turned the usual 0.5 mL dose into 0.
+        $record['amount_administered'] = is_numeric($record['amount_administered']) ? (float)$record['amount_administered'] : 0.0;
         // TODO: @adunsulag check with @brady.miller and @sjpadgeet on if the OpenEMR and mysql instances always in UTC time?
         $dates = ['create_date', 'administered_date', 'expiration_date', 'education_date'];
 
@@ -63,7 +59,7 @@ class ImmunizationService extends BaseService
         return ['uuid', 'puuid', 'provider_uuid', 'euuid', 'facility_uuid', 'facility_location_uuid'];
     }
 
-    public function search(array $search, $isAndCondition = true)
+    public function search(array $search, $isAndCondition = true): ProcessingResult
     {
         $sql = "SELECT immunizations.id,
                 immunizations.uuid,
@@ -82,6 +78,7 @@ class ImmunizationService extends BaseService
                 update_date,
                 amount_administered,
                 amount_administered_unit,
+                dose_unit.title as amount_administered_unit_title,
                 expiration_date,
                 route,
                 administration_site,
@@ -124,8 +121,10 @@ class ImmunizationService extends BaseService
                     ,pid
                     FROM patient_data
                 ) patient ON immunizations.patient_id = patient.pid
-                LEFT JOIN codes as cvx ON cvx.code = immunizations.cvx_code
-                LEFT JOIN list_options as site ON site.option_id = immunizations.administration_site
+                LEFT JOIN code_types as cvx_type ON cvx_type.ct_key = 'CVX'
+                LEFT JOIN codes as cvx ON cvx.code = immunizations.cvx_code AND cvx.code_type = cvx_type.ct_id
+                LEFT JOIN list_options as site ON site.list_id = 'immunization_administered_site' AND site.option_id = immunizations.administration_site
+                LEFT JOIN list_options as dose_unit ON dose_unit.list_id = 'drug_units' AND dose_unit.option_id = immunizations.amount_administered_unit
                 LEFT JOIN (
                     select
                         uuid AS provider_uuid
@@ -232,6 +231,7 @@ class ImmunizationService extends BaseService
 
     /**
      * Returns a single immunization record by id.
+     *
      * @param $uuid - The immunization uuid identifier in string format.
      * @param $puuidBind - Optional variable to only allow visibility of the patient with this puuid.
      * @return ProcessingResult which contains validation messages, internal error messages, and the data
@@ -403,13 +403,13 @@ class ImmunizationService extends BaseService
      * and its bind list. Those builders are untyped, so the shape is asserted here
      * rather than assumed at the call sites.
      *
-     * @param mixed $query
+     * @param array<mixed> $query
      * @return array{0: string, 1: list<mixed>}
      */
-    private function splitColumnQuery($query): array
+    private function splitColumnQuery(array $query): array
     {
-        $set = is_array($query) ? ($query['set'] ?? null) : null;
-        $bind = is_array($query) ? ($query['bind'] ?? null) : null;
+        $set = $query['set'] ?? null;
+        $bind = $query['bind'] ?? null;
 
         return [
             is_string($set) ? $set : '',

@@ -74,13 +74,13 @@ class FHIRRatio extends FHIRElement implements \JsonSerializable
      * The value of the numerator.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRQuantity
      */
-    public $numerator = null;
+    public $numerator;
 
     /**
      * The value of the denominator.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRQuantity
      */
-    public $denominator = null;
+    public $denominator;
 
     /**
      * @var string

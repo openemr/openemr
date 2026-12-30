@@ -3,6 +3,7 @@
 /**
  * Capability holds the enumerated capabilities for SMART
  * The SMART extension capabilities that our system supports
+ *
  * @see http://hl7.org/fhir/smart-app-launch/conformance/index.html
  *
  * @package openemr
@@ -12,12 +13,15 @@
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
+declare(strict_types=1);
+
 namespace OpenEMR\FHIR\SMART;
 
 class Capability
 {
     /**
      * The SMART extension capabilities that our system supports
+     *
      * @see https://hl7.org/fhir/smart-app-launch/STU2/conformance.html for v2
      *
      * All of these capabilities for MU3 are required to be implemented before HIT certification
@@ -70,7 +74,7 @@ class Capability
     // support for SMART’s confidential client profile (symmetric client secret authentication)
     const CLIENT_CONFIDENTIAL_SYMMETRIC = "client-confidential-symmetric";
 
-    const CLIENT_CONFIDENTIAL_ASYMETRIC = 'client-confidential-asymmetric'; //support for SMART’s asymmetric confidential client profile (“JWT authentication”).
+    const CLIENT_CONFIDENTIAL_ASYMETRIC = 'client-confidential-asymmetric'; // support for SMART’s asymmetric confidential client profile (“JWT authentication”).
 
     // support for SMART’s OpenID Connect profile
     const SSO_OPENID_CONNECTION = "sso-openid-connect";

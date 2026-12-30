@@ -1,8 +1,6 @@
 <?php
 
 /**
- * PractitionerRoleService
- *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
  * @author    Yash Bothra <yashrajbothra786gmail.com>
@@ -29,9 +27,6 @@ class PractitionerRoleService extends BaseService
     private const PRACTITIONER_TABLE = "users";
     private const FACILITY_TABLE = "facility";
 
-    /**
-     * Default constructor.
-     */
     public function __construct()
     {
         parent::__construct('facility_user_ids');
@@ -316,7 +311,7 @@ class PractitionerRoleService extends BaseService
         }
     }
 
-    public function search(array $search, $isAndCondition = true)
+    public function search(array $search, $isAndCondition = true): ProcessingResult
     {
         // note we are optimizing our key indexes by specifying our list_ids for list_options
         // note because facility_user_ids is denormalized and stores its form data in a Key Value list in order to grab
@@ -507,7 +502,7 @@ class PractitionerRoleService extends BaseService
     /**
      * Grabs all of the roles and groups them by practitioner.  The data result set will be a hashmap with the keys
      * being the practitioner id and the value being an array of practitioner role records.
-     * @param $practitionerIds
+     *
      * @return ProcessingResult
      */
     public function getAllByPractitioners($practitionerIds)
@@ -535,10 +530,8 @@ class PractitionerRoleService extends BaseService
      *
      * @param array<string, ISearchField|string> $search search array parameters
      * @param  $isAndCondition specifies if AND condition is used for multiple criteria. Defaults to true.
-     * @return ProcessingResult which contains validation messages, internal error messages, and the data
-     * payload.
      */
-    public function getAll(array $search = [], $isAndCondition = true)
+    public function getAll(array $search = [], $isAndCondition = true): ProcessingResult
     {
         $sqlBindArray = [];
 
@@ -573,13 +566,13 @@ class PractitionerRoleService extends BaseService
             $wildcardFields = ['user_name'];
             foreach ($search as $fieldName => $fieldValue) {
                 // support wildcard match on specific fields
-                if (in_array($fieldName, $wildcardFields)) {
-                    array_push($whereClauses, $fieldName . ' LIKE ?');
-                    array_push($sqlBindArray, '%' . $fieldValue . '%');
+                if (in_array($fieldName, $wildcardFields, true)) {
+                    $whereClauses[] = $fieldName . ' LIKE ?';
+                    $sqlBindArray[] = '%' . $fieldValue . '%';
                 } else {
                     // equality match
-                    array_push($whereClauses, $fieldName . ' = ?');
-                    array_push($sqlBindArray, $fieldValue);
+                    $whereClauses[] = $fieldName . ' = ?';
+                    $sqlBindArray[] = $fieldValue;
                 }
             }
             $sqlCondition = ($isAndCondition == true) ? 'AND' : 'OR';
@@ -602,11 +595,10 @@ class PractitionerRoleService extends BaseService
 
     /**
      * Returns a single practitioner-role record by id.
+     *
      * @param $uuid - The practitioner-role uuid identifier in string format.
-     * @return ProcessingResult which contains validation messages, internal error messages, and the data
-     * payload.
      */
-    public function getOne($uuid)
+    public function getOne($uuid): ProcessingResult
     {
         $processingResult = new ProcessingResult();
 

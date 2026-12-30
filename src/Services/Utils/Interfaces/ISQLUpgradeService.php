@@ -17,35 +17,27 @@
  * This interface was generated with the assistance of GitHub Copilot and Claude 3.7 Sonnet
  */
 
+declare(strict_types=1);
+
 namespace OpenEMR\Services\Utils\Interfaces;
 
 interface ISQLUpgradeService
 {
-    /**
-     * @return bool
-     */
     public function isRenderOutputToScreen(): bool;
 
     /**
-     * @param bool $renderOutputToScreen
      * @return $this
      */
     public function setRenderOutputToScreen(bool $renderOutputToScreen);
 
     /**
      * Get the buffer of output messages when rendering to screen is disabled
-     *
-     * @return array
      */
     public function getRenderOutputBuffer(): array;
 
-    /**
-     * @return bool
-     */
     public function isThrowExceptionOnError(): bool;
 
     /**
-     * @param bool $throwExceptionOnError
      * @return $this
      */
     public function setThrowExceptionOnError(bool $throwExceptionOnError);

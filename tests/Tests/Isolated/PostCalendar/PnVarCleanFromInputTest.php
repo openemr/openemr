@@ -1,0 +1,62 @@
+<?php
+
+/**
+ * pnVarCleanFromInput() reads from the current request.
+ *
+ * @package   OpenEMR
+ * @link      https://www.open-emr.org
+ * @author    Michael A. Smith <michael@opencoreemr.com>
+ * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+ */
+
+declare(strict_types=1);
+
+namespace OpenEMR\Tests\Isolated\PostCalendar;
+
+use OpenEMR\Common\Http\CurrentRequest;
+use OpenEMR\Common\Http\HttpRestRequest;
+use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\TestCase;
+
+#[Group('isolated')]
+#[Group('postcalendar')]
+final class PnVarCleanFromInputTest extends TestCase
+{
+    protected function setUp(): void
+    {
+        require_once __DIR__ . '/../../../../interface/main/calendar/includes/pnAPI.php';
+    }
+
+    protected function tearDown(): void
+    {
+        CurrentRequest::reset();
+    }
+
+    public function testSingleNameReturnsTheBareValue(): void
+    {
+        CurrentRequest::set(new HttpRestRequest(query: ['func' => 'view']));
+
+        self::assertSame('view', pnVarCleanFromInput('func'));
+        self::assertNull(pnVarCleanFromInput('viewtype'));
+    }
+
+    public function testSeveralNamesReturnAListInArgumentOrder(): void
+    {
+        CurrentRequest::set(new HttpRestRequest(query: ['func' => 'view'], request: ['id' => ['5', '9']]));
+
+        self::assertSame([['5', '9'], null, 'view'], pnVarCleanFromInput('id', 'viewtype', 'func'));
+    }
+
+    public function testIgnoresGlobalVariablesOfTheSameName(): void
+    {
+        CurrentRequest::set(new HttpRestRequest());
+        $GLOBALS['pc_topic'] = 'from a global';
+
+        try {
+            self::assertNull(pnVarCleanFromInput('pc_topic'));
+        } finally {
+            unset($GLOBALS['pc_topic']);
+        }
+    }
+}

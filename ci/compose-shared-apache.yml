@@ -2,7 +2,11 @@ services:
   openemr:
     ports:
     - 80:80
-    - 443:443
+    # Bind 443 on loopback only. Some GitHub-hosted runners run an
+    # outbound-proxy on 127.0.0.2:443, which makes a 0.0.0.0:443 bind fail
+    # with "address already in use" (issue #16123,
+    # actions/runner-images#15496). Nothing on the host uses 443.
+    - 127.0.0.1:443:443
     volumes:
     - ../:/var/www/localhost/htdocs/openemr
     # Allow the container to write coredumps when an Apache worker segfaults

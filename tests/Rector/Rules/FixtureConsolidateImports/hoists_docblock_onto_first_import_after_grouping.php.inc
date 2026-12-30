@@ -25,6 +25,7 @@ echo Alpha::run() . helper();
  */
 use Vendor\Alpha;
 use function Vendor\helper;
+
 require_once __DIR__ . '/globals.php';
 
 echo Alpha::run() . helper();

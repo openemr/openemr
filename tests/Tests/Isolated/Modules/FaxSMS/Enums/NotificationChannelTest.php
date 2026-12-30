@@ -6,7 +6,7 @@
  * Tests the NotificationChannel enum's fromLegacyType() factory, which
  * normalizes the legacy stringly-typed $TYPE global into the typed enum.
  * The factory's behavior gates which WHERE clause runs in
- * cron_GetAlertPatientData(), so its mapping must be exhaustively covered.
+ * faxsms_getAlertPatientData(), so its mapping must be exhaustively covered.
  *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
@@ -29,7 +29,7 @@ use PHPUnit\Framework\TestCase;
 // bootstrapping the full module loader.
 require_once __DIR__ . '/../../../../../../interface/modules/custom_modules/oe-module-faxsms/src/Enums/NotificationChannel.php';
 
-class NotificationChannelTest extends TestCase
+final class NotificationChannelTest extends TestCase
 {
     #[DataProvider('legacyTypeProvider')]
     public function testFromLegacyType(?string $input, NotificationChannel $expected): void

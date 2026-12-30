@@ -17,6 +17,7 @@ use Carecoordination\Model\CcdaGlobalsConfiguration;
 use Carecoordination\Model\CcdaUserPreferencesTransformer;
 use DOMDocument;
 use OpenEMR\BC\ServiceContainer;
+use OpenEMR\Common\Http\QueryString;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Events\Globals\GlobalsInitializedEvent;
 use OpenEMR\Events\PatientDocuments\PatientDocumentCreateCCDAEvent;
@@ -38,7 +39,7 @@ class CCDAEventsSubscriber implements EventSubscriberInterface
         $this->viewCcdaUrl = OEGlobalsBag::getInstance()->getWebRoot() . "/interface/modules/zend_modules/public/encountermanager/previewDocument";
     }
 
-    public static function getSubscribedEvents()
+    public static function getSubscribedEvents(): array
     {
         return [
             PatientDocumentCreateCCDAEvent::EVENT_NAME_CCDA_CREATE => 'onCCDACreateEvent',
@@ -51,7 +52,7 @@ class CCDAEventsSubscriber implements EventSubscriberInterface
     /**
      * Receives an event request to generate a ccda document.  Generates the document and then stores it back in the
      * event for consumers to use.
-     * @param PatientDocumentCreateCCDAEvent $event
+     *
      * @return PatientDocumentCreateCCDAEvent
      */
     public function onCCDACreateEvent(PatientDocumentCreateCCDAEvent $event)
@@ -103,7 +104,7 @@ class CCDAEventsSubscriber implements EventSubscriberInterface
     /**
      * When a CCDA is viewed in the system (in the module or outside of it), grab the CCDA and transform it based upon
      * the user's ccda display preferences.
-     * @param PatientDocumentViewCCDAEvent $event
+     *
      * @return PatientDocumentViewCCDAEvent
      */
     public function onCCDAViewEvent(PatientDocumentViewCCDAEvent $event)
@@ -125,14 +126,14 @@ class CCDAEventsSubscriber implements EventSubscriberInterface
             $type = $event->getCcdaType();
 
             $format = $event->getFormat();
-            if ($format == 'html') {
+            if ($format === 'html') {
                 // time to use our stylesheets
                 $stylesheet = __DIR__ . "/../../../../../public/xsl/";
 
                 // from original ccr/display.php code
-                if ($type == 'CCR') {
+                if ($type === 'CCR') {
                     $stylesheet .= "ccr.xsl";
-                } elseif ($type == "CCD") {
+                } elseif ($type === "CCD") {
                     $stylesheet .= "cda.xsl";
                 }
                 if (!file_exists($stylesheet)) {
@@ -158,7 +159,6 @@ class CCDAEventsSubscriber implements EventSubscriberInterface
 
     /**
      * When the global configuration is initialized setup our CCDA specific settings
-     * @param GlobalsInitializedEvent $event
      */
     public function setupUserGlobalSettings(GlobalsInitializedEvent $event)
     {
@@ -173,9 +173,9 @@ class CCDAEventsSubscriber implements EventSubscriberInterface
             $categoryInfo = $event->getCategoryInfo();
             // we are going to setup our onclick event to launch our
             // TODO: do we want to look at our LOINC codes here as that seems to be more accurate than if we went with just names...
-            if (in_array(strtoupper(trim($categoryInfo['name'] ?? "")), ["CCR","CCDA","CCD"])) {
+            if (in_array(strtoupper(trim($categoryInfo['name'] ?? "")), ["CCR","CCDA","CCD"], true)) {
                 $htmlNode = $event->getHtmlTreeNode();
-                $url = $this->viewCcdaUrl . "?docId=" . attr_url($event->getDocumentId());
+                $url = $this->viewCcdaUrl . "?" . QueryString::buildUntyped(['docId' => $event->getDocumentId()]);
                 $htmlNode->events = [
                     'onClick' => "javascript:newwindow=window.open('" . $url . "','_blank');"
                 ];
