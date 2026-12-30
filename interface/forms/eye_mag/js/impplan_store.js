@@ -337,3 +337,20 @@ window.addEventListener('pagehide', function() {
         new URLSearchParams(IMPPLAN_save_data(JSON.stringify(obj.IMPPLAN_items)))
     );
 });
+
+var autosave_failure_shown = false;
+
+/*
+ * submit_form() in eye_base.php calls these after each background save. A failed save alerts the
+ * user once, until a later save works: the page saves on every edit, and each save of a page left
+ * open on another patient's chart fails.
+ */
+function autosave_worked() {
+    autosave_failure_shown = false;
+}
+
+function autosave_failed() {
+    if (autosave_failure_shown) return;
+    autosave_failure_shown = true;
+    window.alert(IMPPLAN_xl("This eye exam could not be saved, so your recent changes are not saved. If you opened another patient's chart, reopen this patient before you continue."));
+}
