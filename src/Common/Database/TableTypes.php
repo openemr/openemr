@@ -227,7 +227,7 @@ namespace OpenEMR\Common\Database;
  *   billing_facility_id: numeric-string,
  *   date_created: string,
  *   last_updated: string,
- *   user_token_version: numeric-string,
+ *   user_token_version: numeric-string
  * }
  *
  * @phpstan-type FormEncounterRow array{

@@ -1963,13 +1963,6 @@ class AuthorizationController implements LoggerAwareInterface
                 'AuthorizationController->oauthAuthorizeToken() restored session user from code',
                 OAuthLogContext::forSession($this->session),
             );
-
-            // Capture the user_token_version that was read at sign-in (before password
-            // confirmation) and stored in the OAuth session. This is checked at token
-            // save time to reject tokens issued after a user-wide revocation.
-            // Note: capture() is called inside the try block below so a missing or
-            // null identity produces invalid_grant (HTTP 400) instead of a TypeError
-            // escaping as HTTP 500.
         }
         $leagueRequest = $this->convertHttpRestRequestToServerRequest($request);
         // TODO: explore why we create the request again...
@@ -1984,8 +1977,8 @@ class AuthorizationController implements LoggerAwareInterface
                 $this->logger->error("AuthorizationController->oauthAuthorizeToken() CSRF check failed");
                 throw new OAuthServerException('Bad request', 0, 'invalid_request', Response::HTTP_BAD_REQUEST);
             }
-            // For authorization_code grants, the capture was set above from the session.
-            // If capture is missing (e.g. session restored without identity), fail closed
+            // Capture the version read at sign-in, before the password check, and kept in the session.
+            // If it is missing (e.g. session restored without identity), fail closed
             // with invalid_grant (HTTP 400) rather than letting runUnlessRevoked() throw
             // an unhandled LogicException that would surface as HTTP 500.
             if ($this->grantType === 'authorization_code') {

@@ -118,7 +118,7 @@ class CustomPasswordGrant extends PasswordGrant
         // Capture the user's token version before password verification,
         // so any revocation during this request invalidates token issuance.
         // Staff users are looked up in the users table; patient users in the
-        // patient_data table. No UUID means no token — do not backfill.
+        // patient_data table. A missing UUID is created first, because tokens are keyed by it.
         $isPatient = ($userrole === 'patient');
 
         if ($isPatient) {
