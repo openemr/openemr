@@ -210,7 +210,7 @@ final class UserGroupAssignmentTest extends TestCase
      */
     private function updateGroups(Client $http, string $token, string $id, array $groups): string
     {
-        return (string)$http->post($this->baseUrl . self::USER_SAVE, ['form_params' => [
+        $response = $http->post($this->baseUrl . self::USER_SAVE, ['form_params' => [
             'csrf_token_form' => $token,
             'privatemode' => 'user_admin',
             'mode' => 'update',
@@ -219,7 +219,9 @@ final class UserGroupAssignmentTest extends TestCase
             'lname' => 'Groups',
             'active' => 'on',
             'access_group' => $groups,
-        ]])->getBody();
+        ]]);
+        $this->assertSame(200, $response->getStatusCode(), 'user page reached');
+        return (string)$response->getBody();
     }
 
     #[Test]
