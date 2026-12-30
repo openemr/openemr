@@ -2178,10 +2178,10 @@ limitations under the License.
                 <xsl:with-param name="code" select="$type"/>
               </xsl:call-template>
               <xsl:text> : </xsl:text>
-              <xsl:if test="@use">
+              <xsl:if test="$telecom/@use">
                 <xsl:text> (</xsl:text>
-                <xsl:call-template name="translateTelecomCode">
-                  <xsl:with-param name="code" select="@use"/>
+                <xsl:call-template name="translateTelecomUseCodes">
+                  <xsl:with-param name="codes" select="$telecom/@use"/>
                 </xsl:call-template>
                 <xsl:text>)</xsl:text>
               </xsl:if>
@@ -2203,6 +2203,31 @@ limitations under the License.
       <xsl:when test="$typeCode = 'TRC'">Secondary Recipient:</xsl:when>
       <xsl:otherwise>Recipient:</xsl:otherwise>
     </xsl:choose>
+  </xsl:template>
+  <!-- telecom @use is a space-separated list of codes; translate each -->
+  <xsl:template xmlns:n1="urn:hl7-org:v3" xmlns:in="urn:lantana-com:inline-variable-data" name="translateTelecomUseCodes">
+    <xsl:param name="codes"/>
+    <xsl:variable name="normalized" select="normalize-space($codes)"/>
+    <xsl:if test="$normalized">
+      <xsl:choose>
+        <xsl:when test="contains($normalized, ' ')">
+          <xsl:variable name="first" select="substring-before($normalized, ' ')"/>
+          <xsl:variable name="rest" select="substring-after($normalized, ' ')"/>
+          <xsl:call-template name="translateTelecomCode">
+            <xsl:with-param name="code" select="$first"/>
+          </xsl:call-template>
+          <xsl:text>, </xsl:text>
+          <xsl:call-template name="translateTelecomUseCodes">
+            <xsl:with-param name="codes" select="$rest"/>
+          </xsl:call-template>
+        </xsl:when>
+        <xsl:otherwise>
+          <xsl:call-template name="translateTelecomCode">
+            <xsl:with-param name="code" select="$normalized"/>
+          </xsl:call-template>
+        </xsl:otherwise>
+      </xsl:choose>
+    </xsl:if>
   </xsl:template>
   <!-- Convert Telecom URL to display text -->
   <xsl:template xmlns:n1="urn:hl7-org:v3" xmlns:in="urn:lantana-com:inline-variable-data" name="translateTelecomCode">
@@ -2241,6 +2266,21 @@ limitations under the License.
       <xsl:when test="$code = 'MC'">
         <xsl:text>Mobile Contact</xsl:text>
       </xsl:when>
+      <xsl:when test="$code = 'EC'">
+        <xsl:text>Emergency Contact</xsl:text>
+      </xsl:when>
+      <xsl:when test="$code = 'PG'">
+        <xsl:text>Pager</xsl:text>
+      </xsl:when>
+      <xsl:when test="$code = 'BP'">
+        <xsl:text>Bedside</xsl:text>
+      </xsl:when>
+      <xsl:when test="$code = 'CP'">
+        <xsl:text>Callback</xsl:text>
+      </xsl:when>
+      <xsl:when test="$code = 'AS'">
+        <xsl:text>Answering Service</xsl:text>
+      </xsl:when>
       <xsl:when test="$code = 'PUB'">
         <xsl:text>Pub</xsl:text>
       </xsl:when>
@@ -2251,9 +2291,7 @@ limitations under the License.
         <xsl:text>Bad or Old</xsl:text>
       </xsl:when>
       <xsl:otherwise>
-        <xsl:text>{$code='</xsl:text>
         <xsl:value-of select="$code"/>
-        <xsl:text>'?}</xsl:text>
       </xsl:otherwise>
     </xsl:choose>
   </xsl:template>
@@ -2347,9 +2385,7 @@ limitations under the License.
           <xsl:text>(Significant other)</xsl:text>
         </xsl:when>
         <xsl:otherwise>
-          <xsl:text>{$code/@code='</xsl:text>
           <xsl:value-of select="$code/@code"/>
-          <xsl:text>'?}</xsl:text>
         </xsl:otherwise>
       </xsl:choose>
     </xsl:if>
