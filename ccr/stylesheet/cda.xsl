@@ -1463,7 +1463,7 @@
          <xsl:with-param name="address" select="$contact/n1:addr"/>
       </xsl:call-template>
       <xsl:call-template name="show-telecom">
-         <xsl:with-param name="telecom" select="$contact/n1:telecom[1]"/>
+         <xsl:with-param name="telecom" select="$contact/n1:telecom[@value][1]"/>
       </xsl:call-template>
    </xsl:template>
    <!-- show-address -->
