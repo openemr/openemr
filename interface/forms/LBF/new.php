@@ -415,14 +415,14 @@ if (
             $parts = [];
             if ($type === 21) {
                 $listId = $frow['list_id'] ?? '';
-                if ($listId === '' || $listId === 0 || $listId === '0' || $listId === false) {
+                if (in_array($listId, ['', 0, '0', false], true)) {
                     $redisplayOnlyValues[$fieldKey] = $posted === [] ? '' : xl('Yes');
                     return;
                 }
                 foreach ($posted as $key => $entry) {
                     $parts[] = (string) $key;
                 }
-            } elseif ($type === 22 || $type === 23 || $type === 25) {
+            } elseif (in_array($type, [22, 23, 25], true)) {
                 foreach ($posted as $key => $entry) {
                     if (!is_scalar($entry)) {
                         continue;
@@ -435,11 +435,11 @@ if (
                     if ($type === 23) {
                         $radios = $request['radio_' . $fieldKey] ?? [];
                         $choice = is_array($radios) ? ($radios[$key] ?? null) : null;
-                        $choice = ($choice === null || $choice === '' || $choice === '0' || $choice === 0 || $choice === false) ? '0' : (is_scalar($choice) ? (string) $choice : '0');
+                        $choice = (in_array($choice, [null, '', '0', 0, false], true)) ? '0' : (is_scalar($choice) ? (string) $choice : '0');
                     } else {
                         $checks = $request['check_' . $fieldKey] ?? [];
                         $checked = is_array($checks) ? ($checks[$key] ?? null) : null;
-                        $choice = ($checked === null || $checked === '' || $checked === '0' || $checked === 0 || $checked === false) ? '0' : '1';
+                        $choice = (in_array($checked, [null, '', '0', 0, false], true)) ? '0' : '1';
                     }
                     $parts[] = $key . ':' . $choice . ':' . $text;
                 }

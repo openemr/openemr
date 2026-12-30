@@ -855,9 +855,7 @@ JS;
                 continue;
             }
             $boundDay = self::calendarDay(trim($bound), true, $dateFormat);
-            if ($boundDay === null) {
-                $boundDay = self::calendarDay(trim($bound), true, 1);
-            }
+            $boundDay ??= self::calendarDay(trim($bound), true, 1);
             if ($boundDay === null) {
                 continue;
             }
