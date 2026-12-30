@@ -130,10 +130,15 @@ describe('layout statement scripts', () => {
         const read = (file) => fs.readFileSync(path.resolve(__dirname, '../..', file), 'utf8');
         let tabs = [];
         const navigated = [];
-        const run = (hostTab, currentPid) => {
-            tabs = ['mod', 'enc', 'rev', 'ens', 'gdg', 'pop', 'pat', 'bil'].map((name) => ({ name: () => name }));
+        let confirms = 0;
+        const run = (hostTab, currentPid, options = {}) => {
+            const { dirty = '', proceed = true, switchTo = null } = options;
+            tabs = ['mod', 'enc', 'rev', 'ens', 'gdg', 'pop', 'pat', 'bil']
+                .map((name) => ({ name: () => name, window: { somethingChanged: name === dirty } }));
             navigated.length = 0;
-            let patient = currentPid ? { pid: () => currentPid, pname() {}, pubpid() {}, str_dob() {}, selectedEncounterID() {} } : null;
+            confirms = 0;
+            const makePatient = (pid) => ({ pid: () => pid, pname() {}, pubpid() {}, str_dob() {}, selectedEncounterID() {} });
+            let patient = currentPid ? makePatient(currentPid) : null;
             const model = {
                 application_data: {
                     patient: (...args) => {
@@ -147,20 +152,18 @@ describe('layout statement scripts', () => {
                 },
             };
             const nav = new Function('app_view_model', 'tabCloseByName', 'navigateTab', 'visitHistoryTab', 'webroot_url',
-                read('interface/main/tabs/js/frame_proxies.js') + '\nreturn left_nav;')(
+                'tabHasUnsavedChanges', 'top', read('interface/main/tabs/js/frame_proxies.js') + '\nreturn left_nav;')(
                 model,
                 (name) => {
                     tabs = tabs.filter((tab) => tab.name() !== name);
                 },
                 (url, name) => navigated.push([url, name]),
                 'ens',
-                '/openemr'
+                '/openemr',
+                (win) => Boolean(win && win.somethingChanged === true),
+                {}
             );
-            const script = read('templates/encounter/shell_sync.html.twig')
-                .split('<script>')[1].split('</script>')[0]
-                .replace('{{ pid|js_escape }}', "'2'")
-                .replace(/\{\{[^}]*\}\}/g, "''");
-            const parent = {
+            const shell = {
                 left_nav: nav,
                 app_view_model: model,
                 patient_data_view_model: function (name, pid) {
@@ -169,17 +172,54 @@ describe('layout statement scripts', () => {
                 },
                 document: {},
             };
-            const $ = () => ({ on: (event, handler) => handler() });
-            new Function('$', 'parent', 'window', script)($, parent, { name: hostTab });
-            return tabs.map((tab) => tab.name());
+            const listeners = {};
+            const page = {
+                name: hostTab,
+                parent: shell,
+                document: { currentScript: { dataset: { pid: '2', name: '', pubpid: '', dob: '', picture: '0', encounterId: '', encounterWhen: '' } } },
+                addEventListener: (event, handler) => {
+                    listeners[event] = handler;
+                },
+                confirm: () => {
+                    confirms++;
+                    return proceed;
+                },
+            };
+            new Function('window', read('public/js/lbf-statements/shell-sync.js'))(page);
+            if (switchTo) {
+                // Another patient is chosen before this page finishes loading.
+                model.application_data.patient(makePatient(switchTo));
+            }
+            listeners.load();
+            return { tabs: tabs.map((tab) => tab.name()), pid: patient ? patient.pid() : null };
         };
 
-        expect(run('mod', '1')).toEqual(['mod', 'bil']);
+        expect(run('mod', '1')).toEqual({ tabs: ['mod', 'bil'], pid: '2' });
         expect(navigated).toEqual([]);
-        expect(run('enc', '1')).toEqual(['mod', 'enc', 'bil']);
+        expect(run('enc', '1').tabs).toEqual(['mod', 'enc', 'bil']);
         expect(navigated).toEqual([]);
-        expect(run('mod', '2')).toEqual(['mod', 'enc', 'rev', 'ens', 'gdg', 'pop', 'pat', 'bil']);
-        expect(run('enc', null)).toEqual(['mod', 'enc', 'pop', 'pat', 'bil']);
+        expect(run('mod', '2').tabs).toEqual(['mod', 'enc', 'rev', 'ens', 'gdg', 'pop', 'pat', 'bil']);
+        expect(run('enc', null).tabs).toEqual(['mod', 'enc', 'pop', 'pat', 'bil']);
+        expect(navigated).toEqual([]);
+        expect(confirms).toBe(0);
+
+        // Unsaved edits in a tab that would close: ask before the header changes.
+        expect(run('mod', '1', { dirty: 'pat', proceed: false })).toEqual({
+            tabs: ['mod', 'enc', 'rev', 'ens', 'gdg', 'pop', 'pat', 'bil'],
+            pid: '1',
+        });
+        expect(confirms).toBe(1);
+        expect(run('mod', '1', { dirty: 'pat', proceed: true })).toEqual({ tabs: ['mod', 'bil'], pid: '2' });
+        expect(confirms).toBe(1);
+        // Unsaved edits in a tab that stays open do not ask.
+        expect(run('mod', '1', { dirty: 'bil' }).tabs).toEqual(['mod', 'bil']);
+        expect(confirms).toBe(0);
+
+        // A load that finishes after another patient was chosen changes nothing.
+        expect(run('mod', '1', { switchTo: '3' })).toEqual({
+            tabs: ['mod', 'enc', 'rev', 'ens', 'gdg', 'pop', 'pat', 'bil'],
+            pid: '3',
+        });
         expect(navigated).toEqual([]);
     });
     test('selecting a visit uses the generate route supplied by the page', () => {
