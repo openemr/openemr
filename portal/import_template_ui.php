@@ -614,7 +614,7 @@ if (!empty($_GET['search_term']) || !empty($_GET['search'])) {
                         </div>
                     </div>
                     <div class="form-row form-inline mx-1 w-100">
-                        <!--<label class='font-weight-bold mx-1' for='selected_patients'><?php /*echo xlt('Location'); */ ?></label>-->
+                        <!--<label class='font-weight-bold mx-1' for='selected_patients'><?php /* echo xlt('Location'); */ ?></label>-->
                         <?PHP
                         $searchTerm = '';
                         $ppt = [
@@ -903,7 +903,6 @@ if (!empty($_GET['search_term']) || !empty($_GET['search'])) {
                         foreach ($files as $file) {
                             $template_id = $file['id'];
                             echo '<tr>';
-                            /*echo "<td><input type='checkbox' class='form-check-inline' id='send' name='send' value='" . attr($template_id) . "' /></td>";*/
                             echo '<td>' . text(ucwords((string) $cat)) . '</td><td>';
                             echo '<button id="templateEdit' . attr($template_id) .
                                 '" class="btn btn-sm btn-outline-primary" onclick="templateEdit(' . attr_js($template_id) . ')" type="button">' . text($file['template_name']) . '</button>';
@@ -949,7 +948,8 @@ if (!empty($_GET['search_term']) || !empty($_GET['search'])) {
                     $idcnt = 0;
                     foreach ($patient_templates as $name => $templates) {
                         $count = 0;
-                        $fetched_groups = $fetch_pid = null;
+                        $fetched_groups = null;
+                        $fetch_pid = null;
                         foreach ($templates as $t) {
                             if (is_array($t)) {
                                 $fetch_pid = $t[0]['pid'];
@@ -964,7 +964,6 @@ if (!empty($_GET['search_term']) || !empty($_GET['search'])) {
                             attr('#id' . ++$idcnt) . "' role='button'>" . text($name) .
                             " (" . text($count . ' ' . xl('Templates')) . ") in " . text($fetched_groups) . "</td></tr>";
                         echo "<td class='collapse' id='" . attr('id' . $idcnt) . "'><table class='table table-sm table-striped table-bordered'>\n";
-                        //echo '<caption><h5>' . text($name) . '</h5></caption>';
                         echo "<thead>\n";
                         echo "<tr>\n" .
                             '<th>' . xlt('Category') . '</th>' .

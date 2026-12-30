@@ -1,8 +1,6 @@
 <?php
 
 /**
- * VisitListDayColumn
- *
  * The Visit List part of one provider's day in a calendar view: a column of the day or week
  * view, a cell of the month view, or a day of a print view. Patients on a Visit List are taken
  * out of the day's other events, and each Visit List block of the day gets the rows of its list

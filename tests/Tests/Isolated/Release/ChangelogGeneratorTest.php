@@ -30,7 +30,6 @@ use DateTimeImmutable;
 use DateTimeZone;
 use Lcobucci\Clock\FrozenClock;
 use OpenEMR\Release\ChangelogGenerator;
-use OpenEMR\Release\GitHubApi;
 use PHPUnit\Framework\TestCase;
 
 final class ChangelogGeneratorTest extends TestCase
@@ -461,51 +460,5 @@ final class ChangelogGeneratorTest extends TestCase
         );
 
         self::assertStringContainsString('## [8.2.1](https://github.com/openemr/openemr/compare/v8_2_0...rel-820) - 2026-01-15', $out);
-    }
-}
-
-/**
- * Test-only override of GitHubApi that returns injected data instead of
- * shelling out to `gh`. Kept alongside the tests since it has no other
- * consumers.
- */
-final class FakeGitHubApi extends GitHubApi
-{
-    /**
-     * @param list<string> $shas
-     * @param list<array{number: int, title: string, labels: list<array{name: string}>, url: string, author: string}> $prs
-     * @param list<array<string, mixed>> $advisories
-     */
-    public function __construct(
-        private readonly array $shas,
-        private readonly array $prs,
-        private readonly array $advisories,
-    ) {
-        parent::__construct('openemr/openemr');
-    }
-
-    /**
-     * @return list<string>
-     */
-    public function commitsBetweenRefs(string $base, string $head): array
-    {
-        return $this->shas;
-    }
-
-    /**
-     * @param list<string> $shas
-     * @return list<array{number: int, title: string, labels: list<array{name: string}>, url: string, author: string}>
-     */
-    public function prsForCommits(array $shas): array
-    {
-        return $this->prs;
-    }
-
-    /**
-     * @return list<array<string, mixed>>
-     */
-    public function publishedAdvisories(): array
-    {
-        return $this->advisories;
     }
 }

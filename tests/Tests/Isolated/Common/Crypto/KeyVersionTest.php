@@ -12,6 +12,8 @@
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
+declare(strict_types=1);
+
 namespace OpenEMR\Tests\Isolated\Common\Crypto;
 
 use OpenEMR\Common\Crypto\KeyVersion;
@@ -132,6 +134,19 @@ final class KeyVersionTest extends TestCase
     {
         $this->expectException(\ValueError::class);
         KeyVersion::fromPrefix('000data');
+    }
+
+    public function testTryFromPrefixReturnsTheVersion(): void
+    {
+        $this->assertSame(KeyVersion::SEVEN, KeyVersion::tryFromPrefix('007encrypted_data'));
+    }
+
+    public function testTryFromPrefixReturnsNullWhenThePrefixNamesNoVersion(): void
+    {
+        $this->assertNull(KeyVersion::tryFromPrefix('01'));
+        $this->assertNull(KeyVersion::tryFromPrefix('abc123'));
+        $this->assertNull(KeyVersion::tryFromPrefix('999data'));
+        $this->assertNull(KeyVersion::tryFromPrefix('000data'));
     }
 
     public function testRoundTripStringConversion(): void

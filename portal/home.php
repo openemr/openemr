@@ -18,6 +18,7 @@
 
 use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Common\Csrf\CsrfUtils;
+use OpenEMR\Common\Http\QueryString;
 use OpenEMR\Common\Session\SessionUtil;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\OEGlobalsBag;
@@ -107,9 +108,9 @@ $current_date2 = date('Y-m-d');
 $apptLimit = 10;
 $appts = fetchNextXAppts($current_date2, $pid, $apptLimit);
 $past_appts = fetchXPastAppts($pid, 10);
-
-$appointments = $past_appointments = [];
-if ($appts) {
+$appointments = [];
+$past_appointments = [];
+if ($appts !== []) {
     $stringCM = '(' . xl('Comments field entry present') . ')';
     $stringR = '(' . xl('Recurring appointment') . ')';
     $count = 0;
@@ -144,7 +145,7 @@ if ($appts) {
         $appointments[] = $filteredEvent->getAppointment();
     }
 }
-if ($past_appts) {
+if ($past_appts !== []) {
     $stringCM = '(' . xl('Comments field entry present') . ')';
     $stringR = '(' . xl('Recurring appointment') . ')';
     $pastCount = 0;
@@ -188,8 +189,8 @@ function collectStyles(): array
     $styleArray = [];
     while (false !== ($tfname = readdir($dh))) {
         if (
-            $tfname == 'style_blue.css' ||
-            $tfname == 'style_pdf.css' ||
+            $tfname === 'style_blue.css' ||
+            $tfname === 'style_pdf.css' ||
             !str_starts_with($tfname, 'style_') ||
             !str_ends_with($tfname, '.css')
         ) {
@@ -240,7 +241,7 @@ function buildNav($newcnt, $pid, $result): array
                     'messageCount' => $newcnt ?? 0,
                 ],
                 [
-                    'url' => $globalsBag->getString('web_root') . '/portal/patient/onsitedocuments?pid=' . urlencode((string) $pid),
+                    'url' => $globalsBag->getString('web_root') . '/portal/patient/onsitedocuments?' . QueryString::build(['pid' => (string) $pid]),
                     'label' => xl('Forms and Documents'),
                     'icon' => 'fa-file',
                 ],

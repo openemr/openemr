@@ -137,7 +137,7 @@ $query = "select  *,form_encounter.date as encounter_date
 $RXTYPE ??= '';
 $encounter ??= '';
 
-if (($_REQUEST['mode'] ?? '') == "update") {  //store any changed fields in dispense table
+if (($_REQUEST['mode'] ?? '') == "update") {  // store any changed fields in dispense table
     CsrfUtils::checkCsrfInput(INPUT_POST, dieOnFail: true);
     $table_name = "form_eye_mag_dispense";
     // Confirm the target dispense row belongs to the session patient before
@@ -162,7 +162,7 @@ if (($_REQUEST['mode'] ?? '') == "update") {  //store any changed fields in disp
 
     if (sqlNumRows($dispense_fields) > 0) {
         while ($row = sqlFetchArray($dispense_fields)) {
-            //exclude critical columns/fields, define below as needed
+            // exclude critical columns/fields, define below as needed
             if (
                 in_array($row['Field'], ['id', 'pid', 'user', 'groupname', 'authorized', 'activity', 'date'])
             ) {
@@ -186,7 +186,7 @@ if (($_REQUEST['mode'] ?? '') == "update") {  //store any changed fields in disp
     sqlStatement($query, [$_REQUEST['delete_id'], $pid]);
     echo xlt('Prescription successfully removed.');
     exit;
-} elseif ($_REQUEST['RXTYPE'] ?? '') {  //store any changed fields
+} elseif ($_REQUEST['RXTYPE'] ?? '') {  // store any changed fields
     CsrfUtils::checkCsrfInput(INPUT_POST, dieOnFail: true);
     // Scope the dispense mutation to the session patient (see remove branch above).
     $query = "UPDATE form_eye_mag_dispense set RXTYPE=? where id=? AND pid=?";
@@ -300,7 +300,7 @@ if ($refType !== null) {
         $OSMIDADD = $wearing['OSMIDADD'] ?? null;
         $OSADD2 = $wearing['OSADD'] ?? null;
 
-        //do LT and Lens materials
+        // do LT and Lens materials
     } else {
         // Every refraction stores the same eight measurements on the joined
         // record under its own column prefix, so the method picks the columns
@@ -342,13 +342,13 @@ if ($refType !== null) {
         }
     }
 
-    //Since we selected the Print Icon, we must be dispensing this - add to dispensed table now
+    // Since we selected the Print Icon, we must be dispensing this - add to dispensed table now
     $table_name      = "form_eye_mag_dispense";
     $dispense_fields = QueryUtils::listTableFields($table_name);
     $fields          = [];
 
     if (count($dispense_fields) > 0) {
-        //exclude critical columns/fields, define below as needed
+        // exclude critical columns/fields, define below as needed
         $reserved = ['id', 'pid', 'user', 'groupname', 'authorized', 'activity', 'RXTYPE', 'REFDATE', 'date'];
         foreach ($dispense_fields as $dispense_field) {
             if (in_array($dispense_field, $reserved, true)) {
@@ -636,7 +636,7 @@ if ($_REQUEST['dispensed'] ?? '') {
                                                 if ($adds) {
                                                     ?>
                                                                 <td><?php echo xlt('ADD'); ?></td>
-                                                        <?php }
+                                                <?php }
                                                 ?>
                                                     </tr>
                                                     <tr>
@@ -650,7 +650,7 @@ if ($_REQUEST['dispensed'] ?? '') {
                                                         if ($adds) {
                                                             ?>
                                                                 <td><?php echo text($row['ODADD']); ?></td>
-                                                            <?php } ?>
+                                                        <?php } ?>
                                                     </tr>
                                                     <tr>
                                                         <td colspan="2" class="text-right align-middle font-weight-bold">
@@ -690,7 +690,7 @@ if ($_REQUEST['dispensed'] ?? '') {
                                                         if ($adds) {
                                                             ?>
                                                                 <td><?php echo xlt('ADD'); ?></td>
-                                                            <?php }
+                                                        <?php }
                                                         ?>
                                                     </tr>
                                                     <tr>
@@ -1231,7 +1231,8 @@ if ($refType?->isContactLens()) {
                                 <tr>
                                     <td colspan="2" class="right bold text-uppercase"><?php echo xlt('Brand'); ?>:</td>
                                     <td colspan="4" class="left"><?php echo text($CTLBRANDOD); ?> <?php if ($CTLMANUFACTUREROD) {
-                                        echo "(" . text($CTLMANUFACTUREROD) . ")";} ?></td>
+                                        echo "(" . text($CTLMANUFACTUREROD) . ")";
+                                                                 } ?></td>
                                 </tr>
                                 <tr class="bold">
                                     <td><?php echo xlt('SPH{{Sphere}}'); ?></td>
@@ -1243,7 +1244,7 @@ if ($refType?->isContactLens()) {
                                 if ($adds) {
                                     ?>
                                             <td><?php echo xlt('ADD{{Bifocal Add}}'); ?></td>
-                                        <?php } ?>
+                                <?php } ?>
                                 </tr>
                                 <tr>
                                     <td><input type=text id="CTLODSPH" name="CTLODSPH" value="<?php echo attr($ODSPH); ?>">
@@ -1261,7 +1262,7 @@ if ($refType?->isContactLens()) {
                                         ?>
                                             <td><input type=text id="CTLODADD" name="CTLODADD" value="<?php echo attr($ODADD); ?>">
                                             </td>
-                                        <?php } ?>
+                                    <?php } ?>
                                 </tr>
                                 <tr>
                                     <td colspan="2" class="right bold text-uppercase"><?php echo xlt('Quantity:'); ?></td>
@@ -1278,7 +1279,8 @@ if ($refType?->isContactLens()) {
                                 <tr>
                                     <td colspan="2" class="right bold text-uppercase"><?php echo xlt('Brand'); ?>:</td>
                                     <td colspan="4" class="left"><?php echo text($CTLBRANDOS); ?> <?php if ($CTLMANUFACTUREROS) {
-                                        echo "(" . text($CTLMANUFACTUREROS) . ")";} ?></td>
+                                        echo "(" . text($CTLMANUFACTUREROS) . ")";
+                                                                 } ?></td>
                                 </tr>
                                 <tr class="bold" style="line-height:0.3em;font-size:0.6em;">
                                     <td><?php echo xlt('SPH{{Sphere}}'); ?></td>
@@ -1290,7 +1292,7 @@ if ($refType?->isContactLens()) {
                                     if ($adds) {
                                         ?>
                                             <td><?php echo xlt('ADD{{Bifocal Add}}'); ?></td>
-                                        <?php } ?>
+                                    <?php } ?>
                                 </tr>
                                 <tr>
                                     <td><input type=text id="CTLOSSPH" name="CTLOSSPH" value="<?php echo attr($OSSPH); ?>">
@@ -1307,7 +1309,7 @@ if ($refType?->isContactLens()) {
                                     if ($adds) {
                                         ?>
                                             <td><input type=text id="CTLOSADD" name="CTLOSADD" value="<?php echo attr($OSADD); ?>"></td>
-                                        <?php } ?>
+                                    <?php } ?>
                                 </tr>
                                 <tr>
                                     <td colspan="2" class="right bold text-uppercase"><?php echo xlt('Quantity:'); ?></td>
@@ -1357,7 +1359,7 @@ if ($refType?->isContactLens()) {
                     if ($prov_data['suffix']) {
                         echo ", " . $prov_data['suffix'];
                     } ?>
-                    <?php if (isset($prov_data['state_license_number']) && is_string( $prov_data['state_license_number'])) { ?>
+                    <?php if (isset($prov_data['state_license_number']) && is_string($prov_data['state_license_number'])) { ?>
                         <br/><?php echo xlt('State License Number'); ?>: <?php echo text($prov_data['state_license_number']); ?>
                     <?php } ?>
 

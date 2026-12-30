@@ -30,10 +30,10 @@ if (!AclMain::aclCheckCore('patients', 'med')) {
 ?>
 <div id='vitals''><!--outer div-->
 <?php
-//retrieve most recent set of vitals.
+// retrieve most recent set of vitals.
 $result = sqlQuery("SELECT FORM_VITALS.date, FORM_VITALS.id FROM form_vitals AS FORM_VITALS LEFT JOIN forms AS FORMS ON FORM_VITALS.id = FORMS.form_id WHERE FORM_VITALS.pid=? AND FORMS.deleted != '1' ORDER BY FORM_VITALS.date DESC", [$pid]);
 
-if (!$result) { //If there are no disclosures recorded
+if (!$result) { // If there are no disclosures recorded
     ?>
   <span class='text'> <?php echo xlt("No vitals have been documented.");
     ?>

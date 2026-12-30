@@ -17,6 +17,8 @@
  * This interface was generated with the assistance of GitHub Copilot and Claude 3.7 Sonnet
  */
 
+declare(strict_types=1);
+
 namespace OpenEMR\Services\Utils\Interfaces;
 
 interface ISQLUpgradeService

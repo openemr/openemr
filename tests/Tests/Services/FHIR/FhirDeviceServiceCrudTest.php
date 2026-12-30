@@ -16,8 +16,6 @@ use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 
 /**
- * FHIR Device Service CRUD Tests
- *
  * Device writes target the `lists` table scoped to type='medical_device'. UDI carrier,
  * lot, expiration, manufacturer, etc. are stored in udi_data JSON under standard_elements.
  *

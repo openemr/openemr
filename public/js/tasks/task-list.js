@@ -12,6 +12,8 @@
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
+import { wireTabLinks } from './open-tab.js';
+
 /**
  * The URL of a task's history fragment, relative to the task list.
  *
@@ -792,6 +794,18 @@ function destroySelects(root, win) {
 }
 
 /**
+ * Puts the cursor in a form's first field that takes input.
+ *
+ * @param {HTMLElement} panel the panel holding the form
+ */
+export function focusFirstField(panel) {
+    const field = panel.querySelector('select:not([hidden]):not([disabled]), textarea:not([disabled]), input:not([type="hidden"]):not([readonly]):not([disabled])');
+    if (field && typeof field.focus === 'function') {
+        field.focus();
+    }
+}
+
+/**
  * Makes the assignee lists searchable with select2, where the page loaded it.
  *
  * @param {HTMLElement} root #task-list, or a panel just loaded into it
@@ -804,7 +818,10 @@ function enhanceSelects(root, win) {
     }
     $(root).find('select.task-select').each(function () {
         if (!$(this).data('select2')) {
-            $(this).select2({ theme: 'bootstrap4', width: 'style', dropdownAutoWidth: true });
+            // In a stacked form the box fills its column, under its label, as the plain lists beside
+            // it do; sized to its text, it sat next to its label instead. Inline forms keep that size.
+            const width = $(this).closest('.form-inline').length ? 'style' : '100%';
+            $(this).select2({ theme: 'bootstrap4', width: width, dropdownAutoWidth: true });
         }
     });
 }
@@ -854,6 +871,30 @@ async function refreshFrom(root, win, url, init, options = {}) {
 }
 
 /**
+ * Opens the new task form and puts the cursor in its first field. Already open, Bootstrap sends no
+ * shown event, so the field is focused here. A form whose patient was changed from the one the
+ * page was opened for is left alone, so the caller can load a fresh one for its own patient.
+ *
+ * @param {Document} doc the task list
+ * @param {Window} win its window
+ * @returns {boolean} whether the form was opened for the patient the page was opened for
+ */
+export function openNewTaskForm(doc, win) {
+    const form = doc.getElementById('task-new');
+    const pid = doc.getElementById('task-pid');
+    if (!form || (pid && pid.value !== (pid.dataset.start ?? ''))) {
+        return false;
+    }
+    if (form.classList.contains('show')) {
+        focusFirstField(form);
+    } else if (typeof win.jQuery === 'function') {
+        // The shown listener initTaskList() adds puts the cursor in it.
+        win.jQuery(form).collapse('show');
+    }
+    return true;
+}
+
+/**
  * Wires up the task list in this document. Handlers sit on #task-list itself, so they keep
  * working when a refresh puts a new list inside it.
  *
@@ -865,7 +906,26 @@ export function initTaskList(doc, win) {
     if (!root) {
         return;
     }
+    // For the dashboard's New task link, which reaches this page across the tabs (tasks-card.js).
+    win.openNewTaskForm = () => openNewTaskForm(doc, win);
     const webroot = root.dataset.webroot || '';
+
+    // Links to a result, the portal dashboard or the app submissions open in their own tab.
+    wireTabLinks(root, win);
+
+    // Opening the new task form puts the cursor in its first field, ready to type.
+    if (typeof win.jQuery === 'function') {
+        win.jQuery(root).on('shown.bs.collapse', '#task-new', function (event) {
+            if (event.target === this) {
+                focusFirstField(this);
+            }
+        });
+    }
+    // Loaded with the form already open (a New task link, new=1), Bootstrap sends no shown event.
+    const newTask = doc.getElementById('task-new');
+    if (newTask && newTask.classList.contains('show')) {
+        focusFirstField(newTask);
+    }
 
     // Opened with no view named, the list reopens the last one this browser used.
     const storage = (() => {

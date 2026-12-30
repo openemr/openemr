@@ -4,6 +4,7 @@
  * FhirBulkExportDomainResourceTrait implements a simple export method that can be incorporated into classes to quickly
  * allow FHIR bulk export of resources.  Advanced searching or filtering on the exported resources is not supported and
  * should be implemented directly in the class rather than using this trait.
+ *
  * @package openemr
  * @link      https://www.open-emr.org
  * @author    Stephen Nielson <stephen@nielson.org>
@@ -31,6 +32,7 @@ trait FhirBulkExportDomainResourceTrait
      * $lastResourceIdExported is provided, The service executes the same data collection query it used previously and
      * startes processing at the resource that is immediately after (ordered by date) the resource that matches the id of
      * $lastResourceIdExported.  This allows processing of the service to be resumed or paused.
+     *
      * @param ExportStreamWriter $writer Object that writes out to a stream any object that extend the FhirResource object
      * @param ExportJob $job The export job we are processing the request for.  Holds all of the context information needed for the export service.
      * @throws ExportWillShutdownException  Thrown if the export is about to be shutdown and all processing must be halted.

@@ -5,8 +5,8 @@
  * @link           https://www.open-emr.org
  * @author         Jerry Padgett <sjpadgett@gmail.com>
  * @author         Michael A. Smith <michael@opencoreemr.com>
- * @copyright      Copyright (c) 2025 - 2026 <sjpadgett@gmail.com>
- * @copyright      Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
+ * @copyright Copyright (c) 2025 - 2026 <sjpadgett@gmail.com>
+ * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
  * @license        https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
@@ -19,6 +19,7 @@ use GuzzleHttp\Exception\GuzzleException;
 use GuzzleHttp\RequestOptions;
 use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Common\Database\DatabaseQueryTrait;
+use OpenEMR\Common\Http\QueryString;
 use OpenEMR\Common\Utils\Json;
 use OpenEMR\Common\Uuid\UniqueInstallationUuid;
 use OpenEMR\Core\OEGlobalsBag;
@@ -123,15 +124,15 @@ class TelemetryService
                 'eventTarget' => $eventTarget,
             ]);
             return json_encode(["success" => true]);
-        } else {
-            $this->logger->error("Telemetry Event failed to save", [
-                'eventType' => $eventType,
-                'eventLabel' => $eventLabel,
-                'eventUrl' => $eventUrl,
-                'eventTarget' => $eventTarget,
-            ]);
-            return json_encode(["error" => "Database insertion/update failed"]);
         }
+
+        $this->logger->error("Telemetry Event failed to save", [
+            'eventType' => $eventType,
+            'eventLabel' => $eventLabel,
+            'eventUrl' => $eventUrl,
+            'eventTarget' => $eventTarget,
+        ]);
+        return json_encode(["error" => "Database insertion/update failed"]);
     }
 
     /**
@@ -178,7 +179,7 @@ class TelemetryService
             ];
         }
 
-        $endpoint = "https://reg.open-emr.org/api/usage?SiteID=" . urlencode($site_uuid);
+        $endpoint = "https://reg.open-emr.org/api/usage?" . QueryString::build(['SiteID' => $site_uuid]);
         $interval = date("Ym", strtotime("-33 Days"));
 
         $timeZoneResult = $this->querySingleRow("SELECT `gl_value` as zone FROM `globals` WHERE `gl_value` > '' AND `gl_name` = 'gbl_time_zone' LIMIT 1", []);

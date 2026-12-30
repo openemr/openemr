@@ -150,7 +150,6 @@ if (!empty($_POST['form_submit']) && !$alertmsg) {
             intval($_POST['form_size']),
             $_POST['form_issue'],
             $_POST['form_aco'],
-            // empty($_POST['form_save_close']) ? 0 : 1,
             empty($_POST['form_init_open' ]) ? 0 : 1,
             empty($_POST['form_referrals']) ? 0 : 1,
             empty($_POST['form_unchecked']) ? 0 : 1,
@@ -508,7 +507,7 @@ for ($cols = 2; $cols <= 12; ++$cols) {
     <?php echo xlt('Show Services Section'); ?>
   </td>
   <td>
-   <input type='text' class='form-control' size='40' name='form_services_codes' onclick='sel_related(this, "MA")' value='<?php echo ($servicesValue != '*') ? attr($servicesValue) : ""; ?>' />
+   <input type='text' class='form-control' size='40' name='form_services_codes' onclick='sel_related(this, "MA")' value='<?php echo ($servicesValue !== '*') ? attr($servicesValue) : ""; ?>' />
   </td>
  </tr>
 
@@ -518,7 +517,7 @@ for ($cols = 2; $cols <= 12; ++$cols) {
     <?php echo xlt('Show Products Section'); ?>
   </td>
   <td>
-   <input type='text' class='form-control' size='40' name='form_products_codes' onclick='sel_related(this, "PROD")' value='<?php echo ($productsValue != '*') ? attr($productsValue) : ""; ?>' />
+   <input type='text' class='form-control' size='40' name='form_products_codes' onclick='sel_related(this, "PROD")' value='<?php echo ($productsValue !== '*') ? attr($productsValue) : ""; ?>' />
   </td>
  </tr>
 
@@ -528,7 +527,7 @@ for ($cols = 2; $cols <= 12; ++$cols) {
     <?php echo xlt('Show Diagnoses Section'); ?>
   </td>
   <td>
-   <input type='text' class='form-control' size='40' name='form_diags_codes' onclick='sel_related(this, "ICD10")' value='<?php echo ($diagnosesValue != '*') ? attr($diagnosesValue) : ""; ?>' />
+   <input type='text' class='form-control' size='40' name='form_diags_codes' onclick='sel_related(this, "ICD10")' value='<?php echo ($diagnosesValue !== '*') ? attr($diagnosesValue) : ""; ?>' />
   </td>
  </tr>
 

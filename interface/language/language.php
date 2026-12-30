@@ -11,7 +11,6 @@
  */
 
 require_once("../globals.php");
-require_once("language.inc.php");
 
 use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Session\SessionWrapperFactory;
@@ -37,7 +36,7 @@ function activate_lang_tab($linkid): string
 }
 
 $session = SessionWrapperFactory::getInstance()->getActiveSession();
-//START OUT OUR PAGE....
+// START OUT OUR PAGE....
 ?>
 <html>
 <head>

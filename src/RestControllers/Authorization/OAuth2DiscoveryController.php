@@ -66,8 +66,6 @@ class OAuth2DiscoveryController
         $claims = json_encode($claims_array, JSON_PRETTY_PRINT);
 
         $scopes_array = $scopeRepository->getCurrentSmartScopes();
-//        $scopes_array = $scopeRepository->getCurrentStandardScopes();
-//        $scopes_array = array_merge($scopes_array_smart, $scopes_array);
 
         $scopes = json_encode($scopes_array, JSON_PRETTY_PRINT);
 
@@ -136,6 +134,6 @@ class OAuth2DiscoveryController
 TEMPLATE;
 
         $request->getSession()->invalidate();
-        return new JsonResponse($discovery, 200, [], true);
+        return new JsonResponse($discovery, Response::HTTP_OK, [], true);
     }
 }

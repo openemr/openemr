@@ -10,7 +10,22 @@ For larger changes — new features, architectural changes, or anything that wou
 
 - **Forum** — Post on the [community forum](https://community.open-emr.org/) to get early feedback on an idea.
 - **Issues** — Create a well-scoped issue describing the problem and proposed approach.
-- **Conference call** — Join the [twice-weekly conference call](https://www.open-emr.org/wiki/index.php/OpenEMR_Twice_Weekly_Conference_Call_Details) (Tuesdays at 11 AM PT are much better attended than Saturdays) to discuss with maintainers. Look for the current admin meeting notes thread on the forum to post agenda items ahead of time.
+- **Conference call** — Join the [weekly conference call](https://www.open-emr.org/wiki/index.php/OpenEMR_Once_Weekly_Conference_Call_Details) (Tuesdays at 11 AM PT) to discuss with maintainers. Look for the current admin meeting notes thread on the forum to post agenda items ahead of time.
+
+Each author can have three open pull requests at a time, drafts included. A fourth gets a red **PR limit** check and a comment, and can't merge until one of your others is merged or closed; the check then turns green on its own within about half an hour. Members, collaborators, bots and authors with more than five pull requests merged in the past year have no limit, and pull requests opened before 2026-12-18 don't count. Finishing one pull request before opening the next keeps the review queue moving for everyone. The rule is in `.github/workflows/pr-limit.yml`.
+
+### Keep Clinical Changes Separate
+
+Put a change that affects what clinical information people see, enter, exchange, or act on in its own pull request. Examples are scores and severity labels, reminders, quality measures, code mappings, clinical wording, and the content of C-CDA or FHIR documents.
+
+A clinical change gets the `Status: Needs Informatics Review` label, and a medical informatics reviewer must approve it before it merges. That review takes time, care, and the attention of a few subject matter experts. A bug fix or a refactor that leaves clinical behavior alone doesn't need it, and maintainers can often approve one quickly.
+
+When one pull request mixes them, all of it waits for the clinical review. Splitting it gets your work merged sooner:
+
+1. Open the bug fixes and refactoring first, and keep the clinical behavior as it is.
+2. Open the clinical change separately, linked to the first pull request. Say what changes for the clinician or patient, and cite the guideline or source it follows. If it builds on the first pull request, or you are at the limit of open pull requests, wait until the first one merges.
+
+If a bug fix itself changes a clinical result, such as a wrong score, it is a clinical change. If you aren't sure, say so in the description and a maintainer will decide.
 
 ## Which Repository?
 
@@ -394,7 +409,7 @@ The OpenEMR development docker environment has a very rich advanced feature set.
       ```
 4. <a name="api"></a>API development and testing.
     - Swagger is including in OpenEMR to ease API documentation, development, and testing.
-    - The following command will update the API documentation (derive documentation from [_rest_routes.inc.php](_rest_routes.inc.php) to [swagger/openemr-api.yaml](swagger/openemr-api.yaml)):
+    - The following command will update the API documentation (derive documentation from the route tables in [apis/routes/](apis/routes/) and the controllers in [src/RestControllers/](src/RestControllers/) to [swagger/openemr-api.yaml](swagger/openemr-api.yaml)):
       ```sh
       openemr-cmd build-api-docs
       ```
@@ -763,6 +778,7 @@ Reference configurations:
 |--------------------|-------------------------------------------------------------------------------------|----------------------------------------------------------------------------------|----------------------------------------|---------------------------------------------------------------|
 | LXC appliance      | Jailed LXC container, NAT networking, own Docker daemon                             | Worktree stacks (`openemr-cmd`)                                                  | Linux host with LXC                    | [Setup guide](Documentation/contributors/claude-appliance-setup.md)    |
 | Incus VM appliance | KVM guest with its own kernel (hypervisor boundary), NAT networking, own Docker daemon | Worktree stacks + Kubernetes dev-stack (`openemr-devops/kubernetes/` via `kind`) | Linux host with Incus + KVM (`/dev/kvm`) | [Setup guide](Documentation/contributors/claude-appliance-vm-setup.md) |
+| Docker Sandboxes (`sbx`) | microVM per agent, own kernel and own Docker daemon | Worktree stacks (`openemr-cmd`) | Ubuntu 24.04+, KVM, a Docker account | [Setup guide](Documentation/contributors/docker-sandboxes-setup.md) |
 
 Other approaches — devcontainers, full VMs, and remote development hosts — work
 too. These guides are starting points, not requirements.

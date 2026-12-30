@@ -51,7 +51,7 @@ final class U2fAnswer
             if (!is_string($value)) {
                 return null;
             }
-            $answer->$field = $value;
+            $answer->{$field} = $value;
         }
         return $answer;
     }

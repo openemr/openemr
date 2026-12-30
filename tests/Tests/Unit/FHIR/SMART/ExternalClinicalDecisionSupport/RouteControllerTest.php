@@ -31,15 +31,15 @@ use Twig\Environment;
 
 final class RouteControllerTest extends TestCase
 {
-    protected RouteController $controller;
-    protected \PHPUnit\Framework\MockObject\MockObject $mockRepository;
-    protected \PHPUnit\Framework\MockObject\MockObject $mockLogger;
+    private RouteController $controller;
+    private \PHPUnit\Framework\MockObject\MockObject $mockRepository;
+    private \PHPUnit\Framework\MockObject\MockObject $mockLogger;
 
-    protected \PHPUnit\Framework\MockObject\MockObject $mockTwig;
+    private \PHPUnit\Framework\MockObject\MockObject $mockTwig;
 
-    protected \PHPUnit\Framework\MockObject\MockObject $actionUrlBuilder;
+    private \PHPUnit\Framework\MockObject\MockObject $actionUrlBuilder;
 
-    protected \PHPUnit\Framework\MockObject\MockObject $dsiService;
+    private \PHPUnit\Framework\MockObject\MockObject $dsiService;
 
     private SessionInterface $session;
 

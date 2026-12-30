@@ -21,6 +21,7 @@ namespace OpenEMR\Controllers\Interface\PatientFile\Assessment;
 
 use JsonException;
 use OpenEMR\Common\Csrf\CsrfUtils;
+use OpenEMR\Common\Utils\Json;
 use OpenEMR\Services\InvalidQuestionnaireResponseException;
 use OpenEMR\Services\NativeQuestionnaireResponseProcessor;
 use OpenEMR\Services\Questionnaire\AssessmentStore;
@@ -109,7 +110,7 @@ final readonly class AssessmentSaveController
 
         $saved = $this->store->savePatientResponse(
             $this->pid,
-            json_encode($stamped, JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR),
+            Json::encode($stamped, JSON_UNESCAPED_SLASHES),
             $responseId !== '' ? $responseId : null,
             $questionnaireJson
         );

@@ -1,8 +1,6 @@
 <?php
 
 /**
- * FakeScheduleCheck
- *
  * A schedule check that gives one warning (or none) and records what it was asked.
  *
  * @package   OpenEMR

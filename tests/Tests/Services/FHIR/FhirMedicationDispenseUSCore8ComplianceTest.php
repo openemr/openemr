@@ -386,37 +386,6 @@ final class FhirMedicationDispenseUSCore8ComplianceTest extends TestCase
         $this->assertEquals('type', $typeParam->getName());
         $this->assertEquals(SearchFieldType::TOKEN, $typeParam->getType());
     }
-//
-//    /**
-//     * Test data absent reason extension when required data is missing
-//     */
-//    public function testDataAbsentReasonExtension(): void
-//    {
-//        $testRecord = $this->fixtureManager->createDrugSaleDispense([
-//            'patient_id' => null,
-//            'prescription_id' => 1, // ensure other data is present
-//            'encounter' => 1
-//        ]);
-//
-//        $fhirResource = $this->localDispensaryService->parseOpenEMRRecord($testRecord);
-//        $subject = $fhirResource->getSubject();
-//
-//        $this->assertNotNull($subject);
-//
-//        // Should have data-absent-reason extension when required data is missing
-//        $extensions = $subject->getExtension();
-//        var_dump($extensions);
-//        $hasDataAbsentReason = false;
-//
-//        foreach ($extensions as $extension) {
-//            if (strpos($extension->getUrl(), 'data-absent-reason') !== false) {
-//                $hasDataAbsentReason = true;
-//                break;
-//            }
-//        }
-//
-//        $this->assertTrue($hasDataAbsentReason, 'Should have data-absent-reason extension when required data is missing');
-//    }
 
     /**
      * Test constraint us-core-20 (whenHandedOver required when status is completed)

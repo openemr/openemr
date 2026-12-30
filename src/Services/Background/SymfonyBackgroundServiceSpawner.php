@@ -34,6 +34,7 @@ final readonly class SymfonyBackgroundServiceSpawner implements BackgroundServic
      */
     private const ALLOWED_STATUSES = [
         'executed',
+        'deferred',
         'skipped',
         'already_running',
         'not_due',

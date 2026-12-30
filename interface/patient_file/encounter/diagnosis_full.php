@@ -24,6 +24,7 @@ use OpenEMR\Billing\EncounterBillingScope;
 use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
+use OpenEMR\Common\Http\QueryString;
 use OpenEMR\Common\Http\RequestTerminator;
 use OpenEMR\Core\Header;
 use Symfony\Component\HttpFoundation\Response;
@@ -111,7 +112,7 @@ if ($result = BillingUtilities::getBillingByEncounter($pid, $encounter, "*")) {
             $billing_html[$iter["code_type"]] .= "<tr><td></td>" .
                 "<td><a class='small' href='diagnosis_full.php' onclick='top.restoreSession()'><b>" .
                 text($iter["code"]) . "</b> " . text(ucwords(strtolower((string) $iter["code_text"]))) .
-                "</a><span class=\"small\">";
+                '</a><span class="small">';
             $js = explode(":", (string) $iter['justify']);
             $counter = 0;
             foreach ($js as $j) {
@@ -127,15 +128,10 @@ if ($result = BillingUtilities::getBillingByEncounter($pid, $encounter, "*")) {
             }
 
             $billing_html[$iter["code_type"]] .= "</span></td>";
-            $billing_html[$iter["code_type"]] .= "<td>" .
-                "<a class=\"link_submit\" href='diagnosis_full.php?mode=clear&id=" .
-                attr_url($iter["id"]) . "&csrf_token_form=" . CsrfUtils::collectCsrfToken(session: $session) . "' class='link' onclick='top.restoreSession()'>[" . xlt('Clear Justification') .
-                "]</a></td>";
+            $billing_html[$iter["code_type"]] .= "<td><a class=\"link_submit\" href='diagnosis_full.php?" . QueryString::buildUntyped(['mode' => 'clear', 'id' => $iter["id"], 'csrf_token_form' => CsrfUtils::collectCsrfToken(session: $session)]) . "' class='link' onclick='top.restoreSession()'>[" . xlt('Clear Justification') . "]</a></td>";
         }
 
-        $billing_html[$iter["code_type"]] .= "<td>" .
-            "<a class=\"link_submit\" href='diagnosis_full.php?mode=delete&id=" .
-            attr_url($iter["id"]) . "&csrf_token_form=" . CsrfUtils::collectCsrfToken(session: $session) . "' class='link' onclick='top.restoreSession()'>[Delete]</a></td>";
+        $billing_html[$iter["code_type"]] .= "<td><a class=\"link_submit\" href='diagnosis_full.php?" . QueryString::buildUntyped(['mode' => 'delete', 'id' => $iter["id"], 'csrf_token_form' => CsrfUtils::collectCsrfToken(session: $session)]) . "' class='link' onclick='top.restoreSession()'>[Delete]</a></td>";
         $billing_html[$iter["code_type"]] .= "</tr>\n";
     }
 

@@ -22,9 +22,7 @@ final class FhirOrganizationRestControllerTest extends TestCase
 {
     use JsonResponseHandlerTrait;
     use FhirResponseAssertionTrait;
-    /**
-     * @var FhirOrganizationRestController
-     */
+
     private FhirOrganizationRestController $fhirOrganizationController;
 
     /*
@@ -38,7 +36,7 @@ final class FhirOrganizationRestControllerTest extends TestCase
     {
         $this->fhirOrganizationController = new FhirOrganizationRestController();
         // disable regular error logging
-        $this->fhirOrganizationController->setSystemLogger($this->createMock(LoggerInterface::class));
+        $this->fhirOrganizationController->setLogger($this->createMock(LoggerInterface::class));
         $this->fixtureManager = new FacilityFixtureManager();
 
         $this->fhirFixture = (array) $this->fixtureManager->getSingleFhirFacilityFixture();

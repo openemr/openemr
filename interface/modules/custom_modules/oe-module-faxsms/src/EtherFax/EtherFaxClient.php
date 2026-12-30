@@ -6,7 +6,9 @@
  * @package   OpenEMR
  * @link      https://www.open-emr.org
  * @author    Jerry Padgett <sjpadgett@gmail.com>
+ * @author    Michael A. Smith <michael@opencoreemr.com>
  * @copyright Copyright (c) 2023 Jerry Padgett <sjpadgett@gmail.com>
+ * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
@@ -75,10 +77,8 @@ class EtherFaxClient
 
     /**
      * Get fax account information.
-     *
-     * @return FaxAccount|null
      */
-    public function getFaxAccount()
+    public function getFaxAccount(): ?\OpenEMR\Modules\FaxSMS\EtherFax\FaxAccount
     {
         $account = null;
 
@@ -96,7 +96,7 @@ class EtherFaxClient
     /**
      * Our HTTP GET
      */
-    private function clientHttpGet($url, ?array $get = null): string
+    private function clientHttpGet(string $url, ?array $get = null): string
     {
         // create full uri request
         $uri = EtherFaxClient::EFAX_API_URL . $url;
@@ -112,7 +112,7 @@ class EtherFaxClient
                     "exceptions" => false
                 ],
                 'verify' => $httpVerifySsl,
-                //'proxy' => "localhost:8888", // use a proxy for debugging.
+                // 'proxy' => "localhost:8888", // use a proxy for debugging.
             ]);
             // request it
             $response = $client->request('GET', $uri, [
@@ -150,10 +150,14 @@ class EtherFaxClient
     {
         // create fax status
         $status = new FaxStatus();
+        // Report an error unless the send or its response says otherwise.
+        $status->FaxResult = FaxResult::ERROR->value;
+        $status->Result = FaxResult::ERROR->value;
         if (is_file($file) && !$isDocument) {
             $data = file_get_contents($file);
             if (empty($data)) {
-                $status->Result = FaxResult::InvalidOrMissingFile;
+                $status->FaxResult = FaxResult::INVALID_OR_MISSING_FILE->value;
+                $status->Result = FaxResult::INVALID_OR_MISSING_FILE->value;
                 return $status;
             }
             unlink($file);
@@ -163,7 +167,7 @@ class EtherFaxClient
         }
         $faxImage = base64_encode((string)$data);
 
-        //use server timezone
+        // use server timezone
         if (empty($tz)) {
             $now = new DateTime();
             $tz = (string)($now->getOffset() / 3600);
@@ -191,8 +195,6 @@ class EtherFaxClient
         $post['DocumentParams'] = $DocumentParams;
 
         $post['HeaderString'] = "  {date:d-MMM-yyyy}  {time}   FROM: {csid}  TO: {number}   P. {page}";
-        // set error default
-        $status->Result = FaxResult::Error;
         // send fax
         $response = $this->clientHttpPost('/outbox', $post);
         if ($response && $this->isOK()) {
@@ -212,7 +214,7 @@ class EtherFaxClient
      *
      * @throws \Exception
      */
-    private function clientHttpPost($url, ?array $post = null): bool|string
+    private function clientHttpPost(string $url, ?array $post = null): bool|string
     {
         // create full uri
         $uri = EtherFaxClient::EFAX_API_URL . $url;
@@ -243,16 +245,11 @@ class EtherFaxClient
      */
     public function getFaxStatus($id): ?FaxStatus
     {
-        // create fax status
-        $status = null;
-        // get fax status for specified id
         $response = $this->clientHttpGet('/status?id=' . $id);
-        if ($response && $this->isOK()) {
-            $status = new FaxStatus();
-            $status->set(json_decode($response));
+        if ($response === '' || !$this->isOK()) {
+            return null;
         }
-        // return status
-        return $status;
+        return FaxStatus::fromStatusResponse($response);
     }
 
     /**

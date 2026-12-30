@@ -24,6 +24,10 @@
  * Example:
  *   php auto_configure.php server=mysql rootpass=secret iuserpass=secure123
  * ============================================================================
+ *
+ * @package   OpenEMR
+ * @link      https://www.open-emr.org
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
 // Load OpenEMR's Composer autoloader
@@ -125,11 +129,11 @@ $installSettings['development_translations'] = 'BLANK';        // Enable dev tra
 // Example: php auto_configure.php server=mysql-lb rootpass=secret
 //          This would override the "server" and "rootpass" settings.
 
-for ($i=1; $i < count($argv); $i++) {
-    if ($argv[$i] === '-f' && isset($argv[$i+1])) {
+for ($i = 1; $i < count($argv); $i++) {
+    if ($argv[$i] === '-f' && isset($argv[$i + 1])) {
         // Handle -f flag: parse space-separated key=value pairs from a single string
         // This format is used by entrypoint.sh: php auto_configure.php -f "server=mysql rootpass=root"
-        $configPairs = preg_split('/\s+/', trim($argv[$i+1]));
+        $configPairs = preg_split('/\s+/', trim($argv[$i + 1]));
         foreach ($configPairs as $pair) {
             if (str_contains($pair, '=')) {
                 [$index, $value] = explode('=', $pair, 2);

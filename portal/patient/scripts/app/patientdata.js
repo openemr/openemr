@@ -371,7 +371,6 @@ var page = {
         page.patient.save({
             'title': $('select#title').val(),
             'language': $('input#language').val(),
-            //'financial': $('input#financial').val(),
             'fname': $('input#fname').val(),
             'lname': $('input#lname').val(),
             'mname': $('input#mname').val(),
@@ -403,13 +402,8 @@ var page = {
             'race': $('select#race').val(),
             'ethnicity': $('select#ethnicity').val(),
             'religion': $('select#religion').val(),
-            //'interpreter': $('input#interpreter').val(),
-            //'migrantseasonal': $('input#migrantseasonal').val(),
             'familySize': $('input#familySize').val(),
             'monthlyIncome': $('input#monthlyIncome').val(),
-            //	'billingNote': $('textarea#billingNote').val(),
-            //	'homeless': $('input#homeless').val(),
-            //	'financialReview': $('input#financialReview').val()+' '+$('input#financialReview-time').val(),
             'pubpid': $('input#pubpid').val(),
             'pid': $('input#pid').val(),
             'hipaaMail': $('input[name=hipaaMail]:checked').val(),
@@ -418,26 +412,14 @@ var page = {
             'hipaaMessage': $('input#hipaaMessage').val(),
             'hipaaAllowsms': $('input[name=hipaaAllowsms]:checked').val(),
             'hipaaAllowemail': $('input[name=hipaaAllowemail]:checked').val(),
-            //'referralSource': $('select#referralSource').val(),
-            //'pricelevel': $('input#pricelevel').val(),
-            //'regdate': $('input#regdate').val(),
-            //'contrastart': $('input#contrastart').val(),
-            //'completedAd': $('input[name=completedAd]:checked').val(),
-            //'adReviewed': $('input#adReviewed').val(),
-            //'vfc': $('input#vfc').val(),
             'mothersname': $('input#mothersname').val(),
             'guardiansname': $('input#guardiansname').val(),
             'allowImmRegUse': $('input[name=allowImmRegUse]:checked').val(),
             'allowImmInfoShare': $('input[name=allowImmInfoShare]:checked').val(),
             'allowHealthInfoEx': $('input[name=allowHealthInfoEx]:checked').val(),
             'allowPatientPortal': $('input[name=allowPatientPortal]:checked').val(),
-            //'deceasedDate': $('input#deceasedDate').val()+' '+$('input#deceasedDate-time').val(),
-            //'deceasedReason': $('input#deceasedReason').val(),
-            //'soapImportStatus': $('input#soapImportStatus').val(),
-            //'cmsportalLogin': $('input#cmsportalLogin').val(),
             'careTeam': $('select#careTeam').val() || 0,
             'county': $('input#county').val(),
-            //'industry': $('textarea#industry').val(),
             'note': $('textarea#note').val()
         }).then(function () {
             if (live !== 1) {
@@ -448,7 +430,6 @@ var page = {
                     window.location.href = webRoot + '/portal/home.php';
                 }, 2500);
             } else if (live === 1 && register !== '0') { // for testing
-                //alert('Save Success');
             } else {
                 window.dlgCloseAjax();
             }

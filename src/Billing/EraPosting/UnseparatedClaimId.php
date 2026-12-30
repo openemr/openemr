@@ -57,7 +57,7 @@ final readonly class UnseparatedClaimId
             [$lastName, $firstName]
         );
         foreach ($patients as $pid) {
-            if (!is_int($pid) && !(is_string($pid) && ctype_digit($pid))) {
+            if (!is_int($pid) && (!is_string($pid) || !ctype_digit($pid))) {
                 continue;
             }
             $prefix = (string) $pid;

@@ -52,7 +52,7 @@ final readonly class PatientFlagsCardController
      * Requires a POST with a valid CSRF token, patients/flags write, and the patient open in the
      * session.
      */
-    public function handle(Request $request): Response
+    public function handle(Request $request): RedirectResponse
     {
         if ($request->getMethod() !== 'POST') {
             return new RedirectResponse(self::DASHBOARD, Response::HTTP_SEE_OTHER);

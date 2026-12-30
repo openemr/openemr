@@ -31,6 +31,7 @@ use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Common\Utils\ValidationUtils;
 use OpenEMR\Core\Header;
 use OpenEMR\Core\OEGlobalsBag;
+use OpenEMR\Services\FormService;
 
 FormAclGuard::assertCanView('clinic_note');
 
@@ -81,7 +82,7 @@ if (!empty($_POST['bn_save'])) {
          ) VALUES ( ?, ?, ?, ?, ? )";
 
         $newid = sqlInsert($query, [$_POST['form_history'], $_POST['form_examination'], $_POST['form_plan'], rbvalue('fu_required'), $fu_timing]);
-        addForm($encounter, "Clinic Note", $newid, "clinic_note", $pid, $userauthorized);
+        (new FormService())->addForm($encounter, "Clinic Note", $newid, "clinic_note", $pid, $userauthorized);
     }
 
     formHeader("Redirecting....");

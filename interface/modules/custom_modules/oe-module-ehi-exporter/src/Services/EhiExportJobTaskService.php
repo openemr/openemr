@@ -89,7 +89,7 @@ class EhiExportJobTaskService extends BaseService
         return $task;
     }
 
-    public function update(EhiExportJobTask $task)
+    public function update(EhiExportJobTask $task): EhiExportJobTask
     {
         $sql = "UPDATE " . self::TABLE_NAME . " SET `status`= ?" . ($task->isCompleted() ? ",`completion_date`= NOW() " : "");
         $bind = [
@@ -101,7 +101,7 @@ class EhiExportJobTaskService extends BaseService
         } else {
             $sql .= ",export_document_id= NULL ";
         }
-        if ($task->getStatus() == "completed") {
+        if ($task->getStatus() === "completed") {
             $sql .= ",completion_date= NOW() ";
         }
         if (isset($task->error_message)) {

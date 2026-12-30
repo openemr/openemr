@@ -198,7 +198,7 @@ final class Comparison
     {
         // Tuples and QDM records are all plain objects to cql-execution.
         $plain = static fn (object $o): bool => $o instanceof Tuple || $o instanceof QdmObject;
-        if ($a::class !== $b::class && !($plain($a) && $plain($b))) {
+        if ($a::class !== $b::class && (!$plain($a) || !$plain($b))) {
             return false;
         }
         $aValues = self::objectValues($a);

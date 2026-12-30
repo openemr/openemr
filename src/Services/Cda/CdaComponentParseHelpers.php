@@ -10,10 +10,11 @@
 
 namespace OpenEMR\Services\Cda;
 
+use Composer\Pcre\Preg;
 use DOMDocument;
 use DOMXPath;
 use Exception;
-use OpenEMR\Services\PhoneNumberService;
+use OpenEMR\Common\ValueObjects\PhoneNumber;
 
 class CdaComponentParseHelpers
 {
@@ -164,7 +165,8 @@ class CdaComponentParseHelpers
         $lastName = $patientData['names'][0]['family'];
         $dob = date("Y-m-d", strtotime((string) $patientData['dob']));
         $rawPhone = (string) ($patientData['phones'][0] ?? '');
-        $phone = PhoneNumberService::toNationalDigits($rawPhone) ?? preg_replace('/\D/', '', $rawPhone);
+        $parsedPhone = PhoneNumber::tryParse($rawPhone);
+        $phone = ($parsedPhone?->isPossible() ? $parsedPhone->getNationalDigits() : null) ?? Preg::replace('/\D/', '', $rawPhone);
         $address = trim($patientData['address']['street'][0] ?? '');
 
         $sql = "SELECT pid, fname, lname, DOB, phone_home, phone_cell, phone_biz, street, city, state, postal_code

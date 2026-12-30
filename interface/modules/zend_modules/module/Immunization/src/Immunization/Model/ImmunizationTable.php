@@ -17,8 +17,6 @@ use OpenEMR\Common\Database\QueryUtils;
 class ImmunizationTable
 {
     /**
-     * function codeslist()
-     *
      * @return list<array<string, mixed>>
      */
     public function codeslist()
@@ -28,8 +26,6 @@ class ImmunizationTable
     }
 
     /**
-     * function immunized patient details
-     *
      * @param array $form_data
      * @param bool|null $getCount
      * @return int|list<array<string, mixed>>
@@ -124,7 +120,7 @@ class ImmunizationTable
             $query_data[] = $from_date;
         }
 
-        if ($from_date != 0 and $to_date != 0) {
+        if ($from_date != 0 && $to_date != 0) {
             $query .= " and ";
         }
 
@@ -133,7 +129,7 @@ class ImmunizationTable
             $query_data[] = $to_date;
         }
 
-        if ($from_date != 0 or $to_date != 0) {
+        if ($from_date != 0 || $to_date != 0) {
             $query .= " and ";
         }
 
@@ -179,8 +175,6 @@ class ImmunizationTable
     }
 
     /**
-     * function getImmunizationObservationResultsData function to get immunization observation data
-     *
      * @param int $pid
      * @param int $id
      * @return list<array<string, mixed>>
@@ -196,7 +190,7 @@ class ImmunizationTable
         return QueryUtils::fetchRecords($sql, [$pid, $id]);
     }
 
-    public function getCodes($option_id, $list_id)
+    public function getCodes($option_id, $list_id): ?string
     {
         if ($option_id) {
             $query = "SELECT

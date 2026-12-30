@@ -8,7 +8,7 @@
  * @link      https://www.open-emr.org
  * @author    Stephen Nielson <stephen@nielson.org>
  * @author    Terry Hill <terry@lillysystems.com>
- * @copyright Copyright (C) 2015 Terry Hill <terry@lillysystems.com>
+ * @copyright Copyright (c) 2015 Terry Hill <terry@lillysystems.com>
  * @copyright Copyright (c) 2021 Stephen Nielson <stephen@nielson.org>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
@@ -23,7 +23,7 @@ use Symfony\Component\EventDispatcher\EventSubscriberInterface;
 
 class PatientFlowBoardEventsSubscriber implements EventSubscriberInterface
 {
-   /**
+    /**
      * @return array<string, mixed> The event names to listen to
      */
     public static function getSubscribedEvents(): array
@@ -39,7 +39,6 @@ class PatientFlowBoardEventsSubscriber implements EventSubscriberInterface
     /**
      * Receives all of the save events from the OpenEMR services (that support the event) and populates any mapping uuids
      * that are needed.
-     * @param ServiceSaveEvent $event
      */
     public function onServicePostSaveEvent(ServiceSaveEvent $event, $eventName)
     {
@@ -61,12 +60,7 @@ class PatientFlowBoardEventsSubscriber implements EventSubscriberInterface
         }
     }
 
-    /**
-     * @param $tracker_id
-     * @param $percentage
-     * @param $yearly_limit
-     */
-    private function random_drug_test($tracker_id, $percentage, $yearly_limit): void
+    private function random_drug_test($tracker_id, int $percentage, int $yearly_limit): void
     {
 
         # Check if randomization has not yet been done (is random_drug_test NULL). If already done, then exit.
@@ -97,7 +91,7 @@ class PatientFlowBoardEventsSubscriber implements EventSubscriberInterface
                 }
             }
 
-            #Update the tracker file.
+            # Update the tracker file.
             sqlStatement("UPDATE patient_tracker SET " .
                 "random_drug_test = ? " .
                 "WHERE id =? ", [$drugtest,$tracker_id]);

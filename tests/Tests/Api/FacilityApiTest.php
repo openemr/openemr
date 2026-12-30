@@ -15,7 +15,6 @@ use Symfony\Component\HttpFoundation\Response;
  * @author    Yash Bothra <yashrajbothra786gmail.com>
  * @copyright Copyright (c) 2020 Yash Bothra <yashrajbothra786gmail.com>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
- *
  */
 
 final class FacilityApiTest extends TestCase
@@ -41,8 +40,6 @@ final class FacilityApiTest extends TestCase
     protected function tearDown(): void
     {
         $this->fixtureManager->removeFixtures();
-//        $this->testClient->cleanupRevokeAuth();
-//        $this->testClient->cleanupClient();
     }
 
     #[Test]

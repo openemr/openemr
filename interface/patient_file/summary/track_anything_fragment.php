@@ -19,6 +19,7 @@ $pid = $session->get('pid', 0);
 use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
+use OpenEMR\Common\Http\QueryString;
 
 CsrfUtils::checkCsrfInput(INPUT_POST, dieOnFail: true);
 
@@ -31,7 +32,7 @@ if (!AclMain::aclCheckCore('patients', 'med')) {
 <div id='labdata' style='margin-top: 3px; margin-left: 10px; margin-right: 10px'><!--outer div-->
 <br />
 <?php
-//retrieve tracks.
+// retrieve tracks.
 $spell = "SELECT form_name, MAX(form_track_anything_results.track_timestamp) as maxdate, form_id " .
             "FROM forms " .
             "JOIN form_track_anything_results ON forms.form_id = form_track_anything_results.track_anything_id " .
@@ -40,7 +41,7 @@ $spell = "SELECT form_name, MAX(form_track_anything_results.track_timestamp) as 
             "GROUP BY form_name " .
             "ORDER BY maxdate DESC ";
 $result = sqlStatement($spell, [$pid, 'track_anything']);
-if (!sqlNumRows($result)) { //If there are no disclosures recorded
+if (!sqlNumRows($result)) { // If there are no disclosures recorded
     ?>
   <span class='text'> <?php echo xlt("No tracks have been documented.");
     ?>
@@ -54,7 +55,7 @@ if (!sqlNumRows($result)) { //If there are no disclosures recorded
         $formname = $myrow['form_name'];
         $thedate = $myrow['maxdate'];
         $formid = $myrow['form_id'];
-        echo "<li><a href='../../forms/track_anything/history.php?formid=" . attr_url($formid) . "'>" . text($formname) . "</a></li> (" . text($thedate) . ")</li>";
+        echo "<li><a href='../../forms/track_anything/history.php?" . QueryString::buildUntyped(['formid' => $formid]) . "'>" . text($formname) . "</a></li> (" . text($thedate) . ")</li>";
     }
 
     echo "</ul>";

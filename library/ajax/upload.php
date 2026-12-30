@@ -17,9 +17,15 @@
 use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
+use OpenEMR\Common\Http\CurrentRequest;
+use OpenEMR\Common\Http\InputString;
+use OpenEMR\Common\Http\RequestTerminator;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\OEGlobalsBag;
+use OpenEMR\Documents\DicomViewerDocument;
+use OpenEMR\Documents\DicomViewerSettings;
 use OpenEMR\Services\MessageService;
+use Symfony\Component\HttpFoundation\Response;
 
 // Auth if core or portal.
 // Need access to classes, so run autoloader now instead of in globals.php.
@@ -61,20 +67,16 @@ if ($action === 'save' || $action === 'fetch') {
         AccessDeniedHelper::deny("Invalid document id for DICOM image state");
     }
     $doc = new Document($doc_id);
-    $docForeignId = $doc->get_foreign_id();
     if (
-        !is_numeric($doc->get_id())
-        || !is_numeric($docForeignId)
-        || (int) $docForeignId <= 0
+        !DicomViewerDocument::canHaveSettings($doc->get_id(), $doc->get_foreign_id(), $doc->get_mimetype(), $doc->get_imported())
         || !$doc->can_access()
     ) {
         AccessDeniedHelper::deny("Unauthorized attempt to access document $doc_id via DICOM image state");
     }
 
     if ($action === 'save') {
-        $pass_it = dicom_history_action($action, $doc_id, $json_data);
-        if ($pass_it === 'false') {
-            // query success. send back a translated message for user.
+        if (DicomViewerSettings::save($doc_id, is_string($json_data) ? $json_data : '')) {
+            // send back a translated message for user.
             echo xlj("Server says thanks. Images state saved.");
         } else {
             echo xlj("Error! Images state save failed.");
@@ -83,14 +85,16 @@ if ($action === 'save' || $action === 'fetch') {
         exit();
     }
 
-    $json_data = dicom_history_action($action, $doc_id);
-    echo $json_data;
-
-    exit();
+    // The settings are stored as the viewer sent them, so the browser must not take them for a page.
+    (new RequestTerminator())->respond(new Response(
+        DicomViewerSettings::fetch($doc_id),
+        Response::HTTP_OK,
+        ['Content-Type' => 'text/plain; charset=UTF-8', 'X-Content-Type-Options' => 'nosniff'],
+    ));
 }
 // nope! so continue on with Sherwins uploader.
-$patient_id = filter_input(INPUT_GET, 'patient_id');
-$category_id = filter_input(INPUT_GET, 'parent_id');
+$patient_id = InputString::of(CurrentRequest::get()->query, 'patient_id');
+$category_id = InputString::of(CurrentRequest::get()->query, 'parent_id');
 
 if ($isPortal ?? false) {
     // The upload box is only rendered when portal uploads are enabled, so a request while they are off is not a normal use.
@@ -147,7 +151,7 @@ if ($isPortal ?? false) {
         // give user a break and send just one message for multi documents, and only for documents that were saved
         $names = '';
         foreach ($rtn as $data) {
-            if ($data['ok'] === true) {
+            if ($data['ok']) {
                 $names .= '"' . preg_replace('/[<>"&\']/', '', $data['name']) . '", ';
             }
         }
@@ -173,21 +177,6 @@ if (!empty($_FILES)) {
 
     addNewDocument($name, $type, $tmp_name, '', $size, $owner, $patient_id, $category_id);
     exit;
-}
-
-function dicom_history_action($action, $doc_id, $json_data = ''): bool|string
-{
-    if ($action == 'save') {
-        $json_data = base64_encode((string) $json_data);
-        return json_encode(sqlQuery("UPDATE documents SET document_data = ? WHERE id = ?", [$json_data, $doc_id]));
-    }
-
-    if ($action == 'fetch') {
-        $qrtn = sqlQuery("Select document_data FROM documents WHERE id = ?", [$doc_id]);
-        return base64_decode((string) $qrtn['document_data']);
-    }
-
-    return xlj("Unknown");
 }
 
 /**

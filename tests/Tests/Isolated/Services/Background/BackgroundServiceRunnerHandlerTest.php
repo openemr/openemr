@@ -16,12 +16,10 @@ namespace OpenEMR\Tests\Isolated\Services\Background;
 
 use OpenEMR\Common\Database\TableTypes;
 use OpenEMR\Core\OEGlobalsBag;
-use OpenEMR\Services\Background\BackgroundServiceRunner;
 use OpenEMR\Tests\Isolated\Services\Background\Fixtures\RecordingBackgroundHandler;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
-use Psr\Log\NullLogger;
 
 /**
  * @phpstan-import-type BackgroundServicesRow from TableTypes
@@ -154,47 +152,5 @@ final class BackgroundServiceRunnerHandlerTest extends TestCase
             'sort_order' => '100',
             'lock_expires_at' => null,
         ];
-    }
-}
-
-/**
- * Stubs the database calls and keeps the real executeService().
- *
- * @phpstan-import-type BackgroundServicesRow from TableTypes
- */
-final class HandlerRunner extends BackgroundServiceRunner
-{
-    /** @var list<string> */
-    public array $releasedLocks = [];
-
-    /**
-     * @param BackgroundServicesRow $service
-     */
-    public function __construct(private readonly array $service)
-    {
-        parent::__construct(new NullLogger());
-    }
-
-    /**
-     * @param BackgroundServicesRow $service
-     */
-    public function executeHandler(array $service): void
-    {
-        $this->executeService($service);
-    }
-
-    protected function getServices(?string $serviceName, bool $force): array
-    {
-        return [$this->service];
-    }
-
-    protected function acquireLock(array $service, bool $force): ?string
-    {
-        return null;
-    }
-
-    protected function releaseLock(string $serviceName): void
-    {
-        $this->releasedLocks[] = $serviceName;
     }
 }

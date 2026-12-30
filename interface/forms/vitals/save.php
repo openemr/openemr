@@ -13,6 +13,9 @@
 require_once(__DIR__ . "/../../globals.php");
 
 use OpenEMR\Common\Csrf\CsrfUtils;
+use OpenEMR\Common\Http\CurrentRequest;
+use OpenEMR\Common\Http\InputInt;
+use OpenEMR\Common\Http\QueryString;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\OEGlobalsBag;
 
@@ -29,8 +32,7 @@ $c->default_action_process();
 
 $validationErrors = $session->get('vitals_validation_errors');
 if ($validationErrors !== null && $validationErrors !== []) {
-    $formUrl = OEGlobalsBag::getInstance()->getWebRoot()
-        . '/interface/forms/vitals/new.php?id=' . (int) filter_input(INPUT_POST, 'id', FILTER_VALIDATE_INT);
+    $formUrl = OEGlobalsBag::getInstance()->getWebRoot() . '/interface/forms/vitals/new.php?' . QueryString::build(['id' => InputInt::of(CurrentRequest::get()->request, 'id') ?? 0]);
     formJump($formUrl);
 } else {
     formJump();

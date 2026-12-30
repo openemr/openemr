@@ -64,7 +64,7 @@ function parseArgs($argv): array
     return $args;
 }
 
-function showHelp(): void
+function showHelp(): never
 {
     echo "\n";
     echo "Usage: php import_ccda.php [OPTIONS]\n";
@@ -141,8 +141,8 @@ foreach ($requiredArgs as $req) {
 }
 
 $dir = rtrim((string) $args['sourcePath'], '/') . '/*';
-$_GET['site'] = $args['site'] ?? 'default';
-$openemrPath = $args['openemrPath'] ?? '';
+$_GET['site'] = $args['site'];
+$openemrPath = $args['openemrPath'];
 $seriousOptimizeFlag = filter_var($args['isDev'] ?? true, FILTER_VALIDATE_BOOLEAN); // default to true/on
 $enableMoves = filter_var($args['enableMoves'] ?? false, FILTER_VALIDATE_BOOLEAN); // default to false/off
 $dedup = filter_var($args['dedup'] ?? false, FILTER_VALIDATE_BOOLEAN); // default to false/off

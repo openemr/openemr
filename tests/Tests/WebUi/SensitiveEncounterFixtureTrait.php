@@ -292,6 +292,14 @@ trait SensitiveEncounterFixtureTrait
      */
     private function addClinician(Client $admin, string $token): string
     {
+        return $this->addUser($admin, $token, 'Clinicians');
+    }
+
+    /**
+     * Adds a user in this group, with the clinician's password, and returns the username.
+     */
+    private function addUser(Client $admin, string $token, string $group): string
+    {
         $username = 'fixture-' . bin2hex(random_bytes(4));
         $admin->post($this->baseUrl . '/interface/usergroup/usergroup_admin.php', ['form_params' => [
             'csrf_token_form' => $token,
@@ -300,9 +308,9 @@ trait SensitiveEncounterFixtureTrait
             'stiltskin' => self::CLINICIAN_PASSWORD,
             'adminPass' => 'pass',
             'fname' => 'Fixture',
-            'lname' => 'Clinician',
+            'lname' => $group,
             'groupname' => 'Default',
-            'access_group' => ['Clinicians'],
+            'access_group' => [$group],
         ]]);
         return $username;
     }

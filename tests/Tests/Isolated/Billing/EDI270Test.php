@@ -60,6 +60,7 @@ final class EDI270Test extends TestCase
 
     /**
      * Assert result is a string and parse an EDI segment into fields
+     *
      * @return list<string>
      */
     private function assertAndParseSegment(mixed $result): array

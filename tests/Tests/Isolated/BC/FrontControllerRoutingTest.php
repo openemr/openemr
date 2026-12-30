@@ -124,6 +124,30 @@ final class FrontControllerRoutingTest extends TestCase
         );
     }
 
+    /** The API kernel and the legacy fallback must not both add the headers. */
+    #[DataProvider('securityHeaderPathProvider')]
+    public function testSecurityHeadersAreSentOnce(string $path): void
+    {
+        $response = self::$http->get($path);
+
+        self::assertSame(['nosniff'], $response->getHeader('X-Content-Type-Options'));
+        self::assertSame(['SAMEORIGIN'], $response->getHeader('X-Frame-Options'));
+    }
+
+    /**
+     * @return array<string, array{string}>
+     *
+     * @codeCoverageIgnore Data providers run before coverage instrumentation starts.
+     */
+    public static function securityHeaderPathProvider(): array
+    {
+        return [
+            'not found' => ['/no-such-page.php'],
+            'setup, which skips globals.php' => ['/setup.php'],
+            'API' => ['/apis/default/fhir/metadata'],
+        ];
+    }
+
     /**
      * @return array<string, array{string, string}>
      *

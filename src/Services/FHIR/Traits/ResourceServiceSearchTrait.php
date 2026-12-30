@@ -23,9 +23,6 @@ use OpenEMR\Services\Search\SearchParameterSyntaxException;
 
 trait ResourceServiceSearchTrait
 {
-    /**
-     * @var FHIRSearchFieldFactory
-     */
     private FHIRSearchFieldFactory $searchFieldFactory;
 
     public function setSearchFieldFactory(FHIRSearchFieldFactory $factory): void
@@ -58,7 +55,7 @@ trait ResourceServiceSearchTrait
             try {
                 if (isset($specialColumns[$fhirSearchField])) {
                     $config = $oeSearchParameters['_config'] ?? [];
-                    if ($fhirSearchField == '_sort') {
+                    if ($fhirSearchField === '_sort') {
                         $hasSort = true;
                     }
                     $config[$fhirSearchField] = $searchValue;
@@ -149,8 +146,8 @@ trait ResourceServiceSearchTrait
         $searchFactory = $this->getSearchFieldFactory();
         if ($searchFactory->hasSearchField($fhirSearchField)) {
             return $searchFactory->buildSearchField($fhirSearchField, $searchValue);
-        } else {
-            throw new SearchFieldException($fhirSearchField, xlt("This search field does not exist or is not supported"));
         }
+
+        throw new SearchFieldException($fhirSearchField, xlt("This search field does not exist or is not supported"));
     }
 }

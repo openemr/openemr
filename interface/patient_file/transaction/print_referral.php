@@ -21,6 +21,10 @@ require_once($srcdir . "/options.inc.php");
 use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Core\OEGlobalsBag;
+use OpenEMR\Services\Insurance\InsuranceLevel;
+use OpenEMR\Services\Insurance\PoliciesOnDay;
+use OpenEMR\Services\InsuranceService;
+use OpenEMR\Services\PatientTransactionService;
 
 // Match the sibling record_request.php gate on the transaction directory —
 // this script reads form_vitals and insurance data through the submitted
@@ -48,7 +52,7 @@ $TEMPLATE_LABELS = [
   'label_ref_reason'            => xlt('Reference Reason'),
   'label_diagnosis'             => xlt('Diagnosis'),
   'label_ref_class'             => xlt('Reference classification (risk level)'),
-  'label_dr_name_sig'           => xlt('Doctor\'s name and signature'),
+  'label_dr_name_sig'           => xlt("Doctor's name and signature"),
   'label_refer_to'              => xlt('Referred to'),
   'label_clinic'                => xlt('Health centre/clinic'),
   'label_history_summary'       => xlt('Client medical history summary'),
@@ -79,11 +83,10 @@ if (!is_file($template_file)) {
 
 $transid = empty($_REQUEST['transid']) ? 0 : $_REQUEST['transid'] + 0;
 
-// if (!$transid) die("Transaction ID is missing!");
-
 if ($transid) {
-    $trow = getTransById($transid);
-    $patient_id = $trow['pid'];
+    // An unknown transaction ID gives a blank form, dated today.
+    $trow = PatientTransactionService::getTransById((int) $transid) ?? [];
+    $patient_id = $trow['pid'] ?? 0;
     $refer_date = empty($trow['refer_date']) ? date('Y-m-d') : $trow['refer_date'];
 } else {
     if (empty($_REQUEST['patient_id'])) {
@@ -101,7 +104,8 @@ if ($transid) {
 if ($patient_id) {
     $patdata = getPatientData($patient_id);
     $patient_age = getPatientAge(str_replace('-', '', $patdata['DOB']));
-    $insurancedata = getInsuranceData($patient_id);
+    // The primary policy in force on the referral date.
+    $insurancedata = PoliciesOnDay::read(new InsuranceService(), $patient_id, $refer_date)->row(InsuranceLevel::Primary);
 } else {
     $patdata = ['DOB' => ''];
     $patient_age = '';
@@ -145,8 +149,6 @@ if (empty($vrow)) {
     ];
 }
 
-// $facrow = sqlQuery("SELECT name, facility_npi FROM facility ORDER BY " .
-//   "service_location DESC, billing_location DESC, id ASC LIMIT 1");
 $facrow = getFacility(-1);
 
 // Make some items HTML-friendly if they are empty.
@@ -192,7 +194,7 @@ while ($frow = sqlFetchArray($fres)) {
     $data_type = $frow['data_type'];
     $field_id  = $frow['field_id'];
     $currvalue = '';
-    if (isset($trow[$field_id])) {
+    if (is_string($field_id) && isset($trow[$field_id])) {
         $currvalue = $trow[$field_id];
     }
 

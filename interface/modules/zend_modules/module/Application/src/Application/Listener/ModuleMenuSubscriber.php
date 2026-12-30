@@ -18,10 +18,10 @@ use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Menu\MenuEvent;
+use OpenEMR\Menu\MenuRole;
 use Symfony\Component\EventDispatcher\EventSubscriberInterface;
 
 /**
- * Class ModuleMenuSubscriber
  * @package Application\Listener
  *
  * Listens to OpenEMR menu events and adds menu items to the menu structure based upon which modules
@@ -110,7 +110,7 @@ class ModuleMenuSubscriber implements EventSubscriberInterface
                     }
 
                     $newEntry = new \stdClass();
-                    $newEntry->label = xlt($mod_nick_name);
+                    $newEntry->label = MenuRole::translateLabel($mod_nick_name);
                     $newEntry->url = $relative_link;
                     $newEntry->requirement = 0;
                     $newEntry->target = 'mod';
@@ -120,7 +120,7 @@ class ModuleMenuSubscriber implements EventSubscriberInterface
                     $newEntry = new \stdClass();
                     $newEntry->requirement = 0;
                     $newEntry->icon = "fa-caret-right";
-                    $newEntry->label = xlt($mod_nick_name);
+                    $newEntry->label = MenuRole::translateLabel($mod_nick_name);
                     $newEntry->children = [];
                     $jid = 0;
                     $modid = '';
@@ -137,7 +137,7 @@ class ModuleMenuSubscriber implements EventSubscriberInterface
                             $subEntry->requirement = 0;
                             $subEntry->target = 'mod';
                             $subEntry->menu_id = 'mod0';
-                            $subEntry->label = xlt($mod_nick_name);
+                            $subEntry->label = MenuRole::translateLabel($mod_nick_name);
                             $subEntry->url = $relative_link;
                             $newEntry->children[] = $subEntry;
                         }
@@ -153,6 +153,7 @@ class ModuleMenuSubscriber implements EventSubscriberInterface
 
     /**
      * load reports created by modules system
+     *
      * @param $menu_list  A tree of stdClass objects that represent a menu.
      */
     private function updateModulesReportsMenu(&$menu_list): void
@@ -177,11 +178,11 @@ class ModuleMenuSubscriber implements EventSubscriberInterface
                 }
 
                 if ($jid == 0 || ($modid != $hookrow['mod_id'])) {
-                    //create new label
+                    // create new label
                     $newEntry = new \stdClass();
                     $newEntry->requirement = 0;
                     $newEntry->icon = "fa-caret-right";
-                    $newEntry->label = xlt($hookrow['mod_ui_name']);
+                    $newEntry->label = MenuRole::translateLabel($hookrow['mod_ui_name']);
                     $newEntry->children = [];
 
                     $reportsHooks[] = $newEntry;
@@ -199,7 +200,7 @@ class ModuleMenuSubscriber implements EventSubscriberInterface
                 $subEntry->requirement = 0;
                 $subEntry->target = 'rep';
                 $subEntry->menu_id = 'rep0';
-                $subEntry->label = xlt($mod_nick_name);
+                $subEntry->label = MenuRole::translateLabel($mod_nick_name);
                 $subEntry->url = $relative_link;
 
                 $reportsHooks[count($reportsHooks) - 1]->children[] = $subEntry;

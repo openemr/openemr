@@ -65,7 +65,7 @@ use OpenEMR\ClinicalDecisionRules\Interface\RuleTemplateExtension;
             </span>
         </p>
             <?php $first = false; ?>
-    <?php } ?>
+        <?php } ?>
     <?php } ?>
 
     </div>

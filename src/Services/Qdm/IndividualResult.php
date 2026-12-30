@@ -60,8 +60,6 @@ class IndividualResult extends AbstractType
     protected $_result;
 
     /**
-     * IndividualResult constructor.
-     *
      * @param array<mixed> $_result one population set's result from the calculation engine
      * @param \OpenEMR\Services\Qdm\Measure $measure
      */
