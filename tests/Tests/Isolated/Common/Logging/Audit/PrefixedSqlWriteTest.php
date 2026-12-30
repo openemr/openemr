@@ -194,13 +194,31 @@ patient_data SET fname = 'a' WHERE pid = 7", 'patient-record-update'],
         self::assertSame($event, $events[0]->event);
     }
 
-    public function testAnUngroupedUpdateTargetStillStopsAtAParenthesis(): void
+    public function testPrefixedUpdateIncludesGroupedTableAfterJoinUntilTopLevelSet(): void
     {
-        // No SET boundary is found here, so the parenthesis is the cutoff, as before.
-        $events = $this->audit("/* trace */ UPDATE users JOIN x ON (billing.id = users.id) SET active = 1", false);
+        $events = $this->audit("/* trace */ UPDATE users JOIN (patient_data)SET active = 1", false);
+
+        self::assertCount(1, $events);
+        self::assertSame('patient-record-update', $events[0]->event);
+    }
+
+    public function testUnprefixedUpdateStillStopsAtParenthesis(): void
+    {
+        $events = $this->audit("UPDATE users JOIN x ON (billing.id = users.id) SET active = 1", false);
 
         self::assertCount(1, $events);
         self::assertSame('security-administration-update', $events[0]->event);
+    }
+
+    public function testQuotedTabInWhereLiteralDoesNotCutDeleteTarget(): void
+    {
+        $events = $this->audit(
+            "/* trace */ DELETE p FROM (SELECT ' where\t' AS marker) AS x JOIN patient_data AS p ON p.pid=7",
+            false,
+        );
+
+        self::assertCount(1, $events);
+        self::assertSame('patient-record-delete', $events[0]->event);
     }
 
     public function testLeadingBindDoesNotChooseTheSubtype(): void
