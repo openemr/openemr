@@ -25,7 +25,7 @@ class LanguageService extends BaseService
     public const TABLE_NAME = 'lang_custom';
 
     /**
-     * Binds the service to the lang_custom table; both methods below are static.
+     * Binds the service to the lang_custom table; the methods below are static.
      */
     public function __construct()
     {
@@ -41,6 +41,21 @@ class LanguageService extends BaseService
     public static function checkPattern(string $data, string $pattern): bool
     {
         return Preg::isMatch('/' . addcslashes($pattern, '/') . '/', $data);
+    }
+
+    /**
+     * Language code logged in lang_custom for a language, or null when the language is not logged.
+     * The row of the language itself is read first, then the rows of its definitions.
+     */
+    public static function customLanguageCode(string $langDesc): ?string
+    {
+        $code = QueryUtils::fetchSingleValue(
+            "SELECT lang_code FROM lang_custom WHERE lang_description COLLATE utf8mb4_bin = ?"
+            . " ORDER BY COALESCE(constant_name, '') = '' DESC LIMIT 1",
+            'lang_code',
+            [$langDesc]
+        );
+        return is_string($code) ? $code : null;
     }
 
     /**
@@ -60,8 +75,9 @@ class LanguageService extends BaseService
 
         if ($consName == '') {
             // NEW LANGUAGE
-            // (ensure not a repeat log entry)
-            $sql = "SELECT * FROM lang_custom WHERE constant_name='' AND lang_description " . $case_sensitive_collation . " =?";
+            // (ensure not a repeat log entry; constant_name is NULL in these rows, or '' where the
+            // 4.2.1 upgrade made the column NOT NULL)
+            $sql = "SELECT * FROM lang_custom WHERE (constant_name='' OR constant_name IS NULL) AND lang_description " . $case_sensitive_collation . " =?";
             $res_test = QueryUtils::querySingleRow($sql, [$langDesc]);
             if (!is_array($res_test)) {
                 $sql = "INSERT INTO lang_custom SET lang_code=?, lang_description=?";
