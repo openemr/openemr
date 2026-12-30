@@ -19,6 +19,7 @@
 namespace OpenEMR\Services;
 
 use PhpOffice\PhpSpreadsheet\{
+    Cell\StringValueBinder,
     IOFactory,
     Spreadsheet,
 };
@@ -69,6 +70,11 @@ class SpreadSheetService extends Spreadsheet
 
     public function downloadSpreadsheet(string $format = 'Csv'): void
     {
+        if ($format !== 'Csv') {
+            // Store values as text, so a patient name that starts with "=" is not saved as a formula.
+            // Not for CSV: it has no cell types, so the raw text would be a formula to whoever opens the file.
+            $this->setValueBinder(new StringValueBinder());
+        }
         $sheet = $this->getActiveSheet();
         $sheet->fromArray($this->header, null, 'A1');
         $sheet->fromArray($this->row, null, 'A2');

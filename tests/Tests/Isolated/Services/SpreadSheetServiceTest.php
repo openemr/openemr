@@ -17,6 +17,7 @@ declare(strict_types=1);
 namespace OpenEMR\Tests\Isolated\Services;
 
 use OpenEMR\Services\SpreadSheetService;
+use PhpOffice\PhpSpreadsheet\Cell\DataType;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 
@@ -167,5 +168,44 @@ final class SpreadSheetServiceTest extends TestCase
 
         // Call the method under test
         $mockService->downloadSpreadsheet();
+    }
+
+    /**
+     * A header or value that starts with "=" is stored in the workbook as text, not as a formula.
+     */
+    public function testDownloadSpreadsheetKeepsFormulasAsText(): void
+    {
+        $formula = '=HYPERLINK("https://example.org","Alice")';
+        $service = $this->createSpreadSheetServiceMock(
+            arrayData: [[$formula => $formula]],
+            fields: [],
+            additionalMethods: ['setHeaders', 'writeOutput']
+        );
+        $this->assertInstanceOf(SpreadSheetService::class, $service);
+        $service->buildSpreadsheet();
+        $service->downloadSpreadsheet('Xls');
+
+        $sheet = $service->getActiveSheet();
+        foreach (['A1', 'A2'] as $coordinate) {
+            $this->assertSame(DataType::TYPE_STRING, $sheet->getCell($coordinate)->getDataType());
+            $this->assertSame($formula, $sheet->getCell($coordinate)->getValue());
+        }
+    }
+
+    /**
+     * A CSV file has no cell types: a formula written as text would run in the program that opens the file.
+     */
+    public function testDownloadSpreadsheetDoesNotWriteFormulasToCsv(): void
+    {
+        $service = $this->createSpreadSheetServiceMock(
+            arrayData: [['Name' => '=HYPERLINK("https://example.org","Alice")']],
+            fields: [],
+            additionalMethods: ['setHeaders']
+        );
+        $this->assertInstanceOf(SpreadSheetService::class, $service);
+        $service->buildSpreadsheet();
+
+        $this->expectOutputString("\"Name\"\n\"Alice\"\n");
+        $service->downloadSpreadsheet();
     }
 }
