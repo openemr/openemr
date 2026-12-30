@@ -1498,9 +1498,7 @@ trait UiSeedingTrait
      */
     private function persistDocumentUploadUrl(int $patientPid): string
     {
-        return '/controller.php?' . QueryString::build([
-            'controller' => 'document',
-            'action' => 'upload',
+        return '/controller.php?document&upload&' . QueryString::build([
             'patient_id' => $patientPid,
             'parent_id' => self::PERSIST_DOC_CATEGORY_ID,
         ]);
@@ -1636,7 +1634,7 @@ trait UiSeedingTrait
         // Assertion (a) — user-visible render path: wait for the
         // viewer's retrieve <iframe> to be present. OpenEMR's
         // Documents viewer wires an <iframe src="/controller.php?
-        // controller=document&action=retrieve&..."> for the Contents
+        // document&retrieve&...&as_file=false"> for the Contents
         // tab, and Chrome renders inline for image/* content-type.
         // Presence of the iframe with the retrieve URL proves the
         // viewer resolved the doc + wired the display element.
@@ -1667,9 +1665,7 @@ trait UiSeedingTrait
             self::fail("Doc view URL has no doc_id param: {$viewUrl}");
         }
         $docId = (int) $m[1];
-        $retrieveUrl = '/controller.php?' . QueryString::build([
-            'controller' => 'document',
-            'action' => 'retrieve',
+        $retrieveUrl = '/controller.php?document&retrieve&' . QueryString::build([
             'patient_id' => $patientPid,
             'document_id' => $docId,
         ]);
