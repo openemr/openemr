@@ -2,6 +2,7 @@
 
 /**
  * FhirGoalService.php
+ *
  * @package openemr
  * @link      https://www.open-emr.org
  * @author    Stephen Nielson <stephen@nielson.org>
@@ -21,6 +22,7 @@ use OpenEMR\FHIR\R4\FHIRElement\FHIRCoding;
 use OpenEMR\FHIR\R4\FHIRElement\FHIRDate;
 use OpenEMR\FHIR\R4\FHIRElement\FHIRGoalLifecycleStatus;
 use OpenEMR\FHIR\R4\FHIRElement\FHIRId;
+use OpenEMR\FHIR\R4\FHIRElement\FHIRInstant;
 use OpenEMR\FHIR\R4\FHIRElement\FHIRMeta;
 use OpenEMR\FHIR\R4\FHIRResource\FHIRDomainResource;
 use OpenEMR\FHIR\R4\FHIRResource\FHIRGoal\FHIRGoalTarget;
@@ -44,10 +46,7 @@ class FhirGoalService extends FhirServiceBase implements IResourceUSCIGProfileSe
     use FhirBulkExportDomainResourceTrait;
     use VersionedProfileTrait;
 
-    /**
-     * @var CarePlanService
-     */
-    private $service;
+    private readonly CarePlanService $service;
 
     const USCGI_PROFILE_URI = 'http://hl7.org/fhir/us/core/StructureDefinition/us-core-goal';
 
@@ -60,6 +59,7 @@ class FhirGoalService extends FhirServiceBase implements IResourceUSCIGProfileSe
 
     /**
      * Returns an array mapping FHIR Resource search parameters to OpenEMR search parameters
+     *
      * @return array The search parameters
      */
     protected function loadSearchParameters(): array
@@ -71,7 +71,7 @@ class FhirGoalService extends FhirServiceBase implements IResourceUSCIGProfileSe
             '_lastUpdated' => $this->getLastModifiedSearchField(),
             'lifecycle-status' => new FhirSearchParameterDefinition('lifecycle-status', SearchFieldType::TOKEN, ['plan_status']),
             'target-date' => new FhirSearchParameterDefinition('target-date', SearchFieldType::DATE, ['date_end']),
-            'description' => new FhirSearchParameterDefinition('description', SearchFieldType::TOKEN, ['code']),
+            'description' => new FhirSearchParameterDefinition('description', SearchFieldType::TOKEN, ['fcp.code']),
         ];
     }
 
@@ -96,9 +96,9 @@ class FhirGoalService extends FhirServiceBase implements IResourceUSCIGProfileSe
         $fhirMeta = new FHIRMeta();
         $fhirMeta->setVersionId('1');
         if (!empty($dataRecord['creation_date'])) {
-            $fhirMeta->setLastUpdated(UtilsService::getLocalDateAsUTC($dataRecord['creation_date']));
+            $fhirMeta->setLastUpdated(new FHIRInstant(UtilsService::getLocalDateAsUTC($dataRecord['creation_date'])));
         } else {
-            $fhirMeta->setLastUpdated(UtilsService::getDateFormattedAsUTC());
+            $fhirMeta->setLastUpdated(new FHIRInstant(UtilsService::getDateFormattedAsUTC()));
         }
         $fhirMeta->addProfile(self::USCGI_PROFILE_URI);
         $goal->setMeta($fhirMeta);
@@ -177,7 +177,7 @@ class FhirGoalService extends FhirServiceBase implements IResourceUSCIGProfileSe
                     $cleanCode = self::stripCodePrefix($detail['code']);
 
                     // FIXED: Prevent duplicate codes
-                    if (in_array($cleanCode, $addedCodes)) {
+                    if (in_array($cleanCode, $addedCodes, true)) {
                         continue;
                     }
 
@@ -260,16 +260,13 @@ class FhirGoalService extends FhirServiceBase implements IResourceUSCIGProfileSe
 
         if ($encode) {
             return json_encode($goal);
-        } else {
-            return $goal;
         }
+
+        return $goal;
     }
 
     /**
      * Map OpenEMR plan_status to FHIR Goal lifecycleStatus
-     *
-     * @param string|null $planStatus
-     * @return string
      */
     private function mapPlanStatusToLifecycleStatus(?string $planStatus): string
     {
@@ -294,9 +291,6 @@ class FhirGoalService extends FhirServiceBase implements IResourceUSCIGProfileSe
     /**
      * Map OpenEMR plan_status to FHIR Goal achievementStatus
      * US Core 8.0 new requirement
-     *
-     * @param string $planStatus
-     * @return FHIRCodeableConcept|null
      */
     private function mapPlanStatusToAchievementStatus(string $planStatus): ?FHIRCodeableConcept
     {
@@ -327,9 +321,6 @@ class FhirGoalService extends FhirServiceBase implements IResourceUSCIGProfileSe
     /**
      * Check if goal is SDOH-related based on code or description
      * USCDI v5 requirement for SDOH Goals
-     *
-     * @param array $dataRecord
-     * @return bool
      */
     private function isSDOHGoal(array $dataRecord): bool
     {
@@ -361,7 +352,6 @@ class FhirGoalService extends FhirServiceBase implements IResourceUSCIGProfileSe
      * Searches for OpenEMR records using OpenEMR search parameters
      *
      * @param array<string, ISearchField> $openEMRSearchParameters OpenEMR search fields
-     * @return ProcessingResult
      */
     protected function searchForOpenEMRRecords($openEMRSearchParameters): ProcessingResult
     {
@@ -378,7 +368,6 @@ class FhirGoalService extends FhirServiceBase implements IResourceUSCIGProfileSe
      * lifecycleStatus -> plan_status, target.dueDate -> proposed_date,
      * description.coding -> code+codetext.
      *
-     * @param FHIRDomainResource $fhirResource
      * @return array<string, mixed>
      */
     public function parseFhirResource(FHIRDomainResource $fhirResource): array
@@ -685,14 +674,13 @@ class FhirGoalService extends FhirServiceBase implements IResourceUSCIGProfileSe
         return str_contains($stored, ':') ? $stored : null;
     }
 
-    public function createProvenanceResource($dataRecord, $encode = false)
+    public function createProvenanceResource($dataRecord, $encode = false): ?\OpenEMR\FHIR\R4\FHIRDomainResource\FHIRProvenance
     {
         if (!($dataRecord instanceof FHIRGoal)) {
             throw new \BadMethodCallException("Data record should be correct instance class");
         }
         $provenanceService = new FhirProvenanceService();
-        $provenance = $provenanceService->createProvenanceForDomainResource($dataRecord, $dataRecord->getExpressedBy());
-        return $provenance;
+        return $provenanceService->createProvenanceForDomainResource($dataRecord, $dataRecord->getExpressedBy());
     }
 
     public function getProfileURIs(): array

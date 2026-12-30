@@ -20,9 +20,9 @@ use OpenEMR\Core\OEGlobalsBag;
 require_once OEGlobalsBag::getInstance()->getSrcDir() . '/ESign/ButtonIF.php';
 require_once OEGlobalsBag::getInstance()->getSrcDir() . '/ESign/Viewer.php';
 
-class Form_Button implements ButtonIF
+class FormButton implements ButtonIF
 {
-    private $_viewer = null;
+    private readonly Viewer $_viewer;
 
     public function __construct($formId, $formDir, $encounterId)
     {
@@ -54,3 +54,6 @@ class Form_Button implements ButtonIF
         return $this->_viewer->getHtml($this);
     }
 }
+
+// Keep the old name working for a release; see OpenEMR\BC\LegacyClassNames.
+class_alias(FormButton::class, 'ESign\\Form_Button');

@@ -73,13 +73,13 @@ class FHIRImmunizationRecommendationDateCriterion extends FHIRBackboneElement im
      * Date classification of recommendation.  For example, earliest date to give, latest date to give, etc.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $code = null;
+    public $code;
 
     /**
      * The date whose meaning is specified by dateCriterion.code.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRDateTime
      */
-    public $value = null;
+    public $value;
 
     /**
      * @var string

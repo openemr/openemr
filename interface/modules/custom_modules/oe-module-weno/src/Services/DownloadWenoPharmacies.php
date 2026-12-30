@@ -91,14 +91,12 @@ class DownloadWenoPharmacies
     /**
      * Download pharmacy directory payload from Weno and import it.
      *
-     * @return int|false Imported row count, or false on failure
-     */
-    /**
      * @param bool $isFullRebuild true replaces the whole directory (clears the
      *                            table inside the import transaction and plain
      *                            INSERTs); false upserts a daily delta. No
      *                            default - the destructive mode must be asked
      *                            for explicitly.
+     * @return int|false Imported row count, or false on failure
      */
     public function downloadAndImport(string $url, bool $isFullRebuild, string $logContext = 'Pharmacy Directory'): int|false
     {
@@ -154,8 +152,6 @@ class DownloadWenoPharmacies
 
     /**
      * @param string $filePath
-     * @param bool   $isFullRebuild
-     * @return false|int
      */
     public function processWenoPharmacyCsv($filePath, bool $isFullRebuild = false): false|int
     {
@@ -192,14 +188,14 @@ class DownloadWenoPharmacies
                 QueryUtils::sqlStatementThrowException('DELETE FROM weno_pharmacy');
             }
 
-            $csv = Reader::createFromPath($filePath, 'r');
+            $csv = Reader::from($filePath, 'r');
             $csv->setEscape('\\');
             $headerOffset = $this->detectHeaderOffset($filePath);
             $csv->setHeaderOffset($headerOffset);
             $stmt = (new Statement())->offset(0);
             $records = $stmt->process($csv);
             $rawHeaders = $records->getHeader();
-            if ($rawHeaders === false || $rawHeaders === []) {
+            if ($rawHeaders === []) {
                 throw new Exception('Error reading header from file: ' . $filePath);
             }
 
@@ -251,7 +247,7 @@ class DownloadWenoPharmacies
 
                 $stmtInsert->bind_param($types, ...$values);
                 if (!$stmtInsert->execute()) {
-                    throw new Exception('Insert failed for pharmacy NCPDP ' . (string) $row['NCPDP_safe']);
+                    throw new Exception('Insert failed for pharmacy NCPDP ' . $row['NCPDP_safe']);
                 }
                 $imported++;
             }
@@ -401,7 +397,6 @@ class DownloadWenoPharmacies
      *
      * @param string $path_to_extract
      * @param string $storeLocation
-     * @return int|false|string
      */
     public function extractFile($path_to_extract, $storeLocation): int|false|string
     {
@@ -510,7 +505,7 @@ class DownloadWenoPharmacies
             $zip = new ZipArchive();
             $openResult = $zip->open($storeLocation);
             if ($openResult !== true) {
-                $message = 'Pharmacy download zip open failed (code ' . (string) $openResult . ', bytes=' . $bytes . ')';
+                $message = 'Pharmacy download zip open failed (code ' . $openResult . ', bytes=' . $bytes . ')';
                 $wenoLog->insertWenoLog($logContext, $message);
                 $this->logger->error($message, ['file' => $storeLocation]);
                 return false;
@@ -870,7 +865,7 @@ class DownloadWenoPharmacies
     private function normalizeDateTime(string $value): ?string
     {
         $value = trim($value);
-        if ($value === '' || $value === '0000-00-00' || $value === '0000-00-00 00:00:00') {
+        if (in_array($value, ['', '0000-00-00', '0000-00-00 00:00:00'], true)) {
             return null;
         }
         $dt = \DateTime::createFromFormat('m/d/Y h:i:s A', $value);

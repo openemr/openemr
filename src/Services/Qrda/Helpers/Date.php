@@ -9,7 +9,7 @@
  * @author    Stephen Nielson <snielson@discoverandchange.com>
  * @copyright Copyright (c) 2021 Ken Chapple <ken@mi-squared.com>
  * @copyright Copyright (c) 2022 Discover and Change, Inc <snielson@discoverandchange.com>
- * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU GeneralPublic License 3
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
 namespace OpenEMR\Services\Qrda\Helpers;
@@ -43,7 +43,7 @@ trait Date
         return $this->to_formatted_s_number($this->_performance_period_end);
     }
 
-    public function current_time(Mustache_Context $context)
+    public function current_time(Mustache_Context $context): ?string
     {
         return DateHelper::format_datetime(date('Y-m-d H:i'));
     }
@@ -168,15 +168,15 @@ trait Date
             return $this->relevant_period($context);
         } elseif (!empty($context->find('relevantDatetime'))) {
             return $this->relevant_date_time_value($context);
-        } else {
-            return "<effectiveTime nullFlavor='UNK'/>";
         }
+
+        return "<effectiveTime nullFlavor='UNK'/>";
     }
 
     public function medication_duration_effective_time(Mustache_Context $context): string
     {
         $relevantPeriod = $context->find('relevantPeriod') ?? ['low' => null, 'high' => null];
-        return "<effectiveTime xsi:type=\"IVL_TS\">"
+        return '<effectiveTime xsi:type="IVL_TS">'
             . "<low " . $this->value_or_null_flavor($relevantPeriod['low']) . "/>"
             . "<high " . $this->value_or_null_flavor($relevantPeriod['high']) . "/>"
             . "</effectiveTime>";
@@ -207,8 +207,8 @@ trait Date
                 return (new \DateTime($dateTime))->format('YmdHis');
             }
             return 0;
-        } else {
-            return $dateTime->format("YmdHis");
         }
+
+        return $dateTime->format("YmdHis");
     }
 }

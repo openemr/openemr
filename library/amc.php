@@ -1,16 +1,15 @@
 <?php
 
-// Copyright (C) 2011 Brady Miller <brady.g.miller@gmail.com>
-//
-// This program is free software; you can redistribute it and/or
-// modify it under the terms of the GNU General Public License
-// as published by the Free Software Foundation; either version 2
-// of the License, or (at your option) any later version.
-//
-//
-// This file contains functions to:
-//   --manage AMC items in the amc_misc_data sql table
-//   --support the AMC Tracking report
+/**
+ * This file contains functions to:
+ * --manage AMC items in the amc_misc_data sql table
+ * --support the AMC Tracking report
+ *
+ * @package   OpenEMR
+ * @link      https://www.open-emr.org
+ * @copyright Copyright (c) 2011 Brady Miller <brady.g.miller@gmail.com>
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+ */
 
 // Main function to process items in the amc_misc_data sql table
 // Parameter:
@@ -39,7 +38,7 @@ function processAmcCall($amc_id, $complete, $mode, $patient_id, $object_category
 
   // Ensure $complete is a boolean
   // (since this is run via javascript/ajax, need to convert the boolean)
-    if (!($complete === true || $complete === false)) {
+    if ($complete !== true && $complete !== false) {
         if ($complete === "true") {
             $complete = true;
         }
@@ -224,15 +223,15 @@ function amcTrackingRequest($amc_id, $start = '', $end = '', $provider_id = '')
 
         if ($amc_id == "send_sum_amc") {
             $sqlBindArray = [];
-            array_push($sqlBindArray, $patient['pid']);
+            $sqlBindArray[] = $patient['pid'];
             if (!(empty($start))) {
                 $where = " AND `date`>=? ";
-                array_push($sqlBindArray, $start);
+                $sqlBindArray[] = $start;
             }
 
             if (!(empty($end))) {
                 $where .= " AND `date`<=? ";
-                array_push($sqlBindArray, $end);
+                $sqlBindArray[] = $end;
             }
 
             $rez = sqlStatement("SELECT `id`, `date` FROM `transactions` WHERE `title` = 'LBTref' AND `pid` = ? $where ORDER BY `date` DESC", $sqlBindArray);
@@ -240,20 +239,20 @@ function amcTrackingRequest($amc_id, $start = '', $end = '', $provider_id = '')
                 $amcCheck = amcCollect("send_sum_amc", $patient['pid'], "transactions", $res['id']);
                 if (empty($amcCheck)) {
                     // Records have not been sent, so send this back
-                    array_push($tempResults, ["pid" => $patient['pid'], "fname" => $patient['fname'], "lname" => $patient['lname'], "date" => $res['date'], "id" => $res['id']]);
+                    $tempResults[] = ["pid" => $patient['pid'], "fname" => $patient['fname'], "lname" => $patient['lname'], "date" => $res['date'], "id" => $res['id']];
                 }
             }
         } elseif ($amc_id == "provide_rec_pat_amc") {
             $sqlBindArray = [];
-            array_push($sqlBindArray, $patient['pid']);
+            $sqlBindArray[] = $patient['pid'];
             if (!(empty($start))) {
                 $where = " AND `date_created`>=? ";
-                array_push($sqlBindArray, $start);
+                $sqlBindArray[] = $start;
             }
 
             if (!(empty($end))) {
                 $where .= " AND `date_created`<=? ";
-                array_push($sqlBindArray, $end);
+                $sqlBindArray[] = $end;
             }
 
             $rez = sqlStatement("SELECT * FROM `amc_misc_data` WHERE `amc_id`='provide_rec_pat_amc' AND `pid`=? AND " .
@@ -261,19 +260,19 @@ function amcTrackingRequest($amc_id, $start = '', $end = '', $provider_id = '')
             "$where ORDER BY `date_created` DESC", $sqlBindArray);
             while ($res = sqlFetchArray($rez)) {
                 // Records have not been sent, so send this back
-                array_push($tempResults, ["pid" => $patient['pid'], "fname" => $patient['fname'], "lname" => $patient['lname'], "date" => $res['date_created']]);
+                $tempResults[] = ["pid" => $patient['pid'], "fname" => $patient['fname'], "lname" => $patient['lname'], "date" => $res['date_created']];
             }
         } elseif ($amc_id == "provide_sum_pat_amc") {
             $sqlBindArray = [];
-            array_push($sqlBindArray, $patient['pid']);
+            $sqlBindArray[] = $patient['pid'];
             if (!(empty($start))) {
                 $where = " AND `date`>=? ";
-                array_push($sqlBindArray, $start);
+                $sqlBindArray[] = $start;
             }
 
             if (!(empty($end))) {
                 $where .= " AND `date`<=? ";
-                array_push($sqlBindArray, $end);
+                $sqlBindArray[] = $end;
             }
 
             $rez = sqlStatement("SELECT `encounter`, `date` FROM `form_encounter` WHERE `pid`=? $where ORDER BY `date` DESC", $sqlBindArray);
@@ -281,7 +280,7 @@ function amcTrackingRequest($amc_id, $start = '', $end = '', $provider_id = '')
                 $amcCheck = amcCollect("provide_sum_pat_amc", $patient['pid'], "form_encounter", $res['encounter']);
                 if (empty($amcCheck)) {
                     // Records have not been given, so send this back
-                    array_push($tempResults, ["pid" => $patient['pid'], "fname" => $patient['fname'], "lname" => $patient['lname'], "date" => $res['date'], "id" => $res['encounter']]);
+                    $tempResults[] = ["pid" => $patient['pid'], "fname" => $patient['fname'], "lname" => $patient['lname'], "date" => $res['date'], "id" => $res['encounter']];
                 }
             }
         } else {

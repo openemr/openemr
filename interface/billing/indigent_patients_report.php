@@ -188,12 +188,12 @@ if (!empty($_POST['form_refresh'])) {
 
     if ($form_start_date) {
         $where .= " AND e.date >= ?";
-        array_push($sqlBindArray, $form_start_date);
+        $sqlBindArray[] = $form_start_date;
     }
 
     if ($form_end_date) {
         $where .= " AND e.date <= ?";
-        array_push($sqlBindArray, $form_end_date);
+        $sqlBindArray[] = $form_end_date;
     }
 
     $rez = sqlStatement("SELECT " .

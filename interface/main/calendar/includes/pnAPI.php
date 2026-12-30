@@ -2,6 +2,8 @@
 
 use Doctrine\DBAL\Connection;
 use OpenEMR\BC\Database;
+use OpenEMR\Common\Http\CurrentRequest;
+use OpenEMR\PostCalendar\RequestInput;
 
 // $Id$
 // ----------------------------------------------------------------------
@@ -32,31 +34,6 @@ use OpenEMR\BC\Database;
  * Defines
  *
  */
-
-/*        Allows Postnuke to work with register_globals set to off
- *        Patch for php 4.2.x or greater
- */
-
-if (ini_get('register_globals') != 1) {
-    $supers = ['_REQUEST',
-                            '_ENV',
-                            '_SERVER',
-                            '_POST',
-                            '_GET',
-                            '_COOKIE',
-                            '_SESSION',
-                            '_FILES',
-                            '_GLOBALS' ];
-
-    foreach ($supers as $__s) {
-        if ((isset(${$__s}) == true) && (is_array(${$__s}) == true)) {
-            extract(${$__s}, EXTR_OVERWRITE);
-        }
-    }
-
-    unset($supers);
-}
-
 
 /*
  * State of modules
@@ -237,56 +214,22 @@ function pnDBGetTables()
 }
 
 /**
- * clean user input
- * <br />
- * Gets a global variable, cleaning it up to try to ensure that
- * hack attacks don't work
- * @param mixed $name of variable to get
- * @param mixed ...$args
- * @return mixed prepared variable if only one variable passed in, otherwise an array of prepared variables
+ * Read request parameters by name.
+ *
+ * Despite the function's name, nothing is cleaned: callers must escape.
+ *
+ * @see RequestInput for where values come from
+ * @return mixed the value when given one name, otherwise a list of values
  */
-function pnVarCleanFromInput()
+function pnVarCleanFromInput(string ...$names): mixed
 {
-    $search = ['|</?\s*SCRIPT.*?>|si',
-                    '|</?\s*FRAME.*?>|si',
-                    '|</?\s*OBJECT.*?>|si',
-                    '|</?\s*META.*?>|si',
-                    '|</?\s*APPLET.*?>|si',
-                    '|</?\s*LINK.*?>|si',
-                    '|</?\s*IFRAME.*?>|si',
-                    '|STYLE\s*=\s*"[^"]*"|si'];
-
-    $replace = [''];
-
-    $resarray = [];
-    foreach (func_get_args() as $var) {
-    // Get var
-        global ${$var};
-        if (empty($var)) {
-            return;
-        }
-
-        $ourvar = ${$var};
-        if (!isset($ourvar)) {
-            array_push($resarray, null);
-            continue;
-        }
-
-        if (empty($ourvar)) {
-            array_push($resarray, $ourvar);
-            continue;
-        }
-
-        // Add to result array
-        array_push($resarray, $ourvar);
+    $input = new RequestInput(CurrentRequest::get());
+    $values = [];
+    foreach ($names as $name) {
+        $values[] = $input->get($name);
     }
 
-    // Return vars
-    if (func_num_args() == 1) {
-        return $resarray[0];
-    } else {
-        return $resarray;
-    }
+    return count($values) === 1 ? $values[0] : $values;
 }
 
 /**
@@ -313,7 +256,7 @@ function pnVarPrepForDisplay()
 
         $ourvar = preg_replace_callback(
             $search,
-            function ($m) {
+            function ($m): string {
 
                 $output = "";
                 for ($i = 0; $i < (strlen($m[0])); $i++) {
@@ -327,11 +270,11 @@ function pnVarPrepForDisplay()
 
 
         // Add to array
-        array_push($resarray, $ourvar);
+        $resarray[] = $ourvar;
     }
 
     // Return vars
-    if (func_num_args() == 1) {
+    if (func_num_args() === 1) {
         return $resarray[0];
     } else {
         return $resarray;
@@ -365,8 +308,12 @@ function pnVarPrepHTMLDisplay()
 
     $resarray = [];
     foreach (func_get_args() as $ourvar) {
+        // \022 and \024 are internal tag markers; drop any present in the
+        // input so only the allowed-HTML preparse below can place them.
+        $ourvar = str_replace(["\022", "\024"], '', (string) $ourvar);
+
         // Preparse var to mark the HTML that we want
-        $ourvar = preg_replace($allowedhtml, "\022\\1\024", (string) $ourvar);
+        $ourvar = preg_replace($allowedhtml, "\022\\1\024", $ourvar);
 
         // Prepare var
         $ourvar = htmlspecialchars((string) $ourvar);
@@ -392,11 +339,11 @@ function pnVarPrepHTMLDisplay()
         }
 
         // Add to array
-        array_push($resarray, $ourvar);
+        $resarray[] = $ourvar;
     }
 
     // Return vars
-    if (func_num_args() == 1) {
+    if (func_num_args() === 1) {
         return $resarray[0];
     } else {
         return $resarray;
@@ -420,11 +367,11 @@ function pnVarPrepForStore()
         $ourvar = add_escape_custom($ourvar);
 
         // Add to array
-        array_push($resarray, $ourvar);
+        $resarray[] = $ourvar;
     }
 
     // Return vars
-    if (func_num_args() == 1) {
+    if (func_num_args() === 1) {
         return $resarray[0];
     } else {
         return $resarray;
@@ -463,11 +410,11 @@ function pnVarPrepForOS()
         $ourvar = addslashes((string) $ourvar);
 
         // Add to array
-        array_push($resarray, $ourvar);
+        $resarray[] = $ourvar;
     }
 
     // Return vars
-    if (func_num_args() == 1) {
+    if (func_num_args() === 1) {
         return $resarray[0];
     } else {
         return $resarray;

@@ -74,7 +74,7 @@ class FHIRContactDetail extends FHIRElement implements \JsonSerializable
      * The name of an individual to contact.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $name = null;
+    public $name;
 
     /**
      * The contact details for the individual (if a name was provided) or the organization.
@@ -197,10 +197,8 @@ class FHIRContactDetail extends FHIRElement implements \JsonSerializable
         if (isset($this->name)) {
             $this->name->xmlSerialize(true, $sxe->addChild('name'));
         }
-        if (0 < count($this->telecom)) {
-            foreach ($this->telecom as $telecom) {
-                $telecom->xmlSerialize(true, $sxe->addChild('telecom'));
-            }
+        foreach ($this->telecom as $telecom) {
+            $telecom->xmlSerialize(true, $sxe->addChild('telecom'));
         }
         if ($returnSXE) {
             return $sxe;

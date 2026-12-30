@@ -16,9 +16,14 @@
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
+declare(strict_types=1);
+
 namespace OpenEMR\Common\Utils;
 
+use DOMDocument;
+use RuntimeException;
 use SimpleXMLElement;
+use XSLTProcessor;
 
 class XmlUtils
 {
@@ -43,8 +48,6 @@ class XmlUtils
      * @param int    $extraFlags Additional libxml flags (e.g. LIBXML_NOCDATA). LIBXML_NONET
      *                           is always applied regardless of this argument.
      * @param string $class      SimpleXMLElement subclass to instantiate (rarely needed).
-     *
-     * @return SimpleXMLElement
      *
      * @throws XmlParseException If parsing fails, with the first libxml error message included.
      */
@@ -81,12 +84,6 @@ class XmlUtils
      *
      * Useful in contexts where invalid XML is expected (e.g. user-supplied input that
      * may or may not be XML) and the caller wants to handle the failure gracefully.
-     *
-     * @param string $xml
-     * @param int    $extraFlags
-     * @param string $class
-     *
-     * @return SimpleXMLElement|null
      */
     public static function tryLoadString(
         string $xml,
@@ -98,5 +95,30 @@ class XmlUtils
         } catch (XmlParseException) {
             return null;
         }
+    }
+
+    /**
+     * Apply an XSLT stylesheet to an XML string and return the result, without writing it to a file.
+     *
+     * @throws XmlParseException If the XML cannot be parsed.
+     * @throws RuntimeException If the stylesheet cannot be loaded or applied.
+     */
+    public static function transform(string $xml, string $stylesheetPath): string
+    {
+        $document = self::loadString($xml);
+        $stylesheet = new DOMDocument();
+        if (!$stylesheet->load($stylesheetPath)) {
+            throw new RuntimeException('Failed to load the XSLT stylesheet');
+        }
+        $processor = new XSLTProcessor();
+        if (!$processor->importStylesheet($stylesheet)) {
+            throw new RuntimeException('Failed to import the XSLT stylesheet');
+        }
+        $result = $processor->transformToXml($document);
+        if ($result === false) {
+            throw new RuntimeException('Failed to apply the XSLT stylesheet');
+        }
+
+        return $result ?? '';
     }
 }

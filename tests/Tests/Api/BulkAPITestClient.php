@@ -22,7 +22,6 @@ use Psr\Log\NullLogger;
  * @copyright Copyright (c) 2025 Discover and Change, Inc. <snielson@discoverandchange.com>
  * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
- *
  */
 class BulkAPITestClient extends ApiTestClient
 {
@@ -73,8 +72,13 @@ class BulkAPITestClient extends ApiTestClient
 
         if ($this->client_id === null || $this->client_id === '') {
             $clientEntity = $this->registerClient($authURL, $credentials['jwks']);
-            /** @var string $identifier */
             $identifier = $clientEntity->getIdentifier();
+            if (!is_string($identifier) || $identifier === '') {
+                // @codeCoverageIgnoreStart
+                // Defensive: a working registration endpoint always returns a client_id.
+                throw new \RuntimeException('Client registration returned no client_id');
+                // @codeCoverageIgnoreEnd
+            }
             $this->client_id = $identifier;
         }
 
@@ -120,13 +124,20 @@ class BulkAPITestClient extends ApiTestClient
      */
     public function registerClient(string $authURL, $jwks): ClientEntity
     {
+        // DCR with the active scope set so scopes a caller selected via
+        // setScopesForBulkData are actually registered on the client,
+        // not silently narrowed to SYSTEM_SCOPES at DCR time and then
+        // intersected-out at /token issuance. The pre-existing shape
+        // hardcoded SYSTEM_SCOPES here; any test that wanted V2 would
+        // mint a V1-scoped bearer and 401 on any route that needed a
+        // V2-only scope like Patient.$export.
         $clientBody = [
             "application_type" => 'private',
             "redirect_uris" => ["https://client.example.org/callback"],
             "client_name" => "Bulk API Private Test Client",
             "token_endpoint_auth_method" => "client_secret_post",
             "contacts" => ["me@example.org", "them@example.org"],
-            "scope" => self::SYSTEM_SCOPES
+            "scope" => $this->scopes
             ,'jwks' => $jwks
         ];
         $clientResponse = $this->post($authURL . '/registration', $clientBody);
@@ -143,7 +154,7 @@ class BulkAPITestClient extends ApiTestClient
         $this->client_secret = $clientResponseBody->client_secret;
         // we need to enable the app otherwise we can't use it.
         $clientRepository = new ClientRepository();
-        $clientRepository->setSystemLogger(new NullLogger());
+        $clientRepository->setLogger(new NullLogger());
         $clientEntity = $clientRepository->getClientEntity($this->client_id);
         // @codeCoverageIgnoreStart Defensive guard against ClientRepository contract drift.
         if (!$clientEntity instanceof ClientEntity) {
@@ -152,5 +163,23 @@ class BulkAPITestClient extends ApiTestClient
         // @codeCoverageIgnoreEnd
         $clientRepository->saveIsEnabled($clientEntity, true);
         return $clientEntity;
+    }
+
+    /**
+     * Send a DELETE with query parameters (not a path-id DELETE).
+     *
+     * `ApiTestClient::delete()` is spec'd for `/resource/{id}`-shaped
+     * deletes and appends `$id` as a path segment. The Bulk Data IG
+     * `DELETE /$bulkdata-status?job=<uuid>` uses a query parameter, not
+     * a path segment, so this helper issues the DELETE directly against
+     * the Guzzle client with the query string appended to the URL.
+     *
+     * @param array<string, string> $query
+     */
+    public function deleteWithQuery(string $url, array $query): ResponseInterface
+    {
+        $qs = http_build_query($query);
+        $resourceUrl = $url . ($qs !== '' ? '?' . $qs : '');
+        return $this->client->delete($resourceUrl, ["headers" => $this->headers]);
     }
 }

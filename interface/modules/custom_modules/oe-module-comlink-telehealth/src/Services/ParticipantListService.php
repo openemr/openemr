@@ -1,8 +1,15 @@
 <?php
 
+/**
+ * @package   OpenEMR
+ * @link      https://www.open-emr.org
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+ */
+
 namespace Comlink\OpenEMR\Modules\TeleHealthModule\Services;
 
 use Exception;
+use OpenEMR\Common\Http\QueryString;
 use Twig\Environment;
 
 class ParticipantListService
@@ -30,15 +37,13 @@ class ParticipantListService
 
     /**
      * TODO: @adunsulag need to refactor this function and the one in the TeleHealthParticipantInvitationMailerService to its own class
-     * @param $session
-     * @param $thirdPartyLaunchAction
+     *
      * @return string
      */
     private function getJoinLink($session): string
     {
         // the index-portal will redirect the person to login before completing the action
-        return $this->publicPathFQDN . "index-portal.php?action=launch_patient_session&pc_eid="
-            . intval($session['pc_eid']);
+        return $this->publicPathFQDN . "index-portal.php?" . QueryString::build(['action' => 'launch_patient_session', 'pc_eid' => intval($session['pc_eid'])]);
     }
 
     public function getSparseParticipantListFromSession($session): array
@@ -114,8 +119,6 @@ class ParticipantListService
      * Note because of the way we do escaping for injection into the DOM we return a string value of "Y" or "N"
      * to represent the boolean choices here.
      *
-     * @param $session
-     * @param $userKey
      * @return string
      * @throws Exception
      */

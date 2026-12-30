@@ -1,0 +1,19 @@
+---
+name: setasign/fpdf
+version: 1.9.0
+type: composer
+summary: 'FPDF is a PHP class which allows to generate PDF files with pure PHP. F
+  from FPDF stands for Free: you may use it for any kind of usage and modify it to
+  suit your needs.'
+homepage: http://www.fpdf.org
+license: mit
+licenses:
+- sources: license.txt
+  text: |-
+    Permission is hereby granted, free of charge, to any person obtaining a copy
+    of this software to use, copy, modify, distribute, sublicense, and/or sell
+    copies of the software, and to permit persons to whom the software is furnished
+    to do so.
+
+    THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED.
+notices: []

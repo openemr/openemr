@@ -25,14 +25,14 @@ use Laminas\Mvc\Controller\AbstractActionController;
  */
 class Listener extends AbstractActionController implements ListenerAggregateInterface
 {
-  /**
-   * @var \Laminas\Stdlib\CallbackHandler[]
-   */
+    /**
+     * @var \Laminas\Stdlib\CallbackHandler[]
+     */
     protected $listeners = [];
     protected $applicationTable;
-  /**
-   * {@inheritDoc}
-   */
+    /**
+     * {@inheritDoc}
+     */
     public function attach(EventManagerInterface $events, $priority = 1)
     {
         // TODO: This aclcheckEvent doesn't appear to be in the system or used... especially since the callable onAclcheckEvent doesn't exist
@@ -51,21 +51,21 @@ class Listener extends AbstractActionController implements ListenerAggregateInte
         }
     }
 
-  /**
-   * Language converter
-   * @param string $str
-   * @return string
-   */
+    /**
+     * Language converter
+     *
+     * @param string $str
+     */
     public static function z_xlt($str): string
     {
         return xlt($str);
     }
 
-  /**
-   * Language converter
-   * @param string $str
-   * @return string
-   */
+    /**
+     * Language converter
+     *
+     * @param string $str
+     */
     public static function z_xla($str): string
     {
         return xla($str);

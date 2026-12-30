@@ -1,15 +1,24 @@
 <?php
 
+/**
+ * Isolated tests for BillingClaimBatch
+ *
+ * @package   OpenEMR
+ * @link      https://www.open-emr.org
+ * @author    Michael A. Smith <michael@opencoreemr.com>
+ * @copyright Copyright (c) 2025 OpenCoreEMR Inc <https://opencoreemr.com/>
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+ */
+
 namespace OpenEMR\Tests\Isolated\Billing;
 
-use OpenEMR\Billing\BillingProcessor\BillingClaimBatch;
 use PHPUnit\Framework\TestCase;
 
 /**
  * Isolated tests for BillingClaimBatch class
  * Uses a stub to avoid file system and database dependencies
  */
-class BillingClaimBatchTest extends TestCase
+final class BillingClaimBatchTest extends TestCase
 {
     public function testConstructorInitializesProperties(): void
     {
@@ -139,9 +148,9 @@ class BillingClaimBatchTest extends TestCase
     {
         $batch = new BillingClaimBatchStub('.txt', []);
 
-        $claim1 = new SimpleBillingClaimMock('1-1', ['partner' => 'PARTNER_A', 'payer' => 'P100'], 'generate');
-        $claim2 = new SimpleBillingClaimMock('2-2', ['partner' => 'PARTNER_A', 'payer' => 'P200'], 'generate');
-        $claim3 = new SimpleBillingClaimMock('3-3', ['partner' => 'PARTNER_B', 'payer' => 'P300'], 'generate');
+        $claim1 = new SimpleBillingClaimMock(['partner' => 'PARTNER_A', 'payer' => 'P100'], 'generate');
+        $claim2 = new SimpleBillingClaimMock(['partner' => 'PARTNER_A', 'payer' => 'P200'], 'generate');
+        $claim3 = new SimpleBillingClaimMock(['partner' => 'PARTNER_B', 'payer' => 'P300'], 'generate');
 
         $claims = [$claim1, $claim2, $claim3];
 
@@ -157,8 +166,8 @@ class BillingClaimBatchTest extends TestCase
     {
         $batch = new BillingClaimBatchStub('.txt', []);
 
-        $claim1 = new SimpleBillingClaimMock('1-1', ['partner' => 'PARTNER_X', 'payer' => 'P100'], 'generate');
-        $claim2 = new SimpleBillingClaimMock('2-2', ['partner' => 'PARTNER_X', 'payer' => 'P200'], 'generate');
+        $claim1 = new SimpleBillingClaimMock(['partner' => 'PARTNER_X', 'payer' => 'P100'], 'generate');
+        $claim2 = new SimpleBillingClaimMock(['partner' => 'PARTNER_X', 'payer' => 'P200'], 'generate');
 
         $claims = [$claim1, $claim2];
 
@@ -177,67 +186,5 @@ class BillingClaimBatchTest extends TestCase
 
         $this->assertIsArray($unique);
         $this->assertEmpty($unique);
-    }
-}
-
-/**
- * Stub class to avoid file system and database dependencies
- */
-class BillingClaimBatchStub extends BillingClaimBatch
-{
-    public function __construct(string $ext = '.txt', array $context = [])
-    {
-        // Set basic properties manually to avoid calling parent and GLOBALS dependencies
-        $this->bat_content = '';
-        $this->bat_gscount = 0;
-        $this->bat_stcount = 0;
-        $this->claims = [];
-
-        $this->bat_time = time();
-        $this->bat_hhmm = date('Hi', $this->bat_time);
-        $this->bat_yymmdd = date('ymd', $this->bat_time);
-        $this->bat_yyyymmdd = date('Ymd', $this->bat_time);
-
-        // Mock control numbers based on context
-        $hasValidateAction = false;
-        if (!empty($context['claims']) && isset($context['claims'][0]->action)) {
-            $hasValidateAction = str_contains($context['claims'][0]->action, 'validate');
-        }
-
-        if ($hasValidateAction) {
-            $this->bat_icn = '000000001';
-            $this->bat_gs06 = '2';
-        } else {
-            $this->bat_icn = str_pad('12345', 9, '0', STR_PAD_LEFT);
-            $this->bat_gs06 = '12345';
-        }
-
-        $this->bat_filename = date("Y-m-d-His", $this->bat_time) . "-batch" . $ext;
-        $this->bat_filedir = '/tmp/edi';
-    }
-
-    // Expose protected method for testing
-    public function extractUniqueX12PartnersPublic($claims)
-    {
-        return $this->extractUniqueX12PartnersFromClaims($claims);
-    }
-}
-
-/**
- * Simple mock for BillingClaim used in batch tests
- * Only implements the methods needed for testing BillingClaimBatch
- */
-class SimpleBillingClaimMock
-{
-    public function __construct(
-        private readonly string $claimId,
-        private array $partnerAndPayor,
-        public string $action
-    ) {
-    }
-
-    public function getPartner(): string
-    {
-        return $this->partnerAndPayor['partner'];
     }
 }

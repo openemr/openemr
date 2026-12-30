@@ -25,7 +25,7 @@ use Psr\Log\NullLogger;
 use ReflectionClass;
 
 #[Group('isolated')]
-class CodeTypeMappingUpdaterTest extends TestCase
+final class CodeTypeMappingUpdaterTest extends TestCase
 {
     private EntityManagerInterface&MockObject $em;
     /** @var EntityRepository<CodeType>&\PHPUnit\Framework\MockObject\MockObject */

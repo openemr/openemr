@@ -1,10 +1,25 @@
 <?php
 
+/**
+ * Tests for ApiResponseLoggerListener
+ *
+ * @package   OpenEMR
+ * @link      https://www.open-emr.org
+ * @author    Stephen Nielson <snielson@discoverandchange.com>
+ * @author    Michael A. Smith <michael@opencoreemr.com>
+ * @copyright Copyright (c) 2025 Stephen Nielson <snielson@discoverandchange.com>
+ * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+ */
+
+declare(strict_types=1);
+
 namespace OpenEMR\Tests\Isolated\RestControllers\Subscriber;
 
 use OpenEMR\Common\Http\HttpRestRequest;
 use OpenEMR\Common\Logging\Audit\ApiLogRedactor;
 use OpenEMR\Common\Logging\EventAuditLogger;
+use OpenEMR\Common\Utils\Json;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Core\OEHttpKernel;
 use OpenEMR\RestControllers\Subscriber\ApiResponseLoggerListener;
@@ -18,10 +33,9 @@ use Symfony\Component\HttpFoundation\Session\Storage\MockFileSessionStorageFacto
 use Symfony\Component\HttpFoundation\StreamedResponse;
 use Symfony\Component\HttpKernel\Event\TerminateEvent;
 
-class ApiResponseLoggerListenerTest extends TestCase
+final class ApiResponseLoggerListenerTest extends TestCase
 {
     /**
-     * @return void
      * @throws Exception
      */
     public function testOnRequestTerminatedWithApiLogOption1(): void
@@ -73,9 +87,42 @@ class ApiResponseLoggerListenerTest extends TestCase
                 // void return
             });
         $apiResponseLoggerListener = new ApiResponseLoggerListener();
-        $apiResponseLoggerListener->setSystemLogger($this->createMock(LoggerInterface::class));
+        $apiResponseLoggerListener->setLogger($this->createMock(LoggerInterface::class));
         $apiResponseLoggerListener->setEventAuditLogger($auditLogger);
         $apiResponseLoggerListener->onRequestTerminated($terminatedEvent);
+    }
+
+    /**
+     * The request URL is logged at every api_log_option level, so an OAuth2
+     * query string is replaced with the sentinel even at the minimal level.
+     *
+     * @throws Exception
+     */
+    public function testOnRequestTerminatedRedactsOAuth2QueryStringAtMinimalLevel(): void
+    {
+        $globalsBag = new OEGlobalsBag(['api_log_option' => 1]);
+        $kernel = $this->createMock(OEHttpKernel::class);
+        $kernel->method('getGlobalsBag')->willReturn($globalsBag);
+
+        $request = HttpRestRequest::create('/oauth2/default/logout?id_token_hint=eyJ.secret.sig');
+        $session = new Session((new MockFileSessionStorageFactory())->createStorage(null));
+        $request->setSession($session);
+
+        $terminatedEvent = new TerminateEvent($kernel, $request, new Response('', Response::HTTP_OK));
+
+        $auditLogger = $this->createMock(EventAuditLogger::class);
+        $auditLogger
+            ->expects($this->once())
+            ->method('recordLogItem')
+            ->willReturnCallback(function ($success, $event, $user, $group, $comments, $patientId, $category, $logFrom, $menuItemId, $ccdaDocId, $user_notes, $api): void {
+                $this->assertIsArray($api);
+                $this->assertSame('/oauth2/default/logout?' . ApiLogRedactor::SENTINEL, $api['request_url']);
+            });
+
+        $listener = new ApiResponseLoggerListener();
+        $listener->setLogger($this->createMock(LoggerInterface::class));
+        $listener->setEventAuditLogger($auditLogger);
+        $listener->onRequestTerminated($terminatedEvent);
     }
 
     /**
@@ -83,7 +130,6 @@ class ApiResponseLoggerListenerTest extends TestCase
      * separately, so an auditor can see both what the client sent and what
      * the server replied with. The two columns are no longer identical.
      *
-     * @return void
      * @throws Exception
      */
     public function testOnRequestTerminatedWithApiLogOption2(): void
@@ -152,7 +198,7 @@ class ApiResponseLoggerListenerTest extends TestCase
                 // void return
             });
         $apiResponseLoggerListener = new ApiResponseLoggerListener();
-        $apiResponseLoggerListener->setSystemLogger($this->createMock(LoggerInterface::class));
+        $apiResponseLoggerListener->setLogger($this->createMock(LoggerInterface::class));
         $apiResponseLoggerListener->setEventAuditLogger($auditLogger);
         $apiResponseLoggerListener->onRequestTerminated($terminatedEvent);
     }
@@ -162,7 +208,6 @@ class ApiResponseLoggerListenerTest extends TestCase
      * The listener must normalize that to an empty string so the audit row
      * (and its checksum) never receives a boolean.
      *
-     * @return void
      * @throws Exception
      */
     public function testOnRequestTerminatedWithStreamedResponseLogsEmptyBody(): void
@@ -242,6 +287,92 @@ class ApiResponseLoggerListenerTest extends TestCase
                 $this->assertIsArray($api);
                 $this->assertSame('', $api['request_body'], 'Non-whitelisted content-type request body must not be captured');
                 $this->assertSame(json_encode(['id' => 7]), $api['response']);
+            });
+
+        $listener = new ApiResponseLoggerListener();
+        $listener->setLogger($this->createMock(LoggerInterface::class));
+        $listener->setEventAuditLogger($auditLogger);
+        $listener->onRequestTerminated($terminatedEvent);
+    }
+
+    /**
+     * Media types are case-insensitive, so a client that sends
+     * "Application/JSON; charset=UTF-8" still gets its request body logged.
+     *
+     * @throws Exception
+     */
+    public function testOnRequestTerminatedCapturesRequestBodyForMixedCaseContentType(): void
+    {
+        $globalsBag = new OEGlobalsBag(['api_log_option' => 2]);
+        $kernel = $this->createMock(OEHttpKernel::class);
+        $kernel->method('getGlobalsBag')->willReturn($globalsBag);
+
+        $body = Json::encode(['resourceType' => 'Patient']);
+        $request = HttpRestRequest::create(
+            '/apis/default/fhir/Patient',
+            'POST',
+            [],
+            [],
+            [],
+            ['CONTENT_TYPE' => 'Application/JSON; charset=UTF-8'],
+            $body
+        );
+        $session = new Session((new MockFileSessionStorageFactory())->createStorage(null));
+        $request->setSession($session);
+
+        $response = new JsonResponse(['id' => 7], Response::HTTP_CREATED);
+        $terminatedEvent = new TerminateEvent($kernel, $request, $response);
+
+        $auditLogger = $this->createMock(EventAuditLogger::class);
+        $auditLogger
+            ->expects($this->once())
+            ->method('recordLogItem')
+            ->willReturnCallback(function ($success, $event, $user, $group, $comments, $patientId, $category, $logFrom, $menuItemId, $ccdaDocId, $user_notes, $api) use ($body): void {
+                $this->assertIsArray($api);
+                $this->assertSame($body, $api['request_body']);
+            });
+
+        $listener = new ApiResponseLoggerListener();
+        $listener->setLogger($this->createMock(LoggerInterface::class));
+        $listener->setEventAuditLogger($auditLogger);
+        $listener->onRequestTerminated($terminatedEvent);
+    }
+
+    /**
+     * The OAuth2 login form posts a username and password. No field policy
+     * covers it, so the whole request body is replaced with the sentinel.
+     *
+     * @throws Exception
+     */
+    public function testOnRequestTerminatedReplacesOAuth2LoginRequestBody(): void
+    {
+        $globalsBag = new OEGlobalsBag(['api_log_option' => 2]);
+        $kernel = $this->createMock(OEHttpKernel::class);
+        $kernel->method('getGlobalsBag')->willReturn($globalsBag);
+
+        $request = HttpRestRequest::create(
+            '/oauth2/default/provider/login',
+            'POST',
+            [],
+            [],
+            [],
+            ['CONTENT_TYPE' => 'application/x-www-form-urlencoded'],
+            'username=admin&password=hunter2'
+        );
+        $session = new Session((new MockFileSessionStorageFactory())->createStorage(null));
+        $request->setSession($session);
+
+        $response = new Response('<html></html>', Response::HTTP_OK, ['Content-Type' => 'text/html']);
+        $terminatedEvent = new TerminateEvent($kernel, $request, $response);
+
+        $auditLogger = $this->createMock(EventAuditLogger::class);
+        $auditLogger
+            ->expects($this->once())
+            ->method('recordLogItem')
+            ->willReturnCallback(function ($success, $event, $user, $group, $comments, $patientId, $category, $logFrom, $menuItemId, $ccdaDocId, $user_notes, $api): void {
+                $this->assertIsArray($api);
+                $this->assertSame(ApiLogRedactor::SENTINEL, $api['request_body']);
+                $this->assertSame('', $api['response']);
             });
 
         $listener = new ApiResponseLoggerListener();

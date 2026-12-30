@@ -24,7 +24,7 @@ use PHPUnit\Framework\TestCase;
  * This test exercises the PHP CCDA converter (InternalToCdaConverter) through
  * CcdaGenerator to ensure the full pipeline produces expected output.
  */
-class CcdaGeneratorTest extends TestCase
+final class CcdaGeneratorTest extends TestCase
 {
     private const FIXTURE_DIR = __DIR__ . '/../../../../data/Services/Modules/CareCoordination/Model/CcdaServiceDocumentRequestor/';
 
@@ -238,8 +238,10 @@ class CcdaGeneratorTest extends TestCase
         $valueNodes = $xpath->query('//*[@value]');
         if ($valueNodes !== false) {
             foreach ($valueNodes as $node) {
-                if ($node instanceof \DOMElement
-                    && preg_match('/^\d{8}(\d{4}([+-]\d{4})?)?$/', $node->getAttribute('value')) === 1) {
+                if (
+                    $node instanceof \DOMElement
+                    && preg_match('/^\d{8}(\d{4}([+-]\d{4})?)?$/', $node->getAttribute('value')) === 1
+                ) {
                     $node->setAttribute('value', 'NORMALIZED_DATE');
                 }
             }
@@ -257,8 +259,10 @@ class CcdaGeneratorTest extends TestCase
         $rootNodes = $xpath->query('//*[@root]');
         if ($rootNodes !== false) {
             foreach ($rootNodes as $node) {
-                if ($node instanceof \DOMElement
-                    && preg_match('/^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$/', $node->getAttribute('root')) === 1) {
+                if (
+                    $node instanceof \DOMElement
+                    && preg_match('/^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$/', $node->getAttribute('root')) === 1
+                ) {
                     $node->setAttribute('root', 'NORMALIZED_UUID');
                 }
             }

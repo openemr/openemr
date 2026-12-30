@@ -46,9 +46,6 @@ class FhirSearchParameterDefinition
         return $this->type;
     }
 
-    /**
-     * @return string
-     */
     public function getName(): string
     {
         return $this->name;

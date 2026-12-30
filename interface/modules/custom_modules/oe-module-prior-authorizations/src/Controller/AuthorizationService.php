@@ -1,16 +1,19 @@
 <?php
 
-/*
- *  package OpenEMR
- *  link    https://www.open-emr.org
- *  author  Sherwin Gaddis <sherwingaddis@gmail.com>
- *  Copyright (c) 2022.
- *  All Rights Reserved
+/**
+ * Stores prior authorizations and counts the units used against them.
+ *
+ * @package   OpenEMR
+ * @link      https://www.open-emr.org
+ * @author    Sherwin Gaddis <sherwingaddis@gmail.com>
+ * @copyright Copyright (c) 2022 Sherwin Gaddis <sherwingaddis@gmail.com>
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
 namespace Juggernaut\OpenEMR\Modules\PriorAuthModule\Controller;
 
 use OpenEMR\Common\Database\QueryUtils;
+use OpenEMR\Common\Database\SqlQueryException;
 
 class AuthorizationService
 {
@@ -95,9 +98,6 @@ class AuthorizationService
         return $this->auth_num;
     }
 
-    /**
-     * @param string $auth_num
-     */
     public function setAuthNum(string $auth_num): void
     {
         $this->auth_num = $auth_num;
@@ -111,9 +111,6 @@ class AuthorizationService
         return $this->start_date;
     }
 
-    /**
-     * @param $start_data
-     */
     public function setStartDate($start_data): void
     {
         $this->start_date = $start_data;
@@ -127,9 +124,6 @@ class AuthorizationService
         return $this->end_date;
     }
 
-    /**
-     * @param string $end_date
-     */
     public function setEndDate(string $end_date): void
     {
         $this->end_date = $end_date;
@@ -143,47 +137,37 @@ class AuthorizationService
         return $this->cpt;
     }
 
-    /**
-     * @param string $cpt
-     */
     public function setCpt(string $cpt): void
     {
         $this->cpt = $cpt;
     }
 
-    /**
-     * @return int|null
-     */
     public function getInitUnits(): ?int
     {
         return $this->init_units;
     }
 
-    /**
-     * @param int $init_units
-     */
     public function setInitUnits(int $init_units): void
     {
         $this->init_units = $init_units;
     }
 
-    /**
-     * @return int|null
-     */
     public function getRemainingUnits(): ?int
     {
         return $this->remaining_units;
     }
 
-    /**
-     * @param int $remaining_units
-     */
     public function setRemainingUnits(int $remaining_units): void
     {
         $this->remaining_units = $remaining_units;
     }
 
-    public function listPatientAuths(): false|array|\ADORecordSet_mysqli
+    /**
+     * Every patient with their authorizations, one row for each, or one row without any.
+     *
+     * @throws SqlQueryException when the query fails, so that a report does not read as "no authorizations"
+     */
+    public function listPatientAuths(): \ADORecordSet
     {
         $sql = "SELECT DISTINCT pd.pid AS mrn, pd.fname, pd.lname, mpa.pid, mpa.auth_num, mpa.start_date, mpa.end_date, mpa.cpt, mpa.init_units, ins.provider " . "
             FROM `patient_data` pd " . "
@@ -191,13 +175,7 @@ class AuthorizationService
             LEFT JOIN `insurance_data` ins ON  `ins`.`pid` = `pd`.`pid` " . "
             ORDER BY pd.lname";
 
-        try {
-            $result = sqlStatement($sql);
-            return $result;
-        } catch (\Throwable $e) {
-            error_log("Database error in listPatientAuths: " . $e->getMessage());
-            return false;
-        }
+        return QueryUtils::sqlStatementThrowException($sql);
     }
 
     public static function registerFacility(): false|array

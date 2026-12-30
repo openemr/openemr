@@ -31,10 +31,12 @@
  * @author    Brady Miller <brady.g.miller@gmail.com>
  * @author    Rod Roark <rod@sunsetsystems.com>
  * @author    Ken Chapple <ken@mi-squared.com>
+ * @author    Michael A. Smith <michael@opencoreemr.com>
  * @copyright Copyright (c) 2013 Kevin Yeh <kevin.y@integralemr.com>
  * @copyright Copyright (c) 2013 OEMR
  * @copyright Copyright (c) 2018-2021 Brady Miller <brady.g.miller@gmail.com>
  * @copyright Copyright (c) 2021 Ken Chapple <ken@mi-squared.com>
+ * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
@@ -45,25 +47,43 @@ use MyMailer;
 use OpenEMR\Common\Acl\AclExtended;
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Auth\AuthHash;
+use OpenEMR\Common\Auth\Oidc\Identity\ExternalIdentityMapping;
+use OpenEMR\Common\Auth\Oidc\Session\OidcSessionHelper;
 use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Logging\EventAuditLogger;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Common\Utils\RandomGenUtils;
+use OpenEMR\Common\Utils\ValidationUtils;
 use OpenEMR\Common\Uuid\UuidRegistry;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Services\UserService;
+use SensitiveParameter;
 use SodiumException;
+use Symfony\Component\HttpFoundation\Session\SessionInterface;
 
 class AuthUtils
 {
+    /**
+     * Starts the authPass of every OIDC session. Releases that do not check
+     * the session's token compare authPass with the bare password hash, so
+     * they end the session instead of accepting it.
+     */
+    private const OIDC_AUTH_PASS_PREFIX = 'oidc:';
+
     private $loginAuth = false; // standard login authentication
     private $apiAuth = false;   // api login authentication
     private $portalApiAuth = false;   // patient portal api login authentication
     private $otherAuth = false; // other use
 
-    private $authHashAuth; // Store the private AuthHash instance.
+    private readonly AuthHash $authHashAuth; // Store the private AuthHash instance.
 
-    private $errorMessage; // Error messages (in updatePassword() function)
+    private string $errorMessage = ''; // Error messages (in updatePassword() function)
+
+    /** The force_new_password value an administrator's reset writes, or null to leave it as it is. */
+    private ?bool $requiredAfterReset = null;
+
+    /** The stored hash the last confirmPassword() call verified, or null when it verified none. */
+    private ?string $verifiedHash = null;
 
     private $userId;       // Stores user id for api to retrieve (in confirmPassword() function)
     private $userGroup;    // Stores user group for api to retrieve (in confirmPassword() function)
@@ -93,15 +113,15 @@ class AuthUtils
         //  a dummy hash at $this->dummyHash, which is used by preventTimingAttack() function to
         //  simulate a passwordVerify() run using the same hashing algorithm.
         $dummyPassword = "dummy";
-        $timing = privQuery("SELECT * FROM `globals` WHERE `gl_name` = 'hidden_auth_dummy_hash'");
+        $timing = QueryUtils::querySingleRow("SELECT * FROM `globals` WHERE `gl_name` = 'hidden_auth_dummy_hash'", log: false);
         if (empty($timing)) {
             // Create and store a new dummy hash globals entry
             $this->dummyHash = $this->authHashAuth->passwordHash($dummyPassword);
-            privStatement("INSERT INTO `globals` (`gl_name`, `gl_value`) VALUES ('hidden_auth_dummy_hash', ?)", [$this->dummyHash]);
+            QueryUtils::sqlStatementThrowException("INSERT INTO `globals` (`gl_name`, `gl_value`) VALUES ('hidden_auth_dummy_hash', ?)", [$this->dummyHash], noLog: true);
         } elseif (empty($timing['gl_value'])) {
             // Create and store a dummy rehash in existing globals entry
             $this->dummyHash = $this->authHashAuth->passwordHash($dummyPassword);
-            privStatement("UPDATE `globals` SET `gl_value` = ? WHERE `gl_name` = 'hidden_auth_dummy_hash'", [$this->dummyHash]);
+            QueryUtils::sqlStatementThrowException("UPDATE `globals` SET `gl_value` = ? WHERE `gl_name` = 'hidden_auth_dummy_hash'", [$this->dummyHash], noLog: true);
         } else {
             // The below line is usually all that will happen in this big block of code
             $this->dummyHash = $timing['gl_value'];
@@ -109,42 +129,39 @@ class AuthUtils
             if ($this->authHashAuth->passwordNeedsRehash($timing['gl_value'])) {
                 // Create and store a dummy rehash in existing globals entry
                 $this->dummyHash = $this->authHashAuth->passwordHash($dummyPassword);
-                privStatement("UPDATE `globals` SET `gl_value` = ? WHERE `gl_name` = 'hidden_auth_dummy_hash'", [$this->dummyHash]);
+                QueryUtils::sqlStatementThrowException("UPDATE `globals` SET `gl_value` = ? WHERE `gl_name` = 'hidden_auth_dummy_hash'", [$this->dummyHash], noLog: true);
             }
         }
 
-        $password_expiration_days = (privQuery("SELECT * FROM `globals` WHERE `gl_name` = 'password_expiration_days' AND `gl_index` = 0")['gl_value'] ?? null);
+        $password_expiration_days = (QueryUtils::querySingleRow("SELECT * FROM `globals` WHERE `gl_name` = 'password_expiration_days' AND `gl_index` = 0", log: false)['gl_value'] ?? null);
         if ($password_expiration_days === '') {
             OEGlobalsBag::getInstance()->set('password_expiration_days', 0);
-            privStatement("UPDATE `globals` SET `gl_value` = ? WHERE `globals`.`gl_name` = 'password_expiration_days' AND `globals`.`gl_index` = '0'", ['0']);
+            QueryUtils::sqlStatementThrowException("UPDATE `globals` SET `gl_value` = ? WHERE `globals`.`gl_name` = 'password_expiration_days' AND `globals`.`gl_index` = '0'", ['0'], noLog: true);
             error_log("Blank global password_expiration_days updated to 0");
         }
     }
 
     /**
-     *
-     * @param $username
      * @param $password - password is passed by reference so that it can be "cleared out" as soon as we are done with it.
      * @param $email    - used in case of portal auth when a email address is required
      * @return bool returns true if the password for the given user is correct, false otherwise.
      */
-    public function confirmPassword($username, &$password, $email = '')
+    public function confirmPassword($username, #[SensitiveParameter] &$password, $email = '')
     {
         if ($this->portalApiAuth) {
             return $this->confirmPatientPassword($username, $password, $email);
-        } else { // $this->loginAuth || $this->apiAuth || $this->otherAuth
-            return $this->confirmUserPassword($username, $password);
         }
+
+        // $this->loginAuth || $this->apiAuth || $this->otherAuth
+        return $this->confirmUserPassword($username, $password);
     }
 
     /**
-     *
-     * @param $username
      * @param $password - password is passed by reference so that it can be "cleared out" as soon as we are done with it.
      * @param $email    - used when a email address is required
      * @return bool returns true if the password for the given user is correct, false otherwise.
      */
-    private function confirmPatientPassword($username, &$password, $email = ''): bool
+    private function confirmPatientPassword($username, #[SensitiveParameter] &$password, $email = ''): bool
     {
         // Set variables for log
         $event = 'portalapi';
@@ -154,10 +171,10 @@ class AuthUtils
         $ip = collectIpAddresses();
 
         // Check to ensure ip address has not been blocked.
-        $this->setupIpLoginFailedCounter($ip['ip_string']);
-        $returnArray = $this->checkIpLoginFailedCounter($ip['ip_string']);
+        $this->setupIpLoginFailedCounter($ip['ip']);
+        $returnArray = $this->checkIpLoginFailedCounter($ip['ip']);
         if (!$returnArray['pass']) {
-            $this->incrementIpLoginFailedCounter($ip['ip_string']);
+            $this->incrementIpLoginFailedCounter($ip['ip']);
             if ($returnArray['force_block']) {
                 EventAuditLogger::getInstance()->newEvent($event, $username, '', 0, $beginLog . ": " . $ip['ip_string'] . ". IP address has been manually blocked");
             } else {
@@ -165,7 +182,7 @@ class AuthUtils
             }
             $this->clearFromMemory($password);
             if ($returnArray['email_notification']) {
-                $this->notifyIpBlock($ip['ip_string']);
+                $this->notifyIpBlock($ip['ip'], $ip['ip_string']);
             }
             if (!$returnArray['skip_timing_attack']) {
                 $this->preventTimingAttack();
@@ -175,7 +192,7 @@ class AuthUtils
 
         // Check to ensure username and password are not empty
         if (empty($username) || empty($password)) {
-            $this->incrementIpLoginFailedCounter($ip['ip_string']);
+            $this->incrementIpLoginFailedCounter($ip['ip']);
             EventAuditLogger::getInstance()->newEvent($event, $username, '', 0, $beginLog . ": " . $ip['ip_string'] . ". empty username or password");
             $this->clearFromMemory($password);
             $this->preventTimingAttack();
@@ -204,7 +221,7 @@ class AuthUtils
         // account, email mismatch, invalid hash, ...) engage the
         // rate limit that the "wrong password" branch already does.
         $rejectPortalAttempt = function (string $reason, mixed $patientPid = null) use ($ip, $event, $username, $beginLog, &$password): bool {
-            $this->incrementIpLoginFailedCounter($ip['ip_string']);
+            $this->incrementIpLoginFailedCounter($ip['ip']);
             $this->incrementPortalAccountFailedCounter($username);
             $normalizedPid = is_numeric($patientPid) ? (int) $patientPid : null;
             EventAuditLogger::getInstance()->newEvent(
@@ -222,7 +239,7 @@ class AuthUtils
 
         // Perform checks from patient_access_onsite
         $getPatientSQL = "select `id`, `pid`, `portal_username`, `portal_login_username`, `portal_pwd`, `portal_pwd_status`, `portal_onetime`  from `patient_access_onsite` where BINARY `portal_login_username` = ?";
-        $patientInfo = privQuery($getPatientSQL, [$username]);
+        $patientInfo = QueryUtils::querySingleRow($getPatientSQL, [$username], log: false);
         if (empty($patientInfo) || empty($patientInfo['id']) || empty($patientInfo['pid'])) {
             return $rejectPortalAttempt('patient portal information not found');
         } elseif (empty($patientInfo['portal_username']) || empty($patientInfo['portal_login_username']) || empty($patientInfo['portal_pwd'])) {
@@ -235,7 +252,7 @@ class AuthUtils
 
         // Perform checks from patient_data
         $getPatientDataSQL = "select `pid`, `email`, `allow_patient_portal` FROM `patient_data` WHERE `pid` = ?";
-        $patientDataInfo = privQuery($getPatientDataSQL, [$patientInfo['pid']]);
+        $patientDataInfo = QueryUtils::querySingleRow($getPatientDataSQL, [$patientInfo['pid']], log: false);
         if (empty($patientDataInfo) || empty($patientDataInfo['pid'])) {
             return $rejectPortalAttempt('patient not found');
         } elseif ($patientDataInfo['allow_patient_portal'] != "YES") {
@@ -270,7 +287,7 @@ class AuthUtils
             // Hash needs updating, so create a new hash, and replace the old one
             $newHash = $this->rehashPassword($username, $password);
             // store the rehash
-            privStatement("UPDATE `patient_access_onsite` SET `portal_pwd` = ? WHERE `id` = ?", [$newHash, $patientInfo['id']]);
+            QueryUtils::sqlStatementThrowException("UPDATE `patient_access_onsite` SET `portal_pwd` = ? WHERE `id` = ?", [$newHash, $patientInfo['id']], noLog: true);
         }
 
         // PASSED auth for the portal api
@@ -282,7 +299,7 @@ class AuthUtils
         // accumulating against account B from the same IP.
         self::resetPortalAccountFailedCounter(is_string($username) ? $username : '');
         if (self::shouldClearIpCounterOnAuthSuccess()) {
-            $this->resetIpLoginFailedCounter($ip['ip_string']);
+            $this->resetIpLoginFailedCounter($ip['ip']);
         }
         //  Set up class variable that the api will need to collect (log for API is done outside)
         $this->patientId = $patientDataInfo['pid'];
@@ -290,13 +307,11 @@ class AuthUtils
     }
 
     /**
-     *
-     * @param $username
      * @param $password - password is passed by reference so that it can be "cleared out" as soon as we are done with it.
      * @return bool returns true if the password for the given user is correct, false otherwise.
      * @throws SodiumException
      */
-    private function confirmUserPassword($username, &$password): bool
+    private function confirmUserPassword($username, #[SensitiveParameter] &$password): bool
     {
         // Set variables for log
         if ($this->loginAuth) {
@@ -316,11 +331,11 @@ class AuthUtils
         // Check to ensure ip address has not been blocked
         // check IP login counter if this option is set
         if ($this->loginAuth || $this->apiAuth) {
-            $this->setupIpLoginFailedCounter($ip['ip_string']);
+            $this->setupIpLoginFailedCounter($ip['ip']);
             // Utilize this during logins (and not during standard password checks within openemr such as esign)
-            $returnArray = $this->checkIpLoginFailedCounter($ip['ip_string']);
+            $returnArray = $this->checkIpLoginFailedCounter($ip['ip']);
             if (!$returnArray['pass']) {
-                $this->incrementIpLoginFailedCounter($ip['ip_string']);
+                $this->incrementIpLoginFailedCounter($ip['ip']);
                 if ($returnArray['force_block']) {
                     EventAuditLogger::getInstance()->newEvent($event, $username, '', 0, $beginLog . ": " . $ip['ip_string'] . ". IP address has been manually blocked");
                 } else {
@@ -328,7 +343,7 @@ class AuthUtils
                 }
                 $this->clearFromMemory($password);
                 if ($returnArray['email_notification']) {
-                    $this->notifyIpBlock($ip['ip_string']);
+                    $this->notifyIpBlock($ip['ip'], $ip['ip_string']);
                 }
                 if (!$returnArray['skip_timing_attack']) {
                     $this->preventTimingAttack();
@@ -341,7 +356,7 @@ class AuthUtils
         if (empty($username) || empty($password)) {
             if ($this->loginAuth || $this->apiAuth) {
                 // Utilize this during logins (and not during standard password checks within openemr such as esign)
-                $this->incrementIpLoginFailedCounter($ip['ip_string']);
+                $this->incrementIpLoginFailedCounter($ip['ip']);
             }
             EventAuditLogger::getInstance()->newEvent($event, $username, '', 0, $beginLog . ": " . $ip['ip_string'] . ". empty username or password");
             $this->clearFromMemory($password);
@@ -351,11 +366,11 @@ class AuthUtils
 
         // Check to ensure user exists and is active
         $getUserSQL = "select `id`, `authorized`, `see_auth`, `active` from `users` where BINARY `username` = ?";
-        $userInfo = privQuery($getUserSQL, [$username]);
+        $userInfo = QueryUtils::querySingleRow($getUserSQL, [$username], log: false);
         if (empty($userInfo) || empty($userInfo['id'])) {
             if ($this->loginAuth || $this->apiAuth) {
                 // Utilize this during logins (and not during standard password checks within openemr such as esign)
-                $this->incrementIpLoginFailedCounter($ip['ip_string']);
+                $this->incrementIpLoginFailedCounter($ip['ip']);
             }
             EventAuditLogger::getInstance()->newEvent($event, $username, '', 0, $beginLog . ": " . $ip['ip_string'] . ". user not found");
             $this->clearFromMemory($password);
@@ -364,7 +379,7 @@ class AuthUtils
         } elseif ($userInfo['active'] != 1) {
             if ($this->loginAuth || $this->apiAuth) {
                 // Utilize this during logins (and not during standard password checks within openemr such as esign)
-                $this->incrementIpLoginFailedCounter($ip['ip_string']);
+                $this->incrementIpLoginFailedCounter($ip['ip']);
             }
             EventAuditLogger::getInstance()->newEvent($event, $username, '', 0, $beginLog . ": " . $ip['ip_string'] . ". user not active");
             $this->clearFromMemory($password);
@@ -378,7 +393,7 @@ class AuthUtils
         if (empty($authGroup)) {
             if ($this->loginAuth || $this->apiAuth) {
                 // Utilize this during logins (and not during standard password checks within openemr such as esign)
-                $this->incrementIpLoginFailedCounter($ip['ip_string']);
+                $this->incrementIpLoginFailedCounter($ip['ip']);
             }
             EventAuditLogger::getInstance()->newEvent($event, $username, '', 0, $beginLog . ": " . $ip['ip_string'] . ". user not found in a group");
             $this->clearFromMemory($password);
@@ -390,7 +405,7 @@ class AuthUtils
         if (AclExtended::aclGetGroupTitles($username) == 0) {
             if ($this->loginAuth || $this->apiAuth) {
                 // Utilize this during logins (and not during standard password checks within openemr such as esign)
-                $this->incrementIpLoginFailedCounter($ip['ip_string']);
+                $this->incrementIpLoginFailedCounter($ip['ip']);
             }
             EventAuditLogger::getInstance()->newEvent($event, $username, $authGroup, 0, $beginLog . ": " . $ip['ip_string'] . ". user not in any phpGACL groups");
             $this->clearFromMemory($password);
@@ -402,11 +417,11 @@ class AuthUtils
         $getUserSecureSQL = " SELECT `id`, `password`" .
             " FROM `users_secure`" .
             " WHERE BINARY `username` = ?";
-        $userSecure = privQuery($getUserSecureSQL, [$username]);
+        $userSecure = QueryUtils::querySingleRow($getUserSecureSQL, [$username], log: false);
         if (empty($userSecure) || empty($userSecure['id']) || empty($userSecure['password'])) {
             if ($this->loginAuth || $this->apiAuth) {
                 // Utilize this during logins (and not during standard password checks within openemr such as esign)
-                $this->incrementIpLoginFailedCounter($ip['ip_string']);
+                $this->incrementIpLoginFailedCounter($ip['ip']);
             }
             EventAuditLogger::getInstance()->newEvent($event, $username, $authGroup, 0, $beginLog . ": " . $ip['ip_string'] . ". user credentials not found");
             $this->clearFromMemory($password);
@@ -420,7 +435,7 @@ class AuthUtils
             $checkArray = $this->checkLoginFailedCounter($username);
             if (!$checkArray['pass']) {
                 $this->incrementLoginFailedCounter($username);
-                $this->incrementIpLoginFailedCounter($ip['ip_string']);
+                $this->incrementIpLoginFailedCounter($ip['ip']);
                 EventAuditLogger::getInstance()->newEvent($event, $username, $authGroup, 0, $beginLog . ": " . $ip['ip_string'] . ". user exceeded maximum number of failed logins");
                 $this->clearFromMemory($password);
                 if ($checkArray['email_notification']) {
@@ -438,7 +453,7 @@ class AuthUtils
                 if ($this->loginAuth || $this->apiAuth) {
                     // Utilize this during logins (and not during standard password checks within openemr such as esign)
                     $this->incrementLoginFailedCounter($username);
-                    $this->incrementIpLoginFailedCounter($ip['ip_string']);
+                    $this->incrementIpLoginFailedCounter($ip['ip']);
                 }
                 EventAuditLogger::getInstance()->newEvent($event, $username, $authGroup, 0, $beginLog . ": " . $ip['ip_string'] . ". user failed ldap authentication");
                 $this->clearFromMemory($password);
@@ -450,7 +465,7 @@ class AuthUtils
             if (!AuthHash::hashValid($userSecure['password'])) {
                 if ($this->loginAuth || $this->apiAuth) {
                     // Utilize this during logins (and not during standard password checks within openemr such as esign)
-                    $this->incrementIpLoginFailedCounter($ip['ip_string']);
+                    $this->incrementIpLoginFailedCounter($ip['ip']);
                 }
                 EventAuditLogger::getInstance()->newEvent($event, $username, $authGroup, 0, $beginLog . ": " . $ip['ip_string'] . ". user stored password hash is invalid");
                 $this->clearFromMemory($password);
@@ -458,16 +473,18 @@ class AuthUtils
                 return false;
             }
             // Second, authentication
+            $this->verifiedHash = null;
             if (!AuthHash::passwordVerify($password, $userSecure['password'])) {
                 if ($this->loginAuth || $this->apiAuth) {
                     // Utilize this during logins (and not during standard password checks within openemr such as esign)
                     $this->incrementLoginFailedCounter($username);
-                    $this->incrementIpLoginFailedCounter($ip['ip_string']);
+                    $this->incrementIpLoginFailedCounter($ip['ip']);
                 }
                 EventAuditLogger::getInstance()->newEvent($event, $username, $authGroup, 0, $beginLog . ": " . $ip['ip_string'] . ". user password incorrect");
                 $this->clearFromMemory($password);
                 return false;
             }
+            $this->verifiedHash = is_string($userSecure['password']) ? $userSecure['password'] : null;
         }
 
         // check for rehash
@@ -476,8 +493,17 @@ class AuthUtils
             if ($this->authHashAuth->passwordNeedsRehash($userSecure['password'])) {
                 // Hash needs updating, so create a new hash, and replace the old one
                 $newHash = $this->rehashPassword($username, $password);
-                // store the rehash
-                privStatement("UPDATE `users_secure` SET `password` = ? WHERE `id` = ?", [$newHash, $userSecure['id']]);
+                // Store the rehash only over the hash just verified, so the update
+                // can't put back a password that changed since (a required change, say).
+                QueryUtils::sqlStatementThrowException('UPDATE `users_secure` SET `password` = ? WHERE `id` = ? AND `password` = ?', [$newHash, $userSecure['id'], $userSecure['password']], noLog: true);
+                if (QueryUtils::affectedRows() !== 1) {
+                    // The password changed after it was verified, so this sign-in used a superseded one.
+                    EventAuditLogger::getInstance()->newEvent($event, $username, $authGroup, 0, $beginLog . ': ' . $ip['ip_string'] . '. user password changed during sign-in');
+                    $this->clearFromMemory($password);
+                    $this->clearFromMemory($newHash);
+                    return false;
+                }
+                $this->verifiedHash = $newHash;
             }
         }
 
@@ -485,7 +511,7 @@ class AuthUtils
         if (!$this->checkPasswordNotExpired($username)) {
             if ($this->loginAuth || $this->apiAuth) {
                 // Utilize this during logins (and not during standard password checks within openemr such as esign)
-                $this->incrementIpLoginFailedCounter($ip['ip_string']);
+                $this->incrementIpLoginFailedCounter($ip['ip']);
             }
             EventAuditLogger::getInstance()->newEvent($event, $username, $authGroup, 0, $beginLog . ": " . $ip['ip_string'] . ". user password is expired");
             error_log($username . ": " . $ip['ip_string'] . ". user password is expired");
@@ -503,7 +529,7 @@ class AuthUtils
             // clear the IP counter that has been accumulating against
             // account B from the same IP.
             if (self::shouldClearIpCounterOnAuthSuccess()) {
-                $this->resetIpLoginFailedCounter($ip['ip_string']);
+                $this->resetIpLoginFailedCounter($ip['ip']);
             }
         }
         if ($this->loginAuth) {
@@ -515,6 +541,7 @@ class AuthUtils
                 error_log('OpenEMR Error : OpenEMR is not working because broken function.');
                 die("OpenEMR Error : OpenEMR is not working because broken function.");
             }
+            MfaEnrollmentGate::awaitDecision(SessionWrapperFactory::getInstance()->getActiveSession());
             self::setUserSessionVariables($username, $hash, $userInfo, $authGroup);
             EventAuditLogger::getInstance()->newEvent('login', $username, $authGroup, 1, "success: " . $ip['ip_string']);
         } elseif ($this->apiAuth) {
@@ -526,6 +553,16 @@ class AuthUtils
             EventAuditLogger::getInstance()->newEvent('auth', $username, $authGroup, 1, "Auth success: " . $ip['ip_string']);
         }
         return true;
+    }
+
+    /**
+     * Have the next updatePassword() call, when it is an administrator's reset
+     * of another user's password, also set users_secure.force_new_password to
+     * $required in the same write. A refused reset then changes neither.
+     */
+    public function requireNewPasswordAfterReset(bool $required): void
+    {
+        $this->requiredAfterReset = $required;
     }
 
     /**
@@ -542,7 +579,7 @@ class AuthUtils
      * @param $new_username    The username for a new user
      * @return bool Was the password successfully updated/created? If false, then $this->errorMessage will tell you why it failed.
      */
-    public function updatePassword($activeUser, $targetUser, &$currentPwd, &$newPwd, $create = false, array $userData = [], $new_username = null): bool
+    public function updatePassword($activeUser, $targetUser, #[SensitiveParameter] &$currentPwd, #[SensitiveParameter] &$newPwd, $create = false, array $userData = [], $new_username = null): bool
     {
         // Collect ip address for log
         $ip = collectIpAddresses();
@@ -556,10 +593,18 @@ class AuthUtils
             return false;
         }
 
-        $userSQL = "SELECT `password`, `password_history1`, `password_history2`, `password_history3`, `password_history4`" .
-            " FROM `users_secure`" .
-            " WHERE `id` = ?";
-        $userInfo = privQuery($userSQL, [$targetUser]);
+        $userSQL = <<<'SQL'
+            SELECT
+                `password`,
+                `password_history1`,
+                `password_history2`,
+                `password_history3`,
+                `password_history4`,
+                `force_new_password`
+            FROM `users_secure`
+            WHERE `id` = ?
+            SQL;
+        $userInfo = QueryUtils::querySingleRow($userSQL, [$targetUser], log: false);
 
         // Verify the active user's password
         $changingOwnPassword = $activeUser == $targetUser;
@@ -635,7 +680,7 @@ class AuthUtils
                 $adminSQL = "SELECT `password`" .
                     " FROM `users_secure`" .
                     " WHERE `id` = ?";
-                $adminInfo = privQuery($adminSQL, [$activeUser]);
+                $adminInfo = QueryUtils::querySingleRow($adminSQL, [$activeUser], log: false);
                 if (empty($adminInfo) || empty($adminInfo['password'])) {
                     $this->errorMessage = xl("Password update error!");
                     $this->clearFromMemory($currentPwd);
@@ -731,7 +776,8 @@ class AuthUtils
                 $passwordSQL = "INSERT INTO `users_secure`" .
                     " (`id`,`username`,`password`,`last_update_password`)" .
                     " VALUES (?,?,?,NOW()) ";
-                QueryUtils::sqlInsert($passwordSQL, [$newUserId, $new_username, $hash]);
+                // The id is already known, so run it unlogged like the other password writes.
+                QueryUtils::sqlStatementThrowException($passwordSQL, [$newUserId, $new_username, $hash], noLog: true);
             } else {
                 $this->errorMessage = xl("Missing user credentials") . ":" . $targetUser;
                 $this->clearFromMemory($newPwd);
@@ -750,6 +796,16 @@ class AuthUtils
                 $this->errorMessage = xl("Password update error!");
                 $this->clearFromMemory($newPwd);
                 EventAuditLogger::getInstance()->newEvent($event, $session->get('authUser'), $session->get('authProvider'), 0, $beginLogFail . " targetuser is empty");
+                return false;
+            }
+
+            // A required change has to replace the password, whatever the
+            // reuse setting below.
+            $requiredChange = $changingOwnPassword && ForcedPasswordChange::isSet($userInfo['force_new_password'] ?? null);
+            if ($requiredChange && AuthHash::passwordVerify($newPwd, $userInfo['password'])) {
+                $this->errorMessage = xl('Choose a password different from your current one.');
+                $this->clearFromMemory($newPwd);
+                EventAuditLogger::getInstance()->newEvent($event, $session->get('authUser'), $session->get('authProvider'), 0, $beginLogFail . ' Required change reused the current password');
                 return false;
             }
 
@@ -795,21 +851,38 @@ class AuthUtils
             $updateSQL .= ", `login_fail_counter` = 0";
             $updateSQL .= ", `last_login_fail` = null";
             $updateSQL .= ", `auto_block_emailed` = 0";
+            // The user's own new password meets a change an administrator
+            // required. An administrator's reset writes the requirement set
+            // with requireNewPasswordAfterReset() in this same statement, so
+            // no reader ever sees the password without its requirement.
+            if ($changingOwnPassword) {
+                $updateSQL .= ', `force_new_password` = 0';
+            } elseif ($this->requiredAfterReset !== null) {
+                $updateSQL .= ', `force_new_password` = ?';
+                $updateParams[] = $this->requiredAfterReset ? 1 : 0;
+            }
             $updateSQL .= ", `password` = ?";
-            array_push($updateParams, $newHash);
+            $updateParams[] = $newHash;
             if (OEGlobalsBag::getInstance()->get('password_history') != 0) {
                 $updateSQL .= ", `password_history1` = ?";
-                array_push($updateParams, $userInfo['password']);
+                $updateParams[] = $userInfo['password'];
                 $updateSQL .= ", `password_history2` = ?";
-                array_push($updateParams, $userInfo['password_history1']);
+                $updateParams[] = $userInfo['password_history1'];
                 $updateSQL .= ", `password_history3` = ?";
-                array_push($updateParams, $userInfo['password_history2']);
+                $updateParams[] = $userInfo['password_history2'];
                 $updateSQL .= ", `password_history4` = ?";
-                array_push($updateParams, $userInfo['password_history3']);
+                $updateParams[] = $userInfo['password_history3'];
             }
 
-            $updateSQL .= " WHERE `id` = ?";
-            array_push($updateParams, $targetUser);
+            // Write only over the row the checks above read. A password or
+            // requirement changed since then, by an administrator's reset
+            // or by another change, makes this write match nothing, so a
+            // stale update can't replace a newer password or clear a newer
+            // requirement.
+            $updateSQL .= ' WHERE `id` = ? AND `password` = ? AND `force_new_password` = ?';
+            $updateParams[] = $targetUser;
+            $updateParams[] = $userInfo['password'];
+            $updateParams[] = ForcedPasswordChange::isSet($userInfo['force_new_password'] ?? null) ? 1 : 0;
 
             // Password write + OAuth2 token revocations must succeed or
             // fail together. Without the transaction, a UUID lookup or
@@ -847,10 +920,16 @@ class AuthUtils
                 UuidRegistry::createMissingUuidForRow('users', 'id', $targetUserId);
                 QueryUtils::inTransaction(function () use ($updateSQL, $updateParams, $targetUserId): void {
                     // Use the throwing helper so a SQL failure engages
-                    // the transaction's rollback path — privStatement()
-                    // calls exit(1) on failure and never returns, which
+                    // the transaction's rollback path — a helper that
+                    // calls exit(1) on failure never returns, which
                     // would leave the transaction dangling.
-                    QueryUtils::sqlStatementThrowException($updateSQL, $updateParams);
+                    QueryUtils::sqlStatementThrowException($updateSQL, $updateParams, noLog: true);
+                    if (QueryUtils::affectedRows() !== 1) {
+                        throw new \RuntimeException(
+                            'The password of user id=' . $targetUserId
+                                . ' changed while this update was checked. Password update rolled back.'
+                        );
+                    }
                     $userUuidRow = QueryUtils::querySingleRow(
                         "SELECT `uuid` FROM `users` WHERE `id` = ?",
                         [$targetUserId]
@@ -872,17 +951,7 @@ class AuthUtils
                                 . ' — users.uuid resolution failed. Password update rolled back.'
                         );
                     }
-                    $userUuidStr = UuidRegistry::uuidToString($userUuidBytes);
-                    QueryUtils::sqlStatementThrowException(
-                        "UPDATE `api_refresh_token` SET `revoked` = 1 "
-                            . "WHERE `user_id` = ? AND `revoked` = 0",
-                        [$userUuidStr]
-                    );
-                    QueryUtils::sqlStatementThrowException(
-                        "UPDATE `api_token` SET `revoked` = 1 "
-                            . "WHERE `user_id` = ? AND `revoked` = 0",
-                        [$userUuidStr]
-                    );
+                    self::revokeOAuthTokensForUserUuid(UuidRegistry::uuidToString($userUuidBytes));
                 });
             } catch (\RuntimeException | \InvalidArgumentException $e) {
                 // Honour updatePassword's bool + errorMessage contract
@@ -908,7 +977,7 @@ class AuthUtils
             // rollback leaves authPass matching the still-persisted
             // old hash.
             if ($changingOwnPassword) {
-                $session->set('authPass', $newHash);
+                $session->set('authPass', self::expectedAuthPass($session, $newHash));
             }
         }
 
@@ -918,10 +987,7 @@ class AuthUtils
         return true;
     }
 
-    /**
-     * @return mixed
-     */
-    public function getErrorMessage()
+    public function getErrorMessage(): string
     {
         return $this->errorMessage;
     }
@@ -955,42 +1021,71 @@ class AuthUtils
      * this will not allow the same user in another session continue to use OpenEMR)
      *
      * This function is static since requires no class specific defines
-     *
-     * @return bool
      */
     public static function authCheckSession(): bool
     {
         $session = SessionWrapperFactory::getInstance()->getActiveSession();
         if ((!empty($session->get('authUserID'))) && (!empty($session->get('authUser'))) && (!empty($session->get('authPass')))) {
-            $authDB = privQuery("SELECT `users`.`username`, `users_secure`.`password`" .
-                " FROM `users`, `users_secure`" .
-                " WHERE `users`.`id` = ? " .
-                " AND `users`.`id` = `users_secure`.`id` " .
-                " AND BINARY `users`.`username` = `users_secure`.`username`" .
-                " AND `users`.`active` = 1", [$session->get('authUserID')]);
-            if (
-                (!empty($authDB)) &&
-                (!empty($authDB['username'])) &&
-                (!empty($authDB['password'])) &&
-                ($session->get('authUser') == $authDB['username']) &&
-                (hash_equals($session->get('authPass'), $authDB['password']))
-            ) {
-                return true;
-            } else {
-                return false;
-            }
-        } else {
+            $authDB = QueryUtils::querySingleRow('SELECT `users`.`username`, `users_secure`.`password`' .
+                ' FROM `users`, `users_secure`' .
+                ' WHERE `users`.`id` = ? ' .
+                ' AND `users`.`id` = `users_secure`.`id` ' .
+                ' AND BINARY `users`.`username` = `users_secure`.`username`' .
+                ' AND `users`.`active` = 1', [$session->get('authUserID')], log: false);
+            $authPass = $session->get('authPass');
+            return is_array($authDB)
+                && is_string($authDB['username']) && $authDB['username'] !== '' && $authDB['username'] !== '0'
+                && is_string($authDB['password']) && $authDB['password'] !== '' && $authDB['password'] !== '0'
+                && is_string($authPass)
+                && $session->get('authUser') === $authDB['username']
+                && hash_equals(self::expectedAuthPass($session, $authDB['password']), $authPass);
+        }
+
+        return false;
+    }
+
+    /**
+     * The authPass this session must hold for a user whose stored password hash is $hash.
+     */
+    private static function expectedAuthPass(SessionInterface $session, string $hash): string
+    {
+        return (new OidcSessionHelper($session))->isOidcSession() ? self::OIDC_AUTH_PASS_PREFIX . $hash : $hash;
+    }
+
+    /**
+     * Whether an OAuth sign-in that confirmPassword() just confirmed must be refused
+     * until the user picks a new password. It refuses when a change is required, and
+     * when the password changed after it was verified, so the requirement read always
+     * belongs to the password that was checked. A user whose password lives in a
+     * directory (LDAP) has no local password to change.
+     */
+    public function oauthSignInNeedsPasswordChange(?string $username): bool
+    {
+        if ($username !== null && $username !== '' && self::useActiveDirectory($username)) {
             return false;
         }
+        $userId = $this->getUserId();
+        if ($this->verifiedHash === null || (!is_int($userId) && !is_string($userId))) {
+            return true;
+        }
+        $row = QueryUtils::querySingleRow(
+            'SELECT `password`, `force_new_password` FROM `users_secure` WHERE `id` = ?',
+            [$userId],
+            log: false
+        );
+        if (!is_array($row)) {
+            return true;
+        }
+        $stored = $row['password'] ?? null;
+        return !is_string($stored)
+            || !hash_equals($this->verifiedHash, $stored)
+            || ForcedPasswordChange::isSet($row['force_new_password'] ?? null);
     }
 
     /**
      * Check if the current or a specified user logs in with LDAP.
      *
      * This function is static since requires no class specific defines
-     *
-     * @param $user
-     * @return bool
      */
     public static function useActiveDirectory($user = ''): bool
     {
@@ -1014,12 +1109,8 @@ class AuthUtils
      * Validation of user and password using LDAP.
      *
      * $pass passed by reference to prevent storage of pass in memory
-     *
-     * @param $user
-     * @param $pass
-     * @return bool
      */
-    private function activeDirectoryValidation($user, &$pass): bool
+    private function activeDirectoryValidation($user, #[SensitiveParameter] &$pass): bool
     {
         // Make sure the connection is not anonymous.
         if ($pass === '' || preg_match('/^\0/', (string) $pass) || !preg_match('/^[\w.-]+$/', (string) $user)) {
@@ -1105,11 +1196,9 @@ class AuthUtils
      *
      * $password passed by reference to prevent storage of pass in memory
      *
-     * @param $username
-     * @param $password
-     * @return \s|string|void
+     * @return string
      */
-    private function rehashPassword($username, &$password)
+    private function rehashPassword($username, #[SensitiveParameter] &$password): string
     {
         if (self::useActiveDirectory($username)) {
             // rehash for LDAP
@@ -1138,7 +1227,7 @@ class AuthUtils
      * @param $pwd     the password to test - passed by reference to prevent storage of pass in memory
      * @return bool is the password long enough?
      */
-    private function testMinimumPasswordLength(&$pwd): bool
+    private function testMinimumPasswordLength(#[\SensitiveParameter] &$pwd): bool
     {
         if ((OEGlobalsBag::getInstance()->get('gbl_minimum_password_length') != 0) && (check_integer(OEGlobalsBag::getInstance()->get('gbl_minimum_password_length')))) {
             if (strlen((string) $pwd) < OEGlobalsBag::getInstance()->get('gbl_minimum_password_length')) {
@@ -1165,7 +1254,7 @@ class AuthUtils
      * @param $pwd     the password to test - passed by reference to prevent storage of pass in memory
      * @return bool is the password short enough?
      */
-    private function testMaximumPasswordLength(&$pwd): bool
+    private function testMaximumPasswordLength(#[\SensitiveParameter] &$pwd): bool
     {
         if ((!empty(OEGlobalsBag::getInstance()->get('gbl_maximum_password_length'))) && (check_integer(OEGlobalsBag::getInstance()->get('gbl_maximum_password_length')))) {
             if (strlen((string) $pwd) > OEGlobalsBag::getInstance()->get('gbl_maximum_password_length')) {
@@ -1183,7 +1272,7 @@ class AuthUtils
      * @param $pwd     the password to test - passed by reference to prevent storage of pass in memory
      * @return bool is the password strong enough?
      */
-    private function testPasswordStrength(&$pwd): bool
+    private function testPasswordStrength(#[\SensitiveParameter] &$pwd): bool
     {
         if (OEGlobalsBag::getInstance()->getBoolean('secure_password')) {
             $features = 0;
@@ -1203,17 +1292,13 @@ class AuthUtils
         return true;
     }
 
-    /**
-     * @param $user
-     * @return bool
-     */
     private function checkPasswordNotExpired($user): bool
     {
         if ((OEGlobalsBag::getInstance()->getInt('password_expiration_days') === 0) || self::useActiveDirectory($user)) {
             // skip the check if turned off or using active directory for login
             return true;
         }
-        $query = privQuery("SELECT `last_update_password` FROM `users_secure` WHERE BINARY `username` = ?", [$user]);
+        $query = QueryUtils::querySingleRow("SELECT `last_update_password` FROM `users_secure` WHERE BINARY `username` = ?", [$user], log: false);
         if ((!empty($query)) && (!empty($query['last_update_password'])) && (check_integer(OEGlobalsBag::getInstance()->getInt('password_expiration_days'))) && (check_integer(OEGlobalsBag::getInstance()->getInt('password_grace_time')))) {
             $current_date = date("Y-m-d");
             $expiredPlusGraceTime = date("Y-m-d", strtotime($query['last_update_password'] . "+" . (OEGlobalsBag::getInstance()->getInt('password_expiration_days') + OEGlobalsBag::getInstance()->getInt('password_grace_time')) . " days"));
@@ -1228,9 +1313,6 @@ class AuthUtils
     }
 
     /**
-     * @param bool $showOnlyWithCount
-     * @param bool $showOnlyManuallyBlocked
-     * @param bool $showOnlyAutoBlocked
      * @return false|\ADORecordSet
      */
     public static function collectIpLoginFailsSql(bool $showOnlyWithCount, bool $showOnlyManuallyBlocked, bool $showOnlyAutoBlocked)
@@ -1292,9 +1374,85 @@ class AuthUtils
     }
 
     /**
-     * @param string $ipString
-     * @return void
+     * Whether a login held for its second factor may still complete. The
+     * first factor passed up to PendingMfaLogin::TIMEOUT_SECONDS ago, so
+     * this repeats its checks that can change meanwhile: the IP address
+     * block and the user's groups, plus the failed-login lockout and password
+     * expiry when the first factor was a password. authCheckSession() checks
+     * the active flag and password hash at completion. Logs a refusal as a
+     * failed login.
+     *
+     * @param ?string $lapsed why the identity provider's token behind the first factor no longer stands
      */
+    public function mayResumeHeldLogin(PendingMfaLogin $pending, ?string $lapsed = null): bool
+    {
+        if ($this->isLoginIpBlocked($pending)) {
+            return false;
+        }
+        $reason = $lapsed ?? $this->heldLoginRefusal($pending);
+        if ($reason === null) {
+            return true;
+        }
+        $ip = collectIpAddresses();
+        EventAuditLogger::getInstance()->newEvent('login', $pending->username, $pending->authGroup, 0, 'failure: ' . $ip['ip_string'] . '. ' . $reason);
+        return false;
+    }
+
+    /**
+     * Whether logins from the caller's IP address are blocked, by hand or by
+     * its failed-login count, as confirmPassword() checks. Logs a refusal as a
+     * failed login, and counts it as one unless the first factor was OIDC, as
+     * isExternalLoginAllowed() does.
+     */
+    private function isLoginIpBlocked(PendingMfaLogin $pending): bool
+    {
+        $ip = collectIpAddresses();
+        $this->setupIpLoginFailedCounter($ip['ip']);
+        $result = $this->checkIpLoginFailedCounter($ip['ip']);
+        if ($result['pass']) {
+            return false;
+        }
+        if ($pending->firstFactor !== FirstFactor::Oidc) {
+            $this->incrementIpLoginFailedCounter($ip['ip']);
+        }
+        $reason = $result['force_block']
+            ? 'IP address has been manually blocked'
+            : 'IP address exceeded maximum number of failed logins';
+        EventAuditLogger::getInstance()->newEvent('login', $pending->username, '', 0, 'failure: ' . $ip['ip_string'] . '. ' . $reason);
+        if ($result['email_notification']) {
+            $this->notifyIpBlock($ip['ip'], $ip['ip_string']);
+        }
+        return true;
+    }
+
+    /**
+     * Why the account checks now refuse a held login, or null when they pass.
+     */
+    private function heldLoginRefusal(PendingMfaLogin $pending): ?string
+    {
+        if ((new UserService())->getAuthGroupForUser($pending->username) !== $pending->authGroup) {
+            return 'user group changed while the MFA challenge was open';
+        }
+        if (!is_array(AclExtended::aclGetGroupTitles($pending->username))) {
+            return 'user not in any phpGACL groups';
+        }
+        if ($pending->firstFactor->isExternal()) {
+            // External sign-ins check neither the lockout nor password expiry.
+            return null;
+        }
+        $lockout = $this->checkLoginFailedCounter($pending->username);
+        if (!$lockout['pass']) {
+            if ($lockout['email_notification']) {
+                $this->notifyUserBlock($pending->username);
+            }
+            return 'user exceeded maximum number of failed logins';
+        }
+        if (!$this->checkPasswordNotExpired($pending->username)) {
+            return 'user password is expired';
+        }
+        return null;
+    }
+
     private function setupIpLoginFailedCounter(string $ipString): void
     {
         if (empty($ipString)) {
@@ -1307,10 +1465,6 @@ class AuthUtils
         }
     }
 
-    /**
-     * @param string $user
-     * @return array
-     */
     private function checkLoginFailedCounter(string $user): array
     {
         if (OEGlobalsBag::getInstance()->getInt('password_max_failed_logins') === 0) {
@@ -1318,7 +1472,10 @@ class AuthUtils
             return ['pass' => true, 'email_notification' => null];
         }
 
-        $query = privQuery("SELECT `auto_block_emailed`, `login_fail_counter`, TIMESTAMPDIFF(SECOND, `last_login_fail`, NOW()) as `seconds_last_login_fail` FROM `users_secure` WHERE BINARY `username` = ?", [$user]);
+        $query = QueryUtils::querySingleRow("SELECT `auto_block_emailed`, `login_fail_counter`, TIMESTAMPDIFF(SECOND, `last_login_fail`, NOW()) as `seconds_last_login_fail` FROM `users_secure` WHERE BINARY `username` = ?", [$user], log: false);
+        if (!is_array($query)) {
+            throw new \RuntimeException('No users_secure row for the login counter check.');
+        }
         if ($query['login_fail_counter'] >= OEGlobalsBag::getInstance()->getInt('password_max_failed_logins')) {
             if (
                 !empty(OEGlobalsBag::getInstance()->getInt('time_reset_password_max_failed_logins')) &&
@@ -1333,15 +1490,11 @@ class AuthUtils
             }
             $emailNotification = empty($query['auto_block_emailed']);
             return ['pass' => false, 'email_notification' => $emailNotification];
-        } else {
-            return ['pass' => true, 'email_notification' => null];
         }
+
+        return ['pass' => true, 'email_notification' => null];
     }
 
-    /**
-     * @param string $ipString
-     * @return array
-     */
     private function checkIpLoginFailedCounter(string $ipString): array
     {
         if (empty($ipString)) {
@@ -1358,9 +1511,9 @@ class AuthUtils
         if ($query['ip_force_block'] == 1) {
             if ($query['ip_no_prevent_timing_attack'] == 1) {
                 return ['pass' => false, 'force_block' => true, 'skip_timing_attack' => true, 'email_notification' => false];
-            } else {
-                return ['pass' => false, 'force_block' => true, 'skip_timing_attack' => false, 'email_notification' => false];
             }
+
+            return ['pass' => false, 'force_block' => true, 'skip_timing_attack' => false, 'email_notification' => false];
         }
         if ($query['ip_login_fail_counter'] >= OEGlobalsBag::getInstance()->getInt('ip_max_failed_logins')) {
             if (
@@ -1376,24 +1529,19 @@ class AuthUtils
             }
             $emailNotification = empty($query['ip_auto_block_emailed']);
             return ['pass' => false, 'force_block' => false, 'skip_timing_attack' => false, 'email_notification' => $emailNotification];
-        } else {
-            return ['pass' => true, 'force_block' => null, 'skip_timing_attack' => null, 'email_notification' => null];
         }
+
+        return ['pass' => true, 'force_block' => null, 'skip_timing_attack' => null, 'email_notification' => null];
     }
 
     /**
-     * @param $user
      * @return void
      */
     public static function resetLoginFailedCounter($user)
     {
-        privStatement("UPDATE `users_secure` SET `login_fail_counter` = 0, `last_login_fail` = null, `auto_block_emailed` = 0 WHERE BINARY `username` = ?", [$user]);
+        QueryUtils::sqlStatementThrowException("UPDATE `users_secure` SET `login_fail_counter` = 0, `last_login_fail` = null, `auto_block_emailed` = 0 WHERE BINARY `username` = ?", [$user], noLog: true);
     }
 
-    /**
-     * @param string $ipString
-     * @return void
-     */
     private function resetIpLoginFailedCounter(string $ipString): void
     {
         if (empty($ipString)) {
@@ -1529,9 +1677,9 @@ class AuthUtils
             $this->incrementLoginFailedCounter($username);
         }
         $ip = collectIpAddresses();
-        if ($ip['ip_string'] !== '') {
-            $this->setupIpLoginFailedCounter($ip['ip_string']);
-            $this->incrementIpLoginFailedCounter($ip['ip_string']);
+        if ($ip['ip'] !== '') {
+            $this->setupIpLoginFailedCounter($ip['ip']);
+            $this->incrementIpLoginFailedCounter($ip['ip']);
         }
     }
 
@@ -1553,8 +1701,8 @@ class AuthUtils
             $this->incrementMfaFailCounter($username);
         }
         $ip = collectIpAddresses();
-        if ($ip['ip_string'] !== '') {
-            $this->incrementIpMfaLoginFailCounter($ip['ip_string']);
+        if ($ip['ip'] !== '') {
+            $this->incrementIpMfaLoginFailCounter($ip['ip']);
         }
     }
 
@@ -1797,10 +1945,6 @@ class AuthUtils
         );
     }
 
-    /**
-     * @param $user
-     * @return void
-     */
     private function incrementLoginFailedCounter($user): void
     {
         // If there is a timeout set for the autoblock, then need to check it when incrementing the counter
@@ -1808,24 +1952,20 @@ class AuthUtils
             !empty(OEGlobalsBag::getInstance()->getInt('time_reset_password_max_failed_logins')) &&
             OEGlobalsBag::getInstance()->getInt('time_reset_password_max_failed_logins') > 0
         ) {
-            $query = privQuery("SELECT TIMESTAMPDIFF(SECOND, `last_login_fail`, NOW()) as `seconds_last_login_fail` FROM `users_secure` WHERE BINARY `username` = ?", [$user]);
+            $query = QueryUtils::querySingleRow("SELECT TIMESTAMPDIFF(SECOND, `last_login_fail`, NOW()) as `seconds_last_login_fail` FROM `users_secure` WHERE BINARY `username` = ?", [$user], log: false);
             if (
                 !empty($query['seconds_last_login_fail']) &&
                 $query['seconds_last_login_fail'] > OEGlobalsBag::getInstance()->getInt('time_reset_password_max_failed_logins')
             ) {
                 // the last login fail was longer than the timeout required to reset the failed logins, so will set the login_fail_counter to 1 (ie. reset the counter to 0 and add the 1 for the most recent fail)
-                privStatement("UPDATE `users_secure` SET `total_login_fail_counter` = total_login_fail_counter+1, `login_fail_counter` = 1, `last_login_fail` = NOW(), `auto_block_emailed` = 0 WHERE BINARY `username` = ?", [$user]);
+                QueryUtils::sqlStatementThrowException("UPDATE `users_secure` SET `total_login_fail_counter` = total_login_fail_counter+1, `login_fail_counter` = 1, `last_login_fail` = NOW(), `auto_block_emailed` = 0 WHERE BINARY `username` = ?", [$user], noLog: true);
                 return;
             }
         }
 
-        privStatement("UPDATE `users_secure` SET `total_login_fail_counter` = total_login_fail_counter+1, `login_fail_counter` = login_fail_counter+1, `last_login_fail` = NOW() WHERE BINARY `username` = ?", [$user]);
+        QueryUtils::sqlStatementThrowException("UPDATE `users_secure` SET `total_login_fail_counter` = total_login_fail_counter+1, `login_fail_counter` = login_fail_counter+1, `last_login_fail` = NOW() WHERE BINARY `username` = ?", [$user], noLog: true);
     }
 
-    /**
-     * @param string $ipString
-     * @return void
-     */
     private function incrementIpLoginFailedCounter(string $ipString): void
     {
         if (empty($ipString)) {
@@ -1852,79 +1992,60 @@ class AuthUtils
         sqlStatement("UPDATE `ip_tracking` SET `total_ip_login_fail_counter` = total_ip_login_fail_counter+1, `ip_login_fail_counter` = ip_login_fail_counter+1, `ip_last_login_fail` = NOW() WHERE `ip_string` = ?", [$ipString]);
     }
 
-    /**
-     * @param int $ipId
-     * @return void
-     */
     public static function resetIpCounter(int $ipId): void
     {
         sqlStatement("UPDATE `ip_tracking` SET `ip_login_fail_counter` = 0, `ip_last_login_fail` = null, `ip_auto_block_emailed` = 0 WHERE `id` = ?", [$ipId]);
     }
 
-    /**
-     * @param int $ipId
-     * @return void
-     */
     public static function disableIp(int $ipId): void
     {
         sqlStatement("UPDATE `ip_tracking` SET `ip_force_block` = 1 WHERE `id` = ?", [$ipId]);
     }
 
-    /**
-     * @param int $ipId
-     * @return void
-     */
     public static function enableIp(int $ipId): void
     {
         sqlStatement("UPDATE `ip_tracking` SET `ip_force_block` = 0 WHERE `id` = ?", [$ipId]);
     }
 
-    /**
-     * @param int $ipId
-     * @return void
-     */
     public static function skipTimingIp(int $ipId): void
     {
         sqlStatement("UPDATE `ip_tracking` SET `ip_no_prevent_timing_attack` = 1 WHERE `id` = ?", [$ipId]);
     }
 
-    /**
-     * @param int $ipId
-     * @return void
-     */
     public static function noSkipTimingIp(int $ipId): void
     {
         sqlStatement("UPDATE `ip_tracking` SET `ip_no_prevent_timing_attack` = 0 WHERE `id` = ?", [$ipId]);
     }
 
     /**
-     * @param string $ip_string
-     * @return bool
+     * UPDATEs the ip_tracking row keyed on REMOTE_ADDR (the stable counter
+     * key) and sends an admin email naming the full `ip_string` display
+     * identifier so the email text matches what admins see in the audit
+     * log for the same event.
+     *
+     * @param string $ip        REMOTE_ADDR — stable counter-row key
+     * @param string $ipDisplay full composite shown in the audit log
      */
-    private function notifyIpBlock(string $ip_string): bool
+    private function notifyIpBlock(string $ip, string $ipDisplay): bool
     {
-        sqlStatement("UPDATE `ip_tracking` SET `ip_auto_block_emailed` = 1 WHERE `ip_string` = ?", [$ip_string]);
+        sqlStatement("UPDATE `ip_tracking` SET `ip_auto_block_emailed` = 1 WHERE `ip_string` = ?", [$ip]);
 
         if (!empty(OEGlobalsBag::getInstance()->getString('patient_reminder_sender_email')) && !empty(OEGlobalsBag::getInstance()->getString('practice_return_email_path'))) {
             if (empty(OEGlobalsBag::getInstance()->getInt('ip_time_reset_password_max_failed_logins'))) {
-                $message = "IP address '" . text($ip_string) . "' has been blocked.";
+                $message = "IP address '" . text($ipDisplay) . "' has been blocked.";
             } else {
-                $message = "IP address '" . text($ip_string) . "' has been temporarily blocked.";
+                $message = "IP address '" . text($ipDisplay) . "' has been temporarily blocked.";
             }
             return MyMailer::emailServiceQueue(OEGlobalsBag::getInstance()->getString('patient_reminder_sender_email'), OEGlobalsBag::getInstance()->getString('practice_return_email_path'), xl('IP Address Block Notification For OpenEMR Admin'), $message);
-        } else {
-            error_log("Unable to send OpenEMR admin email notification since either patient_reminder_sender_email or practice_return_email_path global was not set");
-            return false;
         }
+
+        error_log("Unable to send OpenEMR admin email notification since either patient_reminder_sender_email or practice_return_email_path global was not set");
+        return false;
     }
 
-    /**
-     * @param string $username
-     * @return bool
-     */
     private function notifyUserBlock(string $username): bool
     {
-        privStatement("UPDATE `users_secure` SET `auto_block_emailed` = 1 WHERE BINARY `username` = ?", [$username]);
+        QueryUtils::sqlStatementThrowException("UPDATE `users_secure` SET `auto_block_emailed` = 1 WHERE BINARY `username` = ?", [$username], noLog: true);
 
         if (!empty(OEGlobalsBag::getInstance()->getString('patient_reminder_sender_email')) && !empty(OEGlobalsBag::getInstance()->getString('practice_return_email_path'))) {
             if (empty(OEGlobalsBag::getInstance()->getInt('time_reset_password_max_failed_logins'))) {
@@ -1933,10 +2054,10 @@ class AuthUtils
                 $message = "Username '" . text($username) . "' has been temporarily blocked.";
             }
             return MyMailer::emailServiceQueue(OEGlobalsBag::getInstance()->getString('patient_reminder_sender_email'), OEGlobalsBag::getInstance()->getString('practice_return_email_path'), xl('Username Block Notification For OpenEMR Admin'), $message);
-        } else {
-            error_log("Unable to send OpenEMR admin email notification since either patient_reminder_sender_email or practice_return_email_path global was not set");
-            return false;
         }
+
+        error_log("Unable to send OpenEMR admin email notification since either patient_reminder_sender_email or practice_return_email_path global was not set");
+        return false;
     }
 
     /**
@@ -1947,7 +2068,7 @@ class AuthUtils
      *
      * @return void
      */
-    private function preventTimingAttack()
+    private function preventTimingAttack(): void
     {
         $dummyPassword = "heyheyhey";
         if (OEGlobalsBag::getInstance()->getBoolean('gbl_ldap_enabled')) {
@@ -1964,11 +2085,10 @@ class AuthUtils
      *
      * $password passed by reference to prevent storage of pass in memory
      *
-     * @param $password
      * @return void
      * @throws SodiumException
      */
-    private function clearFromMemory(&$password)
+    private function clearFromMemory(#[SensitiveParameter] &$password): void
     {
         if (function_exists('sodium_memzero')) {
             sodium_memzero($password);
@@ -1978,13 +2098,59 @@ class AuthUtils
     }
 
     /**
-     * Validates a google ID token and returns true on success. If validation
-     * fails, return false.
-     *
-     * @param $token
-     * @return bool
+     * Signs a user in with a Google ID token and reports only success.
+     * Use signInWithGoogle(), which also returns the identity.
      */
-    public static function verifyGoogleSignIn($token): bool
+    public static function verifyGoogleSignIn(#[\SensitiveParameter] $token): bool
+    {
+        return self::signInWithGoogle(is_string($token) ? $token : '') instanceof GoogleIdentity;
+    }
+
+    /**
+     * Signs a user in with a Google ID token: on success, the token's linked
+     * user becomes the session's user. Returns null when validation fails.
+     * Only the login may call this; to re-confirm the signed-in user, as
+     * e-signing does, use confirmGoogleSignInFor(), which changes no session.
+     */
+    public static function signInWithGoogle(#[\SensitiveParameter] string $token): ?GoogleIdentity
+    {
+        $identity = self::verifyGoogleIdentity($token);
+        if (!$identity instanceof GoogleIdentity) {
+            return null;
+        }
+
+        // drumroll... the user is authenticated by google
+        $ip = collectIpAddresses();
+        EventAuditLogger::getInstance()->newEvent('login', $identity->username, $identity->authGroup, 1, "Auth success via Google LogIn by user with Google mail '" . $identity->email . "' : " . $ip['ip_string']);
+        MfaEnrollmentGate::awaitDecision(SessionWrapperFactory::getInstance()->getActiveSession());
+        AuthUtils::setUserSessionVariables($identity->username, $identity->hash, $identity->user, $identity->authGroup);
+        return $identity;
+    }
+
+    /**
+     * Whether a Google ID token belongs to the given user, the one already
+     * signed in. Re-confirms identity (as e-signing does) without changing
+     * the session, so a token for another account cannot switch users.
+     */
+    public static function confirmGoogleSignInFor(#[\SensitiveParameter] string $token, int $userId): bool
+    {
+        $identity = self::verifyGoogleIdentity($token);
+        if (!$identity instanceof GoogleIdentity) {
+            return false;
+        }
+        if ($identity->userId === $userId) {
+            return true;
+        }
+        $ip = collectIpAddresses();
+        EventAuditLogger::getInstance()->newEvent('login', $identity->username, $identity->authGroup, 0, 'Google Failure: ' . $ip['ip_string'] . " Google mail '" . $identity->email . "' belongs to a different user than the one signed in");
+        return false;
+    }
+
+    /**
+     * Validates a Google ID token and finds the active user linked to it,
+     * logging any failure. Changes no session state.
+     */
+    private static function verifyGoogleIdentity(#[\SensitiveParameter] string $token): ?GoogleIdentity
     {
         $event = 'login';
         $beginLog = 'Google Failure';
@@ -1992,80 +2158,189 @@ class AuthUtils
 
         if (empty($token)) {
             EventAuditLogger::getInstance()->newEvent($event, '', '', 0, $beginLog . ": " . $ip['ip_string'] . " google signin attempt failed because of empty token");
-            return false;
+            return null;
         }
 
         if (empty(OEGlobalsBag::getInstance()->getString('google_signin_client_id'))) {
             EventAuditLogger::getInstance()->newEvent($event, '', '', 0, $beginLog . ": " . $ip['ip_string'] . " google signin attempt failed because of empty app client id");
-            return false;
+            return null;
         }
 
         // Specify the CLIENT_ID of the app that accesses the backend
         $client = new Google_Client(['client_id' => OEGlobalsBag::getInstance()->getString('google_signin_client_id')]);
-        $payload = $client->verifyIdToken($token);
+        try {
+            $payload = $client->verifyIdToken($token);
+        } catch (\UnexpectedValueException) {
+            // The JWT library throws this for a token it cannot decode: not a JWT, or not valid yet.
+            EventAuditLogger::getInstance()->newEvent($event, '', '', 0, $beginLog . ': ' . $ip['ip_string'] . ' google signin verify id attempt failed (token could not be decoded)');
+            return null;
+        }
 
         // ensure verify id token was successful
         if (empty($payload)) {
             EventAuditLogger::getInstance()->newEvent($event, '', '', 0, $beginLog . ": " . $ip['ip_string'] . " google signin verify id attempt failed");
-            return false;
+            return null;
         }
 
         // ensure verify id token returned an email
         if (empty($payload['email'])) {
             EventAuditLogger::getInstance()->newEvent($event, '', '', 0, $beginLog . ": " . $ip['ip_string'] . " google signin verify id attempt failed (empty email)");
-            return false;
+            return null;
         }
 
         // collect user info
-        $user = privQuery("select `id`, `username`, `authorized`, `see_auth`, `active` from `users` where `google_signin_email` = ?", [$payload['email']]);
+        $user = QueryUtils::querySingleRow("select `id`, `username`, `authorized`, `see_auth`, `active` from `users` where `google_signin_email` = ?", [$payload['email']], log: false);
 
         // ensure user exists
         if (empty($user['id']) || empty($user['username'])) {
             EventAuditLogger::getInstance()->newEvent($event, '', '', 0, $beginLog . ": " . $ip['ip_string'] . " Google mail '" . $payload['email'] . "' not in user table");
+            return null;
+        }
+
+        $email = $payload['email'];
+        $userId = ValidationUtils::parsePositiveInt($user['id']);
+        if ($userId === null || !is_string($email)) {
+            EventAuditLogger::getInstance()->newEvent($event, '', '', 0, $beginLog . ': ' . $ip['ip_string'] . ' google signin found a user record it could not read');
+            return null;
+        }
+
+        $status = self::checkExternalAccount($user);
+        if ($status->failure !== null) {
+            EventAuditLogger::getInstance()->newEvent($event, $status->username, $status->authGroup, 0, $beginLog . ': ' . $ip['ip_string'] . " user with Google mail '" . $email . "' " . $status->failure);
+            return null;
+        }
+
+        $hd = $payload['hd'] ?? null;
+        return new GoogleIdentity(
+            userId: $userId,
+            username: $status->username,
+            user: $user,
+            authGroup: $status->authGroup,
+            hash: $status->passwordHash,
+            email: $email,
+            hostedDomain: is_string($hd) && $hd !== '' ? $hd : null,
+        );
+    }
+
+    /**
+     * Start a session for the local user an OIDC sign-in names, after the
+     * account checks every external sign-in applies. Writes an audit row
+     * for the outcome either way. Writes the session last, so a failure
+     * before then signs no one in.
+     *
+     * @return bool true when the session was started
+     */
+    public function startOidcSession(ExternalIdentityMapping $identity): bool
+    {
+        $user = QueryUtils::querySingleRow(
+            'SELECT `id`, `username`, `authorized`, `see_auth`, `active` FROM `users` WHERE `id` = ?',
+            [$identity->userId],
+            log: false,
+        );
+        $user = is_array($user) ? $user : [];
+        $status = self::checkExternalAccount($user);
+        $ip = collectIpAddresses();
+        $who = 'user ID ' . $identity->userId . " (subject '" . $identity->externalId . "' at issuer '" . $identity->issuer . "')";
+        if ($status->failure !== null) {
+            EventAuditLogger::getInstance()->newEvent('login', $status->username, $status->authGroup, 0, 'OIDC failure: ' . $ip['ip_string'] . ' ' . $who . ' ' . $status->failure);
             return false;
         }
 
-        // ensure user is active
-        if (empty($user['active'])) {
-            EventAuditLogger::getInstance()->newEvent($event, $user['username'], '', 0, $beginLog . ": " . $ip['ip_string'] . " user with Google mail '" . $payload['email'] . "' is not active");
-            return false;
+        if (self::shouldClearIpCounterOnAuthSuccess()) {
+            $this->resetIpLoginFailedCounter($ip['ip']);
         }
-
-        // Ensure that the user is in an auth group
-        $userService = new UserService();
-        $authGroup = $userService->getAuthGroupForUser($user['username']);
-        if (empty($authGroup)) {
-            EventAuditLogger::getInstance()->newEvent($event, $user['username'], '', 0, $beginLog . ": " . $ip['ip_string'] . " user with Google mail '" . $payload['email'] . "' does not belong to a group ");
-            return false;
-        }
-
-        // Check to ensure user is in a acl group
-        if (AclExtended::aclGetGroupTitles($user['username']) == 0) {
-            EventAuditLogger::getInstance()->newEvent($event, $user['username'], $authGroup, 0, $beginLog . ": " . $ip['ip_string'] . ". user with Google mail '" . $payload['email'] . "' is not in any phpGACL groups");
-            return false;
-        }
-
-        // collect secure user info
-        $userSecure = privQuery("SELECT `password` FROM `users_secure` WHERE BINARY `username` = ?", [$user['username']]);
-
-        // ensure user is configured for login
-        if (empty($userSecure['password'])) {
-            EventAuditLogger::getInstance()->newEvent($event, $user['username'], $authGroup, 0, $beginLog . ": " . $ip['ip_string'] . " user with Google mail '" . $payload['email'] . "' is not configured for login");
-            return false;
-        }
-
-        // drumroll... the user is authenticated by google
-        EventAuditLogger::getInstance()->newEvent($event, $user['username'], $authGroup, 1, "Auth success via Google LogIn by user with Google mail '" . $payload['email'] . "' : " . $ip['ip_string']);
-        AuthUtils::setUserSessionVariables($user['username'], $userSecure['password'], $user, $authGroup);
+        EventAuditLogger::getInstance()->newEvent('login', $status->username, $status->authGroup, 1, 'Auth success via OIDC by ' . $who . ' : ' . $ip['ip_string']);
+        MfaEnrollmentGate::awaitDecision(SessionWrapperFactory::getInstance()->getActiveSession());
+        self::setUserSessionVariables($status->username, self::OIDC_AUTH_PASS_PREFIX . $status->passwordHash, $user, $status->authGroup);
         return true;
     }
 
     /**
+     * Whether a sign-in that does not go through confirmPassword(), such as
+     * an OIDC sign-in, may go ahead from the caller's IP address. A blocked
+     * address gets the same audit row, notification and timing delay as a
+     * blocked password attempt, but the refusal is not counted as a failed
+     * login, which would extend the block for passwords too.
+     *
+     * @param string $beginLog audit prefix, such as 'OIDC failure'
+     */
+    public function isExternalLoginAllowed(string $beginLog): bool
+    {
+        $ip = collectIpAddresses();
+        $this->setupIpLoginFailedCounter($ip['ip']);
+        $result = $this->checkIpLoginFailedCounter($ip['ip']);
+        if ($result['pass']) {
+            return true;
+        }
+
+        $reason = $result['force_block']
+            ? 'IP address has been manually blocked'
+            : 'IP address exceeded maximum number of failed logins';
+        $this->logExternalLoginFailure($beginLog, $reason);
+        if ($result['email_notification']) {
+            $this->notifyIpBlock($ip['ip'], $ip['ip_string']);
+        }
+        if (!$result['skip_timing_attack']) {
+            $this->preventTimingAttack();
+        }
+        return false;
+    }
+
+    /**
+     * Audit a sign-in that did not go through confirmPassword() and failed
+     * before it named a user.
+     *
+     * @param string $beginLog audit prefix, such as 'OIDC failure'
+     */
+    public function logExternalLoginFailure(string $beginLog, string $reason): void
+    {
+        $ip = collectIpAddresses();
+        EventAuditLogger::getInstance()->newEvent('login', '', '', 0, $beginLog . ': ' . $ip['ip_string'] . '. ' . $reason);
+    }
+
+    /**
+     * The account checks every external sign-in applies: the account is
+     * active, belongs to an auth group and an access-control group, and is
+     * configured for login.
+     *
+     * @param array<mixed> $user users row with at least username and active
+     */
+    public static function checkExternalAccount(array $user): ExternalAccountStatus
+    {
+        $username = $user['username'] ?? null;
+        if (!is_string($username) || $username === '') {
+            return ExternalAccountStatus::denied('not in user table');
+        }
+
+        if (!in_array($user['active'] ?? null, [1, '1'], true)) {
+            return ExternalAccountStatus::denied('is not active', $username);
+        }
+
+        $group = QueryUtils::querySingleRow('SELECT `name` FROM `groups` WHERE BINARY `user` = ?', [$username], log: false);
+        $authGroup = is_array($group) ? ($group['name'] ?? null) : null;
+        // Password logins treat a group named '0' as no group, and resuming a held login does too.
+        if (!is_string($authGroup) || in_array($authGroup, ['', '0'], true)) {
+            return ExternalAccountStatus::denied('does not belong to a group', $username);
+        }
+
+        $aclGroups = AclExtended::aclGetGroupTitles($username);
+        if (!is_array($aclGroups) || $aclGroups === []) {
+            return ExternalAccountStatus::denied('is not in any phpGACL groups', $username, $authGroup);
+        }
+
+        $userSecure = QueryUtils::querySingleRow('SELECT `password` FROM `users_secure` WHERE BINARY `username` = ?', [$username], log: false);
+        $hash = is_array($userSecure) ? ($userSecure['password'] ?? null) : null;
+        if (!is_string($hash) || $hash === '') {
+            return ExternalAccountStatus::denied('is not configured for login', $username, $authGroup);
+        }
+
+        return ExternalAccountStatus::allowed($username, $authGroup, $hash);
+    }
+
+    /**
      * Given an associative array representing the user, set the session variables
-     * @param $username
-     * @param $hash
+     *
      * @param array $userInfo
-     * @param $authGroup
      */
     public static function setUserSessionVariables($username, $hash, $userInfo, $authGroup)
     {
@@ -2080,5 +2355,92 @@ class AuthUtils
         if ($userInfo['see_auth'] > '2') {
             $session->set('userauthorized', '1');
         }
+    }
+
+    /**
+     * Revoke every active OAuth2 refresh token and access token for the
+     * given user. Called from account-lifecycle events, such as admin
+     * deactivation, so that a stale refresh token cannot continue to
+     * mint new access tokens after the event.
+     * Silently no-ops when the user row has no UUID: the token tables
+     * cannot hold rows for such a user, so there is nothing to revoke.
+     */
+    public static function revokeOAuthTokensForUser(int $targetUserId): void
+    {
+        $userUuidRow = QueryUtils::querySingleRow(
+            "SELECT `uuid` FROM `users` WHERE `id` = ?",
+            [$targetUserId]
+        );
+        $userUuidBytes = is_array($userUuidRow) ? ($userUuidRow['uuid'] ?? null) : null;
+        if (!is_string($userUuidBytes) || $userUuidBytes === '') {
+            return;
+        }
+        self::revokeOAuthTokensForUserUuid(UuidRegistry::uuidToString($userUuidBytes));
+    }
+
+    /**
+     * Same as {@see self::revokeOAuthTokensForUser()} but accepts the
+     * user's UUID *string* directly. The `api_refresh_token` and
+     * `api_token` tables store the UUID as its string form in their
+     * `user_id` column, and some call sites (for example a trusted-user
+     * row, which already stores the UUID string) have the string on
+     * hand without needing to re-resolve from `users.id`.
+     */
+    public static function revokeOAuthTokensForUserUuid(string $userUuidStr): void
+    {
+        if ($userUuidStr === '') {
+            return;
+        }
+        // Without the index the database may scan the whole table, which locks every user's rows
+        // and can deadlock with a refresh or with ClientTokenVersionGuard::revokeAll().
+        QueryUtils::sqlStatementThrowException(
+            <<<'SQL'
+            UPDATE api_refresh_token FORCE INDEX (api_refresh_token_user_idx)
+            SET revoked = 1
+            WHERE user_id = ? AND revoked = 0
+            SQL,
+            [$userUuidStr]
+        );
+        QueryUtils::sqlStatementThrowException(
+            <<<'SQL'
+            UPDATE api_token FORCE INDEX (api_token_user_idx)
+            SET revoked = 1
+            WHERE user_id = ? AND revoked = 0
+            SQL,
+            [$userUuidStr]
+        );
+    }
+
+    /**
+     * Revoke every active OAuth2 refresh token and access token for the
+     * given (user, client) pair. Used when offboarding a single OAuth
+     * app's hold on a user — the account itself is still active and its
+     * tokens for other authorized apps must survive the operation. The
+     * account-lifecycle paths (admin deactivation, password change)
+     * still use {@see self::revokeOAuthTokensForUser()} because those
+     * events invalidate the user's identity across every app.
+     */
+    public static function revokeOAuthTokensForUserUuidAndClient(string $userUuidStr, string $clientId): void
+    {
+        if ($userUuidStr === '' || $clientId === '') {
+            return;
+        }
+        // The indexes are forced for the reason given in revokeOAuthTokensForUserUuid().
+        QueryUtils::sqlStatementThrowException(
+            <<<'SQL'
+            UPDATE api_refresh_token FORCE INDEX (api_refresh_token_usr_client_idx)
+            SET revoked = 1
+            WHERE user_id = ? AND client_id = ? AND revoked = 0
+            SQL,
+            [$userUuidStr, $clientId]
+        );
+        QueryUtils::sqlStatementThrowException(
+            <<<'SQL'
+            UPDATE api_token FORCE INDEX (api_token_usr_client_idx)
+            SET revoked = 1
+            WHERE user_id = ? AND client_id = ? AND revoked = 0
+            SQL,
+            [$userUuidStr, $clientId]
+        );
     }
 }

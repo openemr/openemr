@@ -73,28 +73,28 @@ class FHIRPlanDefinitionTarget extends FHIRBackboneElement implements \JsonSeria
      * The parameter whose value is to be tracked, e.g. body weight, blood pressure, or hemoglobin A1c level.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $measure = null;
+    public $measure;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRQuantity
      */
-    public $detailQuantity = null;
+    public $detailQuantity;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRRange
      */
-    public $detailRange = null;
+    public $detailRange;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $detailCodeableConcept = null;
+    public $detailCodeableConcept;
 
     /**
      * Indicates the timeframe after the start of the goal in which the goal should be met.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRQuantity\FHIRDuration
      */
-    public $due = null;
+    public $due;
 
     /**
      * @var string

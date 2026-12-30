@@ -24,7 +24,7 @@ use OpenEMR\Services\Search\TokenSearchField;
 use OpenEMR\Services\Search\TokenSearchValue;
 use PHPUnit\Framework\TestCase;
 
-class SearchFieldStatementResolverTokenTest extends TestCase
+final class SearchFieldStatementResolverTokenTest extends TestCase
 {
     /**
      * When missing=true (code === true), the generated SQL must use

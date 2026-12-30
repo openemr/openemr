@@ -5,7 +5,7 @@
  * @link      https://www.open-emr.org
  * @author    Ken Chapple <ken@mi-squared.com>
  * @copyright Copyright (c) 2021 Ken Chapple <ken@mi-squared.com>
- * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU GeneralPublic License 3
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
 namespace OpenEMR\Services\Qrda\Helpers;
@@ -14,7 +14,6 @@ trait PopulationSelectors
 {
     public function numerator(): bool
     {
-        // populations.find {|pop| pop.type == 'NUMER'}
         foreach ($this->populations as $population) {
             if ($population->type == 'NUMER') {
                 return true;
@@ -25,7 +24,6 @@ trait PopulationSelectors
 
     public function denominator(): bool
     {
-        // populations.find {|pop| pop.type == 'DENOM'}
         foreach ($this->populations as $population) {
             if ($population->type == 'DENOM') {
                 return true;
@@ -36,7 +34,6 @@ trait PopulationSelectors
 
     public function denominator_exceptions(): bool
     {
-        // populations.find {|pop| pop.type == 'DENEXCEP'}
         foreach ($this->populations as $population) {
             if ($population->type == 'DENEXCEP') {
                 return true;
@@ -47,7 +44,6 @@ trait PopulationSelectors
 
     public function denominator_exclusions(): bool
     {
-        // populations.find {|pop| pop.type == 'DENEX'}
         foreach ($this->populations as $population) {
             if ($population->type == 'DENEX') {
                 return true;
@@ -58,12 +54,6 @@ trait PopulationSelectors
 
     public function population_count(string $population_type, string $population_id): int
     {
-        //           population = populations.find {|pop| pop.type == population_type && pop.id == population_id}
-        //          if population
-        //            population.value
-        //          else
-        //            0
-        //          end
         $found = 0;
         foreach ($this->populations as $population) {
             if (

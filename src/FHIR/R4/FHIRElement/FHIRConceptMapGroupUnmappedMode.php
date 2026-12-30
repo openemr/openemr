@@ -73,7 +73,7 @@ class FHIRConceptMapGroupUnmappedMode extends FHIRElement implements \JsonSerial
     /**
      * @var string
      */
-    public $value = null;
+    public $value;
 
     /**
      * @var string

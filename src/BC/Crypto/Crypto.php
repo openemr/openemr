@@ -131,11 +131,9 @@ final readonly class Crypto implements CryptoInterface
         if ($value === null) {
             return false;
         }
-        try {
-            Message::parse($value);
-            return true;
-        } catch (Throwable) {
-            return false;
-        }
+        // Recognize the format by its prefix alone, as CryptoGen does, so a
+        // value with a malformed payload fails in decryptStandard() instead
+        // of passing through as plaintext.
+        return KeyVersion::tryFromPrefix($value) instanceof KeyVersion;
     }
 }

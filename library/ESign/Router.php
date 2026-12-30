@@ -25,8 +25,8 @@ class Router
      * The only modules the ESign router may dispatch to, mapping the
      * request value (compared case-insensitively) to its canonical class
      * prefix and on-disk directory. The `module` request parameter is
-     * developer-supplied in normal use (see Form_Configuration::getModule()
-     * and Encounter_Configuration::getModule()); treating it as an open
+     * developer-supplied in normal use (see FormConfiguration::getModule()
+     * and EncounterConfiguration::getModule()); treating it as an open
      * string let a crafted value traverse out of the ESign directory into
      * an arbitrary require_once. Resolving through this closed allowlist
      * ensures no caller-controlled bytes ever reach the include path or the
@@ -42,9 +42,9 @@ class Router
         $request = new Request();
         $Module = self::resolveModule($request->getParam('module'));
         require_once OEGlobalsBag::getInstance()->getSrcDir() . '/ESign/' . $Module . '/Controller.php';
-        $controllerClass = "\\ESign\\" . $Module . "_Controller";
+        $controllerClass = "\\ESign\\" . $Module . "Controller";
         $controller = new $controllerClass($request);
-        if ($controller instanceof Abstract_Controller) {
+        if ($controller instanceof AbstractController) {
             $controller->run();
         }
     }

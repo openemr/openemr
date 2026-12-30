@@ -16,11 +16,10 @@ declare(strict_types=1);
 namespace OpenEMR\Tests\Isolated\Validators;
 
 use OpenEMR\Validators\BaseValidator;
-use OpenEMR\Validators\PatientValidator;
 use OpenEMR\Validators\ProcessingResult;
 use PHPUnit\Framework\TestCase;
 
-class PatientValidatorTest extends TestCase
+final class PatientValidatorTest extends TestCase
 {
     private PatientValidatorStub $validator;
 
@@ -413,65 +412,5 @@ class PatientValidatorTest extends TestCase
         $method = $reflection->getMethod('isExistingUuid');
         $this->assertTrue($method->isPublic());
         $this->assertEquals(1, $method->getNumberOfParameters());
-    }
-}
-
-/**
- * Test stub that overrides database-dependent methods
- */
-class PatientValidatorStub extends PatientValidator
-{
-    /**
-     * Override validateId to avoid database calls
-     */
-    public static function validateId($field, $table, $lookupId, $isUuid = false): bool
-    {
-        // For testing purposes, assume all IDs are valid
-        return true;
-    }
-
-    /**
-     * Override isExistingUuid to avoid database calls
-     */
-    public function isExistingUuid($uuid): bool
-    {
-        // For testing purposes, assume all UUIDs exist
-        return true;
-    }
-}
-
-/**
- * Test stub for specific isExistingUuid testing scenarios
- */
-class PatientValidatorTestStub extends PatientValidator
-{
-    /**
-     * Override validateId to avoid database calls
-     */
-    public static function validateId($field, $table, $lookupId, $isUuid = false): bool
-    {
-        // For testing purposes, assume all IDs are valid
-        return true;
-    }
-
-    /**
-     * Override isExistingUuid to test different scenarios
-     */
-    public function isExistingUuid($uuid): bool
-    {
-        // Simulate validation logic without database
-
-        // Return false for invalid UUID format
-        if (!preg_match('/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i', (string) $uuid)) {
-            return false;
-        }
-
-        // Return false for specific "non-existent" UUID
-        if ($uuid === '999e4567-e89b-12d3-a456-426614179999') {
-            return false;
-        }
-
-        // Return true for all other valid UUIDs
-        return true;
     }
 }

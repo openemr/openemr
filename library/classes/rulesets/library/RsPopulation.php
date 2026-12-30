@@ -1,28 +1,30 @@
 <?php
 
-// Copyright (C) 2011 Ken Chapple <ken@mi-squared.com>
-//
-// This program is free software; you can redistribute it and/or
-// modify it under the terms of the GNU General Public License
-// as published by the Free Software Foundation; either version 2
-// of the License, or (at your option) any later version.
-//
+/**
+ * @package   OpenEMR
+ * @link      https://www.open-emr.org
+ * @copyright Copyright (c) 2011 Ken Chapple <ken@mi-squared.com>
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+ */
+
 require_once("RsPatient.php");
-/*  Defines a population of patients
+/**
+ * Defines a population of patients
  *
+ * @implements Iterator<int, RsPatient>
+ * @implements ArrayAccess<int, RsPatient>
  */
 class RsPopulation implements Countable, Iterator, ArrayAccess
 {
-    private $position = 0;
-    protected $_patients = [];
+    private int $position = 0;
+    /** @var array<int, RsPatient> */
+    protected array $_patients = [];
 
     /*
      * initialize the patient population
      */
     public function __construct(array $patientIdArray)
     {
-        $this->position = 0;
-
         foreach ($patientIdArray as $patientId) {
             $this->_patients[] = new RsPatient($patientId);
         }

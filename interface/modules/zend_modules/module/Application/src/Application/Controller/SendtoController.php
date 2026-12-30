@@ -136,5 +136,4 @@ class SendtoController extends AbstractActionController
     {
         return $this->sendtoTable;
     }
-
 }

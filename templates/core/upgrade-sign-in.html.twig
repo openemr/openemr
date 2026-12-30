@@ -1,0 +1,56 @@
+{#
+ # Shown by the database upgrade, patch, and access-control upgrade pages
+ # until an administrator signs in, or, when this page can't sign the
+ # account in, with the command that runs the upgrade instead.
+ #
+ # @package   OpenEMR
+ # @link      https://www.open-emr.org
+ # @author    Michael A. Smith <michael@opencoreemr.com>
+ # @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
+ # @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+ #}
+{% extends "core/base.html.twig" %}
+
+{% block pagetitle %}{{ "Sign in to upgrade"|xlt }}{% endblock %}
+
+{% block content %}
+    <div class="row">
+        <div class="col-md-6 mx-auto mt-5">
+            {% if result == 'DatabaseTooOld' or result == 'SecondFactorUnsupported' %}
+                <h2>{{ "Upgrade from the command line"|xlt }}</h2>
+                {% if result == 'DatabaseTooOld' %}
+                    <p>{{ "This database is from a release older than 7.0.2, so this page can't sign you in."|xlt }}</p>
+                {% else %}
+                    <p>{{ "This page can only check a password and an authentication app code, not a U2F key. Sign in with another administrator account, or upgrade from the command line."|xlt }}</p>
+                {% endif %}
+                <p>{{ "Run this from the OpenEMR directory, as the user the web server runs as:"|xlt }}</p>
+                <pre class="bg-light p-2" id="upgrade-command">{{ command|text }}</pre>
+            {% else %}
+                <h2>{{ "Sign in to upgrade"|xlt }}</h2>
+                <p>{{ "Sign in as an OpenEMR administrator to upgrade this site's database."|xlt }}</p>
+                {% if result == 'Rejected' %}
+                    <div class="alert alert-danger" role="alert">{{ "Sign-in failed. Check the username, password, and authentication code."|xlt }}</div>
+                {% elseif result == 'FormExpired' %}
+                    <div class="alert alert-warning" role="alert">{{ "The form expired. Sign in again."|xlt }}</div>
+                {% endif %}
+                <form method="post" action="{{ page|safe_href }}?site={{ siteId|attr_url }}" autocomplete="off">
+                    <input type="hidden" name="csrf_token_form" value="{{ csrfToken|attr }}">
+                    <input type="hidden" name="upgrade_sign_in" value="1">
+                    <div class="form-group">
+                        <label for="upgrade-username">{{ "Username"|xlt }}</label>
+                        <input type="text" class="form-control" id="upgrade-username" name="username" autocomplete="username" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="upgrade-password">{{ "Password"|xlt }}</label>
+                        <input type="password" class="form-control" id="upgrade-password" name="password" autocomplete="current-password" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="upgrade-totp">{{ "Authentication code, if your account uses one"|xlt }}</label>
+                        <input type="text" class="form-control" id="upgrade-totp" name="totp" inputmode="numeric" autocomplete="one-time-code">
+                    </div>
+                    <button type="submit" class="btn btn-primary" name="sign_in">{{ "Sign in"|xlt }}</button>
+                </form>
+            {% endif %}
+        </div>
+    </div>
+{% endblock %}

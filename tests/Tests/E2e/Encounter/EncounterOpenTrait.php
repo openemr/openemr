@@ -1,8 +1,6 @@
 <?php
 
 /**
- * EncounterOpenTrait
- *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
  * @author    Brady Miller <brady.g.miller@gmail.com>
@@ -58,7 +56,7 @@ trait EncounterOpenTrait
         }
 
         if ($login) {
-            $this->login(LoginTestData::username, LoginTestData::password);
+            $this->login(LoginTestData::USERNAME, LoginTestData::PASSWORD);
         }
         if ($openPatient) {
             $this->patientOpenIfExist(PatientTestData::FNAME, PatientTestData::LNAME, PatientTestData::DOB, PatientTestData::SEX, false);

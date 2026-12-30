@@ -10,8 +10,9 @@
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
+use OpenEMR\Services\PatientIssuesService;
 
-class eRxSOAP
+class ERxSoap
 {
     const ACTION_ALLERGIES      = 'allergies';
     const ACTION_MEDICATIONS    = 'medications';
@@ -21,9 +22,9 @@ class eRxSOAP
     const FLAG_ALLERGY_PRESS        = '3';
     const FLAG_ALLERGY_IMPORT       = '4';
 
-    /** @var ?eRxGlobals */
+    /** @var ?ERxGlobals */
     private $globals;
-    /** @var ?eRxStore */
+    /** @var ?ERxStore */
     private $store;
 
     private $authUserId;
@@ -42,19 +43,20 @@ class eRxSOAP
 
     /**
      * Repair HTML/XML and return array
+     *
      * @param  string        $xml XML for processing
      * @return array|boolean      Array on success, false on failure
      */
     public static function htmlFixXmlToArray($xml)
     {
-        $xmltoarray = new xmltoarray_parser_htmlfix();                  //create instance of class
+        $xmltoarray = new XmlToArrayParserHtmlFix();                  // create instance of class
 
-        $xmltoarray->xmlparser_setoption(XML_OPTION_SKIP_WHITE, 1);     //set options same as xml_parser_set_option
+        $xmltoarray->xmlparser_setoption(XML_OPTION_SKIP_WHITE, 1);     // set options same as xml_parser_set_option
         $xmltoarray->xmlparser_setoption(XML_OPTION_CASE_FOLDING, 0);
 
-        $xmltoarray->xmlparser_fix_into_struct(base64_decode($xml));    //fixes html values for XML
+        $xmltoarray->xmlparser_fix_into_struct(\OpenEMR\Common\Utils\LenientBase64::decode($xml));    // fixes html values for XML
 
-        $array = $xmltoarray->createArray();                            //creates an array with fixed html values
+        $array = $xmltoarray->createArray();                            // creates an array with fixed html values
 
         $array = self::fixHtmlEntities($array, $xmltoarray);
 
@@ -69,8 +71,9 @@ class eRxSOAP
 
     /**
      * Set Globals for retrieving eRx global configurations
-     * @param  eRxGlobals $globals The eRx Globals object to use for processing
-     * @return eRxSOAP             This object is returned for method chaining
+     *
+     * @param  ERxGlobals $globals The eRx Globals object to use for processing
+     * @return ERxSoap             This object is returned for method chaining
      */
     public function setGlobals($globals)
     {
@@ -81,7 +84,8 @@ class eRxSOAP
 
     /**
      * Get Globals for retrieving eRx global configurations
-     * @return eRxGlobals The eRx Globals object to use for processing
+     *
+     * @return ERxGlobals The eRx Globals object to use for processing
      */
     public function getGlobals()
     {
@@ -90,8 +94,9 @@ class eRxSOAP
 
     /**
      * Set Store to handle eRx cashed data
-     * @param  eRxStore $store The eRx Store object to use for processing
-     * @return eRxSOAP          This object is returned for method chaining
+     *
+     * @param  ERxStore $store The eRx Store object to use for processing
+     * @return ERxSoap          This object is returned for method chaining
      */
     public function setStore($store)
     {
@@ -102,7 +107,8 @@ class eRxSOAP
 
     /**
      * Get Store for handling eRx cashed data
-     * @return eRxStore The eRx Store object to use for processing
+     *
+     * @return ERxStore The eRx Store object to use for processing
      */
     public function getStore()
     {
@@ -111,6 +117,7 @@ class eRxSOAP
 
     /**
      * Get Account Id set for SOAP communications with Ensora
+     *
      * @return string The Account Id sent with SOAP requests to Ensora
      */
     public function getAccountId()
@@ -120,8 +127,9 @@ class eRxSOAP
 
     /**
      * Set SiteId for SOAP communications with Ensora
+     *
      * @param  string  $id The Site Id to send with SOAP requests to Ensora
-     * @return eRxSOAP     This object is returned for method chaining
+     * @return ERxSoap     This object is returned for method chaining
      */
     public function setSiteId($id)
     {
@@ -132,6 +140,7 @@ class eRxSOAP
 
     /**
      * Get Site Id set for SOAP communications with Ensora
+     *
      * @return string The Site Id sent with SOAP requests to Ensora
      */
     public function getSiteId()
@@ -144,6 +153,7 @@ class eRxSOAP
 
     /**
      * Get the authenticated users ID and NPI
+     *
      * @return array The users ID and NPI
      */
     public function getAuthUserDetails()
@@ -156,8 +166,9 @@ class eRxSOAP
 
     /**
      * Set the Id of the authenticated user
+     *
      * @param int $user The Id for the authenticated user
-     * @return eRxSOAP       This object is returned for method chaining
+     * @return ERxSoap       This object is returned for method chaining
      */
     public function setAuthUserId($user)
     {
@@ -168,6 +179,7 @@ class eRxSOAP
 
     /**
      * Get the Id of the authenticated user
+     *
      * @return int The Id of the authenticated user
      */
     public function getAuthUserId()
@@ -177,8 +189,9 @@ class eRxSOAP
 
     /**
      * Set the Id of the current patient
+     *
      * @param int $id The Id of the current patient
-     * @return eRxSOAP     This object is returned for method chaining
+     * @return ERxSoap     This object is returned for method chaining
      */
     public function setPatientId($id)
     {
@@ -189,6 +202,7 @@ class eRxSOAP
 
     /**
      * Get the Id of the current patient
+     *
      * @return int The Id of the current patient
      */
     public function getPatientId()
@@ -198,6 +212,7 @@ class eRxSOAP
 
     /**
      * Generate and set a new SOAP client with provided Path Id
+     *
      * @param int $pathId Id for Ensora eRx SOAP path: index [0 = Update, 1 = Patient]
      * @return SoapClient         Soap Client
      */
@@ -210,8 +225,9 @@ class eRxSOAP
 
     /**
      * Set SOAP client for communication with Ensora
+     *
      * @param  SoapClient $client SOAP client for communication with Ensora
-     * @return eRxSOAP            This object is returned for method chaining
+     * @return ERxSoap            This object is returned for method chaining
      */
     public function setSoapClient(SoapClient $client)
     {
@@ -222,6 +238,7 @@ class eRxSOAP
 
     /**
      * Get SOAP client for communication with Ensora
+     *
      * @return SoapClient SOAP client for communication with Ensora
      */
     public function getSoapClient()
@@ -231,8 +248,9 @@ class eRxSOAP
 
     /**
      * Set SOAP call settings for calls to Ensora
+     *
      * @param  array   $settings [optional] Setting to send with SOAP call to Ensora
-     * @return eRxSOAP           This object is returned for method chaining
+     * @return ERxSoap           This object is returned for method chaining
      */
     public function setSoapSettings($settings = [])
     {
@@ -243,6 +261,7 @@ class eRxSOAP
 
     /**
      * Get SOAP call settings for calls to Ensora
+     *
      * @return array Settings to send with SOAP call to Ensora
      */
     public function &getSoapSettings()
@@ -252,26 +271,26 @@ class eRxSOAP
 
     /**
      * Get TTL for provided SOAP process
+     *
      * @param  string         $process SOAP process to retrieve TTL for
      * @return number|boolean          Number on success, false on failure
      */
     public function getTTL($process)
     {
-        $return = match ($process) {
+        return match ($process) {
             self::ACTION_ALLERGIES => $this->getGlobals()->getTTLSoapAllergies(),
             self::ACTION_MEDICATIONS => $this->getGlobals()->getTTLSoapMedications(),
             default => false,
         };
-
-        return $return;
     }
 
     /**
      * Check if TTL of current patient has elapsed for provided SOAP process
+     *
      * @param  string  $process SOAP process to check against for elapsed TTL of current patient
      * @return bool True if TTL of current patient has elapsed for provided SOAP process, otherwise false
      */
-    public function elapsedTTL($process)
+    public function elapsedTTL($process): bool
     {
         $ttl = $this->getTTL($process);
         if (false === $ttl || 0 == $ttl) {
@@ -288,8 +307,9 @@ class eRxSOAP
 
     /**
      * Update provided SOAP process TTL timestamp of current patient
+     *
      * @param  string  $process SOAP process to update TTL of current patient
-     * @return eRxSOAP          This object is returned for method chaining
+     * @return ERxSoap          This object is returned for method chaining
      */
     public function updateTTL($process)
     {
@@ -300,25 +320,23 @@ class eRxSOAP
 
     /**
      * Check if import status of current patient is set to provided SOAP process(es)
+     *
      * @param  string|array $status SOAP process to check against import status of current patient, optionally an array of SOAP processes can be substituted
      * @return bool True if import status of current patient is set to provided SOAP process(es), otherwise false
      */
-    public function checkPatientImportStatus($status)
+    public function checkPatientImportStatus($status): bool
     {
         $currentStatus = $this->getStore()
             ->getPatientImportStatusByPatientId(
                 $this->getPatientId()
             );
 
-        $return = is_array($status) ? in_array($currentStatus, $status) : $currentStatus == $status;
-
-        return $return;
+        return is_array($status) ? in_array($currentStatus, $status) : $currentStatus == $status;
     }
 
     /**
-     * [updatePatientImportStatus description]
      * @param  string  $status SOAP process to update import status of current patient
-     * @return eRxSOAP         This object is returned for method chaining
+     * @return ERxSoap         This object is returned for method chaining
      */
     public function updatePatientImportStatus($status)
     {
@@ -333,7 +351,8 @@ class eRxSOAP
 
     /**
      * Initialize SOAP settings with the credentials currently set
-     * @return eRxSOAP This object is returned for method chaining
+     *
+     * @return ERxSoap This object is returned for method chaining
      */
     public function initializeCredentials()
     {
@@ -350,7 +369,8 @@ class eRxSOAP
 
     /**
      * Initialize SOAP settings with the NewCrop account and site Ids
-     * @return eRxSOAP This object is returned for method chaining
+     *
+     * @return ERxSoap This object is returned for method chaining
      */
     public function initializeAccountRequest()
     {
@@ -364,7 +384,8 @@ class eRxSOAP
 
     /**
      * Initialize SOAP settings with patient information
-     * @return eRxSOAP This object is returned for method chaining
+     *
+     * @return ERxSoap This object is returned for method chaining
      */
     public function initializePatientInformationRequester()
     {
@@ -380,6 +401,7 @@ class eRxSOAP
 
     /**
      * Get account status information for current patient
+     *
      * @return object SOAP client response from NewCrop call
      */
     public function getAccountStatus()
@@ -402,6 +424,7 @@ class eRxSOAP
 
     /**
      * Get allergy history for current patient
+     *
      * @return object SOAP client response from NewCrop call
      */
     public function getPatientAllergyHistoryV3()
@@ -421,6 +444,7 @@ class eRxSOAP
 
     /**
      * Get full medication history for current patient
+     *
      * @return object SOAP client response from NewCrop call
      */
     public function getPatientFullMedicationHistory6()
@@ -451,6 +475,7 @@ class eRxSOAP
 
     /**
      * Get free form allergy history for current patient
+     *
      * @return object SOAP client response from NewCrop call
      */
     public function getPatientFreeFormAllergyHistory()
@@ -470,6 +495,7 @@ class eRxSOAP
 
     /**
      * Insert list option if missing and return the associated option Id
+     *
      * @param  string $listId Id of list to reference
      * @param  string $title  Title text to find
      * @return string         Option Id of selected list item
@@ -491,6 +517,7 @@ class eRxSOAP
 
     /**
      * Trigger Allergy History SOAP call to NewCrop for current patient and update local cached data
+     *
      * @return int Count of newly cached records
      */
     public function insertUpdateAllergies(): int
@@ -553,8 +580,9 @@ class eRxSOAP
 
     /**
      * Iterate through provided list of allergies and update records with end dates
+     *
      * @param  array   $allergyArray List of allergies
-     * @return eRxSOAP               This object is returned for method chaining
+     * @return ERxSoap               This object is returned for method chaining
      */
     public function updatePatientAllergyEndDate($allergyArray)
     {
@@ -586,6 +614,7 @@ class eRxSOAP
 
     /**
      * Update eRx uploaded status for current patient allergies
+     *
      * @return bool True on success, false on failure
      */
     public function updateUploadedErx(): bool
@@ -614,6 +643,7 @@ class eRxSOAP
 
     /**
      * Insert or update medications for current patient
+     *
      * @return int Count of newly cached records
      */
     public function insertUpdateMedications(): int
@@ -677,7 +707,7 @@ class eRxSOAP
 
                     ++$insertedRows;
 
-                    setListTouch($this->getPatientId(), 'prescription_erx');
+                    PatientIssuesService::setListTouch($this->getPatientId(), 'prescription_erx');
                 } else {
                     $store->updatePrescriptions(
                         $med,

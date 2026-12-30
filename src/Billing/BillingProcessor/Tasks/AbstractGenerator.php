@@ -21,6 +21,7 @@ use OpenEMR\Billing\BillingProcessor\BillingProcessor;
 use OpenEMR\Billing\BillingProcessor\GeneratorCanValidateInterface;
 use OpenEMR\Billing\BillingProcessor\GeneratorInterface;
 use OpenEMR\Common\Csrf\CsrfUtils;
+use OpenEMR\Common\Http\QueryString;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\OEGlobalsBag;
 
@@ -38,8 +39,6 @@ abstract class AbstractGenerator extends AbstractProcessingTask implements Gener
      *
      * If the generator doesn't implement validation, and there's
      * no action specified, just run generate()
-     *
-     * @param BillingClaim $claim
      */
     public function execute(BillingClaim $claim)
     {
@@ -70,8 +69,6 @@ abstract class AbstractGenerator extends AbstractProcessingTask implements Gener
      *
      * If the generator doesn't implement validation, and there's
      * no action specified, just run completeToFile()
-     *
-     * @param array $context
      */
     public function complete(array $context)
     {
@@ -98,18 +95,17 @@ abstract class AbstractGenerator extends AbstractProcessingTask implements Gener
      * user. This prints javascript that will call the get_claim_file.php
      * endpoint and initiate the download.
      *
-     * @param $filename
-     * @param $location
      * @param bool $delete
      */
     public function printDownloadClaimFileJS($filename, $location = '', $delete = false)
     {
         $session = SessionWrapperFactory::getInstance()->getActiveSession();
-        $url = OEGlobalsBag::getInstance()->getKernel()->getWebRoot() . '/interface/billing/get_claim_file.php?' .
-            'key=' . urlencode((string) $filename) .
-            '&location=' . urlencode((string) $location) .
-            '&delete=' . urlencode($delete) .
-            '&csrf_token_form=' . urlencode(CsrfUtils::collectCsrfToken(session: $session));
+        $url = OEGlobalsBag::getInstance()->getKernel()->getWebRoot() . '/interface/billing/get_claim_file.php?' . QueryString::buildUntyped([
+            'key' => (string) $filename,
+            'location' => (string) $location,
+            'delete' => $delete,
+            'csrf_token_form' => CsrfUtils::collectCsrfToken(session: $session),
+        ]);
         echo "<script type='text/JavaScript'>window.location = " . js_escape($url) . "</script>";
     }
 }

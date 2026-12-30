@@ -14,6 +14,8 @@ declare(strict_types=1);
 
 namespace OpenEMR\PostCalendar\ViewModel;
 
+use OpenEMR\Common\Http\QueryString;
+
 /**
  * Builds the data structure that PostCalendar Twig templates iterate.
  *
@@ -80,7 +82,6 @@ namespace OpenEMR\PostCalendar\ViewModel;
 final readonly class CalendarViewModel
 {
     /**
-     * @param  ViewType $viewType
      * @param  int      $firstDayOfWeek  0=Sunday..6=Saturday. Out-of-range values are silently clamped to 0 (matches legacy `pnModSetVar` self-heal).
      */
     public function __construct(
@@ -466,7 +467,15 @@ final readonly class CalendarViewModel
         if (($event['patient_has_picture'] ?? null) === false) {
             return $webroot . '/public/images/patient-picture-default.png';
         }
-        return $webroot . '/controller.php?document&retrieve&patient_id=' . urlencode($patientIdAttr) . '&document_id=-1&as_file=false&original_file=true&disable_exit=false&show_original=true&context=patient_picture';
+        return $webroot . '/controller.php?document&retrieve&' . QueryString::build([
+            'patient_id' => $patientIdAttr,
+            'document_id' => '-1',
+            'as_file' => 'false',
+            'original_file' => 'true',
+            'disable_exit' => 'false',
+            'show_original' => 'true',
+            'context' => 'patient_picture',
+        ]);
     }
 
     private function shouldSkipForOverlap(int $categoryId): bool
@@ -914,7 +923,7 @@ final readonly class CalendarViewModel
         $content .= $recurringIcon;
         $content .= text($apptStatus);
 
-        if ($patientId !== null && $patientId !== '' && $patientId !== 0) {
+        if (!in_array($patientId, [null, '', 0], true)) {
             if ($catid === 1) {
                 $content .= '<s>';
             }
@@ -1028,7 +1037,7 @@ final readonly class CalendarViewModel
         $content .= text($timeLabel) . ' ';
         $content .= $recurringIcon;
 
-        if ($patientId !== null && $patientId !== '' && $patientId !== 0) {
+        if (!in_array($patientId, [null, '', 0], true)) {
             if ($catid === 1) {
                 $content .= '<s>';
             }
@@ -1157,7 +1166,7 @@ final readonly class CalendarViewModel
         // Patient appt / group / fallback branch.
         $patientId = $event['pid'] ?? null;
         $gidRaw = $event['gid'] ?? null;
-        $hasGroup = $gidRaw !== null && $gidRaw !== '' && $gidRaw !== 0;
+        $hasGroup = is_numeric($gidRaw) && (int) $gidRaw > 0;
         // Legacy: `if($groupid) $patientid = '';` — group events suppress
         // the patient-link branch.
         if ($hasGroup) {
@@ -1181,7 +1190,7 @@ final readonly class CalendarViewModel
         // event_time_click → EditEvent). Legacy: create_event_time_anchor().
         $content = self::eventTimeAnchorHtml($displayTime);
 
-        if ($patientId !== null && $patientId !== '' && $patientId !== 0) {
+        if (!in_array($patientId, [null, '', 0], true)) {
             $patientDob = is_string($event['patient_dob'] ?? null) ? $event['patient_dob'] : '';
             $patientAgeRaw = $event['patient_age'] ?? '';
             $patientAge = is_int($patientAgeRaw) || is_string($patientAgeRaw) ? (string) $patientAgeRaw : '';
@@ -1385,7 +1394,7 @@ final readonly class CalendarViewModel
         // Patient / group / fallback branch — wrapped in <span class='appointment'>.
         $patientId = $event['pid'] ?? null;
         $gidRaw = $event['gid'] ?? null;
-        $hasGroup = $gidRaw !== null && $gidRaw !== '' && $gidRaw !== 0;
+        $hasGroup = is_numeric($gidRaw) && (int) $gidRaw > 0;
         // Legacy: $patientid suppression when group is present happens at the
         // assignment site; mirroring here.
         if ($hasGroup) {
@@ -1428,7 +1437,7 @@ final readonly class CalendarViewModel
 
         $extraClass = '';
 
-        if ($patientId !== null && $patientId !== '' && $patientId !== 0) {
+        if (!in_array($patientId, [null, '', 0], true)) {
             $patientDob = is_string($event['patient_dob'] ?? null) ? $event['patient_dob'] : '';
             $patientAgeRaw = $event['patient_age'] ?? '';
             $patientAge = is_int($patientAgeRaw) || is_string($patientAgeRaw) ? (string) $patientAgeRaw : '';
@@ -1616,7 +1625,7 @@ final readonly class CalendarViewModel
         // Patient / group / fallback branch with `<span class='appointment{apptToggle}'>`.
         $patientId = $event['pid'] ?? null;
         $gidRaw = $event['gid'] ?? null;
-        $hasGroup = $gidRaw !== null && $gidRaw !== '' && $gidRaw !== 0;
+        $hasGroup = is_numeric($gidRaw) && (int) $gidRaw > 0;
         if ($hasGroup) {
             $patientId = '';
         }
@@ -1658,7 +1667,7 @@ final readonly class CalendarViewModel
 
         $extraClass = '';
 
-        if ($patientId !== null && $patientId !== '' && $patientId !== 0) {
+        if (!in_array($patientId, [null, '', 0], true)) {
             $patientDob = is_string($event['patient_dob'] ?? null) ? $event['patient_dob'] : '';
             $patientAgeRaw = $event['patient_age'] ?? '';
             $patientAge = is_int($patientAgeRaw) || is_string($patientAgeRaw) ? (string) $patientAgeRaw : '';

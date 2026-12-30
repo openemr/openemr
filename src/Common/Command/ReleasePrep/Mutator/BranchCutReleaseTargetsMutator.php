@@ -40,6 +40,7 @@ use OpenEMR\Common\Command\ReleasePrep\MutatorInterface;
 use OpenEMR\Common\Command\ReleasePrep\MutatorResult;
 use Symfony\Component\Yaml\Exception\ParseException;
 use Symfony\Component\Yaml\Yaml;
+use Webmozart\Assert\Assert;
 
 /**
  * @phpstan-type RowIndex array{
@@ -64,11 +65,7 @@ final readonly class BranchCutReleaseTargetsMutator implements MutatorInterface
     public function apply(MutatorContext $context): MutatorResult
     {
         $relBranch = $context->relBranch;
-        if ($relBranch === null) {
-            throw new \RuntimeException(
-                self::class . ' requires --rel-branch to be supplied via MutatorContext',
-            );
-        }
+        Assert::notNull($relBranch, self::class . ' requires --rel-branch to be supplied via MutatorContext');
 
         $path = $context->projectDir . '/' . self::RELATIVE_PATH;
         $original = file_get_contents($path);

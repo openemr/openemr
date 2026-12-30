@@ -1,8 +1,6 @@
 <?php
 
 /**
- * ProcedureProviderService
- *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
  * @author    Stephen Nielson <stephen@nielson.org>
@@ -24,9 +22,6 @@ class ProcedureProviderService extends BaseService
 {
     private const PROVIDER_TABLE = "procedure_providers";
 
-    /**
-     * Default constructor.
-     */
     public function __construct()
     {
         parent::__construct(self::PROVIDER_TABLE);
@@ -69,11 +64,9 @@ class ProcedureProviderService extends BaseService
             $sql .= $whereFragment->getFragment();
             $records = QueryUtils::fetchRecords($sql, $whereFragment->getBoundValues());
 
-            if (!empty($records)) {
-                foreach ($records as $row) {
-                    $resultRecord = $this->createResultRecordFromDatabaseResult($row);
-                    $processingResult->addData($resultRecord);
-                }
+            foreach ($records as $row) {
+                $resultRecord = $this->createResultRecordFromDatabaseResult($row);
+                $processingResult->addData($resultRecord);
             }
         } catch (SqlQueryException $exception) {
             // we shouldn't hit a query exception

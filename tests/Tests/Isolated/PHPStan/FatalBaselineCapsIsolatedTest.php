@@ -29,7 +29,7 @@ namespace OpenEMR\Tests\Isolated\PHPStan;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
-class FatalBaselineCapsIsolatedTest extends TestCase
+final class FatalBaselineCapsIsolatedTest extends TestCase
 {
     private const REPO_ROOT = __DIR__ . '/../../../..';
     private const CAPS_FILE = self::REPO_ROOT . '/.phpstan/fatal-baseline-caps.php';

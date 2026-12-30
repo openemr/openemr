@@ -1,8 +1,6 @@
 <?php
 
 /**
- * FhirEncounterService
- *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
  * @author    Yash Bothra <yashrajbothra786@gmail.com>
@@ -27,8 +25,10 @@ use OpenEMR\FHIR\R4\FHIRDomainResource\FHIREncounter;
 use OpenEMR\FHIR\R4\FHIRElement\FHIRCode;
 use OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept;
 use OpenEMR\FHIR\R4\FHIRElement\FHIRCoding;
+use OpenEMR\FHIR\R4\FHIRElement\FHIRDateTime;
 use OpenEMR\FHIR\R4\FHIRElement\FHIRId;
 use OpenEMR\FHIR\R4\FHIRElement\FHIRIdentifier;
+use OpenEMR\FHIR\R4\FHIRElement\FHIRInstant;
 use OpenEMR\FHIR\R4\FHIRElement\FHIRMeta;
 use OpenEMR\FHIR\R4\FHIRElement\FHIRPeriod;
 use OpenEMR\FHIR\R4\FHIRResource\FHIRDomainResource;
@@ -71,10 +71,7 @@ class FhirEncounterService extends FhirServiceBase implements
     const USCGI_PROFILE_URI = 'http://hl7.org/fhir/us/core/StructureDefinition/us-core-encounter';
 
 
-    /**
-     * @var EncounterService
-     */
-    private $encounterService;
+    private EncounterService $encounterService;
 
     public function __construct()
     {
@@ -84,6 +81,7 @@ class FhirEncounterService extends FhirServiceBase implements
 
     /**
      * Returns an array mapping FHIR Encounter Resource search parameters to OpenEMR Encounter search parameters
+     *
      * @return array The search parameters
      */
     protected function loadSearchParameters(): array
@@ -124,7 +122,7 @@ class FhirEncounterService extends FhirServiceBase implements
 
         $meta = new FHIRMeta();
         $meta->setVersionId('1');
-        $meta->setLastUpdated((new \DateTime($dataRecord['last_update']) )->format(DATE_ATOM)); // stored as utc
+        $meta->setLastUpdated(new FHIRInstant((new \DateTime($dataRecord['last_update']))->format(DATE_ATOM))); // stored as utc
         $encounterResource->setMeta($meta);
 
         $id = new FhirId();
@@ -181,7 +179,7 @@ class FhirEncounterService extends FhirServiceBase implements
                 )
             );
             $period = new FHIRPeriod();
-            $period->setStart(UtilsService::getLocalDateAsUTC($dataRecord['date']));
+            $period->setStart(new FHIRDateTime(UtilsService::getLocalDateAsUTC($dataRecord['date'])));
             $participant->setPeriod($period);
 
             $participantType = UtilsService::createCodeableConcept([
@@ -206,7 +204,7 @@ class FhirEncounterService extends FhirServiceBase implements
                 )
             );
             $period = new FHIRPeriod();
-            $period->setStart(UtilsService::getLocalDateAsUTC($dataRecord['date']));
+            $period->setStart(new FHIRDateTime(UtilsService::getLocalDateAsUTC($dataRecord['date'])));
             $participant->setPeriod($period);
 
             $participantType = UtilsService::createCodeableConcept([
@@ -224,7 +222,7 @@ class FhirEncounterService extends FhirServiceBase implements
         // period - must support
         if (!empty($dataRecord['date'])) {
             $period = new FHIRPeriod();
-            $period->setStart(UtilsService::getLocalDateAsUTC($dataRecord['date']));
+            $period->setStart(new FHIRDateTime(UtilsService::getLocalDateAsUTC($dataRecord['date'])));
             $encounterResource->setPeriod($period);
         }
 
@@ -287,9 +285,9 @@ class FhirEncounterService extends FhirServiceBase implements
 
         if ($encode) {
             return json_encode($encounterResource);
-        } else {
-            return $encounterResource;
         }
+
+        return $encounterResource;
     }
 
     /**
@@ -439,8 +437,6 @@ class FhirEncounterService extends FhirServiceBase implements
     /**
      * Resolves the default encounter category id from the database rather than
      * hardcoding a site-specific numeric value.
-     *
-     * @return int
      */
     private function getDefaultEncounterCategoryId(): int
     {
@@ -603,7 +599,7 @@ class FhirEncounterService extends FhirServiceBase implements
         );
     }
 
-    public function createProvenanceResource($dataRecord = [], $encode = false)
+    public function createProvenanceResource($dataRecord = [], $encode = false): ?\OpenEMR\FHIR\R4\FHIRDomainResource\FHIRProvenance
     {
         if (!($dataRecord instanceof FHIREncounter)) {
             throw new \BadMethodCallException("Data record should be correct instance class");
@@ -615,15 +611,13 @@ class FhirEncounterService extends FhirServiceBase implements
             $participant = reset($dataRecord->getParticipant());
             $author = $participant->getIndividual() ?? null;
         }
-        $provenance = $provenanceService->createProvenanceForDomainResource($dataRecord, $author);
-        return $provenance;
+        return $provenanceService->createProvenanceForDomainResource($dataRecord, $author);
     }
 
     /**
      * Searches for OpenEMR records using OpenEMR search parameters
      *
      * @param array<string, ISearchField> $openEMRSearchParameters OpenEMR search fields
-     * @return ProcessingResult
      */
     protected function searchForOpenEMRRecords($searchParam): ProcessingResult
     {
@@ -634,6 +628,7 @@ class FhirEncounterService extends FhirServiceBase implements
      * Returns the Canonical URIs for the FHIR resource for each of the US Core Implementation Guide Profiles that the
      * resource implements.  Most resources have only one profile, but several like DiagnosticReport and Observation
      * has multiple profiles that must be conformed to.
+     *
      * @see https://www.hl7.org/fhir/us/core/CapabilityStatement-us-core-server.html for the list of profiles
      * @return string[]
      */

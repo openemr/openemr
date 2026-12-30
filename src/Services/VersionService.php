@@ -1,8 +1,6 @@
 <?php
 
 /**
- * VersionService
- *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
  * @author    Matthew Vita <matthewvita48@gmail.com>
@@ -19,9 +17,6 @@ use OpenEMR\Core\OEGlobalsBag;
 
 class VersionService extends BaseService implements VersionServiceInterface
 {
-    /**
-     * Default constructor.
-     */
     public function __construct()
     {
         parent::__construct('version');
@@ -101,7 +96,7 @@ class VersionService extends BaseService implements VersionServiceInterface
      */
     public function canRealPatchBeApplied(array $version): bool
     {
-        //Collected below function call to a variable, since unable to directly include
+        // Collected below function call to a variable, since unable to directly include
         // function calls within empty() in php versions < 5.5 .
         $version_getrealpatch = $version['v_realpatch'];
         return !empty($version_getrealpatch) && ($version['v_realpatch'] != "") && ($version['v_realpatch'] > 0);

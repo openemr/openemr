@@ -21,16 +21,21 @@ require_once \OpenEMR\Core\OEGlobalsBag::getInstance()->getSrcDir() . '/ESign/En
 require_once \OpenEMR\Core\OEGlobalsBag::getInstance()->getSrcDir() . '/ESign/Encounter/Signable.php';
 require_once \OpenEMR\Core\OEGlobalsBag::getInstance()->getSrcDir() . '/ESign/Encounter/Log.php';
 
+use OpenEMR\Common\Acl\AclMain;
+use OpenEMR\Common\Acl\EncounterSignAccess;
+use OpenEMR\Common\Acl\SigningUser;
 use OpenEMR\Common\Auth\AuthUtils;
+use OpenEMR\Common\Auth\SignedInUser;
+use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\OEGlobalsBag;
 
-class Encounter_Controller extends Abstract_Controller
+class EncounterController extends AbstractController
 {
     public function esign_is_encounter_locked(): never
     {
         $encounterId = $this->getRequest()->getParam('encounterId', '');
-        $signable = new Encounter_Signable($encounterId);
+        $signable = new EncounterSignable($encounterId);
         echo json_encode($signable->isLocked());
         exit;
     }
@@ -43,7 +48,7 @@ class Encounter_Controller extends Abstract_Controller
         $form->encounterId = $this->getRequest()->getParam('encounterid', 0);
         $form->userId = $session->get('authUserID');
         $form->action = '#';
-        $signable = new Encounter_Signable($form->encounterId);
+        $signable = new EncounterSignable($form->encounterId);
         $form->showLock = false;
         $form->displayGoogleSignin = OEGlobalsBag::getInstance()->getBoolean('google_signin_enabled') && !empty(OEGlobalsBag::getInstance()->getString('google_signin_client_id'));
         $form->googleSigninClientID = OEGlobalsBag::getInstance()->getString('google_signin_client_id');
@@ -64,15 +69,14 @@ class Encounter_Controller extends Abstract_Controller
     public function esign_log_view(): never
     {
         $encounterId = $this->getRequest()->getParam('encounterId', '');
-        $signable = new Encounter_Signable($encounterId); // Contains features that make object signable
-        $log = new Encounter_Log($encounterId); // Make the log behavior
+        $signable = new EncounterSignable($encounterId); // Contains features that make object signable
+        $log = new EncounterLog($encounterId); // Make the log behavior
         $html = $log->getHtml($signable);
         echo $html;
         exit;
     }
 
     /**
-     *
      * @return string[]
      */
     public function esign_form_submit()
@@ -82,6 +86,15 @@ class Encounter_Controller extends Abstract_Controller
         $status = self::STATUS_FAILURE;
         $password = $this->getRequest()->getParam('password', '');
         $encounterId = $this->getRequest()->getParam('encounterId', '');
+
+        // Signing is an encounter authorization: "Authorize - any" (auth_a), or "Authorize - my encounters" (auth)
+        // for an encounter the user created or is the provider of.
+        if (!$this->canSignEncounter($encounterId)) {
+            $response = new Response($status, xlt("You are not authorized to sign this encounter"));
+            $response->encounterId = $encounterId;
+            echo json_encode($response);
+            exit;
+        }
 
         // If google sign-in enable
         $usedGoogleSignin = $this->getRequest()->getParam('used_google_signin', '');
@@ -107,18 +120,17 @@ class Encounter_Controller extends Abstract_Controller
 
         // If google sign-in enable then valid google sign-in
         if ($force_google ===  1) {
-            $valid = false;
-            $uPayload = AuthUtils::verifyGoogleSignIn($googleSigninToken);
-            if (!empty($uPayload) && isset($uPayload['id']) && $uPayload['id'] == $session->get('authUserID')) {
-                $valid = true;
-            }
+            // Confirm the token is the signed-in user's without changing the session.
+            $signedInId = SignedInUser::id($session);
+            $valid = is_string($googleSigninToken) && $signedInId !== null
+                && AuthUtils::confirmGoogleSignInFor($googleSigninToken, $signedInId);
             $gMessage = xlt("Invalid google log in");
         } else {
             $valid = (new AuthUtils())->confirmPassword($session->get('authUser'), $password);
         }
 
         if ($valid) {
-            $signable = new Encounter_Signable($encounterId);
+            $signable = new EncounterSignable($encounterId);
             if ($signable->sign($session->get('authUserID'), $lock, $amendment)) {
                 $message = xlt("Form signed successfully");
                 $status = self::STATUS_SUCCESS;
@@ -139,4 +151,48 @@ class Encounter_Controller extends Abstract_Controller
         echo json_encode($response);
         exit;
     }
+
+    /**
+     * Whether the signed-in user may sign the encounter: auth_a for any encounter, auth for one they created or are
+     * the provider or supervisor of.
+     */
+    private function canSignEncounter(mixed $encounterId): bool
+    {
+        $hasAuthAny = AclMain::aclCheckCore('encounters', 'auth_a');
+        $hasAuthOwn = !$hasAuthAny && AclMain::aclCheckCore('encounters', 'auth');
+        $creator = null;
+        $provider = null;
+        $supervisor = null;
+        $id = filter_var($encounterId, FILTER_VALIDATE_INT);
+        if ($hasAuthOwn && $id !== false) {
+            $creator = QueryUtils::fetchSingleValue(
+                "SELECT `user` FROM `forms` WHERE `encounter` = ? AND `formdir` = 'newpatient' LIMIT 1",
+                'user',
+                [$id]
+            );
+            $provider = QueryUtils::fetchSingleValue(
+                'SELECT `provider_id` FROM `form_encounter` WHERE `encounter` = ? LIMIT 1',
+                'provider_id',
+                [$id]
+            );
+            $supervisor = QueryUtils::fetchSingleValue(
+                'SELECT `supervisor_id` FROM `form_encounter` WHERE `encounter` = ? LIMIT 1',
+                'supervisor_id',
+                [$id]
+            );
+        }
+        $session = SessionWrapperFactory::getInstance()->getActiveSession();
+        return EncounterSignAccess::allows(
+            $hasAuthAny,
+            $hasAuthOwn,
+            $encounterId,
+            $creator,
+            $provider,
+            $supervisor,
+            SigningUser::fromSession($session->get('authUser'), $session->get('authUserID'))
+        );
+    }
 }
+
+// Keep the old name working for a release; see OpenEMR\BC\LegacyClassNames.
+class_alias(EncounterController::class, 'ESign\\Encounter_Controller');

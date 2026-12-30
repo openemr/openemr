@@ -33,7 +33,7 @@ class PHPFHIRResponseParser
      * @see http://php.net/manual/en/libxml.constants.php for a list of options.
      * @var int
      */
-    public static $sxeArgs = null;
+    public static $sxeArgs;
 
     /** @var PHPFHIRParserMap */
     private $_parserMap;
@@ -48,7 +48,7 @@ class PHPFHIRResponseParser
         self::$sxeArgs ??= LIBXML_COMPACT | LIBXML_NSCLEAN;
 
         if ($registerAutoloader) {
-            self::_registerAutoloader();
+            self::registerAutoloader();
         }
 
         $this->_parserMap = new PHPFHIRParserMap();
@@ -61,12 +61,12 @@ class PHPFHIRResponseParser
     public function parse($input)
     {
         if (!is_string($input)) {
-            throw $this->_createNonStringArgumentException($input);
+            throw $this->createNonStringArgumentException($input);
         }
 
         return match (substr($input, 0, 1)) {
-            '<' => $this->_parseXML($input),
-            '{' => $this->_parseJson($input),
+            '<' => $this->parseXML($input),
+            '{' => $this->parseJson($input),
             default => throw new \RuntimeException(sprintf(
                 '%s::parse - Unable to determine response type, expected JSON or XML.',
                 static::class
@@ -78,13 +78,13 @@ class PHPFHIRResponseParser
      * @param string $input
      * @return object
      */
-    private function _parseJson($input)
+    private function parseJson($input)
     {
         $decoded = json_decode($input, true);
 
         $lastError = json_last_error();
         if (JSON_ERROR_NONE === $lastError) {
-            return $this->_parseJsonObject($decoded, $decoded['resourceType']);
+            return $this->parseJsonObject($decoded, $decoded['resourceType']);
         }
 
         throw new \DomainException(sprintf(
@@ -98,21 +98,13 @@ class PHPFHIRResponseParser
      * @param string $input
      * @return object
      */
-    private function _parseXML($input)
+    private function parseXML($input)
     {
         libxml_use_internal_errors(true);
         $sxe = new \SimpleXMLElement($input, self::$sxeArgs);
-        $error = libxml_get_last_error();
         libxml_use_internal_errors(false);
 
-        if ($sxe instanceof \SimpleXMLElement) {
-            return $this->_parseXMLNode($sxe, $sxe->getName());
-        }
-
-        throw new \RuntimeException(sprintf(
-            'Unable to parse response: "%s"',
-            ($error ? $error->message : 'Unknown Error')
-        ));
+        return $this->parseXMLNode($sxe, $sxe->getName());
     }
 
     /**
@@ -120,7 +112,7 @@ class PHPFHIRResponseParser
      * @param string $fhirElementName
      * @return mixed
      */
-    private function _parseJsonObject($jsonEntry, $fhirElementName)
+    private function parseJsonObject($jsonEntry, $fhirElementName)
     {
         if ('html' === $fhirElementName) {
             return $jsonEntry;
@@ -130,7 +122,7 @@ class PHPFHIRResponseParser
             return $jsonEntry;
         }
 
-        $map = $this->_tryGetMapEntry($fhirElementName);
+        $map = $this->tryGetMapEntry($fhirElementName);
 
         $fullClassName = $map['fullClassName'];
         $properties = $map['properties'];
@@ -147,17 +139,17 @@ class PHPFHIRResponseParser
                 if (sprintf('%s-primitive', $fhirElementName) === $element || sprintf('%s-list', $fhirElementName) === $element) {
                     $object->$setter($jsonEntry);
                 } else {
-                    $this->_triggerPropertyNotFoundError($fhirElementName, 'value');
+                    $this->triggerPropertyNotFoundError($fhirElementName, 'value');
                 }
             } else {
-                $this->_triggerPropertyNotFoundError($fhirElementName, 'value');
+                $this->triggerPropertyNotFoundError($fhirElementName, 'value');
             }
         } elseif (isset($jsonEntry['resourceType']) && $jsonEntry['resourceType'] !== $fhirElementName) { // TODO:
             // This is probably very not ok...
             $propertyMap = $properties[$jsonEntry['resourceType']];
             $setter = $propertyMap['setter'];
             $element = $propertyMap['element'];
-            $object->$setter($this->_parseJsonObject($jsonEntry, $element));
+            $object->$setter($this->parseJsonObject($jsonEntry, $element));
         } else {
             foreach ($jsonEntry as $k => $v) {
                 switch ($k) {
@@ -167,7 +159,7 @@ class PHPFHIRResponseParser
                 }
 
                 if (!isset($properties[$k])) {
-                    $this->_triggerPropertyNotFoundError($fhirElementName, $k);
+                    $this->triggerPropertyNotFoundError($fhirElementName, $k);
                     continue;
                 }
 
@@ -179,14 +171,14 @@ class PHPFHIRResponseParser
                     $firstKey = key($v);
 
                     if (is_string($firstKey)) {
-                        $object->$setter($this->_parseJsonObject($v, $element));
+                        $object->$setter($this->parseJsonObject($v, $element));
                     } else {
                         foreach ($v as $child) {
-                            $object->$setter($this->_parseJsonObject($child, $element));
+                            $object->$setter($this->parseJsonObject($child, $element));
                         }
                     }
                 } else {
-                    $object->$setter($this->_parseJsonObject($v, $element));
+                    $object->$setter($this->parseJsonObject($v, $element));
                 }
             }
         }
@@ -195,11 +187,10 @@ class PHPFHIRResponseParser
     }
 
     /**
-     * @param \SimpleXMLElement $element
      * @param string $fhirElementName
      * @return mixed
      */
-    private function _parseXMLNode(\SimpleXMLElement $element, $fhirElementName)
+    private function parseXMLNode(\SimpleXMLElement $element, $fhirElementName)
     {
         if ('html' === $fhirElementName) {
             return $element->saveXML();
@@ -209,7 +200,7 @@ class PHPFHIRResponseParser
             return (string)$element;
         }
 
-        $map = $this->_tryGetMapEntry($fhirElementName);
+        $map = $this->tryGetMapEntry($fhirElementName);
 
         $fullClassName = $map['fullClassName'];
         $properties = $map['properties'];
@@ -220,7 +211,7 @@ class PHPFHIRResponseParser
         foreach ($element->attributes() as $attribute) {
             $childName = $attribute->getName();
             if (!isset($properties[$childName])) {
-                $this->_triggerPropertyNotFoundError($fhirElementName, $childName);
+                $this->triggerPropertyNotFoundError($fhirElementName, $childName);
                 continue;
             }
 
@@ -234,7 +225,7 @@ class PHPFHIRResponseParser
         foreach ($element->children() as $childElement) {
             $childName = $childElement->getName();
             if (!isset($properties[$childName])) {
-                $this->_triggerPropertyNotFoundError($fhirElementName, $childName);
+                $this->triggerPropertyNotFoundError($fhirElementName, $childName);
                 continue;
             }
 
@@ -242,7 +233,7 @@ class PHPFHIRResponseParser
             $setter = $propertyMap['setter'];
             $element = $propertyMap['element'];
 
-            $object->$setter($this->_parseXMLNode($childElement, $element));
+            $object->$setter($this->parseXMLNode($childElement, $element));
         }
 
         return $object;
@@ -252,7 +243,7 @@ class PHPFHIRResponseParser
      * @param string $fhirElementName
      * @return array
      */
-    private function _tryGetMapEntry($fhirElementName)
+    private function tryGetMapEntry($fhirElementName)
     {
         if (!isset($this->_parserMap[$fhirElementName])) {
             throw new \RuntimeException(sprintf(
@@ -269,7 +260,7 @@ class PHPFHIRResponseParser
      * @param string $propertyName
      * @return bool
      */
-    private function _triggerPropertyNotFoundError($fhirElementName, $propertyName): bool
+    private function triggerPropertyNotFoundError($fhirElementName, $propertyName): bool
     {
         return trigger_error(sprintf(
             'Could not find mapped property called "%s" on object "%s".  This could indicate malformed response or bug in class generator.',
@@ -281,7 +272,7 @@ class PHPFHIRResponseParser
     /**
      * @param mixed $input
      */
-    private function _createNonStringArgumentException($input): \InvalidArgumentException
+    private function createNonStringArgumentException($input): \InvalidArgumentException
     {
         return new \InvalidArgumentException(sprintf(
             '%s::parse - Argument 1 expected to be string, %s seen.',
@@ -290,7 +281,7 @@ class PHPFHIRResponseParser
         ));
     }
 
-    private static function _registerAutoloader()
+    private static function registerAutoloader()
     {
         $autoloaderClass = __NAMESPACE__ . '\PHPFHIRAutoloader';
         $autoloaderClassFile = __DIR__ . '/PHPFHIRAutoloader.php';

@@ -1,5 +1,17 @@
 <?php
 
+/**
+ * Isolated tests for SMARTAuthorizationController
+ *
+ * @package   OpenEMR
+ * @link      https://www.open-emr.org
+ * @author    Stephen Nielson <snielson@discoverandchange.com>
+ * @author    Michael A. Smith <michael@opencoreemr.com>
+ * @copyright Copyright (c) 2025 Stephen Nielson <snielson@discoverandchange.com>
+ * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+ */
+
 namespace OpenEMR\Tests\Isolated\RestControllers\SMART;
 
 use OpenEMR\BC\ServiceContainer;
@@ -25,9 +37,8 @@ use Symfony\Component\HttpFoundation\Session\Storage\MockFileSessionStorageFacto
 use Symfony\Component\HttpKernel\Exception\HttpException;
 use Twig\Environment;
 
-class SMARTAuthorizationControllerTest extends TestCase
+final class SMARTAuthorizationControllerTest extends TestCase
 {
-
     const SMART_FINAL_REDIRECT_URL = "http://localhost:8080/smart/final_redirect";
 
     public function testGetSmartAuthorizationPath(): void
@@ -53,7 +64,6 @@ class SMARTAuthorizationControllerTest extends TestCase
             $kernel,
             "",
             self::SMART_FINAL_REDIRECT_URL,
-            "",
             $this->createMock(Environment::class)
         );
     }
@@ -170,7 +180,6 @@ class SMARTAuthorizationControllerTest extends TestCase
             $kernel,
             "",
             self::SMART_FINAL_REDIRECT_URL,
-            "",
             $twig
         );
         $patientContextSearchController = $this->createMock(PatientContextSearchController::class);
@@ -220,7 +229,6 @@ class SMARTAuthorizationControllerTest extends TestCase
             $kernel,
             "",
             "",
-            "",
             $this->createMock(Environment::class)
         );
         $this->assertTrue($controller->needSMARTAuthorization(), "SMART Authorization should be needed ");
@@ -241,7 +249,6 @@ class SMARTAuthorizationControllerTest extends TestCase
         $controller = new SMARTAuthorizationController(
             $session,
             $kernel,
-            "",
             "",
             "",
             $this->createMock(Environment::class)
@@ -266,7 +273,6 @@ class SMARTAuthorizationControllerTest extends TestCase
         $controller = new SMARTAuthorizationController(
             $session,
             $kernel,
-            "",
             "",
             "",
             $this->createMock(Environment::class)
@@ -305,7 +311,6 @@ class SMARTAuthorizationControllerTest extends TestCase
             $kernel,
             "",
             self::SMART_FINAL_REDIRECT_URL,
-            "",
             $twig
         );
         $response = $controller->ehrLaunchAutoSubmit($request);
@@ -317,56 +322,6 @@ class SMARTAuthorizationControllerTest extends TestCase
     public function testSmartAppStyles(): void
     {
         $this->markTestIncomplete("Having problems mocking the templates so leaving this incomplete for now");
-//        $request = HttpRestRequest::create("/apis/default/fhir/Patient", "GET");
-//        $expectedTwigName = 'oauth2/authorize/smart-style-style_light.json.twig';
-//        $session = $this->getMockSessionForRequest($request);
-//        $logger = new SystemLogger(self::LOG_LEVEL);
-//        $twigVars = ['action' => 'patient-select'];
-//        $dispatcher = $this->createMock(EventDispatcher::class);
-//        $dispatcher->method('dispatch')
-//            ->withAnyParameters()
-//            ->willReturn(new TemplatePageEvent("test-page-name", [], $expectedTwigName, $twigVars));
-//
-//        $contents = json_encode(['action' => 'smart-app-styles', 'logo' => 'logo.png']);
-//
-//        $twig = $this->createMock(Environment::class);
-//        $twig->expects($this->once())
-//            ->method('resolveTemplate')
-//            ->with(['oauth2/authorize/smart-style-style_light.json.twig'])
-//            ->willReturn($expectedTwigName);
-//
-//        $twig->expects($this->once())
-//            ->method('render')
-//            ->with($expectedTwigName, $twigVars)
-//            ->willReturn($contents);
-//
-//        $globalsBag = new OEGlobalsBag([
-//            'site_addr_oath' => 'http://localhost:8080'
-//            ,'web_root' => 'openemr'
-//            ,'css_header' => 'theme_light.css'
-//        ]);
-//        $kernel = $this->createMock(OEHttpKernel::class);
-//        $kernel->method('getGlobalsBag')
-//            ->willReturn($globalsBag);
-//        $kernel->method('getEventDispatcher')
-//            ->willReturn($dispatcher);
-//        $kernel->method('getSystemLogger')
-//            ->willReturn($logger);
-//        $controller = new SMARTAuthorizationController($session, $kernel, "", self::SMART_FINAL_REDIRECT_URL
-//            , "", $twig);
-//
-//        // have to mock this regardless of the fact it doesn't make it to the twig, we just want to exercise the code path
-//        $logoService = $this->createMock(LogoService::class);
-//        $logoService->expects($this->once())
-//            ->method('getLogo')
-//            ->with('core/login/primary')
-//            ->willReturn('logo.png');
-//        $controller->setLogoService($logoService);
-//
-//        $response = $controller->smartAppStyles($request);
-//        $this->assertEquals(Response::HTTP_OK, $response->getStatusCode(), "Expected response status code to be 200 OK");
-//        $contents = $response->getBody()->getContents();
-//        $this->assertEquals($contents, $contents, "Expected response body to match rendered json");
     }
 
 

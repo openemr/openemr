@@ -73,13 +73,13 @@ class FHIRCodeSystemFilter extends FHIRBackboneElement implements \JsonSerializa
      * The code that identifies this filter when it is used as a filter in [[[ValueSet]]].compose.include.filter.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCode
      */
-    public $code = null;
+    public $code;
 
     /**
      * A description of how or why the filter is used.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $description = null;
+    public $description;
 
     /**
      * A list of operators that can be used with the filter.
@@ -91,7 +91,7 @@ class FHIRCodeSystemFilter extends FHIRBackboneElement implements \JsonSerializa
      * A description of what the value for the filter should be.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $value = null;
+    public $value;
 
     /**
      * @var string
@@ -263,10 +263,8 @@ class FHIRCodeSystemFilter extends FHIRBackboneElement implements \JsonSerializa
         if (isset($this->description)) {
             $this->description->xmlSerialize(true, $sxe->addChild('description'));
         }
-        if (0 < count($this->operator)) {
-            foreach ($this->operator as $operator) {
-                $operator->xmlSerialize(true, $sxe->addChild('operator'));
-            }
+        foreach ($this->operator as $operator) {
+            $operator->xmlSerialize(true, $sxe->addChild('operator'));
         }
         if (isset($this->value)) {
             $this->value->xmlSerialize(true, $sxe->addChild('value'));

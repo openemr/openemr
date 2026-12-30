@@ -77,7 +77,7 @@ final class DockerfileOpenemrVersionMutatorTest extends TestCase
     {
         $this->write("ARG OPENEMR_VERSION=master\n");
         $context = MutatorContext::fromVersionString($this->tmpDir, '8.2.0');
-        $this->expectException(\RuntimeException::class);
+        $this->expectException(\InvalidArgumentException::class);
         $this->expectExceptionMessageMatches('/--rel-branch/');
         (new DockerfileOpenemrVersionMutator())->apply($context);
     }

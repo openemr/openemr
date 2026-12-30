@@ -5,7 +5,37 @@ load '../helpers'
 setup() {
     SCRIPT_DIR="$(get_script_dir release)"
     LIB="${SCRIPT_DIR}/utilities/devtoolsLibrary.source"
+    SCRIPT="${SCRIPT_DIR}/openemr.sh"
     [[ -f "$LIB" ]]
+    [[ -f "$SCRIPT" ]]
+}
+
+@test "release devtoolsLibrary: timing helpers compute and format elapsed microseconds" {
+    run bash -c "source '$LIB'; current_time_us"
+    (( status == 0 )) || return 1
+    [[ "$output" =~ ^[0-9]+$ ]] || return 1
+    run bash -c "source '$LIB'; elapsed_time_us 1000000 1234567"
+    (( status == 0 )) || return 1
+    [[ "$output" = "234567" ]] || return 1
+    run bash -c "source '$LIB'; elapsed_time_us 1234567 1000000"
+    (( status == 0 )) || return 1
+    [[ "$output" = "0" ]] || return 1
+    run bash -c "source '$LIB'; format_elapsed_seconds 4999"
+    (( status == 0 )) || return 1
+    [[ "$output" = "0.00" ]] || return 1
+    run bash -c "source '$LIB'; format_elapsed_seconds 5000"
+    (( status == 0 )) || return 1
+    [[ "$output" = "0.01" ]] || return 1
+    run bash -c "source '$LIB'; format_elapsed_seconds 234567"
+    (( status == 0 )) || return 1
+    [[ "$output" = "0.23" ]] || return 1
+}
+
+@test "release openemr.sh: startup timing avoids busybox nanoseconds and python" {
+    run grep -q 'date +%s\.%N' "$SCRIPT"
+    (( status != 0 )) || return 1
+    run grep -q 'python3 -c "print(round' "$SCRIPT"
+    (( status != 0 )) || return 1
 }
 
 @test "devtoolsLibrary: prepareVariables with custom env sets CONFIGURATION" {

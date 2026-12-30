@@ -13,6 +13,8 @@
  */
 
 use OpenEMR\BC\ServiceContainer;
+use OpenEMR\Common\Acl\AccessDeniedHelper;
+use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\OEGlobalsBag;
@@ -40,6 +42,9 @@ if (!empty($session->get('pid')) && !empty($session->get('patient_portal_onsite_
         header('Location: index.php');
         exit;
     }
+    if (!AclMain::aclCheckCore('patients', 'pat_rep')) {
+        AccessDeniedHelper::deny('ccda_gateway.php (core session): patients/pat_rep not granted');
+    }
 
     define('IS_DASHBOARD', $authUserID);
     define('IS_PORTAL', false);
@@ -66,7 +71,7 @@ try {
         case 'dl':
         case 'report_ccd_download':
             sendZipDownload($cdaService->generateCCDZip($pid));
-            break;
+            // sendZipDownload() exits, so this case never falls through.
 
         case 'view':
             echo $cdaService->generateCCDHtml($pid);
@@ -105,7 +110,7 @@ function isServiceEnabled(): bool
     if (IS_PORTAL && $setting < 2) {
         return false;
     }
-    if (IS_DASHBOARD && $setting != 1 && $setting != 3) {
+    if (IS_DASHBOARD && $setting !== 1 && $setting !== 3) {
         return false;
     }
 
@@ -115,7 +120,7 @@ function isServiceEnabled(): bool
 /**
  * Send ZIP file as download response.
  */
-function sendZipDownload(string $content): void
+function sendZipDownload(string $content): never
 {
     header("Cache-Control: public");
     header("Content-Description: File Transfer");

@@ -251,12 +251,74 @@ function startApp() {
         oemrApp.defaultOnKeydown(event);
     });
 
-    // handle window resize
-    // WARNING: will fail if the resize happens and the image is not shown
-    // (for example resizing while viewing the meta data table)
-
-    // @todo resize not work correctly. really should be able to resize canvas from UI.
-    //window.addEventListener('resize', oemrApp.onResize);
+    // Size the image layer container to the free space of the page and let dwv fit the image to it.
+    // The container was fixed at 512px (CSS), so the image stayed small however large the pane was.
+    // dwv's own window resize handler (oemrApp.onResize) fails when the image is not shown
+    // (for example while viewing the meta data table), so only refit when an image is loaded and shown.
+    let imageLoaded = false;
+    let fitTimer = null;
+    const fitLayerContainer = function () {
+        const container = document.querySelector('#dwv .layerContainer');
+        const main = document.getElementById('pageMain');
+        const header = document.getElementById('pageHeader');
+        if (!container || !main || !header) {
+            return;
+        }
+        const dialog = container.closest('.layerDialog') || container.parentElement;
+        const style = window.getComputedStyle(container);
+        const marginX = parseFloat(style.marginLeft) + parseFloat(style.marginRight);
+        const marginY = parseFloat(style.marginTop) + parseFloat(style.marginBottom);
+        // width left over by the other visible blocks of the page row (toolbox, draw list, history)
+        let usedWidth = 0;
+        Array.from(main.children).forEach(function (el) {
+            // the popups (tags, help) are positioned absolutely and only hidden by visibility, so they must not count
+            if (el !== dialog && !el.classList.contains('popup') && el.offsetParent !== null) {
+                usedWidth += el.offsetWidth;
+            }
+        });
+        let width = Math.floor(Math.max(128, window.innerWidth - usedWidth - marginX));
+        let height = Math.floor(Math.max(128, window.innerHeight - header.offsetHeight - marginY));
+        container.style.width = width + "px";
+        container.style.height = height + "px";
+        // The page must not scroll inside its frame: take back whatever still overflows
+        // (padding or borders of the surrounding page that are not known here).
+        const overflowX = document.documentElement.scrollWidth - document.documentElement.clientWidth;
+        const overflowY = document.documentElement.scrollHeight - document.documentElement.clientHeight;
+        if (overflowX > 0 || overflowY > 0) {
+            width = Math.max(128, width - Math.max(0, overflowX));
+            height = Math.max(128, height - Math.max(0, overflowY));
+            container.style.width = width + "px";
+            container.style.height = height + "px";
+        }
+        if (imageLoaded && container.offsetParent !== null) {
+            try {
+                oemrApp.fitToSize({width: width, height: height});
+            } catch (e) {
+                console.log("DICOM viewer fit failed: " + e);
+            }
+        }
+    };
+    // the Image button shows the dialog again: refit then, a resize while it was hidden was skipped
+    dwvOemr.fitLayerContainer = fitLayerContainer;
+    // The 'load' event is not fired when one item of a multi file load (for example a zip with a file
+    // that cannot be read) failed, so the first image that was loaded counts as well.
+    oemrApp.addEventListener('load-item', function (event) {
+        if (event.loadtype === "image") {
+            imageLoaded = true;
+        }
+    });
+    oemrApp.addEventListener('load', function (event) {
+        if (event.loadtype === "image") {
+            imageLoaded = true;
+        }
+    });
+    oemrApp.addEventListener('load-end', function () {
+        fitLayerContainer();
+    });
+    window.addEventListener('resize', function () {
+        clearTimeout(fitTimer);
+        fitTimer = setTimeout(fitLayerContainer, 150);
+    });
 
     if (miniColourMap) {
         oemrApp.addEventListener('wl-width-change', miniColourMap.update);
@@ -268,10 +330,99 @@ function startApp() {
         oemrApp.addEventListener('wl-center-change', plotInfo.update);
     }
 
-    // if controller.php url for doc fetch
+    // A zip of DICOM files (document type application/dicom+zip) is shown one image at a time: see
+    // dicom_zip_images.js for why and for the helpers (tested in tests/js/dicom-zip-images.test.js).
+    const loadZipImages = function (url) {
+        const nav = document.getElementById('zipImageNav');
+        let zipNavigator = null;
+        let zipBuffer = null;
+        oemrApp.addEventListener('load-end', function () {
+            if (zipNavigator) {
+                zipNavigator.loadEnded();
+            }
+        });
+        // The default loader of the zip. The bytes are already here once the download worked, so they are used
+        // again instead of downloading the document a second time; only a failed download goes back to the url.
+        const useDefaultLoader = function (error) {
+            console.log("DICOM zip could not be shown image by image, using the default loader: " + error);
+            if (zipBuffer) {
+                oemrApp.loadFiles([new File([zipBuffer], 'document.zip', {type: 'application/zip'})]);
+            } else {
+                oemrApp.loadURLs([url]);
+            }
+        };
+        // Progress and cancel of the download. dwv's own loader did both for a url; the zip is fetched here instead, so the
+        // progress bar is driven by the bytes received and Ctrl-X aborts the request. A cancel is not an error: it must not
+        // fall back to the default loader, which would start the download again.
+        const controller = (typeof AbortController === 'function') ? new AbortController() : null;
+        const cancelOnCtrlX = function (event) {
+            if (event.ctrlKey && event.keyCode === 88 && controller) { // crtl-x
+                console.log("Abort of the DICOM zip download received from user (crtl-x).");
+                controller.abort();
+            }
+        };
+        window.addEventListener("keydown", cancelOnCtrlX);
+        dwvOemr.gui.displayProgress(0);
+        window.fetch(url, controller ? {credentials: 'same-origin', signal: controller.signal} : {credentials: 'same-origin'}).then(function (response) {
+            if (!response.ok) {
+                throw new Error('HTTP ' + response.status);
+            }
+            return dwvOemr.zipImages.readResponse(response, function (received, total) {
+                dwvOemr.gui.displayProgress(Math.min(100, Math.ceil((received / total) * 100)));
+            });
+        }).then(function (buffer) {
+            window.removeEventListener("keydown", cancelOnCtrlX);
+            zipBuffer = buffer;
+            return JSZip.loadAsync(buffer);
+        }).then(function (zip) {
+            const entries = dwvOemr.zipImages.selectImageEntries(zip.files);
+            if (entries.length === 0) {
+                throw new Error('no files in the zip');
+            }
+            if (entries.length > 1) {
+                nav.classList.remove('d-none');
+                // The saved image edits are kept once per document, not per image of the zip.
+                document.querySelectorAll('.btn-save, .btn-add').forEach(function (button) {
+                    button.disabled = true;
+                });
+            }
+            zipNavigator = dwvOemr.zipImages.createNavigator(entries, {
+                prev: document.getElementById('zipImagePrev'),
+                next: document.getElementById('zipImageNext'),
+                count: document.getElementById('zipImageCount')
+            }, function (buffer, name, isFirst) {
+                if (!isFirst) {
+                    oemrApp.reset();
+                    toggle('loaderlist'); // the load end handler closes it again.
+                }
+                // dwv chooses its loader by the MIME type (pictures) or the .dcm extension, so the File gets the matching type.
+                oemrApp.loadFiles([new File([buffer], name, {type: dwvOemr.zipImages.fileType(name)})]);
+            }, function () {
+                alert("The image could not be read. See log for details.");
+            });
+            // Rejects when the first image cannot be read: nothing is shown yet, so the default loader takes over.
+            return zipNavigator.show(0);
+        }).catch(function (error) {
+            window.removeEventListener("keydown", cancelOnCtrlX);
+            if (dwvOemr.zipImages.isAbortError(error)) {
+                // The user cancelled the download: nothing is shown, close the progress popup and show the drop box again.
+                console.warn("DICOM zip download was aborted.");
+                dwvOemr.gui.displayProgress(100);
+                toggle('loaderlist');
+                dropBoxLoader.showDropboxElement();
+                return;
+            }
+            useDefaultLoader(error);
+        });
+    };
+
     if (dwvOemr.oemrDocumentUrl) {
         toggle('loaderlist'); // shows progress of file load.
-        oemrApp.loadURLs([dwvOemr.oemrDocumentUrl]);
+        if (dwvOemr.zipImages.isZipDocumentUrl(dwvOemr.oemrDocumentUrl) && typeof JSZip !== 'undefined') {
+            loadZipImages(dwvOemr.oemrDocumentUrl);
+        } else {
+            oemrApp.loadURLs([dwvOemr.oemrDocumentUrl]);
+        }
     } else {
         // possible load from location
         dwv.utils.loadFromUri(window.location.href, oemrApp);

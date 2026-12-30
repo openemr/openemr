@@ -1,15 +1,14 @@
 <?php
 
-/*
+/**
+ * Prior Authorization Manager: registers the module's namespace and menu items.
  *
- * @package      OpenEMR
- * @link               https://www.open-emr.org
- *
+ * @package   OpenEMR
+ * @link      https://www.open-emr.org
  * @author    Sherwin Gaddis <sherwingaddis@gmail.com>
  * @copyright Copyright (c) 2021 Sherwin Gaddis <sherwingaddis@gmail.com>
  * @copyright AI Generated content is in the public domain, JetBrains Junie AI is used.
- * All Rights Reserved
- *
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
 use OpenEMR\Core\ModulesClassLoader;
@@ -33,7 +32,7 @@ function oe_module_priorauth_add_menu_item(MenuEvent $event)
     $menuItem->requirement = 0;
     $menuItem->target = 'mod';
     $menuItem->menu_id = 'mod0';
-    $menuItem->label = xlt("Authorizations");
+    $menuItem->label = xl("Authorizations");
     $menuItem->url = "/interface/modules/custom_modules/oe-module-prior-authorizations/public/reports/list_report.php";
     $menuItem->children = [];
     $menuItem->acl_req = ["patients", "docs"];

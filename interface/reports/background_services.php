@@ -126,11 +126,12 @@ if (!AclMain::aclCheckCore('admin', 'super')) {
 // `is_busy` reflects the live lease rather than the legacy `running` flag
 // so stuck locks from crashed workers render as not-busy (see GH #11661).
 $rows = QueryUtils::fetchRecordsNoLog(<<<'SQL'
-    SELECT *,
-           (`next_run` - INTERVAL `execute_interval` MINUTE) AS `last_run_start`,
-           (`lock_expires_at` IS NOT NULL AND `lock_expires_at` > NOW()) AS `is_busy`
-      FROM `background_services`
-     ORDER BY `sort_order`
+    SELECT
+        *,
+        (`next_run` - INTERVAL `execute_interval` MINUTE) AS `last_run_start`,
+        (`lock_expires_at` IS NOT NULL AND `lock_expires_at` > NOW()) AS `is_busy`
+    FROM `background_services`
+    ORDER BY `sort_order`
     SQL, []);
 foreach ($rows as $row) {
     ?>

@@ -1,5 +1,15 @@
 <?php
 
+/**
+ * Tests for AuthorizationController.
+ *
+ * @package   OpenEMR
+ * @link      https://www.open-emr.org
+ * @author    Stephen Nielson <snielson@discoverandchange.com>
+ * @copyright Copyright (c) 2025 Discover and Change, Inc. <snielson@discoverandchange.com>
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+ */
+
 namespace OpenEMR\Tests\RestControllers\Authorization;
 
 use OpenEMR\Common\Auth\OpenIDConnect\Entities\ClientEntity;
@@ -9,6 +19,7 @@ use OpenEMR\Core\Kernel;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Core\OEHttpKernel;
 use OpenEMR\RestControllers\AuthorizationController;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\EventDispatcher\EventDispatcher;
@@ -34,8 +45,6 @@ class AuthorizationControllerTest extends TestCase
     }
 
     /**
-     * @param HttpRestRequest $request
-     * @param array $globalValues
      * @return AuthorizationController
      * @throws \League\OAuth2\Server\Exception\OAuthServerException
      * @throws \PHPUnit\Framework\MockObject\Exception
@@ -57,12 +66,12 @@ class AuthorizationControllerTest extends TestCase
         $globalsBag = new OEGlobalsBag($globalParams);
         $kernel = $this->createMock(OEHttpKernel::class);
         $kernel->method("getEventDispatcher")->willReturn(new EventDispatcher());
-        $kernel->method("getGlobalsBag")->willReturn($globalsBag);$authorizationController = new AuthorizationController(
-        session: $session,
-        kernel: $kernel,
-        logger: $this->createMock(LoggerInterface::class)
+        $kernel->method("getGlobalsBag")->willReturn($globalsBag);
+        return new AuthorizationController(
+            session: $session,
+            kernel: $kernel,
+            logger: $this->createMock(LoggerInterface::class)
         );
-        return $authorizationController;
     }
     public function testOauthAuthorizationFlowMissingResponseType(): void
     {
@@ -120,7 +129,8 @@ class AuthorizationControllerTest extends TestCase
         $this->assertEquals(Response::HTTP_TEMPORARY_REDIRECT, $response->getStatusCode(), "Expected 407 location redirect");
     }
 
-    public function testOauthAuthorizationFlowWithPostData(): void {
+    public function testOauthAuthorizationFlowWithPostData(): void
+    {
         $clientId = 'test_client_id';
         $redirect_uri = 'https://example.com/fhir';
         $request = $this->getMockRequest();
@@ -141,5 +151,36 @@ class AuthorizationControllerTest extends TestCase
         $authorizationController->setClientRepository($clientRepository);
         $response = $authorizationController->oauthAuthorizationFlow($request);
         $this->assertEquals(Response::HTTP_TEMPORARY_REDIRECT, $response->getStatusCode(), "Expected 407 location redirect");
+    }
+
+    /**
+     * @param array<string, string|list<string>> $grantTypeInput
+     */
+    #[DataProvider('unusableGrantTypeProvider')]
+    public function testOauthAuthorizeTokenRejectsUnusableGrantType(array $grantTypeInput): void
+    {
+        $request = HttpRestRequest::create('/oauth2/default/token', 'POST');
+        $request->setSession($this->getMockSessionForRequest($request));
+        $request->request->replace(['code' => 'test_authorization_code', ...$grantTypeInput]);
+        $authorizationController = $this->getDefaultAuthorizationControllerForRequest($request);
+        $response = $authorizationController->oauthAuthorizeToken($request);
+        $body = (string) $response->getBody();
+        $this->assertSame(Response::HTTP_BAD_REQUEST, $response->getStatusCode());
+        $this->assertStringContainsString('"error":"invalid_request"', $body);
+        $this->assertStringContainsString('The grant_type parameter is required', $body);
+    }
+
+    /**
+     * @return array<string, array{array<string, string|list<string>>}>
+     *
+     * @codeCoverageIgnore Data providers run before coverage instrumentation starts.
+     */
+    public static function unusableGrantTypeProvider(): array
+    {
+        return [
+            'missing' => [[]],
+            'empty' => [['grant_type' => '']],
+            'array' => [['grant_type' => ['authorization_code']]],
+        ];
     }
 }

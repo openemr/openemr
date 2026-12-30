@@ -101,7 +101,7 @@ final class MasterSqlPatchBridgeMutatorTest extends TestCase
         $this->writeSql('8_1_0-to-8_2_0_upgrade.sql', "-- header\n");
         $context = MutatorContext::fromVersionString($this->tmpDir, '8.1.1', 'rel-810');
 
-        $this->expectException(\RuntimeException::class);
+        $this->expectException(\InvalidArgumentException::class);
         $this->expectExceptionMessageMatches('/--prev-version/');
         (new MasterSqlPatchBridgeMutator())->apply($context);
     }
