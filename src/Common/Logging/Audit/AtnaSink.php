@@ -286,8 +286,9 @@ MSG;
     private function redactCredentialBinds(string $plain): string
     {
         $column = stripos($plain, 'registration_token');
-        $binds = strpos($plain, " ('");
-        if ($column === false || $binds === false || $column > $binds) {
+        // An earlier IN ('...') list is not the bound values, so look after the column.
+        $binds = $column === false ? false : strpos($plain, " ('", $column);
+        if ($column === false || $binds === false) {
             return $plain;
         }
 
@@ -297,17 +298,21 @@ MSG;
     /**
      * True when the comment holds a query that names a credential and also
      * uses a bracket, a NUL byte, a semicolon, or an encoded delimiter.
-     * Each decoded form is checked too, up to the nesting limit.
+     * Each decoded form is checked too, up to the nesting limit. A delimiter
+     * that decodes away, such as %26 becoming &, still counts at the later
+     * levels, where the credential name or equals sign may first appear.
      */
     private function hasAmbiguousCredentialQuery(string $plain): bool
     {
         $text = $plain;
+        $equals = false;
+        $delimiter = false;
+        $credential = false;
         for ($level = 0; $level <= 3; $level++) {
-            if (
-                str_contains($text, '=')
-                && Preg::isMatch('/[\[\];\x00]|%(?:25)*(?:5b|5d|00|3b|26)/i', $text)
-                && Preg::isMatch(self::CREDENTIAL_NAME, $text)
-            ) {
+            $equals = $equals || str_contains($text, '=');
+            $delimiter = $delimiter || Preg::isMatch('/[\[\];\x00]|%(?:25)*(?:5b|5d|00|3b|26|23)/i', $text);
+            $credential = $credential || Preg::isMatch(self::CREDENTIAL_NAME, $text);
+            if ($equals && $delimiter && $credential) {
                 return true;
             }
             $decoded = urldecode($text);

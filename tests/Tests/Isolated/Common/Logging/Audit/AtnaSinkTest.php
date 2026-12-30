@@ -617,6 +617,30 @@ final class AtnaSinkTest extends TestCase
                 "UPDATE `oauth_clients` SET `registration_token` = ? WHERE `client_id` = ? AND `registration_token` = ? ('new','abc','old')",
                 "UPDATE `oauth_clients` SET `registration_token` = ? WHERE `client_id` = ? AND `registration_token` = ? ('REDACTED')",
             ],
+            'registration binds after an earlier quoted list are not exported' => [
+                "SELECT * FROM oauth_clients WHERE grant_type IN ('authorization_code') AND registration_token = ? ('live-secret')",
+                "SELECT * FROM oauth_clients WHERE grant_type IN ('authorization_code') AND registration_token = ? ('REDACTED')",
+            ],
+            'encoded hash inside a value after an equals sign in the path' => [
+                'https://host/path=1/a.php?password=abc%23s3cr3t%3F1',
+                'REDACTED',
+            ],
+            'encoded hash inside a nested value' => [
+                '/a.php?redirect=/login.php?password=abc%23s3cr3t%3F1',
+                '/a.php?REDACTED',
+            ],
+            'twice encoded hash inside a nested value' => [
+                '/a.php?next=%252Fp%253Fpassword=abc%2523s3cr3t',
+                '/a.php?REDACTED',
+            ],
+            'encoded ampersand inside an encoded credential name value' => [
+                'https://host/path=1/a.php?access%5Ftoken=abc%26s3cr3t%3D1',
+                'REDACTED',
+            ],
+            'fully encoded query in a bound value' => [
+                "INSERT INTO pnotes (body) VALUES (?) ('%2Fp%3Fpassword%3Dlive-tok%26a%3D1')",
+                "INSERT INTO pnotes (body) VALUES (?) ('REDACTED')",
+            ],
             'other binds stay' => [
                 "UPDATE oauth_clients SET is_enabled = ? WHERE client_id = ? ('1','abc')",
                 "UPDATE oauth_clients SET is_enabled = ? WHERE client_id = ? ('1','abc')",
