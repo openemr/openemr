@@ -395,6 +395,11 @@ $oemr_ui = new OemrUI($arrOeUiSettings);
                                             } elseif ($result["form_name"] != "New Patient Encounter" && !AclMain::aclCheckForm($listedFormdir)) {
                                                 continue;
                                             }
+                                            // A procedure order form names the procedures and the order date.
+                                            // The Procedures section lists those only with patients/med.
+                                            if ($listedFormdir === 'procedure_order' && !$auth_med) {
+                                                continue;
+                                            }
                                             $listedEncounter = $result['encounter'] ?? null;
                                             $listedEncounterId = is_numeric($listedEncounter) ? (int) $listedEncounter : 0;
                                             $listedPid = is_numeric($pid) ? (int) $pid : 0;
@@ -581,16 +586,38 @@ $oemr_ui = new OemrUI($arrOeUiSettings);
                         if ($db->ErrorMsg()) {
                             echo $db->ErrorMsg();
                         }
+                        // The query returns one row per category. Document::can_access()
+                        // denies a document when any of its categories is denied, so a
+                        // document is listed once, and only when every category allows it.
+                        $documentRows = [];
+                        $deniedDocuments = [];
                         while ($result && !$result->EOF) {
-                            if (empty($result->fields['aco_spec']) || AclMain::aclCheckAcoSpec($result->fields['aco_spec'])) {
-                                echo "<li class='font-weight-bold'>";
-                                echo '<input type="checkbox" name="documents[]" value="' .
-                                attr($result->fields['id']) . '">';
-                                echo '&nbsp;&nbsp;<i>' .  text(xl_document_category($result->fields['name'])) . "</i>";
-                                echo '&nbsp;&nbsp;' . xlt('Name') . ': <i>' . text($result->fields['document_name']) . '-' . text($result->fields['id']) . "</i>";
-                                echo '</li>';
-                            }
+                            $documentFields = $result->fields;
                             $result->MoveNext();
+                            if (!is_array($documentFields)) {
+                                continue;
+                            }
+                            $documentKey = $documentFields['id'] ?? null;
+                            if (!is_int($documentKey) && !is_string($documentKey)) {
+                                continue;
+                            }
+                            if (!isset($documentRows[$documentKey])) {
+                                $documentRows[$documentKey] = $documentFields;
+                            }
+                            if (!empty($documentFields['aco_spec']) && !AclMain::aclCheckAcoSpec($documentFields['aco_spec'])) {
+                                $deniedDocuments[$documentKey] = true;
+                            }
+                        }
+                        foreach ($documentRows as $documentKey => $documentFields) {
+                            if (isset($deniedDocuments[$documentKey])) {
+                                continue;
+                            }
+                            echo "<li class='font-weight-bold'>";
+                            echo '<input type="checkbox" name="documents[]" value="' .
+                            attr($documentFields['id']) . '">';
+                            echo '&nbsp;&nbsp;<i>' .  text(xl_document_category($documentFields['name'])) . "</i>";
+                            echo '&nbsp;&nbsp;' . xlt('Name') . ': <i>' . text($documentFields['document_name']) . '-' . text($documentFields['id']) . "</i>";
+                            echo '</li>';
                         }
                         ?>
                     </ul>
