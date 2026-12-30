@@ -35,7 +35,7 @@ class Utf8CssPlugin {
           for (const [name, source] of Object.entries(assets)) {
             if (!name.endsWith(".css")) continue;
             const css = source.source().toString();
-            if (css.startsWith(BOM) || !/[^\x00-\x7F]/.test(css)) continue;
+            if (css.startsWith(BOM) || !/[\u0080-\uFFFF]/.test(css)) continue;
             compilation.updateAsset(
               name,
               new sources.ConcatSource(BOM, source)
