@@ -2482,6 +2482,62 @@ final class InstallerTest extends TestCase
         }
     }
 
+    public function testAnIndependentCopyDropsInterruptedKeyFilesBeforePublish(): void
+    {
+        $root = sys_get_temp_dir() . '/oe-chain-key-' . bin2hex(random_bytes(4));
+        $source = $root . '/source';
+        $dest = $root . '/dest';
+        mkdir($source . '/documents/logs_and_misc', 0777, true);
+        $dir = $source . '/documents/logs_and_misc';
+        file_put_contents($dir . '/audit-chain.key', 'chain-key');
+        $leftovers = [
+            '/documents/logs_and_misc/audit-chain.key.abcd1234.tmp',
+            '/documents/logs_and_misc/audit-chain.' . str_repeat('a', 64) . '.key.abcd1234.tmp',
+            '/documents/logs_and_misc/audit-chain.abcd1234.staged',
+        ];
+        foreach ($leftovers as $leftover) {
+            file_put_contents($source . $leftover, 'leftover');
+            chmod($source . $leftover, 0644);
+        }
+        $installer = new class (['clone_database' => '', 'source_site_id' => 'source', 'site' => 'unused'], new NullLogger()) extends Installer {
+        };
+        $GLOBALS['OE_SITES_BASE'] = $root;
+        $GLOBALS['OE_SITE_DIR'] = $dest;
+        try {
+            $this->assertTrue($installer->create_site_directory());
+            foreach ($leftovers as $leftover) {
+                $this->assertFileDoesNotExist($dest . $leftover);
+            }
+        } finally {
+            (new Filesystem())->remove($root);
+        }
+    }
+
+    public function testACloneRestrictsInterruptedKeyFilesAndFindsArchivesUnderBrackets(): void
+    {
+        $root = sys_get_temp_dir() . '/oe-chain-key-' . bin2hex(random_bytes(4));
+        $source = $root . '/source[1]';
+        $dest = $root . '/dest[1]';
+        mkdir($source . '/documents/logs_and_misc', 0777, true);
+        $archived = '/documents/logs_and_misc/audit-chain.' . str_repeat('a', 64) . '.key';
+        file_put_contents($source . $archived, 'old-key');
+        chmod($source . $archived, 0644);
+        $staged = '/documents/logs_and_misc/audit-chain.abcd1234.staged';
+        file_put_contents($source . $staged, 'staged');
+        chmod($source . $staged, 0644);
+        $installer = new class (['clone_database' => '1', 'source_site_id' => 'source[1]', 'site' => 'unused'], new NullLogger()) extends Installer {
+        };
+        $GLOBALS['OE_SITES_BASE'] = $root;
+        $GLOBALS['OE_SITE_DIR'] = $dest;
+        try {
+            $this->assertTrue($installer->create_site_directory());
+            $this->assertSame(0600, fileperms($dest . $archived) & 0777);
+            $this->assertSame(0600, fileperms($dest . $staged) & 0777);
+        } finally {
+            (new Filesystem())->remove($root);
+        }
+    }
+
     public function testWriteConfigurationFileSuccess(): void
     {
         $config = [

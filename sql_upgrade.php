@@ -676,6 +676,24 @@ header('Content-type: text/html; charset=utf-8');
                                 static function (string $sql, array $values): void {
                                     \OpenEMR\Common\Database\QueryUtils::sqlStatementThrowException($sql, $values, true);
                                 },
+                                static function (): ?array {
+                                    $row = \OpenEMR\Common\Database\QueryUtils::querySingleRow(
+                                        'SELECT a.log_id, a.chain, a.mac, (SELECT e.mac FROM log_chain_epoch e ORDER BY e.epoch_no DESC LIMIT 1) AS epoch FROM log_chain_anchor a WHERE a.id = 1',
+                                        [],
+                                        false,
+                                    );
+                                    if (!is_array($row)) {
+                                        return null;
+                                    }
+                                    $anchor = [];
+                                    foreach ($row as $column => $value) {
+                                        if (is_string($column)) {
+                                            $anchor[$column] = $value;
+                                        }
+                                    }
+
+                                    return $anchor;
+                                },
                             );
                         } catch (\OpenEMR\Common\Database\SqlQueryException) {
                             $keyReady = false;

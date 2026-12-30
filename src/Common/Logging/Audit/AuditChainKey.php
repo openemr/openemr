@@ -18,6 +18,8 @@ declare(strict_types=1);
 
 namespace OpenEMR\Common\Logging\Audit;
 
+use Composer\Pcre\Preg;
+
 final readonly class AuditChainKey
 {
     private function __construct(private string $key)
@@ -101,11 +103,13 @@ final readonly class AuditChainKey
 
     /**
      * Provisions the key and the signed anchor of an empty chain.
-     * Returns false when an unchained ledger has no usable key.
+     * Returns false when an unchained ledger has no usable key, or when
+     * the retained anchor was not signed by the current key.
      *
      * @param \Closure(string, list<string>): void $execute
+     * @param \Closure(): (array<string, mixed>|null) $readAnchor The retained anchor and newest epoch, or null when there is no anchor.
      */
-    public static function provision(string $siteDir, bool $alreadyChained, \Closure $execute): bool
+    public static function provision(string $siteDir, bool $alreadyChained, \Closure $execute, \Closure $readAnchor): bool
     {
         if ($alreadyChained) {
             return true;
@@ -118,7 +122,31 @@ final readonly class AuditChainKey
         }
         $execute(AuditChain::genesisAnchorStatement(), AuditChain::genesisAnchorValues($key));
 
-        return true;
+        // The insert keeps an anchor that is already stored. A replacement
+        // key must not be reported as ready when that anchor was signed by
+        // the key that was lost.
+        $anchor = $readAnchor();
+        if (!is_array($anchor)) {
+            return false;
+        }
+        $logId = self::anchorText($anchor['log_id'] ?? null);
+        $chain = self::anchorText($anchor['chain'] ?? null);
+        $mac = self::anchorText($anchor['mac'] ?? null);
+        $epoch = self::anchorText($anchor['epoch'] ?? null);
+
+        return $key !== '' && AuditChain::anchorIsValid($logId, $chain, $mac, AuditChain::anchorKey($key, $epoch));
+    }
+
+    private static function anchorText(mixed $value): string
+    {
+        if (is_string($value)) {
+            return $value;
+        }
+        if (is_int($value)) {
+            return (string) $value;
+        }
+
+        return '';
     }
 
     public static function generate(): string
@@ -172,17 +200,58 @@ final readonly class AuditChainKey
 
     public static function hasArchive(string $siteDir): bool
     {
-        $found = glob($siteDir . '/documents/logs_and_misc/audit-chain.*.key');
+        $found = self::archiveFiles($siteDir);
 
         return is_array($found) && $found !== [];
     }
 
     /**
+     * Lists archived keys by reading the directory itself, so brackets in
+     * the site path are not treated as a glob pattern.
+     *
      * @return list<string>|false
      */
     public static function archiveFiles(string $siteDir): array|false
     {
-        return glob($siteDir . '/documents/logs_and_misc/audit-chain.*.key');
+        return self::listKeyFiles($siteDir, '/^audit-chain\..+\.key$/');
+    }
+
+    /**
+     * Temporary and staged key files left by an interrupted create or activation.
+     *
+     * @return list<string>|false
+     */
+    public static function interruptedFiles(string $siteDir): array|false
+    {
+        return self::listKeyFiles(
+            $siteDir,
+            '/^audit-chain\.key\.[0-9a-f]+\.tmp$|^audit-chain\.[0-9a-f]+\.key\.[0-9a-f]+\.tmp$|^audit-chain\.[0-9a-f]+\.staged$/',
+        );
+    }
+
+    /**
+     * @param non-empty-string $pattern
+     * @return list<string>|false
+     */
+    private static function listKeyFiles(string $siteDir, string $pattern): array|false
+    {
+        $directory = $siteDir . '/documents/logs_and_misc';
+        if ($siteDir === '' || !is_dir($directory)) {
+            return [];
+        }
+        $names = scandir($directory);
+        if ($names === false) {
+            return false;
+        }
+        $found = [];
+        foreach ($names as $name) {
+            if (Preg::isMatch($pattern, $name)) {
+                $found[] = $directory . '/' . $name;
+            }
+        }
+        sort($found);
+
+        return $found;
     }
 
     /**

@@ -1712,6 +1712,17 @@ $config = ' . $configMarker . '; /////////////
                         $statement->close();
                     }
                 },
+                static function () use ($dbh): ?array {
+                    $result = $dbh->query(
+                        'SELECT a.log_id, a.chain, a.mac, (SELECT e.mac FROM log_chain_epoch e ORDER BY e.epoch_no DESC LIMIT 1) AS epoch FROM log_chain_anchor a WHERE a.id = 1'
+                    );
+                    $row = $result instanceof \mysqli_result ? $result->fetch_assoc() : null;
+                    if ($result instanceof \mysqli_result) {
+                        $result->free();
+                    }
+
+                    return is_array($row) ? $row : null;
+                },
             );
         } catch (\mysqli_sql_exception) {
             return;
@@ -1948,6 +1959,12 @@ $config = ' . $configMarker . '; /////////////
             $this->error_message = "unable to list copied chain keys in '$directory'";
             return false;
         }
+        $interruptedKeys = \OpenEMR\Common\Logging\Audit\AuditChainKey::interruptedFiles($directory);
+        if ($interruptedKeys === false) {
+            $this->error_message = "unable to list copied chain keys in '$directory'";
+            return false;
+        }
+        $archivedKeys = array_merge($archivedKeys, $interruptedKeys);
         foreach ($archivedKeys as $archivedKey) {
             if (!$this->clone_database && !$this->unlinkFile($archivedKey)) {
                 $this->error_message = "unable to remove copied chain key: '$archivedKey'";

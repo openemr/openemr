@@ -32,8 +32,6 @@ class LogTablesSink implements SinkInterface
 {
     private ?string $resolvedKey = null;
 
-    private bool $lockWaitSet = false;
-
     private ?DbalException $unavailable = null;
 
     /**
@@ -112,11 +110,9 @@ class LogTablesSink implements SinkInterface
 
             return;
         }
-        if (!$this->lockWaitSet) {
-            // Wait one second for the anchor, not the server default.
-            $this->conn->executeStatement('SET SESSION innodb_lock_wait_timeout = 1');
-            $this->lockWaitSet = true;
-        }
+        // Wait one second for the anchor, not the server default.
+        // Set it on every write so a replaced session cannot keep the default.
+        $this->conn->executeStatement('SET SESSION innodb_lock_wait_timeout = 1');
 
         $logId = '';
         $committing = false;

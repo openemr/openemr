@@ -534,7 +534,7 @@ final class LogTablesSinkTest extends TestCase
         $this->assertStoredWithoutLink();
     }
 
-    public function testEachEventHasItsOwnTransactionAndTheLockWaitIsSetOnce(): void
+    public function testEachEventHasItsOwnTransactionAndSetsTheLockWait(): void
     {
         $this->connection->expects($this->exactly(2))->method('beginTransaction');
         $this->connection->expects($this->exactly(2))->method('commit');
@@ -563,6 +563,7 @@ final class LogTablesSinkTest extends TestCase
         self::assertSame([
             'SET SESSION innodb_lock_wait_timeout = 1',
             'UPDATE log_chain_anchor SET log_id = ?, chain = ?, mac = ? WHERE id = 1',
+            'SET SESSION innodb_lock_wait_timeout = 1',
             'UPDATE log_chain_anchor SET log_id = ?, chain = ?, mac = ? WHERE id = 1',
         ], $statements);
     }
