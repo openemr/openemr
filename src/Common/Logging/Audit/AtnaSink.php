@@ -285,10 +285,14 @@ MSG;
      */
     private function redactCredentialBinds(string $plain): string
     {
-        $column = stripos($plain, 'registration_token');
-        // An earlier IN ('...') list is not the bound values, so look after the column.
-        $binds = $column === false ? false : strpos($plain, " ('", $column);
-        if ($column === false || $binds === false) {
+        $match = Preg::matchWithOffsets('/\b(?:registration_token|onetime_auth)\b/i', $plain, $matches);
+        if ($match === 0) {
+            return $plain;
+        }
+        $column = (int) $matches[0][1];
+        // An earlier IN ('...') list is not the bound values, so look after the column/table.
+        $binds = strpos($plain, " ('", $column);
+        if ($binds === false) {
             return $plain;
         }
 
@@ -601,10 +605,13 @@ MSG;
             'registration_access_token',
             'client_secret',
             'api_key',
+            'service_auth',
+            'forward',
+            'forward_email_verify',
         ], true);
     }
 
-    private const CREDENTIAL_NAME = '/(?<![A-Za-z0-9])(?:csrf|password|passwd|pwd|secret|token|api(?:[_.+\[ ]|%(?:25)*(?:20|5b))*key)(?![A-Za-z0-9])/i';
+    private const CREDENTIAL_NAME = '/(?<![A-Za-z0-9])(?:csrf|password|passwd|pwd|secret|token|service(?:[_.+\[ ]|%(?:25)*(?:20|5b))*auth|forward(?:_email_verify)?|api(?:[_.+\[ ]|%(?:25)*(?:20|5b))*key)(?![A-Za-z0-9])/i';
 
     private function xml(string $value): string
     {

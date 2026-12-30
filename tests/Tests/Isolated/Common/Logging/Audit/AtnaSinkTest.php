@@ -801,6 +801,26 @@ final class AtnaSinkTest extends TestCase
                 '/a.php?items[0]=1;page=2',
                 '/a.php?items[0]=1;page=2',
             ],
+            'portal service_auth query parameter is redacted' => [
+                '/portal/account/account.php?action=verify&service_auth=secret-auth-val',
+                '/portal/account/account.php?action=verify&service_auth=REDACTED',
+            ],
+            'ambiguous portal service.auth query is redacted' => [
+                '/portal/account/account.php?service.auth[;]=s3cr3t-val',
+                '/portal/account/account.php?REDACTED',
+            ],
+            'portal forward query parameter is redacted' => [
+                '/portal/index.php?forward=secret-forward-token&site=default',
+                '/portal/index.php?forward=REDACTED&site=default',
+            ],
+            'portal forward_email_verify query parameter is redacted' => [
+                '/portal/index.php?forward_email_verify=secret-verify-val',
+                '/portal/index.php?forward_email_verify=REDACTED',
+            ],
+            'onetime_auth SQL bind values are redacted' => [
+                "INSERT INTO onetime_auth (pid, onetime_token, onetime_pin) VALUES (?, ?, ?) ('tok-123','9876')",
+                "INSERT INTO onetime_auth (pid, onetime_token, onetime_pin) VALUES (?, ?, ?) ('REDACTED')",
+            ],
             'deeply nested question marks do not recurse or exhaust memory' => [
                 '/a.php?' . str_repeat('a=?', 5000) . 'password=live-secret',
                 '/a.php?' . str_repeat('a=?', 5000) . 'password=REDACTED',
