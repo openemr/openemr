@@ -15,6 +15,7 @@
 use Mpdf\Mpdf;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\OEGlobalsBag;
+use OpenEMR\Forms\EyeMag\VisitDocumentTask;
 use OpenEMR\Pdf\ConfigMpdf;
 use OpenEMR\Services\FacilityService;
 
@@ -42,8 +43,7 @@ function make_task($ajax_req): void
     $doc = sqlQuery($query, [$enc,$patient_id,'%' . $filename . '%' ]);
 
 
-    $sql = "SELECT * from form_taskman where FROM_ID=? and TO_ID=? and PATIENT_ID=? and ENC_ID=?";
-    $task = sqlQuery($sql, [$from_id,$to_id,$patient_id,$enc]);
+    $task = VisitDocumentTask::find($from_id, $to_id, $patient_id, $enc, $doc_type);
 
     $sent_date = '';
     if (!empty($task['COMPLETED_DATE'])) {
@@ -51,12 +51,12 @@ function make_task($ajax_req): void
         $dated = $dated->format('Y/m/d');
         $sent_date = oeFormatShortDate($dated);
     }
-    if (!($doc['ID'] ?? '') && $task['ID'] && (strtotime((string) $task['REQ_DATE']) < (time() - 60))) {
+    if (!($doc['ID'] ?? '') && ($task['ID'] ?? '') && (strtotime((string) $task['REQ_DATE']) < (time() - 60))) {
         // The task was requested more than a minute ago (prevents multi-clicks from "re-generating" the PDF),
         // but the document was deleted (to redo it)...
         // Delete the task, recreate the task, and send the newly made PDF.
-        $sql = "DELETE from form_taskman where FROM_ID=? and TO_ID=? and PATIENT_ID=? and ENC_ID=?";
-        $task = sqlQuery($sql, [$from_id,$to_id,$patient_id,$enc]);
+        VisitDocumentTask::delete($from_id, $to_id, $patient_id, $enc, $doc_type);
+        $task = null;
     }
     if (($task['ID'] ?? '') && $task['COMPLETED'] == '2') {
         $send['comments'] = xlt('This fax has already been sent to') . " " . text($task['to_name']) . " " . xlt('via') . " " . text($task['to_fax']) . " on " . text($sent_date) . ". " .
@@ -82,8 +82,7 @@ function make_task($ajax_req): void
             exit;
         } elseif ($task['DOC_TYPE'] == "Fax-resend") {
             // we need to resend this fax????  Remake it with latest data and send ot out.
-            $sql = "DELETE from form_taskman where FROM_ID=? and TO_ID=? and PATIENT_ID=? and ENC_ID=?";
-            $task = sqlQuery($sql, [$from_id,$to_id,$patient_id,$enc]);
+            VisitDocumentTask::delete($from_id, $to_id, $patient_id, $enc, $doc_type);
 
             $sql = "INSERT into form_taskman
 				(REQ_DATE, FROM_ID,  TO_ID,  PATIENT_ID,  DOC_TYPE,  DOC_ID,  ENC_ID) VALUES
