@@ -1696,7 +1696,7 @@ STP4TOP;
                             . text("    rewrite ^(.*/zend_modules/public)(.*) \$1/index.php?\$is_args\$args last;") . "\n"
                             . text("    rewrite ^(.*/portal/patient)(.*) \$1/index.php?_REWRITE_COMMAND=\$1\$2 last;") . "\n"
                             . text("    rewrite ^(.*/apis/)(.*) \$1/dispatch.php?_REWRITE_COMMAND=\$2 last;") . "\n"
-                            . text("    rewrite ^(.*/app/)(.*) \$1/index.php?_REWRITE_COMMAND=\$2 last;") . "\n"
+                            . text("    rewrite ^(.*/app)/(.*) \$1/index.php?_REWRITE_COMMAND=\$2 last;") . "\n"
                             . text("    rewrite ^(.*/oauth2/)(.*) \$1/authorize.php?_REWRITE_COMMAND=\$2 last;") . "\n"
                             . text("    rewrite ^(.*/meta/health/)(.*) \$1/index.php last;") . "\n"
                             . text("}")

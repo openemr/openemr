@@ -67,6 +67,7 @@ namespace OpenEMR\Tests\Isolated\Services\LBF {
                 yield "rules $method" => [$method, '/openemr/app/lbf-statements/rules', '/openemr', 'admin'];
             }
             yield 'open rewritten' => ['GET', '/openemr/app/index.php/lbf-statements/open?pid=3', '/openemr', 'open'];
+            yield 'doubled slash from an older nginx rewrite' => ['GET', '/openemr/app//index.php/lbf-statements/generate', '/openemr', 'generate'];
             yield 'unknown' => ['GET', '/app/lbf-statements/unknown', '', null];
             yield 'other root' => ['GET', '/other/app/lbf-statements/generate', '/openemr', null];
             yield 'legacy' => ['GET', '/interface/forms/LBF/new.php?statement=generate', '', null];
@@ -139,6 +140,35 @@ namespace OpenEMR\Tests\Isolated\Services\LBF {
                 @rmdir($nested);
                 @rmdir($document);
                 @rmdir($sibling);
+                @rmdir($base);
+            }
+        }
+
+        public function testRootFallbackAcceptsAnAliasInstallOutsideTheDocumentRoot(): void
+        {
+            $base = sys_get_temp_dir() . '/lbf-alias-' . bin2hex(random_bytes(4));
+            $document = $base . '/html';
+            $alias = $base . '/openemr';
+            $sibling = $base . '/html-openemr';
+            try {
+                mkdir($document, 0700, true);
+                mkdir($alias, 0700, true);
+                mkdir($sibling, 0700, true);
+                $fallback = static function (string $uri, string $project) use ($document): bool {
+                    $request = Request::create($uri);
+                    $request->server->set('DOCUMENT_ROOT', $document);
+                    return StatementEntry::isRootFallback($request, $project);
+                };
+                self::assertTrue($fallback('/openemr/app/lbf-statements/generate', $alias));
+                self::assertTrue($fallback('/openemr/app/index.php/lbf-statements/open', $alias));
+                self::assertFalse($fallback('/other/app/lbf-statements/generate', $alias));
+                self::assertFalse($fallback('/openemr/interface/login/login.php', $alias));
+                self::assertTrue($fallback('/html-openemr/app/lbf-statements/generate', $sibling));
+                self::assertFalse($fallback('/-openemr/app/lbf-statements/generate', $sibling));
+            } finally {
+                @rmdir($sibling);
+                @rmdir($alias);
+                @rmdir($document);
                 @rmdir($base);
             }
         }

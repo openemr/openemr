@@ -14,6 +14,7 @@ declare(strict_types=1);
 
 namespace OpenEMR\Services\LBF;
 
+use Composer\Pcre\Preg;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Services\LBF\Controller\AdminController;
 use OpenEMR\Services\LBF\Controller\GenerateController;
@@ -60,6 +61,8 @@ final class StatementEntry
         if (!is_string($path)) {
             return null;
         }
+        // An nginx rewrite that kept the slash after app gave /app//index.php.
+        $path = Preg::replace('#/{2,}#', '/', $path);
         $webRoot = rtrim($webRoot, '/');
         if ($webRoot !== '') {
             if (!str_starts_with($path, $webRoot . '/')) {
@@ -111,10 +114,29 @@ final class StatementEntry
             return false;
         }
         $document = rtrim($document, '/');
-        $webRoot = $project === $document || str_starts_with($project, $document . '/')
-            ? substr($project, strlen($document)) : '';
+        if ($project === $document || str_starts_with($project, $document . '/')) {
+            return self::requestPath($request, substr($project, strlen($document))) !== null;
+        }
+        if (self::requestPath($request, '') !== null) {
+            return true;
+        }
+        // An Alias install outside the document root, such as /var/www/openemr served
+        // as /openemr beside /var/www/html. The web root is what follows the parent
+        // directories the two paths share, so a sibling such as /var/www/html-openemr
+        // gives /html-openemr and never part of a directory name.
+        $projectParts = explode('/', trim($project, '/'));
+        $documentParts = explode('/', trim($document, '/'));
+        $shared = 0;
+        while (
+            $shared < count($projectParts) - 1
+            && $shared < count($documentParts)
+            && $projectParts[$shared] === $documentParts[$shared]
+        ) {
+            $shared++;
+        }
+        $aliasRoot = '/' . implode('/', array_slice($projectParts, $shared));
 
-        return self::requestPath($request, $webRoot) !== null;
+        return self::requestPath($request, $aliasRoot) !== null;
     }
 
     /**
