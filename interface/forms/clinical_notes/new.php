@@ -60,6 +60,9 @@ if (empty($formid)) {
 
 $clinical_notes_type = $clinicalNotesService->getClinicalNoteTypes();
 $clinical_notes_category = $clinicalNotesService->getClinicalNoteCategories();
+/**
+ * @param list<array<string, mixed>> $items
+ */
 $getDefaultValue = function ($items) {
     $selectedItem = array_filter($items, fn(array $val): mixed => $val['selected']);
     if (empty($selectedItem)) {
@@ -71,7 +74,7 @@ $getDefaultValue = function ($items) {
 $defaultType = $getDefaultValue($clinical_notes_type);
 $defaultCategory = $getDefaultValue($clinical_notes_category);
 if ($formid) {
-    $records = $clinicalNotesService->getClinicalNotesForPatientForm($formid, $session->get('pid'), $session->get('encounter')) ?? [];
+    $records = $clinicalNotesService->getClinicalNotesForPatientForm($formid, $session->get('pid'), $session->get('encounter'));
     $check_res = [];
     foreach ($records as $record) {
         // we are only going to include active clinical notes, but we leave them as historical records in the system

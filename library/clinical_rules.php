@@ -9,10 +9,12 @@
  * @author    Medical Information Integration, LLC
  * @author    Ensofttek, LLC
  * @author    Stephen Waite <stephen.waite@open-emr.org>
+ * @author    Michael A. Smith <michael@opencoreemr.com>
  * @copyright Copyright (c) 2010-2019 Brady Miller <brady.g.miller@gmail.com>
  * @copyright Copyright (c) 2011 Medical Information Integration, LLC
  * @copyright Copyright (c) 2011 Ensofttek, LLC
  * @copyright Copyright (c) 2026 OpenEMR Foundation Inc
+ * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
@@ -2119,7 +2121,7 @@ function set_plan_activity_patient($plan, $type, $setting, $patient_id): void
  * @param bool $configurableOnly true if only want the configurable (per patient) rules (ie. ignore cqm and amc rules)
  * @param  string   $plan             collect rules for specific plan
  * @param  string   $user             If a user is set, then will only show rules that user has permission to see
- * @return array                      rules
+ * @return list<array<mixed>>         rules
  */
 function resolve_rules_sql($type = '', $patient_id = '0', $configurableOnly = false, $plan = '', $user = ''): array
 {
