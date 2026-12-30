@@ -35,25 +35,25 @@ class Api
 
     public function formConfigToJson()
     {
-        $configuration = new Form_Configuration();
+        $configuration = new FormConfiguration();
         return $this->configToJson($configuration);
     }
 
     public function createFormESign($formId, $formDir, $encounterId): ESign
     {
-        $factory = new Form_Factory($formId, $formDir, $encounterId);
+        $factory = new FormFactory($formId, $formDir, $encounterId);
         return $this->createESign($factory);
     }
 
     public function encounterConfigToJson()
     {
-        $configuration = new Encounter_Configuration();
+        $configuration = new EncounterConfiguration();
         return $this->configToJson($configuration);
     }
 
     public function createEncounterESign($encounterId): ESign
     {
-        $factory = new Encounter_Factory($encounterId);
+        $factory = new EncounterFactory($encounterId);
         return $this->createESign($factory);
     }
 
@@ -78,9 +78,9 @@ class Api
         return $esign->isSigned() || $esign->isLocked();
     }
 
-    public function createEncounterSignable($encounterId): Encounter_Signable
+    public function createEncounterSignable($encounterId): EncounterSignable
     {
-        return new Encounter_Signable($encounterId);
+        return new EncounterSignable($encounterId);
     }
 
     public function createESign(FactoryIF $factory): ESign

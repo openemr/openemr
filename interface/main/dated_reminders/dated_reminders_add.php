@@ -17,6 +17,7 @@ require_once("../../globals.php");
 use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
+use OpenEMR\Common\Http\QueryString;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\Header;
 use OpenEMR\Core\OEGlobalsBag;
@@ -67,7 +68,7 @@ $max_reminder_words = 160;
 $session = SessionWrapperFactory::getInstance()->getActiveSession();
 
 // ---------------- FOR FORWARDING MESSAGES ------------->
-if (isset($_GET['mID']) and is_numeric($_GET['mID'])) {
+if (isset($_GET['mID']) && is_numeric($_GET['mID'])) {
     CsrfUtils::checkCsrfInput(INPUT_GET, dieOnFail: true);
 
     $forwarding = true;
@@ -96,22 +97,22 @@ if ($_POST !== []) {
 // --- check for the post, if it is valid, commit to the database, close this window and run opener.Handler
     if (
 // ------- check sendTo is not empty
-        !empty($sendTo) and
+        !empty($sendTo) &&
 // ------- check dueDate, only allow valid dates, todo -> enhance date checker
-        isset($_POST['dueDate']) and preg_match('/\d{4}[-]\d{2}[-]\d{2}/', (string) DateToYYYYMMDD($_POST['dueDate'])) and
+        isset($_POST['dueDate']) && preg_match('/\d{4}[-]\d{2}[-]\d{2}/', (string) DateToYYYYMMDD($_POST['dueDate'])) &&
 // ------- check priority, only allow 1-3
-        isset($_POST['priority']) and intval($_POST['priority']) <= 3 and
+        isset($_POST['priority']) && intval($_POST['priority']) <= 3 &&
 // ------- check message, only up to 160 characters limited by Db
-        isset($_POST['message']) and mb_strlen((string) $_POST['message']) <= $max_reminder_words and mb_strlen((string) $_POST['message']) > 0 and
+        isset($_POST['message']) && mb_strlen((string) $_POST['message']) <= $max_reminder_words && mb_strlen((string) $_POST['message']) > 0 &&
 // ------- check if PatientID is set and in numeric
-        isset($_POST['PatientID']) and is_numeric($_POST['PatientID'])
+        isset($_POST['PatientID']) && is_numeric($_POST['PatientID'])
     ) {
         $dueDate = DateToYYYYMMDD($_POST['dueDate']);
         $priority = intval($_POST['priority']);
         $message = $_POST['message'];
         $fromID = $session->get('authUserID');
         $patID = $_POST['PatientID'];
-        if (isset($_POST['sendSeperately']) and $_POST['sendSeperately']) {
+        if (isset($_POST['sendSeperately']) && $_POST['sendSeperately']) {
             foreach ($sendTo as $st) {
                 $ReminderSent = sendReminder([$st], $fromID, $message, $dueDate, $patID, $priority);
             }
@@ -125,9 +126,7 @@ if ($_POST !== []) {
             $output .= '<div class="text-center">* ' . xlt('Please select a valid recipient') . '</div> ';
         } else {
       // --------- echo javascript
-            echo '<html><body>'
-            . '<script src="' . OEGlobalsBag::getInstance()->getWebRoot() . "/interface/main/tabs/js/include_opener.js?v=" . attr_url(OEGlobalsBag::getInstance()->getString('v_js_includes')) . '"></script>'
-            . '<script>';
+            echo '<html><body>' . '<script src="' . OEGlobalsBag::getInstance()->getWebRoot() . "/interface/main/tabs/js/include_opener.js?" . QueryString::build(['v' => OEGlobalsBag::getInstance()->getString('v_js_includes')]) . '"></script><script>';
       // ------------ 1) refresh parent window this updates if sent to self
             echo '  if (opener && !opener.closed && opener.updateme) opener.updateme("new");';
       // ------------ 2) communicate with user

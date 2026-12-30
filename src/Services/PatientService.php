@@ -47,7 +47,6 @@ use OpenEMR\Validators\ProcessingResult;
 class PatientService extends BaseService
 {
     public const TABLE_NAME = 'patient_data';
-    private const PATIENT_HISTORY_TABLE = "patient_history";
 
     /**
      * Columns allowed for sorting in patient search API.
@@ -482,6 +481,8 @@ class PatientService extends BaseService
                 $config,
                 self::ALLOWED_SORT_COLUMNS
             );
+            // both queries below must put patients with equal sort values in the same order, or a page loses records
+            $orderBy = ($orderBy === "" ? "ORDER BY " : $orderBy . ", ") . "patient_data.uuid";
             $offset = SearchConfigClauseBuilder::buildQueryPaginationClause($pagination);
         } else {
             $orderBy = "";
@@ -489,10 +490,14 @@ class PatientService extends BaseService
             $pagination = new QueryPagination();
         }
 
+        // the links of an empty page need the page size too
+        $emptyResult = new ProcessingResult();
+        $emptyResult->setPagination($pagination);
+
         $sqlUUidsCount = $sqlSelectIdsCount . $sql . $whereUuidClause->getFragment() . " " . $orderBy;
         $uuidCount = QueryUtils::fetchSingleValue($sqlUUidsCount, 'cnt', $whereUuidClause->getBoundValues());
         if (empty($uuidCount) || intval($uuidCount) <= 0) {
-            return new ProcessingResult();
+            return $emptyResult;
         }
         $sqlUuids = $sqlSelectIds . $sql . $whereUuidClause->getFragment() . " " . $orderBy . " " . $offset;
         $uuidResults = QueryUtils::fetchTableColumn($sqlUuids, 'uuid', $whereUuidClause->getBoundValues());
@@ -507,7 +512,7 @@ class PatientService extends BaseService
             return $processingResult;
         }
 
-        return new ProcessingResult();
+        return $emptyResult;
     }
 
     private function hydrateSearchResultsFromQueryResource($queryResource, ?QueryPagination $pagination = null): ProcessingResult
@@ -555,7 +560,10 @@ class PatientService extends BaseService
             }
 
             // now we are going to keep track of our address information
-            if (!empty($record['contact_address_id']) && empty($alreadySeenContactAddressIds[$record['contact_address_id']])) {
+            // the joins repeat each address once per patient history row
+            $contactAddressId = $record['contact_address_id'] ?? null;
+            if (is_numeric($contactAddressId) && !isset($alreadySeenContactAddressIds[(int) $contactAddressId])) {
+                $alreadySeenContactAddressIds[(int) $contactAddressId] = true;
                 $patient['addresses'][] = $this->hydratePatientAdditionalAddressInformation($record);
             }
 
@@ -582,7 +590,7 @@ class PatientService extends BaseService
             ,'period_end' => $record['contact_address_period_end'] ?? null
             ,'type' => $record['contact_address_type'] ?? ContactAddress::DEFAULT_TYPE
             ,'use' => $record['contact_address_use'] ?? ContactAddress::DEFAULT_USE
-            ,'priority' => $record['contact_address_address_priority'] ?? 0
+            ,'priority' => $record['contact_address_priority'] ?? 0
             ,'line1' => $record['contact_address_line1'] ?? ''
             ,'line2' => $record['contact_address_line2'] ?? ''
             ,'city' => $record['contact_address_city'] ?? ''
@@ -1094,9 +1102,7 @@ class PatientService extends BaseService
         $currUser = ($user_id > 0) ? ['id' => $user_id] : $user->getCurrentlyLoggedInUser();
         $sql = "SELECT patients FROM recent_patients WHERE user_id = ?";
         $res = sqlQuery($sql, [$currUser['id']]);
-        // original code:  return ($res) ? unserialize($res['patients']) : [];
         // We only want the pid value so we can fetch the data from patient_data...
-        //
         $pids = [];
         foreach (($res) ? unserialize($res['patients'], ['allowed_classes' => false]) : [] as $v) {
             $pids[]['pid'] = $v['pid'];

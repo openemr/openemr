@@ -23,6 +23,7 @@ use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Http\CurrentRequest;
+use OpenEMR\Common\Http\QueryString;
 use OpenEMR\Common\Session\PatientSessionUtil;
 use OpenEMR\Core\Header;
 use OpenEMR\Core\OEGlobalsBag;
@@ -43,7 +44,7 @@ if (!$thisauth) {
 
 // Check authorization for pending review.
 $reviewauth = AclMain::aclCheckCore('patients', 'sign');
-if ($form_review and !$reviewauth and !$thisauth) {
+if ($form_review && !$reviewauth) {
     AccessDeniedHelper::denyWithTemplate("ACL check failed for patients/sign: Procedure Results", xl("Procedure Results"));
 }
 
@@ -385,7 +386,7 @@ if (!empty($_POST['form_submit']) && !empty($_POST['form_line'])) {
 
 <body>
     <div class="container-fluid mt-3">
-        <form method='post' action='orders_results.php?batch=<?php echo attr_url($form_batch); ?>&review=<?php echo attr_url($form_review); ?>' onsubmit='return validate(this)'>
+        <form method='post' action='<?php echo attr('orders_results.php?' . QueryString::build(['batch' => $form_batch, 'review' => $form_review])); ?>' onsubmit='return validate(this)'>
             <table class="table table-borderless">
                 <tr>
                     <td class='text form-inline'>
@@ -615,7 +616,7 @@ if (!empty($_POST['form_submit']) && !empty($_POST['form_line'])) {
 
                         $result_comments = trim((string) $result_comments);
 
-                        if ($result_facility <> "" && !in_array($result_facility, $facilities)) {
+                        if ($result_facility != "" && !in_array($result_facility, $facilities)) {
                             $facilities[] = $result_facility;
                         }
 

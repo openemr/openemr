@@ -27,7 +27,7 @@ use OpenEMR\Core\OEGlobalsBag;
  */
 
 if (!defined('ADODB_DIR')) {
-    define('ADODB_DIR', __DIR__.'/../vendor/adodb/adodb-php');
+    define('ADODB_DIR', __DIR__ . '/../vendor/adodb/adodb-php');
 }
 
 class Gacl
@@ -159,7 +159,7 @@ class Gacl
             $function_name .= ' (): ';
         }
 
-        return $this->debug_text($function_name .'database error: '. $this->db->ErrorMsg() .' ('. $this->db->ErrorNo() .')');
+        return $this->debug_text($function_name . 'database error: ' . $this->db->ErrorMsg() . ' (' . $this->db->ErrorNo() . ')');
     }
 
     /**
@@ -270,14 +270,14 @@ class Gacl
              */
             $aro_group_ids = $this->acl_get_groups($aro_section_value, $aro_value, $root_aro_group, 'ARO');
 
-        if (is_array($aro_group_ids) and !empty($aro_group_ids)) {
+        if (is_array($aro_group_ids) && !empty($aro_group_ids)) {
             $sql_aro_group_ids = implode(',', $aro_group_ids);
         }
 
-        if ($axo_section_value != '' and $axo_value != '') {
+        if ($axo_section_value != '' && $axo_value != '') {
             $axo_group_ids = $this->acl_get_groups($axo_section_value, $axo_value, $root_axo_group, 'AXO');
 
-            if (is_array($axo_group_ids) and !empty($axo_group_ids)) {
+            if (is_array($axo_group_ids) && !empty($axo_group_ids)) {
                 $sql_axo_group_ids = implode(',', $axo_group_ids);
             }
         }
@@ -296,17 +296,17 @@ class Gacl
 
             $query = '
 					SELECT		a.id,a.allow,a.return_value
-					FROM		'. $this->_db_table_prefix .'acl a
-					LEFT JOIN 	'. $this->_db_table_prefix .'aco_map ac ON ac.acl_id=a.id';
+					FROM		' . $this->_db_table_prefix . 'acl a
+					LEFT JOIN 	' . $this->_db_table_prefix . 'aco_map ac ON ac.acl_id=a.id';
 
         if ($aro_section_value != $this->_group_switch) {
             $query .= '
-					LEFT JOIN	'. $this->_db_table_prefix .'aro_map ar ON ar.acl_id=a.id';
+					LEFT JOIN	' . $this->_db_table_prefix . 'aro_map ar ON ar.acl_id=a.id';
         }
 
         if ($axo_section_value != $this->_group_switch) {
             $query .= '
-					LEFT JOIN	'. $this->_db_table_prefix .'axo_map ax ON ax.acl_id=a.id';
+					LEFT JOIN	' . $this->_db_table_prefix . 'axo_map ax ON ax.acl_id=a.id';
         }
 
             /*
@@ -314,13 +314,13 @@ class Gacl
              */
         if (isset($sql_aro_group_ids)) {
             $query .= '
-					LEFT JOIN	'. $this->_db_table_prefix .'aro_groups_map arg ON arg.acl_id=a.id
-					LEFT JOIN	'. $this->_db_table_prefix .'aro_groups rg ON rg.id=arg.group_id';
+					LEFT JOIN	' . $this->_db_table_prefix . 'aro_groups_map arg ON arg.acl_id=a.id
+					LEFT JOIN	' . $this->_db_table_prefix . 'aro_groups rg ON rg.id=arg.group_id';
         }
 
             // this join is necessary to weed out rules associated with axo groups
             $query .= '
-					LEFT JOIN	'. $this->_db_table_prefix .'axo_groups_map axg ON axg.acl_id=a.id';
+					LEFT JOIN	' . $this->_db_table_prefix . 'axo_groups_map axg ON axg.acl_id=a.id';
 
             /*
              * if there are no axo groups, don't bother doing the join.
@@ -328,33 +328,33 @@ class Gacl
              */
         if (isset($sql_axo_group_ids)) {
             $query .= '
-					LEFT JOIN	'. $this->_db_table_prefix .'axo_groups xg ON xg.id=axg.group_id';
+					LEFT JOIN	' . $this->_db_table_prefix . 'axo_groups xg ON xg.id=axg.group_id';
         }
 
             // Move the below line to the LEFT JOIN above for PostgreSQL's sake.
             // AND   ac.acl_id=a.id
             $query .= '
 					WHERE		a.enabled=1
-						AND		(ac.section_value='. $this->db->Quote($aco_section_value) .' AND ac.value='. $this->db->Quote($aco_value) .')';
+						AND		(ac.section_value=' . $this->db->Quote($aco_section_value) . ' AND ac.value=' . $this->db->Quote($aco_value) . ')';
 
             // if we are querying an aro group
         if ($aro_section_value == $this->_group_switch) {
             // if acl_get_groups did not return an array
             if (!isset($sql_aro_group_ids)) {
-                $this->debug_text('acl_query(): Invalid ARO Group: '. $aro_value);
+                $this->debug_text('acl_query(): Invalid ARO Group: ' . $aro_value);
                 return false;
             }
 
             $query .= '
-						AND		rg.id IN ('. $sql_aro_group_ids .')';
+						AND		rg.id IN (' . $sql_aro_group_ids . ')';
 
             $order_by[] = '(rg.rgt-rg.lft) ASC';
         } else {
             $query .= '
-						AND		((ar.section_value='. $this->db->Quote($aro_section_value) .' AND ar.value='. $this->db->Quote($aro_value) .')';
+						AND		((ar.section_value=' . $this->db->Quote($aro_section_value) . ' AND ar.value=' . $this->db->Quote($aro_value) . ')';
 
             if (isset($sql_aro_group_ids)) {
-                $query .= ' OR rg.id IN ('. $sql_aro_group_ids .')';
+                $query .= ' OR rg.id IN (' . $sql_aro_group_ids . ')';
 
                 $order_by[] = '(CASE WHEN ar.value IS NULL THEN 0 ELSE 1 END) DESC';
                 $order_by[] = '(rg.rgt-rg.lft) ASC';
@@ -368,26 +368,26 @@ class Gacl
         if ($axo_section_value == $this->_group_switch) {
             // if acl_get_groups did not return an array
             if (!isset($sql_axo_group_ids)) {
-                $this->debug_text('acl_query(): Invalid AXO Group: '. $axo_value);
+                $this->debug_text('acl_query(): Invalid AXO Group: ' . $axo_value);
                 return false;
             }
 
             $query .= '
-						AND		xg.id IN ('. $sql_axo_group_ids .')';
+						AND		xg.id IN (' . $sql_axo_group_ids . ')';
 
             $order_by[] = '(xg.rgt-xg.lft) ASC';
         } else {
             $query .= '
 						AND		(';
 
-            if ($axo_section_value == '' and $axo_value == '') {
+            if ($axo_section_value == '' && $axo_value == '') {
                 $query .= '(ax.section_value IS NULL AND ax.value IS NULL)';
             } else {
-                $query .= '(ax.section_value='. $this->db->Quote($axo_section_value) .' AND ax.value='. $this->db->Quote($axo_value) .')';
+                $query .= '(ax.section_value=' . $this->db->Quote($axo_section_value) . ' AND ax.value=' . $this->db->Quote($axo_value) . ')';
             }
 
             if (isset($sql_axo_group_ids)) {
-                $query .= ' OR xg.id IN ('. $sql_axo_group_ids .')';
+                $query .= ' OR xg.id IN (' . $sql_axo_group_ids . ')';
 
                 $order_by[] = '(CASE WHEN ax.value IS NULL THEN 0 ELSE 1 END) DESC';
                 $order_by[] = '(xg.rgt-xg.lft) ASC';
@@ -409,7 +409,7 @@ class Gacl
             $order_by[] = 'a.updated_date DESC';
 
             $query .= '
-					ORDER BY	'. implode(',', $order_by) . '
+					ORDER BY	' . implode(',', $order_by) . '
 					';
 
             // we are only interested in the first row unless $return_all is set
@@ -436,7 +436,7 @@ class Gacl
             if ($return_all) {
                 foreach ($row as $single_row) {
                     $allow = false;
-                    if (isset($single_row[1]) and $single_row[1] == 1) {
+                    if (isset($single_row[1]) && $single_row[1] == 1) {
                         $allow = true;
                     }
                     if ($retarr === false) {
@@ -449,7 +449,7 @@ class Gacl
                 }
             } else {
                 $allow = false;
-                if (isset($row[1]) and $row[1] == 1) {
+                if (isset($row[1]) && $row[1] == 1) {
                     $allow = true;
                 }
                     $retarr = ['acl_id' => &$row[0], 'return_value' => &$row[2], 'allow' => $allow];
@@ -474,7 +474,7 @@ class Gacl
         if ($return_all) {
             $this->debug_text("<b>acl_query():</b> ACO Section: $aco_section_value ACO Value: $aco_value ARO Section: $aro_section_value ARO Value $aro_value ACL ID: OMITTED due to return_all");
         } else {
-            $this->debug_text("<b>acl_query():</b> ACO Section: $aco_section_value ACO Value: $aco_value ARO Section: $aro_section_value ARO Value $aro_value ACL ID: ". $retarr['acl_id'] .' Result: '. $retarr['allow']);
+            $this->debug_text("<b>acl_query():</b> ACO Section: $aco_section_value ACO Value: $aco_value ARO Section: $aro_section_value ARO Value $aro_value ACL ID: " . $retarr['acl_id'] . ' Result: ' . $retarr['allow']);
         }
 
         return $retarr;
@@ -494,19 +494,17 @@ class Gacl
         switch (strtolower(is_scalar($group_type) ? (string) $group_type : '')) {
             case 'axo':
                 $group_type = 'axo';
-                $object_table = $this->_db_table_prefix .'axo';
-                $group_table = $this->_db_table_prefix .'axo_groups';
-                $group_map_table = $this->_db_table_prefix .'groups_axo_map';
+                $object_table = $this->_db_table_prefix . 'axo';
+                $group_table = $this->_db_table_prefix . 'axo_groups';
+                $group_map_table = $this->_db_table_prefix . 'groups_axo_map';
                 break;
             default:
                 $group_type = 'aro';
-                $object_table = $this->_db_table_prefix .'aro';
-                $group_table = $this->_db_table_prefix .'aro_groups';
-                $group_map_table = $this->_db_table_prefix .'groups_aro_map';
+                $object_table = $this->_db_table_prefix . 'aro';
+                $group_table = $this->_db_table_prefix . 'aro_groups';
+                $group_map_table = $this->_db_table_prefix . 'groups_aro_map';
                 break;
         }
-
-        // $profiler->startTimer( "acl_get_groups()");
 
             // Make sure we get the groups
             $query = '
@@ -520,11 +518,11 @@ class Gacl
 					WHERE		g1.value=' . $this->db->Quote($value);
         } else {
             $query .= '
-					FROM		'. $object_table .' o,'. $group_map_table .' gm,'. $group_table .' g1,'. $group_table .' g2';
+					FROM		' . $object_table . ' o,' . $group_map_table . ' gm,' . $group_table . ' g1,' . $group_table . ' g2';
 
             $where = '
-					WHERE		(o.section_value='. $this->db->Quote($section_value) .' AND o.value='. $this->db->Quote($value) .')
-						AND		gm.'. $group_type .'_id=o.id
+					WHERE		(o.section_value=' . $this->db->Quote($section_value) . ' AND o.value=' . $this->db->Quote($value) . ')
+						AND		gm.' . $group_type . '_id=o.id
 						AND		g1.id=gm.group_id';
         }
 
@@ -537,10 +535,10 @@ class Gacl
         if ($root_group != '') {
             // It is important to note the below line modifies the tables being selected.
             // This is the reason for the WHERE variable.
-            $query .= ','. $group_table .' g3';
+            $query .= ',' . $group_table . ' g3';
 
             $where .= '
-						AND		g3.value='. $this->db->Quote($root_group) .'
+						AND		g3.value=' . $this->db->Quote($root_group) . '
 						AND		((g2.lft BETWEEN g3.lft AND g1.lft) AND (g2.rgt BETWEEN g1.rgt AND g3.rgt))';
         } else {
             $where .= '
@@ -549,7 +547,6 @@ class Gacl
 
             $query .= $where;
 
-            // $this->debug_text($query);
             $rs = $this->db->Execute($query);
 
         if (!is_object($rs)) {

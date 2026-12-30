@@ -208,7 +208,7 @@ final class FhirDocumentReferenceAdvanceCareDirectiveServiceUSCore8Test extends 
         // CRITICAL: Verify code is from valid ADI value set defined in DocumentReferenceAdvancedDirectiveCodeEnum
         $code = (string)$loincCoding->getCode();
         $validCodes = array_map(
-            fn($enum) => $enum->value,
+            fn($enum): string => $enum->value,
             DocumentReferenceAdvancedDirectiveCodeEnum::cases()
         );
 

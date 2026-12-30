@@ -18,6 +18,7 @@ use C_Document;
 use Document;
 use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Database\QueryUtils;
+use OpenEMR\Common\Http\QueryString;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Services\UserService;
 use PHPUnit\Framework\TestCase;
@@ -85,10 +86,10 @@ final class DocumentViewDeleteLinkTest extends TestCase
         $this->documentId = (int) $documentId;
         $this->documentFile = $document->get_url_filepath();
 
-        // Controller::_link() builds the page's action links from the request URI.
+        // Controller::link() builds the page's action links from the request URI.
         $requestUri = $_SERVER['REQUEST_URI'] ?? null;
         $this->previousRequestUri = is_string($requestUri) ? $requestUri : null;
-        $_SERVER['REQUEST_URI'] = '/controller.php?document&view&patient_id=' . self::DOC_PATIENT_ID . '&doc_id=' . $this->documentId;
+        $_SERVER['REQUEST_URI'] = '/controller.php?document&view&' . QueryString::build(['patient_id' => self::DOC_PATIENT_ID, 'doc_id' => $this->documentId]);
     }
 
     protected function tearDown(): void

@@ -133,7 +133,7 @@ function inventoryTransactionsLineItem(array $row, bool $xfer = false): void
         $row['fee'] = 0 - $row['fee'];
         inventoryTransactionsLineItem($row, true);
     }
-} // end function
+}
 
 if (! AclMain::aclCheckCore('acct', 'rep')) {
     AccessDeniedHelper::denyWithTemplate("ACL check failed for acct/rep: Inventory Transactions", xl("Inventory Transactions"));

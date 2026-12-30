@@ -96,7 +96,6 @@ class CareExperiencePreferenceViewCard extends CardModel
         $dispatchResult = $this->getEventDispatcher()->dispatch(new RenderEvent(self::CARD_ID), RenderEvent::EVENT_HANDLE);
         $this->handlePost();
 
-        // $preferences = $this->service->getPreferencesByPatient($this->pid) ?? [];
         $loincCodes  = $this->service->getAvailableLoincCodes();
         $result = $this->service->getPreferencesByPatient($this->pid);
 
@@ -177,7 +176,6 @@ class CareExperiencePreferenceViewCard extends CardModel
     {
         return true;
     }
-    // public function canCollapse(): bool { return true; }
     public function getTitle(): string
     {
         return xl('Care Experience Preferences');

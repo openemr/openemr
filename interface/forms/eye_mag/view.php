@@ -19,6 +19,7 @@
 use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Common\CodeTypes\CodeTypeRegistry;
 use OpenEMR\Common\Database\QueryUtils;
+use OpenEMR\Common\Http\QueryString;
 use OpenEMR\Common\Logging\EventAuditLogger;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\Header;
@@ -550,7 +551,7 @@ if ($refresh !== null && $refresh !== 'fullscreen') {
 
 
       <?php Header::setupHeader([ 'jquery-ui', 'jquery-ui-redmond','datetime-picker', 'dialog' ,'jscolor', 'chart', 'hotkeys', 'eye-exam' ]); ?>
-      <link rel="stylesheet" href="../../forms/<?php echo $form_folder; ?>/css/style.css?v=<?php echo OEGlobalsBag::getInstance()->get('v_js_includes'); ?>" type="text/css">
+      <link rel="stylesheet" href="<?php echo attr('../../forms/' . $form_folder . '/css/style.css?' . QueryString::build(['v' => OEGlobalsBag::getInstance()->getString('v_js_includes')])); ?>" type="text/css">
 
   </head>
   <!--Need a margin-top due to fixed nav, move to style.css to separate view stuff? Long way from that... -->
@@ -1090,7 +1091,13 @@ if ($refresh !== null && $refresh !== 'fullscreen') {
                         <div id="PMSFH_sections" name="PMSFH_sections">
                           <div id="Enter_PMH" name="Enter_PMH" class="PMH_class">
                               <iframe id="iframe" name="iframe"
-                                src="../../forms/eye_mag/a_issue.php?uniqueID=<?php echo attr_url($uniqueID); ?>&form_type=POH&pid=<?php echo attr_url($pid); ?>&encounter=<?php echo attr_url($encounter); ?>&form_id=<?php echo attr_url($form_id); ?>"
+                                src="<?php echo attr('../../forms/eye_mag/a_issue.php?' . QueryString::buildUntyped([
+                                    'uniqueID' => $uniqueID,
+                                    'form_type' => 'POH',
+                                    'pid' => $pid,
+                                    'encounter' => $encounter,
+                                    'form_id' => $form_id,
+                                ])); ?>"
                                 width="510" height="380" scrolling= "yes" frameBorder= "0" >
                               </iframe>
                           </div>
@@ -1621,7 +1628,6 @@ if ($refresh !== null && $refresh !== 'fullscreen') {
                             while ($visit = sqlFetchArray($result)) {
                                 echo display_PRIOR_section('REFRACTIONS', $visit['id'], $visit['id'], $pid);
                             }
-                                // display_PRIOR_section('REFRACTIONS', $id, $id, $pid, '1');
                             ?>
                         </div>
 
@@ -3177,7 +3183,7 @@ if ($refresh !== null && $refresh !== 'fullscreen') {
                                 <td>
                                     <span id="ACTNORMAL_CHECK" name="ACTNORMAL_CHECK">
                                     <label for="ACT" class="input-helper input-helper--checkbox"><?php echo xlt('Ortho{{orthophoric}}'); ?></label>
-                                    <input type="checkbox" name="ACT" id="ACT" <?php if ($ACT == 'on' or $ACT == '1') {
+                                    <input type="checkbox" name="ACT" id="ACT" <?php if ($ACT == 'on' || $ACT == '1') {
                                         echo "checked='checked'";
                                                                                } ?> /></span>
                                 </td>
@@ -4492,7 +4498,7 @@ if ($refresh !== null && $refresh !== 'fullscreen') {
                                                             ?>
                                                             <span id='pcp_fax'><?php echo text($pcp_data['fax']); ?></span>
                                                             <span id='pcp_fax_info'>
-                                                                 <a onclick="openNewForm('<?php echo OEGlobalsBag::getInstance()->getWebRoot(); ?>/controller.php?document&view&patient_id=<?php echo attr($pid); ?>&doc_id=<?php echo attr($FAX_PCP['DOC_ID']); ?>', 'PCP: Fax Report');"
+                                                                 <a onclick="openNewForm(<?php echo attr_js(OEGlobalsBag::getInstance()->getWebRoot() . '/controller.php?document&view&' . QueryString::buildUntyped(['patient_id' => $pid, 'doc_id' => $FAX_PCP['DOC_ID']])); ?>, 'PCP: Fax Report');"
                                                                     href='JavaScript:void(0);'
                                                                     title='<?php echo xla('View the Summary Report sent via Fax Server on') . "\t " . attr($FAX_PCP['COMPLETED_DATE']); ?>'>
                                                                   <i class='far fa-file-pdf fa-fw'></i></a>
@@ -4521,7 +4527,7 @@ if ($refresh !== null && $refresh !== 'fullscreen') {
                                                         if ($FAX_REF['ID'] ?? '') { // it is here already, make them print and manually fax it.  Show icon ?>
                                                              <span id='ref_fax'><?php echo text($ref_data['fax']); ?></span>
                                                              <span id='ref_fax_info'>
-                                                                 <a onclick="openNewForm('<?php echo OEGlobalsBag::getInstance()->getWebRoot(); ?>/controller.php?document&view&patient_id=<?php echo attr($pid); ?>&doc_id=<?php echo attr($FAX_REF['DOC_ID']); ?>', 'Refer: Fax Report');"
+                                                                 <a onclick="openNewForm(<?php echo attr_js(OEGlobalsBag::getInstance()->getWebRoot() . '/controller.php?document&view&' . QueryString::buildUntyped(['patient_id' => $pid, 'doc_id' => $FAX_REF['DOC_ID']])); ?>, 'Refer: Fax Report');"
                                                                     href='JavaScript:void(0);'
                                                                     title='<?php echo xla('View the Summary Report sent via Fax Server on') . "\t " . attr($FAX_REF['COMPLETED_DATE']); ?>'>
                                                                   <i class='far fa-file-pdf fa-fw'></i></a>
@@ -4645,7 +4651,7 @@ if ($refresh !== null && $refresh !== 'fullscreen') {
                                                   echo str_replace("form-control", "", $select_pharm);
                                                 ?>
                                               </td><td class="top">
-                                                  <button onclick="editScripts('<?php echo OEGlobalsBag::getInstance()->getWebRoot(); ?>/controller.php?prescription&list&pid=<?php echo attr($pat_data['pid']); ?>');"><?php echo xlt('eRx'); ?></button>
+                                                  <button onclick="editScripts(<?php echo attr_js(OEGlobalsBag::getInstance()->getWebRoot() . '/controller.php?prescription&list&' . QueryString::buildUntyped(['pid' => $pat_data['pid']])); ?>);"><?php echo xlt('eRx'); ?></button>
                                               </td></tr>
 
                                       </table>
@@ -4799,10 +4805,10 @@ if ($refresh !== null && $refresh !== 'fullscreen') {
 
         var base = '<?php echo OEGlobalsBag::getInstance()->getWebRoot(); ?>';
     </script>
-    <script src="<?php echo OEGlobalsBag::getInstance()->getWebRoot(); ?>/interface/forms/<?php echo $form_folder; ?>/js/shorthand_eye.js?v=<?php echo attr_url(OEGlobalsBag::getInstance()->getString('v_js_includes')); ?>"></script>
-    <script src="<?php echo OEGlobalsBag::getInstance()->getWebRoot(); ?>/interface/forms/<?php echo $form_folder; ?>/js/impplan_store.js?v=<?php echo attr_url(OEGlobalsBag::getInstance()->getString('v_js_includes')); ?>"></script>
-    <script src="<?php echo OEGlobalsBag::getInstance()->getWebRoot(); ?>/interface/forms/<?php echo $form_folder; ?>/js/eye_base.php?enc=<?php echo attr($encounter); ?>&providerID=<?php echo attr($provider_id); ?>"></script>
-    <script src="<?php echo OEGlobalsBag::getInstance()->getWebRoot(); ?>/interface/forms/<?php echo $form_folder; ?>/js/canvasdraw.js?v=<?php echo attr_url(OEGlobalsBag::getInstance()->getString('v_js_includes')); ?>"></script>
+    <script src="<?php echo attr(OEGlobalsBag::getInstance()->getWebRoot() . '/interface/forms/' . $form_folder . '/js/shorthand_eye.js?' . QueryString::build(['v' => OEGlobalsBag::getInstance()->getString('v_js_includes')])); ?>"></script>
+    <script src="<?php echo attr(OEGlobalsBag::getInstance()->getWebRoot() . '/interface/forms/' . $form_folder . '/js/impplan_store.js?' . QueryString::build(['v' => OEGlobalsBag::getInstance()->getString('v_js_includes')])); ?>"></script>
+    <script src="<?php echo attr(OEGlobalsBag::getInstance()->getWebRoot() . '/interface/forms/' . $form_folder . '/js/eye_base.php?' . QueryString::buildUntyped(['enc' => $encounter, 'providerID' => $provider_id])); ?>"></script>
+    <script src="<?php echo attr(OEGlobalsBag::getInstance()->getWebRoot() . '/interface/forms/' . $form_folder . '/js/canvasdraw.js?' . QueryString::build(['v' => OEGlobalsBag::getInstance()->getString('v_js_includes')])); ?>"></script>
     <div id="right-panel" name="right-panel" class="panel_side<?php if (($PANEL_RIGHT ?? null) > '0') :
         ?> panel_side_open<?php
                                                               endif; ?>">

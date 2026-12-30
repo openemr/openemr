@@ -17,6 +17,8 @@ require_once("../globals.php");
 
 use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclMain;
+use OpenEMR\Common\Http\CurrentRequest;
+use OpenEMR\Common\Http\QueryString;
 use OpenEMR\Core\Header;
 use OpenEMR\Core\OEGlobalsBag;
 
@@ -43,7 +45,7 @@ if ($popup && $_POST['form_save'] ?? '') {
     $ptrow = sqlQuery("SELECT name FROM procedure_type WHERE procedure_type_id = ?", [$form_order]);
     $name = $ptrow['name'];
     ?>
-    <script src="<?php echo OEGlobalsBag::getInstance()->getWebRoot() ?>/interface/main/tabs/js/include_opener.js?v=<?php echo attr_url(OEGlobalsBag::getInstance()->getString('v_js_includes')); ?>"></script>
+    <script src="<?php echo attr(OEGlobalsBag::getInstance()->getWebRoot() . '/interface/main/tabs/js/include_opener.js?' . QueryString::build(['v' => OEGlobalsBag::getInstance()->getString('v_js_includes')])); ?>"></script>
     <script>
     if (opener.closed || ! opener.set_proc_type) {
         alert(<?php echo xlj('The destination form was closed; I cannot act on your selection.'); ?>);
@@ -180,7 +182,7 @@ if ($popup && $_POST['form_save'] ?? '') {
                 if (thisid > 0) {
                     toggle(thisid);
                 } else {
-                    $.getScript('types_ajax.php?id=' + encodeURIComponent(thisid) + '&order=' + <?php echo js_url($order); ?> + '&labid=' + <?php echo js_url($labid); ?>);
+                    $.getScript(<?php echo js_escape('types_ajax.php?' . QueryString::buildUntyped(['order' => $order, 'labid' => $labid])); ?> + '&id=' + encodeURIComponent(thisid));
                 }
             } else {
                 recolor();
@@ -214,7 +216,7 @@ if ($popup && $_POST['form_save'] ?? '') {
             td1.parent().after('<tr class="outertr"><td colspan="7" class="p-0" id="con' + id + '">Loading...</td></tr>');
             td1.addClass('isExpanded');
             swapsign(td1, '+', '-');
-            $.getScript('types_ajax.php?id=' + encodeURIComponent(id) + '&order=' + <?php echo js_url($order); ?> + '&labid=' + <?php echo js_url($labid); ?>);
+            $.getScript(<?php echo js_escape('types_ajax.php?' . QueryString::buildUntyped(['order' => $order, 'labid' => $labid])); ?> + '&id=' + encodeURIComponent(id));
         }
     }
 
@@ -243,7 +245,7 @@ if ($popup && $_POST['form_save'] ?? '') {
             }
         }
         if (haskids) {
-            $.getScript('types_ajax.php?id=' + encodeURIComponent(id) + '&order=' + <?php echo js_url($order); ?> + '&labid=' + <?php echo js_url($labid); ?>);
+            $.getScript(<?php echo js_escape('types_ajax.php?' . QueryString::buildUntyped(['order' => $order, 'labid' => $labid])); ?> + '&id=' + encodeURIComponent(id));
         } else {
             recolor();
         }
@@ -306,17 +308,19 @@ if ($popup && $_POST['form_save'] ?? '') {
         </div>
         <div class="row">
             <div class="col-sm-12">
-                <form method='post' name='theform'
-                    action='types.php?popup=<?php echo attr_url($popup); ?>&order=<?php
-                    echo attr_url($order);
-                    if (isset($_GET['formid'])) {
-                        echo '&formid=' . attr_url($_GET['formid']);
-                    }
+                <?php
+                $requestQuery = CurrentRequest::get()->query;
+                $actionParams = ['popup' => $popup, 'order' => $order];
+                if ($requestQuery->has('formid')) {
+                    $actionParams['formid'] = $requestQuery->getString('formid');
+                }
 
-                    if (isset($_GET['formseq'])) {
-                        echo '&formseq=' . attr_url($_GET['formseq']);
-                    }
-                    ?>'>
+                if ($requestQuery->has('formseq')) {
+                    $actionParams['formseq'] = $requestQuery->getString('formseq');
+                }
+                ?>
+                <form method='post' name='theform'
+                    action='<?php echo attr('types.php?' . QueryString::buildUntyped($actionParams)); ?>'>
                     <div class="btn-group">
                         <button type="button" class="btn btn-primary btn-add" name='add_node_btn' id='add_node_button' onclick='handleNode(0,"",true,"")'>
                             <?php echo xlt('Add Top Level');?>
@@ -364,7 +368,6 @@ if ($popup && $_POST['form_save'] ?? '') {
     </div><!--End of Container div-->
     <?php
     // home of the help modal ;)
-    // $GLOBALS['enable_help'] = 0; // Please comment out line if you want help modal to function on this page
     if (OEGlobalsBag::getInstance()->get('enable_help') == 1) {
         echo "<script>var helpFile = 'configure_orders_help.php'</script>";
         // help_modal.php lives in interface, set path accordingly

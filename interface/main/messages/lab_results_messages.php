@@ -14,6 +14,7 @@
 require_once(\OpenEMR\Core\OEGlobalsBag::getInstance()->getString('include_root') . "/globals.php");
 
 use OpenEMR\Common\Acl\AclMain;
+use OpenEMR\Common\Http\QueryString;
 
 
 function lab_results_messages($set_pid, $rid, $provider_id = ""): void
@@ -37,7 +38,6 @@ function lab_results_messages($set_pid, $rid, $provider_id = ""): void
     foreach ($result as $user_detail) {
         unset($thisauth); // Make sure it is empty.
         // Check user authorization. Only send the pending review message to authorised user.
-        // $thisauth = AclMain::aclCheckCore('patients', 'sign', $user_detail['username']);
 
         // Route message to administrators if there is no provider match.
         if ($provider_id == "") {
@@ -49,8 +49,7 @@ function lab_results_messages($set_pid, $rid, $provider_id = ""): void
         if ($thisauth) {
             // Send lab result message to the ordering provider when there is a new lab report.
             $pname = getPatientName($set_pid);
-            $link = "<a href='../../orders/orders_results.php?review=1&set_pid=" . attr_url($set_pid) . "'" .
-            " onclick='return top.restoreSession()'>here</a>";
+            $link = "<a href='../../orders/orders_results.php?" . QueryString::buildUntyped(['review' => '1', 'set_pid' => $set_pid]) . "' onclick='return top.restoreSession()'>here</a>";
             $note = "Patient $pname's lab results have arrived. Please click $link to review them.<br/>";
             $note_type = "Lab Results";
             $message_status = "New";

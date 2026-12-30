@@ -33,6 +33,7 @@ use OpenEMR\Common\CodeTypes\CodeTypeRegistry;
 use OpenEMR\Common\Crypto\CryptoGen;
 use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Http\CurrentRequest;
+use OpenEMR\Common\Http\QueryString;
 use OpenEMR\Common\Utils\FormatMoney;
 use OpenEMR\Core\Header;
 use OpenEMR\Core\OEGlobalsBag;
@@ -723,7 +724,7 @@ function toencounter(enc, datestr, topframe) {
 
     <?php echo Header::setupAssets(['topdialog']); ?>
 
-<script src="<?php echo OEGlobalsBag::getInstance()->getKernel()->getAssetsRelative(); ?>/jquery-creditcardvalidator/jquery.creditCardValidator.js?v=<?php echo attr_url(OEGlobalsBag::getInstance()->getString('v_js_includes')); ?>"></script>
+<script src="<?php echo attr(OEGlobalsBag::getInstance()->getKernel()->getAssetsRelative() . '/jquery-creditcardvalidator/jquery.creditCardValidator.js?' . QueryString::build(['v' => OEGlobalsBag::getInstance()->getString('v_js_includes')])); ?>"></script>
 
 <script>
     var chargeMsg = <?php echo xlj('Payment was successfully authorized and charged. Thank You.'); ?>;
@@ -1202,7 +1203,7 @@ function make_insurance() {
         </div>
         <div class="row">
             <div class="col-sm-12">
-                <form class="form form-vertical" method='post' action='front_payment.php<?php echo (!empty($payid)) ? "?payid=" . attr_url($payid) : ""; ?>' onsubmit='return inHouseRecorded === true || validate();'>
+                <form class="form form-vertical" method='post' action='front_payment.php<?php echo (!empty($payid)) ? "?" . QueryString::buildUntyped(['payid' => $payid]) : ""; ?>' onsubmit='return inHouseRecorded === true || validate();'>
                     <input type="hidden" name="csrf_token_form" value="<?php echo CsrfUtils::collectCsrfToken(session: $session); ?>" />
                     <input name='form_pid' type='hidden' value='<?php echo attr($pid) ?>' />
                     <fieldset>
@@ -1214,8 +1215,8 @@ function make_insurance() {
                                     <label class="control-label" for="unallocated"><?php
                                                 echo xlt('Patient has an unallocated pre-payment amount of ') .
                                                     text($prepayment_bal); ?></label><br>
-                                    <a href="../billing/edit_payment.php?payment_id=<?php
-                                        echo attr_url(get_unallocated_payment_id($pid)); ?>"
+                                    <a href="<?php
+                                        echo attr('../billing/edit_payment.php?' . QueryString::buildUntyped(['payment_id' => get_unallocated_payment_id($pid)])); ?>"
                                        target="_self"><?php echo xlt('Apply unallocated pre-payments here') ?></a>
                                 </div><br>
                         <?php endif;  ?>
@@ -1981,7 +1982,6 @@ function make_insurance() {
 
         <?php
         if (OEGlobalsBag::getInstance()->get('payment_gateway') == 'Sphere') {
-            /** @var int $sanitizedPid */
             $sanitizedPid = is_numeric($pid) ? (int) $pid : 0;
             echo (new SpherePayment('clinic', $sanitizedPid))->renderSphereJs();
         }

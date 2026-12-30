@@ -16,6 +16,7 @@
 
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Database\QueryUtils;
+use OpenEMR\Common\Http\QueryString;
 use OpenEMR\Common\Lists\IssueTypeRegistry;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\OEGlobalsBag;
@@ -122,7 +123,6 @@ function priors_select($zone, $orig_id, $id_to_show, $pid, $type = 'text')
         }
     } else {
         // priors[] exists, containing the visits data AND the priors[earlier] field at the end, so iterate through all but the last one.
-        // $visit_count = count($priors) - 1;
         for ($i = 0; $i < count($priors); $i++) {
             if ($form_id == $priors[$i]['id']) {
                 $selected = 'selected=selected';
@@ -2088,7 +2088,6 @@ function build_PMSFH($pid): array
     // Thinking this might be a good place to put in last_retinal exam and last_HbA1C?
     // I don't know enough about the reporting parameters - it is probably something already in OpenEMR?
     // Pull it in if it is and put it where?
-    // $PMSFH['SOCH'][$field_id]['resnote'] = nl2br(htmlspecialchars($currvalue,ENT_NOQUOTES));
 
     // Build ROS into $PMSFH['ROS'] also for this patient.
     // ROS is not static and is directly linked to each encounter
@@ -3185,8 +3184,6 @@ function canvas_select($zone, $encounter, $pid): string
     if (!empty($canvi)) {
         if ($canvi[0]['encounter_id'] != $encounter) {
             // put today on the front as current, item "0"
-            // echo "<pre style='text-align:left;'>".$canvi[0]['id'] ." and ". $encounter['encounter_id'];var_dump($canvi);echo "</pre>";
-            // $today_doc = ["Hi"];
             $today_doc['encounter_date'] = 'New';
             array_unshift($canvi, $today_doc);
         }
@@ -3258,7 +3255,6 @@ function display_draw_section($zone, $encounter, $pid, $side = 'OU', $counter = 
     $base_name = $pid . "_" . $encounter . "_" . $side . "_" . $zone . "_VIEW";
 
     $file_history =  $filepath . $base_name;
-    // $file_store = $file_history . ".jpg";
 
     ?>
     <div id="Draw_<?php echo attr($zone); ?>" name="Draw_<?php echo attr($zone); ?>" class="Draw_class canvas">
@@ -3297,14 +3293,14 @@ function display_draw_section($zone, $encounter, $pid, $side = 'OU', $counter = 
                 // The site's own base drawing if it has one, else the form's.
                 $base_filetoshow = BaseDrawing::fromGlobals(OEGlobalsBag::getInstance())->url($side, $zone);
                 if ((($doc['id'] ?? null) > '0')) {
-                    $filetoshow = OEGlobalsBag::getInstance()->getWebRoot() . "/controller.php?document&retrieve&patient_id=" . attr($pid) . "&document_id=" . attr($doc['id']);
+                    $filetoshow = OEGlobalsBag::getInstance()->getWebRoot() . '/controller.php?document&retrieve&' . QueryString::buildUntyped(['patient_id' => $pid, 'document_id' => $doc['id']]);
                 } else {
                     // base image.
                     $filetoshow = $base_filetoshow;
                 }
                 ?>
 
-                <input type="hidden" id="url_<?php echo attr($zone); ?>" name="url_<?php echo attr($zone); ?>" value="<?php echo $filetoshow; ?>" />
+                <input type="hidden" id="url_<?php echo attr($zone); ?>" name="url_<?php echo attr($zone); ?>" value="<?php echo attr($filetoshow); ?>" />
                 <input type="hidden" id="base_url_<?php echo attr($zone); ?>" name="base_url_<?php echo attr($zone); ?>" value="<?php echo $base_filetoshow; ?>" />
                 <input type="hidden" id="selWidth_<?php echo attr($zone); ?>" value="1">
                 <input type="hidden" id="selColor_<?php echo attr($zone); ?>" value="#000" />
@@ -3575,12 +3571,10 @@ function display($pid, $encounter, $category_value): array
             : '';
         $categoryId = $documents['zones'][$category_value][$j]['id'] ?? '';
         $uploadUrl = OEGlobalsBag::getInstance()->getWebRoot()
-            . '/controller.php?document&upload&patient_id=' . urlencode((string) $pid)
-            . '&parent_id=' . urlencode((string) $categoryId)
+            . '/controller.php?document&upload&'
+            . QueryString::buildUntyped(['patient_id' => $pid, 'parent_id' => $categoryId])
             . '&';
-        $viewUrl = OEGlobalsBag::getInstance()->getWebRoot()
-            . '/controller.php?document&view&patient_id=' . urlencode((string) $pid)
-            . '&doc_id=' . urlencode((string) $id_to_show);
+        $viewUrl = OEGlobalsBag::getInstance()->getWebRoot() . '/controller.php?document&view&' . QueryString::build(['patient_id' => (string) $pid, 'doc_id' => (string) $id_to_show]);
         $episode .= "<tr>
         <td class='right'><span class='font-weight-bold'>" . text($categoryName) . "</span>:&nbsp;</td>
         <td>
@@ -3743,7 +3737,7 @@ function menu_overhaul_top($pid, $encounter, $title = "Eye Exam"): void
                     </li>
                 </ul>
                 <ul class="nav navbar-nav navbar-right my-2 my-lg-0">
-                    <li><span style="margin-right:15px;color:black;"  onclick="editScripts('<?php echo OEGlobalsBag::getInstance()->getWebRoot(); ?>/controller.php?prescription&list&id=<?php echo attr_url($pid); ?>');">eRx</button>
+                    <li><span style="margin-right:15px;color:black;"  onclick="editScripts(<?php echo attr_js(OEGlobalsBag::getInstance()->getWebRoot() . '/controller.php?prescription&list&' . QueryString::buildUntyped(['id' => $pid])); ?>);">eRx</button>
                         </span></li>
                     <li ><span id="active_flag" name="active_flag" style="margin-right:15px;color:red;"> <?php echo xlt('Active Chart'); ?> </span>
                         <span name="active_icon" id="active_icon" style="color:black;"><i class='fa fa-toggle-on'></i></span></li>
@@ -3832,9 +3826,21 @@ function menu_overhaul_left($pid, $encounter): void
             if (!empty($documents['docs_in_name']['Patient Photograph'][0])) {
                 ?>
                 <object><embed
-                            src="<?php echo OEGlobalsBag::getInstance()->getWebRoot(); ?>/controller.php?document&retrieve&patient_id=<?php echo attr($pid); ?>&document_id=<?php echo attr($documents['docs_in_name']['Patient Photograph'][0]['id']); ?>&as_file=false&original_file=true&disable_exit=false&show_original=true&context=patient_picture"
+                            src="<?php echo attr(OEGlobalsBag::getInstance()->getWebRoot() . '/controller.php?document&retrieve&' . QueryString::buildUntyped([
+                                'patient_id' => $pid,
+                                'document_id' => $documents['docs_in_name']['Patient Photograph'][0]['id'],
+                                'as_file' => 'false',
+                                'original_file' => 'true',
+                                'disable_exit' => 'false',
+                                'show_original' => 'true',
+                                'context' => 'patient_picture',
+                            ])); ?>"
 
-                            Xsrc="<?php echo OEGlobalsBag::getInstance()->getWebRoot(); ?>/controller.php?document&amp;retrieve&amp;patient_id=<?php echo attr($pid); ?>&amp;document_id=<?php echo attr($documents['docs_in_name']['Patient Photograph'][0]['id']); ?>&amp;as_file=false" frameborder="0"
+                            Xsrc="<?php echo attr(OEGlobalsBag::getInstance()->getWebRoot() . '/controller.php?document&retrieve&' . QueryString::buildUntyped([
+                                'patient_id' => $pid,
+                                'document_id' => $documents['docs_in_name']['Patient Photograph'][0]['id'],
+                                'as_file' => 'false',
+                            ])); ?>" frameborder="0"
                      type="<?php echo attr($documents['docs_in_name']['Patient Photograph'][0]['mimetype']); ?>" allowscriptaccess="always" allowfullscreen="false" height="100"></embed></object>
                 <?php
             } else {
@@ -3936,11 +3942,6 @@ function report_header($pid, $direction = 'shell')
     global $visit_date;
     global $OE_SITE_DIR;
 
-    /*******************************************************************
-    $titleres = getPatientData($pid, "fname,lname,providerID");
-    $sql = "SELECT * FROM facility ORDER BY billing_location DESC LIMIT 1";
-    *******************************************************************/
-    // $titleres = getPatientData($pid, "fname,lname,providerID,DATE_FORMAT(DOB,'%m/%d/%Y') as DOB_TS");
     $titleres = getPatientData($pid, "fname,lname,providerID,DOB");
     $session = SessionWrapperFactory::getInstance()->getActiveSession();
     $pc_facility = $session->get('pc_facility');
@@ -4314,7 +4315,6 @@ function start_your_engines($FIELDS)
                             }
 
                             if (($term == "CSME") && ($hit_RVO[$location] == '1')) {
-                                // $code = "H35.81";
                                 $code_found = coding_carburetor("retinal", "edema");
                                 $terms = "Vein occlusion and macular edema";
                                 if (isset($code_found)) { // there are matches, present them to the Builder
@@ -4336,8 +4336,6 @@ function start_your_engines($FIELDS)
                             $surgDate = QueryUtils::fetchSingleValue($query, 'surg_date', [$pid, "%" . $side1 . "%"]);
                             if ($surgDate > '') {
                                 $date1 = date('Y-m-d');
-                                // $date2 = (DateTime($surgDate));
-                                // echo $term."\n".$date."\n";continue;
                                 $date_diff = strtotime($date1) - strtotime((string) $surgDate);
                                 $interval = $date_diff / (60 * 60 * 24);
                                 // $interval was 180, now = 90;
@@ -4873,14 +4871,14 @@ function display_GlaucomaFlowSheet($pid, $bywhat = 'byday'): string
                     foreach ($documents['docs_in_name']['VF'] as $VF) {
                         if ($count < 1) {
                             $current_VF = '<tr><td class="GFS_td_1 blue">
-                                <a onclick="openNewForm(\'' . OEGlobalsBag::getInstance()->getWebRoot() . '/controller.php?document&view&patient_id=' . attr($pid) . '&doc_id=' . attr($VF['id']) . '\',\'Documents\');">
+                                <a onclick="openNewForm(' . attr_js(OEGlobalsBag::getInstance()->getWebRoot() . '/controller.php?document&view&' . QueryString::buildUntyped(['patient_id' => $pid, 'doc_id' => $VF['id']])) . ',\'Documents\');">
                                 <img src="../../forms/' . $form_folder . '/images/jpg.png" class="little_image" style="width:15px; height:15px;" /></a>
                                 </td>
                                 <td class="GFS_td_1">' . $VF['docdate'] . '</td>
                                 </tr>';
                         } else {
                             $old_VFs .= '<tr><td class="GFS_td_1 hideme_VFs nodisplay"">
-                                <a onclick="openNewForm(\'' . OEGlobalsBag::getInstance()->getWebRoot() . '/controller.php?document&view&patient_id=' . attr($pid) . '&doc_id=' . attr($VF['id']) . '\',\'Documents\');">
+                                <a onclick="openNewForm(' . attr_js(OEGlobalsBag::getInstance()->getWebRoot() . '/controller.php?document&view&' . QueryString::buildUntyped(['patient_id' => $pid, 'doc_id' => $VF['id']])) . ',\'Documents\');">
                                 <img src="../../forms/' . $form_folder . '/images/jpg.png" class="little_image" style="width:15px; height:15px;" /></a></td>
                                 <td class="hideme_VFs nodisplay GFS_td_1">' . $VF['docdate'] . '</td></tr>';
                         }
@@ -4918,14 +4916,14 @@ function display_GlaucomaFlowSheet($pid, $bywhat = 'byday'): string
                                 if ($count < 1) {
                                     $current_OCT = '<tr>
                                             <td class="GFS_td_1">
-                                            <a onclick="openNewForm(\'' . OEGlobalsBag::getInstance()->getWebRoot() . '/controller.php?document&view&patient_id=' . attr($pid) . '&doc_id=' . attr($OCT['id']) . '\',\'Documents\');"><img src="../../forms/' . $form_folder . '/images/jpg.png" class="little_image" style="width:15px; height:15px;" /></a>
+                                            <a onclick="openNewForm(' . attr_js(OEGlobalsBag::getInstance()->getWebRoot() . '/controller.php?document&view&' . QueryString::buildUntyped(['patient_id' => $pid, 'doc_id' => $OCT['id']])) . ',\'Documents\');"><img src="../../forms/' . $form_folder . '/images/jpg.png" class="little_image" style="width:15px; height:15px;" /></a>
                                             </td>
                                             <td class="GFS_td_1">' . $OCT['docdate'] . '</td>
                                         </tr>
                                         ';
                                 } else {
                                     $old_OCTs .= '<tr><td class="hideme_OCTs nodisplay GFS_td_1">
-                                                <a onclick="openNewForm(\'' . OEGlobalsBag::getInstance()->getWebRoot() . '/controller.php?document&view&patient_id=' . attr($pid) . '&doc_id=' . attr($OCT['id']) . '\',\'Documents\');"><img src="../../forms/' . $form_folder . '/images/jpg.png" class="little_image" style="width:15px; height:15px;" /></a>
+                                                <a onclick="openNewForm(' . attr_js(OEGlobalsBag::getInstance()->getWebRoot() . '/controller.php?document&view&' . QueryString::buildUntyped(['patient_id' => $pid, 'doc_id' => $OCT['id']])) . ',\'Documents\');"><img src="../../forms/' . $form_folder . '/images/jpg.png" class="little_image" style="width:15px; height:15px;" /></a>
                                                 </td><td class="hideme_OCTs nodisplay GFS_td_1">' . $OCT['docdate'] . '</td></tr>';
                                 }
                                 $count++;
@@ -5372,7 +5370,6 @@ function display_VisualAcuities($pid = 0): string
             $dateB = strtotime((string) $b['visit_date']);
 
             return $dateB - $dateA; // Sort in descending order
-            // return $b['visit_date'] <=> $a['visit_date'];
         });
         $flip_priors = new ArrayIterator(array_reverse($priors));
         $array_va_dates = [];
@@ -6203,7 +6200,6 @@ function display_refractive_data($encounter_data): void
                 <td ><?php echo xlt('Acuity'); ?></td>
             </tr>
             <?php
-               // $count_rx++;
             for ($i = 1; $i <= $count_rx; $i++) {
                 if (${"RX_TYPE_$i"} == "0") {
                     $RX_TYPE = '';

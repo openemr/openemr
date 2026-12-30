@@ -23,6 +23,7 @@ declare(strict_types=1);
 
 namespace OpenEMR\Common\Auth;
 
+use OpenEMR\Common\Http\QueryString;
 use OpenEMR\Core\OEGlobalsBag;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Session\SessionInterface;
@@ -191,7 +192,7 @@ final class MfaEnrollmentGate
     public static function signInAgainUrl(OEGlobalsBag $globals, SessionInterface $session): string
     {
         $siteId = $session->get('site_id');
-        return $globals->getString('login_screen') . '?error=1&site=' . urlencode(is_string($siteId) ? $siteId : '');
+        return $globals->getString('login_screen') . '?' . QueryString::build(['error' => '1', 'site' => is_string($siteId) ? $siteId : '']);
     }
 
     /**

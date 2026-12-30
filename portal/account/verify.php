@@ -13,6 +13,7 @@
  */
 
 use OpenEMR\Common\Csrf\CsrfUtils;
+use OpenEMR\Common\Http\QueryString;
 use OpenEMR\Common\Session\SessionUtil;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\Header;
@@ -34,7 +35,7 @@ SessionUtil::setSession('verifyPortalEmail', true);
 $ignoreAuth_onsite_portal = true;
 require_once("../../interface/globals.php");
 
-$landingpage = "../index.php?site=" . urlencode((string) $session->get('site_id'));
+$landingpage = "../index.php?" . QueryString::build(['site' => (string) $session->get('site_id')]);
 
 if (!$globalsBag->getBoolean('portal_onsite_two_register') || empty($globalsBag->getString('google_recaptcha_site_key')) || empty($globalsBag->getString('google_recaptcha_secret_key'))) {
     SessionUtil::portalSessionCookieDestroy();

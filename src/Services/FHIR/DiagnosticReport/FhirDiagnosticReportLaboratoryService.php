@@ -50,9 +50,6 @@ class FhirDiagnosticReportLaboratoryService extends FhirServiceBase implements I
 
     const USCGI_PROFILE_URI = 'http://hl7.org/fhir/us/core/StructureDefinition/us-core-diagnosticreport-lab';
 
-    /**
-     * @var ProcedureService
-     */
     private readonly ProcedureService $service;
 
     const LAB_CATEGORY = "LAB";

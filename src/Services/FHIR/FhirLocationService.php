@@ -49,14 +49,8 @@ class FhirLocationService extends FhirServiceBase implements IFhirExportableReso
 
     const USCGI_PROFILE_URI = 'http://hl7.org/fhir/us/core/StructureDefinition/us-core-location';
 
-    /**
-     * @var LocationService
-     */
     private LocationService $locationService;
 
-    /**
-     * @var FhirOrganizationService
-     */
     private FhirOrganizationService $fhirOrganizationService;
     /**
      * The patient uuid bound in the current request

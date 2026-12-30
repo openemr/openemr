@@ -27,7 +27,7 @@ switch ($getAction) {
 
         $gacl_api->debug_text('Delete!');
 
-        if (is_array($_GET['delete_acl']) and !empty($_GET['delete_acl'])) {
+        if (is_array($_GET['delete_acl']) && !empty($_GET['delete_acl'])) {
             foreach ($_GET['delete_acl'] as $id) {
                 $gacl_api->del_acl($id);
             }
@@ -48,79 +48,79 @@ switch ($getAction) {
          * but will only return the matching rows, so it won't show the entire ACL information.
          *
          */
-        if (isset($getAction) and $getAction == 'Filter') {
+        if (isset($getAction) && $getAction == 'Filter') {
             $gacl_api->debug_text('Filtering...');
 
             $query = '
 				SELECT		DISTINCT a.id
-				FROM		'. $gacl_api->_db_table_prefix .'acl a
-				LEFT JOIN	'. $gacl_api->_db_table_prefix .'aco_map ac ON ac.acl_id=a.id
-				LEFT JOIN	'. $gacl_api->_db_table_prefix .'aro_map ar ON ar.acl_id=a.id
-				LEFT JOIN	'. $gacl_api->_db_table_prefix .'axo_map ax ON ax.acl_id=a.id';
+				FROM		' . $gacl_api->_db_table_prefix . 'acl a
+				LEFT JOIN	' . $gacl_api->_db_table_prefix . 'aco_map ac ON ac.acl_id=a.id
+				LEFT JOIN	' . $gacl_api->_db_table_prefix . 'aro_map ar ON ar.acl_id=a.id
+				LEFT JOIN	' . $gacl_api->_db_table_prefix . 'axo_map ax ON ax.acl_id=a.id';
 
-            if (isset($_GET['filter_aco_section']) and $_GET['filter_aco_section'] != '-1') {
-                $filter_query[] = 'ac.section_value='. $db->qstr(strtolower((string) $_GET['filter_aco_section']));
+            if (isset($_GET['filter_aco_section']) && $_GET['filter_aco_section'] != '-1') {
+                $filter_query[] = 'ac.section_value=' . $db->qstr(strtolower((string) $_GET['filter_aco_section']));
             }
-            if (isset($_GET['filter_aco']) and $_GET['filter_aco'] != '') {
+            if (isset($_GET['filter_aco']) && $_GET['filter_aco'] != '') {
                 $query .= '
-				LEFT JOIN	'. $gacl_api->_db_table_prefix .'aco c ON (c.section_value=ac.section_value AND c.value=ac.value)';
+				LEFT JOIN	' . $gacl_api->_db_table_prefix . 'aco c ON (c.section_value=ac.section_value AND c.value=ac.value)';
 
                 $name = $db->qstr(strtolower((string) $_GET['filter_aco']));
-                $filter_query[] = '(lower(c.value) LIKE '. $name .' OR lower(c.name) LIKE '. $name .')';
+                $filter_query[] = '(lower(c.value) LIKE ' . $name . ' OR lower(c.name) LIKE ' . $name . ')';
             }
 
-            if (isset($_GET['filter_aro_section']) and $_GET['filter_aro_section'] != '-1') {
-                $filter_query[] = 'ar.section_value='. $db->qstr(strtolower((string) $_GET['filter_aro_section']));
+            if (isset($_GET['filter_aro_section']) && $_GET['filter_aro_section'] != '-1') {
+                $filter_query[] = 'ar.section_value=' . $db->qstr(strtolower((string) $_GET['filter_aro_section']));
             }
-            if (isset($_GET['filter_aro']) and $_GET['filter_aro'] != '') {
+            if (isset($_GET['filter_aro']) && $_GET['filter_aro'] != '') {
                 $query .= '
-				LEFT JOIN	'. $gacl_api->_db_table_prefix .'aro r ON (r.section_value=ar.section_value AND r.value=ar.value)';
+				LEFT JOIN	' . $gacl_api->_db_table_prefix . 'aro r ON (r.section_value=ar.section_value AND r.value=ar.value)';
 
                 $name = $db->qstr(strtolower((string) $_GET['filter_aro']));
-                $filter_query[] = '(lower(r.value) LIKE '. $name .' OR lower(r.name) LIKE '. $name .')';
+                $filter_query[] = '(lower(r.value) LIKE ' . $name . ' OR lower(r.name) LIKE ' . $name . ')';
             }
-            if (isset($_GET['filter_aro_group']) and $_GET['filter_aro_group'] != '') {
+            if (isset($_GET['filter_aro_group']) && $_GET['filter_aro_group'] != '') {
                 $query .= '
-				LEFT JOIN	'. $gacl_api->_db_table_prefix .'aro_groups_map arg ON arg.acl_id=a.id
-				LEFT JOIN	'. $gacl_api->_db_table_prefix .'aro_groups rg ON rg.id=arg.group_id';
+				LEFT JOIN	' . $gacl_api->_db_table_prefix . 'aro_groups_map arg ON arg.acl_id=a.id
+				LEFT JOIN	' . $gacl_api->_db_table_prefix . 'aro_groups rg ON rg.id=arg.group_id';
 
-                $filter_query[] = '(lower(rg.name) LIKE '. $db->qstr(strtolower((string) $_GET['filter_aro_group'])) .')';
+                $filter_query[] = '(lower(rg.name) LIKE ' . $db->qstr(strtolower((string) $_GET['filter_aro_group'])) . ')';
             }
 
-            if (isset($_GET['filter_axo_section']) and $_GET['filter_axo_section'] != '-1') {
-                $filter_query[] = 'ax.section_value='. $db->qstr(strtolower((string) $_GET['filter_axo_section']));
+            if (isset($_GET['filter_axo_section']) && $_GET['filter_axo_section'] != '-1') {
+                $filter_query[] = 'ax.section_value=' . $db->qstr(strtolower((string) $_GET['filter_axo_section']));
             }
-            if (isset($_GET['filter_axo']) and $_GET['filter_axo'] != '') {
+            if (isset($_GET['filter_axo']) && $_GET['filter_axo'] != '') {
                 $query .= '
-				LEFT JOIN	'. $gacl_api->_db_table_prefix .'axo x ON (x.section_value=ax.section_value AND x.value=ax.value)';
+				LEFT JOIN	' . $gacl_api->_db_table_prefix . 'axo x ON (x.section_value=ax.section_value AND x.value=ax.value)';
 
                 $name = $db->qstr(strtolower((string) $_GET['filter_axo']));
-                $filter_query[] = '(lower(x.value) LIKE '. $name .' OR lower(x.name) LIKE '. $name .')';
+                $filter_query[] = '(lower(x.value) LIKE ' . $name . ' OR lower(x.name) LIKE ' . $name . ')';
             }
-            if (isset($_GET['filter_axo_group']) and $_GET['filter_axo_group'] != '') {
+            if (isset($_GET['filter_axo_group']) && $_GET['filter_axo_group'] != '') {
                 $query .= '
-				LEFT JOIN	'. $gacl_api->_db_table_prefix .'axo_groups_map axg ON axg.acl_id=a.id
-				LEFT JOIN	'. $gacl_api->_db_table_prefix .'axo_groups xg ON xg.id=axg.group_id';
+				LEFT JOIN	' . $gacl_api->_db_table_prefix . 'axo_groups_map axg ON axg.acl_id=a.id
+				LEFT JOIN	' . $gacl_api->_db_table_prefix . 'axo_groups xg ON xg.id=axg.group_id';
 
-                $filter_query[] = '(lower(xg.name) LIKE '. $db->qstr(strtolower((string) $_GET['filter_axo_group'])) .')';
-            }
-
-            if (isset($_GET['filter_acl_section']) and $_GET['filter_acl_section'] != '-1') {
-                $filter_query[] = 'a.section_value='. $db->qstr(strtolower((string) $_GET['filter_acl_section']));
-            }
-            if (isset($_GET['filter_return_value']) and $_GET['filter_return_value'] != '') {
-                $filter_query[] = '(lower(a.return_value) LIKE '. $db->qstr(strtolower((string) $_GET['filter_return_value'])) .')';
-            }
-            if (isset($_GET['filter_allow']) and $_GET['filter_allow'] != '-1') {
-                $filter_query[] = '(a.allow LIKE '. $db->qstr($_GET['filter_allow']) .')';
-            }
-            if (isset($_GET['filter_enabled']) and $_GET['filter_enabled'] != '-1') {
-                $filter_query[] = '(a.enabled LIKE '. $db->qstr($_GET['filter_enabled']) .')';
+                $filter_query[] = '(lower(xg.name) LIKE ' . $db->qstr(strtolower((string) $_GET['filter_axo_group'])) . ')';
             }
 
-            if (isset($filter_query) and is_array($filter_query)) {
+            if (isset($_GET['filter_acl_section']) && $_GET['filter_acl_section'] != '-1') {
+                $filter_query[] = 'a.section_value=' . $db->qstr(strtolower((string) $_GET['filter_acl_section']));
+            }
+            if (isset($_GET['filter_return_value']) && $_GET['filter_return_value'] != '') {
+                $filter_query[] = '(lower(a.return_value) LIKE ' . $db->qstr(strtolower((string) $_GET['filter_return_value'])) . ')';
+            }
+            if (isset($_GET['filter_allow']) && $_GET['filter_allow'] != '-1') {
+                $filter_query[] = '(a.allow LIKE ' . $db->qstr($_GET['filter_allow']) . ')';
+            }
+            if (isset($_GET['filter_enabled']) && $_GET['filter_enabled'] != '-1') {
+                $filter_query[] = '(a.enabled LIKE ' . $db->qstr($_GET['filter_enabled']) . ')';
+            }
+
+            if (isset($filter_query) && is_array($filter_query)) {
                 $query .= '
-				WHERE '. implode(' AND ', $filter_query);
+				WHERE ' . implode(' AND ', $filter_query);
             }
         } else {
             $query  = '
@@ -153,13 +153,13 @@ switch ($getAction) {
         $acls = [];
 
         //If the user is searching, and there are no results, don't run the query at all
-        if (!($getAction == 'Filter' and $acl_ids_sql == -1)) {
+        if ($getAction != 'Filter' || $acl_ids_sql != -1) {
             // grab acl details
             $query = '
 				SELECT	a.id,x.name,a.allow,a.enabled,a.return_value,a.note,a.updated_date
-				FROM	'. $gacl_api->_db_table_prefix .'acl a
-				INNER JOIN 	'. $gacl_api->_db_table_prefix .'acl_sections x ON x.value=a.section_value
-				WHERE	a.id IN ('. $acl_ids_sql . ')';
+				FROM	' . $gacl_api->_db_table_prefix . 'acl a
+				INNER JOIN 	' . $gacl_api->_db_table_prefix . 'acl_sections x ON x.value=a.section_value
+				WHERE	a.id IN (' . $acl_ids_sql . ')';
             $rs = $db->Execute($query);
 
             if (is_object($rs)) {
@@ -187,10 +187,10 @@ switch ($getAction) {
             foreach (['aco', 'aro', 'axo'] as $type) {
                 $query = '
 					SELECT	a.acl_id,o.name,s.name
-					FROM	'. $gacl_api->_db_table_prefix . $type .'_map a
-					INNER JOIN	'. $gacl_api->_db_table_prefix . $type .' o ON (o.section_value=a.section_value AND o.value=a.value)
-					INNER JOIN	'. $gacl_api->_db_table_prefix . $type . '_sections s ON s.value=a.section_value
-					WHERE	a.acl_id IN ('. $acl_ids_sql . ')';
+					FROM	' . $gacl_api->_db_table_prefix . $type . '_map a
+					INNER JOIN	' . $gacl_api->_db_table_prefix . $type . ' o ON (o.section_value=a.section_value AND o.value=a.value)
+					INNER JOIN	' . $gacl_api->_db_table_prefix . $type . '_sections s ON s.value=a.section_value
+					WHERE	a.acl_id IN (' . $acl_ids_sql . ')';
                 $rs = $db->Execute($query);
 
                 if (is_object($rs)) {
@@ -208,9 +208,9 @@ switch ($getAction) {
             foreach (['aro', 'axo'] as $type) {
                 $query = '
 					SELECT	a.acl_id,g.name
-					FROM	'. $gacl_api->_db_table_prefix . $type .'_groups_map a
-					INNER JOIN	'. $gacl_api->_db_table_prefix . $type .'_groups g ON g.id=a.group_id
-					WHERE	a.acl_id IN ('. $acl_ids_sql . ')';
+					FROM	' . $gacl_api->_db_table_prefix . $type . '_groups_map a
+					INNER JOIN	' . $gacl_api->_db_table_prefix . $type . '_groups g ON g.id=a.group_id
+					WHERE	a.acl_id IN (' . $acl_ids_sql . ')';
                 $rs = $db->Execute($query);
 
                 if (is_object($rs)) {
@@ -218,7 +218,7 @@ switch ($getAction) {
                         [$acl_id, $name] = $row;
 
                         if (isset($acls[$acl_id])) {
-                            $acls[$acl_id][$type .'_groups'][] = $name;
+                            $acls[$acl_id][$type . '_groups'][] = $name;
                         }
                     }
                 }
@@ -255,7 +255,7 @@ switch ($getAction) {
 
             $query = '
 				SELECT value,name
-				FROM '. $gacl_api->_db_table_prefix .$type .'_sections
+				FROM ' . $gacl_api->_db_table_prefix . $type . '_sections
 				WHERE hidden=0
 				ORDER BY order_value,name';
             $rs = $db->Execute($query);
@@ -266,23 +266,23 @@ switch ($getAction) {
                 }
             }
 
-            $smarty->assign('options_filter_'. $type . '_sections', $options);
+            $smarty->assign('options_filter_' . $type . '_sections', $options);
 
-            if (!isset($_GET['filter_' . $type . '_section']) or $_GET['filter_' . $type . '_section'] == '') {
+            if (!isset($_GET['filter_' . $type . '_section']) || $_GET['filter_' . $type . '_section'] == '') {
                 $_GET['filter_' . $type . '_section'] = '-1';
             }
 
-            $smarty->assign('filter_' . $type . '_section', $_GET['filter_' . $type .'_section']);
-            $smarty->assign('filter_' . $type . '_section_escaped', attr($_GET['filter_' . $type .'_section']));
+            $smarty->assign('filter_' . $type . '_section', $_GET['filter_' . $type . '_section']);
+            $smarty->assign('filter_' . $type . '_section_escaped', attr($_GET['filter_' . $type . '_section']));
         }
 
         $smarty->assign('options_filter_allow', ['-1' => 'Any', 1 => 'Allow', 0 => 'Deny']);
         $smarty->assign('options_filter_enabled', ['-1' => 'Any', 1 => 'Yes', 0 => 'No']);
 
-        if (!isset($_GET['filter_allow']) or $_GET['filter_allow'] == '') {
+        if (!isset($_GET['filter_allow']) || $_GET['filter_allow'] == '') {
             $_GET['filter_allow'] = '-1';
         }
-        if (!isset($_GET['filter_enabled']) or $_GET['filter_enabled'] == '') {
+        if (!isset($_GET['filter_enabled']) || $_GET['filter_enabled'] == '') {
             $_GET['filter_enabled'] = '-1';
         }
 

@@ -238,10 +238,17 @@ class SQLUpgradeService implements ISQLUpgradeService
 
         $default_path = $webserver_root . "/sql";
         $fullname = ((!empty($path) && is_dir($path)) ? $path : $default_path) . "/$filename";
+        if (!is_file($fullname) || !is_readable($fullname)) {
+            $this->failureCount++;
+            $this->echo(xlt("ERROR. Could not open") . " " . $fullname . ".\n");
+            $this->flush();
+            return;
+        }
         $file_size = filesize($fullname);
 
         $fd = fopen($fullname, 'r');
         if ($fd == false) {
+            $this->failureCount++;
             $this->echo(xlt("ERROR. Could not open") . " " . $fullname . ".\n");
             $this->flush();
             return;
@@ -864,7 +871,7 @@ class SQLUpgradeService implements ISQLUpgradeService
             $sqlUpgradeEvent = new SQLUpgradeEvent($filename, $path, $this);
             $globalsBag->getKernel()->getEventDispatcher()->dispatch($sqlUpgradeEvent, SQLUpgradeEvent::EVENT_UPGRADE_POST);
         }
-    } // end function
+    }
 
     public function flush_echo($string = '')
     {
@@ -1366,19 +1373,6 @@ class SQLUpgradeService implements ISQLUpgradeService
                     "grp_title = '" . add_escape_custom($title) . "'";
                 // grp_title not using $sqlvars because of a bug causing '' to become '0'.
                 $sqlvars = [$form_id, $group_id];
-                /****************************************************************
-                if ($props['notes']) {
-                if (isset($jobj['columns'])) {
-                $query .= ", grp_columns = ?";
-                $sqlvars[] = $jobj['columns'];
-                }
-                if (isset($jobj['size'])) {
-                $query .= ", grp_size = ?";
-                $sqlvars[] = $jobj['size'];
-                }
-                }
-                 ****************************************************************/
-                // $this->echo($query); foreach ($sqlvars as $tmp) $this->echo(" '$tmp'"); $this->echo("<br />\n"); // debugging
                 sqlStatement($query, $sqlvars);
             } // end group
         } // end form

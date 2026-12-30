@@ -120,7 +120,7 @@ class ImmunizationTable
             $query_data[] = $from_date;
         }
 
-        if ($from_date != 0 and $to_date != 0) {
+        if ($from_date != 0 && $to_date != 0) {
             $query .= " and ";
         }
 
@@ -129,7 +129,7 @@ class ImmunizationTable
             $query_data[] = $to_date;
         }
 
-        if ($from_date != 0 or $to_date != 0) {
+        if ($from_date != 0 || $to_date != 0) {
             $query .= " and ";
         }
 

@@ -30,6 +30,7 @@ use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\CodeTypes\CodeTypeRegistry;
 use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Database\QueryUtils;
+use OpenEMR\Common\Http\QueryString;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\Header;
 use OpenEMR\Core\OEGlobalsBag;
@@ -45,7 +46,6 @@ if (!AclMain::aclCheckCore('acct', 'eob', '', 'write') && !AclMain::aclCheckCore
 $code_types = CodeTypeRegistry::codeTypes();
 
 $EXPORT_INC = OEGlobalsBag::getInstance()->getString('webserver_root') . '/custom/BillingExport.php';
-// echo $GLOBALS['daysheet_provider_totals'];
 
 $daysheet = false;
 $daysheet_total = false;
@@ -119,7 +119,7 @@ $ocode_type = $code_type;
 $ounbilled = $unbilled;
 $oauthorized = $my_authorized;
 $x = new X12Partner();
-$partners = $x->_utility_array($x->x12_partner_factory());
+$partners = $x->utilityArray($x->x12_partner_factory());
 ?>
 <!DOCTYPE html>
 <html>
@@ -1270,7 +1270,7 @@ $partners = $x->_utility_array($x->x12_partner_factory());
                                         }
 
                                         if ($crow['process_time']) {
-                                            $lhtml .= "<br />\n&nbsp;" . text(oeFormatShortDate(substr((string) $crow['process_time'], 0, 10))) . text(substr((string) $crow['process_time'], 10, 6)) . " " . xlt("Claim was generated to file") . " " . "<a href='get_claim_file.php?key=" . attr_url($crow['process_file']) . "&csrf_token_form=" . CsrfUtils::collectCsrfToken(session: $session) . "' onclick='top.restoreSession()'>" . text($crow['process_file']) . "</a>";
+                                            $lhtml .= "<br />\n&nbsp;" . text(oeFormatShortDate(substr((string) $crow['process_time'], 0, 10))) . text(substr((string) $crow['process_time'], 10, 6)) . " " . xlt("Claim was generated to file") . " <a href='get_claim_file.php?" . QueryString::buildUntyped(['key' => $crow['process_file'], 'csrf_token_form' => CsrfUtils::collectCsrfToken(session: $session)]) . "' onclick='top.restoreSession()'>" . text($crow['process_file']) . "</a>";
                                             ++$lcount;
                                         }
 
@@ -1491,7 +1491,7 @@ $partners = $x->_utility_array($x->x12_partner_factory());
                 var checkstr = confirm(<?php echo xlj("Do you really want to clear the log?"); ?>);
                 if (checkstr == true) {
                     top.restoreSession();
-                    dlgopen("clear_log.php?csrf_token_form=" + <?php echo js_escape(CsrfUtils::collectCsrfToken(session: $session)); ?>, '_blank', 500, 400);
+                    dlgopen(<?php echo js_escape('clear_log.php?' . QueryString::build(['csrf_token_form' => CsrfUtils::collectCsrfToken(session: $session)])); ?>, '_blank', 500, 400);
                 } else {
                     return false;
                 }

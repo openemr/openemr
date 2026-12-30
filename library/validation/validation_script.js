@@ -217,7 +217,6 @@ window.OeFormValidation = (function(window) {
             function getErrorMessage(message){
                 //enable to translate error message
                 //todo - adding all the translations string from validate.js
-                // console.log(message);
                 switch (message){
                     case 'Patient Name Required':
                         return xl('Patient Name Required');

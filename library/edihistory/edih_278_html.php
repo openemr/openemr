@@ -9,14 +9,11 @@
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
-//
-// require_once("$srcdir/edihistory/codes/edih_271_code_class.php");
-//
 /*
  * HTML display of x12 278 file
  *  SV3 and TOO segments (Dental) are ignored
  *
- * @uses edih_271_codes()
+ * @uses Edih271Codes()
  *
  * @param object   edih_x12_file
  * $param string   BHT03 value to identify transaction
@@ -35,7 +32,7 @@ function edih_278_transaction_html($obj278, $bht03)
     $dr = $obj278->edih_delimiters()['r'];
     $fn = $obj278->edih_filename();
     //
-    $cd27x = new edih_271_codes($ds, $dr);
+    $cd27x = new Edih271Codes($ds, $dr);
     //
     $cls = '';
     $capstr = 'Services Review (Cert/Auth)';
@@ -309,25 +306,8 @@ function edih_278_transaction_html($obj278, $bht03)
                     }
                 }
 
-                /* UM05 -- not used
-                 $elem05 = (isset($sar[5])) ? $sar[5] : '';
-                 $elem05a = '';
-                 if (strpos($elem05, $ds) {
-                    $elem05_ar = explode($ds, $elem05);
-                    $elem05a .= (isset($elem05_ar[0])) ? $cd27x->get_271_code('POS', $elem05_ar[0]) : '';
-                    $elem05a .= (isset($elem05_ar[1])) ? $cd27x->get_271_code('POS', $elem05_ar[1]) : '';
-                    $elem05a .= (isset($elem05_ar[2])) ? $cd27x->get_271_code('POS', $elem05_ar[2]) : '';
-                    $elem05a .= (isset($elem05_ar[3])) ? 'State Code: '.$elem05_ar[3] : '';
-                    $elem05a .= (isset($elem05_ar[3])) ? 'Country Code: '.$elem05_ar[4] : '';
-                } else {
-                    $elem05a .= $elem05;
-                }
-                //
-                * */
                 $elem06 = (isset($sar[6])) ? $cd27x->get_271_code('UM06', $sar[6]) : '';
-                // UM07 UM08 not used
-                // $elem07 = (isset($sar[7])) ? $cd27x->get_271_code('UM07', $sar[7]) : '';
-                // $elem08 = (isset($sar[8])) ? $cd27x->get_271_code('UM08', $sar[8]) : '';
+                // UM05, UM07 and UM08 not used
                 //
                 if ($loopid === '2000E') {
                     $evt_html .= "<tr class='" . attr($cls) . "'><td>&gt;</td><td colspan=3>" . text($elem01) . " <em>Certification Type:</em> " . text($elem02) . "</td></tr>" . PHP_EOL;

@@ -93,13 +93,7 @@ function edih_997_code_text($ak_seg_field, $ak_code): string
          '26' => 'S4S Security Start Segment missing for S4E Security End Segment',
          'I6' => 'Implementation dependent segment missing',
          ];
-    // array_key_exists($ak_seg_field, $aktext) && array_key_exists($ak_code, $aktext[$ak_seg_field]) )
      return $aktext[$ak_seg_field][$ak_code] ?? '';
-    //if ( isset($aktext[$ak_seg_field][$ak_code]) ) {
-    //  return $aktext[$ak_seg_field][$ak_code];
-    //} else {
-    //  return "";
-    //}
 }
 
 

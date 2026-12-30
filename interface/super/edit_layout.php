@@ -26,6 +26,7 @@ use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Http\CurrentRequest;
+use OpenEMR\Common\Http\QueryString;
 use OpenEMR\Common\Http\RawPostParser;
 use OpenEMR\Common\Http\RawPostParserException;
 use OpenEMR\Common\Logging\EventAuditLogger;
@@ -635,7 +636,6 @@ if (!empty($_POST['formaction']) && ($_POST['formaction'] == "save") && $layout_
             $qstr .= ", `$key` = ?";
             $qarr[] = $value;
         }
-        // echo "<!-- $qstr ("; foreach ($qarr as $tmp) echo "'$tmp',"; echo ") -->\n"; // debugging
         sqlStatement($qstr, $qarr);
         addOrDeleteColumn($tlayout, $onefield, true);
         setLayoutTimestamp($tlayout);
@@ -781,7 +781,6 @@ function writeFieldLine($linedata): void
     ++$fld_line_no;
 
     $session = SessionWrapperFactory::getInstance()->getActiveSession();
-    // echo " <tr bgcolor='$bgcolor'>\n";
     echo " <tr id='fld[" . attr($fld_line_no) . "]' class='" . ($fld_line_no % 2 ? 'even' : 'odd') . "'>\n";
 
     echo "  <td class='optcell'>";
@@ -1307,7 +1306,7 @@ function genLayoutOptions($title = '?', $default = ''): string
 // This reloads the page, any edits are lost.
 function inactiveClicked() {
   top.restoreSession();
-  location.href = 'edit_layout.php?form_inactive=<?php echo $form_inactive ? "0" : "1"; ?>';
+  location.href = <?php echo js_escape('edit_layout.php?' . QueryString::build(['form_inactive' => $form_inactive ? '0' : '1'])); ?>;
 }
 
 // Helper functions for positioning the floating divs.
@@ -1592,7 +1591,6 @@ function myChangeCheck() {
     echo "<li>" . xlt("Generally, the first field in a group should be Label Cols = 1 Data Cols = number of Layout columns from Group Properties.") . "</li>";
     echo "<li>" . xlt("Make subsequent fields in the same row, Label = 0 Data = 0 and ensure enough columns are available from previous items to allow space for this new item. Otherwise result could be unpredictable") . "</li>";
     echo "<li>" . xlt("The Encounter Preview button is useful for showing encounter type layout forms as seen when using form in an encounter. Note, this feature is only useful for showing encounter forms and won't display system forms like Demographics") . "</li>";
-    // echo "<li>" . xlt("") . "</li>";
     echo "<li>" . xlt("Please see http://www.open-emr.org/wiki/index.php/LBV_Forms for more on this topic") . "</li>";
 ?>
    </ul>
@@ -2264,7 +2262,7 @@ $(function () {
         if (!myChangeCheck()) return;
         $("#targetlayout").val("");
         var title = <?php echo xlj('Select Group');?>;
-        dlgopen('../patient_file/encounter/find_code_dynamic.php?what=groups&layout_id=' + <?php echo js_url($layout_id); ?>,
+        dlgopen(<?php echo js_escape('../patient_file/encounter/find_code_dynamic.php?' . QueryString::build(['what' => 'groups', 'layout_id' => $layout_id])); ?>,
             "_blank",850, 600,"", title);
     };
 
@@ -2330,7 +2328,6 @@ function CopyToLayout(selObj) {
 function typeUsesList(datatype) {
 <?php
 foreach ($typesUsingList as $mytype) {
-    // echo "  if (datatype == '$mytype') return true;\n";
     echo "  if (datatype == " . js_escape($mytype) . ") return true;\n";
 }
 ?>

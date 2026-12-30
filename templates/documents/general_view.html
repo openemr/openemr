@@ -82,7 +82,7 @@ function set_checkbox() {
 		f.encounter_id.disabled = false;
 		f.visit_category_id.disabled = true;
 		f.visit_category_id.value = 0;
-		$('.hide_clear').attr('href','{$clear_encounter_tag}');
+		$('.hide_clear').attr('href', {$clear_encounter_tag|js_escape});
 	}
 }
 
@@ -219,7 +219,7 @@ function tagProcedure() {
           <label class="font-weight-bold mr-1">{xlt t='Tag to Encounter'}</label>
           <div class="input-group">
             <select class="form-control" id="encounter_id"  name="encounter_id">{$ENC_LIST}</select>&nbsp;
-            <a href="{$clear_encounter_tag}" class="btn btn-danger hide_clear">{xlt t='clear'}</a>&nbsp;&nbsp;
+            <a href="{$clear_encounter_tag|attr}" class="btn btn-danger hide_clear">{xlt t='clear'}</a>&nbsp;&nbsp;
             <input type="checkbox" name="encounter_check" id="encounter_check" onclick='set_checkbox(this)'/>
             <label for="encounter_check" class="font-weight-bold">{xlt t='Create Encounter'}</label>&nbsp;&nbsp;
               <label class="font-weight-bold mr-1">{xlt t='Visit Category'}</label><select class="form-control" id="visit_category_id" name="visit_category_id"  disabled>{$VISIT_CATEGORY_LIST}</select>&nbsp;
@@ -281,19 +281,19 @@ function tagProcedure() {
 	<tr id="DocContents" class="h-100">
 		<td>
       {if $file->get_mimetype() eq "image/tiff" or $file->get_mimetype() eq "text/plain"}
-			<embed  class="w-100 doc-viewer-frame" style="height:84vh; border: 0px" type="{$file->get_mimetype()|attr}" src="{$web_path|attr}as_file=false"></embed>
+			<embed  class="w-100 doc-viewer-frame" style="height:84vh; border: 0px" type="{$file->get_mimetype()|attr}" src="{$web_path_inline|attr}"></embed>
 			{elseif $file->get_mimetype() eq "image/png" or
 			 $file->get_mimetype() eq "image/jpg" or
 			 $file->get_mimetype() eq "image/jpeg" or
 			 $file->get_mimetype() eq "image/gif" or
 			 $file->get_mimetype() eq "application/pdf" }
-			<iframe class="w-100 doc-viewer-frame" style="height:84vh; border: 0px" type="{$file->get_mimetype()|attr}" src="{$web_path|attr}as_file=false"></iframe>
+			<iframe class="w-100 doc-viewer-frame" style="height:84vh; border: 0px" type="{$file->get_mimetype()|attr}" src="{$web_path_inline|attr}"></iframe>
       {elseif $file->get_mimetype() eq "application/dicom" or $file->get_mimetype() eq "application/dicom+zip"}
-      <iframe class="w-100 doc-viewer-frame" style="height:84vh; border: 0px" type="{$file->get_mimetype()|attr}" src="{$webroot}/library/dicom_frame.php?csrf_token_form={$csrf_token_form|attr_url}&web_path={$web_path|attr}as_file=false"></iframe>
+      <iframe class="w-100 doc-viewer-frame" style="height:84vh; border: 0px" type="{$file->get_mimetype()|attr}" src="{$dicom_frame_url|attr}"></iframe>
       {elseif $file->get_mimetype() eq "audio/ogg" or $file->get_mimetype() eq "audio/wav" or $file->get_mimetype() eq "audio/mpeg"}
-      <audio class="w-100" preload="metadata" controls="true" type="{$file->get_mimetype()|attr}" src="{$web_path|attr}as_file=false">{xlt t='Your browser does not support HTML5 audio'}</audio>
+      <audio class="w-100" preload="metadata" controls="true" type="{$file->get_mimetype()|attr}" src="{$web_path_inline|attr}">{xlt t='Your browser does not support HTML5 audio'}</audio>
       {elseif $file->get_ccr_type($file->get_id()) ne "CCR" and $file->get_ccr_type($file->get_id()) ne "CCD"}
-      <iframe class="w-100 doc-viewer-frame" style="height:84vh; border: 0px" type="{$file->get_mimetype()|attr}" src="{$web_path|attr}as_file=true"></iframe>
+      <iframe class="w-100 doc-viewer-frame" style="height:84vh; border: 0px" type="{$file->get_mimetype()|attr}" src="{$web_path_as_file|attr}"></iframe>
 			{/if}
 		</td>
 	</tr>

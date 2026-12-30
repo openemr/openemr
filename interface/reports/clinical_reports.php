@@ -20,6 +20,7 @@ use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Http\CurrentRequest;
+use OpenEMR\Common\Http\QueryString;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\Header;
 use OpenEMR\Core\OEGlobalsBag;
@@ -111,13 +112,13 @@ $communication = trim($_POST["communication"] ?? '');
         //This invokes the find-code popup.
         function sel_diagnosis(e) {
             current_sel_name = e.name;
-            dlgopen('../patient_file/encounter/find_code_popup.php?codetype=<?php echo attr_url((new CodeTypesService())->collectCodeTypes("diagnosis", "csv")); ?>', '_blank', 500, 400);
+            dlgopen(<?php echo js_escape('../patient_file/encounter/find_code_popup.php?' . QueryString::buildUntyped(['codetype' => (new CodeTypesService())->collectCodeTypes("diagnosis", "csv")])); ?>, '_blank', 500, 400);
         }
 
         //This invokes the find-code popup.
         function sel_procedure(e) {
             current_sel_name = e.name;
-            dlgopen('../patient_file/encounter/find_code_popup.php?codetype=<?php echo attr_url((new CodeTypesService())->collectCodeTypes("procedure", "csv")); ?>', '_blank', 500, 400);
+            dlgopen(<?php echo js_escape('../patient_file/encounter/find_code_popup.php?' . QueryString::buildUntyped(['codetype' => (new CodeTypesService())->collectCodeTypes("procedure", "csv")])); ?>, '_blank', 500, 400);
         }
     </script>
 

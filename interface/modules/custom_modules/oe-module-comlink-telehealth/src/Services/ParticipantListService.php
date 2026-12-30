@@ -9,6 +9,7 @@
 namespace Comlink\OpenEMR\Modules\TeleHealthModule\Services;
 
 use Exception;
+use OpenEMR\Common\Http\QueryString;
 use Twig\Environment;
 
 class ParticipantListService
@@ -42,8 +43,7 @@ class ParticipantListService
     private function getJoinLink($session): string
     {
         // the index-portal will redirect the person to login before completing the action
-        return $this->publicPathFQDN . "index-portal.php?action=launch_patient_session&pc_eid="
-            . intval($session['pc_eid']);
+        return $this->publicPathFQDN . "index-portal.php?" . QueryString::build(['action' => 'launch_patient_session', 'pc_eid' => intval($session['pc_eid'])]);
     }
 
     public function getSparseParticipantListFromSession($session): array

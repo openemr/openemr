@@ -26,9 +26,6 @@ use OpenEMR\Core\OEGlobalsBag;
 
 class CcdaGenerator
 {
-    /**
-     * @var int
-     */
     private int $createdtime;
     private bool $debug_ccda = false;
 

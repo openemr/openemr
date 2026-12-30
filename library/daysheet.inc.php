@@ -52,7 +52,7 @@ function array_natsort($aryData, $strIndex, $strSortBy, $strSortType = false)
             //    if the key matches
             if ($aryOriginal[$strIndex] == $arySortKey) {
                 //    add it to the output array
-                array_push($aryResult, $aryOriginal);
+                $aryResult[] = $aryOriginal;
             }
         }
     }

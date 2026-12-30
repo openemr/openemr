@@ -13,7 +13,7 @@
 namespace OpenEMR\MedicalDevice;
 
 use OpenEMR\BC\ServiceContainer;
-use OpenEMR\Common\Http\oeHttp;
+use OpenEMR\Common\Http\OeHttp;
 
 class MedicalDevice
 {
@@ -125,7 +125,7 @@ class MedicalDevice
 
         # Request with udi and return result
         $logger->debug("MedicalDevice::createStandardJson will collect information for udi", ['udi' => $udi]);
-        $response = oeHttp::get('https://accessgudid.nlm.nih.gov/api/v2/devices/lookup.json', ['udi' => $udi]);
+        $response = OeHttp::get('https://accessgudid.nlm.nih.gov/api/v2/devices/lookup.json', ['udi' => $udi]);
         $data = $response->body();
         $udiData = json_decode((string) $data, true);
 

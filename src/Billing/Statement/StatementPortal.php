@@ -26,8 +26,8 @@ final readonly class StatementPortal
     /**
      * @param bool $enabled the portal_onsite_two_enable global
      * @param string $templateDir the site's onsite_portal_documents/templates folder
-     * @param ?\Closure(mixed, mixed, mixed, mixed, mixed, mixed, mixed, mixed, mixed, mixed=, mixed=): (int|string) $sendMail sendMail() from portal/lib/portal_mail.inc.php,
-     *     which the page loads when the portal is on; 1 when the message was saved
+     * @param ?\Closure(mixed, mixed, mixed, mixed, mixed, mixed, mixed, mixed, mixed, mixed=, mixed=): (int|string) $sendMail PortalMessageDelivery::send();
+     *     1 when the sender's and the recipient's copies were saved
      */
     public function __construct(
         private bool $enabled,
@@ -116,11 +116,7 @@ final readonly class StatementPortal
         $authUser = $this->session->get('authUser');
         $portalUser = $this->session->get('portalUser');
         $patientName = $invoices[0]['patient'] ?? '';
-        // Remind the biller this was sent, then notify the patient.
-        if ($sendMail($authUser, $note, xlt('Bill/Collect'), '', '0', $authUser, $authUser, $portalUser, $patientName, 'New', '0') != 1) {
-            return false;
-        }
-        $sendMail($portalUser, $note, xlt('Bill/Collect'), '', '0', $authUser, $authUser, $portalUser, $patientName, 'New', '0');
-        return true;
+        // Notify the patient. The biller's copy reminds them this was sent.
+        return $sendMail($authUser, $note, xlt('Bill/Collect'), '', '0', $authUser, $authUser, $portalUser, $patientName, 'New', '0') === 1;
     }
 }

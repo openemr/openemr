@@ -19,6 +19,7 @@ require_once __DIR__ . '/../globals.php';
 use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Http\CurrentRequest;
+use OpenEMR\Common\Http\QueryString;
 use OpenEMR\Common\Http\RequestTerminator;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\Header;
@@ -622,7 +623,7 @@ $userRows = QueryUtils::fetchRecords(
   // This loads the patient's list of recent encounters:
   f.form_copy_sn_visit.options.length = 0;
   f.form_copy_sn_visit.options[0] = new Option('Loading...', '0');
-  $.getScript("fax_dispatch_newpid.php?p=" + encodeURIComponent(pid) + "&csrf_token_form=" + <?php echo js_url(CsrfUtils::collectCsrfToken(session: $session)); ?>).fail(function () { if (f.form_pid.value === String(pid)) { f.form_copy_sn_visit.options.length = 0; f.form_copy_sn_visit.options[0] = new Option(xl('Encounters not available'), '0'); } });
+  $.getScript("fax_dispatch_newpid.php?p=" + encodeURIComponent(pid) + "&" + <?php echo js_escape(QueryString::build(['csrf_token_form' => CsrfUtils::collectCsrfToken(session: $session)])); ?>).fail(function () { if (f.form_pid.value === String(pid)) { f.form_copy_sn_visit.options.length = 0; f.form_copy_sn_visit.options[0] = new Option(xl('Encounters not available'), '0'); } });
 <?php } ?>
  }
 
@@ -724,7 +725,10 @@ $userRows = QueryUtils::fetchRecords(
 <h2 class="text-center"><?php echo xlt('Dispatch Received Document'); ?></h2>
 
 <form method='post' name='theform'
- action='fax_dispatch.php?<?php echo ($mode === 'fax') ? 'file' : 'scan'; ?>=<?php echo attr_url($filename); ?>&csrf_token_form=<?php echo CsrfUtils::collectCsrfToken(session: $session); ?>' onsubmit='return validate()'>
+ action='<?php echo attr('fax_dispatch.php?' . QueryString::build([
+     ($mode === 'fax' ? 'file' : 'scan') => $filename,
+     'csrf_token_form' => CsrfUtils::collectCsrfToken(session: $session),
+ ])); ?>' onsubmit='return validate()'>
 <input type="hidden" name="csrf_token_form" value="<?php echo CsrfUtils::collectCsrfToken(session: $session); ?>" />
 
 <p><input type='checkbox' name='form_cb_copy' value='1'

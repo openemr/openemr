@@ -12,10 +12,13 @@
  * @license https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
+// phpcs:disable PSR1.Classes.ClassDeclaration.MultipleClasses -- MedEx leaves core in #15990; splitting this file would conflict with the open MedEx PRs
+
 namespace MedExApi;
 
 use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Database\QueryUtils;
+use OpenEMR\Common\Http\QueryString;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Services\VersionService;
@@ -241,7 +244,7 @@ class Practice extends Base
         if (!is_array($data)) {
          //   return false; //throw new InvalidProductException('Invalid practice information');
         }
-        $this->curl->setUrl($this->MedEx->getUrl('custom/addpractice&token=' . $token));
+        $this->curl->setUrl($this->MedEx->getUrl('custom/addpractice', ['token' => $token]));
         $this->curl->setData($fields2);
         $this->curl->makeRequest();
         $response = $this->curl->getResponse();
@@ -280,7 +283,7 @@ class Practice extends Base
             $fields3['MedEx_lastupdated']   = $urow['MedEx_lastupdated'];
             $fields3['ME_providers']        = $urow['ME_providers'];
         }
-        $this->curl->setUrl($this->MedEx->getUrl('custom/sync_responses&token=' . $token . '&id=' . $urow['MedEx_id']));
+        $this->curl->setUrl($this->MedEx->getUrl('custom/sync_responses', ['token' => $token, 'id' => $urow['MedEx_id']]));
         $this->curl->setData($fields3);
         $this->curl->makeRequest();
         $responses = $this->curl->getResponse();
@@ -296,7 +299,7 @@ class Practice extends Base
         $sqlUPDATE = "UPDATE medex_prefs SET MedEx_lastupdated=utc_timestamp()";
         sqlStatement($sqlUPDATE);
         if ($tell_MedEx['DELETE_MSG']) {
-            $this->curl->setUrl($this->MedEx->getUrl('custom/remMessaging&token=' . $token . '&id=' . $urow['MedEx_id']));
+            $this->curl->setUrl($this->MedEx->getUrl('custom/remMessaging', ['token' => $token, 'id' => $urow['MedEx_id']]));
             $this->curl->setData($tell_MedEx['DELETE_MSG']);
             $this->curl->makeRequest();
             $response = $this->curl->getResponse();
@@ -343,7 +346,7 @@ class Events extends Base
     {
         global $info;
         if (empty($events)) {
-            return false; // throw new InvalidDataException("You have no Campaign Events on MedEx at this time.");
+            return false;
         }
         $appt3 = [];
         $count_appts = 0;
@@ -1127,7 +1130,6 @@ class Events extends Base
             $args['form_repeat'] = "0";
             $args['recurrspec'] = $noRecurrspec;
             $args['form_enddate'] = null;
-            // $args['prefcatid'] = (int)$appt['prefcatid'];
 
             $sql = "INSERT INTO openemr_postcalendar_events ( " .
             "pc_catid, pc_multiple, pc_aid, pc_pid, pc_gid, pc_title, " .
@@ -1163,8 +1165,8 @@ class Events extends Base
     {
         foreach ($haystack as $key => $value) {
             $current_key = $key;
-            if ($needle === $value or (is_array($value) && $this->recursive_array_search($needle, $value))) {
-                return true; // $current_key;
+            if ($needle === $value || is_array($value) && $this->recursive_array_search($needle, $value)) {
+                return true;
             }
         }
         return false;
@@ -1179,7 +1181,7 @@ class Events extends Base
      */
     private function process_deletes($token, array $data)
     {
-        $this->curl->setUrl($this->MedEx->getUrl('custom/remRecalls&token=' . $token));
+        $this->curl->setUrl($this->MedEx->getUrl('custom/remRecalls', ['token' => $token]));
         $this->curl->setData($data);
         $this->curl->makeRequest();
         $response = $this->curl->getResponse();
@@ -1211,7 +1213,7 @@ class Events extends Base
                                 WHERE msg_pc_eid=? AND campaign_uid=? AND msg_type=? AND msg_reply='To Send'";
             sqlQuery($sqlUPDATE, [$appt['reply'],$appt['extra'],$appt['pc_eid'],$appt['C_UID'], $appt['M_type']]);
             if (count($data['appts']) > '100') {
-                $this->curl->setUrl($this->MedEx->getUrl('custom/loadAppts&token=' . $token));
+                $this->curl->setUrl($this->MedEx->getUrl('custom/loadAppts', ['token' => $token]));
                 $this->curl->setData($data);
                 $this->curl->makeRequest();
                 $response = $this->curl->getResponse();
@@ -1222,7 +1224,7 @@ class Events extends Base
         // when the count lands exactly on a batch boundary, the last batch has already
         // gone out and $response holds its reply
         if ($data['appts'] !== []) {
-            $this->curl->setUrl($this->MedEx->getUrl('custom/loadAppts&token=' . $token));
+            $this->curl->setUrl($this->MedEx->getUrl('custom/loadAppts', ['token' => $token]));
             $this->curl->setData($data);
             $this->curl->makeRequest();
             $response = $this->curl->getResponse();
@@ -1544,7 +1546,6 @@ class Callback extends Base
             return ['success' => 'completed'];
         }
         if (empty($data['campaign_uid'])) {
-          //  throw new InvalidDataException("There must be a Campaign to update...");
             $response['success'] = "No campaigns to process.";
         }
         if (!$data['patient_id']) {
@@ -1585,7 +1586,6 @@ class Callback extends Base
             } elseif ($data['msg_reply'] == "CALL") {
                 $this->replyMaySetStatus($data['pc_eid'], 'CALL');
                 // this requires attention.  Send up the FLAG!
-                // $this->MedEx->logging->new_message($data);
             } elseif (($data['msg_type'] == "AVM") && ($data['msg_reply'] == "STOP")) {
                 $sqlUPDATE = "UPDATE patient_data SET hipaa_voice = 'NO' WHERE pid=?";
                 sqlQuery($sqlUPDATE, [$data['patient_id']]);
@@ -2404,11 +2404,9 @@ class Display extends Base
             echo '<td class="divTableCell phones">';
             if ($recall['phone_cell'] > '') {
                 echo 'C: ' . text($recall['phone_cell']) . "<br />";
-                //    echo 'C:'.substr($recall['phone_cell'], 0, 2).'-XXX-XXXX<br />';
             }
             if ($recall['phone_home'] > '') {
                 echo 'H: ' . text($recall['phone_home']) . "<br />";
-                // echo 'H:'.substr($recall['phone_home'], 0, 2).'-XXX-XXXX<br />';
             }
             if ($recall['email'] > '') {
                 $mailto = $recall['email'];
@@ -3117,7 +3115,7 @@ class Display extends Base
             $fields['list_hits']  = $responseA['list_hits'];
         }
 
-        $this->curl->setUrl($this->MedEx->getUrl('custom/SMS_bot&token=' . $logged_in['token'] . "&r=" . $logged_in['display']));
+        $this->curl->setUrl($this->MedEx->getUrl('custom/SMS_bot', ['token' => $logged_in['token'], 'r' => $logged_in['display']]));
         $this->curl->setData($fields);
         $this->curl->makeRequest();
         $response = $this->curl->getResponse();
@@ -3179,7 +3177,7 @@ class Display extends Base
                 $data['list'][] = $hit;
                 $pid_list[] = $hit['pid'];
             }
-            $this->curl->setUrl($this->MedEx->getUrl('custom/syncPat&token=' . $logged_in['token']));
+            $this->curl->setUrl($this->MedEx->getUrl('custom/syncPat', ['token' => $logged_in['token']]));
             $this->curl->setData($data);
             $this->curl->makeRequest();
             $response = $this->curl->getResponse();
@@ -3188,7 +3186,7 @@ class Display extends Base
         } else {
             $sqlSync = "SELECT * FROM patient_data WHERE pid=?";
             $data = sqlQuery($sqlSync, [$pid]);
-            $this->curl->setUrl($this->MedEx->getUrl('custom/syncPat&token=' . $logged_in['token']));
+            $this->curl->setUrl($this->MedEx->getUrl('custom/syncPat', ['token' => $logged_in['token']]));
             $this->curl->setData($data);
             $this->curl->makeRequest();
             $response = $this->curl->getResponse();
@@ -3507,7 +3505,7 @@ class Setup extends Base
     public function autoReg($data)
     {
         if (empty($data)) {
-            return false; // throw new InvalidDataException("We need to actually send some data...");
+            return false;
         }
         $this->curl->setUrl($this->MedEx->getUrl('custom/signUp'));
         $this->curl->setData($data);
@@ -3534,7 +3532,7 @@ class MedEx
     public $display;
     public $setup;
     private $cookie;
-    private $url;
+    private readonly string $url;
 
     public function __construct($url, $sessionFile = 'cookiejar_MedExAPI')
     {
@@ -3653,9 +3651,12 @@ class MedEx
         $info['running'] = $back['running'];
         return $info;
     }
-    public function getUrl($method): string
+    /**
+     * @param array<string, mixed> $params
+     */
+    public function getUrl(string $method, array $params = []): string
     {
-        return $this->url . $method;
+        return QueryString::appendUntyped($this->url . $method, $params);
     }
 
     public function checkModality($event, $appt, $icon = ''): array

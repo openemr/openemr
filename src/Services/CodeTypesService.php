@@ -171,7 +171,6 @@ class CodeTypesService
 
     /**
      * @param bool $useOid
-     * @return string|null
      */
     public function getSystemForCode($code, $useOid = false): ?string
     {
@@ -271,7 +270,6 @@ class CodeTypesService
     /**
      * @param string $codeType
      * @param bool  $useOid
-     * @return string|null
      */
     public function getSystemForCodeType($codeType, $useOid = false): ?string
     {
@@ -546,6 +544,28 @@ class CodeTypesService
         $return = array_keys(array_filter($code_types, fn($ct_arr): bool => ($ct_arr['active'] ?? false) && ($ct_arr[$cat_code] ?? false)));
 
         return $return_format === 'csv' ? csv_like_join($return) : $return;
+    }
+
+    /**
+     * The active code types of several categories, each listed once.
+     *
+     * @param string ...$categories categories collectCodeTypes() accepts
+     * @return list<string>
+     */
+    public function collectCodeTypesForCategories(string ...$categories): array
+    {
+        $codeTypes = [];
+        foreach ($categories as $category) {
+            foreach ((array) $this->collectCodeTypes($category) as $codeType) {
+                // PHP stores an all-digit array key as an int.
+                $key = is_int($codeType) ? (string) $codeType : $codeType;
+                if (is_string($key) && !in_array($key, $codeTypes, true)) {
+                    $codeTypes[] = $key;
+                }
+            }
+        }
+
+        return $codeTypes;
     }
 
     /**

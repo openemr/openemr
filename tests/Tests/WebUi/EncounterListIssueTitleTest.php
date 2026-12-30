@@ -21,6 +21,7 @@ namespace OpenEMR\Tests\WebUi;
 
 use GuzzleHttp\Client;
 use GuzzleHttp\Cookie\CookieJar;
+use OpenEMR\Common\Http\QueryString;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
@@ -190,7 +191,7 @@ final class EncounterListIssueTitleTest extends TestCase
     private function encounterList(?string $username, int $pid): ResponseInterface
     {
         [$http] = $this->signInWithPatient($username, $pid);
-        return $http->get($this->baseUrl . self::ENCOUNTERS . '?issue=' . self::$issue);
+        return $http->get($this->baseUrl . self::ENCOUNTERS . '?' . QueryString::build(['issue' => self::$issue]));
     }
 
     #[Test]

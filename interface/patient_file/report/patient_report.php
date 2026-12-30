@@ -301,16 +301,6 @@ $oemr_ui = new OemrUI($arrOeUiSettings);
                                             if ($lasttype != $prow['type']) {
                                                 $lasttype = $prow['type'];
 
-                                                /****
-                                                $disptype = $lasttype;
-                                                switch ($lasttype) {
-                                                case "allergy"        : $disptype = "Allergies"       ; break;
-                                                case "problem"        :
-                                                case "medical_problem": $disptype = "Medical Problems"; break;
-                                                case "medication"     : $disptype = "Medications"     ; break;
-                                                case "surgery"        : $disptype = "Surgeries"       ; break;
-                                                }
-                                                ****/
                                                 $disptype = $ISSUE_TYPES[$lasttype][0];
 
                                                 echo " <tr>\n";

@@ -165,4 +165,4 @@ class Company extends ORDataObject
 
         return parent::persist();
     }
-} // end of Company
+}

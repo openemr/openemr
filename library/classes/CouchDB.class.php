@@ -10,6 +10,7 @@
  */
 
 use OpenEMR\BC\ServiceContainer;
+use OpenEMR\Common\Http\QueryString;
 use OpenEMR\Common\Uuid\UuidRegistry;
 use OpenEMR\Core\OEGlobalsBag;
 
@@ -70,7 +71,7 @@ class CouchDB
 
     public function DeleteDoc($docid, $revid): bool
     {
-        $resp = $this->send("DELETE", "/" . $this->dbase . "/" . $docid . "?rev=" . $revid);
+        $resp = $this->send("DELETE", "/" . $this->dbase . "/" . $docid . '?' . QueryString::buildUntyped(['rev' => $revid]));
         return true;
     }
 
