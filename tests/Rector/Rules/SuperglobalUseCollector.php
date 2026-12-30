@@ -18,10 +18,12 @@ use PhpParser\Node;
 use PhpParser\Node\Arg;
 use PhpParser\Node\ArrayItem;
 use PhpParser\Node\Expr;
+use PhpParser\Node\Expr\Array_;
 use PhpParser\Node\Expr\ArrayDimFetch;
 use PhpParser\Node\Expr\Assign;
 use PhpParser\Node\Expr\AssignOp;
 use PhpParser\Node\Expr\AssignRef;
+use PhpParser\Node\Expr\BinaryOp;
 use PhpParser\Node\Expr\CallLike;
 use PhpParser\Node\Expr\Cast;
 use PhpParser\Node\Expr\FuncCall;
@@ -30,6 +32,7 @@ use PhpParser\Node\Expr\PostDec;
 use PhpParser\Node\Expr\PostInc;
 use PhpParser\Node\Expr\PreDec;
 use PhpParser\Node\Expr\PreInc;
+use PhpParser\Node\Expr\Ternary;
 use PhpParser\Node\Expr\Variable;
 use PhpParser\Node\Name;
 use PhpParser\Node\Scalar\InterpolatedString;
@@ -45,16 +48,9 @@ use PhpParser\NodeVisitorAbstract;
 final class SuperglobalUseCollector extends NodeVisitorAbstract
 {
     /**
-     * Functions that take an array, so a key passed to one may hold an array
+     * Functions that take an array, besides the array_* ones, so a key passed to one may hold an array
      */
     private const ARRAY_FUNCTIONS = [
-        'array_filter',
-        'array_key_exists',
-        'array_keys',
-        'array_map',
-        'array_merge',
-        'array_unique',
-        'array_values',
         'count',
         'implode',
         'in_array',
@@ -171,11 +167,28 @@ final class SuperglobalUseCollector extends NodeVisitorAbstract
         if (($parent instanceof Arg || $parent instanceof ArrayItem) && $parent->unpack) {
             return true;
         }
+        if ($this->isPairedWithArray($parent)) {
+            return true;
+        }
         $call = $this->ancestors[$position - 1] ?? null;
-        return $parent instanceof Arg
-            && $call instanceof FuncCall
-            && $call->name instanceof Name
-            && in_array($call->name->toLowerString(), self::ARRAY_FUNCTIONS, true);
+        if (!$parent instanceof Arg || !$call instanceof FuncCall || !$call->name instanceof Name) {
+            return false;
+        }
+        $function = $call->name->toLowerString();
+        return str_starts_with($function, 'array_') || in_array($function, self::ARRAY_FUNCTIONS, true);
+    }
+
+    /**
+     * Whether an array literal is the other choice or operand, as in
+     * `$_POST['ids'] ?? []`, `isset(...) ? $_POST['ids'] : []` or `$_POST['ids'] === []`.
+     */
+    private function isPairedWithArray(?Node $parent): bool
+    {
+        return match (true) {
+            $parent instanceof BinaryOp => $parent->left instanceof Array_ || $parent->right instanceof Array_,
+            $parent instanceof Ternary => $parent->if instanceof Array_ || $parent->else instanceof Array_,
+            default => false,
+        };
     }
 
     private function isInFunctionOrClass(): bool

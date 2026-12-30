@@ -256,7 +256,7 @@ CODE_SAMPLE
         foreach ($reflection->getVariants() as $variant) {
             foreach ($variant->getParameters() as $index => $parameter) {
                 $matches = $arg->name instanceof Identifier
-                    ? $arg->name->toString() === $parameter->getName()
+                    ? $arg->name->toString() === $parameter->getName() || $parameter->isVariadic()
                     : $index === $position || ($parameter->isVariadic() && $index < $position);
                 if ($matches && $parameter->passedByReference()->yes()) {
                     return true;
