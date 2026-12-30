@@ -26,6 +26,7 @@
  * @license https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
+use OpenEMR\Billing\Statement\StatementAgingLine;
 use OpenEMR\Core\OEGlobalsBag;
 
 // The location/name of a temporary file to hold printable statements.
@@ -347,16 +348,6 @@ function create_HTML_statement($stmt)
         $out .= "\n";
     }
 
-    # Generate the string of aging text.  This will look like:
-    # Current xxx.xx / 31-60 x.xx / 61-90 x.xx / Over-90 xxx.xx
-    # ....+....1....+....2....+....3....+....4....+....5....+....6....+
-    #
-    $ageline = xl('Current') . ': ' . sprintf("%.2f", $aging[0]);
-    for ($age_index = 1; $age_index < ($num_ages - 1); ++$age_index) {
-        $ageline .= ' | ' . ($age_index * 30 + 1) . '-' . ($age_index * 30 + 30) . ':' .
-            sprintf(" %.2f", OEGlobalsBag::getInstance()->getString('gbl_currency_symbol') . '' . $aging[$age_index]);
-    }
-
     // Fixed text labels
     $label_ptname = xl('Name');
     $label_today = xl('Date');
@@ -405,9 +396,7 @@ function create_HTML_statement($stmt)
 
     if (OEGlobalsBag::getInstance()->getBoolean('show_aging_on_custom_statement')) {
         # code for ageing
-        $ageline .= ' | ' . xl('Over') . ' ' . ($age_index * 30) . ':' .
-            sprintf(" %.2f", $aging[$age_index]);
-        $out .= "\n" . $ageline . "\n\n";
+        $out .= "\n" . StatementAgingLine::format($aging) . "\n\n";
         $count++;
     }
 
@@ -1033,15 +1022,6 @@ function osp_create_HTML_statement($stmt)
     //  At line 20 we start middle third.
 
     // while ($count++ < 16) $out .= "\n";
-    # Generate the string of aging text.  This will look like:
-    # Current xxx.xx / 31-60 x.xx / 61-90 x.xx / Over-90 xxx.xx
-    # ....+....1....+....2....+....3....+....4....+....5....+....6....+
-    #
-    $ageline = xl('Current') . ': ' . sprintf("%.2f", $aging[0]);
-    for ($age_index = 1; $age_index < ($num_ages - 1); ++$age_index) {
-        $ageline .= ' | ' . ($age_index * 30 + 1) . '-' . ($age_index * 30 + 30) . ':' .
-            sprintf(" %.2f", OEGlobalsBag::getInstance()->getString('gbl_currency_symbol') . '' . $aging[$age_index]);
-    }
 
     // Fixed text labels
     $label_ptname = xl('Name');
@@ -1092,9 +1072,7 @@ function osp_create_HTML_statement($stmt)
 
     if (OEGlobalsBag::getInstance()->getBoolean('show_aging_on_custom_statement')) {
         # code for ageing
-        $ageline .= ' | ' . xl('Over') . ' ' . ($age_index * 30) . ':' .
-            sprintf(" %.2f", $aging[$age_index]);
-        $out .= "\n" . $ageline . "\n\n";
+        $out .= "\n" . StatementAgingLine::format($aging) . "\n\n";
         $count++;
     }
 
