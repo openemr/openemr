@@ -4,7 +4,8 @@
  * The EOB Posting page keeps an uploaded ERA only when it unpacks and parses without error.
  *
  * Admin signs in and posts the upload form over HTTP, then the test looks in documents/era and in
- * EDI History, which gets a copy of every ERA the page keeps.
+ * EDI History, which gets a copy of every ERA the page keeps. The ERA Payments page takes the same
+ * upload and passes the user's Without Update choice on to the page that processes it.
  *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
@@ -19,6 +20,7 @@ namespace OpenEMR\Tests\WebUi;
 
 use GuzzleHttp\Client;
 use GuzzleHttp\Cookie\CookieJar;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Filesystem\Filesystem;
@@ -28,6 +30,7 @@ use function Symfony\Component\String\u;
 final class EraUploadStorageTest extends TestCase
 {
     private const ERA_PAGE = '/interface/billing/sl_eob_search.php';
+    private const PAYMENTS_PAGE = '/interface/billing/era_payments.php';
     private const HISTORY_PAGE = '/interface/billing/edih_main.php';
 
     /** The posting form, which the page shows only for an ERA it kept. */
@@ -130,6 +133,33 @@ final class EraUploadStorageTest extends TestCase
     }
 
     /**
+     * @return array<string, array{array<string, string>, string}> posted fields and the flag passed on
+     *
+     * @codeCoverageIgnore Data providers run before coverage instrumentation starts.
+     */
+    public static function withoutUpdateChoices(): array
+    {
+        return [
+            'unchecked' => [[], '0'],
+            'checked' => [['form_without' => '1'], '1'],
+            'not a checkbox value' => [['form_without' => '1e400'], '0'],
+        ];
+    }
+
+    /**
+     * @param array<string, string> $fields
+     */
+    #[Test]
+    #[DataProvider('withoutUpdateChoices')]
+    public function theEraPaymentsPagePassesOnTheWithoutUpdateChoice(array $fields, string $flag): void
+    {
+        $page = $this->upload('remit.edi', $this->era(), self::PAYMENTS_PAGE, $fields);
+
+        $this->assertStringContainsString("var debug = $flag;", $page);
+        $this->assertStringContainsString('</html>', $page, 'the whole page renders');
+    }
+
+    /**
      * Reads an environment variable, with null for one that is not set.
      */
     private static function env(string $name): ?string
@@ -156,11 +186,18 @@ final class EraUploadStorageTest extends TestCase
 
     /**
      * Posts the upload form and returns the page it answers with.
+     *
+     * @param array<string, string> $fields
      */
-    private function upload(string $filename, string $contents): string
+    private function upload(string $filename, string $contents, string $page = self::ERA_PAGE, array $fields = []): string
     {
-        $response = $this->http->post($this->baseUrl . self::ERA_PAGE, [
+        $extra = [];
+        foreach ($fields as $name => $value) {
+            $extra[] = ['name' => $name, 'contents' => $value];
+        }
+        $response = $this->http->post($this->baseUrl . $page, [
             'multipart' => [
+                ...$extra,
                 ['name' => 'form_search', 'contents' => 'Upload'],
                 ['name' => 'csrf_token_form', 'contents' => $this->token],
                 ['name' => 'form_erafile', 'contents' => $contents, 'filename' => $filename],

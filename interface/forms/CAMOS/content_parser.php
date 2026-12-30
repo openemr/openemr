@@ -41,7 +41,7 @@ function addVitals(string $weight, string $height, string $systolic, string $dia
     $_POST['bpd'] = $diastolic;
     $_POST['pulse'] = $pulse;
     $_POST['temperature'] = $temp;
-    $c = new C_FormVitals();
+    $c = new FormVitalsController();
     $result = $c->default_action_process();
     if (is_string($result)) {
         echo $result;

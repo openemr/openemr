@@ -1,7 +1,7 @@
 <?php
 
 /**
- * DocumentControllerWriteAclTest verifies that C_Document's write path enforces
+ * DocumentControllerWriteAclTest verifies that DocumentController's write path enforces
  * the same anti-IDOR checks as its read path: a caller may only mutate a
  * document they can already access in its current patient/category context.
  *
@@ -16,8 +16,8 @@ declare(strict_types=1);
 
 namespace OpenEMR\Tests\Services;
 
-use C_Document;
 use Document;
+use DocumentController;
 use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Services\UserService;
 use PHPUnit\Framework\TestCase;
@@ -33,7 +33,7 @@ final class DocumentControllerWriteAclTest extends TestCase
 
     protected function setUp(): void
     {
-        // C_Document is a legacy (non-autoloaded) controller; the suite
+        // DocumentController is a legacy (non-autoloaded) controller; the suite
         // bootstrap has already loaded interface/globals.php, so its
         // procedural dependencies resolve here.
         require_once __DIR__ . '/../../../controllers/C_Document.class.php';
@@ -77,8 +77,8 @@ final class DocumentControllerWriteAclTest extends TestCase
      */
     private function authorizeWrite(?string $patientContext): Document
     {
-        $controller = new C_Document();
-        $guard = new ReflectionMethod(C_Document::class, 'authorizeDocumentWrite');
+        $controller = new DocumentController();
+        $guard = new ReflectionMethod(DocumentController::class, 'authorizeDocumentWrite');
 
         $result = $guard->invoke($controller, $patientContext, $this->documentId);
         self::assertInstanceOf(Document::class, $result);

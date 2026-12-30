@@ -19,5 +19,5 @@ $srcdir = OEGlobalsBag::getInstance()->getSrcDir();
 
 require("C_FormSOAP.class.php");
 
-$c = new C_FormSOAP();
+$c = new FormSoapController();
 echo $c->default_action();

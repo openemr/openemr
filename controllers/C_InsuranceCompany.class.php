@@ -11,7 +11,7 @@
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Services\InsuranceCompanyService;
 
-class C_InsuranceCompany extends Controller
+class InsuranceCompanyController extends Controller
 {
     public $icompanies;
     public $InsuranceCompany;
@@ -98,3 +98,6 @@ class C_InsuranceCompany extends Controller
         header('Location:' . OEGlobalsBag::getInstance()->get('webroot') . "/controller.php?" . "practice_settings&insurance_company&action=list");//Z&H
     }
 }
+
+// Keep the old name working for a release; see OpenEMR\BC\LegacyClassNames.
+class_alias(InsuranceCompanyController::class, 'C_InsuranceCompany');

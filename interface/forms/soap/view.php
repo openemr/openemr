@@ -21,5 +21,5 @@ $srcdir = OEGlobalsBag::getInstance()->getSrcDir();
 
 require("C_FormSOAP.class.php");
 
-$c = new C_FormSOAP();
+$c = new FormSoapController();
 echo $c->view_action(InputInt::of(CurrentRequest::get()->query, 'id'));

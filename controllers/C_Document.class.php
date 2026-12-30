@@ -46,7 +46,7 @@ use Psr\Clock\ClockInterface;
 use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpFoundation\Response;
 
-class C_Document extends Controller
+class DocumentController extends Controller
 {
     public $documents;
     public $document_categories;
@@ -1656,3 +1656,6 @@ class C_Document extends Controller
         return $this->skip_acl_check;
     }
 }
+
+// Keep the old name working for a release; see OpenEMR\BC\LegacyClassNames.
+class_alias(DocumentController::class, 'C_Document');
