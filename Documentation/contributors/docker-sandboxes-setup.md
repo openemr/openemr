@@ -17,6 +17,37 @@ This is an alternative to the
 it. Both satisfy the universal rules in the repository's `CLAUDE.md`. Pick
 whichever fits your machine and your comfort with the tradeoffs below.
 
+## Quick start
+
+The whole path in one place, using a sandbox named `openemr`. Each line names
+the step that explains it; read that step before you run the line for the first
+time.
+
+```bash
+# On the host
+curl -fsSL https://get.docker.com | sudo REPO_ONLY=1 sh   # Step 1
+sudo apt install docker-sbx                               # Step 1
+sbx login                                                 # Step 2
+sbx secret set github                                     # Push access
+mkdir -p ~/openemr-agent && cd ~/openemr-agent            # Step 3
+git clone https://github.com/<your-username>/openemr.git  # Step 3
+nano sbx-bootstrap.sh && chmod +x sbx-bootstrap.sh        # Step 5 (paste it)
+sbx create --name openemr claude ~/openemr-agent          # Step 4
+sbx ls                                                    # Step 4 (check it)
+sbx exec -it openemr ./sbx-bootstrap.sh                   # Step 5
+sbx exec -it openemr bash                                 # shell in the sandbox
+
+# In that shell
+cd openemr                                                # Step 6
+# Step 6
+openemr-cmd worktree add <branch-name> -b --env easy-light --start
+exit
+
+# Back on the host
+sbx port publish openemr 9301:9301 8311:8311              # Step 7
+sbx run --name openemr                                    # Step 4 (the agent)
+```
+
 ## Why this approach
 
 - **Hypervisor boundary.** Each sandbox is a microVM with its own kernel, not a
@@ -36,8 +67,8 @@ whichever fits your machine and your comfort with the tradeoffs below.
 - **Requires a Docker account.** Sign-in is mandatory. See the note on separate
   accounts below if you are a member of the OpenEMR Docker organization.
 - **The `sbx` CLI collects usage telemetry.** Turn it off with
-  `sbx settings set telemetry.disabled true` followed by `sbx daemon restart`,
-  or set `SBX_NO_TELEMETRY=1`.
+  `sbx settings set telemetry.disabled true` followed by `sbx daemon restart`.
+  The `SBX_NO_TELEMETRY` environment variable stopped working in sbx 0.57.
 - **The agent can push to your fork but cannot open the pull request** — a
   fine-grained token covers one resource owner. See
   [Opening pull requests](#opening-pull-requests).
@@ -45,6 +76,14 @@ whichever fits your machine and your comfort with the tradeoffs below.
   [Push access](#push-access).
 - **Ports are not published to the host automatically** — see
   [Step 7](#step-7--publish-ports-to-your-host).
+- **A sandbox has a fixed amount of memory.** It is a VM, and by default it gets
+  half of the host's memory (at most 32 GiB) and all of its CPUs. The summary
+  `sbx create` prints shows both. A host with 7.7 GB of RAM gave its sandbox
+  3.8 GiB and 4 CPUs, and an earlier sandbox on that host was killed for running
+  out of memory. On a small host, use the `easy-light` environment as this guide
+  does, keep one worktree stack up at a time, and stop other sandboxes first
+  (`sbx stop <sandbox-name>`). To choose the size yourself, pass `--memory` when
+  you create the sandbox, for example `sbx create --memory 8g ...`.
 
 ## Requirements
 
@@ -188,7 +227,51 @@ before you start if you prefer.
 
 Recent `sbx` releases deliver the agents as kits, so `sbx create` and
 `sbx run` may print a note such as "claude now ships as a kit". The command
-stays the same and nothing needs to change.
+stays the same and nothing needs to change. The first run downloads the kit
+image, even if older sandboxes already exist on the host. The built-in agent kits
+are based on Debian, where the earlier templates were based on Ubuntu, so
+packages you install by hand may have different names or versions.
+
+### Name the sandbox
+
+A name lets you come back to the same sandbox from any directory. Give the git
+parent directory explicitly when you create it:
+
+```bash
+sbx create --name openemr claude ~/openemr-agent
+sbx run --name openemr                              # attach, now or later
+```
+
+**Do not leave the path off `sbx create`.** Without a path it creates a sandbox
+with no workspace mounted. `sbx run <agent>` is different: without a path it
+mounts the current directory.
+
+### Check that your files are mounted
+
+```bash
+sbx ls
+```
+
+The `WORKSPACE` column must show your git parent directory. A `-` there means
+nothing is mounted: the agent starts in an empty `/home/agent/workspace` and sees
+none of your files. To fix it, remove the sandbox and create it again with the
+path.
+
+### Remove and recreate a sandbox
+
+```bash
+sbx rm openemr
+```
+
+Removal deletes everything inside the sandbox, including the databases of your
+worktree stacks, but not the git parent directory. See [Disk space](#disk-space)
+for the details.
+
+**Run `sbx rm` on its own.** It asks for a `y/N` confirmation. If you paste
+several commands at once, the next pasted line is taken as the answer and the
+removal is declined without an error, so a later `sbx run --name openemr`
+attaches to the old sandbox. Check with `sbx ls` that it is gone before you
+create it again.
 
 ## Step 5 — Bootstrap the sandbox
 
@@ -204,7 +287,9 @@ file (`CLAUDE.md`) that the agent reads when it starts, so an agent session that
 was already running when you ran the script does not have the rules yet. Either
 run the script from a plain shell sandbox (`sbx run shell` from the same
 directory) before you start the agent, or, if you ran it from inside Claude Code
-with `! ./sbx-bootstrap.sh`, exit Claude Code and start it again.
+with `! ./sbx-bootstrap.sh`, exit Claude Code and start it again. With a named
+sandbox, you can run it from the host before you start the agent:
+`sbx exec -it openemr ./sbx-bootstrap.sh`.
 
 ````bash
 #!/bin/bash
@@ -338,6 +423,10 @@ out a branch that already exists. `worktree list` reports each worktree's port
 offset and ports; the examples below use offset 1, so substitute the ports you
 see. The first boot of the OpenEMR flex image runs Composer and npm and takes
 several minutes; watch the container log with `openemr-cmd dl`.
+
+The example uses `--env easy-light`, which leaves out Selenium, CouchDB, and
+Mailpit, because the sandbox's memory is fixed (see
+[Tradeoffs](#tradeoffs-to-know-before-you-start)).
 
 Confirm it is serving from inside the sandbox before testing from your browser:
 
@@ -578,6 +667,29 @@ roughly 820 MB, plus about 1.6 GB of container layers). The default disk is
   your mounted directories and any volumes `sbx volume ls --sandbox
   <sandbox-name>` shows as retained.
 
+## Moving to a second machine
+
+Copying the git parent directory to another computer brings the clone, the
+worktrees, `sbx-bootstrap.sh`, the rules file, and `openemr/.worktrees.json`. It
+does not bring:
+
+- the sandbox itself, or anything installed in it, such as `openemr-cmd`
+- the sandbox's Docker images and volumes, including each worktree's database
+- the agent's session history
+- your `sbx` sign-in, secrets, network policy, and settings
+
+Keep the directory at the same absolute path, because each worktree's `.git` file
+points to the primary repository by absolute path. Then, on the new machine:
+
+1. Install `sbx`, sign in, and store the GitHub secret (Steps 1 and 2 and
+   [Push access](#push-access)). These belong to your user on that host.
+2. Create the sandbox with the path and run the bootstrap (Steps 4 and 5).
+3. Run `openemr-cmd worktree up <branch>` from `openemr/` for each worktree you
+   need. It starts with a fresh database.
+
+Work on a branch from one machine at a time, and move work between them by
+pushing and pulling, not by copying the directory again.
+
 ## Notes and limitations
 
 - Sandboxes do not inherit your user-level agent configuration (for example
@@ -601,3 +713,6 @@ bootstrap, worktree creation, stack start, browser access from the host over a
 published port, a branch push to a fork, and the pull request workflow above.
 The `easy` and `easy-redis` environments and multi-worktree parallel operation
 have not been tested under `sbx`.
+
+The `WORKSPACE` check, the pasted `sbx rm` answer, and the memory figures were
+observed on sbx v0.57.0.
