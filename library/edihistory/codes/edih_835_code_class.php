@@ -25,17 +25,10 @@ use OpenEMR\Billing\BillingUtilities;
  *
  * @return object
  */
-class edih_835_codes
+class Edih835Codes
 {
-//
-//public $code835 = array();
     private $code835 = [];
-// the key_match array is a concept of matching code lists to
-// segment elements when different segments are looking for the same
-// code or reference lists
-//  -- a very tedious project and immediately put on hold
-//public $key_match = array('HCR04'=>array('CRC02');
-//
+
     public function __construct(private $ds = '', private $dr = '')
     {
         //
@@ -203,7 +196,7 @@ class edih_835_codes
         // Remittance Advice Remark Codes
         $this->code835['RARC'] = BillingUtilities::REMITTANCE_ADVICE_REMARK_CODES;
     }
-    // edih_835_codes
+    // Edih835Codes
     public function get_835_code($elem, $code)
     {
         //
@@ -247,3 +240,6 @@ class edih_835_codes
         return array_keys($this->code835);
     }
 }
+
+// Keep the old name working for a release; see OpenEMR\BC\LegacyClassNames.
+class_alias(Edih835Codes::class, 'edih_835_codes');

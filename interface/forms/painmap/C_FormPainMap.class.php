@@ -20,11 +20,11 @@ require_once(OEGlobalsBag::getInstance()->getProjectDir() . "/interface/clickmap
 require_once("FormPainMap.php");
 
 /**
- * @class C_FormPainMap
+ * @class FormPainMapController
  *
- * @brief This class extends the C_AbstractClickmap class, to create a form useful for modelling patient pain complaints.
+ * @brief This class extends the AbstractClickmapController class, to create a form useful for modelling patient pain complaints.
  */
-class C_FormPainMap extends C_AbstractClickmap
+class FormPainMapController extends AbstractClickmapController
 {
     /**
      * The title of the form, used when calling addform().
@@ -59,7 +59,7 @@ class C_FormPainMap extends C_AbstractClickmap
     }
 
     /**
-     * @brief Called by C_AbstractClickmap's members to instantiate a Model object on demand.
+     * @brief Called by AbstractClickmapController's members to instantiate a Model object on demand.
      *
      * @param mixed $form_id
      *  optional id of a form in the EMR, to populate data from.
@@ -78,7 +78,7 @@ class C_FormPainMap extends C_AbstractClickmap
      */
     public function getImage(): string
     {
-        return OEGlobalsBag::getInstance()->getWebRoot() . "/interface/forms/" . C_FormPainMap::$FORM_CODE . "/templates/painmap.png";
+        return OEGlobalsBag::getInstance()->getWebRoot() . "/interface/forms/" . FormPainMapController::$FORM_CODE . "/templates/painmap.png";
     }
 
     /**
@@ -107,3 +107,6 @@ class C_FormPainMap extends C_AbstractClickmap
         return "Pain Scale";
     }
 }
+
+// Keep the old name working for a release; see OpenEMR\BC\LegacyClassNames.
+class_alias(FormPainMapController::class, 'C_FormPainMap');

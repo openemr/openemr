@@ -22,6 +22,7 @@ use OpenEMR\Common\Database\LayoutColumnUpdate;
 use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Forms\CoreFormToPortalUtility;
 use OpenEMR\Common\Forms\EncounterFormAccess;
+use OpenEMR\Common\Http\QueryString;
 use OpenEMR\Common\Layouts\LayoutsUtils;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\Header;
@@ -204,14 +205,12 @@ $LBF_REFERRALS_SECTION = !empty($lobj['grp_referrals']);
 
 $LBF_SECTION_DISPLAY_STYLE = $lobj['grp_init_open'] ? 'block' : 'none';
 
-// $LBF_ENABLE_SAVE_CLOSE = !empty($lobj['grp_save_close']);
 $LBF_ENABLE_SAVE_CLOSE = OEGlobalsBag::getInstance()->getBoolean('gbl_form_save_close');
 
 // Check access control.
 if (!AclMain::aclCheckCore('admin', 'super') && !empty($LBF_ACO)) {
     $auth_aco_write = AclMain::aclCheckCore($LBF_ACO[0], $LBF_ACO[1], '', 'write');
     $auth_aco_addonly = AclMain::aclCheckCore($LBF_ACO[0], $LBF_ACO[1], '', 'addonly');
-    // echo "\n<!-- '$auth_aco_write' '$auth_aco_addonly' -->\n"; // debugging
     if (!$auth_aco_write && (!$auth_aco_addonly || $formid)) {
         AccessDeniedHelper::deny('Unauthorized access to LBF form');
     }
@@ -425,12 +424,12 @@ if (
         if (!empty($_POST['bn_save_print'])) {
             echo "<script>\n" .
                 "top.restoreSession();\n" .
-                "window.open('$rootdir/forms/LBF/printable.php?" .
-                "formname=" . attr_url($formname) .
-                "&formid=" . attr_url($formid) .
-                "&visitid=" . attr_url($visitid) .
-                "&patientid=" . attr_url($pid) .
-                "', '_blank');\n" .
+                "window.open(" . js_escape($rootdir . '/forms/LBF/printable.php?' . QueryString::buildUntyped([
+                    'formname' => $formname,
+                    'formid' => $formid,
+                    'visitid' => $visitid,
+                    'patientid' => $pid,
+                ])) . ", '_blank');\n" .
                 "</script>\n";
         }
         formJump();
@@ -956,7 +955,12 @@ if (
         // small devices. In particular we prefer horizontal arrangement of multiple
         // items in the same row and column.
         echo "<form method='post' class='form-inline' " .
-            "action='$rootdir/forms/LBF/new.php?formname=" . attr_url($formname) . "&id=" . attr_url($formid) . "&formOrigin=" . attr_url($form_origin) . "&isPortal=" . attr_url($patient_portal) . "' " .
+            "action='" . attr($rootdir . '/forms/LBF/new.php?' . QueryString::buildUntyped([
+                'formname' => $formname,
+                'id' => $formid,
+                'formOrigin' => $form_origin,
+                'isPortal' => $patient_portal,
+            ])) . "' " .
             "onsubmit='return validate(this)'>\n";
         ?>
         <!-- row width will size to col content width -->
@@ -1042,7 +1046,6 @@ if (
                     "ORDER BY group_id, seq", [$formname]);
                 $cell_count = 0;
                 $item_count = 0;
-                // $display_style = 'block';
 
                 // This string is the active group levels. Each leading substring represents an instance of nesting.
                 $group_levels = '';
@@ -1431,7 +1434,6 @@ if (
                     echo " />&nbsp;<strong>" . xlt('Services') . "</strong></span>\n";
                     echo "<div id='div_fs_services' class='section' style='display:" . attr($display_style) . ";'>\n";
                     echo "<center>\n";
-                    // $display_style = 'none';
 
                     // If there are associated codes, generate a checkbox for each one.
                     if ($LBF_SERVICES_SECTION) {
@@ -1561,7 +1563,6 @@ if (
                     echo " />&nbsp;<strong>" . xlt('Products') . "</strong></span>\n";
                     echo "<div id='div_fs_products' class='section' style='display:" . attr($display_style) . ";'>\n";
                     echo "<center>\n";
-                    // $display_style = 'none';
 
                     // If there are associated codes, generate a checkbox for each one.
                     if ($LBF_PRODUCTS_SECTION) {
@@ -1655,7 +1656,6 @@ if (
                     echo " />&nbsp;<b>" . xlt('Diagnoses') . "</b></span>\n";
                     echo "<div id='div_fs_diags' class='section' style='display:" . attr($display_style) . ";'>\n";
                     echo "<center>\n";
-                    // $display_style = 'none';
 
                     // If there are associated codes, generate a checkbox for each one.
                     if ($LBF_DIAGS_SECTION) {
@@ -1744,7 +1744,6 @@ if (
                     echo " />&nbsp;<b>" . xlt('Referrals') . "</b></span>\n";
                     echo "<div id='div_referrals' class='section' style='display:" . attr($display_style) . ";'>\n";
                     echo "<center>\n";
-                    // $display_style = 'none';
 
                     // Generate a table row for each referral in the visit.
                     echo "<table cellpadding='0' cellspacing='5' id='referrals_table'>\n";
@@ -1873,7 +1872,7 @@ if (
                                     if ($form_is_graphable) {
                                         ?>
                                         <button type='button' class="btn btn-secondary btn-graph"
-                                            onclick="top.restoreSession();location='../../patient_file/encounter/trend_form.php?formname=<?php echo attr_url($formname); ?>'">
+                                            onclick="top.restoreSession();location=<?php echo attr_js('../../patient_file/encounter/trend_form.php?' . QueryString::buildUntyped(['formname' => $formname])); ?>">
                                             <?php echo xlt('Show Graph') ?>
                                         </button>
                                         &nbsp;

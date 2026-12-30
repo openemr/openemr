@@ -14,6 +14,11 @@
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
+use OpenEMR\Common\Http\QueryString;
+
+// Load the URL builder directly; this script runs without the OpenEMR bootstrap.
+require_once __DIR__ . '/../src/Common/Http/QueryString.php';
+
 if (!empty($_GET['revert'])) {
     // processing a void or credit (will go to process_revert_response.php)
     $cancel = '';
@@ -50,9 +55,9 @@ if (!empty($_GET['revert'])) {
     </head>
     <body>
         <?php if ($revert === 1) { ?>
-            <form id="myForm" method="post" onsubmit="return top.restoreSession()" action="process_revert_response.php?front=<?php echo htmlspecialchars(urlencode((string) $front), ENT_QUOTES); ?>&csrf_token=<?php echo htmlspecialchars(urlencode((string) $csrf), ENT_QUOTES); ?>">
+            <form id="myForm" method="post" onsubmit="return top.restoreSession()" action="<?php echo htmlspecialchars('process_revert_response.php?' . QueryString::buildUntyped(['front' => $front, 'csrf_token' => $csrf]), ENT_QUOTES); ?>">
         <?php } else { ?>
-            <form id="myForm" method="post" onsubmit="return top.restoreSession()" action="process_response.php?front=<?php echo htmlspecialchars(urlencode((string) $front), ENT_QUOTES); ?>&cancel=<?php echo htmlspecialchars(urlencode($cancel), ENT_QUOTES); ?>&patient_id_cc=<?php echo htmlspecialchars(urlencode((string) $patientIdCc), ENT_QUOTES); ?>&csrf_token=<?php echo htmlspecialchars(urlencode((string) $csrf), ENT_QUOTES); ?>">
+            <form id="myForm" method="post" onsubmit="return top.restoreSession()" action="<?php echo htmlspecialchars('process_response.php?' . QueryString::buildUntyped(['front' => $front, 'cancel' => $cancel, 'patient_id_cc' => $patientIdCc, 'csrf_token' => $csrf]), ENT_QUOTES); ?>">
         <?php } ?>
         <?php
         foreach ($transaction as $a => $b) {

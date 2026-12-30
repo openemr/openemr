@@ -17,6 +17,7 @@ use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Http\CurrentRequest;
 use OpenEMR\Common\Http\InputString;
+use OpenEMR\Common\Http\QueryString;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\Header;
 use OpenEMR\Core\OEGlobalsBag;
@@ -158,7 +159,7 @@ if ($form_output == 3) {
 
 <h2><?php echo text($report_title); ?></h2>
 
-<form name='theform' method='post' action='ippf_daily.php?t=<?php echo attr_url($report_type); ?>' onsubmit='return top.restoreSession()'>
+<form name='theform' method='post' action='<?php echo attr('ippf_daily.php?' . QueryString::buildUntyped(['t' => $report_type])); ?>' onsubmit='return top.restoreSession()'>
 <input type="hidden" name="csrf_token_form" value="<?php echo CsrfUtils::collectCsrfToken(session: $session); ?>" />
 
 <table border='0' cellspacing='5' cellpadding='1'>
@@ -291,18 +292,6 @@ if ($_POST['form_submit']) {
                 } else {
                           ++$areport[$method][2];
                 }
-
-                /*************************************************************
-              // Maybe count as old Client First Visit this year.
-              $regyear = substr($row['regdate'], 0, 4);
-              $thisyear = substr($from_date, 0, 4);
-              if ($regyear && $regyear < $thisyear) {
-                $trow = sqlQuery("SELECT count(*) AS count FROM form_encounter " .
-                  "WHERE date >= '$thisyear-01-01 00:00:00' AND " .
-                  "date < '" . $row['encdate'] . " 00:00:00'");
-                if (empty($trow['count'])) ++$areport[$method][5];
-              }
-                *************************************************************/
             } // end new patient
 
             // Logic for visits.
@@ -365,7 +354,6 @@ if ($_POST['form_submit']) {
     ippf_daily_genHeadCell(xl('Old Clients'), true);
     ippf_daily_genHeadCell(xl('Total Clients'), true);
     ippf_daily_genHeadCell(xl('Contra Clients'), true);
-  // ippf_daily_genHeadCell(xl('O.A.F.V.'       ), true);
     ippf_daily_genHeadCell(xl('Pap Smear'), true);
     ippf_daily_genHeadCell(xl('Preg Test'), true);
     ippf_daily_genHeadCell(xl('Dr Check'), true);

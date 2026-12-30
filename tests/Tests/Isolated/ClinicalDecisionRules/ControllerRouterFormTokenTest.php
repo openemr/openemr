@@ -56,6 +56,9 @@ final class ControllerRouterFormTokenTest extends TestCase
             'ajax togglePlanStatus' => ['ajax', 'togglePlanStatus'],
             'mixed-case controller and action' => ['Edit', 'DELETE_FILTER'],
             'lower-case ajax action' => ['AJAX', 'deleteplan'],
+            'edit action without underscores' => ['edit', 'submitsummary'],
+            'edit action with extra underscores' => ['edit', 'delete__filter'],
+            'ajax action with underscores added' => ['ajax', 'delete_plan'],
         ];
     }
 

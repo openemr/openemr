@@ -34,10 +34,7 @@ final class FhirPatientServiceMappingTest extends TestCase
         $this->fixtureManager = new FixtureManager();
         $this->patientFixture = (array) $this->fixtureManager->getSinglePatientFixtureWithAddressInformation();
         $fixture = (array) $this->fixtureManager->getSingleFhirPatientFixture();
-//        var_dump($fixture);
         $this->fhirPatientFixture = FhirPatientSerializer::deserialize($fixture);
-//        var_dump($this->fhirPatientFixture);
-//        die();
         $this->fhirPatientService = new FhirPatientService();
         $this->fhirPatientService->setLogger($this->createMock(LoggerInterface::class));
     }

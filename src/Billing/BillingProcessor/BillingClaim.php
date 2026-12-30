@@ -157,17 +157,11 @@ class BillingClaim implements \JsonSerializable
         $this->id = $id;
     }
 
-    /**
-     * @return mixed|string
-     */
     public function getEncounter(): string
     {
         return $this->encounter;
     }
 
-    /**
-     * @return mixed|string
-     */
     public function getPid(): string
     {
         return $this->pid;
@@ -210,9 +204,6 @@ class BillingClaim implements \JsonSerializable
         return $this->payor_type;
     }
 
-    /**
-     * @return mixed|string
-     */
     public function getTarget(): string
     {
         return $this->target;

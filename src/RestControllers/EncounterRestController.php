@@ -16,7 +16,6 @@ use OpenApi\Attributes as OA;
 use OpenEMR\Common\Http\HttpRestRequest;
 use OpenEMR\RestControllers\RestControllerHelper;
 use OpenEMR\Services\EncounterService;
-use OpenEMR\Validators\ProcessingResult;
 use Psr\Http\Message\ResponseInterface;
 use Symfony\Component\HttpFoundation\Response;
 
@@ -415,7 +414,6 @@ class EncounterRestController
     )]
     public function getAll(?string $puuid, HttpRestRequest $request): ResponseInterface
     {
-        /** @var ProcessingResult $processingResult */
         $processingResult = $this->encounterService->search([], true, $puuid ?? '');
 
         if (!$processingResult->hasErrors() && count($processingResult->getData()) == 0) {

@@ -27,6 +27,7 @@ namespace OpenEMR\Tests\E2e;
 
 use Facebook\WebDriver\WebDriverBy;
 use OpenEMR\Common\Database\QueryUtils;
+use OpenEMR\Common\Http\QueryString;
 use OpenEMR\Tests\E2e\Base\BaseTrait;
 use OpenEMR\Tests\E2e\Login\LoginTestData;
 use OpenEMR\Tests\E2e\Login\LoginTrait;
@@ -61,7 +62,7 @@ class EncounterLockedFeeSheetTest extends PantherTestCase
         try {
             $this->insertFixtureData();
             $this->base();
-            $this->login(LoginTestData::username, LoginTestData::password);
+            $this->login(LoginTestData::USERNAME, LoginTestData::PASSWORD);
             $this->csrfToken = $this->shellCsrfToken();
             $this->client->request('GET', $this->dashboardUrl($this->pid));
 
@@ -93,7 +94,7 @@ class EncounterLockedFeeSheetTest extends PantherTestCase
         try {
             $this->insertFixtureData();
             $this->base();
-            $this->login(LoginTestData::username, LoginTestData::password);
+            $this->login(LoginTestData::USERNAME, LoginTestData::PASSWORD);
 
             // Select the patient and the locked encounter in the app shell, as
             // opening them from the dashboard does, so the main menu's
@@ -162,7 +163,7 @@ class EncounterLockedFeeSheetTest extends PantherTestCase
             $this->insertLockingSignature('forms', $signedMiscBilling);
 
             $this->base();
-            $this->login(LoginTestData::username, LoginTestData::password);
+            $this->login(LoginTestData::USERNAME, LoginTestData::PASSWORD);
             $this->csrfToken = $this->shellCsrfToken();
             $this->client->request('GET', $this->dashboardUrl($this->pid));
 
@@ -180,7 +181,7 @@ class EncounterLockedFeeSheetTest extends PantherTestCase
             // Reviewing another encounter keeps the session encounter, whose
             // Misc Billing Options form the menu would open, so it's left out.
             $this->client->request('GET', $this->encounterTopUrl($this->lockedEncounter));
-            $this->client->request('GET', '/interface/patient_file/encounter/forms.php?review_id=' . $this->unlockedEncounter);
+            $this->client->request('GET', '/interface/patient_file/encounter/forms.php?' . QueryString::build(['review_id' => $this->unlockedEncounter]));
             $this->client->waitFor('#navbarEncounterTitle');
             $reviewed = $this->menuForms();
             $this->assertNotContains('misc_billing_options', $reviewed, "Reviewing another encounter should not offer the session encounter's Misc Billing Options");

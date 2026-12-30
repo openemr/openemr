@@ -6,6 +6,7 @@
 #   - Minified files: *.min.js, *.min.css, *-min.js, *-min.css
 #   - Source maps: *.js.map, *.css.map
 #   - PHPStan baseline files: .phpstan/baseline/ (generated PHP arrays)
+#   - Dependency license records: .licenses/ (generated, verbatim license text)
 #   - Vendored/generated third-party code (alphabetized):
 #     - Documentation/EHI_Export/ (SchemaSpy + bower components)
 #     - gacl/ (phpGACL library)
@@ -14,7 +15,6 @@
 #     - interface/modules/zend_modules/public/js/lib/ (jQuery + plugins)
 #     - interface/modules/zend_modules/public/xsd/ (HL7 CDA schemas)
 #     - interface/modules/zend_modules/public/xsl/ (XSL transformations)
-#     - library/classes/fpdf/ (FPDF library)
 #     - library/fonts/ (Adobe font metrics files)
 #     - library/js/{Category,Document}TreeMenu.js, SearchHighlight.js (vendored plugins)
 #     - library/smarty_legacy/ (Smarty template engine)
@@ -30,6 +30,8 @@ exclude: |
     .*\.(js|css)\.map$|
     # PHPStan baseline files (generated)
     \.phpstan/baseline/|
+    # Dependency license records (generated, verbatim license text)
+    \.licenses/|
     # Locked fixture output for ChangelogGeneratorFixtureTest -- the
     # generator emits a trailing blank line whose exact shape the
     # byte-identical assert relies on, so end-of-file-fixer must not
@@ -43,7 +45,6 @@ exclude: |
     interface/modules/zend_modules/public/js/lib/|
     interface/modules/zend_modules/public/xsd/|
     interface/modules/zend_modules/public/xsl/|
-    library/classes/fpdf/|
     library/fonts/|
     library/js/(CategoryTreeMenu|DocumentTreeMenu|SearchHighlight)\.js$|
     library/smarty_legacy/|
@@ -214,7 +215,7 @@ repos:
 # one moves ahead of the other. Dependabot bumps the hook rev; the CI
 # image needs a manual bump.
 - repo: https://github.com/AleksaC/hadolint-py
-  rev: v2.16.1
+  rev: v2.17.0
   hooks:
   - id: hadolint
     args:

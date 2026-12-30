@@ -348,7 +348,7 @@ function getHistoryData($pid, $given = "*", $dateStart = '', $dateEnd = '')
  */
 function getInsuranceData($pid, $type = "primary", $given = "insd.*, ic.name as provider_name")
 {
-    Deprecation::emit('getInsuranceData() is deprecated; use OpenEMR\Services\Insurance\PoliciesOnDay::read() or InsuranceService::getNewestPolicy().');
+    Deprecation::emit('getInsuranceData() is deprecated; use ' . \OpenEMR\Services\Insurance\PoliciesOnDay::class . '::read() or InsuranceService::getNewestPolicy().');
     $sql = "select $given from insurance_data as insd " .
     "left join insurance_companies as ic on ic.id = insd.provider " .
     "where pid = ? and type = ? order by date DESC limit 1";
@@ -393,7 +393,7 @@ function getInsuranceDataByDate(
     $type,
     $given = "insd.*, DATE_FORMAT(subscriber_DOB,'%m/%d/%Y') as subscriber_DOB, ic.name as provider_name"
 ) {
-    Deprecation::emit('getInsuranceDataByDate() is deprecated; use OpenEMR\Services\Insurance\PoliciesOnDay::read().');
+    Deprecation::emit('getInsuranceDataByDate() is deprecated; use ' . \OpenEMR\Services\Insurance\PoliciesOnDay::class . '::read().');
   /*
    This must take the date in the following manner: YYYY-MM-DD.
    This function recalls the insurance value that was most recently entered from the
@@ -477,7 +477,6 @@ function _set_patient_inc_count($limit, $count, $where, $whereBindArray = []): v
 {
   // When the limit is exceeded, find out what the unlimited count would be.
     OEGlobalsBag::getInstance()->set('PATIENT_INC_COUNT', $count);
-  // if ($limit != "all" && $GLOBALS['PATIENT_INC_COUNT'] >= $limit) {
     if ($limit != "all") {
         $tmp = sqlQuery("SELECT count(*) AS count FROM patient_data WHERE $where", $whereBindArray);
         OEGlobalsBag::getInstance()->set('PATIENT_INC_COUNT', $tmp['count']);
@@ -515,18 +514,6 @@ function getPatientLnames($term = "%", $given = "pid, id, lname, fname, mname, p
             $names[$key] = strlen((string) $val) > 1 && $names[$key][0] != strtoupper((string) $names[$key][0]) ? '%' . $val . '%' : $val . '%';
         }
     }
-
-    // Debugging section below
-    // if(array_key_exists('first',$names)) {
-    //    error_log("first name search term :".$names['first']);
-    // }
-    // if(array_key_exists('middle',$names)) {
-    //    error_log("middle name search term :".$names['middle']);
-    // }
-    // if(array_key_exists('last',$names)) {
-    //    error_log("last name search term :".$names['last']);
-    // }
-    // Debugging section above
 
     $sqlBindArray = [];
     if (array_key_exists('last', $names) && $names['last'] == '') {

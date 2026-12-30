@@ -31,7 +31,7 @@ switch ($getAction) {
             $_GET['axo_value'],
             $_GET['root_aro_group_id'],
             $_GET['root_axo_group_id'],
-            TRUE
+            true
         );
 
         //Grab all relevant columns

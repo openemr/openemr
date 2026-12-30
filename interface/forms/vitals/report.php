@@ -107,7 +107,7 @@ function vitals_report($pid, $encounter, $cols, $id, $print = true)
                 }
 
                 $vitals .= "</div></td>";
-            } elseif (in_array($key, ["Height", "Waist Circ", "Head Circ"])) {
+            } elseif (in_array($key, ["Height", "Waist Circ", "Head Circ"], true)) {
                 $value = floatval($value);
                 $convValue = number_format(round($value * 2.54, 1), 2);
                 // show appropriate units
@@ -133,7 +133,7 @@ function vitals_report($pid, $encounter, $cols, $id, $print = true)
                 } else { // = 1 or not set
                     $vitals .= "<td><div class='font-weight-bold d-inline-block'>" . xlt($key) . ": </div></td><td><div class='text' style='display:inline-block'>" . text($value) . " " . xlt('F') . " (" . text($convValue) . " " . xlt('C')  . ")</div></td>";
                 }
-            } elseif (in_array($key, ["Pulse", "Respiration", "Oxygen Saturation", "BMI", "Oxygen Flow Rate"])) {
+            } elseif (in_array($key, ["Pulse", "Respiration", "Oxygen Saturation", "BMI", "Oxygen Flow Rate"], true)) {
                 $value = floatval($value);
                 $c_value = number_format($value, 0);
                 if ($key === "Oxygen Saturation") {
@@ -146,7 +146,7 @@ function vitals_report($pid, $encounter, $cols, $id, $print = true)
                 } else { // pulse and respirations
                     $vitals .= "<td><div class='font-weight-bold d-inline-block'>" . xlt($key) . ": </div></td><td><div class='text' style='display:inline-block'>" . text($c_value) . " " . xlt('per min') . "</div></td>";
                 }
-            } elseif (in_array($key, ["Ped Weight Height", 'Ped Bmi', 'Ped Head Circ'])) {
+            } elseif (in_array($key, ["Ped Weight Height", 'Ped Bmi', 'Ped Head Circ'], true)) {
                 $value = floatval($value);
                 if ($is_pediatric_patient) {
                     $c_value = number_format($value, 0);

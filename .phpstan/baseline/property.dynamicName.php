@@ -22,7 +22,7 @@ $ignoreErrors[] = [
     'path' => __DIR__ . '/../../interface/therapy_groups/therapy_groups_controllers/base_controller.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Variable property access on \\$this\\(ESign\\\\Abstract_Model\\)\\.$#',
+    'message' => '#^Variable property access on \\$this\\(ESign\\\\AbstractModel\\)\\.$#',
     'count' => 3,
     'path' => __DIR__ . '/../../library/ESign/Abstract/Model.php',
 ];

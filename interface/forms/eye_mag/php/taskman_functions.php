@@ -13,9 +13,10 @@
  */
 
 use Mpdf\Mpdf;
+use OpenEMR\Common\Http\QueryString;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\OEGlobalsBag;
-use OpenEMR\Pdf\Config_Mpdf;
+use OpenEMR\Pdf\ConfigMpdf;
 use OpenEMR\Services\FacilityService;
 
 $facilityService = new FacilityService();
@@ -67,7 +68,7 @@ function make_task($ajax_req): void
     } elseif (($task['ID'] ?? '') && $task['COMPLETED'] >= '1') {
         if ($task['DOC_TYPE'] == 'Fax') {
             $send['DOC_link'] = "<a href=\"JavaScript:void(0);\"
-                                    onclick=\"openNewForm('" . OEGlobalsBag::getInstance()->getWebRoot() . "/controller.php?document&view&patient_id=" . attr($task['PATIENT_ID']) . "&doc_id=" . attr($task['DOC_ID']) . "', 'Fax Report');\"
+                                    onclick=\"openNewForm(" . attr_js(OEGlobalsBag::getInstance()->getWebRoot() . '/controller.php?document&view&' . QueryString::buildUntyped(['patient_id' => $task['PATIENT_ID'], 'doc_id' => $task['DOC_ID']])) . ", 'Fax Report');\"
                                     title='" . xla('View the Summary Report sent to') .
                                             text($task['to_name']) . " " . xla('via') . " " . text($task['to_fax']) . " " . xla('on') . " " . text($sent_date) . "'>
 								    <i class='far fa-file-pdf fa-fw'></i>
@@ -126,7 +127,7 @@ function process_tasks($task)
 
     if ($task['DOC_TYPE'] == "Fax") {
         // now return any objects you need to Eye Form
-        $send['DOC_link'] = "<a onclick=\"openNewForm('" . OEGlobalsBag::getInstance()->getWebRoot() . "/controller.php?document&view&patient_id=" . attr($task['PATIENT_ID']) . "&doc_id=" . attr($task['DOC_ID']) . "', 'Fax Report');\"
+        $send['DOC_link'] = '<a onclick="openNewForm(' . attr_js(OEGlobalsBag::getInstance()->getWebRoot() . '/controller.php?document&view&' . QueryString::buildUntyped(['patient_id' => $task['PATIENT_ID'], 'doc_id' => $task['DOC_ID']])) . ", 'Fax Report');\"
                                 href=\"JavaScript:void(0);\"
                                 title='" . xlt('Report was faxed to') . " " . attr($task['to_name']) . " @ " . attr($task['to_fax']) . " on " .
                                 text($task['COMPLETED_DATE']) . ". " . xla('Click to view.') . "'><i class='far fa-file-pdf fa-fw'></i></a>";
@@ -263,8 +264,6 @@ function make_document($task)
     if (!empty($from_data['suffix'])) {
         $from_name .= ", " . $from_data['suffix'];
     }
- //   $from_fax       = preg_replace("/[^0-9]/", "", $facility_data['fax']);
- //   $email_sender   = $GLOBALS['patient_reminder_sender_email'];
 
     $to_data        = sqlQuery($query, [$task['TO_ID']]);
     $to_name        = $to_data['fname'] . " " . $to_data['lname'];
@@ -281,7 +280,6 @@ function make_document($task)
 
     $encounter      = $task['ENC_ID'];
 
- //   $mail           = new MyMailer();
     $to_email       = $to_fax . "@" . OEGlobalsBag::getInstance()->getString('hylafax_server');
 
     $query = "select  *,form_encounter.date as encounter_date
@@ -330,7 +328,6 @@ function make_document($task)
     if (($task['DOC_TYPE'] == 'Fax') || ($task['DOC_TYPE'] == 'Fax-resend')) {
         $category_name  = "Communication%"; // Faxes are stored in the Documents->Eye Module->Communication-Eye category.
         // Do we need to translate this?
-        // $category_name = xl('Communication');
         $query          = "select id from categories where name  like ?";
         $ID             = sqlQuery($query, [$category_name]);
         $category_id    = $ID['id'];
@@ -357,7 +354,7 @@ function make_document($task)
         sqlQuery($sql, ["%" . $filename]);
     }
 
-    $config_mpdf = Config_Mpdf::getConfigMpdf();
+    $config_mpdf = ConfigMpdf::getConfigMpdf();
     $pdf = new mPDF($config_mpdf);
     $session = SessionWrapperFactory::getInstance()->getActiveSession();
     if ($session->get('language_direction') === 'rtl') {
@@ -557,7 +554,6 @@ mpdf-->
 
     $stylesheet = file_get_contents('/var/www/localhost/htdocs/openemr/interface/forms/eye_mag/css/report.css');
 
-    // $pdf->WriteHTML($stylesheet,\Mpdf\HTMLParserMode::HEADER_CSS);
     $pdf->WriteHTML($header);
     $pdf->writeHTML($content);
 

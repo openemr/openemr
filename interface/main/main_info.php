@@ -12,6 +12,7 @@
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
+use OpenEMR\Common\Http\QueryString;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\OEGlobalsBag;
 
@@ -26,24 +27,24 @@ if ($session->has('viewtype')) {
 }
 
 // this allows us to keep our selected providers between screens -- JRM
-$pcuStr = "pc_username=" . attr_url($session->get('authUser'));
+$pcuParams = ['pc_username' => $session->get('authUser')];
 if ($session->has('pc_username')) {
-    $pcuStr = "";
+    $pcuParams = [];
     $pc_username = $session->get('pc_username');
     if (!empty($pc_username) && is_array($pc_username) && count($pc_username) > 1) {
         // loop over the array of values in pc_username to build
         // a list of pc_username HTTP vars
-        foreach ($pc_username as $pcu) {
-            $pcuStr .= "&pc_username[]=" . attr_url($pcu);
+        foreach (array_values($pc_username) as $i => $pcu) {
+            $pcuParams['pc_username[' . $i . ']'] = $pcu;
         }
     } else {
         // two possibilities here
         // 1) pc_username is an array with a single element
         // 2) pc_username is just a string, not an array
         if (is_string($pc_username)) {
-            $pcuStr .= "&pc_username[]=" . attr_url($pc_username);
+            $pcuParams['pc_username[0]'] = $pc_username;
         } else {
-            $pcuStr .= "&pc_username[]=" . attr_url($pc_username[0]);
+            $pcuParams['pc_username[0]'] = $pc_username[0];
         }
     }
 }
@@ -51,11 +52,23 @@ if ($session->has('pc_username')) {
 // different frame source page depending on session vars
 $userauthorized = $session->get('userauthorized');
 if ($userauthorized && OEGlobalsBag::getInstance()->getBoolean('docs_see_entire_calendar')) {
-    $framesrc = "calendar/index.php?module=PostCalendar&viewtype=" . attr_url($viewtype) . "&func=view";
+    $framesrc = "calendar/index.php?" . QueryString::buildUntyped([
+        'module' => 'PostCalendar',
+        'viewtype' => $viewtype,
+        'func' => 'view',
+    ]);
 } elseif ($userauthorized) {
-    $framesrc = "calendar/index.php?module=PostCalendar&viewtype=" . attr_url($viewtype) . "&func=view&" . $pcuStr;
+    $framesrc = 'calendar/index.php?' . QueryString::buildUntyped([
+        'module' => 'PostCalendar',
+        'viewtype' => $viewtype,
+        'func' => 'view',
+    ] + $pcuParams);
 } else {
-    $framesrc = "calendar/index.php?module=PostCalendar&func=view&viewtype=" . attr_url($viewtype);
+    $framesrc = "calendar/index.php?" . QueryString::buildUntyped([
+        'module' => 'PostCalendar',
+        'func' => 'view',
+        'viewtype' => $viewtype,
+    ]);
 }
 
 // Removed frame as it causes framing issues related to height

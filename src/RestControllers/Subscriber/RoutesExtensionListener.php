@@ -93,8 +93,6 @@ class RoutesExtensionListener implements EventSubscriberInterface
             // TODO: @adunsulag should we return an OperationOutcome here instead of throwing the exception?
             // or should OperationOutcome be handled in the ExceptionHandlerListener class?  However, that class would need to be aware of FHIR...
             // stubbing this out for now.
-//            $opOutcome = UtilsService::createOperationOutcomeResource()
-//            return new Response();
             throw $e;
         }
     }

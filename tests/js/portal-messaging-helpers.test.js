@@ -58,7 +58,10 @@ global.window.OE_MESSAGES_CONFIG = {
         onPrep: 'on',
         archiveTitle: 'Archive this',
         composeReplyTitle: 'Reply',
-        composeNewTitle: 'Compose'
+        composeNewTitle: 'Compose',
+        sendUnconfirmed: 'Unconfirmed',
+        forwardUnconfirmed: 'Forward unconfirmed',
+        sentUnavailable: 'Sent unavailable'
     }
 };
 
@@ -376,5 +379,184 @@ describe('messages.js lockReplyRecipient', () => {
 
     test('tolerates a missing dropdown', () => {
         expect(lockReplyRecipient(null, 'pat1', 'Patient One')).toBe(false);
+    });
+});
+
+// ---------------------------------------------------------------------------
+// messages.js: sendMessage — reports why a message wasn't sent, so the compose
+// window can stay open with the draft in it.
+// ---------------------------------------------------------------------------
+describe('messages.js sendMessage', () => {
+    const { sendMessage } = messagesHelpers;
+    const originalFetch = global.fetch;
+
+    afterEach(() => {
+        global.fetch = originalFetch;
+    });
+
+    function buildForm(taskName = 'add') {
+        const form = document.createElement('form');
+        form.action = 'https://example.test/portal/messaging/handle_note.php';
+        const task = document.createElement('input');
+        task.name = 'task';
+        task.value = taskName;
+        const body = document.createElement('textarea');
+        body.name = 'inputBody';
+        body.value = '<p>my draft & more</p>';
+        const submit = document.createElement('button');
+        submit.name = 'submit';
+        submit.value = 'messages.php';
+        form.append(task, body, submit);
+        return form;
+    }
+
+    function answer(status, text) {
+        global.fetch = jest.fn().mockResolvedValue({
+            ok: status < 400,
+            status: status,
+            text: () => Promise.resolve(text)
+        });
+    }
+
+    test('posts the form and reports no problem when the message is stored', async () => {
+        answer(200, 'ok');
+
+        await expect(sendMessage(buildForm())).resolves.toBeNull();
+
+        const [url, options] = global.fetch.mock.calls[0];
+        expect(url).toBe('https://example.test/portal/messaging/handle_note.php');
+        expect(options.method).toBe('POST');
+        // Without "submit", handle_note.php answers "ok" instead of redirecting.
+        expect(Object.fromEntries(options.body)).toEqual({ task: 'add', inputBody: '<p>my draft & more</p>' });
+    });
+
+    test('gives the reason when the recipient is refused', async () => {
+        answer(403, 'Vous ne pouvez pas &eacute;crire &agrave; ce destinataire.');
+
+        await expect(sendMessage(buildForm())).resolves.toBe('Vous ne pouvez pas écrire à ce destinataire.');
+    });
+
+    test.each([
+        ['the session ended and the login page came back', 200, '<html><body>Login</body></html>'],
+        ['the server failed', 500, 'stack trace'],
+        ['the refusal has no text', 403, '']
+    ])('says it is unconfirmed when %s', async (reason, status, text) => {
+        answer(status, text);
+
+        await expect(sendMessage(buildForm())).resolves.toBe('Unconfirmed');
+    });
+
+    test('has its own message for a forward, which is saved in the chart and not the sent list', async () => {
+        answer(500, 'stack trace');
+        await expect(sendMessage(buildForm('forward'))).resolves.toBe('Forward unconfirmed');
+
+        global.fetch = jest.fn().mockRejectedValue(new TypeError('Failed to fetch'));
+        await expect(sendMessage(buildForm('forward'))).resolves.toBe('Forward unconfirmed');
+    });
+
+    test('gives up on a stalled request and says it is unconfirmed', async () => {
+        jest.useFakeTimers();
+        try {
+            global.fetch = jest.fn((url, { signal }) => new Promise((resolve, reject) => {
+                signal.addEventListener('abort', () => reject(new Error('timed out')));
+            }));
+
+            const result = sendMessage(buildForm());
+            jest.advanceTimersByTime(30000);
+
+            await expect(result).resolves.toBe('Unconfirmed');
+        } finally {
+            jest.useRealTimers();
+        }
+    });
+
+    test('sends in browsers without AbortSignal.timeout, such as Safari 15', async () => {
+        const original = AbortSignal.timeout;
+        AbortSignal.timeout = undefined;
+        try {
+            answer(200, 'ok');
+
+            await expect(sendMessage(buildForm())).resolves.toBeNull();
+        } finally {
+            AbortSignal.timeout = original;
+        }
+    });
+
+    test('says it is unconfirmed when the request fails', async () => {
+        global.fetch = jest.fn().mockRejectedValue(new TypeError('Failed to fetch'));
+
+        await expect(sendMessage(buildForm())).resolves.toBe('Unconfirmed');
+    });
+});
+
+// ---------------------------------------------------------------------------
+// messages.js: showSending — a stored message leaves the page, so the draft
+// can't be editable while it sends.
+// ---------------------------------------------------------------------------
+describe('messages.js showSending', () => {
+    const { showSending } = messagesHelpers;
+    const original$ = global.$;
+
+    afterEach(() => {
+        global.$ = original$;
+    });
+
+    test('locks the fields and the editor while sending, then unlocks them', () => {
+        const summernote = jest.fn();
+        global.$ = () => ({ summernote });
+        const form = document.createElement('form');
+        form.innerHTML = '<fieldset><input name="title"></fieldset><button type="submit"><i class="fa"></i></button>';
+        const button = form.querySelector('button');
+
+        showSending(button, true);
+        expect(form.querySelector('input').matches(':disabled')).toBe(true);
+        expect(button.disabled).toBe(true);
+        expect(summernote).toHaveBeenLastCalledWith('disable');
+
+        showSending(button, false);
+        expect(form.querySelector('input').matches(':disabled')).toBe(false);
+        expect(button.disabled).toBe(false);
+        expect(summernote).toHaveBeenLastCalledWith('enable');
+    });
+});
+
+// ---------------------------------------------------------------------------
+// messages.js: selectSent — people check this folder before they send again,
+// so a list that didn't load can't look like an empty one.
+// ---------------------------------------------------------------------------
+describe('messages.js selectSent', () => {
+    const { getSentMessages, selectSent } = messagesHelpers;
+    const originalFetch = global.fetch;
+    const originalAlert = global.alert;
+    const originalParam = global.$.param;
+
+    beforeEach(() => {
+        global.alert = jest.fn();
+        global.$.param = params => new URLSearchParams(params).toString();
+        document.body.innerHTML = '<a id="navSent"></a>';
+    });
+
+    afterEach(() => {
+        global.fetch = originalFetch;
+        global.alert = originalAlert;
+        global.$.param = originalParam;
+        document.body.innerHTML = '';
+    });
+
+    test.each([
+        ['the list loads', '[]', 0],
+        ['the login page comes back', '<html>Login</html>', 1]
+    ])('warns only if the list is unavailable: %s', async (reason, text, warnings) => {
+        global.fetch = jest.fn().mockResolvedValue({ ok: true, text: () => Promise.resolve(text) });
+        await getSentMessages();
+        selectSent();
+        expect(global.alert).toHaveBeenCalledTimes(warnings);
+    });
+
+    test('warns when the request fails', async () => {
+        global.fetch = jest.fn().mockRejectedValue(new TypeError('Failed to fetch'));
+        await getSentMessages();
+        selectSent();
+        expect(global.alert).toHaveBeenCalledWith('Sent unavailable');
     });
 });

@@ -22,7 +22,7 @@ use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Common\Lists\IssueTypeRegistry;
 use OpenEMR\Common\Session\PatientSessionUtil;
 use OpenEMR\Core\OEGlobalsBag;
-use OpenEMR\Forms\NewPatient\C_EncounterVisitForm;
+use OpenEMR\Forms\NewPatient\EncounterVisitFormController;
 
 // Hoist legacy `globals.php` locals so PHPStan can see them (#11792 Phase 5).
 $srcdir = OEGlobalsBag::getInstance()->getSrcDir();
@@ -38,7 +38,7 @@ if (OEGlobalsBag::getInstance()->getBoolean('enable_group_therapy')) {
 require_once "C_EncounterVisitForm.class.php";
 
 try {
-    $controller = new C_EncounterVisitForm(__DIR__, OEGlobalsBag::getInstance()->getKernel(), IssueTypeRegistry::issueTypes());
+    $controller = new EncounterVisitFormController(__DIR__, OEGlobalsBag::getInstance()->getKernel(), IssueTypeRegistry::issueTypes());
     /**
      * @global $pid
      */

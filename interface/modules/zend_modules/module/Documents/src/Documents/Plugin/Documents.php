@@ -44,12 +44,12 @@ class Documents extends AbstractPlugin
     {
         // Load the document's owning pid first so retrieve_action()'s
         // pid-vs-document check actually runs. An empty $patient_id string
-        // trips an escape hatch in C_Document::retrieve_action() that
+        // trips an escape hatch in DocumentController::retrieve_action() that
         // collapses the ownership assertion to 0===0 — defense in depth
         // against a controller that forgets its own ownership gate.
         $d = new \Document((int) $documentId);
         $foreignId = (int) $d->get_foreign_id();
-        $obj = new \C_Document();
+        $obj = new \DocumentController();
         $obj->onReturnRetrieveKey();
         $content = $obj->retrieve_action((string) $foreignId, $documentId, true, true, true);
         return is_string($content) ? $content : '';
@@ -67,7 +67,8 @@ class Documents extends AbstractPlugin
         // `foreign_id === 0` check that external callers get. Enforce the
         // unassigned-document precondition at the source so an
         // already-assigned XML can never be re-imported and reclassified by
-        // a later batch pass.
+        // a later batch pass. The import checks it again when it claims the
+        // document, since that can be a while after this list is built.
         $query = "SELECT doc.id, doc.mimetype
 	    FROM categories_to_documents AS cat_doc
 	    JOIN documents AS doc

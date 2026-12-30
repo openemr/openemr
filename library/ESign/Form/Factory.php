@@ -24,7 +24,7 @@ require_once OEGlobalsBag::getInstance()->getSrcDir() . '/ESign/Form/LBF/Signabl
 require_once OEGlobalsBag::getInstance()->getSrcDir() . '/ESign/Form/Button.php';
 require_once OEGlobalsBag::getInstance()->getSrcDir() . '/ESign/Form/Log.php';
 
-class Form_Factory implements FactoryIF
+class FormFactory implements FactoryIF
 {
     public function __construct(protected $_formId, protected $_formDir, protected $_encounterId)
     {
@@ -32,15 +32,15 @@ class Form_Factory implements FactoryIF
 
     public function createConfiguration(): ConfigurationIF
     {
-        return new Form_Configuration();
+        return new FormConfiguration();
     }
 
     public function createSignable(): SignableIF
     {
         if (str_starts_with((string) $this->_formDir, 'LBF')) {
-            $signable = new Form_LBF_Signable($this->_formId, $this->_formDir, $this->_encounterId);
+            $signable = new FormLbfSignable($this->_formId, $this->_formDir, $this->_encounterId);
         } else {
-            $signable = new Form_Signable($this->_formId, $this->_formDir, $this->_encounterId);
+            $signable = new FormSignable($this->_formId, $this->_formDir, $this->_encounterId);
         }
 
         return $signable;
@@ -48,11 +48,14 @@ class Form_Factory implements FactoryIF
 
     public function createButton(): ButtonIF
     {
-        return new Form_Button($this->_formId, $this->_formDir, $this->_encounterId);
+        return new FormButton($this->_formId, $this->_formDir, $this->_encounterId);
     }
 
     public function createLog(): LogIF
     {
-        return new Form_Log($this->_formId, $this->_formDir, $this->_encounterId);
+        return new FormLog($this->_formId, $this->_formDir, $this->_encounterId);
     }
 }
+
+// Keep the old name working for a release; see OpenEMR\BC\LegacyClassNames.
+class_alias(FormFactory::class, 'ESign\\Form_Factory');

@@ -39,7 +39,7 @@ switch ($_GET['action']) {
         $exploded_value_search_str = explode("\n", $value_search_str);
         $exploded_name_search_str = explode("\n", $name_search_str);
 
-        if (count($exploded_value_search_str) > 1 or count($exploded_name_search_str) > 1) {
+        if (count($exploded_value_search_str) > 1 || count($exploded_name_search_str) > 1) {
             //Given a list, lets try to match all lines in it.
             array_walk($exploded_value_search_str, array_walk_trim(...));
             array_walk($exploded_name_search_str, array_walk_trim(...));
@@ -56,12 +56,12 @@ switch ($_GET['action']) {
         //Search
         $query = '
 			SELECT	section_value,value,name
-			FROM	'. $gacl_api->_db_table_prefix . $object_type .'
-			WHERE	section_value='. $db->qStr($_GET['section_value']) .'
+			FROM	' . $gacl_api->_db_table_prefix . $object_type . '
+			WHERE	section_value=' . $db->qStr($_GET['section_value']) . '
 			AND		(';
 
         if (count($exploded_value_search_str) > 1) {
-            $query .= 'lower(value) IN ('. implode(',', $exploded_value_search_str) .')';
+            $query .= 'lower(value) IN (' . implode(',', $exploded_value_search_str) . ')';
         } else {
             $query .= 'lower(value) LIKE ' . $db->qStr($value_search_str);
         }
@@ -69,7 +69,7 @@ switch ($_GET['action']) {
         $query .= ' OR ';
 
         if (count($exploded_name_search_str) > 1) {
-            $query .= 'lower(name) IN ('. implode(',', $exploded_name_search_str) .')';
+            $query .= 'lower(name) IN (' . implode(',', $exploded_name_search_str) . ')';
         } else {
             $query .= 'lower(name) LIKE ' . $db->qStr($name_search_str);
         }
@@ -107,8 +107,8 @@ switch ($_GET['action']) {
         break;
 }
 
-$smarty->assign('current', $object_type .'_search');
-$smarty->assign('page_title', strtoupper($object_type) .' Search');
+$smarty->assign('current', $object_type . '_search');
+$smarty->assign('page_title', strtoupper($object_type) . ' Search');
 
 $smarty->assign('phpgacl_version', $gacl_api->get_version());
 $smarty->assign('phpgacl_schema_version', $gacl_api->get_schema_version());

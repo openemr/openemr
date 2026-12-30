@@ -143,27 +143,16 @@ class AuthorizationController implements LoggerAwareInterface
     private CryptoInterface $cryptoGen;
     private int|string|null $userId = null;
 
-    /**
-     * @var SMARTAuthorizationController
-     */
     private SMARTAuthorizationController $smartAuthController;
 
     /**
      * Handles CRUD operations for OAUTH2 Trusted Users
-     *
-     * @var TrustedUserService
      */
     private TrustedUserService $trustedUserService;
 
-    /**
-     * @var Environment
-     */
     private Environment $twig;
 
 
-    /**
-     * @var DecisionSupportInterventionService
-     */
     private DecisionSupportInterventionService $dsiService;
 
     private ScopeRepository $scopeRepository;
@@ -363,7 +352,7 @@ class AuthorizationController implements LoggerAwareInterface
 
             foreach ($keys as $key => $supported_values) {
                 if ($data->has($key)) {
-                    if (in_array($key, ['contacts', 'redirect_uris', 'request_uris', 'post_logout_redirect_uris', 'response_types', 'default_acr_values'])) {
+                    if (in_array($key, ['contacts', 'redirect_uris', 'request_uris', 'post_logout_redirect_uris', 'response_types', 'default_acr_values'], true)) {
                         $params[$key] = implode('|', $data->all($key));
                     } elseif ($key === 'dsi_source_attributes') {
                         $params[$key] = $data->all($key);
@@ -411,7 +400,7 @@ class AuthorizationController implements LoggerAwareInterface
                         $params[$key] = $data->get($key);
                     }
                     if (!empty($supported_values)) {
-                        if (!in_array($params[$key], $supported_values)) {
+                        if (!in_array($params[$key], $supported_values, true)) {
                             throw new OAuthServerException("Unsupported $key value : $params[$key]", 0, 'invalid_client_metadata');
                         }
                     }

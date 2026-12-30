@@ -1091,7 +1091,7 @@ final class QuestionnaireObservationExtractionDatabaseTest extends TestCase
      * (textbox_conversion), and so does blood pressure, which has no display precision. Pulse
      * and respiration go back as whole numbers and oxygen saturation to two decimals, as shown
      * (vitals_textbox.html.twig), and BMI cut to five characters (vitals_bmi.html.twig). On save,
-     * C_FormVitals::default_action_process() recomputes BMI from the posted weight and height
+     * FormVitalsController::default_action_process() recomputes BMI from the posted weight and height
      * whenever both are above 0.
      *
      * @param array<string, string> $changes the posted values the clinician changed, by column

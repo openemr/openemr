@@ -49,12 +49,12 @@ $query = '
 				d.value AS d_value, d.name AS d_name,
 				e.value AS e_value, e.name AS e_name,
 				f.value AS f_value, f.name AS f_name
-	FROM		'. $gacl_api->_db_table_prefix .'aco_sections a
-	LEFT JOIN	'. $gacl_api->_db_table_prefix .'aco b ON a.value=b.section_value,
-				'. $gacl_api->_db_table_prefix .'aro_sections c
-	LEFT JOIN	'. $gacl_api->_db_table_prefix .'aro d ON c.value=d.section_value,
-				'. $gacl_api->_db_table_prefix .'axo_sections e
-	LEFT JOIN	'. $gacl_api->_db_table_prefix .'axo f ON e.value=f.section_value
+	FROM		' . $gacl_api->_db_table_prefix . 'aco_sections a
+	LEFT JOIN	' . $gacl_api->_db_table_prefix . 'aco b ON a.value=b.section_value,
+				' . $gacl_api->_db_table_prefix . 'aro_sections c
+	LEFT JOIN	' . $gacl_api->_db_table_prefix . 'aro d ON c.value=d.section_value,
+				' . $gacl_api->_db_table_prefix . 'axo_sections e
+	LEFT JOIN	' . $gacl_api->_db_table_prefix . 'axo f ON e.value=f.section_value
 	ORDER BY	a.value, b.value, c.value, d.value, e.value, f.value';
 
 
@@ -87,7 +87,7 @@ foreach ($rows as $row) {
     $acl_check_time = ($acl_check_end_time - $acl_check_begin_time) * 1000;
     $total_acl_check_time += $acl_check_time;
 
-    if ($aco_section_name != $tmp_aco_section_name or $aco_name != $tmp_aco_name) {
+    if ($aco_section_name != $tmp_aco_section_name || $aco_name != $tmp_aco_name) {
         $display_aco_name = "$aco_section_name > $aco_name";
     } else {
         $display_aco_name = "";

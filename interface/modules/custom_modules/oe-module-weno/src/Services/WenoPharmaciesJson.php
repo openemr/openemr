@@ -11,6 +11,7 @@
 namespace OpenEMR\Modules\WenoModule\Services;
 
 use OpenEMR\Common\Crypto\CryptoInterface;
+use OpenEMR\Common\Http\QueryString;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Modules\WenoModule\Services\WenoLogService;
 
@@ -104,7 +105,7 @@ class WenoPharmaciesJson
         $wenoLog = new WenoLogService();
         $downloadWenoPharmacies = new DownloadWenoPharmacies();
 
-        $url = $this->wenoPharmacyDirectoryLink() . "?useremail=" . urlencode((string) $this->providerEmail()) . "&data=" . urlencode($this->encrypted);
+        $url = $this->wenoPharmacyDirectoryLink() . "?" . QueryString::build(['useremail' => (string) $this->providerEmail(), 'data' => $this->encrypted]);
         // Log the endpoint only. The query string carries the admin email and the
         // encrypted credential payload, and weno_download_log.data_in_context is
         // readable from the download log viewer.

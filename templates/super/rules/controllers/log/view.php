@@ -1,7 +1,7 @@
 <?php
 
 /**
- * Note this is the presentation view for the ControllerLog::_action_view method
+ * Note this is the presentation view for the ControllerLog::actionView() method
  * This file is part of the Clinical Decision Rules (CDR) module for OpenEMR
  *
  * @package   OpenEMR

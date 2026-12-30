@@ -121,7 +121,7 @@ function update_issues($pid, $encounter, $diags): void
 
     if ($list_touched) {
         // If the list was touched at any point by this code, then flag it in the DB.
-        setListTouch($pid, 'medical_problem');
+        PatientIssuesService::setListTouch($pid, 'medical_problem');
     }
 }
 

@@ -178,8 +178,7 @@ class PatientMenuRole extends MenuRole
                 $subEntry->target = 'main';
                 $subEntry->menu_id = $hookrow['mod_id'];
                 // Assign the raw module menu name; MenuRole::menuUpdateEntries()
-                // will translate and HTML-escape it via xlt() during the
-                // recursive pass over children.
+                // will translate it during the recursive pass over children.
                 $subEntry->label = $mod_nick_name;
                 $subEntry->url = $relative_link;
                 $subEntry->on_click = 'top.restoreSession()';

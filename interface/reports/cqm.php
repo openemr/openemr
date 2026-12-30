@@ -79,7 +79,7 @@ if (!empty($report_id)) {
     $type_report = (isset($_GET['type'])) ? trim((string) $_GET['type']) : "standard";
 
     $is_amc_report = CertificationReportTypes::isAMCReportType($type_report);
-    $is_cqm_report = in_array($type_report, ["cqm", "cqm_2011", "cqm_2014"]);
+    $is_cqm_report = in_array($type_report, ["cqm", "cqm_2011", "cqm_2014"], true);
 
     if (($type_report === "cqm_2011") || ($type_report === "cqm_2014")) {
         $type_report = "cqm";

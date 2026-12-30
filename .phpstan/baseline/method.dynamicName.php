@@ -12,12 +12,12 @@ $ignoreErrors[] = [
     'path' => __DIR__ . '/../../interface/modules/custom_modules/oe-module-faxsms/src/Controller/AppDispatch.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Variable method call on \\$this\\(ESign\\\\Abstract_Controller\\)\\.$#',
+    'message' => '#^Variable method call on \\$this\\(ESign\\\\AbstractController\\)\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/ESign/Abstract/Controller.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Variable method call on C_Document\\|C_DocumentCategory\\|C_Hl7\\|C_InsuranceCompany\\|C_InsuranceNumbers\\|C_PatientFinder\\|C_Pharmacy\\|C_PracticeSettings\\|C_Prescription\\|C_X12Partner\\.$#',
+    'message' => '#^Variable method call on DocumentCategoryController\\|DocumentController\\|Hl7Controller\\|InsuranceCompanyController\\|InsuranceNumbersController\\|PatientFinderController\\|PharmacyController\\|PracticeSettingsController\\|PrescriptionController\\|X12PartnerController\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/Controller.class.php',
 ];
@@ -32,11 +32,6 @@ $ignoreErrors[] = [
     'path' => __DIR__ . '/../../library/classes/class.Parser_HL7v2.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Variable method call on \\$this\\(FPDF\\)\\.$#',
-    'count' => 2,
-    'path' => __DIR__ . '/../../library/classes/fpdf/fpdf.php',
-];
-$ignoreErrors[] = [
     'message' => '#^Variable method call on OpenEMR\\\\ClinicalDecisionRules\\\\Interface\\\\BaseController\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../src/ClinicalDecisionRules/Interface/ActionRouter.php',
@@ -47,14 +42,14 @@ $ignoreErrors[] = [
     'path' => __DIR__ . '/../../src/Common/Forms/FormVitals.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Variable method call on OpenEMR\\\\Common\\\\Http\\\\oeHttpRequest\\.$#',
+    'message' => '#^Variable method call on OpenEMR\\\\Common\\\\Http\\\\OeHttpRequest\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../src/Common/Http/oeHttp.php',
+    'path' => __DIR__ . '/../../src/Common/Http/OeHttp.php',
 ];
 $ignoreErrors[] = [
     'message' => '#^Variable method call on object\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../src/Common/Http/oeHttpResponse.php',
+    'path' => __DIR__ . '/../../src/Common/Http/OeHttpResponse.php',
 ];
 $ignoreErrors[] = [
     'message' => '#^Variable method call on \\$this\\(OpenEMR\\\\Common\\\\ORDataObject\\\\ORDataObject\\)\\.$#',

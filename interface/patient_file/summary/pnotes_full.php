@@ -20,6 +20,7 @@ use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Http\CurrentRequest;
+use OpenEMR\Common\Http\QueryString;
 use OpenEMR\Common\Logging\EventAuditLogger;
 use OpenEMR\Common\Session\PatientSessionUtil;
 use OpenEMR\Common\Session\SessionWrapperFactory;
@@ -94,16 +95,16 @@ $offset ??= 0;
 
 $offset_sent ??= 0;
 
-// Collect active variable and applicable html code for links
+// Collect active variable and applicable query parameters for links
 if ($form_active) {
     $active = '1';
-    $activity_string_html = 'form_active=1';
+    $activityParams = ['form_active' => '1'];
 } elseif ($form_inactive) {
     $active = '0';
-    $activity_string_html = 'form_inactive=1';
+    $activityParams = ['form_inactive' => '1'];
 } else {
     $active = 'all';
-    $activity_string_html = '';
+    $activityParams = [];
     $form_active = '0';
     $form_inactive = '0';
 }
@@ -287,7 +288,7 @@ function restoreSession() {
 
 <div class="container mt-3" id="pnotes"> <!-- large outer DIV -->
 
-    <form method='post' name='new_note' id="new_note" action='pnotes_full.php?docid=<?php echo attr_url($docid); ?>&orderid=<?php echo attr_url($orderid); ?>&<?php echo $activity_string_html; ?>' onsubmit='return top.restoreSession()'>
+    <form method='post' name='new_note' id="new_note" action='<?php echo attr('pnotes_full.php?' . QueryString::buildUntyped(['docid' => $docid, 'orderid' => $orderid, ...$activityParams])); ?>' onsubmit='return top.restoreSession()'>
         <input type="hidden" name="csrf_token_form" value="<?php echo CsrfUtils::collectCsrfToken(session: $session); ?>" />
 
         <?php
@@ -302,7 +303,7 @@ function restoreSession() {
             $title_docname .= " " . xl("linked to procedure order") . " $orderid";
         }
 
-        $urlparms = "docid=" . attr_url($docid) . "&orderid=" . attr_url($orderid);
+        $urlParams = ['docid' => $docid, 'orderid' => $orderid];
         $title = text(getPatientName($patient_id));
         ?>
     <title><?php echo $title; ?></title>
@@ -321,11 +322,11 @@ function restoreSession() {
         <div class="row oe-margin-b-10">
             <div class="col-12">
             <div class="btn-group">
-                    <a href="pnotes_full_add.php?<?php echo $urlparms; ?>" class="btn btn-primary btn-add note_modal" onclick='return top.restoreSession()'><?php echo xlt('Add'); ?></a>
+                    <a href="<?php echo attr('pnotes_full_add.php?' . QueryString::buildUntyped($urlParams)); ?>" class="btn btn-primary btn-add note_modal" onclick='return top.restoreSession()'><?php echo xlt('Add'); ?></a>
                     <?php if (!$orderid) { ?>
                         <a href="demographics.php" class="btn btn-secondary btn-back" onclick="top.restoreSession()"><?php echo xlt('Back to Patient'); ?></a>
                     <?php } ?>
-                    <a href="pnotes_full.php?<?php echo $urlparms; ?>&<?php echo $activity_string_html;?>" class="btn btn-secondary btn-update" id='Submit' onclick='return top.restoreSession()'><?php echo xlt('Refresh'); ?></a>
+                    <a href="<?php echo attr('pnotes_full.php?' . QueryString::buildUntyped([...$urlParams, ...$activityParams])); ?>" class="btn btn-secondary btn-update" id='Submit' onclick='return top.restoreSession()'><?php echo xlt('Refresh'); ?></a>
                     <a href="#" class="change_activity btn btn-secondary btn"><?php echo xlt('Update Active'); ?></a>
             </div>
             </div>
@@ -354,7 +355,6 @@ function restoreSession() {
                         <table class="table">
                             <?php
                             if ($balance != "0") {
-                                // $formatted = sprintf((xl('$').'%01.2f'), $balance);
                                 $formatted = oeFormatMoney($balance);
                                 echo " <tr class='text billing'>\n";
                                 echo "  <td>" . $colorbeg . xlt('Balance Due') .
@@ -390,23 +390,23 @@ function restoreSession() {
         <?php if ($active === "all") { ?>
             <span><?php echo xlt('Show All'); ?></span>
         <?php } else { ?>
-            <a href="pnotes_full.php?<?php echo $urlparms; ?>" class="link btn btn-secondary" onclick="return top.restoreSession()"><span><?php echo xlt('Show All'); ?></span></a>
+            <a href="<?php echo attr('pnotes_full.php?' . QueryString::buildUntyped($urlParams)); ?>" class="link btn btn-secondary" onclick="return top.restoreSession()"><span><?php echo xlt('Show All'); ?></span></a>
         <?php } ?>
         |
         <?php if ($active == '1') { ?>
             <span><?php echo xlt('Show Active'); ?></span>
         <?php } else { ?>
-            <a href="pnotes_full.php?form_active=1&<?php echo $urlparms; ?>" class="link btn btn-secondary" onclick="return top.restoreSession()"><span><?php echo xlt('Show Active'); ?></span></a>
+            <a href="<?php echo attr('pnotes_full.php?' . QueryString::buildUntyped(['form_active' => '1', ...$urlParams])); ?>" class="link btn btn-secondary" onclick="return top.restoreSession()"><span><?php echo xlt('Show Active'); ?></span></a>
         <?php } ?>
         |
         <?php if ($active == '0') { ?>
             <span><?php echo xlt('Show Inactive'); ?></span>
         <?php } else { ?>
-            <a href="pnotes_full.php?form_inactive=1&<?php echo $urlparms; ?>" class="link btn btn-secondary" onclick="return top.restoreSession()"><span><?php echo xlt('Show Inactive'); ?></span></a>
+            <a href="<?php echo attr('pnotes_full.php?' . QueryString::buildUntyped(['form_inactive' => '1', ...$urlParams])); ?>" class="link btn btn-secondary" onclick="return top.restoreSession()"><span><?php echo xlt('Show Inactive'); ?></span></a>
         <?php } ?>
         <div id='inbox_div' class="table-responsive">
             <form method='post' name='update_activity' id='update_activity'
-                action="pnotes_full.php?<?php echo $urlparms; ?>&<?php echo $activity_string_html;?>" onsubmit='return top.restoreSession()'>
+                action="<?php echo attr('pnotes_full.php?' . QueryString::buildUntyped([...$urlParams, ...$activityParams])); ?>" onsubmit='return top.restoreSession()'>
                 <input type="hidden" name="csrf_token_form" value="<?php echo CsrfUtils::collectCsrfToken(session: $session); ?>" />
 
                 <!-- start of previous notes DIV -->
@@ -484,7 +484,7 @@ function restoreSession() {
                                 }
 
 
-                                echo "  <td class='text-nowrap'><a href='pnotes_full_add.php?$urlparms&trigger=edit&noteid=" . attr_url($row_note_id) .
+                                echo "  <td class='text-nowrap'><a href='" . attr('pnotes_full_add.php?' . QueryString::buildUntyped([...$urlParams, 'trigger' => 'edit', 'noteid' => $row_note_id])) .
                                 "' class='btn btn-primary btn-sm btn-edit note_modal' onclick='return top.restoreSession()'>" . xlt('Edit') . "</a>\n";
 
                                 // display, or not, a button to delete the note
@@ -511,7 +511,7 @@ function restoreSession() {
                                 echo "  </td>\n";
 
                                 echo "  <td class='font-weight-bold notecell' id='" . attr($row_note_id) . "'>" .
-                                "<a href='pnotes_full_add.php?$urlparms&trigger=edit&noteid=" . attr_url($row_note_id) . "' class='note_modal' onclick='return top.restoreSession()'>\n";
+                                "<a href='" . attr('pnotes_full_add.php?' . QueryString::buildUntyped([...$urlParams, 'trigger' => 'edit', 'noteid' => $row_note_id])) . "' class='note_modal' onclick='return top.restoreSession()'>\n";
                                 // Modified 6/2009 by BM to incorporate the patient notes into the list_options listings
                                 echo generate_display_field(['data_type' => '1','list_id' => 'note_type'], $iter['title']);
                                 echo "  </a></td>\n";
@@ -547,12 +547,14 @@ function restoreSession() {
                         <?php
                         if ($offset > ($N - 1)) {
                             $offsetN = $offset - $N;
-                            echo "   <a class='link' href='pnotes_full.php" .
-                            "?$urlparms" .
-                            "&form_active=" . attr_url($form_active) .
-                            "&form_inactive=" . attr_url($form_inactive) .
-                            "&form_doc_only=" . attr_url($form_doc_only) .
-                            "&offset=" . attr_url($offsetN) . "&" . $activity_string_html . "' onclick='return top.restoreSession()'>[" .
+                            echo "   <a class='link' href='" . attr('pnotes_full.php?' . QueryString::buildUntyped([
+                                ...$urlParams,
+                                'form_active' => $form_active,
+                                'form_inactive' => $form_inactive,
+                                'form_doc_only' => $form_doc_only,
+                                'offset' => $offsetN,
+                                ...$activityParams,
+                            ])) . "' onclick='return top.restoreSession()'>[" .
                                 xlt('Previous') . "]</a>\n";
                         }
                         ?>
@@ -561,12 +563,14 @@ function restoreSession() {
                         <?php
                         if ($result_count == $N) {
                             $offsetN = $offset + $N;
-                            echo "   <a class='link' href='pnotes_full.php" .
-                            "?$urlparms" .
-                            "&form_active=" . attr_url($form_active) .
-                            "&form_inactive=" . attr_url($form_inactive) .
-                            "&form_doc_only=" . attr_url($form_doc_only) .
-                            "&offset=" . attr_url($offsetN) . "&" . $activity_string_html . "' onclick='return top.restoreSession()'>[" .
+                            echo "   <a class='link' href='" . attr('pnotes_full.php?' . QueryString::buildUntyped([
+                                ...$urlParams,
+                                'form_active' => $form_active,
+                                'form_inactive' => $form_inactive,
+                                'form_doc_only' => $form_doc_only,
+                                'offset' => $offsetN,
+                                ...$activityParams,
+                            ])) . "' onclick='return top.restoreSession()'>[" .
                                 xlt('Next') . "]</a>\n";
                         }
                         ?>
@@ -580,7 +584,7 @@ function restoreSession() {
                 <?php if ($result_sent != "") : ?>
                     <tr>
                         <td colspan="5" class="p-1">
-                            <a href="pnotes_full.php?<?php echo $urlparms; ?>&s=1&<?php echo $activity_string_html; ?>"
+                            <a href="<?php echo attr('pnotes_full.php?' . QueryString::buildUntyped([...$urlParams, 's' => '1', ...$activityParams])); ?>"
                                 id='Submit' onclick='return top.restoreSession()'><?php echo xlt('Refresh'); ?></a>
                         </td>
                     </tr>
@@ -645,7 +649,7 @@ function restoreSession() {
                             echo " <tr class='noterow' id='" . attr($row_note_id) . "'>\n";
                         }
 
-                        echo "  <td><a href='pnotes_full_add.php?$urlparms&trigger=edit&noteid=" . attr_url($row_note_id) .
+                        echo "  <td><a href='" . attr('pnotes_full_add.php?' . QueryString::buildUntyped([...$urlParams, 'trigger' => 'edit', 'noteid' => $row_note_id])) .
                         "' class='btn btn-primary btn-sm btn-edit note_modal' onclick='return top.restoreSession()'>" . xlt('Edit') . "</a>\n";
 
                         // display, or not, a button to delete the note
@@ -672,7 +676,7 @@ function restoreSession() {
                         echo "  </td>\n";
 
                         echo "  <td class='font-weight-bold notecell' id='" . attr($row_note_id) . "'>" .
-                        "<a href='pnotes_full_add.php?$urlparms&trigger=edit&noteid=" . attr_url($row_note_id) . "' class='note_modal' onclick='return top.restoreSession()'>\n";
+                        "<a href='" . attr('pnotes_full_add.php?' . QueryString::buildUntyped([...$urlParams, 'trigger' => 'edit', 'noteid' => $row_note_id])) . "' class='note_modal' onclick='return top.restoreSession()'>\n";
                         // Modified 6/2009 by BM to incorporate the patient notes into the list_options listings
                         echo generate_display_field(['data_type' => '1','list_id' => 'note_type'], $iter['title']);
                         echo "  </a></td>\n";
@@ -697,13 +701,15 @@ function restoreSession() {
                         <?php
                         if ($offset_sent > ($M - 1)) {
                             $offsetSentM = $offset_sent - $M;
-                            echo "   <a class='link' href='pnotes_full.php" .
-                            "?$urlparms" .
-                            "&s=1" .
-                            "&form_active=" . attr_url($form_active) .
-                            "&form_inactive=" . attr_url($form_inactive) .
-                            "&form_doc_only=" . attr_url($form_doc_only) .
-                            "&offset_sent=" . attr_url($offsetSentM) . "&" . $activity_string_html . "' onclick='return top.restoreSession()'>[" .
+                            echo "   <a class='link' href='" . attr('pnotes_full.php?' . QueryString::buildUntyped([
+                                ...$urlParams,
+                                's' => '1',
+                                'form_active' => $form_active,
+                                'form_inactive' => $form_inactive,
+                                'form_doc_only' => $form_doc_only,
+                                'offset_sent' => $offsetSentM,
+                                ...$activityParams,
+                            ])) . "' onclick='return top.restoreSession()'>[" .
                             xlt('Previous') . "]</a>\n";
                         }
                         ?>
@@ -712,13 +718,15 @@ function restoreSession() {
                         <?php
                         if ($result_sent_count == $M) {
                             $offsetSentM = $offset_sent + $M;
-                            echo "   <a class='link' href='pnotes_full.php" .
-                            "?$urlparms" .
-                            "&s=1" .
-                            "&form_active=" . attr_url($form_active) .
-                            "&form_inactive=" . attr_url($form_inactive) .
-                            "&form_doc_only=" . attr_url($form_doc_only) .
-                            "&offset_sent=" .  attr_url($offsetSentM) . "&" . $activity_string_html . "' onclick='return top.restoreSession()'>[" .
+                            echo "   <a class='link' href='" . attr('pnotes_full.php?' . QueryString::buildUntyped([
+                                ...$urlParams,
+                                's' => '1',
+                                'form_active' => $form_active,
+                                'form_inactive' => $form_inactive,
+                                'form_doc_only' => $form_doc_only,
+                                'offset_sent' => $offsetSentM,
+                                ...$activityParams,
+                            ])) . "' onclick='return top.restoreSession()'>[" .
                             xlt('Next') . "]</a>\n";
                         }
                         ?>
@@ -743,12 +751,12 @@ if ($setPid > 0) {
 // If this note references a new patient document, pop up a display
 // of that document.
 //
-if ($noteid /* && $title == 'New Document' */) {
+if ($noteid) {
     $prow = getPnoteById($noteid, 'body');
     if (preg_match('/New scanned document (\d+): [^\n]+\/([^\n]+)/', (string) $prow['body'], $matches)) {
         $docid = $matches[1];
         ?>
-     window.open('../../../controller.php?document&retrieve&patient_id=<?php echo attr_url((string) $patient_id); ?>&document_id=<?php echo attr_url($docid); ?>&as_file=false',
+     window.open(<?php echo js_escape('../../../controller.php?document&retrieve&' . QueryString::buildUntyped(['patient_id' => $patient_id, 'document_id' => $docid, 'as_file' => 'false'])); ?>,
   '_blank', 'resizable=1,scrollbars=1,width=600,height=500');
         <?php
     }
@@ -786,7 +794,7 @@ $(function () {
 
     var PrintNote = function () {
         top.restoreSession();
-        window.open('pnotes_print.php?noteid=<?php echo attr_url($noteid); ?>', '_blank', 'resizable=1,scrollbars=1,width=600,height=500');
+        window.open(<?php echo js_escape('pnotes_print.php?' . QueryString::buildUntyped(['noteid' => $noteid])); ?>, '_blank', 'resizable=1,scrollbars=1,width=600,height=500');
     }
 
     var DeleteNote = function(note) {

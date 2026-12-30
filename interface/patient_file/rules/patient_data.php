@@ -17,6 +17,7 @@ require_once(\OpenEMR\Core\OEGlobalsBag::getInstance()->getSrcDir() . "/options.
 
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
+use OpenEMR\Common\Http\QueryString;
 use OpenEMR\Core\Header;
 use OpenEMR\Core\OEGlobalsBag;
 
@@ -235,13 +236,7 @@ if (sqlNumRows($res) >= 1) { // display table ?>
             // hide the edit button
             echo "<td>&nbsp;</td>";
         } else { // show the edit button
-            echo "<td><a href='patient_data.php?category=" .
-            attr_url($category) . "&item=" .
-            attr_url($item) . "&entryID=" .
-            attr_url($row['id']) .
-            "' onclick='top.restoreSession()' class='btn btn-primary btn-sm'>" .
-            "<span>" . xlt('Edit') . "</span></a>" .
-            "</td>";
+            echo "<td><a href='patient_data.php?" . QueryString::buildUntyped(['category' => $category, 'item' => $item, 'entryID' => $row['id']]) . "' onclick='top.restoreSession()' class='btn btn-primary btn-sm'><span>" . xlt('Edit') . "</span></a></td>";
         }
 
         echo "<td>" . text($row['date']) . "</td>";

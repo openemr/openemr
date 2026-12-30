@@ -33,7 +33,6 @@ class FhirRelatedPersonRestController
     private readonly FhirRelatedPersonService $fhirRelatedPersonService;
 
     private readonly FhirResourcesService $fhirService;
-    private $fhirValidate;
     private $logger;
 
     public function __construct()

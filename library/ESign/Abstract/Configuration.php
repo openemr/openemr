@@ -16,11 +16,12 @@
 
 namespace ESign;
 
+use OpenEMR\Common\Http\QueryString;
 use OpenEMR\Core\OEGlobalsBag;
 
 require_once OEGlobalsBag::getInstance()->getSrcDir() . '/ESign/ConfigurationIF.php';
 
-abstract class Abstract_Configuration implements ConfigurationIF
+abstract class AbstractConfiguration implements ConfigurationIF
 {
     public function getLogViewMethod()
     {
@@ -37,6 +38,7 @@ abstract class Abstract_Configuration implements ConfigurationIF
         return "esign_form_submit";
     }
 
+    /** @return string */
     public function getBaseUrl()
     {
         return OEGlobalsBag::getInstance()->getWebRoot() . "/interface/esign/index.php";
@@ -44,16 +46,19 @@ abstract class Abstract_Configuration implements ConfigurationIF
 
     public function getLogViewAction()
     {
-        return $this->getBaseUrl() . "?module=" . $this->getModule() . "&method=" . $this->getLogViewMethod();
+        return $this->getBaseUrl() . '?' . QueryString::buildUntyped(['module' => $this->getModule(), 'method' => $this->getLogViewMethod()]);
     }
 
     public function getFormViewAction()
     {
-        return $this->getBaseUrl() . "?module=" . $this->getModule() . "&method=" . $this->getFormViewMethod();
+        return $this->getBaseUrl() . '?' . QueryString::buildUntyped(['module' => $this->getModule(), 'method' => $this->getFormViewMethod()]);
     }
 
     public function getFormSubmitAction()
     {
-        return $this->getBaseUrl() . "?module=" . $this->getModule() . "&method=" . $this->getFormSubmitMethod();
+        return $this->getBaseUrl() . '?' . QueryString::buildUntyped(['module' => $this->getModule(), 'method' => $this->getFormSubmitMethod()]);
     }
 }
+
+// Keep the old name working for a release; see OpenEMR\BC\LegacyClassNames.
+class_alias(AbstractConfiguration::class, 'ESign\\Abstract_Configuration');

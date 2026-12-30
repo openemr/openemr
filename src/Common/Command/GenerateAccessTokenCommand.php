@@ -24,7 +24,6 @@ use OpenEMR\Common\Auth\OAuth2KeyConfig;
 use OpenEMR\Common\Auth\OpenIDConnect\Entities\AccessTokenEntity;
 use OpenEMR\Common\Auth\OpenIDConnect\Entities\ClientEntity;
 use OpenEMR\Common\Auth\OpenIDConnect\Entities\RefreshTokenEntity;
-// use OpenEMR\Common\Auth\OpenIDConnect\Entities\ScopeEntity;
 use OpenEMR\Common\Auth\OpenIDConnect\Entities\ScopeEntity;
 use OpenEMR\Common\Auth\OpenIDConnect\Entities\ServerScopeListEntity;
 use OpenEMR\Common\Auth\OpenIDConnect\Repositories\AccessTokenRepository;
@@ -135,12 +134,9 @@ class GenerateAccessTokenCommand extends Command implements IGlobalsAware
 
             $scopes = $this->getScopesFromInput($input, $client);
             $hasOfflineScope = !empty(array_filter($scopes, static fn($scope): bool => $scope->getIdentifier() === 'offline_access'));
-//            $scopes = array_map(function($scope): ScopeEntity { $entity = new ScopeEntity(); $entity->setIdentifier($scope); return $entity; }
-//            , $scopeIdentifiers);
             $session = new Session(new MockFileSessionStorage());
             $session->set('trusted', 1); // just to have something in the cache
             $accessTokenRepository = new AccessTokenRepository(new ServerConfig(), $session);
-//            $accessTokenRepository = new AccessTokenRepository();
             $token = $accessTokenRepository->getNewToken($client, $scopes);
             if ($input->getOption('patient')) {
                 $patientService = new PatientService();
@@ -158,7 +154,6 @@ class GenerateAccessTokenCommand extends Command implements IGlobalsAware
             // we could allow the cli to determine the access token expiration time, but for now we will set it to 1 hour
             $token->setExpiryDateTime((new DateTimeImmutable())->add(new DateInterval("PT1H"))); // 1 hour expiration
             $oauth2KeyConfig = new OAuth2KeyConfig($this->globalsBag->get('OE_SITE_DIR'));
-//            $oauth2KeyConfig = new OAuth2KeyConfig();
             $oauth2KeyConfig->configKeyPairs();
             $keyLocation = $oauth2KeyConfig->getPrivateKeyLocation();
             $privateKey = new CryptKey($keyLocation, $oauth2KeyConfig->getPassPhrase());
@@ -173,6 +168,7 @@ class GenerateAccessTokenCommand extends Command implements IGlobalsAware
                 $token->setIdentifier($this->generateUniqueIdentifier());
                 try {
                     $accessTokenRepository->persistNewAccessToken($token);
+                    break;
                 } catch (UniqueTokenIdentifierConstraintViolationException $e) {
                     if ($maxGenerationAttempts === 0) {
                         throw $e;

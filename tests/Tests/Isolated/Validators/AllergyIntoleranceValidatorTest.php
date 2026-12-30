@@ -15,7 +15,6 @@ declare(strict_types=1);
 
 namespace OpenEMR\Tests\Isolated\Validators;
 
-use OpenEMR\Validators\AllergyIntoleranceValidator;
 use OpenEMR\Validators\BaseValidator;
 use PHPUnit\Framework\TestCase;
 
@@ -143,21 +142,5 @@ final class AllergyIntoleranceValidatorTest extends TestCase
         $result = $this->validator->validate($invalidData, BaseValidator::DATABASE_UPDATE_CONTEXT);
 
         $this->assertFalse($result->isValid(), 'Update missing uuid should fail validation');
-    }
-}
-
-/**
- * Test stub that overrides database-dependent methods
- */
-class AllergyIntoleranceValidatorStub extends AllergyIntoleranceValidator
-{
-    /**
-     * Override validateId to avoid database calls
-     */
-    public static function validateId($field, $table, $lookupId, $isUuid = false): bool
-    {
-        // For testing purposes, assume all IDs are valid
-        // In real tests, you could add logic to simulate different scenarios
-        return true;
     }
 }

@@ -40,13 +40,6 @@ use Psr\Log\LogLevel;
 use Psr\Log\NullLogger;
 use Symfony\Component\HttpFoundation\Session\Storage\Handler\RedisSessionHandler;
 
-/**
- * Combined inner-handler interface as required by LockingRedisSessionHandler.
- */
-interface InnerHandlerInterface extends \SessionHandlerInterface, \SessionUpdateTimestampHandlerInterface
-{
-}
-
 final class LockingRedisSessionHandlerIntegrationTest extends TestCase
 {
     private \Redis $redis;
@@ -427,7 +420,7 @@ final class LockingRedisSessionHandlerIntegrationTest extends TestCase
         $this->assertSame(
             [],
             $this->filterWaitWarnings($logger->records),
-            'waitReplicas=0 must short-circuit before \Redis::wait() can log anything',
+            'waitReplicas=0 must short-circuit before ' . \Redis::class . '::wait() can log anything',
         );
     }
 

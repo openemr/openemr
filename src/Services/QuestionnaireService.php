@@ -335,10 +335,6 @@ class QuestionnaireService extends BaseService
         while (($d = fgetcsv($out, 1000)) !== false) {
             $formDictionary[] = array_combine($keys, $d);
         }
-        // grab our dictionary
-        // rewind($out);
-        // $csv = stream_get_contents($out);
-        // $form_out['csv_dictionary'] = $csv; // Just not sure if we'll need, but I may store anyway.
         fclose($out);
         $form_out['form_display']['labels'] = $formDisplayNames;
         $form_out['form_display']['paths'] = $formDisplayPaths;

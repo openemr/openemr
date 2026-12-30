@@ -44,9 +44,6 @@ class ScopeRepository implements ScopeRepositoryInterface
      */
     private array $validationScopes;
 
-    /**
-     * @var ServerConfig
-     */
     private ServerConfig $config;
 
     private ClaimSetRepositoryInterface $claimRepository;

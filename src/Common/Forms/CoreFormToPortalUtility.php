@@ -195,7 +195,7 @@ class CoreFormToPortalUtility
         $formDirs = scandir(OEGlobalsBag::getInstance()->getKernel()->getSrcDir() . "/../interface/forms/");
         foreach ($formDirs as $formDir) {
             if (
-                !in_array($formDir, [".", "..", "LBF"]) &&
+                !in_array($formDir, [".", "..", "LBF"], true) &&
                 file_exists(OEGlobalsBag::getInstance()->getKernel()->getSrcDir() . "/../interface/forms/" . $formDir . "/patient_portal.php")
             ) {
                 $dirFormNames[] = $formDir;

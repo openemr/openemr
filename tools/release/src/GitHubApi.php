@@ -21,6 +21,7 @@ declare(strict_types=1);
 
 namespace OpenEMR\Release;
 
+use OpenEMR\Common\Http\QueryString;
 use Symfony\Component\Process\Exception\ProcessTimedOutException;
 use Symfony\Component\Process\Process;
 
@@ -101,7 +102,7 @@ class GitHubApi
     public function findMilestone(string $name): int
     {
         foreach (['open', 'closed'] as $state) {
-            $milestones = $this->paginate("/milestones?state={$state}&per_page=100");
+            $milestones = $this->paginate('/milestones?' . QueryString::build(['state' => $state, 'per_page' => 100]));
             foreach ($milestones as $milestone) {
                 if ($milestone['title'] === $name) {
                     /** @var int $number */
@@ -121,7 +122,11 @@ class GitHubApi
      */
     public function closedIssuesForMilestone(int $milestoneNumber): array
     {
-        return $this->paginate("/issues?milestone={$milestoneNumber}&state=closed&per_page=100");
+        return $this->paginate('/issues?' . QueryString::build([
+            'milestone' => $milestoneNumber,
+            'state' => 'closed',
+            'per_page' => 100,
+        ]));
     }
 
     /**
@@ -139,7 +144,7 @@ class GitHubApi
         do {
             $output = trim($this->runGh([
                 'api',
-                "{$endpoint}?per_page=250&page={$page}",
+                $endpoint . '?' . QueryString::build(['per_page' => 250, 'page' => $page]),
                 '--jq', '.commits[].sha',
             ]));
 

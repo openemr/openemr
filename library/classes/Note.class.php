@@ -87,7 +87,6 @@ class Note extends ORDataObject
 
         $d = new Note();
         $sql = "SELECT id FROM " . escape_table_name($d->_table) . " WHERE foreign_id " . $foreign_id_sql . " ORDER BY DATE DESC";
-        //echo $sql;
         $result = $d->_db->Execute($sql, $sqlArray);
 
         while ($result && !$result->EOF) {
@@ -192,4 +191,4 @@ class Note extends ORDataObject
 
         return parent::persist();
     }
-} // end of Note
+}

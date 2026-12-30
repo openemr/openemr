@@ -38,6 +38,6 @@ final class SearchComparator
 
     public static function isValidComparator(string $comparator): bool
     {
-        return in_array($comparator, self::ALL_COMPARATORS);
+        return in_array($comparator, self::ALL_COMPARATORS, true);
     }
 }
