@@ -178,7 +178,7 @@ patient_data SET fname = 'a' WHERE pid = 7", 'patient-record-update'],
     }
 
     /**
-     * @param list<string>|null $binds
+     * @param array<int, string>|null $binds
      * @return list<Event>
      */
     private function audit(string $sql, bool $queryEvents, ?array $binds = null): array
