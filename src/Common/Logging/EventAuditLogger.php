@@ -672,7 +672,11 @@ class EventAuditLogger implements AuditLoggerInterface
                 . self::bindSuffixFromVerb(substr($comments, strlen($statement)), self::countPlaceholders($prefix), $binds);
         }
         $truncated_sql = str_replace("\n", " ", $truncated_sql);
-        $boundary_sql = str_replace("\n", " ", $boundary_sql);
+        $boundary_sql = $prefixedWrite !== null
+            // Any whitespace can separate a clause keyword, as in SET followed by CRLF.
+            // Same-length spaces keep every offset valid for $truncated_sql.
+            ? strtr($boundary_sql, "\n\r\t\f\v", '     ')
+            : str_replace("\n", " ", $boundary_sql);
         if ($querytype === "select" || ($prefixedWrite !== null && $querytype === "delete")) {
             $startwhere = stripos($boundary_sql, " where ");
             if ($startwhere > 0) {
@@ -685,7 +689,9 @@ class EventAuditLogger implements AuditLoggerInterface
 
             // A prefixed UPDATE can group its target in parentheses, as in
             // UPDATE (patient_data) SET .... Those parentheses are not a column list.
-            $updateTarget = $prefixedWrite !== null && $querytype === 'update';
+            // Only a target that really opens with a parenthesis skips the cutoff.
+            $updateTarget = $prefixedWrite !== null && $querytype === 'update'
+                && Preg::isMatch('/\A\s*update\s+(?:low_priority\s+)?(?:ignore\s+)?\(/i', $boundary_sql);
             if ($startparen > 0 && !$updateTarget) {
                 $truncated_sql = substr($truncated_sql, 0, $startparen);
             }

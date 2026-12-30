@@ -165,6 +165,38 @@ patient_data SET fname = 'a' WHERE pid = 7", 'patient-record-update'],
         self::assertSame('Medication', $events[0]->category);
     }
 
+    /**
+     * @return array<string, array{string, string}>
+     */
+    public static function clauseWhitespaceProvider(): array
+    {
+        return [
+            'crlf after set' => ["/* trace */ UPDATE users SET\r\nusername = CONCAT('billing', '')", 'security-administration-update'],
+            'tab before set' => ["/* trace */ UPDATE users\tSET username = CONCAT('billing', '')", 'security-administration-update'],
+            'form feed after where' => ["/* trace */ DELETE FROM users WHERE\fusername = 'billing'", 'security-administration-delete'],
+            'vertical tab before values' => ["/* trace */ INSERT INTO users (username)\vVALUES ('billing')", 'security-administration-insert'],
+            'vertical tab after set' => ["/* trace */ UPDATE users SET\x0busername = CONCAT('billing', '')", 'security-administration-update'],
+        ];
+    }
+
+    #[DataProvider('clauseWhitespaceProvider')]
+    public function testAnyWhitespaceEndsTheTablePartOfAPrefixedWrite(string $sql, string $event): void
+    {
+        $events = $this->audit($sql, false);
+
+        self::assertCount(1, $events);
+        self::assertSame($event, $events[0]->event);
+    }
+
+    public function testAnUngroupedUpdateTargetStillStopsAtAParenthesis(): void
+    {
+        // No SET boundary is found here, so the parenthesis is the cutoff, as before.
+        $events = $this->audit("/* trace */ UPDATE users JOIN x ON (billing.id = users.id) SET active = 1", false);
+
+        self::assertCount(1, $events);
+        self::assertSame('security-administration-update', $events[0]->event);
+    }
+
     public function testLeadingBindDoesNotChooseTheSubtype(): void
     {
         $sql = 'WITH x AS (SELECT ? AS t) DELETE FROM lists WHERE id = ?';
