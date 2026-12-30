@@ -38,6 +38,7 @@ use OpenEMR\Common\Http\QueryString;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\Header;
 use OpenEMR\Core\OEGlobalsBag;
+use OpenEMR\Forms\EyeMag\VisualFieldMarks;
 use OpenEMR\Forms\EyeMag\WearingRx;
 use OpenEMR\Services\FacilityService;
 
@@ -1028,43 +1029,9 @@ function narrative($pid, $encounter, $cols, $form_id, $choice = 'full'): void
                 </td>
                 <!-- START OF THE FIELDS BOX -->
                 <?php
-                    // if the VF zone is checked, display it
-                    // if ODVF1 = 1 (true boolean) the value="0" checked="true"
-                $bad = 0;
-                for ($z = 1; $z < 5; $z++) {
-                    $ODzone = "ODVF" . $z;
-                    if (${$ODzone} == '1') {
-                        $ODVF[$z] = '<i class="fa fa-square fa-5">X</i>';
-                        if ($PDF_OUTPUT) {
-                            $ODVF[$z] = 'X';
-                        }
-
-                        $bad++;
-                    } else {
-                        $ODVF[$z] = '<i class="fa fa-square-o fa-5"></i>';
-                        if ($PDF_OUTPUT) {
-                            $ODVF[$z] = 'O';
-                        }
-                    }
-
-                    $OSzone = "OSVF" . $z;
-                    if (${$OSzone} == "1") {
-                        $OSVF[$z] = '<i class="fa fa-square fa-5">X</i>';
-                        if ($PDF_OUTPUT) {
-                            $OSVF[$z] = 'X';
-                        }
-
-                        $bad++;
-                    } else {
-                        $OSVF[$z] = '<i class="fa fa-square-o fa-5"></i>';
-                        if ($PDF_OUTPUT) {
-                            $OSVF[$z] = 'O';
-                        }
-                    }
-                }
-                ?>
-                <?php
-                if (($bad ?? '') < '1') { ?>
+                $ODVF = VisualFieldMarks::forEye($ODVF1, $ODVF2, $ODVF3, $ODVF4);
+                $OSVF = VisualFieldMarks::forEye($OSVF1, $OSVF2, $OSVF3, $OSVF4);
+                if (!VisualFieldMarks::anyDefect($ODVF1, $ODVF2, $ODVF3, $ODVF4, $OSVF1, $OSVF2, $OSVF3, $OSVF4)) { ?>
             <td style="border-right: 1pt #000 solid;
                           float: left;
                           font-size: 0.9em;
