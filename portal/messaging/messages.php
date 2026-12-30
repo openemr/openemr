@@ -20,7 +20,6 @@ use OpenEMR\Common\Utils\Json;
 use OpenEMR\Core\Header;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Events\Messaging\SendSmsEvent;
-use OpenEMR\Services\Globals\UserSettingsService;
 use OpenEMR\Services\PortalMessagingRecipients;
 
 // Will start the (patient) portal OpenEMR session/cookie.
