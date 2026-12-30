@@ -20,6 +20,7 @@ require_once("../drugs/drugs.inc.php");
 use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
+use OpenEMR\Common\Http\QueryString;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\Header;
 use OpenEMR\Core\OEGlobalsBag;
@@ -327,7 +328,7 @@ if (!empty($_POST['form_refresh'])) {
             <?php echo text($reactions); ?>
   </td>
   <td>
-     <a href='../drugs/dispense_drug.php?sale_id=<?php echo attr_url($row['sale_id']); ?>'
+     <a href='<?php echo attr('../drugs/dispense_drug.php?' . QueryString::buildUntyped(['sale_id' => $row['sale_id']])); ?>'
     style='color:#0000ff' target='_blank'>
             <?php echo text(oeFormatShortDate($row['sale_date'])); ?>
    </a>

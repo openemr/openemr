@@ -29,6 +29,7 @@ use OpenEMR\Common\Auth\Oidc\Session\OidcSignIn;
 use OpenEMR\Common\Auth\PendingMfaLogin;
 use OpenEMR\Common\Http\CurrentRequest;
 use OpenEMR\Common\Http\InputString;
+use OpenEMR\Common\Http\QueryString;
 use OpenEMR\Common\Logging\EventAuditLogger;
 use OpenEMR\Common\Session\SessionTracker;
 use OpenEMR\Common\Session\SessionWrapperFactory;
@@ -196,7 +197,7 @@ function authLoginScreen($timed_out = false): never
     <?php if ($timed_out) { ?>
  w.top.timed_out = true;
     <?php } ?>
- w.top.location.href = '<?php echo OEGlobalsBag::getInstance()->get('login_screen') . "?error=1&site=" . $incoming_site_id; ?>';
+ w.top.location.href = <?php echo js_escape(OEGlobalsBag::getInstance()->getString('login_screen') . '?' . QueryString::buildUntyped(['error' => '1', 'site' => $incoming_site_id])); ?>;
 </script>
     <?php
     exit;

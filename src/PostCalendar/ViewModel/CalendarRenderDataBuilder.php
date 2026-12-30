@@ -13,6 +13,7 @@ declare(strict_types=1);
 namespace OpenEMR\PostCalendar\ViewModel;
 
 use OpenEMR\Appointment\VisitList\VisitListSchedule;
+use OpenEMR\Common\Http\QueryString;
 use OpenEMR\PostCalendar\LegacyInputNarrowing;
 
 /**
@@ -714,10 +715,15 @@ final readonly class CalendarRenderDataBuilder
                     'dateYmd'         => $eventDateYmd,
                     'dateDisplay'     => date('d', $dateTs),
                     'dateAttrTitle'   => date('d M Y', $dateTs),
-                    'gotoUrl'         => $webroot . '/interface/main/calendar/index.php'
-                        . '?module=PostCalendar&func=view&viewtype=day'
-                        . '&Date=' . $eventDateYmd
-                        . '&pc_username=&pc_category=&pc_topic=',
+                    'gotoUrl'         => $webroot . '/interface/main/calendar/index.php?' . QueryString::build([
+                        'module' => 'PostCalendar',
+                        'func' => 'view',
+                        'viewtype' => 'day',
+                        'Date' => $eventDateYmd,
+                        'pc_username' => '',
+                        'pc_category' => '',
+                        'pc_topic' => '',
+                    ]),
                     'classForWeekend' => $isWeekend ? 'weekend-day' : 'work-day',
                     'isStartOfWeek'   => $dayOfWeek === $dowList[0],
                     'isEndOfWeek'     => $dayOfWeek === $dowList[6],
@@ -1174,10 +1180,15 @@ final readonly class CalendarRenderDataBuilder
                 $dayColumns[] = [
                     'dateYmd'         => $columnYmd,
                     'dateAttrTitle'   => date('d M Y', $columnTs),
-                    'gotoUrl'         => $webroot . '/interface/main/calendar/index.php'
-                        . '?module=PostCalendar&func=view&viewtype=day'
-                        . '&Date=' . $columnYmd
-                        . '&pc_username=&pc_category=&pc_topic=',
+                    'gotoUrl'         => $webroot . '/interface/main/calendar/index.php?' . QueryString::build([
+                        'module' => 'PostCalendar',
+                        'func' => 'view',
+                        'viewtype' => 'day',
+                        'Date' => $columnYmd,
+                        'pc_username' => '',
+                        'pc_category' => '',
+                        'pc_topic' => '',
+                    ]),
                     'dayHeaderLabel'  => date('D m/d', $columnTs),
                     'classForWeekend' => $isWeekend ? 'weekend-day' : 'work-day',
                     'isCurrentDay'    => $columnYmd === $dateYmd,

@@ -12,6 +12,8 @@
 
 use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Forms\CoreFormToPortalUtility;
+use OpenEMR\Common\Http\CurrentRequest;
+use OpenEMR\Common\Http\QueryString;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\Header;
 use OpenEMR\Core\OEGlobalsBag;
@@ -188,8 +190,17 @@ if (!empty($_GET['id'])) {
                 <h2><?php echo xlt("Social Screening Tool");?></h2>
                 <?php if ($mode === "new") { ?>
                     <form method="post" action="<?php echo $rootdir;?>/forms/sdoh/save.php?mode=new<?php echo ($patientPortalSession) ? '&isPortal=1' : '' ?>" name="my_form" onsubmit="return top.restoreSession()">
-                <?php } else { // $mode == "update" ?>
-                    <form method="post" action="<?php echo $rootdir;?>/forms/sdoh/save.php?mode=update&id=<?php echo attr_url($_GET["id"]); ?><?php echo ($patientPortalSession) ? '&isPortal=1' : '' ?><?php echo ($patientPortalOther) ? '&formOrigin=' . attr_url($_GET['formOrigin']) : '' ?>" name="my_form" onsubmit="return top.restoreSession()">
+                <?php } else { // $mode == "update"
+                    $requestQuery = CurrentRequest::get()->query;
+                    $updateParams = ['mode' => 'update', 'id' => $requestQuery->getString('id')];
+                    if ($patientPortalSession) {
+                        $updateParams['isPortal'] = 1;
+                    }
+                    if ($patientPortalOther) {
+                        $updateParams['formOrigin'] = $requestQuery->getString('formOrigin');
+                    }
+                    ?>
+                    <form method="post" action="<?php echo attr($rootdir . '/forms/sdoh/save.php?' . QueryString::build($updateParams)); ?>" name="my_form" onsubmit="return top.restoreSession()">
                 <?php } ?>
                     <input type="hidden" name="csrf_token_form" value="<?php echo CsrfUtils::collectCsrfToken(session: $session); ?>" />
                     <fieldset>

@@ -551,9 +551,8 @@ function ippf_generate_receipt($patient_id, $encounter = 0): void
     function printme(checkout_id) {
     <?php if (!empty(OEGlobalsBag::getInstance()->get('gbl_custom_receipt'))) { ?>
         // Custom checkout receipt needs to be sent as a PDF in a new window or tab.
-        window.open('pos_checkout.php?ptid=' + <?php echo js_url($patient_id); ?>
-            + '&enc=' + <?php echo js_url($encounter); ?>
-            + '&pdf=1&coid=' + encodeURIComponent(checkout_id),
+        window.open(<?php echo js_escape('pos_checkout.php?' . QueryString::buildUntyped(['ptid' => $patient_id, 'enc' => $encounter, 'pdf' => '1'])); ?>
+            + '&coid=' + encodeURIComponent(checkout_id),
             '_blank', 'width=750,height=550,resizable=1,scrollbars=1');
     <?php } else { ?>
         var divstyle = document.getElementById('hideonprint').style;
@@ -1091,10 +1090,10 @@ function ippf_generate_receipt($patient_id, $encounter = 0): void
                         &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
 
     <?php if ($details) { ?>
-                        <a href='pos_checkout.php?details=0&ptid=<?php echo attr_url($patient_id); ?>&enc=<?php echo attr_url($encounter); ?>'
+                        <a href='<?php echo attr('pos_checkout.php?' . QueryString::buildUntyped(['details' => '0', 'ptid' => $patient_id, 'enc' => $encounter])); ?>'
                             onclick='top.restoreSession()'><?php echo xlt('Hide Details'); ?></a>
     <?php } else { ?>
-                        <a href='pos_checkout.php?details=1&ptid=<?php echo attr_url($patient_id); ?>&enc=<?php echo attr_url($encounter); ?>'
+                        <a href='<?php echo attr('pos_checkout.php?' . QueryString::buildUntyped(['details' => '1', 'ptid' => $patient_id, 'enc' => $encounter])); ?>'
                             onclick='top.restoreSession()'><?php echo xlt('Show Details'); ?></a>
     <?php } ?>
                     </p>
@@ -2285,14 +2284,14 @@ while ($urow = sqlFetchArray($ures)) {
 <body>
 
 <?php
-echo "<form method='post' action='pos_checkout.php?" . QueryString::build(['rde' => $rapid_data_entry]);
+$formParams = ['rde' => $rapid_data_entry];
 if ($encounter_id) {
-    echo "&enid=" . attr_url($encounter_id);
+    $formParams['enid'] = $encounter_id;
 }
 if (!empty($_GET['framed'])) {
-    echo '&framed=1';
+    $formParams['framed'] = '1';
 }
-echo "' onsubmit='return validate()'>\n";
+echo "<form method='post' action='" . attr('pos_checkout.php?' . QueryString::buildUntyped($formParams)) . "' onsubmit='return validate()'>\n";
 echo "<input type='hidden' name='form_pid' value='" . attr($patient_id) . "' />\n";
 ?>
 <input type="hidden" name="csrf_token_form" value="<?php echo CsrfUtils::collectCsrfToken(session: $session); ?>" />
@@ -2777,7 +2776,7 @@ foreach ($aCellHTML as $ix => $html) {
  function payprevious() {
   var width  = 750;
   var height = 550;
-  var loc = '../patient_file/front_payment.php?omitenc=' + <?php echo js_url($encounter_id); ?>;
+  var loc = <?php echo js_escape('../patient_file/front_payment.php?' . QueryString::buildUntyped(['omitenc' => $encounter_id])); ?>;
 <?php if (empty($_GET['framed'])) { ?>
   opener.parent.left_nav.dlgopen(loc, '_blank', width, height);
   window.close();
