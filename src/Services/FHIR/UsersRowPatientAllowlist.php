@@ -1,8 +1,6 @@
 <?php
 
 /**
- * UsersRowPatientAllowlist
- *
  * Shared allowlist governing which columns and search parameters the
  * `users`-backed FHIR services (Practitioner, PractitionerRole, Person)
  * expose to a patient-scoped caller. The pair mirrors the shape US Core

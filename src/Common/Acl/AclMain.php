@@ -41,6 +41,7 @@
  *   docs        Documents (write,addonly optional)
  *   docs_rm     Documents Delete
  *   pat_rep     Patient Report
+ *   flags       Patient Flags (write optional)
  *   notes       Patient Notes (write,addonly optional)
  *   sign        Sign Lab Results (write,addonly optional)
  *   reminder    Patient Reminders (write,addonly optional)
@@ -61,9 +62,6 @@
  *   relaxed     Less-private information (write,addonly optional)
  *               (e.g. the Sports Fitness encounter form)
  *
- * Section "squads" applies to sports team use only:
- *   acos in this section define the user-specified list of squads
- *
  * Section "sensitivities" (Sensitivities):
  *   normal     Normal
  *   high       High
@@ -80,6 +78,9 @@
  *
  * Section "nationnotes" (Nation Notes):
  *   nn_configure     Nation Notes
+ *
+ * Section "camos" (CAMOS):
+ *   administer     CAMOS Template Curator (add/rename/delete shared template categories, subcategories, items, and content)
  *
  * Section "patientportal" (Patient Portal):
  *   portal     Patient Portal
@@ -195,16 +196,16 @@ class AclMain
             if ($cacheKey !== null) {
                 self::$superuserCache[$cacheKey] = false;
             }
-            return false; //deny access
+            return false; // deny access
         }
-        $access = false; //flag
-        $deny = false; //flag
+        $access = false; // flag
+        $deny = false; // flag
         foreach ($acl_results as $acl_result) {
             if (empty($acl_result['acl_id'])) {
                 if ($cacheKey !== null) {
                     self::$superuserCache[$cacheKey] = false;
                 }
-                return false; //deny access, since this happens if no pertinent ACL's are returned
+                return false; // deny access, since this happens if no pertinent ACL's are returned
             }
             if (is_array($return_value)) {
                 foreach ($return_value as $single_return_value) {
@@ -215,7 +216,7 @@ class AclMain
                         } else {
                             $deny = true;
                         }
-                    } else { //!empty($single_return_value)
+                    } else { // !empty($single_return_value)
                         // deal with case if looking for specific return value
                         if ($acl_result['return_value'] == $single_return_value) {
                             if ($acl_result['allow']) {
@@ -234,7 +235,7 @@ class AclMain
                     } else {
                         $deny = true;
                     }
-                } else { //!empty($return_value)
+                } else { // !empty($return_value)
                     // deal with case if looking for specific return value
                     if ($acl_result['return_value'] == $return_value) {
                         if ($acl_result['allow']) {
@@ -271,9 +272,8 @@ class AclMain
      *
      * @param String $user_id Auth user Id
      * $param String $section_identifier ACL Section id
-     * @return bool
      */
-    public static function zhAclCheck($user_id, $section_identifier)
+    public static function zhAclCheck($user_id, $section_identifier): bool
     {
         $sql_user_acl = " SELECT
                         COUNT(allowed) AS count
@@ -302,7 +302,7 @@ class AclMain
         $groupPlacemakers = "";
         $firstFlag = true;
         while ($row = sqlFetchArray($res_groups)) {
-            array_push($groups_sql_param, $row['group_id']);
+            $groups_sql_param[] = $row['group_id'];
             if ($firstFlag) {
                 $groupPlacemakers = "?";
                 $firstFlag = false;
@@ -323,7 +323,7 @@ class AclMain
         $sql_group_acl_denied  = $sql_group_acl_base . " AND group_settings.allowed = '0'";
 
         // Complete the group queries sql binding array
-        array_push($groups_sql_param, $section_identifier);
+        $groups_sql_param[] = $section_identifier;
 
         $res_user_denied    = QueryUtils::querySingleRow($sql_user_acl, [$section_identifier, $user_id, 0]);
         $count_user_denied  = $res_user_denied['count'] ?? 0;
@@ -385,7 +385,7 @@ class AclMain
     // Permissions check for a specified issue type.
     // Note $return_value may be an array of return values.
     //
-    public static function aclCheckIssue($type, $user = '', $return_value = '')
+    public static function aclCheckIssue($type, $user = '', $return_value = ''): bool
     {
         $issueTypes = IssueTypeRegistry::issueTypes();
         if (empty($issueTypes[$type][5])) {
@@ -394,7 +394,7 @@ class AclMain
         return self::aclCheckAcoSpec($issueTypes[$type][5], $user, $return_value);
     }
 
-    //Fetches aco for given postcalendar category
+    // Fetches aco for given postcalendar category
     public static function fetchPostCalendarCategoryACO($pc_catid)
     {
         $aco = sqlQuery(

@@ -1,3 +1,14 @@
+{#
+Sub-rule row of the CQM and AMC report results table.
+
+@package   OpenEMR
+@link      https://www.open-emr.org
+@author    Stephen Nielson <stephen@nielson.org>
+@author    Michael A. Smith <michael@opencoreemr.com>
+@copyright Copyright (c) 2022 Stephen Nielson <stephen@nielson.org>
+@copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
+@license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+#}
 <tr>
     <td class="detail text-left">
         {% if row.is_main %}
@@ -11,7 +22,7 @@
     </td>
     <td>
         {% if row.display_pass_link %}
-        <a href='{{ row.display_pass_link|attr }}'
+        <a href='{{ row.display_pass_link|safe_href }}'
            onclick='top.restoreSession()'>{{ row.pass_filter|text }}</a>
         {% else %}
             {{ row.pass_filter|text }}
@@ -20,7 +31,7 @@
     {% if display_excluded %}
     <td>
         {% if row.display_excluded_link %}
-            <a href='{{ row.display_excluded_link|attr }}'
+            <a href='{{ row.display_excluded_link|safe_href }}'
                onclick='top.restoreSession()'>{{ row.excluded|text }}</a>
         {% else %}
             {{ row.excluded|text }}
@@ -31,7 +42,7 @@
     {% if display_exception %}
     <td>
         {% if row.display_exception_link %}
-            <a href='{{ row.display_exception_link|attr }}'
+            <a href='{{ row.display_exception_link|safe_href }}'
                onclick='top.restoreSession()'>{{ row.exception|text }}</a>
         {% else %}
             {{ row.exception|text }}
@@ -41,7 +52,7 @@
 
     <td>
         {% if row.display_target_link %}
-            <a href='{{ row.display_target_link|attr }}'
+            <a href='{{ row.display_target_link|safe_href }}'
                onclick='top.restoreSession()'>{{ row.pass_target|text }}</a>
         {% else %}
             {{ row.pass_target|text }}
@@ -50,7 +61,7 @@
 
     <td>
         {% if row.display_failed_link %}
-            <a href='{{ row.display_failed_link|attr }}'
+            <a href='{{ row.display_failed_link|safe_href }}'
                onclick='top.restoreSession()'>{{ row.failed_items|text }}</a>
         {% else %}
             {{ row.failed_items|text }}

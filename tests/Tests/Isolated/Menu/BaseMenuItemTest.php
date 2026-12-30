@@ -20,7 +20,7 @@ use OpenEMR\Menu\BaseMenuItem;
 use OpenEMR\Menu\MenuItems;
 use PHPUnit\Framework\TestCase;
 
-class BaseMenuItemTest extends TestCase
+final class BaseMenuItemTest extends TestCase
 {
     public function testConstructorHydratesProperties(): void
     {

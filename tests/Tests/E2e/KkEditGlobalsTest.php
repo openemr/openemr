@@ -27,7 +27,6 @@ use OpenEMR\Tests\E2e\Login\LoginTrait;
 use OpenEMR\Tests\E2e\Xpaths\XpathsConstantsEditGlobals;
 use PHPUnit\Framework\Attributes\Depends;
 use PHPUnit\Framework\Attributes\Test;
-use Symfony\Component\DomCrawler\Crawler;
 use Symfony\Component\Panther\PantherTestCase;
 
 /**
@@ -58,8 +57,6 @@ class KkEditGlobalsTest extends PantherTestCase
     private const LABEL_WINDOW_TITLE = 'Add Patient Name To Window Title';
     private const LABEL_ENCOUNTER_PAGE_SIZE = 'Encounter Page Size';
 
-    private Crawler $crawler;
-
     /**
      * Test that the edit globals configuration page loads successfully.
      *
@@ -77,7 +74,7 @@ class KkEditGlobalsTest extends PantherTestCase
     {
         $this->base();
         try {
-            $this->login(LoginTestData::username, LoginTestData::password);
+            $this->login(LoginTestData::USERNAME, LoginTestData::PASSWORD);
 
             // Navigate to Administration > Globals
             $this->goToMainMenuLink('Admin||Config');
@@ -125,7 +122,7 @@ class KkEditGlobalsTest extends PantherTestCase
     {
         $this->base();
         try {
-            $this->login(LoginTestData::username, LoginTestData::password);
+            $this->login(LoginTestData::USERNAME, LoginTestData::PASSWORD);
 
             $this->goToMainMenuLink('Admin||Config');
             $this->assertActiveTab("Configuration");
@@ -182,7 +179,7 @@ class KkEditGlobalsTest extends PantherTestCase
     {
         $this->base();
         try {
-            $this->login(LoginTestData::username, LoginTestData::password);
+            $this->login(LoginTestData::USERNAME, LoginTestData::PASSWORD);
 
             $this->goToMainMenuLink('Admin||Config');
             $this->assertActiveTab("Configuration");
@@ -240,7 +237,7 @@ class KkEditGlobalsTest extends PantherTestCase
 
         $this->base();
         try {
-            $this->login(LoginTestData::username, LoginTestData::password);
+            $this->login(LoginTestData::USERNAME, LoginTestData::PASSWORD);
 
             $this->goToMainMenuLink('Admin||Config');
             $this->assertActiveTab("Configuration");
@@ -291,7 +288,7 @@ class KkEditGlobalsTest extends PantherTestCase
 
         $this->base();
         try {
-            $this->login(LoginTestData::username, LoginTestData::password);
+            $this->login(LoginTestData::USERNAME, LoginTestData::PASSWORD);
 
             $this->goToMainMenuLink('Admin||Config');
             $this->assertActiveTab("Configuration");
@@ -343,7 +340,7 @@ class KkEditGlobalsTest extends PantherTestCase
 
         $this->base();
         try {
-            $this->login(LoginTestData::username, LoginTestData::password);
+            $this->login(LoginTestData::USERNAME, LoginTestData::PASSWORD);
 
             $this->goToMainMenuLink('Admin||Config');
             $this->assertActiveTab("Configuration");
@@ -412,7 +409,7 @@ class KkEditGlobalsTest extends PantherTestCase
 
         $this->base();
         try {
-            $this->login(LoginTestData::username, LoginTestData::password);
+            $this->login(LoginTestData::USERNAME, LoginTestData::PASSWORD);
 
             $this->goToMainMenuLink('Admin||Config');
             $this->assertActiveTab("Configuration");

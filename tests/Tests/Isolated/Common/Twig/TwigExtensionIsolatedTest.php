@@ -10,6 +10,8 @@
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
+declare(strict_types=1);
+
 namespace OpenEMR\Tests\Isolated\Common\Twig;
 
 use OpenEMR\Common\Twig\TwigExtension;
@@ -20,7 +22,7 @@ use PHPUnit\Framework\TestCase;
 
 #[Group('isolated')]
 #[Group('twig')]
-class TwigExtensionIsolatedTest extends TestCase
+final class TwigExtensionIsolatedTest extends TestCase
 {
     public function testGetGlobals(): void
     {

@@ -73,13 +73,13 @@ class FHIRBundleSearch extends FHIRBackboneElement implements \JsonSerializable
      * Why this entry is in the result set - whether it's included as a match or because of an _include requirement, or to convey information or warning information about the search process.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRSearchEntryMode
      */
-    public $mode = null;
+    public $mode;
 
     /**
      * When searching, the server's search ranking score for the entry.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRDecimal
      */
-    public $score = null;
+    public $score;
 
     /**
      * @var string

@@ -1,20 +1,41 @@
 <?php
 
+/**
+ * Authorization strategy for API requests that skip authorization.
+ *
+ * @package   OpenEMR
+ * @link      https://www.open-emr.org
+ * @author    Stephen Nielson <snielson@discoverandchange.com>
+ * @copyright Copyright (c) 2025 Stephen Nielson <snielson@discoverandchange.com>
+ * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+ */
+
 namespace OpenEMR\RestControllers\Authorization;
 
 use OpenEMR\Common\Auth\UuidUserAccount;
 use OpenEMR\Common\Http\HttpRestRequest;
-use OpenEMR\Common\Logging\SystemLoggerAwareTrait;
 use OpenEMR\Services\UserService;
+use Psr\Log\LoggerAwareTrait;
 
 class SkipAuthorizationStrategy implements IAuthorizationStrategy
 {
-    use SystemLoggerAwareTrait;
+    use LoggerAwareTrait;
 
     /**
-     * @var string[] List of routes to skip authorization for
+     * @var string[] Routes to skip authorization for on an exact-path match only.
      */
     private array $skipRoutes = [];
+
+    /**
+     * @var string[] Routes to skip authorization for on an exact-path match or
+     *               on a deeper child path (route + "/..."). Used for FHIR
+     *               resource prefixes that have named operations under them,
+     *               e.g. /fhir/OperationDefinition and
+     *               /fhir/OperationDefinition/$bulkdata-status. Keep this list
+     *               narrow — exact-match via addSkipRoute() is the default.
+     */
+    private array $skipRoutePrefixes = [];
 
     private bool $skipOptionsMethod = true;
 
@@ -41,6 +62,19 @@ class SkipAuthorizationStrategy implements IAuthorizationStrategy
         $this->skipRoutes[] = $route;
     }
 
+    /**
+     * Register a route whose exact path AND any deeper child path should
+     * skip authorization. Reserved for FHIR resource prefixes that have
+     * named operations under them (e.g. /fhir/OperationDefinition and its
+     * /fhir/OperationDefinition/$op children). Prefer addSkipRoute() for
+     * everything else so a new skip entry does not accidentally expose a
+     * sub-tree.
+     */
+    public function addSkipRoutePrefix(string $route): void
+    {
+        $this->skipRoutePrefixes[] = $route;
+    }
+
     public function shouldProcessRequest(HttpRestRequest $request): bool
     {
         if ($request->getMethod() === 'OPTIONS' && $this->skipOptionsMethod) {
@@ -52,7 +86,17 @@ class SkipAuthorizationStrategy implements IAuthorizationStrategy
             $pathInfo = substr($pathInfo, strlen($sitePath));
         }
         foreach ($this->skipRoutes as $route) {
-            if (str_starts_with($route, $pathInfo)) {
+            if ($pathInfo === $route) {
+                return true;
+            }
+        }
+        // Prefix match: exact path OR any deeper child. Appending "/" when
+        // probing the deeper-child case prevents a sibling like
+        // "/fhir/OperationDefinition-fake" from matching the configured
+        // "/fhir/OperationDefinition".
+        foreach ($this->skipRoutePrefixes as $route) {
+            $normalized = rtrim($route, '/');
+            if ($pathInfo === $normalized || str_starts_with($pathInfo, $normalized . '/')) {
                 return true;
             }
         }

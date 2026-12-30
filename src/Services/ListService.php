@@ -1,8 +1,6 @@
 <?php
 
 /**
- * ListService
- *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
  * @author    Matthew Vita <matthewvita48@gmail.com>
@@ -24,9 +22,6 @@ use Particle\Validator\Validator;
 // TODO: @adunsulag should we rename this to be ListOptions service since that is the table it corresponds to?  The lists table is a patient issues table so this could confuse new developers
 class ListService
 {
-  /**
-   * Default constructor.
-   */
     public function __construct()
     {
     }
@@ -45,7 +40,7 @@ class ListService
         return $validator->validate($list);
     }
 
-    public function getAll($pid, $list_type)
+    public function getAll($pid, $list_type): array
     {
         $sql = "SELECT * FROM lists WHERE pid=? AND type=? ORDER BY date DESC";
 
@@ -53,29 +48,38 @@ class ListService
 
         $results = [];
         while ($row = sqlFetchArray($statementResults)) {
-            $row['uuid'] = UuidRegistry::uuidToString($row['uuid']);
-            array_push($results, $row);
+            $row['uuid'] = self::uuidOrNull($row['uuid'] ?? null);
+            $results[] = $row;
         }
 
         return $results;
     }
 
-    public function getListOptionsForLists($lists)
+    /**
+     * Rows inserted before uuids were assigned here can still have a NULL uuid,
+     * and Uuid::fromBytes() throws on that.
+     */
+    private static function uuidOrNull(mixed $uuidBytes): ?string
+    {
+        if (!is_string($uuidBytes) || $uuidBytes === '') {
+            return null;
+        }
+
+        return UuidRegistry::uuidToString($uuidBytes);
+    }
+
+    public function getListOptionsForLists($lists): array
     {
         $sql = "SELECT * FROM list_options WHERE list_id IN (" . str_repeat('?,', count($lists) - 1) . "?) "
             . " ORDER BY list_id, seq";
-        $records = QueryUtils::fetchRecords($sql, $lists, false);
-        return $records;
+        return QueryUtils::fetchRecords($sql, $lists, false);
     }
 
     /**
      * Allows searching on the top level lists in the lists_options table.  Will return the top level lists that match
      * the search criteria as well as the last updated date of the sublist.
-     * @param $search
-     * @param $isAndCondition
-     * @return ProcessingResult
      */
-    public function searchLists($search, $isAndCondition = true)
+    public function searchLists($search, $isAndCondition = true): ProcessingResult
     {
         // TODO: @adunsulag this is copy-pasta from BaseService... need to investigate if we can just have ListService extend BaseService
         $processingResult = new ProcessingResult();
@@ -100,10 +104,8 @@ class ListService
             $whereFragment = FhirSearchWhereClauseBuilder::build($search, $isAndCondition);
             $sql .= $whereFragment->getFragment() . " AND lo.list_id = 'lists' ORDER BY lo.seq, lo.list_id, lo.option_id ";
             $records = QueryUtils::fetchRecords($sql, $whereFragment->getBoundValues());
-            if (!empty($records)) {
-                foreach ($records as $row) {
-                    $processingResult->addData($row);
-                }
+            foreach ($records as $row) {
+                $processingResult->addData($row);
             }
         } catch (SearchFieldException $exception) {
             $processingResult->setValidationMessages([$exception->getField() => $exception->getMessage()]);
@@ -118,7 +120,7 @@ class ListService
         return QueryUtils::fetchTableColumn($sql, 'list_id', []);
     }
 
-    public function getOptionsByListName($list_name, $search = [])
+    public function getOptionsByListName($list_name, $search = []): array
     {
         $sql = "SELECT * FROM list_options WHERE list_id = ? ";
         $binding = [$list_name];
@@ -139,7 +141,7 @@ class ListService
 
         $results = [];
         while ($row = sqlFetchArray($statementResults)) {
-            array_push($results, $row);
+            $results[] = $row;
         }
 
         return $results;
@@ -147,8 +149,7 @@ class ListService
 
     /**
      * Returns the list option record that was found
-     * @param $list_id
-     * @param $option_id
+     *
      * @param array $search
      * @return array Record
      */
@@ -163,7 +164,7 @@ class ListService
 
     /**
      * Retrieves a list option for a given list by the code value
-     * @param string $list_id
+     *
      * @param string $code The exact code(s) to match.  This must match the string precisely and fuzzy matching is not currently supported.
      * @return array|null
      */
@@ -180,12 +181,18 @@ class ListService
     {
         $sql = "SELECT * FROM lists WHERE pid=? AND type=? AND id=? ORDER BY date DESC";
 
-        return sqlQuery($sql, [$pid, $list_type, $list_id]);
+        $row = sqlQuery($sql, [$pid, $list_type, $list_id]);
+        if (is_array($row)) {
+            $row['uuid'] = self::uuidOrNull($row['uuid'] ?? null);
+        }
+
+        return $row;
     }
 
     public function insert($data)
     {
         $sql  = " INSERT INTO lists SET";
+        $sql .= "     uuid=?,";
         $sql .= "     date=NOW(),";
         $sql .= "     activity=1,";
         $sql .= "     pid=?,";
@@ -198,6 +205,7 @@ class ListService
         return sqlInsert(
             $sql,
             [
+                UuidRegistry::getRegistryForTable('lists')->createUuid(),
                 $data['pid'],
                 $data['type'],
                 $data["title"],

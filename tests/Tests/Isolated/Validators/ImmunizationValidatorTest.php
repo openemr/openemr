@@ -18,7 +18,7 @@ use OpenEMR\Validators\BaseValidator;
 use OpenEMR\Validators\ImmunizationValidator;
 use PHPUnit\Framework\TestCase;
 
-class ImmunizationValidatorTest extends TestCase
+final class ImmunizationValidatorTest extends TestCase
 {
     private ImmunizationValidatorStub $validator;
 
@@ -114,20 +114,5 @@ class ImmunizationValidatorTest extends TestCase
     public function testValidatorHasConfigureValidatorMethod(): void
     {
         $this->assertTrue(method_exists($this->validator, 'configureValidator'));
-    }
-}
-
-/**
- * Test stub that overrides database-dependent methods
- */
-class ImmunizationValidatorStub extends ImmunizationValidator
-{
-    /**
-     * Override validateId to avoid database calls
-     */
-    public static function validateId($field, $table, $lookupId, $isUuid = false): bool
-    {
-        // For testing purposes, assume all IDs are valid
-        return true;
     }
 }

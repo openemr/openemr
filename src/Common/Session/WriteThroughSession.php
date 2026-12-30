@@ -14,6 +14,7 @@
  * @package   OpenEMR
  * @link      https://www.open-emr.org
  * @author    Milan Zivkovic <zivkovic.milan@gmail.com>
+ * @author    Michael A. Smith <michael@opencoreemr.com>
  * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
@@ -64,6 +65,23 @@ class WriteThroughSession extends Session
         }
 
         return parent::remove($name);
+    }
+
+    /**
+     * Symfony regenerates the ID only for an open session, so a closed
+     * read_and_close session would keep its old ID without this.
+     */
+    public function migrate(bool $destroy = false, ?int $lifetime = null): bool
+    {
+        $storage = $this->getStorageNeedingReopen();
+        if ($storage !== null) {
+            $storage->reopenForWriting();
+            $result = parent::migrate($destroy, $lifetime);
+            $this->save();
+            return $result;
+        }
+
+        return parent::migrate($destroy, $lifetime);
     }
 
     public function clear(): void

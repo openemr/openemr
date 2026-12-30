@@ -1,8 +1,15 @@
 ignore:
-# claimrevolution/oe-module-claimrev-connect is a Composer dependency relocated
-# into this path by the oe-module-installer-plugin during `composer install`.
-# Third-party code, not maintained in this repo — exclude from coverage.
+# Test code is deliberately counted in coverage. Seeing which test lines ran
+# shows a test that is skipped, never reaches its assertions, or doesn't run
+# at all, so don't ignore tests/ to raise the patch or project numbers.
+# Only test-tree code that PHPUnit never runs belongs in this list.
+#
+# claimrevolution/oe-module-claimrev-connect and claimrevolution/oe-module-dorn
+# are Composer dependencies relocated into these paths by the
+# oe-module-installer-plugin during `composer install`. Third-party code, not
+# maintained in this repo — exclude from coverage.
 - interface/modules/custom_modules/oe-module-claimrev-connect/
+- interface/modules/custom_modules/oe-module-dorn/
 - config/                              # Container/service configuration — not directly testable
 - tests/PHPStan/                       # Static analysis rules — not exercised by PHPUnit
 - tests/Rector/                        # Rector rules — run outside PHPUnit coverage
@@ -27,12 +34,54 @@ coverage:
       default:
         target: 50%       # New code must have at least 50% coverage (was 0%)
         threshold: 5%     # Flexibility for config/migration/generated files
+        # The certification tests only run in the Inferno job, which is skipped
+        # on fork PRs, so their changed lines can't be covered there. They're
+        # still counted in coverage; only this check skips them.
+        paths:
+        - "!tests/Tests/Certification/"
 
-# Carry forward coverage for flags not uploaded on a given commit.
-# PRs only collect coverage from one config (apache_82_118) while the
-# nightly scheduled run uploads all configs to master HEAD — without
-# carryforward, codecov/project compares a single-config head total
-# against a full-matrix base total and reports a phantom drop.
+# Carry forward only the flags that a commit can lack and that the project
+# total needs. Don't turn carryforward on for every flag: the nightly run
+# uploads about 150 of them, and with that many carried into each commit
+# Codecov took up to 30 minutes to merge an upload and never merged about a
+# quarter of them. Lines that only a lost or late upload covers show as
+# missed, so codecov/patch failed on PRs whose tests had run them.
+#
+# A flag belongs here if PRs or some pushes to master don't upload it:
+# - Test All Configurations and Integration tests skip a push that a newer
+#   one supersedes. These are the flags a push uploads (see enable_coverage
+#   in .github/workflows/test-all.yml).
+# - Inferno is skipped on fork PRs.
+# When a workflow changes one of these flag names (a PHP or database version
+# bump), rename it here too. Until then the new flag isn't carried forward, and
+# the old one keeps adding stale coverage to every commit.
+#
+# Each CI config must upload under its own flag: a fresh upload replaces
+# everything carried forward under that flag, so configs sharing a flag
+# overwrite each other's coverage instead of adding to it.
 flag_management:
   default_rules:
+    carryforward: false
+  individual_flags:
+  - name: api-php8.5-apache-mariadb-12.3
+    carryforward: true
+  - name: api-tests-php8.5-apache-mariadb-12.3
+    carryforward: true
+  - name: e2e-php8.5-apache-mariadb-12.3
+    carryforward: true
+  - name: e2e-tests-php8.5-apache-mariadb-12.3
+    carryforward: true
+  - name: email-php8.5-apache-mariadb-12.3
+    carryforward: true
+  - name: services-php8.5-apache-mariadb-12.3
+    carryforward: true
+  - name: webui-php8.5-apache-mariadb-12.3
+    carryforward: true
+  - name: webui-tests-php8.5-apache-mariadb-12.3
+    carryforward: true
+  - name: inferno-http-php8.5
+    carryforward: true
+  - name: inferno-phpunit-php8.5
+    carryforward: true
+  - name: integration-php8.6-mariadb-12.3
     carryforward: true

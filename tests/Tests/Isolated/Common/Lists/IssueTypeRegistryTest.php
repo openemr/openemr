@@ -27,7 +27,7 @@ use PHPUnit\Framework\TestCase;
  */
 #[Small]
 #[BackupGlobals(true)]
-class IssueTypeRegistryTest extends TestCase
+final class IssueTypeRegistryTest extends TestCase
 {
     protected function setUp(): void
     {

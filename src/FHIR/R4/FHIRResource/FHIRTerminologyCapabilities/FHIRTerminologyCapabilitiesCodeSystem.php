@@ -73,7 +73,7 @@ class FHIRTerminologyCapabilitiesCodeSystem extends FHIRBackboneElement implemen
      * URI for the Code System.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCanonical
      */
-    public $uri = null;
+    public $uri;
 
     /**
      * For the code system, a list of versions that are supported by the server.
@@ -85,7 +85,7 @@ class FHIRTerminologyCapabilitiesCodeSystem extends FHIRBackboneElement implemen
      * True if subsumption is supported for this version of the code system.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRBoolean
      */
-    public $subsumption = null;
+    public $subsumption;
 
     /**
      * @var string
@@ -228,10 +228,8 @@ class FHIRTerminologyCapabilitiesCodeSystem extends FHIRBackboneElement implemen
         if (isset($this->uri)) {
             $this->uri->xmlSerialize(true, $sxe->addChild('uri'));
         }
-        if (0 < count($this->version)) {
-            foreach ($this->version as $version) {
-                $version->xmlSerialize(true, $sxe->addChild('version'));
-            }
+        foreach ($this->version as $version) {
+            $version->xmlSerialize(true, $sxe->addChild('version'));
         }
         if (isset($this->subsumption)) {
             $this->subsumption->xmlSerialize(true, $sxe->addChild('subsumption'));

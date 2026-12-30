@@ -24,29 +24,32 @@ final class CopyForward
      * Selects one prior exam as a single flat row spanning every `form_eye_*` table.
      */
     public const RECORD_QUERY = <<<'SQL'
-        SELECT *, form_encounter.date AS encounter_date
+        SELECT
+            *,
+            form_encounter.date AS encounter_date
         FROM forms, form_encounter, form_eye_base,
-             form_eye_hpi, form_eye_ros, form_eye_vitals,
-             form_eye_acuity, form_eye_refraction, form_eye_biometrics,
-             form_eye_external, form_eye_antseg, form_eye_postseg,
-             form_eye_neuro, form_eye_locking
-        WHERE forms.deleted != '1'
-          AND forms.formdir = 'eye_mag'
-          AND forms.encounter = form_encounter.encounter
-          AND forms.form_id = form_eye_base.id
-          AND forms.form_id = form_eye_hpi.id
-          AND forms.form_id = form_eye_ros.id
-          AND forms.form_id = form_eye_vitals.id
-          AND forms.form_id = form_eye_acuity.id
-          AND forms.form_id = form_eye_refraction.id
-          AND forms.form_id = form_eye_biometrics.id
-          AND forms.form_id = form_eye_external.id
-          AND forms.form_id = form_eye_antseg.id
-          AND forms.form_id = form_eye_postseg.id
-          AND forms.form_id = form_eye_neuro.id
-          AND forms.form_id = form_eye_locking.id
-          AND forms.pid = ?
-          AND forms.form_id = ?
+            form_eye_hpi, form_eye_ros, form_eye_vitals,
+            form_eye_acuity, form_eye_refraction, form_eye_biometrics,
+            form_eye_external, form_eye_antseg, form_eye_postseg,
+            form_eye_neuro, form_eye_locking
+        WHERE
+            forms.deleted != '1'
+            AND forms.formdir = 'eye_mag'
+            AND forms.encounter = form_encounter.encounter
+            AND forms.form_id = form_eye_base.id
+            AND forms.form_id = form_eye_hpi.id
+            AND forms.form_id = form_eye_ros.id
+            AND forms.form_id = form_eye_vitals.id
+            AND forms.form_id = form_eye_acuity.id
+            AND forms.form_id = form_eye_refraction.id
+            AND forms.form_id = form_eye_biometrics.id
+            AND forms.form_id = form_eye_external.id
+            AND forms.form_id = form_eye_antseg.id
+            AND forms.form_id = form_eye_postseg.id
+            AND forms.form_id = form_eye_neuro.id
+            AND forms.form_id = form_eye_locking.id
+            AND forms.pid = ?
+            AND forms.form_id = ?
         SQL;
 
     /**

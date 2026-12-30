@@ -23,7 +23,7 @@ use PHPUnit\Framework\TestCase;
 /**
  * @deprecated The SUT is deprecated
  */
-class KeyTest extends TestCase
+final class KeyTest extends TestCase
 {
     /**
      * @return array<string, array{KeyVersion, KeySource, Key}>
@@ -75,7 +75,7 @@ class KeyTest extends TestCase
      */
     public function testAllCasesHaveUniqueValues(): void
     {
-        $values = array_map(fn(Key $k) => $k->value, Key::cases());
+        $values = array_map(fn(Key $k): string => $k->value, Key::cases());
         self::assertSame($values, array_unique($values), 'Duplicate backing values found');
     }
 

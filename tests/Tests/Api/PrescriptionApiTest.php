@@ -18,7 +18,7 @@ use Psr\Http\Message\ResponseInterface;
  * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
-class PrescriptionApiTest extends TestCase
+final class PrescriptionApiTest extends TestCase
 {
     private const PRESCRIPTION_API_ENDPOINT = "/apis/default/api/prescription";
     private const PATIENT_API_ENDPOINT = "/apis/default/api/patient";

@@ -6,15 +6,13 @@
  * @package   OpenEMR
  * @link      https://www.open-emr.org
  * @author    Jerry Padgett <sjpadgett@gmail.com>
- * @copyright Copyright (c) 2016-2022 Jerry Padgett <sjpadgett@gmail.com>
+ * @copyright Copyright (c) 2016-2026 Jerry Padgett <sjpadgett@gmail.com>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
 var page = {
     onsiteDocuments: new model.OnsiteDocumentCollection(),
-    collectionView: null,
     onsiteDocument: null,
-    modelView: null,
     isInitialized: false,
     isInitializing: false,
     isSaved: true,
@@ -37,6 +35,9 @@ var page = {
     isFlattened: false,
     version: '',
     currentName: '',
+    /**
+     * Sets up the document page once: the list or dashboard view, the editor, and their handlers.
+     */
     init: function () {
         // ensure initialization only occurs once
         if (page.isInitialized || page.isInitializing) {
@@ -49,10 +50,6 @@ var page = {
             page.fetchParams.recid = recid;
         }
 
-        if (!$.isReady && console) {
-            console.warn('page was initialized before dom is ready.  views may not render properly.');
-        }
-
         if (isModule) {
             $("#sendTemplate").hide();
             $("#saveTemplate").hide();
@@ -63,13 +60,6 @@ var page = {
             page.showDetailDialog();
         });
 
-        // initialize the collection view
-        this.collectionView = new view.CollectionView({
-            el: $("#onsiteDocumentCollectionContainer"),
-            templateEl: $("#onsiteDocumentCollectionTemplate"),
-            collection: page.onsiteDocuments
-        });
-
         // initialize the search filter
         $('#filter').change(function (obj) {
             page.fetchParams.filter = $('#filter').val();
@@ -77,8 +67,10 @@ var page = {
             page.fetchOnsiteDocuments(page.fetchParams);
         });
 
-        // make the rows clickable ('rendered' is a custom event, not a standard backbone event)
-        this.collectionView.on('rendered', function () {
+        /**
+         * Once the list is drawn, makes each row open its document.
+         */
+        page.onCollectionRendered = function () {
             if (page.isDashboard) {
                 $("#topNav").hide();
             }
@@ -130,23 +122,17 @@ var page = {
             if (page.isDashboard) {
                 $('table.collection tbody tr:first').click();
             }
-        });
+        };
 // ---------  Get Collection ------------------------//
         const showActive = localStorage.getItem('showActive') === 'true';
         $('#active-checkbox').prop('checked', showActive);
         page.fetchParams.showActive = showActive;
         this.fetchOnsiteDocuments(page.fetchParams);
 
-        // initialize the model view
-        this.modelView = new view.ModelView({
-            el: $("#onsiteDocumentModelContainer")
-        });
-
-        // tell the model view where it's template is located
-        this.modelView.templateEl = $("#onsiteDocumentModelTemplate");
-
-        // template rendered ready
-        this.modelView.on('rendered', function () {
+        /**
+         * Once the editor is drawn, sets up its date pickers and editing handlers.
+         */
+        page.onModelRendered = function () {
             $('#templatecontent').on('focus', ".datepicker:not(.hasDatepicker)", function () {
                 $(".datepicker").datetimepicker({
                     i18n: {
@@ -514,7 +500,9 @@ var page = {
                             return false;
                         }
                         // cool it just in case then save history to chart.
-                        setTimeout("page.chartHistory();", 1000);
+                        setTimeout(function () {
+                            page.chartHistory();
+                        }, 1000);
                     });
                     // post to submit
                     formFrame.contentWindow.postMessage({submitForm: true}, window.location.origin);
@@ -532,7 +520,7 @@ var page = {
                     "We appreciate your patience."
                 )
             }
-        });
+        };
         // These are set on init for save alerts
         page.isFlattened = false;
         page.isSaved = true;
@@ -646,20 +634,53 @@ var page = {
             app.showProgress('loader');
         }
 
-        page.onsiteDocuments.fetch({
-            data: params,
-            success: function () {
-                if (page.onsiteDocuments.collectionHasChanged) {
-                }
-                app.hideProgress('loader');
-                page.fetchInProgress = false;
-            },
-            error: function (m, r) {
-                app.appendAlert(app.getErrorMessage(r), 'alert-error', 0, 'collectionAlert');
-                app.hideProgress('loader');
-                page.fetchInProgress = false;
+        page.onsiteDocuments.fetch(params).then(function () {
+            app.hideProgress('loader');
+            page.fetchInProgress = false;
+            page.renderCollection();
+        }, function (error) {
+            app.appendAlert(app.getErrorMessage(error), 'alert-error', 0, 'collectionAlert');
+            app.hideProgress('loader');
+            page.fetchInProgress = false;
+        });
+    },
+
+    /**
+     * Draw the history table from the last fetch: the pagers, the active filter, the sort arrow
+     * and a row per document.
+     */
+    renderCollection: function () {
+        const list = page.onsiteDocuments;
+        const container = view.renderTemplate('onsiteDocumentCollectionTemplate', 'onsiteDocumentCollectionContainer');
+        container.querySelector('[data-slot="pager-top"]').replaceChildren(view.pagination(list, true));
+        container.querySelector('[data-slot="active-filter"]').replaceChildren(view.activeFilter(false));
+        container.querySelectorAll('thead th[id^="header_"]').forEach(function (th) {
+            if (list.orderBy && th.id === 'header_' + list.orderBy) {
+                const arrow = document.createElement('i');
+                arrow.className = (th.id === 'header_Id' ? 'icon-arrow-' : 'fa fa-arrow-') + (list.orderDesc ? 'up' : 'down');
+                th.append(' ', arrow);
             }
         });
+        const tbody = container.querySelector('tbody');
+        list.forEach(function (item) {
+            const row = view.copyTemplate('onsiteDocumentRowTemplate').firstElementChild;
+            const cell = (field) => row.querySelector('[data-field="' + field + '"]');
+            /**
+             * The date in a field, or Pending when it was never set.
+             */
+            const dated = (field) => (item.get(field) > '1969-12-31 24' ? item.get(field) : 'Pending');
+            row.id = item.get('id') ?? '';
+            cell('id').textContent = item.get('id') || '';
+            cell('docType').textContent = item.get('docType') || '';
+            cell('createDate').textContent = item.get('createDate') ? item.get('createDate') : 'NULL';
+            cell('reviewDate').textContent = dated('reviewDate');
+            cell('denialReason').textContent = item.get('denialReason') || 'Pending';
+            cell('patientSignedStatus').textContent = String(item.get('patientSignedStatus')) === '1' ? 'Yes' : 'No';
+            cell('patientSignedTime').textContent = dated('patientSignedTime');
+            tbody.append(row);
+        });
+        container.querySelector('.table-responsive').append(view.pagination(list));
+        page.onCollectionRendered();
     },
 
     newDocument: function (pid, user, templateName, template_id) {
@@ -860,27 +881,23 @@ var page = {
      */
     showDetailDialog: function (m) {
         page.onsiteDocument = m ? m : new model.OnsiteDocumentModel();
-        page.modelView.model = page.onsiteDocument;
         page.dialogIsOpen = true;
         if (page.onsiteDocument.id === null || page.onsiteDocument.id === '') {
             page.renderModelView(false);
         } else {
-            page.onsiteDocument.fetch({
-                success: function () {
-                    if (page.isDashboard || page.onsiteDocument.get('denialReason') === 'Locked') {
-                        if (page.isDashboard || isModule) {
-                            page.renderModelView(true); // allow admin to delete
-                        } else {
-                            page.renderModelView(false);
-                        }
+            page.onsiteDocument.fetch().then(function () {
+                if (page.isDashboard || page.onsiteDocument.get('denialReason') === 'Locked') {
+                    if (page.isDashboard || isModule) {
+                        page.renderModelView(true); // allow admin to delete
                     } else {
-                        page.renderModelView(true);
+                        page.renderModelView(false);
                     }
-                    page.version = $("#portal_version").val() ? $("#portal_version").val() : 'Legacy';
-                },
-                error: function (m, r) {
-                    app.appendAlert(app.getErrorMessage(r), 'alert-error', 0, 'modelAlert');
+                } else {
+                    page.renderModelView(true);
                 }
+                page.version = $("#portal_version").val() ? $("#portal_version").val() : 'Legacy';
+            }, function (error) {
+                app.appendAlert(app.getErrorMessage(error), 'alert-error', 0, 'modelAlert');
             });
         }
     },
@@ -889,7 +906,8 @@ var page = {
      * @param showDeleteButton
      */
     renderModelView: function (showDeleteButton) {
-        page.modelView.render();
+        view.renderTemplate('onsiteDocumentModelTemplate', 'onsiteDocumentModelContainer');
+        page.onModelRendered();
         app.hideProgress('modelLoader');
         // initialize any special controls
         if (showDeleteButton) {
@@ -992,54 +1010,54 @@ var page = {
             'templateData': data,
             'version': page.version,
             'type': page.isFlattened ? 'flattened' : saveType // just being sure!
-        }, {
-            wait: true,
-            success: function () {
-                app.hideProgress('modelLoader');
-                if (page.isCharted) {
-                    pageAudit.onsitePortalActivity.set('status', 'closed');
-                    pageAudit.onsitePortalActivity.set('pendingAction', 'completed');
-                    pageAudit.onsitePortalActivity.set('actionUser', cuser);
-                }
-                pageAudit.onsitePortalActivity.set('date', page.onsiteDocument.get('createDate'));
-                pageAudit.onsitePortalActivity.set('activity', 'document');
-                pageAudit.onsitePortalActivity.set('patientId', cpid);
-                pageAudit.onsitePortalActivity.set('tableAction', 'update');
-                pageAudit.onsitePortalActivity.set('tableArgs', page.onsiteDocument.get('id'));
-                pageAudit.onsitePortalActivity.set('narrative', page.onsiteDocument.get('docType'));
-                pageAudit.onsitePortalActivity.set('actionTakenTime', new Date());
-                pageAudit.updateModel();
-                if (isNew || autoRender > 0) {
-                    $('#confirmDeleteOnsiteDocumentContainer').hide('fast');
-                    $('#deleteOnsiteDocumentButtonContainer').show();
-                    if (isPortal) {
-                        $("#submitTemplate").show();
-                        $("#sendTemplate").show();
-                    } else {
-                        $("#submitTemplate").hide();
-                        $("#sendTemplate").hide();
-                    }
-                    page.isNewDoc = false;
-                    page.onsiteDocuments.add(page.onsiteDocument)
-                }
-                if (model.reloadCollectionOnModelUpdate) {
-                    page.fetchOnsiteDocuments(page.fetchParams, true);
-                    page.showDetailDialog(page.onsiteDocument);
-                }
-                asyncAlertMsg(msgSuccess, 2000, 'success');
-                if (page.isCharted && isModule) {
-                    $("#a_docReturn").click();
-                    return;
-                }
-                page.isSaved = true;
-                if (reload) {
-                    setTimeout("location.reload(true);", 3000);
-                }
-            },
-            error: function (model, response, scope) {
-                app.hideProgress('modelLoader');
-                app.appendAlert(app.getErrorMessage(response), 'alert-error', 0, 'modelAlert');
+        }).then(function () {
+            app.hideProgress('modelLoader');
+            if (page.isCharted) {
+                pageAudit.onsitePortalActivity.set('status', 'closed');
+                pageAudit.onsitePortalActivity.set('pendingAction', 'completed');
+                pageAudit.onsitePortalActivity.set('actionUser', cuser);
             }
+            pageAudit.onsitePortalActivity.set('date', page.onsiteDocument.get('createDate'));
+            pageAudit.onsitePortalActivity.set('activity', 'document');
+            pageAudit.onsitePortalActivity.set('patientId', cpid);
+            pageAudit.onsitePortalActivity.set('tableAction', 'update');
+            pageAudit.onsitePortalActivity.set('tableArgs', page.onsiteDocument.get('id'));
+            pageAudit.onsitePortalActivity.set('narrative', page.onsiteDocument.get('docType'));
+            pageAudit.onsitePortalActivity.set('actionTakenTime', new Date());
+            pageAudit.updateModel();
+            if (isNew || autoRender > 0) {
+                $('#confirmDeleteOnsiteDocumentContainer').hide('fast');
+                $('#deleteOnsiteDocumentButtonContainer').show();
+                if (isPortal) {
+                    $("#submitTemplate").show();
+                    $("#sendTemplate").show();
+                } else {
+                    $("#submitTemplate").hide();
+                    $("#sendTemplate").hide();
+                }
+                page.isNewDoc = false;
+                if (page.onsiteDocuments.add(page.onsiteDocument)) {
+                    page.renderCollection();
+                }
+            }
+            if (model.reloadCollectionOnModelUpdate) {
+                page.fetchOnsiteDocuments(page.fetchParams, true);
+                page.showDetailDialog(page.onsiteDocument);
+            }
+            asyncAlertMsg(msgSuccess, 2000, 'success');
+            if (page.isCharted && isModule) {
+                $("#a_docReturn").click();
+                return;
+            }
+            page.isSaved = true;
+            if (reload) {
+                setTimeout(function () {
+                    location.reload();
+                }, 3000);
+            }
+        }, function (error) {
+            app.hideProgress('modelLoader');
+            app.appendAlert(app.getErrorMessage(error), 'alert-error', 0, 'modelAlert');
         });
     },
     /**
@@ -1051,32 +1069,33 @@ var page = {
 
         app.showProgress('modelLoader');
 
-        page.onsiteDocument.destroy({
-            wait: true,
-            success: function () {
-                asyncAlertMsg(msgDelete, 2000, 'success');
-                app.hideProgress('modelLoader');
-                pageAudit.onsitePortalActivity.set('status', 'deleted');
-                pageAudit.onsitePortalActivity.set('pendingAction', 'none');
-                pageAudit.onsitePortalActivity.set('activity', 'document');
-
-                pageAudit.onsitePortalActivity.set('pid', cpid);
-                pageAudit.onsitePortalActivity.set('tableAction', 'delete');
-                pageAudit.onsitePortalActivity.set('tableArgs', page.onsiteDocument.get('id'));
-                pageAudit.onsitePortalActivity.set('narrative', 'Patient deleted un-charted template');
-                pageAudit.updateModel()
-
-                if (model.reloadCollectionOnModelUpdate) {
-                    // re-fetch and render the collection after the model has been updated
-                    page.fetchOnsiteDocuments(page.fetchParams, true);
-                    page.isSaved = true;
-                    setTimeout("location.reload(true);", 3000);
-                }
-            },
-            error: function (model, response, scope) {
-                app.appendAlert(app.getErrorMessage(response), 'alert-error', 0, 'modelAlert');
-                app.hideProgress('modelLoader');
+        page.onsiteDocument.destroy().then(function () {
+            if (page.onsiteDocuments.remove(page.onsiteDocument)) {
+                page.renderCollection();
             }
+            asyncAlertMsg(msgDelete, 2000, 'success');
+            app.hideProgress('modelLoader');
+            pageAudit.onsitePortalActivity.set('status', 'deleted');
+            pageAudit.onsitePortalActivity.set('pendingAction', 'none');
+            pageAudit.onsitePortalActivity.set('activity', 'document');
+
+            pageAudit.onsitePortalActivity.set('pid', cpid);
+            pageAudit.onsitePortalActivity.set('tableAction', 'delete');
+            pageAudit.onsitePortalActivity.set('tableArgs', page.onsiteDocument.get('id'));
+            pageAudit.onsitePortalActivity.set('narrative', 'Patient deleted un-charted template');
+            pageAudit.updateModel()
+
+            if (model.reloadCollectionOnModelUpdate) {
+                // re-fetch and render the collection after the model has been updated
+                page.fetchOnsiteDocuments(page.fetchParams, true);
+                page.isSaved = true;
+                setTimeout(function () {
+                    location.reload();
+                }, 3000);
+            }
+        }, function (error) {
+            app.appendAlert(app.getErrorMessage(error), 'alert-error', 0, 'modelAlert');
+            app.hideProgress('modelLoader');
         });
     },
     /**
@@ -1124,7 +1143,7 @@ var page = {
         return new Dropzone("#patientFileDrop", {
             paramName: 'file',
             clickable: true,
-            acceptedFiles: 'application/pdf,.png,.jpg,.jpeg,.doc,.docx,.xls,.xlsx,.csv,.tsv,.ppt,.pptx,.odt,.rtf',
+            acceptedFiles: '.pdf,.png,.jpg,.jpeg,.doc,.docx,.xls,.xlsx,.csv,.tsv,.ppt,.pptx,.odt,.rtf',
             dictDefaultMessage: "Drop file or Click here.",
             maxFiles: 2,
             enqueueForUpload: true,
@@ -1147,7 +1166,80 @@ var page = {
                     });
                 });
                 this.on("success", function (file, response) {
-                    let data = JSON.parse(response);
+                    // The result for the patient is shown once per request in successmultiple below; a bad body must not stop that.
+                    try {
+                        let data = (typeof response === 'string') ? JSON.parse(response) : response;
+                    } catch (err) {
+                        console.log('Portal upload: unreadable response');
+                    }
+                });
+                // Tell the patient what happened, once per upload request. Text comes from the template (translated) and is
+                // inserted as text only. "Submitted" is not "received": staff still have to confirm the document.
+                // The template passes the translated strings (window.portalUploadMessages). The fallbacks below only apply when it
+                // does not, and they go through xl() as well so they are translated too.
+                const translate = function (text) {
+                    return (typeof xl === 'function') ? xl(text) : text;
+                };
+                const uploadText = Object.assign({
+                    saved: translate('Your upload was submitted. Our staff has not yet confirmed receipt. Please contact the office if confirmation does not arrive.'),
+                    someFailed: translate('Some files were not saved:'),
+                    failed: translate('Your upload was not saved. Please try again or contact the office.'),
+                    unknown: translate('We could not confirm that your upload was saved. Please try again or contact the office.'),
+                    notAccepted: translate('These files were not accepted:'),
+                    dismiss: translate('Dismiss')
+                }, window.portalUploadMessages || {});
+                // One result box per upload request. A box stays until the patient dismisses it, so the outcome of one request
+                // is never replaced by the outcome of another (two requests can be in flight at the same time).
+                const showUploadResult = function (kind, lines) {
+                    const box = $('<div class="alert mt-2 uploadResult" role="status" aria-live="polite" tabindex="-1"></div>')
+                        .addClass(kind === 'ok' ? 'alert-success' : 'alert-danger');
+                    lines.forEach(function (line) {
+                        box.append($('<p class="mb-1"></p>').text(line));
+                    });
+                    box.append($('<button type="button" class="btn btn-sm btn-outline-secondary"></button>')
+                        .text(uploadText.dismiss)
+                        .on('click', function () { box.remove(); }));
+                    $('#hideUpload').before(box);
+                    box[0].focus();
+                };
+                this.on("successmultiple", function (files, response) {
+                    let list = null;
+                    try {
+                        list = (typeof response === 'string') ? JSON.parse(response) : response;
+                    } catch (err) {
+                        list = null;
+                    }
+                    // The endpoint answers with one result per submitted file. An answer that does not cover every file cannot
+                    // confirm the upload, so it is reported as unconfirmed instead of as a success.
+                    if (!Array.isArray(list) || list.length < 1 || list.length !== files.length) {
+                        showUploadResult('error', [uploadText.unknown]);
+                        return;
+                    }
+                    const isSaved = function (r) { return !!r && r.ok === true && r.doc_id > 0; };
+                    const saved = list.filter(isSaved);
+                    const failed = list.filter(function (r) { return !isSaved(r); });
+                    if (saved.length > 0 && failed.length < 1) {
+                        showUploadResult('ok', [uploadText.saved]);
+                    } else if (saved.length > 0) {
+                        const names = failed.map(function (r) { return (r && r.name) ? r.name : ''; }).join(', ');
+                        showUploadResult('error', [uploadText.someFailed + ' ' + names, uploadText.saved]);
+                    } else {
+                        showUploadResult('error', [uploadText.failed]);
+                    }
+                });
+                this.on("errormultiple", function (files, message, xhr) {
+                    if (!xhr) {
+                        // Dropzone refused the files in the browser (too large, wrong type): no request was sent, so say which
+                        // files were refused and why. The preview and its own error text are removed in "complete" below.
+                        const reason = (typeof message === 'string') ? message : ((message && message.error) ? String(message.error) : '');
+                        const names = (files || []).map(function (f) { return (f && f.name) ? f.name : ''; }).join(', ');
+                        showUploadResult('error', [uploadText.notAccepted + ' ' + names, reason].filter(function (l) { return l !== ''; }));
+                        return;
+                    }
+                    // The request itself failed (connection dropped, timeout, server error). The endpoint stores the documents
+                    // before it answers, so the files may already be saved: say it is unconfirmed, not "not saved". "Not saved" is
+                    // reserved for an answer that says so (successmultiple above).
+                    showUploadResult('error', [uploadText.unknown]);
                 });
                 this.on("complete", function (file) {
                     this.removeFile(file);

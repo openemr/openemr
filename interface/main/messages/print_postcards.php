@@ -15,7 +15,6 @@ use OpenEMR\Common\Session\SessionWrapperFactory;
 require_once("../../globals.php");
 
 $session = SessionWrapperFactory::getInstance()->getActiveSession();
-$pid_list = [];
 $pid_list = $session->get('pidList');
 
 $pdf = new FPDF('L', 'mm', [148, 105]);
@@ -57,5 +56,5 @@ foreach ($pid_list as $pid) {
     $pdf->Text(100, 60, $patdata['city'] . " " . $patdata['state'] . "  " . $patdata['postal_code']);
 }
 $pdf->Output('postcards.pdf', 'D');
-//D forces the file download instead of showing it in browser
-//isn't there an openEMR global for this?
+// D forces the file download instead of showing it in browser
+// isn't there an openEMR global for this?

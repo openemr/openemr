@@ -28,9 +28,6 @@ if (!AclMain::aclCheckCore('patients', 'lab')) {
 
 /**
  * Render a line item for the pending orders html table.
- *
- * @param array $row
- * @return void
  */
 function pendingOrdersLineItem(array $row): void
 {
@@ -203,7 +200,7 @@ if (!empty($_POST['form_refresh']) || !empty($_POST['form_csvexport'])) {
 
     if ($form_facility) {
         $query .= " AND fe.facility_id = ?";
-        array_push($sqlBindArray, $form_facility);
+        $sqlBindArray[] = $form_facility;
     }
 
     $query .= " ORDER BY pd.lname, pd.fname, pd.mname, po.patient_id, " .

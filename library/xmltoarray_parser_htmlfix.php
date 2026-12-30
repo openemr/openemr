@@ -1,33 +1,17 @@
 <?php
 
-// +-----------------------------------------------------------------------------+
-// Copyright (C) 2011 ZMG LLC <sam@zhservices.com>
-//
-//
-// This program is free software; you can redistribute it and/or
-// modify it under the terms of the GNU General Public License
-// as published by the Free Software Foundation; either version 2
-// of the License, or (at your option) any later version.
-//
-//
-// This program is distributed in the hope that it will be useful,
-// but WITHOUT ANY WARRANTY; without even the implied warranty of
-// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-// GNU General Public License for more details.
-//
-//
-// A copy of the GNU General Public License is included along with this program:
-// openemr/interface/login/GnuGPL.html
-// For more information write to the Free Software
-// Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
-//
-// Author:   Eldho Chacko <eldho@zhservices.com>
-//           Vinish K <vinish@zhservices.com>
-//
-// +------------------------------------------------------------------------------+
+/**
+ * @package   OpenEMR
+ * @link      https://www.open-emr.org
+ * @author    Eldho Chacko <eldho@zhservices.com>
+ * @author    Vinish K <vinish@zhservices.com>
+ * @copyright Copyright (c) 2011 ZMG LLC <sam@zhservices.com>
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+ */
+
 /*
- * Proper usage for xmltoarray_parser_htmlfix class:
- * $xmltoarray = new xmltoarray_parser_htmlfix(); //create instance of class
+ * Proper usage for XmlToArrayParserHtmlFix class:
+ * $xmltoarray = new XmlToArrayParserHtmlFix(); //create instance of class
  * $xmltoarray->xmlparser_setoption(XML_OPTION_SKIP_WHITE, 1); //set options same as xml_parser_set_option
  * $xmltoarray->xmlparser_setoption(XML_OPTION_CASE_FOLDING, 0);
  * $xmltoarray->xmlparser_fix_into_struct($xmlstring); //fixes html values for XML
@@ -36,16 +20,13 @@
  *	$array[$key] = $xmltoarray->fix_html_entities($value); //returns proper html values
  * }
  */
-class xmltoarray_parser_htmlfix
+class XmlToArrayParserHtmlFix
 {
     public $values;
     public $index;
     public $thearray;
     public $parser;
 
-    /**
-     * Default constructor for xmltoarray_parser_htmlfix.
-     */
     public function __construct()
     {
         $this->values = [];
@@ -56,6 +37,7 @@ class xmltoarray_parser_htmlfix
 
     /**
      * xmlparser_setoption sets XML options based on xml_parser_set_option options.
+     *
      * @param int $optionName - The name of the option from the xml_parser_set_option list.
      * @param bool|int|string $value - The value to set for the option.
      */
@@ -66,6 +48,7 @@ class xmltoarray_parser_htmlfix
 
     /**
      * xmlparser_fix_into_struct fixes the XML and passes the XML into the struct parser.
+     *
      * @param $xml - A string XML value.
      */
     public function xmlparser_fix_into_struct($xml)
@@ -73,7 +56,7 @@ class xmltoarray_parser_htmlfix
         $trans_table = get_html_translation_table(HTML_ENTITIES, ENT_QUOTES);
         $keys = [];
         foreach ($trans_table as $key => $value) {
-            if (!in_array($key, ["<", ">", "&", "\"", "'", " "])) {
+            if (!in_array($key, ["<", ">", "&", '"', "'", " "], true)) {
                 $keys[$key] = $value;
             }
         }
@@ -90,6 +73,7 @@ class xmltoarray_parser_htmlfix
 
     /**
      * createArray creates and returns the array.
+     *
      * @return array The associative XML array.
      */
     public function createArray()
@@ -97,28 +81,29 @@ class xmltoarray_parser_htmlfix
         $i = 0;
         $name = $this->values[$i]['tag'] ?? '';
         $this->thearray[$name] = $this->values[$i]['attributes'] ?? '';
-        $this->thearray[$name] = $this->_struct_to_array($this->values, $i);
+        $this->thearray[$name] = $this->structToArray($this->values, $i);
         return $this->thearray;
-    }//createArray
+    }
 
     /**
-     * _struct_to_array is a recursive function that takes the values and creates the array.
+     * structToArray() is a recursive function that takes the values and creates the array.
+     *
      * @param array $values The values of the XML
      * @param int $i The index value
      * @return array The child
      */
-    public function _struct_to_array($values, &$i)
+    private function structToArray($values, &$i): array
     {
         $child = [];
         if (isset($values[$i]['value'])) {
-            array_push($child, $values[$i]['value']);
+            $child[] = $values[$i]['value'];
         }
 
         while ($i++ < count($values)) {
             if (isset($values[$i])) {
                 switch ($values[$i]['type']) {
                     case 'cdata':
-                        array_push($child, $values[$i]['value']);
+                        $child[] = $values[$i]['value'];
                         break;
 
                     case 'complete':
@@ -134,7 +119,7 @@ class xmltoarray_parser_htmlfix
                     case 'open':
                         $name = $values[$i]['tag'];
                         $size = isset($child[$name]) ? count($child[$name]) : 0;
-                        $child[$name][$size] = $this->_struct_to_array($values, $i);
+                        $child[$name][$size] = $this->structToArray($values, $i);
                         break;
 
                     case 'close':
@@ -145,16 +130,19 @@ class xmltoarray_parser_htmlfix
         }
 
         return $child;
-    }//_struct_to_array
+    }
 
     /**
      * fix_html_entities replaces all instances of '%and%' with '&', since the xml_parser can't handle '&'.
+     *
      * @param string $string A string value.
      * @return string A fixed string with & instead of %and%.
      */
-    public function fix_html_entities($string)
+    public function fix_html_entities($string): string
     {
-        $string =  str_replace("%and%", "&", $string);
-        return $string;
+        return str_replace("%and%", "&", $string);
     }
 }
+
+// Keep the old name working for a release; see OpenEMR\BC\LegacyClassNames.
+class_alias(XmlToArrayParserHtmlFix::class, 'xmltoarray_parser_htmlfix');

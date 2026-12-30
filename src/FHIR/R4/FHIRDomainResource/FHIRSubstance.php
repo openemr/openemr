@@ -80,7 +80,7 @@ class FHIRSubstance extends FHIRDomainResource implements \JsonSerializable
      * A code to indicate if the substance is actively used.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRFHIRSubstanceStatus
      */
-    public $status = null;
+    public $status;
 
     /**
      * A code that classifies the general type of substance.  This is used  for searching, sorting and display purposes.
@@ -92,13 +92,13 @@ class FHIRSubstance extends FHIRDomainResource implements \JsonSerializable
      * A code (or set of codes) that identify this substance.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $code = null;
+    public $code;
 
     /**
      * A description of the substance - its appearance, handling requirements, and other usage notes.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $description = null;
+    public $description;
 
     /**
      * Substance may be used to describe a kind of substance, or a specific package/container of the substance: an instance.
@@ -382,18 +382,14 @@ class FHIRSubstance extends FHIRDomainResource implements \JsonSerializable
     {
         $sxe ??= new \SimpleXMLElement('<Substance xmlns="http://hl7.org/fhir"></Substance>');
         parent::xmlSerialize(true, $sxe);
-        if (0 < count($this->identifier)) {
-            foreach ($this->identifier as $identifier) {
-                $identifier->xmlSerialize(true, $sxe->addChild('identifier'));
-            }
+        foreach ($this->identifier as $identifier) {
+            $identifier->xmlSerialize(true, $sxe->addChild('identifier'));
         }
         if (isset($this->status)) {
             $this->status->xmlSerialize(true, $sxe->addChild('status'));
         }
-        if (0 < count($this->category)) {
-            foreach ($this->category as $category) {
-                $category->xmlSerialize(true, $sxe->addChild('category'));
-            }
+        foreach ($this->category as $category) {
+            $category->xmlSerialize(true, $sxe->addChild('category'));
         }
         if (isset($this->code)) {
             $this->code->xmlSerialize(true, $sxe->addChild('code'));
@@ -401,15 +397,11 @@ class FHIRSubstance extends FHIRDomainResource implements \JsonSerializable
         if (isset($this->description)) {
             $this->description->xmlSerialize(true, $sxe->addChild('description'));
         }
-        if (0 < count($this->instance)) {
-            foreach ($this->instance as $instance) {
-                $instance->xmlSerialize(true, $sxe->addChild('instance'));
-            }
+        foreach ($this->instance as $instance) {
+            $instance->xmlSerialize(true, $sxe->addChild('instance'));
         }
-        if (0 < count($this->ingredient)) {
-            foreach ($this->ingredient as $ingredient) {
-                $ingredient->xmlSerialize(true, $sxe->addChild('ingredient'));
-            }
+        foreach ($this->ingredient as $ingredient) {
+            $ingredient->xmlSerialize(true, $sxe->addChild('ingredient'));
         }
         if ($returnSXE) {
             return $sxe;

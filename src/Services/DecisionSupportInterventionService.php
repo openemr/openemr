@@ -1,5 +1,15 @@
 <?php
 
+/**
+ * Decision support intervention (DSI) services for SMART clients.
+ *
+ * @package   OpenEMR
+ * @link      https://www.open-emr.org
+ * @author    Stephen Nielson <snielson@discoverandchange.com>
+ * @copyright Copyright (c) 2024 Discover and Change, Inc. <snielson@discoverandchange.com>
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+ */
+
 namespace OpenEMR\Services;
 
 use OpenEMR\Common\Auth\OpenIDConnect\Entities\ClientEntity;
@@ -58,7 +68,7 @@ class DecisionSupportInterventionService extends BaseService
 
     /**
      * Note this may at some point return an array of services... but for now we are keeping it simple
-     * @param ClientEntity $clientEntity
+     *
      * @return EvidenceBasedDSIServiceEntity|PredictiveDSIServiceEntity
      */
     public function getServiceForClient(ClientEntity $clientEntity, bool $isSummary = true)
@@ -188,11 +198,8 @@ class DecisionSupportInterventionService extends BaseService
     /**
      * Returns the list of attributes for a given service.  If the service is null
      * then it will return the default attributes for the list.
-     * @param $listId
-     * @param $dsiServiceId
-     * @return array
      */
-    private function getAttributes($listId, ?string $dsiServiceId)
+    private function getAttributes($listId, ?string $dsiServiceId): array
     {
         if (empty($dsiServiceId)) {
             $query =  "SELECT "
@@ -211,8 +218,7 @@ class DecisionSupportInterventionService extends BaseService
                 . " WHERE lo.list_id = ? ORDER BY lo.seq ASC";
             $params = [$dsiServiceId, $listId];
         }
-        $attributes = QueryUtils::fetchRecords($query, $params);
-        return $attributes;
+        return QueryUtils::fetchRecords($query, $params);
     }
 
     /**
@@ -236,7 +242,7 @@ class DecisionSupportInterventionService extends BaseService
         return null;
     }
 
-    public function getDsiTypeForStringName(string $dsiTypeName)
+    public function getDsiTypeForStringName(string $dsiTypeName): int
     {
         if (!array_key_exists($dsiTypeName, self::DSI_TYPES_BY_STRING_NAME)) {
             throw new \InvalidArgumentException("Invalid DSI type name");
@@ -244,7 +250,7 @@ class DecisionSupportInterventionService extends BaseService
         return self::DSI_TYPES_BY_STRING_NAME[$dsiTypeName];
     }
 
-    public function getDsiTypeStringName(int $dsiType)
+    public function getDsiTypeStringName(int $dsiType): string
     {
         if (!array_key_exists($dsiType, self::DSI_TYPES)) {
             throw new \InvalidArgumentException("Invalid DSI type");

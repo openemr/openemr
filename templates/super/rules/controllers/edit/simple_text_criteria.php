@@ -20,7 +20,7 @@ use OpenEMR\ClinicalDecisionRules\Interface\RuleTemplateExtension;
     <span class="end_col"><input id="fld_value" type="text" name="fld_value" class="form-control field" value="<?php echo attr($criteria->getRequirements()); ?>"></span>
 </p>
 
-<?php //echo RuleTemplateExtension::textfield_row((array("name" => "fld_value",
+<?php // echo RuleTemplateExtension::textfield_row((array("name" => "fld_value",
       //                         "title" => $criteria->getTitle(),
       //                         "value" =>$criteria->getRequirements() ) ); ?>
 

@@ -19,6 +19,7 @@ use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Session\EncounterSessionUtil;
 use OpenEMR\Common\Session\PatientSessionUtil;
 use OpenEMR\Common\Session\SessionWrapperFactory;
+use OpenEMR\Services\FormService;
 
 $session = SessionWrapperFactory::getInstance()->getActiveSession();
 
@@ -47,7 +48,7 @@ if ($_GET['mode'] == 'new') {
     $newid = largest_id_plus_one('form_group_attendance');
 
     // Insert into 'forms' table
-    addForm($encounter, "Group Attendance Form", $newid, "group_attendance", null, $userauthorized);
+    (new FormService())->addForm($encounter, "Group Attendance Form", $newid, "group_attendance", null, $userauthorized);
 
     // Insert into form_group_attendance table
     $sql_for_table_ftga = "INSERT INTO form_group_attendance (id, date, group_id, user, groupname, authorized, encounter_id, activity) " .

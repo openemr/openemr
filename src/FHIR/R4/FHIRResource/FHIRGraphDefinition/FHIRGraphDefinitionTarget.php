@@ -73,19 +73,19 @@ class FHIRGraphDefinitionTarget extends FHIRBackboneElement implements \JsonSeri
      * Type of resource this link refers to.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCode
      */
-    public $type = null;
+    public $type;
 
     /**
      * A set of parameters to look up.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $params = null;
+    public $params;
 
     /**
      * Profile for the target resource.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCanonical
      */
-    public $profile = null;
+    public $profile;
 
     /**
      * Compartment Consistency Rules.
@@ -307,15 +307,11 @@ class FHIRGraphDefinitionTarget extends FHIRBackboneElement implements \JsonSeri
         if (isset($this->profile)) {
             $this->profile->xmlSerialize(true, $sxe->addChild('profile'));
         }
-        if (0 < count($this->compartment)) {
-            foreach ($this->compartment as $compartment) {
-                $compartment->xmlSerialize(true, $sxe->addChild('compartment'));
-            }
+        foreach ($this->compartment as $compartment) {
+            $compartment->xmlSerialize(true, $sxe->addChild('compartment'));
         }
-        if (0 < count($this->link)) {
-            foreach ($this->link as $link) {
-                $link->xmlSerialize(true, $sxe->addChild('link'));
-            }
+        foreach ($this->link as $link) {
+            $link->xmlSerialize(true, $sxe->addChild('link'));
         }
         if ($returnSXE) {
             return $sxe;

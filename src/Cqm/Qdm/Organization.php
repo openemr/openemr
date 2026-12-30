@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace OpenEMR\Cqm\Qdm;
 
 /**
@@ -17,7 +19,7 @@ class Organization extends Entity
     /**
      * @property BaseTypes\Code $organizationType
      */
-    public $organizationType = null;
+    public $organizationType;
 
     /**
      * @property string $hqmfOid

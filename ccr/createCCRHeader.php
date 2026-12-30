@@ -3,22 +3,11 @@
 /**
  * CCR Script.
  *
- * Copyright (C) 2010 Garden State Health Systems <http://www.gshsys.com/>
- *
- * LICENSE: This program is free software; you can redistribute it and/or
- * modify it under the terms of the GNU General Public License
- * as published by the Free Software Foundation; either version 3
- * of the License, or (at your option) any later version.
- * This program is distributed in the hope that it will be useful,
- * but WITHOUT ANY WARRANTY; without even the implied warranty of
- * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
- * GNU General Public License for more details.
- * You should have received a copy of the GNU General Public License
- * along with this program. If not, see <http://opensource.org/licenses/gpl-license.php>;.
- *
- * @package OpenEMR
- * @author  Garden State Health Systems <http://www.gshsys.com/>
- * @link    https://www.open-emr.org
+ * @package   OpenEMR
+ * @author    Garden State Health Systems <http://www.gshsys.com/>
+ * @link      https://www.open-emr.org
+ * @copyright Copyright (c) 2010 Garden State Health Systems <http://www.gshsys.com/>
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
 use OpenEMR\BC\ServiceContainer;
@@ -50,7 +39,6 @@ global $pid;
            $e_patient = $ccr->createElement('Patient');
            $e_ccr->appendChild($e_patient);
 
-           //$e_ActorID = $ccr->createElement('ActorID', $row['patient_id']);
            $e_ActorID = $ccr->createElement('ActorID', 'A1234'); // This value and ActorID in createCCRActor.php should be same.
            $e_patient->appendChild($e_ActorID);
 
@@ -77,7 +65,6 @@ global $pid;
            $e_ActorLink = $ccr->createElement('ActorLink');
            $e_To->appendChild($e_ActorLink);
 
-           //$e_ActorID = $ccr->createElement('ActorID', $row['patient_id']);
            $e_ActorID = $ccr->createElement('ActorID', 'A1234');
            $e_ActorLink->appendChild($e_ActorID);
 

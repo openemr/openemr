@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace OpenEMR\Cqm\Qdm;
 
 /**
@@ -27,7 +29,7 @@ class QDMBaseType extends \OpenEMR\Cqm\Qdm\BaseTypes\DataElement
     /**
      * @property BaseTypes\Code $code
      */
-    public $code = null;
+    public $code;
 
     /**
      * @property string $patientId

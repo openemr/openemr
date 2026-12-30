@@ -1,4 +1,4 @@
-# MariaDB reserved-word snapshot. Engine version: 13.0.2-MariaDB-ubu2604.
+# MariaDB reserved-word snapshot. Engine version: 13.1.2-MariaDB-ubu2604.
 # Captured by bin/refresh-reserved-word-supplement.php on cron.
 # Do not edit by hand -- changes here are computed.
 WORD	RESERVED
@@ -143,6 +143,7 @@ delayed	1
 delay_key_write	0
 delete	1
 delete_domain_id	1
+deny	1
 desc	1
 describe	1
 deterministic	1
@@ -522,7 +523,7 @@ rows	1
 rowtype	0
 row_count	0
 row_format	0
-row_number	1
+row_number	0
 rtree	0
 savepoint	0
 scalar	0
@@ -631,7 +632,6 @@ tinyblob	1
 tinyint	1
 tinytext	1
 to	1
-to_date	1
 trailing	1
 transaction	0
 transactional	0

@@ -20,8 +20,6 @@ use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 
 /**
- * FHIR Goal Service CRUD Tests
- *
  * Goals are stored in form_care_plan with care_plan_type='goal'. FHIR Goal has no
  * encounter field, so writes require an `encounter-associatedEncounter` FHIR extension
  * pointing at an existing encounter.
@@ -34,7 +32,7 @@ use Psr\Log\LoggerInterface;
  * @copyright Copyright (c) 2026 Jerry Padgett <sjpadgett@gmail.com>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
-class FhirGoalServiceCrudTest extends TestCase
+final class FhirGoalServiceCrudTest extends TestCase
 {
     private FixtureManager $fixtureManager;
     private FHIRGoal $fhirGoalFixture;
@@ -105,6 +103,25 @@ class FhirGoalServiceCrudTest extends TestCase
     }
 
     #[Test]
+    public function testInsertRejectsASoftDeletedEncounter(): void
+    {
+        // Deleting an encounter flags its newpatient forms row and leaves form_encounter in
+        // place; the write must treat it as gone rather than attach data to it.
+        QueryUtils::sqlStatementThrowException(
+            "UPDATE forms SET deleted = 1 WHERE formdir = 'newpatient' AND encounter = "
+            . "(SELECT encounter FROM form_encounter WHERE uuid = ?)",
+            [UuidRegistry::uuidToBytes($this->encounterUuid)]
+        );
+
+        $this->fhirGoalFixture->setId(new FHIRId());
+        $result = $this->fhirGoalService->insert($this->fhirGoalFixture);
+        $this->assertFalse($result->isValid());
+        $messages = $result->getValidationMessages();
+        $this->assertIsArray($messages);
+        $this->assertArrayHasKey('encounter', $messages);
+    }
+
+    #[Test]
     public function testInsert(): void
     {
         $this->fhirGoalFixture->setId(new FHIRId());
@@ -119,6 +136,17 @@ class FhirGoalServiceCrudTest extends TestCase
         $uuid = $data['uuid'];
         $this->assertIsString($uuid);
         $this->assertStringContainsString('-SK-', $uuid);
+    }
+
+    #[Test]
+    public function testSearchByDescription(): void
+    {
+        // description maps to the care plan code; the query also joins codes, which has its own code column
+        $result = $this->fhirGoalService->getAll(['description' => 'no-such-goal-code']);
+
+        $this->assertTrue($result->isValid());
+        $this->assertEmpty($result->getInternalErrors());
+        $this->assertEmpty($result->getData());
     }
 
     #[Test]

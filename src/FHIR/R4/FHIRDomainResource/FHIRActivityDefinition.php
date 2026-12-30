@@ -74,7 +74,7 @@ class FHIRActivityDefinition extends FHIRDomainResource implements \JsonSerializ
      * An absolute URI that is used to identify this activity definition when it is referenced in a specification, model, design or an instance; also called its canonical identifier. This SHOULD be globally unique and SHOULD be a literal address at which at which an authoritative instance of this activity definition is (or will be) published. This URL can be the target of a canonical reference. It SHALL remain the same when the activity definition is stored on different servers.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRUri
      */
-    public $url = null;
+    public $url;
 
     /**
      * A formal identifier that is used to identify this activity definition when it is represented in other formats, or referenced in a specification, model, design or an instance.
@@ -86,59 +86,59 @@ class FHIRActivityDefinition extends FHIRDomainResource implements \JsonSerializ
      * The identifier that is used to identify this version of the activity definition when it is referenced in a specification, model, design or instance. This is an arbitrary value managed by the activity definition author and is not expected to be globally unique. For example, it might be a timestamp (e.g. yyyymmdd) if a managed version is not available. There is also no expectation that versions can be placed in a lexicographical sequence. To provide a version consistent with the Decision Support Service specification, use the format Major.Minor.Revision (e.g. 1.0.0). For more information on versioning knowledge assets, refer to the Decision Support Service specification. Note that a version is required for non-experimental active assets.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $version = null;
+    public $version;
 
     /**
      * A natural language name identifying the activity definition. This name should be usable as an identifier for the module by machine processing applications such as code generation.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $name = null;
+    public $name;
 
     /**
      * A short, descriptive, user-friendly title for the activity definition.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $title = null;
+    public $title;
 
     /**
      * An explanatory or alternate title for the activity definition giving additional information about its content.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $subtitle = null;
+    public $subtitle;
 
     /**
      * The status of this activity definition. Enables tracking the life-cycle of the content.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRPublicationStatus
      */
-    public $status = null;
+    public $status;
 
     /**
      * A Boolean value to indicate that this activity definition is authored for testing purposes (or education/evaluation/marketing) and is not intended to be used for genuine usage.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRBoolean
      */
-    public $experimental = null;
+    public $experimental;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $subjectCodeableConcept = null;
+    public $subjectCodeableConcept;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $subjectReference = null;
+    public $subjectReference;
 
     /**
      * The date  (and optionally time) when the activity definition was published. The date must change when the business version changes and it must change if the status code changes. In addition, it should change when the substantive content of the activity definition changes.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRDateTime
      */
-    public $date = null;
+    public $date;
 
     /**
      * The name of the organization or individual that published the activity definition.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $publisher = null;
+    public $publisher;
 
     /**
      * Contact details to assist a user in finding and communicating with the publisher.
@@ -150,7 +150,7 @@ class FHIRActivityDefinition extends FHIRDomainResource implements \JsonSerializ
      * A free text natural language description of the activity definition from a consumer's perspective.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRMarkdown
      */
-    public $description = null;
+    public $description;
 
     /**
      * The content was developed with a focus and intent of supporting the contexts that are listed. These contexts may be general categories (gender, age, ...) or may be references to specific programs (insurance plans, studies, ...) and may be used to assist with indexing and searching for appropriate activity definition instances.
@@ -168,37 +168,37 @@ class FHIRActivityDefinition extends FHIRDomainResource implements \JsonSerializ
      * Explanation of why this activity definition is needed and why it has been designed as it has.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRMarkdown
      */
-    public $purpose = null;
+    public $purpose;
 
     /**
      * A detailed description of how the activity definition is used from a clinical perspective.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $usage = null;
+    public $usage;
 
     /**
      * A copyright statement relating to the activity definition and/or its contents. Copyright statements are generally legal restrictions on the use and publishing of the activity definition.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRMarkdown
      */
-    public $copyright = null;
+    public $copyright;
 
     /**
      * The date on which the resource content was approved by the publisher. Approval happens once when the content is officially approved for usage.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRDate
      */
-    public $approvalDate = null;
+    public $approvalDate;
 
     /**
      * The date on which the resource content was last reviewed. Review happens periodically after approval but does not change the original approval date.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRDate
      */
-    public $lastReviewDate = null;
+    public $lastReviewDate;
 
     /**
      * The period during which the activity definition content was or is planned to be in active use.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRPeriod
      */
-    public $effectivePeriod = null;
+    public $effectivePeriod;
 
     /**
      * Descriptive topics related to the content of the activity. Topics provide a high-level categorization of the activity that can be useful for filtering and searching.
@@ -246,73 +246,73 @@ class FHIRActivityDefinition extends FHIRDomainResource implements \JsonSerializ
      * A description of the kind of resource the activity definition is representing. For example, a MedicationRequest, a ServiceRequest, or a CommunicationRequest. Typically, but not always, this is a Request resource.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRRequestResourceType
      */
-    public $kind = null;
+    public $kind;
 
     /**
      * A profile to which the target of the activity definition is expected to conform.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCanonical
      */
-    public $profile = null;
+    public $profile;
 
     /**
      * Detailed description of the type of activity; e.g. What lab test, what procedure, what kind of encounter.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $code = null;
+    public $code;
 
     /**
      * Indicates the level of authority/intentionality associated with the activity and where the request should fit into the workflow chain.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRRequestIntent
      */
-    public $intent = null;
+    public $intent;
 
     /**
      * Indicates how quickly the activity  should be addressed with respect to other requests.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRRequestPriority
      */
-    public $priority = null;
+    public $priority;
 
     /**
      * Set this to true if the definition is to indicate that a particular activity should NOT be performed. If true, this element should be interpreted to reinforce a negative coding. For example NPO as a code with a doNotPerform of true would still indicate to NOT perform the action.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRBoolean
      */
-    public $doNotPerform = null;
+    public $doNotPerform;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRResource\FHIRTiming
      */
-    public $timingTiming = null;
+    public $timingTiming;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRDateTime
      */
-    public $timingDateTime = null;
+    public $timingDateTime;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRQuantity\FHIRAge
      */
-    public $timingAge = null;
+    public $timingAge;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRPeriod
      */
-    public $timingPeriod = null;
+    public $timingPeriod;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRRange
      */
-    public $timingRange = null;
+    public $timingRange;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRQuantity\FHIRDuration
      */
-    public $timingDuration = null;
+    public $timingDuration;
 
     /**
      * Identifies the facility where the activity will occur; e.g. home, hospital, specific clinic, etc.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $location = null;
+    public $location;
 
     /**
      * Indicates who should participate in performing the action described.
@@ -323,18 +323,18 @@ class FHIRActivityDefinition extends FHIRDomainResource implements \JsonSerializ
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $productReference = null;
+    public $productReference;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $productCodeableConcept = null;
+    public $productCodeableConcept;
 
     /**
      * Identifies the quantity expected to be consumed at once (per dose, per meal, etc.).
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRQuantity
      */
-    public $quantity = null;
+    public $quantity;
 
     /**
      * Provides detailed dosage instructions in the same way that they are described for MedicationRequest resources.
@@ -370,7 +370,7 @@ class FHIRActivityDefinition extends FHIRDomainResource implements \JsonSerializ
      * A reference to a StructureMap resource that defines a transform that can be executed to produce the intent resource using the ActivityDefinition instance as the input.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCanonical
      */
-    public $transform = null;
+    public $transform;
 
     /**
      * Dynamic values that will be evaluated to produce values for elements of the resulting resource. For example, if the dosage of a medication must be computed based on the patient's weight, a dynamic value would be used to specify an expression that calculated the weight, and the path on the request resource that would contain the result.
@@ -1953,10 +1953,8 @@ class FHIRActivityDefinition extends FHIRDomainResource implements \JsonSerializ
         if (isset($this->url)) {
             $this->url->xmlSerialize(true, $sxe->addChild('url'));
         }
-        if (0 < count($this->identifier)) {
-            foreach ($this->identifier as $identifier) {
-                $identifier->xmlSerialize(true, $sxe->addChild('identifier'));
-            }
+        foreach ($this->identifier as $identifier) {
+            $identifier->xmlSerialize(true, $sxe->addChild('identifier'));
         }
         if (isset($this->version)) {
             $this->version->xmlSerialize(true, $sxe->addChild('version'));
@@ -1988,23 +1986,17 @@ class FHIRActivityDefinition extends FHIRDomainResource implements \JsonSerializ
         if (isset($this->publisher)) {
             $this->publisher->xmlSerialize(true, $sxe->addChild('publisher'));
         }
-        if (0 < count($this->contact)) {
-            foreach ($this->contact as $contact) {
-                $contact->xmlSerialize(true, $sxe->addChild('contact'));
-            }
+        foreach ($this->contact as $contact) {
+            $contact->xmlSerialize(true, $sxe->addChild('contact'));
         }
         if (isset($this->description)) {
             $this->description->xmlSerialize(true, $sxe->addChild('description'));
         }
-        if (0 < count($this->useContext)) {
-            foreach ($this->useContext as $useContext) {
-                $useContext->xmlSerialize(true, $sxe->addChild('useContext'));
-            }
+        foreach ($this->useContext as $useContext) {
+            $useContext->xmlSerialize(true, $sxe->addChild('useContext'));
         }
-        if (0 < count($this->jurisdiction)) {
-            foreach ($this->jurisdiction as $jurisdiction) {
-                $jurisdiction->xmlSerialize(true, $sxe->addChild('jurisdiction'));
-            }
+        foreach ($this->jurisdiction as $jurisdiction) {
+            $jurisdiction->xmlSerialize(true, $sxe->addChild('jurisdiction'));
         }
         if (isset($this->purpose)) {
             $this->purpose->xmlSerialize(true, $sxe->addChild('purpose'));
@@ -2024,40 +2016,26 @@ class FHIRActivityDefinition extends FHIRDomainResource implements \JsonSerializ
         if (isset($this->effectivePeriod)) {
             $this->effectivePeriod->xmlSerialize(true, $sxe->addChild('effectivePeriod'));
         }
-        if (0 < count($this->topic)) {
-            foreach ($this->topic as $topic) {
-                $topic->xmlSerialize(true, $sxe->addChild('topic'));
-            }
+        foreach ($this->topic as $topic) {
+            $topic->xmlSerialize(true, $sxe->addChild('topic'));
         }
-        if (0 < count($this->author)) {
-            foreach ($this->author as $author) {
-                $author->xmlSerialize(true, $sxe->addChild('author'));
-            }
+        foreach ($this->author as $author) {
+            $author->xmlSerialize(true, $sxe->addChild('author'));
         }
-        if (0 < count($this->editor)) {
-            foreach ($this->editor as $editor) {
-                $editor->xmlSerialize(true, $sxe->addChild('editor'));
-            }
+        foreach ($this->editor as $editor) {
+            $editor->xmlSerialize(true, $sxe->addChild('editor'));
         }
-        if (0 < count($this->reviewer)) {
-            foreach ($this->reviewer as $reviewer) {
-                $reviewer->xmlSerialize(true, $sxe->addChild('reviewer'));
-            }
+        foreach ($this->reviewer as $reviewer) {
+            $reviewer->xmlSerialize(true, $sxe->addChild('reviewer'));
         }
-        if (0 < count($this->endorser)) {
-            foreach ($this->endorser as $endorser) {
-                $endorser->xmlSerialize(true, $sxe->addChild('endorser'));
-            }
+        foreach ($this->endorser as $endorser) {
+            $endorser->xmlSerialize(true, $sxe->addChild('endorser'));
         }
-        if (0 < count($this->relatedArtifact)) {
-            foreach ($this->relatedArtifact as $relatedArtifact) {
-                $relatedArtifact->xmlSerialize(true, $sxe->addChild('relatedArtifact'));
-            }
+        foreach ($this->relatedArtifact as $relatedArtifact) {
+            $relatedArtifact->xmlSerialize(true, $sxe->addChild('relatedArtifact'));
         }
-        if (0 < count($this->library)) {
-            foreach ($this->library as $library) {
-                $library->xmlSerialize(true, $sxe->addChild('library'));
-            }
+        foreach ($this->library as $library) {
+            $library->xmlSerialize(true, $sxe->addChild('library'));
         }
         if (isset($this->kind)) {
             $this->kind->xmlSerialize(true, $sxe->addChild('kind'));
@@ -2098,10 +2076,8 @@ class FHIRActivityDefinition extends FHIRDomainResource implements \JsonSerializ
         if (isset($this->location)) {
             $this->location->xmlSerialize(true, $sxe->addChild('location'));
         }
-        if (0 < count($this->participant)) {
-            foreach ($this->participant as $participant) {
-                $participant->xmlSerialize(true, $sxe->addChild('participant'));
-            }
+        foreach ($this->participant as $participant) {
+            $participant->xmlSerialize(true, $sxe->addChild('participant'));
         }
         if (isset($this->productReference)) {
             $this->productReference->xmlSerialize(true, $sxe->addChild('productReference'));
@@ -2112,38 +2088,26 @@ class FHIRActivityDefinition extends FHIRDomainResource implements \JsonSerializ
         if (isset($this->quantity)) {
             $this->quantity->xmlSerialize(true, $sxe->addChild('quantity'));
         }
-        if (0 < count($this->dosage)) {
-            foreach ($this->dosage as $dosage) {
-                $dosage->xmlSerialize(true, $sxe->addChild('dosage'));
-            }
+        foreach ($this->dosage as $dosage) {
+            $dosage->xmlSerialize(true, $sxe->addChild('dosage'));
         }
-        if (0 < count($this->bodySite)) {
-            foreach ($this->bodySite as $bodySite) {
-                $bodySite->xmlSerialize(true, $sxe->addChild('bodySite'));
-            }
+        foreach ($this->bodySite as $bodySite) {
+            $bodySite->xmlSerialize(true, $sxe->addChild('bodySite'));
         }
-        if (0 < count($this->specimenRequirement)) {
-            foreach ($this->specimenRequirement as $specimenRequirement) {
-                $specimenRequirement->xmlSerialize(true, $sxe->addChild('specimenRequirement'));
-            }
+        foreach ($this->specimenRequirement as $specimenRequirement) {
+            $specimenRequirement->xmlSerialize(true, $sxe->addChild('specimenRequirement'));
         }
-        if (0 < count($this->observationRequirement)) {
-            foreach ($this->observationRequirement as $observationRequirement) {
-                $observationRequirement->xmlSerialize(true, $sxe->addChild('observationRequirement'));
-            }
+        foreach ($this->observationRequirement as $observationRequirement) {
+            $observationRequirement->xmlSerialize(true, $sxe->addChild('observationRequirement'));
         }
-        if (0 < count($this->observationResultRequirement)) {
-            foreach ($this->observationResultRequirement as $observationResultRequirement) {
-                $observationResultRequirement->xmlSerialize(true, $sxe->addChild('observationResultRequirement'));
-            }
+        foreach ($this->observationResultRequirement as $observationResultRequirement) {
+            $observationResultRequirement->xmlSerialize(true, $sxe->addChild('observationResultRequirement'));
         }
         if (isset($this->transform)) {
             $this->transform->xmlSerialize(true, $sxe->addChild('transform'));
         }
-        if (0 < count($this->dynamicValue)) {
-            foreach ($this->dynamicValue as $dynamicValue) {
-                $dynamicValue->xmlSerialize(true, $sxe->addChild('dynamicValue'));
-            }
+        foreach ($this->dynamicValue as $dynamicValue) {
+            $dynamicValue->xmlSerialize(true, $sxe->addChild('dynamicValue'));
         }
         if ($returnSXE) {
             return $sxe;

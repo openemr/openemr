@@ -1,11 +1,12 @@
 <?php
 
-// Copyright (C) 2010-2011 Aron Racho <aron@mi-squred.com>
-//
-// This program is free software; you can redistribute it and/or
-// modify it under the terms of the GNU General Public License
-// as published by the Free Software Foundation; either version 2
-// of the License, or (at your option) any later version.
+/**
+ * @package   OpenEMR
+ * @link      https://www.open-emr.org
+ * @copyright Copyright (c) 2010-2011 Aron Racho <aron@mi-squred.com>
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+ */
+
 namespace OpenEMR\ClinicalDecisionRules\Interface\RuleLibrary;
 
 use OpenEMR\ClinicalDecisionRules\Interface\Common;
@@ -13,8 +14,6 @@ use OpenEMR\ClinicalDecisionRules\Interface\RuleLibrary\RuleCriteria;
 use OpenEMR\ClinicalDecisionRules\Interface\RuleTemplateExtension;
 
 /**
- * Description of RuleCriteriaDatabaseBucketBuilder
- *
  * @author aron
  */
 class RuleCriteriaDatabaseBucket extends RuleCriteria
@@ -33,7 +32,7 @@ class RuleCriteriaDatabaseBucket extends RuleCriteria
         $this->itemLbl = $this->getLabel($this->item, 'rule_action');
     }
 
-    public function getRequirements()
+    public function getRequirements(): string
     {
         $requirements = xl("Completed") . ": ";
         $requirements .= $this->completed ? xl("Yes") : xl("No");
@@ -44,7 +43,7 @@ class RuleCriteriaDatabaseBucket extends RuleCriteria
         return $requirements;
     }
 
-    public function getTitle()
+    public function getTitle(): string
     {
         return $this->getCategoryLabel() . " - " . $this->getItemLabel();
     }
@@ -59,7 +58,7 @@ class RuleCriteriaDatabaseBucket extends RuleCriteria
         return $this->itemLbl;
     }
 
-    public function getView()
+    public function getView(): string
     {
         return "bucket.php";
     }

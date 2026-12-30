@@ -22,13 +22,16 @@ use DOMDocument;
 use Exception;
 use OpenEMR\Common\Command\Trait\CommandLineDebugStylerTrait;
 use OpenEMR\Common\Database\QueryUtils;
+use OpenEMR\Common\Database\SqlQueryException;
+use OpenEMR\Common\Utils\XmlParseException;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Services\Cda\CdaComponentParseHelpers;
+use OpenEMR\Services\Cda\CdaSocialHistoryWriter;
 use OpenEMR\Services\Cda\CdaTemplateImportDispose;
 use OpenEMR\Services\Cda\CdaTemplateParse;
 use OpenEMR\Services\Cda\CdaValidateDocuments;
 use OpenEMR\Services\Cda\XmlExtended;
-use OpenEMR\Services\CodeTypesService;
+use OpenEMR\Services\SocialHistoryService;
 
 class CarecoordinationTable
 {
@@ -41,27 +44,34 @@ class CarecoordinationTable
     public $is_unstructured_import = false;
     public $validationIsDisabled = false;
     protected $documentData;
-    protected $validateDocument;
+    protected CdaValidateDocuments $validateDocument;
+
+    /** @var ?array<mixed> what validating the last parsed document found, saved once the document is claimed */
+    private ?array $validationLog;
     private $parseTemplates;
-    private $codeService;
     private $importService;
     public $conditionedXmlContent;
 
-    public function __construct()
+    public function __construct(private ?CdaSocialHistoryWriter $socialHistoryWriter = null)
     {
         $this->resetData();
-        $this->codeService = new CodeTypesService();
         $this->importService = new CdaTemplateImportDispose();
         $this->validateDocument = new CdaValidateDocuments();
         $this->validationIsDisabled = OEGlobalsBag::getInstance()->getBoolean('ccda_validation_disable');
     }
 
-    /**
-     * @return CdaTemplateImportDispose
-     */
     public function getImportService(): CdaTemplateImportDispose
     {
         return $this->importService;
+    }
+
+    /**
+     * The writer given to the constructor, or one built on first use: the history service registers missing
+     * history uuids when it's constructed, so it's built only for a document that carries social history.
+     */
+    private function getSocialHistoryWriter(): CdaSocialHistoryWriter
+    {
+        return $this->socialHistoryWriter ??= new CdaSocialHistoryWriter(new SocialHistoryService());
     }
 
     /*
@@ -69,10 +79,6 @@ class CarecoordinationTable
      *
      * @param       $title      String      Category Name
      * @return      $records    Array       Category ID
-     */
-    /**
-     * @param $title
-     * @return array
      */
     public function fetch_cat_id($title): array
     {
@@ -91,10 +97,6 @@ class CarecoordinationTable
      *
      * @return records       Array     List of documents uploaded by the user during a particular time
      */
-    /**
-     * @param $data
-     * @return array
-     */
     public function fetch_uploaded_documents($data): array
     {
         $query = "SELECT *
@@ -110,10 +112,6 @@ class CarecoordinationTable
      * @param    cat_title   Text    Category Name
      * @return   records     Array   List of CCDA imported to the system, pending approval
      */
-    /**
-     * @param $data
-     * @return array
-     */
     public function document_fetch($data): array
     {
         $direction = $_REQUEST['sort_direction'] ?? 'DESC';
@@ -128,6 +126,7 @@ class CarecoordinationTable
             d.couch_revid,
             d.url AS file_url,
             d.id AS document_id,
+            d.foreign_id AS document_pid,
             d.document_data,
             am.is_qrda_document,
             am.is_unstructured_document,
@@ -169,8 +168,6 @@ class CarecoordinationTable
      * @param   $document     Path to xml document
      */
     /**
-     * @param $document
-     * @return void
      * @throws Exception
      */
     public function importNewPatient($document): void
@@ -185,10 +182,9 @@ class CarecoordinationTable
     }
 
     /**
-     * @param $xml_content
-     * @param $doc_id
-     * @return void
      * @throws Exception
+     * @throws XmlParseException if the document can't be parsed or has no structured body
+     * @throws \TypeError if a part of the document doesn't have the structure the parser expects
      */
     public function importCore($xml_content, $doc_id = null): void
     {
@@ -203,14 +199,20 @@ class CarecoordinationTable
             $this->parseTemplates->conditionedXmlContent = $this->conditionedXmlContent;
             $xml_to_array = new XmlExtended();
             $xml = $xml_to_array->fromString($this->conditionedXmlContent);
+        } catch (XmlParseException $e) {
+            throw $e;
         } catch (\Throwable $e) {
             throw new Exception($e->getMessage());
         }
         // Document various sectional components
-        $components = $xml['component']['structuredBody']['component'];
+        $components = $xml['component']['structuredBody']['component'] ?? null;
         $qrda_log['message'] = $validation_log = null;
         // test if a QRDA QDM CAT I document type from header OIDs
         $template_oid = $xml['templateId'][2]['root'] ?? null;
+        if (!is_array($components) && $template_oid !== '2.16.840.1.113883.10.20.22.1.10') {
+            // Only an unstructured document can do without. The parser fails on any other.
+            throw new XmlParseException('The document has no structured body');
+        }
         // is it QRDA document?
         if ($template_oid === '2.16.840.1.113883.10.20.24.1.2') {
             $this->is_qrda_import = 1;
@@ -244,7 +246,7 @@ class CarecoordinationTable
         $this->documentData['ip_address'] = $_SERVER['REMOTE_ADDR'] ?? '';
         $this->documentData['type'] = '12';
 
-        //Patient Details
+        // Patient Details
         // Collect patient name (if more than one, then get the legal one)
         if (!empty($xml['recordTarget']['patientRole']['patient']['name'][0]['given'])) {
             $index = 0;
@@ -254,7 +256,7 @@ class CarecoordinationTable
                         $index = $i;
                     }
                 }
-                if ($iValue['given'][0]['qualifier'] ?? '' === 'BR') {
+                if (($iValue['given'][0]['qualifier'] ?? '') === 'BR') {
                     $this->documentData['field_name_value_array']['patient_data'][1]['birth_fname'] = $iValue['given'][0]['_'] ?? null;
                     $this->documentData['field_name_value_array']['patient_data'][1]['birth_lname'] = $iValue['family'] ?? null;
                 }
@@ -284,7 +286,6 @@ class CarecoordinationTable
             $this->documentData['field_name_value_array']['patient_data'][1]['pubpid'] = $xml['recordTarget']['patientRole']['id']['extension'] ?? null;
         }
         $this->documentData['field_name_value_array']['patient_data'][1]['referrerID'] = $xml['recordTarget']['patientRole']['id']['extension'] ?? '';
-        //$this->documentData['field_name_value_array']['patient_data'][1]['ss'] = $xml['recordTarget']['patientRole']['id'][1]['extension'] ?? null;
         if (is_array($xml['recordTarget']['patientRole']['addr'] ?? null) && !empty($xml['recordTarget']['patientRole']['addr'][0]['streetAddressLine'][0] ?? null)) {
             // Since we don't have easy way to do additional addresses we'll grab the first.
             $xml['recordTarget']['patientRole']['addr'] = $xml['recordTarget']['patientRole']['addr'][0];
@@ -381,7 +382,7 @@ class CarecoordinationTable
         $this->documentData['field_name_value_array']['patient_data'][1]['guardianphone'] = $guardian['contact']['HP'] ?? null;
         $this->documentData['field_name_value_array']['patient_data'][1]['guardianworkphone'] = $guardian['contact']['WP'] ?? $guardian['contact']['MC'] ?? null;
 
-        //Author details
+        // Author details
         $this->documentData['field_name_value_array']['author'][1]['extension'] = $xml['author']['assignedAuthor']['id']['extension'] ?? null;
         $this->documentData['field_name_value_array']['author'][1]['address'] = $xml['author']['assignedAuthor']['addr']['streetAddressLine'] ?? null;
         $this->documentData['field_name_value_array']['author'][1]['city'] = $xml['author']['assignedAuthor']['addr']['city'] ?? null;
@@ -391,7 +392,7 @@ class CarecoordinationTable
         $this->documentData['field_name_value_array']['author'][1]['phone'] = $xml['author']['assignedAuthor']['telecom']['value'] ?? null;
         $this->documentData['field_name_value_array']['author'][1]['name'] = $xml['author']['assignedAuthor']['assignedPerson']['name']['given'] ?? null;
 
-        //Data Enterer
+        // Data Enterer
         $this->documentData['field_name_value_array']['dataEnterer'][1]['extension'] = $xml['dataEnterer']['assignedEntity']['id']['extension'] ?? null;
         $this->documentData['field_name_value_array']['dataEnterer'][1]['address'] = $xml['dataEnterer']['assignedEntity']['addr']['streetAddressLine'] ?? null;
         $this->documentData['field_name_value_array']['dataEnterer'][1]['city'] = $xml['dataEnterer']['assignedEntity']['addr']['city'] ?? null;
@@ -401,7 +402,7 @@ class CarecoordinationTable
         $this->documentData['field_name_value_array']['dataEnterer'][1]['phone'] = $xml['dataEnterer']['assignedEntity']['telecom']['value'] ?? null;
         $this->documentData['field_name_value_array']['dataEnterer'][1]['name'] = $xml['dataEnterer']['assignedEntity']['assignedPerson']['name']['given'] ?? null;
 
-        //Informant
+        // Informant
         $this->documentData['field_name_value_array']['informant'][1]['extension'] = $xml['informant'][0]['assignedEntity']['id']['extension'] ?? null;
         $this->documentData['field_name_value_array']['informant'][1]['street'] = $xml['informant'][0]['assignedEntity']['addr']['streetAddressLine'] ?? null;
         $this->documentData['field_name_value_array']['informant'][1]['city'] = $xml['informant'][0]['assignedEntity']['addr']['city'] ?? null;
@@ -411,11 +412,11 @@ class CarecoordinationTable
         $this->documentData['field_name_value_array']['informant'][1]['phone'] = $xml['informant'][0]['assignedEntity']['telecom']['value'] ?? null;
         $this->documentData['field_name_value_array']['informant'][1]['name'] = $xml['informant'][0]['assignedEntity']['assignedPerson']['name']['given'] ?? null;
 
-        //Personal Informant
+        // Personal Informant
         $this->documentData['field_name_value_array']['custodian'][1]['extension'] = $xml['custodian']['assignedCustodian']['representedCustodianOrganization']['id']['extension'] ?? null;
         $this->documentData['field_name_value_array']['custodian'][1]['organisation'] = $xml['custodian']['assignedCustodian']['representedCustodianOrganization']['name'] ?? null;
 
-        //documentationOf
+        // documentationOf
         $doc_of_str = '';
         if (!empty($xml['documentationOf']['serviceEvent']['performer'][0]['assignedEntity']['assignedPerson']['name']['prefix']) && !is_array($xml['documentationOf']['serviceEvent']['performer'][0]['assignedEntity']['assignedPerson']['name']['prefix'])) {
             $doc_of_str .= $xml['documentationOf']['serviceEvent']['performer'][0]['assignedEntity']['assignedPerson']['name']['prefix'] . " ";
@@ -445,9 +446,7 @@ class CarecoordinationTable
                 }
             }
         }
-        if (!empty($doc_id)) {
-            $this->validateDocument->saveValidationLog($doc_id, $validation_log);
-        }
+        $this->validationLog = $validation_log;
     }
 
     /*
@@ -457,12 +456,16 @@ class CarecoordinationTable
      */
 
     /**
-     * @param $audit_master_id
-     * @param $document_id
-     * @return void
+     * Creates a patient from a staged document, unless the document has a patient already.
+     *
+     * @return bool false if the document has a patient, and nothing was changed
      */
-    public function insert_patient($audit_master_id, $document_id)
+    public function insert_patient($audit_master_id, $document_id): bool
     {
+        if ($this->documentPatientId(self::toId($document_id)) > 0) {
+            return false;
+        }
+
         $pid = 0;
         $a = 1;
         $b = 1;
@@ -478,7 +481,7 @@ class CarecoordinationTable
         $p = 1; // payer QRDA
         $q = 1;
         $y = 1;
-        $cn = 1; //clinical note
+        $cn = 1; // clinical note
 
         $arr_procedure_res = [];
         $arr_encounter = [];
@@ -493,6 +496,7 @@ class CarecoordinationTable
         $arr_referral = [];
         $arr_observation_preformed = [];
         $arr_clinical_note = [];
+        $socialHistoryChanges = [];
 
         $pres = QueryUtils::fetchRecords("SELECT IFNULL(MAX(pid)+1,1) AS pid FROM patient_data");
         foreach ($pres as $prow) {
@@ -769,7 +773,9 @@ class CarecoordinationTable
                     '82581004' => 'Quit',
                     '228274009' => 'Never'
                 ];
-                $alcohol = explode("|", $newdata['social_history']['alcohol'] ?? '');
+                // note|status|date; a document may carry only one of the two.
+                $alcoholRecord = $newdata['social_history']['alcohol'] ?? '';
+                $alcohol = array_pad(explode("|", $alcoholRecord), 3, '');
                 $alcohol_date = !empty($alcohol[2]) ? $this->formatDate($alcohol[2], 1) : $alcohol[2];
 
                 $alcohol_date_value = fixDate($alcohol_date);
@@ -781,7 +787,8 @@ class CarecoordinationTable
 
                 $alcohol_value = $alcohol[0] . "|" . $alcohol[1] . "|" . $alcohol_date_value;
 
-                $tobacco = explode("|", $newdata['social_history']['smoking'] ?? '');
+                $smokingRecord = $newdata['social_history']['smoking'] ?? '';
+                $tobacco = array_pad(explode("|", $smokingRecord), 3, '');
                 $smoking_date = !empty($tobacco[2]) ? $this->formatDate($tobacco[2], 1) : $tobacco[2];
 
                 $smoking_date_value = fixDate($smoking_date);
@@ -793,24 +800,15 @@ class CarecoordinationTable
 
                 $smoking_value = $tobacco[0] . "|" . $tobacco[1] . "|" . $smoking_date_value;
 
-                $query_insert = "INSERT INTO history_data
-                         (
-                          pid,
-                          alcohol,
-                          tobacco,
-                          date
-                         )
-                         VALUES
-                         (
-                          ?,
-                          ?,
-                          ?,
-                          ?
-                         )";
-                QueryUtils::sqlStatementThrowException($query_insert, [$pid,
-                    $alcohol_value,
-                    $smoking_value,
-                    date('Y-m-d H:i:s')]);
+                // Only what the document carries; CdaSocialHistoryWriter keeps the rest of the patient's history.
+                $changes = [];
+                if ($smokingRecord !== '') {
+                    $changes['tobacco'] = $smoking_value;
+                }
+                if ($alcoholRecord !== '') {
+                    $changes['alcohol'] = $alcohol_value;
+                }
+                $socialHistoryChanges = $changes;
             } elseif ($table == 'procedure_result') {
                 if (!empty($newdata['procedure_result']['date'])) {
                     $proc_date = $this->formatDate($newdata['procedure_result']['date'], 1);
@@ -947,6 +945,11 @@ class CarecoordinationTable
             }
         }
 
+        // After the loop, as the other sections are: the patient_data entry, which comes last, can make $pid a
+        // patient imported before, and written in the loop the history went to a pid no patient had yet.
+        if ($socialHistoryChanges !== []) {
+            $this->getSocialHistoryWriter()->write($pid, $socialHistoryChanges);
+        }
         $this->importService->InsertImmunization(($arr_immunization['immunization'] ?? null), $pid, $this, 0);
         $this->importService->InsertPrescriptions(($arr_prescriptions['lists3'] ?? null), $pid, $this, 0);
         $this->importService->InsertAllergies(($arr_allergies['lists2'] ?? null), $pid, $this, 0);
@@ -976,21 +979,44 @@ class CarecoordinationTable
                        WHERE id =? ", [$pid,
                 $document_id]);
         }
-    } // insert_patient
+        return true;
+    }
+
+    /** The patient a document was given to, or 0 for none. */
+    private function documentPatientId(int $documentId): int
+    {
+        $pid = QueryUtils::fetchSingleValue('SELECT foreign_id FROM documents WHERE id = ?', 'foreign_id', [$documentId]);
+        return self::toId($pid);
+    }
+
+    /** An ID from a form, a command option or the database, or 0 if it isn't one. */
+    private static function toId(mixed $id): int
+    {
+        return is_numeric($id) ? (int) $id : 0;
+    }
 
     /**
-     * @param $unformatted_date
-     * @param $ymd
-     * @return string
+     * Gives a document to a patient, unless another patient has it. One statement decides, so someone who gives it to
+     * another patient at the same moment can't be overwritten.
+     *
+     * @return bool whether the patient has the document now
      */
-    public function formatDate($unformatted_date, $ymd = 1)
+    private function giveDocumentToPatient(int $documentId, int $pid): bool
+    {
+        QueryUtils::sqlStatementThrowException(
+            'UPDATE documents SET foreign_id = ? WHERE id = ? AND (foreign_id = 0 OR foreign_id IS NULL)',
+            [$pid, $documentId]
+        );
+        return $this->documentPatientId($documentId) === $pid;
+    }
+
+    public function formatDate($unformatted_date, $ymd = 1): string
     {
         $day = substr((string) $unformatted_date, 6, 2);
         $month = substr((string) $unformatted_date, 4, 2);
         $year = substr((string) $unformatted_date, 0, 4);
-        $formatted_date = $ymd == 1 ? $year . "/" . $month . "/" . $day : $day . "/" . $month . "/" . $year;
 
-        return $formatted_date;
+        return $ymd == 1 ? $year . "/" . $month . "/" . $day : $day . "/" . $month . "/" . $year;
     }
 
     /*
@@ -1001,9 +1027,6 @@ class CarecoordinationTable
      */
 
     /**
-     * @param $list_id
-     * @param $title
-     * @param $codes
      * @return mixed|null
      */
     public function getOptionId($list_id, $title, $codes = null)
@@ -1029,9 +1052,6 @@ class CarecoordinationTable
     }
 
     /**
-     * @param string|null $option_id
-     * @param             $list_id
-     * @param             $codes
      * @return mixed|null
      */
     public function getListTitle(?string $option_id, $list_id, $codes = '')
@@ -1056,11 +1076,7 @@ class CarecoordinationTable
         return ($res_cur['title'] ?? null);
     }
 
-    /**
-     * @param $lab_array
-     * @return array
-     */
-    public function buildLabArray($lab_array)
+    public function buildLabArray($lab_array): array
     {
         // nothing to build if we are empty here.
         if (empty($lab_array)) {
@@ -1093,37 +1109,83 @@ class CarecoordinationTable
     // hmm, can't find where this is used.
 
     /**
-     * @param      $document_id
-     * @return void
-     * @throws Exception
+     * Stages a document for review, unless it has a patient, was deleted or was imported already.
+     *
+     * @param int|string $document_id
+     * @return bool false if the document was skipped, and nothing was changed
+     * @throws XmlParseException if the document can't be read as a C-CDA
+     * @throws Exception if the import fails for another reason
      */
-    public function import($document_id)
+    public function import($document_id): bool
     {
-        $this->resetData();
-        $xml_content = static::getDocument($document_id);
-        $this->importCore($xml_content, $document_id);
-        $audit_master_approval_status = 1;
-        $documentationOf = $this->documentData['field_name_value_array']['documentationOf'][1]['assignedPerson'];
-        $audit_master_id = CommonPlugin::insert_ccr_into_audit_data($this->documentData, $this->is_qrda_import, $this->is_unstructured_import);
-        $this->update_document_table($document_id, $audit_master_id, $audit_master_approval_status, $documentationOf);
+        return $this->parseAndStage((int) $document_id, null);
     }
 
     /**
-     * @param $document_id
-     * @return string
+     * Does what import() does, and moves the document to a category if it was staged.
+     *
+     * @throws XmlParseException if the document can't be read as a C-CDA
+     * @throws Exception if the import fails for another reason
      */
+    public function importIntoCategory(int $documentId, int $categoryId): bool
+    {
+        return $this->parseAndStage($documentId, $categoryId);
+    }
+
+    private function parseAndStage(int $documentId, ?int $categoryId): bool
+    {
+        $this->resetData();
+        $xml_content = static::getDocument($documentId);
+        try {
+            $this->importCore($xml_content, $documentId);
+        } catch (\TypeError $e) {
+            // The document has text where the parser needs elements, or lacks some it relies on.
+            throw new XmlParseException('The document does not have the structure of a C-CDA', 0, $e);
+        }
+
+        // Someone can give the document to a patient while it is parsed. The claim locks its row until the
+        // commit, so that can't happen between the claim and the writes that depend on it.
+        return QueryUtils::inOuterTransaction(function () use ($documentId, $categoryId): bool {
+            if (!$this->claimForImport($documentId)) {
+                return false;
+            }
+            $this->validateDocument->saveValidationLog($documentId, $this->validationLog);
+            $audit_master_approval_status = 1;
+            $documentationOf = $this->documentData['field_name_value_array']['documentationOf'][1]['assignedPerson'];
+            $audit_master_id = CommonPlugin::insert_ccr_into_audit_data($this->documentData, $this->is_qrda_import, $this->is_unstructured_import);
+            $this->update_document_table($documentId, $audit_master_id, $audit_master_approval_status, $documentationOf);
+            if ($categoryId !== null) {
+                (new DocumentsTable())->updateDocumentCategory($categoryId, $documentId);
+            }
+            return true;
+        });
+    }
+
+    /**
+     * Marks a document as imported if it still has no patient and nobody else imported it. Only one caller can succeed.
+     */
+    private function claimForImport(int $documentId): bool
+    {
+        QueryUtils::sqlStatementThrowException(
+            <<<'SQL'
+            UPDATE documents
+            SET imported = 1
+            WHERE
+                id = ?
+                AND deleted = 0
+                AND (imported = 0 OR imported IS NULL)
+                AND (foreign_id = 0 OR foreign_id IS NULL)
+            SQL,
+            [$documentId]
+        );
+        return QueryUtils::affectedRows() === 1;
+    }
+
     public static function getDocument($document_id): string
     {
         return Documents::getDocument($document_id);
     }
 
-    /**
-     * @param $document_id
-     * @param $audit_master_id
-     * @param $audit_master_approval_status
-     * @param $documentationOf
-     * @return void
-     */
     public function update_document_table($document_id, $audit_master_id, $audit_master_approval_status, $documentationOf): void
     {
         $query = "UPDATE documents
@@ -1148,19 +1210,12 @@ class CarecoordinationTable
         return $doc_obj->getCategory();
     }
 
-    /**
-     * @return string
-     */
     public function getCategoryIDs(): string
     {
         $doc_obj = new DocumentsTable();
         return implode("|", $doc_obj->getCategoryIDs(['CCD', 'CCR', 'CCDA']));
     }
 
-    /**
-     * @param $data
-     * @return array
-     */
     public function getDemographics($data): array
     {
         $query = "SELECT ad.id as adid,
@@ -1175,7 +1230,6 @@ class CarecoordinationTable
     }
 
     /**
-     * @param $data
      * @return array
      */
     public function getDemographicsOld($data)
@@ -1186,10 +1240,6 @@ class CarecoordinationTable
         return QueryUtils::fetchRecords($query, [$data['pid']]);
     }
 
-    /**
-     * @param $data
-     * @return array
-     */
     public function getProblems($data): array
     {
         $query = "SELECT *
@@ -1198,10 +1248,6 @@ class CarecoordinationTable
         return QueryUtils::fetchRecords($query, [$data['pid']]);
     }
 
-    /**
-     * @param $data
-     * @return array
-     */
     public function getAllergies($data): array
     {
         $query = "SELECT *
@@ -1210,10 +1256,6 @@ class CarecoordinationTable
         return QueryUtils::fetchRecords($query, [$data['pid']]);
     }
 
-    /**
-     * @param $data
-     * @return array
-     */
     public function getMedications($data): array
     {
         $query = "SELECT *
@@ -1222,22 +1264,14 @@ class CarecoordinationTable
         return QueryUtils::fetchRecords($query, [$data['pid']]);
     }
 
-    /**
-     * @param $data
-     * @return array
-     */
     public function getImmunizations($data): array
     {
         $query = "SELECT *
                    FROM immunizations
-                   WHERE patient_id = ?"; //removed the field 'added_erroneously' from where condition
+                   WHERE patient_id = ?"; // removed the field 'added_erroneously' from where condition
         return QueryUtils::fetchRecords($query, [$data['pid']]);
     }
 
-    /**
-     * @param $data
-     * @return array
-     */
     public function getLabResults($data): array
     {
         $query = "SELECT CONCAT_WS('',po.procedure_order_id,poc.`procedure_order_seq`) AS tcode,
@@ -1259,10 +1293,6 @@ class CarecoordinationTable
         return QueryUtils::fetchRecords($query, [$data['pid']]);
     }
 
-    /**
-     * @param $data
-     * @return array
-     */
     public function getVitals($data): array
     {
         $query = "SELECT *
@@ -1271,10 +1301,6 @@ class CarecoordinationTable
         return QueryUtils::fetchRecords($query, [$data['pid'], 1]);
     }
 
-    /**
-     * @param $data
-     * @return array
-     */
     public function getSocialHistory($data): array
     {
         $query = "SELECT *
@@ -1284,10 +1310,6 @@ class CarecoordinationTable
         return QueryUtils::fetchRecords($query, [$data['pid']]);
     }
 
-    /**
-     * @param $data
-     * @return array
-     */
     public function getEncounterData($data): array
     {
         $query = "SELECT form_encounter.*,u.fname AS provider_name
@@ -1298,10 +1320,6 @@ class CarecoordinationTable
         return QueryUtils::fetchRecords($query, [$data['pid']]);
     }
 
-    /**
-     * @param $data
-     * @return array
-     */
     public function getProcedure($data): array
     {
         $query = "SELECT *
@@ -1310,10 +1328,6 @@ class CarecoordinationTable
         return QueryUtils::fetchRecords($query, [$data['pid'], 'CPT4']);
     }
 
-    /**
-     * @param $data
-     * @return array
-     */
     public function getCarePlan($data): array
     {
         $query = "SELECT *
@@ -1322,10 +1336,6 @@ class CarecoordinationTable
         return QueryUtils::fetchRecords($query, [$data['pid'], 1]);
     }
 
-    /**
-     * @param $data
-     * @return array
-     */
     public function getFunctionalCognitiveStatus($data): array
     {
         $query = "SELECT *
@@ -1334,11 +1344,6 @@ class CarecoordinationTable
         return QueryUtils::fetchRecords($query, [$data['pid'], 1]);
     }
 
-    /**
-     * @param $am_id
-     * @param $table_name
-     * @return array
-     */
     public function createAuditArray($am_id, $table_name): array
     {
         if (strpos((string) $table_name, ',')) {
@@ -1379,11 +1384,17 @@ class CarecoordinationTable
     }
 
     /**
-     * @param $data
-     * @return void
+     * Saves what the reviewer approved to the patient's chart, unless another patient has the document.
+     * It gives the document to the patient first, so call it in a transaction.
+     *
+     * @return bool false if another patient has the document, and nothing was changed
      */
-    public function insertApprovedData($data)
+    public function insertApprovedData($data): bool
     {
+        if (!$this->giveDocumentToPatient(self::toId($data['document_id']), self::toId($data['pid']))) {
+            return false;
+        }
+
         $patient_data_fields = '';
         $patient_data_values = [];
         $j = 1;
@@ -1425,7 +1436,7 @@ class CarecoordinationTable
                 if (is_array($val)) {
                     for ($i = 0, $iMax = count($val); $i < $iMax; $i++) {
                         if ($val[$i] == 'insert') {
-                            if (substr((string) $key, 0, -4) == 'immunization') {
+                            if (substr((string) $key, 0, -4) === 'immunization') {
                                 $arr_immunization['immunization'][$a]['extension'] = $data['immunization-extension'][$i];
                                 $arr_immunization['immunization'][$a]['root'] = $data['immunization-root'][$i];
                                 $arr_immunization['immunization'][$a]['administered_date'] = $data['immunization-administered_date'][$i];
@@ -1450,7 +1461,7 @@ class CarecoordinationTable
                                 $arr_immunization['immunization'][$a]['represented_organization'] = $data['immunization-represented_organization'][$i];
                                 $arr_immunization['immunization'][$a]['represented_organization_tele'] = $data['immunization-represented_organization_tele'][$i];
                                 $a++;
-                            } elseif (substr((string) $key, 0, -4) == 'lists3') {
+                            } elseif (substr((string) $key, 0, -4) === 'lists3') {
                                 $arr_prescriptions['lists3'][$b]['extension'] = $data['lists3-extension'][$i];
                                 $arr_prescriptions['lists3'][$b]['root'] = $data['lists3-root'][$i];
                                 $arr_prescriptions['lists3'][$b]['begdate'] = $data['lists3-date_added'][$i];
@@ -1478,7 +1489,7 @@ class CarecoordinationTable
                                 $arr_prescriptions['lists3'][$b]['provider_state'] = $data['lists3-provider_state'][$i];
                                 $arr_prescriptions['lists3'][$b]['provider_root'] = $data['lists3-provider_root'][$i];
                                 $b++;
-                            } elseif (substr((string) $key, 0, -4) == 'lists2') {
+                            } elseif (substr((string) $key, 0, -4) === 'lists2') {
                                 $arr_allergies['lists2'][$c]['extension'] = $data['lists2-extension'][$i];
                                 $arr_allergies['lists2'][$c]['begdate'] = $data['lists2-begdate'][$i];
                                 $arr_allergies['lists2'][$c]['enddate'] = $data['lists2-enddate'][$i];
@@ -1492,7 +1503,7 @@ class CarecoordinationTable
                                 $arr_allergies['lists2'][$c]['outcome'] = $data['lists2-outcome'][$i];
                                 $arr_allergies['lists2'][$c]['resolved'] = $a3_arr[$i];
                                 $c++;
-                            } elseif (substr((string) $key, 0, -4) == 'lists1') {
+                            } elseif (substr((string) $key, 0, -4) === 'lists1') {
                                 $arr_med_pblm['lists1'][$d]['extension'] = $data['lists1-extension'][$i];
                                 $arr_med_pblm['lists1'][$d]['root'] = $data['lists1-root'][$i];
                                 $arr_med_pblm['lists1'][$d]['begdate'] = $data['lists1-begdate'][$i];
@@ -1504,7 +1515,7 @@ class CarecoordinationTable
                                 $arr_med_pblm['lists1'][$d]['observation'] = $data['lists1-observation'][$i];
                                 $arr_med_pblm['lists1'][$d]['resolved'] = $p3_arr[$i];
                                 $d++;
-                            } elseif (substr((string) $key, 0, -4) == 'vital_sign') {
+                            } elseif (substr((string) $key, 0, -4) === 'vital_sign') {
                                 $arr_vitals['vitals'][$q]['extension'] = $data['vital_sign-extension'][$i];
                                 $arr_vitals['vitals'][$q]['date'] = $data['vital_sign-date'][$i];
                                 $arr_vitals['vitals'][$q]['temperature'] = $data['vital_sign-temp'][$i];
@@ -1517,31 +1528,23 @@ class CarecoordinationTable
                                 $arr_vitals['vitals'][$q]['respiration'] = $data['vital_sign-resp'][$i];
                                 $arr_vitals['vitals'][$q]['weight'] = $data['vital_sign-weight'][$i];
                                 $q++;
-                            } elseif (substr((string) $key, 0, -4) == 'social_history') {
-                                $tobacco = $data['social_history-tobacco_note'][$i] . "|" .
-                                    $data['social_history-tobacco_status'][$i] . "|" .
-                                    ApplicationTable::fixDate($data['social_history-tobacco_date'][$i], 'yyyy-mm-dd', 'dd/mm/yyyy') . "|" . $data['social_history-tobacco_snomed'][$i];
-                                $alcohol = $data['social_history-alcohol_note'][$i] . "|" .
-                                    $data['social_history-alcohol_status'][$i] . "|" .
-                                    ApplicationTable::fixDate($data['social_history-alcohol_date'][$i], 'yyyy-mm-dd', 'dd/mm/yyyy');
-                                $query = "INSERT INTO history_data
-                                            ( pid,
-                                              tobacco,
-                                              alcohol,
-                                              date
-                                            )
-                                            VALUES
-                                            (
-                                              ?,
-                                              ?,
-                                              ?,
-                                              ?
-                                            )";
-                                QueryUtils::sqlStatementThrowException($query, [$data['pid'],
-                                    $tobacco,
-                                    $alcohol,
-                                    date('Y-m-d H:i:s')]);
-                            } elseif (substr((string) $key, 0, -4) == 'encounter') {
+                            } elseif (substr((string) $key, 0, -4) === 'social_history') {
+                                // Only what the document carries; CdaSocialHistoryWriter keeps the rest of the patient's history.
+                                // The screen has no tobacco note field, and a status radio with none checked posts nothing.
+                                $changes = CdaSocialHistoryWriter::reviewedChanges([
+                                    $data['social_history-tobacco_note'][$i] ?? null,
+                                    $data['social_history-tobacco_status'][$i] ?? null,
+                                    ApplicationTable::fixDate($data['social_history-tobacco_date'][$i] ?? '', 'yyyy-mm-dd', 'dd/mm/yyyy'),
+                                    $data['social_history-tobacco_snomed'][$i] ?? null,
+                                ], [
+                                    $data['social_history-alcohol_note'][$i] ?? null,
+                                    $data['social_history-alcohol_status'][$i] ?? null,
+                                    ApplicationTable::fixDate($data['social_history-alcohol_date'][$i] ?? '', 'yyyy-mm-dd', 'dd/mm/yyyy'),
+                                ]);
+                                if ($changes !== []) {
+                                    $this->getSocialHistoryWriter()->write($data['pid'], $changes);
+                                }
+                            } elseif (substr((string) $key, 0, -4) === 'encounter') {
                                 $arr_encounter['encounter'][$k]['extension'] = $data['encounter-extension'][$i];
                                 $arr_encounter['encounter'][$k]['root'] = $data['encounter-root'][$i];
                                 $arr_encounter['encounter'][$k]['date'] = $data['encounter-date'][$i];
@@ -1567,7 +1570,7 @@ class CarecoordinationTable
                                 $arr_encounter['encounter'][$k]['encounter_diagnosis_issue'] = $data['encounter-encounter_diagnosis_issue'][$i];
                                 $arr_encounter['encounter'][$k]['encounter_discharge_code'] = $data['encounter-encounter_discharge_code'][$i] ?? '';
                                 $k++;
-                            } elseif (substr((string) $key, 0, -4) == 'procedure_result') {
+                            } elseif (substr((string) $key, 0, -4) === 'procedure_result') {
                                 $arr_procedure_res['procedure_result'][$j]['proc_text'] = $data['procedure_result-proc_text'][$i];
                                 $arr_procedure_res['procedure_result'][$j]['proc_code'] = $data['procedure_result-proc_code'][$i];
                                 $arr_procedure_res['procedure_result'][$j]['extension'] = $data['procedure_result-extension'][$i];
@@ -1580,7 +1583,7 @@ class CarecoordinationTable
                                 $arr_procedure_res['procedure_result'][$j]['results_date'] = $data['procedure_result-result_date'][$i];
                                 $arr_procedure_res['procedure_result'][$j]['results_unit'] = $data['procedure_result-result_unit'][$i];
                                 $j++;
-                            } elseif (substr((string) $key, 0, -4) == 'procedure') {
+                            } elseif (substr((string) $key, 0, -4) === 'procedure') {
                                 $arr_procedures['procedure'][$y]['extension'] = $data['procedures-extension'][$i];
                                 $arr_procedures['procedure'][$y]['root'] = $data['procedures-root'][$i];
                                 $arr_procedures['procedure'][$y]['codeSystemName'] = $data['procedures-codeSystemName'][$i];
@@ -1603,7 +1606,7 @@ class CarecoordinationTable
                                 $arr_procedures['procedure'][$y]['represented_organization_postalcode2'] = $data['procedures-represented_organization_postalcode2'][$i];
                                 $arr_procedures['procedure'][$y]['represented_organization_country2'] = $data['procedures-represented_organization_country2'][$i];
                                 $y++;
-                            } elseif (substr((string) $key, 0, -4) == 'care_plan') {
+                            } elseif (substr((string) $key, 0, -4) === 'care_plan') {
                                 $arr_care_plan['care_plan'][$e]['extension'] = $data['care_plan-extension'][$i];
                                 $arr_care_plan['care_plan'][$e]['root'] = $data['care_plan-root'][$i];
                                 $arr_care_plan['care_plan'][$e]['text'] = $data['care_plan-text'][$i];
@@ -1611,7 +1614,7 @@ class CarecoordinationTable
                                 $arr_care_plan['care_plan'][$e]['description'] = $data['care_plan-description'][$i];
                                 $arr_care_plan['care_plan'][$e]['plan_type'] = $data['care_plan']['plan_type'][$i];
                                 $e++;
-                            } elseif (substr((string) $key, 0, -4) == 'functional_cognitive_status') {
+                            } elseif (substr((string) $key, 0, -4) === 'functional_cognitive_status') {
                                 $arr_functional_cognitive_status['functional_cognitive_status'][$f]['extension'] = $data['functional_cognitive_status-extension'][$i];
                                 $arr_functional_cognitive_status['functional_cognitive_status'][$f]['root'] = $data['functional_cognitive_status-root'][$i];
                                 $arr_functional_cognitive_status['functional_cognitive_status'][$f]['text'] = $data['functional_cognitive_status-text'][$i];
@@ -1619,13 +1622,13 @@ class CarecoordinationTable
                                 $arr_functional_cognitive_status['functional_cognitive_status'][$f]['date'] = $data['functional_cognitive_status-date'][$i];
                                 $arr_functional_cognitive_status['functional_cognitive_status'][$f]['description'] = $data['functional_cognitive_status-description'][$i];
                                 $f++;
-                            } elseif (substr((string) $key, 0, -4) == 'referral') {
+                            } elseif (substr((string) $key, 0, -4) === 'referral') {
                                 $arr_referral['referral'][$g]['body'] = $data['referral-body'][$i];
                                 $arr_referral['referral'][$g]['root'] = $data['referral-root'][$i];
                                 $g++;
                             }
                         } elseif ($val[$i] == 'update') {
-                            if (substr((string) $key, 0, -4) == 'lists1-con') {
+                            if (substr((string) $key, 0, -4) === 'lists1-con') {
                                 if ($data['lists1-activity-con'][$i] == 'Active') {
                                     $activity = 1;
                                 } elseif ($data['lists1-activity-con'][$i] == 'Inactive') {
@@ -1675,7 +1678,7 @@ class CarecoordinationTable
                                 }
                             }
 
-                            if (substr((string) $key, 0, -4) == 'lists1_exist') {
+                            if (substr((string) $key, 0, -4) === 'lists1_exist') {
                                 if ($p2_arr[$i] == 1) {
                                     $query4 = "UPDATE lists SET enddate = ? WHERE pid = ? AND id = ?";
                                     QueryUtils::sqlStatementThrowException($query4, [date('Y-m-d'), $data['pid'], $data['lists1_exist-list_id'][$i]]);
@@ -1683,7 +1686,7 @@ class CarecoordinationTable
                                     $query4 = "UPDATE lists SET enddate = ? WHERE pid = ? AND id = ?";
                                     QueryUtils::sqlStatementThrowException($query4, [(null), $data['pid'], $data['lists1_exist-list_id'][$i]]);
                                 }
-                            } elseif (substr((string) $key, 0, -4) == 'lists2-con') {
+                            } elseif (substr((string) $key, 0, -4) === 'lists2-con') {
                                 $allergy_begdate_value = null;
                                 if (!empty($data['lists2-begdate-con'][$i])) {
                                     $allergy_begdate_value = ApplicationTable::fixDate($data['lists2-begdate-con'][$i], 'yyyy-mm-dd', 'dd/mm/yyyy');
@@ -1776,7 +1779,7 @@ class CarecoordinationTable
                                 }
                             }
 
-                            if (substr((string) $key, 0, -4) == 'lists2_exist') {
+                            if (substr((string) $key, 0, -4) === 'lists2_exist') {
                                 if ($a2_arr[$i] == 1) {
                                     $query5 = "UPDATE lists SET enddate = ? WHERE pid = ? AND id = ?";
                                     QueryUtils::sqlStatementThrowException($query5, [date('Y-m-d'), $data['pid'], $data['lists2_exist-list_id'][$i]]);
@@ -1784,12 +1787,15 @@ class CarecoordinationTable
                                     $query5 = "UPDATE lists SET enddate = ? WHERE pid = ? AND id = ?";
                                     QueryUtils::sqlStatementThrowException($query5, [(null), $data['pid'], $data['lists2_exist-list_id'][$i]]);
                                 }
-                            } elseif (substr((string) $key, 0, -4) == 'lists3-con') {
-                                $oid_route = $unit_option_id = $oidu_unit = '';
-                                //provider
+                            } elseif (substr((string) $key, 0, -4) === 'lists3-con') {
+                                $oid_route = '';
+                                $unit_option_id = '';
+                                $oidu_unit = '';
+                                // provider
                                 $query_sel_users = "SELECT *
                                                       FROM users
-                                                      WHERE npi=?";// abook_type='external_provider' AND
+                                                      WHERE npi=?";
+                                // abook_type='external_provider' AND
                                 $res_query_sel_users = QueryUtils::fetchRecords($query_sel_users, [$data['lists3-provider_npi-con'][$i]]);
                                 $provider_id = null;
                                 if (count($res_query_sel_users) > 0) {
@@ -1807,8 +1813,7 @@ class CarecoordinationTable
 
                                     $provider_id = $this->importService->insertImportedUser($value, true);
                                 }
-
-                                //route
+                                // route
                                 $q1_route = "SELECT *
                                                FROM list_options
                                                WHERE list_id='drug_route' AND notes=?";
@@ -1816,7 +1821,6 @@ class CarecoordinationTable
                                 foreach ($res_q1_route as $val1) {
                                     $oid_route = $val1['option_id'];
                                 }
-
                                 if (count($res_q1_route) == 0) {
                                     $lres = QueryUtils::fetchRecords("SELECT IFNULL(MAX(CONVERT(SUBSTRING_INDEX(option_id,'-',-1),UNSIGNED INTEGER))+1,1) AS option_id FROM list_options WHERE list_id = ?", ['drug_route']);
                                     foreach ($lres as $lrow) {
@@ -1842,8 +1846,7 @@ class CarecoordinationTable
                                     QueryUtils::sqlStatementThrowException($q_insert_route, [$oid_route, $data['lists3-route-con'][$i],
                                         $data['lists3-route_display-con'][$i]]);
                                 }
-
-                                //drug form
+                                // drug form
                                 $query_select_form = "SELECT * FROM list_options WHERE list_id = ? AND title = ?";
                                 $result = QueryUtils::fetchRecords($query_select_form, ['drug_form', $data['lists3-dose_unit-con'][$i]]);
                                 if (count($result) > 0) {
@@ -1861,11 +1864,9 @@ class CarecoordinationTable
                                     $q_insert = "INSERT INTO list_options (list_id,option_id,title,activity) VALUES (?,?,?,?)";
                                     QueryUtils::sqlStatementThrowException($q_insert, ['drug_form', $oidu_unit, $data['lists3-dose_unit-con'][$i], 1]);
                                 }
-
                                 if (empty($data['lists3-enddate-con'][$i])) {
                                     $data['lists3-enddate-con'][$i] = (null);
                                 }
-
                                 // TODO: Note this is the only way right now to create / update prescriptions is via CCDA...
                                 $q_upd_pres = "UPDATE prescriptions
                                         SET date_added=?,
@@ -1905,7 +1906,7 @@ class CarecoordinationTable
                                 }
                             }
 
-                            if (substr((string) $key, 0, -4) == 'lists3_exist') {
+                            if (substr((string) $key, 0, -4) === 'lists3_exist') {
                                 if ($m2_arr[$i] == 1) {
                                     $query6 = "UPDATE prescriptions SET end_date = ?,active = ? WHERE patient_id = ? AND id = ?";
                                     QueryUtils::sqlStatementThrowException($query6, [date('Y-m-d'), '-1', $data['pid'], $data['lists3_exist-id'][$i]]);
@@ -1916,28 +1917,29 @@ class CarecoordinationTable
                             }
                         }
                     }
-                } elseif (str_starts_with((string) $key, 'patient_data')) {
+                } elseif (is_string($key) && str_starts_with($key, 'patient_data')) {
                     if ($val == 'update') {
-                        $var_name = substr((string) $key, 0, -4);
+                        $var_name = substr($key, 0, -4);
                         $field_name = substr($var_name, 13);
-                        $patient_data_fields .= $field_name . '=?,';
-                        array_push($patient_data_values, $data[$var_name]);
+                        try {
+                            $escaped = escape_sql_column_name($field_name, ['patient_data'], false, true);
+                        } catch (SqlQueryException) {
+                            continue;
+                        }
+                        $patient_data_fields .= "$escaped=?,";
+                        $patient_data_values[] = $data[$var_name];
                     }
                 }
             }
         }
 
         if (count($patient_data_values) > 0) {
-            array_push($patient_data_values, $data['pid']);
+            $patient_data_values[] = $data['pid'];
             $patient_data_fields = substr($patient_data_fields, 0, -1);
             $query = "UPDATE patient_data SET $patient_data_fields WHERE pid=?";
             QueryUtils::sqlStatementThrowException($query, $patient_data_values);
         }
 
-        QueryUtils::sqlStatementThrowException("UPDATE documents
-                       SET foreign_id = ?
-                       WHERE id =? ", [$data['pid'],
-            $data['document_id']]);
         QueryUtils::sqlStatementThrowException("UPDATE audit_master
                        SET approval_status = '2'
                        WHERE id=?", [$data['amid']]);
@@ -1957,12 +1959,12 @@ class CarecoordinationTable
         $this->importService->InsertCarePlan($arr_care_plan['care_plan'], $data['pid'], $this, 1);
         $this->importService->InsertFunctionalCognitiveStatus($arr_functional_cognitive_status['functional_cognitive_status'], $data['pid'], $this, 1);
         $this->importService->InsertReferrals($arr_referral['referral'], $data['pid'], 1);
+        return true;
     }
 
     /**
      * Method for review discard. Soft delete.
      *
-     * @param $data
      * @return void
      */
     public function discardCCDAData($data)
@@ -1979,7 +1981,6 @@ class CarecoordinationTable
     /**
      * Method hard delete audit data.
      *
-     * @param $data
      * @return void
      */
     public function deleteImportAuditData($data)
@@ -1999,8 +2000,6 @@ class CarecoordinationTable
     }
 
     /**
-     * @param $option_id
-     * @param $list_id
      * @return mixed
      */
     public function getCodes($option_id, $list_id)
@@ -2024,7 +2023,6 @@ class CarecoordinationTable
      * @return   records   Array  list of list details
      */
     /**
-     * @param $list
      * @return array
      */
     public function getList($list)
@@ -2041,7 +2039,6 @@ class CarecoordinationTable
      */
 
     /**
-     * @param $data
      * @return array
      */
     public function getReferralReason($data)
@@ -2058,7 +2055,6 @@ class CarecoordinationTable
  * @param audit_master_id   Integer  ID from audi_master table
  */
     /**
-     * @param $audit_master_id
      * @return mixed
      */
     public function getdocumentationOf($audit_master_id)
@@ -2080,10 +2076,9 @@ class CarecoordinationTable
      * @return   Array       $components
      */
     /**
-     * @param $type
      * @return string[]
      */
-    public function getCCDAComponents($type)
+    public function getCCDAComponents($type): array
     {
         $components = ['schematron' => 'Errors'];
         $query = "select * from ccda_components where ccda_type = ?";
@@ -2097,7 +2092,6 @@ class CarecoordinationTable
     }
 
     /**
-     * @param $m
      * @return string|void
      */
     public function getMonthString($m)
@@ -2131,8 +2125,6 @@ class CarecoordinationTable
     }
 
     /**
-     * @param $option_id
-     * @param $list_id
      * @return mixed|string
      */
     public function getListCodes($option_id, $list_id)
@@ -2152,11 +2144,12 @@ class CarecoordinationTable
     /**
      * Initialize or reset our private member variables used for importing.
      */
-    private function resetData()
+    private function resetData(): void
     {
         $this->documentData = [];
         $this->is_qrda_import = false;
         $this->is_unstructured_import = false;
+        $this->validationLog = null;
         $this->parseTemplates = new CdaTemplateParse();
     }
 
@@ -2167,7 +2160,7 @@ class CarecoordinationTable
      * @param string $xmlContent The raw CCDA XML string.
      * @param bool   $removeBr   Whether to remove <br/> tags. Defaults to false.
      * @return string Cleaned XML content.
-     * @throws Exception If the input XML is invalid or cannot be parsed.
+     * @throws XmlParseException If the input XML is invalid or cannot be parsed.
      */
     public function cleanCcdaXmlContent(string $xmlContent, bool $replaceBr = false): string
     {
@@ -2179,6 +2172,9 @@ class CarecoordinationTable
         }
         $xmlContent = preg_replace('/\xC2\xA0/', '', (string) $xmlContent);
         $xmlContent = str_replace('Â', '', $xmlContent);
+        if ($xmlContent === '') {
+            throw new XmlParseException('The document is empty');
+        }
 
         // Load the raw XML into DOMDocument for further cleaning
         $dom = new DOMDocument();
@@ -2188,7 +2184,7 @@ class CarecoordinationTable
         if (!$dom->loadXML($xmlContent, LIBXML_NOERROR | LIBXML_NOWARNING)) {
             $errors = libxml_get_errors();
             libxml_clear_errors();
-            throw new Exception("Invalid XML provided: " . implode(", ", array_map(fn($e): string => $e->message, $errors)));
+            throw new XmlParseException("Invalid XML provided: " . implode(", ", array_map(fn($e): string => $e->message, $errors)));
         }
         // Normalize and ensure UTF-8 encoding
         $dom->encoding = 'UTF-8';
@@ -2196,120 +2192,3 @@ class CarecoordinationTable
         return $dom->saveXML();
     }
 }
-// Below was removed as couldn't find it used anywhere! Will keep for a minute or two...
-// Maybe used to create methods in CdaTemplateParse class
-/*
-        $patient_role = $xml['recordTarget']['patientRole'] ?? null;
-        $patient_pub_pid = $patient_role['id'][0]['extension'] ?? null;
-        $patient_ssn = $patient_role['id'][1]['extension'] ?? null;
-        $patient_address = $patient_role['addr']['streetAddressLine'] ?? null;
-        $patient_city = $patient_role['addr']['city'] ?? null;
-        $patient_state = $patient_role['addr']['state'] ?? null;
-        $patient_postalcode = $patient_role['addr']['postalCode'] ?? null;
-        $patient_country = $patient_role['addr']['country'] ?? null;
-        $patient_phone_type = $patient_role['telecom']['use'] ?? null;
-        $patient_phone_no = $patient_role['telecom']['value'] ?? null;
-        $patient_fname = $patient_role['patient']['name']['given'][0] ?? null;
-        $patient_lname = $patient_role['patient']['name']['given'][1] ?? null;
-        $patient_family_name = $patient_role['patient']['name']['family'] ?? null;
-        $patient_gender_code = $patient_role['patient']['administrativeGenderCode']['code'] ?? null;
-        if (empty($patient_role['patient']['administrativeGenderCode']['displayName'])) {
-            if ($patient_role['patient']['administrativeGenderCode']['code'] == 'F') {
-                $patient_role['patient']['administrativeGenderCode']['displayName'] = 'Female';
-                $xml['recordTarget']['patientRole']['patient']['administrativeGenderCode']['displayName'] = 'Female';
-            } elseif ($patient_role['patient']['administrativeGenderCode']['code'] == 'M') {
-                $patient_role['patient']['administrativeGenderCode']['displayName'] = 'Male';
-                $xml['recordTarget']['patientRole']['patient']['administrativeGenderCode']['displayName'] = 'Male';
-            }
-        }
-        $patient_gender_name = $patient_role['patient']['administrativeGenderCode']['displayName'] ?? null;
-        $patient_dob = $patient_role['patient']['birthTime']['value'] ?? null;
-        $patient_marital_status = $patient_role['patient']['religiousAffiliationCode']['code'] ?? null;
-        $patient_marital_status_display = $patient_role['patient']['religiousAffiliationCode']['displayName'] ?? null;
-        $patient_race = $patient_role['patient']['raceCode']['code'] ?? null;
-        $patient_race_display = $patient_role['patient']['raceCode']['displayName'] ?? null;
-        $patient_ethnicity = $patient_role['patient']['ethnicGroupCode']['code'] ?? null;
-        $patient_ethnicity_display = $patient_role['patient']['ethnicGroupCode']['displayName'] ?? null;
-        $patient_language = $patient_role['patient']['languageCommunication']['languageCode']['code'] ?? null;
-
-        $author = $xml['recordTarget']['author']['assignedAuthor'] ?? null;
-        $author_id = $author['id']['extension'] ?? null;
-        $author_address = $author['addr']['streetAddressLine'] ?? null;
-        $author_city = $author['addr']['city'] ?? null;
-        $author_state = $author['addr']['state'] ?? null;
-        $author_postalCode = $author['addr']['postalCode'] ?? null;
-        $author_country = $author['addr']['country'] ?? null;
-        $author_phone_use = $author['telecom']['use'] ?? null;
-        $author_phone = $author['telecom']['value'] ?? null;
-        $author_name_given = $author['assignedPerson']['name']['given'] ?? null;
-        $author_name_family = $author['assignedPerson']['name']['family'] ?? null;
-
-        $data_enterer = $xml['recordTarget']['dataEnterer']['assignedEntity'] ?? null;
-        $data_enterer_id = $data_enterer['id']['extension'] ?? null;
-        $data_enterer_address = $data_enterer['addr']['streetAddressLine'] ?? null;
-        $data_enterer_city = $data_enterer['addr']['city'] ?? null;
-        $data_enterer_state = $data_enterer['addr']['state'] ?? null;
-        $data_enterer_postalCode = $data_enterer['addr']['postalCode'] ?? null;
-        $data_enterer_country = $data_enterer['addr']['country'] ?? null;
-        $data_enterer_phone_use = $data_enterer['telecom']['use'] ?? null;
-        $data_enterer_phone = $data_enterer['telecom']['value'] ?? null;
-        $data_enterer_name_given = $data_enterer['assignedPerson']['name']['given'] ?? null;
-        $data_enterer_name_family = $data_enterer['assignedPerson']['name']['family'] ?? null;
-
-        $informant = $xml['recordTarget']['informant'][0]['assignedEntity'] ?? null;
-        $informant_id = $informant['id']['extension'] ?? null;
-        $informant_address = $informant['addr']['streetAddressLine'] ?? null;
-        $informant_city = $informant['addr']['city'] ?? null;
-        $informant_state = $informant['addr']['state'] ?? null;
-        $informant_postalCode = $informant['addr']['postalCode'] ?? null;
-        $informant_country = $informant['addr']['country'] ?? null;
-        $informant_phone_use = $informant['telecom']['use'] ?? null;
-        $informant_phone = $informant['telecom']['value'] ?? null;
-        $informant_name_given = $informant['assignedPerson']['name']['given'] ?? null;
-        $informant_name_family = $informant['assignedPerson']['name']['family'] ?? null;
-
-        $personal_informant = $xml['recordTarget']['informant'][1]['relatedEntity'] ?? null;
-        $personal_informant_name = $personal_informant['relatedPerson']['name']['given'] ?? null;
-        $personal_informant_family = $personal_informant['relatedPerson']['name']['family'] ?? null;
-
-        $custodian = $xml['recordTarget']['custodian']['assignedCustodian']['representedCustodianOrganization'] ?? null;
-        $custodian_name = $custodian['name'] ?? null;
-        $custodian_address = $custodian['addr']['streetAddressLine'] ?? null;
-        $custodian_city = $custodian['addr']['city'] ?? null;
-        $custodian_state = $custodian['addr']['state'] ?? null;
-        $custodian_postalCode = $custodian['addr']['postalCode'] ?? null;
-        $custodian_country = $custodian['addr']['country'] ?? null;
-        $custodian_phone = $custodian['telecom']['value'] ?? null;
-        $custodian_phone_use = $custodian['telecom']['use'] ?? null;
-
-        $informationRecipient = $xml['recordTarget']['informationRecipient']['intendedRecipient'] ?? null;
-        $informationRecipient_name = $informationRecipient['informationRecipient']['name']['given'] ?? null;
-        $informationRecipient_name = $informationRecipient['informationRecipient']['name']['family'] ?? null;
-        $informationRecipient_org = $informationRecipient['receivedOrganization']['name'] ?? null;
-
-        $legalAuthenticator = $xml['recordTarget']['legalAuthenticator'] ?? null;
-        $legalAuthenticator_signatureCode = $legalAuthenticator['signatureCode']['code'] ?? null;
-        $legalAuthenticator_id = $legalAuthenticator['assignedEntity']['id']['extension'] ?? null;
-        $legalAuthenticator_address = $legalAuthenticator['assignedEntity']['addr']['streetAddressLine'] ?? null;
-        $legalAuthenticator_city = $legalAuthenticator['assignedEntity']['addr']['city'] ?? null;
-        $legalAuthenticator_state = $legalAuthenticator['assignedEntity']['addr']['state'] ?? null;
-        $legalAuthenticator_postalCode = $legalAuthenticator['assignedEntity']['addr']['postalCode'] ?? null;
-        $legalAuthenticator_country = $legalAuthenticator['assignedEntity']['addr']['country'] ?? null;
-        $legalAuthenticator_phone = $legalAuthenticator['assignedEntity']['telecom']['value'] ?? null;
-        $legalAuthenticator_phone_use = $legalAuthenticator['assignedEntity']['telecom']['use'] ?? null;
-        $legalAuthenticator_name_given = $legalAuthenticator['assignedEntity']['assignedPerson']['name']['given'] ?? null;
-        $legalAuthenticator_name_family = $legalAuthenticator['assignedEntity']['assignedPerson']['name']['family'] ?? null;
-
-        $authenticator = $xml['recordTarget']['authenticator'] ?? null;
-        $authenticator_signatureCode = $authenticator['signatureCode']['code'] ?? null;
-        $authenticator_id = $authenticator['assignedEntity']['id']['extension'] ?? null;
-        $authenticator_address = $authenticator['assignedEntity']['addr']['streetAddressLine'] ?? null;
-        $authenticator_city = $authenticator['assignedEntity']['addr']['city'] ?? null;
-        $authenticator_state = $authenticator['assignedEntity']['addr']['state'] ?? null;
-        $authenticator_postalCode = $authenticator['assignedEntity']['addr']['postalCode'] ?? null;
-        $authenticator_country = $authenticator['assignedEntity']['addr']['country'] ?? null;
-        $authenticator_phone = $authenticator['assignedEntity']['telecom']['value'] ?? null;
-        $authenticator_phone_use = $authenticator['assignedEntity']['telecom']['use'] ?? null;
-        $authenticator_name_given = $authenticator['assignedEntity']['assignedPerson']['name']['given'] ?? null;
-        $authenticator_name_family = $authenticator['assignedEntity']['assignedPerson']['name']['family'] ?? null;
-*/

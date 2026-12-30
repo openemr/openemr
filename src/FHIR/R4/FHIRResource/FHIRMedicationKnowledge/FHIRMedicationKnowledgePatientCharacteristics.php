@@ -72,12 +72,12 @@ class FHIRMedicationKnowledgePatientCharacteristics extends FHIRBackboneElement 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $characteristicCodeableConcept = null;
+    public $characteristicCodeableConcept;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRQuantity
      */
-    public $characteristicQuantity = null;
+    public $characteristicQuantity;
 
     /**
      * The specific characteristic (e.g. height, weight, gender, etc.).
@@ -225,10 +225,8 @@ class FHIRMedicationKnowledgePatientCharacteristics extends FHIRBackboneElement 
         if (isset($this->characteristicQuantity)) {
             $this->characteristicQuantity->xmlSerialize(true, $sxe->addChild('characteristicQuantity'));
         }
-        if (0 < count($this->value)) {
-            foreach ($this->value as $value) {
-                $value->xmlSerialize(true, $sxe->addChild('value'));
-            }
+        foreach ($this->value as $value) {
+            $value->xmlSerialize(true, $sxe->addChild('value'));
         }
         if ($returnSXE) {
             return $sxe;

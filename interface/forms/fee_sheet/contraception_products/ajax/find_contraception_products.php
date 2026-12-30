@@ -1,12 +1,22 @@
 <?php
 
+/**
+ * Find the contraception products that match a contraceptive method code
+ *
+ * @package   OpenEMR
+ * @link      https://www.open-emr.org
+ * @author    Michael A. Smith <michael@opencoreemr.com>
+ * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+ */
+
 require_once("../../../../globals.php");
 require_once("../../../../drugs/drugs.inc.php");
 
 use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclMain;
 
-function find_contraceptive_methods($contraceptive_code)
+function find_contraceptive_methods($contraceptive_code): array
 {
     $retval = [];
     $code = "IPPFCM:" . $contraceptive_code;
@@ -27,7 +37,7 @@ function find_contraceptive_methods($contraceptive_code)
             }
         }
         if ($match) {
-            array_push($retval, ["name" => $row['name'], "drug_id" => $row['drug_id'], "selector" => $row['selector']]);
+            $retval[] = ["name" => $row['name'], "drug_id" => $row['drug_id'], "selector" => $row['selector']];
         }
     }
     return $retval;
@@ -59,7 +69,7 @@ if (isset($_REQUEST['methods'])) {
             $list['products'] = find_contraceptive_methods($method_code);
             $list['method'] = get_method_description($method_code);
             $methods_lookup[$method_code] = $list;
-            array_push($retval, $list);
+            $retval[] = $list;
         }
     }
 }

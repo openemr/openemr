@@ -73,19 +73,19 @@ class FHIRClaimRelated extends FHIRBackboneElement implements \JsonSerializable
      * Reference to a related claim.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $claim = null;
+    public $claim;
 
     /**
      * A code to convey how the claims are related.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $relationship = null;
+    public $relationship;
 
     /**
      * An alternate organizational reference to the case or file to which this particular claim pertains.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRIdentifier
      */
-    public $reference = null;
+    public $reference;
 
     /**
      * @var string

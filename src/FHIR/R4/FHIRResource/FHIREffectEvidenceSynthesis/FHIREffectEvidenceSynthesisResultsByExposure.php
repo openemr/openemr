@@ -73,25 +73,25 @@ class FHIREffectEvidenceSynthesisResultsByExposure extends FHIRBackboneElement i
      * Human-readable summary of results by exposure state.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $description = null;
+    public $description;
 
     /**
      * Whether these results are for the exposure state or alternative exposure state.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRExposureState
      */
-    public $exposureState = null;
+    public $exposureState;
 
     /**
      * Used to define variant exposure states such as low-risk state.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $variantState = null;
+    public $variantState;
 
     /**
      * Reference to a RiskEvidenceSynthesis resource.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $riskEvidenceSynthesis = null;
+    public $riskEvidenceSynthesis;
 
     /**
      * @var string

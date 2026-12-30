@@ -24,7 +24,6 @@ use Psr\Log\NullLogger;
  * @copyright Copyright (c) 2020 Dixon Whitmire <dixonwh@gmail.com>
  * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
- *
  */
 class ApiTestClient
 {
@@ -93,6 +92,7 @@ class ApiTestClient
 
         'user/AllergyIntolerance.read',
         'user/AllergyIntolerance.write',
+        'user/Appointment.read',
         'user/Appointment.write',
         'user/Binary.read',
         'user/CarePlan.read',
@@ -112,19 +112,24 @@ class ApiTestClient
         'user/Encounter.write',
         'user/Goal.read',
         'user/Goal.write',
+        'user/Group.read',
         'user/Immunization.read',
         'user/Immunization.write',
         'user/Location.read',
+        'user/Media.read',
         'user/Medication.read',
         'user/Medication.write',
         'user/MedicationDispense.read',
         'user/MedicationRequest.read',
         'user/MedicationRequest.write',
         'user/Observation.read',
+        'user/Observation.write',
+        'user/OperationDefinition.read',
         'user/Organization.read',
         'user/Organization.write',
         'user/Patient.read',
         'user/Patient.write',
+        'user/Person.read',
         'user/Person.write',
         'user/Practitioner.read',
         'user/Practitioner.write',
@@ -140,11 +145,17 @@ class ApiTestClient
         'user/RelatedPerson.write',
         'user/ServiceRequest.read',
         'user/ServiceRequest.write',
+        'user/Specimen.read',
+        'user/Task.read',
+        'user/Task.write',
+        'user/ValueSet.read',
 
         'user/allergy.read',
         'user/allergy.write',
         'user/appointment.read',
         'user/appointment.write',
+        'user/background_service.rs',
+        'user/background_service.$run',
         'user/dental_issue.read',
         'user/dental_issue.write',
         'user/document.read',
@@ -158,6 +169,8 @@ class ApiTestClient
         'user/employer.read',
         'user/insurance.read',
         'user/insurance.write',
+        'user/insurance.$swap-insurance',
+        'user/insurance.$reopen-charges',
         'user/insurance_company.read',
         'user/insurance_company.write',
         'user/insurance_type.read',
@@ -178,6 +191,9 @@ class ApiTestClient
         'user/soap_note.write',
         'user/surgery.read',
         'user/surgery.write',
+        'user/transaction.read',
+        'user/transaction.write',
+        'user/user.read',
         'user/vital.read',
         'user/vital.write',
     ];
@@ -228,9 +244,15 @@ class ApiTestClient
      * If the request succeeds the token is set in the HTTP Authorization header.
      *
      * Credentials are optionally provided using the $credentials array. Supported
-     * keys include username,password,scopes. If credentials are not provided they will be parsed
-     * from environment variables or fallback to a reasonable default if the environment variable
+     * keys include username, password, scopes, client_id, and client_secret.
+     * If credentials are not provided they will be parsed from environment
+     * variables or fallback to a reasonable default if the environment variable
      * does not exist.
+     *
+     * When client_id is supplied explicitly, callers should also supply the
+     * corresponding client_secret in the credentials array; otherwise the
+     * stored secret from any prior DCR is discarded (so a reused instance
+     * cannot silently send a previous client's secret with a new client_id).
      *
      * @param array<string, string> $credentials The credentials used for authentication requests
      */
@@ -242,7 +264,17 @@ class ApiTestClient
             }
         } else {
             if (($credentials['client_id'] ?? '') !== '') {
+                // Reset the stored secret when the client identity changes so
+                // a reused instance does not accidentally send a previous
+                // client's secret with a new client_id. The caller can supply
+                // the matching secret via credentials['client_secret'].
+                if ($this->client_id !== $credentials['client_id']) {
+                    $this->client_secret = null;
+                }
                 $this->client_id = $credentials['client_id'];
+            }
+            if (array_key_exists('client_secret', $credentials)) {
+                $this->client_secret = $credentials['client_secret'];
             }
             $credentials["username"] = getenv("OE_USER", true) ?: "admin";
             $credentials["password"] = getenv("OE_PASS", true) ?: "pass";
@@ -260,6 +292,11 @@ class ApiTestClient
             "username" => $credentials["username"],
             "password" => $credentials["password"]
         ];
+        // Confidential clients registered with client_secret_post must present
+        // the secret in the token request body per RFC 6749 §4.3.
+        if ($this->client_secret !== null && $this->client_secret !== '') {
+            $authBody["client_secret"] = $this->client_secret;
+        }
         $this->headers = [
             "Accept" => "application/json",
             "Content-Type" => "application/x-www-form-urlencoded"
@@ -329,7 +366,7 @@ class ApiTestClient
         $this->client_secret = $clientResponseBody->client_secret;
         // we need to enable the app otherwise we can't use it.
         $clientRepository = new ClientRepository();
-        $clientRepository->setSystemLogger(new NullLogger());
+        $clientRepository->setLogger(new NullLogger());
         $clientEntity = $clientRepository->getClientEntity($this->client_id);
         // @codeCoverageIgnoreStart Defensive guard against ClientRepository contract drift.
         if (!$clientEntity instanceof ClientEntity) {
@@ -337,6 +374,8 @@ class ApiTestClient
         }
         // @codeCoverageIgnoreEnd
         $clientRepository->saveIsEnabled($clientEntity, true);
+        // setAuthToken uses the password grant, which only an administrator can allow for a client
+        $clientRepository->saveGrantTypes($clientEntity, ['authorization_code', 'password']);
     }
 
     /**
@@ -463,16 +502,15 @@ class ApiTestClient
      * Submits a HTTP PUT Request.
      *
      * @param array<string, mixed> $body
+     * @param array<string, string> $headers more request headers, such as If-Match
      */
-    public function put(string $url, string $id, array $body): ResponseInterface
+    public function put(string $url, string $id, array $body, array $headers = []): ResponseInterface
     {
         $resourceUrl = $url . "/" . $id;
-
-        $putResponse = $this->client->put($resourceUrl, [
-            "headers" => $this->headers,
+        return $this->client->put($resourceUrl, [
+            "headers" => array_merge($this->headers, $headers),
             "body" => json_encode($body)
         ]);
-        return $putResponse;
     }
 
     /**
@@ -483,16 +521,15 @@ class ApiTestClient
     public function patch(string $url, string $id, array $body): ResponseInterface
     {
         $resourceUrl = $url . "/" . $id;
-
-        $patchResponse = $this->client->patch($resourceUrl, [
+        return $this->client->patch($resourceUrl, [
             "headers" => $this->headers,
             "body" => json_encode($body)
         ]);
-        return $patchResponse;
     }
 
     /**
      * Submits a HTTP DELETE request.
+     *
      * @param string $url The target URL (relative)
      * @param string|int $id The resource id
      */

@@ -1,3 +1,11 @@
+/**
+ * Webpack build for the OpenEMR SCSS themes.
+ *
+ * @package   OpenEMR
+ * @link      https://www.open-emr.org
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+ */
+
 "use strict";
 
 const fs = require("fs");
@@ -25,6 +33,7 @@ const fs = require("fs");
 const path = require("path");
 const MiniCssExtractPlugin = require("mini-css-extract-plugin");
 const CssMinimizerPlugin = require("css-minimizer-webpack-plugin");
+const Utf8CssPlugin = require("./webpack/plugins/utf8-css-plugin.js");
 
 // ---------------------------------------------------------------------------
 // Custom Sass importer: resolves `public/assets/<pkg>/…` → node_modules/<pkg>/…
@@ -257,6 +266,7 @@ module.exports = (env, argv) => {
       filename: "[name].css",
       chunkFilename: "[id].css",
     }),
+    new Utf8CssPlugin(),
     // CSS-only entries still emit an empty JS shim per entry. Remove them
     // after compilation so the output directory only contains CSS and maps.
     {

@@ -21,6 +21,7 @@ use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Events\Patient\Summary\Card\CardModel;
 use OpenEMR\Events\Patient\Summary\Card\RenderEvent;
+use OpenEMR\Services\Globals\UserSettingsService;
 use OpenEMR\Services\InsuranceService;
 use Symfony\Component\HttpFoundation\Request;
 
@@ -41,7 +42,7 @@ class InsuranceViewCard extends CardModel
         parent::__construct($opts);
     }
 
-    private function setupOpts(array $opts)
+    private function setupOpts(array $opts): array
     {
         $initiallyCollapsed = $this->getUserCardSetting(self::CARD_ID_EXPAND) == 0;
         $authCheck = AclMain::aclCheckCore('patients', 'demo', '', 'write');
@@ -81,18 +82,23 @@ class InsuranceViewCard extends CardModel
         return $templateVars;
     }
 
-    private function getInsuranceTypeArray()
+    /**
+     * @return list<('primary' | 'secondary' | 'tertiary')>
+     */
+    private function getInsuranceTypeArray(): array
     {
         // TODO: @adunsulag should we move this into a class?  It's copied everywhere...
         $insurance_array = OEGlobalsBag::getInstance()->getBoolean('insurance_only_one') ? ['primary'] : ['primary', 'secondary', 'tertiary'];
         return $insurance_array;
     }
-    private function getInsuranceData()
+    /**
+     * @return non-empty-array<('current' | 'policies'), mixed>[]
+     */
+    private function getInsuranceData(): array
     {
         $pid = $this->pid;
 
         $insuranceService = new InsuranceService();
-//        $insurancePolicies = $insuranceService->search(['pid' => $pid]);
 
         $insurancePolicies = $insuranceService->getPoliciesOrganizedByTypeForPatientPid($pid);
         $policiesByType = [];
@@ -153,7 +159,7 @@ class InsuranceViewCard extends CardModel
                 ],
             ];
             $row['policy_type'] = false;
-            $mname = ''; //($row['subscriber_mname'] != "") ? $row['subscriber_mname'] : "";
+            $mname = ''; // ($row['subscriber_mname'] != "") ? $row['subscriber_mname'] : "";
             $row['subscriber_full_name'] = ' '; // str_replace("%mname%", $mname, "{$row['subscriber_fname']} %mname% {$row['subscriber_lname']}");
         }
         return $row;
@@ -190,8 +196,8 @@ class InsuranceViewCard extends CardModel
         return $output;
     }
 
-    private function getUserCardSetting($settingName)
+    private function getUserCardSetting(string $settingName)
     {
-        return \getUserSetting($settingName);
+        return UserSettingsService::getUserSetting($settingName);
     }
 }

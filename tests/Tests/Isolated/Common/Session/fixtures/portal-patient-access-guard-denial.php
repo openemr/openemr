@@ -10,6 +10,8 @@
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
+// phpcs:disable PSR1.Classes.ClassDeclaration.MultipleClasses -- subprocess fixture; split files would let the autoloader find these stand-ins
+
 declare(strict_types=1);
 
 namespace OpenEMR\BC {
@@ -69,5 +71,15 @@ namespace {
     SessionWrapperFactory::getInstance()->setActiveSession($session);
     OEGlobalsBag::getInstance()->set('bootstrap_pid', $sessionPid);
 
-    PortalPatientAccessGuard::assertCanRead($requestedPid);
+    $check = $argv[3] ?? 'assertCanRead';
+    match ($check) {
+        'assertCanRead' => PortalPatientAccessGuard::assertCanRead($requestedPid),
+        'assertCanReadDocuments' => PortalPatientAccessGuard::assertCanReadDocuments($requestedPid),
+        'assertCanAddDocument' => PortalPatientAccessGuard::assertCanAddDocument($requestedPid),
+        'assertCanWriteDocuments' => PortalPatientAccessGuard::assertCanWriteDocuments($requestedPid),
+        default => (static function () use ($check): never {
+            fwrite(STDERR, "Unknown guard check: {$check}\n");
+            exit(2);
+        })(),
+    };
 }
