@@ -238,7 +238,11 @@ final class PatientInsuranceApiTest extends TestCase
         self::assertSame(200, $clear->getStatusCode());
         $follow = $this->testClient->getOne($this->listEndpoint(), $created['uuid']);
         self::assertSame(200, $follow->getStatusCode());
-        $cleared = json_decode((string) $follow->getBody(), true)['data'];
+        $readback = json_decode((string) $follow->getBody(), true);
+        self::assertIsArray($readback);
+        self::assertArrayHasKey('data', $readback);
+        $cleared = $readback['data'];
+        self::assertIsArray($cleared);
         self::assertArrayHasKey('subscriber_street_line_2', $cleared);
         self::assertArrayHasKey('subscriber_employer_street_line_2', $cleared);
         self::assertNull($cleared['subscriber_street_line_2']);
