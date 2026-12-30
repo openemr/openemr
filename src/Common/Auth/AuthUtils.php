@@ -73,7 +73,6 @@ class AuthUtils
     private $loginAuth = false; // standard login authentication
     private $apiAuth = false;   // api login authentication
     private $portalApiAuth = false;   // patient portal api login authentication
-    private $otherAuth = false; // other use
 
     private readonly AuthHash $authHashAuth; // Store the private AuthHash instance.
 
@@ -100,8 +99,6 @@ class AuthUtils
             $this->apiAuth = true;
         } elseif ($mode == 'portal-api') {
             $this->portalApiAuth = true;
-        } else {
-            $this->otherAuth = true;
         }
 
         // Set up AuthHash instance for password hashing
