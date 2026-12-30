@@ -18,7 +18,7 @@ use OpenEMR\Common\Crypto\CryptoGenException;
 use OpenEMR\Common\Http\CurrentRequest;
 use OpenEMR\Core\OEGlobalsBag;
 
-class C_X12Partner extends Controller
+class X12PartnerController extends Controller
 {
     public $providers;
     /** @var X12Partner[] */
@@ -154,3 +154,6 @@ class C_X12Partner extends Controller
         return null;
     }
 }
+
+// Keep the old name working for a release; see OpenEMR\BC\LegacyClassNames.
+class_alias(X12PartnerController::class, 'C_X12Partner');

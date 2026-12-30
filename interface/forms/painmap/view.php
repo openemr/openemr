@@ -21,7 +21,7 @@ use OpenEMR\Common\Http\InputInt;
 require('C_FormPainMap.class.php');
 
 /* Create a form object. */
-$c = new C_FormPainMap();
+$c = new FormPainMapController();
 
 /* Render a 'view/edit form' page. */
 echo $c->view_action(InputInt::of(CurrentRequest::get()->query, 'id'));
