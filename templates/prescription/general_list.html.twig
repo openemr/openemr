@@ -134,6 +134,7 @@ function deleteDrug(d) {
         },
         error: function(error) {
             console.log(error)
+            alert({{ 'The prescription could not be deleted. Reload the list before you try again.'|xlj }});
         },
     });
     }
