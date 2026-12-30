@@ -677,6 +677,22 @@ final class AtnaSinkTest extends TestCase
                 '/a.php?password[a];x[0]=live-secret',
                 '/a.php?REDACTED',
             ],
+            'nested url with an encoded question mark and a literal equals sign' => [
+                '/a.php?next=%2Fp%3Fpassword=live-secret',
+                '/a.php?next=%2Fp%3Fpassword%3DREDACTED',
+            ],
+            'nested csrf name after an encoded question mark' => [
+                '/a.php?next=%2Fp%3Fcsrf_token_form=live-secret&page=1',
+                '/a.php?next=%2Fp%3Fcsrf_token_form%3DREDACTED&page=1',
+            ],
+            'nested url with an encoded question mark and no credential' => [
+                '/a.php?next=%2Fp%3Fpage=1&x=2',
+                '/a.php?next=%2Fp%3Fpage=1&x=2',
+            ],
+            'twice-encoded nested key with a literal equals sign' => [
+                '/a.php?next=%252Fp%253Fpassword=live-secret',
+                '/a.php?next=%252Fp%253Fpassword%253DREDACTED',
+            ],
             'NUL in the path before a NUL key' => [
                 '/a%00/b.php?password%00;x=live-secret',
                 '/a%00/b.php?REDACTED',

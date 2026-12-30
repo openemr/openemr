@@ -467,14 +467,18 @@ MSG;
      */
     private function redactEncodedValue(string $value, int $depth): string
     {
-        if (!Preg::isMatch('/%(?:25)*3d/i', $value)) {
+        // A nested URL can encode its question mark and keep a literal equals sign.
+        if (!Preg::isMatch('/%(?:25)*3[df]/i', $value)) {
             return $value;
         }
         if ($depth >= 3) {
             return 'REDACTED';
         }
         $decoded = urldecode($value);
-        $redacted = str_contains($decoded, '=')
+        // A question mark that is still encoded before the first equals sign means
+        // the nested URL was encoded again, so its key only shows after another decode.
+        $firstEquals = strpos($decoded, '=');
+        $redacted = $firstEquals !== false && !Preg::isMatch('/%(?:25)*3f/i', substr($decoded, 0, $firstEquals))
             ? $this->redactSensitiveQuery($decoded, $depth + 1)
             : $this->redactEncodedValue($decoded, $depth + 1);
 
@@ -486,6 +490,14 @@ MSG;
         $len = strlen($body);
         $pos = 0;
         $out = '';
+        // Where the last encoded equals sign or question mark starts. Checking it
+        // against each pair keeps the scan linear instead of rescanning the rest.
+        $lastEncoded = -1;
+        if (Preg::matchAllWithOffsets('/%(?:25)*3[df]/i', $body, $encoded) > 0) {
+            foreach ($encoded[0] as $encodedMatch) {
+                $lastEncoded = max($lastEncoded, $encodedMatch[1]);
+            }
+        }
 
         while ($pos < $len) {
             $eq = strpos($body, '=', $pos);
@@ -533,11 +545,10 @@ MSG;
 
             $nestedQ = strpos($body, '?', $eq + 1);
             $out .= substr($body, $pos, $eq - $pos + 1);
-            $rest = substr($body, $eq + 1);
             // A literal question mark can sit before an encoded equals sign, as in
             // /b.php?password%3Dsecret. Decode the whole value in that case.
-            if ($nestedQ === false || Preg::isMatch('/%(?:25)*3d/i', $rest)) {
-                $out .= $this->redactEncodedValue($rest, $depth);
+            if ($nestedQ === false || $lastEncoded > $eq) {
+                $out .= $this->redactEncodedValue(substr($body, $eq + 1), $depth);
                 break;
             }
             $out .= $this->redactEncodedValue(substr($body, $eq + 1, $nestedQ - $eq - 1), $depth) . '?';
