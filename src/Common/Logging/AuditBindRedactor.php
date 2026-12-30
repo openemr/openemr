@@ -54,6 +54,17 @@ final class AuditBindRedactor
         $sensitive = self::sensitivePositions($tokens);
         $sensitiveBinds = $sensitive['binds'];
         $sensitiveBinds = self::markNamedBinds($binds, $sensitiveBinds, $sensitive['names'], $sensitive['namedOrder']);
+        if ($sensitive['names'] !== [] && self::hasCaseDistinctNamedPlaceholders($tokens)) {
+            // Two placeholders that differ only by case may be different
+            // parameters, and neither named nor positional binds can be matched
+            // to them reliably. Redact every bind rather than risk leaving the
+            // sensitive one in plain text.
+            $index = 0;
+            foreach ($binds as $unused) {
+                $sensitiveBinds[$index] = true;
+                $index++;
+            }
+        }
         $statement = self::redactTokens($tokens, $write, $crypto, $logger, $sensitive['literals'], $sensitive['numbers']);
 
         return self::withBinds(
@@ -147,6 +158,34 @@ final class AuditBindRedactor
 
 
     /**
+     * True when the statement uses two named placeholders that are equal
+     * apart from case, such as :value and :VALUE.
+     *
+     * @param list<array{type: string, raw: string}> $tokens
+     */
+    private static function hasCaseDistinctNamedPlaceholders(array $tokens): bool
+    {
+        $seen = [];
+        foreach ($tokens as $token) {
+            if ($token['type'] !== 'code') {
+                continue;
+            }
+            if (Preg::matchAll('/(?<!:):([A-Za-z_][A-Za-z0-9_]*)/', $token['raw'], $matches) < 1) {
+                continue;
+            }
+            foreach ($matches[1] as $name) {
+                $lower = strtolower($name);
+                if (isset($seen[$lower]) && $seen[$lower] !== $name) {
+                    return true;
+                }
+                $seen[$lower] = $name;
+            }
+        }
+
+        return false;
+    }
+
+    /**
      * Mark binds that correspond to named placeholders on a sensitive column.
      *
      * @param array<int|string, mixed> $binds
@@ -166,14 +205,15 @@ final class AuditBindRedactor
         foreach ($binds as $key => $value) {
             if (is_string($key)) {
                 $namedKeys = true;
-                $byName[strtolower(ltrim($key, ':'))] = $index;
+                // Keep every bind whose key differs only by case or a leading colon.
+                $byName[strtolower(ltrim($key, ':'))][] = $index;
             }
             $index++;
         }
         if ($namedKeys) {
             foreach ($sensitiveNames as $name => $_) {
-                if (isset($byName[$name])) {
-                    $sensitiveBinds[$byName[$name]] = true;
+                foreach ($byName[$name] ?? [] as $bindIndex) {
+                    $sensitiveBinds[$bindIndex] = true;
                 }
             }
             return $sensitiveBinds;
@@ -620,12 +660,14 @@ final class AuditBindRedactor
         $sensitiveNames = [];
         /** @var list<string> $namedOrder */
         $namedOrder = [];
-
+        $namedSeen = [];
         foreach ($items as $namedItem) {
-            if ($namedItem['kind'] === 'named' && !in_array($namedItem['text'], $namedOrder, true)) {
+            if ($namedItem['kind'] === 'named' && !isset($namedSeen[$namedItem['text']])) {
+                $namedSeen[$namedItem['text']] = true;
                 $namedOrder[] = $namedItem['text'];
             }
         }
+
 
         $sensitiveCols = ['ss', 'ssn', 'subscriber_ss'];
         /** @var array<int, true> $sensitiveBinds */
@@ -675,7 +717,10 @@ final class AuditBindRedactor
                                     $caseArms[count($caseArms) - 1] = false;
                                     continue;
                                 }
-                                if (!$caseArms[count($caseArms) - 1]) {
+                                // A nested CASE inside a WHEN condition does not
+                                // produce the sensitive value, so every enclosing
+                                // CASE must be in a result arm.
+                                if (in_array(false, $caseArms, true)) {
                                     continue;
                                 }
                                 if ($items[$k]['kind'] === 'qmark') {

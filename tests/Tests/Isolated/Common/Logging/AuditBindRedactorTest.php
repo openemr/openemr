@@ -762,4 +762,29 @@ final class AuditBindRedactorTest extends TestCase
         $written = AuditBindRedactor::comment('UPDATE patient_data SET ss = ?', [$value]);
         $this->assertSame("UPDATE patient_data SET ss = ? ('[redacted]')", $written);
     }
+
+    public function testNestedCaseInAConditionKeepsConditionValuesReadable(): void
+    {
+        $sql = "UPDATE patient_data SET ss = CASE WHEN sex = CASE WHEN pid = 4 THEN ? ELSE ? END THEN ? ELSE ss END WHERE pid = ?";
+        $this->assertSame(
+            $sql . " ('Male','Female','[redacted]','4')",
+            AuditBindRedactor::comment($sql, ['Male', 'Female', '123/45/6789', 4])
+        );
+        $result = "UPDATE patient_data SET ss = CASE WHEN pid = ? THEN CASE WHEN sex = ? THEN ? ELSE ? END ELSE ? END";
+        $this->assertSame(
+            $result . " ('4','Male','[redacted]','[redacted]','[redacted]')",
+            AuditBindRedactor::comment($result, [4, 'Male', '123/45/6789', '987/65/4321', '111/22/3333'])
+        );
+    }
+
+    public function testCaseDistinctNamedPlaceholdersRedactEveryBind(): void
+    {
+        $sql = "UPDATE patient_data SET ss = :value, fname = :VALUE";
+        $this->assertSame($sql . " ('[redacted]','[redacted]')", AuditBindRedactor::comment($sql, ['value' => '123/45/6789', 'VALUE' => 'Ada']));
+        $this->assertSame($sql . " ('[redacted]','[redacted]')", AuditBindRedactor::comment($sql, ['123/45/6789', 'Ada']));
+        $reversed = "UPDATE patient_data SET fname = :VALUE, ss = :value";
+        $this->assertSame($reversed . " ('[redacted]','[redacted]')", AuditBindRedactor::comment($reversed, ['Ada', '123/45/6789']));
+        $same = "UPDATE patient_data SET ss = :value, fname = :fname";
+        $this->assertSame($same . " ('[redacted]','Ada')", AuditBindRedactor::comment($same, ['value' => '123/45/6789', 'fname' => 'Ada']));
+    }
 }
