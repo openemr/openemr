@@ -796,12 +796,36 @@ class EventAuditLogger implements AuditLoggerInterface
      * 'select' when the statement has no recognized verb, is only comments,
      * or ends in an unterminated block comment. MySQL executable comments
      * (block comments that start with '!') are kept, since the server runs
-     * their contents.
+     * their contents. A leading WITH clause is skipped, so a common table
+     * expression in front of UPDATE or DELETE gives that verb, and one in
+     * front of SELECT, or one that cannot be read, gives 'select'.
      */
     private static function operationAfterLeadingComments(string $statement): string
     {
+        $i = self::afterSpaceAndComments($statement, 0);
+        if (Preg::match('/\Gwith(?![A-Za-z0-9_\$])/i', $statement, $with, 0, $i) === 1) {
+            $afterWith = self::afterCommonTableExpressions($statement, $i + 4);
+            if ($afterWith === null) {
+                return 'select';
+            }
+            $i = self::afterSpaceAndComments($statement, $afterWith);
+        }
+
+        $sql = substr($statement, $i);
+        if (Preg::match('/\A(select|update|insert|delete|replace)(?![A-Za-z0-9_\$])/i', $sql, $match) === 1 && is_string($match[1] ?? null)) {
+            return strtolower($match[1]);
+        }
+
+        return 'select';
+    }
+
+    /**
+     * The offset of the first character at or after $i that is not whitespace
+     * or an ordinary comment. Executable comments are not skipped.
+     */
+    private static function afterSpaceAndComments(string $statement, int $i): int
+    {
         $len = strlen($statement);
-        $i = 0;
 
         while ($i < $len) {
             $ch = $statement[$i];
@@ -834,12 +858,135 @@ class EventAuditLogger implements AuditLoggerInterface
             break;
         }
 
-        $sql = substr($statement, $i);
-        if (Preg::match('/\A(select|update|insert|delete|replace)(?![A-Za-z0-9_\$])/i', $sql, $match) === 1 && is_string($match[1] ?? null)) {
-            return strtolower($match[1]);
+        return $i;
+    }
+
+    /**
+     * The offset just past the common table expressions that follow WITH,
+     * or null when they cannot be read.
+     */
+    private static function afterCommonTableExpressions(string $statement, int $i): ?int
+    {
+        $len = strlen($statement);
+        $i = self::afterSpaceAndComments($statement, $i);
+        if (Preg::match('/\Grecursive(?![A-Za-z0-9_\$])/i', $statement, $recursive, 0, $i) === 1) {
+            $i = self::afterSpaceAndComments($statement, $i + 9);
+        }
+        while ($i < $len) {
+            if ($statement[$i] === '`') {
+                $end = $i + 1;
+                while (true) {
+                    $end = strpos($statement, '`', $end);
+                    if ($end === false) {
+                        return null;
+                    }
+                    if (($statement[$end + 1] ?? '') !== '`') {
+                        break;
+                    }
+                    $end += 2;
+                }
+                $i = $end + 1;
+            } elseif (Preg::match('/\G[A-Za-z0-9_\$]+/', $statement, $name, 0, $i) === 1 && is_string($name[0] ?? null)) {
+                $i += strlen($name[0]);
+            } else {
+                return null;
+            }
+            $i = self::afterSpaceAndComments($statement, $i);
+            if (($statement[$i] ?? '') === '(') {
+                $columnsEnd = self::afterParentheses($statement, $i);
+                if ($columnsEnd === null) {
+                    return null;
+                }
+                $i = self::afterSpaceAndComments($statement, $columnsEnd);
+            }
+            if (Preg::match('/\Gas(?![A-Za-z0-9_\$])/i', $statement, $as, 0, $i) !== 1) {
+                return null;
+            }
+            $i = self::afterSpaceAndComments($statement, $i + 2);
+            if (($statement[$i] ?? '') !== '(') {
+                return null;
+            }
+            $bodyEnd = self::afterParentheses($statement, $i);
+            if ($bodyEnd === null) {
+                return null;
+            }
+            $i = self::afterSpaceAndComments($statement, $bodyEnd);
+            if (($statement[$i] ?? '') !== ',') {
+                return $i;
+            }
+            $i = self::afterSpaceAndComments($statement, $i + 1);
         }
 
-        return 'select';
+        return null;
+    }
+
+    /**
+     * The offset just past the parenthesis that closes the one at $open, skipping
+     * quoted text and comments, or null when it is never closed.
+     */
+    private static function afterParentheses(string $statement, int $open): ?int
+    {
+        $len = strlen($statement);
+        $depth = 0;
+        $i = $open;
+        while ($i < $len) {
+            $i += strcspn($statement, "()'\"`#-/", $i);
+            if ($i >= $len) {
+                break;
+            }
+            $ch = $statement[$i];
+            if ($ch === '(') {
+                $depth++;
+                $i++;
+                continue;
+            }
+            if ($ch === ')') {
+                $depth--;
+                $i++;
+                if ($depth === 0) {
+                    return $i;
+                }
+                continue;
+            }
+            if (in_array($ch, ["'", '"', '`'], true)) {
+                $i++;
+                while ($i < $len) {
+                    if ($statement[$i] === '\\' && $ch !== '`') {
+                        $i += 2;
+                        continue;
+                    }
+                    if ($statement[$i] === $ch) {
+                        if (($statement[$i + 1] ?? '') === $ch) {
+                            $i += 2;
+                            continue;
+                        }
+                        break;
+                    }
+                    $i++;
+                }
+                if ($i >= $len) {
+                    return null;
+                }
+                $i++;
+                continue;
+            }
+            if ($ch === '#' || ($ch === '-' && ($statement[$i + 1] ?? '') === '-' && in_array($statement[$i + 2] ?? '', ['', ' ', "\t", "\n", "\r", "\f", "\x0b"], true))) {
+                $nl = strpos($statement, "\n", $i + 1);
+                $i = $nl === false ? $len : $nl + 1;
+                continue;
+            }
+            if ($ch === '/' && ($statement[$i + 1] ?? '') === '*') {
+                $end = strpos($statement, '*/', $i + 2);
+                if ($end === false) {
+                    return null;
+                }
+                $i = $end + 2;
+                continue;
+            }
+            $i++;
+        }
+
+        return null;
     }
 
 
