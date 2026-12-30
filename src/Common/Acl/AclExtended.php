@@ -39,11 +39,18 @@ class AclExtended
      */
     private static array $userPermissionsCache = [];
 
+    /**
+     * Per-request memo of holds() results, keyed by username, section, ACO and return value.
+     *
+     * @var array<string, array<array<array<bool>>>>
+     */
+    private static array $heldCache = [];
+
     // Any membership or ACL change can affect any cached user result and the
     // superuser probe cached in AclMain, so drop both on any mutation.
     private static function resetAclCaches(): void
     {
-        self::$userPermissionsCache = [];
+        self::clearUserPermissionsCache();
         AclMain::clearSuperuserCache();
     }
 
@@ -1066,7 +1073,8 @@ class AclExtended
      * Update the provided array of ACOs that the designated group has entries for.
      * This is an array keyed on ACO section ID with values that are arrays keyed on ACO ID
      * with values that are arrays keyed on return value: true when allowed, false when denied.
-     * A denial takes precedence, as in AclMain::aclCheckCore().
+     * As in AclMain::aclCheckCore(), a denial takes precedence, and entries that are disabled
+     * or limited to an AXO do not count.
      *
      * @param  string  $group_name            Name of group
      * @param  array<array<array<bool>>> $perms The array to update
@@ -1080,9 +1088,9 @@ class AclExtended
             throw new \RuntimeException('The permissions of an access group could not be read');
         }
         foreach ($acl_ids as $acl_id) {
-            /** @var array{allow: int|string, return_value: string, aco: array<string, list<string>>}|false $acl */
+            /** @var array{allow: int|string, enabled: int|string, return_value: string, aco: array<string, list<string>>, axo: array<mixed>, axo_groups: array<mixed>}|false $acl */
             $acl = is_numeric($acl_id) ? $gacl->get_acl((int)$acl_id) : false;
-            if ($acl === false) {
+            if ($acl === false || !(bool)$acl['enabled'] || $acl['axo'] !== [] || $acl['axo_groups'] !== []) {
                 continue;
             }
             $ret = $acl['return_value'];
@@ -1133,6 +1141,7 @@ class AclExtended
     public static function clearUserPermissionsCache(): void
     {
         self::$userPermissionsCache = [];
+        self::$heldCache = [];
     }
 
     /**
@@ -1143,8 +1152,7 @@ class AclExtended
     public static function iHavePermissionsOf($username): bool
     {
         $perms = self::getUserPermissions($username);
-        $myperms = self::getUserPermissions();
-        return self::holdsAll($myperms, $perms);
+        return self::holdsAll($perms);
     }
 
     /**
@@ -1156,32 +1164,41 @@ class AclExtended
     {
         $perms = [];
         self::getGroupPermissions($group_name, $perms);
-        $myperms = self::getUserPermissions();
-        return self::holdsAll($myperms, $perms);
+        return self::holdsAll($perms);
     }
 
     /**
      * Test if the logged-in user has every permission allowed in $perms.
      *
-     * @param array<array<array<bool>>> $myperms The logged-in user's own, from getUserPermissions()
-     * @param array<array<array<bool>>> $perms   The ones to test
+     * @param array<array<array<bool>>> $perms As described for getGroupPermissions()
      */
-    private static function holdsAll(array $myperms, array $perms): bool
+    private static function holdsAll(array $perms): bool
     {
         foreach ($perms as $sectionid => $acos) {
             foreach ($acos as $aco => $rets) {
                 foreach ($rets as $ret => $allowed) {
-                    if (!$allowed) {
-                        continue;
-                    }
-                    // Next test is just to speed things up. Write includes the others unless they are denied.
-                    $mine = $myperms[$sectionid][$aco] ?? [];
-                    if (!($mine[$ret] ?? $mine['write'] ?? false) && !AclMain::aclCheckCore((string)$sectionid, (string)$aco, '', (string)$ret)) {
+                    if ($allowed && !self::holds((string)$sectionid, (string)$aco, (string)$ret)) {
                         return false;
                     }
                 }
             }
         }
         return true;
+    }
+
+    /**
+     * Test if the logged-in user has a permission. Write includes the other return values,
+     * unless they are denied.
+     */
+    private static function holds(string $section, string $aco, string $returnValue): bool
+    {
+        $username = SessionWrapperFactory::getInstance()->getActiveSession()->get('authUser');
+        if (!is_string($username) || $username === '') {
+            return false;
+        }
+        // the users page asks for the same permissions for every user it lists
+        return self::$heldCache[$username][$section][$aco][$returnValue]
+            ??= AclMain::aclCheckCore($section, $aco, $username, $returnValue)
+                || AclMain::aclCheckCore($section, $aco, $username, [$returnValue, 'write']);
     }
 }

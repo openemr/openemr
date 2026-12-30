@@ -6,8 +6,8 @@
  * (their own account included). A superuser can give any group.
  *
  * Setup is HTTP-only (see tests/Tests/WebUi/README.md): admin adds the test's ACL group and its
- * users through the administration pages. The group is removed afterwards; the users are not,
- * because they cannot be deleted over HTTP.
+ * users through the administration pages. The group is removed afterwards; the users are made
+ * inactive, because they cannot be deleted over HTTP.
  *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
@@ -40,6 +40,9 @@ final class UserGroupAssignmentTest extends TestCase
     /** Username of the user administrator added this run. */
     private static string $userAdmin = '';
 
+    /** @var list<string> usernames added this run */
+    private static array $usernames = [];
+
     private string $baseUrl = '';
 
     protected function setUp(): void
@@ -66,6 +69,17 @@ final class UserGroupAssignmentTest extends TestCase
             return;
         }
         [$admin, $token] = self::signIn(self::baseUrl(), 'admin', 'pass');
+        $list = (string)$admin->get(self::baseUrl() . self::USER_SAVE, ['query' => ['csrf_token_form' => $token]])->getBody();
+        foreach (self::$usernames as $username) {
+            if (Preg::match("/user_admin\\.php\\?id=(\\d+)[^>]*>" . preg_quote($username, '/') . '</', $list, $match) !== 1) {
+                continue; // a refused user was not added
+            }
+            $admin->post(self::baseUrl() . self::USER_SAVE, ['form_params' => [
+                'csrf_token_form' => $token, 'privatemode' => 'user_admin', 'mode' => 'update', 'id' => $match[1] ?? '',
+                'fname' => 'Fixture', 'lname' => 'Groups', 'access_group' => [self::$group],
+            ]]);
+        }
+        self::$usernames = [];
         $admin->post(self::baseUrl() . self::ACL_ADMIN, ['form_params' => [
             'csrf_token_form' => $token, 'control' => 'acl', 'action' => 'remove', 'title' => self::$group, 'return_value' => 'write',
         ]]);
@@ -150,6 +164,7 @@ final class UserGroupAssignmentTest extends TestCase
     private function addUser(Client $http, string $token, string $myPassword, string $group): array
     {
         $username = 'fixture-' . bin2hex(random_bytes(4));
+        self::$usernames[] = $username;
         $body = (string)$http->post($this->baseUrl . self::USER_SAVE, ['form_params' => [
             'csrf_token_form' => $token,
             'mode' => 'new_user',

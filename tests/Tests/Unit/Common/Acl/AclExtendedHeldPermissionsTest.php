@@ -17,6 +17,7 @@ declare(strict_types=1);
 namespace OpenEMR\Tests\Unit\Common\Acl;
 
 use OpenEMR\Common\Acl\AclExtended;
+use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Gacl\GaclApi;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -70,15 +71,18 @@ final class AclExtendedHeldPermissionsTest extends TestCase
     /**
      * Adds a group with entries for patients/med, and optionally a user in it.
      *
-     * @param list<array{string, bool}> $entries return value and whether it is allowed
+     * @param list<array{string, bool}> $entries  return value and whether it is allowed
+     * @param list<array{string, bool}> $disabled the same, for entries that are disabled
      */
-    private function addGroup(string $title, array $entries, string $member = ''): void
+    private function addGroup(string $title, array $entries, string $member = '', array $disabled = []): void
     {
         $group = $this->gacl->add_group(str_replace(' ', '-', strtolower($title)), $title, $this->gacl->get_root_group_id(), 'ARO');
         $this->groups[$title] = $group;
-        foreach ($entries as [$returnValue, $allow]) {
-            $acl = $this->gacl->add_acl(['patients' => ['med']], [], [$group], null, null, $allow ? 1 : 0, 1, $returnValue, 'fixture');
-            self::assertNotFalse($acl, $title . ' entry added');
+        foreach ([1 => $entries, 0 => $disabled] as $enabled => $rows) {
+            foreach ($rows as [$returnValue, $allow]) {
+                $acl = $this->gacl->add_acl(['patients' => ['med']], [], [$group], null, null, $allow ? 1 : 0, $enabled, $returnValue, 'fixture');
+                self::assertNotFalse($acl, $title . ' entry added');
+            }
         }
         if ($member !== '') {
             self::assertTrue($this->gacl->add_group_object($group, 'users', $member, 'ARO'), $member . ' in ' . $title);
@@ -122,5 +126,50 @@ final class AclExtendedHeldPermissionsTest extends TestCase
 
         self::assertSame($held, AclExtended::iHaveGroupPermissions('Fixture Held Theirs'));
         self::assertSame($held, AclExtended::iHavePermissionsOf(self::OTHER));
+    }
+
+    public function testADisabledDenialDoesNotHideAGrant(): void
+    {
+        $this->addGroup('Fixture Held Mine', [], self::ME);
+        $this->addGroup('Fixture Held Theirs', [['write', self::ALLOW]], self::OTHER, [['write', self::DENY]]);
+
+        self::assertFalse(AclExtended::iHaveGroupPermissions('Fixture Held Theirs'));
+        self::assertFalse(AclExtended::iHavePermissionsOf(self::OTHER));
+    }
+
+    public function testADisabledGrantIsNotHeld(): void
+    {
+        $this->addGroup('Fixture Held Mine', [], self::ME, [['write', self::ALLOW]]);
+        $this->addGroup('Fixture Held Theirs', [['write', self::ALLOW]], self::OTHER);
+
+        self::assertFalse(AclExtended::iHaveGroupPermissions('Fixture Held Theirs'));
+        self::assertFalse(AclExtended::iHavePermissionsOf(self::OTHER));
+    }
+
+    public function testADenialForTheUserAloneCounts(): void
+    {
+        $this->addGroup('Fixture Held Mine', [['write', self::ALLOW]], self::ME);
+        $this->addGroup('Fixture Held Theirs', [['write', self::ALLOW]], self::OTHER);
+        $this->denyUser(self::ME);
+
+        self::assertFalse(AclExtended::iHaveGroupPermissions('Fixture Held Theirs'));
+        self::assertFalse(AclExtended::iHavePermissionsOf(self::OTHER));
+    }
+
+    /**
+     * Adds an entry for the user alone. GaclApi::add_acl() warns about its own debug text when
+     * it is given users, so the entry is added for no one and then given to the user.
+     */
+    private function denyUser(string $username): void
+    {
+        $this->addGroup('Fixture Held Denial', [['write', self::DENY]]);
+        $acls = $this->gacl->search_acl(false, false, false, false, 'Fixture Held Denial', false, false, false, false);
+        self::assertIsArray($acls);
+        self::assertCount(1, $acls);
+        self::assertIsNumeric($acls[0]);
+        QueryUtils::sqlStatementThrowException(
+            "INSERT INTO `gacl_aro_map` (`acl_id`, `section_value`, `value`) VALUES (?, 'users', ?)",
+            [$acls[0], $username],
+        );
     }
 }
