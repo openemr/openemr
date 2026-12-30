@@ -6,6 +6,7 @@
 #   - Minified files: *.min.js, *.min.css, *-min.js, *-min.css
 #   - Source maps: *.js.map, *.css.map
 #   - PHPStan baseline files: .phpstan/baseline/ (generated PHP arrays)
+#   - Dependency license records: .licenses/ (generated, verbatim license text)
 #   - Vendored/generated third-party code (alphabetized):
 #     - Documentation/EHI_Export/ (SchemaSpy + bower components)
 #     - gacl/ (phpGACL library)
@@ -29,6 +30,8 @@ exclude: |
     .*\.(js|css)\.map$|
     # PHPStan baseline files (generated)
     \.phpstan/baseline/|
+    # Dependency license records (generated, verbatim license text)
+    \.licenses/|
     # Locked fixture output for ChangelogGeneratorFixtureTest -- the
     # generator emits a trailing blank line whose exact shape the
     # byte-identical assert relies on, so end-of-file-fixer must not
