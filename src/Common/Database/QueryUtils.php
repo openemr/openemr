@@ -380,7 +380,7 @@ class QueryUtils
         if (!Preg::isMatch('/^[a-zA-Z_][a-zA-Z0-9_]{1,63}$/D', (string) $tableName)) {
             return false; // don't allow invalid table names
         }
-        $query = "SELECT 1 as id FROM " . $tableName . " LIMIT 1";
+        $query = "SELECT 1 as id FROM `$tableName` LIMIT 1";
         // Ask the connection directly: a missing table is an answer here, not a failure to log.
         return self::getADODB()->ExecuteNoLog($query) !== false;
     }

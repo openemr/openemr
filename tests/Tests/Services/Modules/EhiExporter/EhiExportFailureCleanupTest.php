@@ -262,6 +262,31 @@ final class EhiExportFailureCleanupTest extends TestCase
         $this->assertNoExportedDataIsLeft();
     }
 
+    /**
+     * GROUPS is a reserved word in MySQL 8, where a query that does not quote it fails. MariaDB accepts it unquoted.
+     */
+    public function testExportIncludesATableNamedAfterAReservedWord(): void
+    {
+        $group = QueryUtils::fetchSingleValue('SELECT MIN(`name`) AS `name` FROM `groups`', 'name');
+        $this->assertIsString($group);
+        // The export finds the groups table through this column.
+        QueryUtils::sqlStatementThrowException(
+            'INSERT INTO `lists` (`type`, `title`, `pid`, `groupname`) VALUES (?, ?, ?, ?)',
+            ['medical_problem', 'EHI export test', $this->pid, $group],
+        );
+        $exporter = $this->exporter();
+
+        try {
+            $task = $exporter->runExportTask($this->createTask($exporter));
+        } finally {
+            QueryUtils::sqlStatementThrowException('DELETE FROM `lists` WHERE `pid` = ? AND `title` = ?', [$this->pid, 'EHI export test']);
+        }
+
+        $this->assertNull($task->error_message);
+        $this->assertSame('completed', $task->getStatus());
+        $this->assertContains('groups', array_column($task->exportedResult->exportedTables ?? [], 'tableName'));
+    }
+
     private function exporter(?Environment $twig = null, ?Filesystem $filesystem = null): EhiExporter
     {
         return new EhiExporter(
