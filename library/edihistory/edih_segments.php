@@ -68,7 +68,7 @@ function edih_837_text($segments, $delimiter, $err_seg = ''): string
     // to highlight identified errors listed in 999/997 ack
     if ($err_seg) {
         $er = edih_errseg_parse($err_seg);
-        $erstn = (isset($er['trace'])) ? substr($er['trace'], -4) : '';
+        $erstn = (isset($er['trace'])) ? substr($er['trace'], 9) : '';
         $erseg = $er['err'] ?? [];
     } else {
         $erstn = '';
@@ -86,14 +86,47 @@ function edih_837_text($segments, $delimiter, $err_seg = ''): string
     $stn = '';
     $has_eb = false;
     //
+    // The trace contains the nine-character ISA13 followed by ST02.
+    $erisa = isset($er['trace']) ? substr($er['trace'], 0, 9) : '';
+    $groups = [[]];
+    foreach ($segments as $item) {
+        $parts = explode($de, (string) $item);
+        if ($parts[0] === 'ISA') {
+            $groups[] = [];
+        } elseif ($parts[0] === 'ST') {
+            $groups[count($groups) - 1][] = $parts[2] ?? '';
+        }
+    }
+    $group = 0;
+    $exact = in_array($erstn, $groups[0], true);
+    $isa13 = '';
+    $afterSe = false;
     foreach ($segments as $key => $seg) {
         $idx++;
         $title = '';
         $stsegct++;
         $bterr = 'btseg';
         //
-        if ($erstn && ($erstn == $stn)) {
-            $bterr = (in_array($stsegct, $erseg)) ? 'bterr' : 'btseg';
+        $parts = explode($de, (string) $seg);
+        if ($afterSe) {
+            $stn = '';
+            $afterSe = false;
+        }
+        if ($parts[0] === 'ISA') {
+            $isa13 = trim($parts[13] ?? '');
+            $stn = '';
+            $group++;
+            $exact = in_array($erstn, $groups[$group] ?? [], true);
+        } elseif ($parts[0] === 'ST') {
+            $stsegct = 1;
+            $stn = $parts[2] ?? '';
+        }
+        $match = $stn === $erstn || (!$exact && is_numeric($stn) && is_numeric($erstn) && $stn == $erstn);
+        if ($erstn !== '' && $match && ($isa13 === '' || $isa13 === $erisa) && in_array($stsegct, $erseg)) {
+            $bterr = 'bterr';
+        }
+        if ($parts[0] === 'SE') {
+            $afterSe = true;
         }
 
         //
@@ -348,7 +381,7 @@ function edih_271_text($segments, $delimiter, $err_seg = ''): string
     // to highlight identified errors listed in 999/997 ack (for 270)
     if ($err_seg) {
         $er = edih_errseg_parse($err_seg);
-        $erstn = (isset($er['trace'])) ? substr($er['trace'], -4) : '';
+        $erstn = (isset($er['trace'])) ? substr($er['trace'], 9) : '';
         $erseg = $er['err'] ?? [];
     } else {
         $erstn = '';
@@ -356,14 +389,47 @@ function edih_271_text($segments, $delimiter, $err_seg = ''): string
     }
 
     //
+    // The trace contains the nine-character ISA13 followed by ST02.
+    $erisa = isset($er['trace']) ? substr($er['trace'], 0, 9) : '';
+    $groups = [[]];
+    foreach ($segments as $item) {
+        $parts = explode($de, (string) $item);
+        if ($parts[0] === 'ISA') {
+            $groups[] = [];
+        } elseif ($parts[0] === 'ST') {
+            $groups[count($groups) - 1][] = $parts[2] ?? '';
+        }
+    }
+    $group = 0;
+    $exact = in_array($erstn, $groups[0], true);
+    $isa13 = '';
+    $afterSe = false;
     foreach ($segments as $key => $seg) {
         $sar = [];
         $idx++;
         $stsegct++;
         $bterr = 'btseg';
         //
-        if ($erstn && ($erstn == $stn)) {
-            $bterr = (in_array($stsegct, $erseg)) ? 'bterr' : 'btseg';
+        $parts = explode($de, (string) $seg);
+        if ($afterSe) {
+            $stn = '';
+            $afterSe = false;
+        }
+        if ($parts[0] === 'ISA') {
+            $isa13 = trim($parts[13] ?? '');
+            $stn = '';
+            $group++;
+            $exact = in_array($erstn, $groups[$group] ?? [], true);
+        } elseif ($parts[0] === 'ST') {
+            $stsegct = 1;
+            $stn = $parts[2] ?? '';
+        }
+        $match = $stn === $erstn || (!$exact && is_numeric($stn) && is_numeric($erstn) && $stn == $erstn);
+        if ($erstn !== '' && $match && ($isa13 === '' || $isa13 === $erisa) && in_array($stsegct, $erseg)) {
+            $bterr = 'bterr';
+        }
+        if ($parts[0] === 'SE') {
+            $afterSe = true;
         }
 
         //
@@ -372,9 +438,9 @@ function edih_271_text($segments, $delimiter, $err_seg = ''): string
             $loopid = 'Header';
             $hasst = true;
             $stsegct = 1;
-            $sttp = $seg[1] ?? '';
-            $stn = $seg[2] ?? '';
-            $str_html .= "<tr><td class='btloop'>" . text($loopid) . "</td><td class='btnum'>" . text($key) . "</td><td class='btseg'>" . text($seg) . "</td></tr>" . PHP_EOL;
+            $sttp = $sar[1] ?? '';
+            $stn = $sar[2] ?? '';
+            $str_html .= "<tr><td class='btloop'>" . text($loopid) . "</td><td class='btnum'>" . text($key) . "</td><td class='" . attr($bterr) . "'>" . text($seg) . "</td></tr>" . PHP_EOL;
             continue;
         }
 
@@ -386,7 +452,7 @@ function edih_271_text($segments, $delimiter, $err_seg = ''): string
                 $stsegct = 2;
             }
 
-            $str_html .= "<tr><td class='btloop'>" . text($loopid) . "</td><td class='btnum'>" . text($key) . "</td><td class='btseg'>" . text($seg) . "</td></tr>" . PHP_EOL;
+            $str_html .= "<tr><td class='btloop'>" . text($loopid) . "</td><td class='btnum'>" . text($key) . "</td><td class='" . attr($bterr) . "'>" . text($seg) . "</td></tr>" . PHP_EOL;
             continue;
         }
 
@@ -409,7 +475,7 @@ function edih_271_text($segments, $delimiter, $err_seg = ''): string
             }
 
             //
-            $str_html .= "<tr><td class='btloop'>" . text($loopid) . "</td><td class='btnum'>" . text($key) . "</td><td class='btseg'>" . text($seg) . "</td></tr>" . PHP_EOL;
+            $str_html .= "<tr><td class='btloop'>" . text($loopid) . "</td><td class='btnum'>" . text($key) . "</td><td class='" . attr($bterr) . "'>" . text($seg) . "</td></tr>" . PHP_EOL;
             $prevseg = 'HL' . $de;
             continue;
         }
@@ -417,7 +483,7 @@ function edih_271_text($segments, $delimiter, $err_seg = ''): string
         //
         if (strncmp('NM1' . $de, (string) $seg, 4) === 0) {
             if (strncmp('NM1' . $de, $prevseg, 4) === 0) {
-                $str_html .= "<tr><td class='btloop'> -- </td><td class='btnum'>" . text($key) . "</td><td class='btseg'>" . text($seg) . "</td></tr>" . PHP_EOL;
+                $str_html .= "<tr><td class='btloop'> -- </td><td class='btnum'>" . text($key) . "</td><td class='" . attr($bterr) . "'>" . text($seg) . "</td></tr>" . PHP_EOL;
                 continue;
             }
 
@@ -429,7 +495,7 @@ function edih_271_text($segments, $delimiter, $err_seg = ''): string
                 default => $loopid,
             };
 
-            $str_html .= "<tr><td class='btloop'>" . text($loopid) . "</td><td class='btnum'>" . text($key) . "</td><td class='btseg'>" . text($seg) . "</td></tr>" . PHP_EOL;
+            $str_html .= "<tr><td class='btloop'>" . text($loopid) . "</td><td class='btnum'>" . text($key) . "</td><td class='" . attr($bterr) . "'>" . text($seg) . "</td></tr>" . PHP_EOL;
             $prevseg = 'NM1' . $de;
             continue;
         }
@@ -438,7 +504,7 @@ function edih_271_text($segments, $delimiter, $err_seg = ''): string
         if (strncmp('EB' . $de, (string) $seg, 3) === 0 || strncmp('EQ' . $de, (string) $seg, 3) === 0) {
             // EB* segment is in 271 type, EQ* is corresponding segment in 270 type
             if (strncmp((string) $seg, $prevseg, 3) === 0) {
-                $str_html .= "<tr><td class='btloop'>" . text($loopid) . "</td><td class='btnum'>" . text($key) . "</td><td class='btseg'>" . text($seg) . "</td></tr>" . PHP_EOL;
+                $str_html .= "<tr><td class='btloop'>" . text($loopid) . "</td><td class='btnum'>" . text($key) . "</td><td class='" . attr($bterr) . "'>" . text($seg) . "</td></tr>" . PHP_EOL;
                 $prevseg = substr((string) $seg, 0, 3);
                 continue;
             }
@@ -449,7 +515,7 @@ function edih_271_text($segments, $delimiter, $err_seg = ''): string
                 default => $loopid,
             };
 
-            $str_html .= "<tr><td class='btloop'>" . text($loopid) . "</td><td class='btnum'>" . text($key) . "</td><td class='btseg'>" . text($seg) . "</td></tr>" . PHP_EOL;
+            $str_html .= "<tr><td class='btloop'>" . text($loopid) . "</td><td class='btnum'>" . text($key) . "</td><td class='" . attr($bterr) . "'>" . text($seg) . "</td></tr>" . PHP_EOL;
             $prevseg = substr((string) $seg, 0, 3);
             $has_eb = (strncmp('EB' . $de, (string) $seg, 3) === 0);
             $has_iii = false;
@@ -466,9 +532,9 @@ function edih_271_text($segments, $delimiter, $err_seg = ''): string
             };
 
             if ($has_iii) {
-                $str_html .= "<tr><td class='btloop'></td><td class='btnum'>" . text($key) . "</td><td class='btseg'>" . text($seg) . "</td></tr>" . PHP_EOL;
+                $str_html .= "<tr><td class='btloop'></td><td class='btnum'>" . text($key) . "</td><td class='" . attr($bterr) . "'>" . text($seg) . "</td></tr>" . PHP_EOL;
             } else {
-                $str_html .= "<tr><td class='btloop'>" . text($loopid) . "</td><td class='btnum'>" . text($key) . "</td><td class='btseg'>" . text($seg) . "</td></tr>" . PHP_EOL;
+                $str_html .= "<tr><td class='btloop'>" . text($loopid) . "</td><td class='btnum'>" . text($key) . "</td><td class='" . attr($bterr) . "'>" . text($seg) . "</td></tr>" . PHP_EOL;
                 $has_iii = true;
             }
 
@@ -484,20 +550,20 @@ function edih_271_text($segments, $delimiter, $err_seg = ''): string
                 default => $loopid,
             };
 
-            $str_html .= "<tr><td class='btloop'>" . text($loopid) . "</td><td class='btnum'>" . text($key) . "</td><td class='btseg'>" . text($seg) . "</td></tr>" . PHP_EOL;
+            $str_html .= "<tr><td class='btloop'>" . text($loopid) . "</td><td class='btnum'>" . text($key) . "</td><td class='" . attr($bterr) . "'>" . text($seg) . "</td></tr>" . PHP_EOL;
             continue;
         }
 
         //
         if (strncmp('SE' . $de, (string) $seg, 3) === 0) {
-            $str_html .= "<tr><td class='btloop'>Trailer</td><td class='btnum'>" . text($key) . "</td><td class='btseg'>" . text($seg) . "</td></tr>" . PHP_EOL;
+            $str_html .= "<tr><td class='btloop'>Trailer</td><td class='btnum'>" . text($key) . "</td><td class='" . attr($bterr) . "'>" . text($seg) . "</td></tr>" . PHP_EOL;
             $loopid = '0';
             continue;
         }
 
         // for all the segments that do not begin loops
         $prevseg = substr((string) $seg, 0, strpos((string) $seg, $de) + 1);
-        $str_html .= "<tr><td class='btloop'> -- </td><td class='btnum'>" . text($key) . "</td><td class='btseg'>" . text($seg) . "</td></tr>" . PHP_EOL;
+        $str_html .= "<tr><td class='btloop'> -- </td><td class='btnum'>" . text($key) . "</td><td class='" . attr($bterr) . "'>" . text($seg) . "</td></tr>" . PHP_EOL;
         //
     }
 
@@ -858,7 +924,7 @@ function edih_278_text($segments, $delimiter, $err_seg = ''): string
     // to highlight identified errors listed in 999/997 ack
     if ($err_seg) {
         $er = edih_errseg_parse($err_seg);
-        $erstn = (isset($er['trace'])) ? substr($er['trace'], -4) : '';
+        $erstn = (isset($er['trace'])) ? substr($er['trace'], 9) : '';
         $erseg = $er['err'] ?? [];
     } else {
         $erstn = '';
@@ -866,14 +932,47 @@ function edih_278_text($segments, $delimiter, $err_seg = ''): string
     }
 
     //
+    // The trace contains the nine-character ISA13 followed by ST02.
+    $erisa = isset($er['trace']) ? substr($er['trace'], 0, 9) : '';
+    $groups = [[]];
+    foreach ($segments as $item) {
+        $parts = explode($de, (string) $item);
+        if ($parts[0] === 'ISA') {
+            $groups[] = [];
+        } elseif ($parts[0] === 'ST') {
+            $groups[count($groups) - 1][] = $parts[2] ?? '';
+        }
+    }
+    $group = 0;
+    $exact = in_array($erstn, $groups[0], true);
+    $isa13 = '';
+    $afterSe = false;
     foreach ($segments as $key => $seg) {
         $idx++;
         $stsegct++;
         $title = '';
         $bterr = 'btseg';
         //
-        if ($erstn && ($erstn == $stn)) {
-            $bterr = (in_array($stsegct, $erseg)) ? 'bterr' : 'btseg';
+        $parts = explode($de, (string) $seg);
+        if ($afterSe) {
+            $stn = '';
+            $afterSe = false;
+        }
+        if ($parts[0] === 'ISA') {
+            $isa13 = trim($parts[13] ?? '');
+            $stn = '';
+            $group++;
+            $exact = in_array($erstn, $groups[$group] ?? [], true);
+        } elseif ($parts[0] === 'ST') {
+            $stsegct = 1;
+            $stn = $parts[2] ?? '';
+        }
+        $match = $stn === $erstn || (!$exact && is_numeric($stn) && is_numeric($erstn) && $stn == $erstn);
+        if ($erstn !== '' && $match && ($isa13 === '' || $isa13 === $erisa) && in_array($stsegct, $erseg)) {
+            $bterr = 'bterr';
+        }
+        if ($parts[0] === 'SE') {
+            $afterSe = true;
         }
 
         //

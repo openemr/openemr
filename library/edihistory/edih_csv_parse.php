@@ -1109,7 +1109,7 @@ function edih_997_csv_data($obj997): array
                     $loopid = '2100';
                     $ctx_ct = 0;
                     //
-                    $err_seg .= ($err_seg) ? '' : $bht03syn . '*IK3*';    // ISA13+ST02 * invalid segment ID
+                    $err_seg .= ($err_seg) ? '' : $bht03syn . '*IK3';     // ISA13+ST02 * invalid segment ID
                     $err_seg .= (isset($sar[1])) ? '*' . $sar[1] : '*';
                     $err_seg .= (isset($sar[2])) ? '*' . $sar[2] : '*';   // segment position
                     //$err_seg .= (isset($sar[3])) ? '*'.$sar[3] : '*';   // loop, first 4 characters
