@@ -52,7 +52,7 @@ use OpenEMR\Forms\EyeMag\ProviderAddress;
 use OpenEMR\Forms\EyeMag\ProviderPhone;
 use OpenEMR\Forms\EyeMag\SqlFragment;
 use OpenEMR\Forms\EyeMag\Zone;
-use OpenEMR\Pdf\Config_Mpdf;
+use OpenEMR\Pdf\ConfigMpdf;
 use OpenEMR\Services\FormService;
 use OpenEMR\Services\Globals\UserSettingsService;
 use OpenEMR\Services\PatientIssuesService;
@@ -424,7 +424,7 @@ if (($_REQUEST["mode"]  ?? '') == "new") {
         $sql = "DELETE from documents where documents.url like ?";
         sqlQuery($sql, ['%' . $filename]);
         // We want to overwrite so only one PDF is stored per form/encounter
-        $config_mpdf = Config_Mpdf::getConfigMpdf();
+        $config_mpdf = ConfigMpdf::getConfigMpdf();
         $pdf = new mPDF($config_mpdf);
         if ($session->get('language_direction') === 'rtl') {
             $pdf->SetDirectionality('rtl');
@@ -848,7 +848,9 @@ if (($_REQUEST["mode"]  ?? '') == "new") {
             );
 
             // For record/reporting purposes, place entry in lists_touch table.
-            setListTouch($pid, $form_type);
+            if (is_int($pid) || is_string($pid)) {
+                PatientIssuesService::setListTouch($pid, $form_type);
+            }
 
             // If requested, link the issue to a specified encounter.
             // we always link them, automatically.

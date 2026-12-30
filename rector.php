@@ -21,6 +21,7 @@ use OpenEMR\Rector\Rules\OEGlobalsBagTypedGettersRector;
 use OpenEMR\Rector\Rules\RemoveUselessDocblockSummaryRector;
 use OpenEMR\Rector\Rules\SafeIdenticalOverEqualRector;
 use OpenEMR\Rector\Rules\StrictBase64DecodeToConstantTimeRector;
+use OpenEMR\Rector\Rules\UrlencodeConcatToQueryStringRector;
 use Rector\Caching\ValueObject\Storage\FileCacheStorage;
 use Rector\CodeQuality\Rector\Equal\UseIdenticalOverEqualWithSameTypeRector;
 use Rector\CodeQuality\Rector\Expression\InlineIfToExplicitIfRector;
@@ -30,6 +31,7 @@ use Rector\CodeQuality\Rector\NotEqual\CommonNotEqualRector;
 use Rector\CodingStyle\Rector\ArrowFunction\ArrowFunctionDelegatingCallToFirstClassCallableRector;
 use Rector\CodingStyle\Rector\FuncCall\StrictArraySearchRector;
 use Rector\Config\RectorConfig;
+use Rector\DeadCode\Rector\ClassConst\RemoveUnusedPrivateClassConstantRector;
 use Rector\DeadCode\Rector\ClassMethod\RemoveReturnTagIncompatibleWithNativeTypeRector;
 use Rector\DeadCode\Rector\ClassMethod\RemoveUselessUnionReturnDocblockRector;
 use Rector\DeadCode\Rector\If_\ReduceAlwaysFalseIfOrRector;
@@ -216,6 +218,11 @@ return RectorConfig::configure()
             __DIR__ . '/src/Gacl/GaclApi.php',
             __DIR__ . '/src/Services/PatientIssuesService.php',
         ],
+        // Builds its landing page URL before the Composer autoloader is
+        // loaded, so QueryString would be an undefined class there.
+        UrlencodeConcatToQueryStringRector::class => [
+            __DIR__ . '/interface/modules/custom_modules/oe-module-comlink-telehealth/public/index-portal.php',
+        ],
     ])
     ->withCache(
         // ensure file system caching is used instead of in-memory
@@ -265,6 +272,7 @@ return RectorConfig::configure()
         ReduceAlwaysFalseIfOrRector::class,
         RemoveAlwaysTrueIfConditionRector::class,
         RemoveDuplicatedCaseInSwitchRector::class,
+        RemoveUnusedPrivateClassConstantRector::class,
         RemoveReturnTagIncompatibleWithNativeTypeRector::class,
         RemoveUselessUnionReturnDocblockRector::class,
         RemoveUselessVarTagRector::class,
@@ -273,6 +281,7 @@ return RectorConfig::configure()
         StrictBase64DecodeToConstantTimeRector::class,
         TypedPropertyFromDocblockSetUpDefinedRector::class,
         TypedPropertyFromStrictSetUpRector::class,
+        UrlencodeConcatToQueryStringRector::class,
     ])
     ->withPhpSets()
     ->withPreparedSets(

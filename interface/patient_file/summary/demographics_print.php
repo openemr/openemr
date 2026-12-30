@@ -37,7 +37,7 @@ require_once($srcdir . "/options.inc.php");
 use Mpdf\Mpdf;
 use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclMain;
-use OpenEMR\Pdf\Config_Mpdf;
+use OpenEMR\Pdf\ConfigMpdf;
 use OpenEMR\Services\EmployerService;
 
 
@@ -52,7 +52,7 @@ $isform = empty($_REQUEST['isform']) ? 0 : 1;
 $PDF_OUTPUT = !$patientid || !$isform;
 
 if ($PDF_OUTPUT) {
-    $config_mpdf = Config_Mpdf::getConfigMpdf();
+    $config_mpdf = ConfigMpdf::getConfigMpdf();
     $pdf = new mPDF($config_mpdf);
     if ($session->get('language_direction') == 'rtl') {
         $pdf->SetDirectionality('rtl');

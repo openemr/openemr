@@ -22,6 +22,7 @@ use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
+use OpenEMR\Common\Http\QueryString;
 use OpenEMR\Common\Lists\IssueTypeRegistry;
 use OpenEMR\Common\Session\PatientSessionUtil;
 use OpenEMR\Common\Session\SessionWrapperFactory;
@@ -310,7 +311,9 @@ if (!empty($_POST['form_save'])) {
     }
 
     // For record/reporting purposes, place entry in lists_touch table.
-    setListTouch($thispid, $text_type);
+    if (is_int($thispid) || is_string($thispid)) {
+        PatientIssuesService::setListTouch($thispid, $text_type);
+    }
 
     if ($text_type == 'ippf_gcac') {
         issue_ippf_gcac_save($issue);
@@ -782,9 +785,7 @@ function getCodeText($code)
                     echo " <li><a href='#'>" . text(oeFormatShortDate(substr((string) $vrow['date'], 0, 10))) . ' ' .
                         text($vrow['form_name']) . "</a></li>\n";
                     $tabcontents .= "<div class='tab' style='height:90%;width:98%;'>\n";
-                    $tabcontents .= "<iframe frameborder='0' class='h-100 w-100' " .
-                        "src='../../forms/LBF/new.php?formname=" . attr_url($formdir) . "&id=" . attr_url($formid) . "&visitid=" . attr_url($visitid) . "&from_issue_form=1'" .
-                        ">Oops</iframe>\n";
+                    $tabcontents .= "<iframe frameborder='0' class='h-100 w-100' src='../../forms/LBF/new.php?" . QueryString::buildUntyped(['formname' => $formdir, 'id' => $formid, 'visitid' => $visitid, 'from_issue_form' => '1']) . "'>Oops</iframe>\n";
                     $tabcontents .= "</div>\n";
                 }
             }

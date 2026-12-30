@@ -14,6 +14,7 @@
 
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
+use OpenEMR\Common\Http\QueryString;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Common\Utils\Json;
 use OpenEMR\Core\OEGlobalsBag;
@@ -139,7 +140,7 @@ while ($row = sqlFetchArray($list)) {
 $resDrugs = sqlStatement("SELECT * FROM prescriptions WHERE patient_id = ? AND indication IS NOT NULL ORDER BY `date_added` DESC", [$pid]);
 
 $scriptBase = OEGlobalsBag::getInstance()->getWebRoot() . '/interface/modules/custom_modules/oe-module-weno/public/assets/js/';
-$scriptVersion = '?v=' . urlencode(OEGlobalsBag::getInstance()->getString('v_js_includes'));
+$scriptVersion = '?' . QueryString::build(['v' => OEGlobalsBag::getInstance()->getString('v_js_includes')]);
 foreach (['synch.js', 'pharmacy-select.js'] as $script) { ?>
 <script src="<?php echo attr($scriptBase . $script . $scriptVersion); ?>"></script>
 <?php } ?>

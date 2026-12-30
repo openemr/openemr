@@ -11,7 +11,7 @@
     // $Id$
     // $Author$
 
-class Handler_HL7v2
+class HandlerHl7V2
 {
     public $parser;
 
@@ -61,3 +61,6 @@ class Handler_HL7v2
         return $this->stripToNumeric($string);
     }
 }
+
+// Keep the old name working for a release; see OpenEMR\BC\LegacyClassNames.
+class_alias(HandlerHl7V2::class, 'Handler_HL7v2');

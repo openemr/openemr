@@ -280,13 +280,13 @@ $response = $client->request('GET', 'https://api.example.com/data', [
 
 - [Guzzle Documentation](https://docs.guzzlephp.org/)
 - [PSR-7: HTTP Message Interface](https://www.php-fig.org/psr/psr-7/)
-- OpenEMR's oeHttp: `src/Common/Http/oeHttp.php`
-- OpenEMR's oeOAuth: `src/Common/Http/oeOAuth.php`
+- OpenEMR's OeHttp: `src/Common/Http/OeHttp.php`
+- OpenEMR's OeOAuth: `src/Common/Http/OeOAuth.php`
 
 ## Getting Help
 
 If you need help migrating a complex curl usage pattern, please:
 1. Check existing Guzzle usage in the OpenEMR codebase for examples
-2. Look at `src/Common/Http/oeHttp.php` for the convenience wrapper
+2. Look at `src/Common/Http/OeHttp.php` for the convenience wrapper
 3. Ask in the OpenEMR development chat
 4. Consult the Guzzle documentation

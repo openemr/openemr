@@ -19,6 +19,7 @@ $pid = $session->get('pid', 0);
 use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
+use OpenEMR\Common\Http\QueryString;
 
 CsrfUtils::checkCsrfInput(INPUT_POST, dieOnFail: true);
 
@@ -54,7 +55,7 @@ if (!sqlNumRows($result)) { // If there are no disclosures recorded
         $formname = $myrow['form_name'];
         $thedate = $myrow['maxdate'];
         $formid = $myrow['form_id'];
-        echo "<li><a href='../../forms/track_anything/history.php?formid=" . attr_url($formid) . "'>" . text($formname) . "</a></li> (" . text($thedate) . ")</li>";
+        echo "<li><a href='../../forms/track_anything/history.php?" . QueryString::buildUntyped(['formid' => $formid]) . "'>" . text($formname) . "</a></li> (" . text($thedate) . ")</li>";
     }
 
     echo "</ul>";

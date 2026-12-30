@@ -63,12 +63,14 @@ use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\CodeTypes\CodeTypeRegistry;
 use OpenEMR\Common\Csrf\CsrfUtils;
+use OpenEMR\Common\Http\QueryString;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\Header;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\OeUI\OemrUI;
 use OpenEMR\PaymentProcessing\LinePosting;
 use OpenEMR\PaymentProcessing\Recorder;
+use OpenEMR\Services\AppointmentStatusService;
 use OpenEMR\Services\FacilityService;
 
 $recorder = new Recorder();
@@ -1705,7 +1707,9 @@ if (!empty($_POST['form_save']) && !$alertmsg) {
 
     // If appropriate, update the status of the related appointment to
     // "Checked out".
-    updateAppointmentStatus($patient_id, $dosdate, '>');
+    if (is_int($patient_id) || is_string($patient_id)) {
+        AppointmentStatusService::updateAppointmentStatus($patient_id, $dosdate, '>');
+    }
 
     ippf_generate_receipt($patient_id, $encounter_id);
     exit();
@@ -2281,7 +2285,7 @@ while ($urow = sqlFetchArray($ures)) {
 <body>
 
 <?php
-echo "<form method='post' action='pos_checkout.php?rde=" . attr_url($rapid_data_entry);
+echo "<form method='post' action='pos_checkout.php?" . QueryString::build(['rde' => $rapid_data_entry]);
 if ($encounter_id) {
     echo "&enid=" . attr_url($encounter_id);
 }

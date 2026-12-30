@@ -18,6 +18,7 @@ use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
+use OpenEMR\Common\Http\QueryString;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\Header;
 use OpenEMR\Services\ONoteService;
@@ -65,7 +66,7 @@ if (isset($_POST['mode'])) {
         $oNoteService->deleteNoteById($_POST['note_id']);
     }
 
-    header("Location: office_comments_full.php?offset=" . attr_url($_POST['offset']) . "&active=" . attr_url($_POST['active']));
+    header("Location: office_comments_full.php?" . QueryString::buildUntyped(['offset' => $_POST['offset'], 'active' => $_POST['active']]));
     exit;
 }
 // Calculate total notes count and total pages

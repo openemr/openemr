@@ -30,6 +30,7 @@ use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Menu\PatientMenuRole;
 use OpenEMR\OeUI\OemrUI;
 use OpenEMR\Services\ListService;
+use OpenEMR\Services\PatientIssuesService;
 use OpenEMR\Services\Utils\DateFormatterUtils;
 
 $pid = SessionWrapperFactory::getInstance()->getActiveSession()->get('pid', 0);
@@ -253,7 +254,7 @@ $oemr_ui = new OemrUI($arrOeUiSettings);
 
                     // if no issues (will place a 'None' text vs. toggle algorithm here)
                     if (sqlNumRows($pres) < 1) {
-                        if (getListTouch($pid, $t)) {
+                        if ((is_int($pid) || is_string($pid)) && PatientIssuesService::getListTouch($pid, $t) !== null) {
                             // Data entry has happened to this type, so can display an explicit None.
                             $noIssues = true;
                         } else {

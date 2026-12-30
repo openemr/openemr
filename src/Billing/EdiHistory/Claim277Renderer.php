@@ -25,7 +25,7 @@ declare(strict_types=1);
 
 namespace OpenEMR\Billing\EdiHistory;
 
-use edih_271_codes;
+use Edih271Codes;
 
 final class Claim277Renderer
 {
@@ -36,10 +36,10 @@ final class Claim277Renderer
     /**
      * Narrow a legacy 271-code lookup to a string.
      *
-     * edih_271_codes::get_271_code() is untyped and so returns mixed; a code
+     * Edih271Codes::get_271_code() is untyped and so returns mixed; a code
      * lookup is always a string in practice, so anything else collapses to ''.
      */
-    private static function code(edih_271_codes $cd, string $set, string $value): string
+    private static function code(Edih271Codes $cd, string $set, string $value): string
     {
         $result = $cd->get_271_code($set, $value);
         return is_string($result) ? $result : '';
@@ -73,7 +73,7 @@ final class Claim277Renderer
      * @param list<string> $sar segment split on the element delimiter
      * @return array{html: string, ref: string} rows plus the BHT03 reference
      */
-    public static function bht(array $sar, edih_271_codes $cd): array
+    public static function bht(array $sar, Edih271Codes $cd): array
     {
         $bht01 = $sar[1] ?? null;
         $elem01 = match ($bht01) {
@@ -108,7 +108,7 @@ final class Claim277Renderer
      * @param list<string> $sar
      * @return array{html: string, name: string} rows plus the assembled entity name
      */
-    public static function nm1(array $sar, string $cls, edih_271_codes $cd): array
+    public static function nm1(array $sar, string $cls, Edih271Codes $cd): array
     {
         $nm101 = $sar[1] ?? '';
         $descr = ($nm101) ? self::code($cd, 'NM101', $nm101) : "";
@@ -135,7 +135,7 @@ final class Claim277Renderer
      *
      * @param list<string> $sar
      */
-    public static function per(array $sar, string $cls, edih_271_codes $cd): string
+    public static function per(array $sar, string $cls, Edih271Codes $cd): string
     {
         $elem02 = $sar[2] ?? '';
         $elem03 = (isset($sar[3])) ? self::code($cd, 'PER03', $sar[3]) : "";
@@ -179,7 +179,7 @@ final class Claim277Renderer
      * @param list<string> $sar
      * @param non-empty-string $ds sub-element (composite) delimiter
      */
-    public static function stc(array $sar, string $ds, string $cls, edih_271_codes $cd): string
+    public static function stc(array $sar, string $ds, string $cls, Edih271Codes $cd): string
     {
         // STC01 composite: claim status category : claim status : entity identifier
         $sc101 = null;
@@ -298,7 +298,7 @@ final class Claim277Renderer
      *
      * @param list<string> $sar
      */
-    public static function ref(array $sar, string $cls, edih_271_codes $cd): string
+    public static function ref(array $sar, string $cls, Edih271Codes $cd): string
     {
         $elem01 = (isset($sar[1])) ? self::code($cd, 'REF', $sar[1]) : '';
         $elem02 = $sar[2] ?? '';
@@ -315,7 +315,7 @@ final class Claim277Renderer
      *
      * @param list<string> $sar
      */
-    public static function dtp(array $sar, string $cls, edih_271_codes $cd): string
+    public static function dtp(array $sar, string $cls, Edih271Codes $cd): string
     {
         $elem01 = ($sar[1] ?? '') ? self::code($cd, 'DTP', $sar[1]) : "";
         $elem02 = $sar[2] ?? '';
@@ -338,7 +338,7 @@ final class Claim277Renderer
      * @param non-empty-string $ds sub-element (composite) delimiter
      * @param bool $isRcv true in the 2200B receiver loop, which uses a 4-column row
      */
-    public static function svc(array $sar, string $ds, string $cls, bool $isRcv, edih_271_codes $cd): string
+    public static function svc(array $sar, string $ds, string $cls, bool $isRcv, Edih271Codes $cd): string
     {
         $elem01 = '';                           // composite procedure code source:code:modifier:modifier
         if ($sar[1] ?? false) {
