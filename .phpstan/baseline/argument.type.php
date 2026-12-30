@@ -267,22 +267,12 @@ $ignoreErrors[] = [
     'path' => __DIR__ . '/../../ccr/createCCRResult.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Parameter \\#1 \\$ccdaType of method OpenEMR\\\\Events\\\\PatientDocuments\\\\PatientDocumentViewCCDAEvent\\:\\:setCcdaType\\(\\) expects string, mixed given\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../ccr/display.php',
-];
-$ignoreErrors[] = [
     'message' => '#^Parameter \\#1 \\$content of method OpenEMR\\\\Events\\\\PatientDocuments\\\\PatientDocumentViewCCDAEvent\\:\\:setContent\\(\\) expects string, string\\|false given\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../ccr/display.php',
 ];
 $ignoreErrors[] = [
     'message' => '#^Parameter \\#1 \\$documentId of method OpenEMR\\\\Events\\\\PatientDocuments\\\\PatientDocumentViewCCDAEvent\\:\\:setDocumentId\\(\\) expects int, mixed given\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../ccr/display.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^Parameter \\#1 \\$id of class Document constructor expects int, mixed given\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../ccr/display.php',
 ];
@@ -894,16 +884,6 @@ $ignoreErrors[] = [
 $ignoreErrors[] = [
     'message' => '#^Parameter \\#1 \\$key of function xlt expects literal\\-string, mixed given\\.$#',
     'count' => 2,
-    'path' => __DIR__ . '/../../custom/export_qrda_xml.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^Parameter \\#1 \\$report_id of function collectItemizedPatientsCdrReport expects int, mixed given\\.$#',
-    'count' => 4,
-    'path' => __DIR__ . '/../../custom/export_qrda_xml.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^Parameter \\#1 \\$report_id of function collectReportDatabase expects int, mixed given\\.$#',
-    'count' => 1,
     'path' => __DIR__ . '/../../custom/export_qrda_xml.php',
 ];
 $ignoreErrors[] = [
@@ -2178,12 +2158,7 @@ $ignoreErrors[] = [
 ];
 $ignoreErrors[] = [
     'message' => '#^Parameter \\#1 \\$text of function attr expects string, mixed given\\.$#',
-    'count' => 17,
-    'path' => __DIR__ . '/../../interface/code_systems/list_staged.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^Parameter \\#1 \\$text of function text expects string, mixed given\\.$#',
-    'count' => 15,
+    'count' => 2,
     'path' => __DIR__ . '/../../interface/code_systems/list_staged.php',
 ];
 $ignoreErrors[] = [
@@ -12472,42 +12447,12 @@ $ignoreErrors[] = [
     'path' => __DIR__ . '/../../interface/patient_tracker/patient_tracker.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Parameter \\#1 \\$streetAddress of method OpenEMR\\\\USPS\\\\USPSAddressVerifyV3\\:\\:verify\\(\\) expects string, mixed given\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../interface/practice/address_verify.php',
-];
-$ignoreErrors[] = [
     'message' => '#^Parameter \\#1 \\$text of function text expects string, mixed given\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/practice/address_verify.php',
 ];
 $ignoreErrors[] = [
     'message' => '#^Parameter \\#1 \\$text of function text expects string, string\\|null given\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../interface/practice/address_verify.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^Parameter \\#2 \\$secondaryAddress of method OpenEMR\\\\USPS\\\\USPSAddressVerifyV3\\:\\:verify\\(\\) expects string, mixed given\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../interface/practice/address_verify.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^Parameter \\#3 \\$city of method OpenEMR\\\\USPS\\\\USPSAddressVerifyV3\\:\\:verify\\(\\) expects string, mixed given\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../interface/practice/address_verify.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^Parameter \\#4 \\$state of method OpenEMR\\\\USPS\\\\USPSAddressVerifyV3\\:\\:verify\\(\\) expects string, mixed given\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../interface/practice/address_verify.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^Parameter \\#5 \\$zip5 of method OpenEMR\\\\USPS\\\\USPSAddressVerifyV3\\:\\:verify\\(\\) expects string, mixed given\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../interface/practice/address_verify.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^Parameter \\#6 \\$zip4 of method OpenEMR\\\\USPS\\\\USPSAddressVerifyV3\\:\\:verify\\(\\) expects string, mixed given\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/practice/address_verify.php',
 ];
@@ -12825,11 +12770,6 @@ $ignoreErrors[] = [
     'message' => '#^Parameter \\#3 \\$length of function substr expects int\\|null, int\\<0, max\\>\\|false given\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/procedure_tools/quest/gen_hl7_order.inc.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^Parameter \\#1 \\$string of function trim expects string, mixed given\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../interface/product_registration/product_registration_controller.php',
 ];
 $ignoreErrors[] = [
     'message' => '#^Parameter \\#1 \\$report_id of function collectReportDatabase expects int, string given\\.$#',

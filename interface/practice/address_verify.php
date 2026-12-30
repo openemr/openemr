@@ -14,6 +14,8 @@
 
 require_once("../globals.php");
 
+use OpenEMR\Common\Http\CurrentRequest;
+use OpenEMR\Common\Http\InputString;
 use OpenEMR\Core\Header;
 use OpenEMR\USPS\USPSAddressVerifyV3;
 
@@ -32,12 +34,12 @@ if (!$verify->isConfigured()) {
 } else {
     // address1 = primary street, address2 = apt/suite (from JS form mapping)
     $success = $verify->verify(
-        $_GET['address1'] ?? '',      // streetAddress (primary)
-        $_GET['address2'] ?? '',      // secondaryAddress (apt/suite)
-        $_GET['city'] ?? '',
-        $_GET['state'] ?? '',
-        $_GET['zip5'] ?? '',
-        $_GET['zip4'] ?? ''
+        InputString::of(CurrentRequest::get()->query, 'address1') ?? '',      // streetAddress (primary)
+        InputString::of(CurrentRequest::get()->query, 'address2') ?? '',      // secondaryAddress (apt/suite)
+        InputString::of(CurrentRequest::get()->query, 'city') ?? '',
+        InputString::of(CurrentRequest::get()->query, 'state') ?? '',
+        InputString::of(CurrentRequest::get()->query, 'zip5') ?? '',
+        InputString::of(CurrentRequest::get()->query, 'zip4') ?? ''
     );
 
     if ($success) {
@@ -46,17 +48,17 @@ if (!$verify->isConfigured()) {
         if ($address) {
             // Map input to v3 response field names for comparison
             $inputMap = [
-                'streetAddress' => $_GET['address1'] ?? '',
-                'secondaryAddress' => $_GET['address2'] ?? '',
-                'city' => $_GET['city'] ?? '',
-                'state' => $_GET['state'] ?? '',
-                'ZIPCode' => $_GET['zip5'] ?? '',
-                'ZIPPlus4' => $_GET['zip4'] ?? ''
+                'streetAddress' => InputString::of(CurrentRequest::get()->query, 'address1') ?? '',
+                'secondaryAddress' => InputString::of(CurrentRequest::get()->query, 'address2') ?? '',
+                'city' => InputString::of(CurrentRequest::get()->query, 'city') ?? '',
+                'state' => InputString::of(CurrentRequest::get()->query, 'state') ?? '',
+                'ZIPCode' => InputString::of(CurrentRequest::get()->query, 'zip5') ?? '',
+                'ZIPPlus4' => InputString::of(CurrentRequest::get()->query, 'zip4') ?? ''
             ];
 
             foreach ($address as $key => $value) {
                 $inputValue = $inputMap[$key] ?? '';
-                if (strcasecmp((string) $inputValue, (string) $value) !== 0) {
+                if (strcasecmp($inputValue, (string) $value) !== 0) {
                     $output .= "<div class='text-danger'>";
                 } else {
                     $output .= "<div class='text-success'>";
