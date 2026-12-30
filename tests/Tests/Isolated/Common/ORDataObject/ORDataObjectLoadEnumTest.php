@@ -1,7 +1,7 @@
 <?php
 
 /**
- * Tests for ORDataObject::_load_enum
+ * Tests for ORDataObject::loadEnum()
  *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
@@ -17,7 +17,7 @@ namespace OpenEMR\Tests\Isolated\Common\ORDataObject;
 use OpenEMR\Common\ORDataObject\ORDataObject;
 use PHPUnit\Framework\TestCase;
 
-class ORDataObjectLoadEnumTest extends TestCase
+final class ORDataObjectLoadEnumTest extends TestCase
 {
     protected function setUp(): void
     {
@@ -32,7 +32,7 @@ class ORDataObjectLoadEnumTest extends TestCase
 
         $obj = $this->createTestableObject('test_table', $db);
 
-        /** @phpstan-ignore method.notFound (loadEnum added by anonymous subclass) */
+        /** @phpstan-ignore method.protected (the anonymous subclass makes loadEnum public) */
         $result = $obj->loadEnum('status', true);
 
         self::assertSame([
@@ -51,7 +51,7 @@ class ORDataObjectLoadEnumTest extends TestCase
 
         $obj = $this->createTestableObject('test_table', $db);
 
-        /** @phpstan-ignore method.notFound (loadEnum added by anonymous subclass) */
+        /** @phpstan-ignore method.protected (the anonymous subclass makes loadEnum public) */
         $result = $obj->loadEnum('status', false);
 
         self::assertSame([
@@ -64,7 +64,7 @@ class ORDataObjectLoadEnumTest extends TestCase
     {
         $obj = $this->createTestableObject(null, null);
 
-        /** @phpstan-ignore method.notFound (loadEnum added by anonymous subclass) */
+        /** @phpstan-ignore method.protected (the anonymous subclass makes loadEnum public) */
         $result = $obj->loadEnum('status');
 
         self::assertSame([], $result);
@@ -78,7 +78,7 @@ class ORDataObjectLoadEnumTest extends TestCase
 
         $obj = $this->createTestableObject('test_table', $db);
 
-        /** @phpstan-ignore method.notFound (loadEnum added by anonymous subclass) */
+        /** @phpstan-ignore method.protected (the anonymous subclass makes loadEnum public) */
         $result = $obj->loadEnum('nonexistent');
 
         self::assertSame([], $result);
@@ -112,9 +112,9 @@ class ORDataObjectLoadEnumTest extends TestCase
         $obj = $this->createTestableObject('test_table', $db);
 
         // Call twice
-        /** @phpstan-ignore method.notFound (loadEnum added by anonymous subclass) */
+        /** @phpstan-ignore method.protected (the anonymous subclass makes loadEnum public) */
         $obj->loadEnum('status');
-        /** @phpstan-ignore method.notFound (loadEnum added by anonymous subclass) */
+        /** @phpstan-ignore method.protected (the anonymous subclass makes loadEnum public) */
         $obj->loadEnum('status');
 
         self::assertSame(1, $callCount);
@@ -128,9 +128,9 @@ class ORDataObjectLoadEnumTest extends TestCase
 
         $obj = $this->createTestableObject('test_table', $db);
 
-        /** @phpstan-ignore method.notFound (loadEnum added by anonymous subclass) */
+        /** @phpstan-ignore method.protected (the anonymous subclass makes loadEnum public) */
         $withBlank = $obj->loadEnum('status', true);
-        /** @phpstan-ignore method.notFound (loadEnum added by anonymous subclass) */
+        /** @phpstan-ignore method.protected (the anonymous subclass makes loadEnum public) */
         $withoutBlank = $obj->loadEnum('status', false);
 
         self::assertSame([' ' => 0, 'active' => 1], $withBlank);
@@ -152,7 +152,7 @@ class ORDataObjectLoadEnumTest extends TestCase
              */
             public function loadEnum(string $fieldName, bool $blank = true): array
             {
-                return $this->_load_enum($fieldName, $blank);
+                return parent::loadEnum($fieldName, $blank);
             }
         };
     }
@@ -162,9 +162,9 @@ class ORDataObjectLoadEnumTest extends TestCase
      */
     private function createDbStub(array $columns): object
     {
-        return new class ($columns) {
+        return new readonly class ($columns) {
             /** @param list<object> $columns */
-            public function __construct(private readonly array $columns)
+            public function __construct(private array $columns)
             {
             }
 
@@ -179,7 +179,7 @@ class ORDataObjectLoadEnumTest extends TestCase
     /**
      * @param list<string> $enums
      */
-    private function createColumnObject(string $name, string $type, array $enums): object
+    private function createColumnObject(string $name, string $type, array $enums): \stdClass
     {
         $col = new \stdClass();
         $col->name = $name;

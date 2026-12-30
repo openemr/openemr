@@ -37,7 +37,7 @@ if (!function_exists('attr')) {
 // Note: We don't define xl() here because it may conflict with autoloaded version
 // Instead, our stub class will handle translation inline
 
-class PaginationUtilsTest extends TestCase
+final class PaginationUtilsTest extends TestCase
 {
     private PaginationUtils $paginator;
 
@@ -58,7 +58,7 @@ class PaginationUtilsTest extends TestCase
         );
 
         // Should NOT have previous link
-        $this->assertStringNotContainsString('rel=\'prev\'', $html);
+        $this->assertStringNotContainsString("rel='prev'", $html);
 
         // Should have "1 - 10 of 50"
         $this->assertStringContainsString('1 - 10', $html);
@@ -66,7 +66,7 @@ class PaginationUtilsTest extends TestCase
         $this->assertStringContainsString('50', $html);
 
         // Should have next link
-        $this->assertStringContainsString('rel=\'next\'', $html);
+        $this->assertStringContainsString("rel='next'", $html);
         $this->assertStringContainsString('fstart=10', $html);
     }
 
@@ -81,7 +81,7 @@ class PaginationUtilsTest extends TestCase
         );
 
         // Should have previous link
-        $this->assertStringContainsString('rel=\'prev\'', $html);
+        $this->assertStringContainsString("rel='prev'", $html);
         $this->assertStringContainsString('fstart=10', $html);
 
         // Should have "21 - 30 of 50"
@@ -90,7 +90,7 @@ class PaginationUtilsTest extends TestCase
         $this->assertStringContainsString('50', $html);
 
         // Should have next link
-        $this->assertStringContainsString('rel=\'next\'', $html);
+        $this->assertStringContainsString("rel='next'", $html);
         $this->assertStringContainsString('fstart=30', $html);
     }
 
@@ -105,7 +105,7 @@ class PaginationUtilsTest extends TestCase
         );
 
         // Should have previous link
-        $this->assertStringContainsString('rel=\'prev\'', $html);
+        $this->assertStringContainsString("rel='prev'", $html);
         $this->assertStringContainsString('fstart=30', $html);
 
         // Should have "41 - 50 of 50"
@@ -114,7 +114,7 @@ class PaginationUtilsTest extends TestCase
         $this->assertStringContainsString('50', $html);
 
         // Should NOT have next link
-        $this->assertStringNotContainsString('rel=\'next\'', $html);
+        $this->assertStringNotContainsString("rel='next'", $html);
     }
 
     public function testSinglePageNoLinks(): void
@@ -128,8 +128,8 @@ class PaginationUtilsTest extends TestCase
         );
 
         // Should NOT have any navigation links
-        $this->assertStringNotContainsString('rel=\'prev\'', $html);
-        $this->assertStringNotContainsString('rel=\'next\'', $html);
+        $this->assertStringNotContainsString("rel='prev'", $html);
+        $this->assertStringNotContainsString("rel='next'", $html);
 
         // Should have "1 - 5 of 5"
         $this->assertStringContainsString('1 - 5', $html);
@@ -148,8 +148,8 @@ class PaginationUtilsTest extends TestCase
         );
 
         // Should NOT have any navigation links
-        $this->assertStringNotContainsString('rel=\'prev\'', $html);
-        $this->assertStringNotContainsString('rel=\'next\'', $html);
+        $this->assertStringNotContainsString("rel='prev'", $html);
+        $this->assertStringNotContainsString("rel='next'", $html);
 
         // Should have "1 - 0 of 0"
         $this->assertStringContainsString('1 - 0', $html);
@@ -331,7 +331,7 @@ class PaginationUtilsTest extends TestCase
         $this->assertStringContainsString('47', $html);
 
         // Should NOT have next link
-        $this->assertStringNotContainsString('rel=\'next\'', $html);
+        $this->assertStringNotContainsString("rel='next'", $html);
     }
 
     public function testHtmlEscapingInFilename(): void
@@ -411,7 +411,7 @@ class PaginationUtilsTest extends TestCase
 
         // Previous link should go to offset 0 (not -5)
         $this->assertStringContainsString('fstart=0', $html);
-        $this->assertStringContainsString('rel=\'prev\'', $html);
+        $this->assertStringContainsString("rel='prev'", $html);
     }
 
     public function testQueryStringBuilding(): void
@@ -428,107 +428,5 @@ class PaginationUtilsTest extends TestCase
         $this->assertStringContainsString('foo=bar', $html);
         $this->assertStringContainsString('baz=qux', $html);
         $this->assertStringContainsString('csrf_token_form=stub_csrf_token', $html);
-    }
-}
-
-/**
- * Test stub that provides stub CSRF token
- */
-class PaginationUtilsStub extends PaginationUtils
-{
-    public function __construct(private readonly ?array $stubDefaultRequestParams = null)
-    {
-        // Don't call parent constructor to avoid $_REQUEST dependency
-    }
-
-    /**
-     * Override buildQueryParams to provide stub CSRF token
-     */
-    private function buildQueryParams(array $requestParams, array $excludeParams): array
-    {
-        $params = $requestParams;
-
-        // Remove excluded parameters
-        foreach ($excludeParams as $param) {
-            unset($params[$param]);
-        }
-
-        // Add stub CSRF token instead of calling CsrfUtils
-        $params['csrf_token_form'] = 'stub_csrf_token';
-
-        return $params;
-    }
-
-    /**
-     * Override buildQueryString to make it accessible for testing
-     */
-    private function buildQueryString(array $baseParams, array $additionalParams = []): string
-    {
-        return http_build_query(array_merge($baseParams, $additionalParams));
-    }
-
-    /**
-     * Need to expose the render method's internal methods for our stub
-     * This is a workaround since private methods can't be directly overridden
-     */
-    public function render(
-        int $offset,
-        int $pageSize,
-        int $totalCount,
-        string $filename,
-        ?array $requestParams = null,
-        array $excludeParams = [],
-        ?string $onclick = null,
-        string $separator = '&nbsp;&nbsp;',
-        string $prevText = '<<',
-        string $nextText = '>>'
-    ): string {
-        // Validate input parameters for pagination
-        if ($pageSize <= 0) {
-            throw new \InvalidArgumentException('Page size must be greater than zero');
-        }
-        if ($offset < 0) {
-            throw new \InvalidArgumentException('Offset must be non-negative');
-        }
-        if ($totalCount < 0) {
-            throw new \InvalidArgumentException('Total count must be non-negative');
-        }
-        $requestParams ??= $this->stubDefaultRequestParams ?? [];
-
-        // Calculate end position
-        $end = min($totalCount, $offset + $pageSize);
-
-        // Build query parameters (using our stub version)
-        $queryParams = $this->buildQueryParams($requestParams, $excludeParams);
-
-        // Generate HTML
-        $html = '';
-
-        // Only escape separator if it contains something other than &nbsp; entities
-        $cleanSeparator = preg_match('/^(&nbsp;)*$/', $separator) ? $separator : text($separator);
-
-        // Previous link
-        if ($offset > 0) {
-            $prevOffset = max(0, $offset - $pageSize);
-            $prevParams = $this->buildQueryString($queryParams, ['fstart' => $prevOffset]);
-            $onclickAttr = $onclick ? ' onclick="' . attr($onclick) . '"' : '';
-            $html .= "<a{$onclickAttr} href='" . attr($filename . '?' . $prevParams) . "' rel='prev'>" . text($prevText) . "</a>";
-            $html .= $cleanSeparator;
-        }
-
-        // Current position display (using 'of' directly instead of xl('of') to avoid translation dependency)
-        $countStatement = " - " . $end . " of " . $totalCount;
-        $html .= text(($offset + 1) . $countStatement);
-
-        // Next link
-        if ($totalCount > $end) {
-            $nextOffset = $offset + $pageSize;
-            $nextParams = $this->buildQueryString($queryParams, ['fstart' => $nextOffset]);
-            $onclickAttr = $onclick ? ' onclick="' . attr($onclick) . '"' : '';
-            $html .= $cleanSeparator;
-            $html .= "<a{$onclickAttr} href='" . attr($filename . '?' . $nextParams) . "' rel='next'>" . text($nextText) . "</a>";
-        }
-
-        return $html;
     }
 }

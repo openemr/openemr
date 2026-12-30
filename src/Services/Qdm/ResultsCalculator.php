@@ -7,7 +7,7 @@
  * @link      https://www.open-emr.org
  * @author    Ken Chapple <ken@mi-squared.com>
  * @copyright Copyright (c) 2021 Ken Chapple <ken@mi-squared.com>
- * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU GeneralPublic License 3
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
 namespace OpenEMR\Services\Qdm;
@@ -44,24 +44,10 @@ class ResultsCalculator
         $this->patient_sup_map[$patient_id]['PAYER'] = $patient->extract_first_code('patient_characteristic', 'payer');
     }
 
-    //https://github.com/projectcypress/cypress/blob/ef09517b96b269c60671e3af651eb52df2ff22fa/lib/ext/measure.rb#L27
+    // https://github.com/projectcypress/cypress/blob/ef09517b96b269c60671e3af651eb52df2ff22fa/lib/ext/measure.rb#L27
 
     public function prepopulate_measure_result_hash(Measure $measure)
     {
-        /*
-         *     def prepopulate_measure_result_hash(measure)
-          measure_result_hash[measure.hqmf_id] = {}
-          population_set_keys = measure.population_sets_and_stratifications_for_measure.map { |ps| measure.key_for_population_set(ps) }
-          population_set_keys.each do |psk|
-            @measure_result_hash[measure.hqmf_id][psk] = {}
-            measure.population_keys.each do |pop_key|
-              @measure_result_hash[measure.hqmf_id][psk][pop_key] = 0
-            end
-            @measure_result_hash[measure.hqmf_id][psk]['supplemental_data'] = {}
-            @measure_result_hash[measure.hqmf_id][psk]['observations'] = {}
-          end
-        end
-         */
         $this->measure_result_hash[$measure->hqmf_id] = [];
         $population_set_keys = array_map(
             $measure->key_for_population_set(...),
@@ -78,8 +64,6 @@ class ResultsCalculator
     }
 
     /**
-     * @param  array $measures
-     * @param  array $individual_results
      * @return mixed
      *
      * Ported from Ryby
@@ -185,43 +169,22 @@ class ResultsCalculator
 
     public function increment_sup_info($patient_sup, $pop, array &$single_measure_result_hash)
     {
-        if (!is_array($single_measure_result_hash['supplemental_data'][$pop])) {
-            $single_measure_result_hash['supplemental_data'][$pop] = ['RACE' => [], 'ETHNICITY' => [], 'SEX' => [], 'PAYER' => []];
-        }
+        $single_measure_result_hash['supplemental_data'][$pop] ??= ['RACE' => [], 'ETHNICITY' => [], 'SEX' => [], 'PAYER' => []];
         foreach ($patient_sup as $sup_type => $code) {
             $this->add_or_increment_code($pop, $sup_type, $code, $single_measure_result_hash);
         }
-        /*
-         *     def increment_sup_info(patient_sup, pop, single_measure_result_hash)
-          # If supplemental_data for a population does not already exist, create a new hash
-          unless single_measure_result_hash['supplemental_data'][pop]
-            single_measure_result_hash['supplemental_data'][pop] = { 'RACE' => {}, 'ETHNICITY' => {}, 'SEX' => {}, 'PAYER' => {} }
-          end
-          patient_sup.each_key do |sup_type|
-            # For each type of supplemental data (e.g., RACE, SEX), increment code values
-            add_or_increment_code(pop, sup_type, patient_sup[sup_type], single_measure_result_hash)
-          end
-        end
-        */
     }
 
     public function add_or_increment_code($pop, $sup_type, $code, array &$single_measure_result_hash)
     {
+        // A patient without this characteristic counts under '', which is what
+        // a null key became implicitly before PHP 8.5 deprecated null array keys.
+        $code ??= '';
         if (!empty($single_measure_result_hash['supplemental_data'][$pop][$sup_type][$code])) {
             $single_measure_result_hash['supplemental_data'][$pop][$sup_type][$code] += 1;
         } else {
             $single_measure_result_hash['supplemental_data'][$pop][$sup_type][$code] = 1;
         }
-        /*
-        def add_or_increment_code(pop, sup_type, code, single_measure_result_hash)
-          # If the code already exists for the meausure_population, increment.  Otherwise create a hash for the code, start at 1
-          if single_measure_result_hash['supplemental_data'][pop][sup_type][code]
-            single_measure_result_hash['supplemental_data'][pop][sup_type][code] += 1
-          else
-            single_measure_result_hash['supplemental_data'][pop][sup_type][code] = 1
-          end
-        end
-         */
     }
 
     public function calculate_observation(array $observation_hash, Measure $measure, string $population_set_key)
@@ -332,12 +295,6 @@ class ResultsCalculator
             fn($sum, $item): float|int|array => $sum + $item,
             0
         );
-
-        /*
-         *     def sum(array)
-                    array.inject(0.0) { |sum, elem| sum + elem }
-                end
-         */
     }
 
     private function median(array $arr)
@@ -356,25 +313,9 @@ class ResultsCalculator
             }
         }
         return $value;
-        /*
-         *
-        def mean(array)
-        return 0.0 if array.empty?
-
-        array.inject(0.0) { |sum, elem| sum + elem } / array.size
-        end
-
-        def median(array, already_sorted: false)
-        return 0.0 if array.empty?
-
-        array = array.sort unless already_sorted
-        m_pos = array.size / 2
-        array.size.odd? ? array[m_pos] : mean(array[m_pos - 1..m_pos])
-        end
-         */
     }
 
-    private function filter_null_values(array $arr)
+    private function filter_null_values(array $arr): array
     {
         return array_filter('isset', $arr);
     }

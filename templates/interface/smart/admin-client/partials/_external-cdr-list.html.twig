@@ -1,3 +1,14 @@
+{#
+Table of an API client's external CDR services.
+
+@package   OpenEMR
+@link      https://www.open-emr.org
+@author    Stephen Nielson <snielson@discoverandchange.com>
+@author    Michael A. Smith <michael@opencoreemr.com>
+@copyright Copyright (c) 2024 Discover and Change, Inc. <snielson@discoverandchange.com>
+@copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
+@license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+#}
 <div class="table-responsive">
     <table class="table table-striped">
         <thead>
@@ -19,7 +30,7 @@
         {% for listService in services %}
         <tr>
             <td>
-                <a class="btn btn-primary btn-sm" href="{{ listService.link|attr }}" onclick="top.restoreSession()">{{ "Edit"|xlt }}</a>
+                <a class="btn btn-primary btn-sm" href="{{ listService.link|safe_href }}" onclick="top.restoreSession()">{{ "Edit"|xlt }}</a>
             </td>
             <td>
                 {{ listService.service.client.name|text }}

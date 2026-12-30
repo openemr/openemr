@@ -1,0 +1,100 @@
+---
+name: hast-util-to-html
+version: 9.0.5
+type: npm
+summary: hast utility to serialize to HTML
+homepage:
+license: mit
+licenses:
+- sources: license
+  text: |
+    (The MIT License)
+
+    Copyright (c) Titus Wormer <tituswormer@gmail.com>
+
+    Permission is hereby granted, free of charge, to any person obtaining
+    a copy of this software and associated documentation files (the
+    'Software'), to deal in the Software without restriction, including
+    without limitation the rights to use, copy, modify, merge, publish,
+    distribute, sublicense, and/or sell copies of the Software, and to
+    permit persons to whom the Software is furnished to do so, subject to
+    the following conditions:
+
+    The above copyright notice and this permission notice shall be
+    included in all copies or substantial portions of the Software.
+
+    THE SOFTWARE IS PROVIDED 'AS IS', WITHOUT WARRANTY OF ANY KIND,
+    EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF
+    MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT.
+    IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY
+    CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT,
+    TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE
+    SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+- sources: readme.md
+  text: |-
+    [MIT][file-license] © [Titus Wormer][wooorm]
+
+    <!-- Definitions -->
+
+    [api-character-references]: #characterreferences
+
+    [api-options]: #options
+
+    [api-quote]: #quote-1
+
+    [api-space]: #space-1
+
+    [api-to-html]: #tohtmltree-options
+
+    [badge-build-image]: https://github.com/syntax-tree/hast-util-to-html/workflows/main/badge.svg
+
+    [badge-build-url]: https://github.com/syntax-tree/hast-util-to-html/actions
+
+    [badge-coverage-image]: https://img.shields.io/codecov/c/github/syntax-tree/hast-util-to-html.svg
+
+    [badge-coverage-url]: https://codecov.io/github/syntax-tree/hast-util-to-html
+
+    [badge-downloads-image]: https://img.shields.io/npm/dm/hast-util-to-html.svg
+
+    [badge-downloads-url]: https://www.npmjs.com/package/hast-util-to-html
+
+    [badge-size-image]: https://img.shields.io/bundlejs/size/hast-util-to-html
+
+    [badge-size-url]: https://bundlejs.com/?q=hast-util-to-html
+
+    [esmsh]: https://esm.sh
+
+    [file-license]: license
+
+    [github-gist-esm]: https://gist.github.com/sindresorhus/a39789f98801d908bbc7ff3ecc99d99c
+
+    [github-hast]: https://github.com/syntax-tree/hast
+
+    [github-hast-nodes]: https://github.com/syntax-tree/hast#nodes
+
+    [github-hast-util-from-html]: https://github.com/syntax-tree/hast-util-from-html
+
+    [github-hast-util-sanitize]: https://github.com/syntax-tree/hast-util-sanitize
+
+    [github-html-void-elements]: https://github.com/wooorm/html-void-elements
+
+    [github-rehype-stringify]: https://github.com/rehypejs/rehype/tree/main/packages/rehype-stringify#readme
+
+    [github-xast]: https://github.com/syntax-tree/xast
+
+    [health]: https://github.com/syntax-tree/.github
+
+    [health-coc]: https://github.com/syntax-tree/.github/blob/main/code-of-conduct.md
+
+    [health-contributing]: https://github.com/syntax-tree/.github/blob/main/contributing.md
+
+    [health-support]: https://github.com/syntax-tree/.github/blob/main/support.md
+
+    [npmjs-install]: https://docs.npmjs.com/cli/install
+
+    [typescript]: https://www.typescriptlang.org
+
+    [wikipedia-xss]: https://en.wikipedia.org/wiki/Cross-site_scripting
+
+    [wooorm]: https://wooorm.com
+notices: []

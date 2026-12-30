@@ -79,18 +79,18 @@ class FHIRProvenance extends FHIRDomainResource implements \JsonSerializable
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRPeriod
      */
-    public $occurredPeriod = null;
+    public $occurredPeriod;
 
     /**
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRDateTime
      */
-    public $occurredDateTime = null;
+    public $occurredDateTime;
 
     /**
      * The instant of time at which the activity was recorded.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRInstant
      */
-    public $recorded = null;
+    public $recorded;
 
     /**
      * Policy or plan the activity was defined by. Typically, a single activity may have multiple applicable policy documents, such as patient consent, guarantor funding, etc.
@@ -102,7 +102,7 @@ class FHIRProvenance extends FHIRDomainResource implements \JsonSerializable
      * Where the activity occurred, if relevant.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $location = null;
+    public $location;
 
     /**
      * The reason that the activity was taking place.
@@ -114,7 +114,7 @@ class FHIRProvenance extends FHIRDomainResource implements \JsonSerializable
      * An activity is something that occurs over a period of time and acts upon or with entities; it may include consuming, processing, transforming, modifying, relocating, using, or generating entities.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept
      */
-    public $activity = null;
+    public $activity;
 
     /**
      * An actor taking a role in an activity  for which it can be assigned some degree of responsibility for the activity taking place.
@@ -522,10 +522,8 @@ class FHIRProvenance extends FHIRDomainResource implements \JsonSerializable
     {
         $sxe ??= new \SimpleXMLElement('<Provenance xmlns="http://hl7.org/fhir"></Provenance>');
         parent::xmlSerialize(true, $sxe);
-        if (0 < count($this->target)) {
-            foreach ($this->target as $target) {
-                $target->xmlSerialize(true, $sxe->addChild('target'));
-            }
+        foreach ($this->target as $target) {
+            $target->xmlSerialize(true, $sxe->addChild('target'));
         }
         if (isset($this->occurredPeriod)) {
             $this->occurredPeriod->xmlSerialize(true, $sxe->addChild('occurredPeriod'));
@@ -536,36 +534,26 @@ class FHIRProvenance extends FHIRDomainResource implements \JsonSerializable
         if (isset($this->recorded)) {
             $this->recorded->xmlSerialize(true, $sxe->addChild('recorded'));
         }
-        if (0 < count($this->policy)) {
-            foreach ($this->policy as $policy) {
-                $policy->xmlSerialize(true, $sxe->addChild('policy'));
-            }
+        foreach ($this->policy as $policy) {
+            $policy->xmlSerialize(true, $sxe->addChild('policy'));
         }
         if (isset($this->location)) {
             $this->location->xmlSerialize(true, $sxe->addChild('location'));
         }
-        if (0 < count($this->reason)) {
-            foreach ($this->reason as $reason) {
-                $reason->xmlSerialize(true, $sxe->addChild('reason'));
-            }
+        foreach ($this->reason as $reason) {
+            $reason->xmlSerialize(true, $sxe->addChild('reason'));
         }
         if (isset($this->activity)) {
             $this->activity->xmlSerialize(true, $sxe->addChild('activity'));
         }
-        if (0 < count($this->agent)) {
-            foreach ($this->agent as $agent) {
-                $agent->xmlSerialize(true, $sxe->addChild('agent'));
-            }
+        foreach ($this->agent as $agent) {
+            $agent->xmlSerialize(true, $sxe->addChild('agent'));
         }
-        if (0 < count($this->entity)) {
-            foreach ($this->entity as $entity) {
-                $entity->xmlSerialize(true, $sxe->addChild('entity'));
-            }
+        foreach ($this->entity as $entity) {
+            $entity->xmlSerialize(true, $sxe->addChild('entity'));
         }
-        if (0 < count($this->signature)) {
-            foreach ($this->signature as $signature) {
-                $signature->xmlSerialize(true, $sxe->addChild('signature'));
-            }
+        foreach ($this->signature as $signature) {
+            $signature->xmlSerialize(true, $sxe->addChild('signature'));
         }
         if ($returnSXE) {
             return $sxe;

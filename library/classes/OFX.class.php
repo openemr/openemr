@@ -1,13 +1,15 @@
 <?php
 
+/**
+ * @package   OpenEMR
+ * @link      https://www.open-emr.org
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+ */
+
 use OpenEMR\Core\OEGlobalsBag;
 
 require_once OEGlobalsBag::getInstance()->get('OE_SITE_DIR') . "/config.php";
 
-/**
- * class OFX
- *
- */
 class OFX
 {
     public $config;
@@ -21,7 +23,7 @@ class OFX
 
     public function get_OFX(): string
     {
-        $string = $this->_ofx_header() . "\n";
+        $string = $this->ofxHeader() . "\n";
         $trns = [];
         $sum = 0.00;
         $date_start = date("YmdHis", strtotime((string) $this->billing_array[0]['bill_date']));
@@ -35,12 +37,10 @@ class OFX
                 $trns[$key]['payeeid'] = $bill['pid'];
                 $trns[$key]['name'] = $bill['name'];
                 if ($date_start > date("YmdHis", strtotime((string) $trns[$key]['date']))) {
-                    //echo "\nsd: $date_start < " . date("YmdHis",strtotime($trn[$key]['date'])) . "\n";
                     $date_start = date("YmdHis", strtotime((string) $trns[$key]['date']));
                 }
 
                 if ($date_end < date("YmdHis", strtotime((string) $trns[$key]['date']))) {
-                    //echo "\ned: $date_end < " . date("YmdHis",strtotime($trn[$key]['date'])) . "\n";
                     $date_end = date("YmdHis", strtotime((string) $trns[$key]['date']));
                 }
             }
@@ -65,11 +65,11 @@ class OFX
             $sum += $trn['amount'];
         }
 
-        $string .= $this->_ofx_footer($sum);
+        $string .= $this->ofxFooter($sum);
         return $string;
     }
 
-    public function _ofx_header(): string
+    private function ofxHeader(): string
     {
         $string .= "OFXHEADER:100\n";
         $string .= "DATA:OFXSGML\n";
@@ -123,7 +123,7 @@ class OFX
         return $string;
     }
 
-    public function _ofx_footer($sum): string
+    private function ofxFooter(float $sum): string
     {
         $string = "</BANKTRANLIST>\n";
         $string .= "<LEDGERBAL>\n";

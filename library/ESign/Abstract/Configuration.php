@@ -20,7 +20,7 @@ use OpenEMR\Core\OEGlobalsBag;
 
 require_once OEGlobalsBag::getInstance()->getSrcDir() . '/ESign/ConfigurationIF.php';
 
-abstract class Abstract_Configuration implements ConfigurationIF
+abstract class AbstractConfiguration implements ConfigurationIF
 {
     public function getLogViewMethod()
     {
@@ -57,3 +57,6 @@ abstract class Abstract_Configuration implements ConfigurationIF
         return $this->getBaseUrl() . "?module=" . $this->getModule() . "&method=" . $this->getFormSubmitMethod();
     }
 }
+
+// Keep the old name working for a release; see OpenEMR\BC\LegacyClassNames.
+class_alias(AbstractConfiguration::class, 'ESign\\Abstract_Configuration');

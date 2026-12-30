@@ -1,11 +1,11 @@
 <?php
 
-// Copyright (C) 2010-2011 Aron Racho <aron@mi-squred.com>
-//
-// This program is free software; you can redistribute it and/or
-// modify it under the terms of the GNU General Public License
-// as published by the Free Software Foundation; either version 2
-// of the License, or (at your option) any later version.
+/**
+ * @package   OpenEMR
+ * @link      https://www.open-emr.org
+ * @copyright Copyright (c) 2010-2011 Aron Racho <aron@mi-squred.com>
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+ */
 
 namespace OpenEMR\ClinicalDecisionRules\Interface\RuleLibrary;
 
@@ -16,8 +16,6 @@ use OpenEMR\ClinicalDecisionRules\Interface\RuleLibrary\RuleCriteriaType;
 use OpenEMR\ClinicalDecisionRules\Interface\RuleLibrary\TimeUnit;
 
 /**
- * Description of OpenEMR\ClinicalDecisionRules\Interface\RuleLibrary\RuleCriteriaAgeBuilder
- *
  * @author aron
  */
 class RuleCriteriaAgeBuilder extends RuleCriteriaBuilder
@@ -28,11 +26,11 @@ class RuleCriteriaAgeBuilder extends RuleCriteriaBuilder
     public function resolveRuleCriteriaType($method, $methodDetail, $value)
     {
         if (strpos((string) $method, "age_max")) {
-            return RuleCriteriaType::from(RuleCriteriaType::ageMax);
+            return RuleCriteriaType::from(RuleCriteriaType::AGE_MAX);
         }
 
         if (strpos((string) $method, "age_min")) {
-            return RuleCriteriaType::from(RuleCriteriaType::ageMin);
+            return RuleCriteriaType::from(RuleCriteriaType::AGE_MIN);
         }
 
         return null;
@@ -60,11 +58,11 @@ class RuleCriteriaAgeBuilder extends RuleCriteriaBuilder
      */
     public function newInstance($criteriaType): ?RuleCriteria
     {
-        if ($criteriaType->code == RuleCriteriaType::ageMin) {
+        if ($criteriaType->code == RuleCriteriaType::AGE_MIN) {
             return new RuleCriteriaAge('min');
         }
 
-        if ($criteriaType->code == RuleCriteriaType::ageMax) {
+        if ($criteriaType->code == RuleCriteriaType::AGE_MAX) {
             return new RuleCriteriaAge('max');
         }
 

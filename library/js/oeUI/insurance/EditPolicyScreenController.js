@@ -10,6 +10,7 @@
 let {InsurancePolicyService} = await import("./InsurancePolicyService.js?v=" + window.top.jsGlobals.assetVersion);
 let {InsurancePolicyModel} = await import("./InsurancePolicyModel.js?v=" + window.top.jsGlobals.assetVersion);
 let {ValidationFieldError, ValidationError} = await import("../Error/ValidationError.js?v=" + window.top.jsGlobals.assetVersion);
+let {ReopenChargesPanel} = await import("./ReopenChargesPanel.js?v=" + window.top.jsGlobals.assetVersion);
 
 export class EditPolicyScreenController
 {
@@ -57,6 +58,13 @@ export class EditPolicyScreenController
     __updatingSubscriberSelfRelationship = false;
 
     /**
+     * Offers to reopen the charges a saved policy's payer was never billed for.
+     * @type {ReopenChargesPanel}
+     * @private
+     */
+    __reopenChargesPanel = null;
+
+    /**
      *
      * @param insurancePolicyService InsurancePolicyService
      */
@@ -66,6 +74,7 @@ export class EditPolicyScreenController
         this.__types = insurancePolicyService.getInsuranceCategories();
         this.__insurancesByType = insurancePolicyService.getInsurancesByType();
         this.__insurancePolicyService = insurancePolicyService;
+        this.__reopenChargesPanel = new ReopenChargesPanel(insurancePolicyService, document.getElementById('reopen-charges-panel'));
     }
 
     hasDataToSave() {
@@ -257,7 +266,6 @@ export class EditPolicyScreenController
                         this.__currentFocusedInputName = evt.target.name;
                     });
                     $(input).on('select2:select', (evt) => {
-                    // this.addEvent(input, 'select2:select', (evt) => {
                         let input = evt.target;
                         let key = input.name.replace('form_', '');
                         let value = input.value;
@@ -288,8 +296,6 @@ export class EditPolicyScreenController
                 });
             });
         }
-        // let's destroy any existing date pickers and destroy them
-        // $(insuranceInfoContainer).find('.datepicker').datetimepicker('destroy');
         // setup the event listeners for the date picker fields
         datetimepickerTranslated("#" + insuranceInfoContainer.id + " .datepicker", {
             timepicker: false
@@ -298,7 +304,6 @@ export class EditPolicyScreenController
             ,minDate: false
             ,maxDate: false
             ,onClose: (selectedDateTime, $input) => {
-            //,onSelectDate: (selectedDateTime, $input) => {
                 let input = $input[0];
                 let key = input.name.replace('form_', '');
                 let value = input.value;
@@ -331,7 +336,6 @@ export class EditPolicyScreenController
         insuranceInfoContainer.querySelector('.subscriber-relationship-open-finder').addEventListener('click', (evt) => {
                 let input = evt.target;
                 let url = new URL(input.href);
-                // url.searchParams.append('csrf_token_form', this.__csrfToken);
                 let dlgUrl = url.pathname + url.search;
                 evt.preventDefault();
                 window.top.restoreSession();
@@ -415,6 +419,7 @@ export class EditPolicyScreenController
                 this.#updateSelectedInsuranceObject(result);
                 this.__insurancesByType = this.__insurancePolicyService.getInsurancesByType();
                 this.__policySaved = true;
+                this.__reopenChargesPanel.offer([result]);
             })
             .catch(error => {
                 if (error instanceof ValidationError) {
@@ -818,6 +823,7 @@ export class EditPolicyScreenController
             evt.target.querySelector('.wait').classList.remove('d-none');
             this.__isSaving = true;
             this.__policySaved = false;
+            let swappedTypes = [this.selectedInsurance.type, targetType];
             this.__insurancePolicyService.swapInsurance(this.selectedInsurance, targetType)
                 .then(selectedInsurance => {
                     evt.target.disabled = false;
@@ -828,6 +834,9 @@ export class EditPolicyScreenController
                     this.__isSaving = false;
                     this.__policySaved = true;
                     this.render();
+                    // A swap changes which payer is billed first for every policy of the two types.
+                    this.__reopenChargesPanel.offer(this.__types.filter(t => swappedTypes.includes(t))
+                        .flatMap(t => this.__insurancesByType[t] || []));
                 })
                 .catch(error => {
                     this.__isSaving = false;
@@ -869,8 +878,6 @@ export class EditPolicyScreenController
                 } else {
                     input.value = "";
                 }
-                // $(input).val(value); // use jquery to set the value so we trigger plugin formatting
-                // input.value = window.top.oeFormatters.DateFormatRead('jquery-datetimepicker');
             }
             else if (input.nodeName != "SELECT") {
                 input.value = value;

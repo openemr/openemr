@@ -37,8 +37,8 @@ export class InsuranceEditMainController {
 
     __csrfToken = null;
 
-    constructor(csrfToken, apiURL, insuranceProviderList, types, puuid) {
-        this.__insurancePolicyService = new InsurancePolicyService(csrfToken, apiURL, insuranceProviderList, types, puuid);
+    constructor(csrfToken, apiURL, insuranceProviderList, types, puuid, canReopenCharges = false) {
+        this.__insurancePolicyService = new InsurancePolicyService(csrfToken, apiURL, insuranceProviderList, types, puuid, canReopenCharges);
         this.__csrfToken = csrfToken;
     }
 
@@ -49,7 +49,6 @@ export class InsuranceEditMainController {
             this.setupControlButtons();
             this.setupEditScreen();
             this.setupSaveDataAlert();
-            // this.setupNewPolicyScreen()
         })
         .catch(error => {
             window.top.xl("Failed to load insurance policies, contact a system administrator");

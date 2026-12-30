@@ -18,7 +18,7 @@ use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 use Symfony\Contracts\EventDispatcher\EventDispatcherInterface;
 
-class PatientCreatedEventNotifierTest extends TestCase
+final class PatientCreatedEventNotifierTest extends TestCase
 {
     public function testDispatchesPatientCreatedEventWithFetchedRow(): void
     {

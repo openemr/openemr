@@ -1,12 +1,11 @@
 <?php
 
-// Copyright (C) 2011 Ken Chapple <ken@mi-squared.com>
-//
-// This program is free software; you can redistribute it and/or
-// modify it under the terms of the GNU General Public License
-// as published by the Free Software Foundation; either version 2
-// of the License, or (at your option) any later version.
-//
+/**
+ * @package   OpenEMR
+ * @link      https://www.open-emr.org
+ * @copyright Copyright (c) 2011 Ken Chapple <ken@mi-squared.com>
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+ */
 
 use OpenEMR\Core\OEGlobalsBag;
 
@@ -34,8 +33,6 @@ class AmcResult implements RsResultIF
     {
         $rowFormat = [
             'is_main' => true, // TO DO: figure out way to do this when multiple groups.
-//            'population_label' => $this->populationLabel,
-//            'numerator_label' => $this->numeratorLabel,
             'total_patients' => $this->totalPatients,
             'excluded' => $this->patientsExcluded,
             'pass_filter' => $this->patientsInPopulation,

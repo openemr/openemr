@@ -48,19 +48,26 @@ class FinancialSummaryReportService
             JOIN billing AS b
                 ON b.pid = fe.pid AND b.encounter = fe.encounter
             JOIN (
-                SELECT pid, encounter, code,
-                    SUM(pay_amount) AS paid, SUM(adj_amount) AS adjusted
+                SELECT
+                    pid,
+                    encounter,
+                    code,
+                    SUM(pay_amount) AS paid,
+                    SUM(adj_amount) AS adjusted
                 FROM ar_activity
                 WHERE deleted IS NULL
                 GROUP BY pid, encounter, code
             ) AS ar_act
-                ON ar_act.pid = b.pid
-                AND ar_act.encounter = b.encounter
-                AND ar_act.code = b.code
+                ON
+                    ar_act.pid = b.pid
+                    AND ar_act.encounter = b.encounter
+                    AND ar_act.code = b.code
             INNER JOIN code_types AS ct
                 ON ct.ct_key = b.code_type AND ct.ct_fee = '1'
             LEFT OUTER JOIN (
-                SELECT code, code_type,
+                SELECT
+                    code,
+                    code_type,
                     MAX(financial_reporting) AS financial_reporting
                 FROM codes
                 GROUP BY code, code_type

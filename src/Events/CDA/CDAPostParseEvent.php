@@ -6,8 +6,8 @@
  * @package     OpenEMR
  * @subpackage  CareCoordination
  * @author      Robert Down <robertdown@live.com>
- * @copyright   2023 Robert Down <robertdown@live.com>
- * @copyright   2023 Providence Healthtech
+ * @copyright Copyright (c) 2023 Robert Down <robertdown@live.com>
+ * @copyright Copyright (c) 2023 Providence Healthtech
  * @license     https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
@@ -16,7 +16,6 @@ namespace OpenEMR\Events\CDA;
 use Symfony\Contracts\EventDispatcher\Event;
 
 /**
- *
  * This event is dispatched when the CDA document is parsed. It is dispatched
  * once for each component in the list of components and occurs after the core
  * processing has occurred. It can return the manipulated templateData.
@@ -26,11 +25,7 @@ final class CDAPostParseEvent extends Event
     public const EVENT_HANDLE = 'cda.component.post.parse';
 
     /**
-     *
-     * @param string $componentName
      * @param string $oid The OID of the template
-     * @param array $component
-     * @param array $templateData
      */
     public function __construct(
         private string $componentName,
@@ -96,9 +91,6 @@ final class CDAPostParseEvent extends Event
         $this->templateData = $templateData;
     }
 
-    /**
-     * Set the OID
-     */
     public function setOid(string $oid): void
     {
         $this->oid = $oid;

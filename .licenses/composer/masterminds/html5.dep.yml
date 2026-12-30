@@ -1,0 +1,56 @@
+---
+name: masterminds/html5
+version: 2.10.1
+type: composer
+summary: An HTML5 parser and serializer.
+homepage: http://masterminds.github.io/html5-php
+license: mit
+licenses:
+- sources: LICENSE.txt
+  text: "## HTML5-PHP License\n\nCopyright (c) 2013 The Authors of HTML5-PHP\n\nMatt
+    Butcher - mattbutcher@google.com\nMatt Farina - matt@mattfarina.com\nAsmir Mustafic
+    - goetas@gmail.com\n\nPermission is hereby granted, free of charge, to any person
+    obtaining a copy of\nthis software and associated documentation files (the \"Software\"),
+    to deal in \nthe Software without restriction, including without limitation the
+    rights to \nuse, copy, modify, merge, publish, distribute, sublicense, and/or
+    sell copies of\nthe Software, and to permit persons to whom the Software is furnished
+    to do so,\nsubject to the following conditions:\n\nThe above copyright notice
+    and this permission notice shall be included in all\ncopies or substantial portions
+    of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY
+    KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+    FITNESS\nFOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS
+    OR\nCOPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER\nIN
+    AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN\nCONNECTION
+    WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.\n\n## HTML5Lib
+    License\n\nPortions of this are based on html5lib's PHP version, which was a\nsub-project
+    of html5lib. The following is the list of contributors from\nhtml5lib:\n\nhtml5lib:\n\nCopyright
+    (c) 2006-2009 The Authors\n\nContributors:\nJames Graham - jg307@cam.ac.uk\nAnne
+    van Kesteren - annevankesteren@gmail.com\nLachlan Hunt - lachlan.hunt@lachy.id.au\nMatt
+    McDonald - kanashii@kanashii.ca\nSam Ruby - rubys@intertwingly.net\nIan Hickson
+    (Google) - ian@hixie.ch\nThomas Broyer - t.broyer@ltgt.net\nJacques Distler -
+    distler@golem.ph.utexas.edu\nHenri Sivonen - hsivonen@iki.fi\nAdam Barth - abarth@webkit.org\nEric
+    Seidel - eric@webkit.org\nThe Mozilla Foundation (contributions from Henri Sivonen
+    since 2008)\nDavid Flanagan (Mozilla) - dflanagan@mozilla.com\n\nPermission is
+    hereby granted, free of charge, to any person obtaining a copy of\nthis software
+    and associated documentation files (the \"Software\"), to deal in \nthe Software
+    without restriction, including without limitation the rights to \nuse, copy, modify,
+    merge, publish, distribute, sublicense, and/or sell copies of\nthe Software, and
+    to permit persons to whom the Software is furnished to do so,\nsubject to the
+    following conditions:\n\nThe above copyright notice and this permission notice
+    shall be included in all\ncopies or substantial portions of the Software.\n\nTHE
+    SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED,
+    INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS\nFOR A
+    PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR\nCOPYRIGHT
+    HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER\nIN AN ACTION
+    OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN\nCONNECTION WITH THE
+    SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.\n"
+- sources: README.md
+  text: |-
+    This software is released under the MIT license. The original html5lib
+    library was also released under the MIT license.
+
+    See LICENSE.txt
+
+    Certain files contain copyright assertions by specific individuals
+    involved with html5lib. Those have been retained where appropriate.
+notices: []

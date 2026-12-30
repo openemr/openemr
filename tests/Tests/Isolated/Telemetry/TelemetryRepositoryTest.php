@@ -18,7 +18,7 @@ namespace OpenEMR\Tests\Isolated\Telemetry;
 use OpenEMR\Telemetry\TelemetryRepository;
 use PHPUnit\Framework\TestCase;
 
-class TelemetryRepositoryTest extends TestCase
+final class TelemetryRepositoryTest extends TestCase
 {
     public function testSaveTelemetryEventMethodSignature(): void
     {
@@ -220,7 +220,7 @@ class TelemetryRepositoryTest extends TestCase
         // Mock fetchRecords to return empty array
         $repository->expects($this->once())
             ->method('fetchRecords')
-            ->with($this->isType('string'), [], true) // noLog: true
+            ->with($this->isString(), [], true) // noLog: true
             ->willReturn([]);
 
         $result = $repository->fetchUsageRecords();

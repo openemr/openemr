@@ -21,7 +21,7 @@ use OpenEMR\Core\OEGlobalsBag;
 require_once OEGlobalsBag::getInstance()->getSrcDir() . '/ESign/DbRow/Signable.php';
 require_once OEGlobalsBag::getInstance()->getSrcDir() . '/ESign/SignableIF.php';
 
-class Form_Signable extends DbRow_Signable implements SignableIF
+class FormSignable extends DbRowSignable implements SignableIF
 {
     public function __construct(protected $_formId, protected $_formDir, protected $_encounterId)
     {
@@ -58,7 +58,7 @@ class Form_Signable extends DbRow_Signable implements SignableIF
      * A form is locked if it has a lock entry in the esign_signatures
      * table, or if it's encounter is locked.
      *
-     * @see \ESign\DbRow_Signable::isLocked()
+     * @see \ESign\DbRowSignable::isLocked()
      */
     public function isLocked()
     {
@@ -122,16 +122,19 @@ class Form_Signable extends DbRow_Signable implements SignableIF
             escape_sql_column_name($id, [$tbl])
         );
         $sqlBindArray = [ $this->_formId ];
-        if ($limit <> '*') {
+        if ($limit != '*') {
             $sql .= ' LIMIT ?';
             $sqlBindArray[] = (is_numeric($limit) ? (int) $limit : 0);
         }
 
         $rows = QueryUtils::fetchRecords($sql, $sqlBindArray);
-        if (count($rows) == 1) { // maintain legacy hash
+        if (count($rows) === 1) { // maintain legacy hash
             return $rows[0];
         }
 
         return $rows;
     }
 }
+
+// Keep the old name working for a release; see OpenEMR\BC\LegacyClassNames.
+class_alias(FormSignable::class, 'ESign\\Form_Signable');

@@ -14,8 +14,6 @@ use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 
 /**
- * FHIR Medication Service CRUD Tests
- *
  * Medication is master data; not patient-bound. Writes target the `drugs` table only —
  * batch (lot/expiration/manufacturer) lives on drug_inventory and is intentionally
  * not round-trip-writable through this endpoint.
@@ -28,7 +26,7 @@ use Psr\Log\LoggerInterface;
  * @copyright Copyright (c) 2026 Jerry Padgett <sjpadgett@gmail.com>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
-class FhirMedicationServiceCrudTest extends TestCase
+final class FhirMedicationServiceCrudTest extends TestCase
 {
     private FixtureManager $fixtureManager;
     private FHIRMedication $fhirMedicationFixture;

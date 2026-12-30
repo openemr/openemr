@@ -18,6 +18,9 @@
 
 use OpenEMR\BC\Utilities;
 use OpenEMR\Common\Acl\AclMain;
+use OpenEMR\Common\Csrf\CsrfUtils;
+use OpenEMR\Common\Http\QueryString;
+use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\OEGlobalsBag;
 
 /** @var int|string $groupId */
@@ -28,6 +31,8 @@ use OpenEMR\Core\OEGlobalsBag;
 /** @var string $addStatus */
 /** @var array<int,array<string,mixed>> $providers */
 /** @var array<int,array<string,mixed>> $users */
+
+$csrfToken = CsrfUtils::collectCsrfToken(SessionWrapperFactory::getInstance()->getActiveSession());
 
 ?>
 <?php $edit = AclMain::aclCheckCore("groups", "gadd", false, 'write');?>
@@ -44,8 +49,8 @@ use OpenEMR\Core\OEGlobalsBag;
                 <div class="row">
                     <div class="col-md-8 col-sm-12">
                         <ul class="tabNav">
-                            <li><a href="<?php echo OEGlobalsBag::getInstance()->getKernel()->getRootDir() . '/therapy_groups/index.php?method=groupDetails&group_id=' . attr_url($groupId); ?>"><?php echo xlt('General data');?></a></li>
-                            <li class="current"><a href="<?php echo OEGlobalsBag::getInstance()->getKernel()->getRootDir() . '/therapy_groups/index.php?method=groupParticipants&group_id=' . attr_url($groupId); ?>"><?php echo xlt('Participants ');?></a></li>
+                            <li><a href="<?php echo OEGlobalsBag::getInstance()->getKernel()->getRootDir() . '/therapy_groups/index.php?' . QueryString::build(['method' => 'groupDetails', 'group_id' => $groupId, 'csrf_token_form' => $csrfToken]); ?>"><?php echo xlt('General data');?></a></li>
+                            <li class="current"><a href="<?php echo OEGlobalsBag::getInstance()->getKernel()->getRootDir() . '/therapy_groups/index.php?' . QueryString::build(['method' => 'groupParticipants', 'group_id' => $groupId, 'csrf_token_form' => $csrfToken]); ?>"><?php echo xlt('Participants ');?></a></li>
                         </ul>
                     </div>
                     <div class="col-md-4 col-sm-4">
@@ -54,18 +59,19 @@ use OpenEMR\Core\OEGlobalsBag;
                                 <button class="btn btn-primary" onclick="newGroup()"><?php echo xlt('Add encounter'); ?></button>
                             <?php }?>
                             <?php if ($readonly == '') { ?>
-                            <button class="btn btn-secondary" onclick="location.href='<?php echo OEGlobalsBag::getInstance()->getKernel()->getRootDir() . '/therapy_groups/index.php?method=groupParticipants&group_id=' . attr_url($groupId); ?>'"><?php echo xlt('Cancel');?></button>
+                            <button class="btn btn-secondary" onclick="location.href='<?php echo OEGlobalsBag::getInstance()->getKernel()->getRootDir() . '/therapy_groups/index.php?' . QueryString::build(['method' => 'groupParticipants', 'group_id' => $groupId, 'csrf_token_form' => $csrfToken]); ?>'"><?php echo xlt('Cancel');?></button>
                             <button class="btn btn-primary" id="saveForm"><?php echo xlt('Save');?></button>
-                        <?php } else { ?>
-                            <button class="btn btn-primary" onclick="location.href='<?php echo OEGlobalsBag::getInstance()->getKernel()->getRootDir() . '/therapy_groups/index.php?method=groupParticipants&editParticipants=1&group_id=' . attr_url($groupId); ?>'"><?php echo xlt('Update');?></button>
+                            <?php } else { ?>
+                            <button class="btn btn-primary" onclick="location.href='<?php echo OEGlobalsBag::getInstance()->getKernel()->getRootDir() . '/therapy_groups/index.php?' . QueryString::build(['method' => 'groupParticipants', 'editParticipants' => '1', 'group_id' => $groupId, 'csrf_token_form' => $csrfToken]); ?>'"><?php echo xlt('Update');?></button>
+                            <?php } ?>
                         <?php } ?>
-                      <?php } ?>
                     </div>
                 </div>
               <div id="component-border">
                   <div class="row">
-                      <form id="add-participant-form" name="add-participant-form" class="<?php echo isset($addStatus) ? 'showAddForm' : '' ?>" action="<?php echo OEGlobalsBag::getInstance()->getKernel()->getRootDir() . '/therapy_groups/index.php?method=addParticipant&group_id=' . attr_url($groupId)?>" method="post">
-                          <input type="hidden" id="pid" name="pid" value="<?php echo !is_null($participant_data) ? attr($participant_data['pid']) : ''?>">
+                      <form id="add-participant-form" name="add-participant-form" class="<?php echo isset($addStatus) ? 'showAddForm' : '' ?>" action="<?php echo OEGlobalsBag::getInstance()->getKernel()->getRootDir() . '/therapy_groups/index.php?' . QueryString::build(['method' => 'addParticipant', 'group_id' => $groupId])?>" method="post">
+                          <input type="hidden" name="csrf_token_form" value="<?php echo attr($csrfToken); ?>" />
+                          <input type="hidden" id="pid" name="pid"value="<?php echo !is_null($participant_data) ? attr($participant_data['pid']) : ''?>">
                           <div class="col-md-12">
                               <div class="row">
                                   <div class="col-md-5">
@@ -96,7 +102,7 @@ use OpenEMR\Core\OEGlobalsBag;
                                       <?php if ($edit) { ?>
                                       <input type="submit" class="btn btn-primary" name="save_new" value="<?php echo xla('Adding a participant'); ?>" />
                                       <input id="cancelAddParticipant" class="btn btn-secondary" type="button" value="<?php echo xla('Cancel'); ?>" />
-                                    <?php } ?>
+                                      <?php } ?>
                                   </div>
                               </div>
                               <?php if (isset($message)) { ?>
@@ -105,13 +111,14 @@ use OpenEMR\Core\OEGlobalsBag;
                                       <p class="<?php echo $addStatus == 'failed' ? 'groups-error-msg' : 'groups-success-msg' ?>"><?php echo text($message); ?></p>
                                   </div>
                               </div>
-                            <?php } ?>
+                              <?php } ?>
                               <hr/>
                           </div>
                       </form>
                   </div>
                   <form id="updateParticipants" method="post">
                       <input type="hidden" name="group_id" value="<?php echo attr($groupId); ?>" />
+                      <input type="hidden" name="csrf_token_form" value="<?php echo attr($csrfToken); ?>" />
                       <?php if ($edit) { ?>
                       <button class="btn btn-primary" id="addParticipant"><?php echo xlt('Add'); ?></button>
                       <?php }?>
@@ -151,7 +158,7 @@ use OpenEMR\Core\OEGlobalsBag;
                                   <td><input type="text" name="group_patient_comment[]" class="w-100" value="<?php echo attr($participant['group_patient_comment']);?>" <?php echo $readonly; ?> /></td>
                                   <?php if ($readonly == '') { ?>
                                       <td class="delete_btn">
-                                          <a href="<?php echo OEGlobalsBag::getInstance()->getKernel()->getRootDir() . '/therapy_groups/index.php?method=groupParticipants&group_id=' . attr_url($groupId) . '&deleteParticipant=1&pid=' . attr_url($participant['pid']); ?>">&times;</a>
+                                          <a href="<?php echo OEGlobalsBag::getInstance()->getKernel()->getRootDir() . '/therapy_groups/index.php?' . QueryString::buildUntyped(['method' => 'groupParticipants', 'group_id' => $groupId, 'deleteParticipant' => '1', 'pid' => $participant['pid'], 'csrf_token_form' => $csrfToken]); ?>">&times;</a>
                                       </td>
                                   <?php } ?>
                               </tr>
@@ -264,7 +271,7 @@ use OpenEMR\Core\OEGlobalsBag;
 
     function refreshme() {
         top.restoreSession();
-        location.href = <?php echo js_escape(OEGlobalsBag::getInstance()->getWebRoot()); ?> + '/interface/therapy_groups/index.php?method=groupParticipants&group_id=' + <?php echo js_url($groupId); ?>;
+        location.href = <?php echo js_escape(OEGlobalsBag::getInstance()->getWebRoot()); ?> + '/interface/therapy_groups/index.php?method=groupParticipants&group_id=' + <?php echo js_url($groupId); ?> + '&csrf_token_form=' + <?php echo js_url($csrfToken); ?>;
     }
 
     function newGroup(){

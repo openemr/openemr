@@ -2,6 +2,7 @@
 
 /**
  * VitalsService.php
+ *
  * @package openemr
  * @link      https://www.open-emr.org
  * @author    Stephen Nielson <stephen@nielson.org>
@@ -75,6 +76,7 @@ class VitalsService extends BaseService
      * Sets whether the vital measurement records returned should be converted to metric / usa format based on the
      * current unit of measurements setting in the service (either the global flag or what the service was initially created
      * with).
+     *
      * @param bool $shouldConvert True if the measurements should be converted, false if they should be disabled.
      */
     public function setShouldConvertVitalMeasurementsFlag(bool $shouldConvert)
@@ -175,6 +177,9 @@ class VitalsService extends BaseService
                         ,npi AS user_npi
                         ,id AS uid
                         FROM users
+                        -- Address book entries have no username; vitals a patient entered have
+                        -- no user, and must not match one of them as their performer.
+                        WHERE username <> ''
                 ) users ON vitals.`user` = users.username
                 LEFT JOIN
                 (
@@ -324,12 +329,16 @@ class VitalsService extends BaseService
     /**
      * Saves vital information to the vital's form and corresponding vital_form_details records.
      *
-     * @param array $vitalsData
      * @return array
      */
     public function saveVitalsArray(array $vitalsData)
     {
         $vitalsData = $this->dispatchSaveEvent(ServiceSaveEvent::EVENT_PRE_SAVE, $vitalsData);
+
+        // an empty uuid can't be converted below; treat it as "not sent" so an update keeps the stored one
+        if (($vitalsData['uuid'] ?? null) === '') {
+            unset($vitalsData['uuid']);
+        }
 
         // convert any uuids to their proper format for insertion
         foreach ($this->getUuidFields() as $field) {
@@ -353,6 +362,10 @@ class VitalsService extends BaseService
             $vitalsData['uuid'] = UuidRegistry::getRegistryForTable(self::TABLE_VITALS)->createUuid();
         } else {
             unset($vitalsData['id']);
+            // never blank out an existing row's uuid; FHIR Observation ids hang off it
+            if (!isset($vitalsData['uuid'])) {
+                unset($vitalsData['uuid']);
+            }
         }
         // save in temp vars then clear out encounter and other new form settings
         $eid = $vitalsData['eid'];
@@ -377,7 +390,7 @@ class VitalsService extends BaseService
                 $vitalsData['authorized'] = $authorized;
                 $vitalsData['id'] = $id;
                 // add new forms entry with new form_vital reference.
-                \addForm($vitalsData['eid'], "Vitals", $id, "vitals", $vitalsData['pid'], $vitalsData['authorized']);
+                (new FormService())->addForm($vitalsData['eid'], "Vitals", $id, "vitals", $vitalsData['pid'], $vitalsData['authorized']);
             } else { // unsure if will ever get here.
                 throw new \InvalidArgumentException("Insert new record failed.");
             }
@@ -399,14 +412,13 @@ class VitalsService extends BaseService
             $updatedDetails[$column] = $this->saveVitalDetails($detail);
         }
         $vitalsData['details'] = $updatedDetails;
-        $vitalsData = $this->dispatchSaveEvent(ServiceSaveEvent::EVENT_POST_SAVE, $vitalsData);
 
-        return $vitalsData;
+        return $this->dispatchSaveEvent(ServiceSaveEvent::EVENT_POST_SAVE, $vitalsData);
     }
 
     /**
      * Given a vitals form object save/create the data and any corresponding vital details into the database.
-     * @param FormVitals $vitals
+     *
      * @return FormVitals
      */
     public function saveVitalsForm(FormVitals $vitals)
@@ -467,8 +479,7 @@ class VitalsService extends BaseService
 
     /**
      * Retrieves a list of vital records with the passed in vital form excluded.
-     * @param $pid
-     * @param $excludeVitalFormId
+     *
      * @return array
      */
     public function getVitalsHistoryForPatient($pid, $excludeVitalFormId)
@@ -492,7 +503,7 @@ class VitalsService extends BaseService
 
     /**
      * Retrieves all the vital observation records for the passed in form id.
-     * @param $form_id
+     *
      * @return array|null
      */
     public function getVitalsForForm($form_id)
@@ -512,7 +523,6 @@ class VitalsService extends BaseService
 
     /**
      * Given an array of vitals go through and save it to the database.  Return the created/updated record that was saved
-     * @param array $vitalDetails
      */
     private function saveVitalDetails(array $vitalDetails)
     {

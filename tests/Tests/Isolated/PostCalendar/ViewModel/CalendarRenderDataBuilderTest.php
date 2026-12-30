@@ -104,6 +104,18 @@ final class CalendarRenderDataBuilderTest extends TestCase
         return $value;
     }
 
+    /**
+     * A provider appointment keeps category type 1 on the calendar event.
+     */
+    public function testCategoryTypeTokenKeepsAProviderAppointment(): void
+    {
+        self::assertSame('1', CalendarRenderDataBuilder::categoryTypeToken(1));
+        self::assertSame('1', CalendarRenderDataBuilder::categoryTypeToken('1'));
+        self::assertSame('0', CalendarRenderDataBuilder::categoryTypeToken(0));
+        self::assertSame('', CalendarRenderDataBuilder::categoryTypeToken(null));
+        self::assertSame('', CalendarRenderDataBuilder::categoryTypeToken(''));
+    }
+
     public function testConstructorExposesViewModelAsPublicReadonlyProperty(): void
     {
         $vm = new CalendarViewModel(viewType: ViewType::Day, firstDayOfWeek: 0);
@@ -307,9 +319,9 @@ final class CalendarRenderDataBuilderTest extends TestCase
         $builder = $this->builder(ViewType::DayPrint);
         $events = [
             '2026-03-15' => [
-                $this->makeEvent(eid: 10, aid: 0,  startTime: '09:00:00'),
+                $this->makeEvent(eid: 10, aid: 0, startTime: '09:00:00'),
                 $this->makeEvent(eid: 11, aid: 99, startTime: '09:30:00'),
-                $this->makeEvent(eid: 12, aid: 1,  startTime: '10:00:00'),
+                $this->makeEvent(eid: 12, aid: 1, startTime: '10:00:00'),
             ],
         ];
 

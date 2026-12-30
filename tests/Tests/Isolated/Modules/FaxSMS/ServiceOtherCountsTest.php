@@ -21,7 +21,7 @@ use PHPUnit\Framework\Attributes\PreserveGlobalState;
 use PHPUnit\Framework\Attributes\RunInSeparateProcess;
 use PHPUnit\Framework\TestCase;
 
-class ServiceOtherCountsTest extends TestCase
+final class ServiceOtherCountsTest extends TestCase
 {
     /**
      * Runs in its own process so no other test has loaded the module's

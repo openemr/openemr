@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace OpenEMR\Cqm\Qdm;
 
 /**
@@ -17,7 +19,7 @@ class Participation extends QDMBaseType
     /**
      * @property BaseTypes\Interval $participationPeriod
      */
-    public $participationPeriod = null;
+    public $participationPeriod;
 
     /**
      * @property string $qdmTitle

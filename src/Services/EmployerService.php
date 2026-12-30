@@ -17,6 +17,8 @@ use OpenEMR\Common\Database\SqlQueryException;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Common\Uuid\UuidRegistry;
 use OpenEMR\Services\Search\FhirSearchWhereClauseBuilder;
+use OpenEMR\Services\Search\SearchConfigClauseBuilder;
+use OpenEMR\Services\Search\SearchQueryConfig;
 use OpenEMR\Validators\ProcessingResult;
 
 class EmployerService extends BaseService
@@ -54,12 +56,7 @@ class EmployerService extends BaseService
         ];
     }
 
-    /**
-     * @param $openEMRSearchParameters
-     * @param $isAndCondition
-     * @return \OpenEMR\Validators\ProcessingResult
-     */
-    public function search($openEMRSearchParameters, $isAndCondition = true): ProcessingResult
+    public function search($openEMRSearchParameters, $isAndCondition = true, ?SearchQueryConfig $config = null): ProcessingResult
     {
         try {
             $sql = "SELECT
@@ -99,9 +96,14 @@ class EmployerService extends BaseService
                 ) lo_ind ON lo_ind.industry_option_id = emp.industry
             ";
             $whereClause = FhirSearchWhereClauseBuilder::build($openEMRSearchParameters, $isAndCondition);
-            $sql .= $whereClause->getFragment();
+            $pagination = $config?->getPagination();
+            $sql .= $whereClause->getFragment() . ' ORDER BY emp.id '
+                . SearchConfigClauseBuilder::buildQueryPaginationClause($pagination);
             $results = QueryUtils::fetchRecords($sql, $whereClause->getBoundValues());
             $processingResult = new ProcessingResult();
+            if ($pagination !== null) {
+                $processingResult->setPagination($pagination);
+            }
             foreach ($results as $record) {
                 $processingResult->addData($this->createResultRecordFromDatabaseResult($record));
             }
@@ -127,8 +129,12 @@ class EmployerService extends BaseService
         $createdBy = $session->get('authUserID'); // we don't let anyone else but the current user be the createdBy
         $new['created_by'] = $createdBy;
 
-        if (!$create) {
-            $old = $this->getMostRecentEmployerData($pid);
+        // A patient can have no employer_data row yet: imported, or created
+        // outside the Add New Patient form. Merging into nothing used to
+        // discard every submitted value, so save them as the first row, as a
+        // create does.
+        $old = $create ? false : $this->getMostRecentEmployerData($pid);
+        if ($old !== false) {
             $valuesToSave = [];
             foreach ($old as $key => $oldValue) {
                 $newValue = empty($new[$key]) ? '' : $new[$key];
@@ -145,11 +151,10 @@ class EmployerService extends BaseService
             $new['uuid'] = $uuid;
             $insert = $this->buildInsertColumns($new);
             $sql = "INSERT INTO employer_data SET " . $insert['set'] . ", `date` = NOW()";
-            $insert = QueryUtils::sqlInsert($sql, $insert['bind']);
-            return $insert;
-        } else {
-            return '';
+            return QueryUtils::sqlInsert($sql, $insert['bind']);
         }
+
+        return '';
     }
 
     // To prevent sql injection on this function, if a variable is used for $given parameter, then
@@ -160,9 +165,9 @@ class EmployerService extends BaseService
         $resultSet = QueryUtils::fetchRecords($sql, [$pid]);
         if (!empty($resultSet)) {
             return $resultSet[0];
-        } else {
-            return false;
         }
+
+        return false;
     }
 
     public function getUuidRegistry(): UuidRegistry

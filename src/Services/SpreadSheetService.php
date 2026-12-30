@@ -28,14 +28,7 @@ class SpreadSheetService extends Spreadsheet
     private array $header;
     private array $row;
 
-    /**
-     * SpreadSheetService constructor.
-     *
-     * @param array $arrayData
-     * @param array $fields
-     * @param string $fileName
-     */
-    public function __construct(private array $arrayData, private array $fields, private readonly string $fileName = 'report')
+    public function __construct(private readonly array $arrayData, private array $fields, private readonly string $fileName = 'report')
     {
         if ($this->isCli()) {
             throw new \RuntimeException(self::class . ' should only be run from a Web browser');
@@ -43,11 +36,6 @@ class SpreadSheetService extends Spreadsheet
         parent::__construct();
     }
 
-    /**
-     * Build the spreadsheet
-     *
-     * @return bool
-     */
     public function buildSpreadsheet(): bool
     {
         if (empty($this->arrayData)) {
@@ -79,12 +67,6 @@ class SpreadSheetService extends Spreadsheet
         return true;
     }
 
-    /**
-     * Download the spreadsheet
-     *
-     * @param string $format
-     * @return void
-     */
     public function downloadSpreadsheet(string $format = 'Csv'): void
     {
         $sheet = $this->getActiveSheet();
@@ -106,8 +88,6 @@ class SpreadSheetService extends Spreadsheet
      * Check if the script is running in CLI mode
      *
      * @codeCoverageIgnore
-     *
-     * @return bool
      */
     protected function isCli(): bool
     {
@@ -123,7 +103,6 @@ class SpreadSheetService extends Spreadsheet
      * @codeCoverageIgnore
      *
      * @param string ...$headers Variable number of header strings to set
-     * @return void
      */
     protected function setHeaders(string ...$headers): void
     {
@@ -138,7 +117,6 @@ class SpreadSheetService extends Spreadsheet
      * @codeCoverageIgnore
      *
      * @param string $format The format to write the spreadsheet in (e.g., 'Csv', 'Xlsx')
-     * @return void
      */
     protected function writeOutput(string $format): void
     {

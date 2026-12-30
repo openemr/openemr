@@ -13,14 +13,14 @@
 <head>
     <title>{{ "Electronic Health Information Export"|xlt }}</title>
     {{ setupHeader() }}
-    <script src="{{ assetPath }}js/{{ "ehi-exporter.js"|addCacheParam()}}"></script>
+    <script src="{{ (assetPath ~ "js/" ~ "ehi-exporter.js"|addCacheParam())|safe_href }}"></script>
 </head>
     <body class="p-3">
     {% if result %}
         {% if result.getStatus() == 'completed' %}
             <h1>{{ "Exported Electronic Health Information (EHI) Zip Files"|xlt }}</h1>
             {% for task in result.getJobTasks() %}
-                <h4><a download href="{{ task.exportedResult.downloadLink|attr }}">{{ task.document.get_name()|text }} - {{ "Download"|xlt }}</a></h4>
+                <h4><a download href="{{ task.exportedResult.downloadLink|safe_href }}">{{ task.document.get_name()|text }} - {{ "Download"|xlt }}</a></h4>
                 <h6>{{ task.document.get_hash_algo_title()|text }} <small>{{ task.document.get_hash()|text }}</small></h6>
 
             <details class="mb-5">
@@ -43,7 +43,7 @@
             </details>
             {% endfor %}
 
-            <a href="{{postAction|attr}}" class="btn btn-primary">{{ "Go Back"|xlt }}</a>
+            <a href="{{ postAction|safe_href }}" class="btn btn-primary">{{ "Go Back"|xlt }}</a>
         {% elseif result.getStatus() == 'failed' %}
             <div class="alert alert-danger">
                 {{ "Check system logs as export failed to process"|xlt }}
@@ -59,7 +59,7 @@
                     {{ "The php.ini memory_limit setting could not be set to -1 to allow unlimited memory. This could have caused your export to fail"|xlt }}
                 {% endif %}
             </div>
-            <a href="{{postAction|attr}}" class="btn btn-primary">{{ "Go Back"|xlt }}</a>
+            <a href="{{ postAction|safe_href }}" class="btn btn-primary">{{ "Go Back"|xlt }}</a>
         {% endif %}
     {% else %}
         {% if errorMessage %}
@@ -96,7 +96,7 @@
         {% endif %}
 
         <hr />
-        <form method="post" action="{{ postAction|attr }}">
+        <form method="post" action="{{ postAction|safe_href }}">
 
             <div>
                 <label>

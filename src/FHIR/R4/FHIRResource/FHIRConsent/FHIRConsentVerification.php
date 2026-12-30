@@ -73,19 +73,19 @@ class FHIRConsentVerification extends FHIRBackboneElement implements \JsonSerial
      * Has the instruction been verified.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRBoolean
      */
-    public $verified = null;
+    public $verified;
 
     /**
      * Who verified the instruction (Patient, Relative or other Authorized Person).
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRReference
      */
-    public $verifiedWith = null;
+    public $verifiedWith;
 
     /**
      * Date verification was collected.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRDateTime
      */
-    public $verificationDate = null;
+    public $verificationDate;
 
     /**
      * @var string

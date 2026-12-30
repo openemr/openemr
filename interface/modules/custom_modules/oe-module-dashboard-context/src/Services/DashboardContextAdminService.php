@@ -31,7 +31,6 @@ class DashboardContextAdminService
      * Get all context definitions (system + custom)
      *
      * @param bool $includeSystem Include built-in system contexts
-     * @return array
      */
     public function getAllContexts(bool $includeSystem = true): array
     {
@@ -150,9 +149,9 @@ class DashboardContextAdminService
         $params[] = $contextId;
 
         return QueryUtils::sqlStatementThrowException(
-                "UPDATE {$this->contextTable} SET " . implode(', ', $fields) . " WHERE id = ?",
-                $params
-            ) !== false;
+            "UPDATE {$this->contextTable} SET " . implode(', ', $fields) . " WHERE id = ?",
+            $params
+        ) !== false;
     }
 
     /**
@@ -166,9 +165,9 @@ class DashboardContextAdminService
         );
 
         return QueryUtils::sqlStatementThrowException(
-                "DELETE FROM {$this->contextTable} WHERE id = ?",
-                [$contextId]
-            ) !== false;
+            "DELETE FROM {$this->contextTable} WHERE id = ?",
+            [$contextId]
+        ) !== false;
     }
 
     /**
@@ -288,9 +287,6 @@ class DashboardContextAdminService
         ) !== false;
     }
 
-    /**
-     * Assign a context to a user
-     */
     public function assignContextToUser(int $userId, string $contextKey, int $assignedBy, bool $isLocked = false, ?int $contextId = null): bool
     {
         $currentContext = QueryUtils::querySingleRow(
@@ -411,15 +407,15 @@ class DashboardContextAdminService
 
         if ($existing) {
             return QueryUtils::sqlStatementThrowException(
-                    "UPDATE {$this->roleDefaultsTable} SET context_key = ?, updated_by = ?, updated_at = NOW() WHERE role_type = ?",
-                    [$contextKey, $setBy, $roleType]
-                ) !== false;
+                "UPDATE {$this->roleDefaultsTable} SET context_key = ?, updated_by = ?, updated_at = NOW() WHERE role_type = ?",
+                [$contextKey, $setBy, $roleType]
+            ) !== false;
         }
 
         return QueryUtils::sqlStatementThrowException(
-                "INSERT INTO {$this->roleDefaultsTable} (role_type, context_key, created_by, created_at, updated_at) VALUES (?, ?, ?, NOW(), NOW())",
-                [$roleType, $contextKey, $setBy]
-            ) !== false;
+            "INSERT INTO {$this->roleDefaultsTable} (role_type, context_key, created_by, created_at, updated_at) VALUES (?, ?, ?, NOW(), NOW())",
+            [$roleType, $contextKey, $setBy]
+        ) !== false;
     }
 
     /**
@@ -454,9 +450,6 @@ class DashboardContextAdminService
         return $defaults;
     }
 
-    /**
-     * Set default context for a facility
-     */
     public function setFacilityDefaultContext(int $facilityId, string $contextKey, int $setBy): bool
     {
         $existing = QueryUtils::querySingleRow(
@@ -466,15 +459,15 @@ class DashboardContextAdminService
 
         if ($existing) {
             return QueryUtils::sqlStatementThrowException(
-                    "UPDATE {$this->facilityDefaultsTable} SET context_key = ?, updated_by = ?, updated_at = NOW() WHERE facility_id = ?",
-                    [$contextKey, $setBy, $facilityId]
-                ) !== false;
+                "UPDATE {$this->facilityDefaultsTable} SET context_key = ?, updated_by = ?, updated_at = NOW() WHERE facility_id = ?",
+                [$contextKey, $setBy, $facilityId]
+            ) !== false;
         }
 
         return QueryUtils::sqlStatementThrowException(
-                "INSERT INTO {$this->facilityDefaultsTable} (facility_id, context_key, created_by, created_at, updated_at) VALUES (?, ?, ?, NOW(), NOW())",
-                [$facilityId, $contextKey, $setBy]
-            ) !== false;
+            "INSERT INTO {$this->facilityDefaultsTable} (facility_id, context_key, created_by, created_at, updated_at) VALUES (?, ?, ?, NOW(), NOW())",
+            [$facilityId, $contextKey, $setBy]
+        ) !== false;
     }
 
     /**

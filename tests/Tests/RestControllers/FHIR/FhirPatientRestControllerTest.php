@@ -1,5 +1,16 @@
 <?php
 
+/**
+ * Tests for FhirPatientRestController.
+ *
+ * @package   OpenEMR
+ * @link      https://www.open-emr.org
+ * @author    Dixon Whitmire
+ * @copyright Copyright (c) 2020 Dixon Whitmire
+ * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+ */
+
 namespace OpenEMR\Tests\RestControllers\FHIR;
 
 use OpenEMR\FHIR\R4\FHIRDomainResource\FHIRPatient;
@@ -24,7 +35,7 @@ class FhirPatientRestControllerTest extends TestCase
     protected function setUp(): void
     {
         $this->fhirPatientController = new FhirPatientRestController();
-        $this->fhirPatientController->setSystemLogger($this->createMock(LoggerInterface::class));
+        $this->fhirPatientController->setLogger($this->createMock(LoggerInterface::class));
         $this->fixtureManager = new FixtureManager();
 
         $this->fhirFixture = (array) $this->fixtureManager->getSingleFhirPatientFixture();

@@ -2,8 +2,7 @@
 
 /**
  * field_multi_sorted_list_selector.php contains all of the html for the GlobalSetting::DATA_TYPE_MULTI_SORTED_LIST_SELECTOR
- * data type.  The javascript that controls the adding / removing, and sorting of the list items is in the edit_globals.js
- * file.
+ * data type. See public/js/multi-sorted-list-widget.js for list editing and sorting.
  *
  * @package openemr
  * @link      https://www.open-emr.org

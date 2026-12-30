@@ -16,7 +16,9 @@ use OpenEMR\Common\Utils\ValidationUtils;
 use OpenEMR\FHIR\R4\FHIRDomainResource\FHIRObservation;
 use OpenEMR\FHIR\R4\FHIRDomainResource\FHIRProvenance;
 use OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept;
+use OpenEMR\FHIR\R4\FHIRElement\FHIRDateTime;
 use OpenEMR\FHIR\R4\FHIRElement\FHIRId;
+use OpenEMR\FHIR\R4\FHIRElement\FHIRInstant;
 use OpenEMR\FHIR\R4\FHIRElement\FHIRMeta;
 use OpenEMR\FHIR\R4\FHIRResource\FHIRObservation\FHIRObservationReferenceRange;
 use OpenEMR\Services\FHIR\FhirCodeSystemConstants;
@@ -52,9 +54,6 @@ class FhirObservationLaboratoryService extends FhirServiceBase implements IPatie
     const CATEGORY = "laboratory";
     const USCDI_PROFILE = 'http://hl7.org/fhir/us/core/StructureDefinition/us-core-observation-lab';
 
-    /**
-     * @var ProcedureService
-     */
     private ProcedureService $service;
 
     private const COLUMN_MAPPINGS = [
@@ -63,7 +62,6 @@ class FhirObservationLaboratoryService extends FhirServiceBase implements IPatie
     public function __construct($fhirApiURL = null)
     {
         parent::__construct($fhirApiURL);
-//        $this->service = new ObservationLabService();
     }
 
     public function getProcedureService(): ProcedureService
@@ -140,9 +138,6 @@ class FhirObservationLaboratoryService extends FhirServiceBase implements IPatie
 
             if (!empty($openEMRSearchParameters['result_code'])) {
                 if ($openEMRSearchParameters['result_code'] instanceof TokenSearchField) {
-                    /**
-                     * @var TokenSearchField
-                     */
                     $codeField = $openEMRSearchParameters['result_code'];
                     // transform the code values into something our procedure service can understand
                     $codeField->transformValues(function ($tokenValue) {
@@ -155,7 +150,6 @@ class FhirObservationLaboratoryService extends FhirServiceBase implements IPatie
                     });
                 }
             }
-//            $result = $this->service->search($newSearchParams, true);
             $result = $this->getProcedureService()->search($openEMRSearchParameters, true);
             $data = $result->getData() ?? [];
 
@@ -171,7 +165,7 @@ class FhirObservationLaboratoryService extends FhirServiceBase implements IPatie
         return $processingResult;
     }
 
-    private function parseDataRecordsIntoObservationRecords(ProcessingResult $processingResult, $record)
+    private function parseDataRecordsIntoObservationRecords(ProcessingResult $processingResult, $record): void
     {
         $patient = $record['patient'] ?? null;
 
@@ -215,9 +209,9 @@ class FhirObservationLaboratoryService extends FhirServiceBase implements IPatie
         $meta = new FHIRMeta();
         $meta->setVersionId('1');
         if (!empty($dataRecord['report_date'])) {
-            $meta->setLastUpdated(UtilsService::getLocalDateAsUTC($dataRecord['report_date']));
+            $meta->setLastUpdated(new FHIRInstant(UtilsService::getLocalDateAsUTC($dataRecord['report_date'])));
         } else {
-            $meta->setLastUpdated(UtilsService::getDateFormattedAsUTC());
+            $meta->setLastUpdated(new FHIRInstant(UtilsService::getDateFormattedAsUTC()));
         }
         // setup our profiles
         $meta = $this->addProfilesToMeta([
@@ -230,7 +224,7 @@ class FhirObservationLaboratoryService extends FhirServiceBase implements IPatie
         $observation->setId($id);
 
         if (!empty($dataRecord['report_date'])) {
-            $observation->setEffectiveDateTime(UtilsService::getLocalDateAsUTC($dataRecord['report_date']));
+            $observation->setEffectiveDateTime(new FHIRDateTime(UtilsService::getLocalDateAsUTC($dataRecord['report_date'])));
         } else {
             $observation->setEffectiveDateTime(UtilsService::createDataMissingExtension());
         }
@@ -264,7 +258,6 @@ class FhirObservationLaboratoryService extends FhirServiceBase implements IPatie
         $low = $ranges[0] ?? null;
         $high = $ranges[1] ?? null;
         if (isset($low) && isset($high)) {
-
             $referenceRange = new FHIRObservationReferenceRange();
             $referenceRange->setLow(UtilsService::createQuantity($low, $dataRecord['units'], $dataRecord['units']));
             $referenceRange->setHigh(UtilsService::createQuantity($high, $dataRecord['units'], $dataRecord['units']));
@@ -354,7 +347,7 @@ class FhirObservationLaboratoryService extends FhirServiceBase implements IPatie
     private function getValidStatus($status)
     {
         $statii = ['registered', 'preliminary', 'final', 'amended', 'corrected', 'cancelled', 'entered-in-error', 'unknown'];
-        if (array_search($status, $statii) !== false) {
+        if (in_array($status, $statii)) {
             return $status;
         }
         return "unknown";
@@ -390,9 +383,9 @@ class FhirObservationLaboratoryService extends FhirServiceBase implements IPatie
         $fhirProvenance = $fhirProvenanceService->createProvenanceForDomainResource($dataRecord, $performer);
         if ($encode) {
             return json_encode($fhirProvenance);
-        } else {
-            return $fhirProvenance;
         }
+
+        return $fhirProvenance;
     }
 
     public function getPatientContextSearchField(): FhirSearchParameterDefinition

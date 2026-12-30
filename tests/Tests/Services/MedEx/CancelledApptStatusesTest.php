@@ -25,7 +25,7 @@ $errorReportingLevel = error_reporting();
 require_once __DIR__ . '/../../../../library/MedEx/API.php';
 error_reporting($errorReportingLevel);
 
-class CancelledApptStatusesTest extends TestCase
+final class CancelledApptStatusesTest extends TestCase
 {
     private const GLOBAL_NAME = 'medex_cancelled_apptstatus';
 

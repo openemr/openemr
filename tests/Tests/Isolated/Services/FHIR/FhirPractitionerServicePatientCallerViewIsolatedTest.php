@@ -1,8 +1,6 @@
 <?php
 
 /**
- * FhirPractitionerServicePatientCallerViewIsolatedTest
- *
  * Locks the plumbing that reduces {@see FhirPractitionerService} output
  * to the patient-visible allowlist when
  * {@see FhirPractitionerService::setPatientCallerView()} is on. Two hooks
@@ -38,7 +36,7 @@ use OpenEMR\Validators\ProcessingResult;
 use PHPUnit\Framework\TestCase;
 use ReflectionClass;
 
-class FhirPractitionerServicePatientCallerViewIsolatedTest extends TestCase
+final class FhirPractitionerServicePatientCallerViewIsolatedTest extends TestCase
 {
     public function testServiceKeepsNonPatientCompartmentMarker(): void
     {

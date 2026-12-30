@@ -12,6 +12,8 @@
 
 require_once("../../globals.php");
 
+use OpenEMR\Common\Acl\AccessDeniedHelper;
+use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\OEGlobalsBag;
@@ -20,13 +22,18 @@ $session = SessionWrapperFactory::getInstance()->getActiveSession();
 $pid = $session->get('pid', 0);
 CsrfUtils::checkCsrfInput(INPUT_POST, dieOnFail: true);
 
+// The dashboard shows the vitals card only to users with patients/med.
+if (!AclMain::aclCheckCore('patients', 'med')) {
+    AccessDeniedHelper::deny('ACL check failed for patients/med: Vitals fragment');
+}
+
 ?>
 <div id='vitals''><!--outer div-->
 <?php
-//retrieve most recent set of vitals.
+// retrieve most recent set of vitals.
 $result = sqlQuery("SELECT FORM_VITALS.date, FORM_VITALS.id FROM form_vitals AS FORM_VITALS LEFT JOIN forms AS FORMS ON FORM_VITALS.id = FORMS.form_id WHERE FORM_VITALS.pid=? AND FORMS.deleted != '1' ORDER BY FORM_VITALS.date DESC", [$pid]);
 
-if (!$result) { //If there are no disclosures recorded
+if (!$result) { // If there are no disclosures recorded
     ?>
   <span class='text'> <?php echo xlt("No vitals have been documented.");
     ?>

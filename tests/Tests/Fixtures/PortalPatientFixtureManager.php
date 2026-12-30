@@ -1,8 +1,6 @@
 <?php
 
 /**
- * PortalPatientFixtureManager
- *
  * Creates and removes patient records that also carry portal-login credentials
  * so tests can exercise portal-authenticated flows (patient portal login,
  * OAuth2 password grant with user_role=patient, portal API endpoints, etc.).

@@ -14,15 +14,25 @@
 
 require_once('../../globals.php');
 
+use OpenEMR\Common\Acl\AccessDeniedHelper;
+use OpenEMR\Common\Acl\AccessDeniedResponseFormat;
+use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
+use OpenEMR\Common\Http\CurrentRequest;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 
 
 $session = SessionWrapperFactory::getInstance()->getActiveSession();
 CsrfUtils::checkCsrfInput(INPUT_GET, dieOnFail: true);
 
-$type = $_GET['type'];
-$search = $_GET['search'] ?? '';
+// Same permission as the Patient Finder (patients/demo).
+if (!AclMain::aclCheckCore('patients', 'demo')) {
+    AccessDeniedHelper::deny('multi_patients_finder_ajax.php: patients/demo required', format: AccessDeniedResponseFormat::Json);
+}
+
+$query = CurrentRequest::get()->query;
+$type = $query->getString('type');
+$search = $query->getString('search');
 $results = [];
 
 switch ($type) {
@@ -30,7 +40,7 @@ switch ($type) {
         // load patients ids for select2.js library, expect receive 'text' and 'id'.
         $results = getPatientId("$search%", 'pubpid as text, pid as id', 'pubpid');
         foreach ($results as $key => $result) {
-            //clean data using 'text' function
+            // clean data using 'text' function
             $results[$key] = array_map(text(...), $result);
         }
         break;
@@ -38,13 +48,13 @@ switch ($type) {
         // load patients names for select2.js library, expect receive 'text' and 'id'.
         $results = getPatientLnames("%$search%", 'pid as id, CONCAT(lname, ", ",fname)  as text', 'lname ASC, fname ASC');
         foreach ($results as $key => $result) {
-            //clean data using 'text' function
+            // clean data using 'text' function
             $results[$key] = array_map(text(...), $result);
         }
         break;
     case 'patient-by-id':
-        $results = getPatientData($search, 'id, pid, lname, fname, mname, pubpid, ss, DOB, phone_home');
-        //clean data using 'text' function
+        $results = getPatientData($query->getInt('search'), 'id, pid, lname, fname, mname, pubpid, ss, DOB, phone_home');
+        // clean data using 'text' function
         $results = array_map(text(...), $results);
         $results['DOB'] = oeFormatShortDate($results['DOB']);
         break;

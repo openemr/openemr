@@ -73,37 +73,37 @@ class FHIRBundleRequest extends FHIRBackboneElement implements \JsonSerializable
      * In a transaction or batch, this is the HTTP action to be executed for this entry. In a history bundle, this indicates the HTTP action that occurred.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRHTTPVerb
      */
-    public $method = null;
+    public $method;
 
     /**
      * The URL for this entry, relative to the root (the address to which the request is posted).
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRUri
      */
-    public $url = null;
+    public $url;
 
     /**
      * If the ETag values match, return a 304 Not Modified status. See the API documentation for ["Conditional Read"](http.html#cread).
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $ifNoneMatch = null;
+    public $ifNoneMatch;
 
     /**
      * Only perform the operation if the last updated date matches. See the API documentation for ["Conditional Read"](http.html#cread).
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRInstant
      */
-    public $ifModifiedSince = null;
+    public $ifModifiedSince;
 
     /**
      * Only perform the operation if the Etag value matches. For more information, see the API section ["Managing Resource Contention"](http.html#concurrency).
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $ifMatch = null;
+    public $ifMatch;
 
     /**
      * Instruct the server not to perform the create if a specified resource already exists. For further information, see the API documentation for ["Conditional Create"](http.html#ccreate). This is just the query portion of the URL - what follows the "?" (not including the "?").
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRString
      */
-    public $ifNoneExist = null;
+    public $ifNoneExist;
 
     /**
      * @var string

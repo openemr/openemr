@@ -73,13 +73,13 @@ class FHIREpisodeOfCareStatusHistory extends FHIRBackboneElement implements \Jso
      * planned | waitlist | active | onhold | finished | cancelled.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIREpisodeOfCareStatus
      */
-    public $status = null;
+    public $status;
 
     /**
      * The period during this EpisodeOfCare that the specific status applied.
      * @var \OpenEMR\FHIR\R4\FHIRElement\FHIRPeriod
      */
-    public $period = null;
+    public $period;
 
     /**
      * @var string

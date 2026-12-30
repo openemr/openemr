@@ -1,0 +1,79 @@
+# Checks the license of every Composer and npm package OpenEMR ships against
+# .licensed.yml, and fails when a license isn't allowed or when a license that
+# a person classified changes its text. tools/licensed/README.md explains what
+# to do when it fails.
+name: Dependency Licenses
+
+on:
+  pull_request:
+    branches:
+    - master
+    - rel-*
+    paths:
+    - .github/workflows/dependency-licenses.yml
+    - .licensed.yml
+    - .licenses/**
+    - composer.json
+    - composer.lock
+    - package.json
+    - package-lock.json
+    - tools/licensed/**
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  dependency-licenses:
+    name: Dependency Licenses
+    runs-on: ubuntu-24.04
+    env:
+      BUNDLE_GEMFILE: ${{ github.workspace }}/tools/licensed/Gemfile
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v7
+
+    - name: Setup PHP
+      uses: ./.github/actions/setup-php-composer
+      with:
+        php-version: '8.4'
+        no-dev: 'true'
+        no-scripts: 'true'
+
+    - name: Setup Node.js
+      uses: actions/setup-node@v7
+      with:
+        node-version: '24'
+        cache: npm
+
+    - name: Install npm packages
+      run: npm ci --omit=dev --ignore-scripts
+
+    - name: Setup Ruby and licensed
+      uses: ruby/setup-ruby@v1
+      with:
+        ruby-version: '3.4'
+        bundler-cache: true
+        working-directory: tools/licensed
+
+    # Updating the records first means a version bump passes without a new
+    # commit unless its license changed. The committed records hold the text
+    # and classification each package is compared with.
+    - name: Update license records
+      run: bundle exec licensed cache
+
+    - name: Check licenses
+      run: bundle exec licensed status
+
+    - name: Upload updated records
+      if: failure()
+      uses: actions/upload-artifact@v7
+      with:
+        name: license-records
+        path: .licenses
+        include-hidden-files: true
+        if-no-files-found: ignore

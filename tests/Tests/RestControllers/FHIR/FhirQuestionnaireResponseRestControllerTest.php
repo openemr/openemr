@@ -21,10 +21,9 @@ use PHPUnit\Framework\MockObject\Exception;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\HttpFoundation\Response;
 
-class FhirQuestionnaireResponseRestControllerTest extends TestCase
+final class FhirQuestionnaireResponseRestControllerTest extends TestCase
 {
     /**
-     * @return void
      * @throws Exception
      */
     public function test__construct(): void

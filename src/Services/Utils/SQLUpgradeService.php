@@ -11,7 +11,7 @@
  * @author    Teny <teny@zhservices.com>
  * @author    Jerry Padgett <sjpadgett@gmail.com>
  * @author    Stephen Nielson <stephen@nielson.org>
- * @copyright Copyright (C) 2008-2012 Rod Roark <rod@sunsetsystems.com>
+ * @copyright Copyright (c) 2008-2012 Rod Roark <rod@sunsetsystems.com>
  * @copyright Copyright (c) 2021 Stephen Nielson <stephen@nielson.org>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
@@ -24,6 +24,7 @@ use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Common\Uuid\UuidRegistry;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Events\Core\SQLUpgradeEvent;
+use OpenEMR\Services\PatientReview\ReviewQueueFactory;
 use OpenEMR\Services\Utils\Interfaces\ISQLUpgradeService;
 use OpenEMR\Services\VersionService;
 
@@ -33,7 +34,7 @@ class SQLUpgradeService implements ISQLUpgradeService
     private $renderOutputToScreen = true;
     private $throwExceptionOnError = false;
     private $outputBuffer = [];
-    private $failureCount = 0;
+    private int $failureCount = 0;
 
     public function __construct()
     {
@@ -41,18 +42,11 @@ class SQLUpgradeService implements ISQLUpgradeService
         $this->throwExceptionOnError = false;
     }
 
-    /**
-     * @return bool
-     */
     public function isRenderOutputToScreen(): bool
     {
         return $this->renderOutputToScreen;
     }
 
-    /**
-     * @param bool $renderOutputToScreen
-     * @return SQLUpgradeService
-     */
     public function setRenderOutputToScreen(bool $renderOutputToScreen): SQLUpgradeService
     {
         $this->renderOutputToScreen = $renderOutputToScreen;
@@ -64,33 +58,34 @@ class SQLUpgradeService implements ISQLUpgradeService
         return $this->outputBuffer;
     }
 
-    /**
-     * @return bool
-     */
     public function isThrowExceptionOnError(): bool
     {
         return $this->throwExceptionOnError;
     }
 
-    /**
-     * @param bool $throwExceptionOnError
-     * @return SQLUpgradeService
-     */
     public function setThrowExceptionOnError(bool $throwExceptionOnError): SQLUpgradeService
     {
         $this->throwExceptionOnError = $throwExceptionOnError;
         return $this;
     }
 
+    /**
+     * Statements that failed across every file this instance has run.
+     * Upgrading continues past a failure unless exceptions are on.
+     */
+    public function getFailureCount(): int
+    {
+        return $this->failureCount;
+    }
 
-    private function flush()
+    private function flush(): void
     {
         if ($this->isRenderOutputToScreen()) {
             flush();
         }
     }
 
-    private function echo($msg)
+    private function echo(string $msg): void
     {
         if ($this->isRenderOutputToScreen()) {
             echo $msg;
@@ -215,6 +210,10 @@ class SQLUpgradeService implements ISQLUpgradeService
      *  desc: Migrate care teams v1 data to care teams v2 structure.
      *  arguments: none
      *
+     * #IfPatientReviewMigrationNeeded
+     *  desc: Copy onsite_portal_activity rows not yet copied into the patient review queue tables.
+     *  arguments: none
+     *
      * #EndIf
      *   all blocks are terminated with a #EndIf statement.
      *
@@ -239,10 +238,17 @@ class SQLUpgradeService implements ISQLUpgradeService
 
         $default_path = $webserver_root . "/sql";
         $fullname = ((!empty($path) && is_dir($path)) ? $path : $default_path) . "/$filename";
+        if (!is_file($fullname) || !is_readable($fullname)) {
+            $this->failureCount++;
+            $this->echo(xlt("ERROR. Could not open") . " " . $fullname . ".\n");
+            $this->flush();
+            return;
+        }
         $file_size = filesize($fullname);
 
         $fd = fopen($fullname, 'r');
         if ($fd == false) {
+            $this->failureCount++;
             $this->echo(xlt("ERROR. Could not open") . " " . $fullname . ".\n");
             $this->flush();
             return;
@@ -518,10 +524,10 @@ class SQLUpgradeService implements ISQLUpgradeService
                     $this->echo("<p class='text-success'>$skip_msg $line</p>\n");
                 }
             } elseif (str_starts_with($line, '#IfNotWenoRx')) {
-                if ($this->tableHasRow('erx_weno_drugs', "drug_id", '1008') == true) {
+                if ($this->tableHasRow('erx_weno_drugs', "drug_id", '1008')) {
                     $skipping = true;
                 } else {
-                    //import drug data
+                    // import drug data
                     $this->ImportDrugInformation();
                     $skipping = false;
                     $this->echo("<p class='text-success'>Imported eRx Weno Drug Data</p>\n");
@@ -577,7 +583,7 @@ class SQLUpgradeService implements ISQLUpgradeService
                 }
             } elseif (str_starts_with($line, '#IfInnoDBMigrationNeeded')) {
                 // find MyISAM tables and attempt to convert them
-                //tables that need to skip InnoDB migration (stay at MyISAM for now)
+                // tables that need to skip InnoDB migration (stay at MyISAM for now)
                 $tables_skip_migration = ['form_eye_mag'];
 
                 $tables_list = $this->getTablesList(['engine' => 'MyISAM']);
@@ -599,9 +605,10 @@ class SQLUpgradeService implements ISQLUpgradeService
                     }
 
                     $res = $this->MigrateTableEngine($t, 'InnoDB');
-                    if ($res === true) {
+                    if ($res) {
                         printf('<p class="text-success">Table %s migrated to InnoDB.</p>', $t);
                     } else {
+                        $this->failureCount++;
                         printf('<p class="text-danger">Error migrating table %s to InnoDB</p>', $t);
                         error_log(sprintf('Error migrating table %s to InnoDB', errorLogEscape($t)));
                     }
@@ -693,6 +700,7 @@ class SQLUpgradeService implements ISQLUpgradeService
                         $this->echo("<p class='text-success'>Completed linking encounters to misc billing options forms.</p>\n");
                     } catch (\Throwable) {
                         QueryUtils::rollbackTransaction();
+                        $this->failureCount++;
                         $this->echo("<p class='text-danger'>Failed linking encounters to misc billing options forms.</p>\n");
                     }
                     $this->flush_echo();
@@ -764,6 +772,20 @@ class SQLUpgradeService implements ISQLUpgradeService
                 if (empty($is_migrated) && !empty($is_version)) {
                     $skipping = false;
                     $this->migrateCareTeamsV1ToV2();
+                } else {
+                    $skipping = true;
+                    $this->echo("<p class='text-success'>$skip_msg $line</p>\n");
+                }
+            } elseif (str_starts_with($line, '#IfPatientReviewMigrationNeeded')) {
+                $migrator = ReviewQueueFactory::portalActivityMigrator();
+                if ($migrator->isNeeded()) {
+                    $skipping = false;
+                    $report = $migrator->migrate();
+                    $this->echo("<p class='text-success'>" . xlt('Copied portal review activity to the review queue') . ': ' . text((string) $report->migrated) . "</p>\n");
+                    if ($report->skipped !== [] || $report->failed !== [] || $report->unrecognised !== []) {
+                        $this->echo("<p class='text-warning'>" . xlt('Some portal activity rows need attention; see the system log') . "</p>\n");
+                    }
+                    $this->flush_echo();
                 } else {
                     $skipping = true;
                     $this->echo("<p class='text-success'>$skip_msg $line</p>\n");
@@ -849,7 +871,7 @@ class SQLUpgradeService implements ISQLUpgradeService
             $sqlUpgradeEvent = new SQLUpgradeEvent($filename, $path, $this);
             $globalsBag->getKernel()->getEventDispatcher()->dispatch($sqlUpgradeEvent, SQLUpgradeEvent::EVENT_UPGRADE_POST);
         }
-    } // end function
+    }
 
     public function flush_echo($string = '')
     {
@@ -904,8 +926,9 @@ class SQLUpgradeService implements ISQLUpgradeService
         // also match the bytes where the server keeps table names case-sensitive.
         $sql = <<<'SQL'
             SELECT 1 FROM information_schema.tables
-            WHERE table_schema = DATABASE() AND table_name LIKE ?
-            AND (@@lower_case_table_names <> 0 OR CAST(table_name AS BINARY) LIKE ?)
+            WHERE
+                table_schema = DATABASE() AND table_name LIKE ?
+                AND (@@lower_case_table_names <> 0 OR CAST(table_name AS BINARY) LIKE ?)
             LIMIT 1
             SQL;
         return QueryUtils::fetchRecords($sql, [$tblname, $tblname]) !== [];
@@ -1028,10 +1051,10 @@ class SQLUpgradeService implements ISQLUpgradeService
      * @param string $engine  engine name ( myisam, memory, innodb )...
      * @return bool true if the table has been created using specified engine
      */
-    private function tableHasEngine($tblname, $engine): bool
+    private function tableHasEngine(string $tblname, string $engine): bool
     {
         $row = sqlQuery('SELECT 1 FROM information_schema.tables WHERE table_name=? AND engine=? AND table_type="BASE TABLE"', [$tblname, $engine]);
-        return !empty($row);
+        return is_array($row);
     }
 
     /**
@@ -1040,14 +1063,10 @@ class SQLUpgradeService implements ISQLUpgradeService
      * @param string $option_id Sql List Option ID
      * @return bool returns true if the list exists
      */
-    private function listExists($option_id): bool
+    private function listExists(string $option_id): bool
     {
         $row = sqlQuery("SELECT * FROM list_options WHERE list_id = 'lists' AND option_id = ?", [$option_id]);
-        if (empty($row)) {
-            return false;
-        }
-
-        return true;
+        return !empty($row);
     }
 
 
@@ -1056,7 +1075,7 @@ class SQLUpgradeService implements ISQLUpgradeService
      *  Note this function is only run once in the sql upgrade script (from 4.1.1 to 4.1.2) if the
      *  issue_types sql table does not exist.
      */
-    private function clickOptionsMigrate()
+    private function clickOptionsMigrate(): void
     {
         $session = SessionWrapperFactory::getInstance()->getActiveSession();
         $site_id = (string) $session->get('site_id');
@@ -1097,10 +1116,10 @@ class SQLUpgradeService implements ISQLUpgradeService
 
 
     /**
-     *  Function to create list Occupation.
-     *  Note this function is only run once in the sql upgrade script  if the list Occupation does not exist
+     * Function to create list Occupation.
+     * Note this function is only run once in the sql upgrade script  if the list Occupation does not exist
      */
-    private function CreateOccupationList()
+    private function CreateOccupationList(): void
     {
         $res = sqlStatement("SELECT DISTINCT occupation FROM patient_data WHERE occupation <> ''");
         $records = [];
@@ -1120,10 +1139,10 @@ class SQLUpgradeService implements ISQLUpgradeService
 
 
     /**
-     *  Function to create list reaction.
-     *  Note this function is only run once in the sql upgrade script  if the list reaction does not exist
+     * Function to create list reaction.
+     * Note this function is only run once in the sql upgrade script  if the list reaction does not exist
      */
-    private function CreateReactionList()
+    private function CreateReactionList(): void
     {
         $res = sqlStatement("SELECT DISTINCT reaction FROM lists WHERE reaction <> ''");
         $records = [];
@@ -1145,7 +1164,7 @@ class SQLUpgradeService implements ISQLUpgradeService
     * Function to add existing values in the immunization table to the new immunization manufacturer list
     * This function will be executed always, but only missing values will ne inserted to the list
     */
-    private function CreateImmunizationManufacturerList()
+    private function CreateImmunizationManufacturerList(): void
     {
         $res = sqlStatement("SELECT DISTINCT manufacturer FROM immunizations WHERE manufacturer <> ''");
         $records = [];
@@ -1167,7 +1186,7 @@ class SQLUpgradeService implements ISQLUpgradeService
     /*
      *  This function is to populate the weno drug table if the feature is enabled before upgrade.
      */
-    private function ImportDrugInformation()
+    private function ImportDrugInformation(): void
     {
         if (OEGlobalsBag::getInstance()->get('weno_rx_enable') ?? false) {
             $drugs = file_get_contents('contrib/weno/erx_weno_drugs.sql');
@@ -1192,7 +1211,7 @@ class SQLUpgradeService implements ISQLUpgradeService
      * @param array $arg possible arguments: engine, table_name
      * @return array<string, string> table names, keyed by table name
      */
-    private function getTablesList($arg = []): array
+    private function getTablesList(array $arg = []): array
     {
         $binds = [$this->databaseName()];
         $sql = 'SELECT TABLE_NAME AS table_name FROM information_schema.tables WHERE table_schema = ? AND table_type = "BASE TABLE"';
@@ -1225,9 +1244,9 @@ class SQLUpgradeService implements ISQLUpgradeService
      * @param string $engine has to be set to InnoDB 8-7-24
      *                       ADODB will fail if there was an error during conversion
      */
-    private function MigrateTableEngine($table, $engine): bool
+    private function MigrateTableEngine($table, string $engine): bool
     {
-        if ($engine != "InnoDB") {
+        if ($engine !== "InnoDB") {
             return false;
         }
 
@@ -1237,7 +1256,7 @@ class SQLUpgradeService implements ISQLUpgradeService
     }
 
 
-    private function convertLayoutProperties()
+    private function convertLayoutProperties(): void
     {
         $res = sqlStatement("SELECT DISTINCT form_id FROM layout_options ORDER BY form_id");
         while ($row = sqlFetchArray($res)) {
@@ -1271,17 +1290,17 @@ class SQLUpgradeService implements ISQLUpgradeService
                 if (empty($props['mapping'])) {
                     $props['mapping'] = 'Transactions';
                 }
-            } elseif ($form_id == 'DEM') {
+            } elseif ($form_id === 'DEM') {
                 $props['title'] = 'Demographics';
-            } elseif ($form_id == 'HIS') {
+            } elseif ($form_id === 'HIS') {
                 $props['title'] = 'History';
-            } elseif ($form_id == 'FACUSR') {
+            } elseif ($form_id === 'FACUSR') {
                 $props['title'] = 'Facility Specific User Information';
-            } elseif ($form_id == 'CON') {
+            } elseif ($form_id === 'CON') {
                 $props['title'] = 'Contraception Issues';
-            } elseif ($form_id == 'GCA') {
+            } elseif ($form_id === 'GCA') {
                 $props['title'] = 'Abortion Issues';
-            } elseif ($form_id == 'SRH') {
+            } elseif ($form_id === 'SRH') {
                 $props['title'] = 'IPPF SRH Data';
             }
 
@@ -1354,25 +1373,12 @@ class SQLUpgradeService implements ISQLUpgradeService
                     "grp_title = '" . add_escape_custom($title) . "'";
                 // grp_title not using $sqlvars because of a bug causing '' to become '0'.
                 $sqlvars = [$form_id, $group_id];
-                /****************************************************************
-                if ($props['notes']) {
-                if (isset($jobj['columns'])) {
-                $query .= ", grp_columns = ?";
-                $sqlvars[] = $jobj['columns'];
-                }
-                if (isset($jobj['size'])) {
-                $query .= ", grp_size = ?";
-                $sqlvars[] = $jobj['size'];
-                }
-                }
-                 ****************************************************************/
-                // $this->echo($query); foreach ($sqlvars as $tmp) $this->echo(" '$tmp'"); $this->echo("<br />\n"); // debugging
                 sqlStatement($query, $sqlvars);
             } // end group
         } // end form
     }
 
-    private function updateLayoutEditOptions(string $mode, $form_id, $add_option, $values): bool
+    private function updateLayoutEditOptions(string $mode, string $form_id, string $add_option, string $values): bool
     {
         $flag = true;
         $subject = explode(',', str_replace(' ', '', $values));
@@ -1395,7 +1401,7 @@ class SQLUpgradeService implements ISQLUpgradeService
                         if (!in_array($add_option, $options) && stripos($mode, 'add') !== false) {
                             $options[] = $add_option;
                         } elseif (in_array($add_option, $options) && stripos($mode, 'remove') !== false) {
-                            $key = array_search($add_option, $options);
+                            $key = array_search($add_option, $options, true);
                             unset($options[$key]);
                         } else {
                             continue;
@@ -1481,6 +1487,7 @@ class SQLUpgradeService implements ISQLUpgradeService
             QueryUtils::commitTransaction();
             $committed = true;
         } catch (\Throwable $exception) {
+            $this->failureCount++;
             $this->echo("<p class='text-danger'>Care Teams v1 to v2 migration failed: " .
                 text($exception->getMessage()) . "<br />Upgrading will continue.<br /></p>\n");
             $this->flush_echo();
@@ -1586,7 +1593,8 @@ class SQLUpgradeService implements ISQLUpgradeService
         }
     }
 
-    private function cleanupCareTeamUUIDMappingsForPatientData() {
+    private function cleanupCareTeamUUIDMappingsForPatientData(): void
+    {
         // note these tables can have large amounts of data so we do this with a join to be efficient
         // query before used an IN clause and was timing out on slower machines
         $sql = <<<SQL
@@ -1600,7 +1608,8 @@ SQL;
         QueryUtils::sqlStatementThrowException($sql, [], true);
     }
 
-    private function cleanupCareTeamUUIDMappingsForPatientHistory() {
+    private function cleanupCareTeamUUIDMappingsForPatientHistory(): void
+    {
         // note these tables can have large amounts of data so we do this with a join to be efficient
         // query before used an IN clause and was timing out on slower machines
         $sql = <<<SQL

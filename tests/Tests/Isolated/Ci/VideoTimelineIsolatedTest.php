@@ -20,11 +20,12 @@ declare(strict_types=1);
 namespace OpenEMR\Tests\Isolated\Ci;
 
 use JsonException;
+use OpenEMR\Common\Utils\Json;
 use OpenEMR\PHPUnit\Timeline\TestOutcome;
 use OpenEMR\PHPUnit\Timeline\VideoTimeline;
 use PHPUnit\Framework\TestCase;
 
-class VideoTimelineIsolatedTest extends TestCase
+final class VideoTimelineIsolatedTest extends TestCase
 {
     private const RECORDING_START = 1_760_000_000.0;
 
@@ -196,15 +197,12 @@ class VideoTimelineIsolatedTest extends TestCase
      */
     private function event(float $offset, string $event, string $test): string
     {
-        return json_encode(
-            [
-                'time' => self::RECORDING_START + $offset,
-                'event' => $event,
-                'id' => 'OpenEMR\\Tests\\E2e\\' . $test,
-                'class' => 'OpenEMR\\Tests\\E2e\\' . explode('::', $test)[0],
-                'method' => explode('::', $test)[1],
-            ],
-            JSON_THROW_ON_ERROR,
-        );
+        return Json::encode([
+            'time' => self::RECORDING_START + $offset,
+            'event' => $event,
+            'id' => 'OpenEMR\\Tests\\E2e\\' . $test,
+            'class' => 'OpenEMR\\Tests\\E2e\\' . explode('::', $test)[0],
+            'method' => explode('::', $test)[1],
+        ]);
     }
 }

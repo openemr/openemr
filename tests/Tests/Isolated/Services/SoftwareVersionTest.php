@@ -15,7 +15,7 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
-class SoftwareVersionTest extends TestCase
+final class SoftwareVersionTest extends TestCase
 {
     #[Test]
     public function baseIsAlwaysMajorMinorPatch(): void
@@ -60,5 +60,20 @@ class SoftwareVersionTest extends TestCase
         $v = new SoftwareVersion(8, 0, 0, '', 0, 535, 12);
         $this->assertSame(535, $v->database);
         $this->assertSame(12, $v->acl);
+    }
+
+    #[Test]
+    public function upgradedRowKeepsTheInstalledAclVersion(): void
+    {
+        $v = new SoftwareVersion(8, 7, 0, '-dev', 2, 594, 15);
+        $this->assertSame([
+            'v_major' => 8,
+            'v_minor' => 7,
+            'v_patch' => 0,
+            'v_realpatch' => 2,
+            'v_tag' => '-dev',
+            'v_database' => 594,
+            'v_acl' => 14,
+        ], $v->upgradedRow(14));
     }
 }

@@ -43,7 +43,7 @@
                 <video id="presentation-screen" class="remote-video {% if not testTemplateLayout %}d-none {% endif %}w-100"
                        autoplay="true" muted="muted" playsinline="true" preload="none"
                         {% if testTemplateLayout %}
-                            src="{{ testTemplateLayout.mainVideoSrc|attr }}"
+                            src="{{ testTemplateLayout.mainVideoSrc|safe_href }}"
                         {% endif %}
                 ></video>
                 {% if not testTemplateLayout %}

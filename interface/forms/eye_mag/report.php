@@ -10,7 +10,6 @@
  *
  *   * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * *
  *  The HTML5 Sketch plugin stuff:
- *    Copyright (C) 2011 by Michael Bleigh and Intridea, Inc.
  *
  *  Permission is hereby granted, free of charge, to any person obtaining a copy of this software
  *  and associated documentation files (the "Software"), to deal in the Software without restriction,
@@ -28,15 +27,18 @@
  * @author    Michael A. Smith <michael@opencoreemr.com>
  * @copyright Copyright (c) 2016 Raymond Magauran <magauran@MedFetch.com>
  * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
+ * @copyright Copyright (c) 2011 by Michael Bleigh and Intridea, Inc.
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
 require_once(__DIR__ . "/../../globals.php");
 require_once(__DIR__ . "/../../../controllers/C_Document.class.php");
 
+use OpenEMR\Common\Http\QueryString;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\Header;
 use OpenEMR\Core\OEGlobalsBag;
+use OpenEMR\Forms\EyeMag\WearingRx;
 use OpenEMR\Services\FacilityService;
 
 $session = SessionWrapperFactory::getInstance()->getActiveSession();
@@ -170,11 +172,10 @@ function eye_mag_report($pid, $encounter, $cols, $id, $formname = 'eye_mag'): vo
     </div>
         <?php
     } elseif ($choice == 'TEXT') {
-        //just display HPI and A/P
+        // just display HPI and A/P
         narrative($pid, $encounter, $cols, $id, 'TEXT');
     } else {
         narrative($pid, $encounter, $cols, $id, 'narrative');
-        //return;
     }
 }
 function left_overs(): void
@@ -204,8 +205,8 @@ function narrative($pid, $encounter, $cols, $form_id, $choice = 'full'): void
     global $PDF_OUTPUT;
 
     $session = SessionWrapperFactory::getInstance()->getActiveSession();
-  //if $cols == 'Fax', we are here from taskman, making a fax and this a one page short form - leave out PMSFH, prescriptions
-  //and any clinical area that is blank.
+  // if $cols == 'Fax', we are here from taskman, making a fax and this a one page short form - leave out PMSFH, prescriptions
+  // and any clinical area that is blank.
      $query = "  select  *,form_encounter.date as encounter_date
 
                from forms,form_encounter,form_eye_base,
@@ -235,69 +236,321 @@ function narrative($pid, $encounter, $cols, $form_id, $choice = 'full'): void
     $encounter_data = sqlQuery($query, [$encounter, $pid]);
     @extract($encounter_data);
     // Default columns from joined form_eye_* tables so PHPStan can verify them after @extract.
-    $ACT ??= null; $ACT10CCDIST ??= null; $ACT10CCNEAR ??= null; $ACT10SCDIST ??= null; $ACT10SCNEAR ??= null;
-    $ACT11CCDIST ??= null; $ACT11CCNEAR ??= null; $ACT11SCDIST ??= null; $ACT11SCNEAR ??= null;
-    $ACT1CCDIST ??= null; $ACT1CCNEAR ??= null; $ACT1SCDIST ??= null; $ACT1SCNEAR ??= null; $ACT2CCDIST ??= null;
-    $ACT2CCNEAR ??= null; $ACT2SCDIST ??= null; $ACT2SCNEAR ??= null; $ACT3CCDIST ??= null; $ACT3CCNEAR ??= null;
-    $ACT3SCDIST ??= null; $ACT3SCNEAR ??= null; $ACT4CCDIST ??= null; $ACT4CCNEAR ??= null; $ACT4SCDIST ??= null;
-    $ACT4SCNEAR ??= null; $ACT5CCDIST ??= null; $ACT5CCNEAR ??= null; $ACT5SCDIST ??= null; $ACT5SCNEAR ??= null;
-    $ACT6CCDIST ??= null; $ACT6CCNEAR ??= null; $ACT6SCDIST ??= null; $ACT6SCNEAR ??= null; $ACT7CCDIST ??= null;
-    $ACT7CCNEAR ??= null; $ACT7SCDIST ??= null; $ACT7SCNEAR ??= null; $ACT8CCDIST ??= null; $ACT8CCNEAR ??= null;
-    $ACT8SCDIST ??= null; $ACT8SCNEAR ??= null; $ACT9CCDIST ??= null; $ACT9CCNEAR ??= null; $ACT9SCDIST ??= null;
-    $ACT9SCNEAR ??= null; $AMSLEROD ??= null; $AMSLEROS ??= null; $ANTSEG_COMMENTS ??= null; $ARNEARODVA ??= null;
-    $ARNEAROSVA ??= null; $ARODADD ??= null; $ARODAXIS ??= null; $ARODCYL ??= null; $ARODPRISM ??= null;
-    $ARODSPH ??= null; $ARODVA ??= null; $AROSADD ??= null; $AROSAXIS ??= null; $AROSCYL ??= null;
-    $AROSPRISM ??= null; $AROSSPH ??= null; $AROSVA ??= null; $ASSOCIATED1 ??= null; $ASSOCIATED2 ??= null;
-    $ASSOCIATED3 ??= null; $CACCDIST ??= null; $CACCNEAR ??= null; $CC1 ??= null; $CC2 ??= null; $CC3 ??= null;
-    $CHRONIC1 ??= null; $CHRONIC2 ??= null; $CHRONIC3 ??= null; $CONTEXT1 ??= null; $CONTEXT2 ??= null;
-    $CONTEXT3 ??= null; $CONTRASTODVA ??= null; $CONTRASTOSVA ??= null; $CRCOMMENTS ??= null;
-    $CRNEARODVA ??= null; $CRNEAROSVA ??= null; $CRODADD ??= null; $CRODAXIS ??= null; $CRODCYL ??= null;
-    $CRODPRISM ??= null; $CRODSPH ??= null; $CRODVA ??= null; $CROSADD ??= null; $CROSAXIS ??= null;
-    $CROSCYL ??= null; $CROSPRISM ??= null; $CROSSPH ??= null; $CROSVA ??= null; $CTLBRANDOD ??= null;
-    $CTLBRANDOS ??= null; $CTLMANUFACTUREROD ??= null; $CTLMANUFACTUREROS ??= null; $CTLODADD ??= null;
-    $CTLODAXIS ??= null; $CTLODBC ??= null; $CTLODCYL ??= null; $CTLODDIAM ??= null; $CTLODSPH ??= null;
-    $CTLODVA ??= null; $CTLOSADD ??= null; $CTLOSAXIS ??= null; $CTLOSBC ??= null; $CTLOSCYL ??= null;
-    $CTLOSDIAM ??= null; $CTLOSSPH ??= null; $CTLOSVA ??= null; $CTLSUPPLIEROD ??= null; $CTLSUPPLIEROS ??= null;
-    $DACCDIST ??= null; $DACCNEAR ??= null; $DIL_MEDS ??= null; $DIMODPUPILSIZE1 ??= null;
-    $DIMODPUPILSIZE2 ??= null; $DIMOSPUPILSIZE1 ??= null; $DIMOSPUPILSIZE2 ??= null; $DURATION1 ??= null;
-    $DURATION2 ??= null; $DURATION3 ??= null; $EXT_COMMENTS ??= null; $GLAREODVA ??= null; $GLAREOSVA ??= null;
-    $HERTELBASE ??= null; $HPI1 ??= null; $HPI2 ??= null; $HPI3 ??= null; $IOPTIME ??= null; $LADNEXA ??= null;
-    $LBROW ??= null; $LCAROTID ??= null; $LCNV ??= null; $LCNVII ??= null; $LIODVA ??= null; $LIOSVA ??= null;
-    $LLF ??= null; $LLL ??= null; $LMCT ??= null; $LMRD ??= null; $LOCATION1 ??= null; $LOCATION2 ??= null;
-    $LOCATION3 ??= null; $LTEMPART ??= null; $LUL ??= null; $LVFISSURE ??= null; $MODIFY1 ??= null;
-    $MODIFY2 ??= null; $MODIFY3 ??= null; $MOTILITYNORMAL ??= null; $MOTILITY_L0 ??= null; $MOTILITY_LI ??= null;
-    $MOTILITY_LL ??= null; $MOTILITY_LLIO ??= null; $MOTILITY_LLSO ??= null; $MOTILITY_LR ??= null;
-    $MOTILITY_LRSO ??= null; $MOTILITY_LS ??= null; $MOTILITY_R0 ??= null; $MOTILITY_RI ??= null;
-    $MOTILITY_RL ??= null; $MOTILITY_RLIO ??= null; $MOTILITY_RLSO ??= null; $MOTILITY_RR ??= null;
-    $MOTILITY_RRIO ??= null; $MOTILITY_RRSO ??= null; $MOTILITY_RS ??= null; $MRNEARODVA ??= null;
-    $MRNEAROSVA ??= null; $MRODADD ??= null; $MRODAXIS ??= null; $MRODCYL ??= null; $MRODPRISM ??= null;
-    $MRODSPH ??= null; $MRODVA ??= null; $MROSADD ??= null; $MROSAXIS ??= null; $MROSCYL ??= null;
-    $MROSPRISM ??= null; $MROSSPH ??= null; $MROSVA ??= null; $NEURO_COMMENTS ??= null; $NPC ??= null;
-    $ODAC ??= null; $ODACD ??= null; $ODAPD ??= null; $ODAXIALLENGTH ??= null; $ODCMT ??= null; $ODCOINS ??= null;
-    $ODCOLOR ??= null; $ODCONJ ??= null; $ODCORNEA ??= null; $ODCUP ??= null; $ODDISC ??= null; $ODECL ??= null;
-    $ODGONIO ??= null; $ODHERTEL ??= null; $ODIOPAP ??= null; $ODIOPFTN ??= null; $ODIOPTPN ??= null;
-    $ODIRIS ??= null; $ODK1 ??= null; $ODK2 ??= null; $ODK2AXIS ??= null; $ODKTHICKNESS ??= null;
-    $ODLENS ??= null; $ODLT ??= null; $ODMACULA ??= null; $ODNEARVA_1 ??= null; $ODNPA ??= null; $ODNPC ??= null;
-    $ODPDMeasured ??= null; $ODPERIPH ??= null; $ODPUPILREACTIVITY ??= null; $ODPUPILSIZE1 ??= null;
-    $ODPUPILSIZE2 ??= null; $ODREDDESAT ??= null; $ODSCHIRMER1 ??= null; $ODSCHIRMER2 ??= null; $ODTBUT ??= null;
-    $ODVA_1 ??= null; $ODVESSELS ??= null; $ODVF ??= null; $ODVF1 ??= null; $ODVF2 ??= null; $ODVF3 ??= null;
-    $ODVF4 ??= null; $ODVITREOUS ??= null; $ODW2W ??= null; $OSAC ??= null; $OSACD ??= null; $OSAPD ??= null;
-    $OSAXIALLENGTH ??= null; $OSCMT ??= null; $OSCOINS ??= null; $OSCOLOR ??= null; $OSCONJ ??= null;
-    $OSCORNEA ??= null; $OSCUP ??= null; $OSDISC ??= null; $OSECL ??= null; $OSGONIO ??= null; $OSHERTEL ??= null;
-    $OSIOPAP ??= null; $OSIOPFTN ??= null; $OSIOPTPN ??= null; $OSIRIS ??= null; $OSK1 ??= null; $OSK2 ??= null;
-    $OSK2AXIS ??= null; $OSKTHICKNESS ??= null; $OSLENS ??= null; $OSLT ??= null; $OSMACULA ??= null;
-    $OSNEARVA_1 ??= null; $OSNPA ??= null; $OSNPC ??= null; $OSPDMeasured ??= null; $OSPERIPH ??= null;
-    $OSPUPILREACTIVITY ??= null; $OSPUPILSIZE1 ??= null; $OSPUPILSIZE2 ??= null; $OSREDDESAT ??= null;
-    $OSSCHIRMER1 ??= null; $OSSCHIRMER2 ??= null; $OSTBUT ??= null; $OSVA_1 ??= null; $OSVESSELS ??= null;
-    $OSVF ??= null; $OSVF1 ??= null; $OSVF2 ??= null; $OSVF3 ??= null; $OSVF4 ??= null; $OSVITREOUS ??= null;
-    $OSW2W ??= null; $PAMODVA ??= null; $PAMOSVA ??= null; $PHODVA ??= null; $PHOSVA ??= null;
-    $PUPIL_COMMENTS ??= null; $PUPIL_NORMAL ??= null; $QUALITY1 ??= null; $QUALITY2 ??= null; $QUALITY3 ??= null;
-    $RADNEXA ??= null; $RBROW ??= null; $RCAROTID ??= null; $RCNV ??= null; $RCNVII ??= null;
-    $RETINA_COMMENTS ??= null; $RLF ??= null; $RLL ??= null; $RMCT ??= null; $RMRD ??= null; $RTEMPART ??= null;
-    $RUL ??= null; $RVFISSURE ??= null; $RX_TYPE ??= null; $SCNEARODVA ??= null; $SCNEAROSVA ??= null;
-    $SCODVA ??= null; $SCOSVA ??= null; $SEVERITY1 ??= null; $SEVERITY2 ??= null; $SEVERITY3 ??= null;
-    $STEREOPSIS ??= null; $TIMING1 ??= null; $TIMING2 ??= null; $TIMING3 ??= null; $VERTFUSAMPS ??= null;
-    $display_Add ??= null; $encounter_date ??= null; $pend ??= null;
+    $ACT ??= null;
+    $ACT10CCDIST ??= null;
+    $ACT10CCNEAR ??= null;
+    $ACT10SCDIST ??= null;
+    $ACT10SCNEAR ??= null;
+    $ACT11CCDIST ??= null;
+    $ACT11CCNEAR ??= null;
+    $ACT11SCDIST ??= null;
+    $ACT11SCNEAR ??= null;
+    $ACT1CCDIST ??= null;
+    $ACT1CCNEAR ??= null;
+    $ACT1SCDIST ??= null;
+    $ACT1SCNEAR ??= null;
+    $ACT2CCDIST ??= null;
+    $ACT2CCNEAR ??= null;
+    $ACT2SCDIST ??= null;
+    $ACT2SCNEAR ??= null;
+    $ACT3CCDIST ??= null;
+    $ACT3CCNEAR ??= null;
+    $ACT3SCDIST ??= null;
+    $ACT3SCNEAR ??= null;
+    $ACT4CCDIST ??= null;
+    $ACT4CCNEAR ??= null;
+    $ACT4SCDIST ??= null;
+    $ACT4SCNEAR ??= null;
+    $ACT5CCDIST ??= null;
+    $ACT5CCNEAR ??= null;
+    $ACT5SCDIST ??= null;
+    $ACT5SCNEAR ??= null;
+    $ACT6CCDIST ??= null;
+    $ACT6CCNEAR ??= null;
+    $ACT6SCDIST ??= null;
+    $ACT6SCNEAR ??= null;
+    $ACT7CCDIST ??= null;
+    $ACT7CCNEAR ??= null;
+    $ACT7SCDIST ??= null;
+    $ACT7SCNEAR ??= null;
+    $ACT8CCDIST ??= null;
+    $ACT8CCNEAR ??= null;
+    $ACT8SCDIST ??= null;
+    $ACT8SCNEAR ??= null;
+    $ACT9CCDIST ??= null;
+    $ACT9CCNEAR ??= null;
+    $ACT9SCDIST ??= null;
+    $ACT9SCNEAR ??= null;
+    $AMSLEROD ??= null;
+    $AMSLEROS ??= null;
+    $ANTSEG_COMMENTS ??= null;
+    $ARNEARODVA ??= null;
+    $ARNEAROSVA ??= null;
+    $ARODADD ??= null;
+    $ARODAXIS ??= null;
+    $ARODCYL ??= null;
+    $ARODPRISM ??= null;
+    $ARODSPH ??= null;
+    $ARODVA ??= null;
+    $AROSADD ??= null;
+    $AROSAXIS ??= null;
+    $AROSCYL ??= null;
+    $AROSPRISM ??= null;
+    $AROSSPH ??= null;
+    $AROSVA ??= null;
+    $ASSOCIATED1 ??= null;
+    $ASSOCIATED2 ??= null;
+    $ASSOCIATED3 ??= null;
+    $CACCDIST ??= null;
+    $CACCNEAR ??= null;
+    $CC1 ??= null;
+    $CC2 ??= null;
+    $CC3 ??= null;
+    $CHRONIC1 ??= null;
+    $CHRONIC2 ??= null;
+    $CHRONIC3 ??= null;
+    $CONTEXT1 ??= null;
+    $CONTEXT2 ??= null;
+    $CONTEXT3 ??= null;
+    $CONTRASTODVA ??= null;
+    $CONTRASTOSVA ??= null;
+    $CRCOMMENTS ??= null;
+    $CRNEARODVA ??= null;
+    $CRNEAROSVA ??= null;
+    $CRODADD ??= null;
+    $CRODAXIS ??= null;
+    $CRODCYL ??= null;
+    $CRODPRISM ??= null;
+    $CRODSPH ??= null;
+    $CRODVA ??= null;
+    $CROSADD ??= null;
+    $CROSAXIS ??= null;
+    $CROSCYL ??= null;
+    $CROSPRISM ??= null;
+    $CROSSPH ??= null;
+    $CROSVA ??= null;
+    $CTLBRANDOD ??= null;
+    $CTLBRANDOS ??= null;
+    $CTLMANUFACTUREROD ??= null;
+    $CTLMANUFACTUREROS ??= null;
+    $CTLODADD ??= null;
+    $CTLODAXIS ??= null;
+    $CTLODBC ??= null;
+    $CTLODCYL ??= null;
+    $CTLODDIAM ??= null;
+    $CTLODSPH ??= null;
+    $CTLODVA ??= null;
+    $CTLOSADD ??= null;
+    $CTLOSAXIS ??= null;
+    $CTLOSBC ??= null;
+    $CTLOSCYL ??= null;
+    $CTLOSDIAM ??= null;
+    $CTLOSSPH ??= null;
+    $CTLOSVA ??= null;
+    $CTLSUPPLIEROD ??= null;
+    $CTLSUPPLIEROS ??= null;
+    $DACCDIST ??= null;
+    $DACCNEAR ??= null;
+    $DIL_MEDS ??= null;
+    $DIMODPUPILSIZE1 ??= null;
+    $DIMODPUPILSIZE2 ??= null;
+    $DIMOSPUPILSIZE1 ??= null;
+    $DIMOSPUPILSIZE2 ??= null;
+    $DURATION1 ??= null;
+    $DURATION2 ??= null;
+    $DURATION3 ??= null;
+    $EXT_COMMENTS ??= null;
+    $GLAREODVA ??= null;
+    $GLAREOSVA ??= null;
+    $HERTELBASE ??= null;
+    $HPI1 ??= null;
+    $HPI2 ??= null;
+    $HPI3 ??= null;
+    $IOPTIME ??= null;
+    $LADNEXA ??= null;
+    $LBROW ??= null;
+    $LCAROTID ??= null;
+    $LCNV ??= null;
+    $LCNVII ??= null;
+    $LIODVA ??= null;
+    $LIOSVA ??= null;
+    $LLF ??= null;
+    $LLL ??= null;
+    $LMCT ??= null;
+    $LMRD ??= null;
+    $LOCATION1 ??= null;
+    $LOCATION2 ??= null;
+    $LOCATION3 ??= null;
+    $LTEMPART ??= null;
+    $LUL ??= null;
+    $LVFISSURE ??= null;
+    $MODIFY1 ??= null;
+    $MODIFY2 ??= null;
+    $MODIFY3 ??= null;
+    $MOTILITYNORMAL ??= null;
+    $MOTILITY_L0 ??= null;
+    $MOTILITY_LI ??= null;
+    $MOTILITY_LL ??= null;
+    $MOTILITY_LLIO ??= null;
+    $MOTILITY_LLSO ??= null;
+    $MOTILITY_LR ??= null;
+    $MOTILITY_LRSO ??= null;
+    $MOTILITY_LS ??= null;
+    $MOTILITY_R0 ??= null;
+    $MOTILITY_RI ??= null;
+    $MOTILITY_RL ??= null;
+    $MOTILITY_RLIO ??= null;
+    $MOTILITY_RLSO ??= null;
+    $MOTILITY_RR ??= null;
+    $MOTILITY_RRIO ??= null;
+    $MOTILITY_RRSO ??= null;
+    $MOTILITY_RS ??= null;
+    $MRNEARODVA ??= null;
+    $MRNEAROSVA ??= null;
+    $MRODADD ??= null;
+    $MRODAXIS ??= null;
+    $MRODCYL ??= null;
+    $MRODPRISM ??= null;
+    $MRODSPH ??= null;
+    $MRODVA ??= null;
+    $MROSADD ??= null;
+    $MROSAXIS ??= null;
+    $MROSCYL ??= null;
+    $MROSPRISM ??= null;
+    $MROSSPH ??= null;
+    $MROSVA ??= null;
+    $NEURO_COMMENTS ??= null;
+    $NPC ??= null;
+    $ODAC ??= null;
+    $ODACD ??= null;
+    $ODAPD ??= null;
+    $ODAXIALLENGTH ??= null;
+    $ODCMT ??= null;
+    $ODCOINS ??= null;
+    $ODCOLOR ??= null;
+    $ODCONJ ??= null;
+    $ODCORNEA ??= null;
+    $ODCUP ??= null;
+    $ODDISC ??= null;
+    $ODECL ??= null;
+    $ODGONIO ??= null;
+    $ODHERTEL ??= null;
+    $ODIOPAP ??= null;
+    $ODIOPFTN ??= null;
+    $ODIOPTPN ??= null;
+    $ODIRIS ??= null;
+    $ODK1 ??= null;
+    $ODK2 ??= null;
+    $ODK2AXIS ??= null;
+    $ODKTHICKNESS ??= null;
+    $ODLENS ??= null;
+    $ODLT ??= null;
+    $ODMACULA ??= null;
+    $ODNEARVA_1 ??= null;
+    $ODNPA ??= null;
+    $ODNPC ??= null;
+    $ODPDMeasured ??= null;
+    $ODPERIPH ??= null;
+    $ODPUPILREACTIVITY ??= null;
+    $ODPUPILSIZE1 ??= null;
+    $ODPUPILSIZE2 ??= null;
+    $ODREDDESAT ??= null;
+    $ODSCHIRMER1 ??= null;
+    $ODSCHIRMER2 ??= null;
+    $ODTBUT ??= null;
+    $ODVA_1 ??= null;
+    $ODVESSELS ??= null;
+    $ODVF ??= null;
+    $ODVF1 ??= null;
+    $ODVF2 ??= null;
+    $ODVF3 ??= null;
+    $ODVF4 ??= null;
+    $ODVITREOUS ??= null;
+    $ODW2W ??= null;
+    $OSAC ??= null;
+    $OSACD ??= null;
+    $OSAPD ??= null;
+    $OSAXIALLENGTH ??= null;
+    $OSCMT ??= null;
+    $OSCOINS ??= null;
+    $OSCOLOR ??= null;
+    $OSCONJ ??= null;
+    $OSCORNEA ??= null;
+    $OSCUP ??= null;
+    $OSDISC ??= null;
+    $OSECL ??= null;
+    $OSGONIO ??= null;
+    $OSHERTEL ??= null;
+    $OSIOPAP ??= null;
+    $OSIOPFTN ??= null;
+    $OSIOPTPN ??= null;
+    $OSIRIS ??= null;
+    $OSK1 ??= null;
+    $OSK2 ??= null;
+    $OSK2AXIS ??= null;
+    $OSKTHICKNESS ??= null;
+    $OSLENS ??= null;
+    $OSLT ??= null;
+    $OSMACULA ??= null;
+    $OSNEARVA_1 ??= null;
+    $OSNPA ??= null;
+    $OSNPC ??= null;
+    $OSPDMeasured ??= null;
+    $OSPERIPH ??= null;
+    $OSPUPILREACTIVITY ??= null;
+    $OSPUPILSIZE1 ??= null;
+    $OSPUPILSIZE2 ??= null;
+    $OSREDDESAT ??= null;
+    $OSSCHIRMER1 ??= null;
+    $OSSCHIRMER2 ??= null;
+    $OSTBUT ??= null;
+    $OSVA_1 ??= null;
+    $OSVESSELS ??= null;
+    $OSVF ??= null;
+    $OSVF1 ??= null;
+    $OSVF2 ??= null;
+    $OSVF3 ??= null;
+    $OSVF4 ??= null;
+    $OSVITREOUS ??= null;
+    $OSW2W ??= null;
+    $PAMODVA ??= null;
+    $PAMOSVA ??= null;
+    $PHODVA ??= null;
+    $PHOSVA ??= null;
+    $PUPIL_COMMENTS ??= null;
+    $PUPIL_NORMAL ??= null;
+    $QUALITY1 ??= null;
+    $QUALITY2 ??= null;
+    $QUALITY3 ??= null;
+    $RADNEXA ??= null;
+    $RBROW ??= null;
+    $RCAROTID ??= null;
+    $RCNV ??= null;
+    $RCNVII ??= null;
+    $RETINA_COMMENTS ??= null;
+    $RLF ??= null;
+    $RLL ??= null;
+    $RMCT ??= null;
+    $RMRD ??= null;
+    $RTEMPART ??= null;
+    $RUL ??= null;
+    $RVFISSURE ??= null;
+    $RX_TYPE ??= null;
+    $SCNEARODVA ??= null;
+    $SCNEAROSVA ??= null;
+    $SCODVA ??= null;
+    $SCOSVA ??= null;
+    $SEVERITY1 ??= null;
+    $SEVERITY2 ??= null;
+    $SEVERITY3 ??= null;
+    $STEREOPSIS ??= null;
+    $TIMING1 ??= null;
+    $TIMING2 ??= null;
+    $TIMING3 ??= null;
+    $VERTFUSAMPS ??= null;
+    $display_Add ??= null;
+    $encounter_date ??= null;
+    $pend ??= null;
     // End column defaults.
     $providerID = getProviderIdOfEncounter($encounter);
     $providerNAME = getProviderName($providerID);
@@ -521,10 +774,13 @@ function narrative($pid, $encounter, $cols, $form_id, $choice = 'full'): void
                     $result = sqlQuery($sql, [OEGlobalsBag::getInstance()->getString('patient_photo_category_name'), $pid]);
 
                 if (empty($result) || empty($result['id'])) {
-                    //echo "no photo";
+                    // echo "no photo";
                 } else {
-                    //get patient photo
+                    // get patient photo
                     $tempDocC = new C_Document();
+                    // The report embeds the file itself (disable_exit), which C_Document only
+                    // allows once the caller has asked for the retrieve key.
+                    $tempDocC->onReturnRetrieveKey();
                     try {
                         $fileTemp = $tempDocC->retrieve_action($pid, -1, false, true, true, true, 'patient_picture');
                         if (!empty($fileTemp)) {
@@ -535,7 +791,7 @@ function narrative($pid, $encounter, $cols, $form_id, $choice = 'full'): void
                                 echo "<img src='" . $from_file_tmp_web_name . "' style='width:220px;'>";
                                 $tmp_files_remove[] = $from_file_tmp_web_name;
                             } else {
-                                $filetoshow = OEGlobalsBag::getInstance()->getWebRoot() . "/controller.php?document&retrieve&patient_id=" . attr_url($pid) . "&document_id=-1&as_file=false&original_file=true&disable_exit=false&show_original=true&context=patient_picture";
+                                $filetoshow = OEGlobalsBag::getInstance()->getWebRoot() . "/controller.php?document&retrieve&" . QueryString::buildUntyped(['patient_id' => $pid, 'document_id' => '-1', 'as_file' => 'false', 'original_file' => 'true', 'disable_exit' => 'false', 'show_original' => 'true', 'context' => 'patient_picture']);
                                 echo "<img src='" . $filetoshow . "' style='width:220px;'>";
                             }
                         }
@@ -549,7 +805,7 @@ function narrative($pid, $encounter, $cols, $form_id, $choice = 'full'): void
     </table>
     <?php
     if ($choice !== 'TEXT') {
-        //exclude all of this from displaying on the summary mouseover by default
+        // exclude all of this from displaying on the summary mouseover by default
         ?>
         <table style="margin:1px auto;" class="report_exam_group">
             <tr>
@@ -561,6 +817,7 @@ function narrative($pid, $encounter, $cols, $form_id, $choice = 'full'): void
                     }
 
                         $count_rx = '0';
+                        $glasses_rx_shown = false;
 
                         $query = "select * from form_eye_mag_wearing where PID=? and FORM_ID=? and ENCOUNTER=? ORDER BY RX_NUMBER";
                         $wear = sqlStatement($query, [$pid, $form_id, $encounter]);
@@ -581,11 +838,16 @@ function narrative($pid, $encounter, $cols, $form_id, $choice = 'full'): void
                         ${"OSVA_$count_rx"} = $wearing['OSVA'];
                         ${"ODNEARVA_$count_rx"} = $wearing['ODNEARVA'];
                         ${"OSNEARVA_$count_rx"} = $wearing['OSNEARVA'];
-                        ${"ODPRISM_$count_rx"} = $wearing['ODPRISM'] ?? '';
-                        ${"OSPRISM_$count_rx"} = $wearing['OSPRISM'] ?? '';
+                        ${"ODPRISM_$count_rx"} = is_array($wearing) ? WearingRx::prism($wearing, 'OD') : '';
+                        ${"OSPRISM_$count_rx"} = is_array($wearing) ? WearingRx::prism($wearing, 'OS') : '';
                         ${"COMMENTS_$count_rx"} = $wearing['COMMENTS'];
                         ${"W_$count_rx"} = '1';
                         ${"RX_TYPE_$count_rx"} = $wearing['RX_TYPE'];
+                        // Every save stores glasses Rx #1, mostly blank: the report shows the ones with values.
+                        ${"rx_shown_$count_rx"} = is_array($wearing) && WearingRx::isShownOnReport($wearing);
+                        if (${"rx_shown_$count_rx"}) {
+                            $glasses_rx_shown = true;
+                        }
                     }
                     ?>
 
@@ -634,97 +896,97 @@ function narrative($pid, $encounter, $cols, $form_id, $choice = 'full'): void
                                     <td><?php echo text($ODVA_1); ?></td>
                                     <td><?php echo text($OSVA_1); ?></td>
                                 </tr>
-                            <?php }
+                        <?php }
                         if ($ARODVA || $AROSVA) { ?>
                                 <tr>
                                     <td><?php echo xlt('AR{{autorefraction}}'); ?></td>
                                     <td><?php echo text($ARODVA); ?></td>
                                     <td><?php echo text($AROSVA); ?></td>
                                 </tr>
-                            <?php }
+                        <?php }
                         if ($MRODVA || $MROSVA) { ?>
                                 <tr>
                                     <td><?php echo xlt('MR{{Manifest Refraction}}'); ?></td>
                                     <td><?php echo text($MRODVA); ?></td>
                                     <td><?php echo text($MROSVA); ?></td>
                                 </tr>
-                            <?php }
+                        <?php }
                         if ($CRODVA || $CROSVA) { ?>
                                 <tr>
                                     <td><?php echo xlt('CR{{Cycloplegic Refraction}}'); ?></td>
                                     <td><?php echo text($CRODVA); ?></td>
                                     <td><?php echo text($CROSVA); ?></td>
                                 </tr>
-                            <?php }
+                        <?php }
                         if ($PHODVA || $PHOSVA) { ?>
                                 <tr>
                                     <td><?php echo xlt('PH{{Pinhole Vision}}'); ?></td>
                                     <td><?php echo text($PHODVA); ?></td>
                                     <td><?php echo text($PHOSVA); ?></td>
                                 </tr>
-                            <?php }
+                        <?php }
                         if ($CTLODVA || $CTLOSVA) { ?>
                                 <tr>
                                     <td><?php echo xlt('CTL{{Contact Lens Vision}}'); ?></td>
                                     <td><?php echo text($CTLODVA); ?></td>
                                     <td><?php echo text($CTLOSVA); ?></td>
                                 </tr>
-                            <?php }
+                        <?php }
                         if ($SCNEARODVA || $SCNEAROSVA) { ?>
                                 <tr>
                                     <td><?php echo xlt('scNear{{without correction near}}'); ?></td>
                                     <td><?php echo text($SCNEARODVA); ?></td>
                                     <td><?php echo text($SCNEAROSVA); ?></td>
                                 </tr>
-                            <?php }
-                        if ($ODNEARVA_1 || ($WNEAROSVA_1 ?? '')) { ?>
+                        <?php }
+                        if ($ODNEARVA_1 || ($OSNEARVA_1 ?? '')) { ?>
                                 <tr>
                                     <td><?php echo xlt('ccNear{{with correction at near}}'); ?></td>
                                     <td><?php echo text($ODNEARVA_1); ?></td>
                                     <td><?php echo text($OSNEARVA_1); ?></td>
                                 </tr>
-                            <?php }
+                        <?php }
                         if ($ARNEARODVA || $ARNEAROSVA) { ?>
                                 <tr>
                                     <td><?php echo xlt('ARNear{{Auto-refraction near acuity}}'); ?></td>
                                     <td><?php echo text($ARNEARODVA); ?></td>
                                     <td><?php echo text($ARNEAROSVA); ?></td>
                                 </tr>
-                            <?php }
+                        <?php }
                         if ($MRNEARODVA || $MRNEAROSVA) { ?>
                                 <tr>
                                     <td><?php echo xlt('MRNear{{Manifest Near Acuity}}'); ?></td>
                                     <td><?php echo text($MRNEARODVA); ?></td>
                                     <td><?php echo text($MRNEAROSVA); ?></td>
                                 </tr>
-                            <?php }
+                        <?php }
                         if ($PAMODVA || $PAMOSVA) { ?>
                                 <tr>
                                     <td><?php echo xlt('PAM{{Potential Acuity Meter}}'); ?></td>
                                     <td><?php echo text($PAMODVA); ?></td>
                                     <td><?php echo text($PAMOSVA); ?></td>
                                 </tr>
-                            <?php }
+                        <?php }
                         if ($GLAREODVA || $GLAREOSVA) { ?>
                                 <tr>
                                     <td><?php echo xlt('Glare{{Acuity under Glare conditions}}'); ?></td>
                                     <td><?php echo text($GLAREODVA); ?></td>
                                     <td><?php echo text($GLAREOSVA); ?></td>
                                 </tr>
-                            <?php }
+                        <?php }
                         if (($CONTRASTODVA ?? '') || ($CONTRASTOSVA ?? '')) { ?>
                                 <tr>
                                     <td><?php echo xlt('Contrast{{Contrast Visual Acuity}}'); ?></td>
                                     <td><?php echo text($CONTRASTODVA); ?></td>
                                     <td><?php echo text($CONTRASTOSVA); ?></td>
                                 </tr>
-                            <?php }
+                        <?php }
                         if (!empty($BINOCVA)) { ?>
                                 <tr>
                                     <td><?php echo xlt('VABiNoc{{Binocular Visual Acuity}}'); ?></td>
                                     <td rowspan="2"><?php echo text($BINOCVA); ?></td>
                                 </tr>
-                            <?php } ?>
+                        <?php } ?>
                     </table>
                 </td>
                 <!-- START OF THE PRESSURE BOX -->
@@ -1131,6 +1393,7 @@ function narrative($pid, $encounter, $cols, $form_id, $choice = 'full'): void
             ?><!-- start of the refraction boxes -->
             <?php
             if (
+                $glasses_rx_shown ||
                 ($ODVA ?? '') ||
                  ($OSVA ?? '') ||
                  ($ARODSPH ?? '') ||
@@ -1162,8 +1425,10 @@ function narrative($pid, $encounter, $cols, $form_id, $choice = 'full'): void
                     <td style="font-weight:600;font-size:10px;text-align:center;"><?php echo xlt('Acuity'); ?></td>
                 </tr>
                 <?php
-                //$count_rx++;
                 for ($i = 1; $i <= $count_rx; $i++) {
+                    if (!${"rx_shown_$i"}) {
+                        continue;
+                    }
                     if (${"RX_TYPE_$i"} == "0") {
                         $RX_TYPE = '';
                     } elseif (${"RX_TYPE_$i"} == "1") {
@@ -1627,7 +1892,7 @@ function narrative($pid, $encounter, $cols, $form_id, $choice = 'full'): void
                                         padding: 2px 10px;
                                         width: 200px;"><?php echo text($OSGONIO); ?></td>
                                     </tr>
-                                <?php }
+                            <?php }
                             if ($ODKTHICKNESS || $OSKTHICKNESS) { ?>
                                         <tr>
                                             <td style="text-align:right;
@@ -1641,7 +1906,7 @@ function narrative($pid, $encounter, $cols, $form_id, $choice = 'full'): void
                                         padding: 2px 10px;
                                         width: 200px;"><?php echo text($OSKTHICKNESS); ?></td>
                                         </tr>
-                                    <?php }
+                            <?php }
                             if ($ODSCHIRMER1 || $OSSCHIRMER1) { ?>
                                         <tr>
                                             <td style="text-align:right;
@@ -1655,7 +1920,7 @@ function narrative($pid, $encounter, $cols, $form_id, $choice = 'full'): void
                                         padding: 2px 10px;
                                         width: 200px;"><?php echo text($OSSCHIRMER1); ?></td>
                                         </tr>
-                                    <?php }
+                            <?php }
                             if ($ODSCHIRMER2 || $OSSCHIRMER2) { ?>
                                         <tr>
                                             <td style="text-align:right;
@@ -1669,7 +1934,7 @@ function narrative($pid, $encounter, $cols, $form_id, $choice = 'full'): void
                                         padding: 2px 10px;
                                         width: 200px;"><?php echo text($OSSCHIRMER2); ?></td>
                                         </tr>
-                                    <?php }
+                            <?php }
                             if ($ODTBUT || $OSTBUT) { ?>
                                         <tr>
                                             <td style="text-align:right;
@@ -1683,7 +1948,7 @@ function narrative($pid, $encounter, $cols, $form_id, $choice = 'full'): void
                                         padding: 2px 10px;
                                         width: 200px;"><?php echo text($OSTBUT); ?></td>
                                         </tr>
-                                    <?php }
+                            <?php }
 
                             if ($ANTSEG_COMMENTS) { ?>
                                         <tr>
@@ -1691,7 +1956,7 @@ function narrative($pid, $encounter, $cols, $form_id, $choice = 'full'): void
                                                 <b><?php echo xlt('Comments'); ?>:</b> <?php echo text($ANTSEG_COMMENTS); ?>
                                             </td>
                                         </tr>
-                                    <?php } ?>
+                            <?php } ?>
                             </table>
                         </td>
                         <td style="text-align:center;padding:1px;vertical-align:middle;">
@@ -1717,11 +1982,11 @@ function narrative($pid, $encounter, $cols, $form_id, $choice = 'full'): void
                     <tr>
                         <td style="text-align:left;vertical-align:top;padding:1px;">
                             <b><u><?php echo xlt('Additional Findings'); ?>:</u></b>
-                        <?php if ($ACT == 'on' and $MOTILITYNORMAL == 'on') { ?>
+                        <?php if ($ACT == 'on' && $MOTILITYNORMAL == 'on') { ?>
                                 <span id="ACTNORMAL_CHECK" name="ACTNORMAL_CHECK">
                             <?php echo xlt('Orthophoric'); ?>
               </span>
-                            <?php } ?>
+                        <?php } ?>
                             <table class="report_section">
                                 <tr>
                                     <td style="font-weight:bold;text-align:right;padding-right:10px;text-decoration:underline;width:150px;"><?php echo xlt('Right'); ?></td>
@@ -1872,7 +2137,7 @@ function narrative($pid, $encounter, $cols, $form_id, $choice = 'full'): void
                             if ($ODCOLOR || $OSCOLOR || $ODREDDESAT || $OSREDDESAT || $ODCOINS || $OSCOINS || $ODNPA || $OSNPA || ($NPA ?? null) || $NPC || $STEREOPSIS) { ?>
                                         <!-- start of NEURO exam -->
                                         <?php
-                                        if ($ODCOLOR or $OSCOLOR) { ?>
+                                        if ($ODCOLOR || $OSCOLOR) { ?>
                                             <tr>
                                                 <td style="text-align:right;
                                         flex-wrap: wrap;
@@ -1887,7 +2152,7 @@ function narrative($pid, $encounter, $cols, $form_id, $choice = 'full'): void
                                             <?php
                                         }
 
-                                        if ($ODREDDESAT or $OSREDDESAT) { ?>
+                                        if ($ODREDDESAT || $OSREDDESAT) { ?>
                                             <tr>
                                                 <td style="text-align:right;
                                         flex-wrap: wrap;
@@ -1904,7 +2169,7 @@ function narrative($pid, $encounter, $cols, $form_id, $choice = 'full'): void
                                             <?php
                                         }
 
-                                        if ($ODCOINS or $OSCOINS) { ?>
+                                        if ($ODCOINS || $OSCOINS) { ?>
                                             <tr>
                                                 <td style="text-align:right;
                                         flex-wrap: wrap;
@@ -1921,7 +2186,7 @@ function narrative($pid, $encounter, $cols, $form_id, $choice = 'full'): void
                                             <?php
                                         }
 
-                                        if ($ODNPA or $OSNPA) { ?>
+                                        if ($ODNPA || $OSNPA) { ?>
                                             <tr>
                                                 <td style="text-align:right;
                                         flex-wrap: wrap;
@@ -1938,7 +2203,7 @@ function narrative($pid, $encounter, $cols, $form_id, $choice = 'full'): void
                                             <?php
                                         }
 
-                                        if ($ODNPC or $OSNPC) { ?>
+                                        if ($ODNPC || $OSNPC) { ?>
                                             <tr>
                                                 <td style="text-align:right;font-weight:bold;"><?php echo xlt('NPC{{near point of convergence}}'); ?>
                                                     :&nbsp;
@@ -1948,7 +2213,7 @@ function narrative($pid, $encounter, $cols, $form_id, $choice = 'full'): void
                                             <?php
                                         }
 
-                                        if ($DACCDIST or $DACCNEAR or $CACCDIST or $CACCNEAR) { ?>
+                                        if ($DACCDIST || $DACCNEAR || $CACCDIST || $CACCNEAR) { ?>
                                             <tr style="text-decoration:underline;">
                                                 <td></td>
                                                 <td style="text-align:center;font-weight:bold;"><?php echo xlt('Distance'); ?> </td>
@@ -1957,7 +2222,7 @@ function narrative($pid, $encounter, $cols, $form_id, $choice = 'full'): void
                                             <?php
                                         }
 
-                                        if ($DACCDIST or $DACCNEAR) { ?>
+                                        if ($DACCDIST || $DACCNEAR) { ?>
                                             <tr>
                                                 <td style="text-align:right;font-weight:bold;"><?php echo xlt('Divergence Amps'); ?>:
                                                 </td>
@@ -1967,7 +2232,7 @@ function narrative($pid, $encounter, $cols, $form_id, $choice = 'full'): void
                                             <?php
                                         }
 
-                                        if ($CACCDIST or $CACCNEAR) { ?>
+                                        if ($CACCDIST || $CACCNEAR) { ?>
                                             <tr>
                                                 <td style="text-align:right;font-weight:bold;"><?php echo xlt('Convergence Amps'); ?>:
                                                 </td>
@@ -2123,7 +2388,7 @@ function narrative($pid, $encounter, $cols, $form_id, $choice = 'full'): void
                                         padding: 2px 10px;
                                         width: 200px;">&nbsp;<?php echo text($OSCMT); ?></td>
                                         </tr>
-                                    <?php }
+                                <?php }
 
                                 if ($RETINA_COMMENTS) { ?>
                                         <tr>
@@ -2135,7 +2400,7 @@ function narrative($pid, $encounter, $cols, $form_id, $choice = 'full'): void
                                                     :</b> <?php echo text($RETINA_COMMENTS); ?>
                                             </td>
                                         </tr>
-                                    <?php } ?>
+                                <?php } ?>
                             </table>
                         </td>
                         <td style="text-align:center;padding:1px;vertical-align:middle;">
@@ -2394,19 +2659,19 @@ function narrative($pid, $encounter, $cols, $form_id, $choice = 'full'): void
         </table>
         <?php
     }
-    //end choice !== 'TEXT' -- include this in summary mouseover report.
+    // end choice !== 'TEXT' -- include this in summary mouseover report.
     ?>
     <!-- start of IMPPLAN exam -->
-    <table class="report_exam_group">
-    <tr>
-    <td style="text-align:left;padding:1px;vertical-align:top;width:480px;">
+    <?php
+    // Blocks, not table cells: mPDF can't break a table row across pages, so it shrank a
+    // plan longer than a page until it fit on one, leaving the text too small to read.
+    ?>
+    <div style="font-size:11px;text-align:left;padding:1px;">
     <b><u><?php echo xlt('Impression/Plan'); ?>:</u></b>
-    <table style="">
-    <tr>
-    <td style="padding:5px;text-align: left;text-align:justify;width:475px;">
+    <div style="padding:5px;text-align:justify;">
     <?php
     /**
-     *  Retrieve and Display the IMPPLAN_items for the Impression/Plan zone.
+     * Retrieve and Display the IMPPLAN_items for the Impression/Plan zone.
      */
     $query = "select * from form_" . $form_folder . "_impplan where form_id=? and pid=? order by IMPPLAN_order ASC";
     $result = sqlStatement($query, [$form_id, $pid]);
@@ -2427,7 +2692,6 @@ function narrative($pid, $encounter, $cols, $form_id, $choice = 'full'): void
     }
 
     if (!empty($IMPPLAN_items)) {
-        //for ($i=0; $i < count($IMPPLAN_item); $i++) {
         foreach ($IMPPLAN_items as $item) {
             echo ($item['IMPPLAN_order'] + 1) . '. <b>' . text($item['title']) . '</b><br />';
             echo '<div style="padding-left:15px;">';
@@ -2471,17 +2735,16 @@ function narrative($pid, $encounter, $cols, $form_id, $choice = 'full'): void
                 <?php
         }
         ?>
-            </td>
-            </tr>
-            </table>
-            </td>
-            <td style="text-align:center;vertical-align:bottom;padding:1px;">
+            </div>
+            <div style="text-align:right;padding:1px;">
                 <?php
                     display_draw_image("IMPPLAN", $encounter, $pid);
-
+                ?>
+                <div style="page-break-inside:avoid;">
+                <?php
                 if ($PDF_OUTPUT) {
-                    //display a stored optional electronic sig for this providerID, ie the patient's Doc not the tech
-                    //Isn't there a place in sites/..default../images for a jpg signature file for Rx printing or some other openEMR task?
+                    // display a stored optional electronic sig for this providerID, ie the patient's Doc not the tech
+                    // Isn't there a place in sites/..default../images for a jpg signature file for Rx printing or some other openEMR task?
                     $from_file = OEGlobalsBag::getInstance()->get("webserver_root") . "/interface/forms/" . $form_folder . "/images/sign_" . $providerID . ".jpg";
                     if (file_exists($from_file)) {
                         echo "<img style='width:50mm;' src='$from_file'><hr style='width:40mm;' />";
@@ -2501,18 +2764,19 @@ function narrative($pid, $encounter, $cols, $form_id, $choice = 'full'): void
                 ?>
                 <br/>
                 <span style="padding-left:30px;"><?php echo text($providerNAME); ?></span>
-                <?php
-
-                ?>
-
-
-            </td>
-            </tr>
-            </table>
+                </div>
+            </div>
+            </div>
             </div>
             <?php
             return;
     }
+    // No plan items: close the plan blocks and the report container all the same.
+    ?>
+    </div>
+    </div>
+    </div>
+    <?php
 }
 
 function display_draw_image($zone, $encounter, $pid): void
@@ -2554,9 +2818,9 @@ function display_draw_image($zone, $encounter, $pid): void
             echo "</table>";
         }
 
-        //               if ($extension == ".png" || $extension == ".jpg" || $extension == ".jpeg" || $extension == ".gif") {
         if ($PDF_OUTPUT) {
             $tempDocC = new C_Document();
+            $tempDocC->onReturnRetrieveKey();
             $fileTemp = $tempDocC->retrieve_action($pid, $doc['id'], false, true, true);
             // tmp file in ../documents/temp since need to be available via webroot
             $from_file_tmp_web_name = tempnam(OEGlobalsBag::getInstance()->get('OE_SITE_DIR') . '/documents/temp', "oer");
@@ -2564,11 +2828,11 @@ function display_draw_image($zone, $encounter, $pid): void
             echo "<img src='" . $from_file_tmp_web_name . "' style='width:220px;height:120px;'>";
             $tmp_files_remove[] = $from_file_tmp_web_name;
         } else {
-            $filetoshow = OEGlobalsBag::getInstance()->getWebRoot() . "/controller.php?document&retrieve&patient_id=" . attr_url($pid) . "&document_id=" . attr_url($doc['id']) . "&as_file=false&blahblah=" . attr_url(random_int(0, mt_getrandmax()));
+            $filetoshow = OEGlobalsBag::getInstance()->getWebRoot() . "/controller.php?document&retrieve&" . QueryString::buildUntyped(['patient_id' => $pid, 'document_id' => $doc['id'], 'as_file' => 'false', 'blahblah' => random_int(0, mt_getrandmax())]);
             echo "<img src='" . $filetoshow . "' style='width:220px;height:120px;'>";
         }
     } else {
-        //else show base_image
+        // else show base_image
         $filetoshow = "../../forms/" . $form_folder . "/images/" . $side . "_" . $zone . "_BASE.jpg";
         if ($PDF_OUTPUT) {
             $filetoshow = OEGlobalsBag::getInstance()->getWebRoot() . "/interface/forms/" . $form_folder . "/images/" . $side . "_" . $zone . "_BASE.jpg";

@@ -22,7 +22,7 @@ use OpenEMR\Services\AddressService;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
-class AddressServiceTest extends TestCase
+final class AddressServiceTest extends TestCase
 {
     private AddressService $addressService;
 
