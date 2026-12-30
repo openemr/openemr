@@ -291,6 +291,7 @@ if (
 
     $newhistorydata = [];
     $newPatientData = [];
+    $newEmployerData = [];
     $sets = "";
     $fres = sqlStatement("SELECT * FROM layout_options " .
         "WHERE form_id = ? AND uor > 0 AND field_id != '' AND " .
@@ -324,8 +325,7 @@ if (
                 $newhistorydata[$field_id] = $value;
             } elseif (str_starts_with((string) $field_id, 'em_')) {
                 $field_id = substr((string) $field_id, 3);
-                $new = [$field_id => $value];
-                (new EmployerService())->updateEmployerData($pid, $new);
+                $newEmployerData[$field_id] = $value;
             } else {
                 if (!is_string($field_id)) {
                     throw new \OpenEMR\Common\Database\SqlQueryException('', 'The layout column cannot be saved.');
@@ -380,15 +380,18 @@ if (
     if (!empty($newhistorydata)) {
         updateHistoryData($pid, $newhistorydata);
     }
-    // until more testing can be done to understand impact of sequential field saving (which demographics_save and new_comprehensive_save don't do),
-    // we will handle the employer_data saving this way for now.
-    if (!empty($newPatientData)) {
-        if (!OEGlobalsBag::getInstance()->getBoolean('omit_employers')) {
-            (new EmployerService())->updateEmployerData($pid, [
-                'occupation' => $newPatientData['occupation']
-                ,'industry' => $newPatientData['industry']
-            ]);
+    // Occupation and industry on the patient form are mirrored onto employer_data.
+    // Any other patient field must not blank those columns.
+    if (!OEGlobalsBag::getInstance()->getBoolean('omit_employers')) {
+        if (array_key_exists('occupation', $newPatientData)) {
+            $newEmployerData['occupation'] = $newPatientData['occupation'];
         }
+        if (array_key_exists('industry', $newPatientData)) {
+            $newEmployerData['industry'] = $newPatientData['industry'];
+        }
+    }
+    if ($newEmployerData !== []) {
+        (new EmployerService())->updateEmployerData($pid, $newEmployerData);
     }
 
     if (isset($fs)) {

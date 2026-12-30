@@ -612,6 +612,10 @@ class EhiExporter
         }
         if ($definition->keyType === 'child') {
             $tableName = $definition->localTable;
+            // The staff accounts already in the export bring their own group memberships with them.
+            if ($tableName === 'users' && $definition->foreignKeyTable === 'groups') {
+                return true;
+            }
             // TODO: @adunsulag need to test and make sure we get eligibility_verification AND benefit_eligibility as part of our export here.
             $parentTraversalTables = self::PARENT_FK_TABLES_TRAVERSAL;
             return in_array($tableName, $parentTraversalTables, true);
@@ -619,7 +623,7 @@ class EhiExporter
         return false;
     }
 
-    private function isNonUniqueKey(ExportKeyDefinition $definition)
+    private function isNonUniqueKey(ExportKeyDefinition $definition): bool
     {
         // everything in the forms table is ALREADY grabbed from the pid id so we don't need to try and grab some the
         // non-unique key form_id here since the data is already fetched that is related to the patient (assuming the forms
@@ -633,6 +637,9 @@ class EhiExporter
         if ($definition->foreignKeyTable === 'procedure_order_code' && $definition->foreignKeyColumn === 'procedure_order_seq') {
             return true;
         }
+        // groups has a row for each member, so a group's name leads to every member's account, whether or not they have
+        // anything to do with the patient. A record already has the group's name in its groupname column.
+        return $definition->foreignKeyTable === 'groups' && $definition->foreignKeyColumn === 'name';
     }
 
     private function shouldExportAdditionalAssets($tableName): bool

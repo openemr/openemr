@@ -474,10 +474,8 @@ class smtp_class
                     } else {
                         if ($success_code == 0) {
                             $code = $this->Tokenize($this->error, " -");
-                            switch ($code) {
-                                case "421":
-                                    $fallback = 0;
-                                    break;
+                            if ($code == "421") {
+                                $fallback = 0;
                             }
                         }
                     }

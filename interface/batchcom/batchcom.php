@@ -140,11 +140,10 @@ if (!empty($_POST['form_action']) && ($_POST['form_action'] == 'process')) {
             $sql .= " and patient_data.hipaa_mail='YES' ";
         }
 
-        switch ($_POST['process_type']) :
-            case $process_choices[1]: // Email
-                $sql .= " and patient_data.email IS NOT NULL ";
-                break;
-        endswitch;
+        if ($_POST['process_type'] == $process_choices[1]) {
+            // Email
+            $sql .= " and patient_data.email IS NOT NULL ";
+        }
 
         // sort by
         $sql .= ' ORDER BY ' . escape_identifier($_POST['sort_by'], array_values($sort_by_choices), true);

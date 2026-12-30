@@ -4677,7 +4677,7 @@ function lbf_current_value($frow, $formid, $encounter)
         } elseif (str_starts_with((string) $field_id, 'em_')) {
             $field_id = substr((string) $field_id, 3);
             $table = 'employer_data';
-            $orderby = 'ORDER BY date DESC LIMIT 1';
+            $orderby = 'ORDER BY date DESC, id DESC LIMIT 1';
         } else {
             $table = 'patient_data';
             $orderby = '';
