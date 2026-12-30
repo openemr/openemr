@@ -58,6 +58,8 @@ final class PrefixedSqlWriteTest extends TestCase
             'line comment after verb with parenthesis' => ["-- trace
 UPDATE -- batch (1)
 patient_data SET fname = 'a' WHERE pid = 7", 'patient-record-update'],
+            'parenthesized update target after a comment' => ["/* trace */ UPDATE (patient_data) SET fname = 'a' WHERE pid = 7", 'patient-record-update'],
+            'parenthesized update target after with' => ["WITH x AS (SELECT 7 AS pid) UPDATE (patient_data AS p JOIN x ON p.pid = x.pid) SET p.fname = 'a'", 'patient-record-update'],
         ];
     }
 
@@ -161,6 +163,18 @@ patient_data SET fname = 'a' WHERE pid = 7", 'patient-record-update'],
         $events = $this->audit("/* lists 'allergy' */ DELETE FROM lists WHERE type = ?", false, ['medication']);
         self::assertCount(1, $events);
         self::assertSame('Medication', $events[0]->category);
+    }
+
+    public function testLeadingBindDoesNotChooseTheSubtype(): void
+    {
+        $sql = 'WITH x AS (SELECT ? AS t) DELETE FROM lists WHERE id = ?';
+        $events = $this->audit($sql, false, ['allergy', '5']);
+        self::assertCount(1, $events);
+        self::assertNotSame('Allergy', $events[0]->category);
+
+        $events = $this->audit($sql, false, [1 => 'allergy', 2 => '5']);
+        self::assertCount(1, $events);
+        self::assertNotSame('Allergy', $events[0]->category);
     }
 
     /**
