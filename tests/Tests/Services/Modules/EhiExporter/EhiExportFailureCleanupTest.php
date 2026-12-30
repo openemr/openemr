@@ -16,6 +16,7 @@ declare(strict_types=1);
 namespace OpenEMR\Tests\Services\Modules\EhiExporter;
 
 use Composer\Autoload\ClassLoader;
+use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\OEGlobalsBag;
@@ -265,26 +266,51 @@ final class EhiExportFailureCleanupTest extends TestCase
     /**
      * GROUPS is a reserved word in MySQL 8, where a query that does not quote it fails. MariaDB accepts it unquoted.
      */
-    public function testExportIncludesATableNamedAfterAReservedWord(): void
+    public function testExportIncludesOnlyTheGroupMembershipsOfLinkedStaff(): void
     {
-        $group = QueryUtils::fetchSingleValue('SELECT MIN(`name`) AS `name` FROM `groups`', 'name');
-        $this->assertIsString($group);
-        // The export finds the groups table through this column.
-        QueryUtils::sqlStatementThrowException(
-            'INSERT INTO `lists` (`type`, `title`, `pid`, `groupname`) VALUES (?, ?, ?, ?)',
-            ['medical_problem', 'EHI export test', $this->pid, $group],
-        );
-        $exporter = $this->exporter();
+        $member = QueryUtils::fetchRecords('SELECT `name`, `user` FROM `groups` ORDER BY `id` LIMIT 1')[0] ?? null;
+        $this->assertIsArray($member);
+        $this->assertIsString($member['user']);
+        $title = 'EHI export test';
+        $unrelated = 'ehi-export-test-unrelated';
+        $filesystem = new class extends Filesystem {
+            /** @var array<string, string> the exported files, by name */
+            public array $csv = [];
+
+            /** @param string|iterable<mixed> $files */
+            public function remove(string|iterable $files): void
+            {
+                if (is_string($files) && is_dir($files)) {
+                    foreach ((new Finder())->in($files)->files()->name('*.csv') as $file) {
+                        $this->csv[$file->getBasename()] = ServiceContainer::getCrypto()->decryptFromFilesystem($file->getContents());
+                    }
+                }
+                parent::remove($files);
+            }
+        };
+        $exporter = $this->exporter(filesystem: $filesystem);
 
         try {
+            QueryUtils::sqlStatementThrowException('INSERT INTO `users` (`username`, `lname`) VALUES (?, ?)', [$unrelated, $title]);
+            QueryUtils::sqlStatementThrowException('INSERT INTO `groups` (`name`, `user`) VALUES (?, ?)', [$member['name'], $unrelated]);
+            QueryUtils::sqlStatementThrowException(
+                'INSERT INTO `lists` (`type`, `title`, `pid`, `user`, `groupname`) VALUES (?, ?, ?, ?, ?)',
+                ['medical_problem', $title, $this->pid, $member['user'], $member['name']],
+            );
             $task = $exporter->runExportTask($this->createTask($exporter));
         } finally {
-            QueryUtils::sqlStatementThrowException('DELETE FROM `lists` WHERE `pid` = ? AND `title` = ?', [$this->pid, 'EHI export test']);
+            QueryUtils::sqlStatementThrowException('DELETE FROM `lists` WHERE `pid` = ? AND `title` = ?', [$this->pid, $title]);
+            QueryUtils::sqlStatementThrowException('DELETE FROM `groups` WHERE `user` = ?', [$unrelated]);
+            QueryUtils::sqlStatementThrowException('DELETE FROM `users` WHERE `username` = ?', [$unrelated]);
         }
 
         $this->assertNull($task->error_message);
         $this->assertSame('completed', $task->getStatus());
-        $this->assertContains('groups', array_column($task->exportedResult->exportedTables ?? [], 'tableName'));
+        foreach (['groups.csv', 'users.csv'] as $name) {
+            $this->assertArrayHasKey($name, $filesystem->csv);
+            $this->assertStringContainsString($member['user'], $filesystem->csv[$name]);
+            $this->assertStringNotContainsString($unrelated, $filesystem->csv[$name]);
+        }
     }
 
     private function exporter(?Environment $twig = null, ?Filesystem $filesystem = null): EhiExporter
