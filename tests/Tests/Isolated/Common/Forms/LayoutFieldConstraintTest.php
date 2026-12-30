@@ -621,4 +621,40 @@ JS;
         $this->assertStringContainsString('var available = Math.max(0, viewH - clearance - 8);', $panel);
         $this->assertStringNotContainsString('Math.max(120, viewH - clearance - 8)', $panel);
     }
+
+    public function testAsciiSpacePreservesLeadingBracketPosixClassAndLiteralQuotes(): void
+    {
+        $leading = ['format' => ['pattern' => '[]\s]+']];
+        $this->assertNull(LayoutFieldConstraint::rejects(']', $leading));
+        $this->assertNull(LayoutFieldConstraint::rejects(' ', $leading));
+        $this->assertNull(LayoutFieldConstraint::rejects('] ', $leading));
+        $this->assertSame('pattern', LayoutFieldConstraint::rejects('[]', $leading));
+
+        $negated = ['format' => ['pattern' => '[^]\s]+']];
+        $this->assertNull(LayoutFieldConstraint::rejects('a', $negated));
+        $this->assertSame('pattern', LayoutFieldConstraint::rejects('a]', $negated));
+        $this->assertSame('pattern', LayoutFieldConstraint::rejects('a ', $negated));
+
+        $posix = ['format' => ['pattern' => '[[:digit:]\s]+']];
+        $this->assertNull(LayoutFieldConstraint::rejects('42', $posix));
+        $this->assertNull(LayoutFieldConstraint::rejects('4 2', $posix));
+        $this->assertSame('pattern', LayoutFieldConstraint::rejects('4]', $posix));
+        $this->assertSame('pattern', LayoutFieldConstraint::rejects('[]', $posix));
+
+        $quoted = ['format' => ['pattern' => 'a\Q\s\Eb']];
+        $this->assertNull(LayoutFieldConstraint::rejects('a\sb', $quoted));
+        $this->assertSame('pattern', LayoutFieldConstraint::rejects('a b', $quoted));
+
+        $quotedBracket = ['format' => ['pattern' => '\Q[\E\sa']];
+        $this->assertNull(LayoutFieldConstraint::rejects('[ a', $quotedBracket));
+        $this->assertSame('pattern', LayoutFieldConstraint::rejects('[\sa', $quotedBracket));
+    }
+
+    public function testBrowserCheckerHandlesMultiSelectAndExactNamesWhitespace(): void
+    {
+        $source = LayoutFieldConstraint::checkerSource();
+        $this->assertStringContainsString("el.tagName.toUpperCase() === 'SELECT' && el.multiple && el.options", $source);
+        $this->assertStringContainsString("else if (body !== \"[A-Za-z]+(?:[ '-][A-Za-z]+)*\")", $source);
+        $this->assertStringContainsString("if (ch === ']' && i !== classStart)", $source);
+    }
 }

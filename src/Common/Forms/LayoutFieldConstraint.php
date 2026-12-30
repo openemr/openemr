@@ -320,16 +320,28 @@ function lbfApplyLayoutConstraints(f) {
         }
         for (var ci = 0; ci < checks.length; ci++) {
             el = checks[ci];
-            var v = lbfTrim(el.value == null ? '' : el.value);
-            if (v.length === 0) {
-                continue;
-            }
-            if (lbfConstraintBad(v, rule, dateFormat, today)) {
-                if (el.focus) {
-                    el.focus();
+            var values = [];
+            if (el.tagName && el.tagName.toUpperCase() === 'SELECT' && el.multiple && el.options) {
+                for (var oi = 0; oi < el.options.length; oi++) {
+                    if (el.options[oi].selected) {
+                        values.push(el.options[oi].value == null ? '' : el.options[oi].value);
+                    }
                 }
-                alert(payload.message);
-                return false;
+            } else {
+                values.push(el.value == null ? '' : el.value);
+            }
+            for (var vi = 0; vi < values.length; vi++) {
+                var v = lbfTrim(values[vi]);
+                if (v.length === 0) {
+                    continue;
+                }
+                if (lbfConstraintBad(v, rule, dateFormat, today)) {
+                    if (el.focus) {
+                        el.focus();
+                    }
+                    alert(payload.message);
+                    return false;
+                }
             }
         }
     }
@@ -361,9 +373,9 @@ function lbfConstraintBad(v, rule, dateFormat, today) {
         if (body === "[a-zA-z]+([ '-\\s][a-zA-Z]+)*") {
             body = "[A-Za-z]+(?:[ '\\s-][A-Za-z]+)*";
         }
-        if (body === "[A-Za-z]+(?:[ '\\s-][A-Za-z]+)*" || body === "[A-Za-z]+(?:[ '-][A-Za-z]+)*") {
+        if (body === "[A-Za-z]+(?:[ '\\s-][A-Za-z]+)*") {
             v = v.replace(/\s/g, ' ');
-        } else {
+        } else if (body !== "[A-Za-z]+(?:[ '-][A-Za-z]+)*") {
             body = lbfAsciiSpace(body);
             body = lbfLiteralBraces(body);
             body = lbfUnicodeEscapes(body);
@@ -555,6 +567,7 @@ function lbfAsciiSpace(body) {
     var other = '\\x00-\\x08\\x0E-\\x1F\\x21-\\u{10FFFF}';
     var out = '';
     var inClass = false;
+    var classStart = -1;
     for (var i = 0; i < body.length; i++) {
         var ch = body.charAt(i);
         if (ch === '\\' && i + 1 < body.length) {
@@ -568,10 +581,22 @@ function lbfAsciiSpace(body) {
             }
             continue;
         }
+        if (inClass) {
+            if (ch === ']' && i !== classStart) {
+                inClass = false;
+            }
+            out += ch;
+            continue;
+        }
         if (ch === '[') {
             inClass = true;
-        } else if (ch === ']') {
-            inClass = false;
+            classStart = i + 1;
+            if (body.charAt(classStart) === '^') {
+                out += '[^';
+                i++;
+                classStart++;
+                continue;
+            }
         }
         out += ch;
     }
@@ -688,11 +713,20 @@ JS;
         $other = '\\x00-\\x08\\x0E-\\x1F\\x21-\\x{10FFFF}';
         $out = '';
         $inClass = false;
+        $classStart = -1;
         $len = strlen($body);
         for ($i = 0; $i < $len; $i++) {
             $ch = $body[$i];
             if ($ch === '\\' && $i + 1 < $len) {
-                $next = $body[++$i];
+                $next = $body[$i + 1];
+                if ($next === 'Q') {
+                    $quoteEnd = strpos($body, '\\E', $i + 2);
+                    $stop = $quoteEnd === false ? $len : $quoteEnd + 2;
+                    $out .= substr($body, $i, $stop - $i);
+                    $i = $stop - 1;
+                    continue;
+                }
+                $i++;
                 if ($next === 's') {
                     $out .= $inClass ? $space : '[' . $space . ']';
                 } elseif ($next === 'S') {
@@ -702,10 +736,30 @@ JS;
                 }
                 continue;
             }
+            if ($inClass) {
+                if ($ch === '[' && ($body[$i + 1] ?? '') === ':') {
+                    $posixEnd = strpos($body, ':]', $i + 2);
+                    if ($posixEnd !== false) {
+                        $out .= substr($body, $i, $posixEnd + 2 - $i);
+                        $i = $posixEnd + 1;
+                        continue;
+                    }
+                }
+                if ($ch === ']' && $i !== $classStart) {
+                    $inClass = false;
+                }
+                $out .= $ch;
+                continue;
+            }
             if ($ch === '[') {
                 $inClass = true;
-            } elseif ($ch === ']') {
-                $inClass = false;
+                $classStart = $i + 1;
+                if (($body[$classStart] ?? '') === '^') {
+                    $out .= '[^';
+                    $i++;
+                    $classStart++;
+                    continue;
+                }
             }
             $out .= $ch;
         }
