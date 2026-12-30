@@ -26,6 +26,21 @@ use ReflectionClass;
 #[Group('isolated')]
 final class FhirAppointmentServiceEndIsolatedTest extends TestCase
 {
+    private string $timezone;
+
+    /** A timezone without clock changes, so that a length in seconds always ends at the same clock time. */
+    protected function setUp(): void
+    {
+        $this->timezone = date_default_timezone_get();
+        date_default_timezone_set('UTC');
+    }
+
+    /** Puts the timezone back. */
+    protected function tearDown(): void
+    {
+        date_default_timezone_set($this->timezone);
+    }
+
     /**
      * @return array<string, array{string, int|string|null, string, string}>
      *
@@ -48,6 +63,7 @@ final class FhirAppointmentServiceEndIsolatedTest extends TestCase
         ];
     }
 
+    /** The end is the length after the start, and the stored end time only when there is no length. */
     #[DataProvider('endProvider')]
     public function testTheEndIsTheStartPlusTheLength(string $start, int|string|null $duration, string $storedEnd, string $expected): void
     {
@@ -64,7 +80,7 @@ final class FhirAppointmentServiceEndIsolatedTest extends TestCase
             'pc_duration' => $duration,
         ]);
 
-        $this->assertSame('2026-03-09T' . $start . date('P'), $appointment->getStart()->getValue());
-        $this->assertSame($expected . date('P'), $appointment->getEnd()->getValue());
+        $this->assertSame('2026-03-09T' . $start . '+00:00', $appointment->getStart()->getValue());
+        $this->assertSame($expected . '+00:00', $appointment->getEnd()->getValue());
     }
 }

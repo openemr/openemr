@@ -12,7 +12,6 @@
 
 namespace OpenEMR\Services\FHIR\Observation;
 
-use OpenEMR\Common\Utils\ValidationUtils;
 use OpenEMR\FHIR\R4\FHIRDomainResource\FHIRObservation;
 use OpenEMR\FHIR\R4\FHIRDomainResource\FHIRProvenance;
 use OpenEMR\FHIR\R4\FHIRElement\FHIRCodeableConcept;
@@ -20,6 +19,7 @@ use OpenEMR\FHIR\R4\FHIRElement\FHIRDateTime;
 use OpenEMR\FHIR\R4\FHIRElement\FHIRId;
 use OpenEMR\FHIR\R4\FHIRElement\FHIRInstant;
 use OpenEMR\FHIR\R4\FHIRElement\FHIRMeta;
+use OpenEMR\FHIR\R4\FHIRElement\FHIRString;
 use OpenEMR\FHIR\R4\FHIRResource\FHIRObservation\FHIRObservationReferenceRange;
 use OpenEMR\Services\FHIR\FhirCodeSystemConstants;
 use OpenEMR\Services\FHIR\FhirProvenanceService;
@@ -165,6 +165,7 @@ class FhirObservationLaboratoryService extends FhirServiceBase implements IPatie
         return $processingResult;
     }
 
+    /** Adds one record for each result of the order, with what it needs from the order and its report. */
     private function parseDataRecordsIntoObservationRecords(ProcessingResult $processingResult, $record): void
     {
         $patient = $record['patient'] ?? null;
@@ -181,9 +182,6 @@ class FhirObservationLaboratoryService extends FhirServiceBase implements IPatie
                         if (!empty($report['specimens'])) {
                             $result['specimens'] = $report['specimens'];
                         }
-                        $ranges = array_filter(array_map(ValidationUtils::validateFloat(...), explode('-', $record['range'] ?? '')));
-                        $result['range_low'] = $ranges[0] ?? null;
-                        $result['range_high'] = $ranges[0] ?? null;
                         $result['result_abnormal'] = $result['abnormal'] ?? null;
                         $result['result_abnormal_title'] ??= null;
                         $result['result_abnormal_codes'] ??= null;
@@ -254,13 +252,20 @@ class FhirObservationLaboratoryService extends FhirServiceBase implements IPatie
         $status = $this->getValidStatus($dataRecord['status'] ?? 'unknown');
         $observation->setStatus($status);
 
-        $ranges = array_filter(array_map(ValidationUtils::validateFloat(...), explode('-', $dataRecord['range'] ?? '')));
-        $low = $ranges[0] ?? null;
-        $high = $ranges[1] ?? null;
-        if (isset($low) && isset($high)) {
+        $rangeText = $dataRecord['range'] ?? null;
+        $range = is_string($rangeText) ? LabReferenceRange::fromText($rangeText) : null;
+        if ($range !== null) {
+            $units = $dataRecord['units'] ?? null;
             $referenceRange = new FHIRObservationReferenceRange();
-            $referenceRange->setLow(UtilsService::createQuantity($low, $dataRecord['units'], $dataRecord['units']));
-            $referenceRange->setHigh(UtilsService::createQuantity($high, $dataRecord['units'], $dataRecord['units']));
+            if ($range->low !== null) {
+                $referenceRange->setLow(UtilsService::createQuantity($range->low, $units, $units));
+            }
+            if ($range->high !== null) {
+                $referenceRange->setHigh(UtilsService::createQuantity($range->high, $units, $units));
+            }
+            if ($range->text !== null) {
+                $referenceRange->setText(new FHIRString($range->text));
+            }
             $observation->addReferenceRange($referenceRange);
         }
 

@@ -264,6 +264,7 @@ class UtilsService
         return $fhirContactPoint;
     }
 
+    /** An address and its period, or null when the record holds no part of an address. */
     public static function createAddressFromRecord($dataRecord): ?FHIRAddress
     {
         $address = new FHIRAddress();
@@ -280,8 +281,9 @@ class UtilsService
 
         if (!empty($dataRecord['period_start'])) {
             // we don't use dateStringToDateTime as that converts from OpenEMR formatted strings to DateTime objects
-            $format = str_contains((string) $dataRecord['period_start'], ':') ? "Y-m-d H:i:s" : "Y-m-d";
-            $date = \DateTimeImmutable::createFromFormat($format, $dataRecord['period_start'], new \DateTimeZone(date('P')));
+            $periodStart = is_string($dataRecord['period_start']) ? $dataRecord['period_start'] : '';
+            $format = str_contains($periodStart, ':') ? "Y-m-d H:i:s" : "Y-m-d";
+            $date = \DateTimeImmutable::createFromFormat($format, $periodStart, new \DateTimeZone(date_default_timezone_get()));
             if ($date === false) {
                 ServiceContainer::getLogger()->error(
                     "Failed to format period_start date {start} for contact_address_id {contact_address_id}",
@@ -473,17 +475,19 @@ class UtilsService
         return $date->format(DATE_ATOM);
     }
 
-    public static function getLocalDateAsUTC($date): string
+    /**
+     * A stored local date and time with the offset the server's timezone had at that time.
+     *
+     * Dates are stored in local time, without an offset. The named timezone gives the offset in force on
+     * the date itself: 2015-06-22 00:00:00 in New York is 2015-06-22T00:00:00-04:00 whether it is read in
+     * summer or winter. Today's offset (date('P')) would move it an hour for part of the year.
+     *
+     * A value that isn't text is read as now.
+     */
+    public static function getLocalDateAsUTC(mixed $date): string
     {
-        // make this assumption explicit that we are using the current timezone specified in PHP
-        // when we use strtotime or gmdate we get bad behavior when dealing with DST
-        // we really should be storing dates internally as UTC instead of local time... but until that happens we have
-        // to do this.
-        // note this is what we were using before
-        // $date = gmdate('c', strtotime($dataRecord['date']));
-        // w/ DST the date 2015-06-22 00:00:00 server time becomes 2015-06-22T04:00:00+00:00 w/o DST the server time becomes 2015-06-22T00:00:00-04:00
-        $date = new \DateTime($date, new \DateTimeZone(date('P')));
-        return $date->format(DATE_ATOM);
+        $local = new \DateTimeImmutable(is_string($date) ? $date : 'now', new \DateTimeZone(date_default_timezone_get()));
+        return $local->format(DATE_ATOM);
     }
 
     public static function createOperationOutcomeSuccess(string $resourceType, int|string $id)
