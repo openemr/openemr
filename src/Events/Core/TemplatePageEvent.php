@@ -47,8 +47,6 @@ class TemplatePageEvent extends Event
      */
     private $twigTemplate;
 
-    private $pageID;
-
     /**
      * @var string The name of the template page.
      */
