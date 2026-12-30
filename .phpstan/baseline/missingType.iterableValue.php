@@ -2649,7 +2649,12 @@ $ignoreErrors[] = [
 $ignoreErrors[] = [
     'message' => '#^Method Nqf0024\\:\\:createPopulationCriteria\\(\\) return type has no value type specified in iterable type array\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../library/classes/rulesets/Cqm/reports/Nqf0024.php',
+    'path' => __DIR__ . '/../../library/classes/rulesets/Cqm/reports/NQF_0024.php',
+];
+$ignoreErrors[] = [
+    'message' => '#^Method Nqf0421\\:\\:createPopulationCriteria\\(\\) return type has no value type specified in iterable type array\\.$#',
+    'count' => 1,
+    'path' => __DIR__ . '/../../library/classes/rulesets/Cqm/reports/NQF_0421.php',
 ];
 $ignoreErrors[] = [
     'message' => '#^Method Nqf0024PopulationCriteria1\\:\\:createNumerators\\(\\) return type has no value type specified in iterable type array\\.$#',
@@ -2695,11 +2700,6 @@ $ignoreErrors[] = [
     'message' => '#^Method Nqf0064PopulationCriteria\\:\\:createNumerators\\(\\) return type has no value type specified in iterable type array\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/rulesets/Cqm/reports/Nqf0064/PopulationCriteria.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^Method Nqf0421\\:\\:createPopulationCriteria\\(\\) return type has no value type specified in iterable type array\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../library/classes/rulesets/Cqm/reports/Nqf0421.php',
 ];
 $ignoreErrors[] = [
     'message' => '#^Method RsHelper\\:\\:formatClinicalRules\\(\\) has parameter \\$results with no value type specified in iterable type array\\.$#',
