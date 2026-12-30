@@ -729,6 +729,34 @@ final class AtnaSinkTest extends TestCase
                 "UPDATE form_soap SET subjective='bronchial secretions; mild' WHERE id=42",
                 "UPDATE form_soap SET subjective='bronchial secretions; mild' WHERE id=42",
             ],
+            'delete request line with a bracketed credential key' => [
+                'DELETE /a.php?password[;]=live-secret HTTP/1.1',
+                'DELETE /a.php?REDACTED HTTP/1.1',
+            ],
+            'delete request line with a semicolon suffix' => [
+                'DELETE /a.php?password=abc;page=live-secret HTTP/1.1',
+                'DELETE /a.php?REDACTED HTTP/1.1',
+            ],
+            'sql text holding an ambiguous credential and no binds' => [
+                "UPDATE pnotes SET body='/a.php?password[;]=live-secret' WHERE id=42",
+                'REDACTED',
+            ],
+            'credential after whitespace following a query' => [
+                '/a.php?page=1 ;password=live-secret',
+                'REDACTED',
+            ],
+            'credential after an html ampersand following a query' => [
+                '/a.php?page=1 &amp;password=live-secret',
+                'REDACTED',
+            ],
+            'plain credential after a fragment' => [
+                '/a.php?page=1;a=2#frag&password=live-secret',
+                '/a.php?REDACTED#frag&password=REDACTED',
+            ],
+            'ambiguous credential after whitespace following a query' => [
+                '/a.php?page=1 ;password[;]=live-secret',
+                'REDACTED',
+            ],
             'ambiguous query without a credential stays' => [
                 '/a.php?items[0]=1;page=2',
                 '/a.php?items[0]=1;page=2',

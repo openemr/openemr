@@ -329,20 +329,34 @@ MSG;
     {
         // A SQL audit comment starts with the statement. Its question marks
         // are placeholders, so only the bound values after it are replaced.
-        if (Preg::isMatch('/\A\s*(?:SELECT|INSERT|UPDATE|DELETE|REPLACE)\b/i', $bound)) {
+        if (Preg::isMatch('/\A\s*(?:SELECT\b[\s\S]*\bFROM\b|INSERT\s+INTO\b|REPLACE\s+INTO\b|UPDATE\s+\S+\s+SET\b|DELETE\s+FROM\b)/i', $bound)) {
             $binds = strpos($bound, " ('");
             if ($binds === false) {
-                return $perValue;
+                return $this->hasAmbiguousCredentialQuery($perValue) ? 'REDACTED' : $perValue;
             }
+            $statement = substr($bound, 0, $binds);
             $values = substr($bound, $binds);
+            $redactedStatement = $this->redactSensitiveQuery($statement);
+            if ($this->hasAmbiguousCredentialQuery($redactedStatement)) {
+                return 'REDACTED';
+            }
             if ($this->hasAmbiguousCredentialQuery($values) || $this->decodedQueryHasCredential($values)) {
-                return $this->redactSensitiveQuery(substr($bound, 0, $binds)) . " ('REDACTED')";
+                return $redactedStatement . " ('REDACTED')";
             }
 
             return $perValue;
         }
 
-        return $this->redactWholeQueries($bound);
+        $result = $this->redactWholeQueries($bound);
+        if ($result === 'REDACTED') {
+            return $result;
+        }
+        // Text kept after a query, past whitespace or a fragment, can still
+        // hold a credential. Redact plain pairs there, and if an ambiguous
+        // credential remains, replace the whole comment.
+        $result = $this->redactSensitiveQuery($result);
+
+        return $this->hasAmbiguousCredentialQuery($result) ? 'REDACTED' : $result;
     }
 
     private function decodedQueryHasCredential(string $text): bool
