@@ -17,6 +17,7 @@ declare(strict_types=1);
 namespace OpenEMR\Tests\Unit\Common\Acl;
 
 use OpenEMR\Common\Acl\AclExtended;
+use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Gacl\GaclApi;
@@ -61,7 +62,7 @@ final class AclExtendedHeldPermissionsTest extends TestCase
         foreach ([self::ME, self::OTHER] as $username) {
             $this->gacl->del_object($this->gacl->get_object_id('users', $username, 'ARO'), 'ARO', true);
         }
-        foreach ($this->groups as $group) {
+        foreach (array_reverse($this->groups) as $group) {
             $this->gacl->del_group($group, true, 'ARO');
         }
         SessionWrapperFactory::getInstance()->getActiveSession()->set('authUser', $this->priorUser);
@@ -73,10 +74,12 @@ final class AclExtendedHeldPermissionsTest extends TestCase
      *
      * @param list<array{string, bool}> $entries  return value and whether it is allowed
      * @param list<array{string, bool}> $disabled the same, for entries that are disabled
+     * @param string                    $parent   title of the group to put it under
      */
-    private function addGroup(string $title, array $entries, string $member = '', array $disabled = []): void
+    private function addGroup(string $title, array $entries, string $member = '', array $disabled = [], string $parent = ''): void
     {
-        $group = $this->gacl->add_group(str_replace(' ', '-', strtolower($title)), $title, $this->gacl->get_root_group_id(), 'ARO');
+        $parentId = $parent === '' ? $this->gacl->get_root_group_id() : $this->groups[$parent];
+        $group = $this->gacl->add_group(str_replace(' ', '-', strtolower($title)), $title, $parentId, 'ARO');
         $this->groups[$title] = $group;
         foreach ([1 => $entries, 0 => $disabled] as $enabled => $rows) {
             foreach ($rows as [$returnValue, $allow]) {
@@ -150,23 +153,103 @@ final class AclExtendedHeldPermissionsTest extends TestCase
     {
         $this->addGroup('Fixture Held Mine', [['write', self::ALLOW]], self::ME);
         $this->addGroup('Fixture Held Theirs', [['write', self::ALLOW]], self::OTHER);
-        $this->denyUser(self::ME);
+        $this->addUserEntry(self::ME, ['patients', 'med'], self::DENY);
 
         self::assertFalse(AclExtended::iHaveGroupPermissions('Fixture Held Theirs'));
         self::assertFalse(AclExtended::iHavePermissionsOf(self::OTHER));
     }
 
+    public function testAGrantForTheOtherUserAloneCounts(): void
+    {
+        $this->addGroup('Fixture Held Shared', [], self::ME);
+        $this->joinGroup('Fixture Held Shared', self::OTHER);
+        self::assertTrue(AclExtended::iHavePermissionsOf(self::OTHER));
+
+        $this->addUserEntry(self::OTHER, ['patients', 'med'], self::ALLOW);
+        AclExtended::clearUserPermissionsCache();
+
+        self::assertFalse(AclExtended::iHavePermissionsOf(self::OTHER));
+    }
+
+    public function testASuperuserGrantForTheOtherUserAloneCounts(): void
+    {
+        $this->addGroup('Fixture Held Shared', [], self::ME);
+        $this->joinGroup('Fixture Held Shared', self::OTHER);
+        $this->addUserEntry(self::OTHER, ['admin', 'super'], self::ALLOW);
+
+        self::assertFalse(AclExtended::iHavePermissionsOf(self::OTHER));
+    }
+
+    public function testADenialForTheOtherUserAloneGivesNothingToHold(): void
+    {
+        $this->addGroup('Fixture Held Mine', [], self::ME);
+        $this->addGroup('Fixture Held Theirs', [['write', self::ALLOW]], self::OTHER);
+        $this->addUserEntry(self::OTHER, ['patients', 'med'], self::DENY);
+
+        self::assertTrue(AclExtended::iHavePermissionsOf(self::OTHER));
+        self::assertFalse(AclExtended::iHaveGroupPermissions('Fixture Held Theirs'));
+    }
+
+    public function testAGrantOnAParentGroupCounts(): void
+    {
+        $this->addGroup('Fixture Held Mine', [], self::ME);
+        $this->addGroup('Fixture Held Parent', [['write', self::ALLOW]]);
+        $this->addGroup('Fixture Held Between', [], parent: 'Fixture Held Parent');
+        $this->addGroup('Fixture Held Theirs', [], self::OTHER, parent: 'Fixture Held Between');
+
+        self::assertFalse(AclExtended::iHaveGroupPermissions('Fixture Held Theirs'));
+        self::assertFalse(AclExtended::iHavePermissionsOf(self::OTHER));
+    }
+
+    public function testADenialOnAParentGroupTakesPrecedence(): void
+    {
+        $this->addGroup('Fixture Held Mine', [], self::ME);
+        $this->addGroup('Fixture Held Parent', [['write', self::DENY]]);
+        $this->addGroup('Fixture Held Theirs', [['write', self::ALLOW]], self::OTHER, parent: 'Fixture Held Parent');
+
+        self::assertTrue(AclExtended::iHaveGroupPermissions('Fixture Held Theirs'));
+        self::assertTrue(AclExtended::iHavePermissionsOf(self::OTHER));
+    }
+
+    public function testReturnValuesThatDifferInCaseAreSeparate(): void
+    {
+        $this->addGroup('Fixture Held Mine', [], self::ME);
+        $this->addGroup('Fixture Held Theirs', [['write', self::ALLOW]], self::OTHER);
+        $this->addGroup('Fixture Held Upper', [['WRITE', self::DENY]], self::OTHER);
+
+        self::assertTrue(AclMain::aclCheckCore('patients', 'med', self::OTHER, 'write'));
+        self::assertFalse(AclExtended::iHavePermissionsOf(self::OTHER));
+    }
+
+    public function testAGrantOnAChildGroupDoesNotCount(): void
+    {
+        $this->addGroup('Fixture Held Mine', [], self::ME);
+        $this->addGroup('Fixture Held Theirs', [], self::OTHER);
+        $this->addGroup('Fixture Held Child', [['write', self::ALLOW]], parent: 'Fixture Held Theirs');
+
+        self::assertTrue(AclExtended::iHaveGroupPermissions('Fixture Held Theirs'));
+        self::assertTrue(AclExtended::iHavePermissionsOf(self::OTHER));
+    }
+
+    private function joinGroup(string $title, string $username): void
+    {
+        self::assertTrue($this->gacl->add_group_object($this->groups[$title], 'users', $username, 'ARO'));
+    }
+
     /**
      * Adds an entry for the user alone. GaclApi::add_acl() warns about its own debug text when
-     * it is given users, so the entry is added for no one and then given to the user.
+     * it is given users, so the entry is added for a group no one is in and then given to the user.
+     *
+     * @param array{string, string} $aco section and name
      */
-    private function denyUser(string $username): void
+    private function addUserEntry(string $username, array $aco, bool $allow): void
     {
-        $this->addGroup('Fixture Held Denial', [['write', self::DENY]]);
-        $acls = $this->gacl->search_acl(false, false, false, false, 'Fixture Held Denial', false, false, false, false);
+        $this->addGroup('Fixture Held Entry', []);
+        $added = $this->gacl->add_acl([$aco[0] => [$aco[1]]], [], [$this->groups['Fixture Held Entry']], null, null, $allow ? 1 : 0, 1, 'write', 'fixture');
+        self::assertNotFalse($added);
+        $acls = $this->gacl->search_acl(false, false, false, false, 'Fixture Held Entry', false, false, false, false);
         self::assertIsArray($acls);
         self::assertCount(1, $acls);
-        self::assertIsNumeric($acls[0]);
         QueryUtils::sqlStatementThrowException(
             "INSERT INTO `gacl_aro_map` (`acl_id`, `section_value`, `value`) VALUES (?, 'users', ?)",
             [$acls[0], $username],
