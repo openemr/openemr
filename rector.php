@@ -59,6 +59,7 @@ use Rector\TypeDeclaration\Rector\ClassMethod\NarrowObjectReturnTypeRector;
 use Rector\TypeDeclaration\Rector\ClassMethod\ReturnTypeFromStrictTypedPropertyRector;
 use Rector\TypeDeclaration\Rector\Closure\AddClosureNeverReturnTypeRector;
 use Rector\TypeDeclaration\Rector\Closure\ClosureReturnTypeRector;
+use Rector\TypeDeclaration\Rector\FuncCall\AddArrowFunctionParamArrayWhereDimFetchRector;
 use Rector\TypeDeclaration\Rector\FunctionLike\AddClosureParamTypeForArrayReduceRector;
 use Rector\TypeDeclaration\Rector\FunctionLike\AddReturnTypeDeclarationFromYieldsRector;
 use Rector\TypeDeclaration\Rector\Property\TypedPropertyFromStrictSetUpRector;
@@ -110,6 +111,9 @@ return RectorConfig::configure()
     ->withSkip([
         __DIR__ . '/interface/modules/custom_modules/oe-module-claimrev-connect',
         __DIR__ . '/interface/modules/custom_modules/oe-module-dorn',
+        // Deprecated third-party classes, to be deleted:
+        // https://github.com/openemr/openemr/issues/16801
+        __DIR__ . '/library/classes/smtp',
         // PHPStan rule tests analyze these files and assert the exact lines they
         // report, so a rewrite here removes the cases the tests check.
         __DIR__ . '/tests/Tests/Isolated/PHPStan/data',
@@ -287,6 +291,7 @@ return RectorConfig::configure()
     // but that doesn't seem to be working, so hard-coding for now.
     ->withPhpVersion(PhpVersion::PHP_83)
     ->withRules([
+        AddArrowFunctionParamArrayWhereDimFetchRector::class,
         AddClosureNeverReturnTypeRector::class,
         AddClosureParamTypeForArrayReduceRector::class,
         AddMethodCallBasedStrictParamTypeRector::class,
