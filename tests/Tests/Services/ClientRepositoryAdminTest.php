@@ -134,6 +134,40 @@ final class ClientRepositoryAdminTest extends TestCase
         self::assertContains('client_credentials', $this->reload($repository)->getGrantTypes());
     }
 
+    public function testClientWithSystemScopeCannotRemoveItsLastKey(): void
+    {
+        $repository = new ClientRepository();
+        $client = $this->reload($repository);
+        $withoutKeys = ClientConnectionSettings::fromClient($client);
+        self::assertFalse($withoutKeys->hasKeys());
+        $withKeys = new ClientConnectionSettings(
+            $withoutKeys->redirectUri,
+            $withoutKeys->launchUri,
+            'https://app.example/keys',
+            '',
+        );
+        self::assertTrue($repository->saveConnectionSettings($client, $withoutKeys->version(), $withKeys));
+        $scopes = [...self::REGISTERED, 'system/Patient.read'];
+        self::assertTrue($repository->saveScopes($this->reload($repository), self::REGISTERED, $scopes, false));
+
+        $client = $this->reload($repository);
+        self::assertEquals($withKeys, ClientConnectionSettings::fromClient($client));
+        self::assertFalse($repository->saveConnectionSettings($client, $withKeys->version(), $withoutKeys));
+        self::assertEquals($withKeys, ClientConnectionSettings::fromClient($this->reload($repository)));
+    }
+
+    public function testClientWithoutKeysCannotAddSystemScope(): void
+    {
+        $repository = new ClientRepository();
+        $client = $this->reload($repository);
+        self::assertFalse(ClientConnectionSettings::fromClient($client)->hasKeys());
+        $scopes = [...self::REGISTERED, 'system/Patient.read'];
+
+        self::assertFalse($repository->saveScopes($client, self::REGISTERED, $scopes, false));
+        self::assertSame(self::REGISTERED, $client->getScopes());
+        self::assertSame(self::REGISTERED, $this->reload($repository)->getScopes());
+    }
+
     public function testStaleConnectionEditPreservesSavedSettings(): void
     {
         $repository = new ClientRepository();

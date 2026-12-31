@@ -31,6 +31,8 @@ final class ClientConnectionSettingsTest extends TestCase
             'IPv6 loopback' => ['http://[::1]:8080/app', true, true],
             'localhost subdomain' => ['http://localhost.example.org/app', false, true],
             'native app' => ['org.example.app:/callback', true, false],
+            'custom scheme without a dot' => ['myapp://cb', false, false],
+            'JavaScript scheme' => ['javascript:alert(1)', false, false],
             'unsupported scheme' => ['ftp://example.org/app', false, false],
             'relative path' => ['/callback', false, false],
             'missing host' => ['https:/callback', false, false],
