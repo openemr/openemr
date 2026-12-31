@@ -25,7 +25,7 @@ final class ReportArchive
 {
     public readonly string $path;
 
-    /** @var array<string, true> */
+    /** @var array<string, true> names in lowercase, because some systems unpack Scan.pdf over scan.pdf */
     private array $names = [];
 
     /** @throws \Symfony\Component\Filesystem\Exception\IOException when the temp file cannot be created */
@@ -38,6 +38,7 @@ final class ReportArchive
     /**
      * Writes to disk on every call, so large files do not pile up in memory. A
      * name already in the archive gets a number instead of replacing that file.
+     * Characters that make a path on some systems become underscores.
      *
      * @throws \RuntimeException when the file could not be added
      */
@@ -54,7 +55,7 @@ final class ReportArchive
         if (!$zip->close() || !$added) {
             throw new \RuntimeException('Could not add a file to the report archive');
         }
-        $this->names[$name] = true;
+        $this->names[strtolower($name)] = true;
     }
 
     public function remove(): void
@@ -64,8 +65,9 @@ final class ReportArchive
 
     private function unusedName(string $name): string
     {
+        $name = str_replace(['/', '\\', ':'], '_', $name);
         $candidate = $name;
-        for ($number = 2; isset($this->names[$candidate]); $number++) {
+        for ($number = 2; isset($this->names[strtolower($candidate)]); $number++) {
             $candidate = $number . '-' . $name;
         }
 

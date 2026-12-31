@@ -52,9 +52,17 @@ class ReportArchiveTest extends TestCase
         $archive = $this->archive();
         $archive->add('scan.pdf', 'first');
         $archive->add('scan.pdf', 'second');
-        $archive->add('scan.pdf', 'third');
+        $archive->add('Scan.pdf', 'third');
 
-        self::assertSame(['scan.pdf' => 'first', '2-scan.pdf' => 'second', '3-scan.pdf' => 'third'], self::contents($archive));
+        self::assertSame(['scan.pdf' => 'first', '2-scan.pdf' => 'second', '3-Scan.pdf' => 'third'], self::contents($archive));
+    }
+
+    public function testNamesCannotPointOutsideTheFolderTheyAreUnpackedIn(): void
+    {
+        $archive = $this->archive();
+        $archive->add('../a\\b:c.pdf', 'first');
+
+        self::assertSame(['.._a_b_c.pdf' => 'first'], self::contents($archive));
     }
 
     public function testArchivesDoNotShareFiles(): void

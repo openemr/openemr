@@ -498,8 +498,8 @@ function getContent()
                             $extension = strtolower(substr($fname, strrpos($fname, ".")));
                             // Go by what the file is, not what it is named. Only the PDF render reads the
                             // file here; on screen the stored type is enough to pick a link or an image.
+                            $documentContent = null;
                             if (!in_array($extension, ['.pdf', '.txt'], true)) {
-                                $documentContent = null;
                                 if ($PDF_OUTPUT) {
                                     $tempCDoc = new DocumentController();
                                     $tempCDoc->onReturnRetrieveKey();
@@ -539,7 +539,7 @@ function getContent()
                                     // mPDF parser and not the browser.
                                     $tempDocC = new DocumentController();
                                     $tempDocC->onReturnRetrieveKey();
-                                    $fileTemp = $tempDocC->retrieve_action($d->get_foreign_id(), $document_id, false, true, true, true);
+                                    $fileTemp = $documentContent ?? $tempDocC->retrieve_action($d->get_foreign_id(), $document_id, false, true, true, true);
                                     // tmp file in ../documents/temp since need to be available via webroot
                                     $from_file_tmp_web_name = tempnam(OEGlobalsBag::getInstance()->get('OE_SITE_DIR') . '/documents/temp', "oer");
                                     file_put_contents($from_file_tmp_web_name, $fileTemp);
@@ -570,7 +570,7 @@ function getContent()
                                         $pg_header = "<span>" . xlt('Document') . " " . text($fname) . "-" . text($d->get_id()) . "</span>";
                                         $tempDocC = new DocumentController();
                                         $tempDocC->onReturnRetrieveKey();
-                                        $pdfTemp = $tempDocC->retrieve_action($d->get_foreign_id(), $document_id, false, true, true, true);
+                                        $pdfTemp = $documentContent ?? $tempDocC->retrieve_action($d->get_foreign_id(), $document_id, false, true, true, true);
                                         // tmp file in temporary_files_dir
                                         $from_file_tmp_name = (new Filesystem())->tempnam(OEGlobalsBag::getInstance()->getString('temporary_files_dir'), 'oer');
                                         file_put_contents($from_file_tmp_name, $pdfTemp);
@@ -589,7 +589,7 @@ function getContent()
                                         // A fax sends only the report, so it has no archive to put the file in.
                                         if ($PDF_FAX !== 1 && is_string($pdfTemp) && $pdfTemp !== '') {
                                             $archive ??= new ReportArchive(OEGlobalsBag::getInstance()->getString('temporary_files_dir'), new Filesystem());
-                                            $archive->add(basename((string) $d->url), $pdfTemp);
+                                            $archive->add(str_ends_with(strtolower($fname), '.pdf') ? $fname : $fname . '.pdf', $pdfTemp);
                                         }
                                     } finally {
                                         if (isset($from_file_tmp_name)) {
