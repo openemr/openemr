@@ -19,7 +19,6 @@ use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Services\DocumentTemplates\DocumentTemplateService;
 use Symfony\Component\HttpFoundation\InputBag;
-use Symfony\Component\HttpFoundation\Request;
 
 class CoreFormToPortalUtility
 {
@@ -29,27 +28,13 @@ class CoreFormToPortalUtility
      */
     public static function isPatientPortalSession(InputBag|array|null $get): bool
     {
-        if (!$get instanceof InputBag) {
-            $isPortalSession = self::isPatientPortalSession(self::queryBag($get));
-            Deprecation::emit('Passing an array or null to CoreFormToPortalUtility::isPatientPortalSession() is deprecated; pass the query InputBag.');
-            return $isPortalSession;
+        if ($get instanceof InputBag) {
+            return self::claimsPortalSession(InputString::of($get, 'isPortal'));
         }
 
-        if ((int) InputString::of($get, 'isPortal') !== 0) {
-            $session = SessionWrapperFactory::getInstance()->getPortalSession();
-            if ($session->has('pid') && $session->has('patient_portal_onsite_two')) {
-                // patient portal session is authenticated
-                return true;
-            }
-
-            // user has claimed that is using patient portal, however patient portal session is not
-            // authenticated, so destroy the session/cookie and kill the script
-            SessionWrapperFactory::getInstance()->destroyPortalSession();
-            exit;
-        }
-
-        // not using patient portal (ie. using core OpenEMR)
-        return false;
+        $isPortalSession = self::claimsPortalSession(self::arrayValue($get, 'isPortal'));
+        Deprecation::emit('Passing an array or null to CoreFormToPortalUtility::isPatientPortalSession() is deprecated; pass the query InputBag.');
+        return $isPortalSession;
     }
 
     /**
@@ -58,26 +43,53 @@ class CoreFormToPortalUtility
      */
     public static function isPatientPortalOther(InputBag|array|null $get): bool
     {
-        if (!$get instanceof InputBag) {
-            $isPortalOther = self::isPatientPortalOther(self::queryBag($get));
-            Deprecation::emit('Passing an array or null to CoreFormToPortalUtility::isPatientPortalOther() is deprecated; pass the query InputBag.');
-            return $isPortalOther;
+        if ($get instanceof InputBag) {
+            return self::isOtherPortalPage(InputString::of($get, 'formOrigin'));
         }
 
-        // formOrigin: not set is from core, 0 is from portal, 1 is from portal module, 2 is from portal dashboard
-        return (InputString::of($get, 'formOrigin') ?? 0) > 0;
+        $isPortalOther = self::isOtherPortalPage(self::arrayValue($get, 'formOrigin'));
+        Deprecation::emit('Passing an array or null to CoreFormToPortalUtility::isPatientPortalOther() is deprecated; pass the query InputBag.');
+        return $isPortalOther;
+    }
+
+    /** Ends the request when the page claims the portal but no patient is logged in to it. */
+    private static function claimsPortalSession(?string $isPortal): bool
+    {
+        if ((int) $isPortal === 0) {
+            // not using patient portal (ie. using core OpenEMR)
+            return false;
+        }
+
+        $session = SessionWrapperFactory::getInstance()->getPortalSession();
+        if ($session->has('pid') && $session->has('patient_portal_onsite_two')) {
+            // patient portal session is authenticated
+            return true;
+        }
+
+        // user has claimed that is using patient portal, however patient portal session is not
+        // authenticated, so destroy the session/cookie and kill the script
+        SessionWrapperFactory::getInstance()->destroyPortalSession();
+        exit;
+    }
+
+    /** Not set is from core, 0 is from portal, 1 is from portal module, 2 is from portal dashboard. */
+    private static function isOtherPortalPage(?string $formOrigin): bool
+    {
+        return ($formOrigin ?? 0) > 0;
     }
 
     /**
      * Callers that build the array by hand may use integers, which a real query never holds.
      *
      * @param array<array-key, mixed>|null $get
-     * @return InputBag<string>
      */
-    private static function queryBag(?array $get): InputBag
+    private static function arrayValue(?array $get, string $key): ?string
     {
-        $query = array_map(static fn (mixed $value): mixed => is_int($value) ? (string) $value : $value, $get ?? []);
-        return (new Request($query))->query;
+        $value = $get[$key] ?? null;
+        if (is_int($value)) {
+            return (string) $value;
+        }
+        return is_string($value) ? $value : null;
     }
 
     /**
