@@ -680,4 +680,55 @@ JS;
         $this->assertStringContainsString('function lbfIsHidden(el)', $js);
         $this->assertStringContainsString('if (lbfIsHidden(el))', $js);
     }
+
+    public function testLiteralHyphenBesideCharacterClassEscapes(): void
+    {
+        $wordHyphen = ['format' => ['pattern' => '[\\w' . '-.]+']];
+        $this->assertNull(LayoutFieldConstraint::rejects('abc-def', $wordHyphen));
+        $this->assertNull(LayoutFieldConstraint::rejects('abc.def', $wordHyphen));
+        $this->assertSame('pattern', LayoutFieldConstraint::rejects('abc!def', $wordHyphen));
+
+        $spaceHyphen = ['format' => ['pattern' => '[\\s' . '-.]+']];
+        $this->assertNull(LayoutFieldConstraint::rejects(' -.', $spaceHyphen));
+        $this->assertSame('pattern', LayoutFieldConstraint::rejects('!', $spaceHyphen));
+
+        $beforeEscape = ['format' => ['pattern' => '[a-\\d]+']];
+        $this->assertNull(LayoutFieldConstraint::rejects('a-5', $beforeEscape));
+        $this->assertSame('pattern', LayoutFieldConstraint::rejects('b', $beforeEscape));
+    }
+
+    public function testNumericalityStrictAndNonStrictModes(): void
+    {
+        $strict = ['numericality' => ['strict' => true]];
+        $this->assertSame('integer', LayoutFieldConstraint::rejects('01', $strict));
+        $this->assertSame('integer', LayoutFieldConstraint::rejects('1e3', $strict));
+        $this->assertNull(LayoutFieldConstraint::rejects('0', $strict));
+        $this->assertNull(LayoutFieldConstraint::rejects('12.5', $strict));
+
+        $strictInt = ['numericality' => ['strict' => true, 'onlyInteger' => true]];
+        $this->assertSame('integer', LayoutFieldConstraint::rejects('12.0', $strictInt));
+        $this->assertNull(LayoutFieldConstraint::rejects('12', $strictInt));
+
+        $nonStrict = ['numericality' => true];
+        $this->assertNull(LayoutFieldConstraint::rejects('1e3', $nonStrict));
+        $this->assertNull(LayoutFieldConstraint::rejects('01', $nonStrict));
+        $this->assertSame('integer', LayoutFieldConstraint::rejects('1e999', $nonStrict));
+
+        $nonStrictInt = ['numericality' => ['onlyInteger' => true]];
+        $this->assertNull(LayoutFieldConstraint::rejects('1e3', $nonStrictInt));
+        $this->assertSame('integer', LayoutFieldConstraint::rejects('1.5', $nonStrictInt));
+    }
+
+    public function testNumericalityOddAndEvenConstraints(): void
+    {
+        $even = ['numericality' => ['even' => true]];
+        $this->assertNull(LayoutFieldConstraint::rejects('2', $even));
+        $this->assertNull(LayoutFieldConstraint::rejects('0', $even));
+        $this->assertSame('range', LayoutFieldConstraint::rejects('1', $even));
+
+        $odd = ['numericality' => ['odd' => true]];
+        $this->assertNull(LayoutFieldConstraint::rejects('1', $odd));
+        $this->assertNull(LayoutFieldConstraint::rejects('3', $odd));
+        $this->assertSame('range', LayoutFieldConstraint::rejects('2', $odd));
+    }
 }

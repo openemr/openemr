@@ -1333,6 +1333,15 @@ if (
                             );
                             $form_issue_id = empty($firow['issue_id']) ? 0 : intval($firow['issue_id']);
                             $default = empty($firow['provider_id']) ? ($session->get('authUserID') ?? null) : intval($firow['provider_id']);
+                            if (!$formid && ($layoutRuleRejected ?? false) === true) {
+                                $postedHeader = \OpenEMR\Common\Http\CurrentRequest::get()->request->all();
+                                if (array_key_exists('form_issue_id', $postedHeader) && is_scalar($postedHeader['form_issue_id'])) {
+                                    $form_issue_id = (int) $postedHeader['form_issue_id'];
+                                }
+                                if (array_key_exists('form_provider_id', $postedHeader) && is_scalar($postedHeader['form_provider_id'])) {
+                                    $form_provider_id = (int) $postedHeader['form_provider_id'];
+                                }
+                            }
 
                             if (!$patient_portal) {
                                 // Provider selector.

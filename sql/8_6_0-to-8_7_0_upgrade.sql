@@ -681,4 +681,4 @@ UPDATE `list_options`
 SET `notes` = '{"format":{"pattern":"[A-Za-z]+(?:[ ''\\\\s-][A-Za-z]+)*"}}'
 WHERE `list_id` = 'LBF_Validations'
 AND `option_id` = 'names'
-AND `notes` = '{"format":{"pattern":"[a-zA-z]+([ ''-\\\\s][a-zA-Z]+)*"}}';
+AND CAST(`notes` AS BINARY) = CAST('{"format":{"pattern":"[a-zA-z]+([ ''-\\\\s][a-zA-Z]+)*"}}' AS BINARY);

@@ -102,7 +102,7 @@ final class LayoutFieldConstraint
                 // u mode makes PCRE \s match Unicode spaces. Rewrite \s and \S to ASCII first,
                 // the same way the browser checker does, unless this is the stock names rule.
                 if (self::repairPattern($pattern) !== self::NAMES_PATTERN && $pattern !== "[A-Za-z]+(?:[ '-][A-Za-z]+)*") {
-                    $pattern = self::literalBraces(self::asciiSpace($pattern));
+                    $pattern = self::literalBraces(self::asciiSpace(self::escapeClassHyphens($pattern)));
                 }
                 $pattern = self::anchored($pattern);
                 if (!self::matches($pattern, $patternValue, self::patternFlags($format['flags'] ?? null))) {
@@ -116,14 +116,22 @@ final class LayoutFieldConstraint
             if (!is_array($number)) {
                 $number = [];
             }
-            if (($number['onlyInteger'] ?? false) === true) {
-                if (!Preg::isMatch('/\A-?\d+\z/', $value)) {
+            $onlyInteger = ($number['onlyInteger'] ?? false) === true;
+            if (($number['strict'] ?? false) === true) {
+                $strictPattern = $onlyInteger ? '/\A(?:0|[1-9]\d*)\z/' : '/\A(?:0|[1-9]\d*)(?:\.\d+)?\z/';
+                if (!Preg::isMatch($strictPattern, $value)) {
                     return 'integer';
                 }
-            } elseif (!Preg::isMatch('/\A[+-]?(?:\d+\.?\d*|\.\d+)\z/', $value)) {
+            } elseif (!Preg::isMatch('/\A[+-]?(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?\z/', $value)) {
                 return 'integer';
             }
             $numeric = (float) $value;
+            if (!is_finite($numeric)) {
+                return 'integer';
+            }
+            if ($onlyInteger && fmod($numeric, 1.0) != 0.0) {
+                return 'integer';
+            }
             $min = $number['greaterThanOrEqualTo'] ?? null;
             $max = $number['lessThanOrEqualTo'] ?? null;
             if ((is_int($min) || is_float($min)) && $numeric < $min) {
@@ -146,6 +154,12 @@ final class LayoutFieldConstraint
                 return 'range';
             }
             if ((is_int($step) || is_float($step)) && (float) $step != 0.0 && fmod($numeric, (float) $step) != 0.0) {
+                return 'range';
+            }
+            if (($number['odd'] ?? false) === true && fmod($numeric, 2.0) !== 1.0) {
+                return 'range';
+            }
+            if (($number['even'] ?? false) === true && fmod($numeric, 2.0) !== 0.0) {
                 return 'range';
             }
         }
@@ -381,6 +395,7 @@ function lbfConstraintBad(v, rule, dateFormat, today) {
         if (body === "[A-Za-z]+(?:[ '\\s-][A-Za-z]+)*") {
             v = v.replace(/\s/g, ' ');
         } else if (body !== "[A-Za-z]+(?:[ '-][A-Za-z]+)*") {
+            body = lbfEscapeClassHyphens(body);
             body = lbfAsciiSpace(body);
             body = lbfLiteralBraces(body);
             body = lbfUnicodeEscapes(body);
@@ -398,30 +413,46 @@ function lbfConstraintBad(v, rule, dateFormat, today) {
         if (number === true) {
             number = {};
         }
-        if (number.onlyInteger === true) {
-            if (!/^-?\d+$/.test(v)) {
+        var onlyInteger = number.onlyInteger === true;
+        if (number.strict === true) {
+            var strictRe = onlyInteger ? /^(?:0|[1-9]\d*)$/ : /^(?:0|[1-9]\d*)(?:\.\d+)?$/;
+            if (!strictRe.test(v)) {
                 bad = true;
             }
-        } else if (!/^[+-]?(?:\d+\.?\d*|\.\d+)$/.test(v)) {
+        } else if (!/^[+-]?(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?$/.test(v)) {
             bad = true;
         }
-        if (typeof number.greaterThanOrEqualTo === 'number' && Number(v) < number.greaterThanOrEqualTo) {
+        var numeric = Number(v);
+        if (!isFinite(numeric)) {
             bad = true;
-        }
-        if (typeof number.lessThanOrEqualTo === 'number' && Number(v) > number.lessThanOrEqualTo) {
-            bad = true;
-        }
-        if (typeof number.greaterThan === 'number' && Number(v) <= number.greaterThan) {
-            bad = true;
-        }
-        if (typeof number.lessThan === 'number' && Number(v) >= number.lessThan) {
-            bad = true;
-        }
-        if (typeof number.equalTo === 'number' && Number(v) !== number.equalTo) {
-            bad = true;
-        }
-        if (typeof number.divisibleBy === 'number' && number.divisibleBy !== 0 && (Number(v) % number.divisibleBy) !== 0) {
-            bad = true;
+        } else {
+            if (onlyInteger && (numeric % 1) !== 0) {
+                bad = true;
+            }
+            if (typeof number.greaterThanOrEqualTo === 'number' && numeric < number.greaterThanOrEqualTo) {
+                bad = true;
+            }
+            if (typeof number.lessThanOrEqualTo === 'number' && numeric > number.lessThanOrEqualTo) {
+                bad = true;
+            }
+            if (typeof number.greaterThan === 'number' && numeric <= number.greaterThan) {
+                bad = true;
+            }
+            if (typeof number.lessThan === 'number' && numeric >= number.lessThan) {
+                bad = true;
+            }
+            if (typeof number.equalTo === 'number' && numeric !== number.equalTo) {
+                bad = true;
+            }
+            if (typeof number.divisibleBy === 'number' && number.divisibleBy !== 0 && (numeric % number.divisibleBy) !== 0) {
+                bad = true;
+            }
+            if (number.odd === true && (numeric % 2) !== 1) {
+                bad = true;
+            }
+            if (number.even === true && (numeric % 2) !== 0) {
+                bad = true;
+            }
         }
     }
     var allowTime = !(rule.date && rule.date.dateOnly === true);
@@ -566,6 +597,56 @@ function lbfLiteralBraces(body) {
         if (ch === '}' || ch === ']') {
             out += '\\' + ch;
             continue;
+        }
+        out += ch;
+    }
+    return out;
+}
+function lbfEscapeClassHyphens(body) {
+    var out = '';
+    var inClass = false;
+    var classStart = -1;
+    var prevClassEscape = false;
+    for (var i = 0; i < body.length; i++) {
+        var ch = body.charAt(i);
+        if (ch === '\\' && i + 1 < body.length) {
+            var next = body.charAt(++i);
+            out += ch + next;
+            prevClassEscape = inClass && (next === 'd' || next === 'D' || next === 's' || next === 'S' || next === 'w' || next === 'W');
+            continue;
+        }
+        if (inClass) {
+            if (ch === ']' && i !== classStart) {
+                inClass = false;
+                prevClassEscape = false;
+                out += ch;
+                continue;
+            }
+            if (ch === '-') {
+                var nextEscape = body.charAt(i + 1) === '\\' && i + 2 < body.length
+                    ? body.charAt(i + 2)
+                    : '';
+                var beforeClassEscape = nextEscape === 'd' || nextEscape === 'D' || nextEscape === 's' || nextEscape === 'S' || nextEscape === 'w' || nextEscape === 'W';
+                if (prevClassEscape || beforeClassEscape) {
+                    out += '\\-';
+                    prevClassEscape = false;
+                    continue;
+                }
+            }
+            prevClassEscape = false;
+            out += ch;
+            continue;
+        }
+        if (ch === '[') {
+            inClass = true;
+            classStart = i + 1;
+            prevClassEscape = false;
+            if (body.charAt(classStart) === '^') {
+                out += '[^';
+                i++;
+                classStart++;
+                continue;
+            }
         }
         out += ch;
     }
@@ -738,6 +819,82 @@ JS;
     /**
      * Replace \\s and \\S with ASCII whitespace, including inside a character class.
      */
+    /**
+     * In non-Unicode JS regex (validate.js), a hyphen next to a character-class
+     * escape such as \w or \s inside [...] is a literal hyphen. Escape those
+     * hyphens before whitespace expansion and Unicode compilation so both PCRE
+     * and the browser accept them without forming an invalid or unintended range.
+     */
+    private static function escapeClassHyphens(string $body): string
+    {
+        $out = '';
+        $inClass = false;
+        $classStart = -1;
+        $prevClassEscape = false;
+        $len = strlen($body);
+        for ($i = 0; $i < $len; $i++) {
+            $ch = $body[$i];
+            if ($ch === '\\' && $i + 1 < $len) {
+                $next = $body[$i + 1];
+                if ($next === 'Q') {
+                    $quoteEnd = strpos($body, '\\E', $i + 2);
+                    $stop = $quoteEnd === false ? $len : $quoteEnd + 2;
+                    $out .= substr($body, $i, $stop - $i);
+                    $i = $stop - 1;
+                    $prevClassEscape = false;
+                    continue;
+                }
+                $i++;
+                $out .= $ch . $next;
+                $prevClassEscape = $inClass && in_array($next, ['d', 'D', 's', 'S', 'w', 'W'], true);
+                continue;
+            }
+            if ($inClass) {
+                if ($ch === '[' && ($body[$i + 1] ?? '') === ':') {
+                    $posixEnd = strpos($body, ':]', $i + 2);
+                    if ($posixEnd !== false) {
+                        $out .= substr($body, $i, $posixEnd + 2 - $i);
+                        $i = $posixEnd + 1;
+                        $prevClassEscape = false;
+                        continue;
+                    }
+                }
+                if ($ch === ']' && $i !== $classStart) {
+                    $inClass = false;
+                    $prevClassEscape = false;
+                    $out .= $ch;
+                    continue;
+                }
+                if ($ch === '-') {
+                    $nextEscape = (($body[$i + 1] ?? '') === '\\') ? ($body[$i + 2] ?? '') : '';
+                    $beforeClassEscape = in_array($nextEscape, ['d', 'D', 's', 'S', 'w', 'W'], true);
+                    if ($prevClassEscape || $beforeClassEscape) {
+                        $out .= '\\-';
+                        $prevClassEscape = false;
+                        continue;
+                    }
+                }
+                $prevClassEscape = false;
+                $out .= $ch;
+                continue;
+            }
+            if ($ch === '[') {
+                $inClass = true;
+                $classStart = $i + 1;
+                $prevClassEscape = false;
+                if (($body[$classStart] ?? '') === '^') {
+                    $out .= '[^';
+                    $i++;
+                    $classStart++;
+                    continue;
+                }
+            }
+            $out .= $ch;
+        }
+
+        return $out;
+    }
+
     private static function asciiSpace(string $body): string
     {
         $space = '\\t\\n\\x0B\\f\\r ';
