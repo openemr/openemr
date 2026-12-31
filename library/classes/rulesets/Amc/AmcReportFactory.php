@@ -28,7 +28,7 @@ class AmcReportFactory extends RsReportFactoryAbstract
         if (class_exists($className)) {
             $reportObject = new $className($rowRule, $patientData, $dateTarget, $options);
         } else {
-            $reportObject = new AMC_Unimplemented();
+            $reportObject = new AmcUnimplemented();
         }
 
         return $reportObject;
