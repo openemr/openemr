@@ -198,15 +198,23 @@ function process_kb_1(field,text,appendix)
                 url          : url,
                 data         : formData,
                 success:(function (result) {
-                             obj = JSON.parse(result);
-                             $("#QP_PMH").html(obj.PMH_panel);
+                    // Another user holds the form. Each entry saves on its own, so say so only once.
+                    if (result === 'Code 400') {
+                        if (IMPPLAN_chart_active()) {
+                            code_400();
+                        }
+                        return;
+                    }
+                    obj = JSON.parse(result);
+                    $("#QP_PMH").html(obj.PMH_panel);
                     if ($('#PMH_right').height() > $('#PMH_left').height()) {
                         $('#PMH_left').height($('#PMH_right').height());
                     } else {
-                        $('#PMH_left').height($('#PMH_right').height()); }
-                             $("#right_panel_refresh").html(obj.right_panel);
+                        $('#PMH_left').height($('#PMH_right').height());
+                    }
+                    $("#right_panel_refresh").html(obj.right_panel);
                 })
-                   });
+            });
         }
         response['field'] = field;
         response['prior_text'] = prior_text;

@@ -24,11 +24,13 @@ use OpenEMR\Rector\Rules\StrictBase64DecodeToConstantTimeRector;
 use OpenEMR\Rector\Rules\SuperglobalToRequestRector;
 use OpenEMR\Rector\Rules\UrlencodeConcatToQueryStringRector;
 use Rector\Caching\ValueObject\Storage\FileCacheStorage;
+use Rector\CodeQuality\Rector\ClassConstFetch\VariableConstFetchToClassConstFetchRector;
 use Rector\CodeQuality\Rector\ClassMethod\InlineArrayReturnAssignRector;
 use Rector\CodeQuality\Rector\Equal\UseIdenticalOverEqualWithSameTypeRector;
 use Rector\CodeQuality\Rector\Expression\InlineIfToExplicitIfRector;
 use Rector\CodeQuality\Rector\FuncCall\ChangeArrayPushToArrayAssignRector;
 use Rector\CodeQuality\Rector\LogicalAnd\LogicalToBooleanRector;
+use Rector\CodeQuality\Rector\New_\NewStaticToNewSelfRector;
 use Rector\CodeQuality\Rector\NotEqual\CommonNotEqualRector;
 use Rector\CodeQuality\Rector\Switch_\SingularSwitchToIfRector;
 use Rector\CodingStyle\Rector\ArrowFunction\ArrowFunctionDelegatingCallToFirstClassCallableRector;
@@ -43,6 +45,7 @@ use Rector\DeadCode\Rector\If_\RemoveDeadInstanceOfRector;
 use Rector\DeadCode\Rector\Property\RemoveUnusedPrivatePropertyRector;
 use Rector\DeadCode\Rector\Property\RemoveUselessVarTagRector;
 use Rector\DeadCode\Rector\Switch_\RemoveDuplicatedCaseInSwitchRector;
+use Rector\DeadCode\Rector\TryCatch\RemoveDeadCatchRector;
 use Rector\Php80\Rector\Class_\ClassPropertyAssignToConstructorPromotionRector;
 use Rector\Php83\Rector\ClassConst\AddTypeToConstRector;
 use Rector\Privatization\Rector\MethodCall\PrivatizeLocalGetterToPropertyRector;
@@ -242,7 +245,34 @@ return RectorConfig::configure()
             __DIR__ . '/interface/batchcom',
             __DIR__ . '/interface/billing',
             __DIR__ . '/interface/drugs',
-            __DIR__ . '/interface/forms',
+            __DIR__ . '/interface/forms/aftercare_plan',
+            __DIR__ . '/interface/forms/ankleinjury',
+            __DIR__ . '/interface/forms/CAMOS',
+            __DIR__ . '/interface/forms/clinic_note',
+            __DIR__ . '/interface/forms/clinical_instructions',
+            __DIR__ . '/interface/forms/clinical_notes',
+            __DIR__ . '/interface/forms/dictation',
+            __DIR__ . '/interface/forms/eye_mag',
+            __DIR__ . '/interface/forms/fee_sheet',
+            __DIR__ . '/interface/forms/functional_cognitive_status',
+            __DIR__ . '/interface/forms/gad7',
+            __DIR__ . '/interface/forms/group_attendance',
+            __DIR__ . '/interface/forms/LBF',
+            __DIR__ . '/interface/forms/misc_billing_options',
+            __DIR__ . '/interface/forms/newGroupEncounter',
+            __DIR__ . '/interface/forms/newpatient',
+            __DIR__ . '/interface/forms/note',
+            __DIR__ . '/interface/forms/phq9',
+            __DIR__ . '/interface/forms/physical_exam',
+            __DIR__ . '/interface/forms/prior_auth',
+            __DIR__ . '/interface/forms/procedure_order',
+            __DIR__ . '/interface/forms/questionnaire_assessments',
+            __DIR__ . '/interface/forms/ros',
+            __DIR__ . '/interface/forms/soap',
+            __DIR__ . '/interface/forms/track_anything',
+            __DIR__ . '/interface/forms/transfer_summary',
+            __DIR__ . '/interface/forms/treatment_plan',
+            __DIR__ . '/interface/forms/vitals',
             __DIR__ . '/interface/forms_admin',
             // Command-line scripts write $_GET['site'] for this file to read.
             __DIR__ . '/interface/globals.php',
@@ -310,9 +340,11 @@ return RectorConfig::configure()
         KnownMagicClassMethodTypeRector::class,
         LogicalToBooleanRector::class,
         NarrowObjectReturnTypeRector::class,
+        NewStaticToNewSelfRector::class,
         OEGlobalsBagTypedGettersRector::class,
         ReduceAlwaysFalseIfOrRector::class,
         RemoveAlwaysTrueIfConditionRector::class,
+        RemoveDeadCatchRector::class,
         RemoveDeadInstanceOfRector::class,
         RemoveDuplicatedCaseInSwitchRector::class,
         RemoveUnusedPrivateClassConstantRector::class,
@@ -328,6 +360,7 @@ return RectorConfig::configure()
         TypedPropertyFromDocblockSetUpDefinedRector::class,
         TypedPropertyFromStrictSetUpRector::class,
         UrlencodeConcatToQueryStringRector::class,
+        VariableConstFetchToClassConstFetchRector::class,
     ])
     ->withPhpSets()
     ->withPreparedSets(
