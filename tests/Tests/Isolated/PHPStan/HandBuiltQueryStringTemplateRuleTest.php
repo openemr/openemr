@@ -39,7 +39,9 @@ final class HandBuiltQueryStringTemplateRuleTest extends RuleTestCase
                 [$message('row'), 22, HandBuiltQueryString::TIP],
                 [$message('(dynamic)'), 24, HandBuiltQueryString::TIP],
                 [$message('document_id'), 27, HandBuiltQueryString::TIP],
-                [$message('order'), 29, HandBuiltQueryString::TIP],
+                [$message('id'), 28, HandBuiltQueryString::TIP],
+                [$message('(dynamic)'), 29, HandBuiltQueryString::TIP],
+                [$message('order'), 31, HandBuiltQueryString::TIP],
             ],
         );
     }

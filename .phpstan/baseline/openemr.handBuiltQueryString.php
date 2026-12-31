@@ -87,11 +87,6 @@ $ignoreErrors[] = [
     'path' => __DIR__ . '/../../tests/Tests/Api/SmartV2ConstraintScopeApiTest.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Query parameter "console" is concatenated by hand\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../tests/Tests/E2e/BbCreateStaffTest.php',
-];
-$ignoreErrors[] = [
     'message' => '#^Query parameter "sSearch" is concatenated by hand\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../tests/Tests/E2e/PatientFinderTest.php',

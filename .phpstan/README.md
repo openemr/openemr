@@ -425,11 +425,12 @@ Serve files with `BinaryFileResponse` or `StreamedResponse` instead of `readfile
 **Purpose:** Prevents joining URL query parameters by hand. `OpenEMR\Common\Http\QueryString` encodes every key and value, so none can be forgotten.
 
 **What they catch:**
-- A literal ending in `?key=` or `&key=` joined to a value, by concatenation or interpolation
+- A literal ending in `?key=`, `&key=` or `&amp;key=` joined to a value, by concatenation or interpolation
+- `key=` on its own between a runtime value and another value, because the first may be a URL: `$url . 'document_id=' . $id`
 - A key that is itself a runtime value: `'&' . $name . '=' . $value`
-- In templates, inline HTML ending in `?key=` or `&key=` followed by an `echo`
+- In templates, the same patterns made of inline HTML and `echo`, including JavaScript that joins an echoed value: `'x.php?id=' + <?php echo js_url($id); ?>`
 
-**What they don't catch:** URLs joined inside JavaScript, Twig, or Smarty templates, and `sprintf()` formats such as `'x.php?id=%s'`.
+**What they don't catch:** URLs joined entirely in JavaScript, URLs in Twig or Smarty templates, and `sprintf()` formats such as `'x.php?id=%s'`.
 
 **Not every finding should be converted:** the rules match text, so they also flag strings that only look like URLs. A SMART scope (`patient/Observation.rs?category=...`), a FHIR conditional reference (`Patient?identifier=system|value`), and a stored FHIR resource path are compared literally, and encoding them breaks the match. Leave those as they are.
 

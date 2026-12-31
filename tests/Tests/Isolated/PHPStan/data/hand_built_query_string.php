@@ -62,3 +62,19 @@ function sqlQuotedCondition(QuotingDb $db, string $where, string $name): string
 {
     return 'SELECT id FROM t ' . $where . 'name=' . $db->Quote($name);
 }
+
+function grouped(string $url, string $id, string $name, string $value): array
+{
+    return [
+        '&' . ($name . '=' . $value),
+        '&' . $name . "=$value",
+        $url . ('id=' . $id),
+        'x.php?a=1&' . 'id=' . $id,
+        'x.php?a=1&amp;id=' . $id,
+    ];
+}
+
+function diagnostic(string $step, string $console): string
+{
+    return "failed ({$step}): " . 'console=' . $console;
+}

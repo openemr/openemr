@@ -42,6 +42,11 @@ final class HandBuiltQueryStringRuleTest extends RuleTestCase
                 [$message('(dynamic)'), 25, HandBuiltQueryString::TIP],
                 [$message('(dynamic)'), 26, HandBuiltQueryString::TIP],
                 [$message('document_id'), 37, HandBuiltQueryString::TIP],
+                [$message('(dynamic)'), 69, HandBuiltQueryString::TIP],
+                [$message('(dynamic)'), 70, HandBuiltQueryString::TIP],
+                [$message('id'), 71, HandBuiltQueryString::TIP],
+                [$message('id'), 72, HandBuiltQueryString::TIP],
+                [$message('id'), 73, HandBuiltQueryString::TIP],
             ],
         );
     }

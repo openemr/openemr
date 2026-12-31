@@ -25,6 +25,8 @@ function template(string $id, string $name, array $rows): void
 <a href="x.php?<?php echo attr(\OpenEMR\Common\Http\QueryString::build(['id' => $id])); ?>">built</a>
 <p>Total: <?php echo attr($id); ?></p>
 <a href="<?php echo attr($name); ?>document_id=<?php echo attr_url($id); ?>">continued</a>
+<a href="x.php?mode=view&amp;id=<?php echo attr_url($id); ?>">entity</a>
+<a href="x.php?mode=view&amp;<?php echo attr($name); ?>=1">dynamic entity</a>
 <script>
     var url = 'x.php?mode=list&order=' + <?php echo js_url($id); ?>;
     var sum = 'total ' + <?php echo js_escape($id); ?>;

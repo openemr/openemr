@@ -59,51 +59,57 @@ final class HandBuiltQueryStringRule implements Rule
     }
 
     /**
-     * Each adjacent pair of leaves in a chain meets at exactly one Concat
-     * node, so checking only this node's own seam reports every site once.
+     * Checks only the groups of adjacent leaves that this node joins. Each group
+     * is joined by exactly one Concat node, however the chain is parenthesized,
+     * so every site is reported once.
      *
      * @return list<array{string, Expr}>
      */
     private function concatSites(Concat $node): array
     {
         $left = $this->leaves($node->left);
+        $right = $this->leaves($node->right);
         $before = $left[count($left) - 1];
-        $after = $node->right;
-        while ($after instanceof Concat) {
-            $after = $after->left;
-        }
+        $after = $right[0];
 
         // 'x.php?id=' . $id
-        $beforeText = $this->literalText($before);
+        $beforeText = $this->trailingText($before);
         $key = $beforeText === null ? null : HandBuiltQueryString::keyBeforeValue($beforeText);
-        // $url . 'id=' . $id, where $url already ends in '&'. A SQL-quoted value
-        // ($where . 'name=' . $db->Quote($name)) is a SQL condition, not a query.
-        if (
-            $key === null
-            && $beforeText !== null
-            && count($left) > 1
-            && !$left[count($left) - 2] instanceof String_
-            && !$this->isSqlQuoted($after)
-        ) {
-            $key = HandBuiltQueryString::bareKey($beforeText);
-        }
         if ($key !== null && !$after instanceof String_) {
             return [[$key, $after]];
         }
 
-        // '&' . $name . '=' . $value, seen at the seam before '='
-        $separator = $this->literalText($left[count($left) - 2] ?? null);
-        if (
-            $after instanceof String_
-            && str_starts_with($after->value, '=')
-            && !$before instanceof String_
-            && $separator !== null
-            && HandBuiltQueryString::endsWithSeparator($separator)
-        ) {
-            return [[HandBuiltQueryString::DYNAMIC_KEY, $before]];
+        return [
+            ...$this->siteInThree($left[count($left) - 2] ?? null, $before, $after),
+            ...$this->siteInThree($before, $after, $right[1] ?? null),
+        ];
+    }
+
+    /**
+     * A site that takes three adjacent leaves to recognize.
+     *
+     * @return list<array{string, Expr}>
+     */
+    private function siteInThree(?Expr $first, Expr $middle, ?Expr $last): array
+    {
+        if ($first === null || $last === null) {
+            return [];
+        }
+        $firstText = $this->trailingText($first);
+        $afterSeparator = $firstText !== null && HandBuiltQueryString::endsWithSeparator($firstText);
+
+        // $url . 'id=' . $id, where $url may already end in '&'. A SQL-quoted value
+        // ($where . 'name=' . $db->Quote($name)) is a SQL condition, not a query.
+        if ($middle instanceof String_) {
+            $key = $firstText === null || $afterSeparator ? HandBuiltQueryString::bareKey($middle->value) : null;
+            return $key === null || $last instanceof String_ || $this->isSqlQuoted($last) ? [] : [[$key, $last]];
         }
 
-        return [];
+        // '&' . $name . '=' . $value
+        $lastText = $this->leadingText($last);
+        return $afterSeparator && $lastText !== null && str_starts_with($lastText, '=')
+            ? [[HandBuiltQueryString::DYNAMIC_KEY, $middle]]
+            : [];
     }
 
     /**
@@ -159,15 +165,23 @@ final class HandBuiltQueryStringRule implements Rule
     /**
      * The literal text at the end of $expr, when it ends in literal text.
      */
-    private function literalText(?Expr $expr): ?string
+    private function trailingText(Expr $expr): ?string
     {
-        if ($expr instanceof String_) {
-            return $expr->value;
-        }
-        if ($expr instanceof InterpolatedString) {
-            $last = end($expr->parts);
-            return $last instanceof InterpolatedStringPart ? $last->value : null;
-        }
-        return null;
+        $parts = $expr instanceof InterpolatedString ? $expr->parts : [$expr];
+        return $this->partText(end($parts));
+    }
+
+    /**
+     * The literal text at the start of $expr, when it starts with literal text.
+     */
+    private function leadingText(Expr $expr): ?string
+    {
+        $parts = $expr instanceof InterpolatedString ? $expr->parts : [$expr];
+        return $this->partText(reset($parts));
+    }
+
+    private function partText(Node|false $part): ?string
+    {
+        return $part instanceof String_ || $part instanceof InterpolatedStringPart ? $part->value : null;
     }
 }

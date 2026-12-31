@@ -105,15 +105,10 @@ final class HandBuiltQueryString
     }
 
     /**
-     * Whether $text ends where a parameter's key begins, as in 'x.php?' or '&'.
+     * Whether $text ends where a parameter's key begins, as in 'x.php?', '&' or '&amp;'.
      */
     public static function endsWithSeparator(string $text): bool
     {
-        return $text !== '' && self::isSeparator($text[strlen($text) - 1]);
-    }
-
-    private static function isSeparator(string $char): bool
-    {
-        return $char === '?' || $char === '&';
+        return str_ends_with($text, '?') || str_ends_with($text, '&') || str_ends_with($text, '&amp;');
     }
 }
