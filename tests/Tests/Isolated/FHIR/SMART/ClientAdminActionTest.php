@@ -208,6 +208,71 @@ final class ClientAdminActionTest extends TestCase
         self::assertEditMessage($response, 'connection settings changed');
     }
 
+    public function testUntouchedPaddedLaunchUriDoesNotBlockAnotherEdit(): void
+    {
+        $client = self::client(['openid']);
+        $client->setRedirectUri('https://app.example/old');
+        // Registration stores the launch URI without trimming it or checking its scheme.
+        $client->setLaunchUri('myapp://launch ');
+        $version = ClientConnectionSettings::fromClient($client)->version();
+        $settings = new ClientConnectionSettings('https://app.example/new', 'myapp://launch ', '', '');
+        $repository = $this->createMock(ClientRepository::class);
+        $repository->method('getClientEntity')->willReturn($client);
+        $repository->expects($this->once())->method('saveConnectionSettings')->with($client, $version, $settings)->willReturn(true);
+        $request = Request::create('/', 'POST', [
+            'connectionVersion' => $version,
+            'redirectUri' => $settings->redirectUri,
+            'launchUri' => $settings->launchUri,
+            'jwksUri' => '',
+            'jwks' => '',
+        ]);
+        $response = $this->invoke($this->controller($repository, $this->createStub(SinkInterface::class)), $request, 'connectionSettingsAction');
+        self::assertEditMessage($response, 'Saved the client connection settings');
+    }
+
+    public function testClearingTheKeySetUriValidatesTheInlineKeysItActivates(): void
+    {
+        $client = self::client(['openid']);
+        $client->setRedirectUri('https://app.example/callback');
+        $client->setJwksUri('https://app.example/keys');
+        // Registration accepts this set, but it holds no key that can verify an RS384 signature.
+        $jwks = '{"keys":[{"kty":"OKP","crv":"Ed25519","x":"11qYAYKxCrfVS_7TyWQHOg7hcvPapiMlrwIaaPcHURo"}]}';
+        $client->setJwks($jwks);
+        $repository = $this->createMock(ClientRepository::class);
+        $repository->method('getClientEntity')->willReturn($client);
+        $repository->expects($this->never())->method('saveConnectionSettings');
+        $request = Request::create('/', 'POST', [
+            'connectionVersion' => ClientConnectionSettings::fromClient($client)->version(),
+            'redirectUri' => 'https://app.example/callback',
+            'launchUri' => '',
+            'jwksUri' => '',
+            'jwks' => $jwks,
+        ]);
+        $response = $this->invoke($this->controller($repository, $this->noAudit()), $request, 'connectionSettingsAction');
+        self::assertEditMessage($response, 'at least one RSA key usable for RS384 verification');
+    }
+
+    public function testUnusedInlineKeysDoNotBlockAnotherEdit(): void
+    {
+        $client = self::client(['openid']);
+        $client->setRedirectUri('https://app.example/old');
+        $client->setJwksUri('https://app.example/keys');
+        $jwks = '{"keys":[{"kty":"oct","k":"legacy"}]}';
+        $client->setJwks($jwks);
+        $repository = $this->createMock(ClientRepository::class);
+        $repository->method('getClientEntity')->willReturn($client);
+        $repository->expects($this->once())->method('saveConnectionSettings')->willReturn(true);
+        $request = Request::create('/', 'POST', [
+            'connectionVersion' => ClientConnectionSettings::fromClient($client)->version(),
+            'redirectUri' => 'https://app.example/new',
+            'launchUri' => '',
+            'jwksUri' => 'https://app.example/keys',
+            'jwks' => $jwks,
+        ]);
+        $response = $this->invoke($this->controller($repository, $this->createStub(SinkInterface::class)), $request, 'connectionSettingsAction');
+        self::assertEditMessage($response, 'Saved the client connection settings');
+    }
+
     public function testSecretReadIsNotCachedAndAuditOmitsSecret(): void
     {
         $repository = $this->createMock(ClientRepository::class);

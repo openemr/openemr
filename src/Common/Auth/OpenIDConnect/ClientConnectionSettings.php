@@ -79,10 +79,21 @@ final readonly class ClientConnectionSettings
         $host = strtolower($parts['host'] ?? '');
 
         return match ($scheme) {
-            'https' => $host !== '',
-            'http' => $host !== '' && (!$isRedirect || self::isLoopbackHost($host)),
+            'https' => self::isValidHost($host),
+            'http' => self::isValidHost($host) && (!$isRedirect || self::isLoopbackHost($host)),
             default => $isRedirect && str_contains($scheme, '.'),
         };
+    }
+
+    /**
+     * parse_url() accepts hosts that browsers refuse, such as "[:::1]".
+     */
+    private static function isValidHost(string $host): bool
+    {
+        if (str_starts_with($host, '[') && str_ends_with($host, ']')) {
+            return filter_var(substr($host, 1, -1), FILTER_VALIDATE_IP, FILTER_FLAG_IPV6) !== false;
+        }
+        return $host !== '' && strpbrk($host, '[]:<>^|') === false;
     }
 
     private static function isLoopbackHost(string $host): bool
