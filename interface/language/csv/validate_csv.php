@@ -12,6 +12,7 @@
  * @license https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
+use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Http\CurrentRequest;
@@ -56,13 +57,13 @@ if ($handle) {
     }
 }
 
-if (count($file_contents) === 0) {
-    die(xlt('Unable to Parse file! Verify File encoding'));
-}
-
+$rowsJson = null;
 try {
     $rowsJson = Json::encode($file_contents);
-} catch (\JsonException) {
+} catch (\JsonException $e) {
+    ServiceContainer::getLogger()->warning('Could not encode the uploaded language CSV', ['exception' => $e]);
+}
+if (count($file_contents) === 0 || $rowsJson === null) {
     die(xlt('Unable to Parse file! Verify File encoding'));
 }
 
