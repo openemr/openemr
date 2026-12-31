@@ -100,7 +100,7 @@ final class AuditBindRedactor
     /**
      * Show marked numbers to a viewer who may read them (admin/super).
      * Anyone else sees [redacted]. Uses a linear strpos() scan (no PCRE
-     * backtracking) and verifies decrypted values look like an SSN so
+     * backtracking) and shows only values with the audit-ssn: prefix, so
      * reveal() cannot act as a cross-context decryption oracle.
      */
     public static function reveal(string $comment, CryptoInterface $crypto, bool $allowed): string
