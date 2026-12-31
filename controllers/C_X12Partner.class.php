@@ -29,7 +29,7 @@ class X12PartnerController extends Controller
         parent::__construct();
         $this->x12_partners = [];
         $this->assign("FORM_ACTION", OEGlobalsBag::getInstance()->get('webroot') . "/controller.php?" . attr($_SERVER['QUERY_STRING']));
-        $this->assign("CURRENT_ACTION", OEGlobalsBag::getInstance()->get('webroot') . "/controller.php?" . "practice_settings&x12_partner&");
+        $this->assign("CURRENT_ACTION", OEGlobalsBag::getInstance()->getWebRoot() . "/controller.php?controller=practice_settings&action=x12_partner&");
         $this->assign("STYLE", OEGlobalsBag::getInstance()->get('style'));
     }
 
@@ -133,7 +133,7 @@ class X12PartnerController extends Controller
 
         $_POST['process'] = "";
         $this->_state = false;
-        header('Location:' . OEGlobalsBag::getInstance()->get('webroot') . "/controller.php?" . "practice_settings&x12_partner&action=list");// Z&H
+        header('Location:' . OEGlobalsBag::getInstance()->getWebRoot() . "/controller.php?controller=practice_settings&action=x12_partner&sub_action=list");// Z&H
     }
 
     /**

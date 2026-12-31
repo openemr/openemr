@@ -59,7 +59,7 @@ final class ControllerAccessTest extends TestCase
     private function search(Client $http, string $name): ResponseInterface
     {
         return $http->post(
-            $this->baseUrl . self::CONTROLLER . '?patient_finder&find&form_id=id&form_name=name',
+            $this->baseUrl . self::CONTROLLER . '?controller=patient_finder&action=find&form_id=id&form_name=name',
             ['form_params' => ['searchstring' => $name, 'process' => 'true', 'pid' => '']],
         );
     }
@@ -88,22 +88,22 @@ final class ControllerAccessTest extends TestCase
         $without = $this->signInHolding(self::DEMOGRAPHICS, 'write');
         $with = $this->signInHolding(self::PRACTICE_SETTINGS, 'write');
 
-        $addresses = ["?controller=$controller&action=$action", "?$controller&$action"];
-        foreach ($addresses as $address) {
-            $refused = $without->get($this->baseUrl . self::CONTROLLER . $address);
-            $this->assertSame(403, $refused->getStatusCode(), $address . ' without the permission');
-            $opened = $with->get($this->baseUrl . self::CONTROLLER . $address);
-            $this->assertSame(200, $opened->getStatusCode(), $address . ' with the permission');
-        }
-        $nested = $with->get($this->baseUrl . self::CONTROLLER . "?practice_settings&$controller&action=$action");
-        $this->assertSame(200, $nested->getStatusCode(), 'through Practice Settings');
+        $address = "?controller=$controller&action=$action";
+        $refused = $without->get($this->baseUrl . self::CONTROLLER . $address);
+        $this->assertSame(403, $refused->getStatusCode(), $address . ' without the permission');
+        $opened = $with->get($this->baseUrl . self::CONTROLLER . $address);
+        $this->assertSame(200, $opened->getStatusCode(), $address . ' with the permission');
+
+        $address = "?controller=practice_settings&action=$controller&sub_action=$action";
+        $nested = $with->get($this->baseUrl . self::CONTROLLER . $address);
+        $this->assertSame(200, $nested->getStatusCode(), $address . ' through Practice Settings');
     }
 
     #[Test]
     public function savingAnX12PartnerTakesThePracticeSettingsPermission(): void
     {
         $list = fn(): string => (string)$this->admin->get(
-            $this->baseUrl . self::CONTROLLER . '?practice_settings&x12_partner&action=list',
+            $this->baseUrl . self::CONTROLLER . '?controller=practice_settings&action=x12_partner&sub_action=list',
         )->getBody();
         $save = fn(Client $http, string $name): ResponseInterface => $http->post(
             $this->baseUrl . self::CONTROLLER . '?controller=x12_partner&action=edit',

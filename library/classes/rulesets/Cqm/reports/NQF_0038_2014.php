@@ -11,10 +11,13 @@
  */
 
 
-class NQF_0038_2014 extends AbstractCqmReport
+class Nqf00382014 extends AbstractCqmReport
 {
     public function createPopulationCriteria(): CqmPopulationCrtiteriaFactory
     {
-         return new NQF_0038_2014_PopulationCriteria();
+         return new Nqf00382014PopulationCriteria();
     }
 }
+
+// Keep the old name working for a release; see OpenEMR\BC\LegacyClassNames.
+class_alias(Nqf00382014::class, 'NQF_0038_2014');

@@ -26,7 +26,6 @@
   <rule ref="PSR12">
     <exclude name="PSR1.Classes.ClassDeclaration.MissingNamespace"/>
     <exclude name="PSR1.Methods.CamelCapsMethodName.NotCamelCaps"/>
-    <exclude name="Squiz.Classes.ValidClassName.NotPascalCase"/>
   </rule>
 
   <!-- Checks that the opening PHP tag is the first content in a file. -->

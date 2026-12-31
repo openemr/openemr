@@ -36,7 +36,7 @@
                             <td class="text-right">{{ entry.amount|money|text }}</td>
                             <td>
                                 {% if entry.documentId is not null %}
-                                    <a href="{{ webroot|attr }}/controller.php?document&amp;retrieve&amp;patient_id={{ pid|attr_url }}&amp;document_id={{ entry.documentId|attr_url }}&amp;as_file=false" target="_blank" rel="noopener">{{ "View"|xlt }}</a>
+                                    <a href="{{ webroot|attr }}/controller.php?controller=document&amp;action=retrieve&amp;patient_id={{ pid|attr_url }}&amp;document_id={{ entry.documentId|attr_url }}&amp;as_file=false" target="_blank" rel="noopener">{{ "View"|xlt }}</a>
                                 {% endif %}
                             </td>
                         </tr>

@@ -10,10 +10,13 @@
  * @license https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
-class NQF_0028_2014 extends AbstractCqmReport
+class Nqf00282014 extends AbstractCqmReport
 {
     public function createPopulationCriteria(): CqmPopulationCrtiteriaFactory
     {
-         return new NQF_0028_2014_PopulationCriteria();
+         return new Nqf00282014PopulationCriteria();
     }
 }
+
+// Keep the old name working for a release; see OpenEMR\BC\LegacyClassNames.
+class_alias(Nqf00282014::class, 'NQF_0028_2014');

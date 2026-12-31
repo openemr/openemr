@@ -1625,7 +1625,7 @@ final class TwigTemplateRenderTest extends TestCase
             'forceAlwaysOpen' => false,
             'initiallyCollapsed' => false,
             'btnLabel' => 'Edit',
-            'btnLink' => "editScripts('/controller.php?prescription&list&id=1')",
+            'btnLink' => "editScripts('/controller.php?controller=prescription&action=list&id=1')",
             'linkMethod' => 'javascript',
             'btnClass' => 'iframe',
             'auth' => true,
