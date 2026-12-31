@@ -23,6 +23,7 @@ declare(strict_types=1);
 
 namespace OpenEMR\Common\Auth;
 
+use OpenEMR\Common\Http\QueryString;
 use OpenEMR\Core\OEGlobalsBag;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Session\SessionInterface;
@@ -50,11 +51,36 @@ final class MfaEnrollmentGate
     /** The Workspace domain (the ID token's hd claim) of a Google sign-in, recorded by auth.inc.php. */
     public const GOOGLE_DOMAIN_KEY = 'mfa_google_signin_domain';
 
+    /** Set from a login's first factor until main_screen.php decides whether to hold the user. */
+    public const UNDECIDED_KEY = 'mfa_enrollment_undecided';
+
     /** The request attribute markSignedInNow() sets. */
     public const SIGNED_IN_NOW_ATTRIBUTE = 'mfa_signed_in_now';
 
     /** The page a held user is sent to, relative to the web root. */
     public const ENROLLMENT_PATH = '/interface/usergroup/mfa_totp.php?action=reg1';
+
+    /**
+     * Mark the sign-in unfinished, and end any hold left from an earlier one.
+     * A login calls this before it writes the user to the session, so a
+     * request that fails before main_screen.php decides on MFA leaves a
+     * session that auth.inc.php and the in-EHR app launch refuse. hold() and
+     * release() record the decision and remove the mark.
+     */
+    public static function awaitDecision(SessionInterface $session): void
+    {
+        $session->set(self::UNDECIDED_KEY, true);
+        $session->remove(self::SESSION_KEY);
+    }
+
+    /**
+     * Whether a sign-in stopped before main_screen.php decided on MFA. A
+     * session from before this mark existed counts as decided.
+     */
+    public static function isUndecided(SessionInterface $session): bool
+    {
+        return $session->has(self::UNDECIDED_KEY);
+    }
 
     /**
      * Record the first factor a login verified. Only the login itself may
@@ -79,7 +105,7 @@ final class MfaEnrollmentGate
         } else {
             $session->remove(self::GOOGLE_DOMAIN_KEY);
         }
-        self::release($session);
+        self::awaitDecision($session);
         PasswordChangeGate::holdNewSignIn($session);
     }
 
@@ -104,13 +130,14 @@ final class MfaEnrollmentGate
     }
 
     /**
-     * Hold the user, keeping how they signed in: a user who signed in with
-     * Google may have no local password for enrollment to confirm. A session
-     * with no recorded sign-in is held as a password sign-in.
+     * Hold the user, keeping how they signed in: a user who signed in through
+     * an identity provider may have no local password for enrollment to
+     * confirm. A session with no recorded sign-in is held as a password sign-in.
      */
     public static function hold(SessionInterface $session): void
     {
         $session->set(self::SESSION_KEY, self::signedInWith($session)->value);
+        $session->remove(self::UNDECIDED_KEY);
     }
 
     /**
@@ -118,7 +145,8 @@ final class MfaEnrollmentGate
      * signed in. A Google sign-in is exempt only when the site turned the
      * Google setting off and the account belongs to the Workspace domain the
      * site names. A site that has not saved the Google setting yet, as before
-     * its upgrade runs, keeps holding Google sign-ins.
+     * its upgrade runs, keeps holding Google sign-ins. An OIDC sign-in is never
+     * exempt.
      */
     public static function enrollmentRequired(SessionInterface $session, OEGlobalsBag $globals): bool
     {
@@ -126,7 +154,7 @@ final class MfaEnrollmentGate
             return false;
         }
         return match (self::signedInWith($session)) {
-            FirstFactor::Password => true,
+            FirstFactor::Password, FirstFactor::Oidc => true,
             FirstFactor::GoogleSignIn => $globals->getBoolean(self::FORCE_MFA_GOOGLE_SIGNIN_GLOBAL, true)
                 || !self::fromExemptDomain($session, $globals),
         };
@@ -135,6 +163,7 @@ final class MfaEnrollmentGate
     public static function release(SessionInterface $session): void
     {
         $session->remove(self::SESSION_KEY);
+        $session->remove(self::UNDECIDED_KEY);
     }
 
     /**
@@ -163,7 +192,7 @@ final class MfaEnrollmentGate
     public static function signInAgainUrl(OEGlobalsBag $globals, SessionInterface $session): string
     {
         $siteId = $session->get('site_id');
-        return $globals->getString('login_screen') . '?error=1&site=' . urlencode(is_string($siteId) ? $siteId : '');
+        return $globals->getString('login_screen') . '?' . QueryString::build(['error' => '1', 'site' => is_string($siteId) ? $siteId : '']);
     }
 
     /**

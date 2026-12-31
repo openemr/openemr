@@ -145,7 +145,7 @@ class DatabaseConnectionFactory
 
         if (!$success) {
             throw new RuntimeException(
-                sprintf('Could not connect to the database (%s)',  $mysqli->connect_error),
+                sprintf('Could not connect to the database (%s)', $mysqli->connect_error),
                 $mysqli->connect_errno,
             );
         }

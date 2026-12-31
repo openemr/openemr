@@ -88,6 +88,7 @@ final readonly class ClaimRecord
             ClaimIssue::CodeNotOnInvoice => 'code_not_on_invoice',
             ClaimIssue::UnpaidAdjustment => 'unpaid_adjustment',
             ClaimIssue::LinesPended => 'lines_pended',
+            ClaimIssue::NothingToPost => 'nothing_to_post',
         };
     }
 }

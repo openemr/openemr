@@ -19,7 +19,6 @@
  */
 
 require_once("../globals.php");
-require_once("../../custom/code_types.inc.php");
 
 use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclMain;
@@ -136,8 +135,6 @@ if (empty($form_code)) {
   $query_codes .
   "l.diagnosis LIKE 'ICD9:%' and " .
   "substring(l.diagnosis,6) = c.code ";
-
-// echo "<p> DEBUG query: $query </p>\n"; // debugging
 
 $D = "\r";
 $nowdate = date('YmdHi');
@@ -350,7 +347,6 @@ if (!empty($_POST['form_get_hl7']) && ($_POST['form_get_hl7'] === 'true')) {
    " where reportable=1 ORDER BY name";
  $cres = sqlStatement($query1);
  echo "   <select multiple='multiple' size='3' name='form_code[]' class='form-control'>\n";
- // echo "    <option value=''>-- " . xl('All Codes') . " --\n";
 while ($crow = sqlFetchArray($cres)) {
     if (convert_type_id_to_key($crow['code_type']) == "ICD9") {
        // This report currently only works for ICD9 codes. Need to make this work for other
@@ -442,7 +438,6 @@ if (!empty($_POST['form_refresh'])) {
 <tbody>
     <?php
     $total = 0;
-// echo "<p> DEBUG query: $query </p>\n"; // debugging
     $res = sqlStatement($query, $sqlBindArray);
 
 

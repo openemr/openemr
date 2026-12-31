@@ -28,9 +28,6 @@ final class TeleHealthVideoRegistrationControllerTest extends TestCase
 {
     private TeleHealthVideoRegistrationController $controller;
 
-    /**
-     * @var TelehealthGlobalConfig
-     */
     private TelehealthGlobalConfig $telehealthConfig;
 
     private TelehealthRegistrationCodeService $registrationCodeService;

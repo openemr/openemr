@@ -16,6 +16,7 @@
 require_once(__DIR__ . "/../../globals.php");
 
 use OpenEMR\Common\Csrf\CsrfUtils;
+use OpenEMR\Common\Http\QueryString;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\Header;
 use OpenEMR\Core\OEGlobalsBag;
@@ -25,7 +26,6 @@ $srcdir = OEGlobalsBag::getInstance()->getSrcDir();
 $rootdir = OEGlobalsBag::getInstance()->getString('rootdir');
 
 require_once("$srcdir/options.inc.php");
-require_once(OEGlobalsBag::getInstance()->getProjectDir() . '/custom/code_types.inc.php');
 
 $session = SessionWrapperFactory::getInstance()->getActiveSession();
 
@@ -139,7 +139,7 @@ $check_res = $formid ? $check_res : [];
         <div class="row">
             <div class="col-12">
                 <h2><?php echo xlt('Functional and Cognitive Status Form'); ?></h2>
-                <form method='post' name='my_form' action='<?php echo $rootdir; ?>/forms/functional_cognitive_status/save.php?id=<?php echo attr($formid); ?>'>
+                <form method='post' name='my_form' action='<?php echo attr($rootdir . '/forms/functional_cognitive_status/save.php?' . QueryString::build(['id' => $formid])); ?>'>
                     <input type="hidden" name="csrf_token_form" value="<?php echo CsrfUtils::collectCsrfToken(session: $session); ?>" />
                     <fieldset>
                         <legend><?php echo xlt('Enter Details'); ?></legend>

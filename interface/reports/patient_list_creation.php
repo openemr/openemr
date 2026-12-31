@@ -836,9 +836,7 @@ if (!empty($_POST['form_refresh'])) {
     if ($sortby == "") {
         $sortby = match ($srch_option_pointer) {
             "diagnosis_check" => $sort[1],
-            // $commsort = " ROUND((LENGTH(communications) - LENGTH(REPLACE(communications, ',', '')))/LENGTH(','))";
             "comms" => $sort[6],
-            // $commsort = " ROUND((LENGTH(communications) - LENGTH(REPLACE(communications, ',', '')))/LENGTH(','))";
             "insurers" => $sort[7],
             default => $sort[0],
         };
@@ -850,17 +848,17 @@ if (!empty($_POST['form_refresh'])) {
 
     $sortlink = [];
     for ($i = 0; $i < count($sort); $i++) {
-        $sortlink[$i] = "<a href=\"#\" onclick=\"sortingCols(" . attr_js($sort[$i]) . ",'asc');\" ><img src='" .  OEGlobalsBag::getInstance()->getKernel()->getImagesRelative() . "/sortdown.gif' border='0' alt=\"" . xla('Sort Up') . "\"></a>";
+        $sortlink[$i] = '<a href="#" onclick="sortingCols(' . attr_js($sort[$i]) . ",'asc');\" ><img src='" .  OEGlobalsBag::getInstance()->getKernel()->getImagesRelative() . "/sortdown.gif' border='0' alt=\"" . xla('Sort Up') . '"></a>';
     }
 
     for ($i = 0; $i < count($sort); $i++) {
         if ($sortby == $sort[$i]) {
             switch ($sortorder) {
                 case "asc":
-                    $sortlink[$i] = "<a href=\"#\" onclick=\"sortingCols(" . attr_js($sortby) . ",'desc');\" ><img src='" .  OEGlobalsBag::getInstance()->getKernel()->getImagesRelative() . "/sortup.gif' border='0' alt=\"" . xla('Sort Up') . "\"></a>";
+                    $sortlink[$i] = '<a href="#" onclick="sortingCols(' . attr_js($sortby) . ",'desc');\" ><img src='" .  OEGlobalsBag::getInstance()->getKernel()->getImagesRelative() . "/sortup.gif' border='0' alt=\"" . xla('Sort Up') . '"></a>';
                     break;
                 case "desc":
-                    $sortlink[$i] = "<a href=\"#\" onclick=\"sortingCols('" . attr_js($sortby) . "','asc');\" onclick=\"top.restoreSession()\"><img src='" . OEGlobalsBag::getInstance()->getKernel()->getImagesRelative() . "/sortdown.gif' border='0' alt=\"" . xla('Sort Down') . "\"></a>";
+                    $sortlink[$i] = "<a href=\"#\" onclick=\"sortingCols('" . attr_js($sortby) . "','asc');\" onclick=\"top.restoreSession()\"><img src='" . OEGlobalsBag::getInstance()->getKernel()->getImagesRelative() . "/sortdown.gif' border='0' alt=\"" . xla('Sort Down') . '"></a>';
                     break;
             }
             break;

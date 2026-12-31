@@ -19,6 +19,7 @@ use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Forms\Types\EncounterListOptionType;
+use OpenEMR\Common\Http\QueryString;
 use OpenEMR\Common\Logging\EventAuditLogger;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Common\Uuid\UuidRegistry;
@@ -120,8 +121,16 @@ if (isset($_GET['mode'])) {
         $newid = sqlInsert($sql, $sqlBindArray);
         $administered_date = date('Y-m-d H:i');
         $education_date = date('Y-m-d');
-        $immunization_id = $cvx_code = $manufacturer = $lot_number = $administered_by_id = $note = $id = $ordered_by_id = "";
-        $administered_by = $vis_date = "";
+        $immunization_id = "";
+        $cvx_code = "";
+        $manufacturer = "";
+        $lot_number = "";
+        $administered_by_id = "";
+        $note = "";
+        $id = "";
+        $ordered_by_id = "";
+        $administered_by = "";
+        $vis_date = "";
         $newid = $_GET['id'] ?: $newid;
         if (OEGlobalsBag::getInstance()->getBoolean('observation_results_immunization')) {
             saveImmunizationObservationResults($newid, $_GET);
@@ -935,7 +944,7 @@ $(function () {
 
 var PrintForm = function(typ) {
     top.restoreSession();
-    newURL='shot_record.php?output=' + encodeURIComponent(typ) + '&sortby=' + <?php echo js_url($sortby); ?>;
+    newURL=<?php echo js_escape('shot_record.php?' . QueryString::buildUntyped(['sortby' => $sortby])); ?> + '&output=' + encodeURIComponent(typ);
     window.open(newURL, '_blank', "menubar=1,toolbar=1,scrollbars=1,resizable=1,width=600,height=450");
 }
 
@@ -946,19 +955,19 @@ var SaveForm = function() {
 
 var EditImm = function(imm) {
     top.restoreSession();
-    location.href='immunizations.php?mode=edit&id=' + encodeURIComponent(imm.id) + "&csrf_token_form=" + <?php echo js_url(CsrfUtils::collectCsrfToken(session: $session)); ?>;
+    location.href=<?php echo js_escape('immunizations.php?' . QueryString::build(['mode' => 'edit', 'csrf_token_form' => CsrfUtils::collectCsrfToken(session: $session)])); ?> + '&id=' + encodeURIComponent(imm.id);
 }
 
 var DeleteImm = function(imm) {
     if (confirm(<?php echo xlj('This action cannot be undone.'); ?> + "\n" + <?php echo xlj('Do you wish to PERMANENTLY delete this immunization record?'); ?>)) {
         top.restoreSession();
-        location.href='immunizations.php?mode=delete&id=' + encodeURIComponent(imm.id) + "&csrf_token_form=" + <?php echo js_url(CsrfUtils::collectCsrfToken(session: $session)); ?>;
+        location.href=<?php echo js_escape('immunizations.php?' . QueryString::build(['mode' => 'delete', 'csrf_token_form' => CsrfUtils::collectCsrfToken(session: $session)])); ?> + '&id=' + encodeURIComponent(imm.id);
     }
 }
 
 var ErrorImm = function(imm) {
     top.restoreSession();
-    location.href='immunizations.php?mode=added_error&id=' + encodeURIComponent(imm.id) + '&isError=' + encodeURIComponent(imm.checked) + "&csrf_token_form=" + <?php echo js_url(CsrfUtils::collectCsrfToken(session: $session)); ?>;
+    location.href=<?php echo js_escape('immunizations.php?' . QueryString::build(['mode' => 'added_error', 'csrf_token_form' => CsrfUtils::collectCsrfToken(session: $session)])); ?> + '&id=' + encodeURIComponent(imm.id) + '&isError=' + encodeURIComponent(imm.checked);
 }
 
 //This is for callback by the find-code popup.

@@ -17,14 +17,8 @@ namespace OpenEMR\Tests\Isolated\Controllers\Interface\Super;
 use OpenEMR\Controllers\Interface\Super\QuestionnaireImportController;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Services\FHIR\Questionnaire\LhcFormToFhirConverter;
-use OpenEMR\Services\Questionnaire\Import\LoincFormClient;
 use OpenEMR\Services\Questionnaire\Import\LoincFormUnavailable;
 use OpenEMR\Services\Questionnaire\Import\QuestionnaireImportRefusal;
-use OpenEMR\Services\Questionnaire\Import\QuestionnaireImportRefused;
-use OpenEMR\Services\Questionnaire\Import\QuestionnaireImportRequest;
-use OpenEMR\Services\Questionnaire\Import\QuestionnaireImportResult;
-use OpenEMR\Services\Questionnaire\Import\QuestionnaireImportReview;
-use OpenEMR\Services\Questionnaire\Import\QuestionnaireImportService;
 use OpenEMR\Services\Questionnaire\QuestionnaireSurface;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
@@ -255,92 +249,5 @@ final class QuestionnaireImportControllerTest extends TestCase
         self::assertIsArray($decoded);
 
         return $decoded;
-    }
-}
-
-final class FakeLoincClient extends LoincFormClient
-{
-    public string $searched = '';
-    public ?LoincFormUnavailable $failure = null;
-
-    public function __construct()
-    {
-    }
-
-    /**
-     * One canned result, or the failure a test set.
-     *
-     * @return list<array{code: string, name: string}>
-     */
-    public function search(string $terms): array
-    {
-        if ($this->failure !== null) {
-            throw $this->failure;
-        }
-        $this->searched = $terms;
-
-        return [['code' => '44249-1', 'name' => 'PHQ-9']];
-    }
-
-    public function fetch(string $loincNumber): array
-    {
-        return [
-            'name' => 'Form',
-            'code' => $loincNumber,
-            'items' => [['questionCode' => '1-1', 'question' => 'Odd', 'dataType' => 'WHAT']],
-        ];
-    }
-}
-
-final class FakeQuestionnaireImporter extends QuestionnaireImportService
-{
-    public ?QuestionnaireImportRequest $received = null;
-    public ?string $reviewedName = 'not called';
-    public ?QuestionnaireImportRefusal $refuseWith = null;
-    public bool $rejectByModel = false;
-
-    /** @var ?array{name: string, json: string} */
-    public ?array $preview = null;
-
-    public function __construct()
-    {
-    }
-
-    public function review(string $json, ?string $name = null): QuestionnaireImportReview
-    {
-        $this->reviewedName = $name;
-
-        return new QuestionnaireImportReview([], 'Reviewed', [], null, null);
-    }
-
-    /**
-     * Record the request, or refuse it with the refusal a test set.
-     */
-    public function import(QuestionnaireImportRequest $request): QuestionnaireImportResult
-    {
-        if ($this->refuseWith !== null) {
-            throw new QuestionnaireImportRefused($this->refuseWith);
-        }
-        if ($this->rejectByModel) {
-            throw new \InvalidArgumentException('Invalid value for FHIRQuestionnaire field');
-        }
-        $this->received = $request;
-
-        return new QuestionnaireImportResult(7, false);
-    }
-
-    public function findForPreview(int $id): ?array
-    {
-        return $this->preview;
-    }
-
-    public function categories(): array
-    {
-        return ['survey' => 'Survey'];
-    }
-
-    public function templateCategories(): array
-    {
-        return ['' => 'General'];
     }
 }

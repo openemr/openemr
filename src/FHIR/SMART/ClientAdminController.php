@@ -34,6 +34,7 @@ use OpenEMR\Common\Auth\OpenIDConnect\Repositories\ScopeRepository;
 use OpenEMR\Common\Csrf\CsrfInvalidException;
 use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Database\SqlQueryException;
+use OpenEMR\Common\Http\QueryString;
 use OpenEMR\Common\Logging\EventAuditLogger;
 use OpenEMR\Common\Utils\Json;
 use OpenEMR\Common\Uuid\UuidRegistry;
@@ -690,17 +691,14 @@ class ClientAdminController
         if (is_array($action)) {
             $action = implode("/", $action);
         }
-        $csrfToken = $this->getCSRFToken();
-        $url = $this->actionURL . "?action=" . urlencode($action) . "&csrf_token=" . urlencode($csrfToken !== false ? $csrfToken : '');
+        $params = ['action' => $action, 'csrf_token' => $this->getCSRFToken()];
         if (isset($options['queryParams']) && is_array($options['queryParams'])) {
             /** @var array<string, string> $queryParams */
             $queryParams = $options['queryParams'];
-            foreach ($queryParams as $key => $param) {
-                $url .= "&" . urlencode($key) . "=" . urlencode($param);
-            }
+            $params = [...$params, ...$queryParams];
         }
 
-        return $url;
+        return $this->actionURL . '?' . QueryString::build($params);
     }
 
     /**

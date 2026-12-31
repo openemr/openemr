@@ -128,16 +128,11 @@ final class ParityFixturesTest extends TestCase
                 $where = "$fixture->measure $key patient $patientId";
                 $this->assertNotEmpty($result->statements, "$where has no statement results.");
                 foreach ($result->populations as $population => $count) {
-                    // Every installed measure is flagged patient based, yet
-                    // cqm-execution counts the members of a population that
-                    // evaluates to a list (the qualifying encounters, say), so
-                    // a count can exceed 1.
+                    // A measure that counts visits can count several for one patient.
                     $this->assertGreaterThanOrEqual(0, $count, "$where: $population");
                     $parent = self::parentOf($population, $scoring);
-                    // Membership, not magnitude: one population may count list
-                    // members while its parent is a boolean counted once.
-                    if ($count > 0 && $parent !== null && array_key_exists($parent, $result->populations)) {
-                        $this->assertGreaterThan(0, $result->populations[$parent], "$where: $population outside $parent");
+                    if ($parent !== null && array_key_exists($parent, $result->populations)) {
+                        $this->assertLessThanOrEqual($result->populations[$parent], $count, "$where: $population outside $parent");
                     }
                 }
                 if (($result->populations['STRAT'] ?? 1) === 0) {

@@ -42,9 +42,6 @@ class FhirDocumentReferenceAdvanceCareDirectiveService extends FhirServiceBase i
 
     const US_CORE_ADI_PROFILE = "http://hl7.org/fhir/us/core/StructureDefinition/us-core-adi-documentreference";
 
-    /**
-     * @var PatientAdvanceDirectiveService
-     */
     private PatientAdvanceDirectiveService $service;
 
     public function __construct($fhirApiURL = null)
@@ -146,8 +143,10 @@ class FhirDocumentReferenceAdvanceCareDirectiveService extends FhirServiceBase i
     {
         // Advance Care Directives do not have an authenticator
         if ($this->hasValidAuthenticator($dataRecord)) {
-            $practitionerReference = UtilsService::createRelativeReference('Practitioner'
-                , $dataRecord['authenticator']['uuid']);
+            $practitionerReference = UtilsService::createRelativeReference(
+                'Practitioner',
+                $dataRecord['authenticator']['uuid']
+            );
             $docReference->setAuthenticator($practitionerReference);
         }
     }

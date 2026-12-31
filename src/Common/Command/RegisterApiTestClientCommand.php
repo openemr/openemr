@@ -15,7 +15,6 @@ declare(strict_types=1);
 namespace OpenEMR\Common\Command;
 
 use OpenEMR\Common\Auth\OpenIDConnect\Entities\ClientEntity;
-// use OpenEMR\Common\Auth\OpenIDConnect\Entities\ServerScopeListEntity;
 use OpenEMR\Common\Auth\OpenIDConnect\Entities\ServerScopeListEntity;
 use OpenEMR\Common\Auth\OpenIDConnect\Repositories\ClientRepository;
 use OpenEMR\Common\Auth\OpenIDConnect\Repositories\ScopeRepository;
@@ -46,7 +45,7 @@ class RegisterApiTestClientCommand extends Command
     /**
      * Execute the command and spit any output to STDOUT and errors to STDERR
      */
-    public function execute(InputInterface $input, OutputInterface $output): int
+    protected function execute(InputInterface $input, OutputInterface $output): int
     {
         // going to hit the github api endpoint for the milestone given in the api
         $site = $input->getOption('site');

@@ -118,6 +118,7 @@
         "ringcentral/ringcentral-php": "^3.0.4",
         "robthree/twofactorauth": "^3.0.2",
         "rospdf/pdf-php": "^0.12.67",
+        "setasign/fpdf": "^1.9.0",
         "smarty/smarty": "^4.5.6",
         "stripe/stripe-php": "^16.6.0",
         "symfony/cache": "^7.3",
@@ -203,6 +204,7 @@
             "portal/lib/appsql.class.php"
         ],
         "files": [
+            "custom/code_types.inc.php",
             "library/amc.php",
             "library/api.inc.php",
             "library/calendar.inc.php",
@@ -235,6 +237,7 @@
             "library/transactions.inc.php",
             "library/translation.inc.php",
             "library/validation/validate_core.php",
+            "src/BC/register_legacy_class_names.php",
             "src/Common/Http/disable_method_override.php"
         ],
         "exclude-from-classmap": [

@@ -11,17 +11,17 @@ For each event: the class, the event names it is dispatched under (constant → 
 
 | | Count |
 |---|---:|
-| Event classes | 90 |
+| Event classes | 93 |
 | Areas | 28 |
-| Event names (constants) | 123 |
-| … dispatched by core | 108 |
+| Event names (constants) | 126 |
+| … dispatched by core | 111 |
 | … dispatched only by an in-tree module | 1 |
 | … fired another way (see the class note) | 5 |
 | … not dispatched anywhere in the tree | 9 |
 | Dispatch sites under a name with no constant | 5 |
-| Dispatch sites in core | 177 |
+| Dispatch sites in core | 181 |
 | Dispatch sites in in-tree modules | 4 |
-| Listeners in core | 36 |
+| Listeners in core | 37 |
 | Listeners in in-tree modules | 65 |
 
 ## Problems found
@@ -49,7 +49,7 @@ Found in the source when the catalog was generated. Fix them in core, not here; 
 - `documents.actions.render.fax.anchor` ([`PatientDocuments\PatientDocumentEvent::ACTIONS_RENDER_FAX_ANCHOR`](#patientdocumentspatientdocumentevent)) is dispatched as `Symfony\Component\EventDispatcher\GenericEvent` at [`library/smarty/plugins/function.dispatchPatientDocumentEvent.php:51`](../../library/smarty/plugins/function.dispatchPatientDocumentEvent.php#L51) `smarty_function_dispatchPatientDocumentEvent()`
 - `documents.javascript.fax.dialog` ([`PatientDocuments\PatientDocumentEvent::JAVASCRIPT_READY_FAX_DIALOG`](#patientdocumentspatientdocumentevent)) is dispatched as `Symfony\Component\EventDispatcher\GenericEvent` at [`library/smarty/plugins/function.dispatchPatientDocumentEvent.php:49`](../../library/smarty/plugins/function.dispatchPatientDocumentEvent.php#L49) `smarty_function_dispatchPatientDocumentEvent()`
 - `patientReport.actions.render.post` ([`PatientReport\PatientReportEvent::ACTIONS_RENDER_POST`](#patientreportpatientreportevent)) is dispatched as `Symfony\Component\EventDispatcher\GenericEvent` at [`interface/patient_file/report/patient_report.php:274`](../../interface/patient_file/report/patient_report.php#L274) `(file scope)`
-- `patientReport.javascript.load.post` ([`PatientReport\PatientReportEvent::JAVASCRIPT_READY_POST`](#patientreportpatientreportevent)) is dispatched as `Symfony\Component\EventDispatcher\GenericEvent` at [`interface/patient_file/report/patient_report.php:777`](../../interface/patient_file/report/patient_report.php#L777) `(file scope)`
+- `patientReport.javascript.load.post` ([`PatientReport\PatientReportEvent::JAVASCRIPT_READY_POST`](#patientreportpatientreportevent)) is dispatched as `Symfony\Component\EventDispatcher\GenericEvent` at [`interface/patient_file/report/patient_report.php:767`](../../interface/patient_file/report/patient_report.php#L767) `(file scope)`
 
 **Recorded in catalog-notes.yaml** (3)
 
@@ -65,25 +65,26 @@ Expand an area to see where each event name is dispatched. A site marked _(modul
 
 | Event name | Constant | Dispatched in |
 |---|---|---|
-| `openemr.appointment.add_edit_event.close.before` | [`Appointments\AppointmentDialogCloseEvent::EVENT_NAME`](#appointmentsappointmentdialogcloseevent) | [`interface/main/calendar/add_edit_event.php:875`](../../interface/main/calendar/add_edit_event.php#L875) `(file scope)` |
+| `openemr.appointment.add_edit_event.close.before` | [`Appointments\AppointmentDialogCloseEvent::EVENT_NAME`](#appointmentsappointmentdialogcloseevent) | [`interface/main/calendar/add_edit_event.php:877`](../../interface/main/calendar/add_edit_event.php#L877) `(file scope)` |
 | `openemr:appointment:patient:set` | [`Appointments\AppointmentJavascriptEventNames::APPOINTMENT_PATIENT_SET_EVENT`](#appointmentsappointmentjavascripteventnames) | browser event |
-| `appointment.render.javascript` | [`Appointments\AppointmentRenderEvent::RENDER_JAVASCRIPT`](#appointmentsappointmentrenderevent) | [`interface/main/calendar/add_edit_event.php:1171`](../../interface/main/calendar/add_edit_event.php#L1171) `(file scope)` |
-| `appointment.render.below.patient` | [`Appointments\AppointmentRenderEvent::RENDER_BELOW_PATIENT`](#appointmentsappointmentrenderevent) | [`interface/main/calendar/add_edit_event.php:1333`](../../interface/main/calendar/add_edit_event.php#L1333) `(file scope)` |
-| `appointment.render.action-bar.before` | [`Appointments\AppointmentRenderEvent::RENDER_BEFORE_ACTION_BAR`](#appointmentsappointmentrenderevent) | [`interface/main/calendar/add_edit_event.php:1643`](../../interface/main/calendar/add_edit_event.php#L1643) `(file scope)` |
-| `appointment.set` | [`Appointments\AppointmentSetEvent::EVENT_HANDLE`](#appointmentsappointmentsetevent) | [`interface/main/calendar/add_edit_event.php:841`](../../interface/main/calendar/add_edit_event.php#L841) `(file scope)`<br>[`interface/main/calendar/add_edit_event.php:851`](../../interface/main/calendar/add_edit_event.php#L851) `(file scope)`<br>[`src/Appointment/FlowBoard/FlowBoardDetailChange.php:99`](../../src/Appointment/FlowBoard/FlowBoardDetailChange.php#L99) `Appointment\FlowBoard\FlowBoardDetailChange::apply`<br>[`src/Appointment/Reschedule/AppointmentSetNotice.php:54`](../../src/Appointment/Reschedule/AppointmentSetNotice.php#L54) `Appointment\Reschedule\AppointmentSetNotice::announce` |
-| `appointments.customFilter` | [`Appointments\AppointmentsFilterEvent::EVENT_HANDLE`](#appointmentsappointmentsfilterevent) | [`library/appointments.inc.php:145`](../../library/appointments.inc.php#L145) `fetchEvents()` |
-| `calendar.customFilter` | [`Appointments\CalendarFilterEvent::EVENT_HANDLE`](#appointmentscalendarfilterevent) | [`interface/main/calendar/modules/PostCalendar/pnuserapi.php:1093`](../../interface/main/calendar/modules/PostCalendar/pnuserapi.php#L1093) `postcalendar_userapi_pcQueryEvents()` |
-| `postcalendar_userapi_pcGetEvents.filter` | [`Appointments\CalendarUserGetEventsFilter::EVENT_NAME`](#appointmentscalendarusergeteventsfilter) | [`interface/main/calendar/modules/PostCalendar/pnuserapi.php:1548`](../../interface/main/calendar/modules/PostCalendar/pnuserapi.php#L1548) `postcalendar_userapi_pcGetEvents()` |
+| `appointment.render.javascript` | [`Appointments\AppointmentRenderEvent::RENDER_JAVASCRIPT`](#appointmentsappointmentrenderevent) | [`interface/main/calendar/add_edit_event.php:1173`](../../interface/main/calendar/add_edit_event.php#L1173) `(file scope)` |
+| `appointment.render.below.patient` | [`Appointments\AppointmentRenderEvent::RENDER_BELOW_PATIENT`](#appointmentsappointmentrenderevent) | [`interface/main/calendar/add_edit_event.php:1341`](../../interface/main/calendar/add_edit_event.php#L1341) `(file scope)` |
+| `appointment.render.action-bar.before` | [`Appointments\AppointmentRenderEvent::RENDER_BEFORE_ACTION_BAR`](#appointmentsappointmentrenderevent) | [`interface/main/calendar/add_edit_event.php:1651`](../../interface/main/calendar/add_edit_event.php#L1651) `(file scope)` |
+| `appointment.set` | [`Appointments\AppointmentSetEvent::EVENT_HANDLE`](#appointmentsappointmentsetevent) | [`interface/main/calendar/add_edit_event.php:843`](../../interface/main/calendar/add_edit_event.php#L843) `(file scope)`<br>[`interface/main/calendar/add_edit_event.php:853`](../../interface/main/calendar/add_edit_event.php#L853) `(file scope)`<br>[`src/Appointment/FlowBoard/FlowBoardDetailChange.php:99`](../../src/Appointment/FlowBoard/FlowBoardDetailChange.php#L99) `Appointment\FlowBoard\FlowBoardDetailChange::apply`<br>[`src/Appointment/Reschedule/AppointmentSetNotice.php:54`](../../src/Appointment/Reschedule/AppointmentSetNotice.php#L54) `Appointment\Reschedule\AppointmentSetNotice::announce` |
+| `appointments.customFilter` | [`Appointments\AppointmentsFilterEvent::EVENT_HANDLE`](#appointmentsappointmentsfilterevent) | [`library/appointments.inc.php:147`](../../library/appointments.inc.php#L147) `fetchEvents()` |
+| `calendar.customFilter` | [`Appointments\CalendarFilterEvent::EVENT_HANDLE`](#appointmentscalendarfilterevent) | [`interface/main/calendar/modules/PostCalendar/pnuserapi.php:1098`](../../interface/main/calendar/modules/PostCalendar/pnuserapi.php#L1098) `postcalendar_userapi_pcQueryEvents()` |
+| `postcalendar_userapi_pcGetEvents.filter` | [`Appointments\CalendarUserGetEventsFilter::EVENT_NAME`](#appointmentscalendarusergeteventsfilter) | [`interface/main/calendar/modules/PostCalendar/pnuserapi.php:1557`](../../interface/main/calendar/modules/PostCalendar/pnuserapi.php#L1557) `postcalendar_userapi_pcGetEvents()` |
 
 </details>
 
-<details><summary><b>Billing</b> (3)</summary>
+<details><summary><b>Billing</b> (4)</summary>
 
 | Event name | Constant | Dispatched in |
 |---|---|---|
-| `billing.manual_era.archived` | [`Billing\ManualEraArchivedEvent::EVENT_NAME`](#billingmanualeraarchivedevent) | [`interface/billing/sl_eob_search.php:507`](../../interface/billing/sl_eob_search.php#L507) `(file scope)` |
+| `billing.manual_era.archived` | [`Billing\ManualEraArchivedEvent::EVENT_NAME`](#billingmanualeraarchivedevent) | [`interface/billing/sl_eob_search.php:508`](../../interface/billing/sl_eob_search.php#L508) `(file scope)` |
 | `billing.payment.action.delete.payment` | [`Billing\Payments\DeletePayment::ACTION_DELETE_PAYMENT`](#billingpaymentsdeletepayment) | [`interface/billing/search_payments.php:62`](../../interface/billing/search_payments.php#L62) `(file scope)` |
-| `billing.payment.action.post.front.payment` | [`Billing\Payments\PostFrontPayment::ACTION_POST_FRONT_PAYMENT`](#billingpaymentspostfrontpayment) | [`interface/patient_file/front_payment.php:2008`](../../interface/patient_file/front_payment.php#L2008) `(file scope)` |
+| `billing.payment.action.post.front.payment` | [`Billing\Payments\PostFrontPayment::ACTION_POST_FRONT_PAYMENT`](#billingpaymentspostfrontpayment) | [`interface/patient_file/front_payment.php:2009`](../../interface/patient_file/front_payment.php#L2009) `(file scope)` |
+| `billing.837p.presentation` | [`Billing\ProfessionalClaimPresentationEvent::EVENT_NAME`](#billingprofessionalclaimpresentationevent) | [`src/Billing/BillingProcessor/Tasks/PreparesProfessionalClaims.php:43`](../../src/Billing/BillingProcessor/Tasks/PreparesProfessionalClaims.php#L43) `Billing\BillingProcessor\Tasks\PreparesProfessionalClaims::preparePresentation` |
 
 </details>
 
@@ -102,9 +103,9 @@ Expand an area to see where each event name is dispatched. A site marked _(modul
 |---|---|---|
 | `code_types.import` | [`Codes\CodeImportEvent::EVENT_NAME`](#codescodeimportevent) | [`src/Controllers/Interface/Super/LoadCodesController.php:144`](../../src/Controllers/Interface/Super/LoadCodesController.php#L144) `Controllers\Interface\Super\LoadCodesController::handleUpload` |
 | `code_import_types.filter` | [`Codes\CodeImportSupportedTypeFilterEvent::EVENT_NAME`](#codescodeimportsupportedtypefilterevent) | [`src/Controllers/Interface/Super/LoadCodesController.php:93`](../../src/Controllers/Interface/Super/LoadCodesController.php#L93) `Controllers\Interface\Super\LoadCodesController::dispatchAction` |
-| `external_codes.installed.pre` | [`Codes\CodeTypeInstalledEvent::EVENT_INSTALLED_PRE`](#codescodetypeinstalledevent) | [`library/standard_tables_capture.inc.php:88`](../../library/standard_tables_capture.inc.php#L88) `rxnorm_import()`<br>[`library/standard_tables_capture.inc.php:330`](../../library/standard_tables_capture.inc.php#L330) `snomedRF2_import()`<br>[`library/standard_tables_capture.inc.php:517`](../../library/standard_tables_capture.inc.php#L517) `icd_import()`<br>[`library/standard_tables_capture.inc.php:631`](../../library/standard_tables_capture.inc.php#L631) `valueset_import()` |
-| `external_codes.installed.post` | [`Codes\CodeTypeInstalledEvent::EVENT_INSTALLED_POST`](#codescodetypeinstalledevent) | [`library/standard_tables_capture.inc.php:159`](../../library/standard_tables_capture.inc.php#L159) `rxnorm_import()`<br>[`library/standard_tables_capture.inc.php:172`](../../library/standard_tables_capture.inc.php#L172) `snomed_import()`<br>[`library/standard_tables_capture.inc.php:273`](../../library/standard_tables_capture.inc.php#L273) `snomed_import()`<br>[`library/standard_tables_capture.inc.php:476`](../../library/standard_tables_capture.inc.php#L476) `snomedRF2_import()`<br>[`library/standard_tables_capture.inc.php:619`](../../library/standard_tables_capture.inc.php#L619) `icd_import()`<br>[`library/standard_tables_capture.inc.php:704`](../../library/standard_tables_capture.inc.php#L704) `valueset_import()` |
-| `external_codes.register` | [`Codes\ExternalCodesCreatedEvent::EVENT_HANDLE`](#codesexternalcodescreatedevent) | [`custom/code_types.inc.php:246`](../../custom/code_types.inc.php#L246) `(file scope)` |
+| `external_codes.installed.pre` | [`Codes\CodeTypeInstalledEvent::EVENT_INSTALLED_PRE`](#codescodetypeinstalledevent) | [`library/standard_tables_capture.inc.php:88`](../../library/standard_tables_capture.inc.php#L88) `rxnorm_import()`<br>[`library/standard_tables_capture.inc.php:330`](../../library/standard_tables_capture.inc.php#L330) `snomedRF2_import()`<br>[`library/standard_tables_capture.inc.php:516`](../../library/standard_tables_capture.inc.php#L516) `icd_import()`<br>[`library/standard_tables_capture.inc.php:630`](../../library/standard_tables_capture.inc.php#L630) `valueset_import()` |
+| `external_codes.installed.post` | [`Codes\CodeTypeInstalledEvent::EVENT_INSTALLED_POST`](#codescodetypeinstalledevent) | [`library/standard_tables_capture.inc.php:159`](../../library/standard_tables_capture.inc.php#L159) `rxnorm_import()`<br>[`library/standard_tables_capture.inc.php:172`](../../library/standard_tables_capture.inc.php#L172) `snomed_import()`<br>[`library/standard_tables_capture.inc.php:273`](../../library/standard_tables_capture.inc.php#L273) `snomed_import()`<br>[`library/standard_tables_capture.inc.php:475`](../../library/standard_tables_capture.inc.php#L475) `snomedRF2_import()`<br>[`library/standard_tables_capture.inc.php:618`](../../library/standard_tables_capture.inc.php#L618) `icd_import()`<br>[`library/standard_tables_capture.inc.php:703`](../../library/standard_tables_capture.inc.php#L703) `valueset_import()` |
+| `external_codes.register` | [`Codes\ExternalCodesCreatedEvent::EVENT_HANDLE`](#codesexternalcodescreatedevent) | [`src/Common/CodeTypes/CodeTypeRegistry.php:176`](../../src/Common/CodeTypes/CodeTypeRegistry.php#L176) `Common\CodeTypes\CodeTypeRegistry::ctExternalOptions` |
 
 </details>
 
@@ -116,10 +117,12 @@ Expand an area to see where each event name is dispatched. A site marked _(modul
 
 </details>
 
-<details><summary><b>Common</b> (1)</summary>
+<details><summary><b>Common</b> (3)</summary>
 
 | Event name | Constant | Dispatched in |
 |---|---|---|
+| `oidc.login.request` | [`Common\Auth\Oidc\Event\OidcLoginRequestEvent::EVENT_NAME`](#commonauthoidceventoidcloginrequestevent) | [`src/Common/Auth/Oidc/Session/OidcSignIn.php:71`](../../src/Common/Auth/Oidc/Session/OidcSignIn.php#L71) `Common\Auth\Oidc\Session\OidcSignIn::attempt` |
+| `oidc.logout` | [`Common\Auth\Oidc\Event\OidcLogoutEvent::EVENT_NAME`](#commonauthoidceventoidclogoutevent) | [`src/Common/Auth/Oidc/Session/OidcSessionGuard.php:108`](../../src/Common/Auth/Oidc/Session/OidcSessionGuard.php#L108) `Common\Auth\Oidc\Session\OidcSessionGuard::dispatchLogout` |
 | `oidc.refresh.validate` | [`Common\Auth\Oidc\Event\OidcRefreshValidationEvent::EVENT_NAME`](#commonauthoidceventoidcrefreshvalidationevent) | [`src/Common/Auth/Oidc/Session/OidcSessionRefreshHandler.php:139`](../../src/Common/Auth/Oidc/Session/OidcSessionRefreshHandler.php#L139) `Common\Auth\Oidc\Session\OidcSessionRefreshHandler::handle` |
 
 </details>
@@ -128,14 +131,14 @@ Expand an area to see where each event name is dispatched. A site marked _(modul
 
 | Event name | Constant | Dispatched in |
 |---|---|---|
-| `modules.loaded` | [`Core\ModuleLoadEvents::MODULES_LOADED`](#coremoduleloadevents) | [`src/Core/ModulesApplication.php:182`](../../src/Core/ModulesApplication.php#L182) `Core\ModulesApplication::bootstrapCustomModules` |
+| `modules.loaded` | [`Core\ModuleLoadEvents::MODULES_LOADED`](#coremoduleloadevents) | [`src/Core/ModulesApplication.php:312`](../../src/Core/ModulesApplication.php#L312) `Core\ModulesApplication::bootstrapCustomModules` |
 | `core.upgrade.sql.pre` | [`Core\SQLUpgradeEvent::EVENT_UPGRADE_PRE`](#coresqlupgradeevent) | [`src/Services/Utils/SQLUpgradeService.php:231`](../../src/Services/Utils/SQLUpgradeService.php#L231) `Services\Utils\SQLUpgradeService::upgradeFromSqlFile` |
-| `core.upgrade.sql.post` | [`Core\SQLUpgradeEvent::EVENT_UPGRADE_POST`](#coresqlupgradeevent) | [`src/Services/Utils/SQLUpgradeService.php:865`](../../src/Services/Utils/SQLUpgradeService.php#L865) `Services\Utils\SQLUpgradeService::upgradeFromSqlFile` |
+| `core.upgrade.sql.post` | [`Core\SQLUpgradeEvent::EVENT_UPGRADE_POST`](#coresqlupgradeevent) | [`src/Services/Utils/SQLUpgradeService.php:872`](../../src/Services/Utils/SQLUpgradeService.php#L872) `Services\Utils\SQLUpgradeService::upgradeFromSqlFile` |
 | `sanitize.isWhiteFile.getAcceptedList` | [`Core\Sanitize\IsAcceptedFileFilterEvent::EVENT_GET_ACCEPTED_LIST`](#coresanitizeisacceptedfilefilterevent) | [`library/sanitize.inc.php:134`](../../library/sanitize.inc.php#L134) `isWhiteFile()` |
 | `sanitize.isWhiteFile.filterIsAccepted` | [`Core\Sanitize\IsAcceptedFileFilterEvent::EVENT_FILTER_IS_ACCEPTED_FILE`](#coresanitizeisacceptedfilefilterevent) | [`library/sanitize.inc.php:153`](../../library/sanitize.inc.php#L153) `isWhiteFile()` |
-| `html.head.script.filter` | [`Core\ScriptFilterEvent::EVENT_NAME`](#corescriptfilterevent) | [`interface/main/calendar/modules/PostCalendar/pnadmin.php:469`](../../interface/main/calendar/modules/PostCalendar/pnadmin.php#L469) `postcalendar_admin_categories()`<br>[`interface/main/calendar/modules/PostCalendar/pnuserapi.php:459`](../../interface/main/calendar/modules/PostCalendar/pnuserapi.php#L459) `postcalendar_userapi_buildView()`<br>[`src/Core/Header.php:102`](../../src/Core/Header.php#L102) `Core\Header::setupHeader` |
-| `html.head.style.filter` | [`Core\StyleFilterEvent::EVENT_NAME`](#corestylefilterevent) | [`interface/main/calendar/modules/PostCalendar/pnadmin.php:473`](../../interface/main/calendar/modules/PostCalendar/pnadmin.php#L473) `postcalendar_admin_categories()`<br>[`interface/main/calendar/modules/PostCalendar/pnuserapi.php:462`](../../interface/main/calendar/modules/PostCalendar/pnuserapi.php#L462) `postcalendar_userapi_buildView()`<br>[`src/Core/Header.php:106`](../../src/Core/Header.php#L106) `Core\Header::setupHeader` |
-| `events.core.page` | [`Core\TemplatePageEvent::RENDER_EVENT`](#coretemplatepageevent) | [`interface/forms/clinical_notes/new.php:142`](../../interface/forms/clinical_notes/new.php#L142) `(file scope)`<br>[`interface/forms/newpatient/C_EncounterVisitForm.class.php:848`](../../interface/forms/newpatient/C_EncounterVisitForm.class.php#L848) `Forms\NewPatient\C_EncounterVisitForm::render`<br>[`interface/login/login.php:277`](../../interface/login/login.php#L277) `(file scope)`<br>[`interface/main/about_page.php:60`](../../interface/main/about_page.php#L60) `(file scope)` |
+| `html.head.script.filter` | [`Core\ScriptFilterEvent::EVENT_NAME`](#corescriptfilterevent) | [`interface/main/calendar/modules/PostCalendar/pnadmin.php:470`](../../interface/main/calendar/modules/PostCalendar/pnadmin.php#L470) `postcalendar_admin_categories()`<br>[`interface/main/calendar/modules/PostCalendar/pnuserapi.php:459`](../../interface/main/calendar/modules/PostCalendar/pnuserapi.php#L459) `postcalendar_userapi_buildView()`<br>[`src/Core/Header.php:103`](../../src/Core/Header.php#L103) `Core\Header::setupHeader` |
+| `html.head.style.filter` | [`Core\StyleFilterEvent::EVENT_NAME`](#corestylefilterevent) | [`interface/main/calendar/modules/PostCalendar/pnadmin.php:474`](../../interface/main/calendar/modules/PostCalendar/pnadmin.php#L474) `postcalendar_admin_categories()`<br>[`interface/main/calendar/modules/PostCalendar/pnuserapi.php:462`](../../interface/main/calendar/modules/PostCalendar/pnuserapi.php#L462) `postcalendar_userapi_buildView()`<br>[`src/Core/Header.php:107`](../../src/Core/Header.php#L107) `Core\Header::setupHeader` |
+| `events.core.page` | [`Core\TemplatePageEvent::RENDER_EVENT`](#coretemplatepageevent) | [`interface/forms/clinical_notes/new.php:142`](../../interface/forms/clinical_notes/new.php#L142) `(file scope)`<br>[`interface/forms/newpatient/C_EncounterVisitForm.class.php:848`](../../interface/forms/newpatient/C_EncounterVisitForm.class.php#L848) `Forms\NewPatient\EncounterVisitFormController::render`<br>[`interface/login/login.php:274`](../../interface/login/login.php#L274) `(file scope)`<br>[`interface/main/about_page.php:60`](../../interface/main/about_page.php#L60) `(file scope)` |
 | `core.twig.environment.create` | [`Core\TwigEnvironmentEvent::EVENT_CREATED`](#coretwigenvironmentevent) | [`src/Common/Twig/TwigContainer.php:90`](../../src/Common/Twig/TwigContainer.php#L90) `Common\Twig\TwigContainer::getTwig` |
 
 </details>
@@ -145,9 +148,9 @@ Expand an area to see where each event name is dispatched. A site marked _(modul
 | Event name | Constant | Dispatched in |
 |---|---|---|
 | `button.render` | [`Encounter\EncounterButtonEvent::BUTTON_RENDER`](#encounterencounterbuttonevent) | **not by core** |
-| `forms.encounter.list.render.pre` | [`Encounter\EncounterFormsListRenderEvent::EVENT_SECTION_RENDER_PRE`](#encounterencounterformslistrenderevent) | [`interface/patient_file/encounter/forms.php:732`](../../interface/patient_file/encounter/forms.php#L732) `(file scope)` |
-| `forms.encounter.list.render.post` | [`Encounter\EncounterFormsListRenderEvent::EVENT_SECTION_RENDER_POST`](#encounterencounterformslistrenderevent) | [`interface/patient_file/encounter/forms.php:1103`](../../interface/patient_file/encounter/forms.php#L1103) `(file scope)` |
-| `menu.render` | [`Encounter\EncounterMenuEvent::MENU_RENDER`](#encounterencountermenuevent) | [`interface/patient_file/encounter/forms.php:708`](../../interface/patient_file/encounter/forms.php#L708) `(file scope)` |
+| `forms.encounter.list.render.pre` | [`Encounter\EncounterFormsListRenderEvent::EVENT_SECTION_RENDER_PRE`](#encounterencounterformslistrenderevent) | [`interface/patient_file/encounter/forms.php:733`](../../interface/patient_file/encounter/forms.php#L733) `(file scope)` |
+| `forms.encounter.list.render.post` | [`Encounter\EncounterFormsListRenderEvent::EVENT_SECTION_RENDER_POST`](#encounterencounterformslistrenderevent) | [`interface/patient_file/encounter/forms.php:1104`](../../interface/patient_file/encounter/forms.php#L1104) `(file scope)` |
+| `menu.render` | [`Encounter\EncounterMenuEvent::MENU_RENDER`](#encounterencountermenuevent) | [`interface/patient_file/encounter/forms.php:709`](../../interface/patient_file/encounter/forms.php#L709) `(file scope)` |
 | `encounter.load_form_filter` | [`Encounter\LoadEncounterFormFilterEvent::EVENT_NAME`](#encounterloadencounterformfilterevent) | [`src/Common/Forms/FormLocator.php:69`](../../src/Common/Forms/FormLocator.php#L69) `Common\Forms\FormLocator::locateFile` |
 
 </details>
@@ -165,7 +168,7 @@ Expand an area to see where each event name is dispatched. A site marked _(modul
 
 | Event name | Constant | Dispatched in |
 |---|---|---|
-| `globals.initialized` | [`Globals\GlobalsInitializedEvent::EVENT_HANDLE`](#globalsglobalsinitializedevent) | [`library/globals.inc.php:4737`](../../library/globals.inc.php#L4737) `(file scope)` |
+| `globals.initialized` | [`Globals\GlobalsInitializedEvent::EVENT_HANDLE`](#globalsglobalsinitializedevent) | [`library/globals.inc.php:4784`](../../library/globals.inc.php#L4784) `(file scope)` |
 
 </details>
 
@@ -173,9 +176,9 @@ Expand an area to see where each event name is dispatched. A site marked _(modul
 
 | Event name | Constant | Dispatched in |
 |---|---|---|
-| `main.body.render.pre` | [`Main\Tabs\RenderEvent::EVENT_BODY_RENDER_PRE`](#maintabsrenderevent) | [`interface/main/tabs/main.php:738`](../../interface/main/tabs/main.php#L738) `(file scope)` |
-| `main.body.render.nav` | [`Main\Tabs\RenderEvent::EVENT_BODY_RENDER_NAV`](#maintabsrenderevent) | [`interface/main/tabs/main.php:798`](../../interface/main/tabs/main.php#L798) `(file scope)` |
-| `main.body.render.post` | [`Main\Tabs\RenderEvent::EVENT_BODY_RENDER_POST`](#maintabsrenderevent) | [`interface/main/tabs/main.php:846`](../../interface/main/tabs/main.php#L846) `(file scope)` |
+| `main.body.render.pre` | [`Main\Tabs\RenderEvent::EVENT_BODY_RENDER_PRE`](#maintabsrenderevent) | [`interface/main/tabs/main.php:739`](../../interface/main/tabs/main.php#L739) `(file scope)` |
+| `main.body.render.nav` | [`Main\Tabs\RenderEvent::EVENT_BODY_RENDER_NAV`](#maintabsrenderevent) | [`interface/main/tabs/main.php:799`](../../interface/main/tabs/main.php#L799) `(file scope)` |
+| `main.body.render.post` | [`Main\Tabs\RenderEvent::EVENT_BODY_RENDER_POST`](#maintabsrenderevent) | [`interface/main/tabs/main.php:847`](../../interface/main/tabs/main.php#L847) `(file scope)` |
 
 </details>
 
@@ -183,8 +186,8 @@ Expand an area to see where each event name is dispatched. A site marked _(modul
 
 | Event name | Constant | Dispatched in |
 |---|---|---|
-| `menu.update` | [`Menu\MenuEvent::MENU_UPDATE`](#menumenuevent) | [`src/Menu/MainMenuRole.php:69`](../../src/Menu/MainMenuRole.php#L69) `Menu\MainMenuRole::getMenu` |
-| `menu.restrict` | [`Menu\MenuEvent::MENU_RESTRICT`](#menumenuevent) | [`src/Menu/MainMenuRole.php:74`](../../src/Menu/MainMenuRole.php#L74) `Menu\MainMenuRole::getMenu` |
+| `menu.update` | [`Menu\MenuEvent::MENU_UPDATE`](#menumenuevent) | [`src/Menu/MainMenuRole.php:70`](../../src/Menu/MainMenuRole.php#L70) `Menu\MainMenuRole::getMenu` |
+| `menu.restrict` | [`Menu\MenuEvent::MENU_RESTRICT`](#menumenuevent) | [`src/Menu/MainMenuRole.php:75`](../../src/Menu/MainMenuRole.php#L75) `Menu\MainMenuRole::getMenu` |
 | `patient.menu.update` | [`Menu\PatientMenuEvent::MENU_UPDATE`](#menupatientmenuevent) | [`src/Menu/PatientMenuRole.php:80`](../../src/Menu/PatientMenuRole.php#L80) `Menu\PatientMenuRole::getMenu` |
 | `patient.menu.restrict` | [`Menu\PatientMenuEvent::MENU_RESTRICT`](#menupatientmenuevent) | [`src/Menu/PatientMenuRole.php:85`](../../src/Menu/PatientMenuRole.php#L85) `Menu\PatientMenuRole::getMenu` |
 
@@ -195,16 +198,16 @@ Expand an area to see where each event name is dispatched. A site marked _(modul
 | Event name | Constant | Dispatched in |
 |---|---|---|
 | `messages.fax_attachment.view` | [`Messaging\FaxAttachmentViewEvent::EVENT_NAME`](#messagingfaxattachmentviewevent) | [`interface/main/messages/templates/linked_documents.php:64`](../../interface/main/messages/templates/linked_documents.php#L64) `(file scope)` |
-| `sendNotification.actions.render.post` | [`Messaging\SendNotificationEvent::ACTIONS_RENDER_NOTIFICATION_POST`](#messagingsendnotificationevent) | [`interface/modules/custom_modules/oe-module-faxsms/messageUI.php:192`](../../interface/modules/custom_modules/oe-module-faxsms/messageUI.php#L192) `(file scope)` _(module)_<br>[`portal/import_template_ui.php:1032`](../../portal/import_template_ui.php#L1032) `(file scope)` |
-| `sendNotification.javascript.load.post` | [`Messaging\SendNotificationEvent::JAVASCRIPT_READY_NOTIFICATION_POST`](#messagingsendnotificationevent) | [`interface/modules/custom_modules/oe-module-faxsms/messageUI.php:107`](../../interface/modules/custom_modules/oe-module-faxsms/messageUI.php#L107) `(file scope)` _(module)_<br>[`portal/import_template_ui.php:117`](../../portal/import_template_ui.php#L117) `(file scope)` |
+| `sendNotification.actions.render.post` | [`Messaging\SendNotificationEvent::ACTIONS_RENDER_NOTIFICATION_POST`](#messagingsendnotificationevent) | [`interface/modules/custom_modules/oe-module-faxsms/messageUI.php:190`](../../interface/modules/custom_modules/oe-module-faxsms/messageUI.php#L190) `(file scope)` _(module)_<br>[`portal/import_template_ui.php:1031`](../../portal/import_template_ui.php#L1031) `(file scope)` |
+| `sendNotification.javascript.load.post` | [`Messaging\SendNotificationEvent::JAVASCRIPT_READY_NOTIFICATION_POST`](#messagingsendnotificationevent) | [`interface/modules/custom_modules/oe-module-faxsms/messageUI.php:105`](../../interface/modules/custom_modules/oe-module-faxsms/messageUI.php#L105) `(file scope)` _(module)_<br>[`portal/import_template_ui.php:117`](../../portal/import_template_ui.php#L117) `(file scope)` |
 | `sendNotification.send` | [`Messaging\SendNotificationEvent::SEND_NOTIFICATION_BY_SERVICE`](#messagingsendnotificationevent) | **not by core** |
 | `sendNotification.service.onetime` | [`Messaging\SendNotificationEvent::SEND_NOTIFICATION_SERVICE_ONETIME`](#messagingsendnotificationevent) | [`src/Services/PatientPortalService.php:95`](../../src/Services/PatientPortalService.php#L95) `Services\PatientPortalService::dispatchPortalOneTimeDocumentRequest` |
 | `sendNotification.actions.render.universal` | [`Messaging\SendNotificationEvent::ACTIONS_RENDER_NOTIFICATION_UNIVERSAL`](#messagingsendnotificationevent) | **not by core** |
 | `sendNotification.javascript.load.universal` | [`Messaging\SendNotificationEvent::JAVASCRIPT_LOAD_NOTIFICATION_UNIVERSAL`](#messagingsendnotificationevent) | **not by core** |
-| `sendNotification.service.universal.onetime` | [`Messaging\SendNotificationEvent::SEND_NOTIFICATION_SERVICE_UNIVERSAL_ONETIME`](#messagingsendnotificationevent) | [`interface/modules/custom_modules/oe-module-faxsms/library/api_onetime.php:75`](../../interface/modules/custom_modules/oe-module-faxsms/library/api_onetime.php#L75) `doOnetimeInvoiceRequest()` _(module)_ |
+| `sendNotification.service.universal.onetime` | [`Messaging\SendNotificationEvent::SEND_NOTIFICATION_SERVICE_UNIVERSAL_ONETIME`](#messagingsendnotificationevent) | [`interface/modules/custom_modules/oe-module-faxsms/library/api_onetime.php:76`](../../interface/modules/custom_modules/oe-module-faxsms/library/api_onetime.php#L76) `doOnetimeInvoiceRequest()` _(module)_ |
 | `sendSMS.actions.render.post` | [`Messaging\SendSmsEvent::ACTIONS_RENDER_SMS_POST`](#messagingsendsmsevent) | [`portal/messaging/messages.php:204`](../../portal/messaging/messages.php#L204) `(file scope)` |
 | `sendSMS.javascript.load.post` | [`Messaging\SendSmsEvent::JAVASCRIPT_READY_SMS_POST`](#messagingsendsmsevent) | [`portal/messaging/messages.php:161`](../../portal/messaging/messages.php#L161) `(file scope)` |
-| `messaging.service_inbox` | [`Messaging\ServiceInboxEvent::EVENT_NAME`](#messagingserviceinboxevent) | [`interface/main/tabs/main.php:75`](../../interface/main/tabs/main.php#L75) `(file scope)` |
+| `messaging.service_inbox` | [`Messaging\ServiceInboxEvent::EVENT_NAME`](#messagingserviceinboxevent) | [`interface/main/tabs/main.php:76`](../../interface/main/tabs/main.php#L76) `(file scope)` |
 
 </details>
 
@@ -212,15 +215,15 @@ Expand an area to see where each event name is dispatched. A site marked _(modul
 
 | Event name | Constant | Dispatched in |
 |---|---|---|
-| `patient.before-created` | [`Patient\BeforePatientCreatedEvent::EVENT_HANDLE`](#patientbeforepatientcreatedevent) | [`src/Services/PatientService.php:186`](../../src/Services/PatientService.php#L186) `Services\PatientService::databaseInsert` |
-| `patient.before-updated` | [`Patient\BeforePatientUpdatedEvent::EVENT_HANDLE`](#patientbeforepatientupdatedevent) | [`src/Services/PatientService.php:266`](../../src/Services/PatientService.php#L266) `Services\PatientService::databaseUpdate` |
+| `patient.before-created` | [`Patient\BeforePatientCreatedEvent::EVENT_HANDLE`](#patientbeforepatientcreatedevent) | [`src/Services/PatientService.php:185`](../../src/Services/PatientService.php#L185) `Services\PatientService::databaseInsert` |
+| `patient.before-updated` | [`Patient\BeforePatientUpdatedEvent::EVENT_HANDLE`](#patientbeforepatientupdatedevent) | [`src/Services/PatientService.php:265`](../../src/Services/PatientService.php#L265) `Services\PatientService::databaseUpdate` |
 | `duplicate_patient_report_columns.filter` | [`Patient\DuplicatePatientReportColumnsEvent::EVENT_NAME`](#patientduplicatepatientreportcolumnsevent) | [`src/Controllers/Interface/PatientFile/ManageDuplicatePatientsController.php:191`](../../src/Controllers/Interface/PatientFile/ManageDuplicatePatientsController.php#L191) `Controllers\Interface\PatientFile\ManageDuplicatePatientsController::resolveColumns` |
-| `patient.before-created-aux` | [`Patient\PatientBeforeCreatedAuxEvent::EVENT_HANDLE`](#patientpatientbeforecreatedauxevent) | [`interface/new/new_comprehensive_save.php:122`](../../interface/new/new_comprehensive_save.php#L122) `(file scope)` |
-| `patient.created` | [`Patient\PatientCreatedEvent::EVENT_HANDLE`](#patientpatientcreatedevent) | [`src/Events/Patient/PatientCreatedEventNotifier.php:51`](../../src/Events/Patient/PatientCreatedEventNotifier.php#L51) `Patient\PatientCreatedEventNotifier::notify`<br>[`src/Services/PatientService.php:198`](../../src/Services/PatientService.php#L198) `Services\PatientService::databaseInsert` |
-| `patient.updated` | [`Patient\PatientUpdatedEvent::EVENT_HANDLE`](#patientpatientupdatedevent) | [`src/Services/PatientService.php:286`](../../src/Services/PatientService.php#L286) `Services\PatientService::databaseUpdate` |
-| `patient.updated.aux` | [`Patient\PatientUpdatedEventAux::EVENT_HANDLE`](#patientpatientupdatedeventaux) | [`interface/patient_file/summary/demographics_save.php:442`](../../interface/patient_file/summary/demographics_save.php#L442) `(file scope)` |
-| `patientSummaryCard.render` | [`Patient\Summary\Card\RenderEvent::EVENT_HANDLE`](#patientsummarycardrenderevent) | [`interface/patient_file/summary/demographics.php:1449`](../../interface/patient_file/summary/demographics.php#L1449) `(file scope)`<br>[`interface/patient_file/summary/demographics.php:1469`](../../interface/patient_file/summary/demographics.php#L1469) `(file scope)`<br>[`interface/patient_file/summary/demographics.php:1491`](../../interface/patient_file/summary/demographics.php#L1491) `(file scope)`<br>[`interface/patient_file/summary/demographics.php:1512`](../../interface/patient_file/summary/demographics.php#L1512) `(file scope)`<br>[`interface/patient_file/summary/demographics.php:1542`](../../interface/patient_file/summary/demographics.php#L1542) `(file scope)`<br>[`interface/patient_file/summary/demographics.php:1572`](../../interface/patient_file/summary/demographics.php#L1572) `(file scope)`<br>[`interface/patient_file/summary/demographics.php:1626`](../../interface/patient_file/summary/demographics.php#L1626) `(file scope)`<br>[`interface/patient_file/summary/demographics.php:1732`](../../interface/patient_file/summary/demographics.php#L1732) `(file scope)`<br>[`interface/patient_file/summary/demographics.php:1743`](../../interface/patient_file/summary/demographics.php#L1743) `(file scope)`<br>[`interface/patient_file/summary/demographics.php:1806`](../../interface/patient_file/summary/demographics.php#L1806) `(file scope)`<br>[`interface/patient_file/summary/demographics.php:1832`](../../interface/patient_file/summary/demographics.php#L1832) `(file scope)`<br>[`interface/patient_file/summary/demographics.php:2090`](../../interface/patient_file/summary/demographics.php#L2090) `(file scope)`<br>[`interface/patient_file/summary/demographics.php:2120`](../../interface/patient_file/summary/demographics.php#L2120) `(file scope)`<br>[`src/Patient/Cards/BillingViewCard.php:76`](../../src/Patient/Cards/BillingViewCard.php#L76) `Patient\Cards\BillingViewCard::setupBillingData`<br>[`src/Patient/Cards/CareExperiencePreferenceViewCard.php:96`](../../src/Patient/Cards/CareExperiencePreferenceViewCard.php#L96) `Patient\Cards\CareExperiencePreferenceViewCard::getTemplateVariables`<br>[`src/Patient/Cards/CareTeamViewCard.php:118`](../../src/Patient/Cards/CareTeamViewCard.php#L118) `Patient\Cards\CareTeamViewCard::getTemplateVariables`<br>[`src/Patient/Cards/DemographicsViewCard.php:62`](../../src/Patient/Cards/DemographicsViewCard.php#L62) `Patient\Cards\DemographicsViewCard::setupDemographicsData`<br>[`src/Patient/Cards/InsuranceViewCard.php:76`](../../src/Patient/Cards/InsuranceViewCard.php#L76) `Patient\Cards\InsuranceViewCard::getTemplateVariables`<br>[`src/Patient/Cards/PortalCard.php:60`](../../src/Patient/Cards/PortalCard.php#L60) `Patient\Cards\PortalCard::renderCard`<br>[`src/Patient/Cards/RecallCardRenderer.php:41`](../../src/Patient/Cards/RecallCardRenderer.php#L41) `Patient\Cards\RecallCardRenderer::render`<br>[`src/Patient/Cards/TreatmentPreferenceViewCard.php:96`](../../src/Patient/Cards/TreatmentPreferenceViewCard.php#L96) `Patient\Cards\TreatmentPreferenceViewCard::getTemplateVariables` |
-| `section.render` | [`Patient\Summary\Card\SectionEvent::EVENT_HANDLE`](#patientsummarycardsectionevent) | [`interface/patient_file/summary/demographics.php:1393`](../../interface/patient_file/summary/demographics.php#L1393) `(file scope)`<br>[`interface/patient_file/summary/demographics.php:1659`](../../interface/patient_file/summary/demographics.php#L1659) `(file scope)` |
+| `patient.before-created-aux` | [`Patient\PatientBeforeCreatedAuxEvent::EVENT_HANDLE`](#patientpatientbeforecreatedauxevent) | [`interface/new/new_comprehensive_save.php:126`](../../interface/new/new_comprehensive_save.php#L126) `(file scope)` |
+| `patient.created` | [`Patient\PatientCreatedEvent::EVENT_HANDLE`](#patientpatientcreatedevent) | [`src/Events/Patient/PatientCreatedEventNotifier.php:51`](../../src/Events/Patient/PatientCreatedEventNotifier.php#L51) `Patient\PatientCreatedEventNotifier::notify`<br>[`src/Services/PatientService.php:197`](../../src/Services/PatientService.php#L197) `Services\PatientService::databaseInsert` |
+| `patient.updated` | [`Patient\PatientUpdatedEvent::EVENT_HANDLE`](#patientpatientupdatedevent) | [`src/Services/PatientService.php:285`](../../src/Services/PatientService.php#L285) `Services\PatientService::databaseUpdate` |
+| `patient.updated.aux` | [`Patient\PatientUpdatedEventAux::EVENT_HANDLE`](#patientpatientupdatedeventaux) | [`interface/patient_file/summary/demographics_save.php:457`](../../interface/patient_file/summary/demographics_save.php#L457) `(file scope)` |
+| `patientSummaryCard.render` | [`Patient\Summary\Card\RenderEvent::EVENT_HANDLE`](#patientsummarycardrenderevent) | [`interface/patient_file/summary/demographics.php:1446`](../../interface/patient_file/summary/demographics.php#L1446) `(file scope)`<br>[`interface/patient_file/summary/demographics.php:1466`](../../interface/patient_file/summary/demographics.php#L1466) `(file scope)`<br>[`interface/patient_file/summary/demographics.php:1488`](../../interface/patient_file/summary/demographics.php#L1488) `(file scope)`<br>[`interface/patient_file/summary/demographics.php:1509`](../../interface/patient_file/summary/demographics.php#L1509) `(file scope)`<br>[`interface/patient_file/summary/demographics.php:1539`](../../interface/patient_file/summary/demographics.php#L1539) `(file scope)`<br>[`interface/patient_file/summary/demographics.php:1569`](../../interface/patient_file/summary/demographics.php#L1569) `(file scope)`<br>[`interface/patient_file/summary/demographics.php:1622`](../../interface/patient_file/summary/demographics.php#L1622) `(file scope)`<br>[`interface/patient_file/summary/demographics.php:1728`](../../interface/patient_file/summary/demographics.php#L1728) `(file scope)`<br>[`interface/patient_file/summary/demographics.php:1739`](../../interface/patient_file/summary/demographics.php#L1739) `(file scope)`<br>[`interface/patient_file/summary/demographics.php:1802`](../../interface/patient_file/summary/demographics.php#L1802) `(file scope)`<br>[`interface/patient_file/summary/demographics.php:1828`](../../interface/patient_file/summary/demographics.php#L1828) `(file scope)`<br>[`interface/patient_file/summary/demographics.php:2086`](../../interface/patient_file/summary/demographics.php#L2086) `(file scope)`<br>[`interface/patient_file/summary/demographics.php:2116`](../../interface/patient_file/summary/demographics.php#L2116) `(file scope)`<br>[`src/Patient/Cards/BillingViewCard.php:76`](../../src/Patient/Cards/BillingViewCard.php#L76) `Patient\Cards\BillingViewCard::setupBillingData`<br>[`src/Patient/Cards/CareExperiencePreferenceViewCard.php:96`](../../src/Patient/Cards/CareExperiencePreferenceViewCard.php#L96) `Patient\Cards\CareExperiencePreferenceViewCard::getTemplateVariables`<br>[`src/Patient/Cards/CareTeamViewCard.php:112`](../../src/Patient/Cards/CareTeamViewCard.php#L112) `Patient\Cards\CareTeamViewCard::getTemplateVariables`<br>[`src/Patient/Cards/DemographicsViewCard.php:62`](../../src/Patient/Cards/DemographicsViewCard.php#L62) `Patient\Cards\DemographicsViewCard::setupDemographicsData`<br>[`src/Patient/Cards/InsuranceViewCard.php:76`](../../src/Patient/Cards/InsuranceViewCard.php#L76) `Patient\Cards\InsuranceViewCard::getTemplateVariables`<br>[`src/Patient/Cards/PortalCard.php:60`](../../src/Patient/Cards/PortalCard.php#L60) `Patient\Cards\PortalCard::renderCard`<br>[`src/Patient/Cards/RecallCardRenderer.php:41`](../../src/Patient/Cards/RecallCardRenderer.php#L41) `Patient\Cards\RecallCardRenderer::render`<br>[`src/Patient/Cards/TreatmentPreferenceViewCard.php:96`](../../src/Patient/Cards/TreatmentPreferenceViewCard.php#L96) `Patient\Cards\TreatmentPreferenceViewCard::getTemplateVariables` |
+| `section.render` | [`Patient\Summary\Card\SectionEvent::EVENT_HANDLE`](#patientsummarycardsectionevent) | [`interface/patient_file/summary/demographics.php:1390`](../../interface/patient_file/summary/demographics.php#L1390) `(file scope)`<br>[`interface/patient_file/summary/demographics.php:1655`](../../interface/patient_file/summary/demographics.php#L1655) `(file scope)` |
 | `patient.portal-credentials.filter` | [`Patient\Summary\PortalCredentialsTemplateDataFilterEvent::EVENT_HANDLE`](#patientsummaryportalcredentialstemplatedatafilterevent) | [`src/Services/PatientAccessOnsiteService.php:222`](../../src/Services/PatientAccessOnsiteService.php#L222) `Services\PatientAccessOnsiteService::filterTwigTemplateData` |
 | `patient.portal-credentials.update.pre` | [`Patient\Summary\PortalCredentialsUpdatedEvent::EVENT_UPDATE_PRE`](#patientsummaryportalcredentialsupdatedevent) | [`src/Services/PatientAccessOnsiteService.php:124`](../../src/Services/PatientAccessOnsiteService.php#L124) `Services\PatientAccessOnsiteService::saveCredentials` |
 | `patient.portal-credentials.update.post` | [`Patient\Summary\PortalCredentialsUpdatedEvent::EVENT_UPDATE_POST`](#patientsummaryportalcredentialsupdatedevent) | [`src/Services/PatientAccessOnsiteService.php:158`](../../src/Services/PatientAccessOnsiteService.php#L158) `Services\PatientAccessOnsiteService::saveCredentials` |
@@ -231,15 +234,15 @@ Expand an area to see where each event name is dispatched. A site marked _(modul
 
 | Event name | Constant | Dispatched in |
 |---|---|---|
-| `patientDemographics.render.section.top` | [`PatientDemographics\RenderEvent::EVENT_SECTION_LIST_RENDER_TOP`](#patientdemographicsrenderevent) | [`interface/patient_file/summary/demographics.php:1111`](../../interface/patient_file/summary/demographics.php#L1111) `(file scope)` |
-| `patientDemographics.render.section.before` | [`PatientDemographics\RenderEvent::EVENT_SECTION_LIST_RENDER_BEFORE`](#patientdemographicsrenderevent) | [`interface/patient_file/summary/demographics.php:1418`](../../interface/patient_file/summary/demographics.php#L1418) `(file scope)` |
-| `patientDemographics.render.section.after` | [`PatientDemographics\RenderEvent::EVENT_SECTION_LIST_RENDER_AFTER`](#patientdemographicsrenderevent) | [`interface/patient_file/summary/demographics.php:1597`](../../interface/patient_file/summary/demographics.php#L1597) `(file scope)` |
-| `patientDemographics.render.post_page_load` | [`PatientDemographics\RenderEvent::EVENT_RENDER_POST_PAGELOAD`](#patientdemographicsrenderevent) | [`interface/patient_file/summary/demographics.php:2163`](../../interface/patient_file/summary/demographics.php#L2163) `(file scope)` |
+| `patientDemographics.render.section.top` | [`PatientDemographics\RenderEvent::EVENT_SECTION_LIST_RENDER_TOP`](#patientdemographicsrenderevent) | [`interface/patient_file/summary/demographics.php:1108`](../../interface/patient_file/summary/demographics.php#L1108) `(file scope)` |
+| `patientDemographics.render.section.before` | [`PatientDemographics\RenderEvent::EVENT_SECTION_LIST_RENDER_BEFORE`](#patientdemographicsrenderevent) | [`interface/patient_file/summary/demographics.php:1415`](../../interface/patient_file/summary/demographics.php#L1415) `(file scope)` |
+| `patientDemographics.render.section.after` | [`PatientDemographics\RenderEvent::EVENT_SECTION_LIST_RENDER_AFTER`](#patientdemographicsrenderevent) | [`interface/patient_file/summary/demographics.php:1594`](../../interface/patient_file/summary/demographics.php#L1594) `(file scope)` |
+| `patientDemographics.render.post_page_load` | [`PatientDemographics\RenderEvent::EVENT_RENDER_POST_PAGELOAD`](#patientdemographicsrenderevent) | [`interface/patient_file/summary/demographics.php:2159`](../../interface/patient_file/summary/demographics.php#L2159) `(file scope)` |
 | `patientDemographics.render.javascript` | [`PatientDemographics\RenderPharmacySectionEvent::RENDER_JAVASCRIPT`](#patientdemographicsrenderpharmacysectionevent) | **not by core** |
-| `patientDemographics.render.section.after.pharmacy` | [`PatientDemographics\RenderPharmacySectionEvent::RENDER_AFTER_PHARMACY_SECTION`](#patientdemographicsrenderpharmacysectionevent) | [`library/options.inc.php:893`](../../library/options.inc.php#L893) `generate_form_field()` |
-| `patientDemographics.render.after.selected.pharmacy` | [`PatientDemographics\RenderPharmacySectionEvent::RENDER_AFTER_SELECTED_PHARMACY_SECTION`](#patientdemographicsrenderpharmacysectionevent) | [`library/options.inc.php:2423`](../../library/options.inc.php#L2423) `generate_display_field()` |
+| `patientDemographics.render.section.after.pharmacy` | [`PatientDemographics\RenderPharmacySectionEvent::RENDER_AFTER_PHARMACY_SECTION`](#patientdemographicsrenderpharmacysectionevent) | [`library/options.inc.php:894`](../../library/options.inc.php#L894) `generate_form_field()` |
+| `patientDemographics.render.after.selected.pharmacy` | [`PatientDemographics\RenderPharmacySectionEvent::RENDER_AFTER_SELECTED_PHARMACY_SECTION`](#patientdemographicsrenderpharmacysectionevent) | [`library/options.inc.php:2427`](../../library/options.inc.php#L2427) `generate_display_field()` |
 | `patientDemographics.update` | [`PatientDemographics\UpdateEvent::EVENT_HANDLE`](#patientdemographicsupdateevent) | [`interface/patient_file/summary/demographics_full.php:66`](../../interface/patient_file/summary/demographics_full.php#L66) `(file scope)`<br>[`interface/patient_file/summary/insurance_edit.php:60`](../../interface/patient_file/summary/insurance_edit.php#L60) `(file scope)` |
-| `patientDemographics.view` | [`PatientDemographics\ViewEvent::EVENT_HANDLE`](#patientdemographicsviewevent) | [`interface/patient_file/summary/demographics.php:107`](../../interface/patient_file/summary/demographics.php#L107) `(file scope)` |
+| `patientDemographics.view` | [`PatientDemographics\ViewEvent::EVENT_HANDLE`](#patientdemographicsviewevent) | [`interface/patient_file/summary/demographics.php:108`](../../interface/patient_file/summary/demographics.php#L108) `(file scope)` |
 
 </details>
 
@@ -251,10 +254,10 @@ Expand an area to see where each event name is dispatched. A site marked _(modul
 | `patient.document.created` | [`PatientDocuments\PatientDocumentCreatedEvent::EVENT_NAME`](#patientdocumentspatientdocumentcreatedevent) | [`src/Events/PatientDocuments/PatientDocumentCreatedEventNotifier.php:69`](../../src/Events/PatientDocuments/PatientDocumentCreatedEventNotifier.php#L69) `PatientDocuments\PatientDocumentCreatedEventNotifier::notify` |
 | `documents.actions.render.fax.anchor` | [`PatientDocuments\PatientDocumentEvent::ACTIONS_RENDER_FAX_ANCHOR`](#patientdocumentspatientdocumentevent) | [`library/smarty/plugins/function.dispatchPatientDocumentEvent.php:51`](../../library/smarty/plugins/function.dispatchPatientDocumentEvent.php#L51) `smarty_function_dispatchPatientDocumentEvent()` |
 | `documents.javascript.fax.dialog` | [`PatientDocuments\PatientDocumentEvent::JAVASCRIPT_READY_FAX_DIALOG`](#patientdocumentspatientdocumentevent) | [`library/smarty/plugins/function.dispatchPatientDocumentEvent.php:49`](../../library/smarty/plugins/function.dispatchPatientDocumentEvent.php#L49) `smarty_function_dispatchPatientDocumentEvent()` |
-| `documents.remote.storage.location` | [`PatientDocuments\PatientDocumentStoreOffsite::REMOTE_STORAGE_LOCATION`](#patientdocumentspatientdocumentstoreoffsite) | [`library/classes/Document.class.php:1069`](../../library/classes/Document.class.php#L1069) `Document::createDocument` |
-| `patient.document.tree.view.filter` | [`PatientDocuments\PatientDocumentTreeViewFilterEvent::EVENT_NAME`](#patientdocumentspatientdocumenttreeviewfilterevent) | [`controllers/C_Document.class.php:1399`](../../controllers/C_Document.class.php#L1399) `C_Document::array_recurse` |
+| `documents.remote.storage.location` | [`PatientDocuments\PatientDocumentStoreOffsite::REMOTE_STORAGE_LOCATION`](#patientdocumentspatientdocumentstoreoffsite) | [`library/classes/Document.class.php:1108`](../../library/classes/Document.class.php#L1108) `Document::createDocument` |
+| `patient.document.tree.view.filter` | [`PatientDocuments\PatientDocumentTreeViewFilterEvent::EVENT_NAME`](#patientdocumentspatientdocumenttreeviewfilterevent) | [`controllers/C_Document.class.php:1406`](../../controllers/C_Document.class.php#L1406) `DocumentController::array_recurse` |
 | `patient.ccda.view` | [`PatientDocuments\PatientDocumentViewCCDAEvent::EVENT_NAME`](#patientdocumentspatientdocumentviewccdaevent) | [`ccr/display.php:84`](../../ccr/display.php#L84) `(file scope)` |
-| `remote.document.retrieve.location` | [`PatientDocuments\PatientRetrieveOffsiteDocument::REMOTE_DOCUMENT_LOCATION`](#patientdocumentspatientretrieveoffsitedocument) | [`controllers/C_Document.class.php:855`](../../controllers/C_Document.class.php#L855) `C_Document::retrieve_action` |
+| `remote.document.retrieve.location` | [`PatientDocuments\PatientRetrieveOffsiteDocument::REMOTE_DOCUMENT_LOCATION`](#patientdocumentspatientretrieveoffsitedocument) | [`controllers/C_Document.class.php:863`](../../controllers/C_Document.class.php#L863) `DocumentController::retrieve_action` |
 
 </details>
 
@@ -263,7 +266,7 @@ Expand an area to see where each event name is dispatched. A site marked _(modul
 | Event name | Constant | Dispatched in |
 |---|---|---|
 | `patientFinder.registerColumns` | [`PatientFinder\PatientFinderColumnRegistrationEvent::EVENT_HANDLE`](#patientfinderpatientfindercolumnregistrationevent) | [`src/Services/PatientFinder/PatientFinderColumnList.php:73`](../../src/Services/PatientFinder/PatientFinderColumnList.php#L73) `Services\PatientFinder\PatientFinderColumnList::moduleColumnKeys`<br>[`src/Services/PatientFinder/PatientFinderColumnRegistryFactory.php:136`](../../src/Services/PatientFinder/PatientFinderColumnRegistryFactory.php#L136) `Services\PatientFinder\PatientFinderColumnRegistryFactory::create` |
-| `patientFinder.customFilter` | [`PatientFinder\PatientFinderFilterEvent::EVENT_HANDLE`](#patientfinderpatientfinderfilterevent) | [`src/Services/PatientFinder/PatientFinderDetailService.php:250`](../../src/Services/PatientFinder/PatientFinderDetailService.php#L250) `Services\PatientFinder\PatientFinderDetailService::finderFilter`<br>[`src/Services/PatientFinder/PatientFinderQueryService.php:290`](../../src/Services/PatientFinder/PatientFinderQueryService.php#L290) `Services\PatientFinder\PatientFinderQueryService::dispatchFilter` |
+| `patientFinder.customFilter` | [`PatientFinder\PatientFinderFilterEvent::EVENT_HANDLE`](#patientfinderpatientfinderfilterevent) | [`src/Patient/Lookup/PatientLookup.php:178`](../../src/Patient/Lookup/PatientLookup.php#L178) `Patient\Lookup\PatientLookup::filter`<br>[`src/Services/PatientFinder/PatientFinderDetailService.php:250`](../../src/Services/PatientFinder/PatientFinderDetailService.php#L250) `Services\PatientFinder\PatientFinderDetailService::finderFilter`<br>[`src/Services/PatientFinder/PatientFinderQueryService.php:290`](../../src/Services/PatientFinder/PatientFinderQueryService.php#L290) `Services\PatientFinder\PatientFinderQueryService::dispatchFilter` |
 | `patientFinder.enrichRows` | [`PatientFinder\PatientFinderRowEnrichEvent::EVENT_HANDLE`](#patientfinderpatientfinderrowenrichevent) | [`src/Services/PatientFinder/PatientFinderQueryService.php:386`](../../src/Services/PatientFinder/PatientFinderQueryService.php#L386) `Services\PatientFinder\PatientFinderQueryService::dispatchEnrich` |
 
 </details>
@@ -280,7 +283,7 @@ Expand an area to see where each event name is dispatched. A site marked _(modul
 
 | Event name | Constant | Dispatched in |
 |---|---|---|
-| `home.appointment.filter` | [`PatientPortal\AppointmentFilterEvent::EVENT_NAME`](#patientportalappointmentfilterevent) | [`portal/home.php:143`](../../portal/home.php#L143) `(file scope)`<br>[`portal/home.php:178`](../../portal/home.php#L178) `(file scope)` |
+| `home.appointment.filter` | [`PatientPortal\AppointmentFilterEvent::EVENT_NAME`](#patientportalappointmentfilterevent) | [`portal/home.php:144`](../../portal/home.php#L144) `(file scope)`<br>[`portal/home.php:179`](../../portal/home.php#L179) `(file scope)` |
 | `home.section.render.post` | [`PatientPortal\RenderEvent::EVENT_SECTION_RENDER_POST`](#patientportalrenderevent) | Twig, see note |
 | `home.scripts.render.pre` | [`PatientPortal\RenderEvent::EVENT_SCRIPTS_RENDER_PRE`](#patientportalrenderevent) | Twig, see note |
 | `home.dashboard.inject.card` | [`PatientPortal\RenderEvent::EVENT_DASHBOARD_INJECT_CARD`](#patientportalrenderevent) | Twig, see note |
@@ -293,9 +296,9 @@ Expand an area to see where each event name is dispatched. A site marked _(modul
 | Event name | Constant | Dispatched in |
 |---|---|---|
 | `patientReport.actions.render.post` | [`PatientReport\PatientReportEvent::ACTIONS_RENDER_POST`](#patientreportpatientreportevent) | [`interface/patient_file/report/patient_report.php:274`](../../interface/patient_file/report/patient_report.php#L274) `(file scope)` |
-| `patientReport.javascript.load.post` | [`PatientReport\PatientReportEvent::JAVASCRIPT_READY_POST`](#patientreportpatientreportevent) | [`interface/patient_file/report/patient_report.php:777`](../../interface/patient_file/report/patient_report.php#L777) `(file scope)` |
-| `patientReport.filter.portal.twig.data` | [`PatientReport\PatientReportFilterEvent::FILTER_PORTAL_TWIG_DATA`](#patientreportpatientreportfilterevent) | [`portal/report/portal_patient_report.php:129`](../../portal/report/portal_patient_report.php#L129) `(file scope)` |
-| `home.filter.portal.healthsnapshot.twig.data` | [`PatientReport\PatientReportFilterEvent::FILTER_PORTAL_HEALTHSNAPSHOT_TWIG_DATA`](#patientreportpatientreportfilterevent) | [`portal/home.php:352`](../../portal/home.php#L352) `(file scope)` |
+| `patientReport.javascript.load.post` | [`PatientReport\PatientReportEvent::JAVASCRIPT_READY_POST`](#patientreportpatientreportevent) | [`interface/patient_file/report/patient_report.php:767`](../../interface/patient_file/report/patient_report.php#L767) `(file scope)` |
+| `patientReport.filter.portal.twig.data` | [`PatientReport\PatientReportFilterEvent::FILTER_PORTAL_TWIG_DATA`](#patientreportpatientreportfilterevent) | [`portal/report/portal_patient_report.php:130`](../../portal/report/portal_patient_report.php#L130) `(file scope)` |
+| `home.filter.portal.healthsnapshot.twig.data` | [`PatientReport\PatientReportFilterEvent::FILTER_PORTAL_HEALTHSNAPSHOT_TWIG_DATA`](#patientreportpatientreportfilterevent) | [`portal/home.php:353`](../../portal/home.php#L353) `(file scope)` |
 
 </details>
 
@@ -303,7 +306,7 @@ Expand an area to see where each event name is dispatched. A site marked _(modul
 
 | Event name | Constant | Dispatched in |
 |---|---|---|
-| `patientSelect.customFilter` | [`PatientSelect\PatientSelectFilterEvent::EVENT_HANDLE`](#patientselectpatientselectfilterevent) | [`interface/main/finder/patient_select.php:232`](../../interface/main/finder/patient_select.php#L232) `(file scope)` |
+| `patientSelect.customFilter` | [`PatientSelect\PatientSelectFilterEvent::EVENT_HANDLE`](#patientselectpatientselectfilterevent) | [`interface/main/finder/patient_select.php:233`](../../interface/main/finder/patient_select.php#L233) `(file scope)` |
 
 </details>
 
@@ -320,8 +323,8 @@ Expand an area to see where each event name is dispatched. A site marked _(modul
 | Event name | Constant | Dispatched in |
 |---|---|---|
 | `restConfig.route_map.create` | [`RestApiExtend\RestApiCreateEvent::EVENT_HANDLE`](#restapiextendrestapicreateevent) | [`src/RestControllers/FHIR/Finder/FhirRouteFinder.php:39`](../../src/RestControllers/FHIR/Finder/FhirRouteFinder.php#L39) `RestControllers\FHIR\Finder\FhirRouteFinder::find`<br>[`src/RestControllers/Finder/PortalRouteFinder.php:33`](../../src/RestControllers/Finder/PortalRouteFinder.php#L33) `RestControllers\Finder\PortalRouteFinder::find`<br>[`src/RestControllers/Finder/StandardRouteFinder.php:37`](../../src/RestControllers/Finder/StandardRouteFinder.php#L37) `RestControllers\Finder\StandardRouteFinder::find` |
-| `restapi.service.get` | [`RestApiExtend\RestApiResourceServiceEvent::EVENT_HANDLE`](#restapiextendrestapiresourceserviceevent) | [`src/RestControllers/RestControllerHelper.php:831`](../../src/RestControllers/RestControllerHelper.php#L831) `RestControllers\RestControllerHelper::filterServiceClassForResource` |
-| `api.scope.get-supported-scopes` | [`RestApiExtend\RestApiScopeEvent::EVENT_TYPE_GET_SUPPORTED_SCOPES`](#restapiextendrestapiscopeevent) | [`src/Common/Auth/OpenIDConnect/Repositories/ScopeRepository.php:266`](../../src/Common/Auth/OpenIDConnect/Repositories/ScopeRepository.php#L266) `Common\Auth\OpenIDConnect\Repositories\ScopeRepository::getCurrentSmartScopes` |
+| `restapi.service.get` | [`RestApiExtend\RestApiResourceServiceEvent::EVENT_HANDLE`](#restapiextendrestapiresourceserviceevent) | [`src/RestControllers/RestControllerHelper.php:845`](../../src/RestControllers/RestControllerHelper.php#L845) `RestControllers\RestControllerHelper::filterServiceClassForResource` |
+| `api.scope.get-supported-scopes` | [`RestApiExtend\RestApiScopeEvent::EVENT_TYPE_GET_SUPPORTED_SCOPES`](#restapiextendrestapiscopeevent) | [`src/Common/Auth/OpenIDConnect/Repositories/ScopeRepository.php:263`](../../src/Common/Auth/OpenIDConnect/Repositories/ScopeRepository.php#L263) `Common\Auth\OpenIDConnect\Repositories\ScopeRepository::getCurrentSmartScopes` |
 | `api.route.security.check` | [`RestApiExtend\RestApiSecurityCheckEvent::EVENT_HANDLE`](#restapiextendrestapisecuritycheckevent) | [`src/Common/Http/HttpRestRouteHandler.php:178`](../../src/Common/Http/HttpRestRouteHandler.php#L178) `Common\Http\HttpRestRouteHandler::checkSecurity` |
 
 </details>
@@ -330,16 +333,16 @@ Expand an area to see where each event name is dispatched. A site marked _(modul
 
 | Event name | Constant | Dispatched in |
 |---|---|---|
-| `dorn.gen_hl7_order` | [`Services\DornLabEvent::GEN_HL7_ORDER`](#servicesdornlabevent) | [`interface/forms/procedure_order/common.php:342`](../../interface/forms/procedure_order/common.php#L342) `(file scope)` |
+| `dorn.gen_hl7_order` | [`Services\DornLabEvent::GEN_HL7_ORDER`](#servicesdornlabevent) | [`interface/forms/procedure_order/common.php:345`](../../interface/forms/procedure_order/common.php#L345) `(file scope)` |
 | `dorn.gen_barcode` | [`Services\DornLabEvent::GEN_BARCODE`](#servicesdornlabevent) | **not by core** |
-| `dorn.send_order` | [`Services\DornLabEvent::SEND_ORDER`](#servicesdornlabevent) | [`interface/forms/procedure_order/common.php:387`](../../interface/forms/procedure_order/common.php#L387) `(file scope)` |
-| `logo.filter.url` | [`Services\LogoFilterEvent::EVENT_NAME`](#serviceslogofilterevent) | [`src/Services/LogoService.php:92`](../../src/Services/LogoService.php#L92) `Services\LogoService::getLogo` |
-| `lab.transmit` | [`Services\QuestLabTransmitEvent::EVENT_LAB_TRANSMIT`](#servicesquestlabtransmitevent) | [`interface/forms/procedure_order/common.php:434`](../../interface/forms/procedure_order/common.php#L434) `(file scope)` |
-| `lab.post_order_load` | [`Services\QuestLabTransmitEvent::EVENT_LAB_POST_ORDER_LOAD`](#servicesquestlabtransmitevent) | [`interface/forms/procedure_order/common.php:435`](../../interface/forms/procedure_order/common.php#L435) `(file scope)` |
+| `dorn.send_order` | [`Services\DornLabEvent::SEND_ORDER`](#servicesdornlabevent) | [`interface/forms/procedure_order/common.php:390`](../../interface/forms/procedure_order/common.php#L390) `(file scope)` |
+| `logo.filter.url` | [`Services\LogoFilterEvent::EVENT_NAME`](#serviceslogofilterevent) | [`src/Services/LogoService.php:91`](../../src/Services/LogoService.php#L91) `Services\LogoService::getLogo` |
+| `lab.transmit` | [`Services\QuestLabTransmitEvent::EVENT_LAB_TRANSMIT`](#servicesquestlabtransmitevent) | [`interface/forms/procedure_order/common.php:437`](../../interface/forms/procedure_order/common.php#L437) `(file scope)` |
+| `lab.post_order_load` | [`Services\QuestLabTransmitEvent::EVENT_LAB_POST_ORDER_LOAD`](#servicesquestlabtransmitevent) | [`interface/forms/procedure_order/common.php:438`](../../interface/forms/procedure_order/common.php#L438) `(file scope)` |
 | `service.delete.pre` | [`Services\ServiceDeleteEvent::EVENT_PRE_DELETE`](#servicesservicedeleteevent) | [`src/Services/AppointmentService.php:581`](../../src/Services/AppointmentService.php#L581) `Services\AppointmentService::deleteAppointmentRecord` |
 | `service.delete.post` | [`Services\ServiceDeleteEvent::EVENT_POST_DELETE`](#servicesservicedeleteevent) | [`src/Services/AppointmentService.php:594`](../../src/Services/AppointmentService.php#L594) `Services\AppointmentService::deleteAppointmentRecord` |
-| `service.save.pre` | [`Services\ServiceSaveEvent::EVENT_PRE_SAVE`](#servicesservicesaveevent) | [`src/Services/InsuranceService.php:265`](../../src/Services/InsuranceService.php#L265) `Services\InsuranceService::writeUpdate`<br>[`src/Services/InsuranceService.php:357`](../../src/Services/InsuranceService.php#L357) `Services\InsuranceService::insert`<br>[`src/Services/InsuranceService.php:438`](../../src/Services/InsuranceService.php#L438) `Services\InsuranceService::insertImported`<br>[`src/Services/QuestionnaireResponseService.php:506`](../../src/Services/QuestionnaireResponseService.php#L506) `Services\QuestionnaireResponseService::saveQuestionnaireResponse`<br>[`src/Services/SDOH/HistorySdohService.php:421`](../../src/Services/SDOH/HistorySdohService.php#L421) `Services\SDOH\HistorySdohService::update`<br>[`src/Services/SDOH/HistorySdohService.php:448`](../../src/Services/SDOH/HistorySdohService.php#L448) `Services\SDOH\HistorySdohService::insert` |
-| `service.save.post` | [`Services\ServiceSaveEvent::EVENT_POST_SAVE`](#servicesservicesaveevent) | [`src/Services/InsuranceService.php:306`](../../src/Services/InsuranceService.php#L306) `Services\InsuranceService::writeUpdate`<br>[`src/Services/InsuranceService.php:408`](../../src/Services/InsuranceService.php#L408) `Services\InsuranceService::insert`<br>[`src/Services/InsuranceService.php:446`](../../src/Services/InsuranceService.php#L446) `Services\InsuranceService::insertImported`<br>[`src/Services/PatientTrackerService.php:266`](../../src/Services/PatientTrackerService.php#L266) `Services\PatientTrackerService::manage_tracker_status`<br>[`src/Services/QuestionnaireResponseService.php:544`](../../src/Services/QuestionnaireResponseService.php#L544) `Services\QuestionnaireResponseService::saveQuestionnaireResponse`<br>[`src/Services/SDOH/HistorySdohService.php:431`](../../src/Services/SDOH/HistorySdohService.php#L431) `Services\SDOH\HistorySdohService::update`<br>[`src/Services/SDOH/HistorySdohService.php:460`](../../src/Services/SDOH/HistorySdohService.php#L460) `Services\SDOH\HistorySdohService::insert` |
+| `service.save.pre` | [`Services\ServiceSaveEvent::EVENT_PRE_SAVE`](#servicesservicesaveevent) | [`src/Services/InsuranceService.php:273`](../../src/Services/InsuranceService.php#L273) `Services\InsuranceService::writeUpdate`<br>[`src/Services/InsuranceService.php:371`](../../src/Services/InsuranceService.php#L371) `Services\InsuranceService::insert`<br>[`src/Services/InsuranceService.php:454`](../../src/Services/InsuranceService.php#L454) `Services\InsuranceService::insertImported`<br>[`src/Services/QuestionnaireResponseService.php:504`](../../src/Services/QuestionnaireResponseService.php#L504) `Services\QuestionnaireResponseService::saveQuestionnaireResponse`<br>[`src/Services/SDOH/HistorySdohService.php:421`](../../src/Services/SDOH/HistorySdohService.php#L421) `Services\SDOH\HistorySdohService::update`<br>[`src/Services/SDOH/HistorySdohService.php:448`](../../src/Services/SDOH/HistorySdohService.php#L448) `Services\SDOH\HistorySdohService::insert` |
+| `service.save.post` | [`Services\ServiceSaveEvent::EVENT_POST_SAVE`](#servicesservicesaveevent) | [`src/Services/InsuranceService.php:318`](../../src/Services/InsuranceService.php#L318) `Services\InsuranceService::writeUpdate`<br>[`src/Services/InsuranceService.php:424`](../../src/Services/InsuranceService.php#L424) `Services\InsuranceService::insert`<br>[`src/Services/InsuranceService.php:462`](../../src/Services/InsuranceService.php#L462) `Services\InsuranceService::insertImported`<br>[`src/Services/PatientTrackerService.php:266`](../../src/Services/PatientTrackerService.php#L266) `Services\PatientTrackerService::manage_tracker_status`<br>[`src/Services/QuestionnaireResponseService.php:542`](../../src/Services/QuestionnaireResponseService.php#L542) `Services\QuestionnaireResponseService::saveQuestionnaireResponse`<br>[`src/Services/SDOH/HistorySdohService.php:431`](../../src/Services/SDOH/HistorySdohService.php#L431) `Services\SDOH\HistorySdohService::update`<br>[`src/Services/SDOH/HistorySdohService.php:460`](../../src/Services/SDOH/HistorySdohService.php#L460) `Services\SDOH\HistorySdohService::insert` |
 
 </details>
 
@@ -358,10 +361,10 @@ Expand an area to see where each event name is dispatched. A site marked _(modul
 
 | Event name | Constant | Dispatched in |
 |---|---|---|
-| `user.created` | [`User\UserCreatedEvent::EVENT_HANDLE`](#userusercreatedevent) | [`interface/usergroup/usergroup_admin.php:540`](../../interface/usergroup/usergroup_admin.php#L540) `(file scope)` |
-| `user.edit.render.before` | [`User\UserEditRenderEvent::EVENT_USER_EDIT_RENDER_BEFORE`](#userusereditrenderevent) | [`interface/usergroup/user_admin.php:314`](../../interface/usergroup/user_admin.php#L314) `(file scope)`<br>[`interface/usergroup/usergroup_admin_add.php:244`](../../interface/usergroup/usergroup_admin_add.php#L244) `(file scope)` |
-| `user.edit.render.after` | [`User\UserEditRenderEvent::EVENT_USER_EDIT_RENDER_AFTER`](#userusereditrenderevent) | [`interface/usergroup/user_admin.php:715`](../../interface/usergroup/user_admin.php#L715) `(file scope)`<br>[`interface/usergroup/usergroup_admin_add.php:546`](../../interface/usergroup/usergroup_admin_add.php#L546) `(file scope)` |
-| `user.updated` | [`User\UserUpdatedEvent::EVENT_HANDLE`](#useruserupdatedevent) | [`interface/usergroup/usergroup_admin.php:388`](../../interface/usergroup/usergroup_admin.php#L388) `(file scope)` |
+| `user.created` | [`User\UserCreatedEvent::EVENT_HANDLE`](#userusercreatedevent) | [`interface/usergroup/usergroup_admin.php:545`](../../interface/usergroup/usergroup_admin.php#L545) `(file scope)` |
+| `user.edit.render.before` | [`User\UserEditRenderEvent::EVENT_USER_EDIT_RENDER_BEFORE`](#userusereditrenderevent) | [`interface/usergroup/user_admin.php:315`](../../interface/usergroup/user_admin.php#L315) `(file scope)`<br>[`interface/usergroup/usergroup_admin_add.php:245`](../../interface/usergroup/usergroup_admin_add.php#L245) `(file scope)` |
+| `user.edit.render.after` | [`User\UserEditRenderEvent::EVENT_USER_EDIT_RENDER_AFTER`](#userusereditrenderevent) | [`interface/usergroup/user_admin.php:716`](../../interface/usergroup/user_admin.php#L716) `(file scope)`<br>[`interface/usergroup/usergroup_admin_add.php:547`](../../interface/usergroup/usergroup_admin_add.php#L547) `(file scope)` |
+| `user.updated` | [`User\UserUpdatedEvent::EVENT_HANDLE`](#useruserupdatedevent) | [`interface/usergroup/usergroup_admin.php:393`](../../interface/usergroup/usergroup_admin.php#L393) `(file scope)` |
 
 </details>
 
@@ -369,7 +372,7 @@ Expand an area to see where each event name is dispatched. A site marked _(modul
 
 | Event name | Constant | Dispatched in |
 |---|---|---|
-| `oemrui.page.header.render` | [`UserInterface\PageHeadingRenderEvent::EVENT_PAGE_HEADING_RENDER`](#userinterfacepageheadingrenderevent) | [`src/OeUI/OemrUI.php:191`](../../src/OeUI/OemrUI.php#L191) `OeUI\OemrUI::headingVars` |
+| `oemrui.page.header.render` | [`UserInterface\PageHeadingRenderEvent::EVENT_PAGE_HEADING_RENDER`](#userinterfacepageheadingrenderevent) | [`src/OeUI/OemrUI.php:167`](../../src/OeUI/OemrUI.php#L167) `OeUI\OemrUI::headingVars` |
 
 </details>
 
@@ -384,6 +387,7 @@ Expand an area to see where each event name is dispatched. A site marked _(modul
 | `appointment.render.javascript` | [`Appointments\AppointmentRenderEvent::RENDER_JAVASCRIPT`](#appointmentsappointmentrenderevent) | 1 site |
 | `appointment.set` | [`Appointments\AppointmentSetEvent::EVENT_HANDLE`](#appointmentsappointmentsetevent) | 4 sites |
 | `appointments.customFilter` | [`Appointments\AppointmentsFilterEvent::EVENT_HANDLE`](#appointmentsappointmentsfilterevent) | 1 site |
+| `billing.837p.presentation` | [`Billing\ProfessionalClaimPresentationEvent::EVENT_NAME`](#billingprofessionalclaimpresentationevent) | 1 site |
 | `billing.manual_era.archived` | [`Billing\ManualEraArchivedEvent::EVENT_NAME`](#billingmanualeraarchivedevent) | 1 site |
 | `billing.payment.action.delete.payment` | [`Billing\Payments\DeletePayment::ACTION_DELETE_PAYMENT`](#billingpaymentsdeletepayment) | 1 site |
 | `billing.payment.action.post.front.payment` | [`Billing\Payments\PostFrontPayment::ACTION_POST_FRONT_PAYMENT`](#billingpaymentspostfrontpayment) | 1 site |
@@ -434,6 +438,8 @@ Expand an area to see where each event name is dispatched. A site marked _(modul
 | `messaging.service_inbox` | [`Messaging\ServiceInboxEvent::EVENT_NAME`](#messagingserviceinboxevent) | 1 site |
 | `modules.loaded` | [`Core\ModuleLoadEvents::MODULES_LOADED`](#coremoduleloadevents) | 1 site |
 | `oemrui.page.header.render` | [`UserInterface\PageHeadingRenderEvent::EVENT_PAGE_HEADING_RENDER`](#userinterfacepageheadingrenderevent) | 1 site |
+| `oidc.login.request` | [`Common\Auth\Oidc\Event\OidcLoginRequestEvent::EVENT_NAME`](#commonauthoidceventoidcloginrequestevent) | 1 site |
+| `oidc.logout` | [`Common\Auth\Oidc\Event\OidcLogoutEvent::EVENT_NAME`](#commonauthoidceventoidclogoutevent) | 1 site |
 | `oidc.refresh.validate` | [`Common\Auth\Oidc\Event\OidcRefreshValidationEvent::EVENT_NAME`](#commonauthoidceventoidcrefreshvalidationevent) | 1 site |
 | `openemr.appointment.add_edit_event.close.before` | [`Appointments\AppointmentDialogCloseEvent::EVENT_NAME`](#appointmentsappointmentdialogcloseevent) | 1 site |
 | `openemr.command-runner.filter` | [`Command\CommandRunnerFilterEvent::EVENT_NAME`](#commandcommandrunnerfilterevent) | 1 site |
@@ -462,7 +468,7 @@ Expand an area to see where each event name is dispatched. A site marked _(modul
 | `patientDemographics.render.section.top` | [`PatientDemographics\RenderEvent::EVENT_SECTION_LIST_RENDER_TOP`](#patientdemographicsrenderevent) | 1 site |
 | `patientDemographics.update` | [`PatientDemographics\UpdateEvent::EVENT_HANDLE`](#patientdemographicsupdateevent) | 2 sites |
 | `patientDemographics.view` | [`PatientDemographics\ViewEvent::EVENT_HANDLE`](#patientdemographicsviewevent) | 1 site |
-| `patientFinder.customFilter` | [`PatientFinder\PatientFinderFilterEvent::EVENT_HANDLE`](#patientfinderpatientfinderfilterevent) | 2 sites |
+| `patientFinder.customFilter` | [`PatientFinder\PatientFinderFilterEvent::EVENT_HANDLE`](#patientfinderpatientfinderfilterevent) | 3 sites |
 | `patientFinder.enrichRows` | [`PatientFinder\PatientFinderRowEnrichEvent::EVENT_HANDLE`](#patientfinderpatientfinderrowenrichevent) | 1 site |
 | `patientFinder.registerColumns` | [`PatientFinder\PatientFinderColumnRegistrationEvent::EVENT_HANDLE`](#patientfinderpatientfindercolumnregistrationevent) | 2 sites |
 | `patientReport.actions.render.post` | [`PatientReport\PatientReportEvent::ACTIONS_RENDER_POST`](#patientreportpatientreportevent) | 1 site |
@@ -511,7 +517,7 @@ Dispatched under a string that no event class declares as a constant, often with
 | `fhir.questionnaire_response.search` | `Symfony\Component\EventDispatcher\GenericEvent` | [`src/Services/FHIR/FhirQuestionnaireResponseService.php:141`](../../src/Services/FHIR/FhirQuestionnaireResponseService.php#L141) `Services\FHIR\FhirQuestionnaireResponseService::getAll` |
 | `$eventName` | `Symfony\Component\EventDispatcher\GenericEvent` | [`src/Common/Twig/TwigExtension.php:212`](../../src/Common/Twig/TwigExtension.php#L212) `Common\Twig\TwigExtension::{closure}` |
 | `$name` | — | [`src/Task/TaskManager.php:731`](../../src/Task/TaskManager.php#L731) `Task\TaskManager::tell` |
-| `Comlink\OpenEMR\Modules\TeleHealthModule\Events\TelehealthNotificationSendEvent::EVENT_HANDLE` | `Comlink\OpenEMR\Modules\TeleHealthModule\Events\TelehealthNotificationSendEvent` | [`interface/modules/custom_modules/oe-module-comlink-telehealth/src/Services/TeleHealthParticipantInvitationMailerService.php:167`](../../interface/modules/custom_modules/oe-module-comlink-telehealth/src/Services/TeleHealthParticipantInvitationMailerService.php#L167) `Comlink\OpenEMR\Modules\TeleHealthModule\Services\TeleHealthParticipantInvitationMailerService::sendMessageToPatient` _(module)_ |
+| `Comlink\OpenEMR\Modules\TeleHealthModule\Events\TelehealthNotificationSendEvent::EVENT_HANDLE` | `Comlink\OpenEMR\Modules\TeleHealthModule\Events\TelehealthNotificationSendEvent` | [`interface/modules/custom_modules/oe-module-comlink-telehealth/src/Services/TeleHealthParticipantInvitationMailerService.php:166`](../../interface/modules/custom_modules/oe-module-comlink-telehealth/src/Services/TeleHealthParticipantInvitationMailerService.php#L166) `Comlink\OpenEMR\Modules\TeleHealthModule\Services\TeleHealthParticipantInvitationMailerService::sendMessageToPatient` _(module)_ |
 
 ## Appointments
 
@@ -521,7 +527,7 @@ Dispatched under a string that no event class declares as a constant, often with
 
 | Constant | Name | Dispatched in |
 |---|---|---|
-| `EVENT_NAME` | `openemr.appointment.add_edit_event.close.before` | [`interface/main/calendar/add_edit_event.php:875`](../../interface/main/calendar/add_edit_event.php#L875) `(file scope)` |
+| `EVENT_NAME` | `openemr.appointment.add_edit_event.close.before` | [`interface/main/calendar/add_edit_event.php:877`](../../interface/main/calendar/add_edit_event.php#L877) `(file scope)` |
 
 <details><summary>Listener API</summary>
 
@@ -551,9 +557,9 @@ Dispatched under a string that no event class declares as a constant, often with
 
 | Constant | Name | Dispatched in |
 |---|---|---|
-| `RENDER_JAVASCRIPT` | `appointment.render.javascript` | [`interface/main/calendar/add_edit_event.php:1171`](../../interface/main/calendar/add_edit_event.php#L1171) `(file scope)` |
-| `RENDER_BELOW_PATIENT` | `appointment.render.below.patient` | [`interface/main/calendar/add_edit_event.php:1333`](../../interface/main/calendar/add_edit_event.php#L1333) `(file scope)` |
-| `RENDER_BEFORE_ACTION_BAR` | `appointment.render.action-bar.before` | [`interface/main/calendar/add_edit_event.php:1643`](../../interface/main/calendar/add_edit_event.php#L1643) `(file scope)` |
+| `RENDER_JAVASCRIPT` | `appointment.render.javascript` | [`interface/main/calendar/add_edit_event.php:1173`](../../interface/main/calendar/add_edit_event.php#L1173) `(file scope)` |
+| `RENDER_BELOW_PATIENT` | `appointment.render.below.patient` | [`interface/main/calendar/add_edit_event.php:1341`](../../interface/main/calendar/add_edit_event.php#L1341) `(file scope)` |
+| `RENDER_BEFORE_ACTION_BAR` | `appointment.render.action-bar.before` | [`interface/main/calendar/add_edit_event.php:1651`](../../interface/main/calendar/add_edit_event.php#L1651) `(file scope)` |
 
 <details><summary>Listener API</summary>
 
@@ -562,7 +568,7 @@ Dispatched under a string that no event class declares as a constant, often with
 
 </details>
 
-In-tree module examples: `RENDER_JAVASCRIPT` → [`interface/modules/custom_modules/oe-module-comlink-telehealth/src/Controller/TeleHealthCalendarController.php:70`](../../interface/modules/custom_modules/oe-module-comlink-telehealth/src/Controller/TeleHealthCalendarController.php#L70); `RENDER_BELOW_PATIENT` → [`interface/modules/custom_modules/oe-module-comlink-telehealth/src/Controller/TeleHealthCalendarController.php:71`](../../interface/modules/custom_modules/oe-module-comlink-telehealth/src/Controller/TeleHealthCalendarController.php#L71); `RENDER_BELOW_PATIENT` → [`interface/modules/custom_modules/oe-module-comlink-telehealth/src/Controller/TeleHealthCalendarController.php:72`](../../interface/modules/custom_modules/oe-module-comlink-telehealth/src/Controller/TeleHealthCalendarController.php#L72)
+In-tree module examples: `RENDER_JAVASCRIPT` → [`interface/modules/custom_modules/oe-module-comlink-telehealth/src/Controller/TeleHealthCalendarController.php:69`](../../interface/modules/custom_modules/oe-module-comlink-telehealth/src/Controller/TeleHealthCalendarController.php#L69); `RENDER_BELOW_PATIENT` → [`interface/modules/custom_modules/oe-module-comlink-telehealth/src/Controller/TeleHealthCalendarController.php:70`](../../interface/modules/custom_modules/oe-module-comlink-telehealth/src/Controller/TeleHealthCalendarController.php#L70); `RENDER_BELOW_PATIENT` → [`interface/modules/custom_modules/oe-module-comlink-telehealth/src/Controller/TeleHealthCalendarController.php:71`](../../interface/modules/custom_modules/oe-module-comlink-telehealth/src/Controller/TeleHealthCalendarController.php#L71)
 
 ### Appointments\\AppointmentSetEvent
 
@@ -572,7 +578,7 @@ In-tree module examples: `RENDER_JAVASCRIPT` → [`interface/modules/custom_modu
 
 | Constant | Name | Dispatched in |
 |---|---|---|
-| `EVENT_HANDLE` | `appointment.set` | [`interface/main/calendar/add_edit_event.php:841`](../../interface/main/calendar/add_edit_event.php#L841) `(file scope)`<br>[`interface/main/calendar/add_edit_event.php:851`](../../interface/main/calendar/add_edit_event.php#L851) `(file scope)`<br>[`src/Appointment/FlowBoard/FlowBoardDetailChange.php:99`](../../src/Appointment/FlowBoard/FlowBoardDetailChange.php#L99) `Appointment\FlowBoard\FlowBoardDetailChange::apply`<br>[`src/Appointment/Reschedule/AppointmentSetNotice.php:54`](../../src/Appointment/Reschedule/AppointmentSetNotice.php#L54) `Appointment\Reschedule\AppointmentSetNotice::announce` |
+| `EVENT_HANDLE` | `appointment.set` | [`interface/main/calendar/add_edit_event.php:843`](../../interface/main/calendar/add_edit_event.php#L843) `(file scope)`<br>[`interface/main/calendar/add_edit_event.php:853`](../../interface/main/calendar/add_edit_event.php#L853) `(file scope)`<br>[`src/Appointment/FlowBoard/FlowBoardDetailChange.php:99`](../../src/Appointment/FlowBoard/FlowBoardDetailChange.php#L99) `Appointment\FlowBoard\FlowBoardDetailChange::apply`<br>[`src/Appointment/Reschedule/AppointmentSetNotice.php:54`](../../src/Appointment/Reschedule/AppointmentSetNotice.php#L54) `Appointment\Reschedule\AppointmentSetNotice::announce` |
 
 <details><summary>Listener API</summary>
 
@@ -593,7 +599,7 @@ In-tree module examples: `EVENT_HANDLE` → [`interface/modules/custom_modules/o
 
 | Constant | Name | Dispatched in |
 |---|---|---|
-| `EVENT_HANDLE` | `appointments.customFilter` | [`library/appointments.inc.php:145`](../../library/appointments.inc.php#L145) `fetchEvents()` |
+| `EVENT_HANDLE` | `appointments.customFilter` | [`library/appointments.inc.php:147`](../../library/appointments.inc.php#L147) `fetchEvents()` |
 
 Also has the listener API of [`AbstractBoundFilterEvent`](#abstractboundfilterevent).
 
@@ -607,7 +613,7 @@ In-tree module examples: `EVENT_HANDLE` → [`interface/modules/zend_modules/mod
 
 | Constant | Name | Dispatched in |
 |---|---|---|
-| `EVENT_HANDLE` | `calendar.customFilter` | [`interface/main/calendar/modules/PostCalendar/pnuserapi.php:1093`](../../interface/main/calendar/modules/PostCalendar/pnuserapi.php#L1093) `postcalendar_userapi_pcQueryEvents()` |
+| `EVENT_HANDLE` | `calendar.customFilter` | [`interface/main/calendar/modules/PostCalendar/pnuserapi.php:1098`](../../interface/main/calendar/modules/PostCalendar/pnuserapi.php#L1098) `postcalendar_userapi_pcQueryEvents()` |
 
 <details><summary>Listener API</summary>
 
@@ -622,7 +628,7 @@ In-tree module examples: `EVENT_HANDLE` → [`interface/modules/zend_modules/mod
 
 | Constant | Name | Dispatched in |
 |---|---|---|
-| `EVENT_NAME` | `postcalendar_userapi_pcGetEvents.filter` | [`interface/main/calendar/modules/PostCalendar/pnuserapi.php:1548`](../../interface/main/calendar/modules/PostCalendar/pnuserapi.php#L1548) `postcalendar_userapi_pcGetEvents()` |
+| `EVENT_NAME` | `postcalendar_userapi_pcGetEvents.filter` | [`interface/main/calendar/modules/PostCalendar/pnuserapi.php:1557`](../../interface/main/calendar/modules/PostCalendar/pnuserapi.php#L1557) `postcalendar_userapi_pcGetEvents()` |
 
 <details><summary>Listener API</summary>
 
@@ -643,7 +649,7 @@ In-tree module examples: `EVENT_HANDLE` → [`interface/modules/zend_modules/mod
 
 </details>
 
-In-tree module examples: `EVENT_NAME` → [`interface/modules/custom_modules/oe-module-comlink-telehealth/src/Controller/TeleHealthCalendarController.php:66`](../../interface/modules/custom_modules/oe-module-comlink-telehealth/src/Controller/TeleHealthCalendarController.php#L66)
+In-tree module examples: `EVENT_NAME` → [`interface/modules/custom_modules/oe-module-comlink-telehealth/src/Controller/TeleHealthCalendarController.php:65`](../../interface/modules/custom_modules/oe-module-comlink-telehealth/src/Controller/TeleHealthCalendarController.php#L65)
 
 ## Billing
 
@@ -661,11 +667,11 @@ Other constants: `ERA_CHECKS_SELECTED_EVENT` = `openemr:billing:era:checks-selec
 
 > A manual upload has parsed successfully and its original is available for check selection.
 
-**Note:** The digest identifies the parsed manual upload and verified posting original. It does not identify an EDI History copy. Identical retries can dispatch the event again. It does not authorize posting.
+**Note:** The digest is checked against a copy of the parsed upload before dispatch. Verify the stored original against that digest before processing. The EDI History copy is separate. Identical retries can dispatch the event again. It does not authorize posting.
 
 | Constant | Name | Dispatched in |
 |---|---|---|
-| `EVENT_NAME` | `billing.manual_era.archived` | [`interface/billing/sl_eob_search.php:507`](../../interface/billing/sl_eob_search.php#L507) `(file scope)` |
+| `EVENT_NAME` | `billing.manual_era.archived` | [`interface/billing/sl_eob_search.php:508`](../../interface/billing/sl_eob_search.php#L508) `(file scope)` |
 
 <details><summary>Listener API</summary>
 
@@ -700,11 +706,38 @@ Other constants: `ERA_CHECKS_SELECTED_EVENT` = `openemr:billing:era:checks-selec
 
 | Constant | Name | Dispatched in |
 |---|---|---|
-| `ACTION_POST_FRONT_PAYMENT` | `billing.payment.action.post.front.payment` | [`interface/patient_file/front_payment.php:2008`](../../interface/patient_file/front_payment.php#L2008) `(file scope)` |
+| `ACTION_POST_FRONT_PAYMENT` | `billing.payment.action.post.front.payment` | [`interface/patient_file/front_payment.php:2009`](../../interface/patient_file/front_payment.php#L2009) `(file scope)` |
 
 <details><summary>Listener API</summary>
 
 - `__construct()`
+
+</details>
+
+### Billing\\ProfessionalClaimPresentationEvent
+
+`OpenEMR\Events\Billing\ProfessionalClaimPresentationEvent` (final) — extends `Symfony\Contracts\EventDispatcher\Event` — [`src/Events/Billing/ProfessionalClaimPresentationEvent.php:15`](../../src/Events/Billing/ProfessionalClaimPresentationEvent.php#L15)
+
+> Collect side-effect-free presentation choices before validating or billing a professional claim.
+
+**Note:** Subscriber text is bound to the policy ID and original field values; changed policies keep their native text. Standard and direct 837P generators collect optional presentation values for each selected claim before billing writes. Use the patient, encounter and selected payer identifiers to prepare patient or subscriber display text. Subscriber overrides are keyed by insurance_data.id. When the patient is the subscriber, the claim uses subscriber text for the name and address. A listener must also set the subscriber fields; patient text alone has no effect on these claims, even if the overrides are logged. When payerId is null, no payer has been selected yet. Core selects one later. Listeners should skip payer-specific decisions such as requesting CLIA in that case. requestCliaNumber() requests the service facility's configured certificate. Listener failure during preparation stops the batch before native billing begins. Listeners must be side-effect-free because validation and retries also dispatch the event. This event targets 837P presentation only; CMS-1500 and institutional billing retain their native rendering.
+
+| Constant | Name | Dispatched in |
+|---|---|---|
+| `EVENT_NAME` | `billing.837p.presentation` | [`src/Billing/BillingProcessor/Tasks/PreparesProfessionalClaims.php:43`](../../src/Billing/BillingProcessor/Tasks/PreparesProfessionalClaims.php#L43) `Billing\BillingProcessor\Tasks\PreparesProfessionalClaims::preparePresentation` |
+
+<details><summary>Listener API</summary>
+
+- property `int $pid`
+- property `int $encounter`
+- property `?int $payerId`
+- `__construct(int $pid, int $encounter, ?int $payerId)`
+- `setPatientText(Billing\PatientPresentationField $field, string $value): void`
+- `patientText(Billing\PatientPresentationField $field): ?string`
+- `setSubscriberText(int $policyId, Billing\SubscriberPresentationField $field, Billing\SubscriberTextOverride $override): void`
+- `subscriberText(int $policyId, Billing\SubscriberPresentationField $field): ?Billing\SubscriberTextOverride`
+- `requestCliaNumber(): void`
+- `isCliaNumberRequested(): bool`
 
 </details>
 
@@ -802,8 +835,8 @@ Core listeners: `EVENT_NAME` → [`src/Controllers/Interface/Super/LoadCodesCont
 
 | Constant | Name | Dispatched in |
 |---|---|---|
-| `EVENT_INSTALLED_PRE` | `external_codes.installed.pre` | [`library/standard_tables_capture.inc.php:88`](../../library/standard_tables_capture.inc.php#L88) `rxnorm_import()`<br>[`library/standard_tables_capture.inc.php:330`](../../library/standard_tables_capture.inc.php#L330) `snomedRF2_import()`<br>[`library/standard_tables_capture.inc.php:517`](../../library/standard_tables_capture.inc.php#L517) `icd_import()`<br>[`library/standard_tables_capture.inc.php:631`](../../library/standard_tables_capture.inc.php#L631) `valueset_import()` |
-| `EVENT_INSTALLED_POST` | `external_codes.installed.post` | [`library/standard_tables_capture.inc.php:159`](../../library/standard_tables_capture.inc.php#L159) `rxnorm_import()`<br>[`library/standard_tables_capture.inc.php:172`](../../library/standard_tables_capture.inc.php#L172) `snomed_import()`<br>[`library/standard_tables_capture.inc.php:273`](../../library/standard_tables_capture.inc.php#L273) `snomed_import()`<br>[`library/standard_tables_capture.inc.php:476`](../../library/standard_tables_capture.inc.php#L476) `snomedRF2_import()`<br>[`library/standard_tables_capture.inc.php:619`](../../library/standard_tables_capture.inc.php#L619) `icd_import()`<br>[`library/standard_tables_capture.inc.php:704`](../../library/standard_tables_capture.inc.php#L704) `valueset_import()` |
+| `EVENT_INSTALLED_PRE` | `external_codes.installed.pre` | [`library/standard_tables_capture.inc.php:88`](../../library/standard_tables_capture.inc.php#L88) `rxnorm_import()`<br>[`library/standard_tables_capture.inc.php:330`](../../library/standard_tables_capture.inc.php#L330) `snomedRF2_import()`<br>[`library/standard_tables_capture.inc.php:516`](../../library/standard_tables_capture.inc.php#L516) `icd_import()`<br>[`library/standard_tables_capture.inc.php:630`](../../library/standard_tables_capture.inc.php#L630) `valueset_import()` |
+| `EVENT_INSTALLED_POST` | `external_codes.installed.post` | [`library/standard_tables_capture.inc.php:159`](../../library/standard_tables_capture.inc.php#L159) `rxnorm_import()`<br>[`library/standard_tables_capture.inc.php:172`](../../library/standard_tables_capture.inc.php#L172) `snomed_import()`<br>[`library/standard_tables_capture.inc.php:273`](../../library/standard_tables_capture.inc.php#L273) `snomed_import()`<br>[`library/standard_tables_capture.inc.php:475`](../../library/standard_tables_capture.inc.php#L475) `snomedRF2_import()`<br>[`library/standard_tables_capture.inc.php:618`](../../library/standard_tables_capture.inc.php#L618) `icd_import()`<br>[`library/standard_tables_capture.inc.php:703`](../../library/standard_tables_capture.inc.php#L703) `valueset_import()` |
 
 <details><summary>Listener API</summary>
 
@@ -823,7 +856,7 @@ Core listeners: `EVENT_INSTALLED_POST` → [`src/Services/CodeTypes/Subscriber/C
 
 | Constant | Name | Dispatched in |
 |---|---|---|
-| `EVENT_HANDLE` | `external_codes.register` | [`custom/code_types.inc.php:246`](../../custom/code_types.inc.php#L246) `(file scope)` |
+| `EVENT_HANDLE` | `external_codes.register` | [`src/Common/CodeTypes/CodeTypeRegistry.php:176`](../../src/Common/CodeTypes/CodeTypeRegistry.php#L176) `Common\CodeTypes\CodeTypeRegistry::ctExternalOptions` |
 
 <details><summary>Listener API</summary>
 
@@ -855,6 +888,46 @@ Core listeners: `EVENT_INSTALLED_POST` → [`src/Services/CodeTypes/Subscriber/C
 
 ## Common
 
+### Common\\Auth\\Oidc\\Event\\OidcLoginRequestEvent
+
+`OpenEMR\Common\Auth\Oidc\Event\OidcLoginRequestEvent` (final) — extends `Symfony\Contracts\EventDispatcher\Event` — [`src/Common/Auth/Oidc/Event/OidcLoginRequestEvent.php:31`](../../src/Common/Auth/Oidc/Event/OidcLoginRequestEvent.php#L31)
+
+| Constant | Name | Dispatched in |
+|---|---|---|
+| `EVENT_NAME` | `oidc.login.request` | [`src/Common/Auth/Oidc/Session/OidcSignIn.php:71`](../../src/Common/Auth/Oidc/Session/OidcSignIn.php#L71) `Common\Auth\Oidc\Session\OidcSignIn::attempt` |
+
+Other constants: `ID_TOKEN_FIELD` = `oidc_id_token`, `CSRF_TOKEN_FIELD` = `oidc_csrf_token`, `CSRF_SUBJECT` = `oidc_login`
+
+<details><summary>Listener API</summary>
+
+- property `string $idToken`
+- property `\Symfony\Component\HttpFoundation\Request $request`
+- `__construct(string $idToken, \Symfony\Component\HttpFoundation\Request $request)`
+- `authenticate(Common\Auth\Oidc\Identity\ExternalIdentityMapping $identity, Common\Auth\Oidc\Token\ValidatedToken $token, string $audience): void` — Report the sign-in, once the token is valid and linked to a local user.
+- `getIdentity(): ?Common\Auth\Oidc\Identity\ExternalIdentityMapping` — The reported identity link, or null when no listener reported one.
+- `getToken(): ?Common\Auth\Oidc\Token\ValidatedToken`
+- `getAudience(): ?string`
+
+</details>
+
+### Common\\Auth\\Oidc\\Event\\OidcLogoutEvent
+
+`OpenEMR\Common\Auth\Oidc\Event\OidcLogoutEvent` (final) — extends `Symfony\Contracts\EventDispatcher\Event` — [`src/Common/Auth/Oidc/Event/OidcLogoutEvent.php:23`](../../src/Common/Auth/Oidc/Event/OidcLogoutEvent.php#L23)
+
+| Constant | Name | Dispatched in |
+|---|---|---|
+| `EVENT_NAME` | `oidc.logout` | [`src/Common/Auth/Oidc/Session/OidcSessionGuard.php:108`](../../src/Common/Auth/Oidc/Session/OidcSessionGuard.php#L108) `Common\Auth\Oidc\Session\OidcSessionGuard::dispatchLogout` |
+
+<details><summary>Listener API</summary>
+
+- property `string $issuer`
+- property `string $subject`
+- property `string $username`
+- property `?string $revocationKey`
+- `__construct(string $issuer, string $subject, string $username, ?string $revocationKey)`
+
+</details>
+
 ### Common\\Auth\\Oidc\\Event\\OidcRefreshValidationEvent
 
 `OpenEMR\Common\Auth\Oidc\Event\OidcRefreshValidationEvent` (final) — extends `Symfony\Contracts\EventDispatcher\Event` — [`src/Common/Auth/Oidc/Event/OidcRefreshValidationEvent.php:21`](../../src/Common/Auth/Oidc/Event/OidcRefreshValidationEvent.php#L21)
@@ -883,7 +956,7 @@ Core listeners: `EVENT_INSTALLED_POST` → [`src/Services/CodeTypes/Subscriber/C
 
 | Constant | Name | Dispatched in |
 |---|---|---|
-| `MODULES_LOADED` | `modules.loaded` | [`src/Core/ModulesApplication.php:182`](../../src/Core/ModulesApplication.php#L182) `Core\ModulesApplication::bootstrapCustomModules` |
+| `MODULES_LOADED` | `modules.loaded` | [`src/Core/ModulesApplication.php:312`](../../src/Core/ModulesApplication.php#L312) `Core\ModulesApplication::bootstrapCustomModules` |
 
 <details><summary>Listener API</summary>
 
@@ -899,7 +972,7 @@ Core listeners: `EVENT_INSTALLED_POST` → [`src/Services/CodeTypes/Subscriber/C
 | Constant | Name | Dispatched in |
 |---|---|---|
 | `EVENT_UPGRADE_PRE` | `core.upgrade.sql.pre` | [`src/Services/Utils/SQLUpgradeService.php:231`](../../src/Services/Utils/SQLUpgradeService.php#L231) `Services\Utils\SQLUpgradeService::upgradeFromSqlFile` |
-| `EVENT_UPGRADE_POST` | `core.upgrade.sql.post` | [`src/Services/Utils/SQLUpgradeService.php:865`](../../src/Services/Utils/SQLUpgradeService.php#L865) `Services\Utils\SQLUpgradeService::upgradeFromSqlFile` |
+| `EVENT_UPGRADE_POST` | `core.upgrade.sql.post` | [`src/Services/Utils/SQLUpgradeService.php:872`](../../src/Services/Utils/SQLUpgradeService.php#L872) `Services\Utils\SQLUpgradeService::upgradeFromSqlFile` |
 
 <details><summary>Listener API</summary>
 
@@ -946,7 +1019,7 @@ Core listeners: `EVENT_FILTER_IS_ACCEPTED_FILE` → [`src/Common/DirectMessaging
 
 | Constant | Name | Dispatched in |
 |---|---|---|
-| `EVENT_NAME` | `html.head.script.filter` | [`interface/main/calendar/modules/PostCalendar/pnadmin.php:469`](../../interface/main/calendar/modules/PostCalendar/pnadmin.php#L469) `postcalendar_admin_categories()`<br>[`interface/main/calendar/modules/PostCalendar/pnuserapi.php:459`](../../interface/main/calendar/modules/PostCalendar/pnuserapi.php#L459) `postcalendar_userapi_buildView()`<br>[`src/Core/Header.php:102`](../../src/Core/Header.php#L102) `Core\Header::setupHeader` |
+| `EVENT_NAME` | `html.head.script.filter` | [`interface/main/calendar/modules/PostCalendar/pnadmin.php:470`](../../interface/main/calendar/modules/PostCalendar/pnadmin.php#L470) `postcalendar_admin_categories()`<br>[`interface/main/calendar/modules/PostCalendar/pnuserapi.php:459`](../../interface/main/calendar/modules/PostCalendar/pnuserapi.php#L459) `postcalendar_userapi_buildView()`<br>[`src/Core/Header.php:103`](../../src/Core/Header.php#L103) `Core\Header::setupHeader` |
 
 <details><summary>Listener API</summary>
 
@@ -958,7 +1031,7 @@ Core listeners: `EVENT_FILTER_IS_ACCEPTED_FILE` → [`src/Common/DirectMessaging
 
 Also has the listener API of [`Core\TemplatePageEvent`](#coretemplatepageevent).
 
-In-tree module examples: `EVENT_NAME` → [`interface/modules/custom_modules/oe-module-comlink-telehealth/src/Controller/TeleHealthCalendarController.php:67`](../../interface/modules/custom_modules/oe-module-comlink-telehealth/src/Controller/TeleHealthCalendarController.php#L67)
+In-tree module examples: `EVENT_NAME` → [`interface/modules/custom_modules/oe-module-comlink-telehealth/src/Controller/TeleHealthCalendarController.php:66`](../../interface/modules/custom_modules/oe-module-comlink-telehealth/src/Controller/TeleHealthCalendarController.php#L66)
 
 ### Core\\StyleFilterEvent
 
@@ -966,7 +1039,7 @@ In-tree module examples: `EVENT_NAME` → [`interface/modules/custom_modules/oe-
 
 | Constant | Name | Dispatched in |
 |---|---|---|
-| `EVENT_NAME` | `html.head.style.filter` | [`interface/main/calendar/modules/PostCalendar/pnadmin.php:473`](../../interface/main/calendar/modules/PostCalendar/pnadmin.php#L473) `postcalendar_admin_categories()`<br>[`interface/main/calendar/modules/PostCalendar/pnuserapi.php:462`](../../interface/main/calendar/modules/PostCalendar/pnuserapi.php#L462) `postcalendar_userapi_buildView()`<br>[`src/Core/Header.php:106`](../../src/Core/Header.php#L106) `Core\Header::setupHeader` |
+| `EVENT_NAME` | `html.head.style.filter` | [`interface/main/calendar/modules/PostCalendar/pnadmin.php:474`](../../interface/main/calendar/modules/PostCalendar/pnadmin.php#L474) `postcalendar_admin_categories()`<br>[`interface/main/calendar/modules/PostCalendar/pnuserapi.php:462`](../../interface/main/calendar/modules/PostCalendar/pnuserapi.php#L462) `postcalendar_userapi_buildView()`<br>[`src/Core/Header.php:107`](../../src/Core/Header.php#L107) `Core\Header::setupHeader` |
 
 <details><summary>Listener API</summary>
 
@@ -978,7 +1051,7 @@ In-tree module examples: `EVENT_NAME` → [`interface/modules/custom_modules/oe-
 
 Also has the listener API of [`Core\TemplatePageEvent`](#coretemplatepageevent).
 
-In-tree module examples: `EVENT_NAME` → [`interface/modules/custom_modules/oe-module-comlink-telehealth/src/Controller/TeleHealthCalendarController.php:68`](../../interface/modules/custom_modules/oe-module-comlink-telehealth/src/Controller/TeleHealthCalendarController.php#L68)
+In-tree module examples: `EVENT_NAME` → [`interface/modules/custom_modules/oe-module-comlink-telehealth/src/Controller/TeleHealthCalendarController.php:67`](../../interface/modules/custom_modules/oe-module-comlink-telehealth/src/Controller/TeleHealthCalendarController.php#L67)
 
 ### Core\\TemplatePageEvent
 
@@ -988,8 +1061,8 @@ In-tree module examples: `EVENT_NAME` → [`interface/modules/custom_modules/oe-
 
 | Constant | Name | Dispatched in |
 |---|---|---|
-| `RENDER_EVENT` | `events.core.page` | [`interface/forms/clinical_notes/new.php:142`](../../interface/forms/clinical_notes/new.php#L142) `(file scope)`<br>[`interface/forms/newpatient/C_EncounterVisitForm.class.php:848`](../../interface/forms/newpatient/C_EncounterVisitForm.class.php#L848) `Forms\NewPatient\C_EncounterVisitForm::render`<br>[`interface/login/login.php:277`](../../interface/login/login.php#L277) `(file scope)`<br>[`interface/main/about_page.php:60`](../../interface/main/about_page.php#L60) `(file scope)` |
-| — | `(class name)` | [`src/FHIR/SMART/ClientAdminController.php:274`](../../src/FHIR/SMART/ClientAdminController.php#L274) `FHIR\SMART\ClientAdminController::renderTwigPage`<br>[`src/RestControllers/AuthorizationController.php:1247`](../../src/RestControllers/AuthorizationController.php#L1247) `RestControllers\AuthorizationController::renderTwigPage`<br>[`src/RestControllers/SMART/SMARTAuthorizationController.php:317`](../../src/RestControllers/SMART/SMARTAuthorizationController.php#L317) `RestControllers\SMART\SMARTAuthorizationController::renderTwigPage`<br>[`src/RestControllers/SMART/SMARTAuthorizationController.php:342`](../../src/RestControllers/SMART/SMARTAuthorizationController.php#L342) `RestControllers\SMART\SMARTAuthorizationController::renderTwigJson` |
+| `RENDER_EVENT` | `events.core.page` | [`interface/forms/clinical_notes/new.php:142`](../../interface/forms/clinical_notes/new.php#L142) `(file scope)`<br>[`interface/forms/newpatient/C_EncounterVisitForm.class.php:848`](../../interface/forms/newpatient/C_EncounterVisitForm.class.php#L848) `Forms\NewPatient\EncounterVisitFormController::render`<br>[`interface/login/login.php:274`](../../interface/login/login.php#L274) `(file scope)`<br>[`interface/main/about_page.php:60`](../../interface/main/about_page.php#L60) `(file scope)` |
+| — | `(class name)` | [`src/FHIR/SMART/ClientAdminController.php:275`](../../src/FHIR/SMART/ClientAdminController.php#L275) `FHIR\SMART\ClientAdminController::renderTwigPage`<br>[`src/RestControllers/AuthorizationController.php:1243`](../../src/RestControllers/AuthorizationController.php#L1243) `RestControllers\AuthorizationController::renderTwigPage`<br>[`src/RestControllers/SMART/SMARTAuthorizationController.php:312`](../../src/RestControllers/SMART/SMARTAuthorizationController.php#L312) `RestControllers\SMART\SMARTAuthorizationController::renderTwigPage`<br>[`src/RestControllers/SMART/SMARTAuthorizationController.php:337`](../../src/RestControllers/SMART/SMARTAuthorizationController.php#L337) `RestControllers\SMART\SMARTAuthorizationController::renderTwigJson` |
 
 Other constants: `CONTEXT_ARGUMENT_SCRIPT_NAME` = `script_name`
 
@@ -1070,8 +1143,8 @@ In-tree module examples: `EVENT_CREATED` → [`interface/modules/custom_modules/
 
 | Constant | Name | Dispatched in |
 |---|---|---|
-| `EVENT_SECTION_RENDER_PRE` | `forms.encounter.list.render.pre` | [`interface/patient_file/encounter/forms.php:732`](../../interface/patient_file/encounter/forms.php#L732) `(file scope)` |
-| `EVENT_SECTION_RENDER_POST` | `forms.encounter.list.render.post` | [`interface/patient_file/encounter/forms.php:1103`](../../interface/patient_file/encounter/forms.php#L1103) `(file scope)` |
+| `EVENT_SECTION_RENDER_PRE` | `forms.encounter.list.render.pre` | [`interface/patient_file/encounter/forms.php:733`](../../interface/patient_file/encounter/forms.php#L733) `(file scope)` |
+| `EVENT_SECTION_RENDER_POST` | `forms.encounter.list.render.post` | [`interface/patient_file/encounter/forms.php:1104`](../../interface/patient_file/encounter/forms.php#L1104) `(file scope)` |
 
 <details><summary>Listener API</summary>
 
@@ -1093,7 +1166,7 @@ In-tree module examples: `EVENT_CREATED` → [`interface/modules/custom_modules/
 
 | Constant | Name | Dispatched in |
 |---|---|---|
-| `MENU_RENDER` | `menu.render` | [`interface/patient_file/encounter/forms.php:708`](../../interface/patient_file/encounter/forms.php#L708) `(file scope)` |
+| `MENU_RENDER` | `menu.render` | [`interface/patient_file/encounter/forms.php:709`](../../interface/patient_file/encounter/forms.php#L709) `(file scope)` |
 
 <details><summary>Listener API</summary>
 
@@ -1103,7 +1176,7 @@ In-tree module examples: `EVENT_CREATED` → [`interface/modules/custom_modules/
 
 </details>
 
-Core listeners: `MENU_RENDER` → [`interface/patient_file/encounter/forms.php:608`](../../interface/patient_file/encounter/forms.php#L608); `MENU_RENDER` → [`interface/patient_file/encounter/forms.php:657`](../../interface/patient_file/encounter/forms.php#L657)
+Core listeners: `MENU_RENDER` → [`interface/patient_file/encounter/forms.php:609`](../../interface/patient_file/encounter/forms.php#L609); `MENU_RENDER` → [`interface/patient_file/encounter/forms.php:658`](../../interface/patient_file/encounter/forms.php#L658)
 
 ### Encounter\\LoadEncounterFormFilterEvent
 
@@ -1180,7 +1253,7 @@ Core listeners: `MENU_RENDER` → [`interface/patient_file/encounter/forms.php:6
 
 | Constant | Name | Dispatched in |
 |---|---|---|
-| `EVENT_HANDLE` | `globals.initialized` | [`library/globals.inc.php:4737`](../../library/globals.inc.php#L4737) `(file scope)` |
+| `EVENT_HANDLE` | `globals.initialized` | [`library/globals.inc.php:4784`](../../library/globals.inc.php#L4784) `(file scope)` |
 
 <details><summary>Listener API</summary>
 
@@ -1189,7 +1262,7 @@ Core listeners: `MENU_RENDER` → [`interface/patient_file/encounter/forms.php:6
 
 </details>
 
-In-tree module examples: `EVENT_HANDLE` → [`interface/modules/custom_modules/oe-module-comlink-telehealth/src/Bootstrap.php:254`](../../interface/modules/custom_modules/oe-module-comlink-telehealth/src/Bootstrap.php#L254); `EVENT_HANDLE` → [`interface/modules/custom_modules/oe-module-ehi-exporter/src/Bootstrap.php:163`](../../interface/modules/custom_modules/oe-module-ehi-exporter/src/Bootstrap.php#L163); `EVENT_HANDLE` → [`interface/modules/custom_modules/oe-module-weno/src/Bootstrap.php:206`](../../interface/modules/custom_modules/oe-module-weno/src/Bootstrap.php#L206); `EVENT_HANDLE` → [`interface/modules/zend_modules/module/Carecoordination/src/Carecoordination/Listener/CCDAEventsSubscriber.php:46`](../../interface/modules/zend_modules/module/Carecoordination/src/Carecoordination/Listener/CCDAEventsSubscriber.php#L46)
+In-tree module examples: `EVENT_HANDLE` → [`interface/modules/custom_modules/oe-module-comlink-telehealth/src/Bootstrap.php:254`](../../interface/modules/custom_modules/oe-module-comlink-telehealth/src/Bootstrap.php#L254); `EVENT_HANDLE` → [`interface/modules/custom_modules/oe-module-ehi-exporter/src/Bootstrap.php:161`](../../interface/modules/custom_modules/oe-module-ehi-exporter/src/Bootstrap.php#L161); `EVENT_HANDLE` → [`interface/modules/custom_modules/oe-module-weno/src/Bootstrap.php:206`](../../interface/modules/custom_modules/oe-module-weno/src/Bootstrap.php#L206); `EVENT_HANDLE` → [`interface/modules/zend_modules/module/Carecoordination/src/Carecoordination/Listener/CCDAEventsSubscriber.php:47`](../../interface/modules/zend_modules/module/Carecoordination/src/Carecoordination/Listener/CCDAEventsSubscriber.php#L47)
 
 ## Main
 
@@ -1199,11 +1272,11 @@ In-tree module examples: `EVENT_HANDLE` → [`interface/modules/custom_modules/o
 
 | Constant | Name | Dispatched in |
 |---|---|---|
-| `EVENT_BODY_RENDER_PRE` | `main.body.render.pre` | [`interface/main/tabs/main.php:738`](../../interface/main/tabs/main.php#L738) `(file scope)` |
-| `EVENT_BODY_RENDER_NAV` | `main.body.render.nav` | [`interface/main/tabs/main.php:798`](../../interface/main/tabs/main.php#L798) `(file scope)` |
-| `EVENT_BODY_RENDER_POST` | `main.body.render.post` | [`interface/main/tabs/main.php:846`](../../interface/main/tabs/main.php#L846) `(file scope)` |
+| `EVENT_BODY_RENDER_PRE` | `main.body.render.pre` | [`interface/main/tabs/main.php:739`](../../interface/main/tabs/main.php#L739) `(file scope)` |
+| `EVENT_BODY_RENDER_NAV` | `main.body.render.nav` | [`interface/main/tabs/main.php:799`](../../interface/main/tabs/main.php#L799) `(file scope)` |
+| `EVENT_BODY_RENDER_POST` | `main.body.render.post` | [`interface/main/tabs/main.php:847`](../../interface/main/tabs/main.php#L847) `(file scope)` |
 
-In-tree module examples: `EVENT_BODY_RENDER_NAV` → [`interface/modules/custom_modules/oe-module-faxsms/src/Events/NotificationEventListener.php:83`](../../interface/modules/custom_modules/oe-module-faxsms/src/Events/NotificationEventListener.php#L83); `EVENT_BODY_RENDER_POST` → [`interface/modules/custom_modules/oe-module-comlink-telehealth/src/Bootstrap.php:211`](../../interface/modules/custom_modules/oe-module-comlink-telehealth/src/Bootstrap.php#L211); `EVENT_BODY_RENDER_POST` → [`interface/modules/custom_modules/oe-module-faxsms/src/Events/NotificationEventListener.php:84`](../../interface/modules/custom_modules/oe-module-faxsms/src/Events/NotificationEventListener.php#L84)
+In-tree module examples: `EVENT_BODY_RENDER_NAV` → [`interface/modules/custom_modules/oe-module-faxsms/src/Events/NotificationEventListener.php:84`](../../interface/modules/custom_modules/oe-module-faxsms/src/Events/NotificationEventListener.php#L84); `EVENT_BODY_RENDER_POST` → [`interface/modules/custom_modules/oe-module-comlink-telehealth/src/Bootstrap.php:211`](../../interface/modules/custom_modules/oe-module-comlink-telehealth/src/Bootstrap.php#L211); `EVENT_BODY_RENDER_POST` → [`interface/modules/custom_modules/oe-module-faxsms/src/Events/NotificationEventListener.php:85`](../../interface/modules/custom_modules/oe-module-faxsms/src/Events/NotificationEventListener.php#L85)
 
 ## Menu
 
@@ -1213,8 +1286,8 @@ In-tree module examples: `EVENT_BODY_RENDER_NAV` → [`interface/modules/custom_
 
 | Constant | Name | Dispatched in |
 |---|---|---|
-| `MENU_UPDATE` | `menu.update` | [`src/Menu/MainMenuRole.php:69`](../../src/Menu/MainMenuRole.php#L69) `Menu\MainMenuRole::getMenu` |
-| `MENU_RESTRICT` | `menu.restrict` | [`src/Menu/MainMenuRole.php:74`](../../src/Menu/MainMenuRole.php#L74) `Menu\MainMenuRole::getMenu` |
+| `MENU_UPDATE` | `menu.update` | [`src/Menu/MainMenuRole.php:70`](../../src/Menu/MainMenuRole.php#L70) `Menu\MainMenuRole::getMenu` |
+| `MENU_RESTRICT` | `menu.restrict` | [`src/Menu/MainMenuRole.php:75`](../../src/Menu/MainMenuRole.php#L75) `Menu\MainMenuRole::getMenu` |
 
 <details><summary>Listener API</summary>
 
@@ -1224,7 +1297,7 @@ In-tree module examples: `EVENT_BODY_RENDER_NAV` → [`interface/modules/custom_
 
 </details>
 
-In-tree module examples: `MENU_UPDATE` → [`interface/modules/custom_modules/oe-module-dashboard-context/src/Bootstrap.php:58`](../../interface/modules/custom_modules/oe-module-dashboard-context/src/Bootstrap.php#L58); `MENU_UPDATE` → [`interface/modules/custom_modules/oe-module-ehi-exporter/src/Bootstrap.php:116`](../../interface/modules/custom_modules/oe-module-ehi-exporter/src/Bootstrap.php#L116); `MENU_UPDATE` → [`interface/modules/custom_modules/oe-module-faxsms/openemr.bootstrap.php:249`](../../interface/modules/custom_modules/oe-module-faxsms/openemr.bootstrap.php#L249); `MENU_UPDATE` → [`interface/modules/custom_modules/oe-module-prior-authorizations/openemr.bootstrap.php:83`](../../interface/modules/custom_modules/oe-module-prior-authorizations/openemr.bootstrap.php#L83); `MENU_UPDATE` → [`interface/modules/custom_modules/oe-module-weno/src/Bootstrap.php:211`](../../interface/modules/custom_modules/oe-module-weno/src/Bootstrap.php#L211); `MENU_UPDATE` → [`interface/modules/zend_modules/module/Application/src/Application/Listener/ModuleMenuSubscriber.php:41`](../../interface/modules/zend_modules/module/Application/src/Application/Listener/ModuleMenuSubscriber.php#L41); …
+In-tree module examples: `MENU_UPDATE` → [`interface/modules/custom_modules/oe-module-dashboard-context/src/Bootstrap.php:58`](../../interface/modules/custom_modules/oe-module-dashboard-context/src/Bootstrap.php#L58); `MENU_UPDATE` → [`interface/modules/custom_modules/oe-module-ehi-exporter/src/Bootstrap.php:114`](../../interface/modules/custom_modules/oe-module-ehi-exporter/src/Bootstrap.php#L114); `MENU_UPDATE` → [`interface/modules/custom_modules/oe-module-faxsms/openemr.bootstrap.php:259`](../../interface/modules/custom_modules/oe-module-faxsms/openemr.bootstrap.php#L259); `MENU_UPDATE` → [`interface/modules/custom_modules/oe-module-prior-authorizations/openemr.bootstrap.php:82`](../../interface/modules/custom_modules/oe-module-prior-authorizations/openemr.bootstrap.php#L82); `MENU_UPDATE` → [`interface/modules/custom_modules/oe-module-weno/src/Bootstrap.php:211`](../../interface/modules/custom_modules/oe-module-weno/src/Bootstrap.php#L211); `MENU_UPDATE` → [`interface/modules/zend_modules/module/Application/src/Application/Listener/ModuleMenuSubscriber.php:42`](../../interface/modules/zend_modules/module/Application/src/Application/Listener/ModuleMenuSubscriber.php#L42); …
 
 ### Menu\\PatientMenuEvent
 
@@ -1243,7 +1316,7 @@ In-tree module examples: `MENU_UPDATE` → [`interface/modules/custom_modules/oe
 
 </details>
 
-In-tree module examples: `MENU_UPDATE` → [`interface/modules/custom_modules/oe-module-prior-authorizations/openemr.bootstrap.php:84`](../../interface/modules/custom_modules/oe-module-prior-authorizations/openemr.bootstrap.php#L84)
+In-tree module examples: `MENU_UPDATE` → [`interface/modules/custom_modules/oe-module-prior-authorizations/openemr.bootstrap.php:83`](../../interface/modules/custom_modules/oe-module-prior-authorizations/openemr.bootstrap.php#L83)
 
 ## Messaging
 
@@ -1275,13 +1348,13 @@ In-tree module examples: `EVENT_NAME` → [`interface/modules/custom_modules/oe-
 
 | Constant | Name | Dispatched in |
 |---|---|---|
-| `ACTIONS_RENDER_NOTIFICATION_POST` | `sendNotification.actions.render.post` | [`interface/modules/custom_modules/oe-module-faxsms/messageUI.php:192`](../../interface/modules/custom_modules/oe-module-faxsms/messageUI.php#L192) `(file scope)` _(module)_<br>[`portal/import_template_ui.php:1032`](../../portal/import_template_ui.php#L1032) `(file scope)` |
-| `JAVASCRIPT_READY_NOTIFICATION_POST` | `sendNotification.javascript.load.post` | [`interface/modules/custom_modules/oe-module-faxsms/messageUI.php:107`](../../interface/modules/custom_modules/oe-module-faxsms/messageUI.php#L107) `(file scope)` _(module)_<br>[`portal/import_template_ui.php:117`](../../portal/import_template_ui.php#L117) `(file scope)` |
+| `ACTIONS_RENDER_NOTIFICATION_POST` | `sendNotification.actions.render.post` | [`interface/modules/custom_modules/oe-module-faxsms/messageUI.php:190`](../../interface/modules/custom_modules/oe-module-faxsms/messageUI.php#L190) `(file scope)` _(module)_<br>[`portal/import_template_ui.php:1031`](../../portal/import_template_ui.php#L1031) `(file scope)` |
+| `JAVASCRIPT_READY_NOTIFICATION_POST` | `sendNotification.javascript.load.post` | [`interface/modules/custom_modules/oe-module-faxsms/messageUI.php:105`](../../interface/modules/custom_modules/oe-module-faxsms/messageUI.php#L105) `(file scope)` _(module)_<br>[`portal/import_template_ui.php:117`](../../portal/import_template_ui.php#L117) `(file scope)` |
 | `SEND_NOTIFICATION_BY_SERVICE` | `sendNotification.send` | _not dispatched by core_ |
 | `SEND_NOTIFICATION_SERVICE_ONETIME` | `sendNotification.service.onetime` | [`src/Services/PatientPortalService.php:95`](../../src/Services/PatientPortalService.php#L95) `Services\PatientPortalService::dispatchPortalOneTimeDocumentRequest` |
 | `ACTIONS_RENDER_NOTIFICATION_UNIVERSAL` | `sendNotification.actions.render.universal` | _not dispatched by core_ |
 | `JAVASCRIPT_LOAD_NOTIFICATION_UNIVERSAL` | `sendNotification.javascript.load.universal` | _not dispatched by core_ |
-| `SEND_NOTIFICATION_SERVICE_UNIVERSAL_ONETIME` | `sendNotification.service.universal.onetime` | [`interface/modules/custom_modules/oe-module-faxsms/library/api_onetime.php:75`](../../interface/modules/custom_modules/oe-module-faxsms/library/api_onetime.php#L75) `doOnetimeInvoiceRequest()` _(module)_ |
+| `SEND_NOTIFICATION_SERVICE_UNIVERSAL_ONETIME` | `sendNotification.service.universal.onetime` | [`interface/modules/custom_modules/oe-module-faxsms/library/api_onetime.php:76`](../../interface/modules/custom_modules/oe-module-faxsms/library/api_onetime.php#L76) `doOnetimeInvoiceRequest()` _(module)_ |
 
 <details><summary>Listener API</summary>
 
@@ -1299,7 +1372,7 @@ In-tree module examples: `EVENT_NAME` → [`interface/modules/custom_modules/oe-
 
 </details>
 
-In-tree module examples: `ACTIONS_RENDER_NOTIFICATION_POST` → [`interface/modules/custom_modules/oe-module-faxsms/src/Events/NotificationEventListener.php:80`](../../interface/modules/custom_modules/oe-module-faxsms/src/Events/NotificationEventListener.php#L80); `JAVASCRIPT_READY_NOTIFICATION_POST` → [`interface/modules/custom_modules/oe-module-faxsms/src/Events/NotificationEventListener.php:81`](../../interface/modules/custom_modules/oe-module-faxsms/src/Events/NotificationEventListener.php#L81); `SEND_NOTIFICATION_BY_SERVICE` → [`interface/modules/custom_modules/oe-module-faxsms/src/Events/NotificationEventListener.php:69`](../../interface/modules/custom_modules/oe-module-faxsms/src/Events/NotificationEventListener.php#L69); `SEND_NOTIFICATION_BY_SERVICE` → [`interface/modules/custom_modules/oe-module-faxsms/src/Events/NotificationEventListener.php:77`](../../interface/modules/custom_modules/oe-module-faxsms/src/Events/NotificationEventListener.php#L77); `SEND_NOTIFICATION_SERVICE_ONETIME` → [`interface/modules/custom_modules/oe-module-faxsms/src/Events/NotificationEventListener.php:70`](../../interface/modules/custom_modules/oe-module-faxsms/src/Events/NotificationEventListener.php#L70); `SEND_NOTIFICATION_SERVICE_ONETIME` → [`interface/modules/custom_modules/oe-module-faxsms/src/Events/NotificationEventListener.php:78`](../../interface/modules/custom_modules/oe-module-faxsms/src/Events/NotificationEventListener.php#L78); …
+In-tree module examples: `ACTIONS_RENDER_NOTIFICATION_POST` → [`interface/modules/custom_modules/oe-module-faxsms/src/Events/NotificationEventListener.php:81`](../../interface/modules/custom_modules/oe-module-faxsms/src/Events/NotificationEventListener.php#L81); `JAVASCRIPT_READY_NOTIFICATION_POST` → [`interface/modules/custom_modules/oe-module-faxsms/src/Events/NotificationEventListener.php:82`](../../interface/modules/custom_modules/oe-module-faxsms/src/Events/NotificationEventListener.php#L82); `SEND_NOTIFICATION_BY_SERVICE` → [`interface/modules/custom_modules/oe-module-faxsms/src/Events/NotificationEventListener.php:70`](../../interface/modules/custom_modules/oe-module-faxsms/src/Events/NotificationEventListener.php#L70); `SEND_NOTIFICATION_BY_SERVICE` → [`interface/modules/custom_modules/oe-module-faxsms/src/Events/NotificationEventListener.php:78`](../../interface/modules/custom_modules/oe-module-faxsms/src/Events/NotificationEventListener.php#L78); `SEND_NOTIFICATION_SERVICE_ONETIME` → [`interface/modules/custom_modules/oe-module-faxsms/src/Events/NotificationEventListener.php:71`](../../interface/modules/custom_modules/oe-module-faxsms/src/Events/NotificationEventListener.php#L71); `SEND_NOTIFICATION_SERVICE_ONETIME` → [`interface/modules/custom_modules/oe-module-faxsms/src/Events/NotificationEventListener.php:79`](../../interface/modules/custom_modules/oe-module-faxsms/src/Events/NotificationEventListener.php#L79); …
 
 ### Messaging\\SendSmsEvent
 
@@ -1320,7 +1393,7 @@ In-tree module examples: `ACTIONS_RENDER_NOTIFICATION_POST` → [`interface/modu
 
 </details>
 
-In-tree module examples: `ACTIONS_RENDER_SMS_POST` → [`interface/modules/custom_modules/oe-module-faxsms/openemr.bootstrap.php:352`](../../interface/modules/custom_modules/oe-module-faxsms/openemr.bootstrap.php#L352); `JAVASCRIPT_READY_SMS_POST` → [`interface/modules/custom_modules/oe-module-faxsms/openemr.bootstrap.php:353`](../../interface/modules/custom_modules/oe-module-faxsms/openemr.bootstrap.php#L353)
+In-tree module examples: `ACTIONS_RENDER_SMS_POST` → [`interface/modules/custom_modules/oe-module-faxsms/openemr.bootstrap.php:362`](../../interface/modules/custom_modules/oe-module-faxsms/openemr.bootstrap.php#L362); `JAVASCRIPT_READY_SMS_POST` → [`interface/modules/custom_modules/oe-module-faxsms/openemr.bootstrap.php:363`](../../interface/modules/custom_modules/oe-module-faxsms/openemr.bootstrap.php#L363)
 
 ### Messaging\\ServiceInboxEvent
 
@@ -1330,7 +1403,7 @@ In-tree module examples: `ACTIONS_RENDER_SMS_POST` → [`interface/modules/custo
 
 | Constant | Name | Dispatched in |
 |---|---|---|
-| `EVENT_NAME` | `messaging.service_inbox` | [`interface/main/tabs/main.php:75`](../../interface/main/tabs/main.php#L75) `(file scope)` |
+| `EVENT_NAME` | `messaging.service_inbox` | [`interface/main/tabs/main.php:76`](../../interface/main/tabs/main.php#L76) `(file scope)` |
 
 <details><summary>Listener API</summary>
 
@@ -1351,7 +1424,7 @@ In-tree module examples: `EVENT_NAME` → [`interface/modules/custom_modules/oe-
 
 | Constant | Name | Dispatched in |
 |---|---|---|
-| `EVENT_HANDLE` | `patient.before-created` | [`src/Services/PatientService.php:186`](../../src/Services/PatientService.php#L186) `Services\PatientService::databaseInsert` |
+| `EVENT_HANDLE` | `patient.before-created` | [`src/Services/PatientService.php:185`](../../src/Services/PatientService.php#L185) `Services\PatientService::databaseInsert` |
 
 <details><summary>Listener API</summary>
 
@@ -1367,7 +1440,7 @@ In-tree module examples: `EVENT_NAME` → [`interface/modules/custom_modules/oe-
 
 | Constant | Name | Dispatched in |
 |---|---|---|
-| `EVENT_HANDLE` | `patient.before-updated` | [`src/Services/PatientService.php:266`](../../src/Services/PatientService.php#L266) `Services\PatientService::databaseUpdate` |
+| `EVENT_HANDLE` | `patient.before-updated` | [`src/Services/PatientService.php:265`](../../src/Services/PatientService.php#L265) `Services\PatientService::databaseUpdate` |
 
 <details><summary>Listener API</summary>
 
@@ -1403,11 +1476,12 @@ In-tree module examples: `EVENT_NAME` → [`interface/modules/custom_modules/oe-
 
 | Constant | Name | Dispatched in |
 |---|---|---|
-| `EVENT_HANDLE` | `patient.before-created-aux` | [`interface/new/new_comprehensive_save.php:122`](../../interface/new/new_comprehensive_save.php#L122) `(file scope)` |
+| `EVENT_HANDLE` | `patient.before-created-aux` | [`interface/new/new_comprehensive_save.php:126`](../../interface/new/new_comprehensive_save.php#L126) `(file scope)` |
 
 <details><summary>Listener API</summary>
 
-- `__construct($pid, array $patientData)`
+- property `string $unsavedContactNotice`
+- `__construct(mixed $pid, array $patientData, string $unsavedContactNotice = '')`
 - `getPatientData()`
 - `setPatientData($pid, array $patientData): void`
 
@@ -1423,7 +1497,7 @@ In-tree module examples: `EVENT_HANDLE` → [`interface/modules/custom_modules/o
 
 | Constant | Name | Dispatched in |
 |---|---|---|
-| `EVENT_HANDLE` | `patient.created` | [`src/Events/Patient/PatientCreatedEventNotifier.php:51`](../../src/Events/Patient/PatientCreatedEventNotifier.php#L51) `Patient\PatientCreatedEventNotifier::notify`<br>[`src/Services/PatientService.php:198`](../../src/Services/PatientService.php#L198) `Services\PatientService::databaseInsert` |
+| `EVENT_HANDLE` | `patient.created` | [`src/Events/Patient/PatientCreatedEventNotifier.php:51`](../../src/Events/Patient/PatientCreatedEventNotifier.php#L51) `Patient\PatientCreatedEventNotifier::notify`<br>[`src/Services/PatientService.php:197`](../../src/Services/PatientService.php#L197) `Services\PatientService::databaseInsert` |
 
 <details><summary>Listener API</summary>
 
@@ -1433,7 +1507,7 @@ In-tree module examples: `EVENT_HANDLE` → [`interface/modules/custom_modules/o
 
 </details>
 
-Core listeners: `EVENT_HANDLE` → [`src/Services/FHIR/Subscriber/UuidMappingEventsSubscriber.php:59`](../../src/Services/FHIR/Subscriber/UuidMappingEventsSubscriber.php#L59)
+Core listeners: `EVENT_HANDLE` → [`src/Services/FHIR/Subscriber/UuidMappingEventsSubscriber.php:60`](../../src/Services/FHIR/Subscriber/UuidMappingEventsSubscriber.php#L60)
 
 In-tree module examples: `EVENT_HANDLE` → [`interface/modules/custom_modules/oe-module-comlink-telehealth/src/Controller/TeleHealthVideoRegistrationController.php:55`](../../interface/modules/custom_modules/oe-module-comlink-telehealth/src/Controller/TeleHealthVideoRegistrationController.php#L55)
 
@@ -1443,7 +1517,7 @@ In-tree module examples: `EVENT_HANDLE` → [`interface/modules/custom_modules/o
 
 | Constant | Name | Dispatched in |
 |---|---|---|
-| `EVENT_HANDLE` | `patient.updated` | [`src/Services/PatientService.php:286`](../../src/Services/PatientService.php#L286) `Services\PatientService::databaseUpdate` |
+| `EVENT_HANDLE` | `patient.updated` | [`src/Services/PatientService.php:285`](../../src/Services/PatientService.php#L285) `Services\PatientService::databaseUpdate` |
 
 <details><summary>Listener API</summary>
 
@@ -1463,16 +1537,17 @@ In-tree module examples: `EVENT_HANDLE` → [`interface/modules/custom_modules/o
 
 | Constant | Name | Dispatched in |
 |---|---|---|
-| `EVENT_HANDLE` | `patient.updated.aux` | [`interface/patient_file/summary/demographics_save.php:442`](../../interface/patient_file/summary/demographics_save.php#L442) `(file scope)` |
+| `EVENT_HANDLE` | `patient.updated.aux` | [`interface/patient_file/summary/demographics_save.php:457`](../../interface/patient_file/summary/demographics_save.php#L457) `(file scope)` |
 
 <details><summary>Listener API</summary>
 
-- `__construct($pid, $updatedPatientData)`
+- property `string $unsavedContactNotice`
+- `__construct(mixed $pid, array $updatedPatientData, string $unsavedContactNotice = '')`
 - `getUpdatedPatientData()`
 
 </details>
 
-In-tree module examples: `EVENT_HANDLE` → [`interface/modules/custom_modules/oe-module-weno/src/Bootstrap.php:338`](../../interface/modules/custom_modules/oe-module-weno/src/Bootstrap.php#L338)
+In-tree module examples: `EVENT_HANDLE` → [`interface/modules/custom_modules/oe-module-weno/src/Bootstrap.php:343`](../../interface/modules/custom_modules/oe-module-weno/src/Bootstrap.php#L343)
 
 ### Patient\\Summary\\Card\\RenderEvent
 
@@ -1480,7 +1555,7 @@ In-tree module examples: `EVENT_HANDLE` → [`interface/modules/custom_modules/o
 
 | Constant | Name | Dispatched in |
 |---|---|---|
-| `EVENT_HANDLE` | `patientSummaryCard.render` | [`interface/patient_file/summary/demographics.php:1449`](../../interface/patient_file/summary/demographics.php#L1449) `(file scope)`<br>[`interface/patient_file/summary/demographics.php:1469`](../../interface/patient_file/summary/demographics.php#L1469) `(file scope)`<br>[`interface/patient_file/summary/demographics.php:1491`](../../interface/patient_file/summary/demographics.php#L1491) `(file scope)`<br>[`interface/patient_file/summary/demographics.php:1512`](../../interface/patient_file/summary/demographics.php#L1512) `(file scope)`<br>[`interface/patient_file/summary/demographics.php:1542`](../../interface/patient_file/summary/demographics.php#L1542) `(file scope)`<br>[`interface/patient_file/summary/demographics.php:1572`](../../interface/patient_file/summary/demographics.php#L1572) `(file scope)`<br>[`interface/patient_file/summary/demographics.php:1626`](../../interface/patient_file/summary/demographics.php#L1626) `(file scope)`<br>[`interface/patient_file/summary/demographics.php:1732`](../../interface/patient_file/summary/demographics.php#L1732) `(file scope)`<br>[`interface/patient_file/summary/demographics.php:1743`](../../interface/patient_file/summary/demographics.php#L1743) `(file scope)`<br>[`interface/patient_file/summary/demographics.php:1806`](../../interface/patient_file/summary/demographics.php#L1806) `(file scope)`<br>[`interface/patient_file/summary/demographics.php:1832`](../../interface/patient_file/summary/demographics.php#L1832) `(file scope)`<br>[`interface/patient_file/summary/demographics.php:2090`](../../interface/patient_file/summary/demographics.php#L2090) `(file scope)`<br>[`interface/patient_file/summary/demographics.php:2120`](../../interface/patient_file/summary/demographics.php#L2120) `(file scope)`<br>[`src/Patient/Cards/BillingViewCard.php:76`](../../src/Patient/Cards/BillingViewCard.php#L76) `Patient\Cards\BillingViewCard::setupBillingData`<br>[`src/Patient/Cards/CareExperiencePreferenceViewCard.php:96`](../../src/Patient/Cards/CareExperiencePreferenceViewCard.php#L96) `Patient\Cards\CareExperiencePreferenceViewCard::getTemplateVariables`<br>[`src/Patient/Cards/CareTeamViewCard.php:118`](../../src/Patient/Cards/CareTeamViewCard.php#L118) `Patient\Cards\CareTeamViewCard::getTemplateVariables`<br>[`src/Patient/Cards/DemographicsViewCard.php:62`](../../src/Patient/Cards/DemographicsViewCard.php#L62) `Patient\Cards\DemographicsViewCard::setupDemographicsData`<br>[`src/Patient/Cards/InsuranceViewCard.php:76`](../../src/Patient/Cards/InsuranceViewCard.php#L76) `Patient\Cards\InsuranceViewCard::getTemplateVariables`<br>[`src/Patient/Cards/PortalCard.php:60`](../../src/Patient/Cards/PortalCard.php#L60) `Patient\Cards\PortalCard::renderCard`<br>[`src/Patient/Cards/RecallCardRenderer.php:41`](../../src/Patient/Cards/RecallCardRenderer.php#L41) `Patient\Cards\RecallCardRenderer::render`<br>[`src/Patient/Cards/TreatmentPreferenceViewCard.php:96`](../../src/Patient/Cards/TreatmentPreferenceViewCard.php#L96) `Patient\Cards\TreatmentPreferenceViewCard::getTemplateVariables` |
+| `EVENT_HANDLE` | `patientSummaryCard.render` | [`interface/patient_file/summary/demographics.php:1446`](../../interface/patient_file/summary/demographics.php#L1446) `(file scope)`<br>[`interface/patient_file/summary/demographics.php:1466`](../../interface/patient_file/summary/demographics.php#L1466) `(file scope)`<br>[`interface/patient_file/summary/demographics.php:1488`](../../interface/patient_file/summary/demographics.php#L1488) `(file scope)`<br>[`interface/patient_file/summary/demographics.php:1509`](../../interface/patient_file/summary/demographics.php#L1509) `(file scope)`<br>[`interface/patient_file/summary/demographics.php:1539`](../../interface/patient_file/summary/demographics.php#L1539) `(file scope)`<br>[`interface/patient_file/summary/demographics.php:1569`](../../interface/patient_file/summary/demographics.php#L1569) `(file scope)`<br>[`interface/patient_file/summary/demographics.php:1622`](../../interface/patient_file/summary/demographics.php#L1622) `(file scope)`<br>[`interface/patient_file/summary/demographics.php:1728`](../../interface/patient_file/summary/demographics.php#L1728) `(file scope)`<br>[`interface/patient_file/summary/demographics.php:1739`](../../interface/patient_file/summary/demographics.php#L1739) `(file scope)`<br>[`interface/patient_file/summary/demographics.php:1802`](../../interface/patient_file/summary/demographics.php#L1802) `(file scope)`<br>[`interface/patient_file/summary/demographics.php:1828`](../../interface/patient_file/summary/demographics.php#L1828) `(file scope)`<br>[`interface/patient_file/summary/demographics.php:2086`](../../interface/patient_file/summary/demographics.php#L2086) `(file scope)`<br>[`interface/patient_file/summary/demographics.php:2116`](../../interface/patient_file/summary/demographics.php#L2116) `(file scope)`<br>[`src/Patient/Cards/BillingViewCard.php:76`](../../src/Patient/Cards/BillingViewCard.php#L76) `Patient\Cards\BillingViewCard::setupBillingData`<br>[`src/Patient/Cards/CareExperiencePreferenceViewCard.php:96`](../../src/Patient/Cards/CareExperiencePreferenceViewCard.php#L96) `Patient\Cards\CareExperiencePreferenceViewCard::getTemplateVariables`<br>[`src/Patient/Cards/CareTeamViewCard.php:112`](../../src/Patient/Cards/CareTeamViewCard.php#L112) `Patient\Cards\CareTeamViewCard::getTemplateVariables`<br>[`src/Patient/Cards/DemographicsViewCard.php:62`](../../src/Patient/Cards/DemographicsViewCard.php#L62) `Patient\Cards\DemographicsViewCard::setupDemographicsData`<br>[`src/Patient/Cards/InsuranceViewCard.php:76`](../../src/Patient/Cards/InsuranceViewCard.php#L76) `Patient\Cards\InsuranceViewCard::getTemplateVariables`<br>[`src/Patient/Cards/PortalCard.php:60`](../../src/Patient/Cards/PortalCard.php#L60) `Patient\Cards\PortalCard::renderCard`<br>[`src/Patient/Cards/RecallCardRenderer.php:41`](../../src/Patient/Cards/RecallCardRenderer.php#L41) `Patient\Cards\RecallCardRenderer::render`<br>[`src/Patient/Cards/TreatmentPreferenceViewCard.php:96`](../../src/Patient/Cards/TreatmentPreferenceViewCard.php#L96) `Patient\Cards\TreatmentPreferenceViewCard::getTemplateVariables` |
 
 <details><summary>Listener API</summary>
 
@@ -1500,7 +1575,7 @@ In-tree module examples: `EVENT_HANDLE` → [`interface/modules/custom_modules/o
 
 | Constant | Name | Dispatched in |
 |---|---|---|
-| `EVENT_HANDLE` | `section.render` | [`interface/patient_file/summary/demographics.php:1393`](../../interface/patient_file/summary/demographics.php#L1393) `(file scope)`<br>[`interface/patient_file/summary/demographics.php:1659`](../../interface/patient_file/summary/demographics.php#L1659) `(file scope)` |
+| `EVENT_HANDLE` | `section.render` | [`interface/patient_file/summary/demographics.php:1390`](../../interface/patient_file/summary/demographics.php#L1390) `(file scope)`<br>[`interface/patient_file/summary/demographics.php:1655`](../../interface/patient_file/summary/demographics.php#L1655) `(file scope)` |
 
 <details><summary>Listener API</summary>
 
@@ -1568,10 +1643,10 @@ In-tree module examples: `EVENT_UPDATE_POST` → [`interface/modules/custom_modu
 
 | Constant | Name | Dispatched in |
 |---|---|---|
-| `EVENT_SECTION_LIST_RENDER_TOP` | `patientDemographics.render.section.top` | [`interface/patient_file/summary/demographics.php:1111`](../../interface/patient_file/summary/demographics.php#L1111) `(file scope)` |
-| `EVENT_SECTION_LIST_RENDER_BEFORE` | `patientDemographics.render.section.before` | [`interface/patient_file/summary/demographics.php:1418`](../../interface/patient_file/summary/demographics.php#L1418) `(file scope)` |
-| `EVENT_SECTION_LIST_RENDER_AFTER` | `patientDemographics.render.section.after` | [`interface/patient_file/summary/demographics.php:1597`](../../interface/patient_file/summary/demographics.php#L1597) `(file scope)` |
-| `EVENT_RENDER_POST_PAGELOAD` | `patientDemographics.render.post_page_load` | [`interface/patient_file/summary/demographics.php:2163`](../../interface/patient_file/summary/demographics.php#L2163) `(file scope)` |
+| `EVENT_SECTION_LIST_RENDER_TOP` | `patientDemographics.render.section.top` | [`interface/patient_file/summary/demographics.php:1108`](../../interface/patient_file/summary/demographics.php#L1108) `(file scope)` |
+| `EVENT_SECTION_LIST_RENDER_BEFORE` | `patientDemographics.render.section.before` | [`interface/patient_file/summary/demographics.php:1415`](../../interface/patient_file/summary/demographics.php#L1415) `(file scope)` |
+| `EVENT_SECTION_LIST_RENDER_AFTER` | `patientDemographics.render.section.after` | [`interface/patient_file/summary/demographics.php:1594`](../../interface/patient_file/summary/demographics.php#L1594) `(file scope)` |
+| `EVENT_RENDER_POST_PAGELOAD` | `patientDemographics.render.post_page_load` | [`interface/patient_file/summary/demographics.php:2159`](../../interface/patient_file/summary/demographics.php#L2159) `(file scope)` |
 
 <details><summary>Listener API</summary>
 
@@ -1580,7 +1655,7 @@ In-tree module examples: `EVENT_UPDATE_POST` → [`interface/modules/custom_modu
 
 </details>
 
-Core listeners: `EVENT_SECTION_LIST_RENDER_AFTER` → [`src/FHIR/SMART/SmartLaunchController.php:65`](../../src/FHIR/SMART/SmartLaunchController.php#L65)
+Core listeners: `EVENT_SECTION_LIST_RENDER_AFTER` → [`src/FHIR/SMART/SmartLaunchController.php:66`](../../src/FHIR/SMART/SmartLaunchController.php#L66)
 
 In-tree module examples: `EVENT_SECTION_LIST_RENDER_BEFORE` → [`interface/modules/custom_modules/oe-module-dashboard-context/src/Bootstrap.php:53`](../../interface/modules/custom_modules/oe-module-dashboard-context/src/Bootstrap.php#L53); `EVENT_SECTION_LIST_RENDER_BEFORE` → [`interface/modules/custom_modules/oe-module-weno/src/Bootstrap.php:158`](../../interface/modules/custom_modules/oe-module-weno/src/Bootstrap.php#L158)
 
@@ -1595,8 +1670,8 @@ In-tree module examples: `EVENT_SECTION_LIST_RENDER_BEFORE` → [`interface/modu
 | Constant | Name | Dispatched in |
 |---|---|---|
 | `RENDER_JAVASCRIPT` | `patientDemographics.render.javascript` | _not dispatched by core_ |
-| `RENDER_AFTER_PHARMACY_SECTION` | `patientDemographics.render.section.after.pharmacy` | [`library/options.inc.php:893`](../../library/options.inc.php#L893) `generate_form_field()` |
-| `RENDER_AFTER_SELECTED_PHARMACY_SECTION` | `patientDemographics.render.after.selected.pharmacy` | [`library/options.inc.php:2423`](../../library/options.inc.php#L2423) `generate_display_field()` |
+| `RENDER_AFTER_PHARMACY_SECTION` | `patientDemographics.render.section.after.pharmacy` | [`library/options.inc.php:894`](../../library/options.inc.php#L894) `generate_form_field()` |
+| `RENDER_AFTER_SELECTED_PHARMACY_SECTION` | `patientDemographics.render.after.selected.pharmacy` | [`library/options.inc.php:2427`](../../library/options.inc.php#L2427) `generate_display_field()` |
 
 <details><summary>Listener API</summary>
 
@@ -1635,7 +1710,7 @@ In-tree module examples: `EVENT_HANDLE` → [`interface/modules/zend_modules/mod
 
 | Constant | Name | Dispatched in |
 |---|---|---|
-| `EVENT_HANDLE` | `patientDemographics.view` | [`interface/patient_file/summary/demographics.php:107`](../../interface/patient_file/summary/demographics.php#L107) `(file scope)` |
+| `EVENT_HANDLE` | `patientDemographics.view` | [`interface/patient_file/summary/demographics.php:108`](../../interface/patient_file/summary/demographics.php#L108) `(file scope)` |
 
 <details><summary>Listener API</summary>
 
@@ -1652,7 +1727,7 @@ In-tree module examples: `EVENT_HANDLE` → [`interface/modules/zend_modules/mod
 
 ### PatientDocuments\\PatientDocumentCreateCCDAEvent
 
-`OpenEMR\Events\PatientDocuments\PatientDocumentCreateCCDAEvent` — extends `Symfony\Contracts\EventDispatcher\Event` — [`src/Events/PatientDocuments/PatientDocumentCreateCCDAEvent.php:19`](../../src/Events/PatientDocuments/PatientDocumentCreateCCDAEvent.php#L19)
+`OpenEMR\Events\PatientDocuments\PatientDocumentCreateCCDAEvent` — extends `Symfony\Contracts\EventDispatcher\Event` — [`src/Events/PatientDocuments/PatientDocumentCreateCCDAEvent.php:18`](../../src/Events/PatientDocuments/PatientDocumentCreateCCDAEvent.php#L18)
 
 | Constant | Name | Dispatched in |
 |---|---|---|
@@ -1688,7 +1763,7 @@ In-tree module examples: `EVENT_HANDLE` → [`interface/modules/zend_modules/mod
 
 </details>
 
-In-tree module examples: `EVENT_NAME_CCDA_CREATE` → [`interface/modules/zend_modules/module/Carecoordination/src/Carecoordination/Listener/CCDAEventsSubscriber.php:44`](../../interface/modules/zend_modules/module/Carecoordination/src/Carecoordination/Listener/CCDAEventsSubscriber.php#L44)
+In-tree module examples: `EVENT_NAME_CCDA_CREATE` → [`interface/modules/zend_modules/module/Carecoordination/src/Carecoordination/Listener/CCDAEventsSubscriber.php:45`](../../interface/modules/zend_modules/module/Carecoordination/src/Carecoordination/Listener/CCDAEventsSubscriber.php#L45)
 
 ### PatientDocuments\\PatientDocumentCreatedEvent
 
@@ -1721,7 +1796,7 @@ In-tree module examples: `EVENT_NAME_CCDA_CREATE` → [`interface/modules/zend_m
 | `ACTIONS_RENDER_FAX_ANCHOR` | `documents.actions.render.fax.anchor` | [`library/smarty/plugins/function.dispatchPatientDocumentEvent.php:51`](../../library/smarty/plugins/function.dispatchPatientDocumentEvent.php#L51) `smarty_function_dispatchPatientDocumentEvent()` |
 | `JAVASCRIPT_READY_FAX_DIALOG` | `documents.javascript.fax.dialog` | [`library/smarty/plugins/function.dispatchPatientDocumentEvent.php:49`](../../library/smarty/plugins/function.dispatchPatientDocumentEvent.php#L49) `smarty_function_dispatchPatientDocumentEvent()` |
 
-In-tree module examples: `ACTIONS_RENDER_FAX_ANCHOR` → [`interface/modules/custom_modules/oe-module-faxsms/openemr.bootstrap.php:347`](../../interface/modules/custom_modules/oe-module-faxsms/openemr.bootstrap.php#L347); `JAVASCRIPT_READY_FAX_DIALOG` → [`interface/modules/custom_modules/oe-module-faxsms/openemr.bootstrap.php:348`](../../interface/modules/custom_modules/oe-module-faxsms/openemr.bootstrap.php#L348)
+In-tree module examples: `ACTIONS_RENDER_FAX_ANCHOR` → [`interface/modules/custom_modules/oe-module-faxsms/openemr.bootstrap.php:357`](../../interface/modules/custom_modules/oe-module-faxsms/openemr.bootstrap.php#L357); `JAVASCRIPT_READY_FAX_DIALOG` → [`interface/modules/custom_modules/oe-module-faxsms/openemr.bootstrap.php:358`](../../interface/modules/custom_modules/oe-module-faxsms/openemr.bootstrap.php#L358)
 
 ### PatientDocuments\\PatientDocumentStoreOffsite
 
@@ -1729,7 +1804,7 @@ In-tree module examples: `ACTIONS_RENDER_FAX_ANCHOR` → [`interface/modules/cus
 
 | Constant | Name | Dispatched in |
 |---|---|---|
-| `REMOTE_STORAGE_LOCATION` | `documents.remote.storage.location` | [`library/classes/Document.class.php:1069`](../../library/classes/Document.class.php#L1069) `Document::createDocument` |
+| `REMOTE_STORAGE_LOCATION` | `documents.remote.storage.location` | [`library/classes/Document.class.php:1108`](../../library/classes/Document.class.php#L1108) `Document::createDocument` |
 
 <details><summary>Listener API</summary>
 
@@ -1752,7 +1827,7 @@ In-tree module examples: `ACTIONS_RENDER_FAX_ANCHOR` → [`interface/modules/cus
 
 | Constant | Name | Dispatched in |
 |---|---|---|
-| `EVENT_NAME` | `patient.document.tree.view.filter` | [`controllers/C_Document.class.php:1399`](../../controllers/C_Document.class.php#L1399) `C_Document::array_recurse` |
+| `EVENT_NAME` | `patient.document.tree.view.filter` | [`controllers/C_Document.class.php:1406`](../../controllers/C_Document.class.php#L1406) `DocumentController::array_recurse` |
 
 <details><summary>Listener API</summary>
 
@@ -1774,7 +1849,7 @@ In-tree module examples: `ACTIONS_RENDER_FAX_ANCHOR` → [`interface/modules/cus
 
 </details>
 
-In-tree module examples: `EVENT_NAME` → [`interface/modules/zend_modules/module/Carecoordination/src/Carecoordination/Listener/CCDAEventsSubscriber.php:47`](../../interface/modules/zend_modules/module/Carecoordination/src/Carecoordination/Listener/CCDAEventsSubscriber.php#L47)
+In-tree module examples: `EVENT_NAME` → [`interface/modules/zend_modules/module/Carecoordination/src/Carecoordination/Listener/CCDAEventsSubscriber.php:48`](../../interface/modules/zend_modules/module/Carecoordination/src/Carecoordination/Listener/CCDAEventsSubscriber.php#L48)
 
 ### PatientDocuments\\PatientDocumentViewCCDAEvent
 
@@ -1804,7 +1879,7 @@ In-tree module examples: `EVENT_NAME` → [`interface/modules/zend_modules/modul
 
 </details>
 
-In-tree module examples: `EVENT_NAME` → [`interface/modules/zend_modules/module/Carecoordination/src/Carecoordination/Listener/CCDAEventsSubscriber.php:45`](../../interface/modules/zend_modules/module/Carecoordination/src/Carecoordination/Listener/CCDAEventsSubscriber.php#L45)
+In-tree module examples: `EVENT_NAME` → [`interface/modules/zend_modules/module/Carecoordination/src/Carecoordination/Listener/CCDAEventsSubscriber.php:46`](../../interface/modules/zend_modules/module/Carecoordination/src/Carecoordination/Listener/CCDAEventsSubscriber.php#L46)
 
 ### PatientDocuments\\PatientRetrieveOffsiteDocument
 
@@ -1812,7 +1887,7 @@ In-tree module examples: `EVENT_NAME` → [`interface/modules/zend_modules/modul
 
 | Constant | Name | Dispatched in |
 |---|---|---|
-| `REMOTE_DOCUMENT_LOCATION` | `remote.document.retrieve.location` | [`controllers/C_Document.class.php:855`](../../controllers/C_Document.class.php#L855) `C_Document::retrieve_action` |
+| `REMOTE_DOCUMENT_LOCATION` | `remote.document.retrieve.location` | [`controllers/C_Document.class.php:863`](../../controllers/C_Document.class.php#L863) `DocumentController::retrieve_action` |
 
 <details><summary>Listener API</summary>
 
@@ -1852,7 +1927,7 @@ In-tree module examples: `EVENT_NAME` → [`interface/modules/zend_modules/modul
 
 | Constant | Name | Dispatched in |
 |---|---|---|
-| `EVENT_HANDLE` | `patientFinder.customFilter` | [`src/Services/PatientFinder/PatientFinderDetailService.php:250`](../../src/Services/PatientFinder/PatientFinderDetailService.php#L250) `Services\PatientFinder\PatientFinderDetailService::finderFilter`<br>[`src/Services/PatientFinder/PatientFinderQueryService.php:290`](../../src/Services/PatientFinder/PatientFinderQueryService.php#L290) `Services\PatientFinder\PatientFinderQueryService::dispatchFilter` |
+| `EVENT_HANDLE` | `patientFinder.customFilter` | [`src/Patient/Lookup/PatientLookup.php:178`](../../src/Patient/Lookup/PatientLookup.php#L178) `Patient\Lookup\PatientLookup::filter`<br>[`src/Services/PatientFinder/PatientFinderDetailService.php:250`](../../src/Services/PatientFinder/PatientFinderDetailService.php#L250) `Services\PatientFinder\PatientFinderDetailService::finderFilter`<br>[`src/Services/PatientFinder/PatientFinderQueryService.php:290`](../../src/Services/PatientFinder/PatientFinderQueryService.php#L290) `Services\PatientFinder\PatientFinderQueryService::dispatchFilter` |
 
 <details><summary>Listener API</summary>
 
@@ -1922,7 +1997,7 @@ Core listeners: `EVENT_NAME` → [`src/Task/TaskRequestSubscriber.php:45`](../..
 
 | Constant | Name | Dispatched in |
 |---|---|---|
-| `EVENT_NAME` | `home.appointment.filter` | [`portal/home.php:143`](../../portal/home.php#L143) `(file scope)`<br>[`portal/home.php:178`](../../portal/home.php#L178) `(file scope)` |
+| `EVENT_NAME` | `home.appointment.filter` | [`portal/home.php:144`](../../portal/home.php#L144) `(file scope)`<br>[`portal/home.php:179`](../../portal/home.php#L179) `(file scope)` |
 
 <details><summary>Listener API</summary>
 
@@ -1964,9 +2039,9 @@ In-tree module examples: `EVENT_SECTION_RENDER_POST` → [`interface/modules/cus
 | Constant | Name | Dispatched in |
 |---|---|---|
 | `ACTIONS_RENDER_POST` | `patientReport.actions.render.post` | [`interface/patient_file/report/patient_report.php:274`](../../interface/patient_file/report/patient_report.php#L274) `(file scope)` |
-| `JAVASCRIPT_READY_POST` | `patientReport.javascript.load.post` | [`interface/patient_file/report/patient_report.php:777`](../../interface/patient_file/report/patient_report.php#L777) `(file scope)` |
+| `JAVASCRIPT_READY_POST` | `patientReport.javascript.load.post` | [`interface/patient_file/report/patient_report.php:767`](../../interface/patient_file/report/patient_report.php#L767) `(file scope)` |
 
-In-tree module examples: `ACTIONS_RENDER_POST` → [`interface/modules/custom_modules/oe-module-faxsms/openemr.bootstrap.php:344`](../../interface/modules/custom_modules/oe-module-faxsms/openemr.bootstrap.php#L344); `JAVASCRIPT_READY_POST` → [`interface/modules/custom_modules/oe-module-faxsms/openemr.bootstrap.php:345`](../../interface/modules/custom_modules/oe-module-faxsms/openemr.bootstrap.php#L345)
+In-tree module examples: `ACTIONS_RENDER_POST` → [`interface/modules/custom_modules/oe-module-faxsms/openemr.bootstrap.php:354`](../../interface/modules/custom_modules/oe-module-faxsms/openemr.bootstrap.php#L354); `JAVASCRIPT_READY_POST` → [`interface/modules/custom_modules/oe-module-faxsms/openemr.bootstrap.php:355`](../../interface/modules/custom_modules/oe-module-faxsms/openemr.bootstrap.php#L355)
 
 ### PatientReport\\PatientReportFilterEvent
 
@@ -1974,8 +2049,8 @@ In-tree module examples: `ACTIONS_RENDER_POST` → [`interface/modules/custom_mo
 
 | Constant | Name | Dispatched in |
 |---|---|---|
-| `FILTER_PORTAL_TWIG_DATA` | `patientReport.filter.portal.twig.data` | [`portal/report/portal_patient_report.php:129`](../../portal/report/portal_patient_report.php#L129) `(file scope)` |
-| `FILTER_PORTAL_HEALTHSNAPSHOT_TWIG_DATA` | `home.filter.portal.healthsnapshot.twig.data` | [`portal/home.php:352`](../../portal/home.php#L352) `(file scope)` |
+| `FILTER_PORTAL_TWIG_DATA` | `patientReport.filter.portal.twig.data` | [`portal/report/portal_patient_report.php:130`](../../portal/report/portal_patient_report.php#L130) `(file scope)` |
+| `FILTER_PORTAL_HEALTHSNAPSHOT_TWIG_DATA` | `home.filter.portal.healthsnapshot.twig.data` | [`portal/home.php:353`](../../portal/home.php#L353) `(file scope)` |
 
 <details><summary>Listener API</summary>
 
@@ -1999,7 +2074,7 @@ In-tree module examples: `ACTIONS_RENDER_POST` → [`interface/modules/custom_mo
 
 | Constant | Name | Dispatched in |
 |---|---|---|
-| `EVENT_HANDLE` | `patientSelect.customFilter` | [`interface/main/finder/patient_select.php:232`](../../interface/main/finder/patient_select.php#L232) `(file scope)` |
+| `EVENT_HANDLE` | `patientSelect.customFilter` | [`interface/main/finder/patient_select.php:233`](../../interface/main/finder/patient_select.php#L233) `(file scope)` |
 
 Also has the listener API of [`AbstractBoundFilterEvent`](#abstractboundfilterevent).
 
@@ -2062,7 +2137,7 @@ In-tree module examples: `EVENT_NAME` → [`interface/modules/zend_modules/modul
 
 | Constant | Name | Dispatched in |
 |---|---|---|
-| `EVENT_HANDLE` | `restapi.service.get` | [`src/RestControllers/RestControllerHelper.php:831`](../../src/RestControllers/RestControllerHelper.php#L831) `RestControllers\RestControllerHelper::filterServiceClassForResource` |
+| `EVENT_HANDLE` | `restapi.service.get` | [`src/RestControllers/RestControllerHelper.php:845`](../../src/RestControllers/RestControllerHelper.php#L845) `RestControllers\RestControllerHelper::filterServiceClassForResource` |
 
 <details><summary>Listener API</summary>
 
@@ -2080,7 +2155,7 @@ In-tree module examples: `EVENT_NAME` → [`interface/modules/zend_modules/modul
 
 | Constant | Name | Dispatched in |
 |---|---|---|
-| `EVENT_TYPE_GET_SUPPORTED_SCOPES` | `api.scope.get-supported-scopes` | [`src/Common/Auth/OpenIDConnect/Repositories/ScopeRepository.php:266`](../../src/Common/Auth/OpenIDConnect/Repositories/ScopeRepository.php#L266) `Common\Auth\OpenIDConnect\Repositories\ScopeRepository::getCurrentSmartScopes` |
+| `EVENT_TYPE_GET_SUPPORTED_SCOPES` | `api.scope.get-supported-scopes` | [`src/Common/Auth/OpenIDConnect/Repositories/ScopeRepository.php:263`](../../src/Common/Auth/OpenIDConnect/Repositories/ScopeRepository.php#L263) `Common\Auth\OpenIDConnect\Repositories\ScopeRepository::getCurrentSmartScopes` |
 
 Other constants: `API_TYPE_STANDARD` = `standard`, `API_TYPE_FHIR` = `fhir`
 
@@ -2136,9 +2211,9 @@ Core listeners: `EVENT_HANDLE` → [`src/RestControllers/Subscriber/Authorizatio
 
 | Constant | Name | Dispatched in |
 |---|---|---|
-| `GEN_HL7_ORDER` | `dorn.gen_hl7_order` | [`interface/forms/procedure_order/common.php:342`](../../interface/forms/procedure_order/common.php#L342) `(file scope)` |
+| `GEN_HL7_ORDER` | `dorn.gen_hl7_order` | [`interface/forms/procedure_order/common.php:345`](../../interface/forms/procedure_order/common.php#L345) `(file scope)` |
 | `GEN_BARCODE` | `dorn.gen_barcode` | _not dispatched by core_ |
-| `SEND_ORDER` | `dorn.send_order` | [`interface/forms/procedure_order/common.php:387`](../../interface/forms/procedure_order/common.php#L387) `(file scope)` |
+| `SEND_ORDER` | `dorn.send_order` | [`interface/forms/procedure_order/common.php:390`](../../interface/forms/procedure_order/common.php#L390) `(file scope)` |
 
 <details><summary>Listener API</summary>
 
@@ -2161,7 +2236,7 @@ Core listeners: `EVENT_HANDLE` → [`src/RestControllers/Subscriber/Authorizatio
 
 | Constant | Name | Dispatched in |
 |---|---|---|
-| `EVENT_NAME` | `logo.filter.url` | [`src/Services/LogoService.php:92`](../../src/Services/LogoService.php#L92) `Services\LogoService::getLogo` |
+| `EVENT_NAME` | `logo.filter.url` | [`src/Services/LogoService.php:91`](../../src/Services/LogoService.php#L91) `Services\LogoService::getLogo` |
 
 <details><summary>Listener API</summary>
 
@@ -2179,8 +2254,8 @@ Core listeners: `EVENT_HANDLE` → [`src/RestControllers/Subscriber/Authorizatio
 
 | Constant | Name | Dispatched in |
 |---|---|---|
-| `EVENT_LAB_TRANSMIT` | `lab.transmit` | [`interface/forms/procedure_order/common.php:434`](../../interface/forms/procedure_order/common.php#L434) `(file scope)` |
-| `EVENT_LAB_POST_ORDER_LOAD` | `lab.post_order_load` | [`interface/forms/procedure_order/common.php:435`](../../interface/forms/procedure_order/common.php#L435) `(file scope)` |
+| `EVENT_LAB_TRANSMIT` | `lab.transmit` | [`interface/forms/procedure_order/common.php:437`](../../interface/forms/procedure_order/common.php#L437) `(file scope)` |
+| `EVENT_LAB_POST_ORDER_LOAD` | `lab.post_order_load` | [`interface/forms/procedure_order/common.php:438`](../../interface/forms/procedure_order/common.php#L438) `(file scope)` |
 
 <details><summary>Listener API</summary>
 
@@ -2218,8 +2293,8 @@ Core listeners: `EVENT_PRE_DELETE` → [`src/Appointment/VisitList/VisitListDele
 
 | Constant | Name | Dispatched in |
 |---|---|---|
-| `EVENT_PRE_SAVE` | `service.save.pre` | [`src/Services/InsuranceService.php:265`](../../src/Services/InsuranceService.php#L265) `Services\InsuranceService::writeUpdate`<br>[`src/Services/InsuranceService.php:357`](../../src/Services/InsuranceService.php#L357) `Services\InsuranceService::insert`<br>[`src/Services/InsuranceService.php:438`](../../src/Services/InsuranceService.php#L438) `Services\InsuranceService::insertImported`<br>[`src/Services/QuestionnaireResponseService.php:506`](../../src/Services/QuestionnaireResponseService.php#L506) `Services\QuestionnaireResponseService::saveQuestionnaireResponse`<br>[`src/Services/SDOH/HistorySdohService.php:421`](../../src/Services/SDOH/HistorySdohService.php#L421) `Services\SDOH\HistorySdohService::update`<br>[`src/Services/SDOH/HistorySdohService.php:448`](../../src/Services/SDOH/HistorySdohService.php#L448) `Services\SDOH\HistorySdohService::insert` |
-| `EVENT_POST_SAVE` | `service.save.post` | [`src/Services/InsuranceService.php:306`](../../src/Services/InsuranceService.php#L306) `Services\InsuranceService::writeUpdate`<br>[`src/Services/InsuranceService.php:408`](../../src/Services/InsuranceService.php#L408) `Services\InsuranceService::insert`<br>[`src/Services/InsuranceService.php:446`](../../src/Services/InsuranceService.php#L446) `Services\InsuranceService::insertImported`<br>[`src/Services/PatientTrackerService.php:266`](../../src/Services/PatientTrackerService.php#L266) `Services\PatientTrackerService::manage_tracker_status`<br>[`src/Services/QuestionnaireResponseService.php:544`](../../src/Services/QuestionnaireResponseService.php#L544) `Services\QuestionnaireResponseService::saveQuestionnaireResponse`<br>[`src/Services/SDOH/HistorySdohService.php:431`](../../src/Services/SDOH/HistorySdohService.php#L431) `Services\SDOH\HistorySdohService::update`<br>[`src/Services/SDOH/HistorySdohService.php:460`](../../src/Services/SDOH/HistorySdohService.php#L460) `Services\SDOH\HistorySdohService::insert` |
+| `EVENT_PRE_SAVE` | `service.save.pre` | [`src/Services/InsuranceService.php:273`](../../src/Services/InsuranceService.php#L273) `Services\InsuranceService::writeUpdate`<br>[`src/Services/InsuranceService.php:371`](../../src/Services/InsuranceService.php#L371) `Services\InsuranceService::insert`<br>[`src/Services/InsuranceService.php:454`](../../src/Services/InsuranceService.php#L454) `Services\InsuranceService::insertImported`<br>[`src/Services/QuestionnaireResponseService.php:504`](../../src/Services/QuestionnaireResponseService.php#L504) `Services\QuestionnaireResponseService::saveQuestionnaireResponse`<br>[`src/Services/SDOH/HistorySdohService.php:421`](../../src/Services/SDOH/HistorySdohService.php#L421) `Services\SDOH\HistorySdohService::update`<br>[`src/Services/SDOH/HistorySdohService.php:448`](../../src/Services/SDOH/HistorySdohService.php#L448) `Services\SDOH\HistorySdohService::insert` |
+| `EVENT_POST_SAVE` | `service.save.post` | [`src/Services/InsuranceService.php:318`](../../src/Services/InsuranceService.php#L318) `Services\InsuranceService::writeUpdate`<br>[`src/Services/InsuranceService.php:424`](../../src/Services/InsuranceService.php#L424) `Services\InsuranceService::insert`<br>[`src/Services/InsuranceService.php:462`](../../src/Services/InsuranceService.php#L462) `Services\InsuranceService::insertImported`<br>[`src/Services/PatientTrackerService.php:266`](../../src/Services/PatientTrackerService.php#L266) `Services\PatientTrackerService::manage_tracker_status`<br>[`src/Services/QuestionnaireResponseService.php:542`](../../src/Services/QuestionnaireResponseService.php#L542) `Services\QuestionnaireResponseService::saveQuestionnaireResponse`<br>[`src/Services/SDOH/HistorySdohService.php:431`](../../src/Services/SDOH/HistorySdohService.php#L431) `Services\SDOH\HistorySdohService::update`<br>[`src/Services/SDOH/HistorySdohService.php:460`](../../src/Services/SDOH/HistorySdohService.php#L460) `Services\SDOH\HistorySdohService::insert` |
 | — | `(name passed in by caller)` | [`src/Services/Traits/ServiceEventTrait.php:19`](../../src/Services/Traits/ServiceEventTrait.php#L19) `Services\Traits\ServiceEventTrait::dispatchSaveEvent` |
 
 <details><summary>Listener API</summary>
@@ -2231,7 +2306,7 @@ Core listeners: `EVENT_PRE_DELETE` → [`src/Appointment/VisitList/VisitListDele
 
 </details>
 
-Core listeners: `EVENT_POST_SAVE` → [`src/Services/FHIR/Subscriber/CalculatedObservationEventsSubscriber.php:28`](../../src/Services/FHIR/Subscriber/CalculatedObservationEventsSubscriber.php#L28); `EVENT_POST_SAVE` → [`src/Services/FHIR/Subscriber/UuidMappingEventsSubscriber.php:58`](../../src/Services/FHIR/Subscriber/UuidMappingEventsSubscriber.php#L58); `EVENT_POST_SAVE` → [`src/Services/PatientFlowBoard/Subscriber/PatientFlowBoardEventsSubscriber.php:34`](../../src/Services/PatientFlowBoard/Subscriber/PatientFlowBoardEventsSubscriber.php#L34)
+Core listeners: `EVENT_POST_SAVE` → [`src/Services/FHIR/Subscriber/CalculatedObservationEventsSubscriber.php:28`](../../src/Services/FHIR/Subscriber/CalculatedObservationEventsSubscriber.php#L28); `EVENT_POST_SAVE` → [`src/Services/FHIR/Subscriber/UuidMappingEventsSubscriber.php:59`](../../src/Services/FHIR/Subscriber/UuidMappingEventsSubscriber.php#L59); `EVENT_POST_SAVE` → [`src/Services/PatientFlowBoard/Subscriber/PatientFlowBoardEventsSubscriber.php:34`](../../src/Services/PatientFlowBoard/Subscriber/PatientFlowBoardEventsSubscriber.php#L34)
 
 ## Task
 
@@ -2321,7 +2396,7 @@ Core listeners: `EVENT_NAME` → [`src/Task/TaskRequestSubscriber.php:44`](../..
 
 | Constant | Name | Dispatched in |
 |---|---|---|
-| `EVENT_HANDLE` | `user.created` | [`interface/usergroup/usergroup_admin.php:540`](../../interface/usergroup/usergroup_admin.php#L540) `(file scope)` |
+| `EVENT_HANDLE` | `user.created` | [`interface/usergroup/usergroup_admin.php:545`](../../interface/usergroup/usergroup_admin.php#L545) `(file scope)` |
 
 <details><summary>Listener API</summary>
 
@@ -2340,8 +2415,8 @@ In-tree module examples: `EVENT_HANDLE` → [`interface/modules/custom_modules/o
 
 | Constant | Name | Dispatched in |
 |---|---|---|
-| `EVENT_USER_EDIT_RENDER_BEFORE` | `user.edit.render.before` | [`interface/usergroup/user_admin.php:314`](../../interface/usergroup/user_admin.php#L314) `(file scope)`<br>[`interface/usergroup/usergroup_admin_add.php:244`](../../interface/usergroup/usergroup_admin_add.php#L244) `(file scope)` |
-| `EVENT_USER_EDIT_RENDER_AFTER` | `user.edit.render.after` | [`interface/usergroup/user_admin.php:715`](../../interface/usergroup/user_admin.php#L715) `(file scope)`<br>[`interface/usergroup/usergroup_admin_add.php:546`](../../interface/usergroup/usergroup_admin_add.php#L546) `(file scope)` |
+| `EVENT_USER_EDIT_RENDER_BEFORE` | `user.edit.render.before` | [`interface/usergroup/user_admin.php:315`](../../interface/usergroup/user_admin.php#L315) `(file scope)`<br>[`interface/usergroup/usergroup_admin_add.php:245`](../../interface/usergroup/usergroup_admin_add.php#L245) `(file scope)` |
+| `EVENT_USER_EDIT_RENDER_AFTER` | `user.edit.render.after` | [`interface/usergroup/user_admin.php:716`](../../interface/usergroup/user_admin.php#L716) `(file scope)`<br>[`interface/usergroup/usergroup_admin_add.php:547`](../../interface/usergroup/usergroup_admin_add.php#L547) `(file scope)` |
 
 <details><summary>Listener API</summary>
 
@@ -2361,7 +2436,7 @@ In-tree module examples: `EVENT_USER_EDIT_RENDER_AFTER` → [`interface/modules/
 
 | Constant | Name | Dispatched in |
 |---|---|---|
-| `EVENT_HANDLE` | `user.updated` | [`interface/usergroup/usergroup_admin.php:388`](../../interface/usergroup/usergroup_admin.php#L388) `(file scope)` |
+| `EVENT_HANDLE` | `user.updated` | [`interface/usergroup/usergroup_admin.php:393`](../../interface/usergroup/usergroup_admin.php#L393) `(file scope)` |
 
 <details><summary>Listener API</summary>
 
@@ -2384,7 +2459,7 @@ In-tree module examples: `EVENT_HANDLE` → [`interface/modules/custom_modules/o
 
 | Constant | Name | Dispatched in |
 |---|---|---|
-| `EVENT_PAGE_HEADING_RENDER` | `oemrui.page.header.render` | [`src/OeUI/OemrUI.php:191`](../../src/OeUI/OemrUI.php#L191) `OeUI\OemrUI::headingVars` |
+| `EVENT_PAGE_HEADING_RENDER` | `oemrui.page.header.render` | [`src/OeUI/OemrUI.php:167`](../../src/OeUI/OemrUI.php#L167) `OeUI\OemrUI::headingVars` |
 
 <details><summary>Listener API</summary>
 
@@ -2401,6 +2476,6 @@ In-tree module examples: `EVENT_HANDLE` → [`interface/modules/custom_modules/o
 
 </details>
 
-Core listeners: `EVENT_PAGE_HEADING_RENDER` → [`interface/main/finder/dynamic_finder.php:148`](../../interface/main/finder/dynamic_finder.php#L148); `EVENT_PAGE_HEADING_RENDER` → [`src/OeUI/OemrUI.php:114`](../../src/OeUI/OemrUI.php#L114); `EVENT_PAGE_HEADING_RENDER` → [`src/OeUI/OemrUI.php:118`](../../src/OeUI/OemrUI.php#L118); `EVENT_PAGE_HEADING_RENDER` → [`src/OeUI/OemrUI.php:122`](../../src/OeUI/OemrUI.php#L122)
+Core listeners: `EVENT_PAGE_HEADING_RENDER` → [`interface/main/finder/dynamic_finder.php:149`](../../interface/main/finder/dynamic_finder.php#L149); `EVENT_PAGE_HEADING_RENDER` → [`src/OeUI/OemrUI.php:90`](../../src/OeUI/OemrUI.php#L90); `EVENT_PAGE_HEADING_RENDER` → [`src/OeUI/OemrUI.php:94`](../../src/OeUI/OemrUI.php#L94); `EVENT_PAGE_HEADING_RENDER` → [`src/OeUI/OemrUI.php:98`](../../src/OeUI/OemrUI.php#L98)
 
 In-tree module examples: `EVENT_PAGE_HEADING_RENDER` → [`interface/modules/custom_modules/oe-module-dashboard-context/src/Bootstrap.php:66`](../../interface/modules/custom_modules/oe-module-dashboard-context/src/Bootstrap.php#L66)

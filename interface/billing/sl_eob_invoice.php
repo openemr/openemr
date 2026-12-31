@@ -20,14 +20,16 @@
  */
 
 require_once("../globals.php");
-require_once("../../custom/code_types.inc.php");
 
+use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Billing\Invoice\InvoiceLevelClosed;
 use OpenEMR\Billing\InvoiceSummary;
 use OpenEMR\Billing\SLEOB;
+use OpenEMR\Billing\Statement\InvoiceStatementHistory;
 use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
+use OpenEMR\Common\Http\QueryString;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Common\Utils\FormatMoney;
 use OpenEMR\Core\Header;
@@ -284,8 +286,13 @@ $ferow = sqlQuery("SELECT e.*, p.fname, p.mname, p.lname FROM form_encounter AS 
 if (empty($ferow)) {
     die("There is no encounter with form_encounter.id = '" . text($trans_id) . "'.");
 }
-$patient_id = (int) $ferow['pid'];
-$encounter_id = (int) $ferow['encounter'];
+$patient_id = is_numeric($ferow['pid'] ?? null) ? intval($ferow['pid']) : 0;
+$encounter_id = is_numeric($ferow['encounter'] ?? null) ? intval($ferow['encounter']) : 0;
+$statementHistory = InvoiceStatementHistory::forVisit(
+    $patient_id,
+    $encounter_id,
+    is_numeric($ferow['stmt_count'] ?? null) ? intval($ferow['stmt_count']) : 0
+);
 $svcdate = substr((string) $ferow['date'], 0, 10);
 $form_payer_id = (!empty($_POST['form_payer_id'])) ? (0 + $_POST['form_payer_id']) : 0;
 $form_reference = $_POST['form_reference'] ?? null;
@@ -300,9 +307,8 @@ if (preg_match('/^Ins(\d)/i', ($_POST['form_insurance'] ?? ''), $matches)) {
 
 $session = SessionWrapperFactory::getInstance()->getActiveSession();
 if (!empty($_POST['form_save']) || !empty($_POST['form_cancel']) || !empty($_POST['isLastClosed']) || !empty($_POST['enc_billing_note'])) {
+    CsrfUtils::checkCsrfInput(INPUT_POST, dieOnFail: true);
     if (!empty($_POST['form_save'])) {
-        CsrfUtils::checkCsrfInput(INPUT_POST, dieOnFail: true);
-
         if ($debug) {
             echo "<p><b>" . xlt("This module is in test mode. The database will not be changed.") . "</b><p>\n";
         }
@@ -476,7 +482,7 @@ $bnrow = sqlQuery("select billing_note from form_encounter where pid = ? AND enc
         <h2><?php echo xlt('EOB Invoice'); ?></h2>
     </div>
     <div class="container-fluid">
-        <form class="form" action='sl_eob_invoice.php?id=<?php echo attr_url($trans_id); ?>' method='post' onsubmit='return validate(this)'>
+        <form class="form" action='<?php echo attr('sl_eob_invoice.php?' . QueryString::build(['id' => $trans_id])); ?>' method='post' onsubmit='return validate(this)'>
             <input type="hidden" name="csrf_token_form" value="<?php echo CsrfUtils::collectCsrfToken(session: $session); ?>"/>
             <input type="hidden" name="isPosting" value="<?php echo attr($from_posting); ?>"/>
             <input type="hidden" name="isLastClosed" value="" />
@@ -544,10 +550,7 @@ $bnrow = sqlQuery("select billing_note from form_encounter where pid = ? AND enc
                     </div>
                 </div>
                 <div class="form-row">
-                    <div class="form-group col-lg">
-                        <label class="col-form-label" for="form_stmt_count"><?php echo xlt('Statements Sent'); ?>:</label>
-                        <input type='text' id='form_stmt_count' class="form-control" value='<?php echo attr((0 + $ferow['stmt_count'])); ?>' disabled />
-                    </div>
+                    <?php echo ServiceContainer::getTwig()->render('billing/invoice_statement_count.html.twig', ['history' => $statementHistory]); ?>
                     <div class="form-group col-lg">
                         <label class="col-form-label" for="form_last_bill"><?php echo xlt('Last Bill Date'); ?>:</label>
                         <input type='text' name="form_last_bill" id='form_last_bill' class="form-control"
@@ -571,6 +574,7 @@ $bnrow = sqlQuery("select billing_note from form_encounter where pid = ? AND enc
                         <input type='hidden' name='form_pay_total' value='' />
                     </div>
                 </div>
+                <?php echo ServiceContainer::getTwig()->render('billing/invoice_statement_history.html.twig', ['history' => $statementHistory, 'pid' => $patient_id]); ?>
                 <div class="form-row">
                     <div class="form-group col-lg">
                         <label class="col-form-label" for="type_code"><?php echo xlt('Now posting for'); ?>:</label>

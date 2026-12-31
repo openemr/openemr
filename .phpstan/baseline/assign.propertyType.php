@@ -2,17 +2,17 @@
 
 $ignoreErrors = [];
 $ignoreErrors[] = [
-    'message' => '#^Property C_Prescription\\:\\:\\$prescriptions \\(array\\<Prescription\\>\\) does not accept array\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../controllers/C_Prescription.class.php',
-];
-$ignoreErrors[] = [
     'message' => '#^Property PHPMailer\\\\PHPMailer\\\\PHPMailer\\:\\:\\$Body \\(string\\) does not accept mixed\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_Prescription.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Property C_X12Partner\\:\\:\\$x12_partners \\(array\\<X12Partner\\>\\) does not accept array\\.$#',
+    'message' => '#^Property PrescriptionController\\:\\:\\$prescriptions \\(array\\<Prescription\\>\\) does not accept array\\.$#',
+    'count' => 1,
+    'path' => __DIR__ . '/../../controllers/C_Prescription.class.php',
+];
+$ignoreErrors[] = [
+    'message' => '#^Property X12PartnerController\\:\\:\\$x12_partners \\(array\\<X12Partner\\>\\) does not accept array\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_X12Partner.class.php',
 ];
@@ -52,7 +52,7 @@ $ignoreErrors[] = [
     'path' => __DIR__ . '/../../interface/forms/fee_sheet/review/fee_sheet_queries.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Property C_FormVitals\\:\\:\\$vitals \\(OpenEMR\\\\Common\\\\Forms\\\\FormVitals\\) does not accept mixed\\.$#',
+    'message' => '#^Property FormVitalsController\\:\\:\\$vitals \\(OpenEMR\\\\Common\\\\Forms\\\\FormVitals\\) does not accept mixed\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/vitals/C_FormVitals.class.php',
 ];
@@ -164,11 +164,6 @@ $ignoreErrors[] = [
 $ignoreErrors[] = [
     'message' => '#^Property OpenEMR\\\\Modules\\\\EhiExporter\\\\Models\\\\EhiExportJobTask\\:\\:\\$export_document_id \\(int\\|null\\) does not accept mixed\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../interface/modules/custom_modules/oe-module-ehi-exporter/src/Services/EhiExporter.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^Property OpenEMR\\\\Modules\\\\EhiExporter\\\\Models\\\\EhiExportJobTask\\:\\:\\$exportedResult \\(OpenEMR\\\\Modules\\\\EhiExporter\\\\Models\\\\ExportResult\\|null\\) does not accept mixed\\.$#',
-    'count' => 2,
     'path' => __DIR__ . '/../../interface/modules/custom_modules/oe-module-ehi-exporter/src/Services/EhiExporter.php',
 ];
 $ignoreErrors[] = [
@@ -667,9 +662,9 @@ $ignoreErrors[] = [
     'path' => __DIR__ . '/../../src/Common/Http/HttpRestRequest.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Property OpenEMR\\\\Common\\\\Http\\\\oeHttpRequest\\:\\:\\$bodyFormat \\(string\\) does not accept mixed\\.$#',
+    'message' => '#^Property OpenEMR\\\\Common\\\\Http\\\\OeHttpRequest\\:\\:\\$bodyFormat \\(string\\) does not accept mixed\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../src/Common/Http/oeHttpRequest.php',
+    'path' => __DIR__ . '/../../src/Common/Http/OeHttpRequest.php',
 ];
 $ignoreErrors[] = [
     'message' => '#^Property OpenEMR\\\\Common\\\\ORDataObject\\\\Contact\\:\\:\\$id \\(int\\) does not accept mixed\\.$#',
@@ -935,11 +930,6 @@ $ignoreErrors[] = [
     'message' => '#^Property Laminas\\\\Config\\\\Reader\\\\Xml\\:\\:\\$directory \\(string\\) does not accept null\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../src/Services/Cda/XmlExtended.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^Property OpenEMR\\\\Services\\\\CodeTypesService\\:\\:\\$installedCodeTypes \\(array\\) does not accept mixed\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../src/Services/CodeTypesService.php',
 ];
 $ignoreErrors[] = [
     'message' => '#^Property PHPMailer\\\\PHPMailer\\\\PHPMailer\\:\\:\\$Body \\(string\\) does not accept mixed\\.$#',

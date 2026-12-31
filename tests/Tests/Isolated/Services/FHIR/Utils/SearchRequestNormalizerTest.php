@@ -54,7 +54,6 @@ final class SearchRequestNormalizerTest extends TestCase
         $normalizedRequest = $normalizer->normalizeSearchRequest($request);
         $this->assertEquals('GET', $normalizedRequest->getMethod());
         $this->assertEquals('/default/fhir/Patient', $normalizedRequest->getRequestPath());
-//        $expectedQueryString = urlencode('date[0]=lt2000-01-01&date[1]=gt1980-01-01&name[0]=John&name[1]=Jason');
         $dataParams = [
             'date' => ['lt2000-01-01', 'gt1980-01-01']
             ,'name' => ['Jason', 'John']

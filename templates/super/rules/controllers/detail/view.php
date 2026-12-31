@@ -14,6 +14,7 @@
  */
 
 use OpenEMR\ClinicalDecisionRules\Interface\Common;
+use OpenEMR\Common\Http\QueryString;
 
 $rule = $viewBean->rule ?>
 
@@ -35,7 +36,7 @@ $rule = $viewBean->rule ?>
     <div class="section">
         <p class="header">
             <?php echo xlt('Summary'); ?>
-            <a href="index.php?action=edit!summary&id=<?php echo attr_url($rule->id); ?>"
+            <a href="<?php echo attr('index.php?' . QueryString::buildUntyped(['action' => 'edit!summary', 'id' => $rule->id])); ?>"
                class="action_link" id="edit_summary" onclick="top.restoreSession()">(<?php echo xlt('edit'); ?>)</a>
         </p>
         <p><b><?php echo xlt($rule->title); ?></b>
@@ -50,15 +51,15 @@ $rule = $viewBean->rule ?>
         <?php
         /** Note the following code is in the Public Domain and was generated using ChatGPT */
         ?>
-        <p><b><?php echo xlt('Use of Patient\'s Race'); ?>:</b>&nbsp;<?php echo text($rule->patient_race_usage); ?></p>
-        <p><b><?php echo xlt('Use of Patient\'s Ethnicity'); ?>:</b>&nbsp;<?php echo text($rule->patient_ethnicity_usage); ?></p>
-        <p><b><?php echo xlt('Use of Patient\'s Language'); ?>:</b>&nbsp;<?php echo text($rule->patient_language_usage); ?></p>
-        <p><b><?php echo xlt('Use of Patient\'s Sexual Orientation'); ?>:</b>&nbsp;<?php echo text($rule->patient_sexual_orientation_usage); ?></p>
-        <p><b><?php echo xlt('Use of Patient\'s Gender Identity'); ?>:</b>&nbsp;<?php echo text($rule->patient_gender_identity_usage); ?></p>
-        <p><b><?php echo xlt('Use of Patient\'s Sex'); ?>:</b>&nbsp;<?php echo text($rule->patient_sex_usage); ?></p>
-        <p><b><?php echo xlt('Use of Patient\'s Date of Birth'); ?>:</b>&nbsp;<?php echo text($rule->patient_dob_usage); ?></p>
-        <p><b><?php echo xlt('Use of Patient\'s Social Determinants of Health'); ?>:</b>&nbsp;<?php echo text($rule->patient_sodh_usage); ?></p>
-        <p><b><?php echo xlt('Use of Patient\'s Health Status Assessments'); ?>:</b>&nbsp;<?php echo text($rule->patient_health_status_usage); ?></p>
+        <p><b><?php echo xlt("Use of Patient's Race"); ?>:</b>&nbsp;<?php echo text($rule->patient_race_usage); ?></p>
+        <p><b><?php echo xlt("Use of Patient's Ethnicity"); ?>:</b>&nbsp;<?php echo text($rule->patient_ethnicity_usage); ?></p>
+        <p><b><?php echo xlt("Use of Patient's Language"); ?>:</b>&nbsp;<?php echo text($rule->patient_language_usage); ?></p>
+        <p><b><?php echo xlt("Use of Patient's Sexual Orientation"); ?>:</b>&nbsp;<?php echo text($rule->patient_sexual_orientation_usage); ?></p>
+        <p><b><?php echo xlt("Use of Patient's Gender Identity"); ?>:</b>&nbsp;<?php echo text($rule->patient_gender_identity_usage); ?></p>
+        <p><b><?php echo xlt("Use of Patient's Sex"); ?>:</b>&nbsp;<?php echo text($rule->patient_sex_usage); ?></p>
+        <p><b><?php echo xlt("Use of Patient's Date of Birth"); ?>:</b>&nbsp;<?php echo text($rule->patient_dob_usage); ?></p>
+        <p><b><?php echo xlt("Use of Patient's Social Determinants of Health"); ?>:</b>&nbsp;<?php echo text($rule->patient_sodh_usage); ?></p>
+        <p><b><?php echo xlt("Use of Patient's Health Status Assessments"); ?>:</b>&nbsp;<?php echo text($rule->patient_health_status_usage); ?></p>
         <?php
         /** End ChatGPT Public Domain Code */
         ?>
@@ -70,7 +71,7 @@ $rule = $viewBean->rule ?>
     <div class="section">
         <p class="header">
             <?php echo xlt('Reminder intervals'); ?>
-            <a href="index.php?action=edit!intervals&id=<?php echo attr_url($rule->id); ?>" class="action_link" onclick="top.restoreSession()">(<?php echo xlt('edit'); ?>)</a>
+            <a href="<?php echo attr('index.php?' . QueryString::buildUntyped(['action' => 'edit!intervals', 'id' => $rule->id])); ?>" class="action_link" onclick="top.restoreSession()">(<?php echo xlt('edit'); ?>)</a>
         </p>
 
         <?php if ($intervals->getTypes()) {?>
@@ -100,7 +101,7 @@ $rule = $viewBean->rule ?>
     <!--                      -->
     <?php $filters = $rule->filters; if ($filters) { ?>
     <div class="section">
-        <p class="header"><?php echo xlt('Demographics filter criteria'); ?> <a href="index.php?action=edit!add_criteria&id=<?php echo attr_url($rule->id); ?>&criteriaType=filter" class="action_link" onclick="top.restoreSession()">(<?php echo xlt('add'); ?>)</a></p>
+        <p class="header"><?php echo xlt('Demographics filter criteria'); ?> <a href="<?php echo attr('index.php?' . QueryString::buildUntyped(['action' => 'edit!add_criteria', 'id' => $rule->id, 'criteriaType' => 'filter'])); ?>" class="action_link" onclick="top.restoreSession()">(<?php echo xlt('add'); ?>)</a></p>
         <p>
             <?php if ($filters->criteria) { ?>
                 <div>
@@ -113,11 +114,11 @@ $rule = $viewBean->rule ?>
                 <?php foreach ($filters->criteria as $criteria) { ?>
                     <div>
                         <span class="left_col">
-                            <a href="index.php?action=edit!filter&id=<?php echo attr_url($rule->id); ?>&guid=<?php echo attr_url($criteria->guid); ?>"
+                            <a href="<?php echo attr('index.php?' . QueryString::buildUntyped(['action' => 'edit!filter', 'id' => $rule->id, 'guid' => $criteria->guid])); ?>"
                                class="action_link" onclick="top.restoreSession()">
                                 (<?php echo xlt('edit'); ?>)
                             </a>
-                            <a href="index.php?action=edit!delete_filter&id=<?php echo attr_url($rule->id); ?>&guid=<?php echo attr_url($criteria->guid); ?>"
+                            <a href="<?php echo attr('index.php?' . QueryString::buildUntyped(['action' => 'edit!delete_filter', 'id' => $rule->id, 'guid' => $criteria->guid])); ?>"
                                class="action_link post_link" onclick="top.restoreSession()">
                                 (<?php echo xlt('delete'); ?>)
                             </a>
@@ -152,7 +153,7 @@ $rule = $viewBean->rule ?>
             <?php $targets = $group->ruleTargets; if ($targets) { ?>
         <div class="section">
             <p class="header"><?php echo xlt('Clinical targets'); ?>
-                <a href="index.php?action=edit!add_criteria&id=<?php echo attr_url($rule->id); ?>&group_id=<?php echo attr_url($group->groupId); ?>&criteriaType=target" class="action_link" onclick="top.restoreSession()">
+                <a href="<?php echo attr('index.php?' . QueryString::buildUntyped(['action' => 'edit!add_criteria', 'id' => $rule->id, 'group_id' => $group->groupId, 'criteriaType' => 'target'])); ?>" class="action_link" onclick="top.restoreSession()">
                     (<?php echo xlt('add'); ?>)
                 </a>
             </p>
@@ -168,11 +169,11 @@ $rule = $viewBean->rule ?>
                     <?php foreach ($targets->criteria as $criteria) { ?>
                         <div class="form-row">
                             <span class="left_col">
-                                <a href="index.php?action=edit!target&id=<?php echo attr_url($rule->id); ?>&guid=<?php echo attr_url($criteria->guid); ?>"
+                                <a href="<?php echo attr('index.php?' . QueryString::buildUntyped(['action' => 'edit!target', 'id' => $rule->id, 'guid' => $criteria->guid])); ?>"
                                    class="action_link" onclick="top.restoreSession()">
                                     (<?php echo xlt('edit'); ?>)
                                 </a>
-                                <a href="index.php?action=edit!delete_target&id=<?php echo attr_url($rule->id); ?>&guid=<?php echo attr_url($criteria->guid); ?>"
+                                <a href="<?php echo attr('index.php?' . QueryString::buildUntyped(['action' => 'edit!delete_target', 'id' => $rule->id, 'guid' => $criteria->guid])); ?>"
                                    class="action_link post_link" onclick="top.restoreSession()">
                                     (<?php echo xlt('delete'); ?>)
                                 </a>
@@ -199,7 +200,7 @@ $rule = $viewBean->rule ?>
             <?php $actions = $group->ruleActions; if ($actions) { ?>
         <div class="section">
             <p class="header"><?php echo xlt('Actions'); ?>
-                <a href="index.php?action=edit!add_action&id=<?php echo attr_url($rule->id); ?>&group_id=<?php echo attr_url($group->groupId);?>" class="action_link" onclick="top.restoreSession()">
+                <a href="<?php echo attr('index.php?' . QueryString::buildUntyped(['action' => 'edit!add_action', 'id' => $rule->id, 'group_id' => $group->groupId])); ?>" class="action_link" onclick="top.restoreSession()">
                     (<?php echo xlt('add'); ?>)
                 </a>
             </p>
@@ -213,10 +214,10 @@ $rule = $viewBean->rule ?>
                     <div>
                     <?php foreach ($actions->actions as $action) { ?>
                         <span class="left_col">
-                            <a href="index.php?action=edit!action&id=<?php echo attr_url($rule->id); ?>&guid=<?php echo attr_url($action->guid); ?>"
+                            <a href="<?php echo attr('index.php?' . QueryString::buildUntyped(['action' => 'edit!action', 'id' => $rule->id, 'guid' => $action->guid])); ?>"
                                class="action_link" onclick="top.restoreSession()">
                                 (<?php echo xlt('edit'); ?>)</a>
-                            <a href="index.php?action=edit!delete_action&id=<?php echo attr_url($rule->id); ?>&guid=<?php echo attr_url($action->guid); ?>"
+                            <a href="<?php echo attr('index.php?' . QueryString::buildUntyped(['action' => 'edit!delete_action', 'id' => $rule->id, 'guid' => $action->guid])); ?>"
                                class="action_link post_link" onclick="top.restoreSession()">
                                 (<?php echo xlt('delete'); ?>)</a>
                         </span>
@@ -236,14 +237,14 @@ $rule = $viewBean->rule ?>
             <?php $nextGroupId = $groupId + 1; ?>
             <div class="section">
                 <p class="header"><?php echo xlt('Clinical targets'); ?>
-                    <a href="index.php?action=edit!add_criteria&id=<?php echo attr_url($rule->id); ?>&group_id=<?php echo attr_url($nextGroupId); ?>&criteriaType=target" class="action_link" onclick="top.restoreSession()">
+                    <a href="<?php echo attr('index.php?' . QueryString::buildUntyped(['action' => 'edit!add_criteria', 'id' => $rule->id, 'group_id' => $nextGroupId, 'criteriaType' => 'target'])); ?>" class="action_link" onclick="top.restoreSession()">
                         (<?php echo xlt('add'); ?>)
                     </a>
                 </p>
             </div>
             <div class="section">
                 <p class="header"><?php echo xlt('Actions'); ?>
-                    <a href="index.php?action=edit!add_action&id=<?php echo attr_url($rule->id); ?>&group_id=<?php echo attr_url($nextGroupId); ?>" class="action_link" onclick="top.restoreSession()">
+                    <a href="<?php echo attr('index.php?' . QueryString::buildUntyped(['action' => 'edit!add_action', 'id' => $rule->id, 'group_id' => $nextGroupId])); ?>" class="action_link" onclick="top.restoreSession()">
                         (<?php echo xlt('add'); ?>)
                     </a>
                 </p>

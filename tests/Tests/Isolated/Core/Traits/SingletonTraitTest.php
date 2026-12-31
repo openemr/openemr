@@ -13,7 +13,6 @@
 namespace OpenEMR\Tests\Isolated\Core\Traits;
 
 use LogicException;
-use OpenEMR\Core\Traits\SingletonTrait;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
@@ -70,21 +69,5 @@ final class SingletonTraitTest extends TestCase
         $this->assertNotSame($a, $b);
         $this->assertNotSame($a, $c);
         $this->assertNotSame($b, $c);
-    }
-}
-
-class SingletonA
-{
-    use SingletonTrait;
-}
-
-class SingletonB extends SingletonA {}
-
-class SingletonC extends SingletonB
-{
-    protected function __construct(public readonly string $argument) {}
-
-    protected static function createInstance(): static {
-        return new self('argument');
     }
 }

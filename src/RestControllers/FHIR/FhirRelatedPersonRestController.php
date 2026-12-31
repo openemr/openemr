@@ -33,7 +33,6 @@ class FhirRelatedPersonRestController
     private readonly FhirRelatedPersonService $fhirRelatedPersonService;
 
     private readonly FhirResourcesService $fhirService;
-    private $fhirValidate;
     private $logger;
 
     public function __construct()
@@ -268,7 +267,7 @@ class FhirRelatedPersonRestController
      */
     #[OA\Post(
         path: '/fhir/RelatedPerson',
-        description: 'Creates a new RelatedPerson (patient\'s family/caregiver). The patient reference is required. OpenEMR also requires a relationship.coding entry under HL7 v3 RoleCode (or its FhirCodeSystemConstants::HL7_ROLE_CODE alias) — this is an OpenEMR deviation from R4 (which makes relationship 0..*) because the read JOIN binds into list_options on a non-null relationship.',
+        description: "Creates a new RelatedPerson (patient's family/caregiver). The patient reference is required. OpenEMR also requires a relationship.coding entry under HL7 v3 RoleCode (or its FhirCodeSystemConstants::HL7_ROLE_CODE alias) — this is an OpenEMR deviation from R4 (which makes relationship 0..*) because the read JOIN binds into list_options on a non-null relationship.",
         tags: ['fhir'],
         requestBody: new OA\RequestBody(
             required: true,

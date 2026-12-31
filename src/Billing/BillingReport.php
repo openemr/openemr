@@ -202,7 +202,6 @@ class BillingReport
             "LEFT OUTER JOIN insurance_data on insurance_data.pid = form_encounter.pid and insurance_data.type = 'primary' " .
             "WHERE 1=1 $query_part  " . " $auth " . " $billstring " .
             "ORDER BY form_encounter.provider_id, form_encounter.encounter, form_encounter.pid, billing.code_type, billing.code ASC";
-        // echo $sql;
         $res = sqlStatement($sql, [$code_type]);
         $all = [];
         for ($iter = 0; $row = sqlFetchArray($res); $iter++) {
@@ -235,7 +234,6 @@ class BillingReport
             "LEFT OUTER JOIN insurance_data on insurance_data.pid = form_encounter.pid and insurance_data.type = 'primary' " .
             "WHERE 1=1 $query_part  " . " $auth " . " $billstring " .
             "ORDER BY form_encounter.encounter, form_encounter.pid, billing.code_type, billing.code ASC";
-        // echo $sql;
         $res = sqlStatement($sql, [$code_type]);
         $all = false;
         for ($iter = 0; $row = sqlFetchArray($res); $iter++) {
@@ -349,8 +347,8 @@ class BillingReport
             'title="' . xla("Type Id or Name.3 characters minimum (including spaces).") . '"' .
             'onfocus="hide_frame_to_hide();appendOptionTextCriteria(' . attr_js($TPSCriteriaDisplay[$TPSCriteriaIndex]) . ',' .
             '' . attr_js($TPSCriteriaKey[$TPSCriteriaIndex]) . ',' .
-            'document.getElementById(\'type_code\').value,document.getElementById(\'div_insurance_or_patient\').innerHTML,' .
-            '\' = \',' .
+            "document.getElementById('type_code').value,document.getElementById('div_insurance_or_patient').innerHTML," .
+            "' = '," .
             '\'text\')" onblur="show_frame_to_hide()" onKeyDown="PreventIt(event)" value="' . attr($_POST['type_code'] ?? '') . '"  autocomplete="off" /><br />' .
             '<div id="ajax_div_insurance_section">' .
             '<div id="ajax_div_insurance_error"></div>' .

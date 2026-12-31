@@ -134,14 +134,11 @@ if ($formid) {
     //----------------------------------------------------
     // get submitted item-Ids
     $mylist = $_POST['liste'] ?? null;
-    # echo $mylist;
     $length = count($mylist ?? []);
     $thedate = $_POST['datetime'] ?? null;
-    # echo $thedate;
     // check if whole input is NULL
     $all_are_null = 0;
     for ($i = 0; $i < $length; $i++) {
-        # echo "beep";
         $thisid = $mylist[$i];
         $thisvalue = $_POST[$thisid];
         if ($thisvalue != null && $thisvalue != '') {

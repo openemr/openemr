@@ -16,6 +16,7 @@
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
+use OpenEMR\Common\Http\QueryString;
 use OpenEMR\Core\Header;
 use OpenEMR\Core\OEGlobalsBag;
 
@@ -28,13 +29,16 @@ $srcdir = $globalsBag->getString('srcdir');
 require_once('../../interface/globals.php');
 require_once("$srcdir/options.inc.php");
 require_once("$srcdir/appointments.inc.php");
-
-
-$enc_units = $total_units = 0;
-$enc_chg = $total_chg = 0;
-$enc_pmt = $total_pmt = 0;
-$enc_adj = $total_adj = 0;
-$enc_bal = $total_bal = 0;
+$enc_units = 0;
+$total_units = 0;
+$enc_chg = 0;
+$total_chg = 0;
+$enc_pmt = 0;
+$total_pmt = 0;
+$enc_adj = 0;
+$total_adj = 0;
+$enc_bal = 0;
+$total_bal = 0;
 $bgcolor = "#FFFFDD";
 $orow = 0;
 
@@ -284,7 +288,7 @@ $form_to_date = fixDate($_REQUEST['form_to_date'], date('Y-m-d'));
 <html>
 <head>
     <?php Header::setupHeader(['no_main-theme', 'portal-theme', 'datetime-picker']); ?>
-    <script src="<?php echo $globalsBag->getString('webroot') ?>/library/js/common.js?v=<?php echo $v_js_includes; ?>"></script>
+    <script src="<?php echo attr($globalsBag->getString('webroot') . '/library/js/common.js?' . QueryString::build(['v' => $globalsBag->getString('v_js_includes')])); ?>"></script>
     <script>
         function checkSubmit() {
             document.forms[0].elements['form_refresh'].value = true;
@@ -489,8 +493,11 @@ $form_to_date = fixDate($_REQUEST['form_to_date'], date('Y-m-d'));
 
                             $hdr_printed = false;
                         }
-
-                        $enc_units = $enc_chg = $enc_pmt = $enc_adj = $enc_bal = 0;
+                        $enc_units = 0;
+                        $enc_chg = 0;
+                        $enc_pmt = 0;
+                        $enc_adj = 0;
+                        $enc_bal = 0;
                     }
 
                     if ($erow['id']) {
@@ -622,7 +629,7 @@ $form_to_date = fixDate($_REQUEST['form_to_date'], date('Y-m-d'));
                 <div class='text'>
                     <?php echo xlt('Please input search criteria above, and click Submit to view results.'); ?>
                 </div>
-            <?php } ?>
+        <?php } ?>
     </form>
 </body>
 </html>

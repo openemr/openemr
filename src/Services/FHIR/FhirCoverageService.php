@@ -670,7 +670,7 @@ class FhirCoverageService extends FhirServiceBase implements IPatientCompartment
         if (is_numeric($requestedPid) && is_numeric($storedPid) && (int) $requestedPid !== (int) $storedPid) {
             $result = new ProcessingResult();
             $result->setValidationMessages(
-                ['beneficiary' => 'Coverage.beneficiary does not match the stored coverage\'s patient']
+                ['beneficiary' => "Coverage.beneficiary does not match the stored coverage's patient"]
             );
             return $result;
         }

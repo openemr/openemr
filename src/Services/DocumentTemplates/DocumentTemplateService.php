@@ -621,7 +621,6 @@ class DocumentTemplateService extends QuestionnaireService
                                 $row['mime'],
                                 $profile
                             );
-                            // $results[$row['pid']][$row['profile']][$tid] = $row;
                         }
                     }
                 }

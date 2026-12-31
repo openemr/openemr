@@ -29,6 +29,7 @@
 //=================================================================
 //  define constants used to make the code more readable
 //=================================================================
+use OpenEMR\Common\Http\QueryString;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\OEGlobalsBag;
 
@@ -315,9 +316,13 @@ function postcalendar_userapi_loadPopups()
     $modinfo = pnModGetInfo(pnModGetIDFromName(__POSTCALENDAR__));
     $pcDir = pnVarPrepForOS($modinfo['directory']);
     unset($modinfo);
+    if (!is_string($pcDir)) {
+        return false;
+    }
     $capicon = '';
     $close = _PC_OL_CLOSE;
-    $assetVersion = attr_url(OEGlobalsBag::getInstance()->getString('v_js_includes'));
+    $overlibSrc = attr('modules/' . $pcDir . '/pnincludes/overlib_mini.js?'
+        . QueryString::build(['v' => OEGlobalsBag::getInstance()->getString('v_js_includes')]));
     return <<<EOF
 
 <script>
@@ -355,7 +360,7 @@ ol_hauto = 1;
 ol_vauto = 1;
 </script>
 <div id="overDiv" style="position:absolute; top:0px; left:0px; visibility:hidden; z-index:1000;"></div>
-<script src="modules/$pcDir/pnincludes/overlib_mini.js?v=$assetVersion">
+<script src="$overlibSrc">
 <!-- overLIB (c) Erik Bosrup -->
 </script>
 
@@ -598,7 +603,7 @@ function findFirstInDay($day, $date): array
         }
     }
 
-    if ($intime == false or $outtime == false) {
+    if ($intime == false || $outtime == false) {
         return [];
     }
 
@@ -619,13 +624,13 @@ function findFirstInDay($day, $date): array
                 $estart = dtSec($date, $event['startTime']) ;
                 $eend = dtSecDur($date, $event['startTime'], $event['duration']);
 
-                if ($eend < $intime_sec or $estart > $outtime_sec) {
+                if ($eend < $intime_sec || $estart > $outtime_sec) {
                     //event ends before intime or starts after outtime we don't care move on;
                     continue;
                 } elseif ($eend < $i) {
                     //event ended before time currently being evaluated, we don't care move on;
                     continue;
-                } elseif ($estart < $i and $eend > $i) {
+                } elseif ($estart < $i && $eend > $i) {
                     //event occupies part of the time we are looking at, look at another time
                     continue;
                 } elseif ($estart >= $i) {

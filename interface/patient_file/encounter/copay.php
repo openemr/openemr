@@ -19,6 +19,7 @@ $pid = $session->get('pid', 0);
 use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
+use OpenEMR\Common\Http\QueryString;
 use OpenEMR\Core\Header;
 use OpenEMR\Core\OEGlobalsBag;
 
@@ -73,7 +74,7 @@ document.copay_form.codeH.value="";
 
 <dl>
 
-<form method='post' name='copay_form' action="diagnosis.php?mode=add&type=COPAY&text=copay&csrf_token_form=<?php echo CsrfUtils::collectCsrfToken(session: $session); ?>"
+<form method='post' name='copay_form' action="<?php echo attr('diagnosis.php?' . QueryString::build(['mode' => 'add', 'type' => 'COPAY', 'text' => 'copay', 'csrf_token_form' => CsrfUtils::collectCsrfToken(session: $session)])); ?>"
  target='Diagnosis' onsubmit='return top.restoreSession()'>
 
 <dt><span class='title'><?php echo xlt('Copay'); ?></span></dt>

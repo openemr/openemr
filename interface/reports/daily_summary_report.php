@@ -151,7 +151,8 @@ $selectedProvider = $_POST['form_provider'] ?? "";  // provider filter
         <!-- end of search parameters -->
 
         <?php
-        $dateSet = $facilitySet = 0;
+        $dateSet = 0;
+        $facilitySet = 0;
         if (!empty($from_date) && !empty($to_date)) {
             $dateSet = 1;
         }
@@ -161,10 +162,19 @@ $selectedProvider = $_POST['form_provider'] ?? "";  // provider filter
         }
 
         // define all the variables as initial blank array
-        $facilities = $totalAppointment = $totalNewPatient = $totalVisit = $totalPayment = $dailySummaryReport = $totalPaid = [];
+        $facilities = [];
+        $totalAppointment = [];
+        $totalNewPatient = [];
+        $totalVisit = [];
+        $totalPayment = [];
+        $dailySummaryReport = [];
+        $totalPaid = [];
 
         // define all the where condition variable as initial value set 1=1
-        $whereTotalVisitConditions = $whereTotalPaymentConditions = $wherePaidConditions = $whereNewPatientConditions = '1 = 1 ';
+        $whereTotalVisitConditions = '1 = 1 ';
+        $whereTotalPaymentConditions = '1 = 1 ';
+        $wherePaidConditions = '1 = 1 ';
+        $whereNewPatientConditions = '1 = 1 ';
 
         // fetch all facility from the table
         $facilityRecords = $facilityService->getAllFacility();
@@ -179,9 +189,14 @@ $selectedProvider = $_POST['form_provider'] ?? "";  // provider filter
         }
 
         // define provider and facility as null
-        $providerID = $facilityID = null;
+        $providerID = null;
+        $facilityID = null;
         // define all the bindarray variables as initial blank array
-        $sqlBindArrayAppointment = $sqlBindArrayTotalVisit = $sqlBindArrayTotalPayment = $sqlBindArrayPaid = $sqlBindArrayNewPatient = [];
+        $sqlBindArrayAppointment = [];
+        $sqlBindArrayTotalVisit = [];
+        $sqlBindArrayTotalPayment = [];
+        $sqlBindArrayPaid = [];
+        $sqlBindArrayNewPatient = [];
 
         // make all condition on by default today's date
         // Dates are compared as ranges on the bare columns, so an index on the column can serve a short period:

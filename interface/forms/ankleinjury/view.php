@@ -20,6 +20,8 @@ require_once(__DIR__ . "/../../globals.php");
 
 use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Forms\FormActionBarSettings;
+use OpenEMR\Common\Http\CurrentRequest;
+use OpenEMR\Common\Http\QueryString;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\Header;
 use OpenEMR\Core\OEGlobalsBag;
@@ -37,7 +39,7 @@ $session = SessionWrapperFactory::getInstance()->getActiveSession();
 <?php
 $obj = formFetch("form_ankleinjury", $_GET["id"]);
 ?>
-<form method=post action="<?php echo $rootdir?>/forms/ankleinjury/save.php?mode=update&id=<?php echo attr_url($_GET["id"]); ?>" name="my_form">
+<form method=post action="<?php echo attr($rootdir . '/forms/ankleinjury/save.php?' . QueryString::build(['mode' => 'update', 'id' => CurrentRequest::get()->query->getString('id')])); ?>" name="my_form">
 <input type="hidden" name="csrf_token_form" value="<?php echo CsrfUtils::collectCsrfToken(session: $session); ?>" />
 
 <span class="title"><?php echo xlt('Ankle Evaluation Form'); ?></span><br /><br />
@@ -45,7 +47,7 @@ $obj = formFetch("form_ankleinjury", $_GET["id"]);
 <a href="javascript:top.restoreSession();document.my_form.submit();" class="link_submit">[<?php echo xlt('Save'); ?>]</a>
 <br />
 <a href="<?php echo FormActionBarSettings::EXIT_URL; ?>" class="link"
- onclick="top.restoreSession()">[<?php echo xlt('Don\'t Save Changes'); ?>]</a>
+ onclick="top.restoreSession()">[<?php echo xlt("Don't Save Changes"); ?>]</a>
 <br /><br />
 
 <span class=text>Date of Injury: </span><input type="text" name="ankle_date_of_injuary" value="<?php echo attr($obj["ankle_date_of_injuary"]); ?>" >
@@ -200,7 +202,7 @@ attr($obj["ankle_diagnosis4"]); ?>" size="50"></td>
 <a href="javascript:top.restoreSession();document.my_form.submit();" class="link_submit">[<?php echo xlt('Save'); ?>]</a>
 <br />
 <a href="<?php echo FormActionBarSettings::EXIT_URL; ?>" class="link"
- onclick="top.restoreSession()">[<?php echo xlt('Don\'t Save Changes'); ?>]</a>
+ onclick="top.restoreSession()">[<?php echo xlt("Don't Save Changes"); ?>]</a>
 </form>
 <?php
 formFooter();

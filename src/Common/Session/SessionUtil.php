@@ -278,7 +278,8 @@ class SessionUtil
     /**
      * Get the session handler based on environment settings.
      */
-    public static function getSessionHandler(): ?SessionHandlerInterface {
+    public static function getSessionHandler(): ?SessionHandlerInterface
+    {
         if (!isset(self::$sessionHandler)) {
             // handler defaults to symfony default handler, but if using predis sentinel, then get that handler
             $handler = null;

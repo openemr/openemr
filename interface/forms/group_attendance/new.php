@@ -19,6 +19,7 @@ require_once("functions.php");
 require_once(__DIR__ . "/../../../library/group.inc.php");
 
 use OpenEMR\Common\Acl\AclMain;
+use OpenEMR\Common\Http\QueryString;
 use OpenEMR\Common\Session\EncounterSessionUtil;
 use OpenEMR\Common\Session\PatientSessionUtil;
 use OpenEMR\Common\Session\SessionWrapperFactory;
@@ -71,7 +72,7 @@ if ($form_id) {// If editing a form or the form already exists (inwhich case wil
 <body class="body_top">
 <div class="container-fluid">
 <?php if ($form_id) { ?>
-<form id="group_attendance_form" method='post' onclick="top.restoreSession();" action="<?php echo $rootdir;?>/forms/group_attendance/save.php?mode=update&id=<?php echo attr_url($form_id) ;?>" name="my_form">
+<form id="group_attendance_form" method='post' onclick="top.restoreSession();" action="<?php echo attr($rootdir . '/forms/group_attendance/save.php?' . QueryString::buildUntyped(['mode' => 'update', 'id' => $form_id]));?>" name="my_form">
 <?php } else { ?>
 <form id="group_attendance_form" method='post' onclick="top.restoreSession();" action="<?php echo $rootdir;?>/forms/group_attendance/save.php?mode=new" name="my_form">
 <?php } ?>
@@ -79,7 +80,8 @@ if ($form_id) {// If editing a form or the form already exists (inwhich case wil
         <div class="button_wrap">
             <span class='title'><?php echo xlt('Group Attendance Form'); ?></span>
             <input class="btn btn-primary add_button" type="button" value="<?php echo xla('Add'); ?>" <?php if (!$can_edit) {
-                ?> disabled <?php } ?> />
+                ?> disabled <?php
+                                                                           } ?> />
         </div>
         <div id="add_participant_element"  style="display: none;">
             <div class="patient_wrap">
@@ -127,7 +129,8 @@ if ($form_id) {// If editing a form or the form already exists (inwhich case wil
                 </td>
                 <td >
                     <input class="form-control comment" type="text" name="<?php echo "patientData[" . attr($participant['pid']) . "][comment]";  ?>" value="<?php echo attr($participant['meeting_patient_comment']) ;?>" <?php if (!$can_edit) {
-                        ?> disabled <?php } ?> ></input>
+                        ?> disabled <?php
+                                                                          } ?> ></input>
                 </td>
             </tr>
         <?php } ?>

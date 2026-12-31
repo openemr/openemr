@@ -34,7 +34,6 @@ if (!defined('OPENEMR_GLOBALS_LOADED')) {
 * Then export as a CSV file and read it into your favorite spreadsheet app.
 */
 
-require_once("$webserver_root/custom/code_types.inc.php");
 
 use OpenEMR\Common\Logging\EventAuditLogger;
 use OpenEMR\Common\Orders\Hl7OrderGenerationException;
@@ -69,7 +68,6 @@ function hl7Race($s)
 
 function hl7Workman($s): string
 {
-    // $tmp = strtolower($s);
     if ($s == 15) {
         return 'Y';
     }
@@ -278,7 +276,6 @@ function labcorp_gen_hl7_order(int $orderid): Hl7OrderResult
     $out .= "PID" .
         $d1 . "1" .                      // Set ID (always just 1 of these)
         $d1 . $porow['pid'] .            // Patient ID (not required)
-        // $d1 . $porow['pid'] .          // Patient ID (required)
         $d1 .
         $d1 .                            // Alternate Patient ID (not required)
         $d1 . hl7Text($porow['lname']) .

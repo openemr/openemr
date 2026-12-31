@@ -26,6 +26,7 @@ use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Http\CurrentRequest;
 use OpenEMR\Common\Http\InputInt;
+use OpenEMR\Common\Http\QueryString;
 use OpenEMR\Common\Logging\EventAuditLogger;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\Header;
@@ -95,7 +96,7 @@ if (
     <meta name="description" content="MedEx Bank" />
     <meta name="author" content="OpenEMR: MedExBank" />
     <?php Header::setupHeader(['datetime-picker', 'opener', 'moment', 'select2', 'fax-attachment-viewer']); ?>
-    <link rel="stylesheet" href="<?php echo OEGlobalsBag::getInstance()->getWebRoot(); ?>/interface/main/messages/css/reminder_style.css?v=<?php echo OEGlobalsBag::getInstance()->getString('v_js_includes'); ?>">
+    <link rel="stylesheet" href="<?php echo attr(OEGlobalsBag::getInstance()->getWebRoot() . '/interface/main/messages/css/reminder_style.css?' . QueryString::build(['v' => OEGlobalsBag::getInstance()->getString('v_js_includes')])); ?>">
 
     <script>
         var xljs1 = '<?php echo xla('Preferences updated successfully'); ?>';
@@ -103,7 +104,7 @@ if (
         <?php require_once "$srcDir/restoreSession.php"; ?>
     </script>
 
-    <script src="<?php echo OEGlobalsBag::getInstance()->getWebRoot(); ?>/interface/main/messages/js/reminder_appts.js?v=<?php echo OEGlobalsBag::getInstance()->getString('v_js_includes'); ?>"></script>
+    <script src="<?php echo attr(OEGlobalsBag::getInstance()->getWebRoot() . '/interface/main/messages/js/reminder_appts.js?' . QueryString::build(['v' => OEGlobalsBag::getInstance()->getString('v_js_includes')])); ?>"></script>
     <style>
         @media only screen and (max-width: 768px) {
             [class*="col-"] {
@@ -227,26 +228,26 @@ if (!empty($_REQUEST['go'])) { ?>
                     $form_inactive = ($_REQUEST['form_inactive'] ?? false);
                     if ($form_active) {
                         $active = '1';
-                        $activity_string_html = 'form_active=1';
+                        $activityParams = ['form_active' => '1'];
                     } elseif ($form_inactive) {
                         $active = '0';
-                        $activity_string_html = 'form_inactive=1';
+                        $activityParams = ['form_inactive' => '1'];
                     } else {
                         $active = 'all';
-                        $activity_string_html = '';
+                        $activityParams = [];
                     }
                     // collect the task setting
                     $task = $_REQUEST['task'] ?? "";
                     if (AclMain::aclCheckCore('admin', 'super')) {
                         if ($show_all == 'yes') {
                             $showall = "yes";
-                            $lnkvar = "messages.php?show_all=no&" . $activity_string_html;
+                            $lnkvar = 'messages.php?' . QueryString::build(['show_all' => 'no'] + $activityParams);
                             $lnkattributes = "name='Just Mine' onclick='top.restoreSession()'";
                             $otherstuff = "<i id='just-mine-tooltip' class='fa fa-user fa-2x fa-fw text-body' aria-hidden='true'></i>";
                             $messages = xl('All Messages');
                         } else {
                             $showall = "no";
-                            $lnkvar = "messages.php?show_all=yes&" . $activity_string_html;
+                            $lnkvar = 'messages.php?' . QueryString::build(['show_all' => 'yes'] + $activityParams);
                             $lnkattributes = "name='See All' onclick='top.restoreSession()'";
                             $otherstuff = "<i id='see-all-tooltip' class='fa fa-users fa-2x fa-fw text-body' aria-hidden='true'></i>";
                             $messages = xl('My Messages');
@@ -259,7 +260,7 @@ if (!empty($_REQUEST['go'])) { ?>
                     <div class="d-flex justify-content-around">
                         <h4 class="flex-grow-1">
                             <?php echo text($messages); ?>
-                            <a class='more' href="<?php echo $lnkvar ?? ''; ?>" <?php echo $lnkattributes ?? ''; ?>><?php echo $otherstuff ?? ''; ?></a>
+                            <a class='more' href="<?php echo attr($lnkvar ?? ''); ?>" <?php echo $lnkattributes ?? ''; ?>><?php echo $otherstuff ?? ''; ?></a>
                         </h4>
                         <ul class="nav text-right">
                         <?php
@@ -407,11 +408,16 @@ if (!empty($_REQUEST['go'])) { ?>
                     $sortorder = (isset($_REQUEST['sortorder']) && ($_REQUEST['sortorder'] != "")) ? $_REQUEST['sortorder'] : "desc";
                     $begin = $_REQUEST['begin'] ?? 0;
 
-                    if ($task == "addnew" or $task == "edit") {
+                    if ($task == "addnew" || $task == "edit") {
                         // Display the Messages page layout.
                         echo "<form name='form_patient' id='new_note'
                                 class='form-horizontal'
-                                action=\"messages.php?showall=" . attr_url($showall) . "&sortby=" . attr_url($sortby) . "&sortorder=" . attr_url($sortorder) . "&begin=" . attr_url($begin) . "&$activity_string_html\"
+                                action=\"" . attr('messages.php?' . QueryString::buildUntyped([
+                                    'showall' => $showall,
+                                    'sortby' => $sortby,
+                                    'sortorder' => $sortorder,
+                                    'begin' => $begin,
+                                ] + $activityParams)) . "\"
                                 method='post'>
                                 <input type='hidden' name='noteid' id='noteid' value='" . attr($noteid) . "' />
 
@@ -547,8 +553,8 @@ if (!empty($_REQUEST['go'])) { ?>
                                             echo "  <td class='text'><span class='font-weight-bold'>" . xlt('Linked procedure order') . ":</span>\n";
                                             while ($gprow = sqlFetchArray($tmp)) {
                                                 echo "   <a href='";
-                                                echo OEGlobalsBag::getInstance()->getWebRoot() . "/interface/orders/single_order_results.php?orderid=";
-                                                echo attr_url($gprow['id1']);
+                                                echo attr(OEGlobalsBag::getInstance()->getWebRoot() . '/interface/orders/single_order_results.php?'
+                                                    . QueryString::buildUntyped(['orderid' => $gprow['id1']]));
                                                 echo "' target='_blank' onclick='top.restoreSession()'>";
                                                 echo text($gprow['id1']);
                                                 echo "</a>\n";
@@ -593,16 +599,16 @@ if (!empty($_REQUEST['go'])) { ?>
                         <?php
                     } else {
                         for ($i = 0; $i < count($sort); $i++) {
-                            $sortlink[$i] = "<a  class='arrowhead' href=\"messages.php?show_all=" . attr($showall) . "&sortby=" . attr($sort[$i]) . "&sortorder=asc&$activity_string_html\" onclick=\"top.restoreSession()\" alt=\"" . xla('Sort Up') . "\"><i class='fa fa-sort-down fa-lg' aria-hidden='true'></i></a>";
+                            $sortlink[$i] = "<a  class='arrowhead' href=\"" . attr('messages.php?' . QueryString::buildUntyped(['show_all' => $showall, 'sortby' => $sort[$i], 'sortorder' => 'asc'] + $activityParams)) . '" onclick="top.restoreSession()" alt="' . xla('Sort Up') . "\"><i class='fa fa-sort-down fa-lg' aria-hidden='true'></i></a>";
                         }
                         for ($i = 0; $i < count($sort); $i++) {
                             if ($sortby == $sort[$i]) {
                                 switch ($sortorder) {
                                     case "asc":
-                                        $sortlink[$i] = "<a class='arrowhead' href=\"messages.php?show_all=" . attr($showall) . "&sortby=" . attr($sortby) . "&sortorder=desc&$activity_string_html\" onclick=\"top.restoreSession()\" alt=\"" . xla('Sort Up') . "\"><i class='fa fa-sort-up fa-lg' aria-hidden='true'></i></a>";
+                                        $sortlink[$i] = "<a class='arrowhead' href=\"" . attr('messages.php?' . QueryString::buildUntyped(['show_all' => $showall, 'sortby' => $sortby, 'sortorder' => 'desc'] + $activityParams)) . '" onclick="top.restoreSession()" alt="' . xla('Sort Up') . "\"><i class='fa fa-sort-up fa-lg' aria-hidden='true'></i></a>";
                                         break;
                                     case "desc":
-                                        $sortlink[$i] = "<a class='arrowhead' href=\"messages.php?show_all=" . attr($showall) . "&sortby=" . attr($sortby) . "&sortorder=asc&$activity_string_html\" onclick=\"top.restoreSession()\"  alt=\"" . xla('Sort Down') . "\"><i class='fa fa-sort-down fa-lg' aria-hidden='true'></i></a>";
+                                        $sortlink[$i] = "<a class='arrowhead' href=\"" . attr('messages.php?' . QueryString::buildUntyped(['show_all' => $showall, 'sortby' => $sortby, 'sortorder' => 'asc'] + $activityParams)) . '" onclick="top.restoreSession()"  alt="' . xla('Sort Down') . "\"><i class='fa fa-sort-down fa-lg' aria-hidden='true'></i></a>";
                                         break;
                                 } break;
                             }
@@ -610,7 +616,7 @@ if (!empty($_REQUEST['go'])) { ?>
                         // Manage page numbering and display beneath the Messages table.
                         $listnumber = 25;
                         $total = getPnotesByUser($active, $show_all, $session->get('authUser'), true);
-                        if ($begin == "" or $begin == 0) {
+                        if ($begin == "" || $begin == 0) {
                             $begin = 0;
                         }
                         $prev = $begin - $listnumber;
@@ -628,22 +634,37 @@ if (!empty($_REQUEST['go'])) { ?>
                             $start = 0;
                         }
                         if ($prev >= 0) {
-                            $prevlink = "<a href=\"messages.php?show_all=" . attr($showall) . "&sortby=" . attr($sortby) . "&sortorder=" . attr($sortorder) . "&begin=" . attr($prev) . "&$activity_string_html\" onclick=\"top.restoreSession()\"><i class=\"fa " . $chevron_icon_left . " chevron_color\" aria-hidden=\"true\"></i></a>";
+                            $prevlink = '<a href="' . attr('messages.php?' . QueryString::buildUntyped([
+                                'show_all' => $showall,
+                                'sortby' => $sortby,
+                                'sortorder' => $sortorder,
+                                'begin' => $prev,
+                            ] + $activityParams)) . '" onclick="top.restoreSession()"><i class="fa ' . $chevron_icon_left . ' chevron_color" aria-hidden="true"></i></a>';
                         } else {
-                            $prevlink = "<i class=\"fa " . $chevron_icon_left . " text-muted\" aria-hidden=\"true\" title=\"" . xla("On first page") . "\"></i>";
+                            $prevlink = '<i class="fa ' . $chevron_icon_left . ' text-muted" aria-hidden="true" title="' . xla("On first page") . '"></i>';
                         }
 
                         if ($next < $total) {
-                            $nextlink = "<a href=\"messages.php?show_all=" . attr($showall) . "&sortby=" . attr($sortby) . "&sortorder=" . attr($sortorder) . "&begin=" . attr($next) . "&$activity_string_html\" onclick=\"top.restoreSession()\"><i class=\"fa . $chevron_icon_right . chevron_color\" aria-hidden=\"true\"></i></a>";
+                            $nextlink = '<a href="' . attr('messages.php?' . QueryString::buildUntyped([
+                                'show_all' => $showall,
+                                'sortby' => $sortby,
+                                'sortorder' => $sortorder,
+                                'begin' => $next,
+                            ] + $activityParams)) . "\" onclick=\"top.restoreSession()\"><i class=\"fa . $chevron_icon_right . chevron_color\" aria-hidden=\"true\"></i></a>";
                         } else {
-                            $nextlink = "<i class=\"fa " . $chevron_icon_right . " text-muted\" aria-hidden=\"true\" title=\"" . xla("On first page") . "\"></i>";
+                            $nextlink = '<i class="fa ' . $chevron_icon_right . ' text-muted" aria-hidden="true" title="' . xla("On first page") . '"></i>';
                         }
                         // Display the Messages table header.
                         echo "
                             <table class=\"w-100\">
                                 <tr>
                                     <td>
-                                        <form name='MessageList' id='MessageList' action=\"messages.php?showall=" . attr($showall) . "&sortby=" . attr($sortby) . "&sortorder=" . attr($sortorder) . "&begin=" . attr($begin) . "&$activity_string_html\" method='post'>
+                                        <form name='MessageList' id='MessageList' action=\"" . attr('messages.php?' . QueryString::buildUntyped([
+                                            'showall' => $showall,
+                                            'sortby' => $sortby,
+                                            'sortorder' => $sortorder,
+                                            'begin' => $begin,
+                                        ] + $activityParams)) . "\" method='post'>
                                             <table class='table table-sm table-hover w-100'>
                                                 <input type='hidden' name='task' value='delete' />
                                                 <thead class='table-primary'>
@@ -677,14 +698,20 @@ if (!empty($_REQUEST['go'])) { ?>
                             echo "
                                 <tr id=\"row" . attr($count) . "\" height='24' class='messages-item-row' role='button'>
                                     <td align='center'>
-                                        <input type='checkbox' id=\"check" . attr($count) . "\" name=\"delete_id[]\" value=\"" .
-                                        attr($myrow['id']) . "\" onclick=\"if(this.checked==true){ selectRow(" . attr(js_escape('row' . $count)) . "); }else{ deselectRow(" . attr(js_escape('row' . $count)) . "); }\"></td>
+                                        <input type='checkbox' id=\"check" . attr($count) . '" name="delete_id[]" value="' .
+                                        attr($myrow['id']) . '" onclick="if(this.checked==true){ selectRow(' . attr(js_escape('row' . $count)) . "); }else{ deselectRow(" . attr(js_escape('row' . $count)) . "); }\"></td>
                                     <td>
                                         <div>" . text($name) . "</div>
                                     </td>
                                     <td>
-                                        <div><a class=\"messages-item-link\" href=\"messages.php?showall=" . attr_url($showall) . "&sortby=" . attr_url($sortby) . "&sortorder=" . attr_url($sortorder) . "&begin=" . attr_url($begin) . "&task=edit&noteid=" .
-                                        attr_url($myrow['id']) . "&$activity_string_html\" onclick=\"top.restoreSession()\">" .
+                                        <div><a class=\"messages-item-link\" href=\"" . attr('messages.php?' . QueryString::buildUntyped([
+                                            'showall' => $showall,
+                                            'sortby' => $sortby,
+                                            'sortorder' => $sortorder,
+                                            'begin' => $begin,
+                                            'task' => 'edit',
+                                            'noteid' => $myrow['id'],
+                                        ] + $activityParams)) . '" onclick="top.restoreSession()">' .
                                         text($patient) . "</a></div>
                                     </td>
                                     <td>
@@ -704,8 +731,14 @@ if (!empty($_REQUEST['go'])) { ?>
                                         </form>
                                         <div class='row oe-margin-t-10'>
 
-                                            <div class=\"col-12 col-md-12 col-lg-12\"><a href=\"messages.php?showall=" . attr_url($showall) . "&sortby=" . attr_url($sortby) . "&sortorder=" . attr_url($sortorder) . "&begin=" . attr_url($begin) . "&task=addnew&$activity_string_html\" class=\"btn btn-primary btn-add\" onclick=\"top.restoreSession()\">" .
-                                            xlt('Add New{{Message}}') . "</a> &nbsp; <a href=\"javascript:confirmDeleteSelected()\" class=\"btn btn-danger btn-delete\" onclick=\"top.restoreSession()\">" .
+                                            <div class=\"col-12 col-md-12 col-lg-12\"><a href=\"" . attr('messages.php?' . QueryString::buildUntyped([
+                                                'showall' => $showall,
+                                                'sortby' => $sortby,
+                                                'sortorder' => $sortorder,
+                                                'begin' => $begin,
+                                                'task' => 'addnew',
+                                            ] + $activityParams)) . '" class="btn btn-primary btn-add" onclick="top.restoreSession()">' .
+                                            xlt('Add New{{Message}}') . '</a> &nbsp; <a href="javascript:confirmDeleteSelected()" class="btn btn-danger btn-delete" onclick="top.restoreSession()">' .
                                             xlt('Delete') . "</a>";
 
                         if (OEGlobalsBag::getInstance()->getBoolean('phimail_enable')) {
@@ -829,7 +862,6 @@ if (!empty($_REQUEST['go'])) { ?>
     <?php $oemr_ui->oeBelowContainerDiv();?>
     <?php
     // home of the help modal ;)
-    // $GLOBALS['enable_help'] = 0; // Please comment out line if you want help modal to function on this page
     if (OEGlobalsBag::getInstance()->get('enable_help') == 1) {
         echo "<script>var helpFile = 'message_center_help.php'</script>";
         // help_modal.php lives in interface, set path accordingly
@@ -994,7 +1026,7 @@ if (!empty($_REQUEST['go'])) { ?>
         var PrintNote = function () {
             <?php if ($noteid) { ?>
             top.restoreSession();
-            window.open('../../patient_file/summary/pnotes_print.php?noteid=' + <?php echo js_url($noteid); ?>, '_blank', 'resizable=1,scrollbars=1,width=600,height=500');
+            window.open(<?php echo js_escape('../../patient_file/summary/pnotes_print.php?' . QueryString::buildUntyped(['noteid' => $noteid])); ?>, '_blank', 'resizable=1,scrollbars=1,width=600,height=500');
             <?php } ?>
 
         };
@@ -1056,7 +1088,7 @@ if (!empty($_REQUEST['go'])) { ?>
             var url = '../../main/finder/multi_patients_finder.php'
             // for edit selected list
             if ($('#reply_to').val() !== '') {
-                url = url + '?patients=' + $('#reply_to').val() + '&csrf_token_form=<?php echo CsrfUtils::collectCsrfToken(session: $session); ?>';
+                url = url + '?patients=' + encodeURIComponent($('#reply_to').val()) + '&' + <?php echo js_escape(QueryString::build(['csrf_token_form' => CsrfUtils::collectCsrfToken(session: $session)])); ?>;
             }
             dlgopen(url, '_blank', 625, 400);
         }

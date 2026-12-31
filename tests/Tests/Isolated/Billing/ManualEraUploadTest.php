@@ -24,6 +24,41 @@ final class ManualEraUploadTest extends TestCase
         self::assertSame([['5', '6']], $event->getInvoiceMatches());
     }
 
+    public function testFilteredGetterOutputCanBeSetAndAppended(): void
+    {
+        $event = new ManualEraArchivedEvent('sample', str_repeat('a', 64), 2, [['1', '2'], ['3', '4']]);
+        $event->setInvoiceMatches($event->getInvoiceMatches());
+        self::assertSame([['1', '2'], ['3', '4']], $event->getInvoiceMatches());
+        $matches = array_slice($event->getInvoiceMatches(), 1);
+        $event->setInvoiceMatches($matches);
+        $event->addInvoiceMatches($event->getInvoiceMatches());
+        self::assertSame([['3', '4'], ['3', '4']], $event->getInvoiceMatches());
+    }
+
+    public function testPayerFormattedPairsRoundTripWithoutAllowingNewInvalidIds(): void
+    {
+        $event = new ManualEraArchivedEvent('sample', str_repeat('a', 64), 1, [['1', '2A']]);
+        $matches = $event->getInvoiceMatches();
+        $event->setInvoiceMatches([]);
+        $event->addInvoiceMatches($matches);
+        self::assertSame($matches, $event->getInvoiceMatches());
+        $this->expectException(\InvalidArgumentException::class);
+        $event->setInvoiceMatches([['3', '2A']]);
+    }
+
+    public function testInvalidIdsDoNotPartiallyReplaceMatches(): void
+    {
+        $event = new ManualEraArchivedEvent('sample', str_repeat('a', 64), 1, [['1', '2']]);
+        foreach ([false, null, 1.5, -1, '00', '1e2', ' 2', '2x'] as $invalid) {
+            try {
+                $event->setInvoiceMatches([[3, '4'], ['5', $invalid]]);
+                self::fail('Invalid ID accepted');
+            } catch (\InvalidArgumentException) {
+                self::assertSame([['1', '2']], $event->getInvoiceMatches());
+            }
+        }
+    }
+
     public function testNativeParsingUsesTheSameBytesEvenIfTheOriginalIsReplaced(): void
     {
         $archive = tempnam(sys_get_temp_dir(), 'era-test-');

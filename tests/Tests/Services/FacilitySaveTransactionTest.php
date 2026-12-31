@@ -156,17 +156,3 @@ final class FacilitySaveTransactionTest extends TestCase
         return $row['name'];
     }
 }
-
-/**
- * Facility service whose user-name update fails.
- */
-final class FacilityUsersUpdateFails extends FacilityService
-{
-    /**
-     * Refuse the user-name update so the facility write has to roll back.
-     */
-    public function updateUsersFacility(string $facility_name, int|string $facility_id): never
-    {
-        throw new \RuntimeException('The facility users could not be saved');
-    }
-}

@@ -24,6 +24,7 @@ $encounter = $session->get('encounter', 0);
 $pid = $session->get('pid', 0);
 require_once($srcdir . "/appointments.inc.php");
 
+use OpenEMR\Common\Http\QueryString;
 use OpenEMR\Core\Header;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Services\FacilityService;
@@ -110,7 +111,7 @@ $pid_list = [];
 $apptdate_list = [];
 
 
-if (!empty($session->get('pidList')) and $form_fill == 2) {
+if (!empty($session->get('pidList')) && $form_fill == 2) {
     $pid_list = $session->get('pidList');
     // If PID list is in Session, then Appt. Date list is expected to be a parallel array
     $apptdate_list = $session->get('apptdateList');
@@ -337,7 +338,7 @@ function printlog_before_print() {
 </script>
 </head>
 <body bgcolor='#ffffff'>
-<form name='theform' method='post' action='printed_fee_sheet.php?fill=" . attr_url($form_fill) . "'
+<form name='theform' method='post' action='printed_fee_sheet.php?" . QueryString::buildUntyped(['fill' => $form_fill]) . "'
 onsubmit='return opener.top.restoreSession()'>
 <div style='text-align: center;'>";
 
@@ -527,13 +528,13 @@ foreach ($pid_list as $pid) {
 </tr>
 <tr>
 <td colspan='4' valign='top' class='fshead' style='height:{$lheight}pt'>";
-            $html .= xlt('Today\'s Charges');
+            $html .= xlt("Today's Charges");
             $html .= ":<br />
 </td>
 </tr>
 <tr>
 <td colspan='4' valign='top' class='fshead' style='height:{$lheight}pt'>";
-            $html .= xlt('Today\'s Balance');
+            $html .= xlt("Today's Balance");
             $html .= ":<br />
 </td>
 </tr>

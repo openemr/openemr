@@ -69,6 +69,34 @@ final class CreateProcessingResultResponseTest extends TestCase
         $this->assertStringStartsWith('/apis/default/api/drug?name=aspirin&_offset=', $first);
     }
 
+    public function testPaginationLinksReplaceThePagingParametersOfTheRequest(): void
+    {
+        $request = new HttpRestRequest(
+            query: ['name' => 'aspirin', '_offset' => '10', '_count' => '5'],
+            server: ['REDIRECT_URL' => '/apis/default/api/drug'],
+        );
+
+        $first = $this->decodeFirstLink(RestControllerHelper::createProcessingResultResponse($request, new ProcessingResult(), 200, true));
+
+        $this->assertSame('/apis/default/api/drug?name=aspirin&_offset=0&_count=0', $first);
+    }
+
+    public function testPaginationLinksKeepThePathWithoutAnApacheRedirect(): void
+    {
+        $request = new HttpRestRequest(
+            query: ['name' => 'aspirin'],
+            server: [
+                'SCRIPT_FILENAME' => '/var/www/openemr/apis/dispatch.php',
+                'SCRIPT_NAME' => '/openemr/apis/dispatch.php',
+                'REQUEST_URI' => '/openemr/apis/dispatch.php/default/api/drug?name=aspirin',
+            ],
+        );
+
+        $first = $this->decodeFirstLink(RestControllerHelper::createProcessingResultResponse($request, new ProcessingResult(), 200, true));
+
+        $this->assertSame('/openemr/apis/default/api/drug?name=aspirin&_offset=0&_count=0', $first);
+    }
+
     private function decodeFirstLink(ResponseInterface $response): string
     {
         $body = Json::decode((string) $response->getBody());

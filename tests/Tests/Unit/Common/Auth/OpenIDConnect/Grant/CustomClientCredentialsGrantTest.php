@@ -34,7 +34,10 @@ use OpenEMR\Common\Auth\OpenIDConnect\Entities\ClientEntity;
 use OpenEMR\Common\Auth\OpenIDConnect\Grant\CustomClientCredentialsGrant;
 use OpenEMR\Common\Auth\OpenIDConnect\Repositories\AccessTokenRepository;
 use OpenEMR\Common\Auth\OpenIDConnect\Repositories\JWTRepository;
+use OpenEMR\Common\Auth\OpenIDConnect\Repositories\UserTokenVersionGuard;
+use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Http\SsrfSafeUrlValidator;
+use OpenEMR\Common\Uuid\UuidRegistry;
 use OpenEMR\Services\JWTClientAuthenticationService;
 use OpenEMR\Services\UserService;
 use PHPUnit\Framework\MockObject\MockObject;
@@ -53,6 +56,26 @@ final class CustomClientCredentialsGrantTest extends TestCase
     const ISSUER = 'http://example.com';
     const AUDIENCE = 'http://example.com/oauth2/token';
 
+    private string $systemUserUuid;
+
+    protected function setUp(): void
+    {
+        $this->systemUserUuid = Uuid::uuid4()->toString();
+        QueryUtils::sqlStatementThrowException(
+            'INSERT INTO users (username, uuid, user_token_version) VALUES (?, ?, ?)',
+            ['systemuser', UuidRegistry::uuidToBytes($this->systemUserUuid), 0]
+        );
+    }
+
+    protected function tearDown(): void
+    {
+        QueryUtils::sqlStatementThrowException(
+            'DELETE FROM users WHERE username = ?',
+            ['systemuser']
+        );
+        UserTokenVersionGuard::clearCapture($this->systemUserUuid);
+    }
+
     /**
      * Tests that we can get a valid response for the client credentials grant using the json web key set inside the
      * client entity (when they choose not to use a jwks_uri)
@@ -61,7 +84,6 @@ final class CustomClientCredentialsGrantTest extends TestCase
      */
     public function testValidResponseForClientWithRegisteredJwks(): void
     {
-
         $clientEntity = $this->getClientEntityForTest();
         $jwt = $this->createJWTForKeys(self::TEST_CLIENT_ID, self::AUDIENCE);
         $clientEntity->setJwks($this->loadJSONFile("jwk-public-valid.json"));
@@ -304,7 +326,7 @@ final class CustomClientCredentialsGrantTest extends TestCase
         $userService = $this->createMock(UserService::class);
         $userService->method('getSystemUser')
             ->willReturn([
-                'uuid' => Uuid::uuid4()
+                'uuid' => $this->systemUserUuid
             ]);
         return $userService;
     }

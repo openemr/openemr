@@ -18,6 +18,7 @@ require_once(\OpenEMR\Core\OEGlobalsBag::getInstance()->getSrcDir() . "/options.
 use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
+use OpenEMR\Common\Http\QueryString;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\Header;
 
@@ -140,7 +141,7 @@ if (isset($_POST["mode"]) && $_POST["mode"] == "facility_user_id" && isset($_POS
                         while ($user = sqlFetchArray($u_res)) {
                             foreach ($f_arr as $facility) { ?>
                                 <tr>
-                                    <td><a href="facility_user_admin.php?user_id=<?php echo attr_url($user['id']); ?>&fac_id=<?php echo attr_url($facility['id']); ?>" class="small_modal" onclick="top.restoreSession()"><b><?php echo text($user['username']); ?></b></a>&nbsp;</td>
+                                    <td><a href="<?php echo attr('facility_user_admin.php?' . QueryString::buildUntyped(['user_id' => $user['id'], 'fac_id' => $facility['id']])); ?>" class="small_modal" onclick="top.restoreSession()"><b><?php echo text($user['username']); ?></b></a>&nbsp;</td>
                                     <td><?php echo text($user['fname'] . " " . $user['lname']); ?></td>
                                     <td><?php echo text($facility['name']); ?>&nbsp;</td>
                                     <?php

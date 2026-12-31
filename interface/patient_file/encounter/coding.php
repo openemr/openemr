@@ -14,13 +14,13 @@
 require_once("../../globals.php");
 $session = \OpenEMR\Common\Session\SessionWrapperFactory::getInstance()->getActiveSession();
 $pid = $session->get('pid', 0);
-require_once("../../../custom/code_types.inc.php");
 
+use OpenEMR\Common\CodeTypes\CodeTypeRegistry;
+use OpenEMR\Common\Http\QueryString;
 use OpenEMR\Core\Header;
 use OpenEMR\Core\OEGlobalsBag;
 
-/** @var array<string, array<string, mixed>> $code_types */
-$code_types = OEGlobalsBag::getInstance()->get('code_types');
+$code_types = CodeTypeRegistry::codeTypes();
 
 ?>
 <html>
@@ -41,7 +41,7 @@ $code_types = OEGlobalsBag::getInstance()->get('code_types');
 <?php echo xlt('Superbill'); ?></a></dd>
 
 <?php foreach ($code_types as $key => $value) { ?>
-<dd><a class="text" href="search_code.php?type=<?php echo attr_url($key); ?>"
+<dd><a class="text" href="<?php echo attr('search_code.php?' . QueryString::build(['type' => $key])); ?>"
  target="Codes" onclick="top.restoreSession()">
     <?php echo text($key); ?> <?php echo xlt('Search'); ?></a></dd>
 <?php } ?>
@@ -51,9 +51,9 @@ $code_types = OEGlobalsBag::getInstance()->get('code_types');
 
 <?php if (!OEGlobalsBag::getInstance()->getBoolean('disable_prescriptions')) { ?>
 <dt><span href="coding.php" class="title"><?php echo xlt('Prescriptions'); ?></span></dt>
-<dd><a class="text" href="<?php echo OEGlobalsBag::getInstance()->getWebRoot()?>/controller.php?prescription&list&id=<?php echo attr_url($pid); ?>"
+<dd><a class="text" href="<?php echo attr(OEGlobalsBag::getInstance()->getWebRoot() . '/controller.php?prescription&list&' . QueryString::buildUntyped(['id' => $pid])); ?>"
  target="Codes" onclick="top.restoreSession()"><?php echo xlt('List Prescriptions'); ?></a></dd>
-<dd><a class="text" href="<?php echo OEGlobalsBag::getInstance()->getWebRoot()?>/controller.php?prescription&edit&id=&pid=<?php echo attr_url($pid); ?>"
+<dd><a class="text" href="<?php echo attr(OEGlobalsBag::getInstance()->getWebRoot() . '/controller.php?prescription&edit&' . QueryString::buildUntyped(['id' => '', 'pid' => $pid])); ?>"
  target="Codes" onclick="top.restoreSession()"><?php echo xlt('Add Prescription'); ?></a></dd>
 <?php }; // if (!$GLOBALS['disable_prescriptions']) ?>
 </dl>

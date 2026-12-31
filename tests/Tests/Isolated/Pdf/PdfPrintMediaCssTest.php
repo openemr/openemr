@@ -7,9 +7,9 @@
  * page per block element - a 1-2 page patient report ballooned into
  * 2,219 blank pages (see mpdf/mpdf#1266).
  *
- * Config_Mpdf sets CSSselectMedia => 'screen' so mPDF skips @media print
+ * ConfigMpdf sets CSSselectMedia => 'screen' so mPDF skips @media print
  * blocks in any stylesheet it is handed. These tests lock in the mPDF
- * behavior and the Config_Mpdf configuration.
+ * behavior and the ConfigMpdf configuration.
  *
  * mPDF 8.3.2 stopped exploding on this block (it now handles @page size
  * values), but composer.json still allows older mPDF releases, so the
@@ -28,7 +28,7 @@ declare(strict_types=1);
 namespace OpenEMR\Tests\Isolated\Pdf;
 
 use Mpdf\Mpdf;
-use OpenEMR\Pdf\Config_Mpdf;
+use OpenEMR\Pdf\ConfigMpdf;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
 
@@ -43,7 +43,7 @@ final class PdfPrintMediaCssTest extends TestCase
         . '@page{size:a3}.container,body{min-width:992px!important}}';
 
     /**
-     * Globals that Config_Mpdf::getConfigMpdf() reads through OEGlobalsBag,
+     * Globals that ConfigMpdf::getConfigMpdf() reads through OEGlobalsBag,
      * which sources the singleton's values directly from $GLOBALS.
      */
     private const PDF_GLOBALS = [
@@ -89,7 +89,7 @@ final class PdfPrintMediaCssTest extends TestCase
 
     public function testConfigMpdfSelectsScreenMedia(): void
     {
-        $this->assertSame('screen', Config_Mpdf::getConfigMpdf()['CSSselectMedia']);
+        $this->assertSame('screen', ConfigMpdf::getConfigMpdf()['CSSselectMedia']);
     }
 
     private function fixtureHtml(): string

@@ -103,7 +103,8 @@ final class RevAndApproveSocialHistoryTest extends TestCase
     {
         $lines = file($this->template);
         $this->assertIsArray($lines);
-        $first = $last = null;
+        $first = null;
+        $last = null;
         foreach ($lines as $index => $line) {
             if (str_contains($line, "z_xlt('Social History')")) {
                 $first = $index + 1;

@@ -187,8 +187,8 @@ class KkEncounterFormNavbarUrlTest extends PantherTestCase
             "Login form '#login_form' did not appear within 10s: page still rendering under load, or the webserver served an error page instead of login.php"
         );
         $form = $this->client->refreshCrawler()->filter('#login_form')->form();
-        $form['authUser'] = LoginTestData::username;
-        $form['clearPass'] = LoginTestData::password;
+        $form['authUser'] = LoginTestData::USERNAME;
+        $form['clearPass'] = LoginTestData::PASSWORD;
         $this->client->submit($form);
 
         // The post-login redirect is asynchronous: submit() returns once the

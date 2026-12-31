@@ -15,7 +15,7 @@ declare(strict_types=1);
 namespace OpenEMR\Billing\Statement;
 
 use Mpdf\Mpdf;
-use OpenEMR\Pdf\Config_Mpdf;
+use OpenEMR\Pdf\ConfigMpdf;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\Process\Exception\ExceptionInterface as ProcessException;
 use Symfony\Component\Process\Process;
@@ -53,7 +53,7 @@ final readonly class StatementFileOutput implements StatementOutput
         $batch = file_get_contents($batchFile);
         $batch = $batch === false ? '' : $batch;
         if ($this->htmlStatements) {
-            $pdf = new Mpdf(Config_Mpdf::getConfigMpdf());
+            $pdf = new Mpdf(ConfigMpdf::getConfigMpdf());
             if ($this->rightToLeft) {
                 $pdf->SetDirectionality('rtl');
             }
@@ -74,7 +74,7 @@ final readonly class StatementFileOutput implements StatementOutput
     {
         $words = preg_split('/\s+/', trim($this->printCommand), -1, PREG_SPLIT_NO_EMPTY);
         if ($words === false || $words === []) {
-            $this->logger->error('Statements not printed: no print command is set (OPENEMR_PRINT_COMMAND in the site\'s config.php)');
+            $this->logger->error("Statements not printed: no print command is set (OPENEMR_PRINT_COMMAND in the site's config.php)");
             return false;
         }
         $process = new Process([...$words, $batchFile]);

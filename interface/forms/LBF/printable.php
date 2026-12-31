@@ -18,7 +18,6 @@
 
 require_once(__DIR__ . "/../../globals.php");
 require_once("$srcdir/options.inc.php");
-require_once(\OpenEMR\Core\OEGlobalsBag::getInstance()->getProjectDir() . '/custom/code_types.inc.php');
 
 use Mpdf\Mpdf;
 use OpenEMR\BC\ServiceContainer;
@@ -29,7 +28,7 @@ use OpenEMR\Common\Layouts\LayoutsUtils;
 use OpenEMR\Common\Logging\EventAuditLogger;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\OEGlobalsBag;
-use OpenEMR\Pdf\Config_Mpdf;
+use OpenEMR\Pdf\ConfigMpdf;
 
 $session = SessionWrapperFactory::getInstance()->getActiveSession();
 
@@ -117,10 +116,9 @@ if (!AclMain::aclCheckCore('admin', 'super') && !empty($LBF_ACO)) {
 // if we are doing a visit-specific form to be completed.
 // TODO - now use mPDF, so should test if still need this fix
 $PDF_OUTPUT = !$formid || !$isblankform;
-// $PDF_OUTPUT = false; // debugging
 
 if ($PDF_OUTPUT) {
-    $config_mpdf = Config_Mpdf::getConfigMpdf();
+    $config_mpdf = ConfigMpdf::getConfigMpdf();
     $config_mpdf['margin_top'] *= 1.5;
     $config_mpdf['margin_bottom'] *= 1.5;
     $config_mpdf['margin_header'] = OEGlobalsBag::getInstance()->getInt('pdf_top_margin');
@@ -544,7 +542,6 @@ if ($fs && isset($LBF_SERVICES_SECTION)) {
     }
     if ($s) {
         echo "<nobreak>\n";
-        // echo "<p class='grpheader'>" . xlt('Services') . "</p>\n";
         echo "<div class='grpheader'>" . xlt('Services') . "</div>\n";
         echo "<div class='section'>\n";
         echo " <table border='0' cellpadding='0' style='width:'>\n";
@@ -566,7 +563,6 @@ if ($fs && isset($LBF_PRODUCTS_SECTION)) {
     }
     if ($s) {
         echo "<nobreak>\n";
-        // echo "<p class='grpheader'>" . xlt('Products') . "</p>\n";
         echo "<div class='grpheader'>" . xlt('Products') . "</div>\n";
         echo "<div class='section'>\n";
         echo " <table border='0' cellpadding='0' style='width:'>\n";
@@ -591,7 +587,6 @@ if ($fs && isset($LBF_DIAGS_SECTION)) {
     }
     if ($s) {
         echo "<nobreak>\n";
-        // echo "<p class='grpheader'>" . xlt('Diagnoses') . "</p>\n";
         echo "<div class='grpheader'>" . xlt('Diagnoses') . "</div>\n";
         echo "<div class='section'>\n";
         echo " <table border='0' cellpadding='0' style='width:'>\n";

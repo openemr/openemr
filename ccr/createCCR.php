@@ -47,7 +47,6 @@ if (isset($_GET['portal_auth'])) {
 require_once(__DIR__ . "/../interface/globals.php");
 require_once(__DIR__ . "/../library/sql-ccr.inc.php");
 require_once(__DIR__ . "/transmitCCD.php");
-require_once(__DIR__ . "/../custom/code_types.inc.php");
 
 
 if ($notPatientPortal) {
@@ -114,17 +113,6 @@ function createCCR($action, $raw = "no", $requested_by = ""): void
        require_once("createCCRResult.php");
        $e_Body->appendChild($e_Results);
 
-
-       // ///////////////// Procedures
-
-       // $e_Procedures = $ccr->createElement('Procedures');
-       // require_once("createCCRProcedure.php");
-       // $e_Body->appendChild($e_Procedures);
-
-       // ////////////////// Footer
-
-       // $e_VitalSigns = $ccr->createElement('VitalSigns');
-       // $e_Body->appendChild($e_VitalSigns);
 
        // ///////////// Actors
 

@@ -28,9 +28,6 @@ class FhirOrganizationRestController
 {
     use LoggerAwareTrait;
 
-    /**
-     * @var FhirOrganizationService
-     */
     private FhirOrganizationService $fhirOrganizationService;
     private FhirResourcesService $fhirService;
     private FhirValidationService $fhirValidationService;

@@ -29,7 +29,6 @@ class CareTeamService extends BaseService
     private const PATIENT_TABLE = "patient_data";
     private const PRACTITIONER_TABLE = "users";
     private const FACILITY_TABLE = "facility";
-    private const PATIENT_HISTORY_TABLE = "patient_history"; // Legacy
     private const CARE_TEAM_TABLE = "care_teams";
     private const CARE_TEAM_MEMBER_TABLE = "care_team_member";
     public const MAPPING_RESOURCE_NAME = "CareTeam";
@@ -42,7 +41,8 @@ class CareTeamService extends BaseService
             self::PRACTITIONER_TABLE,
             self::FACILITY_TABLE,
             self::CARE_TEAM_TABLE
-            ]);
+            ]
+        );
         parent::__construct(self::CARE_TEAM_TABLE);
     }
 
@@ -153,7 +153,7 @@ class CareTeamService extends BaseService
         return $this->search($newSearch, $isAndCondition);
     }
 
-    public function createResultRecordFromDatabaseResult($row): array
+    protected function createResultRecordFromDatabaseResult($row): array
     {
         $row = parent::createResultRecordFromDatabaseResult($row);
         $row['team_name'] ??= '';

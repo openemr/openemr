@@ -21,6 +21,7 @@ use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Http\CurrentRequest;
+use OpenEMR\Common\Http\QueryString;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Services\ReferralStatus;
 use OpenEMR\Services\ReferralTaskService;
@@ -50,4 +51,8 @@ if (!is_numeric($chart) || (int)$chart <= 0 || !is_numeric($owner) || (int)$owne
 $userId = $session->get('authUserID');
 (new ReferralTaskService(new UserService()))->completeWithDirectReply($transactionId, $taskUuid, $replyId, is_numeric($userId) ? (int)$userId : null);
 
-header('Location: add_transaction.php?transid=' . urlencode((string)$transactionId) . '&title=' . urlencode(ReferralStatus::FORM_ID) . '&inmode=edit');
+header('Location: add_transaction.php?' . QueryString::build([
+    'transid' => (string)$transactionId,
+    'title' => ReferralStatus::FORM_ID,
+    'inmode' => 'edit',
+]));

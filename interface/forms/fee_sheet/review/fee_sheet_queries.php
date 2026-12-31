@@ -16,7 +16,6 @@
 // Hoist legacy `globals.php` locals so PHPStan can see them (#11792 Phase 5).
 $srcdir = \OpenEMR\Core\OEGlobalsBag::getInstance()->getSrcDir();
 
-require_once("$srcdir/../custom/code_types.inc.php");
 require_once("code_check.php");
 
 use OpenEMR\Common\Session\SessionWrapperFactory;
@@ -122,7 +121,7 @@ function update_issues($pid, $encounter, $diags): void
 
     if ($list_touched) {
         // If the list was touched at any point by this code, then flag it in the DB.
-        setListTouch($pid, 'medical_problem');
+        PatientIssuesService::setListTouch($pid, 'medical_problem');
     }
 }
 

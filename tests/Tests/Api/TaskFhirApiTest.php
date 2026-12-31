@@ -411,7 +411,7 @@ final class TaskFhirApiTest extends TestCase
         $this->assertSame('Patient/' . $this->patient['uuid'], self::at($task, 'for', 'reference'));
         $this->assertSame('Questionnaire/' . $this->questionnaireUuid, self::at($task, 'focus', 'reference'));
         $this->assertNotSame('', self::text(self::at($task, 'authoredOn')), 'set by the server when the body leaves it out');
-        $this->assertStringNotContainsString('2001', self::text(self::at($task, 'lastModified')), 'lastModified is the server\'s');
+        $this->assertStringNotContainsString('2001', self::text(self::at($task, 'lastModified')), "lastModified is the server's");
 
         $read = $this->testClient->get('/apis/default/fhir/Task/' . $id);
         $this->assertSame(Response::HTTP_OK, $read->getStatusCode());
@@ -644,7 +644,7 @@ final class TaskFhirApiTest extends TestCase
     {
         $partOf = static fn(string $uuid): array => ['partOf' => [['reference' => 'Task/' . $uuid]]];
         [$status, $result] = $this->create($this->body($partOf($this->tasks['other'])));
-        $this->assertSame(Response::HTTP_BAD_REQUEST, $status, 'the other patient\'s task');
+        $this->assertSame(Response::HTTP_BAD_REQUEST, $status, "the other patient's task");
         $this->assertArrayHasKey('partOf', $this->errors($result));
         $unknown = UuidRegistry::uuidToString((new UuidRegistry(['disable_tracker' => true]))->createUuid());
         [$status] = $this->create($this->body($partOf($unknown)));

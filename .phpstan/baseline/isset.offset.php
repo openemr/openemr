@@ -22,11 +22,6 @@ $ignoreErrors[] = [
     'path' => __DIR__ . '/../../library/edihistory/edih_csv_parse.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Offset \'x12_sftp_local_dir\' on non\\-empty\\-array in isset\\(\\) always exists and is not nullable\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../src/Billing/BillingProcessor/Tasks/GeneratorX12Direct.php',
-];
-$ignoreErrors[] = [
     'message' => '#^Offset \'start\' on non\\-empty\\-array\\<\'count\'\\|\'start\', mixed\\> in isset\\(\\) always exists and is not nullable\\.$#',
     'count' => 6,
     'path' => __DIR__ . '/../../src/Billing/EdiHistory/X12File.php',

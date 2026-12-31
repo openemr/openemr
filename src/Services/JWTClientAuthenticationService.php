@@ -497,7 +497,6 @@ class JWTClientAuthenticationService
             $this->logger->debug('JWT client assertion validated successfully', ['client_id' => $clientId]);
 
             return $token;
-
         } catch (CannotDecodeContent | InvalidTokenStructure | UnsupportedHeaderFound $exception) {
             $this->logger->error(
                 'Failed to parse JWT token',

@@ -28,7 +28,7 @@ class ActionRouter
     protected $templateRoot;
 
     /**
-     * @param \BaseController $controller
+     * @param BaseController $controller
      */
     public function __construct(protected $controller, protected $action)
     {
@@ -67,14 +67,26 @@ class ActionRouter
         return new Response($responseContent);
     }
 
+    /**
+     * Name of the controller method that handles an action: "submit_summary"
+     * is handled by actionSubmitSummary(). PHP matches method names without
+     * regard to case, and underscores are dropped, so "submitsummary" reaches
+     * the same method. ControllerRouter::isWriteAction() matches names the
+     * same way, so a spelling variant cannot skip its CSRF check.
+     */
+    public static function methodFor(string $action): string
+    {
+        return 'action' . str_replace('_', '', $action);
+    }
+
     protected function perform($action)
     {
-        $actionMethod = '_action_' . $action;
+        $actionMethod = self::methodFor(is_string($action) ? $action : '');
 
         if (method_exists($this->controller, $actionMethod)) {
             $result = $this->controller->{$actionMethod}();
         } else {
-            $result = $this->controller->_action_default();
+            $result = $this->controller->actionDefault();
         }
 
         if ($result instanceof Response) {

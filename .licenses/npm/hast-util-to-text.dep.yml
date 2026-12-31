@@ -1,0 +1,113 @@
+---
+name: hast-util-to-text
+version: 4.0.5
+type: npm
+summary: hast utility to get the plain-text value of a node according to the `innerText`
+  algorithm
+homepage:
+license: mit
+licenses:
+- sources: license
+  text: |
+    (The MIT License)
+
+    Copyright (c) Titus Wormer <tituswormer@gmail.com>
+
+    Permission is hereby granted, free of charge, to any person obtaining
+    a copy of this software and associated documentation files (the
+    'Software'), to deal in the Software without restriction, including
+    without limitation the rights to use, copy, modify, merge, publish,
+    distribute, sublicense, and/or sell copies of the Software, and to
+    permit persons to whom the Software is furnished to do so, subject to
+    the following conditions:
+
+    The above copyright notice and this permission notice shall be
+    included in all copies or substantial portions of the Software.
+
+    THE SOFTWARE IS PROVIDED 'AS IS', WITHOUT WARRANTY OF ANY KIND,
+    EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF
+    MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT.
+    IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY
+    CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT,
+    TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE
+    SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+- sources: readme.md
+  text: |-
+    [MIT][license] © [Titus Wormer][author]
+
+    <!-- Definitions -->
+
+    [api-options]: #options
+
+    [api-to-text]: #totexttree-options
+
+    [api-whitespace]: #whitespace
+
+    [author]: https://wooorm.com
+
+    [backers-badge]: https://opencollective.com/unified/backers/badge.svg
+
+    [build]: https://github.com/syntax-tree/hast-util-to-text/actions
+
+    [build-badge]: https://github.com/syntax-tree/hast-util-to-text/workflows/main/badge.svg
+
+    [chat]: https://github.com/syntax-tree/unist/discussions
+
+    [chat-badge]: https://img.shields.io/badge/chat-discussions-success.svg
+
+    [coc]: https://github.com/syntax-tree/.github/blob/main/code-of-conduct.md
+
+    [collective]: https://opencollective.com/unified
+
+    [comment]: https://github.com/syntax-tree/hast#comment
+
+    [contributing]: https://github.com/syntax-tree/.github/blob/main/contributing.md
+
+    [coverage]: https://codecov.io/github/syntax-tree/hast-util-to-text
+
+    [coverage-badge]: https://img.shields.io/codecov/c/github/syntax-tree/hast-util-to-text.svg
+
+    [css]: https://drafts.csswg.org/css-text/#white-space-phase-1
+
+    [downloads]: https://www.npmjs.com/package/hast-util-to-text
+
+    [downloads-badge]: https://img.shields.io/npm/dm/hast-util-to-text.svg
+
+    [element]: https://github.com/syntax-tree/hast#element
+
+    [esm]: https://gist.github.com/sindresorhus/a39789f98801d908bbc7ff3ecc99d99c
+
+    [esmsh]: https://esm.sh
+
+    [hast]: https://github.com/syntax-tree/hast
+
+    [hast-util-from-text]: https://github.com/syntax-tree/hast-util-from-text
+
+    [hast-util-to-string]: https://github.com/rehypejs/rehype-minify/tree/main/packages/hast-util-to-string
+
+    [health]: https://github.com/syntax-tree/.github
+
+    [html]: https://html.spec.whatwg.org/multipage/dom.html#the-innertext-idl-attribute
+
+    [license]: license
+
+    [node]: https://github.com/syntax-tree/hast#nodes
+
+    [npm]: https://docs.npmjs.com/cli/install
+
+    [root]: https://github.com/syntax-tree/hast#root
+
+    [size]: https://bundlejs.com/?q=hast-util-to-text
+
+    [size-badge]: https://img.shields.io/badge/dynamic/json?label=minzipped%20size\&query=$.size.compressedSize\&url=https://deno.bundlejs.com/?q=hast-util-to-text
+
+    [sponsors-badge]: https://opencollective.com/unified/sponsors/badge.svg
+
+    [support]: https://github.com/syntax-tree/.github/blob/main/support.md
+
+    [text]: https://github.com/syntax-tree/hast#text
+
+    [typescript]: https://www.typescriptlang.org
+
+    [xss]: https://en.wikipedia.org/wiki/Cross-site_scripting
+notices: []

@@ -24,12 +24,6 @@ final class X12RemoteTrackerUpdateTest extends TestCase
 {
     public function testFormatTimestampUsesA24HourClock(): void
     {
-        // BaseService pulls in custom/code_types.inc.php at load, which queries
-        // unless this constant is set. Define it before X12RemoteTracker is loaded.
-        if (!defined('OPENEMR_STATIC_ANALYSIS')) {
-            define('OPENEMR_STATIC_ANALYSIS', true);
-        }
-
         // 15:04 is 03:04 on a 12-hour clock with no AM/PM, which is the bug.
         $afternoon = mktime(15, 4, 5, 6, 15, 2026);
         $this->assertNotFalse($afternoon);

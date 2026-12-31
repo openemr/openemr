@@ -79,7 +79,6 @@ final class InsuranceCompanyServiceTest extends TestCase
      */
     private function insertAndTrack(): int|string
     {
-        /** @var int|string $id */
         $id = $this->service->insert($this->getTestData());
         $this->createdIds[] = $id;
         return $id;
@@ -130,7 +129,6 @@ final class InsuranceCompanyServiceTest extends TestCase
         $data['city'] = '';
         $data['state'] = '';
 
-        /** @var int|string $id */
         $id = $this->service->insert($data);
         $this->createdIds[] = $id;
 
@@ -152,7 +150,6 @@ final class InsuranceCompanyServiceTest extends TestCase
         $data = $this->getTestData();
         $data['fax'] = '+44 20 7946 0958';
 
-        /** @var int|string $id */
         $id = $this->service->insert($data);
         $this->createdIds[] = $id;
 
@@ -268,7 +265,6 @@ final class InsuranceCompanyServiceTest extends TestCase
         $data = $this->getTestData();
         $data['id'] = 9999999;
 
-        /** @var int|string $id */
         $id = $this->service->insert($data);
         $this->createdIds[] = $id;
 

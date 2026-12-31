@@ -9,9 +9,11 @@
  * @author     Riju K P <rijukp@zhservices.com>
  * @author     Stephen Nielson <snielson@discoverandchange.com>
  * @author     Jerry Padgett <sjpadgett@gmail.com>
+ * @author     Michael A. Smith <michael@opencoreemr.com>
  * @copyright Copyright (c) 2014 Z&H Consultancy Services Private Limited <sam@zhservices.com>
  * @copyright Copyright (c) 2017-2025 Jerry Padgett <sjpadgett@gmail.com>
  * @copyright Copyright (c) 2022 Discover and Change <snielson@discoverandchange.com>
+ * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
  * @license    https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
@@ -22,6 +24,7 @@ use Application\Model\SendtoTable;
 use Carecoordination\Model\CarecoordinationTable;
 use Documents\Plugin\Documents;
 use OpenEMR\BC\ServiceContainer;
+use OpenEMR\Cda\ClinicianSpecialty;
 use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Filesystem\SafeIncludeResolver;
 use OpenEMR\Common\ORDataObject\ContactAddress;
@@ -51,7 +54,6 @@ use OpenEMR\Validators\ProcessingResult;
 use RuntimeException;
 use Symfony\Component\HttpFoundation\Session\SessionInterface;
 
-require_once(__DIR__ . "/../../../../../../../../custom/code_types.inc.php");
 require_once(__DIR__ . "/../../../../../../../forms/vitals/report.php");
 
 class EncounterccdadispatchTable
@@ -183,7 +185,8 @@ class EncounterccdadispatchTable
                             'Asian',
                             'Black or African American',
                             'Native Hawaiian or Other Pacific Islander',
-                            'White']
+                            'White'],
+                        true
                     )
                 ) {
                     $option['race']['title'] = $r['title'];
@@ -370,7 +373,8 @@ class EncounterccdadispatchTable
         if (empty($row)) {
             return '';
         }
-        $start_date = $industry_start_date = !empty($row['last_updated'] ?? null) ? date("Ymd", strtotime($row['last_updated'])) : date("Ymd");
+        $start_date = !empty($row['last_updated'] ?? null) ? date("Ymd", strtotime($row['last_updated'])) : date("Ymd");
+        $industry_start_date = $start_date;
         $occupation_code = ($row['occupation_codes'] ?? '');
         $occupation_title = ($row['occupation_title'] ?? '');
         $industry_code = ($row['industry_codes'] ?? '');
@@ -748,16 +752,6 @@ class EncounterccdadispatchTable
     public function getAdvanceDirectives($pid, $encounter = null): string
     {
         $advanceDirectiveService = new PatientAdvanceDirectiveService();
-        // Get all FHIR resources for a patient test for FHIR bundle generation
-        /*
-         $bundle = $advanceDirectiveService->getFhirBundle($pid);
-        $docRefs = $advanceDirectiveService->getFhirDocumentReferences($pid);
-        $results = $advanceDirectiveService->searchFhirResources([
-            'patient' => 'Patient/' . $pid,
-            'type' => '75320-2' // Living Will
-        ]);*/
-        // $validation = $advanceDirectiveService->validateFhirResource($resource, 'DocumentReference');
-
         $data = $advanceDirectiveService->getPatientAdvanceDirectives($pid);
 
         return $this->convertAdvanceDirectivesToXml($data, $pid);
@@ -913,17 +907,7 @@ class EncounterccdadispatchTable
         $rawUuid = $details['uuid'] ?? '';
         $uuid = is_string($rawUuid) ? UuidRegistry::uuidToString($rawUuid) : '';
 
-        if (!empty($details['provider_role_code'])) {
-            $type_code = $details['provider_role_code'];
-            $type_title = $details['provider_role_title'] ?? '';
-            $type_system = CodeTypesService::CODE_TYPE_OID_HEALTHCARE_PROVIDER_TAXONOMY;
-            $type_system_name = "ValueSet Healthcare Provider Taxonomy (HIPAA)"; // this appears to be a subset of NUCC
-        } else {
-            $type_code = $details['physician_type'] ?? '';
-            $type_title = $details['physician_type_code'] ?? '';
-            $type_system = "SNOMED CT";
-            $type_system_name = "SNOMED CT";
-        }
+        $specialty = ClinicianSpecialty::fromUserDetails($details);
 
         // <physician_type>" . xmlEscape($details['physician_type'] ?? '') . "</physician_type>
         // <physician_type_code>" . xmlEscape($details['physician_type_code'] ?? '') . "</physician_type_code>
@@ -933,10 +917,10 @@ class EncounterccdadispatchTable
         <author>
         <time>" . xmlEscape($time ?? '') . "</time>
         <id>" . xmlEscape($uuid ?? '') . "</id>
-        <physician_type>" . xmlEscape($type_title) . "</physician_type>
-        <physician_type_code>" . xmlEscape($type_code) . "</physician_type_code>
-        <physician_type_system>" . xmlEscape($type_system) . "</physician_type_system>
-        <physician_type_system_name>" . xmlEscape($type_system_name) . "</physician_type_system_name>
+        <physician_type>" . xmlEscape($specialty->title) . "</physician_type>
+        <physician_type_code>" . xmlEscape($specialty->code) . "</physician_type_code>
+        <physician_type_system>" . xmlEscape($specialty->system) . "</physician_type_system>
+        <physician_type_system_name>" . xmlEscape($specialty->systemName) . "</physician_type_system_name>
         <streetAddressLine>" . xmlEscape($details['street'] ?? '') . "</streetAddressLine>
         <facility_oid>" . xmlEscape($details['facility_oid'] ?? '') . "</facility_oid>
         <facility_npi>" . xmlEscape($details['facility_npi'] ?? '') . "</facility_npi>
@@ -995,17 +979,7 @@ class EncounterccdadispatchTable
         $time = $this->getAuthorDate($pid, $encounter);
         $uuid = UuidRegistry::uuidToString($details['uuid']);
 
-        if (!empty($details['provider_role_code'])) {
-            $type_code = $this->scalarToString($details['provider_role_code']);
-            $type_title = $this->scalarToString($details['provider_role_title'] ?? '');
-            $type_system = CodeTypesService::CODE_TYPE_OID_HEALTHCARE_PROVIDER_TAXONOMY;
-            $type_system_name = "ValueSet Healthcare Provider Taxonomy (HIPAA)"; // this appears to be a subset of NUCC
-        } else {
-            $type_code = $this->scalarToString($details['physician_type'] ?? '');
-            $type_title = $this->scalarToString($details['physician_type_code'] ?? '');
-            $type_system = "SNOMED CT";
-            $type_system_name = "SNOMED CT";
-        }
+        $specialty = ClinicianSpecialty::fromUserDetails($details);
 
         // <physician_type>" . xmlEscape($details['physician_type'] ?? '') . "</physician_type>
         // <physician_type_code>" . xmlEscape($details['physician_type_code'] ?? '') . "</physician_type_code>
@@ -1013,10 +987,10 @@ class EncounterccdadispatchTable
         <author>
         <time>" . xmlEscape($time) . "</time>
         <id>" . xmlEscape($uuid) . "</id>
-        <physician_type>" . xmlEscape($type_title) . "</physician_type>
-        <physician_type_code>" . xmlEscape($type_code) . "</physician_type_code>
-        <physician_type_system>" . xmlEscape($type_system) . "</physician_type_system>
-        <physician_type_system_name>" . xmlEscape($type_system_name) . "</physician_type_system_name>
+        <physician_type>" . xmlEscape($specialty->title) . "</physician_type>
+        <physician_type_code>" . xmlEscape($specialty->code) . "</physician_type_code>
+        <physician_type_system>" . xmlEscape($specialty->system) . "</physician_type_system>
+        <physician_type_system_name>" . xmlEscape($specialty->systemName) . "</physician_type_system_name>
         <streetAddressLine>" . xmlEscape($this->scalarToString($details['street'] ?? '')) . "</streetAddressLine>
         <city>" . xmlEscape($this->scalarToString($details['city'] ?? '')) . "</city>
         <state>" . xmlEscape($this->scalarToString($details['state'] ?? '')) . "</state>
@@ -1349,8 +1323,9 @@ class EncounterccdadispatchTable
         if (empty($team_count)) {
             $careTeamStatus = 'inactive';
         }
-        // Primary Care Provider fallback (unchanged)
-        if (!empty($details) && $team_count === 0) {
+        // Name the primary care provider even when there is a care team, because the
+        // document's performer comes from it and not from the team.
+        if (!empty($details)) {
             $primary_care_provider =
                 " <primary_care_provider>
                 <provider>" . $provenanceXml . "
@@ -1460,7 +1435,14 @@ class EncounterccdadispatchTable
             ];
             $provenanceXml = $this->getAuthorXmlForRecord($provenanceRecord, $pid, null);
             foreach ($split_codes as $single_code) {
-                $code = $code_text = $code_rx = $code_text_rx = $code_snomed = $code_text_snomed = $reaction_text = $reaction_code = '';
+                $code = '';
+                $code_text = '';
+                $code_rx = '';
+                $code_text_rx = '';
+                $code_snomed = '';
+                $code_text_snomed = '';
+                $reaction_text = '';
+                $reaction_code = '';
                 $get_code_details = explode(':', $single_code);
 
                 if ($get_code_details[0] == 'RXNORM' || $get_code_details[0] == 'RXCUI') {
@@ -1473,8 +1455,6 @@ class EncounterccdadispatchTable
                     $code = $get_code_details[1] ?? '';
                     $code_text = lookup_code_descriptions($single_code);
                 }
-
-                $active = $status_table = '';
 
                 if ($row['enddate']) {
                     $active = 'completed';
@@ -1531,7 +1511,7 @@ class EncounterccdadispatchTable
     {
         $medications = '';
         $query = "select l.id, l.date_added, l.start_date, l.drug, l.dosage, l.quantity, l.size, l.substitute, l.drug_info_erx, l.active, SUBSTRING(l3.codes, LOCATE(':',l3.codes)+1, LENGTH(l3.codes)) AS route_code,
-                       l.rxnorm_drugcode, l1.title as unit, l1.codes as unit_code,l2.title as form,SUBSTRING(l2.codes, LOCATE(':',l2.codes)+1, LENGTH(l2.codes)) AS form_code, l3.title as route, l4.title as `interval`,
+                       l.rxnorm_drugcode, l1.title as unit, l1.codes as unit_code,l2.title as form,SUBSTRING(l2.codes, LOCATE(':',l2.codes)+1, LENGTH(l2.codes)) AS form_code, l3.title as route, l4.title as `interval`, SUBSTRING(l4.codes, LOCATE(':',l4.codes)+1, LENGTH(l4.codes)) AS interval_code,
                        u.title, u.fname, u.lname, u.mname, u.npi, u.street, u.streetb, u.city, u.state, u.zip, u.phonew1, l.note
                        ,u.id AS provider_id, l.date_modified, l.updated_by AS provenance_updated_by
                        from prescriptions as l
@@ -1554,7 +1534,9 @@ class EncounterccdadispatchTable
                 , 'time' => $row['date_modified']
             ];
             $provenanceXml = $this->getAuthorXmlForRecord($provenanceRecord, $pid, null);
-            $unit = $str = $active = '';
+            $unit = '';
+            $str = '';
+            $active = '';
 
             if ($row['size'] > 0) {
                 $unit = $row['size'] . " " . Listener::z_xlt($row['unit']) . " ";
@@ -1568,7 +1550,8 @@ class EncounterccdadispatchTable
             $start_date_formatted = '';
             if ($row['start_date']) {
                 $start_date = str_replace('-', '', $row['start_date']);
-                $start_date_formatted = \Application\Model\ApplicationTable::fixDate($row['start_date'], OEGlobalsBag::getInstance()->get('date_display_format'), 'yyyy-mm-dd');;
+                $start_date_formatted = \Application\Model\ApplicationTable::fixDate($row['start_date'], OEGlobalsBag::getInstance()->get('date_display_format'), 'yyyy-mm-dd');
+                ;
             }
 
             $medications .= "<medication>" . $provenanceXml . "
@@ -1597,6 +1580,8 @@ class EncounterccdadispatchTable
     <route_code>" . xmlEscape($row['route_code'] ?: $row['route']) . "</route_code>
     <route>" . xmlEscape($row['route']) . "</route>
     <interval>" . xmlEscape(Listener::z_xlt($row['interval'])) . "</interval>
+    <interval_title>" . xmlEscape($this->scalarToString($row['interval'])) . "</interval_title>
+    <interval_code>" . xmlEscape($this->scalarToString($row['interval_code'])) . "</interval_code>
     <start_date>" . xmlEscape($start_date) . "</start_date>
     <start_date_formatted>" . xmlEscape($row['start_date']) . "</start_date_formatted>
     <end_date>" . xmlEscape('') . "</end_date>
@@ -1645,11 +1630,12 @@ class EncounterccdadispatchTable
                 $code = $get_code_details[1];
                 $code_text = lookup_code_descriptions($single_code);
 
-                $age = $this->getAge($pid, $row['begdate']);
+                // Without an onset date the age at onset is unknown, not today's age.
+                $age = $row['begdate'] ? $this->getAge($pid, $row['begdate']) : null;
                 $start_date = str_replace('-', '', $row['begdate'] ?? '');
                 $end_date = str_replace('-', '', $row['enddate'] ?? '');
-
-                $status = $status_table = '';
+                $status = '';
+                $status_table = '';
                 $start_date = $start_date ?: '0';
                 $end_date = $end_date ?: '0';
 
@@ -1675,7 +1661,7 @@ class EncounterccdadispatchTable
                 <code>" . ($code ? xmlEscape($code) : '') . "</code>
                 <code_type>" . ($code ? xmlEscape($code_type) : '') . "</code_type>
                 <code_text>" . xmlEscape(($code_text ?: '')) . "</code_text>
-                <age>" . xmlEscape($age) . "</age>
+                <age>" . xmlEscape($this->scalarToString($age)) . "</age>
                 <start_date_table>" . xmlEscape($row['begdate']) . "</start_date_table>
                 <start_date>" . xmlEscape($start_date) . "</start_date>
                 <end_date>" . xmlEscape($end_date) . "</end_date>
@@ -1736,8 +1722,8 @@ class EncounterccdadispatchTable
 
                 $start_date = str_replace('-', '', $row['begdate']);
                 $end_date = str_replace('-', '', $row['enddate']);
-
-                $status = $status_table = '';
+                $status = '';
+                $status_table = '';
                 $start_date = $start_date ?: '';
                 $end_date = $end_date ?: '';
 
@@ -2012,7 +1998,8 @@ class EncounterccdadispatchTable
         $site_id = $this->session->get('site_id');
         $results = '<results>';
         foreach ($results_list as $row) {
-            $order_status = $order_status_table = '';
+            $order_status = '';
+            $order_status_table = '';
             if ($row['order_status'] == 'complete') {
                 $order_status = 'completed';
                 $order_status_table = 'completed';
@@ -2372,7 +2359,7 @@ class EncounterccdadispatchTable
         $result = $this->fetchFormValues($pid, $encounter, $formTables_details);
 
         $complications .= "<complications>";
-        $complications .= "<age>" . xmlEscape($this->getAge($pid)) . "</age><item>";
+        $complications .= "<age>" . xmlEscape($this->scalarToString($this->getAge($pid))) . "</age><item>";
         if (!empty($result)) {
             foreach ($result as $row) {
                 $complications .= xmlEscape(implode(' ', $row));
@@ -2398,7 +2385,7 @@ class EncounterccdadispatchTable
         $result = $this->fetchFormValues($pid, $encounter, $formTables_details);
 
         $procedure_diag .= '<procedure_diagnosis>';
-        $procedure_diag .= "<age>" . xmlEscape($this->getAge($pid)) . "</age><item>";
+        $procedure_diag .= "<age>" . xmlEscape($this->scalarToString($this->getAge($pid))) . "</age><item>";
         if (!empty($result)) {
             foreach ($result as $row) {
                 $procedure_diag .= xmlEscape(implode(' ', $row));
@@ -2579,7 +2566,7 @@ class EncounterccdadispatchTable
             }
         }
 
-        $procedure_findings .= "</item><age>" . xmlEscape($this->getAge($pid)) . "</age></procedure_findings>";
+        $procedure_findings .= "</item><age>" . xmlEscape($this->scalarToString($this->getAge($pid))) . "</age></procedure_findings>";
         return $procedure_findings;
     }
 
@@ -3207,27 +3194,23 @@ class EncounterccdadispatchTable
         return null;
     }
 
-    /*
-    Get the Age of a patient
-    * @param    int     $pid    Patient Internal Identifier.
-    * return    int     $age    Age of a patient will be returned
-    */
     /**
-     * @return int
+     * Get a patient's age in completed years on a date, or today without one.
+     *
+     * Returns null when the age is unknown: no such patient, no usable birth
+     * date or date, or a date before birth.
      */
-    public function getAge($pid, $date = null)
+    public function getAge(mixed $pid, mixed $date = null): ?int
     {
-        $date = $date ?: date('Y-m-d H:i:s');
+        $sql = <<<'SQL'
+        SELECT TIMESTAMPDIFF(YEAR, DOB, ?) AS age
+        FROM patient_data
+        WHERE pid = ? AND DOB <= ?
+        SQL;
+        $date = is_string($date) && $date !== '' ? $date : date('Y-m-d H:i:s');
+        $age = QueryUtils::fetchSingleValue($sql, 'age', [$date, $pid, $date]);
 
-        $age = 0;
-        $query = "select ROUND(DATEDIFF('$date',DOB)/365.25) AS age from patient_data where pid= ? ";
-        $res = QueryUtils::fetchRecords($query, [$pid]);
-
-        foreach ($res as $row) {
-            $age = $row['age'];
-        }
-
-        return $age;
+        return is_numeric($age) ? (int)$age : null;
     }
 
     /**
@@ -3255,7 +3238,9 @@ class EncounterccdadispatchTable
     */
     public function fetchFields($ccda_component, $ccda_section, $user_id): array
     {
-        $form_type = $table_name = $field_names = '';
+        $form_type = '';
+        $table_name = '';
+        $field_names = '';
         $query = "select * from ccda_table_mapping
             left join ccda_field_mapping as ccf on ccf.table_id = ccda_table_mapping.id
             where ccda_component = ? and ccda_component_section = ? and user_id = ? and deleted = 0";
@@ -4325,7 +4310,7 @@ class EncounterccdadispatchTable
                 $xml .= '<question2>';
                 $xml .= '<code>88123-5</code>';
                 $xml .= '<code_system>2.16.840.1.113883.6.1</code_system>';
-                $xml .= '<display>Within past 12 months the food we bought just didn\'t last and we didn\'t have money to get more</display>';
+                $xml .= "<display>Within past 12 months the food we bought just didn't last and we didn't have money to get more</display>";
                 $xml .= '<answer_code>' . xmlEscape($sdoh['hunger_q2']) . '</answer_code>';
                 $xml .= '<answer_display>' . xmlEscape($q2_display) . '</answer_display>';
                 $xml .= '</question2>';
@@ -4387,7 +4372,7 @@ class EncounterccdadispatchTable
     <date>' . xmlEscape($row['date']) . '</date>
     <date_formatted>' . xmlEscape(str_replace("-", '', $row['date'])) . '</date_formatted>
     <status>' . xmlEscape('completed') . '</status>
-    <age>' . xmlEscape($this->getAge($pid)) . '</age>
+    <age>' . xmlEscape($this->scalarToString($this->getAge($pid))) . '</age>
     </item>';
             } else {
                 $functional_status .= '<item>
@@ -4398,7 +4383,7 @@ class EncounterccdadispatchTable
     <date>' . xmlEscape($row['date']) . '</date>
     <date_formatted>' . xmlEscape(str_replace("-", '', $row['date'])) . '</date_formatted>
     <status>' . xmlEscape('completed') . '</status>
-    <age>' . xmlEscape($this->getAge($pid)) . '</age>
+    <age>' . xmlEscape($this->scalarToString($this->getAge($pid))) . '</age>
     </item>';
             }
         }

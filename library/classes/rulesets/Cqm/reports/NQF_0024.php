@@ -11,10 +11,10 @@ class NQF_0024 extends AbstractCqmReport
 {
     public function createPopulationCriteria(): array
     {
-         $populationCriteria = [];
-         $populationCriteria[] = new NQF_0024_PopulationCriteria1();
-         $populationCriteria[] = new NQF_0024_PopulationCriteria2();
-         $populationCriteria[] = new NQF_0024_PopulationCriteria3();
-         return $populationCriteria;
+        return [
+            new NQF_0024_PopulationCriteria1(),
+            new NQF_0024_PopulationCriteria2(),
+            new NQF_0024_PopulationCriteria3(),
+        ];
     }
 }

@@ -15,7 +15,8 @@
 
 'OpenEMR\Events\Billing\ManualEraArchivedEvent':
   note: >-
-    The digest identifies the parsed manual upload and verified posting original. It does not identify an EDI History copy.
+    The digest is checked against a copy of the parsed upload before dispatch. Verify the stored
+    original against that digest before processing. The EDI History copy is separate.
     Identical retries can dispatch the event again. It does not authorize posting.
 
 'OpenEMR\Events\Services\ServiceSaveEvent':
@@ -121,3 +122,19 @@
   note: >-
     The selected checks belong to the native form. The cancelable event detail carries eraname
     and archiveDigest. See docs/events/manual-era-review.md for the handoff and authorization requirements.
+
+'OpenEMR\Events\Billing\ProfessionalClaimPresentationEvent':
+  note: >-
+    Subscriber text is bound to the policy ID and original field values; changed policies keep their native text.
+    Standard and direct 837P generators collect optional presentation values for each selected
+    claim before billing writes. Use the patient, encounter and selected payer identifiers to
+    prepare patient or subscriber display text. Subscriber overrides are keyed by insurance_data.id.
+    When the patient is the subscriber, the claim uses subscriber text for the name and address.
+    A listener must also set the subscriber fields; patient text alone has no effect on these claims,
+    even if the overrides are logged.
+    When payerId is null, no payer has been selected yet. Core selects one later. Listeners should
+    skip payer-specific decisions such as requesting CLIA in that case.
+    requestCliaNumber() requests the service facility's configured certificate. Listener failure
+    during preparation stops the batch before native billing begins. Listeners must be side-effect-free
+    because validation and retries also dispatch the event. This event targets 837P presentation only;
+    CMS-1500 and institutional billing retain their native rendering.

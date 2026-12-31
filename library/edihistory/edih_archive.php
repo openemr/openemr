@@ -14,15 +14,6 @@
  * @license    https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
-// a security measure to prevent direct web access to this file
-// must be accessed through the main calling script ibr_history.php
-// from admin at rune-city dot com;  found in php manual
-// if (!defined('SITE_IN')) die('Direct access not allowed!');
-
-//
-// required functions
-// require_once("$srcdir/edihistory/test_edih_csv_inc.php");
-//
 // constant DS = DIRECTORY_SEPARATOR
 
 /**
@@ -319,9 +310,7 @@ function edih_archive_create_zip($parameters, $filename_ar, $archive_date, $arch
     $fdir = $parameters['directory'];
     $tmp_dir = csv_edih_tmpdir();
     // archive csv rows -- same name as from edih_archive_main
-    // $fn_files_arch = $tmp_dir.DS.'arch_'.basename($files_csv);
     $files_csv_arch = 'arch_' . basename((string) $parameters['files_csv']);
-    // $fn_claims_arch = $tmp_dir.DS.'arch_'.basename($claim_csv);
     $claims_csv_arch = 'arch_' . basename((string) $parameters['claims_csv']);
     //
     $f_max = 200;
@@ -587,7 +576,9 @@ function edih_archive_csv_combine($filetype, $csvtype): int
     $csv_new_file = $tmpdir . DS . 'cmb_' . $csvtp . '_' . $filetype . '.csv';
     //
     // arrays used to eliminate duplicate rows
-    $dup_ar = $dup_unique = $dup_keys = [];
+    $dup_ar = [];
+    $dup_unique = [];
+    $dup_keys = [];
     // combine files by combining arrays and writing a tmp file
     // get the present csv file contents
     $car1 = csv_assoc_array($filetype, $csvtp);
@@ -752,7 +743,6 @@ function edih_archive_restore($archive_name): string
     //
     $zip_obj = new ZipArchive();
     // open archive (ZipArchive::CHECKCONS the ZipArchive::CREATE is supposedly necessary for microsoft)
-    // $res = $zip_obj->open($arch, ZipArchive::CHECKCONS);
     if ($zip_obj->open($arch, ZipArchive::CHECKCONS) === true) {
         $f_ct = $zip_obj->numFiles;
         $str_out .= "Extracting " . text($f_ct) . " items from " . text($archive_name) . " <br />";
@@ -848,8 +838,6 @@ function edih_archive_restore($archive_name): string
         $str_out .= ($rnf) ? "" : " -- error removing " . text($archdir) . "." . DS . "." . text($archive_name) . PHP_EOL;
     }
 
-    //
-    // edih_archive_cleanup($arch_fn, $tp_ar);
     csv_edihist_log("edih_archive_restore: now removing temporary files");
     $str_out .= "Archive:  now removing temporary files <br />" . PHP_EOL;
     //
@@ -1153,7 +1141,8 @@ function edih_archive_main($period): string
         $fh_ar = csv_table_header($ft, 'file');
         $ch_ar = csv_table_header($ft, 'claim');
         // copy existing csv files -- continue to next type if no files_csv
-        $iscpc = $iscpf = false;
+        $iscpc = false;
+        $iscpf = false;
         if (is_file($files_csv)) {
             $iscpf = copy($files_csv, $fn_files_old);
             csv_edihist_log("edih_archive_main: copy $ft files csv to tmp dir");
@@ -1260,7 +1249,6 @@ function edih_archive_main($period): string
                 }
 
                 // move archive files to tmpdir/ftype
-                // $rndir = mkdir($tmpdir.DS.$fdir);
                 csv_edihist_log("edih_archive_main: $ft now moving old files ");
                 $del = edih_archive_move_old($p, $fn_ar);
                 $out_html .= "Archive moved " . text($del . " " . $ft) . " type files<br />" . PHP_EOL;
@@ -1288,7 +1276,6 @@ function edih_archive_main($period): string
         csv_edihist_log("edih_archive_main: is_file false $tmp_dir.DS.$arch_fn");
     }
 
-    // edih_archive_cleanup($arch_fn, $tp_ar);
     $is_clear = csv_clear_tmpdir();
     if ($is_clear) {
         $out_html .= "Archive: temporary files removed. Process complete.<br />" . PHP_EOL;

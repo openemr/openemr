@@ -20,12 +20,17 @@
 
 require_once("../globals.php");
 
+use OpenEMR\Common\Acl\AccessDeniedHelper;
+use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\Header;
 
 $session = SessionWrapperFactory::getInstance()->getActiveSession();
 CsrfUtils::checkCsrfInput(INPUT_GET, dieOnFail: true);
+if (!AclMain::aclCheckCore('admin', 'practice', '', 'write') && !AclMain::aclCheckCore('patients', 'demo', '', ['write', 'addonly'])) {
+    AccessDeniedHelper::denyWithTemplate("ACL check failed for patients/demo or admin/practice: Insurance Company List", xl("List Insurance Companies"));
+}
 
 
 // Putting a message here will cause a popup window to display it.
@@ -171,8 +176,8 @@ if (empty($res->_numOfRows)) {
     echo " <td>" . xlt('No matches found.') . "</td>";
 }
 while ($row = sqlFetchArray($res)) {
-    $anchor = "<a href=\"\" onclick=\"return setins(" .
-    attr_js($row['id']) . "," . attr_js($row['name']) . ")\">";
+    $anchor = '<a href="" onclick="return setins(' .
+    attr_js($row['id']) . "," . attr_js($row['name']) . ')">';
     $phone = '&nbsp';
     if ($row['number'] ?? null) {
         $phone = text($row['area_code']) . '-' . text($row['prefix']) . '-' . text($row['number']);

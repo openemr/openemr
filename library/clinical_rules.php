@@ -21,6 +21,7 @@ require_once(__DIR__ . "/options.inc.php");
 use OpenEMR\BC\ServiceContainer;
 use OpenEMR\ClinicalDecisionRules\AMC\CertificationReportTypes;
 use OpenEMR\Common\Acl\AclMain;
+use OpenEMR\Common\Http\QueryString;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Services\FacilityService;
@@ -72,7 +73,7 @@ function clinical_summary_widget($patient_id, $mode, $dateTarget = '', $organize
 
   // Display the actions
     $current_targets = [];
-    echo "<div class=\"list-group list-group-flush\">";
+    echo '<div class="list-group list-group-flush">';
     foreach ($actions as $action) {
         // Deal with plan names first
         if (isset($action['is_plan']) && $action['is_plan']) {
@@ -83,7 +84,7 @@ function clinical_summary_widget($patient_id, $mode, $dateTarget = '', $organize
             continue;
         }
 
-        echo "<div class=\"list-group-item p-1 d-flex w-100 justify-content-between\">";
+        echo '<div class="list-group-item p-1 d-flex w-100 justify-content-between">';
 
         // Collect the Rule Title, Bibliographical citation, Rule Developer, Rule Funding Source, and Rule Release and show it when hover over the item.
         //  Show the link for Linked referential CDS (this is set via codetype:code)
@@ -116,9 +117,8 @@ function clinical_summary_widget($patient_id, $mode, $dateTarget = '', $organize
 
         if ($action['custom_flag']) {
             // Start link for reminders that use the custom rules input screen
-            $url = "../rules/patient_data.php?category=" . attr_url($action['category']);
-            $url .= "&item=" . attr_url($action['item']);
-            echo "<a href='" . $url . "' class='medium_modal' onclick='return top.restoreSession()'>";
+            $url = '../rules/patient_data.php?' . QueryString::buildUntyped(['category' => $action['category'], 'item' => $action['item']]);
+            echo "<a href='" . attr($url) . "' class='medium_modal' onclick='return top.restoreSession()'>";
         } elseif ($action['clin_rem_link']) {
             // Start link for reminders that use the custom rules input screen
             $remLink = is_string($action['clin_rem_link']) ? $action['clin_rem_link'] : '';

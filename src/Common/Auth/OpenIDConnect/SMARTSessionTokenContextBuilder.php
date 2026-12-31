@@ -185,7 +185,6 @@ class SMARTSessionTokenContextBuilder
      */
     private function getSmartStyleURL(): string
     {
-        // "/public/smart-styles/smart-light.json";
         // need to make sure we grab the site id for this.
         return $this->serverConfig->getOauthAuthorizationUrl() . SMARTAuthorizationController::SMART_STYLE_URL;
     }

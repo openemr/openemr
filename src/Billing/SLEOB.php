@@ -121,20 +121,6 @@ class SLEOB
     //
     public static function arPostCharge($patient_id, $encounter_id, $session_id, $amount, $units, $thisdate, $code, $description, $debug, $codetype = '')
     {
-        /*****************************************************************
-         * // Select an existing billing item as a template.
-         * $row= sqlQuery("SELECT * FROM billing WHERE " .
-         * "pid = '$patient_id' AND encounter = '$encounter_id' AND " .
-         * "code_type = 'CPT4' AND activity = 1 " .
-         * "ORDER BY id DESC LIMIT 1");
-         * $this_authorized = 0;
-         * $this_provider = 0;
-         * if (!empty($row)) {
-         * $this_authorized = $row['authorized'];
-         * $this_provider = $row['provider_id'];
-         * }
-         *****************************************************************/
-
         if (empty($codetype)) {
             // default to CPT4 if empty, which is consistent with previous functionality.
             $codetype = "CPT4";

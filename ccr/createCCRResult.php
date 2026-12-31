@@ -24,7 +24,7 @@ do {
     $e_Result = $ccr->createElement('Result');
     $e_Results->appendChild($e_Result);
 
-    $e_CCRDataObjectID = $ccr->createElement('CCRDataObjectID', ServiceContainer::getUuidFactory()->uuid4()->toString());//, $row['immunization_id']);
+    $e_CCRDataObjectID = $ccr->createElement('CCRDataObjectID', ServiceContainer::getUuidFactory()->uuid4()->toString());
     $e_Result->appendChild($e_CCRDataObjectID);
 
     $e_DateTime = $ccr->createElement('DateTime');
@@ -50,7 +50,6 @@ do {
     $e_Source->appendChild($e_Actor);
 
     $e_ActorID = $ccr->createElement('ActorID', $uuid ?? '');
-  //$e_ActorID = $ccr->createElement('ActorID',${"labID{$row['lab']}"});
     $e_Actor->appendChild($e_ActorID);
 
     $e_Test = $ccr->createElement('Test');
@@ -110,7 +109,6 @@ do {
     $e_Text = $ccr->createElement('Text', $row['result'] ?? '');
     $e_Description->appendChild($e_Text);
 
-    //if($row['abnormal'] == '' ) {
         $e_NormalResult = $ccr->createElement('NormalResult');
         $e_Test->appendChild($e_NormalResult);
 
@@ -135,75 +133,9 @@ do {
         $e_ActorID = $ccr->createElement('ActorID', $uuid ?? '');
         $e_Actor->appendChild($e_ActorID);
 
-    //} else {
         $e_Flag = $ccr->createElement('Flag');
         $e_Test->appendChild($e_Flag);
 
         $e_Text = $ccr->createElement('Text', $row['abnormal'] ?? '');
         $e_Flag->appendChild($e_Text);
-    //}
-
-    //$e_Test = $ccr->createElement('Test');
-    //$e_Result->appendChild($e_Test);
-    //
-    //$e_CCRDataObjectID = $ccr->createElement('CCRDataObjectID', ServiceContainer::getUuidFactory()->uuid4()->toString());
-    //$e_Test->appendChild($e_CCRDataObjectID);
-    //
-    //$e_DateTime = $ccr->createElement('DateTime');
-    //$e_Test->appendChild($e_DateTime);
-    //
-    //$e_ExactDateTime = $ccr->createElement('ExactDateTime', $date->format('Y-m-d\TH:i:s\Z'));
-    //$e_DateTime->appendChild($e_ExactDateTime);
-    //
-    //$e_Type = $ccr->createElement('Type');
-    //$e_Test->appendChild($e_Type);
-    //
-    //$e_Text = $ccr->createElement('Text', 'Observation');
-    //$e_Type->appendChild($e_Text);
-    //
-    //
-    //$e_Description = $ccr->createElement('Description' );
-    //$e_Test->appendChild($e_Description);
-    //
-    //$e_Text = $ccr->createElement('Text', 'Range');
-    //$e_Description->appendChild($e_Text);
-    //
-    //$e_Code = $ccr->createElement('Code');
-    //$e_Description->appendChild($e_Code);
-    //
-    //$e_Value = $ccr->createElement('Value', 'None');
-    //$e_Code->appendChild($e_Value);
-    //
-    //$e_Test->appendChild(sourceType($ccr, $authorID));
-    //
-    //$e_TestResult = $ccr->createElement('TestResult' );
-    //$e_Test->appendChild($e_TestResult);
-    //
-    //$e_Value = $ccr->createElement('Value', '1.0');
-    //$e_TestResult->appendChild($e_Value);
-    //
-    //$e_Code = $ccr->createElement('Code' );
-    //$e_TestResult->appendChild($e_Code);
-    //
-    //$e_Value = $ccr->createElement('Value', 'Test 01 Code');
-    //$e_Code->appendChild($e_Value);
-    //
-    //$e_Description = $ccr->createElement('Description' );
-    //$e_TestResult->appendChild($e_Description);
-    //
-    //$e_Text = $ccr->createElement('Text', $row['range']);
-    //$e_Description->appendChild($e_Text);
-    //
-    //
-    //if($row['abnormal'] == '' ) {
-    //  $e_NormalResult = $ccr->createElement('NormalResult');
-    //  $e_Test->appendChild($e_NormalResult);
-    //} else {
-    //  $e_Flag = $ccr->createElement('Flag');
-    //  $e_Test->appendChild($e_Flag);
-    //
-    //  $e_Text = $ccr->createElement('Text');
-    //  $e_Flag->appendChild($e_Text);
-    //
-    //}
 } while ($row = sqlFetchArray($result));

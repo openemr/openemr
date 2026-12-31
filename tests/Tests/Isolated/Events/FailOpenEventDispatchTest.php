@@ -273,7 +273,7 @@ final class FailOpenEventDispatchTest extends TestCase
 
         self::assertCount(1, $failures);
         self::assertSame('the listener service is down', $failures[0]->exception->getMessage());
-        self::assertSame([], $state->ran, 'no listener can be called when they can\'t be listed');
+        self::assertSame([], $state->ran, "no listener can be called when they can't be listed");
 
         // Once the factory works, the next dispatch builds the listeners again and calls them all,
         // rather than finding the empty list Symfony cached when the factory failed.

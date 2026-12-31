@@ -525,8 +525,6 @@ function edih_835_text($segments, $delimiter, $err_seg = ''): string
     $idx = 0;
     //
     foreach ($segments as $key => $seg) {
-        // $idx++;
-        //
         if (strncmp('ST' . $de, (string) $seg, 3) === 0) {
             $loopid = 'Header';
             $str_html .= "<tr><td class='btloop'>" . text($loopid) . "</td><td class='btnum'>" . text($key) . "</td><td class='btseg'>" . text($seg) . "</td></tr>" . PHP_EOL;
@@ -620,7 +618,7 @@ function edih_835_text($segments, $delimiter, $err_seg = ''): string
  * @param string  $delimiter
  * return string
  */
-function edih_277_text($segments, $delimiter, $stpos = ''): string
+function edih_277_text($segments, $delimiter, $stpos = '', string $err_seg = ''): string
 {
     //
     $str_html = '';
@@ -633,48 +631,79 @@ function edih_277_text($segments, $delimiter, $stpos = ''): string
 
     //
     // to highlight identified errors listed in 999/997 ack (for 276)
-    // if ($err_seg) {
-        // $er = edih_errseg_parse($err_seg);
-        // $erstn = (isset($er['trace'])) ? substr($er['trace'], -4) : '';
-        // $erseg = (isset($er['err'])) ? $er['err'] : array();
-    // } else {
-        // $erstn = '';
-        // $erseg = array();
-    // }
+    // the trace is the 9-character ISA13 followed by ST02
+    $er = $err_seg ? edih_errseg_parse($err_seg) : [];
+    $erisa = isset($er['trace']) ? substr($er['trace'], 0, 9) : '';
+    $erstn = isset($er['trace']) ? substr($er['trace'], 9) : '';
+    $erseg = $er['err'] ?? [];
     //
     $de = $delimiter;
     $prevseg = '';
     $loopid = "0";
     $lx_ct = 0;
     $stsegct = 0;
-    // $idx = 0;
+    $stn = '';
+    $isa13 = ''; // stays empty for a transaction slice, which has no ISA
+    // ST02 values per interchange; a slice without ISA is group 0. The trace
+    // keeps ST02 as the producer wrote it, but the producer strips leading zeros,
+    // so numeric equality is only the fallback when no ST02 in the interchange
+    // matches exactly.
+    $st02Groups = [[]];
+    foreach ($segments as $seg) {
+        $parts = explode($de, is_string($seg) ? $seg : '');
+        if ($parts[0] === 'ISA') {
+            $st02Groups[] = [];
+        } elseif ($parts[0] === 'ST') {
+            $st02Groups[count($st02Groups) - 1][] = $parts[2] ?? '';
+        }
+    }
+    $isaGroup = 0;
+    $stExact = in_array($erstn, $st02Groups[0], true);
+    $afterSe = false; // SE closes the transaction; GE and IEA are not in it
     //
     foreach ($segments as $idx => $seg) {
-        // $idx++;
         $stsegct++;
+        $seg = is_string($seg) ? $seg : '';
         $key = ($stpos) ? $idx - $stpos : $idx;
         // if 276 transactions are parsed, 999 errors may be present
-        // if ($erstn && ($erstn == $stn)) {
-            // $bterr = (in_array($stsegct, $erseg)) ? 'bterr' : 'btseg';
-        // }
-        //
-        if (strncmp('ST' . $de, (string) $seg, 3) === 0) {
-            $loopid = 'Header';
+        // IK3 positions count from ST = 1 in the transaction named by ST02
+        $sar = explode($de, $seg);
+        if ($afterSe) {
+            $stn = '';
+            $afterSe = false;
+        }
+        if ($sar[0] === 'ISA') {
+            $isa13 = trim($sar[13] ?? '');
+            $stn = '';
+            $isaGroup++;
+            $stExact = in_array($erstn, $st02Groups[$isaGroup] ?? [], true);
+        } elseif ($sar[0] === 'ST') {
             $stsegct = 1;
-            $str_html .= "<tr><td class='btloop'>" . text($loopid) . "</td><td class='btnum'>" . text($key) . "</td><td class='btseg'>" . text($seg) . "</td></tr>" . PHP_EOL;
+            $stn = $sar[2] ?? '';
+        }
+        $stMatch = $stn === $erstn
+            || (!$stExact && is_numeric($stn) && is_numeric($erstn) && $stn == $erstn);
+        $bterr = ($erstn && $stMatch && ($isa13 === '' || $isa13 === $erisa) && in_array($stsegct, $erseg)) ? 'bterr' : 'btseg';
+        if ($sar[0] === 'SE') {
+            $afterSe = true;
+        }
+        //
+        if (strncmp('ST' . $de, $seg, 3) === 0) {
+            $loopid = 'Header';
+            $str_html .= "<tr><td class='btloop'>" . text($loopid) . "</td><td class='btnum'>" . text($key) . "</td><td class='" . attr($bterr) . "'>" . text($seg) . "</td></tr>" . PHP_EOL;
             continue;
         }
 
         //
-        if (strncmp('BHT' . $de, (string) $seg, 4) === 0) {
+        if (strncmp('BHT' . $de, $seg, 4) === 0) {
             $loopid = 'Begin';
-            $str_html .= "<tr><td class='btloop'>" . text($loopid) . "</td><td class='btnum'>" . text($key) . "</td><td class='btseg'>" . text($seg) . "</td></tr>" . PHP_EOL;
+            $str_html .= "<tr><td class='btloop'>" . text($loopid) . "</td><td class='btnum'>" . text($key) . "</td><td class='" . attr($bterr) . "'>" . text($seg) . "</td></tr>" . PHP_EOL;
             continue;
         }
 
         //
-        if (strncmp('HL' . $de, (string) $seg, 3) === 0) {
-            $sar = explode($de, (string) $seg);
+        if (strncmp('HL' . $de, $seg, 3) === 0) {
+            $sar = explode($de, $seg);
             if ($sar[3] == '20') {                      // level code
                 $loopid = '2000A';                      // info source (payer)
             } elseif ($sar[3] == '21') {
@@ -691,16 +720,16 @@ function edih_277_text($segments, $delimiter, $stpos = ''): string
             }
 
             //
-            $str_html .= "<tr><td class='btloop'>" . text($loopid) . "</td><td class='btnum'>" . text($key) . "</td><td class='btseg'>" . text($seg) . "</td></tr>" . PHP_EOL;
+            $str_html .= "<tr><td class='btloop'>" . text($loopid) . "</td><td class='btnum'>" . text($key) . "</td><td class='" . attr($bterr) . "'>" . text($seg) . "</td></tr>" . PHP_EOL;
             $prevseg = 'HL' . $de;
             continue;
         }
 
         //
         //
-        if (strncmp('NM1' . $de, (string) $seg, 4) === 0) {
+        if (strncmp('NM1' . $de, $seg, 4) === 0) {
             if (strncmp('NM1' . $de, $prevseg, 4) === 0) {
-                $str_html .= "<tr><td class='btloop'> -- </td><td class='btnum'>" . text($key) . "</td><td class='btseg'>" . text($seg) . "</td></tr>" . PHP_EOL;
+                $str_html .= "<tr><td class='btloop'> -- </td><td class='btnum'>" . text($key) . "</td><td class='" . attr($bterr) . "'>" . text($seg) . "</td></tr>" . PHP_EOL;
                 continue;
             }
 
@@ -722,15 +751,15 @@ function edih_277_text($segments, $delimiter, $stpos = ''): string
                     break;
             }
 
-            $str_html .= "<tr><td class='btloop'>" . text($loopid) . "</td><td class='btnum'>" . text($key) . "</td><td class='btseg'>" . text($seg) . "</td></tr>" . PHP_EOL;
+            $str_html .= "<tr><td class='btloop'>" . text($loopid) . "</td><td class='btnum'>" . text($key) . "</td><td class='" . attr($bterr) . "'>" . text($seg) . "</td></tr>" . PHP_EOL;
             $prevseg = 'NM1';
             continue;
         }
 
         //
-        if (strncmp('TRN' . $de, (string) $seg, 4) === 0) {
+        if (strncmp('TRN' . $de, $seg, 4) === 0) {
             if (strncmp('TRN' . $de, $prevseg, 4) === 0) {
-                $str_html .= "<tr><td class='btloop'> -- </td><td class='btnum'>" . text($key) . "</td><td class='btseg'>" . text($seg) . "</td></tr>" . PHP_EOL;
+                $str_html .= "<tr><td class='btloop'> -- </td><td class='btnum'>" . text($key) . "</td><td class='" . attr($bterr) . "'>" . text($seg) . "</td></tr>" . PHP_EOL;
                 continue;
             }
 
@@ -752,15 +781,15 @@ function edih_277_text($segments, $delimiter, $stpos = ''): string
                     break;
             }
 
-            $str_html .= "<tr><td class='btloop'>" . text($loopid) . "</td><td class='btnum'>" . text($key) . "</td><td class='btseg'>" . text($seg) . "</td></tr>" . PHP_EOL;
+            $str_html .= "<tr><td class='btloop'>" . text($loopid) . "</td><td class='btnum'>" . text($key) . "</td><td class='" . attr($bterr) . "'>" . text($seg) . "</td></tr>" . PHP_EOL;
             $prevseg = 'TRN';
             continue;
         }
 
         //
-        if (strncmp('SVC' . $de, (string) $seg, 4) === 0) {
+        if (strncmp('SVC' . $de, $seg, 4) === 0) {
             if (strncmp('SVC' . $de, $prevseg, 4) === 0) {
-                $str_html .= "<tr><td class='btloop'> -- </td><td class='btnum'>" . text($key) . "</td><td class='btseg'>" . text($seg) . "</td></tr>" . PHP_EOL;
+                $str_html .= "<tr><td class='btloop'> -- </td><td class='btnum'>" . text($key) . "</td><td class='" . attr($bterr) . "'>" . text($seg) . "</td></tr>" . PHP_EOL;
                 continue;
             }
 
@@ -773,23 +802,23 @@ function edih_277_text($segments, $delimiter, $stpos = ''): string
                     break;
             }
 
-            $str_html .= "<tr><td class='btloop'>" . text($loopid) . "</td><td class='btnum'>" . text($key) . "</td><td class='btseg'>" . text($seg) . "</td></tr>" . PHP_EOL;
+            $str_html .= "<tr><td class='btloop'>" . text($loopid) . "</td><td class='btnum'>" . text($key) . "</td><td class='" . attr($bterr) . "'>" . text($seg) . "</td></tr>" . PHP_EOL;
             $prevseg = 'SVC';
             continue;
         }
 
         //
-        if (strncmp('SE' . $de, (string) $seg, 3) === 0) {
+        if (strncmp('SE' . $de, $seg, 3) === 0) {
             $loopid = 'Trailer';
-            $str_html .= "<tr><td class='btloop'>" . text($loopid) . "</td><td class='btnum'>" . text($key) . "</td><td class='btseg'>" . text($seg) . "</td></tr>" . PHP_EOL;
+            $str_html .= "<tr><td class='btloop'>" . text($loopid) . "</td><td class='btnum'>" . text($key) . "</td><td class='" . attr($bterr) . "'>" . text($seg) . "</td></tr>" . PHP_EOL;
             $prevseg = 'SE';
             continue;
         }
 
         // for all the segments that do not begin loops
-        $prevseg = substr((string) $seg, 0, 3);
+        $prevseg = substr($seg, 0, 3);
         $prevseg .= $de;
-        $str_html .= "<tr><td class='btloop'> -- </td><td class='btnum'>" . text($key) . "</td><td class='btseg'>" . text($seg) . "</td></tr>" . PHP_EOL;
+        $str_html .= "<tr><td class='btloop'> -- </td><td class='btnum'>" . text($key) . "</td><td class='" . attr($bterr) . "'>" . text($seg) . "</td></tr>" . PHP_EOL;
     }
 
     //
@@ -973,11 +1002,7 @@ function edih_997_text($segments, $delimiter): string
     $rspicn = '';
     $rspfile = '';
     //
-    // echo 'edih_997_text() foreach segment count: '.count($segments).PHP_EOL;
-    //
     foreach ($segments as $key => $seg) {
-        //
-        // echo var_dump($seg).PHP_EOL;
         //
         if (strncmp('TA1' . $de, (string) $seg, 4) === 0) {
             $sar = explode($de, (string) $seg);
@@ -1182,39 +1207,39 @@ function edih_display_text($filepath, $filetype = '', $claimid = '', $trace = fa
     // 'HB'=>'271', 'HS'=>'270', 'HR'=>'276', 'HI'=>'278','HN'=>'277', 'HP'=>'835', 'FA'=>'999', 'HC'=>'837');
     switch ((string)$ftype) {
         case 'HC':
-            $capstr = "Claim "; // $cls = "txt837";
+            $capstr = "Claim ";
             $trn_html = edih_837_text($segments, $de, $errs);
             break;
         case 'HP':
-            $capstr = "Payment "; // $cls = "txt835";
+            $capstr = "Payment ";
             $trn_html = edih_835_text($segments, $de);
             break;
         case 'HR':
-            $capstr = "Status Query ";  // $cls = "txt276";
-            $trn_html = edih_277_text($segments, $de, $errs);
+            $capstr = "Status Query ";
+            $trn_html = edih_277_text($segments, $de, '', $errs);
             break;
         case 'HN':
-            $capstr = "Claim Status "; // $cls = "txt277";
+            $capstr = "Claim Status ";
             $trn_html = edih_277_text($segments, $de, $stsegkey);
             break;
         case 'HS':
-            $capstr = "Eligibility Query "; // $cls = "txt270";
+            $capstr = "Eligibility Query ";
             $trn_html = edih_271_text($segments, $de, $errs);
             break;
         case 'HB':
-            $capstr = "Eligibility Report "; // $cls = "txt271";
+            $capstr = "Eligibility Report ";
             $trn_html = edih_271_text($segments, $de);
             break;
         case 'HI':
-            $capstr = "Authorization "; // $cls = "txt278";
+            $capstr = "Authorization ";
             $trn_html = edih_278_text($segments, $de, $errs);
             break;
         case 'FA':
-            $capstr = "Batch Acknowledgment "; // $cls = "txt997";
+            $capstr = "Batch Acknowledgment ";
             $trn_html = edih_997_text($segments, $de);
             break;
         default:
-            $capstr = "x12 $ftype "; // $cls = "txt_x12";
+            $capstr = "x12 $ftype ";
             $trn_html = edih_segments_text($segments, $de);
             break;
     }

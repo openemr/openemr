@@ -17,6 +17,8 @@
 require_once(__DIR__ . "/../../globals.php");
 
 use OpenEMR\Common\Csrf\CsrfUtils;
+use OpenEMR\Common\Http\CurrentRequest;
+use OpenEMR\Common\Http\QueryString;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\Header;
 use OpenEMR\Core\OEGlobalsBag;
@@ -45,7 +47,7 @@ $obj = formFetch("form_reviewofs", $_GET["id"]);
             </div>
         </div>
         <div class="row">
-            <form method=post action="<?php echo $rootdir; ?>/forms/reviewofs/save.php?mode=update&id=<?php echo attr_url($_GET["id"]); ?>" name="my_form" onsubmit="return top.restoreSession()">
+            <form method=post action="<?php echo attr($rootdir . '/forms/reviewofs/save.php?' . QueryString::build(['mode' => 'update', 'id' => CurrentRequest::get()->query->getString('id')])); ?>" name="my_form" onsubmit="return top.restoreSession()">
                 <input type="hidden" name="csrf_token_form" value="<?php echo CsrfUtils::collectCsrfToken(session: $session); ?>" />
                 <fieldset>
                     <legend><?php echo xlt('General')?></legend>
@@ -474,7 +476,7 @@ $obj = formFetch("form_reviewofs", $_GET["id"]);
                                     </div>
                                     <div class="checkbox">
                                         <label>
-                                            <input type="checkbox" name="crohns_disease" <?php echo ($obj["crohns_disease"] == "on") ? "checked" : ""; ?>><?php echo xlt('Crohn\'s Disease');?>
+                                            <input type="checkbox" name="crohns_disease" <?php echo ($obj["crohns_disease"] == "on") ? "checked" : ""; ?>><?php echo xlt("Crohn's Disease");?>
                                         </label>
                                     </div>
                                 </div>

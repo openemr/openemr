@@ -10,6 +10,7 @@ namespace OpenEMR\Core;
 
 use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Common\Http\CurrentRequest;
+use OpenEMR\Common\Http\QueryString;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Events\Core\ScriptFilterEvent;
@@ -365,20 +366,15 @@ class Header
         foreach ($nodeAttributes as $k => $v) {
             $attrs .= " " . $k . '="' . attr($v) . '"';
         }
-        $script = "<script src=\"%path%\"" . $attrs . "></script>\n";
-        $link = "<link rel=\"stylesheet\" " . $attrs . " href=\"%path%\" />\n";
+        $script = '<script src="%path%"' . $attrs . "></script>\n";
+        $link = '<link rel="stylesheet" ' . $attrs . " href=\"%path%\" />\n";
 
         $template = ($type === 'script') ? $script : $link;
         if (!$alreadyBuilt) {
-            $v = OEGlobalsBag::getInstance()->get('v_js_includes');
-            // need to handle header elements that may already have a ? in the parameter.
-            if (strrpos($path, "?") !== false) {
-                $path .= "&v={$v}";
-            } else {
-                $path .= "?v={$v}";
-            }
+            // Header elements may already have a ? in the path; append() handles both cases.
+            $path = QueryString::appendUntyped($path, ['v' => OEGlobalsBag::getInstance()->get('v_js_includes')]);
         }
-        return str_replace("%path%", $path, $template);
+        return str_replace("%path%", attr($path), $template);
     }
 
     /**

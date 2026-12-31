@@ -10,11 +10,7 @@
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
-// Control access
-if (!OpenEMR\Common\Acl\AclMain::aclCheckCore('admin', 'super')) {
-    echo xlt('Not Authorized');
-    exit;
-}
+$csrfToken = \OpenEMR\Common\Csrf\CsrfUtils::collectCsrfToken(\OpenEMR\Common\Session\SessionWrapperFactory::getInstance()->getActiveSession());
 
 echo $this->headLink()->prependStylesheet($this->basePath() . '/css/autosuggest/autosuggest.css');
 echo $this->headScript()->prependFile($this->basePath() . '/js/autosuggest/autosuggest.js');
@@ -107,35 +103,9 @@ echo $this->headScript()->prependFile($this->basePath() . '/js/autosuggest/autos
     });
 
     $(function () {
-        var obj = $("#dragandrophandler");
-        obj.on('dragenter', function (e) {
-            e.stopPropagation();
-            e.preventDefault();
-            $(this).css('background', 'url("<?php echo $this->basePath();?>/css/icons/ark.png") no-repeat center');
-        });
-        obj.on('dragover', function (e) {
-            e.stopPropagation();
-            e.preventDefault();
-        });
-        obj.on('drop', function (e) {
-            $(this).css('background', 'url("")');
-            e.preventDefault();
-            var files = e.originalEvent.dataTransfer.files;
-
-            //We need to send dropped files to Server
-            handleFileUpload(files, obj);
-        });
-
-        $('#file_uploader').change(function (e) {
-            var files = e.target.files;
-            handleFileUpload(files, $('#file_uploader'));
-        });
-
         $('#close_patient_select').click(function () {
             $('#patient_select').hide('scale', '', 500, '');
         });
-        var uploadURL = "<?php echo $this->basePath();?>/carecoordination/upload";
-
         $('.delete-audit-record-btn').click(deleteAuditRecordHandler);
 
         $('#sort_direction_check').click(function (e) {
@@ -170,156 +140,13 @@ echo $this->headScript()->prependFile($this->basePath() . '/js/autosuggest/autos
         let url = "<?php echo $this->basePath();?>/carecoordination/deleteAudit";
         let fd = new FormData();
         fd.append('am_id', amid);
-        fd.append('csrf_token_form', <?php echo js_escape(\OpenEMR\Common\Csrf\CsrfUtils::collectCsrfToken(\OpenEMR\Common\Session\SessionWrapperFactory::getInstance()->getActiveSession())); ?>);
+        fd.append('csrf_token_form', <?php echo js_escape($csrfToken); ?>);
         fetch(url, {
             method: "POST",
             body: fd
         }).then((response) => {
             $('#form_ccda_import').submit();
         });
-    }
-
-    function sendFileToServer(formData, status) {
-        var uploadURL = "<?php echo $this->basePath();?>/carecoordination/upload"; //Upload URL
-        var extraData = {}; //Extra Data.
-        var jqXHR = $.ajax({
-            xhr: function () {
-                var xhrobj = $.ajaxSettings.xhr();
-                if (xhrobj.upload) {
-                    xhrobj.upload.addEventListener('progress', function (event) {
-                        var percent = 0;
-                        var position = event.loaded || event.position;
-                        var total = event.total;
-                        if (event.lengthComputable) {
-                            percent = Math.ceil(position / total * 100);
-                        }
-                        //Set progress
-                        status.setProgress(percent);
-                    }, false);
-                }
-                return xhrobj;
-            },
-            url: uploadURL,
-            type: "POST",
-            contentType: false,
-            processData: false,
-            cache: false,
-            data: formData,
-            success: function (data) {
-                status.setProgress(100);
-                uploadedSuccessfullCount++;
-                if (uploadedSuccessfullCount == rowCount) {
-                    $('#status1').hide('clip', '', 500, '');
-                    $('#form_ccda_import').submit();
-                }
-            },
-            error: function (data) {
-                console.error("Error uploading one or more files. Data returned ", data);
-                $('#status1').hide('clip', '', 500, '');
-                alert("There was an error in uploading one or more of your files.  Please check your server logs")
-            }
-        });
-        status.setAbort(jqXHR);
-    }
-
-    var rowCount = 0;
-    var uploadedSuccessfullCount = 0;
-
-    function createStatusbar(obj) {
-        rowCount++;
-        var row = "odd";
-        if (rowCount % 2 == 0) row = "even";
-        this.statusbar = $("<div class='statusbar " + row + "'></div>");
-        this.filename = $("<div class='filename'></div>").appendTo(this.statusbar);
-        this.size = $("<div class='filesize'></div>").appendTo(this.statusbar);
-        this.progressBar = $("<div class='progressBar'><div></div></div>").appendTo(this.statusbar);
-        this.abort = $("<div class='abort'><?php echo $this->listenerObject->z_xlt('Abort'); ?></div>").appendTo(this.statusbar);
-        $('#status1').append(this.statusbar);
-
-        this.setFileNameSize = function (name, size) {
-            var sizeStr = "";
-            var sizeKB = size / 1024;
-            if (parseInt(sizeKB) > 1024) {
-                var sizeMB = sizeKB / 1024;
-                sizeStr = sizeMB.toFixed(2) + " MB";
-            } else {
-                sizeStr = sizeKB.toFixed(2) + " KB";
-            }
-
-            this.filename.html(name);
-            this.size.html(sizeStr);
-        }
-        this.setProgress = function (progress) {
-            var progressBarWidth = progress * this.progressBar.width() / 100;
-            this.progressBar.find('div').animate({width: progressBarWidth}, 10).html(progress + "%&nbsp;");
-            if (parseInt(progress) >= 100) {
-                this.abort.hide();
-            }
-        }
-        this.setAbort = function (jqxhr) {
-            var sb = this.statusbar;
-            this.abort.click(function () {
-                jqxhr.abort();
-                sb.hide();
-                rowCount = rowCount - 1;
-            });
-        }
-    }
-
-    async function handleFileUpload(files, obj) {
-        let fnames = '';
-        let uploadURL = "<?php echo $this->basePath();?>/carecoordination/upload";
-        // flash to let user know we're working.
-        let flashText = document.getElementById('uploadFlashText');
-        if (flashText) {
-            document.getElementById('uploadFlash').style.display = '';
-            flashText.innerText = <?php echo xlj("Initializing and Starting Upload Process."); ?>;
-            setInterval(function () {
-                flashText.style.display = (flashText.style.display === 'none' ? '' : 'none');
-            }, 500);
-        }
-
-        for (let i = 0; i < files.length; i++) {
-            let status = new createStatusbar(obj);
-            status.setFileNameSize(files[i].name, files[i].size);
-            status.setProgress(25);
-            let fd = new FormData();
-            fd.append('file', files[i]);
-            fd.append('document_category', '<?php echo $this->escapeHtml($this->category_id);?>');
-            fd.append('file_location', '<?php echo $this->escapeHtml($this->file_location);?>');
-            fd.append('patient_id', '<?php echo $this->escapeHtml($this->patient_id);?>');
-            fd.append('upload', '1');
-
-            // if we have a file extension and it is not an XML file... then we're going to error out.
-            // this code handles cases like sample.ccd.xml which is why we don't just go strictly off array position.s
-            let nameArr = files[i].name.split(".");
-            let extension = nameArr.pop();
-            if (extension > "" && (extension !== 'xml' && extension !== 'zip')) {
-                if (fnames == '') {
-                    fnames = files[i].name;
-                } else {
-                    fnames += ' | ' + files[i].name;
-                }
-                continue;
-            }
-            // replaced ajax call in sendFileToServer().
-            await fetch(uploadURL, {
-                method: "POST",
-                body: fd
-            }).then((response) => {
-                response.text();
-            }).then(function (data) {
-                $("html, body").animate({
-                    scrollTop: $('html, body').get(0).scrollHeight
-                }, 500);
-                status.setProgress(100);
-                $('#status1').show('clip', '', 500, '');
-            });
-        }
-        if (fnames != '') {
-            alert('<?php echo $this->listenerObject->z_xlt("Abort upload wrong document type for!");?> ' + fnames);
-        }
-        $('#form_ccda_import').submit();
     }
 
     function getCCDAComponents(id) {
@@ -360,8 +187,10 @@ echo $this->headScript()->prependFile($this->basePath() . '/js/autosuggest/autos
         });
     }
 </script>
+<script type="module" src="<?php echo attr(\OpenEMR\Core\OEGlobalsBag::getInstance()->getWebRoot()); ?>/public/js/carecoordination/ccda-upload.js?v=<?php echo attr_url(\OpenEMR\Core\OEGlobalsBag::getInstance()->getString('v_js_includes')); ?>"></script>
 <body id="dragandrophandler" style="min-height: 600px">
     <form class="form-inline" method="post" enctype="multipart/form-data" id="form_ccda_import">
+        <input type="hidden" name="csrf_token_form" value="<?php echo attr($csrfToken); ?>">
         <input type="hidden" name="action" id="action">
         <input type="hidden" name="am_id" id="am_id">
         <input type="hidden" name="document_id" id="document_id">
@@ -396,7 +225,16 @@ echo $this->headScript()->prependFile($this->basePath() . '/js/autosuggest/autos
         <div class="body_inner_wrapper">
             <div class="header_wrap">
                 <div id="uploader">
-                    <input type="file" id="file_uploader" multiple>
+                    <input type="file" id="file_uploader" multiple
+                        data-upload-url="<?php echo attr($this->basePath()); ?>/carecoordination/upload"
+                        data-csrf-token="<?php echo attr($csrfToken); ?>"
+                        data-drop-image="<?php echo attr($this->basePath()); ?>/css/icons/ark.png"
+                        data-document-category="<?php echo attr($this->category_id); ?>"
+                        data-file-location="<?php echo attr($this->file_location); ?>"
+                        data-patient-id="<?php echo attr($this->patient_id); ?>"
+                        data-uploading-message="<?php echo xla('Initializing and Starting Upload Process.'); ?>"
+                        data-unsupported-message="<?php echo xla('Abort upload wrong document type for!'); ?>"
+                        data-failed-message="<?php echo xla('There was a problem uploading these files'); ?>">
                 </div>
                 <div id="refresh" onclick="document.getElementById('form_ccda_import').submit();">&nbsp;</div>
                 <?php if (!empty($records)) { ?>
@@ -413,6 +251,10 @@ echo $this->headScript()->prependFile($this->basePath() . '/js/autosuggest/autos
             </div>
 
             <div class="clear"></div>
+            <?php if ($this->hasOtherPatient) { ?>
+                <div class="alert alert-warning" role="alert"><?php echo xlt('Nothing was charted. The document already belongs to a patient.'); ?></div>
+            <?php } ?>
+            <?php echo $this->notImportedHtml; ?>
             <div class="se_in_8">
                 <div id="uploadFlash" style="padding-top:35px; height: 60px; width: 60%; margin-left: auto; margin-right: auto; margin-bottom: 1rem; border: 1px solid #CCCCCC; text-align:center; font-size: 15px; font-weight: bold; background: #f7f7f7;<?php if (count($this->records) > 0) { ?>display: none; <?php } ?>">
                     <span id="uploadFlashText"><?php echo $this->listenerObject->z_xlt('Nothing to display'); ?></span>
@@ -503,9 +345,14 @@ echo $this->headScript()->prependFile($this->basePath() . '/js/autosuggest/autos
                                         </a>
                                         <?php
                                     } elseif ($row['imported'] == 1) {
-                                        if ($row['pid'] > 0) {
+                                        // A document someone gave to a patient can only be reviewed for that patient.
+                                        $reviewPid = $row['document_pid'] > 0 ? $row['document_pid'] : $row['pid'];
+                                        if ($row['document_pid'] > 0) {
+                                            echo '<div>' . xlt('Belongs to patient ID') . ' ' . text($row['document_pid']) . '</div>';
+                                        }
+                                        if ($reviewPid > 0) {
                                             ?>
-                                            <a style="text-decoration: none;" href="<?php echo $this->basePath(); ?>/carecoordination/revandapprove?document_id=<?php echo $this->escapeHtml($row['document_id']); ?>&amid=<?php echo $this->escapeHtml($row['amid']); ?>&pid=<?php echo $this->escapeHtml($row['pid']); ?>">
+                                            <a style="text-decoration: none;" href="<?php echo $this->basePath(); ?>/carecoordination/revandapprove?document_id=<?php echo $this->escapeHtml($row['document_id']); ?>&amid=<?php echo $this->escapeHtml($row['amid']); ?>&pid=<?php echo $this->escapeHtml($reviewPid); ?>">
                                                 <img style="height:20px; cursor: pointer;" src="<?php echo $this->basePath(); ?>/css/icons/compare.png" title='<?php echo $this->listenerObject->z_xlt("Review and Approve"); ?>'>
                                             </a>&nbsp;&nbsp;
                                             <?php
@@ -520,7 +367,9 @@ echo $this->headScript()->prependFile($this->basePath() . '/js/autosuggest/autos
                                         <a style="text-decoration: none;" target="_blank" href="<?php echo $this->basePath(); ?>/documents/documents/retrieve/<?php echo $this->escapeHtml($row['document_id']); ?>">
                                             <img style="height:20px; cursor: pointer;" src="<?php echo $this->basePath(); ?>/css/icons/view.png" title='<?php echo $this->listenerObject->z_xlt("View details"); ?>'
                                         </a>&nbsp;&nbsp;
-                                        <img style="height:20px; cursor: pointer;" src="<?php echo $this->basePath(); ?>/css/icons/add_patient.png" title='<?php echo $this->listenerObject->z_xlt("Add as new patient"); ?>' class="add_new_patient" id="add_new_patient|<?php echo $this->escapeHtml($row['amid']); ?>|<?php echo $this->escapeHtml($row['document_id']) . "|" . $this->escapeHtml($row['pid']); ?>">
+                                        <?php if ($row['document_pid'] <= 0) { ?>
+                                            <img style="height:20px; cursor: pointer;" src="<?php echo $this->basePath(); ?>/css/icons/add_patient.png" title='<?php echo $this->listenerObject->z_xlt("Add as new patient"); ?>' class="add_new_patient" id="add_new_patient|<?php echo $this->escapeHtml($row['amid']); ?>|<?php echo $this->escapeHtml($row['document_id']) . "|" . $this->escapeHtml($row['pid']); ?>">
+                                        <?php } ?>
                                         <?php
                                     }
                                     ?>

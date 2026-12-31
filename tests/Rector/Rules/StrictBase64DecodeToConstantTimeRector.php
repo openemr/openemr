@@ -91,7 +91,7 @@ class StrictBase64DecodeToConstantTimeRector extends AbstractRector
     public function getRuleDefinition(): RuleDefinition
     {
         return new RuleDefinition(
-            'Replace strict base64_decode() with ParagonIE\ConstantTime\Base64::decode(), which throws instead of returning false',
+            'Replace strict base64_decode() with ' . \ParagonIE\ConstantTime\Base64::class . '::decode(), which throws instead of returning false',
             [
                 new CodeSample(
                     <<<'CODE_SAMPLE'
