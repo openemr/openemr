@@ -1,0 +1,89 @@
+<section class="appointment-card" aria-labelledby="appointment_details_title">
+<h2 class="appointment-card-title" id="appointment_details_title"><i class="fa fa-user-md" aria-hidden="true"></i>Details</h2>
+    <div class="appointment-field" id="patient_details">
+        <label for="form_patient">Patient</label>
+<div class="patient-lookup" data-patient-lookup="appointment" data-choose-patient="No patient was chosen from the list. Check the Patient box, then save again."
+    data-lookup-endpoint="/interface/main/calendar/find_patient_popup.php" data-lookup-csrf="token" data-lookup-min-length="2" data-lookup-labels="{&quot;dob&quot;:&quot;DOB %s&quot;,&quot;phone&quot;:&quot;Phone %s&quot;,&quot;id&quot;:&quot;ID %s&quot;,&quot;inactive&quot;:&quot;Inactive&quot;,&quot;deceased&quot;:&quot;Deceased&quot;,&quot;found&quot;:&quot;%s patients found&quot;,&quot;none&quot;:&quot;No patients found&quot;,&quot;incomplete&quot;:&quot;Type at least 4 digits of the SSN.&quot;,&quot;short&quot;:&quot;Type at least %s characters.&quot;,&quot;more&quot;:&quot;More patients match. Type more of the name, or the DOB, phone or ID.&quot;,&quot;failed&quot;:&quot;The patient search failed. Try again.&quot;,&quot;deceasedConfirm&quot;:&quot;%s is deceased. Choose this patient anyway?&quot;}"
+>
+    <input class="form-control" type="text" name="form_patient" id="form_patient" value="Doe, Jane"
+        placeholder="Name, DOB, phone or ID" title="Type a name, DOB, phone number or ID, then choose the patient" />
+    <p class="patient-lookup-add small mb-0 mt-1" hidden>
+        No patients found.
+                    <a href="#" class="patient-lookup-add-link">Add a new patient</a>
+            </p>
+</div>
+<input type="hidden" name="form_pid" value="7" />
+<script type="module" src="/public/js/patient-lookup/appointment-patient.js?v=1"></script>
+
+    </div>
+    <div class="appointment-field-aside">
+        <!-- Patient phone numbers -->
+        <div class="infobox small text-danger">
+                            Home: 555-0100                <br />                            Mobile: 555-0101                <br />                    </div>
+
+    </div>
+                <div class="appointment-field" id='dob_row'>
+        <label class="text-danger" for="form_dob">DOB is missing, please enter if possible</label>
+        <div>
+            <input class="form-control datepicker" type='text' size='10' name='form_dob' id='form_dob' title='yyyy-mm-dd date of birth' />
+        </div>
+    </div>
+<div class="appointment-field">
+    <label for="provd">Provider</label>
+    <div>
+            <select class='form-control' name='form_provider' id='provd'>
+                    <option value='1'>Smith, Alice</option>
+                    <option value='2' selected>Jones (Inactive)</option>
+                </select>
+        </div>
+</div>
+<div class="appointment-field">
+    <label for='form_category'>Category</label>
+    <div>
+        <select class='form-control' name='form_category' id='form_category' onchange='set_category()'>
+            <option value="5" selected>Office Visit</option>
+        </select>
+    </div>
+</div>
+<div class="appointment-field">
+    <label for='form_title'>Title</label>
+    <div>
+        <input class="form-control" type='text' size='10' name='form_title' id='form_title' value='Office &quot;Visit&quot;' title='Event title' />
+    </div>
+</div>
+<div class="appointment-field">
+    <label for="facility">Facility</label>
+    <div>
+        <select class="form-control" name="facility" id="facility">
+                            <option value='3'>Main</option>
+                            <option value='4' selected="selected">East &amp; West</option>
+                    </select>
+    </div>
+</div>
+<div class="appointment-field">
+    <label for="billing_facility">Billing Facility</label>
+    <div>
+        <select name="billing_facility" id="billing_facility"><option value="3">Main</option></select>
+    </div>
+</div>
+<div class="appointment-field appointment-field-divided">
+    <div class="appointment-field-labels">
+        <label id='title_apptstatus' for='form_apptstatus'>Status</label>
+        <label id='title_prefcat' class='d-none' for='form_prefcat' title='(If selected, you will only be shown as available for this category)'>Exclusive Category</label>
+    </div>
+    <div>
+        <select name="form_apptstatus" id="form_apptstatus"><option value="-">None</option></select>
+        <!-- The following list will be invisible unless this is an In Office
+         event, in which case form_apptstatus (above) is to be invisible. -->
+        <select class='form-control d-none' name='form_prefcat' id='form_prefcat' title='Preferred Event Category'>
+            <option value="0">None</option>
+        </select>
+    </div>
+</div>
+<div class="appointment-field">
+    <label for='form_room'>Room</label>
+    <div>
+        <select name="form_room" id="form_room"><option value="">Room Number</option></select>
+    </div>
+</div>
+</section>
