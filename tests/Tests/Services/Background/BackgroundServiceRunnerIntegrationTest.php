@@ -56,6 +56,32 @@ final class BackgroundServiceRunnerIntegrationTest extends TestCase
         parent::tearDown();
     }
 
+    public function testSchedulingHintDoesNotAdvanceOrClaimTheService(): void
+    {
+        $this->insertService(nextRunMinutesFromNow: 10);
+        $before = $this->fetchRow();
+        $this->assertTrue($this->runner->callIsScheduledLater(self::TEST_SERVICE));
+        $this->assertSame($before, $this->fetchRow());
+        $this->assertNull($this->runner->callAcquireLock($before, force: true));
+    }
+
+    public function testSchedulingHintDelegatesDueAndLeasedServicesToWorker(): void
+    {
+        $this->assertFalse($this->runner->callIsScheduledLater(self::TEST_SERVICE));
+        $this->insertService();
+        $this->assertFalse($this->runner->callIsScheduledLater(self::TEST_SERVICE));
+        QueryUtils::sqlStatementThrowException(
+            'UPDATE background_services SET next_run = NOW() + INTERVAL 10 MINUTE WHERE name = ?',
+            [self::TEST_SERVICE],
+            true,
+        );
+        $this->assertTrue($this->runner->callIsScheduledLater(self::TEST_SERVICE));
+        $this->setLeaseExpiryMinutesFromNow(10);
+        $this->assertFalse($this->runner->callIsScheduledLater(self::TEST_SERVICE));
+        $this->setLeaseExpiryMinutesFromNow(-10);
+        $this->assertFalse($this->runner->callIsScheduledLater(self::TEST_SERVICE));
+    }
+
     public function testAcquireOnFreshServiceSucceedsAndSetsLease(): void
     {
         $this->insertService();

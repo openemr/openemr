@@ -25,6 +25,11 @@ use OpenEMR\Services\Background\BackgroundServiceRunner;
  */
 class LeaseExposingRunner extends BackgroundServiceRunner
 {
+    public function callIsScheduledLater(string $name): bool
+    {
+        return parent::isScheduledLater($name);
+    }
+
     /**
      * @param BackgroundServicesRow $service
      */
