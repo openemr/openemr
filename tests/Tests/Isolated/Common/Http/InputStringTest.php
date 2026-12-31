@@ -64,6 +64,32 @@ final class InputStringTest extends TestCase
         $this->assertSame($expected, InputString::numberCharsOf(Request::create('/', 'GET', ['field' => $value])->query, 'field'));
     }
 
+    /**
+     * @codeCoverageIgnore Data providers run before coverage instrumentation starts.
+     *
+     * @return iterable<string, array{array<string, mixed>, bool}>
+     */
+    public static function blankProvider(): iterable
+    {
+        yield 'absent' => [[], true];
+        yield 'empty string' => [['field' => ''], true];
+        yield 'zero' => [['field' => '0'], true];
+        yield 'empty array' => [['field' => []], true];
+        yield 'zero with a decimal' => [['field' => '0.0'], false];
+        yield 'space' => [['field' => ' '], false];
+        yield 'text' => [['field' => 'value'], false];
+        yield 'array' => [['field' => ['']], false];
+    }
+
+    /**
+     * @param array<string, mixed> $fields
+     */
+    #[DataProvider('blankProvider')]
+    public function testIsBlank(array $fields, bool $expected): void
+    {
+        $this->assertSame($expected, InputString::isBlank(Request::create('/', 'POST', $fields)->request, 'field'));
+    }
+
     public function testNumberCharsOfAnAbsentField(): void
     {
         $this->assertNull(InputString::numberCharsOf(Request::create('/', 'GET')->query, 'field'));
