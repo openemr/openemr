@@ -240,6 +240,14 @@ final class CcdaImportDuplicateCheckTest extends TestCase
                 self::document(self::ADDRESS, self::NAME . '<birthTime value="1980"/>'),
                 'The patient has no complete birth date.',
             ],
+            'birth date without a day' => [
+                self::document(self::ADDRESS, self::NAME . '<birthTime value="19800200"/>'),
+                'The patient has no complete birth date.',
+            ],
+            'birth date not on the calendar' => [
+                self::document(self::ADDRESS, self::NAME . '<birthTime value="20230229"/>'),
+                'The patient has no complete birth date.',
+            ],
         ];
     }
 }

@@ -138,7 +138,11 @@ class CdaComponentParseHelpers
         // DOB, without the time and time zone that can follow it
         $birthTime = $xpath->evaluate('string(ns:birthTime/@value)', $patientNode);
         $dob = is_string($birthTime) ? substr($birthTime, 0, 8) : '';
-        if (!Preg::isMatch('/^\d{8}$/', $dob) || strtotime($dob) === false) {
+        // strtotime() would turn an impossible date, such as 19800200, into another day.
+        if (
+            !Preg::isMatch('/^\d{8}$/', $dob)
+            || !checkdate((int) substr($dob, 4, 2), (int) substr($dob, 6, 2), (int) substr($dob, 0, 4))
+        ) {
             throw new RuntimeException('The patient has no complete birth date.');
         }
         $patientData['dob'] = $dob;
