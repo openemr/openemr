@@ -1035,10 +1035,12 @@ class ClientAdminController
         }
 
         $current = ClientConnectionSettings::fromClient($client);
+        // The launch URI text input strips carriage returns and line feeds.
+        $displayedLaunchUri = str_replace(["\r", "\n"], '', $current->launchUri);
         // Keep an untouched value exactly as stored, so trimming it does not count as an edit.
         $settings = new ClientConnectionSettings(
             $redirect === $current->redirectUri ? $redirect : implode('|', array_map(trim(...), explode('|', $redirect))),
-            $launch === $current->launchUri ? $launch : trim($launch),
+            $launch === $displayedLaunchUri ? $current->launchUri : trim($launch),
             $jwksUri === $current->jwksUri ? $jwksUri : trim($jwksUri),
             $jwks === $current->jwks ? $jwks : trim($jwks),
         );

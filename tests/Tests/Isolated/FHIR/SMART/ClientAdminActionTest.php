@@ -35,6 +35,7 @@ use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\FHIR\SMART\ActionUrlBuilder;
 use OpenEMR\FHIR\SMART\ClientAdminController;
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\TestCase;
 use Psr\Clock\ClockInterface;
 use ReflectionClass;
@@ -208,21 +209,24 @@ final class ClientAdminActionTest extends TestCase
         self::assertEditMessage($response, 'connection settings changed');
     }
 
-    public function testUntouchedPaddedLaunchUriDoesNotBlockAnotherEdit(): void
+    #[TestWith(['myapp://launch ', 'myapp://launch '])]
+    #[TestWith(["myapp://launch\n", 'myapp://launch'])]
+    #[TestWith(["myapp://launch\r\n", 'myapp://launch'])]
+    public function testUntouchedLaunchUriDoesNotBlockAnotherEdit(string $stored, string $submitted): void
     {
         $client = self::client(['openid']);
         $client->setRedirectUri('https://app.example/old');
         // Registration stores the launch URI without trimming it or checking its scheme.
-        $client->setLaunchUri('myapp://launch ');
+        $client->setLaunchUri($stored);
         $version = ClientConnectionSettings::fromClient($client)->version();
-        $settings = new ClientConnectionSettings('https://app.example/new', 'myapp://launch ', '', '');
+        $settings = new ClientConnectionSettings('https://app.example/new', $stored, '', '');
         $repository = $this->createMock(ClientRepository::class);
         $repository->method('getClientEntity')->willReturn($client);
         $repository->expects($this->once())->method('saveConnectionSettings')->with($client, $version, $settings)->willReturn(true);
         $request = Request::create('/', 'POST', [
             'connectionVersion' => $version,
             'redirectUri' => $settings->redirectUri,
-            'launchUri' => $settings->launchUri,
+            'launchUri' => $submitted,
             'jwksUri' => '',
             'jwks' => '',
         ]);
