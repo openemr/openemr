@@ -22,6 +22,7 @@
 
 require_once("../../globals.php");
 
+use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Http\CurrentRequest;
@@ -34,6 +35,7 @@ use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\OeUI\OemrUI;
 use OpenEMR\Services\Globals\UserSettingsService;
 use OpenEMR\Services\Utils\DateFormatterUtils;
+use Symfony\Component\HttpFoundation\Response;
 
 $srcDir = OEGlobalsBag::getInstance()->getSrcDir();
 require_once("$srcDir/options.inc.php");
@@ -95,7 +97,10 @@ if (
     <meta http-equiv="X-UA-Compatible" content="IE=edge" />
     <meta name="description" content="MedEx Bank" />
     <meta name="author" content="OpenEMR: MedExBank" />
-    <?php Header::setupHeader(['datetime-picker', 'opener', 'moment', 'select2', 'fax-attachment-viewer']); ?>
+    <?php
+    Header::setupHeader(['datetime-picker', 'opener', 'moment', 'select2', 'fax-attachment-viewer']);
+    (new Response(ServiceContainer::getTwig()->render('calendar/add_edit_event/opener_js.html.twig', ['newDialog' => OEGlobalsBag::getInstance()->getBoolean('gbl_appt_dialog_redesign', false)])))->sendContent();
+    ?>
     <link rel="stylesheet" href="<?php echo attr(OEGlobalsBag::getInstance()->getWebRoot() . '/interface/main/messages/css/reminder_style.css?' . QueryString::build(['v' => OEGlobalsBag::getInstance()->getString('v_js_includes')])); ?>">
 
     <script>
