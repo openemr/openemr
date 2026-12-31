@@ -21,11 +21,11 @@ use PHPUnit\Framework\TestCase;
 #[Group('isolated')]
 final class DicomViewerUrlTest extends TestCase
 {
-    public function testAppendsRetrieveQueryToControllerUrl(): void
+    public function testBuildsTheRetrieveRouteFromTheWebRoot(): void
     {
         $this->assertSame(
             '/openemr/controller.php?controller=document&action=retrieve&patient_id=12&document_id=34&as_file=false&type=.dcm',
-            DicomViewerUrl::retrieve('/openemr/controller.php?controller=document', '12', '34', '.dcm'),
+            DicomViewerUrl::retrieve('/openemr', '12', '34', '.dcm'),
         );
     }
 
@@ -33,15 +33,15 @@ final class DicomViewerUrlTest extends TestCase
     {
         $this->assertSame(
             '/controller.php?controller=document&action=retrieve&patient_id=1%262&document_id=a+b&as_file=false&type=%22.zip',
-            DicomViewerUrl::retrieve('/controller.php?controller=document', '1&2', 'a b', '".zip'),
+            DicomViewerUrl::retrieve('', '1&2', 'a b', '".zip'),
         );
     }
 
     public function testLeavesTheResultUnescapedForTheTemplate(): void
     {
         $this->assertSame(
-            '/controller.php?controller=document&x="y"&action=retrieve&patient_id=&document_id=&as_file=false&type=.dcm',
-            DicomViewerUrl::retrieve('/controller.php?controller=document&x="y"', '', '', '.dcm'),
+            '/a"b/controller.php?controller=document&action=retrieve&patient_id=&document_id=&as_file=false&type=.dcm',
+            DicomViewerUrl::retrieve('/a"b', '', '', '.dcm'),
         );
     }
 }

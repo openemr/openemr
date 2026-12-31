@@ -471,7 +471,7 @@ class DocumentController extends Controller
         $this->assign("web_path", $this->link('retrieve', params: ['document_id' => $d->get_id()]));
         $this->assign('web_path_inline', $this->link('retrieve', params: ['document_id' => $d->get_id(), 'as_file' => 'false']));
         $this->assign('web_path_as_file', $this->link('retrieve', params: ['document_id' => $d->get_id(), 'as_file' => 'true']));
-        // dicom_frame.php rebuilds the retrieve link from the controller route and these ids.
+        // dicom_frame.php builds the retrieve link from these ids. It needs web_path to show a document.
         $webRoot = OEGlobalsBag::getInstance()->getWebRoot();
         $this->assign('dicom_frame_url', $webRoot . '/library/dicom_frame.php?' . QueryString::buildUntyped([
             'csrf_token_form' => $csrf_token_form,
