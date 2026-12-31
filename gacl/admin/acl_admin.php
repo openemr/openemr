@@ -1,5 +1,15 @@
 <?php
 
+/**
+ * phpGACL admin page that adds and edits an ACL.
+ *
+ * Original code from phpGACL - Generic Access Control List
+ *
+ * @package   OpenEMR
+ * @link      https://www.open-emr.org
+ * @license   https://www.gnu.org/licenses/old-licenses/lgpl-2.1.html GNU Lesser General Public License 2.1
+ */
+
 //First make sure user has access
 require_once("../../interface/globals.php");
 

@@ -1,8 +1,9 @@
 <?php
 
-/*
+/**
+ * Shared setup for the phpGACL admin pages: settings, API object and Smarty.
+ *
  * phpGACL - Generic Access Control List
- * Copyright (C) 2002 Mike Benoit
  *
  * This library is free software; you can redistribute it and/or
  * modify it under the terms of the GNU Lesser General Public
@@ -27,8 +28,11 @@
  * The latest version of phpGACL can be obtained from:
  * http://phpgacl.sourceforge.net/
  *
+ * @package   OpenEMR
+ * @link      https://www.open-emr.org
+ * @copyright Copyright (c) 2002 Mike Benoit
+ * @license   https://www.gnu.org/licenses/old-licenses/lgpl-2.1.html GNU Lesser General Public License 2.1
  */
-
 
 // Include standard libraries/classes
 require_once(__DIR__ . '/../../vendor/autoload.php');

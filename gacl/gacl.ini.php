@@ -13,4 +13,3 @@ max_search_return_items = 200
 smarty_dir 		= "../vendor/smarty/smarty/lib"
 smarty_template_dir 	= "templates"
 smarty_compile_dir 	= "templates_c"
-

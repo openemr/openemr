@@ -502,21 +502,6 @@ $ignoreErrors[] = [
     'path' => __DIR__ . '/../../gacl/gacl.ini.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^echo is forbidden\\. Return output in a Response or render it with a Twig template\\.$#',
-    'count' => 7,
-    'path' => __DIR__ . '/../../gacl/profiler.inc.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^print is forbidden\\. Return output in a Response or render it with a Twig template\\.$#',
-    'count' => 6,
-    'path' => __DIR__ . '/../../gacl/profiler.inc.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^printf\\(\\) writes output directly and is forbidden\\. Build the string with sprintf\\(\\) and return it in a Response or pass it to a template\\.$#',
-    'count' => 3,
-    'path' => __DIR__ . '/../../gacl/profiler.inc.php',
-];
-$ignoreErrors[] = [
     'message' => '#^header\\(\\) sends response headers directly and is forbidden\\. Set headers on a Symfony Response \\(\\$response\\-\\>headers\\-\\>set\\(\\), HeaderUtils\\:\\:makeDisposition\\(\\) for Content\\-Disposition\\)\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../index.php',
