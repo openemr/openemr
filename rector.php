@@ -24,11 +24,13 @@ use OpenEMR\Rector\Rules\StrictBase64DecodeToConstantTimeRector;
 use OpenEMR\Rector\Rules\SuperglobalToRequestRector;
 use OpenEMR\Rector\Rules\UrlencodeConcatToQueryStringRector;
 use Rector\Caching\ValueObject\Storage\FileCacheStorage;
+use Rector\CodeQuality\Rector\ClassConstFetch\VariableConstFetchToClassConstFetchRector;
 use Rector\CodeQuality\Rector\ClassMethod\InlineArrayReturnAssignRector;
 use Rector\CodeQuality\Rector\Equal\UseIdenticalOverEqualWithSameTypeRector;
 use Rector\CodeQuality\Rector\Expression\InlineIfToExplicitIfRector;
 use Rector\CodeQuality\Rector\FuncCall\ChangeArrayPushToArrayAssignRector;
 use Rector\CodeQuality\Rector\LogicalAnd\LogicalToBooleanRector;
+use Rector\CodeQuality\Rector\New_\NewStaticToNewSelfRector;
 use Rector\CodeQuality\Rector\NotEqual\CommonNotEqualRector;
 use Rector\CodeQuality\Rector\Switch_\SingularSwitchToIfRector;
 use Rector\CodingStyle\Rector\ArrowFunction\ArrowFunctionDelegatingCallToFirstClassCallableRector;
@@ -43,6 +45,7 @@ use Rector\DeadCode\Rector\If_\RemoveDeadInstanceOfRector;
 use Rector\DeadCode\Rector\Property\RemoveUnusedPrivatePropertyRector;
 use Rector\DeadCode\Rector\Property\RemoveUselessVarTagRector;
 use Rector\DeadCode\Rector\Switch_\RemoveDuplicatedCaseInSwitchRector;
+use Rector\DeadCode\Rector\TryCatch\RemoveDeadCatchRector;
 use Rector\Php80\Rector\Class_\ClassPropertyAssignToConstructorPromotionRector;
 use Rector\Php83\Rector\ClassConst\AddTypeToConstRector;
 use Rector\Privatization\Rector\MethodCall\PrivatizeLocalGetterToPropertyRector;
@@ -337,9 +340,11 @@ return RectorConfig::configure()
         KnownMagicClassMethodTypeRector::class,
         LogicalToBooleanRector::class,
         NarrowObjectReturnTypeRector::class,
+        NewStaticToNewSelfRector::class,
         OEGlobalsBagTypedGettersRector::class,
         ReduceAlwaysFalseIfOrRector::class,
         RemoveAlwaysTrueIfConditionRector::class,
+        RemoveDeadCatchRector::class,
         RemoveDeadInstanceOfRector::class,
         RemoveDuplicatedCaseInSwitchRector::class,
         RemoveUnusedPrivateClassConstantRector::class,
@@ -355,6 +360,7 @@ return RectorConfig::configure()
         TypedPropertyFromDocblockSetUpDefinedRector::class,
         TypedPropertyFromStrictSetUpRector::class,
         UrlencodeConcatToQueryStringRector::class,
+        VariableConstFetchToClassConstFetchRector::class,
     ])
     ->withPhpSets()
     ->withPreparedSets(
