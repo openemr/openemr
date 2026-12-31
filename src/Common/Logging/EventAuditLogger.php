@@ -676,7 +676,12 @@ class EventAuditLogger implements AuditLoggerInterface
             // Same-length spaces keep every offset valid for $truncated_sql.
             ? self::normalizeUnquotedWhitespace($boundary_sql)
             : str_replace("\n", " ", $boundary_sql);
-        if ($querytype === "select" || ($prefixedWrite !== null && $querytype === "delete")) {
+        if ($prefixedWrite !== null && $querytype === "delete") {
+            $startwhere = self::findTopLevelKeyword($boundary_sql, 'where');
+            if ($startwhere !== false && $startwhere > 0) {
+                $truncated_sql = substr($truncated_sql, 0, $startwhere);
+            }
+        } elseif ($querytype === "select") {
             $startwhere = stripos($boundary_sql, " where ");
             if ($startwhere > 0) {
                 $truncated_sql = substr($truncated_sql, 0, $startwhere);
@@ -689,7 +694,7 @@ class EventAuditLogger implements AuditLoggerInterface
             if ($prefixedWrite !== null && $querytype === 'update') {
                 // A prefixed UPDATE can group any target table in parentheses (e.g. JOIN (patient_data)SET ...).
                 // End the table section at the top-level SET keyword outside quotes and parentheses.
-                $topLevelSet = self::findTopLevelSet($boundary_sql);
+                $topLevelSet = self::findTopLevelKeyword($boundary_sql, 'set');
                 if ($topLevelSet !== false && $topLevelSet > 0) {
                     $truncated_sql = substr($truncated_sql, 0, $topLevelSet);
                 }

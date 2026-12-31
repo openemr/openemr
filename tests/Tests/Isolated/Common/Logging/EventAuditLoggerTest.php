@@ -446,6 +446,36 @@ final class EventAuditLoggerTest extends TestCase
         ];
     }
 
+    public function testPrefixedDeleteWhereWithoutSpaceBeforeParenUsesTargetTable(): void
+    {
+        $events = [];
+        $logger = $this->patientRecordLogger($events, 42);
+        $logger->auditSQLEvent("/* trace */ DELETE FROM users WHERE(username = 'billing')", true);
+        $this->assertCount(1, $events);
+        $this->assertSame('security-administration-delete', $events[0]->event);
+    }
+
+    public function testPrefixedDeleteDerivedTableWhereDoesNotHideTargetTable(): void
+    {
+        $events = [];
+        $logger = $this->patientRecordLogger($events, 42);
+        $logger->auditSQLEvent(
+            '/* trace */ DELETE p FROM (SELECT 1 AS id FROM x WHERE id = 1) AS s JOIN patient_data AS p ON p.pid = s.id',
+            true
+        );
+        $this->assertCount(1, $events);
+        $this->assertSame('patient-record-delete', $events[0]->event);
+    }
+
+    public function testPrefixedUpdateSetDirectlyBeforeQuotedIdentifierUsesTargetTable(): void
+    {
+        $events = [];
+        $logger = $this->patientRecordLogger($events, 42);
+        $logger->auditSQLEvent("/* trace */ UPDATE users SET`username`='billing' WHERE id = 1", true);
+        $this->assertCount(1, $events);
+        $this->assertSame('security-administration-update', $events[0]->event);
+    }
+
     /**
      * A logger with patient-record and security-administration events on that
      * appends every recorded event to $events.
