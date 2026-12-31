@@ -643,6 +643,125 @@ final class EventAuditLoggerTest extends TestCase
         self::assertSame(['patient-record-select', 'patient-record-update'], $events);
     }
 
+    public function testRequestModeHoldsOneSummaryPerPatientAndOneForNoPatientAcrossAlternatingReads(): void
+    {
+        $captured = [];
+        $sink = $this->createMock(SinkInterface::class);
+        $sink->expects($this->exactly(2))
+            ->method('record')
+            ->willReturnCallback(function (Event $event) use (&$captured): void {
+                $captured[] = $event;
+            });
+        $this->session->method('get')
+            ->willReturnCallback(fn (string $key): ?string => match ($key) {
+                'authUser' => 'admin',
+                'authProvider' => 'default',
+                'pid' => '1',
+                default => null,
+            });
+
+        $logger = $this->loggerWith($sink, AuditQueryDetail::Request, false, EventCategory::cases());
+        // Simulate demographics.php alternating patient-record and non-patient reads
+        $logger->auditSQLEvent('SELECT * FROM patient_data WHERE pid = ?', true, [1]);
+        $logger->auditSQLEvent('SELECT * FROM users WHERE username = ?', true, ['admin']);
+        $logger->auditSQLEvent('SELECT * FROM forms WHERE pid = ?', true, [1]);
+        $logger->auditSQLEvent('SELECT * FROM prescriptions WHERE patient_id = ?', true, [1]);
+        $logger->auditSQLEvent('SELECT * FROM lists WHERE pid = ?', true, [1]);
+        $logger->auditSQLEvent('SELECT * FROM openemr_postcalendar_events WHERE pc_pid = ?', true, [1]);
+        $logger->auditSQLEvent('SELECT * FROM billing WHERE pid = ?', true, [1]);
+        $logger->auditSQLEvent('SELECT * FROM users WHERE id = ?', true, [1]);
+        $logger->auditSQLEvent('SELECT * FROM insurance_data WHERE pid = ?', true, [1]);
+        $logger->auditSQLEvent('SELECT * FROM prescriptions WHERE active = 1', true);
+        $logger->flushPendingQuerySummary();
+
+        self::assertCount(2, $captured);
+        self::assertSame(1, $captured[0]->patientId);
+        self::assertSame('patient-record-select', $captured[0]->event);
+        self::assertStringContainsString('selects=5;', Base64::decode((string) $captured[0]->comments));
+        self::assertStringContainsString('patient_data', Base64::decode((string) $captured[0]->comments));
+        self::assertStringContainsString('insurance_data', Base64::decode((string) $captured[0]->comments));
+
+        self::assertNull($captured[1]->patientId);
+        self::assertStringContainsString('selects=5;', Base64::decode((string) $captured[1]->comments));
+        self::assertStringContainsString('users', Base64::decode((string) $captured[1]->comments));
+        self::assertStringContainsString('prescriptions', Base64::decode((string) $captured[1]->comments));
+        self::assertStringContainsString('openemr_postcalendar_events', Base64::decode((string) $captured[1]->comments));
+    }
+
+    public function testRequestModeFlushesAllKeyedSummariesInFirstReadOrderBeforeWrite(): void
+    {
+        $captured = [];
+        $sink = $this->createMock(SinkInterface::class);
+        $sink->expects($this->exactly(4))
+            ->method('record')
+            ->willReturnCallback(function (Event $event) use (&$captured): void {
+                $captured[] = $event;
+            });
+        $this->session->method('get')
+            ->willReturnCallback(fn (string $key): ?string => match ($key) {
+                'authUser' => 'drwho',
+                'authProvider' => 'default',
+                default => null,
+            });
+
+        $logger = $this->loggerWith($sink, AuditQueryDetail::Request, false, EventCategory::cases());
+        $logger->auditSQLEvent('SELECT id FROM users WHERE id = ?', true, [1]);
+        $logger->setRequestPatientId(4);
+        $logger->auditSQLEvent('SELECT id FROM patient_data WHERE pid = ?', true, [4]);
+        $logger->setRequestPatientId(9);
+        $logger->auditSQLEvent('SELECT id FROM patient_data WHERE pid = ?', true, [9]);
+        $logger->setRequestPatientId(4);
+        $logger->auditSQLEvent('SELECT id FROM forms WHERE pid = ?', true, [4]);
+        $logger->auditSQLEvent('SELECT id FROM prescriptions WHERE id = ?', true, [2]);
+        $logger->auditSQLEvent('UPDATE patient_data SET fname = ? WHERE pid = ?', true, ['A', 4]);
+
+        self::assertCount(4, $captured);
+        self::assertNull($captured[0]->patientId);
+        self::assertStringContainsString('selects=2;', Base64::decode((string) $captured[0]->comments));
+        self::assertSame(4, $captured[1]->patientId);
+        self::assertStringContainsString('selects=2;', Base64::decode((string) $captured[1]->comments));
+        self::assertSame(9, $captured[2]->patientId);
+        self::assertStringContainsString('selects=1;', Base64::decode((string) $captured[2]->comments));
+        self::assertSame('patient-record-update', $captured[3]->event);
+    }
+
+    public function testRequestModeFlushesAllKeyedSummariesWhenUserOrGroupChanges(): void
+    {
+        $captured = [];
+        $sink = $this->createMock(SinkInterface::class);
+        $sink->expects($this->exactly(3))
+            ->method('record')
+            ->willReturnCallback(function (Event $event) use (&$captured): void {
+                $captured[] = $event;
+            });
+        $user = 'drwho';
+        $group = 'default';
+        $this->session->method('get')
+            ->willReturnCallback(function (string $key) use (&$user, &$group): ?string {
+                return match ($key) {
+                    'authUser' => $user,
+                    'authProvider' => $group,
+                    'pid' => '4',
+                    default => null,
+                };
+            });
+
+        $logger = $this->loggerWith($sink, AuditQueryDetail::Request, false, EventCategory::cases());
+        $logger->auditSQLEvent('SELECT id FROM patient_data WHERE pid = ?', true, [4]);
+        $logger->auditSQLEvent('SELECT id FROM users WHERE id = ?', true, [1]);
+        $user = 'nurse';
+        $logger->auditSQLEvent('SELECT id FROM patient_data WHERE pid = ?', true, [4]);
+        $logger->flushPendingQuerySummary();
+
+        self::assertCount(3, $captured);
+        self::assertSame('drwho', $captured[0]->user);
+        self::assertSame(4, $captured[0]->patientId);
+        self::assertSame('drwho', $captured[1]->user);
+        self::assertNull($captured[1]->patientId);
+        self::assertSame('nurse', $captured[2]->user);
+        self::assertSame(4, $captured[2]->patientId);
+    }
+
     public function testAPatientReadDoesNotKeepAnUnattributedSummary(): void
     {
         $captured = [];

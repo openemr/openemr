@@ -197,7 +197,8 @@ class EventAuditLogger implements AuditLoggerInterface
     }
 
 
-    private SelectRequestSummary $pendingSelects;
+    /** @var array<string, SelectRequestSummary> Keyed by 'p:' . $patientId or 'none', in first-read order */
+    private array $pendingSelects = [];
 
     private bool $queryFlushArmed = false;
 
@@ -211,7 +212,6 @@ class EventAuditLogger implements AuditLoggerInterface
         private readonly ClockInterface $clock,
         private readonly ?LoggerInterface $failureLogger = null,
     ) {
-        $this->pendingSelects = new SelectRequestSummary();
     }
 
     /** @var ?positive-int */
@@ -233,16 +233,6 @@ class EventAuditLogger implements AuditLoggerInterface
         }
         if ($pid === $this->requestPatientId) {
             return;
-        }
-        // A later patient in the same request must not inherit the summary
-        // already collected for the previous one.
-        if (!$this->pendingSelects->isEmpty()) {
-            $this->flushPendingQuerySummary();
-            // A failed write stays in the failure log. The next patient must
-            // not inherit those selects.
-            if (!$this->pendingSelects->isEmpty()) {
-                $this->pendingSelects->discard();
-            }
         }
         $this->requestPatientId = $pid;
     }
@@ -696,11 +686,8 @@ class EventAuditLogger implements AuditLoggerInterface
         // Flush any buffered read summary before evaluating a write, even when
         // the write's own category is disabled, so reads before and after a write
         // are never merged or reordered.
-        if (Preg::match('/^\s*select\b/i', $statement) !== 1 && !$this->pendingSelects->isEmpty()) {
+        if (Preg::match('/^\s*select\b/i', $statement) !== 1 && $this->pendingSelects !== []) {
             $this->flushPendingQuerySummary();
-            if (!$this->pendingSelects->isEmpty()) {
-                $this->pendingSelects->discard();
-            }
         }
 
         // Now that we know _what_ to log, check _if_ it should be logged
@@ -734,23 +721,23 @@ class EventAuditLogger implements AuditLoggerInterface
             $patientId = $pid > 0 ? $pid : null;
             $groupForSelect = $this->session->get('authProvider');
             $groupName = is_string($groupForSelect) ? $groupForSelect : '';
-            if (!$this->pendingSelects->isEmpty()) {
-                $pendingPatient = $this->pendingSelects->patientId();
-                $patientChanged = $pendingPatient !== $patientId;
+            if ($this->pendingSelects !== []) {
+                $firstPending = reset($this->pendingSelects);
                 if (
-                    $patientChanged
-                    || $this->pendingSelects->user() !== $user
-                    || $this->pendingSelects->group() !== $groupName
+                    $firstPending->user() !== $user
+                    || $firstPending->group() !== $groupName
                 ) {
                     $this->flushPendingQuerySummary();
                     // A failed write is already in the failure log. Keeping it
-                    // would attach the next patient to that summary.
-                    if (!$this->pendingSelects->isEmpty()) {
-                        $this->pendingSelects->discard();
+                    // would attach the next user or group to that summary.
+                    if ($this->pendingSelects !== []) {
+                        $this->pendingSelects = [];
                     }
                 }
             }
-            $this->pendingSelects->add(
+            $summaryKey = $patientId === null ? 'none' : 'p:' . $patientId;
+            $pendingSummary = $this->pendingSelects[$summaryKey] ??= new SelectRequestSummary();
+            $pendingSummary->add(
                 $matchedTable,
                 $eventCategory->value,
                 $outcome !== false,
@@ -760,7 +747,7 @@ class EventAuditLogger implements AuditLoggerInterface
                 $groupName,
                 $this->clock->now()->format('Y-m-d H:i:s'),
             );
-            $this->addRequestSummaryTables($statement, $matchedTable);
+            $this->addRequestSummaryTables($pendingSummary, $statement, $matchedTable);
             $this->armQueryFlush();
             return;
         }
@@ -801,34 +788,48 @@ class EventAuditLogger implements AuditLoggerInterface
      */
     public function flushPendingQuerySummary(): void
     {
-        if ($this->writingSummary || $this->pendingSelects->isEmpty()) {
+        if ($this->writingSummary || $this->pendingSelects === []) {
             return;
         }
 
-        $summary = $this->pendingSelects->snapshot(AuditRequestLabel::fromServer()->label);
+        $label = AuditRequestLabel::fromServer()->label;
+        $summaries = [];
+        foreach ($this->pendingSelects as $pending) {
+            if (!$pending->isEmpty()) {
+                $summaries[] = $pending->snapshot($label);
+            }
+        }
+        $this->pendingSelects = [];
+        if ($summaries === []) {
+            return;
+        }
+
         $this->writingSummary = true;
         try {
-            $this->recordLogItem(
-                $summary->success,
-                $summary->event,
-                $summary->user,
-                $summary->group,
-                $summary->comments,
-                $summary->patientId,
-                $summary->category,
-                recordedAt: $summary->recordedAt,
-            );
-        } catch (DbalException $exception) {
-            $this->failureLogger?->error('The query summary could not be written', [
-                'event' => $summary->event,
-                'user' => $summary->user,
-                'group' => $summary->group,
-                'comments' => $summary->comments,
-                'patientId' => $summary->patientId,
-                'exception' => $exception,
-            ]);
+            foreach ($summaries as $summary) {
+                try {
+                    $this->recordLogItem(
+                        $summary->success,
+                        $summary->event,
+                        $summary->user,
+                        $summary->group,
+                        $summary->comments,
+                        $summary->patientId,
+                        $summary->category,
+                        recordedAt: $summary->recordedAt,
+                    );
+                } catch (DbalException $exception) {
+                    $this->failureLogger?->error('The query summary could not be written', [
+                        'event' => $summary->event,
+                        'user' => $summary->user,
+                        'group' => $summary->group,
+                        'comments' => $summary->comments,
+                        'patientId' => $summary->patientId,
+                        'exception' => $exception,
+                    ]);
+                }
+            }
         } finally {
-            $this->pendingSelects->discard();
             $this->writingSummary = false;
         }
     }
@@ -840,14 +841,17 @@ class EventAuditLogger implements AuditLoggerInterface
      * The event above still uses the first table master would match.
      * The summary lists every audited table the statement names.
      */
-    private function addRequestSummaryTables(string $statement, string $matchedTable): void
-    {
+    private function addRequestSummaryTables(
+        SelectRequestSummary $summary,
+        string $statement,
+        string $matchedTable,
+    ): void {
         foreach (array_keys(self::LOG_TABLES) as $table) {
             if ($table === $matchedTable) {
                 continue;
             }
             if (Preg::match('/\b' . $table . '\b/i', $statement) === 1) {
-                $this->pendingSelects->addReadTable($table);
+                $summary->addReadTable($table);
             }
         }
         if (Preg::matchAll('/\b(?:from|join|into|update|table)\s+(?:\x60?[a-z0-9_]+\x60?\.)?\x60?(form_[a-z0-9_]+)\x60?\b/i', $statement, $forms) < 1) {
@@ -856,7 +860,7 @@ class EventAuditLogger implements AuditLoggerInterface
         foreach ($forms[1] as $formTable) {
             $name = strtolower($formTable);
             if ($name !== $matchedTable) {
-                $this->pendingSelects->addReadTable($name);
+                $summary->addReadTable($name);
             }
         }
     }
