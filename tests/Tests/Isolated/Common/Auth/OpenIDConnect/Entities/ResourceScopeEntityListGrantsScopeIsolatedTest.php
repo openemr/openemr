@@ -24,6 +24,20 @@ use PHPUnit\Framework\TestCase;
 
 final class ResourceScopeEntityListGrantsScopeIsolatedTest extends TestCase
 {
+    /** @var array{present: bool, value: bool} */
+    private array $translationSetting = ['present' => false, 'value' => false];
+
+    protected function tearDown(): void
+    {
+        $globals = OEGlobalsBag::getInstance();
+        if ($this->translationSetting['present']) {
+            $globals->set('disable_translation', $this->translationSetting['value']);
+            return;
+        }
+        $globals->remove('disable_translation');
+        unset($GLOBALS['disable_translation']);
+    }
+
     private const VITALS = 'category=http://terminology.hl7.org/CodeSystem/observation-category|vital-signs';
     private const LAB = 'category=http://terminology.hl7.org/CodeSystem/observation-category|laboratory';
     private const PROBLEM_LIST = 'category=http://terminology.hl7.org/CodeSystem/condition-category|problem-list-item';
@@ -102,7 +116,12 @@ final class ResourceScopeEntityListGrantsScopeIsolatedTest extends TestCase
      */
     public function testEveryServerAdvertisedScopeIsGrantable(): void
     {
-        OEGlobalsBag::getInstance()->set('disable_translation', true);
+        $globals = OEGlobalsBag::getInstance();
+        $this->translationSetting = [
+            'present' => $globals->has('disable_translation'),
+            'value' => $globals->getBoolean('disable_translation'),
+        ];
+        $globals->set('disable_translation', true);
         foreach ([false, true] as $systemScopesEnabled) {
             $serverScopes = new ServerScopeListEntity();
             $serverScopes->setSystemScopesEnabled($systemScopesEnabled);

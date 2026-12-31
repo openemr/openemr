@@ -35,9 +35,17 @@ final class PortalChargeGateTest extends TestCase
     private PortalReviewWorkflows $workflows;
     private PortalChargeGate $gate;
 
+    /** @var array{present: bool, value: bool} */
+    private array $translationSetting = ['present' => false, 'value' => false];
+
     protected function setUp(): void
     {
-        OEGlobalsBag::getInstance()->set('disable_translation', true);
+        $globals = OEGlobalsBag::getInstance();
+        $this->translationSetting = [
+            'present' => $globals->has('disable_translation'),
+            'value' => $globals->getBoolean('disable_translation'),
+        ];
+        $globals->set('disable_translation', true);
         $clock = new class implements ClockInterface {
             public function now(): DateTimeImmutable
             {
@@ -107,5 +115,16 @@ final class PortalChargeGateTest extends TestCase
         foreach (ChargeRefusal::cases() as $refusal) {
             $this->assertNotSame('', $refusal->message());
         }
+    }
+
+    protected function tearDown(): void
+    {
+        $globals = OEGlobalsBag::getInstance();
+        if ($this->translationSetting['present']) {
+            $globals->set('disable_translation', $this->translationSetting['value']);
+            return;
+        }
+        $globals->remove('disable_translation');
+        unset($GLOBALS['disable_translation']);
     }
 }

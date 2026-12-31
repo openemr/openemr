@@ -21,10 +21,29 @@ use PHPUnit\Framework\TestCase;
 
 final class ScopeRepositoryDescriptionIsolatedTest extends TestCase
 {
+    /** @var array{present: bool, value: bool} */
+    private array $translationSetting = ['present' => false, 'value' => false];
+
     protected function setUp(): void
     {
+        $globals = OEGlobalsBag::getInstance();
+        $this->translationSetting = [
+            'present' => $globals->has('disable_translation'),
+            'value' => $globals->getBoolean('disable_translation'),
+        ];
         // descriptions are translated, and xl() reaches for the translation tables unless this is set
-        OEGlobalsBag::getInstance()->set('disable_translation', true);
+        $globals->set('disable_translation', true);
+    }
+
+    protected function tearDown(): void
+    {
+        $globals = OEGlobalsBag::getInstance();
+        if ($this->translationSetting['present']) {
+            $globals->set('disable_translation', $this->translationSetting['value']);
+            return;
+        }
+        $globals->remove('disable_translation');
+        unset($GLOBALS['disable_translation']);
     }
 
     /**
