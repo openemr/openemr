@@ -55,6 +55,14 @@ final class LabOrderIdentifiersIsolatedTest extends TestCase
     }
 
     #[Test]
+    public function parsePlacerOrderNumberReadsTheFirstComponent(): void
+    {
+        $this->assertSame('4410023', LabOrderIdentifiers::parsePlacerOrderNumber(' 4410023 ^LAB', '^'));
+        $this->assertNull(LabOrderIdentifiers::parsePlacerOrderNumber('0000', '^'));
+        $this->assertNull(LabOrderIdentifiers::parsePlacerOrderNumber('', '^'));
+    }
+
+    #[Test]
     public function placeholderPlacerIsNotAnIdentifier(): void
     {
         $this->assertTrue(LabOrderIdentifiers::isPlaceholderPlacer(''));

@@ -28,6 +28,7 @@ use OpenEMR\Services\Procedure\ResultsFileArchive;
 use OpenEMR\Services\ProcedureOrder\LabOrderIdentifiers;
 use OpenEMR\Services\ProcedureOrder\LabOrderIdentifierService;
 use OpenEMR\Services\ProcedureOrder\LabOrderMessageIdentifiers;
+use OpenEMR\Services\ProcedureOrder\LabOrderParentReference;
 use OpenEMR\Services\Storage\Location;
 use phpseclib3\Net\SFTP;
 
@@ -754,6 +755,7 @@ function receive_hl7_results(&$hl7, &$matchreq, $lab_id = 0, $direction = 'B', $
     $in_lname = '';
     $in_fname = '';
     $in_orderid = 0;
+    $orcHasOwnOrderNumber = false;
     $in_procedure_code = '';
     $in_report_status = '';
     $patient_id = 0; // for results-only patient matching logic
@@ -832,6 +834,7 @@ function receive_hl7_results(&$hl7, &$matchreq, $lab_id = 0, $direction = 'B', $
 
             $amain = [];
             $patient_group_start = 0;
+            $orcHasOwnOrderNumber = false;
 
             if ('MDM' == $msgtype && !$dryrun) {
                 $rc = rhl7FlushMDM(
@@ -887,6 +890,7 @@ function receive_hl7_results(&$hl7, &$matchreq, $lab_id = 0, $direction = 'B', $
             $pcrow = false;
             $oprow = false;
             $in_orderid = 0;
+            $orcHasOwnOrderNumber = false;
             $in_ssn = preg_replace('/[^0-9]/', '', $a[4]);
             $in_dob = rhl7Date($a[7]);
             // foreign MRN
@@ -992,6 +996,9 @@ function receive_hl7_results(&$hl7, &$matchreq, $lab_id = 0, $direction = 'B', $
             $arep = [];
             $porow = false;
             $pcrow = false;
+            // A results-only feed does not use ORC-2 to select an order.
+            $orcHasOwnOrderNumber = $direction != 'R'
+                && LabOrderIdentifiers::parsePlacerOrderNumber($a[2] ?? '', $d2) !== null;
             if ($direction != 'R' && $a[2]) {
                 $in_orderid = intval($a[2]);
             }
@@ -1027,46 +1034,48 @@ function receive_hl7_results(&$hl7, &$matchreq, $lab_id = 0, $direction = 'B', $
             // The placer and filler identifiers are the first component of
             // OBR-2 and OBR-3. The other components name the assigning authority.
             $obrIdentifiers = LabOrderIdentifiers::fromObr($a[2] ?? '', $a[3] ?? '', $d2);
+            $hasOwnOrderNumber = $obrIdentifiers->hasPlacerOrderNumber() || $orcHasOwnOrderNumber;
+            $orcHasOwnOrderNumber = false;
             $patientAccountNumber = $messageIdentifiers->patientAccountNumber();
             // Child results will have these pointers to their parent.
-            $in_parent_obrkey = '';
-            $in_parent_obxkey = '';
             $parent_arep = false; // parent report, if any
             $parent_ares = false; // parent result, if any
-            $hasParentReference = !empty($a[29]);
-            if ($hasParentReference) {
-                // This is a child so there should be a parent.
-                $tmp = explode($d2, $a[29]);
-                $in_parent_obrkey = str_replace($d5, $d2, $tmp[1] ?? '');
-                $tmp = explode($d2, $a[26]);
-                $in_parent_obxkey = str_replace($d5, $d2, $tmp[0]) . $d1 . ($tmp[1] ?? '');
-                // Look for the parent report in this patient group.
-                if ($in_parent_obrkey !== '') {
-                    $report_index = 0;
-                    foreach ($amain as $arr) {
-                        if ($report_index++ < $patient_group_start) {
-                            continue;
-                        }
-                        if (isset($arr['fid']) && $arr['fid'] === $in_parent_obrkey) {
-                            $parent_arep = $arr['rep'];
-                            // Now look for the parent result within that report.
-                            foreach ($arr['res'] as $tmpres) {
-                                if (isset($tmpres['obxkey']) && $tmpres['obxkey'] == $in_parent_obxkey) {
-                                    $parent_ares = $tmpres;
-                                    break;
-                                }
+            $parentReference = LabOrderParentReference::fromObr(
+                $a[29] ?? '',
+                $a[26] ?? '',
+                $d2,
+                $d1,
+                $d5
+            );
+            $parentReportKey = $parentReference->parentReportKey();
+            // Look for the parent report in this patient group.
+            if ($parentReportKey !== '') {
+                $parentResultKey = $parentReference->parentResultKey();
+                $report_index = 0;
+                foreach ($amain as $arr) {
+                    if ($report_index++ < $patient_group_start) {
+                        continue;
+                    }
+                    if (isset($arr['fid']) && $arr['fid'] === $parentReportKey) {
+                        $parent_arep = $arr['rep'];
+                        // Now look for the parent result within that report.
+                        foreach ($arr['res'] as $tmpres) {
+                            if (isset($tmpres['obxkey']) && $tmpres['obxkey'] == $parentResultKey) {
+                                $parent_ares = $tmpres;
+                                break;
                             }
-
-                            break;
                         }
+
+                        break;
                     }
                 }
             }
-            if ($hasParentReference && !$parent_arep) {
-                return rhl7LogMsg(
-                    xl('Parent report not found in this patient group') . ": $in_parent_obrkey",
-                    true
-                );
+            $parentError = $parentReference->unresolvedParentError(
+                parentFound: $parent_arep !== false,
+                hasOwnOrderNumber: $hasOwnOrderNumber
+            );
+            if ($parentError !== null) {
+                return rhl7LogMsg($parentError, true);
             }
 
             if ($parent_arep) {

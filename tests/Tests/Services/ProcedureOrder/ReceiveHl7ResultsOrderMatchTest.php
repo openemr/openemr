@@ -897,6 +897,93 @@ final class ReceiveHl7ResultsOrderMatchTest extends TestCase
     }
 
     #[Test]
+    public function childObrWithOwnPlacerOrderAndMissingParentFilesItsOwnOrder(): void
+    {
+        $precedingOrderId = $this->insertOrder(self::FIRST_PUBPID, '');
+        $childOrderId = $this->insertOrder(self::FIRST_PUBPID, '');
+
+        $hl7 = self::messageHeader()
+            . $this->patientGroup(
+                'Firstaccession',
+                '19700101',
+                'M',
+                '100',
+                placer: (string) $precedingOrderId,
+                filler: 'FILL-PRECEDING-PARENT'
+            )
+            . self::childObrSegment(2, (string) $childOrderId, 'FILL-CHILD-PLACER', 'FILL-PARENT-NOT-SENT')
+            . self::glucoseResultSegment('300');
+
+        $this->receive($hl7, false, 'B');
+
+        $this->assertSame(3, $this->orderCount(self::FIRST_PUBPID), 'The child must not create an order');
+        $this->assertSame(['100'], $this->resultsOnOrder($precedingOrderId), 'The child must not file on the preceding order');
+        $this->assertSame(['300'], $this->resultsOnOrder($childOrderId), 'The child must file on its OBR-2 order');
+        $this->assertSame('FILL-PRECEDING-PARENT', $this->orderRow($precedingOrderId)['filler_order_number']);
+        $this->assertSame('FILL-CHILD-PLACER', $this->orderRow($childOrderId)['filler_order_number']);
+    }
+
+    #[Test]
+    public function childObrWithOwnOrcOrderAndMissingParentFilesItsOwnOrder(): void
+    {
+        $precedingOrderId = $this->insertOrder(self::FIRST_PUBPID, '');
+        $childOrderId = $this->insertOrder(self::FIRST_PUBPID, '');
+
+        $hl7 = self::messageHeader()
+            . $this->patientGroup(
+                'Firstaccession',
+                '19700101',
+                'M',
+                '100',
+                placer: (string) $precedingOrderId,
+                filler: 'FILL-PRECEDING-ORC'
+            )
+            . self::segment('ORC', [1 => 'RE', 2 => (string) $childOrderId], 2) . chr(13)
+            . self::childObrSegment(2, '', 'FILL-CHILD-ORC', 'FILL-PARENT-NOT-SENT')
+            . self::glucoseResultSegment('300');
+
+        $this->receive($hl7, false, 'B');
+
+        $this->assertSame(3, $this->orderCount(self::FIRST_PUBPID), 'The child must not create an order');
+        $this->assertSame(['100'], $this->resultsOnOrder($precedingOrderId), 'The child must not file on the preceding order');
+        $this->assertSame(['300'], $this->resultsOnOrder($childOrderId), 'The child must file on its ORC-2 order');
+        $this->assertSame('FILL-CHILD-ORC', $this->orderRow($childOrderId)['filler_order_number']);
+    }
+
+    #[Test]
+    public function childObrWithoutOwnOrderDoesNotReusePrecedingOrcOrder(): void
+    {
+        $orderId = $this->insertOrder(self::FIRST_PUBPID, '');
+
+        $hl7 = self::messageHeader()
+            . $this->patientGroup(
+                'Firstaccession',
+                '19700101',
+                'M',
+                '100',
+                placer: (string) $orderId,
+                filler: 'FILL-PRECEDING-ORC',
+                orderId: $orderId
+            )
+            . self::childObrSegment(2, '', 'FILL-CHILD-NO-ORDER', 'FILL-PARENT-NOT-SENT')
+            . self::glucoseResultSegment('300');
+
+        $matchRequests = [];
+        $response = receive_hl7_results($hl7, $matchRequests, $this->labId, 'B');
+
+        $this->assertTrue(
+            $response['fatal'] ?? false,
+            'A child without its own order number must not reuse the preceding ORC order'
+        );
+        $this->assertStringContainsString(
+            'Parent report not found in this patient group: FILL-PARENT-NOT-SENT',
+            $this->messageText($response)
+        );
+        $this->assertSame([], $this->resultsOnOrder($orderId), 'The rejected child must not file results on the preceding order');
+        $this->assertSame(2, $this->orderCount(self::FIRST_PUBPID), 'The rejected child must not create an order');
+    }
+
+    #[Test]
     public function legacyOrderFoundThroughControlIdIsNotBackfilled(): void
     {
         $this->receive($this->message('Firstaccession', '19700101', 'M', '110'));
@@ -1011,6 +1098,39 @@ final class ReceiveHl7ResultsOrderMatchTest extends TestCase
         $segments[] = self::segment('OBR', [1 => '1', 2 => $placer, 3 => $filler, 4 => '80053^Comprehensive Metabolic Panel', 7 => '20261201080000', 22 => '20261201110000', 25 => 'F'], 30);
         $segments[] = self::segment('OBX', [1 => '1', 2 => 'NM', 3 => '2345-7^Glucose', 5 => $glucose, 6 => 'mg/dL', 7 => '70-99', 8 => 'N', 11 => 'F'], 25);
         return implode(chr(13), $segments) . chr(13);
+    }
+
+    private static function childObrSegment(
+        int $setId,
+        string $placer,
+        string $filler,
+        string $parentFiller,
+    ): string {
+        return self::segment('OBR', [
+            1 => (string) $setId,
+            2 => $placer,
+            3 => $filler,
+            4 => '2345-7^Glucose',
+            7 => '20261201080000',
+            22 => '20261201110000',
+            25 => 'F',
+            26 => '1^1',
+            29 => '1^' . $parentFiller,
+        ], 30) . chr(13);
+    }
+
+    private static function glucoseResultSegment(string $value): string
+    {
+        return self::segment('OBX', [
+            1 => '1',
+            2 => 'NM',
+            3 => '2345-7^Glucose',
+            5 => $value,
+            6 => 'mg/dL',
+            7 => '70-99',
+            8 => 'N',
+            11 => 'F',
+        ], 25) . chr(13);
     }
 
     /**

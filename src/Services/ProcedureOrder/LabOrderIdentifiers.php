@@ -33,13 +33,26 @@ final readonly class LabOrderIdentifiers
      */
     public static function fromObr(string $obr2Field, string $obr3Field, string $componentSeparator): self
     {
-        $placerOrderNumber = Hl7Field::firstComponent($obr2Field, $componentSeparator);
+        $placerOrderNumber = self::parsePlacerOrderNumber($obr2Field, $componentSeparator);
         $fillerOrderNumber = Hl7Field::firstComponent($obr3Field, $componentSeparator);
 
         return new self(
-            self::isPlaceholderPlacer($placerOrderNumber) ? null : $placerOrderNumber,
+            $placerOrderNumber,
             $fillerOrderNumber === '' ? null : $fillerOrderNumber,
         );
+    }
+
+    /**
+     * The first component of an order-number field, or null when it is an
+     * empty or all-zero placeholder.
+     *
+     * @param non-empty-string $componentSeparator
+     */
+    public static function parsePlacerOrderNumber(string $field, string $componentSeparator): ?string
+    {
+        $placerOrderNumber = Hl7Field::firstComponent($field, $componentSeparator);
+
+        return self::isPlaceholderPlacer($placerOrderNumber) ? null : $placerOrderNumber;
     }
 
     /**
