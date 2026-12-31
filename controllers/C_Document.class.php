@@ -32,6 +32,10 @@ use OpenEMR\Common\Http\RequestTerminator;
 use OpenEMR\Common\Lists\IssueTypeRegistry;
 use OpenEMR\Common\Logging\EventAuditLogger;
 use OpenEMR\Common\Session\SessionWrapperFactory;
+use OpenEMR\Common\TreeMenu\TreeMenu;
+use OpenEMR\Common\TreeMenu\TreeMenuDhtml;
+use OpenEMR\Common\TreeMenu\TreeMenuListbox;
+use OpenEMR\Common\TreeMenu\TreeNode;
 use OpenEMR\Common\Zip\DicomZip;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Events\PatientDocuments\PatientDocumentTreeViewFilterEvent;
@@ -574,12 +578,14 @@ class DocumentController extends Controller
 
         $this->_last_node = null;
 
-        $menu  = new HTML_TreeMenu();
+        $menu  = new TreeMenu();
 
         // pass an empty array because we don't want the documents for each category showing up in this list box
         $rnode = $this->array_recurse($this->tree->tree, $patient_id, []);
-        $menu->addItem($rnode);
-        $treeMenu_listbox  = new HTML_TreeMenu_Listbox($menu, ["promoText" => xl('Move Document to Category:')]);
+        if ($rnode instanceof TreeNode) {
+            $menu->addItem($rnode);
+        }
+        $treeMenu_listbox  = new TreeMenuListbox($menu, ["promoText" => xl('Move Document to Category:')]);
 
         $this->assign("tree_html_listbox", $treeMenu_listbox->toHTML());
 
@@ -1276,11 +1282,12 @@ class DocumentController extends Controller
         $categories_list = $this->tree->getCategoriesArray($patient_id);
         // print_r($categories_list);
 
-        $menu  = new HTML_TreeMenu();
+        $menu  = new TreeMenu();
         $rnode = $this->array_recurse($this->tree->tree, $patient_id, $categories_list);
-        $menu->addItem($rnode);
-        $treeMenu = new HTML_TreeMenu_DHTML($menu, ['images' => 'public/images', 'defaultClass' => 'treeMenuDefault']);
-        $treeMenu_listbox  = new HTML_TreeMenu_Listbox($menu, ['linkTarget' => '_self']);
+        if ($rnode instanceof TreeNode) {
+            $menu->addItem($rnode);
+        }
+        $treeMenu = new TreeMenuDhtml($menu, ['images' => 'public/images', 'defaultClass' => 'treeMenuDefault']);
         $this->assign("tree_html", $treeMenu->toHTML());
 
         $is_new_referer = !empty($_GET['referer_flag']) ? 1 : 0;
@@ -1349,13 +1356,13 @@ class DocumentController extends Controller
             if (is_array($ar)  || !empty($id)) {
                 if ($node == null) {
                     // echo "r:" . $this->tree->get_node_name($id) . "<br />";
-                    $rnode = new HTML_TreeNode(["id" => $id, 'text' => $this->tree->get_node_name($id), 'link' => $this->link('upload', params: ['parent_id' => $id]), 'icon' => $icon, 'expandedIcon' => $expandedIcon, 'expanded' => false]);
+                    $rnode = new TreeNode(["id" => $id, 'text' => $this->tree->get_node_name($id), 'link' => $this->link('upload', params: ['parent_id' => $id]), 'icon' => $icon, 'expandedIcon' => $expandedIcon, 'expanded' => false]);
                     $this->_last_node = &$rnode;
                     $node = &$rnode;
                     $current_node = &$rnode;
                 } else {
                     // echo "p:" . $this->tree->get_node_name($id) . "<br />";
-                    $this->_last_node = &$node->addItem(new HTML_TreeNode(["id" => $id, 'text' => $this->tree->get_node_name($id), 'link' => $this->link('upload', params: ['parent_id' => $id]), 'icon' => $icon, 'expandedIcon' => $expandedIcon]));
+                    $this->_last_node = &$node->addItem(new TreeNode(["id" => $id, 'text' => $this->tree->get_node_name($id), 'link' => $this->link('upload', params: ['parent_id' => $id]), 'icon' => $icon, 'expandedIcon' => $expandedIcon]));
                     $current_node = &$this->_last_node;
                 }
 
@@ -1364,13 +1371,13 @@ class DocumentController extends Controller
                 if ($id === 0 && !empty($ar)) {
                     $info = $this->tree->get_node_info($id);
                   // echo "b:" . $this->tree->get_node_name($id) . "<br />";
-                    $current_node = &$node->addItem(new HTML_TreeNode(["id" => $id, 'text' => $info['value'], 'link' => $this->link('upload', params: ['parent_id' => $id]), 'icon' => $icon, 'expandedIcon' => $expandedIcon]));
+                    $current_node = &$node->addItem(new TreeNode(["id" => $id, 'text' => $info['value'], 'link' => $this->link('upload', params: ['parent_id' => $id]), 'icon' => $icon, 'expandedIcon' => $expandedIcon]));
                 } else {
                     // there is a third case that is implicit here when title === 0 and $ar is empty, in that case we do not want to do anything
                     // this conditional tree could be more efficient but working with recursive trees makes my head hurt, TODO
                     if ($id !== 0 && is_object($node)) {
                       // echo "n:" . $this->tree->get_node_name($id) . "<br />";
-                        $current_node = &$node->addItem(new HTML_TreeNode(["id" => $id, 'text' => $this->tree->get_node_name($id), 'link' => $this->link('upload', params: ['parent_id' => $id]), 'icon' => $icon, 'expandedIcon' => $expandedIcon]));
+                        $current_node = &$node->addItem(new TreeNode(["id" => $id, 'text' => $this->tree->get_node_name($id), 'link' => $this->link('upload', params: ['parent_id' => $id]), 'icon' => $icon, 'expandedIcon' => $expandedIcon]));
                     }
                 }
             }
@@ -1395,7 +1402,7 @@ class DocumentController extends Controller
                     $treeViewFilterEvent->setCategoryInfo($nodeInfo);
                     $treeViewFilterEvent->setPid($patient_id);
 
-                    $htmlNode = new HTML_TreeNode([
+                    $htmlNode = new TreeNode([
                         'text' => oeFormatShortDate($doc['docdate']) . ' ' . $doc['document_name'] . '-' . $doc['document_id'],
                         'link' => $link,
                         'icon' => $icon,
@@ -1488,7 +1495,7 @@ class DocumentController extends Controller
 // place to hold optional code
 // $first_node = array_keys($t->tree);
         // $first_node = $first_node[0];
-        // $node1 = new HTML_TreeNode(array('text' => $t->get_node_name($first_node), 'link' => "test.php", 'icon' => $icon, 'expandedIcon' => $expandedIcon, 'expanded' => true), array('onclick' => "alert('foo'); return false", 'onexpand' => "alert('Expanded')"));
+        // $node1 = new TreeNode(array('text' => $t->get_node_name($first_node), 'link' => "test.php", 'icon' => $icon, 'expandedIcon' => $expandedIcon, 'expanded' => true), array('onclick' => "alert('foo'); return false", 'onexpand' => "alert('Expanded')"));
 
         // $this->_last_node = &$node1;
 

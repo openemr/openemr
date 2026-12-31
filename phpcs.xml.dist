@@ -54,7 +54,6 @@
     <exclude-pattern>*/gacl/*</exclude-pattern>
     <exclude-pattern>*/library/smarty/*</exclude-pattern>
     <exclude-pattern>*/library/classes/smtp/*</exclude-pattern>
-    <exclude-pattern>*/library/classes/TreeMenu.php</exclude-pattern>
     <exclude-pattern>*/library/classes/NumberToText.class.php</exclude-pattern>
     <exclude-pattern>*/interface/main/calendar/config.php</exclude-pattern>
     <exclude-pattern>*/interface/main/calendar/includes/*</exclude-pattern>
@@ -77,7 +76,6 @@
     <exclude-pattern>*/gacl/*</exclude-pattern>
     <exclude-pattern>*/library/smarty/*</exclude-pattern>
     <exclude-pattern>*/library/classes/smtp/*</exclude-pattern>
-    <exclude-pattern>*/library/classes/TreeMenu.php</exclude-pattern>
     <exclude-pattern>*/library/classes/NumberToText.class.php</exclude-pattern>
     <exclude-pattern>*/interface/main/calendar/config.php</exclude-pattern>
     <exclude-pattern>*/interface/main/calendar/includes/*</exclude-pattern>

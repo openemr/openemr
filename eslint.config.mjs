@@ -37,8 +37,6 @@ export default [{
         "library/js/xl/**/*.js",
         "library/js/u2f-api.js",
         "library/js/SearchHighlight.js",
-        "library/js/DocumentTreeMenu.js",
-        "library/js/CategoryTreeMenu.js",
         "portal/patient/scripts",
         "public/assets",
         "**/swagger",

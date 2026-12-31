@@ -9,6 +9,9 @@
  */
 
 use OpenEMR\Common\Acl\AclExtended;
+use OpenEMR\Common\TreeMenu\TreeMenu;
+use OpenEMR\Common\TreeMenu\TreeMenuDhtml;
+use OpenEMR\Common\TreeMenu\TreeNode;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Services\CodeTypesService;
 
@@ -42,12 +45,14 @@ class DocumentCategoryController extends Controller
     {
         $icon         = 'folder.gif';
         $expandedIcon = 'folder-expanded.gif';
-        $menu  = new HTML_TreeMenu();
+        $menu  = new TreeMenu();
         $this->_last_node = null;
         $rnode = $this->arrayRecurse($this->tree->tree);
 
-        $menu->addItem($rnode);
-        $treeMenu = new HTML_TreeMenu_DHTML($menu, ['images' => 'public/images', 'defaultClass' => 'treeMenuDefault']);
+        if ($rnode instanceof TreeNode) {
+            $menu->addItem($rnode);
+        }
+        $treeMenu = new TreeMenuDhtml($menu, ['images' => 'public/images', 'defaultClass' => 'treeMenuDefault']);
         $this->assign("tree_html", $treeMenu->toHTML());
         $this->assign('add_node', (($this->getTemplateVars('add_node') ?? false) == true));
         $this->assign('edit_node', (($this->getTemplateVars('edit_node') ?? false) == true));
@@ -171,11 +176,11 @@ class DocumentCategoryController extends Controller
         foreach ($array as $id => $ar) {
             if (is_array($ar) || !empty($id)) {
                 if ($node == null) {
-                    $rnode = new HTML_TreeNode(['text' => $this->tree->get_node_name($id), 'link' => $this->nodeLink($id), 'icon' => $icon, 'expandedIcon' => $expandedIcon, 'expanded' => false]);
+                    $rnode = new TreeNode(['text' => $this->tree->get_node_name($id), 'link' => $this->nodeLink($id), 'icon' => $icon, 'expandedIcon' => $expandedIcon, 'expanded' => false]);
                     $this->_last_node = &$rnode;
                     $node = &$rnode;
                 } else {
-                    $this->_last_node = &$node->addItem(new HTML_TreeNode(['text' => $this->tree->get_node_name($id), 'link' => $this->nodeLink($id), 'icon' => $icon, 'expandedIcon' => $expandedIcon]));
+                    $this->_last_node = &$node->addItem(new TreeNode(['text' => $this->tree->get_node_name($id), 'link' => $this->nodeLink($id), 'icon' => $icon, 'expandedIcon' => $expandedIcon]));
                 }
 
                 if (is_array($ar)) {
@@ -184,12 +189,12 @@ class DocumentCategoryController extends Controller
             } else {
                 if ($id === 0 && !empty($ar)) {
                     $info = $this->tree->get_node_info($id);
-                    $node->addItem(new HTML_TreeNode(['text' => $info['value'], 'link' => $this->nodeLink($id), 'icon' => $icon, 'expandedIcon' => $expandedIcon]));
+                    $node->addItem(new TreeNode(['text' => $info['value'], 'link' => $this->nodeLink($id), 'icon' => $icon, 'expandedIcon' => $expandedIcon]));
                 } else {
                     //there is a third case that is implicit here when title === 0 and $ar is empty, in that case we do not want to do anything
                     //this conditional tree could be more efficient but working with trees makes my head hurt, TODO
                     if ($id !== 0 && is_object($node)) {
-                        $node->addItem(new HTML_TreeNode(['text' => $this->tree->get_node_name($id), 'link' => $this->nodeLink($id), 'icon' => $icon, 'expandedIcon' => $expandedIcon]));
+                        $node->addItem(new TreeNode(['text' => $this->tree->get_node_name($id), 'link' => $this->nodeLink($id), 'icon' => $icon, 'expandedIcon' => $expandedIcon]));
                     }
                 }
             }

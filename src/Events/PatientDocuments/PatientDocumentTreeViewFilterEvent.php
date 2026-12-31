@@ -16,7 +16,7 @@
 namespace OpenEMR\Events\PatientDocuments;
 
 use CategoryTree;
-use HTML_TreeNode;
+use OpenEMR\Common\TreeMenu\TreeNode;
 use Symfony\Contracts\EventDispatcher\Event;
 
 class PatientDocumentTreeViewFilterEvent extends Event
@@ -29,7 +29,7 @@ class PatientDocumentTreeViewFilterEvent extends Event
     private $categoryTreeNode;
 
     /**
-     * @var \HTML_TreeNode
+     * @var TreeNode
      */
     private $htmlTreeNode;
 
@@ -73,12 +73,12 @@ class PatientDocumentTreeViewFilterEvent extends Event
         return $this;
     }
 
-    public function getHtmlTreeNode(): HTML_TreeNode
+    public function getHtmlTreeNode(): TreeNode
     {
         return $this->htmlTreeNode;
     }
 
-    public function setHtmlTreeNode(HTML_TreeNode $htmlTreeNode): PatientDocumentTreeViewFilterEvent
+    public function setHtmlTreeNode(TreeNode $htmlTreeNode): PatientDocumentTreeViewFilterEvent
     {
         $this->htmlTreeNode = $htmlTreeNode;
         return $this;

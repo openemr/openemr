@@ -25,6 +25,12 @@ licenses:
   reason: Port of phpGACL, which is LGPL 2.1.
   paths:
   - src/Gacl/*
+- value: https://opensource.org/licenses/BSD-3-Clause BSD-3-Clause
+  reason: Port of PEAR HTML_TreeMenu, which is BSD-3-Clause.
+  paths:
+  - library/js/CategoryTreeMenu.js
+  - library/js/DocumentTreeMenu.js
+  - src/Common/TreeMenu/*
 - value: https://opensource.org/licenses/MIT MIT
   reason: Port of steverhoades/oauth2-openid-connect-server, which is MIT.
   paths:
@@ -127,11 +133,6 @@ exempt:
 - reason: Smarty plugins, bundled third-party code.
   paths:
   - library/smarty/*
-- reason: PEAR HTML_TreeMenu, bundled third-party code.
-  paths:
-  - library/classes/TreeMenu.php
-  - library/js/CategoryTreeMenu.js
-  - library/js/DocumentTreeMenu.js
 - reason: Manuel Lemos SMTP/SASL classes, bundled third-party code.
   paths:
   - library/classes/smtp/*
