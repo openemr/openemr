@@ -129,14 +129,56 @@ final class EncounterFormAccess
         }
 
         $formId = self::requirePositiveFormId(self::requestId($query, $idKey), $formDir);
+        self::requireOpenPatientAndEncounter($formId, $formDir);
+
+        return $formId;
+    }
+
+    /**
+     * For a page that shows an encounter form, saved or blank: apply the checks load_form.php and
+     * view_form.php make before they include it, and return the form's id, 0 for a blank form.
+     * Ends the request with an audited 403 or 404 otherwise.
+     *
+     * @param InputBag<string> $query
+     */
+    public static function requireViewAccess(InputBag $query, string $idKey, string $formDir): int
+    {
+        FormAclGuard::assertCanView($formDir);
+        $formId = self::requireRequestId($query, $idKey, $formDir);
+        self::requireOpenPatientAndEncounter($formId, $formDir);
+
+        return $formId;
+    }
+
+    /**
+     * For a page that saves an encounter form: requireViewAccess(), but the user needs the levels
+     * the encounter page asks for before it offers to add a form (id 0) or edit one.
+     *
+     * @param InputBag<string> $query
+     */
+    public static function requireSaveAccess(InputBag $query, string $idKey, string $formDir): int
+    {
+        $formId = self::requireRequestId($query, $idKey, $formDir);
+        FormAclGuard::assertCanSave($formDir, $formId);
+        self::requireOpenPatientAndEncounter($formId, $formDir);
+
+        return $formId;
+    }
+
+    /**
+     * Ends the request unless a saved form belongs to the session patient and the user holds the
+     * sensitivity of the session's encounter and of the form's own, which can differ.
+     */
+    private static function requireOpenPatientAndEncounter(int $formId, string $formDir): void
+    {
         $pid = PatientSessionUtil::getPid();
         self::assertFormBelongsToSessionPatient($formId, $formDir, $pid);
 
         $sensitivityGuard = new EncounterSensitivityGuard();
         $sensitivityGuard->requireMayOpen($pid, EncounterSessionUtil::getEncounter());
-        $sensitivityGuard->requireMayOpenForm($pid, $formId, self::fetchFormOwner($formId, $formDir)['encounter'] ?? null, 0);
-
-        return $formId;
+        if ($formId > 0) {
+            $sensitivityGuard->requireMayOpenForm($pid, $formId, self::fetchFormOwner($formId, $formDir)['encounter'] ?? null, 0);
+        }
     }
 
     /**

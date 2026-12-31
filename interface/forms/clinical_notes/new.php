@@ -20,11 +20,8 @@
  */
 
 use OpenEMR\Common\Csrf\CsrfUtils;
-use OpenEMR\Common\Forms\EncounterSensitivityGuard;
+use OpenEMR\Common\Forms\EncounterFormAccess;
 use OpenEMR\Common\Http\CurrentRequest;
-use OpenEMR\Common\Http\InputString;
-use OpenEMR\Common\Session\EncounterSessionUtil;
-use OpenEMR\Common\Session\PatientSessionUtil;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Common\Twig\TwigContainer;
 use OpenEMR\Common\Uuid\UuidRegistry;
@@ -43,12 +40,9 @@ require_once("$srcdir/formatting.inc.php");
 require_once("$srcdir/options.inc.php");
 
 $returnurl = 'encounter_top.php';
-$formid = (int)(InputString::of(CurrentRequest::get()->query, 'id') ?? 0);
+$formid = EncounterFormAccess::requireViewAccess(CurrentRequest::get()->query, 'id', 'clinical_notes');
 
 $session = SessionWrapperFactory::getInstance()->getActiveSession();
-
-// Refuse an encounter whose sensitivity the user lacks, as load_form.php does.
-(new EncounterSensitivityGuard())->requireMayOpen(PatientSessionUtil::getPid(), EncounterSessionUtil::getEncounter());
 
 $clinicalNotesService = new ClinicalNotesService();
 $alertMessage = '';

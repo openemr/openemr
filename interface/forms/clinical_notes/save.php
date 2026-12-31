@@ -20,7 +20,8 @@
 require_once(__DIR__ . "/../../globals.php");
 
 use OpenEMR\Common\Csrf\CsrfUtils;
-use OpenEMR\Common\Forms\EncounterSensitivityGuard;
+use OpenEMR\Common\Forms\EncounterFormAccess;
+use OpenEMR\Common\Http\CurrentRequest;
 use OpenEMR\Common\Session\EncounterSessionUtil;
 use OpenEMR\Common\Session\PatientSessionUtil;
 use OpenEMR\Common\Session\SessionWrapperFactory;
@@ -40,12 +41,10 @@ if (!$encounter) { // comes from globals.php
     die(xlt("Internal error: we do not seem to be in an encounter!"));
 }
 
-// Refuse an encounter whose sensitivity the user lacks, as load_form.php does.
-(new EncounterSensitivityGuard())->requireMayOpen(PatientSessionUtil::getPid(), $encounter);
+$form_id = EncounterFormAccess::requireSaveAccess(CurrentRequest::get()->query, 'id', 'clinical_notes');
 
 // TODO: This should all be rolled into a transaction
 
-$form_id = (int) ($_GET['id'] ?? '');
 $code = $_POST["code"];
 $code_text = $_POST["codetext"];
 $code_date = $_POST["code_date"];

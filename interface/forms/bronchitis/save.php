@@ -31,8 +31,7 @@ $userauthorized = PatientSessionUtil::getUserAuthorized();
 
 CsrfUtils::checkCsrfInput(INPUT_POST, dieOnFail: true);
 
-$formId = EncounterFormAccess::requestId(CurrentRequest::get()->query, 'id');
-EncounterFormAccess::assertFormBelongsToSessionPatient($formId, 'bronchitis');
+$formId = EncounterFormAccess::requireSaveAccess(CurrentRequest::get()->query, 'id', 'bronchitis');
 
 if (InputString::of(CurrentRequest::get()->query, "mode") == "new") {
     $newid = formSubmit('form_bronchitis', CurrentRequest::get()->request->all(), $formId, $userauthorized);

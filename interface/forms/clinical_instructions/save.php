@@ -38,8 +38,7 @@ if (!$encounter) { // comes from globals.php
     die(xlt("Internal error: we do not seem to be in an encounter!"));
 }
 
-$id = EncounterFormAccess::requireRequestId(CurrentRequest::get()->query, 'id', 'clinical_instructions');
-EncounterFormAccess::assertFormBelongsToSessionPatient($id, 'clinical_instructions');
+$id = EncounterFormAccess::requireSaveAccess(CurrentRequest::get()->query, 'id', 'clinical_instructions');
 $instruction = InputString::of(CurrentRequest::get()->request, "instruction");
 
 if ($id && $id != 0) {
