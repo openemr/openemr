@@ -16,6 +16,9 @@ declare(strict_types=1);
 namespace OpenEMR\RestControllers;
 
 use OpenApi\Attributes as OA;
+use OpenEMR\Common\Http\HttpRestRequest;
+use OpenEMR\Common\Session\SessionWrapperFactory;
+use OpenEMR\Common\Session\Storage\ReadAndCloseNativeSessionStorage;
 use OpenEMR\Services\Background\BackgroundServiceRegistry;
 use OpenEMR\Services\Background\BackgroundServiceRunner;
 use Symfony\Component\HttpFoundation\JsonResponse;
@@ -178,8 +181,23 @@ class BackgroundServiceRestController
         ],
         security: [['openemr_auth' => []]],
     )]
-    public function runAllDue(): Response
+    public function runAllDue(?HttpRestRequest $request = null): Response
     {
+        // Only the authenticated local poll can hold the interactive session.
+        // Leave OAuth and custom storage lifecycles under their original owners.
+        if ($request?->isLocalApi() && $request->hasSession() && $request->getSession()->isStarted()) {
+            $session = $request->getSession();
+            $factory = SessionWrapperFactory::getInstance();
+            $storage = $factory->getActiveStorage();
+            if (
+                $storage instanceof ReadAndCloseNativeSessionStorage
+                && $factory->getActiveSession() === $session
+                && $session->getMetadataBag() === $storage->getMetadataBag()
+            ) {
+                $storage->releaseForBackgroundRun();
+            }
+        }
+
         $results = $this->runner->run(null, false);
         return new JsonResponse(['results' => $results]);
     }

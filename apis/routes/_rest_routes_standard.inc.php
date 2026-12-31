@@ -653,5 +653,5 @@ return [
     // no more effect than the cron scheduler. ACL-gating it would prevent
     // the main-tab poll from working for non-admin users (see #11664).
     'POST /api/background_service/$run'
-        => fn(HttpRestRequest $request): \Symfony\Component\HttpFoundation\Response => (new BackgroundServiceRestController())->runAllDue(),
+        => fn(HttpRestRequest $request): \Symfony\Component\HttpFoundation\Response => (new BackgroundServiceRestController())->runAllDue($request),
 ];
