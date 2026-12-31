@@ -15952,17 +15952,17 @@ $ignoreErrors[] = [
     'path' => __DIR__ . '/../../tests/Tests/Isolated/USPS/TestableUSPSAddressVerifyV3.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method InstallerTest\\:\\:createMockInstallerWithoutExecuteSql\\(\\) has parameter \\$config with no value type specified in iterable type array\\.$#',
+    'message' => '#^Method OpenEMR\\\\Tests\\\\Isolated\\\\library\\\\classes\\\\InstallerTest\\:\\:createMockInstallerWithoutExecuteSql\\(\\) has parameter \\$config with no value type specified in iterable type array\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../tests/Tests/Isolated/library/classes/InstallerTest.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method InstallerTest\\:\\:createMockInstaller\\(\\) has parameter \\$config with no value type specified in iterable type array\\.$#',
+    'message' => '#^Method OpenEMR\\\\Tests\\\\Isolated\\\\library\\\\classes\\\\InstallerTest\\:\\:createMockInstaller\\(\\) has parameter \\$config with no value type specified in iterable type array\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../tests/Tests/Isolated/library/classes/InstallerTest.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method InstallerTest\\:\\:createMockInstaller\\(\\) has parameter \\$mockMethods with no value type specified in iterable type array\\.$#',
+    'message' => '#^Method OpenEMR\\\\Tests\\\\Isolated\\\\library\\\\classes\\\\InstallerTest\\:\\:createMockInstaller\\(\\) has parameter \\$mockMethods with no value type specified in iterable type array\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../tests/Tests/Isolated/library/classes/InstallerTest.php',
 ];
