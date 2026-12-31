@@ -69,6 +69,7 @@ require_once '/var/www/localhost/htdocs/openemr/vendor/autoload.php';
 // autoloaded via composer's classmap. Same class docker/release/auto_configure.php
 // uses.
 use OpenEMR\BC\ServiceContainer;
+use OpenEMR\Installer\Installer;
 
 $installSettings = [
     // Admin user
@@ -99,7 +100,7 @@ $installSettings = [
     'development_translations' => '',
 ];
 
-$installer = new \Installer($installSettings, ServiceContainer::getLogger());
+$installer = new Installer($installSettings, ServiceContainer::getLogger());
 
 if (!$installer->quick_install()) {
     fwrite(STDERR, "install-helper.php: ERROR: " . $installer->error_message . "\n");

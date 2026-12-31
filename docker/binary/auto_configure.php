@@ -35,6 +35,7 @@
 require_once('/var/www/localhost/htdocs/openemr/vendor/autoload.php');
 
 use OpenEMR\Common\Logging\SystemLogger;
+use OpenEMR\Installer\Installer;
 
 // ============================================================================
 // DEFAULT CONFIGURATION SETTINGS
@@ -163,7 +164,7 @@ for ($i = 1; $i < count($argv); $i++) {
 $tempInstallSettings = [];
 foreach ($installSettings as $setting => $value) {
     // If the value is "BLANK", convert it to an empty string
-    if ($value == "BLANK") {
+    if ($value === "BLANK") {
         $value = '';
     }
     $tempInstallSettings[$setting] = $value;

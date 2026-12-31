@@ -261,7 +261,7 @@ class MfaUtils
 
             $matchedSlice = 0;
             if (!empty($secret)) {
-                $googleAuth = new \Totp($secret);
+                $googleAuth = new Totp($secret);
                 $matchedSlice = $googleAuth->validateCodeAndGetSlice($token);
             }
             if ($matchedSlice <= 0) {

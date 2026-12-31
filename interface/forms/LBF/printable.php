@@ -21,6 +21,7 @@ require_once("$srcdir/options.inc.php");
 
 use Mpdf\Mpdf;
 use OpenEMR\BC\ServiceContainer;
+use OpenEMR\Billing\FeeSheetHtml;
 use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Database\QueryUtils;

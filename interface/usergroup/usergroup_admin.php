@@ -41,6 +41,7 @@ use OpenEMR\Core\Header;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Events\User\UserCreatedEvent;
 use OpenEMR\Events\User\UserUpdatedEvent;
+use OpenEMR\Services\Email\MyMailer;
 use OpenEMR\Services\User\EditUserPasswordSave;
 use OpenEMR\Services\UserService;
 use OpenEMR\Services\UserTaxonomyService;

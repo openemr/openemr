@@ -9,12 +9,15 @@
  * @license https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
+namespace OpenEMR\Documents\Thumbnail;
+
 use OpenEMR\Core\OEGlobalsBag;
+use OpenEMR\Documents\Storage\CouchDB;
 
 class ThumbnailGenerator
 {
     public static $types_support = ['image/png', 'image/jpeg', 'image/jpg', 'image/gif'];
-    private readonly \Thumbnail $thumb_obj;
+    private readonly Thumbnail $thumb_obj;
     private $couch_obj;
 
     public function __construct()
@@ -195,3 +198,6 @@ class ThumbnailGenerator
         error_log('Failed to create thumbnail of ' . errorLogEscape($url));
     }
 }
+
+// Keep the old name working for a release; see OpenEMR\BC\LegacyClassNames.
+class_alias(ThumbnailGenerator::class, 'ThumbnailGenerator');

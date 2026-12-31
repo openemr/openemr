@@ -26,6 +26,7 @@ namespace OpenEMR\Forms\NewPatient;
 
 use OpenEMR\BC\Utilities;
 use OpenEMR\Billing\MiscBillingOptions;
+use OpenEMR\Billing\POSRef;
 use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclExtended;
 use OpenEMR\Common\Acl\AclMain;
@@ -539,7 +540,7 @@ class EncounterVisitFormController
 
     public function getPosOptionsForTemplate($facilityPosCode = null): array
     {
-        $pc = new \POSRef();
+        $pc = new POSRef();
         $options = [];
         foreach ($pc->get_pos_ref() as $pos) {
             $options[] = [

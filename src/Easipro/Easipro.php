@@ -19,10 +19,10 @@
 
 namespace OpenEMR\Easipro;
 
-use MyMailer;
 use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Common\Http\OeHttp;
 use OpenEMR\Core\OEGlobalsBag;
+use OpenEMR\Services\Email\MyMailer;
 use OpenEMR\Services\Utils\DateFormatterUtils;
 
 class Easipro

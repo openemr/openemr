@@ -21,14 +21,14 @@ declare(strict_types=1);
 
 namespace OpenEMR\Common\Command;
 
-use MaviqClient;
 use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Core\OEGlobalsBag;
+use OpenEMR\Reminder\Maviq\MaviqClient;
+use OpenEMR\Reminder\Maviq\RestResponse;
 use OpenEMR\Services\FacilityService;
 use OpenEMR\Services\IGlobalsAware;
 use OpenEMR\Services\Trait\GlobalInterfaceTrait;
-use RestResponse;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Output\OutputInterface;

@@ -14,13 +14,14 @@ declare(strict_types=1);
 
 namespace OpenEMR\Tests\Isolated\Common\Pdf;
 
+use OpenEMR\Pdf\PdfLabel;
 use PHPUnit\Framework\TestCase;
 
 final class PdfLabelTest extends TestCase
 {
     public function testDisablesPrintScalingInTheCatalog(): void
     {
-        $pdf = new \PdfLabel('5160');
+        $pdf = new PdfLabel('5160');
         $pdf->AddPage();
         $pdf->Add_Label('Jane Doe' . PHP_EOL . '123 Main St');
 
@@ -36,12 +37,12 @@ final class PdfLabelTest extends TestCase
         $this->expectException(\Exception::class);
         $this->expectExceptionMessage('FPDF error: Unknown label format: ' . var_export('nope', true));
 
-        new \PdfLabel('nope');
+        new PdfLabel('nope');
     }
 
     public function testRejectsAnUnsupportedFontSize(): void
     {
-        $pdf = new \PdfLabel('5160');
+        $pdf = new PdfLabel('5160');
 
         $this->expectException(\Exception::class);
         $this->expectExceptionMessage('FPDF error: Invalid font size: 99');

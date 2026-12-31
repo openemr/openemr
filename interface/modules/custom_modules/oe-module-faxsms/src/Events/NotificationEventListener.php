@@ -14,7 +14,6 @@
 
 namespace OpenEMR\Modules\FaxSMS\Events;
 
-use MyMailer;
 use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Common\Auth\OneTimeAuth;
 use OpenEMR\Common\Http\QueryString;
@@ -28,6 +27,7 @@ use OpenEMR\Modules\FaxSMS\Controller\AppDispatch;
 use OpenEMR\Modules\FaxSMS\Controller\ClickatellSMSClient;
 use OpenEMR\Modules\FaxSMS\Controller\RCFaxClient;
 use OpenEMR\Modules\FaxSMS\Controller\TwilioSMSClient;
+use OpenEMR\Services\Email\MyMailer;
 use Symfony\Component\EventDispatcher\EventSubscriberInterface;
 use Symfony\Contracts\EventDispatcher\EventDispatcherInterface;
 

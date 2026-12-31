@@ -41,6 +41,10 @@
  * @license http://www.fpdf.org/en/FAQ.php FPDF License
  */
 
+namespace OpenEMR\Pdf;
+
+use FPDF;
+
 class PdfLabel extends FPDF
 {
     // Private properties

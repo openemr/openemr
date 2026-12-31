@@ -16,13 +16,13 @@ namespace OpenEMR\Services;
 
 use Carecoordination\Model\CcdaGenerator;
 use Carecoordination\Model\EncounterccdadispatchTable;
-use CouchDB;
 use DOMDocument;
 use Exception;
 use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Common\Utils\XmlUtils;
 use OpenEMR\Common\Uuid\UuidRegistry;
 use OpenEMR\Core\OEGlobalsBag;
+use OpenEMR\Documents\Storage\CouchDB;
 use RuntimeException;
 use XSLTProcessor;
 use ZipArchive;

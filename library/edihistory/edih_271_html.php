@@ -10,6 +10,7 @@
  */
 
 use OpenEMR\Billing\EdiHistory\EdiFormat;
+use OpenEMR\Billing\EdiHistory\Edih271Codes;
 
 /**
  * Produce an html display of information in

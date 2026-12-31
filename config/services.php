@@ -44,6 +44,7 @@ use OpenEMR\Services\Storage\{
     ManagerInterface,
 };
 use Psr\Log\LoggerInterface;
+use OpenEMR\Installer\Installer;
 use Psr\Http\Message\{
     ResponseFactoryInterface,
     StreamFactoryInterface,

@@ -15,8 +15,8 @@ declare(strict_types=1);
 
 namespace OpenEMR\Tests\Isolated\Common\Command;
 
-use MaviqClient;
-use RestResponse;
+use OpenEMR\Reminder\Maviq\MaviqClient;
+use OpenEMR\Reminder\Maviq\RestResponse;
 
 /**
  * Stand-in for MaviqClient that returns canned RestResponse objects without

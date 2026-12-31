@@ -15,7 +15,7 @@ declare(strict_types=1);
 
 namespace OpenEMR\Tests\Isolated\Common\Command;
 
-use RestResponse;
+use OpenEMR\Reminder\Maviq\RestResponse;
 
 /**
  * RestResponse double whose constructor skips the real XML/curl parsing

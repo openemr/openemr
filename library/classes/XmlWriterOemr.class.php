@@ -7,6 +7,8 @@
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
+namespace OpenEMR\Cqm;
+
  // This program is the base class to implement XML writer.
 
 class XmlWriterOemr
@@ -65,3 +67,6 @@ class XmlWriterOemr
         return $this->xml;
     }
 }
+
+// Keep the old name working for a release; see OpenEMR\BC\LegacyClassNames.
+class_alias(XmlWriterOemr::class, 'XmlWriterOemr');

@@ -26,6 +26,7 @@ use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Billing\BillingUtilities;
 use OpenEMR\Billing\FeeSheetAppointmentStatusPrompt;
 use OpenEMR\Billing\FeeSheetCsrfGate;
+use OpenEMR\Billing\FeeSheetHtml;
 use OpenEMR\Billing\FeeSheetPostedLine;
 use OpenEMR\Billing\FeeSheetRefreshPrice;
 use OpenEMR\Billing\FeeSheetSections;

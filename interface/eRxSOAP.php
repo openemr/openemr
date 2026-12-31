@@ -10,6 +10,7 @@
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
+use OpenEMR\Rx\XmlToArrayParserHtmlFix;
 use OpenEMR\Services\PatientIssuesService;
 
 class ERxSoap

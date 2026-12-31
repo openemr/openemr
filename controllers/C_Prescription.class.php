@@ -31,6 +31,7 @@ use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Rx\RxList;
 use OpenEMR\Services\CodeTypesService;
 use OpenEMR\Services\DrugSalesService;
+use OpenEMR\Services\Email\MyMailer;
 use OpenEMR\Services\PatientIssuesService;
 
 class PrescriptionController extends Controller

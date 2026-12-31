@@ -19,6 +19,7 @@ use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Forms\EyeMag\VisitDocumentTask;
 use OpenEMR\Forms\EyeMag\VisitFax;
 use OpenEMR\Pdf\ConfigMpdf;
+use OpenEMR\Services\Email\MyMailer;
 use OpenEMR\Services\FacilityService;
 
 $facilityService = new FacilityService();

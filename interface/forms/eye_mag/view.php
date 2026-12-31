@@ -17,6 +17,7 @@
  */
 
 use OpenEMR\BC\ServiceContainer;
+use OpenEMR\Billing\FeeSheetHtml;
 use OpenEMR\Common\CodeTypes\CodeTypeRegistry;
 use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Http\QueryString;
