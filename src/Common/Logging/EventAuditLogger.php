@@ -694,6 +694,14 @@ class EventAuditLogger implements AuditLoggerInterface
                     $truncated_sql = substr($truncated_sql, 0, $topLevelSet);
                 }
             } else {
+                if ($prefixedWrite !== null && ($querytype === 'insert' || $querytype === 'replace')) {
+                    // The target table of a prefixed INSERT or REPLACE comes before its row source.
+                    // Tables named in a SELECT, WITH or TABLE source must not choose the category.
+                    $source = self::findTopLevelRowSource($boundary_sql);
+                    if ($source !== false && $source > 0) {
+                        $truncated_sql = substr($truncated_sql, 0, $source);
+                    }
+                }
                 if ($startparen > 0) {
                     $truncated_sql = substr($truncated_sql, 0, $startparen);
                 }

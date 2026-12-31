@@ -202,6 +202,56 @@ patient_data SET fname = 'a' WHERE pid = 7", 'patient-record-update'],
         self::assertSame('patient-record-update', $events[0]->event);
     }
 
+    /**
+     * @return array<string, array{string, string}>
+     */
+    public static function insertSourceProvider(): array
+    {
+        return [
+            'insert select with where' => ["/* trace */ INSERT INTO users
+SELECT * FROM users WHERE username = 'billing'", 'security-administration-insert'],
+            'insert select from' => ['/* trace */ INSERT INTO users SELECT * FROM billing', 'security-administration-insert'],
+            'replace select from' => ['/* trace */ REPLACE INTO users SELECT * FROM billing', 'security-administration-replace'],
+            'insert select after with prefix' => ['WITH x AS (SELECT 1) INSERT INTO users SELECT * FROM billing', 'security-administration-insert'],
+            'insert with source' => ['/* trace */ INSERT INTO users WITH x AS (SELECT 1) SELECT * FROM billing', 'security-administration-insert'],
+            'insert table source' => ['/* trace */ INSERT INTO users TABLE billing', 'security-administration-insert'],
+            'insert grouped select source' => ['/* trace */ INSERT INTO users (SELECT * FROM billing)', 'security-administration-insert'],
+            'insert select after closing parenthesis' => ['/* trace */ INSERT INTO users(username)SELECT username FROM billing', 'security-administration-insert'],
+            'patient target with users source' => ['/* trace */ INSERT INTO patient_data SELECT * FROM users', 'patient-record-insert'],
+            'select with no space before star' => ['/* trace */ INSERT INTO users SELECT*FROM billing', 'security-administration-insert'],
+            'select right after quoted target' => ['/* trace */ INSERT INTO `users`SELECT * FROM billing', 'security-administration-insert'],
+            'select right before quoted column' => ['/* trace */ INSERT INTO users SELECT`username` FROM billing', 'security-administration-insert'],
+            'table right before quoted source' => ['/* trace */ INSERT INTO users TABLE`billing`', 'security-administration-insert'],
+            'target name containing select' => ['/* trace */ INSERT INTO users_select_log SELECT * FROM billing', 'security-administration-insert'],
+        ];
+    }
+
+    #[DataProvider('insertSourceProvider')]
+    public function testPrefixedInsertSourceDoesNotChooseTheCategory(string $sql, string $event): void
+    {
+        $events = $this->audit($sql, false);
+
+        self::assertCount(1, $events);
+        self::assertSame($event, $events[0]->event);
+        self::assertSame($sql, Base64::decode($events[0]->comments, true));
+    }
+
+    public function testQuotedSelectDoesNotEndThePrefixedInsertTarget(): void
+    {
+        $events = $this->audit("/* trace */ INSERT INTO `audit select users` SELECT * FROM billing", false);
+
+        self::assertCount(1, $events);
+        self::assertSame('security-administration-insert', $events[0]->event);
+    }
+
+    public function testUnprefixedInsertSelectKeepsItsHandling(): void
+    {
+        $events = $this->audit('INSERT INTO users SELECT * FROM billing', false);
+
+        self::assertCount(1, $events);
+        self::assertSame('patient-record-insert', $events[0]->event);
+    }
+
     public function testUnprefixedUpdateStillStopsAtParenthesis(): void
     {
         $events = $this->audit("UPDATE users JOIN x ON (billing.id = users.id) SET active = 1", false);
