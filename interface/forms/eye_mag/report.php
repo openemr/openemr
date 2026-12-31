@@ -34,6 +34,8 @@
 require_once(__DIR__ . "/../../globals.php");
 require_once(__DIR__ . "/../../../controllers/C_Document.class.php");
 
+use OpenEMR\BC\ServiceContainer;
+use OpenEMR\Common\Crypto\CryptoGenException;
 use OpenEMR\Common\Http\QueryString;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\Header;
@@ -796,8 +798,13 @@ function narrative($pid, $encounter, $cols, $form_id, $choice = 'full'): void
                                 echo "<img src='" . $filetoshow . "' style='width:220px;'>";
                             }
                         }
-                    } catch (\Throwable $ex) {
-                        echo "No patient photo " . $ex;
+                    } catch (CryptoGenException | \RuntimeException $ex) {
+                        // The report can be saved to the chart as a PDF, so keep the details in the log.
+                        ServiceContainer::getLogger()->error('Eye exam report: could not load the patient photo', [
+                            'patient_id' => $pid,
+                            'exception' => $ex,
+                        ]);
+                        echo xlt('The patient photo could not be loaded.');
                     }
                 }
                 ?>
