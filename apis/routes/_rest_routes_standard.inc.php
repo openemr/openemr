@@ -21,6 +21,7 @@
  */
 
 use OpenEMR\Common\Http\HttpRestRequest;
+use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Common\Uuid\UuidRegistry;
 use OpenEMR\RestControllers\AllergyIntoleranceRestController;
 use OpenEMR\RestControllers\AppointmentRestController;
@@ -652,6 +653,10 @@ return [
     // and cannot bypass intervals. Any authenticated user calling it has
     // no more effect than the cron scheduler. ACL-gating it would prevent
     // the main-tab poll from working for non-admin users (see #11664).
-    'POST /api/background_service/$run'
-        => fn(HttpRestRequest $request): \Symfony\Component\HttpFoundation\Response => (new BackgroundServiceRestController())->runAllDue($request),
+    'POST /api/background_service/$run' => function (HttpRestRequest $request): Response {
+        $controller = new BackgroundServiceRestController(
+            sessionFactory: $request->isLocalApi() ? SessionWrapperFactory::getInstance() : null,
+        );
+        return $controller->runAllDue($request);
+    },
 ];

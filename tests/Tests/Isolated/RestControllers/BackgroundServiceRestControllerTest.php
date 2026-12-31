@@ -38,13 +38,11 @@ final class BackgroundServiceRestControllerTest extends TestCase
         $session->set('test_marker', 'before');
         $id = $session->getId();
         $request->setSession($session);
-        $instances = new \ReflectionProperty(SessionWrapperFactory::class, 'instances');
-        $saved = $instances->getValue();
-        $instances->setValue(null, []);
         try {
-            SessionWrapperFactory::getInstance()->setActiveSession($session, $storage);
+            $factory = new SessionWrapperFactory(webRoot: '');
+            $factory->setActiveSession($session, $storage);
             $runner = new BackgroundServiceRunnerFixture([]);
-            (new BackgroundServiceRestController(runner: $runner))->runAllDue($request);
+            (new BackgroundServiceRestController(runner: $runner, sessionFactory: $factory))->runAllDue($request);
             $this->assertSame(PHP_SESSION_NONE, $runner->sessionStatus);
             $this->assertFalse($runner->lastForce);
             $this->assertNull($runner->lastServiceName);
@@ -65,7 +63,6 @@ final class BackgroundServiceRestControllerTest extends TestCase
             $this->assertSame('newer', $next->get('test_marker'));
             $next->save();
         } finally {
-            $instances->setValue(null, $saved);
             if (session_status() === PHP_SESSION_ACTIVE) {
                 session_write_close();
             }
@@ -79,16 +76,34 @@ final class BackgroundServiceRestControllerTest extends TestCase
         $session = new WriteThroughSession($storage);
         $session->start();
         $request->setSession($session);
-        $instances = new \ReflectionProperty(SessionWrapperFactory::class, 'instances');
-        $saved = $instances->getValue();
-        $instances->setValue(null, []);
         try {
-            SessionWrapperFactory::getInstance()->setActiveSession($session, $storage);
+            $factory = new SessionWrapperFactory(webRoot: '');
+            $factory->setActiveSession($session, $storage);
             $runner = new BackgroundServiceRunnerFixture([]);
-            (new BackgroundServiceRestController(runner: $runner))->runAllDue($request);
+            (new BackgroundServiceRestController(runner: $runner, sessionFactory: $factory))->runAllDue($request);
             $this->assertSame(PHP_SESSION_ACTIVE, $runner->sessionStatus);
         } finally {
-            $instances->setValue(null, $saved);
+            $session->save();
+        }
+    }
+
+    public function testLocalRunDoesNotReleaseStorageForADifferentActiveSession(): void
+    {
+        $request = new HttpRestRequest();
+        $request->setIsLocalApi(true);
+        $options = new SessionConfiguration(name: 'OtherSessionTest', cookiePath: '/');
+        $storage = new ReadAndCloseNativeSessionStorage($options);
+        $session = new WriteThroughSession($storage);
+        $session->start();
+        $request->setSession($session);
+        try {
+            $factory = new SessionWrapperFactory(webRoot: '');
+            $otherSession = new WriteThroughSession(new ReadAndCloseNativeSessionStorage($options));
+            $factory->setActiveSession($otherSession, $storage);
+            $runner = new BackgroundServiceRunnerFixture([]);
+            (new BackgroundServiceRestController(runner: $runner, sessionFactory: $factory))->runAllDue($request);
+            $this->assertSame(PHP_SESSION_ACTIVE, $runner->sessionStatus);
+        } finally {
             $session->save();
         }
     }

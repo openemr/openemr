@@ -32,6 +32,7 @@ class BackgroundServiceRestController
     public function __construct(
         ?BackgroundServiceRegistry $registry = null,
         ?BackgroundServiceRunner $runner = null,
+        private readonly ?SessionWrapperFactory $sessionFactory = null,
     ) {
         $this->registry = $registry ?? new BackgroundServiceRegistry();
         $this->runner = $runner ?? new BackgroundServiceRunner();
@@ -185,13 +186,17 @@ class BackgroundServiceRestController
     {
         // Only the authenticated local poll can hold the interactive session.
         // Leave OAuth and custom storage lifecycles under their original owners.
-        if ($request?->isLocalApi() && $request->hasSession() && $request->getSession()->isStarted()) {
+        if (
+            $this->sessionFactory !== null
+            && $request?->isLocalApi()
+            && $request->hasSession()
+            && $request->getSession()->isStarted()
+        ) {
             $session = $request->getSession();
-            $factory = SessionWrapperFactory::getInstance();
-            $storage = $factory->getActiveStorage();
+            $storage = $this->sessionFactory->getActiveStorage();
             if (
                 $storage instanceof ReadAndCloseNativeSessionStorage
-                && $factory->getActiveSession() === $session
+                && $this->sessionFactory->getActiveSession() === $session
                 && $session->getMetadataBag() === $storage->getMetadataBag()
             ) {
                 $storage->releaseForBackgroundRun();
