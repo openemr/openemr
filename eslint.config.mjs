@@ -33,7 +33,6 @@ export default [{
         "interface/super/rules/www/js/jQuery.autocomplete.js",
         "interface/super/rules/www/js/jQuery.fn.sortElements.js",
         "library/ESign/js/jquery.esign.js",
-        "library/js/vendors/validate/validate_modified.js",
         "library/js/xl/**/*.js",
         "library/js/u2f-api.js",
         "library/js/SearchHighlight.js",

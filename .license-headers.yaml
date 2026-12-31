@@ -34,6 +34,10 @@ licenses:
   - src/Common/Auth/OpenIDConnect/Entities/ClaimSetInterface.php
   - src/Common/Auth/OpenIDConnect/Repositories/ClaimSetRepositoryInterface.php
   - src/Common/Auth/OpenIDConnect/Repositories/IdentityProviderInterface.php
+- value: https://opensource.org/licenses/MIT MIT
+  reason: Port of validate.js, which is MIT.
+  paths:
+  - library/js/vendors/validate/validate_modified.js
 - value: http://www.fpdf.org/en/FAQ.php FPDF License
   reason: PDF_Label script from fpdf.org (script 29), released under the FPDF license.
   paths:
@@ -43,6 +47,7 @@ licenses:
   reason: Files that grant GPL version 3 or later.
   paths:
   - library/checkout_receipt_array.inc.php
+  - library/js/vendors/validate/validate_extend.js
   - library/validation/*
 - value: https://www.gnu.org/licenses/licenses.html#GPL GNU GPL V3+
   reason: Files that grant GPL version 3 or later.
@@ -104,7 +109,6 @@ exempt:
   paths:
   - public/assets/*
   - swagger/*
-  - library/js/vendors/*
   - library/js/dwv/*
   - interface/modules/zend_modules/public/css/bootstrap*
   - interface/modules/zend_modules/public/css/jquery*

@@ -107,8 +107,7 @@
     "signature_pad": "4.2.0",
     "sortablejs": "1.15.7",
     "summernote": "0.9.1",
-    "utif2": "4.1.0",
-    "validate.js": "0.13.1"
+    "utif2": "4.1.0"
   },
   "allowScripts": {
     "core-js@3.41.0": true,
