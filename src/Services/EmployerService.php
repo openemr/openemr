@@ -127,7 +127,7 @@ class EmployerService extends BaseService
         if ($patientData !== null) {
             foreach (['occupation', 'industry'] as $field) {
                 if (array_key_exists($field, $patientData)) {
-                    $new[$field] = in_array($patientData[$field], ['', '0', 0, false, null], true) ? '' : $patientData[$field];
+                    $new[$field] = in_array($patientData[$field], ['', false, null], true) ? '' : $patientData[$field];
                 }
             }
         }

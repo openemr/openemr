@@ -216,7 +216,7 @@ final class EmployerServiceUpdateTest extends TestCase
         );
         self::assertIsArray($cleared);
         self::assertSame('', $cleared['occupation']);
-        self::assertSame('', $cleared['industry']);
+        self::assertSame('0', $cleared['industry']);
     }
 
 
