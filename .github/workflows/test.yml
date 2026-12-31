@@ -273,6 +273,16 @@ jobs:
         composer_install
 
     ##
+    # The vendor cache key covers composer.lock and composer.json, but the
+    # classmap Composer built into it also depends on the classes under
+    # library/classes. Rebuild the autoloader on a hit, so a change that adds,
+    # renames or moves one of those classes isn't run with the classmap of the
+    # commit that saved the cache.
+    - name: Rebuild Composer autoloader
+      if: ${{ steps.vendor-cache-check.outputs.hit == 'true' }}
+      run: composer dump-autoload --optimize
+
+    ##
     # Restore everything that node built for the given key.
     # We don't need to run npm ci && npm build at all if we get a hit.
     - name: Restore npm build artifacts
