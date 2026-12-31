@@ -34,26 +34,23 @@
 
 var selectedTab = null;
 
-//Function to totally clear a select box.
+// Function to totally clear a select box.
 function depopulate(form_element) {
 	if (form_element.options.length > 0) {
 		form_element.innerHTML = '';
 	}
 }
 
-//Populates a select box based off the value of "parent" select box.
+// Populates a select box based off the value of "parent" select box.
 function populate(parent_form_element, child_form_element, src_array) {
-	//alert('Parent: ' + parent_form_element);
-	//alert('Child: ' + child_form_element);
-
 	if (parent_form_element.selectedIndex >= 0) {
-		//Grab the current selected value from the parent
+		// Grab the current selected value from the parent
 		parent_id = parent_form_element.options[parent_form_element.selectedIndex].value;
 
-		//Clear the child form element
+		// Clear the child form element
 		depopulate(child_form_element);
 
-		//Populate child form element
+		// Populate child form element
 		if (options[src_array][parent_id]) {
 			for (i=0; i < options[src_array][parent_id].length; i++) {
 				child_form_element.options[i] = new Option(options[src_array][parent_id][i][1], options[src_array][parent_id][i][0]);
@@ -62,24 +59,22 @@ function populate(parent_form_element, child_form_element, src_array) {
 	}
 }
 
-//Select an item by "copying" it from one select box to another
+// Select an item by "copying" it from one select box to another
 function select_item(parent_form_element, src_form_element, dst_form_element) {
-	//alert('Src: ' + src_form_element);
-	//alert('Dst: ' + dst_form_element);
 	found_dup=false;
-	//Copy it over to the dst element
+	// Copy it over to the dst element
 	for (i=0; i < src_form_element.options.length; i++) {
 		if (src_form_element.options[i].selected) {
-			//Check to see if duplicate entries exist.
+			// Check to see if duplicate entries exist.
 			for (n=0; n < dst_form_element.options.length; n++) {
 				if ( parent_form_element.options[parent_form_element.selectedIndex].value + '^' + src_form_element.options[i].value == dst_form_element.options[n].value) {
 					found_dup=true;
 				}
 			}
 
-			//Only add if its not a duplicate entry.
+			// Only add if it's not a duplicate entry.
 			if (!found_dup) {
-				//Grab the current selected value from the parent
+				// Grab the current selected value from the parent
 				src_id = src_form_element.options[i].value;
 				src_text = src_form_element.options[i].text;
 
@@ -96,12 +91,8 @@ function select_item(parent_form_element, src_form_element, dst_form_element) {
 	}
 }
 
-//Used for moving items to and from the selected combo box.
+// Removes the selected items from a combo box.
 function deselect_item(form_element) {
-	//alert('Src: ' + src_form_element);
-	//alert('Dst: ' + dst_form_element);
-
-	//Copy it over to the dst element
 	for (i=0; i < form_element.options.length; i++) {
 		if (form_element.options[i].selected) {
 			form_element.options[i] = null;
@@ -110,7 +101,7 @@ function deselect_item(form_element) {
 	}
 }
 
-//Used to unselect all items in a combo box
+// Used to unselect all items in a combo box
 function unselect_all(form_element) {
 	for (i=0; i < form_element.options.length; i++) {
 		form_element.options[i].selected = false;

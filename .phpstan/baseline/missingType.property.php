@@ -137,6 +137,56 @@ $ignoreErrors[] = [
     'path' => __DIR__ . '/../../custom/BillingExport.csv.php',
 ];
 $ignoreErrors[] = [
+    'message' => '#^Property Profiler\\:\\:\\$count has no type specified\\.$#',
+    'count' => 1,
+    'path' => __DIR__ . '/../../gacl/profiler.inc.php',
+];
+$ignoreErrors[] = [
+    'message' => '#^Property Profiler\\:\\:\\$cur_timer has no type specified\\.$#',
+    'count' => 1,
+    'path' => __DIR__ . '/../../gacl/profiler.inc.php',
+];
+$ignoreErrors[] = [
+    'message' => '#^Property Profiler\\:\\:\\$description has no type specified\\.$#',
+    'count' => 1,
+    'path' => __DIR__ . '/../../gacl/profiler.inc.php',
+];
+$ignoreErrors[] = [
+    'message' => '#^Property Profiler\\:\\:\\$endTime has no type specified\\.$#',
+    'count' => 1,
+    'path' => __DIR__ . '/../../gacl/profiler.inc.php',
+];
+$ignoreErrors[] = [
+    'message' => '#^Property Profiler\\:\\:\\$initTime has no type specified\\.$#',
+    'count' => 1,
+    'path' => __DIR__ . '/../../gacl/profiler.inc.php',
+];
+$ignoreErrors[] = [
+    'message' => '#^Property Profiler\\:\\:\\$running has no type specified\\.$#',
+    'count' => 1,
+    'path' => __DIR__ . '/../../gacl/profiler.inc.php',
+];
+$ignoreErrors[] = [
+    'message' => '#^Property Profiler\\:\\:\\$stack has no type specified\\.$#',
+    'count' => 1,
+    'path' => __DIR__ . '/../../gacl/profiler.inc.php',
+];
+$ignoreErrors[] = [
+    'message' => '#^Property Profiler\\:\\:\\$startTime has no type specified\\.$#',
+    'count' => 1,
+    'path' => __DIR__ . '/../../gacl/profiler.inc.php',
+];
+$ignoreErrors[] = [
+    'message' => '#^Property Profiler\\:\\:\\$trace has no type specified\\.$#',
+    'count' => 1,
+    'path' => __DIR__ . '/../../gacl/profiler.inc.php',
+];
+$ignoreErrors[] = [
+    'message' => '#^Property Profiler\\:\\:\\$trail has no type specified\\.$#',
+    'count' => 1,
+    'path' => __DIR__ . '/../../gacl/profiler.inc.php',
+];
+$ignoreErrors[] = [
     'message' => '#^Property AbstractClickmapModel\\:\\:\\$activity has no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/clickmap/AbstractClickmapModel.php',

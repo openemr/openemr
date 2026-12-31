@@ -10,7 +10,7 @@
  * @license   https://www.gnu.org/licenses/old-licenses/lgpl-2.1.html GNU Lesser General Public License 2.1
  */
 
-//First make sure user has access
+// First make sure user has access
 require_once("../../interface/globals.php");
 
 use OpenEMR\Common\Acl\AccessDeniedHelper;
@@ -18,7 +18,7 @@ use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 
-//ensure user has proper access
+// Ensure user has proper access
 if (!AclMain::aclCheckCore('admin', 'acl', '', 'write')) {
     AccessDeniedHelper::denyWithTemplate("ACL check failed for admin/acl write: ACL Administration", xl("ACL Administration"));
 }
@@ -43,7 +43,7 @@ switch ($getAction) {
             }
         }
 
-        //Return page.
+        // Return page.
         $gacl_api->return_page($_GET['return_page']);
         break;
     case 'Submit':
@@ -56,7 +56,6 @@ switch ($getAction) {
          *
          * If we just put the LIKE statements in the second query, it will match the correct ACLs
          * but will only return the matching rows, so it won't show the entire ACL information.
-         *
          */
         if (isset($getAction) && $getAction == 'Filter') {
             $gacl_api->debug_text('Filtering...');
@@ -156,15 +155,15 @@ switch ($getAction) {
         if (!empty($acl_ids)) {
             $acl_ids_sql = implode(',', $acl_ids);
         } else {
-            //This shouldn't match any ACLs, returning 0 rows.
+            // This shouldn't match any ACLs, returning 0 rows.
             $acl_ids_sql = -1;
         }
 
         $acls = [];
 
-        //If the user is searching, and there are no results, don't run the query at all
+        // If the user is searching, and there are no results, don't run the query at all
         if ($getAction != 'Filter' || $acl_ids_sql != -1) {
-            // grab acl details
+            // Grab ACL details
             $query = '
 				SELECT	a.id,x.name,a.allow,a.enabled,a.return_value,a.note,a.updated_date
 				FROM	' . $gacl_api->_db_table_prefix . 'acl a
@@ -176,7 +175,6 @@ switch ($getAction) {
                 while ($row = $rs->FetchRow()) {
                     $acls[$row[0]] = [
                         'id' => $row[0],
-                        // 'section_id' => $section_id,
                         'section_name' => $row[1],
                         'allow' => (bool)$row[2],
                         'enabled' => (bool)$row[3],
@@ -193,7 +191,7 @@ switch ($getAction) {
                 }
             }
 
-            // grab ACO, ARO and AXOs
+            // Grab ACO, ARO and AXOs
             foreach (['aco', 'aro', 'axo'] as $type) {
                 $query = '
 					SELECT	a.acl_id,o.name,s.name
@@ -214,7 +212,7 @@ switch ($getAction) {
                 }
             }
 
-            // grab ARO and AXO groups
+            // Grab ARO and AXO groups
             foreach (['aro', 'axo'] as $type) {
                 $query = '
 					SELECT	a.acl_id,g.name
@@ -256,9 +254,7 @@ switch ($getAction) {
         $smarty->assign('filter_return_value_escaped', attr($_GET['filter_return_value'] ?? null));
 
         foreach (['aco','aro','axo','acl'] as $type) {
-            //
-            //Grab all sections for select box
-            //
+            // Grab all sections for select box
             $options =  [
                 -1 => 'Any'
             ];

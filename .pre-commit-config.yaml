@@ -7,7 +7,7 @@
 #   - Source maps: *.js.map, *.css.map
 #   - PHPStan baseline files: .phpstan/baseline/ (generated PHP arrays)
 #   - Dependency license records: .licenses/ (generated, verbatim license text)
-#   - The LGPL text shipped with phpGACL: gacl/COPYING.lib (verbatim)
+#   - The LGPL text and manual shipped with phpGACL: gacl/COPYING.lib, gacl/docs/ (verbatim)
 #   - Vendored/generated third-party code (alphabetized):
 #     - Documentation/EHI_Export/ (SchemaSpy + bower components)
 #     - interface/forms/questionnaire_assessments/lforms/ (LHC-Forms library)
@@ -32,8 +32,9 @@ exclude: |
     \.phpstan/baseline/|
     # Dependency license records (generated, verbatim license text)
     \.licenses/|
-    # LGPL text shipped with phpGACL (verbatim)
+    # LGPL text and manual shipped with phpGACL (verbatim)
     gacl/COPYING\.lib$|
+    gacl/docs/|
     # Locked fixture output for ChangelogGeneratorFixtureTest -- the
     # generator emits a trailing blank line whose exact shape the
     # byte-identical assert relies on, so end-of-file-fixer must not

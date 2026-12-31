@@ -10,7 +10,7 @@
  * @license   https://www.gnu.org/licenses/old-licenses/lgpl-2.1.html GNU Lesser General Public License 2.1
  */
 
-//First make sure user has access
+// First make sure user has access
 require_once("../../interface/globals.php");
 
 use OpenEMR\Common\Acl\AccessDeniedHelper;
@@ -18,7 +18,7 @@ use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 
-//ensure user has proper access
+// Ensure user has proper access
 if (!AclMain::aclCheckCore('admin', 'acl', '', 'write')) {
     AccessDeniedHelper::denyWithTemplate("ACL check failed for admin/acl write: ACL Administration", xl("ACL Administration"));
 }
@@ -29,7 +29,7 @@ require_once('gacl_admin.inc.php');
 /** @var \ADOConnection $db */
 /** @var \Smarty $smarty */
 
-//GET takes precedence.
+// GET takes precedence.
 $group_type = $_GET['group_type'] != '' ? $_GET['group_type'] : $_POST['group_type'];
 
 switch (strtolower(trim((string) $group_type))) {
@@ -50,7 +50,7 @@ switch (strtolower(trim((string) $group_type))) {
 $postAction = $_POST['action'] ?? null;
 switch ($postAction) {
     case 'Delete':
-        //See edit_group.php
+        // See edit_group.php
         break;
     default:
         $formatted_groups = $gacl_api->format_groups($gacl_api->sort_groups($group_type), 'HTML');
@@ -79,8 +79,6 @@ switch ($postAction) {
         foreach ($formatted_groups as $id => $name) {
             $groups[] = [
                 'id' => $id,
-                // 'parent_id' => $parent_id,
-                // 'family_id' => $family_id,
                 'name' => $name,
                 'raw_name' => $group_data[$id]['name'],
                 'value' => $group_data[$id]['value'],

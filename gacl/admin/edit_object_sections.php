@@ -10,7 +10,7 @@
  * @license   https://www.gnu.org/licenses/old-licenses/lgpl-2.1.html GNU Lesser General Public License 2.1
  */
 
-//First make sure user has access
+// First make sure user has access
 require_once("../../interface/globals.php");
 
 use OpenEMR\Common\Acl\AccessDeniedHelper;
@@ -23,7 +23,7 @@ if (!empty($_POST)) {
     CsrfUtils::checkCsrfInput(INPUT_POST, dieOnFail: true);
 }
 
-//ensure user has proper access
+// Ensure user has proper access
 if (!AclMain::aclCheckCore('admin', 'acl', '', 'write')) {
     AccessDeniedHelper::denyWithTemplate("ACL check failed for admin/acl write: ACL Administration", xl("ACL Administration"));
 }
@@ -34,7 +34,7 @@ require_once("gacl_admin.inc.php");
 /** @var \ADOConnection $db */
 /** @var \Smarty $smarty */
 
-//GET takes precedence.
+// GET takes precedence.
 if (isset($_GET['object_type']) && $_GET['object_type'] != '') {
     $object_type = $_GET['object_type'];
 } else {
@@ -73,14 +73,14 @@ switch ($postAction) {
             }
         }
 
-        //Return page.
+        // Return page.
         $gacl_api->return_page($_POST['return_page']);
 
         break;
     case 'Submit':
         $gacl_api->debug_text("Submit!!");
 
-        //Update sections
+        // Update sections
         foreach ($_POST['sections'] as $row) {
             [$id, $value, $order, $name] = $row;
             $gacl_api->edit_object_section($id, $name, $value, $order, 0, $object_type);
@@ -90,7 +90,7 @@ switch ($postAction) {
         unset($order);
         unset($name);
 
-        //Insert new sections
+        // Insert new sections
         foreach ($_POST['new_sections'] as $row) {
             [$value, $order, $name] = $row;
 

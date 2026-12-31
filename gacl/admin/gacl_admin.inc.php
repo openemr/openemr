@@ -42,7 +42,7 @@ use OpenEMR\Services\Storage\CacheDirectory;
 
 $config_file ??= __DIR__ . '/../gacl.ini.php';
 
-//Values supplied in $gacl_options array overwrite those in the config file.
+// Values supplied in $gacl_options array overwrite those in the config file.
 if (file_exists($config_file)) {
     $config = parse_ini_file($config_file);
 
@@ -62,14 +62,5 @@ $smarty->setCompileCheck(true);
 $smarty->setTemplateDir($gacl_options['smarty_template_dir'] ?? '');
 $smarty->setCompileDir((new CacheDirectory())->for('openemr-smarty'));
 
-/*
- * Email address used in setup.php, please do not change.
- */
+// Email address of the phpGACL author
 $author_email = 'ipso@snappymail.ca';
-
-/*
- * Don't need to show notices, some of them are pretty lame and people get overly worried when they see them.
- * Mean while I will try to fix most of these. ;) Please submit patches if you find any I may have missed.
- */
-//commented out below to instead have php decide which errors to show.
-//error_reporting (E_ALL ^ E_NOTICE);

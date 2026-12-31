@@ -10,14 +10,14 @@
  * @license   https://www.gnu.org/licenses/old-licenses/lgpl-2.1.html GNU Lesser General Public License 2.1
  */
 
-//First make sure user has access
+// First make sure user has access
 require_once("../../interface/globals.php");
 
 use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Gacl\GaclAdminApi;
 
-//ensure user has proper access
+// Ensure user has proper access
 if (!AclMain::aclCheckCore('admin', 'acl', '', 'write')) {
     AccessDeniedHelper::denyWithTemplate("ACL check failed for admin/acl write: ACL Administration", xl("ACL Administration"));
 }
@@ -26,7 +26,7 @@ require_once("gacl_admin.inc.php");
 
 function get_system_info(GaclAdminApi $gacl_api): string
 {
-    //Grab system info
+    // Grab system info
     $system_info = 'PHP Version: ' . phpversion() . "\n";
     $system_info .= 'Zend Version: ' . zend_version() . "\n";
     $system_info .= 'Web Server: ' . $_SERVER['SERVER_SOFTWARE'] . "\n\n";
@@ -35,7 +35,6 @@ function get_system_info(GaclAdminApi $gacl_api): string
     $system_info .= '  phpGACL Schema Version: ' . $gacl_api->get_schema_version() . "\n";
 
     $system_info .= "  Database Prefix: '" . $gacl_api->_db_table_prefix . "'\n";
-    // $system_info .= '  Database Type: '.$gacl_api->_db_type."\n";
 
     $database_server_info = $gacl_api->db->ServerInfo();
     $system_info .= '  Database Version: ' . $database_server_info['version'] . "\n";
@@ -58,7 +57,7 @@ function get_system_info(GaclAdminApi $gacl_api): string
 
 $system_info = get_system_info($gacl_api);
 
-//Read credits.
+// Read credits.
 $smarty->assign("credits", implode('', file('../CREDITS')));
 
 $smarty->assign("system_info", $system_info);
