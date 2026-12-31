@@ -24,8 +24,12 @@ use PhpParser\Node\Expr\StaticCall;
 use PhpParser\Node\Expr\Variable;
 use PhpParser\Node\Identifier;
 use PhpParser\Node\Name;
+use PhpParser\Node\Stmt;
+use PhpParser\Node\Stmt\Expression;
+use PhpParser\Node\Stmt\If_;
 use PhpParser\NodeFinder;
 use PhpParser\ParserFactory;
+use PhpParser\PrettyPrinter\Standard;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Filesystem\Filesystem;
 
@@ -56,6 +60,23 @@ class CustomReportDocumentTypeTest extends TestCase
                 sprintf('the conversion on line %d is reachable by a PDF whose name lacks .pdf', $conversion)
             );
         }
+    }
+
+    /** A condition that is never true would leave the check in place but skip it for every document. */
+    public function testTypeCheckIsSkippedOnlyForNamesThatSettleTheType(): void
+    {
+        $ast = (new ParserFactory())->createForHostVersion()->parse((new Filesystem())->readFile(self::CUSTOM_REPORT_PATH));
+        self::assertNotNull($ast);
+
+        $guards = (new NodeFinder())->find($ast, static fn(Node $node): bool => $node instanceof If_
+            && array_filter($node->stmts, static fn(Stmt $stmt): bool => $stmt instanceof Expression && self::isTypeCheck($stmt->expr)) !== []);
+
+        self::assertSame(
+            [<<<'PHP'
+            !in_array($extension, ['.pdf', '.txt'], true)
+            PHP],
+            array_map(static fn(Node $guard): string => $guard instanceof If_ ? (new Standard())->prettyPrintExpr($guard->cond) : '', $guards),
+        );
     }
 
     /** Matches only a check whose answer is kept: $extension = ReportDocumentExtension::resolve(...). */
