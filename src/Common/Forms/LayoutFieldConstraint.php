@@ -16,6 +16,7 @@ namespace OpenEMR\Common\Forms;
 
 use Composer\Pcre\PcreException;
 use Composer\Pcre\Preg;
+use OpenEMR\Common\Layouts\LayoutsUtils;
 use OpenEMR\Common\Utils\Json;
 
 final class LayoutFieldConstraint
@@ -102,7 +103,7 @@ final class LayoutFieldConstraint
                 // u mode makes PCRE \s match Unicode spaces. Rewrite \s and \S to ASCII first,
                 // the same way the browser checker does, unless this is the stock names rule.
                 if (self::repairPattern($pattern) !== self::NAMES_PATTERN && $pattern !== "[A-Za-z]+(?:[ '-][A-Za-z]+)*") {
-                    $pattern = self::literalBraces(self::asciiSpace(self::escapeClassHyphens($pattern)));
+                    $pattern = self::literalBraces(self::jsUnicodeEscapes(self::asciiSpace(self::escapeClassHyphens($pattern))));
                 }
                 $pattern = self::anchored($pattern);
                 if (!self::matches($pattern, $patternValue, self::patternFlags($format['flags'] ?? null))) {
@@ -321,7 +322,7 @@ function lbfApplyLayoutConstraints(f) {
             var groupElements = f.elements || [];
             for (var gi = 0; gi < groupElements.length; gi++) {
                 var groupEl = groupElements[gi];
-                if (!groupEl || groupEl.disabled || typeof groupEl.name !== 'string') {
+                if (!groupEl || groupEl.disabled || groupEl.readOnly || typeof groupEl.name !== 'string') {
                     continue;
                 }
                 if ((groupEl.type === 'checkbox' || groupEl.type === 'radio') && !groupEl.checked) {
@@ -331,7 +332,7 @@ function lbfApplyLayoutConstraints(f) {
                     checks.push(groupEl);
                 }
             }
-        } else if (!el.disabled && !((el.type === 'checkbox' || el.type === 'radio') && !el.checked)) {
+        } else if (!el.disabled && !el.readOnly && !((el.type === 'checkbox' || el.type === 'radio') && !el.checked)) {
             checks.push(el);
         }
         for (var ci = 0; ci < checks.length; ci++) {
@@ -1309,5 +1310,93 @@ JS;
         }
 
         return $sum % 10 === 0;
+    }
+
+    /**
+     * Exempt an unchanged Write Once (edit option '1') value that is already stored,
+     * so an older non-conforming stored value does not block saving the rest of the form.
+     * A tampered or newly entered value is still validated.
+     */
+    public static function isUnchangedWriteOnce(string $editOptions, mixed $storedValue, mixed $submittedValue): bool
+    {
+        if (!LayoutsUtils::isOption($editOptions, '1')) {
+            return false;
+        }
+        if (!is_scalar($storedValue) || !is_scalar($submittedValue)) {
+            return false;
+        }
+        $stored = trim((string) $storedValue);
+        if ($stored === '' || $stored === '*?*') {
+            return false;
+        }
+        return trim((string) $submittedValue) === $stored;
+    }
+
+    /**
+     * Translate JavaScript Unicode escapes (\uHHHH, surrogate pairs \uD800-\uDBFF\uDC00-\uDFFF,
+     * and ES6 \u{H...}) into PCRE \x{...} escapes while preserving escaped backslashes and \Q...\E.
+     */
+    private static function jsUnicodeEscapes(string $body): string
+    {
+        $out = '';
+        $len = strlen($body);
+        for ($i = 0; $i < $len; $i++) {
+            $ch = $body[$i];
+            if ($ch !== '\\' || $i + 1 >= $len) {
+                $out .= $ch;
+                continue;
+            }
+            $next = $body[$i + 1];
+            if ($next === 'Q') {
+                $end = strpos($body, '\\E', $i + 2);
+                $stop = $end === false ? $len : $end + 2;
+                $out .= substr($body, $i, $stop - $i);
+                $i = $stop - 1;
+                continue;
+            }
+            if ($next === 'u') {
+                // ES6 \u{HEX}
+                if (($body[$i + 2] ?? '') === '{') {
+                    $close = strpos($body, '}', $i + 3);
+                    if ($close !== false && $close > $i + 3) {
+                        $hex = substr($body, $i + 3, $close - ($i + 3));
+                        if (ctype_xdigit($hex) && strlen($hex) <= 8) {
+                            $cp = (int) hexdec($hex);
+                            if ($cp <= 0x10FFFF && ($cp < 0xD800 || $cp > 0xDFFF)) {
+                                $out .= '\\x{' . $hex . '}';
+                                $i = $close;
+                                continue;
+                            }
+                        }
+                    }
+                }
+                // BMP \uHHHH or surrogate pair \uHHHH\uLLLL
+                if ($i + 5 < $len) {
+                    $hex = substr($body, $i + 2, 4);
+                    if (ctype_xdigit($hex)) {
+                        $code = (int) hexdec($hex);
+                        if ($code >= 0xD800 && $code <= 0xDBFF && $i + 11 < $len && substr($body, $i + 6, 2) === '\\u') {
+                            $lowHex = substr($body, $i + 8, 4);
+                            if (ctype_xdigit($lowHex)) {
+                                $low = (int) hexdec($lowHex);
+                                if ($low >= 0xDC00 && $low <= 0xDFFF) {
+                                    $cp = 0x10000 + (($code - 0xD800) << 10) + ($low - 0xDC00);
+                                    $out .= sprintf('\\x{%X}', $cp);
+                                    $i += 11;
+                                    continue;
+                                }
+                            }
+                        } elseif ($code < 0xD800 || $code > 0xDFFF) {
+                            $out .= '\\x{' . $hex . '}';
+                            $i += 5;
+                            continue;
+                        }
+                    }
+                }
+            }
+            $out .= $ch . $next;
+            $i++;
+        }
+        return $out;
     }
 }

@@ -731,4 +731,54 @@ JS;
         $this->assertNull(LayoutFieldConstraint::rejects('3', $odd));
         $this->assertSame('range', LayoutFieldConstraint::rejects('2', $odd));
     }
+
+    public function testJsUnicodeEscapesTranslateForPcre(): void
+    {
+        $accentRule = ['format' => ['pattern' => '\\u00E9+']];
+        $this->assertNull(LayoutFieldConstraint::rejects('éé', $accentRule));
+        $this->assertSame('pattern', LayoutFieldConstraint::rejects('ee', $accentRule));
+
+        $rangeRule = ['format' => ['pattern' => '[\\u00C0-\\u017F]+']];
+        $this->assertNull(LayoutFieldConstraint::rejects('Éàü', $rangeRule));
+        $this->assertSame('pattern', LayoutFieldConstraint::rejects('abc', $rangeRule));
+
+        $es6Rule = ['format' => ['pattern' => '\\u{1F600}+']];
+        $this->assertNull(LayoutFieldConstraint::rejects('😀', $es6Rule));
+        $this->assertSame('pattern', LayoutFieldConstraint::rejects('x', $es6Rule));
+
+        $surrogateRule = ['format' => ['pattern' => '\\uD83D\\uDE00+']];
+        $this->assertNull(LayoutFieldConstraint::rejects('😀', $surrogateRule));
+        $this->assertSame('pattern', LayoutFieldConstraint::rejects('x', $surrogateRule));
+
+        // Escaped backslash before u00E9 must stay a literal backslash followed by u00E9.
+        $escapedBackslashRule = ['format' => ['pattern' => '\\\\u00E9']];
+        $this->assertNull(LayoutFieldConstraint::rejects('\\u00E9', $escapedBackslashRule));
+        $this->assertSame('pattern', LayoutFieldConstraint::rejects('é', $escapedBackslashRule));
+
+        // Quoted literal \Q...\E must not be translated.
+        $quotedRule = ['format' => ['pattern' => '\\Q\\u00E9\\E']];
+        $this->assertNull(LayoutFieldConstraint::rejects('\\u00E9', $quotedRule));
+        $this->assertSame('pattern', LayoutFieldConstraint::rejects('é', $quotedRule));
+    }
+
+    public function testWriteOnceUnchangedExemptionAndBrowserReadOnlySkip(): void
+    {
+        // Unchanged stored Write Once value is exempted.
+        $this->assertTrue(LayoutFieldConstraint::isUnchangedWriteOnce('["1"]', '150', '150'));
+        $this->assertTrue(LayoutFieldConstraint::isUnchangedWriteOnce('["1","N"]', ' 150 ', '150'));
+
+        // Tampered / changed Write Once value is still rejected (not exempted).
+        $this->assertFalse(LayoutFieldConstraint::isUnchangedWriteOnce('["1"]', '150', '151'));
+        $this->assertFalse(LayoutFieldConstraint::isUnchangedWriteOnce('1N', '150', '999'));
+
+        // Empty stored value (first write) or missing '1' option is not exempted.
+        $this->assertFalse(LayoutFieldConstraint::isUnchangedWriteOnce('["1"]', '', '150'));
+        $this->assertFalse(LayoutFieldConstraint::isUnchangedWriteOnce('["1"]', '*?*', '*?*'));
+        $this->assertFalse(LayoutFieldConstraint::isUnchangedWriteOnce('N', '150', '150'));
+
+        // Browser checker skips readOnly controls so an unchangeable Write Once value does not block the form.
+        $src = LayoutFieldConstraint::checkerSource();
+        $this->assertStringContainsString('groupEl.readOnly', $src);
+        $this->assertStringContainsString('!el.readOnly', $src);
+    }
 }

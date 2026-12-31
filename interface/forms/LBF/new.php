@@ -506,7 +506,22 @@ if (
             $rememberRejected();
             continue;
         }
-        if (is_array($layoutRule) && is_scalar($value)) {
+        $editOptions = is_string($frow['edit_options'] ?? null) ? $frow['edit_options'] : '';
+        $writeOnceUnchanged = false;
+        if (
+            is_array($layoutRule)
+            && is_scalar($value)
+            && LayoutsUtils::isOption($editOptions, '1')
+            && ($formid || in_array($frow['source'] ?? '', ['D', 'H', 'E', 'V'], true))
+        ) {
+            $storedWriteOnce = lbf_current_value($frow, $formid, $visitid);
+            $writeOnceUnchanged = \OpenEMR\Common\Forms\LayoutFieldConstraint::isUnchangedWriteOnce(
+                $editOptions,
+                $storedWriteOnce,
+                $value
+            );
+        }
+        if (is_array($layoutRule) && is_scalar($value) && !$writeOnceUnchanged) {
             $storedRule = $layoutRule;
             // A date field is already YYYY-MM-DD here. The display pattern describes the typed text.
             if ($data_type === 4 || $data_type === '4') {
@@ -554,7 +569,6 @@ if (
                 $rememberRejected();
                 continue;
             }
-            $editOptions = is_string($frow['edit_options'] ?? null) ? $frow['edit_options'] : '';
             $keepsTime = LayoutsUtils::isOption($editOptions, 'F');
             if (!$keepsTime && ($data_type === 4 || $data_type === '4') && isset($postedDate) && is_string($postedDate) && trim($postedDate) !== '') {
                 $normalizedDate = \OpenEMR\Common\Forms\LayoutFieldConstraint::normalizeDate(trim($postedDate), $dateFormat);
