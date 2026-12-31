@@ -65,6 +65,12 @@ describe('document tree pop-up', () => {
         });
     });
 
+    test('ignores a document the user may not open', () => {
+        window.history.replaceState(null, '', VIEW);
+
+        expect(popUp(undefined, 'scan.pdf')).toEqual([]);
+    });
+
     test('ignores a category folder', () => {
         expect(popUp(VIEW.replace('action=view', 'action=upload'), 'Lab Report')).toEqual([]);
     });

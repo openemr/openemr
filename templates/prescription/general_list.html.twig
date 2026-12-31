@@ -99,7 +99,8 @@ function Check(chk) {
         prescriptionButtons.forEach((btnLinkSelector) => {
             var linkBtn =document.getElementById(btnLinkSelector);
             if(linkBtn!==null) {
-                linkBtn.href = document.getElementById(btnLinkSelector).href.substring(0, document.getElementById(btnLinkSelector).href.indexOf('=') + 1);
+                // The ID list comes last in each link. Clear it and keep the route before it.
+                linkBtn.href = linkBtn.href.replace(/([?&]id=).*$/, '$1');
             }
         });
         //clean the checked id's before check all the list again

@@ -193,13 +193,17 @@ $(function () {
         let popsrc = $(this).next("a").attr('href') || '';
         let diview = $(this).next("a").text();
         let dflg = false;
+        if (popsrc === '') {
+            // A document the user may not open has no link.
+            return false;
+        }
         const link = new URL(popsrc, window.location.href);
         const params = link.searchParams;
         if (params.get('action') !== 'view') {
             return false;
         }
         if (diview.toLowerCase().includes('.dcm') || diview.toLowerCase().includes('.zip')) {
-            // dicom_frame.php rebuilds the retrieve link from the controller route and the document's ids.
+            // dicom_frame.php builds the retrieve link from the document's ids. It needs web_path to show a document.
             params.delete('controller');
             params.delete('action');
             params.set('web_path', "{$GLOBALS.webroot}/controller.php?controller=document");
