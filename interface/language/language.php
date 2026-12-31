@@ -11,9 +11,9 @@
  */
 
 require_once("../globals.php");
-require_once("language.inc.php");
 
 use OpenEMR\Common\Csrf\CsrfUtils;
+use OpenEMR\Common\Http\QueryString;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\Header;
 
@@ -61,19 +61,19 @@ $session = SessionWrapperFactory::getInstance()->getActiveSession();
                 <!-- <span class="title"><?php echo xlt('Multi Language Tool'); ?></span> -->
                 <ui class="nav nav-pills">
                     <li class="nav-item" id="li-definition">
-                        <a href="?m=definition&csrf_token_form=<?php echo CsrfUtils::collectCsrfToken(session: $session); ?>" onclick="top.restoreSession()" class="nav-link font-weight-bold" id="definition-link"><?php echo xlt('Edit Definitions'); ?></a>
+                        <a href="<?php echo attr('?' . QueryString::build(['m' => 'definition', 'csrf_token_form' => CsrfUtils::collectCsrfToken(session: $session)])); ?>" onclick="top.restoreSession()" class="nav-link font-weight-bold" id="definition-link"><?php echo xlt('Edit Definitions'); ?></a>
                     </li>
                     <li class="nav-item" id="li-language">
-                        <a href="?m=language&csrf_token_form=<?php echo CsrfUtils::collectCsrfToken(session: $session); ?>" onclick="top.restoreSession()" class="nav-link font-weight-bold" id="language-link"><?php echo xlt('Add Language'); ?></a>
+                        <a href="<?php echo attr('?' . QueryString::build(['m' => 'language', 'csrf_token_form' => CsrfUtils::collectCsrfToken(session: $session)])); ?>" onclick="top.restoreSession()" class="nav-link font-weight-bold" id="language-link"><?php echo xlt('Add Language'); ?></a>
                     </li>
                     <li class="nav-item" id="li-constant">
-                        <a href="?m=constant&csrf_token_form=<?php echo CsrfUtils::collectCsrfToken(session: $session); ?>" onclick="top.restoreSession()" class="nav-link font-weight-bold" id="constant-link"><?php echo xlt('Add Constant'); ?></a>
+                        <a href="<?php echo attr('?' . QueryString::build(['m' => 'constant', 'csrf_token_form' => CsrfUtils::collectCsrfToken(session: $session)])); ?>" onclick="top.restoreSession()" class="nav-link font-weight-bold" id="constant-link"><?php echo xlt('Add Constant'); ?></a>
                     </li>
                     <li class="nav-item" id="li-manage">
-                        <a href="?m=manage&csrf_token_form=<?php echo CsrfUtils::collectCsrfToken(session: $session); ?>" onclick="top.restoreSession()" class="nav-link font-weight-bold" id="manage-link"><?php echo xlt('Manage Translations'); ?></a>
+                        <a href="<?php echo attr('?' . QueryString::build(['m' => 'manage', 'csrf_token_form' => CsrfUtils::collectCsrfToken(session: $session)])); ?>" onclick="top.restoreSession()" class="nav-link font-weight-bold" id="manage-link"><?php echo xlt('Manage Translations'); ?></a>
                     </li>
                     <li class="nav-item" id="li-csv">
-                        <a href="?m=csv&csrf_token_form=<?php echo CsrfUtils::collectCsrfToken(session: $session); ?>" onclick="top.restoreSession()" class="nav-link font-weight-bold" id="csv-link"><?php echo xlt('Load from CSV'); ?></a>
+                        <a href="<?php echo attr('?' . QueryString::build(['m' => 'csv', 'csrf_token_form' => CsrfUtils::collectCsrfToken(session: $session)])); ?>" onclick="top.restoreSession()" class="nav-link font-weight-bold" id="csv-link"><?php echo xlt('Load from CSV'); ?></a>
                     </li>
                 </ui>
             </form>

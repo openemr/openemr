@@ -14,6 +14,7 @@ require_once("../../globals.php");
 
 use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Database\QueryUtils;
+use OpenEMR\Common\Http\QueryString;
 use OpenEMR\Common\Logging\EventAuditLogger;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\Header;
@@ -138,9 +139,7 @@ if ($res = sqlStatement("select * from forms where authorized=0 and groupname=?"
 foreach ($authorize as $ppid => $patient) {
     $name = getPatientData($ppid);
 
-    echo "<tr><td valign=top><span class=bold>" . text($name["fname"] . " " . $name["lname"]) .
-         "</span><br /><a class=link_submit href='authorizations_full.php?mode=authorize&pid=" .
-         attr_url($ppid) . "&csrf_token_form=" . CsrfUtils::collectCsrfToken(session: $session) . "' onclick='top.restoreSession()'>" . xlt('Authorize') . "</a></td>\n";
+    echo "<tr><td valign=top><span class=bold>" . text($name["fname"] . " " . $name["lname"]) . "</span><br /><a class=link_submit href='authorizations_full.php?" . QueryString::build(['mode' => 'authorize', 'pid' => $ppid, 'csrf_token_form' => CsrfUtils::collectCsrfToken(session: $session)]) . "' onclick='top.restoreSession()'>" . xlt('Authorize') . "</a></td>\n";
     echo "<td valign=top><span class=bold>" . xlt('Billing') .
          ":</span><span class=text><br />" . $patient["billing"] . "</td>\n";
     echo "<td valign=top><span class=bold>" . xlt('Transactions') .

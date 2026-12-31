@@ -40,9 +40,6 @@ use OpenEMR\Services\FormService;
 // For logging checksums set this to true.
 define('CHECKSUM_LOGGING', true);
 
-// require_once(__DIR__ . "/api.inc.php");
-// require_once(__DIR__ . "/forms.inc.php");
-
 class FeeSheet
 {
     public $pid;                                // patient id
@@ -374,24 +371,6 @@ class FeeSheet
         }
     }
 
-    /******************************************************************
-  // Insert a row into the lbf_data table. Returns a new form ID if that is not provided.
-  // This is only needed for auto-creating Contraception forms.
-  //
-    public function insert_lbf_item($form_id, $field_id, $field_value)
-    {
-        if ($form_id) {
-            sqlStatement("INSERT INTO lbf_data (form_id, field_id, field_value) " .
-            "VALUES (?, ?, ?)", array($form_id, $field_id, $field_value));
-        } else {
-            $form_id = sqlInsert("INSERT INTO lbf_data (field_id, field_value) " .
-            "VALUES (?, ?)", array($field_id, $field_value));
-        }
-
-        return $form_id;
-    }
-     ******************************************************************/
-
     // Insert a row into the shared_attributes table.
     // This is only needed for auto-creating Contraception forms.
     //
@@ -425,10 +404,6 @@ class FeeSheet
     public function addServiceLineItem($args)
     {
         $code_types = CodeTypeRegistry::codeTypes();
-
-        // echo "<!-- \n"; // debugging
-        // print_r($args); // debugging
-        // echo "--> \n";  // debugging
 
         $li = [];
         $li['hidden'] = [];
@@ -727,10 +702,6 @@ class FeeSheet
             'notecodes'   => trim((string) $iter['notecodes']),
             ]);
         }
-
-        // echo "<!-- \n"; // debugging
-        // print_r($this->serviceitems); // debugging
-        // echo "--> \n";  // debugging
     }
 
   // Generate rows for items already in the drug_sales table for this encounter.
@@ -1405,17 +1376,6 @@ class FeeSheet
     public function doContraceptionForm($ippfconmeth = null, $newmauser = null, $main_provid = 0): int
     {
         if (!empty($ippfconmeth)) {
-            /**********************************************************
-            $csrow = sqlQuery(
-                "SELECT f.form_id, ld.field_value FROM forms AS f " .
-                "LEFT JOIN lbf_data AS ld ON ld.form_id = f.form_id AND ld.field_id = 'newmethod' " .
-                "WHERE " .
-                "f.pid = ? AND f.encounter = ? AND " .
-                "f.formdir = 'LBFccicon' AND f.deleted = 0 " .
-                "ORDER BY f.form_id DESC LIMIT 1",
-                array($this->pid, $this->encounter)
-            );
-            **********************************************************/
             $csrow = sqlQuery(
                 "SELECT f.form_id, d3.field_value " .
                 "FROM form_encounter AS fe " .
@@ -1433,18 +1393,6 @@ class FeeSheet
                 if ($newmauser == '2') {
                     $newmauser = '1';
                 }
-                /******************************************************
-                  // Add contraception form but only if it does not already exist
-                  // (if it does, must be 2 users working on the visit concurrently).
-                if (empty($csrow)) {
-                    $newid = $this->insert_lbf_item(0, 'newmauser', $newmauser);
-                    $this->insert_lbf_item($newid, 'newmethod', "IPPFCM:$ippfconmeth");
-                    $this->insert_lbf_item($newid, 'pastmodern', $pastmodern);
-                    // Do we care about a service-specific provider here?
-                    $this->insert_lbf_item($newid, 'provider', $main_provid);
-                    addForm($this->encounter, 'Contraception', $newid, 'LBFccicon', $this->pid, $GLOBALS['userauthorized']);
-                }
-                ******************************************************/
                 // Auto-add contraception visit data if it does not already exist.
                 if (empty($csrow)) {
                     // Creating a new form. Get the new form_id by inserting and deleting a dummy row.

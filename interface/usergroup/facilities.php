@@ -21,6 +21,7 @@ require_once("../globals.php");
 use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
+use OpenEMR\Common\Http\QueryString;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\Header;
 use OpenEMR\Services\FacilityService;
@@ -206,7 +207,7 @@ $(function () {
                                 ?>
                             <tr class="<?php echo ($iter3['inactive']) ? 'inactive text-muted d-none' : '';?>">
                                 <td valign="top" class="text">
-                                    <a class="font-weight-bold medium_modal" href="facility_admin.php?fid=<?php echo attr_url($iter3["id"]); ?>"><?php echo xlt($iter3["name"]);?></a>
+                                    <a class="font-weight-bold medium_modal" href="<?php echo attr('facility_admin.php?' . QueryString::buildUntyped(['fid' => $iter3["id"]])); ?>"><?php echo xlt($iter3["name"]);?></a>
                                     <?php echo ($iter3['inactive']) ? "<br>(" . xlt("Inactive") . ")" : ''; ?>
                                 </td>
                                 <td valign="top" class="text"><?php echo text($iter3["federal_ein"]); ?>&nbsp;</td>

@@ -30,9 +30,6 @@ use Symfony\Component\HttpFoundation\Session\Storage\MockFileSessionStorage;
 final class FhirLocationServiceTest extends TestCase
 {
     // AI Generated Test Class for FhirLocationService
-    /**
-     * @var FhirLocationService
-     */
     private FhirLocationService $fhirLocationService;
 
     /**

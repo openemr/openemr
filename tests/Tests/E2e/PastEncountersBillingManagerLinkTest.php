@@ -53,7 +53,7 @@ class PastEncountersBillingManagerLinkTest extends PantherTestCase
         try {
             $this->insertFixtureData();
             $this->base();
-            $this->login(LoginTestData::username, LoginTestData::password);
+            $this->login(LoginTestData::USERNAME, LoginTestData::PASSWORD);
             $this->openPastEncounters();
 
             // Both encounters are listed; the link is on the one that has charges.

@@ -23,7 +23,9 @@ use OpenEMR\Services\{
     PhoneNumberService,
     Search\FhirSearchWhereClauseBuilder,
     Search\ISearchField,
-    Search\SearchFieldException
+    Search\SearchConfigClauseBuilder,
+    Search\SearchFieldException,
+    Search\SearchQueryConfig
 };
 use OpenEMR\Validators\InsuranceCompanyValidator;
 use OpenEMR\Validators\ProcessingResult;
@@ -116,7 +118,7 @@ class InsuranceCompanyService extends BaseService
         return ['uuid'];
     }
 
-    public function search(array $search, $isAndCondition = true): ProcessingResult
+    public function search(array $search, $isAndCondition = true, ?SearchQueryConfig $config = null): ProcessingResult
     {
         // the foreign_id here is a globally unique sequence so there is no conflict.
         // I don't like the assumption here as it should be more explicit what table we are pulling
@@ -162,6 +164,7 @@ class InsuranceCompanyService extends BaseService
             FROM insurance_companies i
             LEFT JOIN (
                 SELECT
+                    id AS address_id,
                     line1,
                     line2,
                     city,
@@ -204,9 +207,15 @@ class InsuranceCompanyService extends BaseService
         $typeBindings = [PhoneType::WORK->value, PhoneType::FAX->value];
 
         $processingResult = new ProcessingResult();
+        $pagination = $config?->getPagination();
+        if ($pagination !== null) {
+            $processingResult->setPagination($pagination);
+        }
         try {
             $whereFragment = FhirSearchWhereClauseBuilder::build($search, $isAndCondition);
-            $sql .= $whereFragment->getFragment();
+            // a page needs a fixed order; a company has one row per address and phone number
+            $sql .= $whereFragment->getFragment() . ' ORDER BY i.id, a.address_id, work_number.work_id, fax_number.fax_id '
+                . SearchConfigClauseBuilder::buildQueryPaginationClause($pagination);
             $boundValues = array_merge($typeBindings, $whereFragment->getBoundValues());
             $records = QueryUtils::fetchRecords($sql, $boundValues);
 
@@ -409,6 +418,19 @@ class InsuranceCompanyService extends BaseService
     }
 
     /**
+     * Whether the insurance company search/add form updates an existing company
+     * rather than adding one: an id is present and "Save as New" was not used.
+     *
+     * @param array<string, mixed> $form
+     */
+    public function formUpdatesExisting(array $form): bool
+    {
+        return ($form['form_save'] ?? '') !== 'Save as New'
+            && ($form['form_id'] ?? null) !== null
+            && $form['form_id'] !== '';
+    }
+
+    /**
      * Persist the insurance company search/add form. Inserts a new company when
      * "Save as New" was used (or no id is present), otherwise updates the existing
      * company identified by form_id. Returns the resulting id and the display name
@@ -421,11 +443,7 @@ class InsuranceCompanyService extends BaseService
      */
     public function saveFromForm(array $form): array
     {
-        $isNew = (
-            ($form['form_save'] ?? '') === 'Save as New'
-            || ($form['form_id'] ?? null) === null
-            || $form['form_id'] === ''
-        );
+        $isNew = !$this->formUpdatesExisting($form);
 
         $data = $this->buildSaveDataFromForm($form);
 

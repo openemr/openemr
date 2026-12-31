@@ -253,7 +253,8 @@ $help_icon = '';
                             </div>
 
                             <?php if (OEGlobalsBag::getInstance()->get('ippf_specific')) {
-                                echo "<div class='invisible'>"; } ?>
+                                echo "<div class='invisible'>";
+                            } ?>
                                 <label for='form_onset_date' class="col-form-label col-sm-2"><?php echo xlt('Onset/hosp. date'); ?>:</label>
                                 <div class="col-sm-3">
                                     <input type='text' class='form-control datepicker' name='form_onset_date' id='form_onset_date'
@@ -261,7 +262,8 @@ $help_icon = '';
                                            title='<?php echo xla('Date of onset or hospitalization'); ?>' />
                                 </div>
                             <?php if (OEGlobalsBag::getInstance()->get('ippf_specific')) {
-                                echo "</div>"; } ?>
+                                echo "</div>";
+                            } ?>
                             <div class="clearfix"></div>
                         </div>
                         <div class="col-md-6 form-group row"

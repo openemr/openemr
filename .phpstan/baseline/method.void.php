@@ -17,11 +17,6 @@ $ignoreErrors[] = [
     'path' => __DIR__ . '/../../interface/modules/zend_modules/module/Application/src/Application/Listener/Listener.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Result of method Carecoordination\\\\Model\\\\CarecoordinationTable\\:\\:import\\(\\) \\(void\\) is used\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../interface/modules/zend_modules/module/Carecoordination/src/Carecoordination/Controller/CarecoordinationController.php',
-];
-$ignoreErrors[] = [
     'message' => '#^Result of method OpenEMR\\\\Events\\\\PatientDocuments\\\\PatientDocumentStoreOffsite\\:\\:setPatientId\\(\\) \\(void\\) is used\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/Document.class.php',

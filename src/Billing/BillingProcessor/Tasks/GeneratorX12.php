@@ -34,6 +34,7 @@ use OpenEMR\Core\OEGlobalsBag;
 
 class GeneratorX12 extends AbstractGenerator implements GeneratorInterface, GeneratorCanValidateInterface, LoggerInterface
 {
+    use PreparesProfessionalClaims;
     use WritesToBillingLog;
 
     /**
@@ -73,7 +74,8 @@ class GeneratorX12 extends AbstractGenerator implements GeneratorInterface, Gene
                 $this->encounter_claim,
                 false,
                 $hlCount,
-                payerId: $claim->getSelectedPayerId()
+                payerId: $claim->getSelectedPayerId(),
+                presentation: $this->presentation[spl_object_id($claim)] ?? null
             )
         );
         $this->appendToLog($log);
@@ -90,6 +92,7 @@ class GeneratorX12 extends AbstractGenerator implements GeneratorInterface, Gene
      */
     public function setup(array $context)
     {
+        $this->preparePresentation($context['claims']);
         $this->batch = new BillingClaimBatch('.txt', $context);
     }
 

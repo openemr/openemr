@@ -23,9 +23,6 @@ use OpenEMR\Services\Search\SearchParameterSyntaxException;
 
 trait ResourceServiceSearchTrait
 {
-    /**
-     * @var FHIRSearchFieldFactory
-     */
     private FHIRSearchFieldFactory $searchFieldFactory;
 
     public function setSearchFieldFactory(FHIRSearchFieldFactory $factory): void

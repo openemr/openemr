@@ -30,12 +30,12 @@ use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\OEGlobalsBag;
 
-class Encounter_Controller extends Abstract_Controller
+class EncounterController extends AbstractController
 {
     public function esign_is_encounter_locked(): never
     {
         $encounterId = $this->getRequest()->getParam('encounterId', '');
-        $signable = new Encounter_Signable($encounterId);
+        $signable = new EncounterSignable($encounterId);
         echo json_encode($signable->isLocked());
         exit;
     }
@@ -48,7 +48,7 @@ class Encounter_Controller extends Abstract_Controller
         $form->encounterId = $this->getRequest()->getParam('encounterid', 0);
         $form->userId = $session->get('authUserID');
         $form->action = '#';
-        $signable = new Encounter_Signable($form->encounterId);
+        $signable = new EncounterSignable($form->encounterId);
         $form->showLock = false;
         $form->displayGoogleSignin = OEGlobalsBag::getInstance()->getBoolean('google_signin_enabled') && !empty(OEGlobalsBag::getInstance()->getString('google_signin_client_id'));
         $form->googleSigninClientID = OEGlobalsBag::getInstance()->getString('google_signin_client_id');
@@ -69,8 +69,8 @@ class Encounter_Controller extends Abstract_Controller
     public function esign_log_view(): never
     {
         $encounterId = $this->getRequest()->getParam('encounterId', '');
-        $signable = new Encounter_Signable($encounterId); // Contains features that make object signable
-        $log = new Encounter_Log($encounterId); // Make the log behavior
+        $signable = new EncounterSignable($encounterId); // Contains features that make object signable
+        $log = new EncounterLog($encounterId); // Make the log behavior
         $html = $log->getHtml($signable);
         echo $html;
         exit;
@@ -130,7 +130,7 @@ class Encounter_Controller extends Abstract_Controller
         }
 
         if ($valid) {
-            $signable = new Encounter_Signable($encounterId);
+            $signable = new EncounterSignable($encounterId);
             if ($signable->sign($session->get('authUserID'), $lock, $amendment)) {
                 $message = xlt("Form signed successfully");
                 $status = self::STATUS_SUCCESS;
@@ -193,3 +193,6 @@ class Encounter_Controller extends Abstract_Controller
         );
     }
 }
+
+// Keep the old name working for a release; see OpenEMR\BC\LegacyClassNames.
+class_alias(EncounterController::class, 'ESign\\Encounter_Controller');

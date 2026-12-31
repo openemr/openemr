@@ -19,5 +19,5 @@ $srcdir = OEGlobalsBag::getInstance()->getSrcDir();
 
 require("C_FormPriorAuth.class.php");
 
-$c = new C_FormPriorAuth();
+$c = new FormPriorAuthController();
 echo $c->default_action();

@@ -61,6 +61,7 @@ use OpenEMR\Common\CodeTypes\CodeTypeRegistry;
 use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Http\CurrentRequest;
+use OpenEMR\Common\Http\QueryString;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\Header;
 use OpenEMR\Core\OEGlobalsBag;
@@ -492,9 +493,9 @@ function normal_generate_receipt($patient_id, $encounter = 0): void
                             <button class="btn btn-secondary btn-undo" onclick='return deleteme();'><?php echo xlt('Undo Checkout'); ?></button>
                         <?php } ?>
                         <?php if ($details) { ?>
-                            <button class="btn btn-secondary btn-hide" onclick="top.restoreSession(); window.location.href = 'pos_checkout.php?details=0&ptid=<?php echo attr_url($patient_id); ?>&enc=<?php echo attr_url($encounter); ?>'"><?php echo xlt('Hide Details'); ?></button>
+                            <button class="btn btn-secondary btn-hide" onclick="top.restoreSession(); window.location.href = <?php echo attr_js('pos_checkout.php?' . QueryString::buildUntyped(['details' => '0', 'ptid' => $patient_id, 'enc' => $encounter])); ?>"><?php echo xlt('Hide Details'); ?></button>
                         <?php } else { ?>
-                            <button class="btn btn-secondary btn-show" onclick="top.restoreSession(); window.location.href = 'pos_checkout.php?details=1&ptid=<?php echo attr_url($patient_id); ?>&enc=<?php echo attr_url($encounter); ?>'"><?php echo xlt('Show Details'); ?></button>
+                            <button class="btn btn-secondary btn-show" onclick="top.restoreSession(); window.location.href = <?php echo attr_js('pos_checkout.php?' . QueryString::buildUntyped(['details' => '1', 'ptid' => $patient_id, 'enc' => $encounter])); ?>"><?php echo xlt('Show Details'); ?></button>
                         <?php } ?>
                     </div>
                 </div>
@@ -503,7 +504,7 @@ function normal_generate_receipt($patient_id, $encounter = 0): void
     </body>
     </html>
     <?php // echoing the closing tags for receipts
-} // end function normal_generate_receipt()
+}
 ?>
     <?php
 
@@ -547,7 +548,6 @@ function normal_generate_receipt($patient_id, $encounter = 0): void
         // Modifying prices requires the acct/disc permission.
         // if ($code_type == 'TAX' || ($code_type != 'COPAY' && !AclMain::aclCheckCore('acct','disc')))
         echo "  readonly";
-        // else echo " style='text-align:right' onkeyup='computeTotals()'";
         echo "></td>\n";
         echo " </tr>\n";
         ++$lino;
@@ -1121,7 +1121,6 @@ function normal_generate_receipt($patient_id, $encounter = 0): void
                                         // Accumulate taxes for this product.
                                         $tmp = sqlQuery("SELECT taxrates FROM drug_templates WHERE drug_id = ? " .
                                           " ORDER BY selector LIMIT 1", [$drow['drug_id']]);
-                                        // accumTaxes($drow['fee'], $tmp['taxrates']);
                                         $taxrates = $tmp['taxrates'];
                                         markTaxes($taxrates);
 

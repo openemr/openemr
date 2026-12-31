@@ -21,7 +21,7 @@ require_once OEGlobalsBag::getInstance()->getSrcDir() . '/ESign/Utils/Verificati
 
 class Signature implements SignatureIF
 {
-    private readonly Utils_Verification $_verification;
+    private readonly UtilsVerification $_verification;
 
     /**
      * @param mixed $id id of the signature
@@ -53,7 +53,7 @@ class Signature implements SignatureIF
         private $amendment = null,
         private $signatureHash = null
     ) {
-        $this->_verification = new Utils_Verification();
+        $this->_verification = new UtilsVerification();
     }
 
     public function getClass(): string

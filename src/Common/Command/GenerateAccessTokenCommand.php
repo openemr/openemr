@@ -24,12 +24,12 @@ use OpenEMR\Common\Auth\OAuth2KeyConfig;
 use OpenEMR\Common\Auth\OpenIDConnect\Entities\AccessTokenEntity;
 use OpenEMR\Common\Auth\OpenIDConnect\Entities\ClientEntity;
 use OpenEMR\Common\Auth\OpenIDConnect\Entities\RefreshTokenEntity;
-// use OpenEMR\Common\Auth\OpenIDConnect\Entities\ScopeEntity;
 use OpenEMR\Common\Auth\OpenIDConnect\Entities\ScopeEntity;
 use OpenEMR\Common\Auth\OpenIDConnect\Entities\ServerScopeListEntity;
 use OpenEMR\Common\Auth\OpenIDConnect\Repositories\AccessTokenRepository;
 use OpenEMR\Common\Auth\OpenIDConnect\Repositories\ClientRepository;
 use OpenEMR\Common\Auth\OpenIDConnect\Repositories\RefreshTokenRepository;
+use OpenEMR\Common\Auth\OpenIDConnect\Repositories\UserTokenVersionGuard;
 use OpenEMR\Common\Http\Psr17Factory;
 use OpenEMR\FHIR\Config\ServerConfig;
 use OpenEMR\FHIR\SMART\SmartLaunchController;
@@ -93,7 +93,8 @@ class GenerateAccessTokenCommand extends Command implements IGlobalsAware
                 return Command::FAILURE;
             }
 
-            $username = $symfonyStyler->ask("Enter username to use for access token generation (leave blank for default):", 'admin');
+            $usernameInput = $symfonyStyler->ask("Enter username to use for access token generation (leave blank for default):", 'admin');
+            $username = is_string($usernameInput) ? $usernameInput : '';
             $password = $symfonyStyler->askHidden("Enter password to use for access token generation:");
             if (empty($username) || empty($password)) {
                 $symfonyStyler->error("Username and password are required to generate an access token.");
@@ -121,9 +122,18 @@ class GenerateAccessTokenCommand extends Command implements IGlobalsAware
 
             $userService = new UserService();
             $user = $userService->getUserByUsername($username);
+            if ($user === false) {
+                $symfonyStyler->error("User $username not found.");
+                return Command::FAILURE;
+            }
+
+            // Capture the user_token_version before saving any token, so a
+            // user-wide revocation invalidates in-flight issuance. The user
+            // authenticated via password is a staff user with a users row.
+            UserTokenVersionGuard::capture($user['uuid'], 'staff');
 
             $clientRepository = new ClientRepository();
-            $client = $clientRepository->getClientEntity($clientId);
+            $client = $clientRepository->getClientEntity((string) $clientId);
             if (empty($client)) {
                 $symfonyStyler->error("Client with ID $clientId not found.");
                 return Command::FAILURE;
@@ -135,12 +145,9 @@ class GenerateAccessTokenCommand extends Command implements IGlobalsAware
 
             $scopes = $this->getScopesFromInput($input, $client);
             $hasOfflineScope = !empty(array_filter($scopes, static fn($scope): bool => $scope->getIdentifier() === 'offline_access'));
-//            $scopes = array_map(function($scope): ScopeEntity { $entity = new ScopeEntity(); $entity->setIdentifier($scope); return $entity; }
-//            , $scopeIdentifiers);
             $session = new Session(new MockFileSessionStorage());
             $session->set('trusted', 1); // just to have something in the cache
             $accessTokenRepository = new AccessTokenRepository(new ServerConfig(), $session);
-//            $accessTokenRepository = new AccessTokenRepository();
             $token = $accessTokenRepository->getNewToken($client, $scopes);
             if ($input->getOption('patient')) {
                 $patientService = new PatientService();
@@ -158,7 +165,6 @@ class GenerateAccessTokenCommand extends Command implements IGlobalsAware
             // we could allow the cli to determine the access token expiration time, but for now we will set it to 1 hour
             $token->setExpiryDateTime((new DateTimeImmutable())->add(new DateInterval("PT1H"))); // 1 hour expiration
             $oauth2KeyConfig = new OAuth2KeyConfig($this->globalsBag->get('OE_SITE_DIR'));
-//            $oauth2KeyConfig = new OAuth2KeyConfig();
             $oauth2KeyConfig->configKeyPairs();
             $keyLocation = $oauth2KeyConfig->getPrivateKeyLocation();
             $privateKey = new CryptKey($keyLocation, $oauth2KeyConfig->getPassPhrase());
@@ -173,6 +179,7 @@ class GenerateAccessTokenCommand extends Command implements IGlobalsAware
                 $token->setIdentifier($this->generateUniqueIdentifier());
                 try {
                     $accessTokenRepository->persistNewAccessToken($token);
+                    break;
                 } catch (UniqueTokenIdentifierConstraintViolationException $e) {
                     if ($maxGenerationAttempts === 0) {
                         throw $e;
@@ -260,8 +267,10 @@ class GenerateAccessTokenCommand extends Command implements IGlobalsAware
             $requestedScopes = array_map(trim(...), explode(',', (string) $input->getOption('scopes')));
             $scopeIdentifiers = array_unique($requestedScopes);
         } elseif (!empty($input->getOption('resources'))) {
-            if (!empty($input->getOption('contexts'))) {
-                $requestedContexts = array_map(trim(...), explode(',', (string) $input->getOption('contexts')));
+            $contextsOpt = $input->getOption('contexts');
+            if (!empty($contextsOpt)) {
+                $contexts = is_string($contextsOpt) ? $contextsOpt : '';
+                $requestedContexts = array_map(trim(...), explode(',', $contexts));
             }
             if (empty($requestedContexts)) {
                 $requestedContexts = ['user'];
@@ -278,14 +287,18 @@ class GenerateAccessTokenCommand extends Command implements IGlobalsAware
             }
 
             // add any operations requested
-            if (!empty($input->getOption('operations'))) {
-                $requestedOperations = array_map(trim(...), explode(',', (string) $input->getOption('operations')));
+            $operationsOpt = $input->getOption('operations');
+            if (!empty($operationsOpt)) {
+                $operations = is_string($operationsOpt) ? $operationsOpt : '';
+                $requestedOperations = array_map(trim(...), explode(',', $operations));
                 $scopeIdentifiers = array_unique(array_merge($scopeIdentifiers, $requestedOperations));
             }
         }
 
-        if (in_array(SmartLaunchController::CLIENT_APP_STANDALONE_LAUNCH_SCOPE, $scopeIdentifiers)
-            || in_array(SmartLaunchController::CLIENT_APP_REQUIRED_LAUNCH_SCOPE, $scopeIdentifiers)) {
+        if (
+            in_array(SmartLaunchController::CLIENT_APP_STANDALONE_LAUNCH_SCOPE, $scopeIdentifiers)
+            || in_array(SmartLaunchController::CLIENT_APP_REQUIRED_LAUNCH_SCOPE, $scopeIdentifiers)
+        ) {
             // verify our input has a patient specified in our context
             if (!$input->getOption('patient')) {
                 throw new \InvalidArgumentException("Cannot use launch/patient or launch scope without specifying a patient context via the --patient argument");

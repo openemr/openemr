@@ -46,6 +46,7 @@ use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Http\CurrentRequest;
 use OpenEMR\Common\Http\InputInt;
 use OpenEMR\Common\Http\InputString;
+use OpenEMR\Common\Http\QueryString;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\Header;
 use OpenEMR\Core\OEGlobalsBag;
@@ -325,7 +326,6 @@ if ($eid) {
                             FROM openemr_postcalendar_events
                               LEFT JOIN facility ON (openemr_postcalendar_events.pc_facility = facility.id)
                               WHERE pc_eid = ?", [$eid]);
-        // if ( !$facility['pc_facility'] ) {
     if (is_array($facility) && !$facility['pc_facility']) {
         $qmin = sqlQuery("SELECT facility_id as minId, facility FROM users WHERE id = ?", [$facility['pc_aid']]);
         $min  = $qmin['minId'];
@@ -941,8 +941,6 @@ if (!empty($_REQUEST['groupid'])) {
 
  // If we are editing an existing event, then get its data.
 if ($eid) {
-    // $row = sqlQuery("SELECT * FROM openemr_postcalendar_events WHERE pc_eid = $eid");
-
     $row = sqlQuery("SELECT e.*, u.fname, u.mname, u.lname " .
       "FROM openemr_postcalendar_events AS e " .
       "LEFT OUTER JOIN users AS u ON u.id = e.pc_informant " .
@@ -1168,8 +1166,8 @@ window.addEditEventConfig = <?php echo json_encode($addEditEventConfig); ?>;
 
 <!-- Extracted JS functions (Issue #8057) — loaded before event dispatch
      so that RENDER_JAVASCRIPT listeners can call these functions immediately -->
-<script src="add_edit_event.js?v=<?php echo OEGlobalsBag::getInstance()->getString('v_js_includes'); ?>"></script>
-<script src="<?php echo attr(OEGlobalsBag::getInstance()->getWebRoot()); ?>/library/js/calendarVisitListBlock.js?v=<?php echo attr_url(OEGlobalsBag::getInstance()->getString('v_js_includes')); ?>"></script>
+<script src="<?php echo attr('add_edit_event.js?' . QueryString::build(['v' => OEGlobalsBag::getInstance()->getString('v_js_includes')])); ?>"></script>
+<script src="<?php echo attr(OEGlobalsBag::getInstance()->getWebRoot() . '/library/js/calendarVisitListBlock.js?' . QueryString::build(['v' => OEGlobalsBag::getInstance()->getString('v_js_includes')])); ?>"></script>
 
 <!-- Event listener dispatch (must remain inline for PHP event system) -->
 <script>
@@ -1215,7 +1213,7 @@ $tabParams = array_filter([
     'date'       => $dt,
     'catid'      => $cid,
 ]);
-$baseQuery = http_build_query($tabParams);
+$baseQuery = QueryString::build($tabParams);
 $form_id = 'theform';
 if (!empty($_GET['prov']) && ($_GET['prov'] == true)) {
     $form_id = 'theform_prov';
@@ -1303,10 +1301,10 @@ $detailsFields = [
     <?php
     $appointmentKinds = [
     ['label' => xl('Patient'), 'href' => 'add_edit_event.php?' . $baseQuery, 'active' => $appointmentKind === 'patient'],
-    ['label' => xl('Provider'), 'href' => 'add_edit_event.php?prov=true&' . $baseQuery, 'active' => $appointmentKind === 'provider'],
+    ['label' => xl('Provider'), 'href' => 'add_edit_event.php?' . QueryString::build(['prov' => 'true'] + $tabParams), 'active' => $appointmentKind === 'provider'],
     ];
     if ($have_group_global_enabled) {
-        $appointmentKinds[] = ['label' => xl('Group'), 'href' => 'add_edit_event.php?group=true&' . $baseQuery, 'active' => $appointmentKind === 'group'];
+        $appointmentKinds[] = ['label' => xl('Group'), 'href' => 'add_edit_event.php?' . QueryString::build(['group' => 'true'] + $tabParams), 'active' => $appointmentKind === 'group'];
     }
     echo ServiceContainer::getTwig()->render('calendar/add_edit_event/header.html.twig', [
     'saved' => $eid !== 0,
@@ -1315,7 +1313,7 @@ $detailsFields = [
     'kinds' => $appointmentKinds,
     ]);
     ?>
-<form role="form" method='post' name='<?php echo attr($form_id); ?>' id='<?php echo attr($form_id); ?>' action='add_edit_event.php?eid=<?php echo attr_url($eid) ?>'>
+<form role="form" method='post' name='<?php echo attr($form_id); ?>' id='<?php echo attr($form_id); ?>' action='<?php echo attr('add_edit_event.php?' . QueryString::build(['eid' => $eid])); ?>'>
 
 <!-- ViSolve : Requirement - Redirect to Create New Patient Page -->
 <input type='hidden' size='2' name='resname' value='empty' />
@@ -1695,7 +1693,8 @@ function SubmitForm() {
         // Check slot availability (a Visit List patient has no slot of its own).
         var mins = parseInt(f.form_hour.value) * 60 + parseInt(f.form_minute.value);
         <?php if (OEGlobalsBag::getInstance()->get('time_display_format')  == 1) :
-            ?>if (f.form_ampm.value == '2' && mins < 720) mins += 720;<?php endif ?>
+            ?>if (f.form_ampm.value == '2' && mins < 720) mins += 720;<?php
+        endif ?>
         find_available('&cktime=' + mins);
     }
     else {

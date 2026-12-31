@@ -1,0 +1,136 @@
+---
+name: mdast-util-to-hast
+version: 13.2.2
+type: npm
+summary: mdast utility to transform to hast
+homepage:
+license: mit
+licenses:
+- sources: license
+  text: |
+    (The MIT License)
+
+    Copyright (c) Titus Wormer <tituswormer@gmail.com>
+
+    Permission is hereby granted, free of charge, to any person obtaining
+    a copy of this software and associated documentation files (the
+    'Software'), to deal in the Software without restriction, including
+    without limitation the rights to use, copy, modify, merge, publish,
+    distribute, sublicense, and/or sell copies of the Software, and to
+    permit persons to whom the Software is furnished to do so, subject to
+    the following conditions:
+
+    The above copyright notice and this permission notice shall be
+    included in all copies or substantial portions of the Software.
+
+    THE SOFTWARE IS PROVIDED 'AS IS', WITHOUT WARRANTY OF ANY KIND,
+    EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF
+    MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT.
+    IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY
+    CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT,
+    TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE
+    SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+- sources: readme.md
+  text: |-
+    [MIT][file-license] © [Titus Wormer][wooorm]
+
+    <!-- Definitions -->
+
+    [api-default-footnote-back-content]: #defaultfootnotebackcontentreferenceindex-rereferenceindex
+
+    [api-default-footnote-back-label]: #defaultfootnotebacklabelreferenceindex-rereferenceindex
+
+    [api-default-handlers]: #defaulthandlers
+
+    [api-footnote-back-content-template]: #footnotebackcontenttemplate
+
+    [api-footnote-back-label-template]: #footnotebacklabeltemplate
+
+    [api-handler]: #handler
+
+    [api-handlers]: #handlers
+
+    [api-options]: #options
+
+    [api-raw]: #raw
+
+    [api-state]: #state
+
+    [api-to-hast]: #tohasttree-options
+
+    [badge-build-image]: https://github.com/syntax-tree/mdast-util-to-hast/workflows/main/badge.svg
+
+    [badge-build-url]: https://github.com/syntax-tree/mdast-util-to-hast/actions
+
+    [badge-coverage-image]: https://img.shields.io/codecov/c/github/syntax-tree/mdast-util-to-hast.svg
+
+    [badge-coverage-url]: https://codecov.io/github/syntax-tree/mdast-util-to-hast
+
+    [badge-downloads-image]: https://img.shields.io/npm/dm/mdast-util-to-hast.svg
+
+    [badge-downloads-url]: https://www.npmjs.com/package/mdast-util-to-hast
+
+    [badge-size-image]: https://img.shields.io/bundlejs/size/mdast-util-to-hast
+
+    [badge-size-url]: https://bundlejs.com/?q=mdast-util-to-hast
+
+    [esmsh]: https://esm.sh
+
+    [file-license]: license
+
+    [github-gist-esm]: https://gist.github.com/sindresorhus/a39789f98801d908bbc7ff3ecc99d99c
+
+    [github-github-markdown-css]: https://github.com/sindresorhus/github-markdown-css
+
+    [github-hast]: https://github.com/syntax-tree/hast
+
+    [github-hast-element]: https://github.com/syntax-tree/hast#element
+
+    [github-hast-literal]: https://github.com/syntax-tree/hast#literal
+
+    [github-hast-nodes]: https://github.com/syntax-tree/hast#nodes
+
+    [github-hast-properties]: https://github.com/syntax-tree/hast#properties
+
+    [github-hast-util-raw]: https://github.com/syntax-tree/hast-util-raw
+
+    [github-hast-util-sanitize]: https://github.com/syntax-tree/hast-util-sanitize
+
+    [github-hast-util-table-cell-style]: https://github.com/mapbox/hast-util-table-cell-style
+
+    [github-hast-util-to-html]: https://github.com/syntax-tree/hast-util-to-html
+
+    [github-hast-util-to-mdast]: https://github.com/syntax-tree/hast-util-to-mdast
+
+    [github-mdast]: https://github.com/syntax-tree/mdast
+
+    [github-mdast-definition]: https://github.com/syntax-tree/mdast#definition
+
+    [github-mdast-html]: https://github.com/syntax-tree/mdast#html
+
+    [github-mdast-nodes]: https://github.com/syntax-tree/mdast#nodes
+
+    [github-mdast-util-gfm]: https://github.com/syntax-tree/mdast-util-gfm
+
+    [github-rehype-sanitize-example-clobbering]: https://github.com/rehypejs/rehype-sanitize#example-headings-dom-clobbering
+
+    [github-remark-rehype]: https://github.com/remarkjs/remark-rehype
+
+    [github-vfile]: https://github.com/vfile/vfile
+
+    [health]: https://github.com/syntax-tree/.github
+
+    [health-coc]: https://github.com/syntax-tree/.github/blob/main/code-of-conduct.md
+
+    [health-contributing]: https://github.com/syntax-tree/.github/blob/main/contributing.md
+
+    [health-support]: https://github.com/syntax-tree/.github/blob/main/support.md
+
+    [npmjs-install]: https://docs.npmjs.com/cli/install
+
+    [typescript]: https://www.typescriptlang.org
+
+    [wikipedia-xss]: https://en.wikipedia.org/wiki/Cross-site_scripting
+
+    [wooorm]: https://wooorm.com
+notices: []

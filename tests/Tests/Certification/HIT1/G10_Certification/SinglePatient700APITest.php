@@ -54,13 +54,6 @@ class SinglePatient700APITest extends TestCase
         ]);
 
         $testInputs = $this->getTestInputs('smart_auth_info');
-//        foreach ($testInputs as $index => $testInput) {
-//            if ($testInput['name'] == 'smart_app_launch_version') {
-//                // we need to remove the smart_app_launch_version as it is not supported in the v2 scopes
-//                $testInputs[$index]['value'] = 'smart_app_launch_2';
-//            }
-//        }
-//        $testInputs['smart_auth_info'] = json_encode($testInputs['smart_auth_info']);
         $response = $this->getTestGroupResponse(
             $this->getTestSuitePrefix() . 'g10_single_patient_api',
             $testInputs

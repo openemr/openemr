@@ -24,7 +24,12 @@ use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Common\Auth\OpenIDConnect\Entities\ClientEntity;
 use OpenEMR\Common\Auth\OpenIDConnect\OEIdTokenResponse;
 use OpenEMR\Common\Auth\OpenIDConnect\Repositories\AccessTokenRepository;
+use OpenEMR\Common\Auth\OpenIDConnect\Repositories\ClientTokenVersionGuard;
+use OpenEMR\Common\Auth\OpenIDConnect\Repositories\RefreshTokenRepository;
+use OpenEMR\Common\Auth\OpenIDConnect\Repositories\UserTokenVersionGuard;
+use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Utils\Json;
+use OpenEMR\Common\Uuid\UuidRegistry;
 use OpenEMR\Services\JWTClientAuthenticationService;
 use Psr\Http\Message\ServerRequestInterface;
 use Psr\Log\LoggerAwareTrait;
@@ -34,11 +39,9 @@ class CustomRefreshTokenGrant extends RefreshTokenGrant
 {
     use LoggerAwareTrait;
     use ClientGrantTypeGuardTrait;
+    use ClientTokenVersionTrait;
 
 
-    /**
-     * @var JWTClientAuthenticationService
-     */
     private JWTClientAuthenticationService $jwtAuthService;
 
     /**
@@ -75,6 +78,23 @@ class CustomRefreshTokenGrant extends RefreshTokenGrant
     ) {
         $client = $this->validateClient($request);
         $oldRefreshToken = $this->validateOldRefreshToken($request, $client->getIdentifier());
+        $userId = is_string($oldRefreshToken['user_id'] ?? null) ? $oldRefreshToken['user_id'] : null;
+        $identityType = 'staff';
+        if ($userId !== null) {
+            // No userrole in refresh grant: determine identity type by checking
+            // whether the UUID exists in patient_data (patient) or not (staff).
+            // A deleted staff user won't be in patient_data either, so they fall
+            // through to 'staff' and capture() will throw LogicException.
+            $patientRow = QueryUtils::querySingleRow(
+                'SELECT id FROM patient_data WHERE uuid = ?',
+                [UuidRegistry::uuidToBytes($userId)],
+                false
+            );
+            if (is_array($patientRow)) {
+                $identityType = 'patient';
+            }
+            UserTokenVersionGuard::capture($userId, $identityType);
+        }
         $this->logger()->debug("CustomRefreshTokenGrant->respondToAccessTokenRequest() scope info", [
             "oldRefreshToken['scopes']" => $oldRefreshToken['scopes'],
             "requestParameter['scopes']" => $this->getRequestParameter('scope', $request, null),
@@ -99,7 +119,37 @@ class CustomRefreshTokenGrant extends RefreshTokenGrant
                 }
             }
         }
-        return parent::respondToAccessTokenRequest($request, $responseType, $accessTokenTTL);
+        // League checks the old refresh token, revokes it and saves its replacements in separate
+        // steps. Lock it for all of them, so no revocation lands in between. Client guard is
+        // outermost, user guard inside it, lock + save innermost. Lock order: client → user →
+        // refresh token, matching AuthUtils (users → api_refresh_token → api_token).
+        return ClientTokenVersionGuard::runUnlessRevoked(
+            $client,
+            function () use ($request, $responseType, $accessTokenTTL, $oldRefreshToken, $userId): ResponseTypeInterface {
+                $result = UserTokenVersionGuard::runUnlessRevoked(
+                    $userId,
+                    function () use ($request, $responseType, $accessTokenTTL, $oldRefreshToken): ResponseTypeInterface {
+                        $this->lockOldRefreshToken($oldRefreshToken['refresh_token_id'] ?? null);
+                        return parent::respondToAccessTokenRequest($request, $responseType, $accessTokenTTL);
+                    }
+                );
+                /** @var ResponseTypeInterface $result */
+                return $result;
+            }
+        );
+    }
+
+    /**
+     * @throws OAuthServerException when the token was revoked after League's first check of it
+     */
+    private function lockOldRefreshToken(mixed $tokenId): void
+    {
+        if (!($this->refreshTokenRepository instanceof RefreshTokenRepository)) {
+            throw new \LogicException('The refresh token grant needs a repository that can lock tokens');
+        }
+        if (!is_string($tokenId) || !$this->refreshTokenRepository->lockUnrevoked($tokenId)) {
+            throw OAuthServerException::invalidRefreshToken('Token has been revoked');
+        }
     }
 
     /**
@@ -203,6 +253,7 @@ class CustomRefreshTokenGrant extends RefreshTokenGrant
             }
             $this->jwtAuthService->validateJWTClientAssertion($request, $client);
         } else {
+            $tokenVersion = $this->readTokenVersion($request);
             $client = parent::validateClient($request);
             if (!($client instanceof ClientEntity)) {
                 // $client may be false / null / a non-ClientEntity, so
@@ -214,6 +265,7 @@ class CustomRefreshTokenGrant extends RefreshTokenGrant
                 );
                 throw OAuthServerException::invalidClient($request);
             }
+            $client->setTokenVersion($tokenVersion);
         }
         if (!$client->isEnabled()) {
             $this->logger()->error("Client {client} returned was not enabled", ['client' => $client->getIdentifier()]);

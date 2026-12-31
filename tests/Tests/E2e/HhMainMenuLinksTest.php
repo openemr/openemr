@@ -46,7 +46,7 @@ class HhMainMenuLinksTest extends PantherTestCase
 
         $this->base();
         try {
-            $this->login(LoginTestData::username, LoginTestData::password);
+            $this->login(LoginTestData::USERNAME, LoginTestData::PASSWORD);
             $this->goToMainMenuLink($menuLink);
             $this->assertActiveTab($expectedTabTitle, $loading);
         } catch (\Throwable $e) {

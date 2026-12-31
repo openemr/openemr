@@ -19,5 +19,5 @@ $srcdir = OEGlobalsBag::getInstance()->getSrcDir();
 
 require("C_FormROS.class.php");
 
-$c = new C_FormROS();
+$c = new FormRosController();
 echo $c->default_action();

@@ -41,17 +41,35 @@ abstract class BaseController
         $parts = explode('\\', $class);
         return str_replace('Controller', '', end($parts));
     }
-    public function _action_error()
+    public function actionError()
     {
         $this->viewBean->_view = "error.php";
     }
 
     /**
+     * @return mixed
+     */
+    #[\Deprecated('use actionError(); a release no earlier than 8.8.0 removes it', since: '8.7.0')]
+    public function _action_error() // phpcs:ignore PSR2.Methods.MethodDeclaration.Underscore -- deprecated alias
+    {
+        return $this->actionError();
+    }
+
+    /**
      * By default, controllers have no default action
      */
-    public function _action_default()
+    public function actionDefault()
     {
-        $this->_action_error();
+        $this->actionError();
+    }
+
+    /**
+     * @return mixed
+     */
+    #[\Deprecated('use actionDefault(); a release no earlier than 8.8.0 removes it', since: '8.7.0')]
+    public function _action_default() // phpcs:ignore PSR2.Methods.MethodDeclaration.Underscore -- deprecated alias
+    {
+        return $this->actionDefault();
     }
 
     public function emit_json($object)

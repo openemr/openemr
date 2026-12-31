@@ -38,6 +38,7 @@ use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Forms\FormLocator;
 use OpenEMR\Common\Forms\FormReportRenderer;
+use OpenEMR\Common\Http\QueryString;
 use OpenEMR\Common\Logging\EventAuditLogger;
 use OpenEMR\Common\Session\EncounterSessionUtil;
 use OpenEMR\Common\Session\SessionWrapperFactory;
@@ -96,8 +97,8 @@ if (file_exists(__DIR__ . "/../../forms/track_anything/style.css")) { ?>
     <script>
         var csrf_token_js = <?php echo js_escape(CsrfUtils::collectCsrfToken(session: $session)); ?>;
     </script>
-    <script src="<?php echo OEGlobalsBag::getInstance()->getWebRoot() ?>/interface/forms/track_anything/report.js?v=<?php echo attr_url(OEGlobalsBag::getInstance()->getString('v_js_includes')); ?>"></script>
-    <link rel="stylesheet" href="<?php echo OEGlobalsBag::getInstance()->getWebRoot() ?>/interface/forms/track_anything/style.css?v=<?php echo attr_url(OEGlobalsBag::getInstance()->getString('v_js_includes')); ?>">
+    <script src="<?php echo attr(OEGlobalsBag::getInstance()->getWebRoot() . '/interface/forms/track_anything/report.js?' . QueryString::build(['v' => OEGlobalsBag::getInstance()->getString('v_js_includes')])); ?>"></script>
+    <link rel="stylesheet" href="<?php echo attr(OEGlobalsBag::getInstance()->getWebRoot() . '/interface/forms/track_anything/style.css?' . QueryString::build(['v' => OEGlobalsBag::getInstance()->getString('v_js_includes')])); ?>">
 <?php } ?>
 
 <?php
@@ -131,7 +132,7 @@ if (!empty($_GET['attachid'])) {
 // If google sign-in enable then add scripts.
 if (OEGlobalsBag::getInstance()->getBoolean('google_signin_enabled') && !empty(OEGlobalsBag::getInstance()->getString('google_signin_client_id'))) { ?>
     <script src="https://accounts.google.com/gsi/client" async defer></script>
-    <script src="<?php echo OEGlobalsBag::getInstance()->getWebRoot() ?>/library/js/gSignIn.js?v=<?php echo attr_url(OEGlobalsBag::getInstance()->getString('v_js_includes')); ?>"></script>
+    <script src="<?php echo attr(OEGlobalsBag::getInstance()->getWebRoot() . '/library/js/gSignIn.js?' . QueryString::build(['v' => OEGlobalsBag::getInstance()->getString('v_js_includes')])); ?>"></script>
 <?php } ?>
 
 <script>
@@ -852,7 +853,7 @@ if (OEGlobalsBag::getInstance()->getBoolean('google_signin_enabled') && !empty(O
                                     </td>
                                 </tr>
                             </table>
-                            <?php } else { ?>
+                                <?php } else { ?>
                                 <tr>
                                     <td>
                                         <input type="checkbox" id="trans_trand_care" />
@@ -880,7 +881,7 @@ if (OEGlobalsBag::getInstance()->getBoolean('google_signin_enabled') && !empty(O
                                         </td>
                                     </tr>
                                 </table>
-                            <?php } ?>
+                                <?php } ?>
                         </div>
                     </div>
                 <?php } ?>
@@ -901,9 +902,8 @@ if (OEGlobalsBag::getInstance()->getBoolean('google_signin_enabled') && !empty(O
             <div class='enc_docs'>
                 <span class="font-weight-bold"><?php echo xlt("Document(s)"); ?>:</span>
                 <?php
-                $doc = new C_Document();
                 foreach ($docs_list as $doc_iter) {
-                    $doc_url = $doc->getTemplateVars('CURRENT_ACTION') . "&view&patient_id=" . attr_url($pid) . "&document_id=" . attr_url($doc_iter['id']) . "&";
+                    $doc_url = OEGlobalsBag::getInstance()->getWebRoot() . '/controller.php?document&view&' . QueryString::buildUntyped(['patient_id' => $pid, 'document_id' => $doc_iter['id']]);
                     // Get notes for this document.
                     $queryString = "SELECT GROUP_CONCAT(note ORDER BY date DESC SEPARATOR '|') AS docNotes, GROUP_CONCAT(date ORDER BY date DESC SEPARATOR '|') AS docDates
         FROM notes WHERE foreign_id = ? GROUP BY foreign_id";
@@ -917,7 +917,7 @@ if (OEGlobalsBag::getInstance()->getBoolean('google_signin_enabled') && !empty(O
                         }
                     }
                     ?>
-                    <a href="<?php echo $doc_url; ?>" style="font-size: small;" onsubmit="return top.restoreSession()"><?php echo text($doc_iter['document_name']) . ": " . text(basename((string) $doc_iter['name'])); ?></a>
+                    <a href="<?php echo attr($doc_url); ?>" style="font-size: small;" onsubmit="return top.restoreSession()"><?php echo text($doc_iter['document_name']) . ": " . text(basename((string) $doc_iter['name'])); ?></a>
                     <?php if ($note != '') { ?>
                         <a href="javascript:void(0);" title="<?php echo attr($note); ?>"><img src="<?php echo OEGlobalsBag::getInstance()->getKernel()->getImagesRelative(); ?>/info.png" /></a>
                     <?php } ?>
@@ -975,7 +975,6 @@ if (OEGlobalsBag::getInstance()->getBoolean('google_signin_enabled') && !empty(O
                     }
                 }
 
-                // $form_info = getFormInfoById($iter['id']);
                 $form_class_list = (strtolower(substr((string) $iter['form_name'], 0, 5)) === 'camos') ? "" : "text onerow";
                 echo '<div id="' . attr($formdir) . '~' . attr($iter['form_id']) . '" title="' . xla("Edit Form") . '" class="form-holder ' . $form_class_list . '">';
 
@@ -1028,8 +1027,8 @@ if (OEGlobalsBag::getInstance()->getBoolean('google_signin_enabled') && !empty(O
                     echo "<a href='#' class='btn btn-text btn-sm form-edit-button-locked' id='form-edit-button-" . attr($formdir) . "-" . attr($iter['id']) . "'><i class='fa fa-lock fa-fw'></i>&nbsp;" . xlt('Locked') . "</a>";
                 } else {
                     if (
-                        (!$aco_spec || AclMain::aclCheckCore($aco_spec[0], $aco_spec[1], '', 'write') and $is_group == 0 and $authPostCalendarCategoryWrite)
-                        or (((!$aco_spec || AclMain::aclCheckCore($aco_spec[0], $aco_spec[1], '', 'write')) and $is_group and AclMain::aclCheckCore("groups", "glog", false, 'write')) and $authPostCalendarCategoryWrite)
+                        ((!$aco_spec || AclMain::aclCheckCore($aco_spec[0], $aco_spec[1], '', 'write')) && $is_group == 0 && $authPostCalendarCategoryWrite)
+                        || (((!$aco_spec || AclMain::aclCheckCore($aco_spec[0], $aco_spec[1], '', 'write')) && $is_group && AclMain::aclCheckCore("groups", "glog", false, 'write')) && $authPostCalendarCategoryWrite)
                     ) {
                         echo "<a class='btn btn-text btn-sm form-edit-button btn-edit' " .
                             "id='form-edit-button-" . attr($formdir) . "-" . attr($iter['id']) . "' " .
@@ -1041,7 +1040,7 @@ if (OEGlobalsBag::getInstance()->getBoolean('google_signin_enabled') && !empty(O
                     }
                 }
 
-                if (($esign->isButtonViewable() and $is_group == 0 and $authPostCalendarCategoryWrite) or ($esign->isButtonViewable() and $is_group and AclMain::aclCheckCore("groups", "glog", false, 'write') and $authPostCalendarCategoryWrite)) {
+                if (($esign->isButtonViewable() && $is_group == 0 && $authPostCalendarCategoryWrite) || ($esign->isButtonViewable() && $is_group && AclMain::aclCheckCore("groups", "glog", false, 'write') && $authPostCalendarCategoryWrite)) {
                     if (!$aco_spec || AclMain::aclCheckCore($aco_spec[0], $aco_spec[1], '', 'write')) {
                         echo $esign->buttonHtml();
                     }
@@ -1050,11 +1049,12 @@ if (OEGlobalsBag::getInstance()->getBoolean('google_signin_enabled') && !empty(O
                 if (str_starts_with((string) $formdir, 'LBF')) {
                     // A link for a nice printout of the LBF
                     echo "<a target='_blank' " .
-                        "href='$rootdir/forms/LBF/printable.php?" .
-                        "formname=" . attr_url($formdir) .
-                        "&formid=" . attr_url($iter['form_id']) .
-                        "&visitid=" . attr_url($encounter) .
-                        "&patientid=" . attr_url($pid) .
+                        "href='" . attr($rootdir . '/forms/LBF/printable.php?' . QueryString::buildUntyped([
+                            'formname' => $formdir,
+                            'formid' => $iter['form_id'],
+                            'visitid' => $encounter,
+                            'patientid' => $pid,
+                        ])) .
                         "' class='btn btn-text btn-sm' title='" . xla('Print this form') .
                         "' onclick='top.restoreSession()'>" . xlt('Print') . "</a>";
                 }
@@ -1062,11 +1062,12 @@ if (OEGlobalsBag::getInstance()->getBoolean('google_signin_enabled') && !empty(O
                 if (AclMain::aclCheckCore('admin', 'super')) {
                     if ($formdir != 'newpatient' && $formdir != 'newGroupEncounter') {
                         // a link to delete the form from the encounter
-                        echo "<a href='$rootdir/patient_file/encounter/delete_form.php?" .
-                            "formname=" . attr_url($formdir) .
-                            "&id=" . attr_url($iter['id']) .
-                            "&encounter=" . attr_url($encounter) .
-                            "&pid=" . attr_url($pid) .
+                        echo "<a href='" . attr($rootdir . '/patient_file/encounter/delete_form.php?' . QueryString::buildUntyped([
+                            'formname' => $formdir,
+                            'id' => $iter['id'],
+                            'encounter' => $encounter,
+                            'pid' => $pid,
+                        ])) .
                             "' class='btn btn-text btn-sm btn-delete' title='" . xla('Delete this form') . "' onclick='top.restoreSession()'>" . xlt('Delete') . "</a>";
                     }
                 }

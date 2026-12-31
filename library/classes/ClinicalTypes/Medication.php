@@ -76,7 +76,7 @@ class Medication extends ClinicalType
                     $query .= "OR ";
                 }
 
-                array_push($sqlQueryBind, $option_id);
+                $sqlQueryBind[] = $option_id;
             }
 
             $query .= " ) ";

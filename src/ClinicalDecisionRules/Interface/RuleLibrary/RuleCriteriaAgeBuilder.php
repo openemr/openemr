@@ -26,11 +26,11 @@ class RuleCriteriaAgeBuilder extends RuleCriteriaBuilder
     public function resolveRuleCriteriaType($method, $methodDetail, $value)
     {
         if (strpos((string) $method, "age_max")) {
-            return RuleCriteriaType::from(RuleCriteriaType::ageMax);
+            return RuleCriteriaType::from(RuleCriteriaType::AGE_MAX);
         }
 
         if (strpos((string) $method, "age_min")) {
-            return RuleCriteriaType::from(RuleCriteriaType::ageMin);
+            return RuleCriteriaType::from(RuleCriteriaType::AGE_MIN);
         }
 
         return null;
@@ -58,11 +58,11 @@ class RuleCriteriaAgeBuilder extends RuleCriteriaBuilder
      */
     public function newInstance($criteriaType): ?RuleCriteria
     {
-        if ($criteriaType->code == RuleCriteriaType::ageMin) {
+        if ($criteriaType->code == RuleCriteriaType::AGE_MIN) {
             return new RuleCriteriaAge('min');
         }
 
-        if ($criteriaType->code == RuleCriteriaType::ageMax) {
+        if ($criteriaType->code == RuleCriteriaType::AGE_MAX) {
             return new RuleCriteriaAge('max');
         }
 

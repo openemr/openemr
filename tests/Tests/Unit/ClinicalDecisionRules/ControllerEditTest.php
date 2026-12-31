@@ -1,5 +1,15 @@
 <?php
 
+/**
+ * Tests for the Clinical Decision Rules edit controller
+ *
+ * @package   OpenEMR
+ * @link      https://www.open-emr.org
+ * @author    Stephen Nielson <snielson@discoverandchange.com>
+ * @copyright Copyright (c) 2024 Stephen Nielson <snielson@discoverandchange.com>
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+ */
+
 namespace OpenEMR\Tests\Unit\ClinicalDecisionRules;
 
 use OpenEMR\ClinicalDecisionRules\Interface\Common;
@@ -9,6 +19,7 @@ use OpenEMR\ClinicalDecisionRules\Interface\RuleLibrary\Rule;
 use OpenEMR\ClinicalDecisionRules\Interface\RuleLibrary\RuleCriteria;
 use OpenEMR\ClinicalDecisionRules\Interface\RuleLibrary\RuleManager;
 use OpenEMR\ClinicalDecisionRules\Interface\RuleLibrary\RuleType;
+use OpenEMR\Common\Http\QueryString;
 use PHPUnit\Framework\TestCase;
 
 class ControllerEditTest extends TestCase
@@ -47,7 +58,7 @@ class ControllerEditTest extends TestCase
         $ruleMock = $this->createMock(Rule::class);
         $this->ruleManagerMock->method('getRule')->with('test_rule_id')->willReturn($ruleMock);
 
-        $this->controller->_action_summary();
+        $this->controller->actionSummary();
 
         $this->assertEquals($ruleMock, $this->controller->viewBean->rule);
         $this->assertEquals("summary.php", $this->controller->viewBean->_view);
@@ -72,7 +83,7 @@ class ControllerEditTest extends TestCase
             ,'patient_sex_usage' => 'Test Sex is used'
             ,'patient_sexual_orientation_usage' => 'Test Sexual Orientation is used'
             ,'patient_sodh_usage' => 'Test SODH is used'
-            ,'ruleTypes' => [RuleType::PassiveAlert, RuleType::ActiveAlert]
+            ,'ruleTypes' => [RuleType::PASSIVE_ALERT, RuleType::ACTIVE_ALERT]
         ];
         foreach ($values as $key => $value) {
             $_POST['fld_' . $key] = $value;
@@ -98,9 +109,11 @@ class ControllerEditTest extends TestCase
             }))
             ->willReturn($fullExpectedRuleId);
 
-        $this->controller->_action_submit_summary();
-        $this->assertMatchesRegularExpression('/index\.php\?action=edit!intervals&id=' . $fullExpectedRuleId
-            . '/', $this->controller->viewBean->_redirect);
+        $this->controller->actionSubmitSummary();
+        $this->assertSame(
+            'index.php?' . QueryString::build(['action' => 'edit!intervals', 'id' => $fullExpectedRuleId]),
+            $this->controller->viewBean->_redirect,
+        );
     }
 
     public function testActionIntervals(): void
@@ -110,7 +123,7 @@ class ControllerEditTest extends TestCase
         $ruleMock = $this->createMock(Rule::class);
         $this->ruleManagerMock->method('getRule')->with('test_rule_id')->willReturn($ruleMock);
 
-        $this->controller->_action_intervals();
+        $this->controller->actionIntervals();
 
         $this->assertEquals($ruleMock, $this->controller->viewBean->rule);
         $this->assertEquals("intervals.php", $this->controller->viewBean->_view);
@@ -123,8 +136,11 @@ class ControllerEditTest extends TestCase
         $ruleMock = $this->createMock(Rule::class);
         $this->ruleManagerMock->method('getRule')->with('test_rule_id')->willReturn($ruleMock);
 
-        $this->controller->_action_submit_intervals();
-        $this->assertMatchesRegularExpression('/index\.php\?action=detail!view&id=test_rule_id/', $this->controller->viewBean->_redirect);
+        $this->controller->actionSubmitIntervals();
+        $this->assertSame(
+            'index.php?' . QueryString::build(['action' => 'detail!view', 'id' => 'test_rule_id']),
+            $this->controller->viewBean->_redirect,
+        );
         $this->markTestIncomplete("Test needs to check if the intervals are updated");
     }
 
@@ -139,7 +155,7 @@ class ControllerEditTest extends TestCase
         $this->ruleManagerMock->method('getRule')->with('test_rule_id')->willReturn($ruleMock);
         $this->ruleManagerMock->method('getRuleFilterCriteria')->with($ruleMock, 'test_guid')->willReturn($criteriaMock);
 
-        $this->controller->_action_filter();
+        $this->controller->actionFilter();
 
         $this->assertEquals($ruleMock, $this->controller->viewBean->rule);
         $this->assertEquals("filter", $this->controller->viewBean->type);

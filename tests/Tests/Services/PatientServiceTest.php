@@ -414,6 +414,47 @@ final class PatientServiceTest extends TestCase
     }
 
     #[Test]
+    public function testSearchReturnsEachAdditionalAddressOnceWithItsPriority(): void
+    {
+        [$pid, $uuid] = $this->insertFixturePatient();
+        $contactId = null;
+        $addressId = null;
+        try {
+            foreach (['Former', 'Earlier'] as $lastName) {
+                QueryUtils::sqlInsert(
+                    "INSERT INTO `patient_history` (`pid`, `uuid`, `history_type_key`, `previous_name_last`) VALUES (?, ?, 'name_history', ?)",
+                    [$pid, (new UuidRegistry(['table_name' => 'patient_history']))->createUuid(), $lastName]
+                );
+            }
+            $contactId = QueryUtils::sqlInsert("INSERT INTO `contact` (`foreign_table_name`, `foreign_id`) VALUES ('patient_data', ?)", [$pid]);
+            $addressId = QueryUtils::generateId();
+            QueryUtils::sqlInsert("INSERT INTO `addresses` (`id`, `line1`, `foreign_id`) VALUES (?, '1 Extra Street', 0)", [$addressId]);
+            QueryUtils::sqlInsert(
+                "INSERT INTO `contact_address` (`contact_id`, `address_id`, `priority`, `status`) VALUES (?, ?, 3, 'A')",
+                [$contactId, $addressId]
+            );
+
+            $patient = $this->patientService->getOne($uuid)->getFirstDataResult();
+
+            $this->assertIsArray($patient);
+            $this->assertIsArray($patient['previous_names']);
+            $this->assertCount(2, $patient['previous_names']);
+            $this->assertIsArray($patient['addresses']);
+            $additional = array_values(array_filter(
+                $patient['addresses'],
+                static fn(mixed $address): bool => is_array($address) && ($address['line1'] ?? null) === '1 Extra Street'
+            ));
+            $this->assertCount(1, $additional);
+            $this->assertEquals(3, $additional[0]['priority']);
+        } finally {
+            QueryUtils::sqlStatementThrowException('DELETE FROM `patient_history` WHERE `pid` = ?', [$pid]);
+            QueryUtils::sqlStatementThrowException('DELETE FROM `contact_address` WHERE `contact_id` = ?', [$contactId]);
+            QueryUtils::sqlStatementThrowException('DELETE FROM `addresses` WHERE `id` = ?', [$addressId]);
+            QueryUtils::sqlStatementThrowException('DELETE FROM `contact` WHERE `id` = ?', [$contactId]);
+        }
+    }
+
+    #[Test]
     public function testGetDateColumnsClassifiesPatientDataColumns(): void
     {
         $columns = $this->patientService->getDateColumns();

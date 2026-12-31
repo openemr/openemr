@@ -25,9 +25,6 @@ class FhirProvenanceRestController
 {
     private readonly FhirResourcesService $fhirService;
 
-    /**
-     * @var FhirProvenanceService
-     */
     private readonly FhirProvenanceService $provenanceService;
 
     public function __construct(HttpRestRequest $request)

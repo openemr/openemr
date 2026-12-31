@@ -144,19 +144,8 @@ function legacy_do_thing(int $pid, string $type): array
   attribute is an option too, but `Deprecation::emit()` is the portable path today and can be
   placed on specific branches, not just whole symbols.
 
-  > **Caveat — the mode is not uniform, and it bites the facade promise.** The two bootstraps
-  > set the mode differently: `interface/globals.php` uses `Warning` **unless**
-  > `OPENEMR_DEPRECATION_MODE=error` is set (so legacy-routed requests *log* by default, and a
-  > facade keeps every caller working), **but `public/index.php` unconditionally sets
-  > `DeprecationMode::Error`** (`public/index.php:25`). So a request served through the **front
-  > controller** — the architecture these docs recommend ([front-controller.md](front-controller.md))
-  > — currently **throws** on a deprecated call rather than logging, which breaks the "every
-  > existing caller keeps working unchanged" promise of the facade step. This is tracked as
-  > **[openemr/openemr#15217](https://github.com/openemr/openemr/issues/15217)**: the intended
-  > resolution is for `public/index.php` to **log in production and throw only in
-  > development/test** (honoring `OPENEMR_DEPRECATION_MODE`, as `interface/globals.php` does).
-  > Until that lands, treat front-controller deprecation behavior as an open issue, not settled
-  > guidance.
+  > **Deprecation mode behavior.** Both `public/index.php` and `interface/globals.php` log
+  > deprecations by default and throw only when `OPENEMR_DEPRECATION_MODE=error` is set.
 - **Always pair the runtime notice with a `@deprecated` docblock** that names the
   replacement *and* the earliest removal version, so the migration path and the clock are
   discoverable from the source and from IDE tooling.
@@ -190,7 +179,7 @@ Two kinds of legacy function can't become a behavior-preserving facade:
 For these, swap steps 1 and 2: move the callers to the replacement first, each change saying
 what it changes for its screen, then deprecate the function where it is, with the
 `@deprecated` docblock (the replacement, the reason, the earliest removal) and
-`Deprecation::emit()`. The front-controller caveat above applies. The function keeps its old
+`Deprecation::emit()`. The deprecation-mode behavior above applies. The function keeps its old
 behavior until it is removed; it does not delegate to the replacement. Step 3 is unchanged.
 
 `getInsuranceDataByDate()` went this way: the screens that called it moved to the coverage

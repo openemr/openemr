@@ -33,7 +33,8 @@ use OpenEMR\Services\FHIR\Traits\FhirServiceBaseEmptyTrait;
 use OpenEMR\Services\FHIR\Traits\VersionedProfileTrait;
 use OpenEMR\Services\FHIR\UtilsService;
 
-trait FhirDocumentReferenceTrait {
+trait FhirDocumentReferenceTrait
+{
     use FhirServiceBaseEmptyTrait;
     use VersionedProfileTrait;
 
@@ -106,7 +107,8 @@ trait FhirDocumentReferenceTrait {
         }
     }
 
-    public function populateContent(FHIRDocumentReference $docReference, array $dataRecord): void {
+    public function populateContent(FHIRDocumentReference $docReference, array $dataRecord): void
+    {
         // populate the link to download the patient document
         if (!empty($dataRecord['uuid'])) {
             $url = $this->getFhirApiURL() . '/fhir/Binary/' . $dataRecord['uuid'];
@@ -144,7 +146,7 @@ trait FhirDocumentReferenceTrait {
         $invalidMimetypes = [
             'application/fhir+ndjson'
         ];
-        return !in_array($mimetype, $invalidMimetypes);
+        return !in_array($mimetype, $invalidMimetypes, true);
     }
 
     public function populateSubject(FHIRDocumentReference $docReference, array $dataRecord): void

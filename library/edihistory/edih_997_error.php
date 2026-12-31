@@ -12,10 +12,8 @@
  */
 
 use OpenEMR\Common\Csrf\CsrfUtils;
+use OpenEMR\Common\Http\QueryString;
 use OpenEMR\Common\Session\SessionWrapperFactory;
-
-// codes used in 997/999 files;
-// require_once './codes/edih_997_codes.php';
 
 /**
  * Extract information on rejected files or transactions
@@ -85,7 +83,6 @@ function edih_997_errdata($obj997): array
 
         if (strncmp((string) $seg, 'AK3' . $de, 4) == 0 || strncmp((string) $seg, 'IK3' . $de, 4) == 0) {
             $sar = explode($de, (string) $seg);
-            // $idx = count($diag);
             $idx++;
             $iserr = true;
             //
@@ -212,9 +209,6 @@ function edih_997_err_report($err_array): string
             $str_html .= (isset($fg_id)) ? " <em>GS06</em> " . text($fg_id) . " <br />" . PHP_EOL : "<br />" . PHP_EOL;
         }
 
-        //
-        // $str_html .= "</p>".PHP_EOL;
-        //
         $str_html .= (isset($ak901)) ? "999/997 " . $escapeValue($ak901) . " " . text(edih_997_code_text('ak501', $ak901)) . "<br />" : "";
         $str_html .= (isset($ak902)) ? " Transactions: submitted " . $escapeValue($ak902) : " ";
         $str_html .= (isset($ak903)) ? " received " . $escapeValue($ak903) : "";
@@ -254,7 +248,14 @@ function edih_997_err_report($err_array): string
                 $clm01 = ($rtp == 'f837') ? $trn_ar[0][2] : $trn_ar[0][4]; // $trn_ar['CLM01'] : $trn_ar['BHT03'];
                 $svcdate = $trn_ar[0][1]; // ($rtp == 'f270') ? $trn_ar['ReqDate'] : $trn_ar['SvcDate'];
                 $btfn = $trn_ar[0][5]; // $trn_ar['FileName'];
-                $str_html .= text($pt_name) . " " . text($svcdate) . " <em>Trace</em> <a class='rpt' href='edih_main.php?gtbl=claim&fname=" . attr_url($btfn) . "&ftype=" . attr_url($rtp) . "&pid=" . attr_url($clm01) . "&fmt=seg&csrf_token_form=" . CsrfUtils::collectCsrfToken(session: $session) . "'>" . text($clm01) . "</a> <br />" . PHP_EOL;
+                $str_html .= text($pt_name) . " " . text($svcdate) . " <em>Trace</em> <a class='rpt' href='edih_main.php?" . QueryString::buildUntyped([
+                    'gtbl' => 'claim',
+                    'fname' => $btfn,
+                    'ftype' => $rtp,
+                    'pid' => $clm01,
+                    'fmt' => 'seg',
+                    'csrf_token_form' => CsrfUtils::collectCsrfToken(session: $session),
+                ]) . "'>" . text($clm01) . "</a> <br />" . PHP_EOL;
             } else {
                 $str_html .= "Unable to locate transaction  <em>Trace</em> " . text($trc) . " <br />" . PHP_EOL;
             }

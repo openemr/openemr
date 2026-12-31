@@ -31,17 +31,21 @@
  * @author    Terry Hill <terry@lilysystems.com>
  * @author    Jerry Padgett <sjpadgett@gmail.com>
  * @author    Stephen Waite <stephen.waite@cmsvt.com>
+ * @author    Simon Quigley <squigley@altispeed.com>
  * @copyright Copyright (c) 2021 Ken Chapple <ken@mi-squared.com>
  * @copyright Copyright (c) 2021 Daniel Pflieger <daniel@growlingflea.com>
  * @copyright Copyright (c) 2014-2020 Brady Miller <brady.g.miller@gmail.com>
  * @copyright Copyright (c) 2016 Terry Hill <terry@lillysystems.com>
  * @copyright Copyright (c) 2017-2020 Jerry Padgett <sjpadgett@gmail.com>
  * @copyright Copyright (c) 2018-2020 Stephen Waite <stephen.waite@cmsvt.com>
+ * @copyright Copyright (c) 2026 Simon Quigley <squigley@altispeed.com>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
 namespace OpenEMR\Billing\BillingProcessor;
 
+use OpenEMR\Billing\Claim;
+use OpenEMR\Billing\FacilityZipDenial;
 use OpenEMR\Common\Logging\EventAuditLogger;
 use OpenEMR\Common\Session\SessionUtil;
 use OpenEMR\Common\Session\SessionWrapperFactory;
@@ -67,9 +71,10 @@ class BillingProcessor
      * @param mixed $post Post from the billing manager form
      */
     public function __construct(
-        protected $post
+        protected $post,
+        ?BillingLogger $logger = null,
     ) {
-        $this->logger = new BillingLogger();
+        $this->logger = $logger ?? new BillingLogger();
     }
 
     /**
@@ -102,6 +107,7 @@ class BillingProcessor
         $session = SessionWrapperFactory::getInstance()->getActiveSession();
         $bn_x12 = $session->get('bn_x12') ?? '';
         $claims = [];
+        $holdActive = $this->holdEnabled();
         // Build the claims we actually want to process from the post
         // The form posts all claims whether they were selected or not, and we
         // just want the claims that were selected by the user, which have 'bill'
@@ -112,7 +118,10 @@ class BillingProcessor
                 // [ pid-encounter => [ 'partner' => partnerId, 'payor' => 'p'.payorId ], ... ]
                 // Since the format is cryptic, we use the BillingClaim constructor to parse that into meaningful
                 // attributes
-                $billingClaim = new BillingClaim($claimId, $partner_and_payor, $processing_task_action);
+                if (!is_array($partner_and_payor)) {
+                    continue;
+                }
+                $billingClaim = $this->makeBillingClaim($claimId, $partner_and_payor, $processing_task_action);
                 // A claim without a valid patient ID can't be audited against its
                 // patient, and isn't one the billing page lists, so don't process it.
                 // The round trip through int rejects IDs beyond PHP_INT_MAX, which
@@ -126,6 +135,14 @@ class BillingProcessor
                     // If the x-12 partner is unassigned, don't process it.
                     $this->logger->printToScreen(xl("No X-12 partner assigned for claim " . $billingClaim->getId()));
                     continue;
+                }
+                $denial = $holdActive ? $this->zipDenialFor($billingClaim) : null;
+                if ($denial !== null && $denial->willDeny()) {
+                    $this->logHeldClaim($billingClaim, $denial);
+                    // Validate Only names the claim and still checks it.
+                    if ($processing_task_action !== self::VALIDATE_ONLY) {
+                        continue;
+                    }
                 }
 
                 $claims[] = $billingClaim;
@@ -150,17 +167,17 @@ class BillingProcessor
         // Go through each claim and process it while organizing them into batches.
         // Each claim's statements are audited against its own patient, not the
         // chart open in the session.
-        $auditLogger = EventAuditLogger::getInstance();
         try {
             foreach ($claims as $claim) {
                 $pid = $claim->getPid();
-                $auditLogger->setRequestPatientId(ctype_digit($pid) && (int) $pid > 0 ? (int) $pid : null);
+                $auditPid = ctype_digit($pid) && (int) $pid > 0 ? (int) $pid : null;
+                $this->setAuditRequestPatientId($auditPid);
                 // Call the execute method on the task we created below based on user input
                 // If the task is generating a file, one of the Generator* file's execute methods is called
                 $processingTask->execute($claim);
             }
         } finally {
-            $auditLogger->setRequestPatientId(null);
+            $this->setAuditRequestPatientId(null);
         }
 
         // Call the task's complete method so it can produce it's output
@@ -201,16 +218,16 @@ class BillingProcessor
         } elseif (isset($post['bn_hcfa_txt_file'])) {
             $processing_task = new Tasks\GeneratorHCFA($this->extractAction());
         } elseif (isset($post['bn_process_hcfa'])) {
-            $processing_task = new Tasks\GeneratorHCFA_PDF($this->extractAction());
+            $processing_task = new Tasks\GeneratorHcfaPdf($this->extractAction());
         } elseif (isset($post['bn_process_hcfa_form'])) {
-            $processing_task = new Tasks\GeneratorHCFA_PDF_IMG($this->extractAction());
+            $processing_task = new Tasks\GeneratorHcfaPdfImg($this->extractAction());
         } elseif (isset($post['bn_ub04_x12'])) {
             SessionUtil::setSession('bn_x12', true);
             $processing_task = new Tasks\GeneratorUB04X12($this->extractAction());
         } elseif (isset($post['bn_process_ub04'])) {
             $processing_task = new Tasks\GeneratorUB04NoForm($this->extractAction());
         } elseif (isset($post['bn_process_ub04_form'])) {
-            $processing_task = new Tasks\GeneratorUB04Form_PDF($this->extractAction());
+            $processing_task = new Tasks\GeneratorUb04FormPdf($this->extractAction());
         } elseif (isset($post['bn_external'])) {
             $processing_task = new Tasks\GeneratorExternal($this->extractAction());
         }
@@ -228,8 +245,6 @@ class BillingProcessor
     /**
      * Get the 'action' the user wants us to run based on UI input passed
      * to us in the POST array
-     *
-     * @return string|null
      */
     protected function extractAction(): ?string
     {
@@ -243,5 +258,77 @@ class BillingProcessor
         }
 
         return $action;
+    }
+
+    /**
+     * @param array<mixed, mixed> $partnerAndPayor
+     */
+    protected function makeBillingClaim(mixed $claimId, array $partnerAndPayor, mixed $action): BillingClaim
+    {
+        return new BillingClaim($claimId, $partnerAndPayor, $action);
+    }
+
+    protected function setAuditRequestPatientId(?int $pid): void
+    {
+        EventAuditLogger::getInstance()->setRequestPatientId($pid);
+    }
+
+    private function holdEnabled(): bool
+    {
+        return $this->x12ProfessionalSelected()
+            && OEGlobalsBag::getInstance()->getBoolean('gbl_hold_claims_that_will_deny');
+    }
+
+    /**
+     * The same line the 837 log writes, on the screen and in the billing log.
+     */
+    private function logHeldClaim(BillingClaim $billingClaim, FacilityZipDenial $denial): void
+    {
+        $this->logHeldReason($billingClaim, $denial->logText());
+    }
+
+    private function logHeldReason(BillingClaim $billingClaim, string $reason): void
+    {
+        $claimId = str_replace(
+            ["\r", "\n"],
+            '',
+            $billingClaim->getPid() . '-' . $billingClaim->getEncounter(),
+        );
+        $line = xl('Claim held') . ' ' . $claimId . ': ' . $reason;
+        $this->logger->printToScreen($line);
+        $this->logger->appendToLog($line . "\n");
+    }
+
+    /**
+     * 837P generation. Institutional X12 and the other formats are not this hold.
+     */
+    private function x12ProfessionalSelected(): bool
+    {
+        $post = $this->post;
+        if (!is_array($post)) {
+            return false;
+        }
+
+        if (isset($post['bn_reopen']) || isset($post['bn_mark'])) {
+            return false;
+        }
+
+        return isset($post['bn_x12']) || isset($post['bn_x12_encounter']);
+    }
+
+    protected function zipDenialFor(BillingClaim $billingClaim): FacilityZipDenial
+    {
+        $pid = $billingClaim->getPid();
+        $this->setAuditRequestPatientId(ctype_digit($pid) && (int) $pid > 0 ? (int) $pid : null);
+        try {
+            return FacilityZipDenial::forClaim(new Claim(
+                $billingClaim->getPid(),
+                $billingClaim->getEncounter(),
+                $billingClaim->getPartner(),
+                $billingClaim->getSelectedPayerId(),
+            ));
+        } finally {
+            $this->setAuditRequestPatientId(null);
+        }
     }
 }

@@ -1,5 +1,15 @@
 <?php
 
+/**
+ * Shows a clinical decision rule for review and records feedback on it.
+ *
+ * @package   OpenEMR
+ * @link      https://www.open-emr.org
+ * @author    Stephen Nielson <snielson@discoverandchange.com>
+ * @copyright Copyright (c) 2024 Discover and Change, Inc. <snielson@discoverandchange.com>
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+ */
+
 namespace OpenEMR\ClinicalDecisionRules\Interface\Controller;
 
 use OpenEMR\BC\ServiceContainer;
@@ -11,7 +21,9 @@ use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfInvalidException;
 use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Database\QueryUtils;
+use OpenEMR\Common\Http\QueryString;
 use OpenEMR\Common\Session\SessionWrapperFactory;
+use Symfony\Component\HttpFoundation\Session\SessionInterface;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 class ControllerReview extends BaseController
@@ -24,7 +36,7 @@ class ControllerReview extends BaseController
         parent::__construct();
     }
 
-    public function _action_view()
+    public function actionView()
     {
         $ruleId = Common::get('rule_id');
         $session = SessionWrapperFactory::getInstance()->getActiveSession();
@@ -59,8 +71,21 @@ class ControllerReview extends BaseController
         $this->set_view("view.php");
     }
 
-    public function _action_submit_feedback()
+    /**
+     * @return mixed
+     */
+    #[\Deprecated('use actionView(); a release no earlier than 8.8.0 removes it', since: '8.7.0')]
+    public function _action_view() // phpcs:ignore PSR2.Methods.MethodDeclaration.Underscore -- deprecated alias
     {
+        return $this->actionView();
+    }
+
+    public function actionSubmitFeedback()
+    {
+        if (!AclMain::aclCheckCore('patients', 'med')) {
+            throw new AccessDeniedException("patients", "med", "Invalid ACL access to CDR review");
+        }
+
         $ruleId = Common::post('rule_id');
         $session = SessionWrapperFactory::getInstance()->getActiveSession();
         $pid = $session->get('pid'); // don't trust the pid in the URL
@@ -86,8 +111,7 @@ class ControllerReview extends BaseController
         // so we need to check the length here, but note that the client side may see a different length in certain edge cases.
         if (mb_strlen((string) $rule->getFeedback()) > 2048) {
             ServiceContainer::getLogger()->error("Rule {ruleId} feedback length exceeded, client side should have caught this", ['ruleId' => $ruleId]);
-            return $this->redirect("index.php?action=review!view&rule_id=" . urlencode($ruleId) . '&pid=' . urlencode((string) $pid) . '&csrf_token_form=' . urlencode(CsrfUtils::collectCsrfToken(session: $session))
-                . '&message=' . self::ERROR_MESSAGE_INVALID);
+            return $this->redirect($this->reviewViewUrl($ruleId, $pid, $session, self::ERROR_MESSAGE_INVALID));
         }
         $this->viewBean->rule = $rule;
 
@@ -107,14 +131,35 @@ class ControllerReview extends BaseController
         $clinicalRuleLog = $this->findClinicalRuleLog($deserializeData, $rule);
         if (!empty($clinicalRuleLog)) {
             $this->insertFeedbackForClinicalRuleLog($clinicalRuleLog, $rule, $pid, $authUserID);
-            return $this->redirect("index.php?action=review!view&rule_id=" . urlencode($ruleId) . '&pid=' . urlencode((string) $pid) . '&csrf_token_form=' . urlencode(CsrfUtils::collectCsrfToken(session: $session))
-                . '&message=' . self::ERROR_MESSAGE_SUCCESS);
+            return $this->redirect($this->reviewViewUrl($ruleId, $pid, $session, self::ERROR_MESSAGE_SUCCESS));
         } else {
             // TODO: if there is no feedback... we never should have gotten here... log an error and throw an exception
             ServiceContainer::getLogger()->error("No rule {ruleId} found in clinical rule log. This should never have been reached", ['ruleId' => $ruleId]);
-            return $this->redirect("index.php?action=review!view&rule_id=" . urlencode($ruleId) . '&pid=' . urlencode((string) $pid) . '&csrf_token_form=' . urlencode(CsrfUtils::collectCsrfToken(session: $session))
-                . '&message=' . self::ERROR_MESSAGE_FAILED);
+            return $this->redirect($this->reviewViewUrl($ruleId, $pid, $session, self::ERROR_MESSAGE_FAILED));
         }
+    }
+
+    /**
+     * @return mixed
+     */
+    #[\Deprecated('use actionSubmitFeedback(); a release no earlier than 8.8.0 removes it', since: '8.7.0')]
+    public function _action_submit_feedback() // phpcs:ignore PSR2.Methods.MethodDeclaration.Underscore -- deprecated alias
+    {
+        return $this->actionSubmitFeedback();
+    }
+
+    /**
+     * @param string|string[] $ruleId
+     */
+    private function reviewViewUrl(string|array $ruleId, mixed $pid, SessionInterface $session, string $message): string
+    {
+        return 'index.php?' . QueryString::buildUntyped([
+            'action' => 'review!view',
+            'rule_id' => $ruleId,
+            'pid' => $pid,
+            'csrf_token_form' => CsrfUtils::collectCsrfToken(session: $session),
+            'message' => $message,
+        ]);
     }
 
     private function findClinicalRuleLog(array $data, Rule $rule)

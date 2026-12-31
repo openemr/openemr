@@ -17,4 +17,4 @@ declare(strict_types=1);
 
 use OpenEMR\BC\Deprecation;
 
-Deprecation::emit('library/sqlconf.php no longer loads database settings and will be removed. Use OpenEMR\BC\DatabaseConnectionOptions::forSite() instead.');
+Deprecation::emit('library/sqlconf.php no longer loads database settings and will be removed. Use ' . \OpenEMR\BC\DatabaseConnectionOptions::class . '::forSite() instead.');

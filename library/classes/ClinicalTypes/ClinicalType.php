@@ -25,13 +25,11 @@ abstract class ClinicalType
     const CHARACTERISTIC = 'Characteristic';
     const PHYSICAL_EXAM = 'PhysicalExam';
     const LAB_RESULT = 'LabResult';
-    private $_title;
     private $_notes;
 
     public function __construct(private $_optionId)
     {
         $result = $this->getListOptionById($this->_optionId);
-        $this->_title = $result['title'] ?? '';
         $this->_notes = $result['notes'] ?? '';
     }
 

@@ -1,0 +1,14 @@
+---
+name: "@eastdesire/jscolor"
+version: 2.5.2
+type: npm
+summary: 'Web color picker with opacity channel (alpha channel) and custom palette.
+  Supports CSS colors such as rgba() and hex, including #rrggbbaa.'
+homepage: https://jscolor.com
+license: gpl-3.0
+licenses:
+- sources: README.md
+  text: |-
+    * [GNU GPL v3](http://www.gnu.org/licenses/gpl-3.0.txt) for open source use
+    * [Commercial license](https://jscolor.com/download/#licenses) for commercial use
+notices: []

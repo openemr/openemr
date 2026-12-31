@@ -574,5 +574,4 @@ final class DateFormatterUtilsTest extends TestCase
         // EDT is -04:00, EST is -05:00
         $this->assertMatchesRegularExpression('/-0[45]:00$/', $result);
     }
-
 }

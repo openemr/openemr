@@ -71,12 +71,6 @@ class ParseERA
                         $out['svc'][0]['adj'][$j]['reason_code'] = 'Balancing';
                         $out['svc'][0]['adj'][$j]['amount'] = $adjtotal;
                     }
-
-                    // if ($out['svc'][0]['code'] != 'Claim') {
-                    //   $out['warnings'] .= "First service item payment amount " .
-                    //   "adjusted by $paytotal due to payment imbalance. " .
-                    //   "This should not happen!\n";
-                    // }
                 }
             }
             $cb($out);
@@ -570,21 +564,17 @@ class ParseERA
             if ($segid === 'ISA') {
             } elseif ($segid === 'BPR') {
                 ++$check_count;
-                // if ($out['loopid']) return 'Unexpected BPR segment';
                 $out['check_amount' . $check_count] = trim($seg[2]);
                 $out['check_date' . $check_count] = trim($seg[16]); // yyyymmdd
                 // TBD: BPR04 is a payment method code.
             } elseif ($segid === 'N1' && $seg[1] == 'PR') {
-                // if ($out['loopid'] != '1000A') return 'Unexpected N1|PE segment';
                 $out['loopid'] = '1000A';
                 $out['payer_name' . $check_count] = trim($seg[2]);
             } elseif ($segid === 'N1' && $seg[1] == 'PE') {
-                // if ($out['loopid'] != '1000A') return 'Unexpected N1|PE segment';
                 $out['loopid'] = '1000B';
                 $out['payee_name' . $check_count] = trim($seg[2]);
                 $out['payee_tax_id' . $check_count] = trim($seg[4]);
             } elseif ($segid === 'TRN') {
-                // if ($out['loopid']) return 'Unexpected TRN segment';
                 $out['check_number' . $check_count] = trim($seg[2]);
                 $out['payer_tax_id' . $check_count] = substr($seg[3], 1); // 9 digits
                 $out['payer_id' . $check_count] = trim($seg[4] ?? '');

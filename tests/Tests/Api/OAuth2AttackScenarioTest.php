@@ -20,7 +20,9 @@
  * @package   OpenEMR
  * @link      https://www.open-emr.org
  * @author    Brady Miller <brady.g.miller@gmail.com>
+ * @author    Michael A. Smith <michael@opencoreemr.com>
  * @copyright Copyright (c) 2026 Brady Miller <brady.g.miller@gmail.com>
+ * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
@@ -171,6 +173,28 @@ final class OAuth2AttackScenarioTest extends TestCase
     {
         $resp = $this->dcr(['token_endpoint_auth_method' => 'telepathic_hum']);
         $this->assertRejected($resp, 'DCR must reject an unsupported token_endpoint_auth_method value');
+    }
+
+    #[Test]
+    public function testDcrRejectsBooleanTokenEndpointAuthMethod(): void
+    {
+        // A loose in_array() matched JSON true against every supported
+        // method name, so a boolean once registered as if it named one.
+        $resp = $this->dcr(['token_endpoint_auth_method' => true]);
+        $this->assertRejected($resp, 'DCR must reject a boolean token_endpoint_auth_method value');
+    }
+
+    #[Test]
+    public function testDcrAcceptsEachSupportedTokenEndpointAuthMethod(): void
+    {
+        foreach (['client_secret_basic', 'client_secret_post', 'private_key_jwt'] as $method) {
+            $resp = $this->dcr(['token_endpoint_auth_method' => $method]);
+            $this->assertSame(
+                201,
+                $resp['status'],
+                "DCR must accept token_endpoint_auth_method {$method}. Body: " . $resp['body']
+            );
+        }
     }
 
     // ----- Token endpoint — client-auth attack scenarios -----

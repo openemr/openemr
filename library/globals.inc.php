@@ -917,6 +917,13 @@ $GLOBALS_METADATA = [
             xl('Removes support for prescriptions')
         ],
 
+        'addrbook_require_npi' => [
+            xl('Require NPI and a main address on External Provider and Specialist'),
+            'bool',
+            '1',
+            xl('Require a valid National Provider Identifier and a street, city, state, and postal code when saving an External Provider or Specialist in the Address Book. Other and Care Coordination are not included. NPI is the US HIPAA identifier issued by CMS/NPPES; it is not used outside the United States and is not tied to UI language. Turn this off for non-US sites. New installs default on. Upgrades insert the setting off and leave it off.')
+        ],
+
         'text_templates_enabled' => [
             xl('Enable Text Templates in Encounter Forms'),
             'bool',                           // data type
@@ -1628,6 +1635,13 @@ $GLOBALS_METADATA = [
             'bool',                           // data type
             '0',                              // default = false
             xl('For sending claims directly to insurance company, based on X12 Partner Settings')
+        ],
+
+        'gbl_hold_claims_that_will_deny' => [
+            xl('Hold Claims That Will Deny'),
+            'bool',                           // data type
+            '0',                              // default = false
+            xl('Leave a claim out of an 837P file, and do not mark it billed, when its billing or service facility ZIP will deny. Off still sends the claim and writes the log. Validate Only names the claim and still processes it. A pay-to warning does not hold the claim.')
         ],
 
         'auto_sftp_claims_to_x12_partner' => [

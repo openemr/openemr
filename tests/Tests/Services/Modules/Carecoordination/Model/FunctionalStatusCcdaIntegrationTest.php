@@ -82,6 +82,14 @@ final class FunctionalStatusCcdaIntegrationTest extends TestCase
         self::assertNotFalse($selfCareObs, 'Self Care Activities query must be valid');
         self::assertSame(1, $selfCareObs->length, 'Self Care Activities (4.128) must be its own component');
 
+        // OpenEMR records no level of self care, so the required value states none.
+        $level = $xpath->query(
+            "hl7:component/hl7:observation[hl7:templateId[@root='2.16.840.1.113883.10.20.22.4.128']][count(hl7:value) = 1]/hl7:value[@nullFlavor='NI' and not(@code)]",
+            $organizer
+        );
+        self::assertNotFalse($level, 'Self-care value query must be valid');
+        self::assertSame(1, $level->length, 'Self Care Activities (4.128) must not claim a level');
+
         $misplaced = $xpath->query(
             "hl7:component/hl7:observation[hl7:templateId[@root='2.16.840.1.113883.10.20.22.4.67']]"
             . "/hl7:templateId[@root='2.16.840.1.113883.10.20.22.4.128']",

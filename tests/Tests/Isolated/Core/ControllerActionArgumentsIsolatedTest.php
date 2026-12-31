@@ -164,7 +164,7 @@ final class ControllerActionArgumentsIsolatedTest extends TestCase
 
     public function testDocumentViewAcceptsDocumentIdAlias(): void
     {
-        $controller = self::reflectionController(\C_Document::class);
+        $controller = self::reflectionController(\DocumentController::class);
 
         $arguments = ControllerActionArguments::resolve(
             $controller,
@@ -177,7 +177,7 @@ final class ControllerActionArgumentsIsolatedTest extends TestCase
 
     public function testDocumentUploadAcceptsParentIdAlias(): void
     {
-        $controller = self::reflectionController(\C_Document::class);
+        $controller = self::reflectionController(\DocumentController::class);
 
         $arguments = ControllerActionArguments::resolve(
             $controller,
@@ -190,7 +190,7 @@ final class ControllerActionArgumentsIsolatedTest extends TestCase
 
     public function testActionNameLookupIsCaseInsensitive(): void
     {
-        $controller = self::reflectionController(\C_Document::class);
+        $controller = self::reflectionController(\DocumentController::class);
 
         $arguments = ControllerActionArguments::resolve(
             $controller,
@@ -203,7 +203,7 @@ final class ControllerActionArgumentsIsolatedTest extends TestCase
 
     public function testDocumentRetrieveMapsParametersByNameAndDropsExtras(): void
     {
-        $controller = self::reflectionController(\C_Document::class);
+        $controller = self::reflectionController(\DocumentController::class);
 
         $arguments = ControllerActionArguments::resolve(
             $controller,
@@ -219,7 +219,7 @@ final class ControllerActionArgumentsIsolatedTest extends TestCase
 
     public function testDocumentRetrieveAcceptsDocIdAlias(): void
     {
-        $controller = self::reflectionController(\C_Document::class);
+        $controller = self::reflectionController(\DocumentController::class);
 
         $arguments = ControllerActionArguments::resolve(
             $controller,
@@ -236,7 +236,7 @@ final class ControllerActionArgumentsIsolatedTest extends TestCase
     #[DataProvider('practiceSettingsActionProvider')]
     public function testPracticeSettingsForwardsSubActionAndExtraParams(string $method, array $params): void
     {
-        $controller = self::reflectionController(\C_PracticeSettings::class);
+        $controller = self::reflectionController(\PracticeSettingsController::class);
 
         $arguments = ControllerActionArguments::resolve($controller, $method, $params);
 
@@ -268,7 +268,7 @@ final class ControllerActionArgumentsIsolatedTest extends TestCase
 
     public function testExactParameterNameWinsOverAlias(): void
     {
-        $controller = self::reflectionController(\C_X12Partner::class);
+        $controller = self::reflectionController(\X12PartnerController::class);
 
         $arguments = ControllerActionArguments::resolve(
             $controller,
@@ -281,7 +281,7 @@ final class ControllerActionArgumentsIsolatedTest extends TestCase
 
     public function testX12PartnerAcceptsX12PartnerIdAlias(): void
     {
-        $controller = self::reflectionController(\C_X12Partner::class);
+        $controller = self::reflectionController(\X12PartnerController::class);
 
         $arguments = ControllerActionArguments::resolve(
             $controller,

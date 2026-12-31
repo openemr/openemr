@@ -7,7 +7,9 @@
  * @package   OpenEMR
  * @link      https://www.open-emr.org
  * @author    Jonathan Moore <Jdcmoore@aol.com>
+ * @author    Marcello Costagliola <marcello.costagliola1@gmail.com>
  * @copyright Copyright (c) 2022 Jonathan Moore <Jdcmoore@aol.com>
+ * @copyright Copyright (c) 2026 Marcello Costagliola <marcello.costagliola1@gmail.com>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
@@ -21,8 +23,14 @@ use Particle\Validator\Validator;
 class PatientTransactionService extends BaseService
 {
     const TABLE_NAME = "transactions";
-    const _formPredicate = 'd.form_id';
-    const _transactionPredicate = 't.pid';
+    public const FORM_PREDICATE = 'd.form_id';
+    public const TRANSACTION_PREDICATE = 't.pid';
+
+    // Deprecated aliases for the old constant names.
+    #[\Deprecated('use PatientTransactionService::FORM_PREDICATE; a release no earlier than 8.8.0 removes it', since: '8.7.0')]
+    public const _formPredicate = self::FORM_PREDICATE; // phpcs:ignore Generic.NamingConventions.UpperCaseConstantName.ClassConstantNotUpperCase -- deprecated alias
+    #[\Deprecated('use PatientTransactionService::TRANSACTION_PREDICATE; a release no earlier than 8.8.0 removes it', since: '8.7.0')]
+    public const _transactionPredicate = self::TRANSACTION_PREDICATE; // phpcs:ignore Generic.NamingConventions.UpperCaseConstantName.ClassConstantNotUpperCase -- deprecated alias
 
     /**
      * @param ReferralTaskService $referralTaskService makes a saved referral's FHIR Task (#14710)
@@ -36,8 +44,8 @@ class PatientTransactionService extends BaseService
     {
 
         $criteriaItemsWhitelist = [
-            self::_formPredicate,
-            self::_transactionPredicate
+            self::FORM_PREDICATE,
+            self::TRANSACTION_PREDICATE
         ];
 
         return
@@ -109,7 +117,7 @@ class PatientTransactionService extends BaseService
 
         $sqlBindArray = [];
 
-        $sql = $this->getSelectStatement(self::_formPredicate);
+        $sql = $this->getSelectStatement(self::FORM_PREDICATE);
         $sqlBindArray[] = $tid;
 
         return QueryUtils::fetchRecords($sql, $sqlBindArray);
@@ -120,7 +128,7 @@ class PatientTransactionService extends BaseService
         $processingResult = new ProcessingResult();
         $sqlBindArray = [];
 
-        $sql = $this->getSelectStatement(self::_transactionPredicate);
+        $sql = $this->getSelectStatement(self::TRANSACTION_PREDICATE);
         $sqlBindArray[] = $pid;
 
         $records = QueryUtils::fetchRecords($sql, $sqlBindArray);
@@ -300,13 +308,11 @@ class PatientTransactionService extends BaseService
         }
 
         $validator = new Validator();
-        switch ($transactionType) {
-            case "LBTref":
-                $validator->required('referralDate')->datetime('Y-m-d');
-                $validator->required('body')->lengthBetween(2, 150);
-                $validator->required('groupname')->string();
-                $validator->required('referByNpi')->string();
-                break;
+        if ($transactionType == "LBTref") {
+            $validator->required('referralDate')->datetime('Y-m-d');
+            $validator->required('body')->lengthBetween(2, 150);
+            $validator->required('groupname')->string();
+            $validator->required('referByNpi')->string();
         }
 
         return $validator->validate($transaction);
@@ -319,5 +325,51 @@ class PatientTransactionService extends BaseService
         } catch (\Throwable $ex) {
             return $ex;
         }
+    }
+
+    /**
+     * The transaction with this id, with its `lbt_data` fields (field_id => field_value). Null when
+     * there is none.
+     *
+     * @return array<mixed>|null
+     */
+    public static function getTransById(int|string $id): ?array
+    {
+        $row = QueryUtils::querySingleRow("SELECT * FROM `transactions` WHERE `id` = ?", [$id]);
+
+        return is_array($row) ? self::withFormFields($row) : null;
+    }
+
+    /**
+     * The patient's transactions, most recent date first, each with its `lbt_data` fields
+     * (field_id => field_value).
+     *
+     * @return list<array<mixed>>
+     */
+    public static function getTransByPid(int|string $pid): array
+    {
+        $rows = QueryUtils::fetchRecords("SELECT * FROM `transactions` WHERE `pid` = ? ORDER BY `date` DESC", [$pid]);
+
+        return array_map(self::withFormFields(...), $rows);
+    }
+
+    /**
+     * A `transactions` row with its `lbt_data` fields added.
+     *
+     * @param array<mixed> $row
+     *
+     * @return array<mixed>
+     */
+    private static function withFormFields(array $row): array
+    {
+        $fields = QueryUtils::fetchRecords("SELECT `field_id`, `field_value` FROM `lbt_data` WHERE `form_id` = ?", [$row['id'] ?? null]);
+        foreach ($fields as $field) {
+            $fieldId = $field['field_id'] ?? null;
+            if (is_string($fieldId)) {
+                $row[$fieldId] = $field['field_value'] ?? null;
+            }
+        }
+
+        return $row;
     }
 }

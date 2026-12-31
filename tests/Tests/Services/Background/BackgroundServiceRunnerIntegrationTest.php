@@ -22,7 +22,6 @@ namespace OpenEMR\Tests\Services\Background;
 
 use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Database\TableTypes;
-use OpenEMR\Services\Background\BackgroundServiceRunner;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
 
@@ -206,26 +205,5 @@ final class BackgroundServiceRunnerIntegrationTest extends TestCase
         );
         $this->assertNotEmpty($rows, 'Test service row must exist');
         return $rows[0];
-    }
-}
-
-/**
- * Exposes the protected acquireLock/releaseLock methods for testing.
- *
- * @phpstan-import-type BackgroundServicesRow from TableTypes
- */
-class LeaseExposingRunner extends BackgroundServiceRunner
-{
-    /**
-     * @param BackgroundServicesRow $service
-     */
-    public function callAcquireLock(array $service, bool $force): ?string
-    {
-        return $this->acquireLock($service, $force);
-    }
-
-    public function callReleaseLock(string $serviceName): void
-    {
-        $this->releaseLock($serviceName);
     }
 }

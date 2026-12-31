@@ -1,0 +1,102 @@
+---
+name: mdast-util-newline-to-break
+version: 2.0.0
+type: npm
+summary: mdast utility to support hard breaks without needing spaces or escapes
+homepage:
+license: mit
+licenses:
+- sources: license
+  text: |
+    (The MIT License)
+
+    Copyright (c) 2017 Titus Wormer <tituswormer@gmail.com>
+
+    Permission is hereby granted, free of charge, to any person obtaining
+    a copy of this software and associated documentation files (the
+    'Software'), to deal in the Software without restriction, including
+    without limitation the rights to use, copy, modify, merge, publish,
+    distribute, sublicense, and/or sell copies of the Software, and to
+    permit persons to whom the Software is furnished to do so, subject to
+    the following conditions:
+
+    The above copyright notice and this permission notice shall be
+    included in all copies or substantial portions of the Software.
+
+    THE SOFTWARE IS PROVIDED 'AS IS', WITHOUT WARRANTY OF ANY KIND,
+    EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF
+    MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT.
+    IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY
+    CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT,
+    TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE
+    SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+- sources: readme.md
+  text: |-
+    [MIT][license] © [Titus Wormer][author]
+
+    <!-- Definitions -->
+
+    [build-badge]: https://github.com/syntax-tree/mdast-util-newline-to-break/workflows/main/badge.svg
+
+    [build]: https://github.com/syntax-tree/mdast-util-newline-to-break/actions
+
+    [coverage-badge]: https://img.shields.io/codecov/c/github/syntax-tree/mdast-util-newline-to-break.svg
+
+    [coverage]: https://codecov.io/github/syntax-tree/mdast-util-newline-to-break
+
+    [downloads-badge]: https://img.shields.io/npm/dm/mdast-util-newline-to-break.svg
+
+    [downloads]: https://www.npmjs.com/package/mdast-util-newline-to-break
+
+    [esm]: https://gist.github.com/sindresorhus/a39789f98801d908bbc7ff3ecc99d99c
+
+    [size-badge]: https://img.shields.io/badge/dynamic/json?label=minzipped%20size&query=$.size.compressedSize&url=https://deno.bundlejs.com/?q=mdast-util-newline-to-break
+
+    [size]: https://bundlejs.com/?q=mdast-util-newline-to-break
+
+    [sponsors-badge]: https://opencollective.com/unified/sponsors/badge.svg
+
+    [backers-badge]: https://opencollective.com/unified/backers/badge.svg
+
+    [collective]: https://opencollective.com/unified
+
+    [chat-badge]: https://img.shields.io/badge/chat-discussions-success.svg
+
+    [chat]: https://github.com/orgs/syntax-tree/discussions
+
+    [mdast]: https://github.com/syntax-tree/mdast
+
+    [npm]: https://docs.npmjs.com/cli/install
+
+    [esmsh]: https://esm.sh
+
+    [health]: https://github.com/syntax-tree/.github
+
+    [contributing]: https://github.com/syntax-tree/.github/blob/main/contributing.md
+
+    [support]: https://github.com/syntax-tree/.github/blob/main/support.md
+
+    [coc]: https://github.com/syntax-tree/.github/blob/main/code-of-conduct.md
+
+    [license]: license
+
+    [author]: https://wooorm.com
+
+    [remark-breaks]: https://github.com/remarkjs/remark-breaks
+
+    [node]: https://github.com/syntax-tree/mdast#nodes
+
+    [xss]: https://en.wikipedia.org/wiki/Cross-site_scripting
+
+    [typescript]: https://www.typescriptlang.org
+
+    [hast]: https://github.com/syntax-tree/hast
+
+    [break]: https://github.com/syntax-tree/mdast#break
+
+    [remark]: https://github.com/remarkjs/remark
+
+    [api-newline-to-break]: #newlinetobreaktree
+
+    [unified]: https://github.com/unifiedjs/unified
+notices: []

@@ -1,7 +1,7 @@
 <?php
 
 /**
- * C_InsuranceNumbers class
+ * InsuranceNumbersController class
  *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
@@ -12,7 +12,7 @@
 
 use OpenEMR\Core\OEGlobalsBag;
 
-class C_InsuranceNumbers extends Controller
+class InsuranceNumbersController extends Controller
 {
         public $providers;
         public $insurance_numbers;
@@ -116,7 +116,6 @@ class C_InsuranceNumbers extends Controller
                 return;
         }
 
-        // print_r($_POST);
         $this->insurance_numbers[0] = is_numeric($_POST['id']) ? new InsuranceNumbers($_POST['id']) : new InsuranceNumbers();
 
         parent::populate_object($this->insurance_numbers[0]);
@@ -125,7 +124,6 @@ class C_InsuranceNumbers extends Controller
         // insurance numbers need to be repopulated so that insurance_company_name receives a value
         $this->insurance_numbers[0]->populate();
 
-        // echo "action processed";
         $_POST['process'] = "";
 
         if (!is_numeric($_POST['id'])) {// Z&H
@@ -133,3 +131,6 @@ class C_InsuranceNumbers extends Controller
         }// Z&H
     }
 }
+
+// Keep the old name working for a release; see OpenEMR\BC\LegacyClassNames.
+class_alias(InsuranceNumbersController::class, 'C_InsuranceNumbers');

@@ -25,6 +25,7 @@ require_once("../globals.php");
 use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
+use OpenEMR\Common\Http\QueryString;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\Header;
 use OpenEMR\Core\OEGlobalsBag;
@@ -358,7 +359,7 @@ function inventoryActivityLineItem(
         $priqtys[$i]   += $qtys[$i];
         $grandqtys[$i] += $qtys[$i];
     }
-} // end function
+}
 
 if (! AclMain::aclCheckCore('acct', 'rep')) {
     AccessDeniedHelper::denyWithTemplate("ACL check failed for acct/rep: Inventory Activity", xl("Inventory Activity"));
@@ -469,7 +470,7 @@ table.mymaintable td, table.mymaintable th {
 
 <h2><?php echo xlt('Inventory Activity'); ?></h2>
 
-<form method='post' action='inventory_activity.php?product=<?php echo attr_url($product_first); ?>' onsubmit='return top.restoreSession()'>
+<form method='post' action='<?php echo attr('inventory_activity.php?' . QueryString::build(['product' => $product_first])); ?>' onsubmit='return top.restoreSession()'>
 <input type="hidden" name="csrf_token_form" value="<?php echo CsrfUtils::collectCsrfToken(session: $session); ?>" />
 
 <div id="report_parameters">
@@ -552,7 +553,7 @@ table.mymaintable td, table.mymaintable th {
       <a href='#' class='btn btn-primary' onclick='mysubmit("export")' style='margin-left:1em'>
        <span><?php echo xlt('CSV Export'); ?></span>
       </a>
-<?php } ?>
+    <?php } ?>
      </td>
     </tr>
    </table>
@@ -579,11 +580,11 @@ table.mymaintable td, table.mymaintable th {
   <td class="dehead">
             <?php echo xlt('Invoice'); ?>
   </td>
-<?php } else { ?>
+        <?php } else { ?>
   <td class="dehead" colspan="3">
             <?php echo text($product_first ? xl('Warehouse') : xl('Product')); ?>
   </td>
-<?php } ?>
+        <?php } ?>
   <td class="dehead" align="right" width="8%">
         <?php echo xlt('Start'); ?>
   </td>

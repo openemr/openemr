@@ -133,7 +133,7 @@ try {
                onClick="gotoReport(<?php echo attr_js($record['documentId']); ?>, <?php echo attr_js($record['pname']); ?>, <?php echo attr_js($record['pid']); ?>,<?php echo attr_js($record['pubpid'] ?? $record['pid']); ?>,<?php echo attr_js($record['DOB']); ?>);">
                 <?php echo text($record['title']); ?>
             </a>
-        <?php } ?>
+            <?php } ?>
             <?php if ($record['requiresValidation']) { ?>
             <span class="validation-line">
                 <?php echo text($record['title']); ?>
@@ -152,7 +152,7 @@ try {
         <span class="validation-totals validation-totals-failed badge badge-pill badge-danger p-2 d-none">
                 <?php echo xlt("Errors"); ?> <span class="validation-totals-count">0</span>
         </span>
-        <?php } ?>
+            <?php } ?>
             <?php if ($record['isCda']) { ?>
         <details class="validation-report-errors d-none">
             <summary><?php echo xlt("Validation report"); ?></summary>
@@ -161,7 +161,7 @@ try {
             <a href="javascript:void(0)" onClick='previewCCDADocument(event,<?php echo attr_js($record['documentId']);?>);'
                 ><?php echo xlt("View Processed Document"); ?></a>
         </details>
-        <?php }
+            <?php }
         } ?>
     </div>
 </div>

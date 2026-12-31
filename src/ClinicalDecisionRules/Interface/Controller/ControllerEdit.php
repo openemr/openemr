@@ -11,6 +11,7 @@ use OpenEMR\ClinicalDecisionRules\Interface\RuleLibrary\ReminderIntervalType;
 use OpenEMR\ClinicalDecisionRules\Interface\RuleLibrary\RuleAction;
 use OpenEMR\ClinicalDecisionRules\Interface\RuleLibrary\RuleCriteriaType;
 use OpenEMR\ClinicalDecisionRules\Interface\RuleLibrary\TimeUnit;
+use OpenEMR\Common\Http\QueryString;
 
 /**
  * interface/super/rules/controllers/edit/controller.php
@@ -30,7 +31,7 @@ class ControllerEdit extends BaseController
         parent::__construct();
     }
 
-    public function _action_summary()
+    public function actionSummary()
     {
         $ruleId = Common::get('id');
         $rule = $this->getRuleManager()->getRule($ruleId);
@@ -40,7 +41,16 @@ class ControllerEdit extends BaseController
         $this->set_view("summary.php");
     }
 
-    public function _action_submit_summary()
+    /**
+     * @return mixed
+     */
+    #[\Deprecated('use actionSummary(); a release no earlier than 8.8.0 removes it', since: '8.7.0')]
+    public function _action_summary() // phpcs:ignore PSR2.Methods.MethodDeclaration.Underscore -- deprecated alias
+    {
+        return $this->actionSummary();
+    }
+
+    public function actionSubmitSummary()
     {
         $ruleId = Common::post('id');
         $values = [
@@ -79,10 +89,19 @@ class ControllerEdit extends BaseController
         // its a new rule submit
         $ruleId = $this->getRuleManager()->updateSummaryForRule($rule);
         // redirect to the intervals page
-        $this->redirect("index.php?action=edit!intervals&id=" . urlencode((string) $ruleId));
+        $this->redirect('index.php?' . QueryString::buildUntyped(['action' => 'edit!intervals', 'id' => $ruleId]));
     }
 
-    public function _action_intervals()
+    /**
+     * @return mixed
+     */
+    #[\Deprecated('use actionSubmitSummary(); a release no earlier than 8.8.0 removes it', since: '8.7.0')]
+    public function _action_submit_summary() // phpcs:ignore PSR2.Methods.MethodDeclaration.Underscore -- deprecated alias
+    {
+        return $this->actionSubmitSummary();
+    }
+
+    public function actionIntervals()
     {
         $ruleId = Common::get('id');
         $rule = $this->getRuleManager()->getRule($ruleId);
@@ -91,7 +110,16 @@ class ControllerEdit extends BaseController
         $this->set_view("intervals.php");
     }
 
-    public function _action_submit_intervals()
+    /**
+     * @return mixed
+     */
+    #[\Deprecated('use actionIntervals(); a release no earlier than 8.8.0 removes it', since: '8.7.0')]
+    public function _action_intervals() // phpcs:ignore PSR2.Methods.MethodDeclaration.Underscore -- deprecated alias
+    {
+        return $this->actionIntervals();
+    }
+
+    public function actionSubmitIntervals()
     {
         // parse results from response
         $ruleId = Common::post('id');
@@ -120,10 +148,19 @@ class ControllerEdit extends BaseController
             $this->getRuleManager()->updateIntervals($rule, $intervals);
         }
 
-        $this->redirect("index.php?action=detail!view&id=" . urlencode($ruleId));
+        $this->redirect('index.php?' . QueryString::buildUntyped(['action' => 'detail!view', 'id' => $ruleId]));
     }
 
-    public function _action_filter()
+    /**
+     * @return mixed
+     */
+    #[\Deprecated('use actionSubmitIntervals(); a release no earlier than 8.8.0 removes it', since: '8.7.0')]
+    public function _action_submit_intervals() // phpcs:ignore PSR2.Methods.MethodDeclaration.Underscore -- deprecated alias
+    {
+        return $this->actionSubmitIntervals();
+    }
+
+    public function actionFilter()
     {
         $ruleId = Common::get('id');
         $rule = $this->getRuleManager()->getRule($ruleId);
@@ -139,16 +176,34 @@ class ControllerEdit extends BaseController
         $this->set_view($criteria->getView(), "criteria.php");
     }
 
-    public function _action_delete_filter()
+    /**
+     * @return mixed
+     */
+    #[\Deprecated('use actionFilter(); a release no earlier than 8.8.0 removes it', since: '8.7.0')]
+    public function _action_filter() // phpcs:ignore PSR2.Methods.MethodDeclaration.Underscore -- deprecated alias
+    {
+        return $this->actionFilter();
+    }
+
+    public function actionDeleteFilter()
     {
         $ruleId = Common::get('id');
         $rule = $this->getRuleManager()->getRule($ruleId);
         $guid = Common::get('guid');
         $this->getRuleManager()->deleteRuleFilter($rule, $guid);
-        $this->redirect("index.php?action=detail!view&id=" . urlencode($ruleId));
+        $this->redirect('index.php?' . QueryString::build(['action' => 'detail!view', 'id' => $ruleId]));
     }
 
-    public function _action_target()
+    /**
+     * @return mixed
+     */
+    #[\Deprecated('use actionDeleteFilter(); a release no earlier than 8.8.0 removes it', since: '8.7.0')]
+    public function _action_delete_filter() // phpcs:ignore PSR2.Methods.MethodDeclaration.Underscore -- deprecated alias
+    {
+        return $this->actionDeleteFilter();
+    }
+
+    public function actionTarget()
     {
         $ruleId = Common::get('id');
         $rule = $this->getRuleManager()->getRule($ruleId);
@@ -164,16 +219,34 @@ class ControllerEdit extends BaseController
         $this->set_view($criteria->getView(), "criteria.php");
     }
 
-    public function _action_delete_target()
+    /**
+     * @return mixed
+     */
+    #[\Deprecated('use actionTarget(); a release no earlier than 8.8.0 removes it', since: '8.7.0')]
+    public function _action_target() // phpcs:ignore PSR2.Methods.MethodDeclaration.Underscore -- deprecated alias
+    {
+        return $this->actionTarget();
+    }
+
+    public function actionDeleteTarget()
     {
         $ruleId = Common::get('id');
         $rule = $this->getRuleManager()->getRule($ruleId);
         $guid = Common::get('guid');
         $this->getRuleManager()->deleteRuleTarget($rule, $guid);
-        $this->redirect("index.php?action=detail!view&id=" . urlencode($ruleId));
+        $this->redirect('index.php?' . QueryString::build(['action' => 'detail!view', 'id' => $ruleId]));
     }
 
-    public function _action_codes()
+    /**
+     * @return mixed
+     */
+    #[\Deprecated('use actionDeleteTarget(); a release no earlier than 8.8.0 removes it', since: '8.7.0')]
+    public function _action_delete_target() // phpcs:ignore PSR2.Methods.MethodDeclaration.Underscore -- deprecated alias
+    {
+        return $this->actionDeleteTarget();
+    }
+
+    public function actionCodes()
     {
         $search = Common::get('q');
         $codes = $this->getCodeManager()->search($search);
@@ -182,7 +255,16 @@ class ControllerEdit extends BaseController
         }
     }
 
-    public function _action_categories()
+    /**
+     * @return mixed
+     */
+    #[\Deprecated('use actionCodes(); a release no earlier than 8.8.0 removes it', since: '8.7.0')]
+    public function _action_codes() // phpcs:ignore PSR2.Methods.MethodDeclaration.Underscore -- deprecated alias
+    {
+        return $this->actionCodes();
+    }
+
+    public function actionCategories()
     {
         $stmts = sqlStatement("SELECT option_id, title FROM list_options WHERE list_id = 'rule_action_category' AND activity = 1");
         for ($iter = 0; $row = sqlFetchArray($stmts); $iter++) {
@@ -192,7 +274,16 @@ class ControllerEdit extends BaseController
         $this->emit_json($columns);
     }
 
-    public function _action_items()
+    /**
+     * @return mixed
+     */
+    #[\Deprecated('use actionCategories(); a release no earlier than 8.8.0 removes it', since: '8.7.0')]
+    public function _action_categories() // phpcs:ignore PSR2.Methods.MethodDeclaration.Underscore -- deprecated alias
+    {
+        return $this->actionCategories();
+    }
+
+    public function actionItems()
     {
         $stmts = sqlStatement("SELECT option_id, title FROM list_options WHERE list_id = 'rule_action' AND activity = 1");
         for ($iter = 0; $row = sqlFetchArray($stmts); $iter++) {
@@ -202,7 +293,16 @@ class ControllerEdit extends BaseController
         $this->emit_json($columns);
     }
 
-    public function _action_columns()
+    /**
+     * @return mixed
+     */
+    #[\Deprecated('use actionItems(); a release no earlier than 8.8.0 removes it', since: '8.7.0')]
+    public function _action_items() // phpcs:ignore PSR2.Methods.MethodDeclaration.Underscore -- deprecated alias
+    {
+        return $this->actionItems();
+    }
+
+    public function actionColumns()
     {
         $columns = [];
         $table = Common::get('table');
@@ -214,7 +314,16 @@ class ControllerEdit extends BaseController
         $this->emit_json($columns);
     }
 
-    public function _action_submit_criteria()
+    /**
+     * @return mixed
+     */
+    #[\Deprecated('use actionColumns(); a release no earlier than 8.8.0 removes it', since: '8.7.0')]
+    public function _action_columns() // phpcs:ignore PSR2.Methods.MethodDeclaration.Underscore -- deprecated alias
+    {
+        return $this->actionColumns();
+    }
+
+    public function actionSubmitCriteria()
     {
         // parse results from response
         $ruleId = Common::post('id');
@@ -246,10 +355,19 @@ class ControllerEdit extends BaseController
             }
         }
 
-        $this->redirect("index.php?action=detail!view&id=" . urlencode($ruleId));
+        $this->redirect('index.php?' . QueryString::buildUntyped(['action' => 'detail!view', 'id' => $ruleId]));
     }
 
-    public function _action_action()
+    /**
+     * @return mixed
+     */
+    #[\Deprecated('use actionSubmitCriteria(); a release no earlier than 8.8.0 removes it', since: '8.7.0')]
+    public function _action_submit_criteria() // phpcs:ignore PSR2.Methods.MethodDeclaration.Underscore -- deprecated alias
+    {
+        return $this->actionSubmitCriteria();
+    }
+
+    public function actionAction()
     {
         $ruleId = Common::get('id');
         $rule = $this->getRuleManager()->getRule($ruleId);
@@ -261,16 +379,34 @@ class ControllerEdit extends BaseController
         $this->set_view("action.php");
     }
 
-    public function _action_delete_action()
+    /**
+     * @return mixed
+     */
+    #[\Deprecated('use actionAction(); a release no earlier than 8.8.0 removes it', since: '8.7.0')]
+    public function _action_action() // phpcs:ignore PSR2.Methods.MethodDeclaration.Underscore -- deprecated alias
+    {
+        return $this->actionAction();
+    }
+
+    public function actionDeleteAction()
     {
         $ruleId = Common::get('id');
         $rule = $this->getRuleManager()->getRule($ruleId);
         $guid = Common::get('guid');
         $action = $this->getRuleManager()->deleteRuleAction($rule, $guid);
-        $this->redirect("index.php?action=detail!view&id=" . urlencode($ruleId));
+        $this->redirect('index.php?' . QueryString::build(['action' => 'detail!view', 'id' => $ruleId]));
     }
 
-    public function _action_add_action()
+    /**
+     * @return mixed
+     */
+    #[\Deprecated('use actionDeleteAction(); a release no earlier than 8.8.0 removes it', since: '8.7.0')]
+    public function _action_delete_action() // phpcs:ignore PSR2.Methods.MethodDeclaration.Underscore -- deprecated alias
+    {
+        return $this->actionDeleteAction();
+    }
+
+    public function actionAddAction()
     {
         $ruleId = Common::get('id');
         $groupId = Common::get('group_id');
@@ -284,7 +420,16 @@ class ControllerEdit extends BaseController
         $this->set_view("action.php");
     }
 
-    public function _action_submit_action()
+    /**
+     * @return mixed
+     */
+    #[\Deprecated('use actionAddAction(); a release no earlier than 8.8.0 removes it', since: '8.7.0')]
+    public function _action_add_action() // phpcs:ignore PSR2.Methods.MethodDeclaration.Underscore -- deprecated alias
+    {
+        return $this->actionAddAction();
+    }
+
+    public function actionSubmitAction()
     {
         $ruleId = Common::post('id');
         $rule = $this->getRuleManager()->getRule($ruleId);
@@ -318,10 +463,19 @@ class ControllerEdit extends BaseController
         $action->targetCriteria = $fld_target_criteria ?? null;
 
         $this->getRuleManager()->updateRuleAction($action);
-        $this->redirect("index.php?action=detail!view&id=" . urlencode($ruleId));
+        $this->redirect('index.php?' . QueryString::buildUntyped(['action' => 'detail!view', 'id' => $ruleId]));
     }
 
-    public function _action_add_criteria()
+    /**
+     * @return mixed
+     */
+    #[\Deprecated('use actionSubmitAction(); a release no earlier than 8.8.0 removes it', since: '8.7.0')]
+    public function _action_submit_action() // phpcs:ignore PSR2.Methods.MethodDeclaration.Underscore -- deprecated alias
+    {
+        return $this->actionSubmitAction();
+    }
+
+    public function actionAddCriteria()
     {
         $type = Common::get("criteriaType");
         $id = Common::get("id");
@@ -343,7 +497,16 @@ class ControllerEdit extends BaseController
         $this->set_view("add_criteria.php");
     }
 
-    public function _action_choose_criteria()
+    /**
+     * @return mixed
+     */
+    #[\Deprecated('use actionAddCriteria(); a release no earlier than 8.8.0 removes it', since: '8.7.0')]
+    public function _action_add_criteria() // phpcs:ignore PSR2.Methods.MethodDeclaration.Underscore -- deprecated alias
+    {
+        return $this->actionAddCriteria();
+    }
+
+    public function actionChooseCriteria()
     {
         $type = Common::get("type");
         $id = Common::get("id");
@@ -368,5 +531,14 @@ class ControllerEdit extends BaseController
         $this->addHelper("common.php");
 
         $this->set_view($criteria->getView(), "criteria.php");
+    }
+
+    /**
+     * @return mixed
+     */
+    #[\Deprecated('use actionChooseCriteria(); a release no earlier than 8.8.0 removes it', since: '8.7.0')]
+    public function _action_choose_criteria() // phpcs:ignore PSR2.Methods.MethodDeclaration.Underscore -- deprecated alias
+    {
+        return $this->actionChooseCriteria();
     }
 }

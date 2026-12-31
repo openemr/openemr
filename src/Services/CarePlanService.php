@@ -475,7 +475,7 @@ class CarePlanService extends BaseService
             } catch (SqlQueryException $e) {
                 $lastError = $e;
                 // Duplicate-key under concurrent allocation — retry with a fresh MAX.
-                if (str_contains($e->getMessage(), 'Duplicate entry')) {
+                if (str_contains($e->sqlError, 'Duplicate entry')) {
                     continue;
                 }
                 $this->getLogger()->error('Care plan insert failed', ['pid' => $pid, 'exception' => $e]);
@@ -520,8 +520,7 @@ class CarePlanService extends BaseService
         array $items,
         array $context = [],
         ?int $expectedPid = null
-    ): ProcessingResult
-    {
+    ): ProcessingResult {
         $result = new ProcessingResult();
 
         $existing = QueryUtils::querySingleRow(

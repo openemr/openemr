@@ -138,8 +138,26 @@ final class TaskListControllerTest extends TestCase
     private static function task(?int $patientId = 3, int $version = 1): TaskSummary
     {
         return new TaskSummary(
-            self::TASK, 'Call the patient', null, TaskStatus::Requested, TaskPriority::Routine, null, $patientId, null, null,
-            null, null, null, null, null, null, null, null, null, null, $version,
+            self::TASK,
+            'Call the patient',
+            null,
+            TaskStatus::Requested,
+            TaskPriority::Routine,
+            null,
+            $patientId,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            $version,
         );
     }
 
@@ -408,8 +426,27 @@ final class TaskListControllerTest extends TestCase
     public function aFlagTasksPanelShowsTheFlagOnlyToWhoMaySeeIt(): void
     {
         $task = new TaskSummary(
-            self::TASK, 'Follow up on a patient flag', null, TaskStatus::Requested, TaskPriority::Routine, null, 3, null, null,
-            null, null, null, null, null, null, null, null, null, null, 1, source: 'core/flag:31',
+            self::TASK,
+            'Follow up on a patient flag',
+            null,
+            TaskStatus::Requested,
+            TaskPriority::Routine,
+            null,
+            3,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            1,
+            source: 'core/flag:31',
         );
         $this->list->method('task')->willReturn($task);
         $this->sources->method('flagForTask')->with('core/flag:31')
@@ -441,8 +478,27 @@ final class TaskListControllerTest extends TestCase
     public function anUnrestrictedFlagIsHiddenWithoutFlagAccess(): void
     {
         $this->list->method('task')->willReturn(new TaskSummary(
-            self::TASK, 'Follow up on a patient flag', null, TaskStatus::Requested, TaskPriority::Routine, null, 3, null, null,
-            null, null, null, null, null, null, null, null, null, null, 1, source: 'core/flag:31',
+            self::TASK,
+            'Follow up on a patient flag',
+            null,
+            TaskStatus::Requested,
+            TaskPriority::Routine,
+            null,
+            3,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            1,
+            source: 'core/flag:31',
         ));
         $this->sources->method('flagForTask')->willReturn(new TaskFlagDetails('Fall risk', 'High', 'Bed alarm', ''));
         $request = Request::create('/interface/main/tasks/tasks.php?view=detail&peek=1&uuid=' . self::TASK);

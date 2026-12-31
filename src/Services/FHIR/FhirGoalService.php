@@ -177,7 +177,7 @@ class FhirGoalService extends FhirServiceBase implements IResourceUSCIGProfileSe
                     $cleanCode = self::stripCodePrefix($detail['code']);
 
                     // FIXED: Prevent duplicate codes
-                    if (in_array($cleanCode, $addedCodes)) {
+                    if (in_array($cleanCode, $addedCodes, true)) {
                         continue;
                     }
 

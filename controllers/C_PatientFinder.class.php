@@ -8,7 +8,7 @@
 
 use OpenEMR\Core\OEGlobalsBag;
 
-class C_PatientFinder extends Controller
+class PatientFinderController extends Controller
 {
     public function __construct()
     {
@@ -156,3 +156,6 @@ class C_PatientFinder extends Controller
         return $result_array;
     }
 }
+
+// Keep the old name working for a release; see OpenEMR\BC\LegacyClassNames.
+class_alias(PatientFinderController::class, 'C_PatientFinder');

@@ -6,7 +6,9 @@
  * @package openemr
  * @link      https://www.open-emr.org
  * @author    Stephen Nielson <stephen@nielson.org>
+ * @author    Marcello Costagliola <marcello.costagliola1@gmail.com>
  * @copyright Copyright (c) 2021 Stephen Nielson <stephen@nielson.org>
+ * @copyright Copyright (c) 2026 Marcello Costagliola <marcello.costagliola1@gmail.com>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
@@ -349,5 +351,37 @@ class PatientIssuesService extends BaseService
                 }
             }
         }
+    }
+
+    /**
+     * The `lists_touch` timestamp for a patient/type. Null when no row matches, or when the
+     * matched row's `date` is not a string.
+     *
+     * Moved from library/lists.inc.php (getListTouch).
+     */
+    public static function getListTouch(int|string $patient_id, string $type): ?string
+    {
+        $row = QueryUtils::querySingleRow("SELECT `date` FROM `lists_touch` WHERE pid=? AND type=?", [$patient_id, $type]);
+        if (!is_array($row)) {
+            return null;
+        }
+
+        return is_string($row['date']) ? $row['date'] : null;
+    }
+
+    /**
+     * Records that a patient/type combination has been touched, unless it already has been.
+     *
+     * Moved from library/lists.inc.php (setListTouch).
+     */
+    public static function setListTouch(int|string $patient_id, string $type): void
+    {
+        $row = QueryUtils::querySingleRow("SELECT `date` FROM `lists_touch` WHERE pid=? AND type=?", [$patient_id, $type]);
+        if (is_array($row)) {
+            // Already touched, so can exit
+            return;
+        }
+
+        QueryUtils::sqlStatementThrowException("INSERT INTO `lists_touch` ( `pid`,`type`,`date` ) VALUES ( ?, ?, NOW() )", [$patient_id, $type]);
     }
 }

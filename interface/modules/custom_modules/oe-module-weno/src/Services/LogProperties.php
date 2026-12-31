@@ -16,6 +16,7 @@ use Exception;
 use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Common\Crypto\CryptoGenException;
 use OpenEMR\Common\Crypto\CryptoInterface;
+use OpenEMR\Common\Http\QueryString;
 use OpenEMR\Common\Logging\EventAuditLogger;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\OEGlobalsBag;
@@ -55,14 +56,6 @@ class LogProperties
      * @var string
      */
     private $iv;
-    /**
-     * @var Container
-     */
-    private $container;
-    /**
-     * @var TransmitProperties
-     */
-    private $provider;
 
     public function __construct()
     {
@@ -168,14 +161,14 @@ class LogProperties
         $wenoLog = new WenoLogService();
         $provider_info['email'] = $this->weno_admin_email;
         $logurlparam = $this->logEpcs();
-        $syncLogs = "https://online.wenoexchange.com/en/EPCS/DownloadNewRxSyncDataVal?useremail=";
+        $syncLogs = "https://online.wenoexchange.com/en/EPCS/DownloadNewRxSyncDataVal";
         if ($logurlparam === 'error') {
             echo TransmitProperties::styleErrors(xlt("Cipher failure check encryption key"));
             error_log("Cipher failure check encryption key", time());
             exit;
         }
 
-        $urlOut = $syncLogs . urlencode($provider_info['email']) . "&data=" . urlencode($logurlparam);
+        $urlOut = $syncLogs . '?' . QueryString::buildUntyped(['useremail' => $provider_info['email'], 'data' => $logurlparam]);
 
         $wenoLog->insertWenoLog("Sync Report", "Sent a Sync Request", $urlOut);
 

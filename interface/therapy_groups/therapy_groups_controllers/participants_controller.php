@@ -29,9 +29,9 @@ class ParticipantsController extends BaseController
     public function __construct(Request $request)
     {
         parent::__construct($request);
-        $this->groupParticipantsModel = $this->loadModel('therapy_groups_participants');
-        $this->groupEventsModel = $this->loadModel('Therapy_Groups_Events');
-        $this->groupModel = $this->loadModel('therapy_groups');
+        $this->groupParticipantsModel = $this->loadModel('TherapyGroupsParticipants');
+        $this->groupEventsModel = $this->loadModel('TherapyGroupsEvents');
+        $this->groupModel = $this->loadModel('TherapyGroups');
     }
 
     /**

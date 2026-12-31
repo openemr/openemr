@@ -14,6 +14,8 @@ declare(strict_types=1);
 
 namespace OpenEMR\Billing;
 
+use OpenEMR\Common\Http\QueryString;
+
 final readonly class FeeSheetAppointmentPrompt
 {
     /**
@@ -53,7 +55,11 @@ final readonly class FeeSheetAppointmentPrompt
      */
     public function calendarPath(): string
     {
-        return '/interface/main/calendar/index.php?module=PostCalendar&func=view&viewtype=day&Date='
-            . urlencode(str_replace('-', '', $this->date));
+        return '/interface/main/calendar/index.php?' . QueryString::build([
+            'module' => 'PostCalendar',
+            'func' => 'view',
+            'viewtype' => 'day',
+            'Date' => str_replace('-', '', $this->date),
+        ]);
     }
 }
