@@ -468,6 +468,8 @@ A search that uses a parameter OpenEMR doesn't support for that resource gets `4
 
 `Group`, `Organization`, `Provenance` and `QuestionnaireResponse` are the exceptions: they combine several sources, and leave out a parameter that a source doesn't support instead of refusing the search.
 
+With a patient-scoped token, `Practitioner` is an exception too. To protect practitioners' private details, it ignores every parameter that patients may not search by, including unsupported ones, so the result can be broader than the search asked for.
+
 ## Bulk FHIR Exports
 
 OpenEMR implements the **[FHIR Bulk Data Export specification](https://hl7.org/fhir/uv/bulkdata/STU2/)** for large-scale data access.

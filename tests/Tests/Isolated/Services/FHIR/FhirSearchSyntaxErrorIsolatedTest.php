@@ -111,6 +111,17 @@ namespace OpenEMR\Tests\Isolated\Services\FHIR {
             }
         }
 
+        public function testAnUnknownParameterIsRefusedWhicheverOrderTheParametersComeIn(): void
+        {
+            foreach ([['_id' => 'not-a-uuid', 'nosuchparam' => '1'], ['nosuchparam' => '1', '_id' => 'not-a-uuid']] as $search) {
+                $service = new SearchSyntaxTestService();
+                $result = $service->getAll($search);
+
+                $this->assertFalse($service->searchWasReached);
+                $this->assertSame('nosuchparam', FhirSearchSyntaxError::findUnsupported($result));
+            }
+        }
+
         /**
          * A mapped service clears its data and keeps the errors when one of its services lacks the parameter.
          */

@@ -51,6 +51,7 @@ trait ResourceServiceSearchTrait
 
         $specialColumns = ['_sort' => '', '_count' => '', '_offset' => ''];
         $hasSort = false;
+        $unsatisfiable = null;
 
         foreach ($fhirSearchParameters as $fhirSearchField => $searchValue) {
             try {
@@ -87,8 +88,12 @@ trait ResourceServiceSearchTrait
                         $exception->getClientMessage(),
                     );
                 }
-                throw new SearchFieldException($fhirSearchField, $message, $exception->getCode(), $exception);
+                // Keep checking the other parameters, so that one we must refuse is refused in any order.
+                $unsatisfiable ??= new SearchFieldException($fhirSearchField, $message, $exception->getCode(), $exception);
             }
+        }
+        if ($unsatisfiable !== null) {
+            throw $unsatisfiable;
         }
 
         // now that we've created all of our fields, let's go through and create our sort
