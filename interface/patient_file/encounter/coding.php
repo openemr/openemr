@@ -51,9 +51,9 @@ $code_types = CodeTypeRegistry::codeTypes();
 
 <?php if (!OEGlobalsBag::getInstance()->getBoolean('disable_prescriptions')) { ?>
 <dt><span href="coding.php" class="title"><?php echo xlt('Prescriptions'); ?></span></dt>
-<dd><a class="text" href="<?php echo attr(OEGlobalsBag::getInstance()->getWebRoot() . '/controller.php?prescription&list&' . QueryString::buildUntyped(['id' => $pid])); ?>"
+<dd><a class="text" href="<?php echo attr(OEGlobalsBag::getInstance()->getWebRoot() . '/controller.php?' . QueryString::buildUntyped(['controller' => 'prescription', 'action' => 'list', 'id' => $pid])); ?>"
  target="Codes" onclick="top.restoreSession()"><?php echo xlt('List Prescriptions'); ?></a></dd>
-<dd><a class="text" href="<?php echo attr(OEGlobalsBag::getInstance()->getWebRoot() . '/controller.php?prescription&edit&' . QueryString::buildUntyped(['id' => '', 'pid' => $pid])); ?>"
+<dd><a class="text" href="<?php echo attr(OEGlobalsBag::getInstance()->getWebRoot() . '/controller.php?' . QueryString::buildUntyped(['controller' => 'prescription', 'action' => 'edit', 'id' => '', 'pid' => $pid])); ?>"
  target="Codes" onclick="top.restoreSession()"><?php echo xlt('Add Prescription'); ?></a></dd>
 <?php }; // if (!$GLOBALS['disable_prescriptions']) ?>
 </dl>

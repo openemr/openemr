@@ -99,7 +99,8 @@ function Check(chk) {
         prescriptionButtons.forEach((btnLinkSelector) => {
             var linkBtn =document.getElementById(btnLinkSelector);
             if(linkBtn!==null) {
-                linkBtn.href = document.getElementById(btnLinkSelector).href.substring(0, document.getElementById(btnLinkSelector).href.indexOf('=') + 1);
+                // The ID list comes last in each link. Clear it and keep the route before it.
+                linkBtn.href = linkBtn.href.replace(/([?&]id=).*$/, '$1');
             }
         });
         //clean the checked id's before check all the list again
@@ -130,7 +131,7 @@ function deleteDrug(d) {
             },
             success: function(data) {
             console.log(data);
-            document.location.href = '{{webroot}}/controller.php?prescription&list&id=' + {{session.pid|js_url}};
+            document.location.href = '{{webroot}}/controller.php?controller=prescription&action=list&id=' + {{session.pid|js_url}};
         },
         error: function(error) {
             console.log(error)
@@ -224,7 +225,7 @@ $(function () {
   // Auto-print prescription if printPrescriptionId is set (Save and Print workflow)
   {% if printPrescriptionId %}
   (function() {
-      let printUrl = "{{ CONTROLLER|e('js') }}prescription&multiprint&id=:{{ printPrescriptionId|e('js') }}:";
+      let printUrl = "{{ CONTROLLER|e('js') }}controller=prescription&action=multiprint&id=:{{ printPrescriptionId|e('js') }}:";
       window.open(printUrl, '_blank');
   })();
   {% endif %}
@@ -249,16 +250,16 @@ $(function () {
                     {% if rx_zend_pdf_template %}
                         <a target="_blank" id="multiprint" href="{{webroot}}/{{baseModDir}}{{zendModDir}}/public/prescription-pdf-template/{{ rx_zend_pdf_action}}?id={% if printm is not empty%}{{printm|attr_url}}{% endif %}" onclick="top.restoreSession()" class="btn btn-primary btn-sm">{{'Download'|xlt}} ({{'PDF'|xlt}})</a>
                     {% else %}
-                        <a id="multiprint" href="{{ (CONTROLLER ~ 'prescription&multiprint&id=' ~ (printm is not empty ? printm|url_encode : ''))|safe_href }}" onclick="top.restoreSession()" class="btn btn-primary btn-sm btn-download">{{'Download'|xlt}} ({{'PDF'|xlt}})</a>
+                        <a id="multiprint" href="{{ (CONTROLLER ~ 'controller=prescription&action=multiprint&id=' ~ (printm is not empty ? printm|url_encode : ''))|safe_href }}" onclick="top.restoreSession()" class="btn btn-primary btn-sm btn-download">{{'Download'|xlt}} ({{'PDF'|xlt}})</a>
                     {% endif %}
                     {% if rx_zend_html_template %}
                         <a target="_blank" id="multiprintcss" href="{{webroot}}/{{baseModDir}}{{zendModDir}}/public/prescription-html-template/{{rx_zend_html_action}}?id={% if printm is not empty%}{{printm|attr_url}}{% endif %}" onclick="top.restoreSession()" class="btn btn-primary btn-sm">{{'View Printable Version'|xlt}} ({{'HTML'|xlt}})</a>
                     {% else %}
                     <!-- TajEmo work by CB 2012/06/14 02:16:32 PM target="_script" opens better -->
-                        <a target="_script" id="multiprintcss" href="{{ (CONTROLLER ~ 'prescription&multiprintcss&id=' ~ (printm is not empty ? printm|url_encode : ''))|safe_href }}" onclick="top.restoreSession()" class="btn btn-primary btn-sm btn-print">{{'View Printable Version'|xlt}} ({{'HTML'|xlt}})</a>
+                        <a target="_script" id="multiprintcss" href="{{ (CONTROLLER ~ 'controller=prescription&action=multiprintcss&id=' ~ (printm is not empty ? printm|url_encode : ''))|safe_href }}" onclick="top.restoreSession()" class="btn btn-primary btn-sm btn-print">{{'View Printable Version'|xlt}} ({{'HTML'|xlt}})</a>
                     {% endif %}
                     {%if rx_use_fax_template%}
-                        <a id="multiprintToFax" href="{{ (CONTROLLER ~ 'prescription&multiprintfax&id=' ~ (printm is not empty ? printm|url_encode : ''))|safe_href }}"
+                        <a id="multiprintToFax" href="{{ (CONTROLLER ~ 'controller=prescription&action=multiprintfax&id=' ~ (printm is not empty ? printm|url_encode : ''))|safe_href }}"
                            {% if faxSignatureMissing %}data-signature-missing="true"{% endif %}
                            onclick="top.restoreSession()" class="btn btn-primary btn-sm btn-download">{{'Download'|xlt}} ({{'Fax'|xlt}})</a>
                     {% endif %}
@@ -362,7 +363,7 @@ $(function () {
                                         </td>
                                         {% if prescription.erx_source is empty or prescription.erx_source==0 %}
                                             <td class="editscript"  id="{{prescription.id|attr}}">
-                                                <a class='editscript btn btn-primary btn-sm btn-edit' id='{{prescription.id|attr}}' href="{{webroot}}/controller.php?prescription&edit&id={{prescription.id|attr_url}}">{{'Edit'|xlt}}</a>
+                                                <a class='editscript btn btn-primary btn-sm btn-edit' id='{{prescription.id|attr}}' href="{{webroot}}/controller.php?controller=prescription&action=edit&id={{prescription.id|attr_url}}">{{'Edit'|xlt}}</a>
                                             </td>
                                             <td class="editscript"  id="{{prescription.id|attr}}">
                                                 {% if prescription.active > 0%}
@@ -447,7 +448,7 @@ $(function () {
                 <hr />
             </div>
             <div class="col-12 d-flex justify-content-end">
-                <a href="{{ (CONTROLLER ~ 'prescription&edit&id=0&pid=' ~ pid|url_encode)|safe_href }}" class="btn-primary btn-sm  mr-3" id="addButton">{{ "Add"|xlt }}</a>
+                <a href="{{ (CONTROLLER ~ 'controller=prescription&action=edit&id=0&pid=' ~ pid|url_encode)|safe_href }}" class="btn-primary btn-sm  mr-3" id="addButton">{{ "Add"|xlt }}</a>
                 <a href="#" class="btn-secondary btn-sm quitButton">{{ "Quit"|xlt }}</a>
             </div>
         </div>
@@ -550,7 +551,7 @@ $(function () {
 var ShowScript = function(eObj) {
     top.restoreSession();
     objID = eObj.id;
-    document.location.href = "{{ webroot }}/controller.php?prescription&edit&id=" + encodeURIComponent(objID);
+    document.location.href = "{{ webroot }}/controller.php?controller=prescription&action=edit&id=" + encodeURIComponent(objID);
     return true;
 };
 

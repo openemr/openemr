@@ -1,34 +1,20 @@
 <?php
 
-// phpcs:disable Squiz.Classes.ValidClassName.NotPascalCase -- bundled PostNuke class, kept until #16806 adopts it
+/**
+ * PostNuke HTML helpers
+ *
+ * Part of the PostNuke Content Management System. Based on:
+ * - PHP-NUKE Web Portal System - http://phpnuke.org/
+ * - Thatware - http://thatware.org/
+ *
+ * @package   OpenEMR
+ * @link      https://www.open-emr.org
+ * @author    Jim McDonald
+ * @copyright Copyright (c) 2001 by the Post-Nuke Development Team <http://www.postnuke.com/>
+ * @license   http://www.gnu.org/copyleft/gpl.html GNU General Public License 2 or later
+ */
 
-// File: $Id$
-// ----------------------------------------------------------------------
-// POST-NUKE Content Management System
-// Copyright (C) 2001 by the Post-Nuke Development Team.
-// http://www.postnuke.com/
-// ----------------------------------------------------------------------
-// Based on:
-// PHP-NUKE Web Portal System - http://phpnuke.org/
-// Thatware - http://thatware.org/
-// ----------------------------------------------------------------------
-// LICENSE
-//
-// This program is free software; you can redistribute it and/or
-// modify it under the terms of the GNU General Public License (GPL)
-// as published by the Free Software Foundation; either version 2
-// of the License, or (at your option) any later version.
-//
-// This program is distributed in the hope that it will be useful,
-// but WITHOUT ANY WARRANTY; without even the implied warranty of
-// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-// GNU General Public License for more details.
-//
-// To read the license please visit http://www.gnu.org/copyleft/gpl.html
-// ----------------------------------------------------------------------
-// Original Author of file: Jim McDonald
-// Purpose of file: HTML helpers
-// ----------------------------------------------------------------------
+// phpcs:disable PSR1.Classes.ClassDeclaration.MissingNamespace,Squiz.Classes.ValidClassName.NotPascalCase -- PostNuke's own global class name, kept for code outside core that uses it
 
 /**
  * Set incoming text to be copied verbatim to the output buffer
@@ -57,8 +43,8 @@ define('_PNH_PARSEINPUT', 1);
  * $myhtml = new pnHTML();
  * $body  = $myhtml->generateStartPage();
  * $body .= $myhtml->generateFormStart('colorchosen.php');
- * $body .= $myhtml->generateText('Select a color: ');
- * $body .= $myhtml->generateFormSelectMultiple('chosen', $colorinfo);
+ * $body .= $myhtml->generateFormHidden('color', 'blue');
+ * $body .= $myhtml->generateText('Is this the color you want?');
  * $body .= $myhtml->generateFormSubmit('That\'s the color I want');
  * $body .= $myhtml->generateFormEnd();
  * $body .= $myhtml->generateEndPage();
@@ -376,82 +362,6 @@ class pnHTML
             ;
         }
 
-        return $output;
-    }
-
-    /**
-     * Generate HTML tags for a select field as part of a form.
-     *
-     * @access public
-     * @since 1.13 - 2002/01/23
-     * @param string $fieldname the name of the select field
-     * @param array $data an array containing the data for the list.  Each array
-     * entry is itself an array, containing the values for <code>'id'</code>
-     * (the value returned if the entry is selected), <code>'name'</code>
-     * (the string displayed for this entry) and <code>'selected'</code>
-     * (optional, <code>1</code> if this option is selected)
-     * @param int $multiple (optional) <code>1</code> if the user is allowed to
-     * make multiple selections
-     * @param int $size (optional) the number of entries that are visible in the
-     * select at any one time.  Note that if the number
-     * of actual items is less than this value then the select box will
-     * shrink automatically to the correct size
-     * @param string $selected (optional) selected value of <code>id</code>
-     * @param string $accesskey (optional) accesskey to active this item
-     * @return string The HTML string (empty when $fieldname is empty)
-     */
-    public function generateFormSelectMultiple($fieldname, $data, $multiple = 0, $size = 1, $selected = '', $accesskey = '', $disable = false, $readonly = false): string
-    {
-        if (empty($fieldname)) {
-            return '';
-        }
-
-        $disable_text = "";
-        if ($disable) {
-            $disable_text = " disabled ";
-        }
-
-        if ($readonly) {
-            $disable_text = " disabled  ";
-        }
-
-        $this->tabindex++;
-
-        // Set up selected if required
-        if (!empty($selected)) {
-            for ($i = 0; !empty($data[$i]); $i++) {
-                if ($data[$i]['id'] == $selected) {
-                    $data[$i]['selected'] = 1;
-                }
-            }
-        }
-
-        $c = count($data);
-        if ($c < $size) {
-            $size = $c;
-        }
-
-        $output = '<select class="form-control"'
-            . ' name="' . pnVarPrepForDisplay($fieldname) . '"'
-            . ' id="' . pnVarPrepForDisplay($fieldname) . '"'
-            . ' size="' . pnVarPrepForDisplay($size) . '"'
-            . (($multiple == 1) ? ' multiple="multiple"' : '')
-            . ((empty($accesskey)) ? '' : ' accesskey="' . pnVarPrepForDisplay($accesskey) . '"')
-            . ' tabindex="' . $this->tabindex . '"'
-            . ' ' . $disable_text
-            . '>'
-        ;
-        foreach ($data as $datum) {
-            $output .= '<option'
-                . ' value="' . pnVarPrepForDisplay($datum['id']) . '"'
-                . ((empty($datum['selected'])) ? '' : ' selected="selected"')
-                . '>'
-                . pnVarPrepForDisplay($datum['name'])
-                . '</option>'
-            ;
-        }
-
-        $output .= '</select>';
         return $output;
     }
 }

@@ -939,7 +939,7 @@
                         "label": "Practice Settings",
                         "menu_id": "adm0",
                         "target": "adm",
-                        "url": "/controller.php?practice_settings&pharmacy&action=list",
+                        "url": "/controller.php?controller=practice_settings&action=pharmacy&sub_action=list",
                         "children": [],
                         "requirement": 0,
                         "acl_req": [
@@ -2227,7 +2227,7 @@
                 "label": "New Documents",
                 "menu_id": "adm0",
                 "target": "msc",
-                "url": "/controller.php?document&list&patient_id=00",
+                "url": "/controller.php?controller=document&action=list&patient_id=00",
                 "children": [],
                 "requirement": 0,
                 "acl_req": [

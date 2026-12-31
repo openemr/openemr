@@ -50,12 +50,14 @@ describe('show_PRIOR_CANVAS_section', () => {
 
         expect(url.pathname).toBe('/openemr/controller.php');
         expect(Array.from(url.searchParams.keys())).toEqual([
-            'document',
-            'retrieve',
+            'controller',
+            'action',
             'patient_id',
             'document_id',
             'as_file',
         ]);
+        expect(url.searchParams.get('controller')).toBe('document');
+        expect(url.searchParams.get('action')).toBe('retrieve');
         expect(url.searchParams.get('patient_id')).toBe('17');
         expect(url.searchParams.get('document_id')).toBe('99');
         expect(url.searchParams.get('as_file')).toBe('false');

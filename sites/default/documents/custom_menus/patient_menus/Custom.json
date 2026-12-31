@@ -66,7 +66,7 @@
         "menu_id": "documents",
         "target": "main",
         "on_click": "top.restoreSession()",
-        "url": "controller.php?document&list&patient_id=",
+        "url": "controller.php?controller=document&action=list&patient_id=",
         "pid": "true",
         "children": [],
         "requirement": 0,

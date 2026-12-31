@@ -13,6 +13,7 @@
 use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Forms\CoreFormToPortalUtility;
 use OpenEMR\Common\Http\CurrentRequest;
+use OpenEMR\Common\Http\InputInt;
 use OpenEMR\Common\Http\QueryString;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\Header;
@@ -21,11 +22,11 @@ use OpenEMR\Core\OEGlobalsBag;
 // block of code to securely support use by the patient portal
 // Need access to classes, so run autoloader now instead of in globals.php.
 require_once(__DIR__ . "/../../../vendor/autoload.php");
-$patientPortalSession = CoreFormToPortalUtility::isPatientPortalSession($_GET);
+$patientPortalSession = CoreFormToPortalUtility::isPatientPortalSession(CurrentRequest::get()->query);
 if ($patientPortalSession) {
     $ignoreAuth_onsite_portal = true;
 }
-$patientPortalOther = CoreFormToPortalUtility::isPatientPortalOther($_GET);
+$patientPortalOther = CoreFormToPortalUtility::isPatientPortalOther(CurrentRequest::get()->query);
 
 require_once(__DIR__ . "/../../globals.php");
 
@@ -36,11 +37,12 @@ $rootdir = OEGlobalsBag::getInstance()->getString('rootdir');
 
 $session = SessionWrapperFactory::getInstance()->getActiveSession();
 
-if (!empty($_GET['id'])) {
-    $obj = formFetch("form_sdoh", $_GET["id"]);
+$formId = InputInt::of(CurrentRequest::get()->query, 'id') ?? 0;
+if ($formId !== 0) {
+    $obj = formFetch("form_sdoh", $formId);
     $mode = 'update';
     // if running from patient portal, then below will ensure patient can only see their forms
-    CoreFormToPortalUtility::confirmFormBootstrapPatient($patientPortalSession, $_GET['id'], 'sdoh', $session->get('pid'));
+    CoreFormToPortalUtility::confirmFormBootstrapPatient($patientPortalSession, $formId, 'sdoh', $session->get('pid'));
 } else {
     $mode = 'new';
 }
@@ -177,7 +179,7 @@ if (!empty($_GET['id'])) {
             document.getElementById('totalscore').value = totalscore;
         }
 
-        <?php echo CoreFormToPortalUtility::javascriptSupportPortal($patientPortalSession, $patientPortalOther, $mode, $_GET['id'] ?? null); ?>
+        <?php echo CoreFormToPortalUtility::javascriptSupportPortal($patientPortalSession, $patientPortalOther, $mode, $formId); ?>
 
     </script>
 

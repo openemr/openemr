@@ -17,6 +17,8 @@
 require_once("../../interface/globals.php");
 
 use OpenEMR\Common\Acl\AclMain;
+use OpenEMR\Common\Http\CurrentRequest;
+use OpenEMR\Common\Http\InputString;
 
 // Control access
 if (!AclMain::aclCheckCore('admin', 'super')) {
@@ -24,7 +26,7 @@ if (!AclMain::aclCheckCore('admin', 'super')) {
     exit;
 }
 
-$db = $_GET['db'] ?? '0';
+$db = InputString::of(CurrentRequest::get()->query, 'db') ?? '0';
 
 // Ordering by the imported_date with tiebreaker being the revision_date
 $rez = sqlStatement("SELECT DATE_FORMAT(`revision_date`,'%Y-%m-%d') as `revision_date`, `revision_version`, `name` FROM `standardized_tables_track` WHERE upper(`name`) = ? ORDER BY `imported_date` DESC, `revision_date` DESC", [$db]);

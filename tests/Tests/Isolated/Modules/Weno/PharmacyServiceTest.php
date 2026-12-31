@@ -168,9 +168,13 @@ namespace OpenEMR\Tests\Isolated\Modules\Weno {
             $bootstrap = $this->bootstrapThatMustReportAFailure();
             $this->connect(existingRow: true, writesSucceed: false);
 
-            $this->expectOutputRegex('/^The pharmacy selection was not saved/');
+            $this->expectOutputRegex('/^The pharmacy selection was not saved.*<br>Check addresses &amp; phones\.<br \/>\nCheck relations\.$/');
             $this->expectExceptionObject(new RuntimeException('request ended', 500));
-            $bootstrap->updatePatientWenoPharmacies(new PatientUpdatedEventAux(5, self::CHOICE + ['weno_coverage' => 'Local']));
+            $bootstrap->updatePatientWenoPharmacies(new PatientUpdatedEventAux(
+                5,
+                self::CHOICE + ['weno_coverage' => 'Local'],
+                "Check addresses & phones.\nCheck relations.",
+            ));
         }
 
         #[Test]
@@ -181,10 +185,14 @@ namespace OpenEMR\Tests\Isolated\Modules\Weno {
             $priorPost = $_POST;
             $_POST = self::CHOICE;
 
-            $this->expectOutputRegex('/^The patient was created/');
+            $this->expectOutputRegex('/^The patient was created.*<br>Check addresses\.$/');
             $this->expectExceptionObject(new RuntimeException('request ended', 500));
             try {
-                $bootstrap->persistPatientWenoPharmacies(new PatientBeforeCreatedAuxEvent(5, ['weno_coverage' => 'Local']));
+                $bootstrap->persistPatientWenoPharmacies(new PatientBeforeCreatedAuxEvent(
+                    5,
+                    ['weno_coverage' => 'Local'],
+                    'Check addresses.',
+                ));
             } finally {
                 $_POST = $priorPost;
             }

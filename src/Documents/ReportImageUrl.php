@@ -44,8 +44,9 @@ final class ReportImageUrl
 
     private static function retrieve(string $webRoot, mixed $patientId, string $documentId): string
     {
-        // The bare "document" and "retrieve" keys select the controller action, so they have no value.
-        return $webRoot . '/controller.php?document&retrieve&' . QueryString::build([
+        return $webRoot . '/controller.php?' . QueryString::build([
+            'controller' => 'document',
+            'action' => 'retrieve',
             'patient_id' => is_numeric($patientId) ? (string) $patientId : '',
             'document_id' => $documentId,
             'as_file' => 'false',

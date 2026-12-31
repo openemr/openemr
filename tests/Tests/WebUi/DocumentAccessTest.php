@@ -83,7 +83,7 @@ final class DocumentAccessTest extends TestCase
      */
     private function documentIdFor(string $pid, string $filename): ?string
     {
-        $list = (string)$this->admin->get($this->baseUrl . self::CONTROLLER . '?document&list&patient_id=' . $pid)->getBody();
+        $list = (string)$this->admin->get($this->baseUrl . self::CONTROLLER . '?controller=document&action=list&patient_id=' . $pid)->getBody();
         $id = u($list)->match('/' . preg_quote($filename, '/') . '-(\d+)/')[1] ?? null;
         return is_string($id) ? $id : null;
     }
@@ -96,14 +96,14 @@ final class DocumentAccessTest extends TestCase
     private function act(Client $http, string $action, string $pid, string $document, array $fields = []): ResponseInterface
     {
         return $http->post(
-            $this->baseUrl . self::CONTROLLER . "?document&$action&patient_id=$pid&document_id=$document&process=true",
+            $this->baseUrl . self::CONTROLLER . "?controller=document&action=$action&patient_id=$pid&document_id=$document&process=true",
             ['form_params' => $fields],
         );
     }
 
     private function retrieve(Client $http, string $pid, string $document): ResponseInterface
     {
-        return $http->get($this->baseUrl . self::CONTROLLER . "?document&retrieve&patient_id=$pid&document_id=$document");
+        return $http->get($this->baseUrl . self::CONTROLLER . "?controller=document&action=retrieve&patient_id=$pid&document_id=$document");
     }
 
     #[Test]
@@ -136,7 +136,7 @@ final class DocumentAccessTest extends TestCase
         [$http] = $this->signIn($username, self::CLINICIAN_PASSWORD);
 
         $this->assertRefused($this->retrieve($http, $pid, $document), 403, $secret, 'the document');
-        $list = $http->get($this->baseUrl . self::CONTROLLER . '?document&list&patient_id=' . $pid);
+        $list = $http->get($this->baseUrl . self::CONTROLLER . '?controller=document&action=list&patient_id=' . $pid);
         $this->assertRefused($list, 403, $filename, 'the document list');
     }
 
@@ -213,7 +213,7 @@ final class DocumentAccessTest extends TestCase
         foreach ([$destination, ''] as $wrong) {
             $this->assertSame(403, $this->act($http, 'move', $wrong, $document, $fields)->getStatusCode(), "patient ID '$wrong'");
         }
-        $page = $http->get($this->baseUrl . self::CONTROLLER . '?document&view&patient_id=0&document_id=' . $document . '&');
+        $page = $http->get($this->baseUrl . self::CONTROLLER . '?controller=document&action=view&patient_id=0&document_id=' . $document . '&');
         $form = (new Crawler((string)$page->getBody()))->filterXPath('//form[@name="document_move"]');
         $this->assertCount(1, $form, 'the document page has a move form');
 
@@ -261,7 +261,7 @@ final class DocumentAccessTest extends TestCase
     private function documentPage(Client $http, string $pid, string $document): string
     {
         $page = (string)$http->get(
-            $this->baseUrl . self::CONTROLLER . "?document&view&patient_id=$pid&doc_id=$document",
+            $this->baseUrl . self::CONTROLLER . "?controller=document&action=view&patient_id=$pid&doc_id=$document",
         )->getBody();
         return u($page)->replaceMatches('/\?v=\w+/', '')->toString();
     }

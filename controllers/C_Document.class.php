@@ -81,7 +81,7 @@ class DocumentController extends Controller
         $this->patientService = new PatientService();
         $this->documents = [];
         $this->assign("FORM_ACTION", OEGlobalsBag::getInstance()->get('webroot') . "/controller.php?" . attr($_SERVER['QUERY_STRING'] ?? ''));
-        $this->assign("CURRENT_ACTION", OEGlobalsBag::getInstance()->get('webroot') . "/controller.php?" . "document&");
+        $this->assign("CURRENT_ACTION", OEGlobalsBag::getInstance()->getWebRoot() . "/controller.php?controller=document&");
 
         if ($withCsrfToken && php_sapi_name() !== 'cli') {
             // skip when this is being called via command line for the ccda importing
@@ -471,11 +471,11 @@ class DocumentController extends Controller
         $this->assign("web_path", $this->link('retrieve', params: ['document_id' => $d->get_id()]));
         $this->assign('web_path_inline', $this->link('retrieve', params: ['document_id' => $d->get_id(), 'as_file' => 'false']));
         $this->assign('web_path_as_file', $this->link('retrieve', params: ['document_id' => $d->get_id(), 'as_file' => 'true']));
-        // dicom_frame.php rebuilds the retrieve link from the controller route and these ids.
+        // dicom_frame.php builds the retrieve link from these ids. It needs web_path to show a document.
         $webRoot = OEGlobalsBag::getInstance()->getWebRoot();
         $this->assign('dicom_frame_url', $webRoot . '/library/dicom_frame.php?' . QueryString::buildUntyped([
             'csrf_token_form' => $csrf_token_form,
-            'web_path' => $webRoot . '/controller.php?document',
+            'web_path' => $webRoot . '/controller.php?controller=document',
             'patient_id' => $patient_id,
             'document_id' => $d->get_id(),
         ]));
@@ -667,16 +667,14 @@ class DocumentController extends Controller
             }
         }
 
-        switch ($context) {
-            case "patient_picture":
-                $document_id = $this->patientService->getPatientPictureDocumentId($patient_id);
-                if ($document_id === null) {
-                    if ($disable_exit == true) {
-                        return null;
-                    }
-                    $this->terminator->error(404, '');
+        if ($context == "patient_picture") {
+            $document_id = $this->patientService->getPatientPictureDocumentId($patient_id);
+            if ($document_id === null) {
+                if ($disable_exit == true) {
+                    return null;
                 }
-                break;
+                $this->terminator->error(404, '');
+            }
         }
 
         $d = new Document($document_id);

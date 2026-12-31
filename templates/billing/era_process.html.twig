@@ -4,7 +4,9 @@
  # interface/billing/sl_eob_search.php inside its form, which holds form_paydate.
  #
  # The posting window looks for an earlier posting of a check, and of each claim payment, under
- # the insurance company it is opened for, so a company has to be chosen.
+ # the insurance company it is opened for, so a company has to be chosen. When the file's checks
+ # lead to several companies (eachCheck), the company of each check comes chosen: the window is opened
+ # with no company and finds each check's from its claims.
  #
  # Autoescape is off in OpenEMR, so every value goes through |text, |attr, |js_escape or a
  # translation filter.
@@ -21,6 +23,9 @@
             <label class="control-label" for="form_era_payer">{{ 'Insurance Company to Post For'|xlt }}:</label>
             <select name="form_era_payer" id="form_era_payer" class="form-control">
                 <option value="">{{ 'Choose an insurance company'|xlt }}</option>
+                {% if eachCheck %}
+                <option value="each" selected>{{ 'The insurance company of each check'|xlt }}</option>
+                {% endif %}
                 {% for payer in payers %}
                 <option value="{{ payer.id|attr }}"{% if payer.id == chosen %} selected{% endif %}>{{ (payer.name ~ ' (' ~ payer.id ~ ')')|text }}</option>
                 {% endfor %}
@@ -52,7 +57,7 @@
             eraname: {{ eraname|js_escape }},
             original: 'original',
             paydate: paydate,
-            InsId: f.form_era_payer.value
+            InsId: f.form_era_payer.value === 'each' ? '' : f.form_era_payer.value
         });
         window.open('sl_eob_process.php?' + params, '_blank');
         return false;

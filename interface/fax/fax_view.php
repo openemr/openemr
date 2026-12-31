@@ -13,6 +13,8 @@
 require_once("../globals.php");
 
 use OpenEMR\Common\Csrf\CsrfUtils;
+use OpenEMR\Common\Http\CurrentRequest;
+use OpenEMR\Common\Http\InputString;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\OEGlobalsBag;
 
@@ -20,7 +22,7 @@ $session = SessionWrapperFactory::getInstance()->getActiveSession();
 CsrfUtils::checkCsrfInput(INPUT_GET, dieOnFail: true);
 
 $ffname = '';
-$jobid = $_GET['jid'];
+$jobid = InputString::of(CurrentRequest::get()->query, 'jid');
 if ($jobid) {
     $jfname = OEGlobalsBag::getInstance()->getString('hylafax_basedir') . "/sendq/q" . check_file_dir_name($jobid);
     if (!file_exists($jfname)) {
@@ -45,10 +47,10 @@ if ($jobid) {
     if (!$ffname) {
         die(xlt("Cannot find postscript document reference in ") . text($jfname));
     }
-} elseif ($_GET['scan']) {
-    $ffname = OEGlobalsBag::getInstance()->getString('scanner_output_directory') . '/' . check_file_dir_name($_GET['scan']);
+} elseif (InputString::of(CurrentRequest::get()->query, 'scan')) {
+    $ffname = OEGlobalsBag::getInstance()->getString('scanner_output_directory') . '/' . check_file_dir_name(InputString::of(CurrentRequest::get()->query, 'scan'));
 } else {
-    $ffname = OEGlobalsBag::getInstance()->getString('hylafax_basedir') . '/recvq/' . check_file_dir_name($_GET['file']);
+    $ffname = OEGlobalsBag::getInstance()->getString('hylafax_basedir') . '/recvq/' . check_file_dir_name(InputString::of(CurrentRequest::get()->query, 'file'));
 }
 
 if (!file_exists($ffname)) {

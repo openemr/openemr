@@ -756,7 +756,7 @@ if ($noteid) {
     if (preg_match('/New scanned document (\d+): [^\n]+\/([^\n]+)/', (string) $prow['body'], $matches)) {
         $docid = $matches[1];
         ?>
-     window.open(<?php echo js_escape('../../../controller.php?document&retrieve&' . QueryString::buildUntyped(['patient_id' => $patient_id, 'document_id' => $docid, 'as_file' => 'false'])); ?>,
+     window.open(<?php echo js_escape('../../../controller.php?' . QueryString::buildUntyped(['controller' => 'document', 'action' => 'retrieve', 'patient_id' => $patient_id, 'document_id' => $docid, 'as_file' => 'false'])); ?>,
   '_blank', 'resizable=1,scrollbars=1,width=600,height=500');
         <?php
     }

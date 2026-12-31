@@ -25,8 +25,6 @@ declare(strict_types=1);
 
 namespace OpenEMR\Release;
 
-use OpenEMR\Common\Http\QueryString;
-
 final readonly class BinaryForgeResolver
 {
     public const FORGE_REPO = 'Jmevorach/openemr-static-binary-forge';
@@ -185,6 +183,6 @@ final readonly class BinaryForgeResolver
         // tests/ tree. Checking the tree (not just the ref) is deliberate:
         // tests/ is `export-ignore` in .gitattributes, which is what broke
         // the v8_3_0 bump when the Dockerfile still fetched tag tarballs.
-        return $this->openemr->exists('/contents/tests?' . QueryString::build(['ref' => $pin->openemrTag()]));
+        return $this->openemr->exists('/contents/tests?' . http_build_query(['ref' => $pin->openemrTag()]));
     }
 }

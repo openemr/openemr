@@ -17,6 +17,7 @@ use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Http\CurrentRequest;
+use OpenEMR\Common\Http\InputString;
 use OpenEMR\Common\Http\RequestTerminator;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\Header;
@@ -36,10 +37,10 @@ function orderDate($order)
     return sqlQuery($sql, [$order]);
 }
 
-$action = $_GET['action'];
+$action = InputString::of(CurrentRequest::get()->query, 'action');
 
 if ($action === 'code_detail') {
-    $code = strtoupper((string) $_GET['code']);
+    $code = strtoupper((string) InputString::of(CurrentRequest::get()->query, 'code'));
     $dos = [];
 
     $query = "SELECT detail.name, ord.procedure_code AS code, detail.name AS title, detail.description, detail.notes FROM procedure_type det ";
@@ -74,20 +75,20 @@ if ($action === 'code_detail') {
 
 if ($action === 'print_labels') {
     $query = CurrentRequest::get()->query;
-    $client = $_GET['acctid'];
+    $client = InputString::of(CurrentRequest::get()->query, 'acctid');
     $pid = $query->getInt('pid');
     if ($pid <= 0) {
         (new RequestTerminator())->error(Response::HTTP_BAD_REQUEST, 'Missing PID.');
     }
-    $order = $_GET['order'];
+    $order = InputString::of(CurrentRequest::get()->query, 'order');
     $specimen = [];
     // createLabels() in interface/forms/procedure_order/common.php appends a
     // trailing `;` after each specimen, so strip it before splitting to avoid
     // an empty tail element inflating the bound-check count.
-    $specimens = explode(";", rtrim((string) $_GET['specimen'], ";"));
-    $patient = strtoupper((string) $_GET['patient']);
+    $specimens = explode(";", rtrim((string) InputString::of(CurrentRequest::get()->query, 'specimen'), ";"));
+    $patient = strtoupper((string) InputString::of(CurrentRequest::get()->query, 'patient'));
     $order_date = orderDate($order);
-    $dob = $_GET['dob'];
+    $dob = InputString::of(CurrentRequest::get()->query, 'dob');
     $count = $query->getInt('count') ?: 1;
 
     $maxCount = 50;

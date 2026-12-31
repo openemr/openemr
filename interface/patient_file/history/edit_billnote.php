@@ -20,6 +20,7 @@ use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Http\CurrentRequest;
 use OpenEMR\Common\Http\QueryString;
+use OpenEMR\Common\Session\PatientSessionUtil;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\Header;
 
@@ -27,9 +28,13 @@ $session = SessionWrapperFactory::getInstance()->getActiveSession();
 $request = CurrentRequest::get();
 
 $feid = $request->query->getInt('feid'); // id from form_encounter table
+$pid = PatientSessionUtil::getPid();
 
 if (!AclMain::aclCheckCore('acct', 'bill', '', 'write')) {
     AccessDeniedHelper::denyWithTemplate("ACL check failed for acct/bill: Billing Note", xl("Billing Note"));
+}
+if (QueryUtils::fetchSingleValue("SELECT id FROM form_encounter WHERE id = ? AND pid = ?", 'id', [$feid, $pid]) === null) {
+    AccessDeniedHelper::denyWithTemplate("Billing note: encounter is not the current patient's", xl("Billing Note"));
 }
 ?>
 <html>
@@ -45,8 +50,8 @@ if (!AclMain::aclCheckCore('acct', 'bill', '', 'write')) {
 
         if ($submitted) {
             QueryUtils::sqlStatementThrowException(
-                "UPDATE form_encounter SET billing_note = ? WHERE id = ?",
-                [trim($request->request->getString('form_note')), $feid]
+                "UPDATE form_encounter SET billing_note = ? WHERE id = ? AND pid = ?",
+                [trim($request->request->getString('form_note')), $feid, $pid]
             );
         }
 
@@ -57,7 +62,7 @@ if (!AclMain::aclCheckCore('acct', 'bill', '', 'write')) {
         exit();
     }
 
-    $fenote = QueryUtils::fetchSingleValue("SELECT billing_note FROM form_encounter WHERE id = ?", 'billing_note', [$feid]);
+    $fenote = QueryUtils::fetchSingleValue("SELECT billing_note FROM form_encounter WHERE id = ? AND pid = ?", 'billing_note', [$feid, $pid]);
     $fenote = is_string($fenote) ? $fenote : '';
 
     // Size the box to the note on the server: one row per line, plus the rows long
