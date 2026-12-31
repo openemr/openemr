@@ -35,6 +35,11 @@ describe('facility color', () => {
         expect(text.value).toBe('#00ff88');
     });
 
+    test('accepting the color already shown fills the text box', () => {
+        picker.dispatchEvent(new Event('change'));
+        expect(text.value).toBe('#ffffff');
+    });
+
     test('a typed color updates the picker', () => {
         text.value = '#ABCDEF';
         text.dispatchEvent(new Event('change'));

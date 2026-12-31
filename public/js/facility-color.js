@@ -14,9 +14,12 @@
 export function syncFacilityColor(doc) {
     const text = doc.getElementById('ncolor');
     const picker = doc.getElementById('ncolor_picker');
-    picker.addEventListener('input', () => {
+    const copyPickedColor = () => {
         text.value = picker.value;
-    });
+    };
+    picker.addEventListener('input', copyPickedColor);
+    // Accepting the color already shown changes nothing, so it can fire change without input
+    picker.addEventListener('change', copyPickedColor);
     text.addEventListener('change', () => {
         picker.value = text.value;
     });
