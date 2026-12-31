@@ -60,17 +60,17 @@ class GeneratorHcfaPdf extends AbstractGenerator implements
      */
     protected $createNewPage;
 
+    public function refusalReason(array $claims): ?string
+    {
+        return $this->writesClaimFile() ? $this->unwritableReason($this->ediDirectory()) : null;
+    }
+
     /**
      * This function is called by the BillingProcessor before the main
      * claim loop starts.
      *
      * Here we set up our PDF canvas and our batch file.
      */
-    public function refusalReason(array $claims): ?string
-    {
-        return $this->writesClaimFile() ? $this->unwritableReason($this->ediDirectory()) : null;
-    }
-
     public function setup(array $context)
     {
         $post = $context['post'];
@@ -217,7 +217,7 @@ class GeneratorHcfaPdf extends AbstractGenerator implements
         }
 
         if (!$written) {
-            $this->printToScreen(xl('Error Generating Batch File') . '. ' . xl('The claims are marked as billed. Reopen them and generate the file again.'));
+            $this->printToScreen($this->batchFailureMessage($this->batch));
             return;
         }
 

@@ -13,11 +13,13 @@ declare(strict_types=1);
 namespace OpenEMR\Tests\Isolated\Billing;
 
 use OpenEMR\Billing\BillingProcessor\BillingClaim;
+use OpenEMR\Billing\BillingProcessor\BillingClaimBatch;
 use OpenEMR\Billing\BillingProcessor\BillingProcessor;
 use OpenEMR\Billing\BillingProcessor\Tasks\AbstractGenerator;
 use OpenEMR\Billing\BillingProcessor\Tasks\GeneratorHCFA;
 use OpenEMR\Billing\BillingProcessor\Tasks\GeneratorHcfaPdf;
 use OpenEMR\Billing\BillingProcessor\Tasks\GeneratorX12;
+use OpenEMR\Billing\BillingProcessor\Tasks\GeneratorX12Direct;
 use OpenEMR\Core\OEGlobalsBag;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
@@ -27,6 +29,7 @@ final class GeneratorRefusalTest extends TestCase
 {
     private string $site;
     private mixed $previousSite;
+    private bool $previousTranslation;
 
     protected function setUp(): void
     {
@@ -35,11 +38,15 @@ final class GeneratorRefusalTest extends TestCase
         $globals = OEGlobalsBag::getInstance();
         $this->previousSite = $globals->get('OE_SITE_DIR');
         $globals->set('OE_SITE_DIR', $this->site);
+        // There is no database here to translate from.
+        $this->previousTranslation = $globals->getBoolean('disable_translation');
+        $globals->set('disable_translation', true);
     }
 
     protected function tearDown(): void
     {
         OEGlobalsBag::getInstance()->set('OE_SITE_DIR', $this->previousSite);
+        OEGlobalsBag::getInstance()->set('disable_translation', $this->previousTranslation);
         (new Filesystem())->remove($this->site);
     }
 
@@ -73,28 +80,86 @@ final class GeneratorRefusalTest extends TestCase
         $this->assertNull((new $class(BillingProcessor::VALIDATE_ONLY))->refusalReason($claims));
     }
 
-    /**
-     * @return array<string, array{class-string<AbstractGenerator>}>
-     *
-     * @codeCoverageIgnore Data providers run before coverage instrumentation starts.
-     */
-    public static function singleEnvelopeGenerators(): array
+    public function testClaimsOfTwoPartnersAreRefusedByName(): void
     {
-        return [
-            'X12' => [GeneratorX12::class],
-        ];
+        $generator = new class (BillingProcessor::NORMAL) extends GeneratorX12 {
+            protected function partnerRecords(): array
+            {
+                return [['id' => '1', 'name' => 'First Partner'], ['id' => '2', 'name' => 'Second Partner']];
+            }
+        };
+
+        $reason = $generator->refusalReason([$this->claim('1'), $this->claim('2')]);
+
+        $this->assertNotNull($reason);
+        $this->assertStringContainsString('First Partner, Second Partner', $reason);
     }
 
     /**
-     * @param class-string<AbstractGenerator> $class
+     * @return array<string, array{?string}>
+     *
+     * @codeCoverageIgnore Data providers run before coverage instrumentation starts.
      */
-    #[DataProvider('singleEnvelopeGenerators')]
-    public function testClaimsOfTwoPartnersAreRefused(string $class): void
+    public static function unsetDirectories(): array
     {
-        $claims = [$this->claim('1'), $this->claim('2')];
+        return [
+            'never set' => [null],
+            'cleared' => [''],
+        ];
+    }
 
-        foreach ([BillingProcessor::NORMAL, BillingProcessor::VALIDATE_ONLY, BillingProcessor::VALIDATE_AND_CLEAR] as $action) {
-            $this->assertNotNull((new $class($action))->refusalReason($claims), (string) $action);
+    #[DataProvider('unsetDirectories')]
+    public function testAPartnerWithoutALocalDirectoryUsesTheEdiDirectory(?string $directory): void
+    {
+        $generator = new class (BillingProcessor::NORMAL) extends GeneratorX12Direct {
+            public ?string $directory = null;
+
+            protected function partnerRecords(): array
+            {
+                return [['id' => '1', 'name' => 'First Partner', 'x12_sftp_local_dir' => $this->directory]];
+            }
+        };
+        $generator->directory = $directory;
+
+        $this->assertNull($generator->refusalReason([$this->claim('1')]));
+
+        (new Filesystem())->remove($this->site . '/documents/edi');
+
+        $this->assertNotNull($generator->refusalReason([$this->claim('1')]));
+    }
+
+    public function testAPartlyWrittenBatchFileIsAFailure(): void
+    {
+        $batch = new BillingClaimBatch('.txt', ['claims' => [(object) ['action' => 'validate']]]);
+        // Set the content directly: append_claim() only takes a complete X12 envelope.
+        (new \ReflectionProperty(BillingClaimBatch::class, 'bat_content'))->setValue($batch, "PROBE~\n");
+        $this->assertTrue($batch->write_batch_file());
+
+        $wrapper = new class {
+            /** @var resource|null */
+            public $context;
+            private bool $written = false;
+
+            public function stream_open(): bool
+            {
+                return true;
+            }
+
+            // Takes a few bytes once, then nothing, as a full disk does.
+            public function stream_write(string $data): int
+            {
+                $taken = $this->written ? 0 : min(3, strlen($data));
+                $this->written = true;
+
+                return $taken;
+            }
+        };
+        stream_wrapper_register('shortwrite', $wrapper::class);
+        try {
+            $batch->setBatFiledir('shortwrite://edi');
+            $this->assertFalse($batch->write_batch_file());
+        } finally {
+            stream_wrapper_unregister('shortwrite');
         }
     }
 

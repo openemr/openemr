@@ -28,7 +28,6 @@ use OpenEMR\Billing\BillingUtilities;
 use OpenEMR\Billing\Claim;
 use OpenEMR\Billing\X125010837P;
 use OpenEMR\Common\Csrf\CsrfUtils;
-use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Http\QueryString;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\OEGlobalsBag;
@@ -87,14 +86,6 @@ class GeneratorX12Direct extends AbstractGenerator implements GeneratorInterface
         parent::__construct($action);
     }
 
-    /**
-     * In the direct-billing setup method, we need to make sure that
-     * the directories are created for our x-12 partners because
-     * we save one batch file for each z-12 partner.
-     *
-     * We also set up a BillingClaimBatch for each x-12 partner in case
-     * we have any claims to write to them in this group of claims.
-     */
     public function refusalReason(array $claims): ?string
     {
         if (!$this->writesClaimFile()) {
@@ -109,7 +100,7 @@ class GeneratorX12Direct extends AbstractGenerator implements GeneratorInterface
             }
         }
 
-        foreach (QueryUtils::fetchRecords('SELECT id, name, x12_sftp_local_dir FROM x12_partners') as $partner) {
+        foreach ($this->partnerRecords() as $partner) {
             $id = $partner['id'] ?? null;
             if ((!is_int($id) && !is_string($id)) || !isset($selected[$id])) {
                 continue;
@@ -117,7 +108,7 @@ class GeneratorX12Direct extends AbstractGenerator implements GeneratorInterface
 
             // A partner with no local directory has its file saved in the site's EDI directory.
             $directory = $partner['x12_sftp_local_dir'] ?? null;
-            $reason = is_string($directory)
+            $reason = is_string($directory) && $directory !== ''
                 ? $this->unwritableReason($directory, true)
                 : $this->unwritableReason($this->ediDirectory());
             if ($reason !== null) {
@@ -129,6 +120,14 @@ class GeneratorX12Direct extends AbstractGenerator implements GeneratorInterface
         return null;
     }
 
+    /**
+     * In the direct-billing setup method, we need to make sure that
+     * the directories are created for our x-12 partners because
+     * we save one batch file for each z-12 partner.
+     *
+     * We also set up a BillingClaimBatch for each x-12 partner in case
+     * we have any claims to write to them in this group of claims.
+     */
     public function setup(array $context)
     {
         // We have to prepare our batches here
@@ -137,7 +136,7 @@ class GeneratorX12Direct extends AbstractGenerator implements GeneratorInterface
         $result = sqlStatement("SELECT * from x12_partners");
         while ($row = sqlFetchArray($result)) {
             $partnerDir = $row['x12_sftp_local_dir'];
-            if (!is_string($partnerDir)) {
+            if (!is_string($partnerDir) || $partnerDir === '') {
                 // Local Directory not set
                 $partnerDir = null;
                 $this->printToScreen(xl("No directory for X12 partner " . $row['name']));
