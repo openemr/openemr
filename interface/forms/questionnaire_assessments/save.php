@@ -35,11 +35,11 @@ use OpenEMR\Services\QuestionnaireResponseService;
 use OpenEMR\Services\QuestionnaireService;
 
 require_once(__DIR__ . '/../../../vendor/autoload.php');
-$isPortal = CoreFormToPortalUtility::isPatientPortalSession($_GET);
+$isPortal = CoreFormToPortalUtility::isPatientPortalSession(CurrentRequest::get()->query);
 if ($isPortal) {
     $ignoreAuth_onsite_portal = true;
 }
-$patientPortalOther = CoreFormToPortalUtility::isPatientPortalOther($_GET);
+$patientPortalOther = CoreFormToPortalUtility::isPatientPortalOther(CurrentRequest::get()->query);
 
 require_once(__DIR__ . '/../../globals.php');
 
