@@ -93,21 +93,12 @@ final readonly class AuditLogGrantPlan
     }
 
     /**
-     * @return list<string>
-     */
-    public function accountStatements(string $password, string $requireClause = ''): array
-    {
-        return [
-            $this->createAccountStatement($password, $requireClause),
-            ...$this->grantStatements(),
-        ];
-    }
-
-    /**
-     * Replace a database-wide GRANT ALL with an explicit list, then remove
-     * update, delete, and drop on the audit tables. Drop is what truncate
-     * requires. A direct revoke of those privileges fails with error 1147
-     * while GRANT ALL is still in place.
+     * Replace a database-wide GRANT ALL with an explicit list that omits
+     * update, delete, drop, alter, trigger, and index on the audit tables.
+     * Drop is what truncate requires; omitting alter, trigger, and index
+     * prevents schema tampering, triggers, and unique-index DoS on audit
+     * tables. A direct revoke of those privileges fails with error 1147 while
+     * GRANT ALL is still in place.
      *
      * @return list<string>
      */
@@ -119,11 +110,11 @@ final readonly class AuditLogGrantPlan
         $account = "'" . $user . "'@'" . $host . "'";
         $schema = '`' . $database . '`';
         // MariaDB will not revoke one table out of a database-wide privilege.
-        // Update, delete, and drop are granted per table instead, skipping
-        // the audit tables. Drop is what truncate requires.
-        $keep = 'SELECT, INSERT, CREATE, REFERENCES, INDEX, ALTER, '
+        // Update, delete, drop, alter, trigger, and index are granted per table
+        // instead, skipping every audit table.
+        $keep = 'SELECT, INSERT, CREATE, REFERENCES, '
             . 'CREATE TEMPORARY TABLES, LOCK TABLES, EXECUTE, CREATE VIEW, SHOW VIEW, '
-            . 'CREATE ROUTINE, ALTER ROUTINE, EVENT, TRIGGER';
+            . 'CREATE ROUTINE, ALTER ROUTINE, EVENT';
         return [
             'REVOKE ALL PRIVILEGES ON ' . $schema . '.* FROM ' . $account,
             'GRANT ' . $keep . ' ON ' . $schema . '.* TO ' . $account,
@@ -141,16 +132,32 @@ final readonly class AuditLogGrantPlan
         }
         $account = "'" . $user . "'@'" . $host . "'";
         $schema = '`' . $database . '`';
-        $skip = ['log', 'log_comment_encrypt', 'api_log', 'log_chain_anchor'];
+        $skip = [
+            'log',
+            'log_comment_encrypt',
+            'api_log',
+            'log_chain_anchor',
+            'log_chain_link',
+            'log_chain_epoch',
+        ];
         $statements = [];
         foreach ($tables as $table) {
             if (!Preg::isMatch('/\A[A-Za-z0-9_]+\z/', $table) || in_array($table, $skip, true)) {
                 continue;
             }
-            $statements[] = 'GRANT UPDATE, DELETE, DROP ON ' . $schema . '.`' . $table . '` TO ' . $account;
+            $statements[] = 'GRANT UPDATE, DELETE, DROP, ALTER, TRIGGER, INDEX ON ' . $schema . '.`' . $table . '` TO ' . $account;
         }
 
         return $statements;
+    }
+
+    public static function restoreApplicationPrivilegesStatement(string $database, string $user, string $host): string
+    {
+        if (!self::accepts($database, $user, $host)) {
+            throw new \InvalidArgumentException('The database account name is not a simple identifier.');
+        }
+
+        return 'GRANT ALL PRIVILEGES ON `' . $database . '`.* TO ' . "'" . $user . "'@'" . $host . "'";
     }
 
     public function dropAccountStatement(): string
@@ -161,8 +168,11 @@ final readonly class AuditLogGrantPlan
     /**
      * @return list<string>
      */
-    public function grantStatements(bool $includeChainAnchor = false): array
-    {
+    public function grantStatements(
+        bool $includeChainAnchor = false,
+        bool $includeChainLink = false,
+        bool $includeChainEpoch = false,
+    ): array {
         $audit = $this->account($this->auditUser, $this->auditHost);
         $database = '`' . $this->database . '`';
 
@@ -173,6 +183,12 @@ final readonly class AuditLogGrantPlan
         ];
         if ($includeChainAnchor) {
             $statements[] = 'GRANT SELECT, INSERT, UPDATE ON ' . $database . '.`log_chain_anchor` TO ' . $audit;
+        }
+        if ($includeChainLink) {
+            $statements[] = 'GRANT SELECT, INSERT ON ' . $database . '.`log_chain_link` TO ' . $audit;
+        }
+        if ($includeChainEpoch) {
+            $statements[] = 'GRANT SELECT ON ' . $database . '.`log_chain_epoch` TO ' . $audit;
         }
         $statements[] = 'GRANT SELECT ON ' . $database . '.`gacl_aro` TO ' . $audit;
         $statements[] = 'GRANT SELECT ON ' . $database . '.`gacl_groups_aro_map` TO ' . $audit;

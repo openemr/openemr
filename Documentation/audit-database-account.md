@@ -8,11 +8,16 @@ The statement is `CREATE USER`. It is not `CREATE USER IF NOT EXISTS`,
 and the install does not run `ALTER USER`. An account that is already
 there keeps its password.
 
-The account is granted `INSERT` on `log` and `api_log`, `SELECT, INSERT`
-on `log_comment_encrypt`, `SELECT, INSERT, UPDATE` on `log_chain_anchor`
-(when that table exists), and `SELECT` on `gacl_aro`,
-`gacl_groups_aro_map`, and `gacl_aro_groups`. It is not granted
-`DELETE` or `DROP`.
+The account is granted:
+
+- `INSERT` on `log` and `api_log`;
+- `SELECT, INSERT` on `log_comment_encrypt`;
+- `SELECT, INSERT, UPDATE` on `log_chain_anchor` (when present);
+- `SELECT, INSERT` on `log_chain_link` (when present);
+- `SELECT` on `log_chain_epoch` (when present);
+- `SELECT` on `gacl_aro`, `gacl_groups_aro_map`, and `gacl_aro_groups`.
+
+It is not granted `DELETE`, `DROP`, `ALTER`, or `TRIGGER`.
 
 The password is written to
 `sites/<site>/documents/logs_and_misc/audit-db.php`. The file returns
@@ -24,42 +29,39 @@ an existing credential file is unreadable or owned by someone else, the
 install does not create the account. The application account continues to
 append audit rows.
 
-Neither a new install nor an upgrade automatically revokes `GRANT ALL`
-from the application account, because existing integrations and schema
-migrations may still rely on database-wide privileges. A database
-administrator can narrow the application account after installation with
-two steps that must be run together:
+## Narrowing the application account
+
+During a new install with root database access, setup narrows the
+application account automatically after creating the schema and audit
+account:
 
 1. `AuditLogGrantPlan::narrowApplicationStatements()` replaces `GRANT ALL`
-   with an explicit database-wide list that leaves out `UPDATE`, `DELETE`,
-   and `DROP` on every table.
-2. `AuditLogGrantPlan::tablePrivilegeStatements()` grants those three
-   privileges back on each table in the list it is given, except `log`,
-   `log_comment_encrypt`, `api_log`, and `log_chain_anchor`. Pass it the
-   current table names, for example from
-   `SELECT table_name FROM information_schema.tables WHERE table_schema = '<database>' AND table_type = 'BASE TABLE'`.
+   with an explicit database-wide list that omits `UPDATE`, `DELETE`,
+   `DROP`, `ALTER`, `TRIGGER`, and `INDEX`.
+2. `AuditLogGrantPlan::tablePrivilegeStatements()` grants `UPDATE, DELETE,
+   DROP, ALTER, TRIGGER, INDEX` back per table for every non-audit table, skipping
+   `log`, `log_comment_encrypt`, `api_log`, `log_chain_anchor`,
+   `log_chain_link`, and `log_chain_epoch`.
 
-The first step alone stops ordinary updates, such as saving a patient.
-Run both while the site is not in use. `DROP` is what `TRUNCATE` requires.
-`SELECT` and `INSERT` on the audit tables stay. Tables created after
-narrowing do not receive `UPDATE`, `DELETE`, or `DROP` until the
-per-table grant is run again.
+Omitting `DROP` blocks `TRUNCATE` and `RENAME`, omitting `ALTER` blocks
+`ALTER TABLE ... ENGINE=BLACKHOLE`, `MODIFY`, and `DROP COLUMN`, and
+omitting `TRIGGER` blocks triggers, and omitting `INDEX` blocks `CREATE UNIQUE INDEX` / `DROP INDEX` DoS on the audit tables. `SELECT` and
+`INSERT` on the audit tables remain so reports and fallback writes still
+work.
 
-A database administrator can create the same account:
+## Upgrades and schema migrations
 
-```sql
-CREATE USER 'oe_audit_<12-hex-sha256-of-db>'@'<host>' IDENTIFIED BY '<password>';
-GRANT INSERT ON `<database>`.`log` TO 'oe_audit_<12-hex-sha256-of-db>'@'<host>';
-GRANT SELECT, INSERT ON `<database>`.`log_comment_encrypt` TO 'oe_audit_<12-hex-sha256-of-db>'@'<host>';
-GRANT INSERT ON `<database>`.`api_log` TO 'oe_audit_<12-hex-sha256-of-db>'@'<host>';
--- When log_chain_anchor exists:
-GRANT SELECT, INSERT, UPDATE ON `<database>`.`log_chain_anchor` TO 'oe_audit_<12-hex-sha256-of-db>'@'<host>';
-GRANT SELECT ON `<database>`.`gacl_aro` TO 'oe_audit_<12-hex-sha256-of-db>'@'<host>';
-GRANT SELECT ON `<database>`.`gacl_groups_aro_map` TO 'oe_audit_<12-hex-sha256-of-db>'@'<host>';
-GRANT SELECT ON `<database>`.`gacl_aro_groups` TO 'oe_audit_<12-hex-sha256-of-db>'@'<host>';
-```
-
-Place the same PHP file beside the other site logs and set its mode
-to `0600`. The file must be owned by the user that runs PHP, usually the
-web server user. A file owned by anyone else, including root, is ignored
-and the application account continues to append audit rows.
+- **Reapplying audit-account grants:** When `sql_upgrade.php` runs with a
+  privileged DBA/root connection that can query `mysql.user` and issue `GRANT`,
+  it reapplies `AuditLogGrantPlan::grantStatements()` for the existing audit
+  account's host(s), granting newly added audit tables (such as
+  `log_chain_link` and `log_chain_epoch`). On an unprivileged application
+  connection, existing stored credentials are left untouched.
+- **Which account runs upgrades:** Because the narrowed application account
+  intentionally lacks `ALTER`, `DROP`, and `TRIGGER` on the audit tables,
+  any schema upgrade that alters audit tables must be run with a privileged
+  DBA/root database account (or after temporarily granting `ALTER` on the
+  audit tables for the upgrade window, then re-running narrowing afterward).
+  Tables created after narrowing also need the per-table grant run again so
+  the application account receives `UPDATE, DELETE, DROP, ALTER, TRIGGER,
+  INDEX` on them.

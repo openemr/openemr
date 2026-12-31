@@ -22,8 +22,7 @@ final class AuditAccountStatementTest extends TestCase
     public function testAccountCreationIsExclusiveAndNeverAltersExistingPasswords(): void
     {
         $plan = new AuditLogGrantPlan('openemr', 'app', 'localhost', 'oe_audit_abc', 'localhost');
-        $statements = $plan->accountStatements('deadbeef');
-        $this->assertNotSame([], $statements);
+        $statements = [$plan->createAccountStatement('deadbeef'), ...$plan->grantStatements()];
         $this->assertSame(
             "CREATE USER 'oe_audit_abc'@'localhost' IDENTIFIED BY 'deadbeef'",
             $statements[0],
@@ -57,9 +56,18 @@ final class AuditAccountStatementTest extends TestCase
         );
         $this->assertStringNotContainsString('UPDATE', $statements[1]);
         $this->assertStringNotContainsString('DELETE', $statements[1]);
-        $tables = AuditLogGrantPlan::tablePrivilegeStatements('openemr', 'app', 'localhost', ['log', 'users', 'api_log', 'log_comment_encrypt', 'log_chain_anchor']);
+        $this->assertStringNotContainsString('DROP', $statements[1]);
+        $this->assertDoesNotMatchRegularExpression('/\bALTER\b(?!\s+ROUTINE)/', $statements[1]);
+        $this->assertDoesNotMatchRegularExpression('/\bINDEX\b/', $statements[1]);
+        $this->assertStringNotContainsString('TRIGGER', $statements[1]);
+        $tables = AuditLogGrantPlan::tablePrivilegeStatements(
+            'openemr',
+            'app',
+            'localhost',
+            ['log', 'users', 'api_log', 'log_comment_encrypt', 'log_chain_anchor', 'log_chain_link', 'log_chain_epoch'],
+        );
         $this->assertSame(
-            ["GRANT UPDATE, DELETE, DROP ON `openemr`.`users` TO 'app'@'localhost'"],
+            ["GRANT UPDATE, DELETE, DROP, ALTER, TRIGGER, INDEX ON `openemr`.`users` TO 'app'@'localhost'"],
             $tables,
         );
     }
@@ -68,10 +76,14 @@ final class AuditAccountStatementTest extends TestCase
     {
         $plan = new AuditLogGrantPlan('openemr', 'app', 'localhost', 'oe_audit_abc', 'localhost');
         $withoutAnchor = $plan->grantStatements();
-        $withAnchor = $plan->grantStatements(true);
+        $withAllChainTables = $plan->grantStatements(true, true, true);
 
         $this->assertContains("GRANT SELECT, INSERT ON `openemr`.`log_comment_encrypt` TO 'oe_audit_abc'@'localhost'", $withoutAnchor);
         $this->assertNotContains("GRANT SELECT, INSERT, UPDATE ON `openemr`.`log_chain_anchor` TO 'oe_audit_abc'@'localhost'", $withoutAnchor);
-        $this->assertContains("GRANT SELECT, INSERT, UPDATE ON `openemr`.`log_chain_anchor` TO 'oe_audit_abc'@'localhost'", $withAnchor);
+        $this->assertNotContains("GRANT SELECT, INSERT ON `openemr`.`log_chain_link` TO 'oe_audit_abc'@'localhost'", $withoutAnchor);
+        $this->assertNotContains("GRANT SELECT ON `openemr`.`log_chain_epoch` TO 'oe_audit_abc'@'localhost'", $withoutAnchor);
+        $this->assertContains("GRANT SELECT, INSERT, UPDATE ON `openemr`.`log_chain_anchor` TO 'oe_audit_abc'@'localhost'", $withAllChainTables);
+        $this->assertContains("GRANT SELECT, INSERT ON `openemr`.`log_chain_link` TO 'oe_audit_abc'@'localhost'", $withAllChainTables);
+        $this->assertContains("GRANT SELECT ON `openemr`.`log_chain_epoch` TO 'oe_audit_abc'@'localhost'", $withAllChainTables);
     }
 }

@@ -1510,8 +1510,36 @@ $config = ' . $configMarker . '; /////////////
                 return false;
             }
         }
-        // Already stored and readable by this process: the dedicated account is usable.
-        if (AuditDatabaseCredential::read($siteDir) instanceof AuditDatabaseCredential) {
+        $existingCredential = AuditDatabaseCredential::read($siteDir);
+        if ($existingCredential instanceof AuditDatabaseCredential) {
+            if (!$this->no_root_db_access && AuditLogGrantPlan::accepts($this->dbname, $existingCredential->user, $this->loginhost)) {
+                $this->disconnect();
+                if ($this->root_database_connection()) {
+                    $tables = $this->applicationTableNames();
+                    $existingPlan = new AuditLogGrantPlan(
+                        database: $this->dbname,
+                        applicationUser: $this->login,
+                        applicationHost: $this->loginhost,
+                        auditUser: $existingCredential->user,
+                        auditHost: $this->loginhost,
+                    );
+                    foreach (
+                        $existingPlan->grantStatements(
+                            in_array('log_chain_anchor', $tables, true),
+                            in_array('log_chain_link', $tables, true),
+                            in_array('log_chain_epoch', $tables, true),
+                        ) as $statement
+                    ) {
+                        if ($this->execute_sql($statement, false) === false) {
+                            $this->logger->warning('Unable to reapply grants for the existing audit database account');
+                            break;
+                        }
+                    }
+                    $this->disconnect();
+                }
+                $this->user_database_connection();
+            }
+
             return true;
         }
         if ($this->no_root_db_access) {
@@ -1544,7 +1572,10 @@ $config = ' . $configMarker . '; /////////////
 
             return false;
         }
-        $includeChainAnchor = in_array('log_chain_anchor', $this->applicationTableNames(), true);
+        $tables = $this->applicationTableNames();
+        $includeChainAnchor = in_array('log_chain_anchor', $tables, true);
+        $includeChainLink = in_array('log_chain_link', $tables, true);
+        $includeChainEpoch = in_array('log_chain_epoch', $tables, true);
 
         $password = bin2hex(random_bytes(24));
         $requireClause = '';
@@ -1560,7 +1591,7 @@ $config = ' . $configMarker . '; /////////////
 
             return false;
         }
-        foreach ($plan->grantStatements($includeChainAnchor) as $statement) {
+        foreach ($plan->grantStatements($includeChainAnchor, $includeChainLink, $includeChainEpoch) as $statement) {
             if ($this->execute_sql($statement, false) === false) {
                 $this->execute_sql($plan->dropAccountStatement(), false);
                 $this->disconnect();
@@ -1577,10 +1608,53 @@ $config = ' . $configMarker . '; /////////////
             $this->logger->error('Unable to store the audit database account', ['exception' => $failure]);
             $this->execute_sql($plan->dropAccountStatement(), false);
         }
+        if ($stored && $tables !== []) {
+            $this->narrowApplicationPrivileges($tables);
+        }
         $this->disconnect();
         $this->user_database_connection();
 
         return $stored;
+    }
+
+    /**
+     * Narrow the application database account using the active root connection
+     * so it cannot UPDATE, DELETE, DROP, ALTER, TRIGGER, or INDEX on audit tables.
+     *
+     * @param list<string> $tables
+     */
+    private function narrowApplicationPrivileges(array $tables): void
+    {
+        if (!AuditLogGrantPlan::accepts($this->dbname, $this->login, $this->loginhost)) {
+            $this->logger->warning('Skipping application privilege narrowing for non-simple identifier');
+
+            return;
+        }
+        $revoked = false;
+        $statements = [
+            ...AuditLogGrantPlan::narrowApplicationStatements($this->dbname, $this->login, $this->loginhost),
+            ...AuditLogGrantPlan::tablePrivilegeStatements($this->dbname, $this->login, $this->loginhost, $tables),
+        ];
+        foreach ($statements as $index => $statement) {
+            if ($this->execute_sql($statement, false) === false) {
+                $this->logger->warning('Unable to narrow application privileges on audit tables');
+                if ($revoked) {
+                    $restore = AuditLogGrantPlan::restoreApplicationPrivilegesStatement(
+                        $this->dbname,
+                        $this->login,
+                        $this->loginhost,
+                    );
+                    if ($this->execute_sql($restore, false) === false) {
+                        $this->logger->error('Unable to restore application database privileges after narrowing failure');
+                    }
+                }
+
+                return;
+            }
+            if ($index === 0) {
+                $revoked = true;
+            }
+        }
     }
 
     /**
@@ -1759,7 +1833,9 @@ $config = ' . $configMarker . '; /////////////
 
         // The application connection cannot create a user. Root can.
         // A failure here leaves the application account appending.
-        $this->installAuditAccount();
+        if (!$this->installAuditAccount()) {
+            $this->logger->warning('Unable to configure the dedicated audit database account; the application account will continue appending audit rows.');
+        }
 
         // Load the version information, globals settings,
         // initial user, and set up gacl access controls.

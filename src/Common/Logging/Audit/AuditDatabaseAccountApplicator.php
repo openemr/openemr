@@ -64,9 +64,7 @@ final class AuditDatabaseAccountApplicator
         if ($siteDir === '') {
             return self::unchanged();
         }
-        if (AuditDatabaseCredential::read($siteDir) instanceof AuditDatabaseCredential) {
-            return new AuditAccountResult(true, 'Audit database credentials are already stored.');
-        }
+        $existingCredential = AuditDatabaseCredential::read($siteDir);
 
         $options = DatabaseConnectionOptions::forSite($siteDir);
         $current = QueryUtils::querySingleRow('SELECT CURRENT_USER() AS account', [], false);
@@ -95,6 +93,10 @@ final class AuditDatabaseAccountApplicator
             auditUser: $auditUser,
             auditHost: $parsed['host'],
         );
+
+        if ($existingCredential instanceof AuditDatabaseCredential) {
+            return self::reapplyExistingGrants($logger, $options->dbname, $parsed['user'], $parsed['host'], $existingCredential);
+        }
 
         if (!AuditDatabaseCredential::canStore($siteDir)) {
             return self::unchanged();
@@ -126,7 +128,9 @@ final class AuditDatabaseAccountApplicator
         }
 
         $hasChainAnchor = self::tableExists($logger, 'log_chain_anchor');
-        foreach ($plan->grantStatements($hasChainAnchor) as $statement) {
+        $hasChainLink = self::tableExists($logger, 'log_chain_link');
+        $hasChainEpoch = self::tableExists($logger, 'log_chain_epoch');
+        foreach ($plan->grantStatements($hasChainAnchor, $hasChainLink, $hasChainEpoch) as $statement) {
             try {
                 QueryUtils::sqlStatementThrowException($statement, [], true);
             } catch (SqlQueryException $failure) {
@@ -173,6 +177,82 @@ final class AuditDatabaseAccountApplicator
         }
 
         return is_array($row);
+    }
+
+    private static function reapplyExistingGrants(
+        LoggerInterface $logger,
+        string $database,
+        string $applicationUser,
+        string $applicationHost,
+        AuditDatabaseCredential $credential,
+    ): AuditAccountResult {
+        $hosts = self::auditAccountHosts($credential->user);
+        if ($hosts === []) {
+            return new AuditAccountResult(
+                true,
+                'Audit database credentials are already stored.',
+            );
+        }
+        $hasChainAnchor = self::tableExists($logger, 'log_chain_anchor');
+        $hasChainLink = self::tableExists($logger, 'log_chain_link');
+        $hasChainEpoch = self::tableExists($logger, 'log_chain_epoch');
+        $reapplied = false;
+        foreach ($hosts as $auditHost) {
+            if (!AuditLogGrantPlan::accepts($database, $credential->user, $auditHost)) {
+                continue;
+            }
+            $existingPlan = new AuditLogGrantPlan(
+                database: $database,
+                applicationUser: $applicationUser,
+                applicationHost: $applicationHost,
+                auditUser: $credential->user,
+                auditHost: $auditHost,
+            );
+            foreach ($existingPlan->grantStatements($hasChainAnchor, $hasChainLink, $hasChainEpoch) as $statement) {
+                try {
+                    QueryUtils::sqlStatementThrowException($statement, [], true);
+                    $reapplied = true;
+                } catch (SqlQueryException $failure) {
+                    $logger->info(
+                        'Skipping audit grant reapplication on unprivileged connection',
+                        ['exception' => $failure->getMessage()],
+                    );
+
+                    return new AuditAccountResult(
+                        true,
+                        'Audit database credentials are already stored.',
+                    );
+                }
+            }
+        }
+
+        return new AuditAccountResult(
+            true,
+            $reapplied
+                ? 'Audit database credentials are stored and grants were verified.'
+                : 'Audit database credentials are already stored.',
+        );
+    }
+
+    /**
+     * @return list<string>
+     */
+    private static function auditAccountHosts(string $user): array
+    {
+        try {
+            $rows = QueryUtils::fetchRecords('SELECT Host FROM mysql.user WHERE User = ?', [$user], true);
+        } catch (SqlQueryException) {
+            return [];
+        }
+        $hosts = [];
+        foreach ($rows as $row) {
+            $host = $row['Host'] ?? null;
+            if (is_string($host) && $host !== '') {
+                $hosts[] = $host;
+            }
+        }
+
+        return $hosts;
     }
 
     private static function auditAccountExists(LoggerInterface $logger, string $user, string $host): ?bool
