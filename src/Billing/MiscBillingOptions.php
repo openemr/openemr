@@ -12,9 +12,11 @@
  * @link      https://www.open-emr.org/wiki/index.php/OEMR_wiki_page OEMR
  * @author    Kevin Yeh <kevin.y@integralemr.com>
  * @author    Stephen Waite <stephen.waite@cmsvt.com>
+ * @author    Michael A. Smith <michael@opencoreemr.com>
  * @copyright Copyright (c) 2013 Kevin Yeh <kevin.y@integralemr.com>
  * @copyright Copyright (c) 2013 OEMR
  * @copyright Copyright (c) 2017-2026 Stephen Waite <stephen.waite@cmsvt.com>
+ * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
@@ -129,6 +131,9 @@ class MiscBillingOptions
         echo "</select>\n";
     }
 
+    /**
+     * @return list<array<mixed>>
+     */
     public function getOrderingProviders(): array
     {
         $query = "SELECT id, lname, fname,npi FROM users WHERE npi != '' ORDER BY lname, fname";

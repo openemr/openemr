@@ -1,6 +1,6 @@
 <?php
 
-// phpcs:disable Squiz.Classes.ValidClassName.NotPascalCase -- bundled PEAR Date_Calc, kept until #16806 adopts it
+// phpcs:disable PSR1.Classes.ClassDeclaration.MissingNamespace,Squiz.Classes.ValidClassName.NotPascalCase -- bundled PEAR Date_Calc, kept until #16806 adopts it
 
 // The constant telling us what day starts the week. Monday (1) is the
 // international standard. Redefine this to 0 if you want weeks to
