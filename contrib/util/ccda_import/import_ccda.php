@@ -217,8 +217,11 @@ foreach (glob($dir) as $file) {
                 continue;
             }
         }
-    } catch (\Throwable $e) {
-        echo "Error: " . $e->getMessage();
+    } catch (\RuntimeException $e) {
+        // Importing a file that could not be checked could add the patient a second time.
+        $failed++;
+        outputMessage("Duplicate check failed. Skipping: " . text($file) . "\n" . $e->getMessage() . "\n");
+        continue;
     }
     //  1. import ccda document (bypassed in development-mode)
     $exitCode = 0;

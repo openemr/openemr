@@ -13,8 +13,8 @@ namespace OpenEMR\Services\Cda;
 use Composer\Pcre\Preg;
 use DOMDocument;
 use DOMXPath;
-use Exception;
 use OpenEMR\Common\ValueObjects\PhoneNumber;
+use RuntimeException;
 
 class CdaComponentParseHelpers
 {
@@ -77,7 +77,7 @@ class CdaComponentParseHelpers
     }
 
     /**
-     * @throws Exception
+     * @throws RuntimeException if the file is not a C-CDA document with a patient
      */
     public static function parseCcdaPatientRole($xmlFilePath): array
     {
@@ -90,19 +90,22 @@ class CdaComponentParseHelpers
         }
 
         $dom = new DOMDocument();
-        $dom->loadXML($content);
+        if (!$dom->loadXML($content)) {
+            throw new RuntimeException('The file is not valid XML.');
+        }
         $xpath = new DOMXPath($dom);
 
         //  a gotcha, HL7 uses a default namespace without a prefix
-        $defaultNamespace = $dom->documentElement->lookupNamespaceURI(null);
-        if ($defaultNamespace) {
-            $xpath->registerNamespace('ns', $defaultNamespace); // Assign "ns" prefix to default namespace
+        $defaultNamespace = $dom->documentElement?->lookupNamespaceURI(null);
+        if ($defaultNamespace === null) {
+            throw new RuntimeException('The document has no default XML namespace.');
         }
+        $xpath->registerNamespace('ns', $defaultNamespace); // Assign "ns" prefix to default namespace
 
         // <patientRole> node
         $patientRoleNode = $xpath->query('//ns:recordTarget/ns:patientRole');
         if ($patientRoleNode->length === 0) {
-            throw new Exception("No <patientRole> section found.");
+            throw new RuntimeException('No <patientRole> section found.');
         }
         $patientRole = $patientRoleNode->item(0);
 
@@ -112,7 +115,7 @@ class CdaComponentParseHelpers
         // Extract <patient> node
         $patientNode = $xpath->query('ns:patient', $patientRole);
         if ($patientNode->length === 0) {
-            throw new Exception("No <patient> element found.");
+            throw new RuntimeException('No <patient> element found.');
         }
         $patientNode = $patientNode->item(0);
 
@@ -193,7 +196,7 @@ class CdaComponentParseHelpers
 
     /**
      * @return int|void
-     * @throws Exception
+     * @throws RuntimeException if the file cannot be moved
      */
     public static function moveToDuplicateDir($sourceFile, $duplicateDir)
     {
@@ -203,7 +206,7 @@ class CdaComponentParseHelpers
         }
 
         if (!file_exists($sourceFile)) {
-            throw new Exception("Source file does not exist: $sourceFile");
+            throw new RuntimeException("Source file does not exist: $sourceFile");
         }
 
         if (!is_dir($duplicateDir)) {
@@ -214,7 +217,7 @@ class CdaComponentParseHelpers
         $destinationFilePath = rtrim((string) $duplicateDir, '/') . '/' . $fileName;
         // Move
         if (!rename($sourceFile, $destinationFilePath)) {
-            throw new Exception("Failed to move file to: $destinationFilePath");
+            throw new RuntimeException("Failed to move file to: $destinationFilePath");
         }
 
         return 1;
