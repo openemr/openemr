@@ -530,11 +530,11 @@ if (
             $postedGroup = \OpenEMR\Common\Http\CurrentRequest::get()->request->all()['form_' . $fieldKey] ?? null;
             if (is_array($postedGroup)) {
                 $checkedValues = [];
-                foreach ($postedGroup as $postedEntry) {
+                array_walk_recursive($postedGroup, static function (mixed $postedEntry) use (&$checkedValues): void {
                     if (is_scalar($postedEntry) && trim((string) $postedEntry) !== '') {
                         $checkedValues[] = trim((string) $postedEntry);
                     }
-                }
+                });
             }
             $ruleFailed = false;
             foreach ($checkedValues as $checkedEntry) {
