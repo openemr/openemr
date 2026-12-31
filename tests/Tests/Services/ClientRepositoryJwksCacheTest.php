@@ -16,6 +16,8 @@ declare(strict_types=1);
 namespace OpenEMR\Tests\Services;
 
 use GuzzleHttp\Psr7\Response;
+use OpenEMR\Common\Auth\OpenIDConnect\ClientConnectionSettings;
+use OpenEMR\Common\Auth\OpenIDConnect\ClientGrantTypePolicy;
 use OpenEMR\Common\Auth\OpenIDConnect\Entities\ClientEntity;
 use OpenEMR\Common\Auth\OpenIDConnect\JWT\JsonWebKeySet;
 use OpenEMR\Common\Auth\OpenIDConnect\JWT\JWKValidatorException;
@@ -65,6 +67,14 @@ final class ClientRepositoryJwksCacheTest extends TestCase
             'grant types' => [static function (ClientRepository $r, ClientEntity $c): void {
                 $r->saveGrantTypes($c, ['client_credentials']);
             }],
+            'admin grant types' => [static function (ClientRepository $r, ClientEntity $c): void {
+                $version = ClientGrantTypePolicy::selectionVersion($c->getGrantTypes());
+                self::assertTrue($r->saveAdminGrantTypes($c, $version, ['authorization_code']));
+            }],
+            'connection settings' => [static function (ClientRepository $r, ClientEntity $c): void {
+                $settings = ClientConnectionSettings::fromClient($c);
+                self::assertTrue($r->saveConnectionSettings($c, $settings->version(), $settings));
+            }],
             'address book' => [static function (ClientRepository $r, ClientEntity $c): void {
                 $r->saveAddressBookUuid($c, null);
             }],
@@ -94,6 +104,34 @@ final class ClientRepositoryJwksCacheTest extends TestCase
         $write($repository, $client);
 
         self::assertSame([], self::storedValues($pool));
+    }
+
+    public function testChangingTheKeySetUriDropsBothCachedSets(): void
+    {
+        $pool = new ArrayAdapter(0, false);
+        $cache = new Psr16Cache($pool);
+        $repository = new ClientRepository($cache);
+        $client = $this->insertClient($repository);
+        $current = ClientConnectionSettings::fromClient($client);
+        $newUri = 'https://client.example/new-keys.json';
+        $this->primeCache($cache);
+        $this->primeCache($cache, $newUri);
+        self::assertCount(2, self::storedValues($pool));
+
+        $settings = new ClientConnectionSettings($current->redirectUri, $current->launchUri, $newUri, '');
+        self::assertTrue($repository->saveConnectionSettings($client, $current->version(), $settings));
+        self::assertSame([], self::storedValues($pool));
+    }
+
+    public function testStaleAdminEditsLeaveCachedKeysAlone(): void
+    {
+        $cache = $this->createMock(CacheInterface::class);
+        $cache->expects($this->never())->method('delete');
+        $repository = new ClientRepository($cache);
+        $client = $this->insertClient($repository);
+
+        self::assertFalse($repository->saveAdminGrantTypes($client, 'stale', ['password']));
+        self::assertFalse($repository->saveConnectionSettings($client, 'stale', ClientConnectionSettings::fromClient($client)));
     }
 
     public function testACacheThatCannotDeleteIsLogged(): void
@@ -143,7 +181,7 @@ final class ClientRepositoryJwksCacheTest extends TestCase
         return $client;
     }
 
-    private function primeCache(CacheInterface $cache): void
+    private function primeCache(CacheInterface $cache, string $uri = self::JWKS_URI): void
     {
         $keyPair = RsaTestKeyPair::generate();
         $jwks = Json::encode(['keys' => [
@@ -151,7 +189,7 @@ final class ClientRepositoryJwksCacheTest extends TestCase
         ]]);
         $httpClient = $this->createStub(ClientInterface::class);
         $httpClient->method('sendRequest')->willReturn(new Response(200, [], $jwks));
-        new JsonWebKeySet($httpClient, self::JWKS_URI, null, new NullLogger(), $cache);
+        new JsonWebKeySet($httpClient, $uri, null, new NullLogger(), $cache);
     }
 
     /**
