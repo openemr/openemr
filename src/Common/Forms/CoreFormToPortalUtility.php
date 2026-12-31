@@ -12,16 +12,30 @@
 
 namespace OpenEMR\Common\Forms;
 
+use OpenEMR\BC\Deprecation;
 use OpenEMR\Common\Database\QueryUtils;
+use OpenEMR\Common\Http\InputString;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Services\DocumentTemplates\DocumentTemplateService;
+use Symfony\Component\HttpFoundation\InputBag;
+use Symfony\Component\HttpFoundation\Request;
 
 class CoreFormToPortalUtility
 {
-    public static function isPatientPortalSession(?array $get): bool
+    /**
+     * @param InputBag<string>|array<array-key, mixed>|null $get the query bag; an array or null is
+     *     deprecated since 8.7.0 and scheduled for removal no earlier than 8.8.0
+     */
+    public static function isPatientPortalSession(InputBag|array|null $get): bool
     {
-        if (isset($get['isPortal']) && (int)$get['isPortal'] !== 0) {
+        if (!$get instanceof InputBag) {
+            $isPortalSession = self::isPatientPortalSession(self::queryBag($get));
+            Deprecation::emit('Passing an array or null to CoreFormToPortalUtility::isPatientPortalSession() is deprecated; pass the query InputBag.');
+            return $isPortalSession;
+        }
+
+        if ((int) InputString::of($get, 'isPortal') !== 0) {
             $session = SessionWrapperFactory::getInstance()->getPortalSession();
             if ($session->has('pid') && $session->has('patient_portal_onsite_two')) {
                 // patient portal session is authenticated
@@ -38,10 +52,32 @@ class CoreFormToPortalUtility
         return false;
     }
 
-    public static function isPatientPortalOther(?array $get): bool
+    /**
+     * @param InputBag<string>|array<array-key, mixed>|null $get the query bag; an array or null is
+     *     deprecated since 8.7.0 and scheduled for removal no earlier than 8.8.0
+     */
+    public static function isPatientPortalOther(InputBag|array|null $get): bool
     {
-        // $_GET['formOrigin']; not set is from core, 0 is from portal, 1 is from portal module, 2 is from portal dashboard
-        return ($get['formOrigin'] ?? 0) > 0;
+        if (!$get instanceof InputBag) {
+            $isPortalOther = self::isPatientPortalOther(self::queryBag($get));
+            Deprecation::emit('Passing an array or null to CoreFormToPortalUtility::isPatientPortalOther() is deprecated; pass the query InputBag.');
+            return $isPortalOther;
+        }
+
+        // formOrigin: not set is from core, 0 is from portal, 1 is from portal module, 2 is from portal dashboard
+        return (InputString::of($get, 'formOrigin') ?? 0) > 0;
+    }
+
+    /**
+     * Callers that build the array by hand may use integers, which a real query never holds.
+     *
+     * @param array<array-key, mixed>|null $get
+     * @return InputBag<string>
+     */
+    private static function queryBag(?array $get): InputBag
+    {
+        $query = array_map(static fn (mixed $value): mixed => is_int($value) ? (string) $value : $value, $get ?? []);
+        return (new Request($query))->query;
     }
 
     /**

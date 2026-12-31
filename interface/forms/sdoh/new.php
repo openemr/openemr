@@ -22,11 +22,11 @@ use OpenEMR\Core\OEGlobalsBag;
 // block of code to securely support use by the patient portal
 // Need access to classes, so run autoloader now instead of in globals.php.
 require_once(__DIR__ . "/../../../vendor/autoload.php");
-$patientPortalSession = CoreFormToPortalUtility::isPatientPortalSession($_GET);
+$patientPortalSession = CoreFormToPortalUtility::isPatientPortalSession(CurrentRequest::get()->query);
 if ($patientPortalSession) {
     $ignoreAuth_onsite_portal = true;
 }
-$patientPortalOther = CoreFormToPortalUtility::isPatientPortalOther($_GET);
+$patientPortalOther = CoreFormToPortalUtility::isPatientPortalOther(CurrentRequest::get()->query);
 
 require_once(__DIR__ . "/../../globals.php");
 
