@@ -13,6 +13,8 @@
 
 declare(strict_types=1);
 
+namespace OpenEMR\Tests\Isolated\library;
+
 require_once __DIR__ . '/../../../../library/htmlspecialchars.inc.php';
 
 use PHPUnit\Framework\Attributes\DataProvider;
