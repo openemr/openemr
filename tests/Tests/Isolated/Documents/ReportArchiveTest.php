@@ -65,6 +65,15 @@ class ReportArchiveTest extends TestCase
         self::assertSame(['.._a_b_c.pdf' => 'first'], self::contents($archive));
     }
 
+    public function testNamesThatDifferOnlyAfterANulAreAllKept(): void
+    {
+        $archive = $this->archive();
+        $archive->add('scan' . chr(0) . 'a.pdf', 'first');
+        $archive->add('scan' . chr(0) . 'b.pdf', 'second');
+
+        self::assertSame(['scan_a.pdf' => 'first', 'scan_b.pdf' => 'second'], self::contents($archive));
+    }
+
     public function testArchivesDoNotShareFiles(): void
     {
         $first = $this->archive();

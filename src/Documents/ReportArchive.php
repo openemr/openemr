@@ -65,7 +65,8 @@ final class ReportArchive
 
     private function unusedName(string $name): string
     {
-        $name = str_replace(['/', '\\', ':'], '_', $name);
+        // ZipArchive drops everything after a NUL, so two names could become one.
+        $name = str_replace(['/', '\\', ':', chr(0)], '_', $name);
         $candidate = $name;
         for ($number = 2; isset($this->names[strtolower($candidate)]); $number++) {
             $candidate = $number . '-' . $name;
