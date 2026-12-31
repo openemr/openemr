@@ -931,6 +931,8 @@ function dlgopen(url, winname, width, height, forceNewWindow, title, opts) {
 
     // sizing for modals with iframes
     function SizeModaliFrame(e, minSize) {
+        // Some callers pass the height as a string, which would join instead of add below.
+        minSize = Number(minSize) || 0;
         let viewPortHt = where.window.innerHeight || document.documentElement.clientHeight || document.body.clientHeight;
         const modalContent = jQuery(e.currentTarget).parents('div.modal-content');
         const toVh = function (px) {
