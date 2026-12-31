@@ -85,7 +85,6 @@ final class ClientAdminActionTest extends TestCase
         return [
             'grants' => ['grantTypesAction'],
             'connection' => ['connectionSettingsAction'],
-            'identifier' => ['clientIdAction'],
             'secret' => ['clientSecretAction'],
         ];
     }
@@ -207,14 +206,6 @@ final class ClientAdminActionTest extends TestCase
         ]);
         $response = $this->invoke($this->controller($repository, $this->noAudit()), $request, 'connectionSettingsAction');
         self::assertEditMessage($response, 'connection settings changed');
-    }
-
-    public function testClientIdReadIsAuditedAndNotCached(): void
-    {
-        $repository = $this->createMock(ClientRepository::class);
-        $repository->expects($this->once())->method('getClientEntity')->with('test-client')->willReturn(self::client([]));
-        $controller = $this->controller($repository, $this->audit('read_client_id'));
-        self::assertPrivateValue($this->invoke($controller, Request::create('/', 'POST'), 'clientIdAction'), 'test-client');
     }
 
     public function testSecretReadIsNotCachedAndAuditOmitsSecret(): void

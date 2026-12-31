@@ -210,7 +210,6 @@ class ClientAdminController
                 ,self::REVOKE_REFRESH_TOKEN => $this->revokeRefreshToken($mainActionChild, $request)
                 ,'address-book' => $this->addressBookAction($mainActionChild, $request)
                 ,'connection-settings' => $this->connectionSettingsAction($mainActionChild, $request)
-                ,'client-id' => $this->clientIdAction($mainActionChild, $request)
                 ,'client-secret' => $this->clientSecretAction($mainActionChild, $request)
                 ,'scopes' => $this->scopesAction($mainActionChild, $request)
                 ,'grant-types' => $this->grantTypesAction($mainActionChild, $request)
@@ -598,7 +597,6 @@ class ClientAdminController
             ,'formValues' => $formValues
             ,'connectionSettings' => ClientConnectionSettings::fromClient($client)
             ,'connectionSettingsLink' => $this->getActionUrl(['edit', $clientId, 'connection-settings'])
-            ,'clientIdLink' => $this->getActionUrl(['edit', $clientId, 'client-id'])
             ,'clientSecretLink' => $this->getActionUrl(['edit', $clientId, 'client-secret'])
             ,'hasClientSecret' => $client->isConfidential() && $this->clientRepo->hasClientSecret($clientId)
             ,'scopes' => $client->getScopes()
@@ -1070,20 +1068,6 @@ class ClientAdminController
             'connection_settings' => self::connectionAuditValues($settings),
         ]);
         return $this->redirectToEdit($client, xl('Saved the client connection settings.'));
-    }
-
-    private function clientIdAction(string $clientId, Request $request): Response
-    {
-        if (!$request->isMethod('POST')) {
-            return new Response('', Response::HTTP_METHOD_NOT_ALLOWED, ['Allow' => 'POST']);
-        }
-        $client = $this->clientRepo->getClientEntity($clientId);
-        $headers = ['Cache-Control' => 'no-store, private'];
-        if ($client === false) {
-            return new JsonResponse(null, Response::HTTP_NOT_FOUND, $headers);
-        }
-        $this->auditClientAction($clientId, 'read_client_id');
-        return new JsonResponse(['value' => $client->getIdentifier()], Response::HTTP_OK, $headers);
     }
 
     private function clientSecretAction(string $clientId, Request $request): Response

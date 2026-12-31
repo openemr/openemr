@@ -18,7 +18,28 @@
     <script>
         document.addEventListener('DOMContentLoaded', () => {
             const status = document.getElementById('credential-status');
-            for (const button of document.querySelectorAll('[data-credential-url]')) {
+            const copySecret = async (url) => {
+                top.restoreSession?.();
+                const value = fetch(url, {method: 'POST'}).then(async (response) => {
+                    if (!response.ok) {
+                        throw new Error();
+                    }
+                    const credential = await response.json();
+                    if (typeof credential.value !== 'string' || credential.value === '') {
+                        throw new Error();
+                    }
+                    return credential.value;
+                });
+                if (typeof ClipboardItem === 'function' && navigator.clipboard.write) {
+                    const content = value.then((text) => new Blob([text], {type: 'text/plain'}));
+                    const item = new ClipboardItem({'text/plain': content});
+                    await Promise.all([content, navigator.clipboard.write([item])]);
+                } else {
+                    await navigator.clipboard.writeText(await value);
+                }
+            };
+
+            for (const button of document.querySelectorAll('#copy-client-id, [data-credential-url]')) {
                 button.addEventListener('click', async () => {
                     status.textContent = '';
                     button.disabled = true;
@@ -26,23 +47,10 @@
                         if (!navigator.clipboard) {
                             throw new Error();
                         }
-                        top.restoreSession?.();
-                        const value = fetch(button.dataset.credentialUrl, {method: 'POST'}).then(async (response) => {
-                            if (!response.ok) {
-                                throw new Error();
-                            }
-                            const credential = await response.json();
-                            if (typeof credential.value !== 'string' || credential.value === '') {
-                                throw new Error();
-                            }
-                            return credential.value;
-                        });
-                        if (typeof ClipboardItem === 'function' && navigator.clipboard.write) {
-                            const content = value.then((text) => new Blob([text], {type: 'text/plain'}));
-                            const item = new ClipboardItem({'text/plain': content});
-                            await Promise.all([content, navigator.clipboard.write([item])]);
+                        if (button.id === 'copy-client-id') {
+                            await navigator.clipboard.writeText(document.getElementById('client-id').value);
                         } else {
-                            await navigator.clipboard.writeText(await value);
+                            await copySecret(button.dataset.credentialUrl);
                         }
                         status.textContent = status.dataset.copied;
                     } catch {
@@ -133,7 +141,7 @@
                     <div class="mb-2">
                         <label for="client-id">{{ "Client ID"|xlt }}</label>
                         <input id="client-id" class="form-control text-monospace mb-2" type="text" readonly value="{{ client.getIdentifier()|attr }}">
-                        <button type="button" class="btn btn-outline-secondary btn-sm" data-credential-url="{{ clientIdLink|attr }}">
+                        <button type="button" class="btn btn-outline-secondary btn-sm" id="copy-client-id">
                             {{ "Copy Client ID"|xlt }}
                         </button>
                         {% if hasClientSecret %}
