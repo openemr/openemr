@@ -3,10 +3,14 @@
 /**
  * Hide a social security number in an audit comment.
  *
- * A write stores the number encrypted, between markers, so a later reader
- * can tell which value changed. A search stores [redacted]. The statement
- * is still recorded. A statement that does not name ss, ssn, or
- * subscriber_ss is left alone.
+ * When a statement names ss, ssn, or subscriber_ss:
+ * - a read replaces every quoted literal, nine-digit run, and bind with [redacted];
+ * - a write joins adjacent string literals and encrypts every nine-digit run
+ *   (allowing one separator character between digits) in the statement and in
+ *   every bind, wrapped in {ssn}...{/ssn} markers.
+ * When a bind carries a JSON or PHP-serialized ss, ssn, or subscriber_ss key
+ * (such as portal profile review payloads), it is treated the same way even if
+ * the SQL does not name those columns.
  *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
@@ -28,12 +32,13 @@ final class AuditBindRedactor
 {
     private const START = '{ssn}';
     private const END = '{/ssn}';
+    private const PREFIX = 'audit-ssn:';
 
-    /** Core 9-digit SSN (strict: excludes ZIP+4 like 12345-6789 on non-SSN columns). */
-    private const SSN_STRICT_CORE = '(?:\d{3}-\d{2}-\d{4}|\d{3} \d{2} \d{4}|\d{3}\.\d{2}\.\d{4}|\d{9})';
-
-    /** Broad 9-digit SSN shape (allows single separator on sensitive ss/ssn/subscriber_ss columns). */
-    private const SSN_CORE = '\d{3}[ .\/\\-]?\d{2}[ .\/\\-]?\d{4}';
+    /**
+     * Nine digits with at most one separator character between adjacent digits.
+     * Excludes SQL/JSON delimiters so separate values are not merged.
+     */
+    private const NINE_DIGIT_PATTERN = '#(?<!\d)(?:\d(?:\x5c/|\x5c\x5c|[^\dA-Za-z\r\n\x27",();{}\[\]:])?){8}\d(?!\d)#u';
 
     /**
      * @param array<int|string, mixed> $binds
@@ -44,55 +49,53 @@ final class AuditBindRedactor
         ?CryptoInterface $crypto = null,
         ?LoggerInterface $logger = null,
     ): string {
-        $tokens = self::tokenizeSql($statement);
-        $stripped = self::stripCommentsAndLiterals($tokens);
-        if (!self::namesSensitiveColumn($stripped)) {
-            return self::withBinds($statement, $binds, static fn (mixed $value, int $index): string => self::quote($value));
-        }
-
-        $write = self::isWrite($stripped);
-        $sensitive = self::sensitivePositions($tokens);
-        $sensitiveBinds = $sensitive['binds'];
-        $sensitiveBinds = self::markNamedBinds($binds, $sensitiveBinds, $sensitive['names'], $sensitive['namedOrder']);
-        if ($sensitive['names'] !== [] && self::hasCaseDistinctNamedPlaceholders($tokens)) {
-            // Two placeholders that differ only by case may be different
-            // parameters, and neither named nor positional binds can be matched
-            // to them reliably. Redact every bind rather than risk leaving the
-            // sensitive one in plain text.
-            $index = 0;
-            foreach ($binds as $unused) {
-                $sensitiveBinds[$index] = true;
-                $index++;
+        $sqlSensitive = self::namesSensitiveColumn($statement);
+        $hasSensitiveBind = false;
+        if (!$sqlSensitive) {
+            foreach ($binds as $value) {
+                $text = self::asText($value);
+                if ($text !== null && self::hasSensitiveStructuredKey($text)) {
+                    $hasSensitiveBind = true;
+                    break;
+                }
+            }
+            if (!$hasSensitiveBind) {
+                return self::withBinds($statement, $binds, static fn (mixed $value): string => self::quote($value));
             }
         }
-        $statement = self::redactTokens($tokens, $write, $crypto, $logger, $sensitive['literals'], $sensitive['numbers']);
+
+        $write = self::isWrite($statement);
+
+        if ($sqlSensitive) {
+            $statement = $write
+                ? self::encryptNineDigitRuns(self::joinAdjacentLiterals($statement), $crypto, $logger)
+                : self::redactReadStatement($statement);
+        }
 
         return self::withBinds(
             $statement,
             $binds,
-            static function (mixed $value, int $index) use ($write, $crypto, $logger, $sensitiveBinds): string {
+            static function (mixed $value) use ($sqlSensitive, $write, $crypto, $logger): string {
+                $text = self::asText($value);
+                if (!$sqlSensitive) {
+                    if ($text === null || !self::hasSensitiveStructuredKey($text)) {
+                        return self::quote($value);
+                    }
+                    if (!$write) {
+                        return "'[redacted]'";
+                    }
+
+                    return "'" . self::encryptNineDigitRuns($text, $crypto, $logger) . "'";
+                }
+
                 if (!$write) {
                     return "'[redacted]'";
                 }
-                $text = self::asText($value);
                 if ($text === null) {
                     return self::quote($value);
                 }
-                $isSensitiveBind = isset($sensitiveBinds[$index]);
-                if (self::isSsnShape($text, !$isSensitiveBind)) {
-                    return self::encrypt($text, $crypto, $logger);
-                }
 
-                $scrubbed = self::scrubEmbeddedSsns($text, true, $crypto, $logger, !$isSensitiveBind);
-                if ($scrubbed !== $text) {
-                    return "'" . $scrubbed . "'";
-                }
-
-                if ($isSensitiveBind && trim($text) !== '') {
-                    return self::encrypt($text, $crypto, $logger);
-                }
-
-                return self::quote($value);
+                return "'" . self::encryptNineDigitRuns($text, $crypto, $logger) . "'";
             }
         );
     }
@@ -140,9 +143,8 @@ final class AuditBindRedactor
             } else {
                 try {
                     $decrypted = $crypto->decryptFromDatabase($payload);
-                    $prefix = 'audit-ssn:';
-                    if ($decrypted !== '' && $decrypted !== $payload && str_starts_with($decrypted, $prefix)) {
-                        $out .= substr($decrypted, strlen($prefix));
+                    if ($decrypted !== '' && $decrypted !== $payload && str_starts_with($decrypted, self::PREFIX)) {
+                        $out .= substr($decrypted, strlen(self::PREFIX));
                     } else {
                         $out .= '[redacted]';
                     }
@@ -156,268 +158,20 @@ final class AuditBindRedactor
         return $out;
     }
 
-
-    /**
-     * True when the statement uses two named placeholders that are equal
-     * apart from case, such as :value and :VALUE.
-     *
-     * @param list<array{type: string, raw: string}> $tokens
-     */
-    private static function hasCaseDistinctNamedPlaceholders(array $tokens): bool
+    private static function namesSensitiveColumn(string $statement): bool
     {
-        $seen = [];
-        foreach ($tokens as $token) {
-            if ($token['type'] !== 'code') {
-                continue;
-            }
-            if (Preg::matchAll('/(?<!:):([A-Za-z_][A-Za-z0-9_]*)/', $token['raw'], $matches) < 1) {
-                continue;
-            }
-            foreach ($matches[1] as $name) {
-                $lower = strtolower($name);
-                if (isset($seen[$lower]) && $seen[$lower] !== $name) {
-                    return true;
-                }
-                $seen[$lower] = $name;
-            }
-        }
-
-        return false;
+        return Preg::isMatch('/\b(?:ss|ssn|subscriber_ss)\b/i', $statement);
     }
 
-    /**
-     * Mark binds that correspond to named placeholders on a sensitive column.
-     *
-     * @param array<int|string, mixed> $binds
-     * @param array<int, true> $sensitiveBinds
-     * @param array<string, true> $sensitiveNames
-     * @param list<string> $namedOrder
-     * @return array<int, true>
-     */
-    private static function markNamedBinds(array $binds, array $sensitiveBinds, array $sensitiveNames, array $namedOrder): array
+    private static function hasSensitiveStructuredKey(string $text): bool
     {
-        if ($sensitiveNames === [] || $binds === []) {
-            return $sensitiveBinds;
-        }
-        $index = 0;
-        $namedKeys = false;
-        $byName = [];
-        foreach ($binds as $key => $value) {
-            if (is_string($key)) {
-                $namedKeys = true;
-                // Keep every bind whose key differs only by case or a leading colon.
-                $byName[strtolower(ltrim($key, ':'))][] = $index;
-            }
-            $index++;
-        }
-        if ($namedKeys) {
-            foreach ($sensitiveNames as $name => $_) {
-                foreach ($byName[$name] ?? [] as $bindIndex) {
-                    $sensitiveBinds[$bindIndex] = true;
-                }
-            }
-            return $sensitiveBinds;
-        }
-        foreach ($namedOrder as $position => $name) {
-            if (isset($sensitiveNames[$name])) {
-                $sensitiveBinds[$position] = true;
-            }
-        }
-
-        return $sensitiveBinds;
+        return Preg::isMatch('/(?:"(?:ss|ssn|subscriber_ss)"\s*:|s:(?:2:"ss"|3:"ssn"|13:"subscriber_ss");)/i', $text);
     }
 
-    /**
-     * @param array<int|string, mixed> $binds
-     * @param callable(mixed, int): string $render
-     */
-    private static function withBinds(string $statement, array $binds, callable $render): string
+    private static function isWrite(string $statement): bool
     {
-        if ($binds === []) {
-            return $statement;
-        }
-        $parts = [];
-        $index = 0;
-        foreach ($binds as $value) {
-            $parts[] = $render($value, $index);
-            $index++;
-        }
-
-        return $statement . ' (' . implode(',', $parts) . ')';
-    }
-
-    /**
-     * Linear-time SQL tokenizer handling single/double-quoted literals (with
-     * backslash escapes and doubled quotes), backtick identifiers, hash/double-dash/block
-     * comments, and MySQL/MariaDB executable comments
-     * without PCRE stack recursion.
-     *
-     * @return list<array{type: 'sq'|'dq'|'bt'|'comment'|'code', raw: string}>
-     */
-    private static function tokenizeSql(string $statement): array
-    {
-        $len = strlen($statement);
-        $i = 0;
-        $tokens = [];
-        $codeStart = 0;
-        $inExecutableComment = false;
-
-        $flushCode = static function (int $end) use (&$tokens, &$codeStart, $statement): void {
-            if ($end > $codeStart) {
-                $tokens[] = ['type' => 'code', 'raw' => substr($statement, $codeStart, $end - $codeStart)];
-            }
-        };
-
-        while ($i < $len) {
-            $ch = $statement[$i];
-
-            if ($inExecutableComment && $ch === '*' && $i + 1 < $len && $statement[$i + 1] === '/') {
-                $flushCode($i);
-                $tokens[] = ['type' => 'comment', 'raw' => '*/'];
-                $i += 2;
-                $codeStart = $i;
-                $inExecutableComment = false;
-                continue;
-            }
-
-            if ($ch === "'" || $ch === '"') {
-                $flushCode($i);
-                $start = $i;
-                $quote = $ch;
-                $i++;
-                while ($i < $len) {
-                    $c = $statement[$i];
-                    if ($c === '\\') {
-                        $i += ($i + 1 < $len) ? 2 : 1;
-                        continue;
-                    }
-                    if ($c === $quote) {
-                        if ($i + 1 < $len && $statement[$i + 1] === $quote) {
-                            $i += 2;
-                            continue;
-                        }
-                        $i++;
-                        break;
-                    }
-                    $i++;
-                }
-                $tokens[] = [
-                    'type' => $quote === "'" ? 'sq' : 'dq',
-                    'raw' => substr($statement, $start, $i - $start),
-                ];
-                $codeStart = $i;
-                continue;
-            }
-
-            if ($ch === '`') {
-                $flushCode($i);
-                $start = $i;
-                $i++;
-                while ($i < $len) {
-                    if ($statement[$i] === '`') {
-                        if ($i + 1 < $len && $statement[$i + 1] === '`') {
-                            $i += 2;
-                            continue;
-                        }
-                        $i++;
-                        break;
-                    }
-                    $i++;
-                }
-                $tokens[] = ['type' => 'bt', 'raw' => substr($statement, $start, $i - $start)];
-                $codeStart = $i;
-                continue;
-            }
-
-            if ($ch === '#') {
-                $flushCode($i);
-                $start = $i;
-                $nl = strpos($statement, "\n", $i);
-                $i = $nl === false ? $len : $nl;
-                $tokens[] = ['type' => 'comment', 'raw' => substr($statement, $start, $i - $start)];
-                $codeStart = $i;
-                continue;
-            }
-
-            if ($ch === '-' && $i + 1 < $len && $statement[$i + 1] === '-') {
-                $after = $i + 2 < $len ? $statement[$i + 2] : '';
-                if ($after === '' || str_contains(" \t\r\n\f\v", $after)) {
-                    $flushCode($i);
-                    $start = $i;
-                    $nl = strpos($statement, "\n", $i);
-                    $i = $nl === false ? $len : $nl;
-                    $tokens[] = ['type' => 'comment', 'raw' => substr($statement, $start, $i - $start)];
-                    $codeStart = $i;
-                    continue;
-                }
-            }
-
-            if ($ch === '/' && $i + 1 < $len && $statement[$i + 1] === '*') {
-                $flushCode($i);
-                $start = $i;
-                // MySQL and MariaDB executable comments:
-                // keep the inner body as SQL tokens so sensitive column names inside are visible.
-                $execPrefixEnd = null;
-                if ($i + 2 < $len && $statement[$i + 2] === '!') {
-                    $execPrefixEnd = $i + 3;
-                } elseif ($i + 3 < $len && $statement[$i + 2] === 'M' && $statement[$i + 3] === '!') {
-                    $execPrefixEnd = $i + 4;
-                }
-                if ($execPrefixEnd !== null) {
-                    while ($execPrefixEnd < $len && ctype_digit($statement[$execPrefixEnd])) {
-                        $execPrefixEnd++;
-                    }
-                    $tokens[] = ['type' => 'comment', 'raw' => substr($statement, $start, $execPrefixEnd - $start)];
-                    $i = $execPrefixEnd;
-                    $codeStart = $i;
-                    $inExecutableComment = true;
-                    continue;
-                }
-
-                $close = strpos($statement, '*/', $i + 2);
-                $i = $close === false ? $len : $close + 2;
-                $tokens[] = ['type' => 'comment', 'raw' => substr($statement, $start, $i - $start)];
-                $codeStart = $i;
-                continue;
-            }
-
-            $i++;
-        }
-
-        $flushCode($len);
-
-        return $tokens;
-    }
-
-    /**
-     * Remove SQL comments and quoted string literals so column-name and
-     * write-verb detection cannot be fooled by text inside quotes/comments.
-     *
-     * @param list<array{type: 'sq'|'dq'|'bt'|'comment'|'code', raw: string}> $tokens
-     */
-    private static function stripCommentsAndLiterals(array $tokens): string
-    {
-        $out = '';
-        foreach ($tokens as $token) {
-            $out .= match ($token['type']) {
-                'sq', 'dq' => "''",
-                'comment' => ' ',
-                'bt', 'code' => $token['raw'],
-            };
-        }
-
-        return $out;
-    }
-
-    private static function namesSensitiveColumn(string $stripped): bool
-    {
-        return Preg::isMatch('/\b(?:ss|ssn|subscriber_ss)\b/i', $stripped);
-    }
-
-    private static function isWrite(string $stripped): bool
-    {
-        $trimmed = ltrim($stripped);
-        $verb = strtolower(strtok($trimmed, " \t\n\r(") ?: '');
+        $stripped = self::stripLeadingComments($statement);
+        $verb = strtolower(strtok($stripped, " \t\n\r(") ?: '');
         if (in_array($verb, ['insert', 'replace', 'update', 'delete'], true)) {
             return true;
         }
@@ -425,704 +179,205 @@ final class AuditBindRedactor
             return false;
         }
 
-        $mainVerb = self::mainVerbAfterWith($trimmed);
-
-        return in_array($mainVerb, ['insert', 'replace', 'update', 'delete'], true);
+        return Preg::isMatch('/\)\s*(?:insert|replace|update|delete)\b/i', $stripped);
     }
 
-    /**
-     * Return the main statement verb following a WITH [RECURSIVE] CTE list.
-     */
-    private static function mainVerbAfterWith(string $stripped): string
+    private static function stripLeadingComments(string $sql): string
     {
-        $len = strlen($stripped);
-        $i = 4; // skip leading "WITH"
-
-        $skipWs = static function () use (&$i, $len, $stripped): void {
-            while ($i < $len && ctype_space($stripped[$i])) {
-                $i++;
-            }
-        };
-
-        $readIdent = static function () use (&$i, $len, $stripped, $skipWs): string {
-            $skipWs();
-            if ($i >= $len) {
-                return '';
-            }
-            if ($stripped[$i] === '`') {
-                $start = $i;
-                $i++;
-                while ($i < $len) {
-                    if ($stripped[$i] === '`') {
-                        if ($i + 1 < $len && $stripped[$i + 1] === '`') {
-                            $i += 2;
-                            continue;
-                        }
-                        $i++;
-                        break;
-                    }
-                    $i++;
-                }
-
-                return substr($stripped, $start, $i - $start);
-            }
-            $start = $i;
-            while ($i < $len && (ctype_alnum($stripped[$i]) || $stripped[$i] === '_')) {
-                $i++;
-            }
-
-            return substr($stripped, $start, $i - $start);
-        };
-
-        $skipParens = static function () use (&$i, $len, $stripped, $skipWs): bool {
-            $skipWs();
-            if ($i >= $len || $stripped[$i] !== '(') {
-                return false;
-            }
-            $depth = 0;
-            while ($i < $len) {
-                $c = $stripped[$i];
-                if ($c === '`') {
-                    $i++;
-                    while ($i < $len) {
-                        if ($stripped[$i] === '`') {
-                            if ($i + 1 < $len && $stripped[$i + 1] === '`') {
-                                $i += 2;
-                                continue;
-                            }
-                            $i++;
-                            break;
-                        }
-                        $i++;
-                    }
-                    continue;
-                }
-                if ($c === '(') {
-                    $depth++;
-                } elseif ($c === ')') {
-                    $depth--;
-                    if ($depth === 0) {
-                        $i++;
-
-                        return true;
-                    }
-                }
-                $i++;
-            }
-
-            return false;
-        };
-
-        $first = $readIdent();
-        if (strtolower($first) === 'recursive') {
-            $readIdent();
-        }
-
+        $len = strlen($sql);
+        $i = 0;
         while ($i < $len) {
-            $skipWs();
-            // Optional CTE column list: cte_name (col1, col2) AS (...)
-            if (($stripped[$i] ?? '') === '(') {
-                if (!$skipParens()) {
+            while ($i < $len && str_contains(" \t\n\r\f\x0b", $sql[$i])) {
+                $i++;
+            }
+            if ($i + 1 < $len && $sql[$i] === '/' && $sql[$i + 1] === '*') {
+                $end = strpos($sql, '*/', $i + 2);
+                if ($end === false) {
                     return '';
                 }
-            }
-            $asWord = strtolower($readIdent());
-            if ($asWord !== 'as') {
-                return $asWord;
-            }
-            if (!$skipParens()) {
-                return '';
-            }
-            $skipWs();
-            if (($stripped[$i] ?? '') === ',') {
-                $i++;
-                $readIdent();
+                $i = $end + 2;
                 continue;
             }
-
-            return strtolower($readIdent());
+            if ($i + 1 < $len && $sql[$i] === '-' && $sql[$i + 1] === '-' && ($i + 2 === $len || str_contains(" \t\n\r", $sql[$i + 2]))) {
+                $nl = strpos($sql, "\n", $i + 2);
+                if ($nl === false) {
+                    return '';
+                }
+                $i = $nl + 1;
+                continue;
+            }
+            if ($i < $len && $sql[$i] === '#') {
+                $nl = strpos($sql, "\n", $i + 1);
+                if ($nl === false) {
+                    return '';
+                }
+                $i = $nl + 1;
+                continue;
+            }
+            break;
         }
 
-        return '';
+        return substr($sql, $i);
     }
 
     /**
-     * Identify positional ? bind indices and literal token indices directly
-     * bound to ss/ssn/subscriber_ss in SET/WHERE/IN/INSERT-VALUES clauses.
-     *
-     * @param list<array{type: 'sq'|'dq'|'bt'|'comment'|'code', raw: string}> $tokens
-     * @return array{binds: array<int, true>, literals: array<int, true>, numbers: list<array{tokenIndex: int, start: int, length: int}>, names: array<string, true>, namedOrder: list<string>}
+     * In a sensitive READ statement, replace every quoted string literal with
+     * '[redacted]' and every remaining unquoted nine-digit run with [redacted].
      */
-    private static function sensitivePositions(array $tokens): array
+    private static function redactReadStatement(string $sql): string
     {
-        /** @var list<array{kind: 'ident'|'lit'|'num'|'qmark'|'named'|'op'|'sym', text: string, tokenIndex: int, bindIndex: int, start?: int, length?: int}> $items */
-        $items = [];
-        $bindIndex = 0;
-
-        foreach ($tokens as $tokenIndex => $token) {
-            if ($token['type'] === 'comment') {
-                continue;
-            }
-            if ($token['type'] === 'bt') {
-                $inner = strlen($token['raw']) >= 2 ? substr($token['raw'], 1, -1) : $token['raw'];
-                $items[] = ['kind' => 'ident', 'text' => strtolower($inner), 'tokenIndex' => $tokenIndex, 'bindIndex' => -1];
-                continue;
-            }
-            if ($token['type'] === 'sq' || $token['type'] === 'dq') {
-                $items[] = ['kind' => 'lit', 'text' => $token['raw'], 'tokenIndex' => $tokenIndex, 'bindIndex' => -1];
-                continue;
-            }
-
-            $raw = $token['raw'];
-            $len = strlen($raw);
-            $i = 0;
-            while ($i < $len) {
-                $ch = $raw[$i];
-                if (in_array($ch, [' ', "\t", "\n", "\r", "\f", "\x0b"], true)) {
-                    $i++;
-                    continue;
-                }
-                if ($ch === '?') {
-                    $items[] = ['kind' => 'qmark', 'text' => '?', 'tokenIndex' => $tokenIndex, 'bindIndex' => $bindIndex];
-                    $bindIndex++;
-                    $i++;
-                    continue;
-                }
-                if ($ch === ':' && $i + 1 < $len && Preg::match('/\G[A-Za-z_][A-Za-z0-9_]*/', $raw, $named, 0, $i + 1) === 1) {
-                    $items[] = ['kind' => 'named', 'text' => strtolower((string) ($named[0] ?? '')), 'tokenIndex' => $tokenIndex, 'bindIndex' => -1];
-                    $i += 1 + strlen((string) ($named[0] ?? ''));
-                    continue;
-                }
-                if (Preg::match('/\G0[xX][0-9A-Fa-f]+/', $raw, $m, 0, $i) === 1 && is_string($m[0] ?? null)) {
-                    $items[] = ['kind' => 'num', 'text' => $m[0], 'tokenIndex' => $tokenIndex, 'bindIndex' => -1, 'start' => $i, 'length' => strlen($m[0])];
-                    $i += strlen($m[0]);
-                    continue;
-                }
-                if (Preg::match('/\G[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?/', $raw, $m, 0, $i) === 1 && is_string($m[0] ?? null)) {
-                    $items[] = ['kind' => 'num', 'text' => $m[0], 'tokenIndex' => $tokenIndex, 'bindIndex' => -1, 'start' => $i, 'length' => strlen($m[0])];
-                    $i += strlen($m[0]);
-                    continue;
-                }
-                if (Preg::match('/\G[A-Za-z_][A-Za-z0-9_]*/', $raw, $m, 0, $i) === 1 && is_string($m[0] ?? null)) {
-                    $items[] = ['kind' => 'ident', 'text' => strtolower($m[0]), 'tokenIndex' => $tokenIndex, 'bindIndex' => -1];
-                    $i += strlen($m[0]);
-                    continue;
-                }
-                if (str_starts_with(substr($raw, $i, 3), '<=>')) {
-                    $items[] = ['kind' => 'op', 'text' => '<=>', 'tokenIndex' => $tokenIndex, 'bindIndex' => -1];
-                    $i += 3;
-                    continue;
-                }
-                $two = substr($raw, $i, 2);
-                if (in_array($two, ['!=', '<>'], true)) {
-                    $items[] = ['kind' => 'op', 'text' => $two, 'tokenIndex' => $tokenIndex, 'bindIndex' => -1];
-                    $i += 2;
-                    continue;
-                }
-                if ($ch === '=') {
-                    $items[] = ['kind' => 'op', 'text' => '=', 'tokenIndex' => $tokenIndex, 'bindIndex' => -1];
-                    $i++;
-                    continue;
-                }
-                if (in_array($two, ['<=', '>='], true)) {
-                    $items[] = ['kind' => 'op', 'text' => $two, 'tokenIndex' => $tokenIndex, 'bindIndex' => -1];
-                    $i += 2;
-                    continue;
-                }
-                if (in_array($ch, ['<', '>'], true)) {
-                    $items[] = ['kind' => 'op', 'text' => $ch, 'tokenIndex' => $tokenIndex, 'bindIndex' => -1];
-                    $i++;
-                    continue;
-                }
-                $items[] = ['kind' => 'sym', 'text' => $ch, 'tokenIndex' => $tokenIndex, 'bindIndex' => -1];
-                $i++;
-            }
-        }
-
-        /** @var array<int, true> $sensitiveLiterals */
-        $sensitiveLiterals = [];
-        /** @var list<array{tokenIndex: int, start: int, length: int}> $sensitiveNumbers */
-        $sensitiveNumbers = [];
-        /** @var array<string, true> $seenNumbers */
-        $seenNumbers = [];
-        $markLiteral = static function (string $kind, int $tokenIndex, int $start, int $length) use (&$sensitiveLiterals, &$sensitiveNumbers, &$seenNumbers): void {
-            if ($kind === 'lit') {
-                $sensitiveLiterals[$tokenIndex] = true;
-            } elseif ($kind === 'num') {
-                $key = $tokenIndex . ':' . $start . ':' . $length;
-                if (!isset($seenNumbers[$key])) {
-                    $seenNumbers[$key] = true;
-                    $sensitiveNumbers[] = ['tokenIndex' => $tokenIndex, 'start' => $start, 'length' => $length];
-                }
-            }
-        };
-        /** @var array<string, true> $sensitiveNames */
-        $sensitiveNames = [];
-        /** @var list<string> $namedOrder */
-        $namedOrder = [];
-        $namedSeen = [];
-        foreach ($items as $namedItem) {
-            if ($namedItem['kind'] === 'named' && !isset($namedSeen[$namedItem['text']])) {
-                $namedSeen[$namedItem['text']] = true;
-                $namedOrder[] = $namedItem['text'];
-            }
-        }
-
-
-        $sensitiveCols = ['ss', 'ssn', 'subscriber_ss'];
-        /** @var array<int, true> $sensitiveBinds */
-        $sensitiveBinds = [];
-        $count = count($items);
-
-        for ($i = 0; $i < $count; $i++) {
-            $item = $items[$i];
-
-            // Pattern A & B: <sensitive_col> (=|!=|<>|<=>|[NOT] LIKE|REGEXP|RLIKE|[NOT] IN (...)) <value>
-            if ($item['kind'] === 'ident' && in_array($item['text'], $sensitiveCols, true)) {
-                // The reversed form <value> <op> <sensitive_col>, such as WHERE ? = ss.
-                $before = $i - 1;
-                if ($before >= 2 && $items[$before]['kind'] === 'sym' && $items[$before]['text'] === '.' && $items[$before - 1]['kind'] === 'ident') {
-                    // A qualified column such as p.ss.
-                    $before -= 2;
-                }
-                if ($before >= 1 && !($i + 1 < $count && $items[$i + 1]['kind'] === 'sym' && $items[$i + 1]['text'] === '.')) {
-                    $op = $items[$before];
-                    $isLike = $op['kind'] === 'ident' && in_array($op['text'], ['like', 'regexp', 'rlike'], true);
-                    $isCompare = $op['kind'] === 'op' || $isLike;
-                    if ($isLike && $before >= 2 && $items[$before - 1]['text'] === 'not') {
-                        $before--;
-                    }
-                    $prev = $items[$before - 1] ?? null;
-                    if ($isCompare && $prev !== null) {
-                        if ($prev['kind'] === 'qmark') {
-                            $sensitiveBinds[$prev['bindIndex']] = true;
-                        } elseif ($prev['kind'] === 'named') {
-                            $sensitiveNames[$prev['text']] = true;
-                        } elseif ($prev['kind'] === 'lit' || $prev['kind'] === 'num') {
-                            $markLiteral($prev['kind'], $prev['tokenIndex'], $prev['start'] ?? 0, $prev['length'] ?? 0);
-                        }
-                    }
-                }
-                $next = $i + 1;
-                if ($next < $count && $items[$next]['kind'] === 'ident' && $items[$next]['text'] === 'not') {
-                    $next++;
-                }
-                if ($next < $count) {
-                    $op = $items[$next];
-                    $isCompare = $op['kind'] === 'op'
-                        || ($op['kind'] === 'ident' && in_array($op['text'], ['like', 'regexp', 'rlike'], true));
-                    if ($isCompare && $next + 1 < $count) {
-                        $val = $items[$next + 1];
-                        if ($val['kind'] === 'qmark') {
-                            $sensitiveBinds[$val['bindIndex']] = true;
-                        } elseif ($val['kind'] === 'named') {
-                            $sensitiveNames[$val['text']] = true;
-                        } elseif ($val['kind'] === 'lit' || $val['kind'] === 'num') {
-                            $markLiteral($val['kind'], $val['tokenIndex'], $val['start'] ?? 0, $val['length'] ?? 0);
-                        } elseif ($val['kind'] === 'ident' && $val['text'] === 'case') {
-                            $caseArms = [false];
-                            for ($k = $next + 2; $k < $count; $k++) {
-                                if ($items[$k]['kind'] === 'ident' && $items[$k]['text'] === 'case') {
-                                    $caseArms[] = false;
-                                    continue;
-                                }
-                                if ($items[$k]['kind'] === 'ident' && $items[$k]['text'] === 'end') {
-                                    array_pop($caseArms);
-                                    if ($caseArms === []) {
-                                        break;
-                                    }
-                                    continue;
-                                }
-                                if ($items[$k]['kind'] === 'ident' && ($items[$k]['text'] === 'then' || $items[$k]['text'] === 'else')) {
-                                    $caseArms[count($caseArms) - 1] = true;
-                                    continue;
-                                }
-                                if ($items[$k]['kind'] === 'ident' && $items[$k]['text'] === 'when') {
-                                    $caseArms[count($caseArms) - 1] = false;
-                                    continue;
-                                }
-                                // A nested CASE inside a WHEN condition does not
-                                // produce the sensitive value, so every enclosing
-                                // CASE must be in a result arm.
-                                if (in_array(false, $caseArms, true)) {
-                                    continue;
-                                }
-                                if ($items[$k]['kind'] === 'qmark') {
-                                    $sensitiveBinds[$items[$k]['bindIndex']] = true;
-                                } elseif ($items[$k]['kind'] === 'named') {
-                                    $sensitiveNames[$items[$k]['text']] = true;
-                                } elseif ($items[$k]['kind'] === 'lit' || $items[$k]['kind'] === 'num') {
-                                    $markLiteral($items[$k]['kind'], $items[$k]['tokenIndex'], $items[$k]['start'] ?? 0, $items[$k]['length'] ?? 0);
-                                }
-                            }
-                        } elseif (
-                            $val['kind'] === 'ident'
-                            && (str_starts_with($val['text'], '_') || in_array($val['text'], ['n', 'x', 'binary'], true))
-                            && $next + 2 < $count
-                            && in_array($items[$next + 2]['kind'], ['lit', 'num', 'qmark', 'named'], true)
-                        ) {
-                            // A character-set introducer such as _utf8 or N, the X of a hex string, or BINARY, sits between the operator and the literal.
-                            if ($items[$next + 2]['kind'] === 'qmark') {
-                                $sensitiveBinds[$items[$next + 2]['bindIndex']] = true;
-                            } elseif ($items[$next + 2]['kind'] === 'named') {
-                                $sensitiveNames[$items[$next + 2]['text']] = true;
-                            } else {
-                                $markLiteral($items[$next + 2]['kind'], $items[$next + 2]['tokenIndex'], $items[$next + 2]['start'] ?? 0, $items[$next + 2]['length'] ?? 0);
-                            }
-                        } elseif (
-                            $val['kind'] === 'ident'
-                            && $val['text'] === 'binary'
-                            && $next + 2 < $count
-                            && $items[$next + 2]['kind'] === 'ident'
-                            && (str_starts_with($items[$next + 2]['text'], '_') || in_array($items[$next + 2]['text'], ['n', 'x'], true))
-                            && $next + 3 < $count
-                            && $items[$next + 3]['kind'] === 'lit'
-                        ) {
-                            $markLiteral($items[$next + 3]['kind'], $items[$next + 3]['tokenIndex'], $items[$next + 3]['start'] ?? 0, $items[$next + 3]['length'] ?? 0);
-                        } else {
-                            $scan = $next + 1;
-                            if ($scan < $count && $items[$scan]['kind'] === 'ident' && $scan + 1 < $count && $items[$scan + 1]['text'] === '(') {
-                                $scan++;
-                            }
-                            if ($scan < $count && $items[$scan]['text'] === '(') {
-                                $depth = 0;
-                                for ($k = $scan; $k < $count; $k++) {
-                                    if ($items[$k]['text'] === '(') {
-                                        $depth++;
-                                    } elseif ($items[$k]['text'] === ')') {
-                                        $depth--;
-                                        if ($depth <= 0) {
-                                            break;
-                                        }
-                                    } elseif ($items[$k]['kind'] === 'qmark') {
-                                        $sensitiveBinds[$items[$k]['bindIndex']] = true;
-                                    } elseif ($items[$k]['kind'] === 'named') {
-                                        $sensitiveNames[$items[$k]['text']] = true;
-                                    } elseif ($items[$k]['kind'] === 'lit' || $items[$k]['kind'] === 'num') {
-                                        $markLiteral($items[$k]['kind'], $items[$k]['tokenIndex'], $items[$k]['start'] ?? 0, $items[$k]['length'] ?? 0);
-                                    }
-                                }
-                            }
-                        }
-                    } elseif ($op['kind'] === 'ident' && $op['text'] === 'between' && $next + 1 < $count) {
-                        $seenAnd = false;
-                        $betweenDepth = 0;
-                        for ($k = $next + 1; $k < $count; $k++) {
-                            if ($items[$k]['text'] === '(') {
-                                $betweenDepth++;
-                            } elseif ($items[$k]['text'] === ')') {
-                                $betweenDepth--;
-                                if ($betweenDepth < 0) {
-                                    break;
-                                }
-                            }
-                            if ($betweenDepth === 0 && $items[$k]['kind'] === 'ident' && $items[$k]['text'] === 'and') {
-                                if ($seenAnd) {
-                                    break;
-                                }
-                                $seenAnd = true;
-                                continue;
-                            }
-                            if ($betweenDepth === 0 && $seenAnd && $items[$k]['kind'] === 'ident' && in_array($items[$k]['text'], ['or', 'order', 'limit', 'group'], true)) {
-                                break;
-                            }
-                            if ($items[$k]['kind'] === 'qmark') {
-                                $sensitiveBinds[$items[$k]['bindIndex']] = true;
-                            } elseif ($items[$k]['kind'] === 'named') {
-                                $sensitiveNames[$items[$k]['text']] = true;
-                            } elseif ($items[$k]['kind'] === 'lit' || $items[$k]['kind'] === 'num') {
-                                $markLiteral($items[$k]['kind'], $items[$k]['tokenIndex'], $items[$k]['start'] ?? 0, $items[$k]['length'] ?? 0);
-                            }
-                            if ($betweenDepth === 0 && ($items[$k]['text'] === ';' || $items[$k]['text'] === ',')) {
-                                break;
-                            }
-                            if ($betweenDepth === 0 && $items[$k]['kind'] === 'ident' && in_array($items[$k]['text'], ['having', 'where', 'set', 'union', 'on'], true)) {
-                                break;
-                            }
-                        }
-                    } elseif ($op['kind'] === 'ident' && $op['text'] === 'in' && $next + 1 < $count && $items[$next + 1]['text'] === '(') {
-                        $depth = 0;
-                        for ($k = $next + 1; $k < $count; $k++) {
-                            if ($items[$k]['text'] === '(') {
-                                $depth++;
-                            } elseif ($items[$k]['text'] === ')') {
-                                $depth--;
-                                if ($depth <= 0) {
-                                    break;
-                                }
-                            } elseif ($depth >= 1) {
-                                if ($items[$k]['kind'] === 'qmark') {
-                                    $sensitiveBinds[$items[$k]['bindIndex']] = true;
-                                } elseif ($items[$k]['kind'] === 'named') {
-                                    $sensitiveNames[$items[$k]['text']] = true;
-                                } elseif ($items[$k]['kind'] === 'lit' || $items[$k]['kind'] === 'num') {
-                                    $markLiteral($items[$k]['kind'], $items[$k]['tokenIndex'], $items[$k]['start'] ?? 0, $items[$k]['length'] ?? 0);
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-
-            // Pattern C: INSERT/REPLACE [INTO] tbl (col1, ss, ...) VALUES (?, ?, ...)
-            if ($item['kind'] === 'ident' && in_array($item['text'], ['insert', 'replace'], true)) {
-                if ($i + 1 < $count && $items[$i + 1]['text'] === '(') {
-                    continue;
-                }
-                $k = $i + 1;
-                while ($k < $count && $items[$k]['text'] !== '(' && $items[$k]['text'] !== 'values' && $items[$k]['text'] !== 'set' && $items[$k]['text'] !== ';') {
-                    $k++;
-                }
-                if ($k >= $count || $items[$k]['text'] !== '(') {
-                    continue;
-                }
-                /** @var array<int, true> $colSlots */
-                $colSlots = [];
-                $slot = 0;
-                $k++;
-                while ($k < $count && $items[$k]['text'] !== ')') {
-                    if ($items[$k]['text'] === ',') {
-                        $slot++;
-                    } elseif ($items[$k]['kind'] === 'ident' && in_array($items[$k]['text'], $sensitiveCols, true)) {
-                        $colSlots[$slot] = true;
-                    }
-                    $k++;
-                }
-                if ($colSlots === []) {
-                    continue;
-                }
-                $insertSelect = false;
-                while ($k < $count && ($items[$k]['kind'] !== 'ident' || !in_array($items[$k]['text'], ['values', 'value', 'select'], true))) {
-                    if ($items[$k]['text'] === ';') {
-                        break;
-                    }
-                    $k++;
-                }
-                if ($k >= $count || $items[$k]['text'] === ';') {
-                    continue;
-                }
-                if ($items[$k]['text'] === 'select') {
-                    $insertSelect = true;
-                }
-                $k++;
-                if ($insertSelect) {
-                    $valSlot = 0;
-                    $depth = 0;
-                    $sawStar = false;
-                    $inSelectList = true;
-                    while ($k < $count && $items[$k]['text'] !== ';') {
-                        $current = $items[$k];
-                        if ($depth === 0 && $current['kind'] === 'ident') {
-                            $word = $current['text'];
-                            $following = $k + 1 < $count ? $items[$k + 1]['text'] : '';
-                            if ($word === 'returning' || ($word === 'on' && $following === 'duplicate')) {
-                                break;
-                            }
-                            if ($word === 'union') {
-                                $valSlot = 0;
-                                $sawStar = false;
-                                $inSelectList = true;
-                                $k++;
-                                while ($k < $count) {
-                                    $unionPart = $items[$k];
-                                    $skipPart = $unionPart['text'] === '('
-                                        || ($unionPart['kind'] === 'ident' && in_array($unionPart['text'], ['all', 'distinct'], true));
-                                    if (!$skipPart) {
-                                        break;
-                                    }
-                                    $k++;
-                                }
-                                if ($k < $count && $items[$k]['kind'] === 'ident' && $items[$k]['text'] === 'select') {
-                                    $k++;
-                                }
-                                continue;
-                            }
-                            if (in_array($word, ['from', 'where', 'order', 'limit', 'having', 'group'], true)) {
-                                $inSelectList = false;
-                            }
-                        }
-                        if ($current['text'] === '(') {
-                            $depth++;
-                        } elseif ($current['text'] === ')') {
-                            if ($depth > 0) {
-                                $depth--;
-                            }
-                        } elseif ($inSelectList) {
-                            if ($depth === 0 && $current['text'] === ',') {
-                                $valSlot++;
-                            } elseif ($depth === 0 && $current['text'] === '*') {
-                                $prev = $items[$k - 1];
-                                if ($prev['text'] === ',' || $prev['text'] === '.' || ($prev['kind'] === 'ident' && in_array($prev['text'], ['select', 'distinct', 'all'], true))) {
-                                    $sawStar = true;
-                                }
-                            } elseif (isset($colSlots[$valSlot]) || $sawStar) {
-                                if ($current['kind'] === 'qmark') {
-                                    $sensitiveBinds[$current['bindIndex']] = true;
-                                } elseif ($current['kind'] === 'named') {
-                                    $sensitiveNames[$current['text']] = true;
-                                } elseif ($current['kind'] === 'lit' || $current['kind'] === 'num') {
-                                    $markLiteral($current['kind'], $current['tokenIndex'], $current['start'] ?? 0, $current['length'] ?? 0);
-                                }
-                            }
-                        }
-                        $k++;
-                    }
-                    continue;
-                }
-                while ($k < $count && $items[$k]['text'] !== ';') {
-                    if ($items[$k]['text'] === '(') {
-                        $depth = 1;
-                        $valSlot = 0;
-                        $k++;
-                        while ($k < $count && $depth > 0) {
-                            if ($items[$k]['text'] === '(') {
-                                $depth++;
-                            } elseif ($items[$k]['text'] === ')') {
-                                $depth--;
-                            } elseif ($depth === 1 && $items[$k]['text'] === ',') {
-                                $valSlot++;
-                            } elseif (isset($colSlots[$valSlot])) {
-                                if ($items[$k]['kind'] === 'qmark') {
-                                    $sensitiveBinds[$items[$k]['bindIndex']] = true;
-                                } elseif ($items[$k]['kind'] === 'named') {
-                                    $sensitiveNames[$items[$k]['text']] = true;
-                                } elseif ($items[$k]['kind'] === 'lit' || $items[$k]['kind'] === 'num') {
-                                    $markLiteral($items[$k]['kind'], $items[$k]['tokenIndex'], $items[$k]['start'] ?? 0, $items[$k]['length'] ?? 0);
-                                }
-                            }
-                            $k++;
-                        }
-                        continue;
-                    }
-                    if ($items[$k]['kind'] === 'ident' && in_array($items[$k]['text'], ['on', 'returning'], true)) {
-                        break;
-                    }
-                    $k++;
-                }
-            }
-        }
-
-        return ['binds' => $sensitiveBinds, 'literals' => $sensitiveLiterals, 'numbers' => $sensitiveNumbers, 'names' => $sensitiveNames, 'namedOrder' => $namedOrder];
-    }
-
-    /**
-     * @param list<array{type: 'sq'|'dq'|'bt'|'comment'|'code', raw: string}> $tokens
-     * @param array<int, true> $sensitiveLiterals
-     * @param list<array{tokenIndex: int, start: int, length: int}> $sensitiveNumbers
-     */
-    private static function redactTokens(
-        array $tokens,
-        bool $write,
-        ?CryptoInterface $crypto,
-        ?LoggerInterface $logger,
-        array $sensitiveLiterals,
-        array $sensitiveNumbers = [],
-    ): string {
+        $len = strlen($sql);
         $out = '';
-        foreach ($tokens as $tokenIndex => $token) {
-            if ($token['type'] === 'comment' || $token['type'] === 'bt') {
-                $out .= $token['raw'];
+        $codeBuf = '';
+        $i = 0;
+
+        while ($i < $len) {
+            $ch = $sql[$i];
+            if ($ch === '/' && $i + 1 < $len && $sql[$i + 1] === '*') {
+                $cEnd = strpos($sql, '*/', $i + 2);
+                $chunk = $cEnd === false ? substr($sql, $i) : substr($sql, $i, $cEnd + 2 - $i);
+                $codeBuf .= $chunk;
+                $i += strlen($chunk);
                 continue;
             }
-            if ($token['type'] === 'sq' || $token['type'] === 'dq') {
-                $raw = $token['raw'];
-                $quote = $raw[0];
-                $closed = strlen($raw) >= 2 && str_ends_with($raw, $quote);
-                $body = $closed ? substr($raw, 1, -1) : substr($raw, 1);
-                $suffix = $closed ? $quote : '';
-
-                $isSensitiveLit = isset($sensitiveLiterals[$tokenIndex]);
-                if (self::isSsnShape($body, !$isSensitiveLit)) {
-                    $replacement = !$write
-                        ? '[redacted]'
-                        : self::encryptToken($body, $crypto, $logger);
-                    $out .= $quote . $replacement . $suffix;
-                    continue;
-                }
-
-                $scrubbed = self::scrubEmbeddedSsns($body, $write, $crypto, $logger, !$isSensitiveLit);
-                if ($scrubbed !== $body) {
-                    $out .= $quote . $scrubbed . $suffix;
-                    continue;
-                }
-
-                if ($isSensitiveLit && trim($body) !== '') {
-                    $replacement = !$write
-                        ? '[redacted]'
-                        : self::encryptToken($body, $crypto, $logger);
-                    $out .= $quote . $replacement . $suffix;
-                    continue;
-                }
-
-                $out .= $raw;
+            if (($ch === '-' && $i + 1 < $len && $sql[$i + 1] === '-') || $ch === '#') {
+                $nl = strpos($sql, "\n", $i);
+                $chunk = $nl === false ? substr($sql, $i) : substr($sql, $i, $nl + 1 - $i);
+                $codeBuf .= $chunk;
+                $i += strlen($chunk);
                 continue;
             }
-
-            $rawCode = $token['raw'];
-            $spans = [];
-            foreach ($sensitiveNumbers as $span) {
-                if ($span['tokenIndex'] === $tokenIndex) {
-                    $spans[] = $span;
+            if ($ch === '`') {
+                $bEnd = self::scanQuoted($sql, $i, '`');
+                $codeBuf .= substr($sql, $i, $bEnd - $i);
+                $i = $bEnd;
+                continue;
+            }
+            if ($ch === "'" || $ch === '"') {
+                if ($codeBuf !== '') {
+                    $out .= Preg::replace(self::NINE_DIGIT_PATTERN, '[redacted]', $codeBuf);
+                    $codeBuf = '';
                 }
+                $end = self::scanQuoted($sql, $i, $ch);
+                $out .= $ch . '[redacted]' . $ch;
+                $i = $end;
+                continue;
             }
-            usort($spans, static fn (array $a, array $b): int => $a['start'] <=> $b['start']);
-            $parts = [];
-            $cursor = 0;
-            $held = [];
-            foreach ($spans as $index => $span) {
-                if ($span['start'] < $cursor) {
-                    continue;
-                }
-                $parts[] = substr($rawCode, $cursor, $span['start'] - $cursor);
-                $number = substr($rawCode, $span['start'], $span['length']);
-                $replacement = !$write ? "'[redacted]'" : self::encrypt($number, $crypto, $logger);
-                $marker = "\x1e" . $index . "\x1e";
-                $held[$marker] = $replacement;
-                $parts[] = $marker;
-                $cursor = $span['start'] + $span['length'];
-            }
-            $parts[] = substr($rawCode, $cursor);
-            $rawCode = implode('', $parts);
-            $fallback = Preg::replaceCallbackStrictGroups(
-                '/(?<![\w.])(\d{9})(?![\w.])/',
-                /**
-                 * @param array<int|string, string> $match
-                 */
-                static function (array $match) use ($write, $crypto, $logger): string {
-                    if (!self::isSsnShape($match[1])) {
-                        return $match[0];
-                    }
-                    if (!$write) {
-                        return "'[redacted]'";
-                    }
-
-                    return self::encrypt($match[1], $crypto, $logger);
-                },
-                $rawCode
-            );
-            if ($held !== []) {
-                $fallback = strtr($fallback, $held);
-            }
-            $out .= $fallback;
+            $codeBuf .= $ch;
+            $i++;
+        }
+        if ($codeBuf !== '') {
+            $out .= Preg::replace(self::NINE_DIGIT_PATTERN, '[redacted]', $codeBuf);
         }
 
         return $out;
     }
 
     /**
-     * Match only the 9-digit core via PCRE and expand over adjacent {ssn}/{/ssn}
-     * markers in linear PHP loops so repeated marker prefixes cannot exhaust
-     * PCRE2 JIT stack or trigger quadratic backtracking.
+     * Join adjacent MySQL string literals separated only by whitespace or block
+     * comments, e.g. '123' '45' '6789' -> '123456789'.
      */
-    private static function scrubEmbeddedSsns(
+    private static function joinAdjacentLiterals(string $sql): string
+    {
+        $len = strlen($sql);
+        $out = '';
+        $i = 0;
+
+        while ($i < $len) {
+            $ch = $sql[$i];
+            if ($ch === '/' && $i + 1 < $len && $sql[$i + 1] === '*') {
+                $cEnd = strpos($sql, '*/', $i + 2);
+                $chunk = $cEnd === false ? substr($sql, $i) : substr($sql, $i, $cEnd + 2 - $i);
+                $out .= $chunk;
+                $i += strlen($chunk);
+                continue;
+            }
+            if (($ch === '-' && $i + 1 < $len && $sql[$i + 1] === '-') || $ch === '#') {
+                $nl = strpos($sql, "\n", $i);
+                $chunk = $nl === false ? substr($sql, $i) : substr($sql, $i, $nl + 1 - $i);
+                $out .= $chunk;
+                $i += strlen($chunk);
+                continue;
+            }
+            if ($ch === '`') {
+                $bEnd = self::scanQuoted($sql, $i, '`');
+                $out .= substr($sql, $i, $bEnd - $i);
+                $i = $bEnd;
+                continue;
+            }
+            if ($ch === "'" || $ch === '"') {
+                $end = self::scanQuoted($sql, $i, $ch);
+                $closed = $end >= $i + 2 && $sql[$end - 1] === $ch;
+                $content = $closed ? substr($sql, $i + 1, $end - $i - 2) : substr($sql, $i + 1);
+                $i = $end;
+
+                while ($i < $len) {
+                    $j = $i;
+                    while ($j < $len) {
+                        if (str_contains(" \t\n\r\f\x0b", $sql[$j])) {
+                            $j++;
+                        } elseif ($j + 1 < $len && $sql[$j] === '/' && $sql[$j + 1] === '*') {
+                            $cEnd = strpos($sql, '*/', $j + 2);
+                            if ($cEnd === false) {
+                                break;
+                            }
+                            $j = $cEnd + 2;
+                        } else {
+                            break;
+                        }
+                    }
+                    if ($closed && $j > $i && $j < $len && $sql[$j] === $ch) {
+                        $nextEnd = self::scanQuoted($sql, $j, $ch);
+                        $closed = $nextEnd >= $j + 2 && $sql[$nextEnd - 1] === $ch;
+                        $content .= $closed ? substr($sql, $j + 1, $nextEnd - $j - 2) : substr($sql, $j + 1);
+                        $i = $nextEnd;
+                        continue;
+                    }
+                    break;
+                }
+                $out .= $ch . $content . ($closed ? $ch : '');
+                continue;
+            }
+            $out .= $ch;
+            $i++;
+        }
+
+        return $out;
+    }
+
+    /**
+     * Return the index immediately after the closing quote of a quoted literal
+     * starting at $start with delimiter $quote.
+     */
+    private static function scanQuoted(string $sql, int $start, string $quote): int
+    {
+        $len = strlen($sql);
+        $i = $start + 1;
+        while ($i < $len) {
+            if ($sql[$i] === '\\' && $i + 1 < $len) {
+                $i += 2;
+                continue;
+            }
+            if ($sql[$i] === $quote) {
+                if ($i + 1 < $len && $sql[$i + 1] === $quote) {
+                    $i += 2;
+                    continue;
+                }
+
+                return $i + 1;
+            }
+            $i++;
+        }
+
+        return $len;
+    }
+
+    private static function encryptNineDigitRuns(
         string $text,
-        bool $write,
         ?CryptoInterface $crypto,
         ?LoggerInterface $logger,
-        bool $strict = false,
     ): string {
-        $core = $strict ? self::SSN_STRICT_CORE : self::SSN_CORE;
-        if (Preg::matchAllWithOffsets('/(?<!\d)(' . $core . ')(?!\d)/', $text, $matches) < 1) {
+        if (Preg::matchAllWithOffsets(self::NINE_DIGIT_PATTERN, $text, $matches) < 1) {
             return $text;
         }
 
@@ -1132,17 +387,19 @@ final class AuditBindRedactor
         $out = '';
         $cursor = 0;
 
-        foreach ($matches[1] as $hit) {
+        foreach ($matches[0] as $hit) {
             $digits = $hit[0];
             $offset = $hit[1];
             if (!is_string($digits) || $offset < $cursor) {
                 continue;
             }
 
+            // Absorb any immediately surrounding {ssn} / {/ssn} markers so fake
+            // markers cannot wrap or survive around encrypted values.
             $spanStart = $offset;
             while ($spanStart > $cursor) {
                 $probe = $spanStart;
-                while ($probe > $cursor && in_array($text[$probe - 1], [' ', "\t", "\n", "\r", "\f", "\x0b"], true)) {
+                while ($probe > $cursor && str_contains(" \t\n\r\f\x0b", $text[$probe - 1])) {
                     $probe--;
                 }
                 if ($probe >= $cursor + $startLen && substr($text, $probe - $startLen, $startLen) === self::START) {
@@ -1155,7 +412,7 @@ final class AuditBindRedactor
             $spanEnd = $offset + strlen($digits);
             while ($spanEnd < $len) {
                 $probe = $spanEnd;
-                while ($probe < $len && in_array($text[$probe], [' ', "\t", "\n", "\r", "\f", "\x0b"], true)) {
+                while ($probe < $len && str_contains(" \t\n\r\f\x0b", $text[$probe])) {
                     $probe++;
                 }
                 if ($probe + $endLen <= $len && substr($text, $probe, $endLen) === self::END) {
@@ -1166,30 +423,25 @@ final class AuditBindRedactor
             }
 
             $out .= substr($text, $cursor, $spanStart - $cursor);
-            $out .= !$write ? '[redacted]' : self::encryptToken($digits, $crypto, $logger);
+            $out .= self::encryptToken($digits, $crypto, $logger);
             $cursor = $spanEnd;
         }
 
         return $out . substr($text, $cursor);
     }
 
-    private static function encrypt(string $plain, ?CryptoInterface $crypto, ?LoggerInterface $logger): string
-    {
-        return "'" . self::encryptToken($plain, $crypto, $logger) . "'";
-    }
-
     private static function encryptToken(string $plain, ?CryptoInterface $crypto, ?LoggerInterface $logger): string
     {
-        $plain = self::ssnText($plain);
+        $plain = trim($plain);
         if ($crypto === null || $plain === '') {
             return '[redacted]';
         }
-        $payload = 'audit-ssn:' . $plain;
+        $payload = self::PREFIX . $plain;
         try {
             $cipher = $crypto->encryptForDatabase($payload);
-        } catch (CryptoGenException $cryptoGenException) {
+        } catch (CryptoGenException $exception) {
             $logger?->error('Could not encrypt a social security number for the audit comment', [
-                'exception' => $cryptoGenException,
+                'exception' => $exception,
             ]);
 
             return '[redacted]';
@@ -1203,36 +455,21 @@ final class AuditBindRedactor
         return self::START . $cipher . self::END;
     }
 
-    private static function isSsnShape(string $value, bool $strict = false): bool
+    /**
+     * @param array<int|string, mixed> $binds
+     * @param callable(mixed): string $render
+     */
+    private static function withBinds(string $statement, array $binds, callable $render): string
     {
-        $core = $strict ? self::SSN_STRICT_CORE : self::SSN_CORE;
-
-        return Preg::isMatch('/\A' . $core . '\z/', self::ssnText($value));
-    }
-
-    /** The digits inside any number of outer marker pairs, or the text itself. */
-    private static function ssnText(string $value): string
-    {
-        $start = 0;
-        $end = strlen($value);
-        $trim = static function () use ($value, &$start, &$end): void {
-            while ($start < $end && str_contains(" \t\n\r\0\x0b", $value[$start])) {
-                $start++;
-            }
-            while ($end > $start && str_contains(" \t\n\r\0\x0b", $value[$end - 1])) {
-                $end--;
-            }
-        };
-        $trim();
-        $startLen = strlen(self::START);
-        $endLen = strlen(self::END);
-        while ($end - $start >= $startLen + $endLen && substr($value, $start, $startLen) === self::START && substr($value, $end - $endLen, $endLen) === self::END) {
-            $start += $startLen;
-            $end -= $endLen;
-            $trim();
+        if ($binds === []) {
+            return $statement;
+        }
+        $parts = [];
+        foreach ($binds as $value) {
+            $parts[] = $render($value);
         }
 
-        return substr($value, $start, $end - $start);
+        return $statement . ' (' . implode(',', $parts) . ')';
     }
 
     private static function asText(mixed $value): ?string

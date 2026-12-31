@@ -75,4 +75,26 @@ final class AuditCrypto extends CryptoGen
             return $key;
         }
     }
+
+    /**
+     * A failed key-file read returns false, so CryptoGen raises CryptoGenException
+     * and the audit fallback logs it and stores [redacted].
+     */
+    protected function fileGetContents(string $filename, bool $use_include_path = false, $context = null, int $offset = 0, ?int $length = null): string|false
+    {
+        if ($length !== null && $length < 0) {
+            return false;
+        }
+
+        return @file_get_contents($filename, $use_include_path, $context, $offset, $length);
+    }
+
+    /**
+     * A failed key-file write returns false, so CryptoGen raises CryptoGenException
+     * and the audit fallback logs it and stores [redacted].
+     */
+    protected function filePutContents(string $filename, mixed $data, int $flags = 0, $context = null): int|false
+    {
+        return @file_put_contents($filename, $data, $flags, $context);
+    }
 }

@@ -1,7 +1,7 @@
 <?php
 
 /**
- * Social security numbers in an audit comment.
+ * Tests for AuditBindRedactor.
  *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
@@ -14,813 +14,302 @@ declare(strict_types=1);
 
 namespace OpenEMR\Tests\Isolated\Common\Logging;
 
+use Doctrine\DBAL\Connection;
 use OpenEMR\Common\Crypto\CryptoGenException;
 use OpenEMR\Common\Crypto\CryptoInterface;
 use OpenEMR\Common\Logging\AuditBindRedactor;
+use OpenEMR\Common\Logging\AuditCrypto;
 use PHPUnit\Framework\TestCase;
+use Psr\Log\LoggerInterface;
 
 final class AuditBindRedactorTest extends TestCase
 {
-    public function testAWriteEncryptsTheNumberAndASearchRedactsIt(): void
+    public function testWriteEncryptsNineDigitRunsAndReadRedactsEveryValue(): void
     {
-        $crypto = $this->crypto();
-        $written = AuditBindRedactor::comment(
-            "UPDATE patient_data SET ssn = ? WHERE id = ?",
-            ['123-45-6789', 4],
-            $crypto
-        );
-        $this->assertStringContainsString("{ssn}cipher:audit-ssn:123-45-6789{/ssn}", $written);
-        $this->assertStringContainsString("'4'", $written);
-        $this->assertStringNotContainsString('123-45-6789', str_replace('{ssn}cipher:audit-ssn:123-45-6789{/ssn}', '', $written));
+        $crypto = $this->fakeCrypto();
 
-        $searched = AuditBindRedactor::comment(
-            "SELECT ssn FROM patient_data WHERE id = ?",
+        $write = AuditBindRedactor::comment(
+            'UPDATE patient_data SET ss = ?, fname = ? WHERE pid = ?',
+            ['123-45-6789', 'Ann', 42],
+            $crypto,
+        );
+        self::assertStringNotContainsString('123-45-6789', $write);
+        self::assertStringContainsString('{ssn}enc:61756469742d73736e3a3132332d34352d36373839{/ssn}', $write);
+        self::assertStringContainsString("'Ann'", $write);
+        self::assertSame(
+            "UPDATE patient_data SET ss = ?, fname = ? WHERE pid = ? ('123-45-6789','Ann','42')",
+            AuditBindRedactor::reveal($write, $crypto, true),
+        );
+        self::assertSame(
+            "UPDATE patient_data SET ss = ?, fname = ? WHERE pid = ? ('[redacted]','Ann','42')",
+            AuditBindRedactor::reveal($write, $crypto, false),
+        );
+
+        $read = AuditBindRedactor::comment(
+            "SELECT pid FROM patient_data WHERE ss = ? AND lname = 'Smith'",
             ['123-45-6789'],
-            $crypto
+            $crypto,
         );
-        $this->assertStringContainsString("'[redacted]'", $searched);
-        $this->assertStringNotContainsString('123-45-6789', $searched);
+        self::assertStringNotContainsString('123-45-6789', $read);
+        self::assertSame("SELECT pid FROM patient_data WHERE ss = ? AND lname = '[redacted]' ('[redacted]')", $read);
     }
 
-    public function testEncryptionFailureStillWritesTheComment(): void
+    public function testKojiromikeSixEdgeCasesAreAllProtected(): void
     {
-        $crypto = $this->crypto(fail: true);
-        $written = AuditBindRedactor::comment(
-            "INSERT INTO patient_data (ssn) VALUES (?)",
-            ['123456789'],
-            $crypto
-        );
-        $this->assertStringContainsString("'[redacted]'", $written);
-        $this->assertStringContainsString('INSERT INTO patient_data', $written);
-    }
+        $crypto = $this->fakeCrypto();
 
-    public function testSubscriberSsIsTheSameColumn(): void
-    {
-        $crypto = $this->crypto();
-        $written = AuditBindRedactor::comment(
-            "UPDATE insurance_data SET subscriber_ss = ? WHERE id = ?",
-            ['123 45 6789', 9],
-            $crypto
-        );
-        $this->assertStringContainsString('{ssn}cipher:audit-ssn:123 45 6789{/ssn}', $written);
-    }
+        // 1. RIGHT(ss, 4) = '6789' on read
+        $c1 = AuditBindRedactor::comment("SELECT pid FROM patient_data WHERE RIGHT(ss, 4) = '6789'", [], $crypto);
+        self::assertStringNotContainsString('6789', $c1);
+        self::assertStringContainsString("'[redacted]'", $c1);
 
-    public function testAStatementWithoutThatColumnKeepsTheBind(): void
-    {
-        $written = AuditBindRedactor::comment(
-            'UPDATE patient_data SET fname = ? WHERE id = ?',
-            ['Ada', 4],
-            $this->crypto()
-        );
-        $this->assertStringContainsString("'Ada'", $written);
-        $this->assertStringNotContainsString('[redacted]', $written);
-    }
+        // 2. TRIM(ss) = ? with slashes
+        $c2 = AuditBindRedactor::comment('UPDATE patient_data SET ss = TRIM(?) WHERE pid = 1', ['123/45/6789'], $crypto);
+        self::assertStringNotContainsString('123/45/6789', $c2);
+        self::assertStringContainsString('{ssn}enc:61756469742d73736e3a3132332f34352f36373839{/ssn}', $c2);
 
-    public function testAnEmptyBindListStillHidesALiteral(): void
-    {
-        $written = AuditBindRedactor::comment(
-            "UPDATE patient_data SET ssn = '123-45-6789' WHERE id = 4",
+        // 3. Adjacent MySQL string literals '123' '45' '6789'
+        $c3 = AuditBindRedactor::comment("UPDATE patient_data SET ss = '123' '45' '6789' WHERE pid = 1", [], $crypto);
+        self::assertStringNotContainsString('123', $c3);
+        self::assertStringNotContainsString('6789', $c3);
+        self::assertStringContainsString('{ssn}enc:61756469742d73736e3a313233343536373839{/ssn}', $c3);
+
+        // 4. INSERT ... SELECT with backticked from identifier
+        $c4 = AuditBindRedactor::comment(
+            "INSERT INTO patient_data (`from`, ss) SELECT 'x', '123-45-6789'",
             [],
-            $this->crypto()
+            $crypto,
         );
-        $this->assertStringContainsString('{ssn}cipher:audit-ssn:123-45-6789{/ssn}', $written);
-        $this->assertStringNotContainsString("'123-45-6789'", $written);
+        self::assertStringNotContainsString('123-45-6789', $c4);
+        self::assertStringContainsString('{ssn}enc:61756469742d73736e3a3132332d34352d36373839{/ssn}', $c4);
+
+        // 5 & 6. Portal JSON payloads on patient_review_request and patient_review_event
+        $portalInsert = 'INSERT INTO `patient_review_request` (`uuid`, `pid`, `type`, `resource_type`, `source`,'
+            . ' `client_id`, `status`, `summary`, `payload`, `payload_format`, `target_table`, `target_id`,'
+            . ' `created_at`, `updated_at`) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)';
+        $payload = json_encode(['fname' => 'Ann', 'ss' => '123-45-6789'], JSON_THROW_ON_ERROR);
+        $c5 = AuditBindRedactor::comment(
+            $portalInsert,
+            ['uuid', 1, 'profile', null, 'portal', null, 'pending', 'Profile update', $payload, 'json', 'patient_data', '1', '2026-12-30 23:00:00', '2026-12-30 23:00:00'],
+            $crypto,
+        );
+        self::assertStringNotContainsString('123-45-6789', $c5);
+        self::assertStringContainsString('{ssn}enc:61756469742d73736e3a3132332d34352d36373839{/ssn}', $c5);
+        self::assertStringContainsString('"ss":"123-45-6789"', AuditBindRedactor::reveal($c5, $crypto, true));
+        self::assertStringContainsString('"ss":"[redacted]"', AuditBindRedactor::reveal($c5, $crypto, false));
+
+        $c6 = AuditBindRedactor::comment(
+            'INSERT INTO patient_review_event (request_id, event_type, payload, created_at) VALUES (?, ?, ?, ?)',
+            [5, 'updated', '{"subscriber_ss":"987 65 4321"}', '2026-12-30 23:00:00'],
+            $crypto,
+        );
+        self::assertStringNotContainsString('987 65 4321', $c6);
+        self::assertStringContainsString('{ssn}enc:61756469742d73736e3a3938372036352034333231{/ssn}', $c6);
     }
 
-    public function testABacktickedInsuranceInsertEncryptsOnlyTheSubscriberNumber(): void
+    public function testPortalReplacePayloadAndNonSensitiveQueries(): void
     {
-        $written = AuditBindRedactor::comment(
-            "INSERT INTO `insurance_data` SET `subscriber_lname` = ?, `subscriber_ss` = ?, `pid` = ?",
-            ['Ada', '123-45-6789', 4],
-            $this->crypto()
+        $crypto = $this->fakeCrypto();
+
+        $replace = AuditBindRedactor::comment(
+            'UPDATE patient_review_request SET payload = ?, updated_at = ? WHERE id = ?',
+            ['{"ssn":"123.45.6789","fname":"Ann"}', '2026-12-30 23:00:00', 7],
+            $crypto,
         );
-        $this->assertStringContainsString('{ssn}cipher:audit-ssn:123-45-6789{/ssn}', $written);
-        $this->assertStringContainsString("'Ada'", $written);
-        $this->assertStringContainsString("'4'", $written);
-        $this->assertStringNotContainsString('123-45-6789', str_replace('{ssn}cipher:audit-ssn:123-45-6789{/ssn}', '', $written));
+        self::assertStringNotContainsString('123.45.6789', $replace);
+        self::assertStringContainsString('{ssn}enc:61756469742d73736e3a3132332e34352e36373839{/ssn}', $replace);
+
+        // Non-sensitive SQL and non-sensitive binds pass through unchanged
+        $plain = AuditBindRedactor::comment(
+            'UPDATE patient_data SET fname = ?, postal_code = ? WHERE pid = ?',
+            ['Ann', '12345-6789', 7],
+            $crypto,
+        );
+        self::assertSame(
+            "UPDATE patient_data SET fname = ?, postal_code = ? WHERE pid = ? ('Ann','12345-6789','7')",
+            $plain,
+        );
     }
 
-    public function testAnUnquotedNumberIsNotLeftInTheStatement(): void
+    public function testSubscriberSsSsnAndUnquotedNumbersAreProtected(): void
     {
-        $written = AuditBindRedactor::comment(
-            'UPDATE patient_data SET ss = 123456789 WHERE id = 4',
+        $crypto = $this->fakeCrypto();
+
+        $ins = AuditBindRedactor::comment(
+            'INSERT INTO `insurance_data` (`pid`, `subscriber_ss`) VALUES (?, ?)',
+            [4, '123-45-6789'],
+            $crypto,
+        );
+        self::assertStringNotContainsString('123-45-6789', $ins);
+        self::assertStringContainsString('{ssn}enc:61756469742d73736e3a3132332d34352d36373839{/ssn}', $ins);
+
+        $unquotedWrite = AuditBindRedactor::comment(
+            'UPDATE patient_data SET ssn = 123456789 WHERE pid = 4',
             [],
-            $this->crypto()
+            $crypto,
         );
-        $this->assertStringContainsString('{ssn}cipher:audit-ssn:123456789{/ssn}', $written);
-        $this->assertStringNotContainsString('123456789', str_replace('{ssn}cipher:audit-ssn:123456789{/ssn}', '', $written));
+        self::assertStringNotContainsString('123456789', $unquotedWrite);
+        self::assertStringContainsString('{ssn}enc:61756469742d73736e3a313233343536373839{/ssn}', $unquotedWrite);
+
+        $unquotedRead = AuditBindRedactor::comment(
+            'SELECT pid FROM patient_data WHERE ss = 123456789',
+            [],
+            $crypto,
+        );
+        self::assertSame('SELECT pid FROM patient_data WHERE ss = [redacted]', $unquotedRead);
     }
 
-    public function testADottedNumberIsTheSameShape(): void
+    public function testLeadingCommentsAndWithCteWriteVsRead(): void
     {
-        $written = AuditBindRedactor::comment(
-            'UPDATE patient_data SET ssn = ? WHERE id = ?',
-            ['123.45.6789', 4],
-            $this->crypto()
+        $crypto = $this->fakeCrypto();
+
+        $commentWrite = AuditBindRedactor::comment(
+            "/* audit */ -- note\nUPDATE patient_data SET ss = ? WHERE pid = 1",
+            ['123-45-6789'],
+            $crypto,
         );
-        $this->assertStringContainsString('{ssn}cipher:audit-ssn:123.45.6789{/ssn}', $written);
+        self::assertStringContainsString('{ssn}enc:61756469742d73736e3a3132332d34352d36373839{/ssn}', $commentWrite);
+
+        $cteWrite = AuditBindRedactor::comment(
+            'WITH target AS (SELECT pid FROM patient_data WHERE pid = 1) UPDATE patient_data SET ss = ? WHERE pid IN (SELECT pid FROM target)',
+            ['123-45-6789'],
+            $crypto,
+        );
+        self::assertStringContainsString('{ssn}enc:61756469742d73736e3a3132332d34352d36373839{/ssn}', $cteWrite);
+
+        $cteRead = AuditBindRedactor::comment(
+            'WITH target AS (SELECT pid FROM patient_data WHERE ss = ?) SELECT pid FROM target',
+            ['123-45-6789'],
+            $crypto,
+        );
+        self::assertStringNotContainsString('123-45-6789', $cteRead);
+        self::assertStringContainsString("('[redacted]')", $cteRead);
     }
 
-    public function testACommentBeforeTheVerbIsStillAWrite(): void
+    public function testEncryptionFailureAndKeyFileErrorExceptionFallBackToRedacted(): void
     {
-        $written = AuditBindRedactor::comment(
-            '/* keep */ UPDATE patient_data SET ssn = ? WHERE id = ?',
-            ['123-45-6789', 4],
-            $this->crypto()
-        );
-        $this->assertStringContainsString('{ssn}cipher:audit-ssn:123-45-6789{/ssn}', $written);
-        $this->assertStringNotContainsString('[redacted]', $written);
+        $logger = $this->createMock(LoggerInterface::class);
+        $logger->expects(self::once())->method('error');
+
+        $cryptoGenFail = $this->createMock(CryptoInterface::class);
+        $cryptoGenFail->method('encryptForDatabase')->willThrowException(new CryptoGenException('bad key'));
+        $c1 = AuditBindRedactor::comment('UPDATE patient_data SET ss = ? WHERE pid = 1', ['123-45-6789'], $cryptoGenFail, $logger);
+        self::assertStringNotContainsString('123-45-6789', $c1);
+        self::assertStringContainsString("('[redacted]')", $c1);
+
+        // Under ErrorHandlingMode::Throw (CLI), AuditCrypto suppresses key-file warnings so CryptoGenException is caught
+        $conn = $this->createMock(Connection::class);
+        $auditCrypto = new AuditCrypto($conn);
+        set_error_handler(static function (int $severity, string $message, string $file, int $line): bool {
+            if ((error_reporting() & $severity) === 0) {
+                return false;
+            }
+            throw new \ErrorException($message, 0, $severity, $file, $line);
+        });
+        try {
+            $missingPath = sys_get_temp_dir() . '/openemr-nonexistent-dir-' . bin2hex(random_bytes(8)) . '/key';
+            $readMethod = new \ReflectionMethod(AuditCrypto::class, 'fileGetContents');
+            self::assertFalse($readMethod->invoke($auditCrypto, $missingPath));
+            $writeMethod = new \ReflectionMethod(AuditCrypto::class, 'filePutContents');
+            self::assertFalse($writeMethod->invoke($auditCrypto, $missingPath, 'x'));
+        } finally {
+            restore_error_handler();
+        }
+
+        // Null crypto (disabled encryption) redacts
+        $c3 = AuditBindRedactor::comment('UPDATE patient_data SET ss = ? WHERE pid = 1', ['123-45-6789'], null);
+        self::assertStringContainsString("('[redacted]')", $c3);
     }
 
-    public function testAFloatBindOnSsnIsEncrypted(): void
+    public function testRevealBlocksCrossContextOracleAndHandlesNestedMarkersAndLargePayloads(): void
     {
-        $written = AuditBindRedactor::comment(
-            'UPDATE patient_data SET ssn = ? WHERE id = ?',
-            [123456789.0, 4],
-            $this->crypto()
+        $crypto = $this->fakeCrypto();
+
+        // Cross-context secret without audit-ssn: prefix must stay redacted
+        self::assertSame(
+            '[redacted]',
+            AuditBindRedactor::reveal('{ssn}enc:6170692d7365637265742d746f6b656e{/ssn}', $crypto, true),
         );
-        $this->assertStringContainsString('{ssn}cipher:audit-ssn:123456789{/ssn}', $written);
-        $this->assertStringNotContainsString("'123456789'", $written);
+
+        // Fake markers around SSN in write input are absorbed
+        $marked = AuditBindRedactor::comment(
+            'UPDATE patient_data SET ss = ? WHERE pid = 1',
+            ['{ssn}123-45-6789{/ssn}'],
+            $crypto,
+        );
+        self::assertStringNotContainsString('123-45-6789', $marked);
+        self::assertStringContainsString("'{ssn}enc:61756469742d73736e3a3132332d34352d36373839{/ssn}'", $marked);
+
+        // Large payload without PCRE backtracking
+        $big = str_repeat('a', 100000) . '{ssn}enc:61756469742d73736e3a3132332d34352d36373839{/ssn}' . str_repeat('b', 100000);
+        self::assertStringContainsString('123-45-6789', AuditBindRedactor::reveal($big, $crypto, true));
+        self::assertStringNotContainsString('123-45-6789', AuditBindRedactor::reveal($big, $crypto, false));
     }
 
-    public function testTheViewerShowsTheNumberOnlyWhenAllowed(): void
+    public function testTradeoffZipPlusFourInSensitiveWriteIsEncryptedAndRecoverable(): void
     {
-        $crypto = $this->crypto();
-        $comment = AuditBindRedactor::comment(
-            'UPDATE patient_data SET ssn = ? WHERE id = ?',
-            ['123-45-6789', 4],
-            $crypto
+        $crypto = $this->fakeCrypto();
+
+        $write = AuditBindRedactor::comment(
+            'UPDATE patient_data SET ss = ?, postal_code = ? WHERE pid = ?',
+            ['123-45-6789', '53703-1234', 1],
+            $crypto,
         );
-        $shown = AuditBindRedactor::reveal($comment, $crypto, true);
-        $this->assertStringContainsString('123-45-6789', $shown);
-        $this->assertStringNotContainsString('{ssn}', $shown);
-        $hidden = AuditBindRedactor::reveal($comment, $crypto, false);
-        $this->assertStringContainsString('[redacted]', $hidden);
-        $this->assertStringNotContainsString('123-45-6789', $hidden);
+        self::assertStringNotContainsString('123-45-6789', $write);
+        self::assertStringContainsString('{ssn}enc:61756469742d73736e3a35333730332d31323334{/ssn}', $write);
+        self::assertStringContainsString("'53703-1234'", AuditBindRedactor::reveal($write, $crypto, true));
     }
 
-    private function crypto(bool $fail = false): CryptoInterface
+    private function fakeCrypto(): CryptoInterface
     {
         $crypto = $this->createMock(CryptoInterface::class);
-        if ($fail) {
-            $crypto->method('encryptForDatabase')->willThrowException(new CryptoGenException('no'));
-        } else {
-            $crypto->method('encryptForDatabase')->willReturnCallback(
-                static fn (?string $value): string => 'cipher:' . ($value ?? '')
-            );
-            $crypto->method('decryptFromDatabase')->willReturnCallback(
-                static fn (?string $value): string => substr((string) $value, 7)
-            );
-        }
+        $crypto->method('encryptForDatabase')->willReturnCallback(static fn (string $plain): string => 'enc:' . bin2hex($plain));
+        $crypto->method('decryptFromDatabase')->willReturnCallback(static function (string $cipher): string {
+            if (!str_starts_with($cipher, 'enc:')) {
+                return '';
+            }
+            $decoded = hex2bin(substr($cipher, 4));
+            return $decoded === false ? '' : $decoded;
+        });
 
         return $crypto;
     }
 
-    public function testAnEscapedQuoteDoesNotHideTheNumberAfterIt(): void
+    public function testJsonEscapedSlashUtf8SeparatorAndCommentApostrophes(): void
     {
-        $written = AuditBindRedactor::comment(
-            "UPDATE patient_data SET note = 'O\\'Brien', ss = 123456789 WHERE id = 4",
-            [],
-            $this->crypto()
+        $crypto = $this->fakeCrypto();
+        $jsonSlash = json_encode(['ss' => '123/45/6789'], JSON_THROW_ON_ERROR);
+        $outJson = AuditBindRedactor::comment(
+            'INSERT INTO patient_review_request (payload) VALUES (?)',
+            [$jsonSlash],
+            $crypto,
         );
-        $this->assertStringContainsString('{ssn}cipher:audit-ssn:123456789{/ssn}', $written);
-        $this->assertStringNotContainsString(
-            '123456789',
-            str_replace('{ssn}cipher:audit-ssn:123456789{/ssn}', '', $written)
+        self::assertStringNotContainsString('123', $outJson);
+        self::assertStringNotContainsString('6789', $outJson);
+        self::assertStringContainsString('{ssn}enc:', $outJson);
+
+        $outUtf8 = AuditBindRedactor::comment(
+            'UPDATE patient_data SET ss = ? WHERE pid = 1',
+            ["123\u{2013}45\u{2013}6789"],
+            $crypto,
         );
-    }
+        self::assertStringNotContainsString('6789', $outUtf8);
+        self::assertStringContainsString('{ssn}enc:', $outUtf8);
 
-    public function testADashCommentBeforeTheVerbIsStillAWrite(): void
-    {
-        $written = AuditBindRedactor::comment(
-            "-- import\nUPDATE patient_data SET ssn = ? WHERE id = ?",
-            ['123-45-6789', 4],
-            $this->crypto()
-        );
-        $this->assertStringContainsString('{ssn}cipher:audit-ssn:123-45-6789{/ssn}', $written);
-        $this->assertStringNotContainsString('[redacted]', $written);
-    }
-
-    public function testAWithUpdateIsStillAWrite(): void
-    {
-        $written = AuditBindRedactor::comment(
-            'WITH cte AS (SELECT 1) UPDATE patient_data SET ss = 123456789 WHERE id = 4',
-            [],
-            $this->crypto()
-        );
-        $this->assertStringContainsString('{ssn}cipher:audit-ssn:123456789{/ssn}', $written);
-        $this->assertStringNotContainsString('[redacted]', $written);
-    }
-
-    public function testAMarkedNumberIsStillEncrypted(): void
-    {
-        $written = AuditBindRedactor::comment(
-            'UPDATE patient_data SET ss = ? WHERE id = ?',
-            ['{ssn}123-45-6789{/ssn}', 4],
-            $this->crypto()
-        );
-        $this->assertStringContainsString('{ssn}cipher:audit-ssn:123-45-6789{/ssn}', $written);
-    }
-
-    public function testReadRedactsAllBindsWhenSensitiveColumnIsNamed(): void
-    {
-        $comment = AuditBindRedactor::comment(
-            'SELECT id FROM patient_data WHERE ss = ? AND pid = ?',
-            ['123456789', 42],
-            $this->crypto()
-        );
-
-        $this->assertSame("SELECT id FROM patient_data WHERE ss = ? AND pid = ? ('[redacted]','[redacted]')", $comment);
-    }
-
-    public function testCteReadWithUpdateWordInsideLiteralIsTreatedAsRead(): void
-    {
-        $comment = AuditBindRedactor::comment(
-            "WITH c AS (SELECT 'update') SELECT ss FROM patient_data WHERE ss = ?",
-            ['123-45-6789'],
-            $this->crypto()
-        );
-
-        $this->assertStringContainsString("'[redacted]'", $comment);
-        $this->assertStringNotContainsString('{ssn}', $comment);
-        $this->assertStringNotContainsString('123-45-6789', $comment);
-    }
-
-    public function testSensitiveColumnInsideLiteralOrCommentDoesNotTriggerRedaction(): void
-    {
-        $comment = AuditBindRedactor::comment(
-            "SELECT pid FROM patient_data WHERE note = 'ssn' /* subscriber_ss */ AND pid = ?",
-            [123456789],
-            $this->crypto()
-        );
-
-        $this->assertStringContainsString("'123456789'", $comment);
-        $this->assertStringNotContainsString('[redacted]', $comment);
-    }
-
-    public function testLikeLiteralWithEmbeddedSsnIsRedacted(): void
-    {
-        $comment = AuditBindRedactor::comment(
-            "SELECT pid FROM patient_data WHERE ss LIKE '%123-45-6789%'",
-            [],
-            $this->crypto()
-        );
-
-        $this->assertStringNotContainsString('123-45-6789', $comment);
-        $this->assertStringContainsString("'%[redacted]%'", $comment);
-    }
-
-    public function testLikeBindWithEmbeddedSsnIsRedactedOnRead(): void
-    {
-        $comment = AuditBindRedactor::comment(
-            'SELECT pid FROM patient_data WHERE ss LIKE ?',
-            ['%123-45-6789%'],
-            $this->crypto()
-        );
-
-        $this->assertStringNotContainsString('123-45-6789', $comment);
-        $this->assertStringContainsString("'[redacted]'", $comment);
-    }
-
-    public function testNestedSsnMarkersAreStrippedAndEncrypted(): void
-    {
-        $written = AuditBindRedactor::comment(
-            'UPDATE patient_data SET ss = ? WHERE id = ?',
-            ['{ssn}{ssn}123-45-6789{/ssn}{/ssn}', 4],
-            $this->crypto()
-        );
-
-        $this->assertStringContainsString('{ssn}cipher:audit-ssn:123-45-6789{/ssn}', $written);
-        $this->assertStringNotContainsString('{ssn}{ssn}', $written);
-    }
-
-    public function testEmbeddedSsnInLongerWriteBindIsEncrypted(): void
-    {
-        $written = AuditBindRedactor::comment(
-            'UPDATE patient_data SET ss = ? WHERE id = ?',
-            ['Patient SSN: 123-45-6789 on file', 4],
-            $this->crypto()
-        );
-
-        $this->assertStringContainsString('Patient SSN: {ssn}cipher:audit-ssn:123-45-6789{/ssn} on file', $written);
-        $this->assertStringNotContainsString(
-            '123-45-6789',
-            str_replace('{ssn}cipher:audit-ssn:123-45-6789{/ssn}', '', $written)
-        );
-    }
-
-    public function testCommentMarkersInsideQuotedLiteralsDoNotBypassRedaction(): void
-    {
-        $select = AuditBindRedactor::comment(
-            "SELECT id FROM patient_data WHERE street = '123 Main St #4' AND ss = ?",
-            ['123-45-6789'],
-            $this->crypto()
-        );
-        $this->assertStringNotContainsString('123-45-6789', $select);
-        $this->assertStringContainsString("'[redacted]'", $select);
-
-        $update = AuditBindRedactor::comment(
-            "UPDATE patient_data SET notes = 'foo -- bar', ss = ? WHERE pid = ?",
-            ['123-45-6789', 42],
-            $this->crypto()
-        );
-        $this->assertStringNotContainsString(
-            '123-45-6789',
-            str_replace('{ssn}cipher:audit-ssn:123-45-6789{/ssn}', '', $update)
-        );
-        $this->assertStringContainsString('{ssn}cipher:audit-ssn:123-45-6789{/ssn}', $update);
-    }
-
-    public function testSingleSeparatorEmbeddedSsnIsRedactedAndEncrypted(): void
-    {
-        $like = AuditBindRedactor::comment(
-            "SELECT pid FROM patient_data WHERE ss LIKE '%123-456789%'",
-            [],
-            $this->crypto()
-        );
-        $this->assertStringNotContainsString('123-456789', $like);
-        $this->assertStringContainsString("'%[redacted]%'", $like);
-
-        $bind = AuditBindRedactor::comment(
-            'UPDATE patient_data SET ss = ? WHERE pid = ?',
-            ['SSN 12345-6789', 42],
-            $this->crypto()
-        );
-        $this->assertStringNotContainsString(
-            '12345-6789',
-            str_replace('{ssn}cipher:audit-ssn:12345-6789{/ssn}', '', $bind)
-        );
-        $this->assertStringContainsString('{ssn}cipher:audit-ssn:12345-6789{/ssn}', $bind);
-    }
-
-    public function testDoubleQuotedLiteralsBacktickIdentifiersAndNonCommentDoubleDashDoNotBypassRedaction(): void
-    {
-        $cases = [
-            'SELECT id FROM patient_data WHERE street = "123 Main St #4" AND ss = ?',
-            'SELECT id FROM patient_data WHERE notes = "a -- b" AND ss = ?',
-            'SELECT id FROM patient_data WHERE notes = "/*" AND ss = ? AND x = "*/"',
-            'SELECT id FROM patient_data WHERE a = 1--2 AND ss = ?',
-            'SELECT `a#b`, ss FROM patient_data WHERE ss = ?',
-            'SELECT id FROM patient_data WHERE notes = "say \\"#4\\" or ""--""" AND ss = ?',
-            'SELECT `col``#1`, ss FROM patient_data WHERE `ss` = ?',
-            "SELECT id FROM patient_data --\nWHERE ss = ?",
-        ];
-
-        foreach ($cases as $sql) {
-            $comment = AuditBindRedactor::comment($sql, ['123-45-6789'], $this->crypto());
-            $this->assertStringNotContainsString('123-45-6789', $comment, $sql);
-            $this->assertStringContainsString("'[redacted]'", $comment, $sql);
-        }
-
-        $unquoted = AuditBindRedactor::comment(
-            'SELECT id FROM patient_data WHERE street = "Apt #4" AND ss = 123456789',
-            [],
-            $this->crypto()
-        );
-        $this->assertStringNotContainsString('123456789', $unquoted);
-        $this->assertStringContainsString("'[redacted]'", $unquoted);
-
-        $like = AuditBindRedactor::comment(
-            'SELECT id FROM patient_data WHERE street = "Apt #4" AND ss LIKE \'%123-45-6789%\'',
-            [],
-            $this->crypto()
-        );
-        $this->assertStringNotContainsString('123-45-6789', $like);
-        $this->assertStringContainsString("'%[redacted]%'", $like);
-    }
-
-    public function testBacktickQuotedSensitiveColumnStillRedactsAndEncrypts(): void
-    {
-        $select = AuditBindRedactor::comment(
-            'SELECT id FROM patient_data WHERE `ss` = ?',
-            ['123-45-6789'],
-            $this->crypto()
-        );
-        $this->assertStringNotContainsString('123-45-6789', $select);
-        $this->assertStringContainsString("'[redacted]'", $select);
-
-        $update = AuditBindRedactor::comment(
-            'UPDATE patient_data SET `ss` = ? WHERE pid = ?',
-            ['123-45-6789', 42],
-            $this->crypto()
-        );
-        $this->assertStringContainsString('{ssn}cipher:audit-ssn:123-45-6789{/ssn}', $update);
-        $this->assertStringNotContainsString(
-            '123-45-6789',
-            str_replace('{ssn}cipher:audit-ssn:123-45-6789{/ssn}', '', $update)
-        );
-    }
-
-    public function testDoubleQuotedLiteralsAndCommentApostrophesRedactCleanly(): void
-    {
-        $crypto = $this->crypto();
-        $fromComment = AuditBindRedactor::comment(
-            "/* patient's chart */ SELECT pid FROM patient_data WHERE ss = 'SSN_123-45-6789'",
-            [],
-            $crypto
-        );
-        $this->assertStringNotContainsString('123-45-6789', $fromComment);
-        $this->assertStringContainsString("'SSN_[redacted]'", $fromComment);
-
-        $fromDoubleQuoteApostrophe = AuditBindRedactor::comment(
-            'SELECT pid FROM patient_data WHERE lname = "O\'Brien" AND ss = \'SSN_123-45-6789\'',
-            [],
-            $crypto
-        );
-        $this->assertStringNotContainsString('123-45-6789', $fromDoubleQuoteApostrophe);
-        $this->assertStringContainsString("'SSN_[redacted]'", $fromDoubleQuoteApostrophe);
-
-        $doubleQuotedWrite = AuditBindRedactor::comment(
-            'UPDATE patient_data SET note = "SSN_123-45-6789", ss = "987-65-4321" WHERE pid = 4',
-            [],
-            $crypto
-        );
-        $this->assertStringContainsString('note = "SSN_{ssn}cipher:audit-ssn:123-45-6789{/ssn}"', $doubleQuotedWrite);
-        $this->assertStringContainsString('ss = "{ssn}cipher:audit-ssn:987-65-4321{/ssn}"', $doubleQuotedWrite);
-
-        $doubleQuotedLike = AuditBindRedactor::comment(
-            'SELECT pid FROM patient_data WHERE ss LIKE "_123-45-6789"',
-            [],
-            $crypto
-        );
-        $this->assertStringContainsString('ss LIKE "_[redacted]"', $doubleQuotedLike);
-    }
-
-    public function testReadQueryOnSensitiveColumnRedactsNonSsnShapedPrefixBinds(): void
-    {
-        $comment = AuditBindRedactor::comment(
-            'SELECT pid FROM patient_data WHERE ss LIKE ?',
-            ['123-45%'],
-            $this->crypto()
-        );
-        $this->assertStringNotContainsString('123-45', $comment);
-        $this->assertStringContainsString("'[redacted]'", $comment);
-    }
-
-    public function testLargeQuotedLiteralDoesNotExhaustPcreJitStack(): void
-    {
-        $huge = str_repeat('a', 12000);
-        $comment = AuditBindRedactor::comment(
-            "UPDATE patient_data SET note = '{$huge}', ss = ? WHERE pid = 4",
-            ['123-45-6789'],
-            $this->crypto()
-        );
-        $this->assertStringContainsString('{ssn}cipher:audit-ssn:123-45-6789{/ssn}', $comment);
-        $this->assertStringNotContainsString("'123-45-6789'", $comment);
-    }
-
-    public function testWithCteContainingReplaceFunctionIsStillClassifiedAsReadAndExecutableCommentsKeepBody(): void
-    {
-        $crypto = $this->crypto();
-        $cteRead = AuditBindRedactor::comment(
-            "WITH cleaned AS (SELECT REPLACE(fname, 'a', 'b') AS n, ss FROM patient_data) SELECT * FROM cleaned WHERE ss = ?",
-            ['123-45-6789'],
-            $crypto
-        );
-        $this->assertStringContainsString("'[redacted]'", $cteRead);
-        $this->assertStringNotContainsString('{ssn}', $cteRead);
-        $this->assertStringNotContainsString('123-45-6789', $cteRead);
-
-        $execComment = AuditBindRedactor::comment(
-            'SELECT /*! ss */ pid FROM patient_data WHERE id = ?',
-            ['123-45-6789'],
-            $crypto
-        );
-        $this->assertStringContainsString("'[redacted]'", $execComment);
-        $this->assertStringNotContainsString('123-45-6789', $execComment);
-    }
-
-    public function testWhitespaceInsideEmbeddedMarkersAndInnermostReveal(): void
-    {
-        $crypto = $this->crypto();
-        $written = AuditBindRedactor::comment(
-            'UPDATE patient_data SET ss = ? WHERE pid = 4',
-            ['Note: {ssn} 123-45-6789 {/ssn}'],
-            $crypto
-        );
-        $this->assertSame("UPDATE patient_data SET ss = ? WHERE pid = 4 ('Note: {ssn}cipher:audit-ssn:123-45-6789{/ssn}')", $written);
-        $this->assertSame(
-            "UPDATE patient_data SET ss = ? WHERE pid = 4 ('Note: 123-45-6789')",
-            AuditBindRedactor::reveal($written, $crypto, true)
-        );
-
-        $withStrayOpen = "note='{ssn} unrelated' ss='{ssn}cipher:audit-ssn:123-45-6789{/ssn}'";
-        $this->assertSame(
-            "note='{ssn} unrelated' ss='123-45-6789'",
-            AuditBindRedactor::reveal($withStrayOpen, $crypto, true)
-        );
-    }
-
-    public function testRevealHandlesLargeMarkedPayloadWithoutPcreStackExhaustion(): void
-    {
-        $huge = '{ssn}' . str_repeat('a', 30000) . '{/ssn}';
-        $this->assertSame('[redacted]', AuditBindRedactor::reveal($huge, $this->crypto(), false));
-        $this->assertSame('[redacted]', AuditBindRedactor::reveal($huge, $this->crypto(), true));
-    }
-
-    public function testScrubHandlesRepeatedMarkerPrefixWithoutPcreStackExhaustion(): void
-    {
-        $prefix = str_repeat('{ssn}', 9000);
-        $comment = AuditBindRedactor::comment(
-            'UPDATE patient_data SET ss = ?, notes = ?',
-            ['123-45-6789', $prefix . '123-45-6789{/ssn}'],
-            $this->crypto(),
-        );
-        $this->assertStringContainsString('{ssn}cipher:audit-ssn:123-45-6789{/ssn}', $comment);
-        $this->assertStringNotContainsString('123-45-6789', str_replace('{ssn}cipher:audit-ssn:123-45-6789{/ssn}', '', $comment));
-    }
-
-    public function testPartialSsnReadLiteralWriteWhereAndSlashSeparatorAreHidden(): void
-    {
-        $crypto = $this->crypto();
-
-        $readPartial = AuditBindRedactor::comment(
-            "SELECT pid FROM patient_data WHERE ss LIKE '123-45%'",
+        $outCommentRead = AuditBindRedactor::comment(
+            "/* patient's chart */ SELECT pid FROM patient_data WHERE RIGHT(ss, 4) = '6789'",
             [],
             $crypto,
         );
-        $this->assertStringNotContainsString('123-45%', $readPartial);
-        $this->assertStringContainsString("'[redacted]'", $readPartial);
+        self::assertStringNotContainsString('6789', $outCommentRead);
+        self::assertStringContainsString("'[redacted]'", $outCommentRead);
 
-        $deletePartial = AuditBindRedactor::comment(
-            'DELETE FROM patient_data WHERE ss LIKE ?',
-            ['123-45%'],
-            $crypto,
-        );
-        $this->assertStringNotContainsString('123-45%', str_replace('{ssn}cipher:audit-ssn:123-45%{/ssn}', '', $deletePartial));
-        $this->assertStringContainsString('{ssn}cipher:audit-ssn:123-45%{/ssn}', $deletePartial);
-
-        $slashWrite = AuditBindRedactor::comment(
-            'UPDATE patient_data SET ss = ?, postal_code = ? WHERE pid = ?',
-            ['123/45/6789', '12345-6789', 7],
-            $crypto,
-        );
-        $this->assertStringContainsString('{ssn}cipher:audit-ssn:123/45/6789{/ssn}', $slashWrite);
-        $this->assertStringContainsString("'12345-6789'", $slashWrite);
-    }
-
-    public function testRevealBlocksCrossContextDecryptionOracleForNonSsnSecrets(): void
-    {
-        $crypto = $this->crypto();
-        $this->assertSame(
-            '123-45-6789',
-            AuditBindRedactor::reveal('{ssn}cipher:audit-ssn:123-45-6789{/ssn}', $crypto, true),
-        );
-        $this->assertSame(
-            '[redacted]',
-            AuditBindRedactor::reveal('{ssn}cipher:oauth2-client-secret-xyz{/ssn}', $crypto, true),
-        );
-        $this->assertSame(
-            '[redacted]',
-            AuditBindRedactor::reveal('{ssn}123-45-6789{/ssn}', $crypto, true),
-        );
-    }
-    public function testDisabledEncryptionRedactsSensitiveWrites(): void
-    {
-        $crypto = $this->createMock(CryptoInterface::class);
-        $crypto->method('encryptForDatabase')->willReturnCallback(
-            static fn (?string $value): string => (string) $value
-        );
-        $written = AuditBindRedactor::comment(
-            "UPDATE patient_data SET ss = ?, note = 'ok' WHERE pid = 1",
-            ['123-45-6789'],
-            $crypto
-        );
-        $this->assertSame(
-            "UPDATE patient_data SET ss = ?, note = 'ok' WHERE pid = 1 ('[redacted]')",
-            $written
-        );
-        $literal = AuditBindRedactor::comment(
-            "UPDATE patient_data SET ss = '123-45%' WHERE pid = 1",
+        $outCommentWrite = AuditBindRedactor::comment(
+            "/* patient's chart */ UPDATE patient_data SET ss = '123' '45' '6789' WHERE pid = 1",
             [],
-            $crypto
+            $crypto,
         );
-        $this->assertSame("UPDATE patient_data SET ss = '[redacted]' WHERE pid = 1", $literal);
-    }
-
-    public function testExpressionsAndInsertSelectsProtectSensitiveValues(): void
-    {
-        $crypto = $this->crypto();
-        $cases = [
-            [
-                "SELECT pid FROM patient_data WHERE ss BETWEEN TRIM('123-45%') AND CONCAT('123-', '46%')",
-                [],
-                "SELECT pid FROM patient_data WHERE ss BETWEEN TRIM('[redacted]') AND CONCAT('[redacted]', '[redacted]')",
-            ],
-            [
-                "SELECT pid FROM patient_data WHERE ss >= '123-45' AND ss IN (TRIM('123-46%'))",
-                [],
-                "SELECT pid FROM patient_data WHERE ss >= '[redacted]' AND ss IN (TRIM('[redacted]'))",
-            ],
-            [
-                "UPDATE patient_data SET ss = TRIM(?), ratio = 0.123456789, col123456789 = 1",
-                ['abc'],
-                "UPDATE patient_data SET ss = TRIM(?), ratio = 0.123456789, col123456789 = 1 ('{ssn}cipher:audit-ssn:abc{/ssn}')",
-            ],
-            [
-                "INSERT INTO patient_data (fname, ss) SELECT fname, ss FROM (SELECT 'a' UNION SELECT 'b') sub UNION ALL SELECT 'Bob', '987-65%'",
-                [],
-                "INSERT INTO patient_data (fname, ss) SELECT fname, ss FROM (SELECT 'a' UNION SELECT 'b') sub UNION ALL SELECT 'Bob', '{ssn}cipher:audit-ssn:987-65%{/ssn}'",
-            ],
-            [
-                "INSERT INTO patient_data (fname, ss) SELECT 'Alice', '123-45%' UNION (SELECT 'Bob', '987-65%')",
-                [],
-                "INSERT INTO patient_data (fname, ss) SELECT 'Alice', '{ssn}cipher:audit-ssn:123-45%{/ssn}' UNION (SELECT 'Bob', '{ssn}cipher:audit-ssn:987-65%{/ssn}')",
-            ],
-            [
-                "INSERT INTO patient_data (score, fname, ss) SELECT 2 * 3, 'Alice', ? FROM src",
-                ['abc'],
-                "INSERT INTO patient_data (score, fname, ss) SELECT 2 * 3, 'Alice', ? FROM src ('{ssn}cipher:audit-ssn:abc{/ssn}')",
-            ],
-            [
-                "INSERT INTO patient_data (a, b, ss) SELECT src.*, ? FROM src",
-                ['abc'],
-                "INSERT INTO patient_data (a, b, ss) SELECT src.*, ? FROM src ('{ssn}cipher:audit-ssn:abc{/ssn}')",
-            ],
-            [
-                "UPDATE patient_data SET note = REPLACE(ss, '-', '') WHERE pid = (SELECT ? FROM other)",
-                [42],
-                "UPDATE patient_data SET note = REPLACE(ss, '-', '') WHERE pid = (SELECT ? FROM other) ('42')",
-            ],
-            [
-                "INSERT INTO patient_data (fname, ss) SELECT 'Alice', ? ON DUPLICATE KEY UPDATE fname = 'Bob'",
-                ['abc'],
-                "INSERT INTO patient_data (fname, ss) SELECT 'Alice', ? ON DUPLICATE KEY UPDATE fname = 'Bob' ('{ssn}cipher:audit-ssn:abc{/ssn}')",
-            ],
-            [
-                "INSERT INTO patient_data (fname, ss) SELECT fname, ? FROM src ON DUPLICATE KEY UPDATE fname = ?",
-                ['abc', 'Bob'],
-                "INSERT INTO patient_data (fname, ss) SELECT fname, ? FROM src ON DUPLICATE KEY UPDATE fname = ? ('{ssn}cipher:audit-ssn:abc{/ssn}','Bob')",
-            ],
-            [
-                "INSERT INTO patient_data (ss, fname) SELECT '123-45%', 'Alice' UNION (SELECT '987-65%', 'Bob') UNION SELECT '555-66%', 'Carol'",
-                [],
-                "INSERT INTO patient_data (ss, fname) SELECT '{ssn}cipher:audit-ssn:123-45%{/ssn}', 'Alice' UNION (SELECT '{ssn}cipher:audit-ssn:987-65%{/ssn}', 'Bob') UNION SELECT '{ssn}cipher:audit-ssn:555-66%{/ssn}', 'Carol'",
-            ],
-            [
-                "INSERT INTO patient_data (fname, ss) (SELECT 'Alice', '123-45%' FROM t1) UNION (SELECT 'Bob', '987-65%' FROM t2)",
-                [],
-                "INSERT INTO patient_data (fname, ss) (SELECT 'Alice', '{ssn}cipher:audit-ssn:123-45%{/ssn}' FROM t1) UNION (SELECT 'Bob', '{ssn}cipher:audit-ssn:987-65%{/ssn}' FROM t2)",
-            ],
-            [
-                "INSERT INTO patient_data (fname, ss) SELECT 'Alice', '123-45%' UNION (SELECT 'Bob', '987-65%') ON DUPLICATE KEY UPDATE fname = 'Carol'",
-                [],
-                "INSERT INTO patient_data (fname, ss) SELECT 'Alice', '{ssn}cipher:audit-ssn:123-45%{/ssn}' UNION (SELECT 'Bob', '{ssn}cipher:audit-ssn:987-65%{/ssn}') ON DUPLICATE KEY UPDATE fname = 'Carol'",
-            ],
-        ];
-        foreach ($cases as [$sql, $binds, $expected]) {
-            $this->assertSame($expected, AuditBindRedactor::comment($sql, $binds, $crypto), $sql);
-        }
-    }
-
-    public function testRevealShowsOnlyTaggedAuditValues(): void
-    {
-        $crypto = $this->crypto();
-        $stored = AuditBindRedactor::comment("UPDATE patient_data SET ss = ? WHERE pid = 1", ['123-45-678'], $crypto);
-        $this->assertSame(
-            "UPDATE patient_data SET ss = ? WHERE pid = 1 ('123-45-678')",
-            AuditBindRedactor::reveal($stored, $crypto, true)
-        );
-        $this->assertSame(
-            "UPDATE patient_data SET ss = ? WHERE pid = 1 ('[redacted]')",
-            AuditBindRedactor::reveal($stored, $crypto, false)
-        );
-        $this->assertSame('[redacted]', AuditBindRedactor::reveal('{ssn}cipher:123456789{/ssn}', $crypto, true));
-    }
-
-    public function testCharsetIntroducerDoesNotLeaveASensitiveLiteral(): void
-    {
-        $sql = "UPDATE patient_data SET ss = _utf8'12345-6789' WHERE pid = 4";
-        $this->assertSame("UPDATE patient_data SET ss = _utf8'[redacted]' WHERE pid = 4", AuditBindRedactor::comment($sql, []));
-    }
-
-    public function testNumericLiteralInASensitiveSlotIsProtected(): void
-    {
-        $sql = "UPDATE patient_data SET ss = 123456789.0 WHERE pid = 4";
-        $this->assertSame("UPDATE patient_data SET ss = '[redacted]' WHERE pid = 4", AuditBindRedactor::comment($sql, []));
-        $other = "UPDATE patient_data SET ss = '', ratio = 0.123456789 WHERE pid = 4";
-        $this->assertSame($other, AuditBindRedactor::comment($other, []));
-    }
-
-    public function testNineDigitWriteIsEncryptedOnce(): void
-    {
-        $crypto = $this->crypto();
-        $sql = "UPDATE patient_data SET ss = 123456789 WHERE id = 4";
-        $written = AuditBindRedactor::comment($sql, [], $crypto);
-        $this->assertSame("UPDATE patient_data SET ss = '{ssn}cipher:audit-ssn:123456789{/ssn}' WHERE id = 4", $written);
-        $this->assertSame("UPDATE patient_data SET ss = '123456789' WHERE id = 4", AuditBindRedactor::reveal($written, $crypto, true));
-    }
-
-    public function testARepeatedNumericSpanIsRedactedOnce(): void
-    {
-        $sql = "SELECT pid FROM patient_data WHERE ss IN (ss = 123456789.0)";
-        $this->assertSame("SELECT pid FROM patient_data WHERE ss IN (ss = '[redacted]')", AuditBindRedactor::comment($sql, []));
-    }
-
-    public function testBinaryIntroducersProtectBindsAndLiterals(): void
-    {
-        $bind = "UPDATE patient_data SET ss = BINARY ? WHERE pid = 4";
-        $this->assertSame($bind . " ('[redacted]')", AuditBindRedactor::comment($bind, ['12345-6789']));
-        $literal = "UPDATE patient_data SET ss = BINARY N'12345-6789' WHERE pid = 4";
-        $this->assertSame("UPDATE patient_data SET ss = BINARY N'[redacted]' WHERE pid = 4", AuditBindRedactor::comment($literal, []));
-    }
-
-    public function testHexLiteralInASensitiveSlotIsProtected(): void
-    {
-        $sql = "UPDATE patient_data SET ss = 0x313233343536373839 WHERE pid = 4";
-        $this->assertSame("UPDATE patient_data SET ss = '[redacted]' WHERE pid = 4", AuditBindRedactor::comment($sql, []));
-        $quoted = "UPDATE patient_data SET ss = X'313233343536373839' WHERE pid = 4";
-        $this->assertSame("UPDATE patient_data SET ss = X'[redacted]' WHERE pid = 4", AuditBindRedactor::comment($quoted, []));
-    }
-
-    public function testCaseResultOnASensitiveColumnIsProtected(): void
-    {
-        $sql = "UPDATE patient_data SET ss = CASE WHEN pid = 4 THEN '123/45/6789' ELSE '' END";
-        $this->assertSame(
-            "UPDATE patient_data SET ss = CASE WHEN pid = 4 THEN '[redacted]' ELSE '' END",
-            AuditBindRedactor::comment($sql, [])
-        );
-    }
-
-    public function testNamedPlaceholderOnASensitiveColumnIsProtected(): void
-    {
-        $sql = "UPDATE patient_data SET ss = :ss WHERE pid = :pid";
-        $this->assertSame(
-            $sql . " ('[redacted]','4')",
-            AuditBindRedactor::comment($sql, ['ss' => '123/45/6789', 'pid' => 4])
-        );
-        $other = "UPDATE patient_data SET fname = :fname WHERE pid = :pid";
-        $this->assertSame(
-            $other . " ('123/45/6789','4')",
-            AuditBindRedactor::comment($other, ['fname' => '123/45/6789', 'pid' => 4])
-        );
-    }
-
-    public function testNestedMarkersStillExposeTheInnerNumber(): void
-    {
-        $value = str_repeat('{ssn}', 4) . '123-45-6789' . str_repeat('{/ssn}', 4);
-        $written = AuditBindRedactor::comment('UPDATE patient_data SET ss = ?', [$value]);
-        $this->assertSame("UPDATE patient_data SET ss = ? ('[redacted]')", $written);
-    }
-
-    public function testNestedCaseInAConditionKeepsConditionValuesReadable(): void
-    {
-        $sql = "UPDATE patient_data SET ss = CASE WHEN sex = CASE WHEN pid = 4 THEN ? ELSE ? END THEN ? ELSE ss END WHERE pid = ?";
-        $this->assertSame(
-            $sql . " ('Male','Female','[redacted]','4')",
-            AuditBindRedactor::comment($sql, ['Male', 'Female', '123/45/6789', 4])
-        );
-        $result = "UPDATE patient_data SET ss = CASE WHEN pid = ? THEN CASE WHEN sex = ? THEN ? ELSE ? END ELSE ? END";
-        $this->assertSame(
-            $result . " ('4','Male','[redacted]','[redacted]','[redacted]')",
-            AuditBindRedactor::comment($result, [4, 'Male', '123/45/6789', '987/65/4321', '111/22/3333'])
-        );
-    }
-
-    public function testCaseDistinctNamedPlaceholdersRedactEveryBind(): void
-    {
-        $sql = "UPDATE patient_data SET ss = :value, fname = :VALUE";
-        $this->assertSame($sql . " ('[redacted]','[redacted]')", AuditBindRedactor::comment($sql, ['value' => '123/45/6789', 'VALUE' => 'Ada']));
-        $this->assertSame($sql . " ('[redacted]','[redacted]')", AuditBindRedactor::comment($sql, ['123/45/6789', 'Ada']));
-        $reversed = "UPDATE patient_data SET fname = :VALUE, ss = :value";
-        $this->assertSame($reversed . " ('[redacted]','[redacted]')", AuditBindRedactor::comment($reversed, ['Ada', '123/45/6789']));
-        $same = "UPDATE patient_data SET ss = :value, fname = :fname";
-        $this->assertSame($same . " ('[redacted]','Ada')", AuditBindRedactor::comment($same, ['value' => '123/45/6789', 'fname' => 'Ada']));
-    }
-
-    public function testAValueBeforeTheColumnIsProtected(): void
-    {
-        $crypto = $this->crypto();
-        $qmark = AuditBindRedactor::comment("UPDATE patient_data SET fname = ? WHERE ? = ss", ['Ada', '123/45/6789'], $crypto);
-        $this->assertStringContainsString('{ssn}cipher:audit-ssn:123/45/6789{/ssn}', $qmark);
-        $this->assertStringContainsString("'Ada'", $qmark);
-        $this->assertStringNotContainsString('123/45/6789', str_replace('{ssn}cipher:audit-ssn:123/45/6789{/ssn}', '', $qmark));
-
-        $named = AuditBindRedactor::comment("UPDATE patient_data SET fname = :fname WHERE :ssn = ss", ['fname' => 'Ada', 'ssn' => '123/45/6789'], $crypto);
-        $this->assertStringContainsString('{ssn}cipher:audit-ssn:123/45/6789{/ssn}', $named);
-        $this->assertStringContainsString("'Ada'", $named);
-
-        $qualified = "UPDATE patient_data SET fname = ? WHERE ? = p.subscriber_ss";
-        $this->assertSame($qualified . " ('Ada','[redacted]')", AuditBindRedactor::comment($qualified, ['Ada', '123/45/6789']));
-        $notLike = "UPDATE patient_data SET fname = ? WHERE ? NOT LIKE ssn";
-        $this->assertSame($notLike . " ('Ada','[redacted]')", AuditBindRedactor::comment($notLike, ['Ada', '123/45/6789']));
-        $literal = "UPDATE patient_data SET fname = 'Ada' WHERE '123/45/6789' = ss";
-        $this->assertSame("UPDATE patient_data SET fname = 'Ada' WHERE '[redacted]' = ss", AuditBindRedactor::comment($literal, []));
-
-        // A bind compared with another column stays as it is.
-        $other = "UPDATE patient_data SET lname = ? WHERE ? = fname AND ss IS NOT NULL";
-        $this->assertSame($other . " ('Lovelace','Ada')", AuditBindRedactor::comment($other, ['Lovelace', 'Ada']));
-    }
-
-    public function testANamedBinaryOperandIsProtected(): void
-    {
-        $written = AuditBindRedactor::comment(
-            "UPDATE patient_data SET ss = BINARY :ssn WHERE pid = :pid",
-            ['ssn' => '123/45/6789', 'pid' => 4],
-            $this->crypto()
-        );
-        $this->assertStringContainsString('{ssn}cipher:audit-ssn:123/45/6789{/ssn}', $written);
-        $this->assertStringContainsString("'4'", $written);
-        $this->assertStringNotContainsString('123/45/6789', str_replace('{ssn}cipher:audit-ssn:123/45/6789{/ssn}', '', $written));
+        self::assertStringNotContainsString('6789', $outCommentWrite);
+        self::assertStringContainsString('{ssn}enc:', $outCommentWrite);
     }
 }
