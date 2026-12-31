@@ -20,6 +20,7 @@ use OpenEMR\Services\Search\ISearchField;
 use OpenEMR\Services\Search\SearchFieldException;
 use OpenEMR\Services\Search\SearchFieldOrder;
 use OpenEMR\Services\Search\SearchParameterSyntaxException;
+use OpenEMR\Services\Search\UnsupportedSearchParameterException;
 
 trait ResourceServiceSearchTrait
 {
@@ -72,6 +73,8 @@ trait ResourceServiceSearchTrait
                 // precedence and ALL values will be UNIONED (AND clause).
                 $searchField = $this->createSearchParameterForField($fhirSearchField, $searchValue);
                 $oeSearchParameters[$searchField->getName()] = $searchField;
+            } catch (UnsupportedSearchParameterException $exception) {
+                throw $exception;
             } catch (InvalidArgumentException $exception) {
                 $message = "The search field argument was invalid, improperly formatted, or could not be parsed. "
                     . " Inner message: " . $exception->getMessage();
@@ -141,6 +144,11 @@ trait ResourceServiceSearchTrait
         return $newSortOrder;
     }
 
+    /**
+     * @param int|string $fhirSearchField the request's parameter name; PHP makes an all-digit name an int array key
+     * @param mixed $searchValue
+     * @throws UnsupportedSearchParameterException if the resource doesn't support the parameter
+     */
     protected function createSearchParameterForField($fhirSearchField, $searchValue): ISearchField
     {
         $searchFactory = $this->getSearchFieldFactory();
@@ -148,6 +156,6 @@ trait ResourceServiceSearchTrait
             return $searchFactory->buildSearchField($fhirSearchField, $searchValue);
         }
 
-        throw new SearchFieldException($fhirSearchField, xlt("This search field does not exist or is not supported"));
+        throw new UnsupportedSearchParameterException((string) $fhirSearchField, xlt("This search field does not exist or is not supported"));
     }
 }
