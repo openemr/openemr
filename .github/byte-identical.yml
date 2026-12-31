@@ -325,6 +325,15 @@ files:
 # fixture/test file.
 - path: tests/Tests/Isolated/Common/Command/ReleasePrep/**
   exclude-branches: [rel-800]
+# The release tools, ReleasePrep and the acceptance tests call these two
+# classes, and they run from the branch's own checkout. Releases before 8.6.0
+# predate the classes, so without these entries the synced callers fail there
+# with "Class not found". Neither class depends on other project code. Keep it
+# that way, or sync what it depends on.
+- path: src/Common/Utils/Json.php
+  exclude-branches: [rel-800]
+- path: src/Common/Utils/LenientBase64.php
+  exclude-branches: [rel-800]
 
 # Artifact acceptance surface (added 2026-07-24 -- see
 # docs/artifact-acceptance-testing-plan.md for the full architecture
