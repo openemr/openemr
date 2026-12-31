@@ -19,6 +19,7 @@ use Facebook\WebDriver\WebDriver;
 use Facebook\WebDriver\WebDriverBy;
 use Facebook\WebDriver\WebDriverElement;
 use Facebook\WebDriver\WebDriverExpectedCondition;
+use OpenEMR\Common\Utils\Json;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Panther\Client;
 
@@ -203,7 +204,7 @@ abstract class PantherAcceptanceTestCase extends TestCase
         try {
             $path = $capturesDir . '/browser-console.json';
             $entries = $this->client->getWebDriver()->manage()->getLog('browser');
-            $encoded = json_encode($entries, JSON_THROW_ON_ERROR | JSON_PRETTY_PRINT);
+            $encoded = Json::encode($entries, JSON_PRETTY_PRINT);
             if (file_put_contents($path, $encoded) !== false) {
                 $writtenAny = true;
             }
