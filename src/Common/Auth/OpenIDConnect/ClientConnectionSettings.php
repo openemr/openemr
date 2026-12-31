@@ -79,10 +79,25 @@ final readonly class ClientConnectionSettings
         $host = strtolower($parts['host'] ?? '');
 
         return match ($scheme) {
-            'https' => $host !== '',
-            'http' => $host !== '' && (!$isRedirect || self::isLoopbackHost($host)),
+            'https' => self::isValidBrowserHost($host),
+            'http' => self::isValidBrowserHost($host) && (!$isRedirect || self::isLoopbackHost($host)),
             default => $isRedirect && str_contains($scheme, '.'),
         };
+    }
+
+    private static function isValidBrowserHost(string $host): bool
+    {
+        if (str_starts_with($host, '[') && str_ends_with($host, ']')) {
+            return filter_var(substr($host, 1, -1), FILTER_VALIDATE_IP, FILTER_FLAG_IPV6) !== false;
+        }
+
+        // Browsers decode domain names before checking forbidden characters.
+        // A remaining percent sign indicates a malformed escape or an encoded percent.
+        $domain = rawurldecode($host);
+        return $domain !== ''
+            && mb_check_encoding($domain, 'UTF-8')
+            && Preg::match('/[\x00-\x20\x7f]/', $domain) === 0
+            && strpbrk($domain, '#%/:<>?@[\\]^|') === false;
     }
 
     private static function isLoopbackHost(string $host): bool
