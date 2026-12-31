@@ -13,6 +13,8 @@
 # 7. Forbid direct output (inline HTML, echo, print, printf family) outside tests/
 # 8. Require declare(strict_types=1) in every file; the baseline holds the files
 #    that predate the rule
+# 9. Forbid query strings joined by hand, in PHP expressions and in templates, in
+#    favor of OpenEMR\Common\Http\QueryString
 #
 # Include this in phpstan.github.neon with:
 #   includes:
@@ -90,6 +92,12 @@ services:
   tags:
   - phpstan.rules.rule
 - class: OpenEMR\PHPStan\Rules\ForbiddenDirectOutputRule
+  tags:
+  - phpstan.rules.rule
+- class: OpenEMR\PHPStan\Rules\HandBuiltQueryStringRule
+  tags:
+  - phpstan.rules.rule
+- class: OpenEMR\PHPStan\Rules\HandBuiltQueryStringTemplateRule
   tags:
   - phpstan.rules.rule
 - class: OpenEMR\PHPStan\Rules\Sql\ReservedWordRegistry
