@@ -247,7 +247,7 @@ function checkBackgroundServices(): void
         $userMismatchAlert = (!$userTruncated && $userSkippedMismatches > 0)
             ? "alert(" . xlj("Some settings were not saved because they no longer matched the form. Enter those settings again.") . ");"
             : "";
-        echo "<script>" . ($userTruncated ? "alert(" . xlj("The settings were not saved because the form was incomplete. Save again.") . ");" : $userMismatchAlert);
+        echo "<script>" . ($userTruncated ? "alert(" . xlj("The settings were not saved because the server may have limited the number of form fields (check PHP max_input_vars; OpenEMR requires at least 3000).") . ");" : $userMismatchAlert);
         if (!$userTruncated) {
             echo "if (parent.left_nav.location) {";
             echo "  parent.left_nav.location.reload();";
@@ -388,7 +388,7 @@ function checkBackgroundServices(): void
         $mismatchAlert = (!$globalsTruncated && $skippedMismatches > 0)
             ? "alert(" . xlj("Some settings were not saved because they no longer matched the form. Enter those settings again.") . ");"
             : "";
-        echo "<script>" . ($globalsTruncated ? "alert(" . xlj("The settings were not saved because the form was incomplete. Save again.") . ");" : $mismatchAlert);
+        echo "<script>" . ($globalsTruncated ? "alert(" . xlj("The settings were not saved because the server may have limited the number of form fields (check PHP max_input_vars; OpenEMR requires at least 3000).") . ");" : $mismatchAlert);
         if (!$globalsTruncated) {
             echo "if (parent.left_nav.location) {";
             echo "  parent.left_nav.location.reload();";
@@ -416,7 +416,11 @@ function checkBackgroundServices(): void
     ) {
         CsrfUtils::checkCsrfInput(INPUT_POST, dieOnFail: true);
         $redirectUrl = $userMode ? 'edit_globals.php?mode=user&unique=yes' : 'edit_globals.php?unique=yes';
-        echo "<script>alert(" . xlj("The settings were not saved because the form was incomplete. Save again.") . ");self.location.href='" . $redirectUrl . "';</script>";
+        $twig = ServiceContainer::getTwig();
+        echo $twig->render('super/edit_globals_truncated_alert.html.twig', [
+            'alertText' => xl('The settings were not saved because the server may have limited the number of form fields (check PHP max_input_vars; OpenEMR requires at least 3000).'),
+            'redirectUrl' => $redirectUrl,
+        ]);
     }
 
     $title = ($userMode) ? xlt("User Settings") : xlt("Configuration");
@@ -995,7 +999,12 @@ function checkBackgroundServices(): void
                                 ?>
                             </div><!--End of tabContainer div-->
                         </div><!--End of globals-div div-->
-                        <?php echo '<input type="hidden" name="global_id_map" value="' . attr(Json::encode($renderedGlobalIds)) . '" />'; ?>
+                        <?php
+                        $manifestTwig = ServiceContainer::getTwig();
+                        echo $manifestTwig->render('super/edit_globals_manifest_input.html.twig', [
+                            'manifest' => Json::encode($renderedGlobalIds),
+                        ]);
+                        ?>
                     </form>
             </div>
         </div>
