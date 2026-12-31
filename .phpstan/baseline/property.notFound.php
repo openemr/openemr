@@ -192,11 +192,6 @@ $ignoreErrors[] = [
     'path' => __DIR__ . '/../../library/classes/rulesets/Amc/library/AbstractAmcReport.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Access to an undefined property smtp_class\\:\\:\\$pending_sender\\.$#',
-    'count' => 2,
-    'path' => __DIR__ . '/../../library/classes/smtp/smtp.php',
-];
-$ignoreErrors[] = [
     'message' => '#^Access to an undefined property Thumbnail\\:\\:\\$max_size\\.$#',
     'count' => 4,
     'path' => __DIR__ . '/../../library/classes/thumbnail/Thumbnail.class.php',

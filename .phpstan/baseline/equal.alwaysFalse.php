@@ -62,11 +62,6 @@ $ignoreErrors[] = [
     'path' => __DIR__ . '/../../interface/reports/ippf_statistics.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Loose comparison using \\=\\= between int\\<1, max\\> and 0 will always evaluate to false\\.$#',
-    'count' => 2,
-    'path' => __DIR__ . '/../../library/classes/smtp/smtp.php',
-];
-$ignoreErrors[] = [
     'message' => '#^Loose comparison using \\=\\= between int\\<min, \\-1\\>\\|int\\<1, max\\> and \'group_calculation\' will always evaluate to false\\.$#',
     'count' => 2,
     'path' => __DIR__ . '/../../library/clinical_rules.php',

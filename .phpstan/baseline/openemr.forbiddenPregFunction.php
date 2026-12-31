@@ -723,11 +723,6 @@ $ignoreErrors[] = [
 ];
 $ignoreErrors[] = [
     'message' => '#^Use Composer\\\\Pcre\\\\Preg\\:\\:replace\\(\\) instead of preg_replace\\(\\), which signals errors by returning false or null\\.$#',
-    'count' => 5,
-    'path' => __DIR__ . '/../../library/classes/smtp/smtp.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^Use Composer\\\\Pcre\\\\Preg\\:\\:replace\\(\\) instead of preg_replace\\(\\), which signals errors by returning false or null\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/thumbnail/ThumbnailGenerator.php',
 ];
