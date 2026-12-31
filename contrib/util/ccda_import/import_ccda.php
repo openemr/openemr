@@ -157,6 +157,7 @@ if ($seriousOptimizeFlag == "true") {
 $ignoreAuth = 1;
 require_once($openemrPath . "/interface/globals.php");
 
+use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Common\Uuid\UuidRegistry;
 use OpenEMR\Services\Cda\CdaComponentParseHelpers;
@@ -180,8 +181,15 @@ if ($seriousOptimize) {
     outputMessage("Development Mode is ON (performance mode)\n");
     // temporarily disable the audit log
     $auditLogSetting = sqlQueryNoLog("SELECT `gl_value` FROM `globals` WHERE `gl_name` = 'enable_auditlog'")['gl_value'] ?? 0;
-    sqlStatementNoLog("UPDATE `globals` SET `gl_value` = 0 WHERE `gl_name` = 'enable_auditlog'");
     $auditLogBreakglassSetting = sqlQueryNoLog("SELECT `gl_value` FROM `globals` WHERE `gl_name` = 'gbl_force_log_breakglass'")['gl_value'] ?? 0;
+    // Runs however the script ends, so an error during the import cannot leave the audit log off.
+    register_shutdown_function(static function () use ($auditLogSetting, $auditLogBreakglassSetting): void {
+        $settings = ['enable_auditlog' => $auditLogSetting, 'gbl_force_log_breakglass' => $auditLogBreakglassSetting];
+        foreach ($settings as $name => $value) {
+            QueryUtils::sqlStatementThrowException('UPDATE `globals` SET `gl_value` = ? WHERE `gl_name` = ?', [$value, $name], true);
+        }
+    });
+    sqlStatementNoLog("UPDATE `globals` SET `gl_value` = 0 WHERE `gl_name` = 'enable_auditlog'");
     sqlStatementNoLog("UPDATE `globals` SET `gl_value` = 0 WHERE `gl_name` = 'gbl_force_log_breakglass'");
 } else {
     outputMessage("Development Mode is OFF (audit log will be used)\n");
@@ -300,14 +308,7 @@ if ($counter > 0) {
 
 outputMessage("Finished patients import: " . $counter . " imported, " . $failed . " failed\n");
 
-if ($seriousOptimize) {
-    // reset the audit log to the original value
-    sqlStatementNoLog("UPDATE `globals` SET `gl_value` = ? WHERE `gl_name` = 'enable_auditlog'", [$auditLogSetting]);
-    sqlStatementNoLog("UPDATE `globals` SET `gl_value` = ? WHERE `gl_name` = 'gbl_force_log_breakglass'", [$auditLogBreakglassSetting]);
-}
-
 // Signal failure to calling scripts/wrappers when any file failed to import.
-// Runs after the audit log settings have been restored above.
 if ($failed > 0) {
     exit(1);
 }

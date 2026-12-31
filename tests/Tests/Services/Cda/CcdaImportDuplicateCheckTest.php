@@ -92,6 +92,54 @@ final class CcdaImportDuplicateCheckTest extends TestCase
         ));
     }
 
+    public function testRestoresTheAuditLogWhenTheImportStops(): void
+    {
+        (new Filesystem())->dumpFile($this->sourcePath . '/patient.xml', '');
+        // Loaded before the script, so it stands in for the real class.
+        $broken = $this->sourcePath . '/broken/helpers.php';
+        (new Filesystem())->dumpFile($broken, <<<'PHP'
+            <?php
+            namespace OpenEMR\Services\Cda;
+            class CdaComponentParseHelpers
+            {
+                public static function parseCcdaPatientRole(): array
+                {
+                    throw new \Error('A coding error');
+                }
+            }
+            PHP);
+        $saved = $this->auditLogSettings();
+        QueryUtils::sqlStatementThrowException("UPDATE globals SET gl_value = '1' WHERE gl_name = 'enable_auditlog'");
+        QueryUtils::sqlStatementThrowException("UPDATE globals SET gl_value = '1' WHERE gl_name = 'gbl_force_log_breakglass'");
+
+        try {
+            $import = $this->import(['--isDev=true'], ['-d', 'auto_prepend_file=' . $broken]);
+            $restored = $this->auditLogSettings();
+        } finally {
+            foreach ($saved as $setting) {
+                QueryUtils::sqlStatementThrowException(
+                    'UPDATE globals SET gl_value = ? WHERE gl_name = ?',
+                    [$setting['gl_value'], $setting['gl_name']]
+                );
+            }
+        }
+
+        $this->assertStringContainsString('Development Mode is ON', $import->getOutput());
+        $this->assertStringNotContainsString('Finished patients import', $import->getOutput());
+        $this->assertNotSame(0, $import->getExitCode());
+        $this->assertSame(['1', '1'], array_column($restored, 'gl_value'));
+    }
+
+    /**
+     * @return list<array<mixed>>
+     */
+    private function auditLogSettings(): array
+    {
+        return QueryUtils::fetchRecords(
+            "SELECT gl_name, gl_value FROM globals WHERE gl_name IN ('enable_auditlog', 'gbl_force_log_breakglass')"
+        );
+    }
+
     /**
      * @param list<string> $options
      */
@@ -99,20 +147,8 @@ final class CcdaImportDuplicateCheckTest extends TestCase
     {
         $file = $this->sourcePath . '/patient.xml';
         (new Filesystem())->dumpFile($file, $contents);
-        $projectDir = OEGlobalsBag::getInstance()->getProjectDir();
 
-        $import = new Process([
-            PHP_BINARY,
-            $projectDir . '/contrib/util/ccda_import/import_ccda.php',
-            '--sourcePath=' . $this->sourcePath,
-            '--site=default',
-            '--openemrPath=' . $projectDir,
-            '--isDev=false',
-            '--dedup=true',
-            ...$options,
-        ], $projectDir, ['OPENEMR_ENABLE_CCDA_IMPORT' => '1'], timeout: 120);
-        $import->run();
-
+        $import = $this->import(['--isDev=false', ...$options]);
         $output = $import->getOutput();
         $this->assertStringContainsString('Duplicate check failed. Skipping: ' . $file, $output);
         $this->assertStringContainsString($reason, $output);
@@ -125,6 +161,27 @@ final class CcdaImportDuplicateCheckTest extends TestCase
             QueryUtils::fetchRecords('SELECT id FROM audit_master WHERE pid = ?', [self::PID]),
             'the document waiting for review is still there'
         );
+    }
+
+    /**
+     * @param list<string> $options
+     * @param list<string> $phpOptions
+     */
+    private function import(array $options, array $phpOptions = []): Process
+    {
+        $projectDir = OEGlobalsBag::getInstance()->getProjectDir();
+        $import = new Process([
+            PHP_BINARY,
+            ...$phpOptions,
+            $projectDir . '/contrib/util/ccda_import/import_ccda.php',
+            '--sourcePath=' . $this->sourcePath,
+            '--site=default',
+            '--openemrPath=' . $projectDir,
+            '--dedup=true',
+            ...$options,
+        ], $projectDir, ['OPENEMR_ENABLE_CCDA_IMPORT' => '1'], timeout: 120);
+        $import->run();
+        return $import;
     }
 
     /**
