@@ -20,6 +20,7 @@ use Carecoordination\Model\EncounterccdadispatchTable;
 use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Database\SqlQueryException;
 use OpenEMR\Tests\Fixtures\FunctionalStatusFixtureManager;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 final class CcdaIncompleteExportTest extends TestCase
@@ -103,9 +104,22 @@ final class CcdaIncompleteExportTest extends TestCase
         $table->getPlanOfCare($this->pid, null);
     }
 
-    public function testAFailedQueryIsReportedAsAFailedExport(): void
+    /**
+     * @return array<string, array{\Throwable}>
+     *
+     * @codeCoverageIgnore Data providers run before coverage instrumentation starts.
+     */
+    public static function gatheringFailures(): array
     {
-        $failure = new SqlQueryException('SELECT 1', 'the query failed');
+        return [
+            'a failed query' => [new SqlQueryException('SELECT 1', 'the query failed')],
+            'a defect' => [new \TypeError('unexpected value')],
+        ];
+    }
+
+    #[DataProvider('gatheringFailures')]
+    public function testAFailureToGatherTheDataIsReportedAsAFailedExport(\Throwable $failure): void
+    {
         $table = $this->createMock(EncounterccdadispatchTable::class);
         $table->method('getPatientdata')->willThrowException($failure);
         $table->expects(self::never())->method('logCCDA');
