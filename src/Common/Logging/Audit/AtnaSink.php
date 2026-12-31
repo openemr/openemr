@@ -266,10 +266,19 @@ MSG;
         // Keys that PHP reads differently from a plain split on the separators
         // (brackets, NUL bytes, semicolons, encoded delimiters) are not parsed
         // here. When such a query also names a credential, every query in the
-        // comment is replaced whole.
+        // comment is replaced whole; SQL binds carrying a percent-encoded
+        // credential query have their bind list replaced whole.
         $redacted = $this->redactSensitiveQuery($bound);
         if ($this->hasAmbiguousCredentialQuery($bound)) {
             $redacted = $this->redactAmbiguousComment($bound, $redacted);
+        } elseif ($this->hasEncodedCredentialSqlBind($bound)) {
+            $binds = strpos($bound, " ('");
+            if ($binds === false) {
+                $binds = strrpos($bound, ' (');
+            }
+            if ($binds !== false) {
+                $redacted = substr($bound, 0, $binds) . " ('REDACTED')";
+            }
         }
         if ($redacted === $plain) {
             return $comments;
@@ -283,6 +292,38 @@ MSG;
      * statement names the OAuth client registration token, which is stored
      * as issued, none of those values is exported.
      */
+    /**
+     * True when a SQL audit comment carries a percent-encoded query containing
+     * a credential name and equals sign in its bound parameter list, even
+     * without an ambiguous delimiter (e.g. %2Fp%3Fpassword%3Dsecret).
+     */
+    private function hasEncodedCredentialSqlBind(string $plain): bool
+    {
+        if (!Preg::isMatch('/^(?:\/\*.*?\*\/\s*)*(?:SELECT|INSERT|UPDATE|DELETE|REPLACE|WITH)\b/is', $plain)) {
+            return false;
+        }
+        $binds = strpos($plain, " ('");
+        if ($binds === false) {
+            $binds = strrpos($plain, ' (');
+        }
+        if ($binds === false) {
+            return false;
+        }
+        $tail = substr($plain, $binds);
+        if (!Preg::isMatch('/%(?:25)*(?:3f|3d)/i', $tail)) {
+            return false;
+        }
+        $text = $tail;
+        for ($level = 1; $level <= 3; $level++) {
+            $text = rawurldecode($text);
+            if (str_contains($text, '?') && str_contains($text, '=') && Preg::isMatch(self::CREDENTIAL_NAME, $text)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
     private function redactCredentialBinds(string $plain): string
     {
         $match = Preg::matchWithOffsets('/\b(?:registration_token|onetime_auth)\b/i', $plain, $matches);

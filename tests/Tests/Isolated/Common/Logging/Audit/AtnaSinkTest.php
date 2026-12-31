@@ -828,6 +828,22 @@ final class AtnaSinkTest extends TestCase
         ];
     }
 
+    public function testEncodedCredentialUrlInSqlBindIsRedacted(): void
+    {
+        $this->assertSame(
+            "INSERT INTO pnotes (body) VALUES (?) ('REDACTED')",
+            $this->exportedComment("INSERT INTO pnotes (body) VALUES (?) ('%2Fp%3Fpassword%3Dlive-secret')"),
+        );
+        $this->assertSame(
+            "UPDATE pnotes p SET pid = ?, body = ? ('REDACTED')",
+            $this->exportedComment("UPDATE pnotes p SET pid = ?, body = ? (42,'%2Fp%3Fpassword%3Dlive-secret')"),
+        );
+        $this->assertSame(
+            "INSERT INTO pnotes (body) VALUES (?) ('%2Fp%3Fcode%3D99213')",
+            $this->exportedComment("INSERT INTO pnotes (body) VALUES (?) ('%2Fp%3Fcode%3D99213')"),
+        );
+    }
+
     private function exportedComment(string $plain): string
     {
         $captured = '';
