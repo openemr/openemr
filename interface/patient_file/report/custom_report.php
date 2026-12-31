@@ -36,12 +36,14 @@ use OpenEMR\Common\Http\QueryString;
 use OpenEMR\Common\Lists\IssueTypeRegistry;
 use OpenEMR\Core\Header;
 use OpenEMR\Core\OEGlobalsBag;
+use OpenEMR\Documents\ReportArchive;
 use OpenEMR\Documents\ReportDocumentExtension;
 use OpenEMR\Documents\ReportImageUrl;
 use OpenEMR\MedicalDevice\MedicalDevice;
 use OpenEMR\Pdf\ConfigMpdf;
 use OpenEMR\Services\EmployerService;
 use OpenEMR\Services\FacilityService;
+use Symfony\Component\Filesystem\Filesystem;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Exception\HttpException;
 
@@ -56,8 +58,7 @@ $ISSUE_TYPES = IssueTypeRegistry::issueTypes();
 /** @var array<string, mixed> $insurance_data_array */
 $insurance_data_array = OEGlobalsBag::getInstance()->get('insurance_data_array', []);
 
-$staged_docs = [];
-$archive_name = '';
+$archive = null;
 $tback = '';
 $tmp_files_remove = [];
 $prevIssueType = '';
@@ -562,6 +563,8 @@ function getContent()
                                     $content = getContent();
                                     $pdf->writeHTML($content); // catch up with buffer.
                                     $err = '';
+                                    $pdfTemp = null;
+                                    $from_file_tmp_name = null;
                                     try {
                                         // below header isn't being used. missed maybe!
                                         $pg_header = "<span>" . xlt('Document') . " " . text($fname) . "-" . text($d->get_id()) . "</span>";
@@ -569,7 +572,7 @@ function getContent()
                                         $tempDocC->onReturnRetrieveKey();
                                         $pdfTemp = $tempDocC->retrieve_action($d->get_foreign_id(), $document_id, false, true, true, true);
                                         // tmp file in temporary_files_dir
-                                        $from_file_tmp_name = tempnam(OEGlobalsBag::getInstance()->getString('temporary_files_dir'), "oer");
+                                        $from_file_tmp_name = (new Filesystem())->tempnam(OEGlobalsBag::getInstance()->getString('temporary_files_dir'), 'oer');
                                         file_put_contents($from_file_tmp_name, $pdfTemp);
 
                                         $pagecount = $pdf->setSourceFile($from_file_tmp_name);
@@ -581,11 +584,13 @@ function getContent()
                                     } catch (\Throwable) {
                                         // chances are PDF is > v1.4 and compression level not supported.
                                         // regardless, we're here so lets dispose in different way.
-                                        $archive_name = (OEGlobalsBag::getInstance()->getString('temporary_files_dir') . '/' . report_basename($pid)['base'] . ".zip");
-                                        $rtn = zip_content(basename((string) $d->url), $archive_name, $pdfTemp ?? '');
                                         $err = "<span>" . xlt('PDF Document Parse Error and not included. Check if included in archive.') . " : " . text($fname) . "</span>";
                                         $pdf->writeHTML($err);
-                                        $staged_docs[] = ['path' => $d->url, 'fname' => $fname];
+                                        // A fax sends only the report, so it has no archive to put the file in.
+                                        if ($PDF_FAX !== 1 && is_string($pdfTemp) && $pdfTemp !== '') {
+                                            $archive ??= new ReportArchive(OEGlobalsBag::getInstance()->getString('temporary_files_dir'), new Filesystem());
+                                            $archive->add(basename((string) $d->url), $pdfTemp);
+                                        }
                                     } finally {
                                         if (isset($from_file_tmp_name)) {
                                             unlink($from_file_tmp_name);
@@ -823,21 +828,25 @@ function getContent()
             echo $tmp_file;
             return;
         }
-        if ($archive_name !== '' && count($staged_docs) > 0) {
-            $rtn = zip_content(basename($fn), $archive_name, $pdf->Output($fn, 'S'));
+        if ($archive instanceof ReportArchive) {
+            $reportPdf = $pdf->Output($fn, 'S');
+            if (!is_string($reportPdf)) {
+                throw new HttpException(Response::HTTP_INTERNAL_SERVER_ERROR, 'Failed to render the patient report PDF for its archive');
+            }
+            $archive->add(basename($fn), $reportPdf);
             header('Content-Description: File Transfer');
             header('Content-Transfer-Encoding: binary');
             header('Expires: 0');
             header("Cache-control: private");
             header('Cache-Control: must-revalidate, post-check=0, pre-check=0');
             header("Content-Type: application/zip; charset=utf-8");
-            header("Content-Length: " . filesize($archive_name));
-            header('Content-Disposition: attachment; filename="' . basename($archive_name) . '"');
+            header("Content-Length: " . filesize($archive->path));
+            header('Content-Disposition: attachment; filename="' . basename($fn, '.pdf') . '.zip"');
 
             ob_end_clean();
-            @readfile($archive_name) || error_log("Archive temp file not found: " . $archive_name);
+            readfile($archive->path);
 
-            unlink($archive_name);
+            $archive->remove();
         } else {
             $pdf->Output($fn, OEGlobalsBag::getInstance()->get('pdf_output')); // D = Download, I = Inline
         }

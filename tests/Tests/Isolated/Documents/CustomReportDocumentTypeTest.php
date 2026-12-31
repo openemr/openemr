@@ -18,6 +18,7 @@ use PhpParser\Node;
 use PhpParser\Node\Arg;
 use PhpParser\Node\Expr\Assign;
 use PhpParser\Node\Expr\ConstFetch;
+use PhpParser\Node\Expr\FuncCall;
 use PhpParser\Node\Expr\MethodCall;
 use PhpParser\Node\Expr\New_;
 use PhpParser\Node\Expr\StaticCall;
@@ -75,6 +76,33 @@ class CustomReportDocumentTypeTest extends TestCase
             [<<<'PHP'
             !in_array($extension, ['.pdf', '.txt'], true)
             PHP],
+            array_map(static fn(Node $guard): string => $guard instanceof If_ ? (new Standard())->prettyPrintExpr($guard->cond) : '', $guards),
+        );
+    }
+
+    /** zip_content() ignores failures, and a file under a fixed name outlives the export that made it. */
+    public function testPdfsThatCannotBePrintedGoOnlyIntoAReportArchive(): void
+    {
+        $ast = (new ParserFactory())->createForHostVersion()->parse((new Filesystem())->readFile(self::CUSTOM_REPORT_PATH));
+        self::assertNotNull($ast);
+
+        self::assertSame([], self::lines($ast, static fn(Node $node): bool => $node instanceof FuncCall
+            && $node->name instanceof Name && $node->name->toString() === 'zip_content'));
+        self::assertCount(1, self::lines($ast, static fn(Node $node): bool => $node instanceof New_
+            && $node->class instanceof Name && $node->class->toString() === 'ReportArchive'));
+
+        $guards = (new NodeFinder())->find($ast, static fn(Node $node): bool => $node instanceof If_
+            && array_filter($node->stmts, static fn(Stmt $stmt): bool => $stmt instanceof Expression
+                && $stmt->expr instanceof MethodCall
+                && $stmt->expr->var instanceof Variable && $stmt->expr->var->name === 'archive'
+                && $stmt->expr->name instanceof Identifier && $stmt->expr->name->toString() === 'add') !== []);
+        self::assertSame(
+            [
+                <<<'PHP'
+                $PDF_FAX !== 1 && is_string($pdfTemp) && $pdfTemp !== ''
+                PHP,
+                '$archive instanceof ReportArchive',
+            ],
             array_map(static fn(Node $guard): string => $guard instanceof If_ ? (new Standard())->prettyPrintExpr($guard->cond) : '', $guards),
         );
     }
