@@ -46,6 +46,7 @@ use OpenEMR\Documents\ReportDocumentExtension;
 use OpenEMR\Documents\ReportImageUrl;
 use OpenEMR\MedicalDevice\MedicalDevice;
 use OpenEMR\Pdf\ConfigMpdf;
+use OpenEMR\Services\DirectEncounterSensitivityLookup;
 use OpenEMR\Services\EmployerService;
 use OpenEMR\Services\FacilityService;
 use Symfony\Component\Filesystem\Filesystem;
@@ -58,6 +59,7 @@ if (!AclMain::aclCheckCore('patients', 'pat_rep')) {
 }
 
 $facilityService = new FacilityService();
+$sensitivityGuard = new EncounterSensitivityGuard(new DirectEncounterSensitivityLookup());
 
 $ISSUE_TYPES = IssueTypeRegistry::issueTypes();
 /** @var array<string, mixed> $insurance_data_array */
@@ -268,10 +270,9 @@ function getContent()
                                     . ')',
                                     array_merge([$patientId], $form_id_arr, $form_dir_arr)
                                 );
-                                $searchSensitivityGuard = new EncounterSensitivityGuard();
                                 $rows = array_values(array_filter(
                                     $rows,
-                                    static function (array $row) use ($patientId, $searchSensitivityGuard, $auth_med): bool {
+                                    static function (array $row) use ($patientId, $sensitivityGuard, $auth_med): bool {
                                         $directory = is_string($row['formdir'] ?? null) ? $row['formdir'] : '';
                                         // A procedure order form name holds the procedure names and the order date.
                                         if ($directory === 'procedure_order' && !$auth_med) {
@@ -294,7 +295,7 @@ function getContent()
                                         if (!is_numeric($encounter)) {
                                             return false;
                                         }
-                                        return $searchSensitivityGuard->mayOpen($patientId, (int) $encounter);
+                                        return $sensitivityGuard->mayOpen($patientId, (int) $encounter);
                                     }
                                 ));
                             }
@@ -440,11 +441,10 @@ function getContent()
                             echo "<tr><td class='font-weight-bold'>" . xlt('Code') . "</td><td class='font-weight-bold'>" . xlt('Fee') . "</td></tr>\n";
                             $total = 0.00;
                             $copays = 0.00;
-                            $billingSensitivityGuard = new EncounterSensitivityGuard();
                             foreach ($ar['newpatient'] as $be) {
                                 $ta = explode(":", (string) $be);
                                 $billingEncounter = isset($ta[1]) && ctype_digit($ta[1]) ? (int) $ta[1] : 0;
-                                if ($billingEncounter <= 0 || !$billingSensitivityGuard->mayOpen($patientId, $billingEncounter)) {
+                                if ($billingEncounter <= 0 || !$sensitivityGuard->mayOpen($patientId, $billingEncounter)) {
                                     continue;
                                 }
                                 $billing = getPatientBillingEncounter($pid, $billingEncounter);
@@ -473,7 +473,7 @@ function getContent()
                             echo "<pre>";
                             echo "</pre>";
                         } else {
-                            printPatientBilling($pid);
+                            printPatientBilling($pid, $sensitivityGuard);
                         }
 
                         echo "</div>\n"; // end of billing DIV
@@ -723,7 +723,7 @@ function getContent()
                                 }
                                 $orderEncounter = $ownedOrder['encounter_id'] ?? null;
                                 $orderEncounterId = is_numeric($orderEncounter) ? (int) $orderEncounter : 0;
-                                if ($orderEncounterId > 0 && !(new EncounterSensitivityGuard())->mayOpen($patientId, $orderEncounterId)) {
+                                if ($orderEncounterId > 0 && !$sensitivityGuard->mayOpen($patientId, $orderEncounterId)) {
                                     continue;
                                 }
                                 if (!OEGlobalsBag::getInstance()->getBoolean('esign_report_show_only_signed')) {
@@ -881,7 +881,7 @@ function getContent()
                             // treats form id 0 as a new form and would skip that encounter.
                             // Forms saved outside an encounter, such as portal questionnaires, use encounter 0.
                             // mayOpen() allows encounter 0, and refuses an encounter the user may not see.
-                            if (!ctype_digit($form_encounter) || !(new EncounterSensitivityGuard())->mayOpen($patientId, (int) $form_encounter)) {
+                            if (!ctype_digit($form_encounter) || !$sensitivityGuard->mayOpen($patientId, (int) $form_encounter)) {
                                 continue;
                             }
                             $formres = getFormNameByFormdirAndFormid($res[1], $form_id);

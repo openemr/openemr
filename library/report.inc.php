@@ -18,7 +18,6 @@ use OpenEMR\Common\Filesystem\SafeIncludeResolver;
 use OpenEMR\Common\Forms\EncounterSensitivityGuard;
 use OpenEMR\Common\Utils\FormatMoney;
 use OpenEMR\Core\OEGlobalsBag;
-use OpenEMR\Services\DirectEncounterSensitivityLookup;
 
 $patient_data_array = [
 'title' => xl('Title') . ": ",
@@ -277,14 +276,13 @@ function printPatientTransactions($pid): void
     }
 }
 
-function printPatientBilling($pid): void
+function printPatientBilling($pid, ?EncounterSensitivityGuard $sensitivityGuard = null): void
 {
-    $sensitivityGuard = new EncounterSensitivityGuard(new DirectEncounterSensitivityLookup());
     $patientId = is_numeric($pid) ? (int) $pid : 0;
     $res = sqlStatement("select * from billing where pid=? and activity = '1' order by date", [$pid]);
     while ($result = sqlFetchArray($res)) {
         $billingEncounter = is_numeric($result['encounter'] ?? null) ? (int) $result['encounter'] : 0;
-        if ($billingEncounter > 0 && !$sensitivityGuard->mayOpen($patientId, $billingEncounter)) {
+        if ($sensitivityGuard !== null && $billingEncounter > 0 && !$sensitivityGuard->mayOpen($patientId, $billingEncounter)) {
             continue;
         }
         echo "<span class='bold'>" . text(oeFormatSDFT(strtotime((string) $result["date"]))) . " : </span>";
