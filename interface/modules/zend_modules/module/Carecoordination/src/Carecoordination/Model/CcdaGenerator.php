@@ -20,6 +20,7 @@ namespace Carecoordination\Model;
 
 use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Cda\InternalToCdaConverter;
+use OpenEMR\Common\Database\SqlQueryException;
 use OpenEMR\Common\Session\SessionUtil;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\OEGlobalsBag;
@@ -122,6 +123,9 @@ class CcdaGenerator
                 $send,
                 $date_options
             );
+        } catch (SqlQueryException $e) {
+            // Reported like a failed conversion, rather than on an error page that shows the exception.
+            throw new CcdaServiceConnectionException('Failed to read the data for the CCDA document', 0, $e);
         } finally {
             $this->getEncounterccdadispatchTable()->setContentReferral(null);
         }
