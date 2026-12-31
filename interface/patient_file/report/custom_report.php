@@ -36,6 +36,7 @@ use OpenEMR\Common\Http\QueryString;
 use OpenEMR\Common\Lists\IssueTypeRegistry;
 use OpenEMR\Core\Header;
 use OpenEMR\Core\OEGlobalsBag;
+use OpenEMR\Documents\ReportDocumentExtension;
 use OpenEMR\Documents\ReportImageUrl;
 use OpenEMR\MedicalDevice\MedicalDevice;
 use OpenEMR\Pdf\ConfigMpdf;
@@ -493,10 +494,19 @@ function getContent()
 
                             $d = new Document($document_id);
                             $fname = basename((string) $d->get_name());
-                            //  Extract the extension by the mime/type and not the file name extension
-                            // -There is an exception. Need to manually see if it a pdf since
-                            //  the image_type_to_extension() is not working to identify pdf.
                             $extension = strtolower(substr($fname, strrpos($fname, ".")));
+                            // Go by what the file is, not what it is named. Only the PDF render reads the
+                            // file here; on screen the stored type is enough to pick a link or an image.
+                            if (!in_array($extension, ['.pdf', '.txt'], true)) {
+                                $documentContent = null;
+                                if ($PDF_OUTPUT) {
+                                    $tempCDoc = new DocumentController();
+                                    $tempCDoc->onReturnRetrieveKey();
+                                    $ownerPid = $d->get_foreign_id();
+                                    $documentContent = $tempCDoc->retrieve_action(is_numeric($ownerPid) ? (string) $ownerPid : null, $document_id, false, true, true, true);
+                                }
+                                $extension = ReportDocumentExtension::resolve($extension, $d->get_mimetype(), $documentContent);
+                            }
                             if ($extension !== '.pdf') { // Will print pdf header within pdf import
                                 echo "<h5>" . xlt('Document') . " '" . text($fname) . "-" . text($d->get_id()) . "'</h5>";
                             }
@@ -520,19 +530,6 @@ function getContent()
 
                             if (!empty($notes)) {
                                 echo "</table></div>";
-                            }
-
-                            // adding support for .txt MDM-TXA interface/orders/receive_hl7_results.inc.php
-                            if ($extension != (".pdf" || ".txt")) {
-                                $tempCDoc = new DocumentController();
-                                $tempCDoc->onReturnRetrieveKey();
-                                $tempFile = $tempCDoc->retrieve_action($d->get_foreign_id(), $document_id, false, true, true, true);
-                                // tmp file in temporary_files_dir
-                                $tempFileName = tempnam(OEGlobalsBag::getInstance()->getString('temporary_files_dir'), "oer");
-                                file_put_contents($tempFileName, $tempFile);
-                                $image_data = getimagesize($tempFileName);
-                                $extension = image_type_to_extension($image_data[2]);
-                                unlink($tempFileName);
                             }
 
                             if (in_array($extension, [".png", ".jpg", ".jpeg", ".gif"], true)) {
@@ -560,7 +557,7 @@ function getContent()
                             } else {
                                 // Most clinic documents are expected to be PDFs, and in that happy case
                                 // we can avoid the lengthy image conversion process.
-                                if ($PDF_OUTPUT && $extension == ".pdf") {
+                                if ($PDF_OUTPUT && $extension === ".pdf") {
                                     echo "</div></div>\n"; // HTML to PDF conversion will fail if there are open tags.
                                     $content = getContent();
                                     $pdf->writeHTML($content); // catch up with buffer.
@@ -602,7 +599,7 @@ function getContent()
                                         ob_start();
                                         echo "<div><div class='text documents'>\n";
                                     }
-                                } elseif ($extension == ".txt") {
+                                } elseif ($extension === ".txt") {
                                     echo "<pre>";
                                     $tempDocC = new DocumentController();
                                     $tempDocC->onReturnRetrieveKey();
