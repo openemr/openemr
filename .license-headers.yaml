@@ -13,14 +13,6 @@
 standard: https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
 
 licenses:
-- value: http://www.gnu.org/copyleft/lesser.html LGPL
-  reason: Phreeze framework and the portal code generated from it.
-  paths:
-  - portal/patient/*
-- value: http://www.gnu.org/licenses/lgpl.html LGPL
-  reason: Phreeze framework and the portal code generated from it.
-  paths:
-  - portal/patient/*
 - value: https://www.gnu.org/licenses/old-licenses/lgpl-2.1.html GNU Lesser General Public License 2.1
   reason: Port of phpGACL, which is LGPL 2.1.
   paths:
@@ -110,7 +102,6 @@ exempt:
   - interface/modules/zend_modules/public/css/jquery*
   - interface/modules/zend_modules/public/js/lib/*
   - library/js/u2f-api.js
-  - portal/patient/scripts/libs/*
 - reason: Bootstrap source imported into the compact themes.
   paths:
   - interface/themes/oemr_compact_imports.scss
@@ -118,9 +109,6 @@ exempt:
 - reason: Webpack build output.
   paths:
   - interface/modules/custom_modules/oe-module-comlink-telehealth/public/assets/js/dist/*
-- reason: Phreeze framework and Savant templates, bundled third-party code.
-  paths:
-  - portal/patient/fwk/libs/*
 - reason: phpGACL, bundled third-party code.
   paths:
   - gacl/*
