@@ -23,3 +23,9 @@
 declare(strict_types=1);
 
 class_alias(\OpenEMR\Billing\EdiHistory\X12File::class, 'edih_x12_file');
+
+// Totp's old global name differs only in case from the MFA method string
+// 'TOTP'. PHPStan asks the autoloader whether that string names a class,
+// which would otherwise reach LegacyClassNames and emit its deprecation.
+// Loading the class runs the class_alias() at the end of its file.
+class_exists(\OpenEMR\Common\Auth\Totp::class);

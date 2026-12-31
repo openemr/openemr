@@ -37,6 +37,12 @@ require_once('/var/www/localhost/htdocs/openemr/vendor/autoload.php');
 use OpenEMR\Common\Logging\SystemLogger;
 use OpenEMR\Installer\Installer;
 
+// This script also runs against released packages, where the installer is
+// still the global Installer class. Give it the namespaced name there.
+if (!class_exists(Installer::class)) {
+    class_alias('Installer', Installer::class);
+}
+
 // ============================================================================
 // DEFAULT CONFIGURATION SETTINGS
 // ============================================================================
