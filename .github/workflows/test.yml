@@ -510,6 +510,13 @@ jobs:
         composer_install
 
     ##
+    # As in the setup job, the cached classmap can predate a class added,
+    # renamed or moved under library/classes, so rebuild it on a hit.
+    - name: Rebuild Composer autoloader
+      if: ${{ steps.vendor-cache-restore.outputs.cache-hit == 'true' }}
+      run: composer dump-autoload --optimize
+
+    ##
     # Same reasoning for the npm build output: a prefix match would serve
     # public/assets/ and public/themes/ built from a different
     # package-lock.json. Only the setup jobs with save_node_cache save this
