@@ -97,6 +97,13 @@ final class CsvCheckFilepathTest extends TestCase
         self::assertSame('', csv_check_filepath(null));
     }
 
+    public function testANameWithANullByteIsNotFound(): void
+    {
+        self::assertSame('', csv_check_filepath("bad\0/remit.835"));
+        self::assertSame('', csv_check_filepath("bad\0/remit.835", 'f835'));
+        self::assertSame('', csv_check_filepath("remit.835\0"));
+    }
+
     public function testAnOutsidePathFindsOnlyTheEdiFileOfThatName(): void
     {
         self::assertSame(

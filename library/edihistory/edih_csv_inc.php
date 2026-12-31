@@ -595,8 +595,8 @@ function csv_check_x12_obj($filepath, $type = ''): edih_x12_file|false
  */
 function csv_check_filepath(mixed $filename, $type = 'ALL'): string
 {
-    // an upload that was not recognized has no file name
-    if (!is_string($filename)) {
+    // an upload that was not recognized has no file name, and no file name has a null byte
+    if (!is_string($filename) || str_contains($filename, "\0")) {
         return '';
     }
 
