@@ -687,9 +687,16 @@ class EventAuditLogger implements AuditLoggerInterface
                 $truncated_sql = substr($truncated_sql, 0, $startwhere);
             }
         } else {
-            $startparen = stripos($boundary_sql, "(");
-            $startset = stripos($boundary_sql, " set ");
-            $startvalues = stripos($boundary_sql, " values ");
+            $isPrefixedInsertOrReplace = $prefixedWrite !== null && ($querytype === 'insert' || $querytype === 'replace');
+            $startparen = $isPrefixedInsertOrReplace
+                ? self::findUnquotedOpenParen($boundary_sql)
+                : stripos($boundary_sql, "(");
+            $startset = $isPrefixedInsertOrReplace
+                ? self::findTopLevelKeyword($boundary_sql, 'set')
+                : stripos($boundary_sql, " set ");
+            $startvalues = $isPrefixedInsertOrReplace
+                ? self::findTopLevelKeyword($boundary_sql, 'values')
+                : stripos($boundary_sql, " values ");
 
             if ($prefixedWrite !== null && $querytype === 'update') {
                 // A prefixed UPDATE can group any target table in parentheses (e.g. JOIN (patient_data)SET ...).
@@ -699,7 +706,7 @@ class EventAuditLogger implements AuditLoggerInterface
                     $truncated_sql = substr($truncated_sql, 0, $topLevelSet);
                 }
             } else {
-                if ($prefixedWrite !== null && ($querytype === 'insert' || $querytype === 'replace')) {
+                if ($isPrefixedInsertOrReplace) {
                     // The target table of a prefixed INSERT or REPLACE comes before its row source.
                     // Tables named in a SELECT, WITH or TABLE source must not choose the category.
                     $source = self::findTopLevelRowSource($boundary_sql);
