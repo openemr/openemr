@@ -20,6 +20,8 @@ require_once(__DIR__ . "/../../globals.php");
 use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
+use OpenEMR\Common\Http\CurrentRequest;
+use OpenEMR\Common\Http\InputString;
 use OpenEMR\Common\Logging\EventAuditLogger;
 use OpenEMR\Common\Session\EncounterSessionUtil;
 use OpenEMR\Common\Session\PatientSessionUtil;
@@ -42,24 +44,24 @@ $session = SessionWrapperFactory::getInstance()->getActiveSession();
 // when the Cancel button is pressed, where do we go?
 $returnurl = 'forms.php';
 
-if (!empty($_POST['confirm'])) {
+if (!InputString::isBlank(CurrentRequest::get()->request, 'confirm')) {
     CsrfUtils::checkCsrfInput(INPUT_POST, dieOnFail: true);
 
-    if ($_POST['id'] != "*" && $_POST['id'] != '') {
+    if (InputString::of(CurrentRequest::get()->request, 'id') != "*" && InputString::of(CurrentRequest::get()->request, 'id') != '') {
       // set the deleted flag of the indicated form
         $sql = "update forms set deleted=1 where id=?";
-        sqlStatement($sql, [$_POST['id']]);
+        sqlStatement($sql, [InputString::of(CurrentRequest::get()->request, 'id')]);
       // set the procedure order to deleted
         $sql = "update procedure_order p
                 left join forms f
                 on f.form_id = p.procedure_order_id
                 set activity=0
                 where f.id=?";
-        sqlStatement($sql, [$_POST['id']]);
+        sqlStatement($sql, [InputString::of(CurrentRequest::get()->request, 'id')]);
         $sql = "update procedure_specimen p
                 set deleted=1
                 where `procedure_order_id`=?";
-        sqlStatement($sql, [$_POST['id']]);
+        sqlStatement($sql, [InputString::of(CurrentRequest::get()->request, 'id')]);
       // Delete the visit's "source=visit" attributes that are not used by any other form.
         sqlStatement(
             "DELETE FROM shared_attributes WHERE " .
@@ -72,7 +74,7 @@ if (!empty($_POST['confirm'])) {
         );
     }
     // log the event
-    EventAuditLogger::getInstance()->newEvent("delete", $session->get('authUser'), $session->get('authProvider'), 1, "Form " . $_POST['formname'] . " deleted from Encounter " . $_POST['encounter']);
+    EventAuditLogger::getInstance()->newEvent("delete", $session->get('authUser'), $session->get('authProvider'), 1, "Form " . InputString::of(CurrentRequest::get()->request, 'formname') . " deleted from Encounter " . InputString::of(CurrentRequest::get()->request, 'encounter'));
 
     // redirect back to the encounter
     $address = OEGlobalsBag::getInstance()->getKernel()->getRootDir() . "/patient_file/encounter/" . $returnurl;
@@ -105,7 +107,7 @@ if (!empty($_POST['confirm'])) {
 
                     <p>
                     <?php
-                    $formdir = $_GET["formname"];
+                    $formdir = InputString::of(CurrentRequest::get()->query, "formname");
                     $formName = getFormNameByFormdir($formdir);
                     echo xlt('You are about to delete the following form from this encounter') . ': ' . text(xl_form_title($formName["form_name"]));
                     ?>
