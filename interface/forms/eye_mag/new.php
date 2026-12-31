@@ -20,6 +20,7 @@ require_once("../../globals.php");
 
 use OpenEMR\Common\Http\CurrentRequest;
 use OpenEMR\Common\Http\QueryString;
+use OpenEMR\Common\Session\EncounterSessionUtil;
 use OpenEMR\Common\Session\PatientSessionUtil;
 use OpenEMR\Common\Session\SessionUtil;
 use OpenEMR\Common\Session\SessionWrapperFactory;
@@ -37,9 +38,17 @@ if ($requestPid > 0) {
     // load_form.php takes the encounter from the same link as the pid.
     // Switching to another patient or encounter needs a CSRF token in the link.
     // A missing or zero encounter stops below before anything is written.
-    PatientSessionUtil::requireCsrfForLinkSwitch($request, $requestPid, $request->query->getInt('encounter') ?: null);
+    $requestEncounter = $request->query->getInt('encounter');
+    PatientSessionUtil::requireCsrfForLinkSwitch($request, $requestPid, $requestEncounter ?: null);
+    if ($requestPid !== PatientSessionUtil::getPid()) {
+        // Log the chart view. This also closes the previous patient's encounter, so open the
+        // link's: view.php shows an exam only in the session's encounter.
+        PatientSessionUtil::setPid($requestPid);
+        if ($requestEncounter > 0) {
+            EncounterSessionUtil::setEncounter((string) $requestEncounter);
+        }
+    }
     $pid = $requestPid;
-    SessionUtil::setSession('pid', $pid);
 } else {
     $pid = $session->get('pid');
 }
