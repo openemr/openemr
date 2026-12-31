@@ -316,11 +316,9 @@ function checkBackgroundServices(): void
                             )
                         ) {
                             // special treatment for some vars
-                            switch ($fldid) {
-                                case 'first_day_week':
-                                    // update PostCalendar config as well
-                                    sqlStatement("UPDATE openemr_module_vars SET pn_value = ? WHERE pn_name = 'pcFirstDayOfWeek'", [$fldvalue]);
-                                    break;
+                            if ($fldid == 'first_day_week') {
+                                // update PostCalendar config as well
+                                sqlStatement("UPDATE openemr_module_vars SET pn_value = ? WHERE pn_name = 'pcFirstDayOfWeek'", [$fldvalue]);
                             }
 
                             // Replace old values

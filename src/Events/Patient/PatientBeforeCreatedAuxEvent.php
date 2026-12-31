@@ -36,9 +36,16 @@ class PatientBeforeCreatedAuxEvent extends Event
      * BeforePatientUpdatedEvent constructor takes an array
      * of key/value pairs that represent fields of the patient_data
      * table
+     *
+     * @param array<mixed> $patientData
+     * @param string $unsavedContactNotice plain text naming the contact data the save could not store, or ''. A
+     *        listener that ends the request must show it, because the page won't.
      */
-    public function __construct(private $pid, private array $patientData)
-    {
+    public function __construct(
+        private readonly mixed $pid,
+        private array $patientData,
+        public readonly string $unsavedContactNotice = '',
+    ) {
     }
 
     /**

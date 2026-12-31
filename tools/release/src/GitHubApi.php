@@ -10,6 +10,9 @@
  * response body that jq errors out on with "unexpected end of JSON
  * input") shouldn't abort the whole release-prep dispatch.
  *
+ * tools/release is synced to release branches, so use only src/ classes that
+ * every one of them has: http_build_query() here, not QueryString.
+ *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
  * @author    Michael A. Smith <michael@opencoreemr.com>
@@ -21,7 +24,6 @@ declare(strict_types=1);
 
 namespace OpenEMR\Release;
 
-use OpenEMR\Common\Http\QueryString;
 use Symfony\Component\Process\Exception\ProcessTimedOutException;
 use Symfony\Component\Process\Process;
 
@@ -102,7 +104,7 @@ class GitHubApi
     public function findMilestone(string $name): int
     {
         foreach (['open', 'closed'] as $state) {
-            $milestones = $this->paginate('/milestones?' . QueryString::build(['state' => $state, 'per_page' => 100]));
+            $milestones = $this->paginate('/milestones?' . http_build_query(['state' => $state, 'per_page' => 100]));
             foreach ($milestones as $milestone) {
                 if ($milestone['title'] === $name) {
                     /** @var int $number */
@@ -122,7 +124,7 @@ class GitHubApi
      */
     public function closedIssuesForMilestone(int $milestoneNumber): array
     {
-        return $this->paginate('/issues?' . QueryString::build([
+        return $this->paginate('/issues?' . http_build_query([
             'milestone' => $milestoneNumber,
             'state' => 'closed',
             'per_page' => 100,
@@ -144,7 +146,7 @@ class GitHubApi
         do {
             $output = trim($this->runGh([
                 'api',
-                $endpoint . '?' . QueryString::build(['per_page' => 250, 'page' => $page]),
+                $endpoint . '?' . http_build_query(['per_page' => 250, 'page' => $page]),
                 '--jq', '.commits[].sha',
             ]));
 

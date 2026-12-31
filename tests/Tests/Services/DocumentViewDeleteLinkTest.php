@@ -14,8 +14,8 @@ declare(strict_types=1);
 
 namespace OpenEMR\Tests\Services;
 
-use C_Document;
 use Document;
+use DocumentController;
 use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Http\QueryString;
@@ -52,7 +52,7 @@ final class DocumentViewDeleteLinkTest extends TestCase
 
     protected function setUp(): void
     {
-        // C_Document is a legacy (non-autoloaded) controller; the suite
+        // DocumentController is a legacy (non-autoloaded) controller; the suite
         // bootstrap has already loaded interface/globals.php.
         require_once __DIR__ . '/../../../controllers/C_Document.class.php';
 
@@ -172,9 +172,9 @@ final class DocumentViewDeleteLinkTest extends TestCase
         $this->assertSame([], $warnings);
     }
 
-    private function createDocumentController(): C_Document
+    private function createDocumentController(): DocumentController
     {
-        $controller = new C_Document();
+        $controller = new DocumentController();
         $session = SessionWrapperFactory::getInstance()->getActiveSession();
         $controller->assign('CSRF_TOKEN_FORM', CsrfUtils::collectCsrfToken($session));
 

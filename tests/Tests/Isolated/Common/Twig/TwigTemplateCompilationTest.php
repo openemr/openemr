@@ -160,7 +160,7 @@ final class TwigTemplateCompilationTest extends TestCase
         }
 
         // Register stub functions that production code adds at runtime.
-        // C_EncounterVisitForm registers displayOptionClass dynamically;
+        // EncounterVisitFormController registers displayOptionClass dynamically;
         // the stub lets those templates compile without the full form controller.
         $twig->addFunction(new TwigFunction('displayOptionClass', fn (): string => ''));
 

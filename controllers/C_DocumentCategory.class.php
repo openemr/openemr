@@ -12,7 +12,7 @@ use OpenEMR\Common\Acl\AclExtended;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Services\CodeTypesService;
 
-class C_DocumentCategory extends Controller
+class DocumentCategoryController extends Controller
 {
     public $document_categories;
     public $tree;
@@ -198,3 +198,6 @@ class C_DocumentCategory extends Controller
         return $node;
     }
 }
+
+// Keep the old name working for a release; see OpenEMR\BC\LegacyClassNames.
+class_alias(DocumentCategoryController::class, 'C_DocumentCategory');

@@ -46,7 +46,7 @@ use Psr\Clock\ClockInterface;
 use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpFoundation\Response;
 
-class C_Document extends Controller
+class DocumentController extends Controller
 {
     public $documents;
     public $document_categories;
@@ -667,16 +667,14 @@ class C_Document extends Controller
             }
         }
 
-        switch ($context) {
-            case "patient_picture":
-                $document_id = $this->patientService->getPatientPictureDocumentId($patient_id);
-                if ($document_id === null) {
-                    if ($disable_exit == true) {
-                        return null;
-                    }
-                    $this->terminator->error(404, '');
+        if ($context == "patient_picture") {
+            $document_id = $this->patientService->getPatientPictureDocumentId($patient_id);
+            if ($document_id === null) {
+                if ($disable_exit == true) {
+                    return null;
                 }
-                break;
+                $this->terminator->error(404, '');
+            }
         }
 
         $d = new Document($document_id);
@@ -1656,3 +1654,6 @@ class C_Document extends Controller
         return $this->skip_acl_check;
     }
 }
+
+// Keep the old name working for a release; see OpenEMR\BC\LegacyClassNames.
+class_alias(DocumentController::class, 'C_Document');

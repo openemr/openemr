@@ -17,6 +17,6 @@ $srcdir = \OpenEMR\Core\OEGlobalsBag::getInstance()->getSrcDir();
 
 require_once "C_FormVitals.class.php";
 
-$c = new C_FormVitals();
+$c = new FormVitalsController();
 $c->setFormId(0);
 echo $c->default_action();

@@ -21,7 +21,7 @@ use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Services\FormService;
 
-class C_FormPriorAuth extends Controller
+class FormPriorAuthController extends Controller
 {
     public function __construct()
     {
@@ -83,3 +83,6 @@ class C_FormPriorAuth extends Controller
         return;
     }
 }
+
+// Keep the old name working for a release; see OpenEMR\BC\LegacyClassNames.
+class_alias(FormPriorAuthController::class, 'C_FormPriorAuth');

@@ -26,6 +26,7 @@ use OpenEMR\Billing\SLEOB;
 use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
+use OpenEMR\Common\Http\CurrentRequest;
 use OpenEMR\Common\Http\QueryString;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Common\Utils\Json;
@@ -190,7 +191,7 @@ if ($confirm_overwrite === 'yes' && $safePendingName !== null) {
         if ($shouldOpenPopup) {
             ?>
             var f = document.forms[0];
-            var debug = <?php echo js_escape(($_REQUEST['form_without'] ?? null) * 1); ?> ;
+            var debug = <?php echo CurrentRequest::get()->request->getString('form_without') === '1' ? 1 : 0; ?>;
          var paydate = f.check_date.value;
          var post_to_date = f.post_to_date.value;
          var deposit_date = f.deposit_date.value;

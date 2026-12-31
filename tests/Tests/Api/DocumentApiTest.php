@@ -298,7 +298,7 @@ final class DocumentApiTest extends TestCase
 
     /**
      * API bearer token sessions have no `csrf_private_key`, so DocumentService::getFile() builds
-     * C_Document without a CSRF token (it renders nothing). Before that, the constructor threw and
+     * DocumentController without a CSRF token (it renders nothing). Before that, the constructor threw and
      * this endpoint always answered 500.
      */
     #[Test]

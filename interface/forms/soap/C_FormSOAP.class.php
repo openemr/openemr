@@ -22,7 +22,7 @@ use OpenEMR\Common\Twig\TwigContainer;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Services\FormService;
 
-class C_FormSOAP extends Controller
+class FormSoapController extends Controller
 {
     public function __construct()
     {
@@ -105,3 +105,6 @@ class C_FormSOAP extends Controller
         return \dirname(__DIR__) . DIRECTORY_SEPARATOR . "soap/templates" . DIRECTORY_SEPARATOR;
     }
 }
+
+// Keep the old name working for a release; see OpenEMR\BC\LegacyClassNames.
+class_alias(FormSoapController::class, 'C_FormSOAP');

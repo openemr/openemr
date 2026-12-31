@@ -23,6 +23,6 @@ $session = SessionWrapperFactory::getInstance()->getActiveSession();
 CsrfUtils::checkCsrfInput(INPUT_POST, dieOnFail: true);
 
 require("C_FormSOAP.class.php");
-$c = new C_FormSOAP();
+$c = new FormSoapController();
 echo $c->default_action_process();
 @formJump();

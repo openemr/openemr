@@ -15,7 +15,6 @@ use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Common\Uuid\UuidRegistry;
 use OpenEMR\Services\Search\CompositeSearchField;
 use OpenEMR\Services\Search\ISearchField;
-use OpenEMR\Services\Search\SearchFieldException;
 use OpenEMR\Services\Search\SearchModifier;
 use OpenEMR\Services\Search\StringSearchField;
 use OpenEMR\Services\Search\TokenSearchField;
@@ -73,9 +72,6 @@ class PractitionerService extends BaseService
     {
         // we only retrieve from our database when our practitioners are not null
         if (!empty($search['npi'])) {
-            if (!$search['npi'] instanceof ISearchField) {
-                throw new SearchFieldException("npi", "field must be instance of " . ISearchField::class);
-            }
             if ($search['npi']->getModifier() === SearchModifier::MISSING) {
                 // force our value to be false as the only thing that differentiates users as practitioners is our npi number
                 $search['npi'] = new TokenSearchField('npi', [new TokenSearchValue(false)]);
@@ -89,9 +85,6 @@ class PractitionerService extends BaseService
         // seems bizarre and that those users don't have usernames.  I noticed that all of the users displayed in the OpenEMR
         // user selector will exclude anything w/o a username so I add the same logic here.
         if (!empty($search['username'])) {
-            if (!$search['username'] instanceof ISearchField) {
-                throw new SearchFieldException("username", "field must be instance of " . ISearchField::class);
-            }
             if ($search['username']->getModifier() === SearchModifier::MISSING) {
                 // force our value to be false as we don't count users as practitioners if there is no username
                 $search['username'] = new TokenSearchField('username', [new TokenSearchValue(false)]);
