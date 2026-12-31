@@ -12,287 +12,287 @@ $ignoreErrors[] = [
     'path' => __DIR__ . '/../../ccr/createCCR.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method C_Document\\:\\:array_recurse\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method DocumentController\\:\\:array_recurse\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_Document.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method C_Document\\:\\:document_send\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method DocumentController\\:\\:document_send\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_Document.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method C_Document\\:\\:document_upload_download_log\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method DocumentController\\:\\:document_upload_download_log\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_Document.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method C_Document\\:\\:get_mapped_procedure\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method DocumentController\\:\\:get_mapped_procedure\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_Document.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method C_Document\\:\\:image_result_indication\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method DocumentController\\:\\:image_result_indication\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_Document.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method C_Document\\:\\:isReturnRetrieveKey\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method DocumentController\\:\\:isReturnRetrieveKey\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_Document.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method C_Document\\:\\:move_action_process\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method DocumentController\\:\\:move_action_process\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_Document.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method C_Document\\:\\:note_action_process\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method DocumentController\\:\\:note_action_process\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_Document.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method C_Document\\:\\:offReturnRetrieveKey\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method DocumentController\\:\\:offReturnRetrieveKey\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_Document.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method C_Document\\:\\:onReturnRetrieveKey\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method DocumentController\\:\\:onReturnRetrieveKey\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_Document.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method C_Document\\:\\:retrieve_action\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method DocumentController\\:\\:retrieve_action\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_Document.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method C_Document\\:\\:tag_action_process\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method DocumentController\\:\\:tag_action_process\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_Document.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method C_Document\\:\\:update_action_process\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method DocumentController\\:\\:update_action_process\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_Document.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method C_Document\\:\\:upload_action_process\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method DocumentController\\:\\:upload_action_process\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_Document.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method C_Document\\:\\:validate_action_process\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method DocumentController\\:\\:validate_action_process\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_Document.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method C_Document\\:\\:zip_dicom_folder\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method DocumentController\\:\\:zip_dicom_folder\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_Document.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method C_DocumentCategory\\:\\:add_node_action_process\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method DocumentCategoryController\\:\\:add_node_action_process\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_DocumentCategory.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method C_DocumentCategory\\:\\:arrayRecurse\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method DocumentCategoryController\\:\\:arrayRecurse\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_DocumentCategory.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method C_DocumentCategory\\:\\:delete_node_action_process\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method DocumentCategoryController\\:\\:delete_node_action_process\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_DocumentCategory.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method C_DocumentCategory\\:\\:edit_node_action_process\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method DocumentCategoryController\\:\\:edit_node_action_process\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_DocumentCategory.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method C_Hl7\\:\\:default_action_process\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method Hl7Controller\\:\\:default_action_process\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_Hl7.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method C_InsuranceCompany\\:\\:edit_action\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method InsuranceCompanyController\\:\\:edit_action\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_InsuranceCompany.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method C_InsuranceCompany\\:\\:edit_action_process\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method InsuranceCompanyController\\:\\:edit_action_process\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_InsuranceCompany.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method C_InsuranceNumbers\\:\\:edit_action\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method InsuranceNumbersController\\:\\:edit_action\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_InsuranceNumbers.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method C_InsuranceNumbers\\:\\:edit_action_process\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method InsuranceNumbersController\\:\\:edit_action_process\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_InsuranceNumbers.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method C_PatientFinder\\:\\:find_action_process\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method PatientFinderController\\:\\:find_action_process\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_PatientFinder.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method C_Pharmacy\\:\\:edit_action\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method PharmacyController\\:\\:edit_action\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_Pharmacy.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method C_Pharmacy\\:\\:edit_action_process\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method PharmacyController\\:\\:edit_action_process\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_Pharmacy.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method C_Prescription\\:\\:block_action\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method PrescriptionController\\:\\:block_action\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_Prescription.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method C_Prescription\\:\\:do_lookup\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method PrescriptionController\\:\\:do_lookup\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_Prescription.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method C_Prescription\\:\\:edit_action_process\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method PrescriptionController\\:\\:edit_action_process\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_Prescription.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method C_Prescription\\:\\:email_prescription\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method PrescriptionController\\:\\:email_prescription\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_Prescription.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method C_Prescription\\:\\:fax_prescription\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method PrescriptionController\\:\\:fax_prescription\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_Prescription.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method C_Prescription\\:\\:getCodeTypesService\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method PrescriptionController\\:\\:getCodeTypesService\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_Prescription.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method C_Prescription\\:\\:list_action\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method PrescriptionController\\:\\:list_action\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_Prescription.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method C_Prescription\\:\\:lookup_action\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method PrescriptionController\\:\\:lookup_action\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_Prescription.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method C_Prescription\\:\\:multiprint_action\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method PrescriptionController\\:\\:multiprint_action\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_Prescription.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method C_Prescription\\:\\:multiprint_body\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method PrescriptionController\\:\\:multiprint_body\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_Prescription.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method C_Prescription\\:\\:multiprint_footer\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method PrescriptionController\\:\\:multiprint_footer\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_Prescription.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method C_Prescription\\:\\:multiprint_header\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method PrescriptionController\\:\\:multiprint_header\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_Prescription.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method C_Prescription\\:\\:multiprintcss_action\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method PrescriptionController\\:\\:multiprintcss_action\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_Prescription.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method C_Prescription\\:\\:multiprintcss_body\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method PrescriptionController\\:\\:multiprintcss_body\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_Prescription.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method C_Prescription\\:\\:multiprintcss_footer\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method PrescriptionController\\:\\:multiprintcss_footer\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_Prescription.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method C_Prescription\\:\\:multiprintcss_header\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method PrescriptionController\\:\\:multiprintcss_header\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_Prescription.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method C_Prescription\\:\\:multiprintcss_postfooter\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method PrescriptionController\\:\\:multiprintcss_postfooter\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_Prescription.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method C_Prescription\\:\\:multiprintcss_preheader\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method PrescriptionController\\:\\:multiprintcss_preheader\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_Prescription.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method C_Prescription\\:\\:multiprintfax_action\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method PrescriptionController\\:\\:multiprintfax_action\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_Prescription.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method C_Prescription\\:\\:multiprintfax_body\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method PrescriptionController\\:\\:multiprintfax_body\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_Prescription.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method C_Prescription\\:\\:multiprintfax_footer\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method PrescriptionController\\:\\:multiprintfax_footer\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_Prescription.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method C_Prescription\\:\\:multiprintfax_header\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method PrescriptionController\\:\\:multiprintfax_header\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_Prescription.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method C_Prescription\\:\\:multiprintplain_footer\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method PrescriptionController\\:\\:multiprintplain_footer\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_Prescription.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method C_Prescription\\:\\:multiprintplain_header\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method PrescriptionController\\:\\:multiprintplain_header\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_Prescription.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method C_Prescription\\:\\:print_prescription\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method PrescriptionController\\:\\:print_prescription\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_Prescription.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method C_Prescription\\:\\:print_prescription_css\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method PrescriptionController\\:\\:print_prescription_css\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_Prescription.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method C_Prescription\\:\\:send_action_process\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method PrescriptionController\\:\\:send_action_process\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_Prescription.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method C_X12Partner\\:\\:edit_action\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method X12PartnerController\\:\\:edit_action\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_X12Partner.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method C_X12Partner\\:\\:edit_action_process\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method X12PartnerController\\:\\:edit_action_process\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_X12Partner.class.php',
 ];
@@ -457,12 +457,12 @@ $ignoreErrors[] = [
     'path' => __DIR__ . '/../../interface/clickmap/AbstractClickmapModel.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method C_AbstractClickmap\\:\\:default_action_process\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method AbstractClickmapController\\:\\:default_action_process\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/clickmap/C_AbstractClickmap.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method C_AbstractClickmap\\:\\:set_context\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method AbstractClickmapController\\:\\:set_context\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/clickmap/C_AbstractClickmap.php',
 ];
@@ -597,22 +597,22 @@ $ignoreErrors[] = [
     'path' => __DIR__ . '/../../interface/forms/group_attendance/functions.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method OpenEMR\\\\Forms\\\\NewPatient\\\\C_EncounterVisitForm\\:\\:displayOption\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\NewPatient\\\\EncounterVisitFormController\\:\\:displayOption\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/newpatient/C_EncounterVisitForm.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method OpenEMR\\\\Forms\\\\NewPatient\\\\C_EncounterVisitForm\\:\\:getDefaultEncounterType\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\NewPatient\\\\EncounterVisitFormController\\:\\:getDefaultEncounterType\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/newpatient/C_EncounterVisitForm.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method OpenEMR\\\\Forms\\\\NewPatient\\\\C_EncounterVisitForm\\:\\:getDefaultFacilityForNewEncounters\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\NewPatient\\\\EncounterVisitFormController\\:\\:getDefaultFacilityForNewEncounters\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/newpatient/C_EncounterVisitForm.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method C_FormPriorAuth\\:\\:default_action_process\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method FormPriorAuthController\\:\\:default_action_process\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/prior_auth/C_FormPriorAuth.class.php',
 ];
@@ -697,7 +697,7 @@ $ignoreErrors[] = [
     'path' => __DIR__ . '/../../interface/forms/procedure_order/handle_deletions.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method C_FormROS\\:\\:default_action_process\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method FormRosController\\:\\:default_action_process\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/ros/C_FormROS.class.php',
 ];
@@ -2117,7 +2117,7 @@ $ignoreErrors[] = [
     'path' => __DIR__ . '/../../interface/forms/ros/FormROS.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method C_FormSOAP\\:\\:default_action_process\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method FormSoapController\\:\\:default_action_process\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/soap/C_FormSOAP.class.php',
 ];
@@ -2217,17 +2217,17 @@ $ignoreErrors[] = [
     'path' => __DIR__ . '/../../interface/forms/soap/FormSOAP.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method C_FormVitals\\:\\:default_action_process\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method FormVitalsController\\:\\:default_action_process\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/vitals/C_FormVitals.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method C_FormVitals\\:\\:populate_object\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method FormVitalsController\\:\\:populate_object\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/vitals/C_FormVitals.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method C_FormVitals\\:\\:setFormId\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method FormVitalsController\\:\\:setFormId\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/vitals/C_FormVitals.class.php',
 ];
@@ -2877,11 +2877,6 @@ $ignoreErrors[] = [
     'path' => __DIR__ . '/../../interface/modules/custom_modules/oe-module-ehi-exporter/src/Models/ExportState.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method OpenEMR\\\\Modules\\\\EhiExporter\\\\Models\\\\ExportState\\:\\:getExportResult\\(\\) has no return type specified\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../interface/modules/custom_modules/oe-module-ehi-exporter/src/Models/ExportState.php',
-];
-$ignoreErrors[] = [
     'message' => '#^Method OpenEMR\\\\Modules\\\\EhiExporter\\\\Models\\\\ExportState\\:\\:getJobTask\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/modules/custom_modules/oe-module-ehi-exporter/src/Models/ExportState.php',
@@ -2932,11 +2927,6 @@ $ignoreErrors[] = [
     'path' => __DIR__ . '/../../interface/modules/custom_modules/oe-module-ehi-exporter/src/Services/EhiExportJobTaskService.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method OpenEMR\\\\Modules\\\\EhiExporter\\\\Services\\\\EhiExportJobTaskService\\:\\:update\\(\\) has no return type specified\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../interface/modules/custom_modules/oe-module-ehi-exporter/src/Services/EhiExportJobTaskService.php',
-];
-$ignoreErrors[] = [
     'message' => '#^Method OpenEMR\\\\Modules\\\\EhiExporter\\\\Services\\\\EhiExporter\\:\\:createExportPatientJob\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/modules/custom_modules/oe-module-ehi-exporter/src/Services/EhiExporter.php',
@@ -2948,16 +2938,6 @@ $ignoreErrors[] = [
 ];
 $ignoreErrors[] = [
     'message' => '#^Method OpenEMR\\\\Modules\\\\EhiExporter\\\\Services\\\\EhiExporter\\:\\:getExportTaskForStatusUpdate\\(\\) has no return type specified\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../interface/modules/custom_modules/oe-module-ehi-exporter/src/Services/EhiExporter.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^Method OpenEMR\\\\Modules\\\\EhiExporter\\\\Services\\\\EhiExporter\\:\\:isNonUniqueKey\\(\\) has no return type specified\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../interface/modules/custom_modules/oe-module-ehi-exporter/src/Services/EhiExporter.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^Method OpenEMR\\\\Modules\\\\EhiExporter\\\\Services\\\\EhiExporter\\:\\:processJobTask\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/modules/custom_modules/oe-module-ehi-exporter/src/Services/EhiExporter.php',
 ];
@@ -4012,87 +3992,82 @@ $ignoreErrors[] = [
     'path' => __DIR__ . '/../../interface/therapy_groups/therapy_groups_models/therapy_groups_model.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method ESign\\\\Abstract_Configuration\\:\\:getBaseUrl\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method ESign\\\\AbstractConfiguration\\:\\:getFormSubmitAction\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/ESign/Abstract/Configuration.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method ESign\\\\Abstract_Configuration\\:\\:getFormSubmitAction\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method ESign\\\\AbstractConfiguration\\:\\:getFormSubmitMethod\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/ESign/Abstract/Configuration.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method ESign\\\\Abstract_Configuration\\:\\:getFormSubmitMethod\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method ESign\\\\AbstractConfiguration\\:\\:getFormViewAction\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/ESign/Abstract/Configuration.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method ESign\\\\Abstract_Configuration\\:\\:getFormViewAction\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method ESign\\\\AbstractConfiguration\\:\\:getFormViewMethod\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/ESign/Abstract/Configuration.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method ESign\\\\Abstract_Configuration\\:\\:getFormViewMethod\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method ESign\\\\AbstractConfiguration\\:\\:getLogViewAction\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/ESign/Abstract/Configuration.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method ESign\\\\Abstract_Configuration\\:\\:getLogViewAction\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method ESign\\\\AbstractConfiguration\\:\\:getLogViewMethod\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/ESign/Abstract/Configuration.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method ESign\\\\Abstract_Configuration\\:\\:getLogViewMethod\\(\\) has no return type specified\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../library/ESign/Abstract/Configuration.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^Method ESign\\\\Abstract_Controller\\:\\:esign_form_submit\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method ESign\\\\AbstractController\\:\\:esign_form_submit\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/ESign/Abstract/Controller.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method ESign\\\\Abstract_Controller\\:\\:esign_form_view\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method ESign\\\\AbstractController\\:\\:esign_form_view\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/ESign/Abstract/Controller.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method ESign\\\\Abstract_Controller\\:\\:esign_log_view\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method ESign\\\\AbstractController\\:\\:esign_log_view\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/ESign/Abstract/Controller.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method ESign\\\\Abstract_Controller\\:\\:getHtml\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method ESign\\\\AbstractController\\:\\:getHtml\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/ESign/Abstract/Controller.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method ESign\\\\Abstract_Controller\\:\\:getRequest\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method ESign\\\\AbstractController\\:\\:getRequest\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/ESign/Abstract/Controller.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method ESign\\\\Abstract_Controller\\:\\:getViewScript\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method ESign\\\\AbstractController\\:\\:getViewScript\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/ESign/Abstract/Controller.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method ESign\\\\Abstract_Controller\\:\\:render\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method ESign\\\\AbstractController\\:\\:render\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/ESign/Abstract/Controller.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method ESign\\\\Abstract_Controller\\:\\:run\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method ESign\\\\AbstractController\\:\\:run\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/ESign/Abstract/Controller.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method ESign\\\\Abstract_Controller\\:\\:setViewScript\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method ESign\\\\AbstractController\\:\\:setViewScript\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/ESign/Abstract/Controller.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method ESign\\\\Abstract_Model\\:\\:pushArgs\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method ESign\\\\AbstractModel\\:\\:pushArgs\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/ESign/Abstract/Model.php',
 ];
@@ -4172,27 +4147,27 @@ $ignoreErrors[] = [
     'path' => __DIR__ . '/../../library/ESign/ConfigurationIF.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method ESign\\\\DbRow_Signable\\:\\:getSignatures\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method ESign\\\\DbRowSignable\\:\\:getSignatures\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/ESign/DbRow/Signable.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method ESign\\\\DbRow_Signable\\:\\:getTableId\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method ESign\\\\DbRowSignable\\:\\:getTableId\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/ESign/DbRow/Signable.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method ESign\\\\DbRow_Signable\\:\\:isLocked\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method ESign\\\\DbRowSignable\\:\\:isLocked\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/ESign/DbRow/Signable.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method ESign\\\\DbRow_Signable\\:\\:sign\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method ESign\\\\DbRowSignable\\:\\:sign\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/ESign/DbRow/Signable.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method ESign\\\\DbRow_Signable\\:\\:verify\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method ESign\\\\DbRowSignable\\:\\:verify\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/ESign/DbRow/Signable.php',
 ];
@@ -4212,72 +4187,72 @@ $ignoreErrors[] = [
     'path' => __DIR__ . '/../../library/ESign/ESign.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method ESign\\\\Encounter_Button\\:\\:getHtml\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method ESign\\\\EncounterButton\\:\\:getHtml\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/ESign/Encounter/Button.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method ESign\\\\Encounter_Button\\:\\:isViewable\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method ESign\\\\EncounterButton\\:\\:isViewable\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/ESign/Encounter/Button.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method ESign\\\\Encounter_Button\\:\\:render\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method ESign\\\\EncounterButton\\:\\:render\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/ESign/Encounter/Button.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method ESign\\\\Encounter_Controller\\:\\:esign_form_view\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method ESign\\\\EncounterController\\:\\:esign_form_view\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/ESign/Encounter/Controller.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method ESign\\\\Encounter_Log\\:\\:getHtml\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method ESign\\\\EncounterLog\\:\\:getHtml\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/ESign/Encounter/Log.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method ESign\\\\Encounter_Log\\:\\:render\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method ESign\\\\EncounterLog\\:\\:render\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/ESign/Encounter/Log.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method ESign\\\\Encounter_Signable\\:\\:isLocked\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method ESign\\\\EncounterSignable\\:\\:isLocked\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/ESign/Encounter/Signable.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method ESign\\\\Form_Button\\:\\:getHtml\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method ESign\\\\FormButton\\:\\:getHtml\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/ESign/Form/Button.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method ESign\\\\Form_Button\\:\\:isViewable\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method ESign\\\\FormButton\\:\\:isViewable\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/ESign/Form/Button.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method ESign\\\\Form_Button\\:\\:render\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method ESign\\\\FormButton\\:\\:render\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/ESign/Form/Button.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method ESign\\\\Form_Controller\\:\\:esign_form_view\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method ESign\\\\FormController\\:\\:esign_form_view\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/ESign/Form/Controller.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method ESign\\\\Form_Log\\:\\:getHtml\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method ESign\\\\FormLog\\:\\:getHtml\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/ESign/Form/Log.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method ESign\\\\Form_Log\\:\\:render\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method ESign\\\\FormLog\\:\\:render\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/ESign/Form/Log.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method ESign\\\\Form_Signable\\:\\:isLocked\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method ESign\\\\FormSignable\\:\\:isLocked\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/ESign/Form/Signable.php',
 ];
@@ -9177,11 +9152,6 @@ $ignoreErrors[] = [
     'path' => __DIR__ . '/../../src/Common/Acl/AclExtended.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method OpenEMR\\\\Common\\\\Acl\\\\AclExtended\\:\\:getGroupPermissions\\(\\) has no return type specified\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../src/Common/Acl/AclExtended.php',
-];
-$ignoreErrors[] = [
     'message' => '#^Method OpenEMR\\\\Common\\\\Acl\\\\AclExtended\\:\\:removeUserAros\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../src/Common/Acl/AclExtended.php',
@@ -13562,11 +13532,6 @@ $ignoreErrors[] = [
     'path' => __DIR__ . '/../../src/Services/Qrda/Cat1.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method OpenEMR\\\\Services\\\\Qrda\\\\Cat1\\:\\:renderCat1Xml\\(\\) has no return type specified\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../src/Services/Qrda/Cat1.php',
-];
-$ignoreErrors[] = [
     'message' => '#^Method OpenEMR\\\\Services\\\\Qrda\\\\Cat1\\:\\:result_value\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../src/Services/Qrda/Cat1.php',
@@ -13598,11 +13563,6 @@ $ignoreErrors[] = [
 ];
 $ignoreErrors[] = [
     'message' => '#^Method OpenEMR\\\\Services\\\\Qrda\\\\Cat1\\:\\:to_formatted_s_number\\(\\) has no return type specified\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../src/Services/Qrda/Cat1.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^Method OpenEMR\\\\Services\\\\Qrda\\\\Cat1\\:\\:translation_codes_and_codesystem_list\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../src/Services/Qrda/Cat1.php',
 ];

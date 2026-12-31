@@ -156,6 +156,7 @@ $ed = OEGlobalsBag::getInstance()->getKernel()->getEventDispatcher();
 
 $active_reminders = false;
 $all_allergy_alerts = false;
+$allergyWarningMessage = '';
 if (OEGlobalsBag::getInstance()->getBoolean('enable_cdr')) {
     // CDR Engine stuff
     if (OEGlobalsBag::getInstance()->getBoolean('enable_allergy_check') && OEGlobalsBag::getInstance()->getBoolean('enable_alert_log')) {
@@ -179,11 +180,13 @@ if (OEGlobalsBag::getInstance()->getBoolean('enable_cdr')) {
         }
     }
     SessionUtil::setSession('alert_notify_pid', $pid);
-    // can not output html until after above setSession call
-    if (!empty($allergyWarningMessage)) {
-        echo $allergyWarningMessage;
-    }
 }
+// demographics_save.php sets this when it could not save all of the contact data.
+$unsavedContactMessage = $twig->getTwig()->render('patient/demographics/unsaved_contact_notice.html.twig', [
+    'notice' => OEGlobalsBag::getInstance()->getString('unsaved_contact_notice'),
+]);
+// can not output html until after above setSession call
+echo $unsavedContactMessage . $allergyWarningMessage;
 // Check to see is only one insurance is allowed
 $insurance_array = OEGlobalsBag::getInstance()->getBoolean('insurance_only_one') ? ['primary'] : ['primary', 'secondary', 'tertiary'];
 
@@ -357,8 +360,7 @@ function image_widget($doc_id, $doc_catg): void
     if (in_array($extension, $viewable_types, true)) { // extension matches list
         $to_url = "<td> <a href = '$web_root" . "/controller.php?document&retrieve&" . QueryString::buildUntyped(['patient_id' => $pid, 'document_id' => $doc_id, 'as_file' => 'false', 'original_file' => 'true', 'disable_exit' => 'false', 'show_original' => 'true']) . "' onclick='top.restoreSession();' class='image_modal'>" . " <img src = '$web_root" . "/controller.php?document&retrieve&" . QueryString::buildUntyped(['patient_id' => $pid, 'document_id' => $doc_id, 'as_file' => 'false']) . "'" . " $image_width alt='" . attr($doc_catg) . ":" . attr($image_file_name) . "'>  </a> </td> <td class='align-middle'>" . text($doc_catg) . "<br />&nbsp;" . text($image_file_name) . "</td>";
     } else {
-        $to_url = "<td> <a href='" . $web_root . "/controller.php?document&retrieve" .
-            "&patient_id=" . attr_url($pid) . "&document_id=" . attr_url($doc_id) . "'" .
+        $to_url = "<td> <a href='" . attr(OEGlobalsBag::getInstance()->getWebRoot() . '/controller.php?document&retrieve&' . QueryString::buildUntyped(['patient_id' => $pid, 'document_id' => $doc_id])) . "'" .
             " onclick='top.restoreSession()' class='btn btn-primary btn-sm'>" .
             "<span>" .
             xlt("View") . "</a> &nbsp;" .
@@ -763,7 +765,7 @@ $oemr_ui = new OemrUI($arrOeUiSettings);
                     AND grp_activity = 1
                 ORDER BY grp_seq, grp_title");
             while ($gfrow = sqlFetchArray($gfres)) { ?>
-            $(<?php echo js_escape("#" . $gfrow['grp_form_id'] . "_ps_expand"); ?>).load("lbf_fragment.php?formname=" + <?php echo js_url($gfrow['grp_form_id']); ?>, {
+            $(<?php echo js_escape("#" . $gfrow['grp_form_id'] . "_ps_expand"); ?>).load(<?php echo js_escape('lbf_fragment.php?' . QueryString::buildUntyped(['formname' => $gfrow['grp_form_id']])); ?>, {
                 csrf_token_form: <?php echo js_escape(CsrfUtils::collectCsrfToken(session: $session)); ?>
             });
             <?php } ?>
@@ -1100,7 +1102,7 @@ $oemr_ui = new OemrUI($arrOeUiSettings);
 <body class="mt-1 patient-demographic bg-light">
     <div id="container_div" class="<?php echo $oemr_ui->oeContainer(); ?> mb-2">
         <a href='../reminder/active_reminder_popup.php' id='reminder_popup_link' style='display: none' onclick='top.restoreSession()'></a>
-        <a href='../birthday_alert/birthday_pop.php?pid=<?php echo attr_url($pid); ?>&user_id=<?php echo attr_url($session->get('authUserID')); ?>' id='birthday_popup' style='display: none;' onclick='top.restoreSession()'></a>
+        <a href='<?php echo attr('../birthday_alert/birthday_pop.php?' . QueryString::buildUntyped(['pid' => $pid, 'user_id' => $session->get('authUserID')])); ?>' id='birthday_popup' style='display: none;' onclick='top.restoreSession()'></a>
         <?php
         if ($thisauth) :
             OEGlobalsBag::getInstance()->getKernel()->getEventDispatcher()->dispatch(new RenderEvent($pid), RenderEvent::EVENT_SECTION_LIST_RENDER_TOP);

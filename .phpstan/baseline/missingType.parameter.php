@@ -87,462 +87,462 @@ $ignoreErrors[] = [
     'path' => __DIR__ . '/../../contrib/util/ccda_import/import_ccda.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method C_Document\\:\\:array_recurse\\(\\) has parameter \\$array with no type specified\\.$#',
+    'message' => '#^Method DocumentController\\:\\:array_recurse\\(\\) has parameter \\$array with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_Document.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method C_Document\\:\\:array_recurse\\(\\) has parameter \\$categories with no type specified\\.$#',
+    'message' => '#^Method DocumentController\\:\\:array_recurse\\(\\) has parameter \\$categories with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_Document.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method C_Document\\:\\:array_recurse\\(\\) has parameter \\$patient_id with no type specified\\.$#',
+    'message' => '#^Method DocumentController\\:\\:array_recurse\\(\\) has parameter \\$patient_id with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_Document.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method C_Document\\:\\:clear_encounter_tag_action\\(\\) has parameter \\$document_id with no type specified\\.$#',
+    'message' => '#^Method DocumentController\\:\\:clear_encounter_tag_action\\(\\) has parameter \\$document_id with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_Document.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method C_Document\\:\\:clear_procedure_tag_action\\(\\) has parameter \\$document_id with no type specified\\.$#',
+    'message' => '#^Method DocumentController\\:\\:clear_procedure_tag_action\\(\\) has parameter \\$document_id with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_Document.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method C_Document\\:\\:document_send\\(\\) has parameter \\$attfile with no type specified\\.$#',
+    'message' => '#^Method DocumentController\\:\\:document_send\\(\\) has parameter \\$attfile with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_Document.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method C_Document\\:\\:document_send\\(\\) has parameter \\$body with no type specified\\.$#',
+    'message' => '#^Method DocumentController\\:\\:document_send\\(\\) has parameter \\$body with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_Document.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method C_Document\\:\\:document_send\\(\\) has parameter \\$email with no type specified\\.$#',
+    'message' => '#^Method DocumentController\\:\\:document_send\\(\\) has parameter \\$email with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_Document.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method C_Document\\:\\:document_send\\(\\) has parameter \\$pname with no type specified\\.$#',
+    'message' => '#^Method DocumentController\\:\\:document_send\\(\\) has parameter \\$pname with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_Document.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method C_Document\\:\\:document_upload_download_log\\(\\) has parameter \\$content with no type specified\\.$#',
+    'message' => '#^Method DocumentController\\:\\:document_upload_download_log\\(\\) has parameter \\$content with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_Document.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method C_Document\\:\\:document_upload_download_log\\(\\) has parameter \\$patientid with no type specified\\.$#',
+    'message' => '#^Method DocumentController\\:\\:document_upload_download_log\\(\\) has parameter \\$patientid with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_Document.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method C_Document\\:\\:get_mapped_procedure\\(\\) has parameter \\$document_id with no type specified\\.$#',
+    'message' => '#^Method DocumentController\\:\\:get_mapped_procedure\\(\\) has parameter \\$document_id with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_Document.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method C_Document\\:\\:image_procedure_action\\(\\) has parameter \\$document_id with no type specified\\.$#',
+    'message' => '#^Method DocumentController\\:\\:image_procedure_action\\(\\) has parameter \\$document_id with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_Document.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method C_Document\\:\\:image_result_indication\\(\\) has parameter \\$doc_id with no type specified\\.$#',
+    'message' => '#^Method DocumentController\\:\\:image_result_indication\\(\\) has parameter \\$doc_id with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_Document.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method C_Document\\:\\:image_result_indication\\(\\) has parameter \\$encounter with no type specified\\.$#',
+    'message' => '#^Method DocumentController\\:\\:image_result_indication\\(\\) has parameter \\$encounter with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_Document.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method C_Document\\:\\:image_result_indication\\(\\) has parameter \\$image_procedure_id with no type specified\\.$#',
+    'message' => '#^Method DocumentController\\:\\:image_result_indication\\(\\) has parameter \\$image_procedure_id with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_Document.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method C_Document\\:\\:list_action\\(\\) has parameter \\$patient_id with no type specified\\.$#',
+    'message' => '#^Method DocumentController\\:\\:list_action\\(\\) has parameter \\$patient_id with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_Document.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method C_Document\\:\\:move_action_process\\(\\) has parameter \\$document_id with no type specified\\.$#',
+    'message' => '#^Method DocumentController\\:\\:move_action_process\\(\\) has parameter \\$document_id with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_Document.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method C_Document\\:\\:note_action_process\\(\\) has parameter \\$patient_id with no type specified\\.$#',
+    'message' => '#^Method DocumentController\\:\\:note_action_process\\(\\) has parameter \\$patient_id with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_Document.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method C_Document\\:\\:retrieve_action\\(\\) has parameter \\$as_file with no type specified\\.$#',
+    'message' => '#^Method DocumentController\\:\\:retrieve_action\\(\\) has parameter \\$as_file with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_Document.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method C_Document\\:\\:retrieve_action\\(\\) has parameter \\$disable_exit with no type specified\\.$#',
+    'message' => '#^Method DocumentController\\:\\:retrieve_action\\(\\) has parameter \\$disable_exit with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_Document.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method C_Document\\:\\:retrieve_action\\(\\) has parameter \\$document_id with no type specified\\.$#',
+    'message' => '#^Method DocumentController\\:\\:retrieve_action\\(\\) has parameter \\$document_id with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_Document.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method C_Document\\:\\:retrieve_action\\(\\) has parameter \\$original_file with no type specified\\.$#',
+    'message' => '#^Method DocumentController\\:\\:retrieve_action\\(\\) has parameter \\$original_file with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_Document.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method C_Document\\:\\:tag_action_process\\(\\) has parameter \\$document_id with no type specified\\.$#',
+    'message' => '#^Method DocumentController\\:\\:tag_action_process\\(\\) has parameter \\$document_id with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_Document.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method C_Document\\:\\:update_action_process\\(\\) has parameter \\$document_id with no type specified\\.$#',
+    'message' => '#^Method DocumentController\\:\\:update_action_process\\(\\) has parameter \\$document_id with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_Document.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method C_Document\\:\\:upload_action\\(\\) has parameter \\$category_id with no type specified\\.$#',
+    'message' => '#^Method DocumentController\\:\\:upload_action\\(\\) has parameter \\$category_id with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_Document.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method C_Document\\:\\:upload_action\\(\\) has parameter \\$patient_id with no type specified\\.$#',
+    'message' => '#^Method DocumentController\\:\\:upload_action\\(\\) has parameter \\$patient_id with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_Document.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method C_Document\\:\\:validate_action_process\\(\\) has parameter \\$document_id with no type specified\\.$#',
+    'message' => '#^Method DocumentController\\:\\:validate_action_process\\(\\) has parameter \\$document_id with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_Document.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method C_Document\\:\\:view_action\\(\\) has parameter \\$doc_id with no type specified\\.$#',
+    'message' => '#^Method DocumentController\\:\\:view_action\\(\\) has parameter \\$doc_id with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_Document.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method C_Document\\:\\:zip_dicom_folder\\(\\) has parameter \\$study_name with no type specified\\.$#',
+    'message' => '#^Method DocumentController\\:\\:zip_dicom_folder\\(\\) has parameter \\$study_name with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_Document.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method C_DocumentCategory\\:\\:add_node_action\\(\\) has parameter \\$parent_is with no type specified\\.$#',
+    'message' => '#^Method DocumentCategoryController\\:\\:add_node_action\\(\\) has parameter \\$parent_is with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_DocumentCategory.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method C_DocumentCategory\\:\\:arrayRecurse\\(\\) has parameter \\$array with no type specified\\.$#',
+    'message' => '#^Method DocumentCategoryController\\:\\:arrayRecurse\\(\\) has parameter \\$array with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_DocumentCategory.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method C_DocumentCategory\\:\\:delete_node_action_process\\(\\) has parameter \\$id with no type specified\\.$#',
+    'message' => '#^Method DocumentCategoryController\\:\\:delete_node_action_process\\(\\) has parameter \\$id with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_DocumentCategory.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method C_DocumentCategory\\:\\:edit_node_action\\(\\) has parameter \\$parent_is with no type specified\\.$#',
+    'message' => '#^Method DocumentCategoryController\\:\\:edit_node_action\\(\\) has parameter \\$parent_is with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_DocumentCategory.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method C_InsuranceCompany\\:\\:edit_action\\(\\) has parameter \\$id with no type specified\\.$#',
+    'message' => '#^Method InsuranceCompanyController\\:\\:edit_action\\(\\) has parameter \\$id with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_InsuranceCompany.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method C_InsuranceCompany\\:\\:edit_action\\(\\) has parameter \\$patient_id with no type specified\\.$#',
+    'message' => '#^Method InsuranceCompanyController\\:\\:edit_action\\(\\) has parameter \\$patient_id with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_InsuranceCompany.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method C_InsuranceNumbers\\:\\:edit_action\\(\\) has parameter \\$id with no type specified\\.$#',
+    'message' => '#^Method InsuranceNumbersController\\:\\:edit_action\\(\\) has parameter \\$id with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_InsuranceNumbers.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method C_InsuranceNumbers\\:\\:edit_action\\(\\) has parameter \\$provider_id with no type specified\\.$#',
+    'message' => '#^Method InsuranceNumbersController\\:\\:edit_action\\(\\) has parameter \\$provider_id with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_InsuranceNumbers.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method C_PatientFinder\\:\\:default_action\\(\\) has parameter \\$form_id with no type specified\\.$#',
+    'message' => '#^Method PatientFinderController\\:\\:default_action\\(\\) has parameter \\$form_id with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_PatientFinder.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method C_PatientFinder\\:\\:default_action\\(\\) has parameter \\$form_name with no type specified\\.$#',
+    'message' => '#^Method PatientFinderController\\:\\:default_action\\(\\) has parameter \\$form_name with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_PatientFinder.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method C_PatientFinder\\:\\:default_action\\(\\) has parameter \\$pid with no type specified\\.$#',
+    'message' => '#^Method PatientFinderController\\:\\:default_action\\(\\) has parameter \\$pid with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_PatientFinder.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method C_PatientFinder\\:\\:find_action\\(\\) has parameter \\$form_id with no type specified\\.$#',
+    'message' => '#^Method PatientFinderController\\:\\:find_action\\(\\) has parameter \\$form_id with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_PatientFinder.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method C_PatientFinder\\:\\:find_action\\(\\) has parameter \\$form_name with no type specified\\.$#',
+    'message' => '#^Method PatientFinderController\\:\\:find_action\\(\\) has parameter \\$form_name with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_PatientFinder.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method C_PatientFinder\\:\\:find_action\\(\\) has parameter \\$pid with no type specified\\.$#',
+    'message' => '#^Method PatientFinderController\\:\\:find_action\\(\\) has parameter \\$pid with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_PatientFinder.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method C_PatientFinder\\:\\:search_by_lName\\(\\) has parameter \\$search_string with no type specified\\.$#',
+    'message' => '#^Method PatientFinderController\\:\\:search_by_lName\\(\\) has parameter \\$search_string with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_PatientFinder.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method C_PatientFinder\\:\\:search_by_lName\\(\\) has parameter \\$sql with no type specified\\.$#',
+    'message' => '#^Method PatientFinderController\\:\\:search_by_lName\\(\\) has parameter \\$sql with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_PatientFinder.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method C_Pharmacy\\:\\:edit_action\\(\\) has parameter \\$id with no type specified\\.$#',
+    'message' => '#^Method PharmacyController\\:\\:edit_action\\(\\) has parameter \\$id with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_Pharmacy.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method C_Pharmacy\\:\\:edit_action\\(\\) has parameter \\$patient_id with no type specified\\.$#',
+    'message' => '#^Method PharmacyController\\:\\:edit_action\\(\\) has parameter \\$patient_id with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_Pharmacy.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method C_PracticeSettings\\:\\:default_action\\(\\) has parameter \\$display with no type specified\\.$#',
+    'message' => '#^Method PracticeSettingsController\\:\\:default_action\\(\\) has parameter \\$display with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_PracticeSettings.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method C_PracticeSettings\\:\\:document_action\\(\\) has parameter \\$arg with no type specified\\.$#',
+    'message' => '#^Method PracticeSettingsController\\:\\:document_action\\(\\) has parameter \\$arg with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_PracticeSettings.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method C_PracticeSettings\\:\\:document_category_action\\(\\) has parameter \\$arg with no type specified\\.$#',
+    'message' => '#^Method PracticeSettingsController\\:\\:document_category_action\\(\\) has parameter \\$arg with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_PracticeSettings.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method C_PracticeSettings\\:\\:hl7_action\\(\\) has parameter \\$arg with no type specified\\.$#',
+    'message' => '#^Method PracticeSettingsController\\:\\:hl7_action\\(\\) has parameter \\$arg with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_PracticeSettings.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method C_PracticeSettings\\:\\:insurance_company_action\\(\\) has parameter \\$arg with no type specified\\.$#',
+    'message' => '#^Method PracticeSettingsController\\:\\:insurance_company_action\\(\\) has parameter \\$arg with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_PracticeSettings.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method C_PracticeSettings\\:\\:insurance_numbers_action\\(\\) has parameter \\$arg with no type specified\\.$#',
+    'message' => '#^Method PracticeSettingsController\\:\\:insurance_numbers_action\\(\\) has parameter \\$arg with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_PracticeSettings.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method C_PracticeSettings\\:\\:pharmacy_action\\(\\) has parameter \\$arg with no type specified\\.$#',
+    'message' => '#^Method PracticeSettingsController\\:\\:pharmacy_action\\(\\) has parameter \\$arg with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_PracticeSettings.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method C_PracticeSettings\\:\\:x12_partner_action\\(\\) has parameter \\$arg with no type specified\\.$#',
+    'message' => '#^Method PracticeSettingsController\\:\\:x12_partner_action\\(\\) has parameter \\$arg with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_PracticeSettings.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method C_Prescription\\:\\:block_action\\(\\) has parameter \\$id with no type specified\\.$#',
+    'message' => '#^Method PrescriptionController\\:\\:block_action\\(\\) has parameter \\$id with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_Prescription.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method C_Prescription\\:\\:block_action\\(\\) has parameter \\$sort with no type specified\\.$#',
+    'message' => '#^Method PrescriptionController\\:\\:block_action\\(\\) has parameter \\$sort with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_Prescription.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method C_Prescription\\:\\:edit_action\\(\\) has parameter \\$id with no type specified\\.$#',
+    'message' => '#^Method PrescriptionController\\:\\:edit_action\\(\\) has parameter \\$id with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_Prescription.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method C_Prescription\\:\\:edit_action\\(\\) has parameter \\$patient_id with no type specified\\.$#',
+    'message' => '#^Method PrescriptionController\\:\\:edit_action\\(\\) has parameter \\$patient_id with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_Prescription.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method C_Prescription\\:\\:email_prescription\\(\\) has parameter \\$email with no type specified\\.$#',
+    'message' => '#^Method PrescriptionController\\:\\:email_prescription\\(\\) has parameter \\$email with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_Prescription.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method C_Prescription\\:\\:email_prescription\\(\\) has parameter \\$id with no type specified\\.$#',
+    'message' => '#^Method PrescriptionController\\:\\:email_prescription\\(\\) has parameter \\$id with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_Prescription.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method C_Prescription\\:\\:email_prescription\\(\\) has parameter \\$sendAsPdf with no type specified\\.$#',
+    'message' => '#^Method PrescriptionController\\:\\:email_prescription\\(\\) has parameter \\$sendAsPdf with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_Prescription.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method C_Prescription\\:\\:fax_prescription\\(\\) has parameter \\$faxNum with no type specified\\.$#',
+    'message' => '#^Method PrescriptionController\\:\\:fax_prescription\\(\\) has parameter \\$faxNum with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_Prescription.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method C_Prescription\\:\\:fax_prescription\\(\\) has parameter \\$p with no type specified\\.$#',
+    'message' => '#^Method PrescriptionController\\:\\:fax_prescription\\(\\) has parameter \\$p with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_Prescription.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method C_Prescription\\:\\:generateHtmlObjectForPrescriptionIds\\(\\) has parameter \\$id with no type specified\\.$#',
+    'message' => '#^Method PrescriptionController\\:\\:generateHtmlObjectForPrescriptionIds\\(\\) has parameter \\$id with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_Prescription.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method C_Prescription\\:\\:get_prescription_body_text\\(\\) has parameter \\$p with no type specified\\.$#',
+    'message' => '#^Method PrescriptionController\\:\\:get_prescription_body_text\\(\\) has parameter \\$p with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_Prescription.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method C_Prescription\\:\\:list_action\\(\\) has parameter \\$id with no type specified\\.$#',
+    'message' => '#^Method PrescriptionController\\:\\:list_action\\(\\) has parameter \\$id with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_Prescription.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method C_Prescription\\:\\:list_action\\(\\) has parameter \\$printPrescriptionId with no type specified\\.$#',
+    'message' => '#^Method PrescriptionController\\:\\:list_action\\(\\) has parameter \\$printPrescriptionId with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_Prescription.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method C_Prescription\\:\\:list_action\\(\\) has parameter \\$sort with no type specified\\.$#',
+    'message' => '#^Method PrescriptionController\\:\\:list_action\\(\\) has parameter \\$sort with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_Prescription.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method C_Prescription\\:\\:multiprint_action\\(\\) has parameter \\$id with no type specified\\.$#',
+    'message' => '#^Method PrescriptionController\\:\\:multiprint_action\\(\\) has parameter \\$id with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_Prescription.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method C_Prescription\\:\\:multiprint_body\\(\\) has parameter \\$p with no type specified\\.$#',
+    'message' => '#^Method PrescriptionController\\:\\:multiprint_body\\(\\) has parameter \\$p with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_Prescription.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method C_Prescription\\:\\:multiprint_body\\(\\) has parameter \\$pdf with no type specified\\.$#',
+    'message' => '#^Method PrescriptionController\\:\\:multiprint_body\\(\\) has parameter \\$pdf with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_Prescription.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method C_Prescription\\:\\:multiprint_footer\\(\\) has parameter \\$pdf with no type specified\\.$#',
+    'message' => '#^Method PrescriptionController\\:\\:multiprint_footer\\(\\) has parameter \\$pdf with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_Prescription.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method C_Prescription\\:\\:multiprint_header\\(\\) has parameter \\$p with no type specified\\.$#',
+    'message' => '#^Method PrescriptionController\\:\\:multiprint_header\\(\\) has parameter \\$p with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_Prescription.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method C_Prescription\\:\\:multiprint_header\\(\\) has parameter \\$pdf with no type specified\\.$#',
+    'message' => '#^Method PrescriptionController\\:\\:multiprint_header\\(\\) has parameter \\$pdf with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_Prescription.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method C_Prescription\\:\\:multiprintcss_action\\(\\) has parameter \\$id with no type specified\\.$#',
+    'message' => '#^Method PrescriptionController\\:\\:multiprintcss_action\\(\\) has parameter \\$id with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_Prescription.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method C_Prescription\\:\\:multiprintcss_body\\(\\) has parameter \\$p with no type specified\\.$#',
+    'message' => '#^Method PrescriptionController\\:\\:multiprintcss_body\\(\\) has parameter \\$p with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_Prescription.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method C_Prescription\\:\\:multiprintcss_header\\(\\) has parameter \\$p with no type specified\\.$#',
+    'message' => '#^Method PrescriptionController\\:\\:multiprintcss_header\\(\\) has parameter \\$p with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_Prescription.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method C_Prescription\\:\\:multiprintfax_action\\(\\) has parameter \\$id with no type specified\\.$#',
+    'message' => '#^Method PrescriptionController\\:\\:multiprintfax_action\\(\\) has parameter \\$id with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_Prescription.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method C_Prescription\\:\\:multiprintfax_body\\(\\) has parameter \\$p with no type specified\\.$#',
+    'message' => '#^Method PrescriptionController\\:\\:multiprintfax_body\\(\\) has parameter \\$p with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_Prescription.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method C_Prescription\\:\\:multiprintfax_body\\(\\) has parameter \\$pdf with no type specified\\.$#',
+    'message' => '#^Method PrescriptionController\\:\\:multiprintfax_body\\(\\) has parameter \\$pdf with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_Prescription.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method C_Prescription\\:\\:multiprintfax_footer\\(\\) has parameter \\$pdf with no type specified\\.$#',
+    'message' => '#^Method PrescriptionController\\:\\:multiprintfax_footer\\(\\) has parameter \\$pdf with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_Prescription.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method C_Prescription\\:\\:multiprintfax_header\\(\\) has parameter \\$p with no type specified\\.$#',
+    'message' => '#^Method PrescriptionController\\:\\:multiprintfax_header\\(\\) has parameter \\$p with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_Prescription.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method C_Prescription\\:\\:multiprintfax_header\\(\\) has parameter \\$pdf with no type specified\\.$#',
+    'message' => '#^Method PrescriptionController\\:\\:multiprintfax_header\\(\\) has parameter \\$pdf with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_Prescription.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method C_Prescription\\:\\:multiprintplain_header\\(\\) has parameter \\$p with no type specified\\.$#',
+    'message' => '#^Method PrescriptionController\\:\\:multiprintplain_header\\(\\) has parameter \\$p with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_Prescription.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method C_Prescription\\:\\:print_prescription\\(\\) has parameter \\$p with no type specified\\.$#',
+    'message' => '#^Method PrescriptionController\\:\\:print_prescription\\(\\) has parameter \\$p with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_Prescription.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method C_Prescription\\:\\:print_prescription\\(\\) has parameter \\$toFile with no type specified\\.$#',
+    'message' => '#^Method PrescriptionController\\:\\:print_prescription\\(\\) has parameter \\$toFile with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_Prescription.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method C_Prescription\\:\\:print_prescription_css\\(\\) has parameter \\$p with no type specified\\.$#',
+    'message' => '#^Method PrescriptionController\\:\\:print_prescription_css\\(\\) has parameter \\$p with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_Prescription.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method C_Prescription\\:\\:print_prescription_css\\(\\) has parameter \\$toFile with no type specified\\.$#',
+    'message' => '#^Method PrescriptionController\\:\\:print_prescription_css\\(\\) has parameter \\$toFile with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_Prescription.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method C_X12Partner\\:\\:edit_action\\(\\) has parameter \\$id with no type specified\\.$#',
+    'message' => '#^Method X12PartnerController\\:\\:edit_action\\(\\) has parameter \\$id with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_X12Partner.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method C_X12Partner\\:\\:edit_action\\(\\) has parameter \\$x_obj with no type specified\\.$#',
+    'message' => '#^Method X12PartnerController\\:\\:edit_action\\(\\) has parameter \\$x_obj with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_X12Partner.class.php',
 ];
@@ -1272,7 +1272,7 @@ $ignoreErrors[] = [
     'path' => __DIR__ . '/../../interface/clickmap/AbstractClickmapModel.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method C_AbstractClickmap\\:\\:set_context\\(\\) has parameter \\$model with no type specified\\.$#',
+    'message' => '#^Method AbstractClickmapController\\:\\:set_context\\(\\) has parameter \\$model with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/clickmap/C_AbstractClickmap.php',
 ];
@@ -2487,127 +2487,127 @@ $ignoreErrors[] = [
     'path' => __DIR__ . '/../../interface/forms/newGroupEncounter/report.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method OpenEMR\\\\Forms\\\\NewPatient\\\\C_EncounterVisitForm\\:\\:__construct\\(\\) has parameter \\$templatePath with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\NewPatient\\\\EncounterVisitFormController\\:\\:__construct\\(\\) has parameter \\$templatePath with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/newpatient/C_EncounterVisitForm.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method OpenEMR\\\\Forms\\\\NewPatient\\\\C_EncounterVisitForm\\:\\:displayOption\\(\\) has parameter \\$field with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\NewPatient\\\\EncounterVisitFormController\\:\\:displayOption\\(\\) has parameter \\$field with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/newpatient/C_EncounterVisitForm.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method OpenEMR\\\\Forms\\\\NewPatient\\\\C_EncounterVisitForm\\:\\:getBillingFacilityForTemplate\\(\\) has parameter \\$default_bill_fac with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\NewPatient\\\\EncounterVisitFormController\\:\\:getBillingFacilityForTemplate\\(\\) has parameter \\$default_bill_fac with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/newpatient/C_EncounterVisitForm.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method OpenEMR\\\\Forms\\\\NewPatient\\\\C_EncounterVisitForm\\:\\:getCareTeamFacilityForPatient\\(\\) has parameter \\$pid with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\NewPatient\\\\EncounterVisitFormController\\:\\:getCareTeamFacilityForPatient\\(\\) has parameter \\$pid with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/newpatient/C_EncounterVisitForm.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method OpenEMR\\\\Forms\\\\NewPatient\\\\C_EncounterVisitForm\\:\\:getDefaultEncounterType\\(\\) has parameter \\$encounter with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\NewPatient\\\\EncounterVisitFormController\\:\\:getDefaultEncounterType\\(\\) has parameter \\$encounter with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/newpatient/C_EncounterVisitForm.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method OpenEMR\\\\Forms\\\\NewPatient\\\\C_EncounterVisitForm\\:\\:getDefaultEncounterType\\(\\) has parameter \\$viewmode with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\NewPatient\\\\EncounterVisitFormController\\:\\:getDefaultEncounterType\\(\\) has parameter \\$viewmode with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/newpatient/C_EncounterVisitForm.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method OpenEMR\\\\Forms\\\\NewPatient\\\\C_EncounterVisitForm\\:\\:getDefaultFacilityForNewEncounters\\(\\) has parameter \\$pid with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\NewPatient\\\\EncounterVisitFormController\\:\\:getDefaultFacilityForNewEncounters\\(\\) has parameter \\$pid with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/newpatient/C_EncounterVisitForm.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method OpenEMR\\\\Forms\\\\NewPatient\\\\C_EncounterVisitForm\\:\\:getDischargeDispositionsForTemplate\\(\\) has parameter \\$encounter with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\NewPatient\\\\EncounterVisitFormController\\:\\:getDischargeDispositionsForTemplate\\(\\) has parameter \\$encounter with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/newpatient/C_EncounterVisitForm.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method OpenEMR\\\\Forms\\\\NewPatient\\\\C_EncounterVisitForm\\:\\:getDuplicateEncounterRecords\\(\\) has parameter \\$pid with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\NewPatient\\\\EncounterVisitFormController\\:\\:getDuplicateEncounterRecords\\(\\) has parameter \\$pid with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/newpatient/C_EncounterVisitForm.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method OpenEMR\\\\Forms\\\\NewPatient\\\\C_EncounterVisitForm\\:\\:getDuplicateEncounterRecords\\(\\) has parameter \\$viewmode with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\NewPatient\\\\EncounterVisitFormController\\:\\:getDuplicateEncounterRecords\\(\\) has parameter \\$viewmode with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/newpatient/C_EncounterVisitForm.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method OpenEMR\\\\Forms\\\\NewPatient\\\\C_EncounterVisitForm\\:\\:getGroupDataForTemplate\\(\\) has parameter \\$encounter with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\NewPatient\\\\EncounterVisitFormController\\:\\:getGroupDataForTemplate\\(\\) has parameter \\$encounter with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/newpatient/C_EncounterVisitForm.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method OpenEMR\\\\Forms\\\\NewPatient\\\\C_EncounterVisitForm\\:\\:getInCollectionOptionsForTemplate\\(\\) has parameter \\$encounter with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\NewPatient\\\\EncounterVisitFormController\\:\\:getInCollectionOptionsForTemplate\\(\\) has parameter \\$encounter with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/newpatient/C_EncounterVisitForm.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method OpenEMR\\\\Forms\\\\NewPatient\\\\C_EncounterVisitForm\\:\\:getIssuesForTemplate\\(\\) has parameter \\$encounter_id with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\NewPatient\\\\EncounterVisitFormController\\:\\:getIssuesForTemplate\\(\\) has parameter \\$encounter_id with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/newpatient/C_EncounterVisitForm.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method OpenEMR\\\\Forms\\\\NewPatient\\\\C_EncounterVisitForm\\:\\:getIssuesForTemplate\\(\\) has parameter \\$pid with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\NewPatient\\\\EncounterVisitFormController\\:\\:getIssuesForTemplate\\(\\) has parameter \\$pid with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/newpatient/C_EncounterVisitForm.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method OpenEMR\\\\Forms\\\\NewPatient\\\\C_EncounterVisitForm\\:\\:getIssuesForTemplate\\(\\) has parameter \\$selectedIssue with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\NewPatient\\\\EncounterVisitFormController\\:\\:getIssuesForTemplate\\(\\) has parameter \\$selectedIssue with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/newpatient/C_EncounterVisitForm.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method OpenEMR\\\\Forms\\\\NewPatient\\\\C_EncounterVisitForm\\:\\:getIssuesForTemplate\\(\\) has parameter \\$viewmode with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\NewPatient\\\\EncounterVisitFormController\\:\\:getIssuesForTemplate\\(\\) has parameter \\$viewmode with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/newpatient/C_EncounterVisitForm.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method OpenEMR\\\\Forms\\\\NewPatient\\\\C_EncounterVisitForm\\:\\:getPosOptionsForTemplate\\(\\) has parameter \\$facilityPosCode with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\NewPatient\\\\EncounterVisitFormController\\:\\:getPosOptionsForTemplate\\(\\) has parameter \\$facilityPosCode with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/newpatient/C_EncounterVisitForm.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method OpenEMR\\\\Forms\\\\NewPatient\\\\C_EncounterVisitForm\\:\\:getProvidersForTemplate\\(\\) has parameter \\$encounter with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\NewPatient\\\\EncounterVisitFormController\\:\\:getProvidersForTemplate\\(\\) has parameter \\$encounter with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/newpatient/C_EncounterVisitForm.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method OpenEMR\\\\Forms\\\\NewPatient\\\\C_EncounterVisitForm\\:\\:getSensitivitiesForTemplate\\(\\) has parameter \\$encounter with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\NewPatient\\\\EncounterVisitFormController\\:\\:getSensitivitiesForTemplate\\(\\) has parameter \\$encounter with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/newpatient/C_EncounterVisitForm.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method OpenEMR\\\\Forms\\\\NewPatient\\\\C_EncounterVisitForm\\:\\:getVisitCategoriesForTemplate\\(\\) has parameter \\$default_visit_category with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\NewPatient\\\\EncounterVisitFormController\\:\\:getVisitCategoriesForTemplate\\(\\) has parameter \\$default_visit_category with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/newpatient/C_EncounterVisitForm.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method OpenEMR\\\\Forms\\\\NewPatient\\\\C_EncounterVisitForm\\:\\:getVisitCategoriesForTemplate\\(\\) has parameter \\$encounter with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\NewPatient\\\\EncounterVisitFormController\\:\\:getVisitCategoriesForTemplate\\(\\) has parameter \\$encounter with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/newpatient/C_EncounterVisitForm.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method OpenEMR\\\\Forms\\\\NewPatient\\\\C_EncounterVisitForm\\:\\:getVisitCategoriesForTemplate\\(\\) has parameter \\$viewmode with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\NewPatient\\\\EncounterVisitFormController\\:\\:getVisitCategoriesForTemplate\\(\\) has parameter \\$viewmode with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/newpatient/C_EncounterVisitForm.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method OpenEMR\\\\Forms\\\\NewPatient\\\\C_EncounterVisitForm\\:\\:render\\(\\) has parameter \\$pid with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\NewPatient\\\\EncounterVisitFormController\\:\\:render\\(\\) has parameter \\$pid with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/newpatient/C_EncounterVisitForm.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method OpenEMR\\\\Forms\\\\NewPatient\\\\C_EncounterVisitForm\\:\\:sensitivity_compare\\(\\) has parameter \\$a with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\NewPatient\\\\EncounterVisitFormController\\:\\:sensitivity_compare\\(\\) has parameter \\$a with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/newpatient/C_EncounterVisitForm.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method OpenEMR\\\\Forms\\\\NewPatient\\\\C_EncounterVisitForm\\:\\:sensitivity_compare\\(\\) has parameter \\$b with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\NewPatient\\\\EncounterVisitFormController\\:\\:sensitivity_compare\\(\\) has parameter \\$b with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/newpatient/C_EncounterVisitForm.class.php',
 ];
@@ -3812,22 +3812,22 @@ $ignoreErrors[] = [
     'path' => __DIR__ . '/../../interface/forms/treatment_plan/report.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method C_FormVitals\\:\\:__construct\\(\\) has parameter \\$context with no type specified\\.$#',
+    'message' => '#^Method FormVitalsController\\:\\:__construct\\(\\) has parameter \\$context with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/vitals/C_FormVitals.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method C_FormVitals\\:\\:__construct\\(\\) has parameter \\$template_mod with no type specified\\.$#',
+    'message' => '#^Method FormVitalsController\\:\\:__construct\\(\\) has parameter \\$template_mod with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/vitals/C_FormVitals.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method C_FormVitals\\:\\:populate_object\\(\\) has parameter \\$obj with no type specified\\.$#',
+    'message' => '#^Method FormVitalsController\\:\\:populate_object\\(\\) has parameter \\$obj with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/vitals/C_FormVitals.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method C_FormVitals\\:\\:setFormId\\(\\) has parameter \\$form_id with no type specified\\.$#',
+    'message' => '#^Method FormVitalsController\\:\\:setFormId\\(\\) has parameter \\$form_id with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/vitals/C_FormVitals.class.php',
 ];
@@ -5348,11 +5348,6 @@ $ignoreErrors[] = [
 ];
 $ignoreErrors[] = [
     'message' => '#^Method OpenEMR\\\\Modules\\\\EhiExporter\\\\Services\\\\EhiExporter\\:\\:exportPatient\\(\\) has parameter \\$defaultZipSize with no type specified\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../interface/modules/custom_modules/oe-module-ehi-exporter/src/Services/EhiExporter.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^Method OpenEMR\\\\Modules\\\\EhiExporter\\\\Services\\\\EhiExporter\\:\\:generateZipfile\\(\\) has parameter \\$exportedResult with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/modules/custom_modules/oe-module-ehi-exporter/src/Services/EhiExporter.php',
 ];
@@ -10532,12 +10527,12 @@ $ignoreErrors[] = [
     'path' => __DIR__ . '/../../library/ADODB_mysqli_log.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method ESign\\\\Abstract_Controller\\:\\:setViewScript\\(\\) has parameter \\$viewScript with no type specified\\.$#',
+    'message' => '#^Method ESign\\\\AbstractController\\:\\:setViewScript\\(\\) has parameter \\$viewScript with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/ESign/Abstract/Controller.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method ESign\\\\Abstract_Model\\:\\:pushArgs\\(\\) has parameter \\$force with no type specified\\.$#',
+    'message' => '#^Method ESign\\\\AbstractModel\\:\\:pushArgs\\(\\) has parameter \\$force with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/ESign/Abstract/Model.php',
 ];
@@ -10612,87 +10607,87 @@ $ignoreErrors[] = [
     'path' => __DIR__ . '/../../library/ESign/Api.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method ESign\\\\DbRow_Signable\\:\\:__construct\\(\\) has parameter \\$_tableId with no type specified\\.$#',
+    'message' => '#^Method ESign\\\\DbRowSignable\\:\\:__construct\\(\\) has parameter \\$_tableId with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/ESign/DbRow/Signable.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method ESign\\\\DbRow_Signable\\:\\:__construct\\(\\) has parameter \\$_tableName with no type specified\\.$#',
+    'message' => '#^Method ESign\\\\DbRowSignable\\:\\:__construct\\(\\) has parameter \\$_tableName with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/ESign/DbRow/Signable.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method ESign\\\\DbRow_Signable\\:\\:sign\\(\\) has parameter \\$amendment with no type specified\\.$#',
+    'message' => '#^Method ESign\\\\DbRowSignable\\:\\:sign\\(\\) has parameter \\$amendment with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/ESign/DbRow/Signable.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method ESign\\\\DbRow_Signable\\:\\:sign\\(\\) has parameter \\$lock with no type specified\\.$#',
+    'message' => '#^Method ESign\\\\DbRowSignable\\:\\:sign\\(\\) has parameter \\$lock with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/ESign/DbRow/Signable.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method ESign\\\\DbRow_Signable\\:\\:sign\\(\\) has parameter \\$userId with no type specified\\.$#',
+    'message' => '#^Method ESign\\\\DbRowSignable\\:\\:sign\\(\\) has parameter \\$userId with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/ESign/DbRow/Signable.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method ESign\\\\Encounter_Button\\:\\:__construct\\(\\) has parameter \\$encounterId with no type specified\\.$#',
+    'message' => '#^Method ESign\\\\EncounterButton\\:\\:__construct\\(\\) has parameter \\$encounterId with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/ESign/Encounter/Button.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method ESign\\\\Encounter_Factory\\:\\:__construct\\(\\) has parameter \\$_encounterId with no type specified\\.$#',
+    'message' => '#^Method ESign\\\\EncounterFactory\\:\\:__construct\\(\\) has parameter \\$_encounterId with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/ESign/Encounter/Factory.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method ESign\\\\Encounter_Signable\\:\\:__construct\\(\\) has parameter \\$_encounterId with no type specified\\.$#',
+    'message' => '#^Method ESign\\\\EncounterSignable\\:\\:__construct\\(\\) has parameter \\$_encounterId with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/ESign/Encounter/Signable.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method ESign\\\\Form_Button\\:\\:__construct\\(\\) has parameter \\$encounterId with no type specified\\.$#',
+    'message' => '#^Method ESign\\\\FormButton\\:\\:__construct\\(\\) has parameter \\$encounterId with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/ESign/Form/Button.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method ESign\\\\Form_Button\\:\\:__construct\\(\\) has parameter \\$formDir with no type specified\\.$#',
+    'message' => '#^Method ESign\\\\FormButton\\:\\:__construct\\(\\) has parameter \\$formDir with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/ESign/Form/Button.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method ESign\\\\Form_Button\\:\\:__construct\\(\\) has parameter \\$formId with no type specified\\.$#',
+    'message' => '#^Method ESign\\\\FormButton\\:\\:__construct\\(\\) has parameter \\$formId with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/ESign/Form/Button.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method ESign\\\\Form_Factory\\:\\:__construct\\(\\) has parameter \\$_encounterId with no type specified\\.$#',
+    'message' => '#^Method ESign\\\\FormFactory\\:\\:__construct\\(\\) has parameter \\$_encounterId with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/ESign/Form/Factory.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method ESign\\\\Form_Factory\\:\\:__construct\\(\\) has parameter \\$_formDir with no type specified\\.$#',
+    'message' => '#^Method ESign\\\\FormFactory\\:\\:__construct\\(\\) has parameter \\$_formDir with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/ESign/Form/Factory.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method ESign\\\\Form_Factory\\:\\:__construct\\(\\) has parameter \\$_formId with no type specified\\.$#',
+    'message' => '#^Method ESign\\\\FormFactory\\:\\:__construct\\(\\) has parameter \\$_formId with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/ESign/Form/Factory.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method ESign\\\\Form_Signable\\:\\:__construct\\(\\) has parameter \\$_encounterId with no type specified\\.$#',
+    'message' => '#^Method ESign\\\\FormSignable\\:\\:__construct\\(\\) has parameter \\$_encounterId with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/ESign/Form/Signable.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method ESign\\\\Form_Signable\\:\\:__construct\\(\\) has parameter \\$_formDir with no type specified\\.$#',
+    'message' => '#^Method ESign\\\\FormSignable\\:\\:__construct\\(\\) has parameter \\$_formDir with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/ESign/Form/Signable.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method ESign\\\\Form_Signable\\:\\:__construct\\(\\) has parameter \\$_formId with no type specified\\.$#',
+    'message' => '#^Method ESign\\\\FormSignable\\:\\:__construct\\(\\) has parameter \\$_formId with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/ESign/Form/Signable.php',
 ];
@@ -10717,22 +10712,22 @@ $ignoreErrors[] = [
     'path' => __DIR__ . '/../../library/ESign/Signature.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method ESign\\\\Utils_Verification\\:\\:hash\\(\\) has parameter \\$algo with no type specified\\.$#',
+    'message' => '#^Method ESign\\\\UtilsVerification\\:\\:hash\\(\\) has parameter \\$algo with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/ESign/Utils/Verification.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method ESign\\\\Utils_Verification\\:\\:hash\\(\\) has parameter \\$data with no type specified\\.$#',
+    'message' => '#^Method ESign\\\\UtilsVerification\\:\\:hash\\(\\) has parameter \\$data with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/ESign/Utils/Verification.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method ESign\\\\Utils_Verification\\:\\:verify\\(\\) has parameter \\$data with no type specified\\.$#',
+    'message' => '#^Method ESign\\\\UtilsVerification\\:\\:verify\\(\\) has parameter \\$data with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/ESign/Utils/Verification.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method ESign\\\\Utils_Verification\\:\\:verify\\(\\) has parameter \\$hash with no type specified\\.$#',
+    'message' => '#^Method ESign\\\\UtilsVerification\\:\\:verify\\(\\) has parameter \\$hash with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/ESign/Utils/Verification.php',
 ];
@@ -11303,11 +11298,6 @@ $ignoreErrors[] = [
 ];
 $ignoreErrors[] = [
     'message' => '#^Method MedExApi\\\\MedEx\\:\\:checkModality\\(\\) has parameter \\$icon with no type specified\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../library/MedEx/API.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^Method MedExApi\\\\MedEx\\:\\:getUrl\\(\\) has parameter \\$method with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/MedEx/API.php',
 ];
@@ -12908,16 +12898,6 @@ $ignoreErrors[] = [
 ];
 $ignoreErrors[] = [
     'message' => '#^Method Controller\\:\\:i_once\\(\\) has parameter \\$file with no type specified\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../library/classes/Controller.class.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^Method Controller\\:\\:link\\(\\) has parameter \\$action with no type specified\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../library/classes/Controller.class.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^Method Controller\\:\\:link\\(\\) has parameter \\$inlining with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/Controller.class.php',
 ];
@@ -22037,16 +22017,6 @@ $ignoreErrors[] = [
     'path' => __DIR__ . '/../../src/ClinicalDecisionRules/Interface/BaseController.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method OpenEMR\\\\ClinicalDecisionRules\\\\Interface\\\\Common\\:\\:css_src\\(\\) has parameter \\$file with no type specified\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../src/ClinicalDecisionRules/Interface/Common.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^Method OpenEMR\\\\ClinicalDecisionRules\\\\Interface\\\\Common\\:\\:js_src\\(\\) has parameter \\$file with no type specified\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../src/ClinicalDecisionRules/Interface/Common.php',
-];
-$ignoreErrors[] = [
     'message' => '#^Method OpenEMR\\\\ClinicalDecisionRules\\\\Interface\\\\Common\\:\\:library_src\\(\\) has parameter \\$file with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../src/ClinicalDecisionRules/Interface/Common.php',
@@ -24542,11 +24512,6 @@ $ignoreErrors[] = [
     'path' => __DIR__ . '/../../src/Common/Twig/TwigExtension.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method OpenEMR\\\\Common\\\\Utils\\\\CacheUtils\\:\\:addAssetCacheParamToPath\\(\\) has parameter \\$path with no type specified\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../src/Common/Utils/CacheUtils.php',
-];
-$ignoreErrors[] = [
     'message' => '#^Method OpenEMR\\\\Common\\\\Utils\\\\FileUtils\\:\\:getMimeTypeFromExtension\\(\\) has parameter \\$default with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../src/Common/Utils/FileUtils.php',
@@ -25197,11 +25162,6 @@ $ignoreErrors[] = [
     'path' => __DIR__ . '/../../src/Events/Messaging/SendSmsEvent.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method OpenEMR\\\\Events\\\\Patient\\\\PatientBeforeCreatedAuxEvent\\:\\:__construct\\(\\) has parameter \\$pid with no type specified\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../src/Events/Patient/PatientBeforeCreatedAuxEvent.php',
-];
-$ignoreErrors[] = [
     'message' => '#^Method OpenEMR\\\\Events\\\\Patient\\\\PatientBeforeCreatedAuxEvent\\:\\:setPatientData\\(\\) has parameter \\$pid with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../src/Events/Patient/PatientBeforeCreatedAuxEvent.php',
@@ -25215,16 +25175,6 @@ $ignoreErrors[] = [
     'message' => '#^Method OpenEMR\\\\Events\\\\Patient\\\\PatientUpdatedEvent\\:\\:__construct\\(\\) has parameter \\$newPatientData with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../src/Events/Patient/PatientUpdatedEvent.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^Method OpenEMR\\\\Events\\\\Patient\\\\PatientUpdatedEventAux\\:\\:__construct\\(\\) has parameter \\$pid with no type specified\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../src/Events/Patient/PatientUpdatedEventAux.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^Method OpenEMR\\\\Events\\\\Patient\\\\PatientUpdatedEventAux\\:\\:__construct\\(\\) has parameter \\$updatedPatientData with no type specified\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../src/Events/Patient/PatientUpdatedEventAux.php',
 ];
 $ignoreErrors[] = [
     'message' => '#^Method OpenEMR\\\\Events\\\\PatientDocuments\\\\PatientDocumentCreateCCDAEvent\\:\\:__construct\\(\\) has parameter \\$pid with no type specified\\.$#',

@@ -26,6 +26,8 @@ final readonly class InvoiceSearchCriteria
      * @param string $pid chart number (patient_data.pid)
      * @param string $encounter encounter number
      * @param string $lastStatementBefore Y-m-d: only invoices last sent a statement before it, or never; '' for any
+     * @param ?int $statementsFrom only invoices sent at least this many statements (form_encounter.stmt_count); null for any
+     * @param ?int $statementsTo only invoices sent at most this many statements; null for any
      */
     public function __construct(
         public InvoiceCategory $category,
@@ -34,13 +36,27 @@ final readonly class InvoiceSearchCriteria
         public string $encounter = '',
         public InvoiceServiceDates $serviceDates = new InvoiceServiceDates('', ''),
         public string $lastStatementBefore = '',
+        public ?int $statementsFrom = null,
+        public ?int $statementsTo = null,
     ) {
+    }
+
+    /**
+     * A statement count typed in the search form, or null for any. A number input can submit a
+     * whole number as "2.0" or "2e0"; anything that isn't a whole number from 0 up is no count.
+     */
+    public static function statementCount(string $input): ?int
+    {
+        $input = trim($input);
+        $count = is_numeric($input) ? (float) $input : -1.0;
+        return $count >= 0.0 && $count <= 2147483647.0 && floor($count) === $count ? (int) $count : null;
     }
 
     public function hasFilter(): bool
     {
         return $this->name !== '' || $this->pid !== '' || $this->encounter !== ''
-            || $this->serviceDates->isSet() || $this->lastStatementBefore !== '';
+            || $this->serviceDates->isSet() || $this->lastStatementBefore !== ''
+            || $this->statementsFrom !== null || $this->statementsTo !== null;
     }
 
     /**
@@ -77,6 +93,14 @@ final readonly class InvoiceSearchCriteria
         if ($this->lastStatementBefore !== '') {
             $conditions[] = '(f.last_stmt_date IS NULL OR f.last_stmt_date < ?)';
             $binds[] = $this->lastStatementBefore;
+        }
+        if ($this->statementsFrom !== null) {
+            $conditions[] = 'f.stmt_count >= ?';
+            $binds[] = (string) $this->statementsFrom;
+        }
+        if ($this->statementsTo !== null) {
+            $conditions[] = 'f.stmt_count <= ?';
+            $binds[] = (string) $this->statementsTo;
         }
         return [implode(' AND ', $conditions), $binds];
     }

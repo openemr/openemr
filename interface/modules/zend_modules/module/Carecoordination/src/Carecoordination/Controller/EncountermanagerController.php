@@ -8,8 +8,10 @@
  * @author    Vinish K <vinish@zhservices.com>
  * @author    Riju K P <rijukp@zhservices.com>
  * @author    Stephen Nielson <snielson@discoverandchange.com>_
+ * @author    Michael A. Smith <michael@opencoreemr.com>
  * @copyright Copyright (c) 2014 Z&H Consultancy Services Private Limited <sam@zhservices.com>
  * @copyright Copyright (c) 2022 Discover and Change <snielson@discoverandchange.com>
+ * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
@@ -40,6 +42,7 @@ use OpenEMR\Services\FacilityService;
 use OpenEMR\Services\PractitionerService;
 use OpenEMR\Services\Qrda\QrdaReportService;
 use OpenEMR\Validators\ProcessingResult;
+use Symfony\Component\Filesystem\Filesystem;
 use Symfony\Component\HttpFoundation\Response;
 use XSLTProcessor;
 
@@ -355,7 +358,7 @@ class EncountermanagerController extends AbstractActionController
         fwrite($f, $content);
         fclose($f);
 
-        copy(__DIR__ . "/../../../../../public/xsl/cda.xsl", $dir . "CDA.xsl");
+        $this->copyCdaStylesheet($dir);
 
         $this->zipDirectory($dir, $zip_path);
         $temporary_directory->removeSubdirectory('documents');
@@ -428,7 +431,7 @@ class EncountermanagerController extends AbstractActionController
                         fclose($f2);
                     }
                 }
-                copy(__DIR__ . "/../../../../../public/xsl/cda.xsl", $dir . "CDA.xsl");
+                $this->copyCdaStylesheet($dir);
             }
 
             $zip_name = "CCDA";
@@ -539,6 +542,18 @@ class EncountermanagerController extends AbstractActionController
     public function getEncountermanagerTable()
     {
         return $this->encountermanagerTable;
+    }
+
+    /**
+     * Copy cda.xsl into an export directory as CDA.xsl, with the partial it
+     * imports by relative path, so the bundled XML still renders.
+     */
+    private function copyCdaStylesheet(string $dir): void
+    {
+        $xslDir = __DIR__ . '/../../../../../public/xsl/';
+        $filesystem = new Filesystem();
+        $filesystem->copy($xslDir . 'cda.xsl', $dir . 'CDA.xsl', true);
+        $filesystem->copy($xslDir . '_narrative-block-attrs.xsl', $dir . '_narrative-block-attrs.xsl', true);
     }
 
     /**

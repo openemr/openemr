@@ -15,6 +15,7 @@
 namespace OpenEMR\Modules\FaxSMS\EtherFax;
 
 use DateTime;
+use OpenEMR\Common\Http\QueryString;
 use OpenEMR\Core\OEGlobalsBag;
 
 class EtherFaxClient
@@ -245,7 +246,7 @@ class EtherFaxClient
      */
     public function getFaxStatus($id): ?FaxStatus
     {
-        $response = $this->clientHttpGet('/status?id=' . $id);
+        $response = $this->clientHttpGet('/status?' . QueryString::buildUntyped(['id' => $id]));
         if ($response === '' || !$this->isOK()) {
             return null;
         }
@@ -306,7 +307,7 @@ class EtherFaxClient
     public function getFax($id): ?FaxReceive
     {
         // retrieve the specified fax
-        $response = $this->clientHttpGet('/inbox?a=get&f=pdf&id=' . $id);
+        $response = $this->clientHttpGet('/inbox?' . QueryString::buildUntyped(['a' => 'get', 'f' => 'pdf', 'id' => $id]));
         if ($response && $this->isOK()) {
             $fax = new FaxReceive();
             $set = json_decode($response);
@@ -360,7 +361,7 @@ class EtherFaxClient
      */
     public function getRouteInfo($id): mixed
     {
-        $response = $this->clientHttpGet('/routes?a=info&id=' . $id);
+        $response = $this->clientHttpGet('/routes?' . QueryString::buildUntyped(['a' => 'info', 'id' => $id]));
         if ($response && $this->isOK()) {
             return json_decode($response);
         }

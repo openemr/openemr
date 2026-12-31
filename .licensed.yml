@@ -1,0 +1,67 @@
+# License policy for the Composer and npm packages OpenEMR ships, enforced by
+# .github/workflows/dependency-licenses.yml. See tools/licensed/README.md for
+# how to run it and what to do when it fails.
+#
+# .license-headers.yaml covers the headers of files in this repository. This
+# file covers packages installed from composer.lock and package-lock.json.
+
+sources:
+  composer: true
+  npm: true
+
+composer:
+  application_path: /usr/local/bin/composer
+
+# Licenses whose code can be combined with GPL-3.0 code. gpl-2.0 is left out on
+# purpose: it means GPL version 2 only, which GPL-3.0 code cannot be combined
+# with. Packages that say "or any later version" are gpl-2.0-or-later.
+allowed:
+- apache-2.0
+- bsd-2-clause
+- bsd-3-clause
+- cc0-1.0
+- gpl-2.0-or-later
+- gpl-3.0
+- isc
+- lgpl-2.1
+- lgpl-3.0
+- mit
+
+# Accepted packages whose license is not on the list above. The check still
+# fails if the text of the license changes.
+reviewed:
+  composer:
+  # Known problem: GPL version 2 only. https://github.com/openemr/openemr/issues/17116
+  - mpdf/mpdf
+  # Known problem: proprietary. https://github.com/openemr/openemr/issues/17111
+  - pubnub/pubnub
+  npm:
+  # Icons are CC-BY-4.0, fonts are OFL-1.1, and code is MIT.
+  - '@fortawesome/fontawesome-free'
+  # MIT and Zlib, both compatible.
+  - pako
+
+# Packages the check cannot read. Pin the version, so an update is looked at
+# again.
+ignored:
+  composer:
+  # A metapackage: it installs no files of its own.
+  - league/omnipay@v3.2.1
+  # Known problem: no license declared. https://github.com/openemr/openemr/issues/17117
+  - openemr/oe-cqm-parsers@7.1.0
+
+# Packages that declare a license but ship no license file. The first two
+# files copy the notice in the package's source. The others are the standard
+# text of the license named in the package's composer.json.
+additional_terms:
+  composer:
+    html2text/html2text: tools/licensed/terms/html2text.txt
+    pear/archive_tar: tools/licensed/terms/archive_tar.txt
+    academe/authorizenet-objects: tools/licensed/terms/MIT.txt
+    digitickets/lalit: tools/licensed/terms/CC0-1.0.txt
+    firehed/container: tools/licensed/terms/MIT.txt
+    mpdf/psr-http-message-shim: tools/licensed/terms/MIT.txt
+    mpdf/psr-log-aware-trait: tools/licensed/terms/MIT.txt
+    openemr/oe-module-installer-plugin: LICENSE
+    particle/validator: tools/licensed/terms/BSD-3-Clause.txt
+    pear/pear-core-minimal: tools/licensed/terms/BSD-3-Clause.txt

@@ -13,6 +13,7 @@
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Database\QueryUtils;
+use OpenEMR\Common\Http\QueryString;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Services\LanguageService;
 
@@ -69,7 +70,7 @@ if (!empty($_POST['add'])) {
 
 ?>
 
-<form name="lang_form" method="post" action="?m=language&csrf_token_form=<?php echo CsrfUtils::collectCsrfToken(session: $session); ?>" onsubmit="return top.restoreSession()">
+<form name="lang_form" method="post" action="<?php echo attr('?' . QueryString::build(['m' => 'language', 'csrf_token_form' => CsrfUtils::collectCsrfToken(session: $session)])); ?>" onsubmit="return top.restoreSession()">
     <input type="hidden" name="csrf_token_form" value="<?php echo CsrfUtils::collectCsrfToken(session: $session); ?>" />
     <!-- Language Code -->
     <div class="form-group">

@@ -60,6 +60,8 @@ class ActionUrlBuilder
 
     /**
      * @param string|array<int, mixed> $action
+    /**
+     * @param array{queryParams?: array<string, mixed>, fragment?: string} $options
      */
     public function buildUrl(string|array $action, array $options = []): string
     {
@@ -69,12 +71,11 @@ class ActionUrlBuilder
             }
             $action = implode("/", $action);
         }
-        $url = $this->actionURL . "?" . QueryString::build(['action' => $action, 'csrf_token' => $this->getCSRFToken()]);
-        if (!empty($options['queryParams'])) {
-            foreach ($options['queryParams'] as $key => $param) {
-                $url .= "&" . urlencode((string) $key) . "=" . urlencode((string) $param);
-            }
-        }
+        $url = $this->actionURL . '?' . QueryString::buildUntyped([
+            'action' => $action,
+            'csrf_token' => $this->getCSRFToken(),
+            ...($options['queryParams'] ?? []),
+        ]);
 
         if (!empty($options['fragment'])) {
             $url .= "#" . $options['fragment'];

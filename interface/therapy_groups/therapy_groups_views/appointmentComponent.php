@@ -96,7 +96,7 @@ use OpenEMR\Core\OEGlobalsBag;
 
     $('#addEvent').on('click', function(){
         top.restoreSession();
-        var url = <?php echo js_escape(OEGlobalsBag::getInstance()->getKernel()->getRootDir()); ?> + '/main/calendar/add_edit_event.php?group=true&groupid=' + <?php echo js_url($groupId); ?>;
+        var url = <?php echo js_escape(OEGlobalsBag::getInstance()->getKernel()->getRootDir() . '/main/calendar/add_edit_event.php?' . QueryString::buildUntyped(['group' => 'true', 'groupid' => $groupId])); ?>;
         dlgopen(url, '_blank', 775, 500);
     });
 

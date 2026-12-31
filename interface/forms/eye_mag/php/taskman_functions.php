@@ -13,8 +13,11 @@
  */
 
 use Mpdf\Mpdf;
+use OpenEMR\Common\Http\QueryString;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\OEGlobalsBag;
+use OpenEMR\Forms\EyeMag\VisitDocumentTask;
+use OpenEMR\Forms\EyeMag\VisitFax;
 use OpenEMR\Pdf\ConfigMpdf;
 use OpenEMR\Services\FacilityService;
 
@@ -42,8 +45,7 @@ function make_task($ajax_req): void
     $doc = sqlQuery($query, [$enc,$patient_id,'%' . $filename . '%' ]);
 
 
-    $sql = "SELECT * from form_taskman where FROM_ID=? and TO_ID=? and PATIENT_ID=? and ENC_ID=?";
-    $task = sqlQuery($sql, [$from_id,$to_id,$patient_id,$enc]);
+    $task = VisitDocumentTask::find($from_id, $to_id, $patient_id, $enc, $doc_type);
 
     $sent_date = '';
     if (!empty($task['COMPLETED_DATE'])) {
@@ -51,12 +53,12 @@ function make_task($ajax_req): void
         $dated = $dated->format('Y/m/d');
         $sent_date = oeFormatShortDate($dated);
     }
-    if (!($doc['ID'] ?? '') && $task['ID'] && (strtotime((string) $task['REQ_DATE']) < (time() - 60))) {
+    if (!($doc['ID'] ?? '') && ($task['ID'] ?? '') && (strtotime((string) $task['REQ_DATE']) < (time() - 60))) {
         // The task was requested more than a minute ago (prevents multi-clicks from "re-generating" the PDF),
         // but the document was deleted (to redo it)...
         // Delete the task, recreate the task, and send the newly made PDF.
-        $sql = "DELETE from form_taskman where FROM_ID=? and TO_ID=? and PATIENT_ID=? and ENC_ID=?";
-        $task = sqlQuery($sql, [$from_id,$to_id,$patient_id,$enc]);
+        VisitDocumentTask::delete($from_id, $to_id, $patient_id, $enc, $doc_type);
+        $task = null;
     }
     if (($task['ID'] ?? '') && $task['COMPLETED'] == '2') {
         $send['comments'] = xlt('This fax has already been sent to') . " " . text($task['to_name']) . " " . xlt('via') . " " . text($task['to_fax']) . " on " . text($sent_date) . ". " .
@@ -67,9 +69,8 @@ function make_task($ajax_req): void
     } elseif (($task['ID'] ?? '') && $task['COMPLETED'] >= '1') {
         if ($task['DOC_TYPE'] == 'Fax') {
             $send['DOC_link'] = "<a href=\"JavaScript:void(0);\"
-                                    onclick=\"openNewForm('" . OEGlobalsBag::getInstance()->getWebRoot() . "/controller.php?document&view&patient_id=" . attr($task['PATIENT_ID']) . "&doc_id=" . attr($task['DOC_ID']) . "', 'Fax Report');\"
-                                    title='" . xla('View the Summary Report sent to') .
-                                            text($task['to_name']) . " " . xla('via') . " " . text($task['to_fax']) . " " . xla('on') . " " . text($sent_date) . "'>
+                                    onclick=\"openNewForm(" . attr_js(OEGlobalsBag::getInstance()->getWebRoot() . '/controller.php?document&view&' . QueryString::buildUntyped(['patient_id' => $task['PATIENT_ID'], 'doc_id' => $task['DOC_ID']])) . ", 'Fax Report');\"
+                                    title='" . attr(VisitFax::linkTitle($task)) . "'>
 								    <i class='far fa-file-pdf fa-fw'></i>
                                  </a>
 								 <i class='fas fa-redo-alt fa-fw'
@@ -77,13 +78,14 @@ function make_task($ajax_req): void
 								 </i>
 							    ";
             // add a resend option.
-            $send['comments'] = xlt('This fax has already been sent.');
+            $send['comments'] = VisitFax::wasNotSent($task)
+                ? text(VisitFax::notSentMessage($task))
+                : xlt('This fax has already been sent.');
             echo json_encode($send);
             exit;
         } elseif ($task['DOC_TYPE'] == "Fax-resend") {
             // we need to resend this fax????  Remake it with latest data and send ot out.
-            $sql = "DELETE from form_taskman where FROM_ID=? and TO_ID=? and PATIENT_ID=? and ENC_ID=?";
-            $task = sqlQuery($sql, [$from_id,$to_id,$patient_id,$enc]);
+            VisitDocumentTask::delete($from_id, $to_id, $patient_id, $enc, $doc_type);
 
             $sql = "INSERT into form_taskman
 				(REQ_DATE, FROM_ID,  TO_ID,  PATIENT_ID,  DOC_TYPE,  DOC_ID,  ENC_ID) VALUES
@@ -118,18 +120,25 @@ function process_tasks($task)
     $task = make_document($task);
     update_taskman($task, 'created', '1');
 
+    $faxed = true;
     if (($task['DOC_TYPE'] == 'Fax') || ($task['DOC_TYPE'] == 'Fax-resend')) {
-        deliver_document($task);
+        $faxed = deliver_document($task);
     }
 
     update_taskman($task, 'completed', '1');
 
-    if ($task['DOC_TYPE'] == "Fax") {
+    if (!$faxed && is_array($send)) {
+        VisitFax::markNotSent($task);
+        $send['comments'] = text(VisitFax::notSentMessage($task));
+    }
+
+    if ($task['DOC_TYPE'] == "Fax" && VisitFax::documentId($task) !== null) {
         // now return any objects you need to Eye Form
-        $send['DOC_link'] = "<a onclick=\"openNewForm('" . OEGlobalsBag::getInstance()->getWebRoot() . "/controller.php?document&view&patient_id=" . attr($task['PATIENT_ID']) . "&doc_id=" . attr($task['DOC_ID']) . "', 'Fax Report');\"
+        $send['DOC_link'] = '<a onclick="openNewForm(' . attr_js(OEGlobalsBag::getInstance()->getWebRoot() . '/controller.php?document&view&' . QueryString::buildUntyped(['patient_id' => $task['PATIENT_ID'], 'doc_id' => $task['DOC_ID']])) . ", 'Fax Report');\"
                                 href=\"JavaScript:void(0);\"
-                                title='" . xlt('Report was faxed to') . " " . attr($task['to_name']) . " @ " . attr($task['to_fax']) . " on " .
-                                text($task['COMPLETED_DATE']) . ". " . xla('Click to view.') . "'><i class='far fa-file-pdf fa-fw'></i></a>";
+                                title='" . ($faxed
+                                    ? xla('Report was faxed to') . " " . attr($task['to_name']) . " @ " . attr($task['to_fax']) . ". " . xla('Click to view.')
+                                    : xla('This report was not faxed. Click to view the PDF.')) . "'><i class='far fa-file-pdf fa-fw'></i></a>";
                             // if we want a "resend" icon, add it here.
     }
 
@@ -197,19 +206,19 @@ function deliver_document($task): bool
     $to_email       = $to_fax . "@" . OEGlobalsBag::getInstance()->getString('hylafax_server');
     // consider using admin email = Notification Email Address
     // this must be a fax server approved From: address
-    $file_to_attach = preg_replace('/^file:\/\//', "", (string) $task['DOC_url']);
-    $file_name      = preg_replace('/^.*\//', "", (string) $task['DOC_url']);
 
     $mail->AddReplyTo($email_sender, $from_name);
     $mail->SetFrom($email_sender, $from_name);
     $mail->AddAddress($to_email);
     if ($from_fax == '') {
         error_log("Taskman Error: No from_fax value found", 0);
-        exit();
+        return false;
     }
     $mail->Subject = $from_fax;
     $mail->Body = ' ';
-    $mail->AddAttachment($file_to_attach, $file_name);
+    if (!VisitFax::attachDocument($mail, $task)) {
+        return false;
+    }
     if ($mail->Send()) {
         error_log("NO ERROR: email sent to " . $to_email, '0');
         return true;

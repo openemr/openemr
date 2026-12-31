@@ -358,6 +358,20 @@ final class AuthCodeFlow
             Assert::assertStringNotContainsString($clientId, $admin->getResponse()->getContent(), 'The edit page must omit the raw client ID');
         }
 
+        // Action URL format: admin-client.php?action=edit/<clientId>/enable&csrf_token=<t>
+        // The ClientAdminController parses `action` by exploding on '/'
+        // then match-ing on [main, subject, sub-action]. On success it
+        // 307-redirects to the list page; on failure it renders the 404
+        // template with 200. Follow the redirect and assert on the
+        // final rendered page — that's where we can look for the
+        // Enabled indicator.
+        $action = 'edit/' . $clientId . '/enable';
+        // http_build_query(), not QueryString: release branches run this file without that class.
+        $enableUrl = $baseUrl . '/interface/smart/admin-client.php?' . http_build_query([
+            'action' => $action,
+            'csrf_token' => $csrf,
+        ]);
+        
         $admin->followRedirects(true);
         $enableLink = $edit->selectLink('Enable Client');
         if ($enableLink->count() > 0) {

@@ -23,6 +23,7 @@ use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
+use OpenEMR\Common\Http\QueryString;
 use OpenEMR\Common\Session\PatientSessionUtil;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\Header;
@@ -94,12 +95,12 @@ $provider_name = $wenoProperties->getProviderName();
 $patient_name = $wenoProperties->getPatientName();
 $facility_name = $wenoProperties->getFacilityInfo();
 // set the url for the iframe
-$newRxUrl = "https://online.wenoexchange.com/en/NewRx/ComposeRx?useremail=";
+$newRxUrl = "https://online.wenoexchange.com/en/NewRx/ComposeRx";
 if ($urlParam === 'error') {   // check to make sure there were no errors
     echo TransmitProperties::styleErrors(xlt("Cipher failure check encryption key"));
     exit;
 }
-$urlOut = $newRxUrl . urlencode((string) $provider_info['email']) . "&data=" . urlencode($urlParam);
+$urlOut = $newRxUrl . '?' . QueryString::buildUntyped(['useremail' => $provider_info['email'], 'data' => $urlParam]);
 
 ?>
 <!doctype html>

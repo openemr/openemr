@@ -153,7 +153,7 @@ $active = $_GET['active'] ?? '';
                             <!--buttons for edit and delete.-->
                             <td class="align-top text-nowrap">
                                 <?php if ($authWrite) { ?>
-                                    <a href='record_disclosure.php?editlid=<?php echo attr_url($iter['id']); ?>' class='btn btn-primary btn-sm btn-edit iframe' onclick='top.restoreSession()'><?php echo xlt('Edit');?></a>
+                                    <a href='<?php echo attr('record_disclosure.php?' . QueryString::buildUntyped(['editlid' => $iter['id']])); ?>' class='btn btn-primary btn-sm btn-edit iframe' onclick='top.restoreSession()'><?php echo xlt('Edit');?></a>
                                     <a href='#' class='deletenote btn btn-danger btn-delete btn-sm' id='<?php echo attr($iter['id']); ?>' onclick='top.restoreSession()'><?php echo xlt('Delete');?></a>
                                 <?php } ?>
                             </td>
@@ -215,7 +215,7 @@ $(function () {
     var DeleteNote = function (logevent) {
         if (confirm(<?php echo xlj('Are you sure you want to delete this disclosure?'); ?> + "\n " + <?php echo xlj('This action CANNOT be undone.'); ?>)) {
             top.restoreSession();
-            window.location.replace("disclosure_full.php?deletelid=" + encodeURIComponent(logevent.id) + "&csrf_token_form=" + <?php echo js_url(CsrfUtils::collectCsrfToken(session: $session)); ?>);
+            window.location.replace(<?php echo js_escape('disclosure_full.php?' . QueryString::build(['csrf_token_form' => CsrfUtils::collectCsrfToken(session: $session)])); ?> + '&deletelid=' + encodeURIComponent(logevent.id));
         }
     }
 

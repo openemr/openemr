@@ -1,7 +1,7 @@
 <?php
 
 /**
- * C_Prescription class
+ * PrescriptionController class
  *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
@@ -33,7 +33,7 @@ use OpenEMR\Services\CodeTypesService;
 use OpenEMR\Services\DrugSalesService;
 use OpenEMR\Services\PatientIssuesService;
 
-class C_Prescription extends Controller
+class PrescriptionController extends Controller
 {
     public $pconfig;
     public $providerid = 0;
@@ -208,11 +208,11 @@ class C_Prescription extends Controller
                 } else {
                     // If there are drugs to compare, collect the data
                     // (array_filter removes empty items)
-                    $rxcui_list = implode("+", array_filter($nameList));
+                    // rxnav reads the list as '+'-separated; encoding turns each space into '+'.
+                    $rxcui_list = implode(' ', array_filter($nameList));
                     $interactionFailureMessage = xlt('Drug interactions could not be checked. Please verify these medications using another source.');
                     try {
-                        // Unable to urlencode the $rxcui, since this breaks the + items on call to rxnav.nlm.nih.gov; so need to include it in the path
-                        $response = OeHttp::get('https://rxnav.nlm.nih.gov/REST/interaction/list.json?rxcuis=' . $rxcui_list);
+                        $response = OeHttp::get('https://rxnav.nlm.nih.gov/REST/interaction/list.json?' . QueryString::build(['rxcuis' => $rxcui_list]));
                         if ($response->status() < 200 || $response->status() >= 300) {
                             $interaction = $interactionFailureMessage;
                         } else {
@@ -496,7 +496,7 @@ class C_Prescription extends Controller
         if ($dispenseError) {
             // Show error and return to prescription list
             echo "<script>alert(" . js_escape($dispenseError) . "); ";
-            echo "window.location.href = 'controller.php?prescription&list&" . QueryString::buildUntyped(['id' => $patientId]) . "';</script>";
+            echo 'window.location.href = ' . js_escape('controller.php?prescription&list&' . QueryString::buildUntyped(['id' => $patientId])) . ';</script>';
             exit;
         }
 
@@ -1385,3 +1385,6 @@ class C_Prescription extends Controller
         return $formattedCodes;
     }
 }
+
+// Keep the old name working for a release; see OpenEMR\BC\LegacyClassNames.
+class_alias(PrescriptionController::class, 'C_Prescription');

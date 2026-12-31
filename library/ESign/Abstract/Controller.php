@@ -23,7 +23,7 @@ require_once OEGlobalsBag::getInstance()->getSrcDir() . '/ESign/ViewableIF.php';
 require_once OEGlobalsBag::getInstance()->getSrcDir() . '/ESign/Abstract/Request.php';
 require_once OEGlobalsBag::getInstance()->getSrcDir() . '/ESign/Abstract/Response.php';
 
-abstract class Abstract_Controller implements ViewableIF
+abstract class AbstractController implements ViewableIF
 {
     const STATUS_SUCCESS = 'success';
     const STATUS_FAILURE = 'failure';
@@ -99,3 +99,6 @@ abstract class Abstract_Controller implements ViewableIF
         return $this->_view->render($this);
     }
 }
+
+// Keep the old name working for a release; see OpenEMR\BC\LegacyClassNames.
+class_alias(AbstractController::class, 'ESign\\Abstract_Controller');

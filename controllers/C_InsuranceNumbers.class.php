@@ -1,7 +1,7 @@
 <?php
 
 /**
- * C_InsuranceNumbers class
+ * InsuranceNumbersController class
  *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
@@ -12,7 +12,7 @@
 
 use OpenEMR\Core\OEGlobalsBag;
 
-class C_InsuranceNumbers extends Controller
+class InsuranceNumbersController extends Controller
 {
         public $providers;
         public $insurance_numbers;
@@ -131,3 +131,6 @@ class C_InsuranceNumbers extends Controller
         }// Z&H
     }
 }
+
+// Keep the old name working for a release; see OpenEMR\BC\LegacyClassNames.
+class_alias(InsuranceNumbersController::class, 'C_InsuranceNumbers');

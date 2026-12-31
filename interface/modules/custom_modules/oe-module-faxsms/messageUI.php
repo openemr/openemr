@@ -14,6 +14,7 @@ $sessionAllowWrite = true;
 require_once(__DIR__ . "/../../../globals.php");
 
 use OpenEMR\Common\Csrf\CsrfUtils;
+use OpenEMR\Common\Http\QueryString;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\Header;
 use OpenEMR\Core\OEGlobalsBag;
@@ -53,8 +54,8 @@ $site_id = $session->get('site_id');
 <head>
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title><?php echo $tabTitle ?? ''; ?></title>
-    <link rel="stylesheet" href="<?php echo OEGlobalsBag::getInstance()->getKernel()->getAssetsRelative(); ?>/dropzone/dist/dropzone.css?v=<?php echo attr_url(OEGlobalsBag::getInstance()->getString('v_js_includes')); ?>">
-    <script src="<?php echo OEGlobalsBag::getInstance()->getKernel()->getAssetsRelative(); ?>/utif2/UTIF.js?v=<?php echo attr_url(OEGlobalsBag::getInstance()->getString('v_js_includes')); ?>"></script>
+    <link rel="stylesheet" href="<?php echo attr(OEGlobalsBag::getInstance()->getKernel()->getAssetsRelative() . '/dropzone/dist/dropzone.css?' . QueryString::build(['v' => OEGlobalsBag::getInstance()->getString('v_js_includes')])); ?>">
+    <script src="<?php echo attr(OEGlobalsBag::getInstance()->getKernel()->getAssetsRelative() . '/utif2/UTIF.js?' . QueryString::build(['v' => OEGlobalsBag::getInstance()->getString('v_js_includes')])); ?>"></script>
     <?php
     if (!$clientApp->verifyAcl()) {
         die("<h3>" . xlt("Not Authorised!") . "</h3>");
@@ -64,8 +65,8 @@ $site_id = $session->get('site_id');
         ";let currentService=" . js_escape($service) . ";let serviceType=" . js_escape($serviceType) . ";let csrfToken=" . js_escape(CsrfUtils::collectCsrfToken($session, 'contact-form')) . "</script>";
     echo ServiceType::renderJsConstants();
     ?>
-    <script type="text/javascript" src="<?php echo OEGlobalsBag::getInstance()->getKernel()->getAssetsRelative(); ?>/dropzone/dist/dropzone.js?v=<?php echo attr_url(OEGlobalsBag::getInstance()->getString('v_js_includes')); ?>"></script>
-    <script type="text/javascript" src="<?php echo $assetBase; ?>/js/messageUI.js?v=<?php echo attr_url(OEGlobalsBag::getInstance()->getString('v_js_includes')); ?>"></script>
+    <script type="text/javascript" src="<?php echo attr(OEGlobalsBag::getInstance()->getKernel()->getAssetsRelative() . '/dropzone/dist/dropzone.js?' . QueryString::build(['v' => OEGlobalsBag::getInstance()->getString('v_js_includes')])); ?>"></script>
+    <script type="text/javascript" src="<?php echo attr($assetBase . '/js/messageUI.js?' . QueryString::build(['v' => OEGlobalsBag::getInstance()->getString('v_js_includes')])); ?>"></script>
 
     <script>
         $(function () {
@@ -141,12 +142,12 @@ $site_id = $session->get('site_id');
                             <div class="dropdown-menu" role="menu">
                                 <a class="dropdown-item" href="#" onclick="doSetup(event)"><?php echo xlt('Account Credentials'); ?></a>
                                 <?php if ($serviceType === 'sms') { ?>
-                                    <a class="dropdown-item" href="#" onclick="popNotify('', './library/rc_sms_notification.php?dryrun=1&type=sms&site=<?php echo attr($site_id) ?>')"><?php echo xlt('Test SMS Reminders'); ?></a>
-                                    <a class="dropdown-item" href="#" onclick="popNotify('live', './library/rc_sms_notification.php?type=sms&site=<?php echo attr($site_id) ?>')"><?php echo xlt('Send SMS Reminders'); ?></a>
+                                    <a class="dropdown-item" href="#" onclick="popNotify('', <?php echo attr_js('./library/rc_sms_notification.php?' . QueryString::buildUntyped(['dryrun' => 1, 'type' => 'sms', 'site' => $site_id])); ?>)"><?php echo xlt('Test SMS Reminders'); ?></a>
+                                    <a class="dropdown-item" href="#" onclick="popNotify('live', <?php echo attr_js('./library/rc_sms_notification.php?' . QueryString::buildUntyped(['type' => 'sms', 'site' => $site_id])); ?>)"><?php echo xlt('Send SMS Reminders'); ?></a>
                                 <?php } ?>
                                 <?php if ($serviceType === 'email') { ?>
-                                    <a class="dropdown-item" href="#" onclick="popNotify('', './library/rc_sms_notification.php?dryrun=1&type=email&site=<?php echo attr($site_id) ?>')"><?php echo xlt('Test Email Reminders'); ?></a>
-                                    <a class="dropdown-item" href="#" onclick="popNotify('live', './library/rc_sms_notification.php?type=email&site=<?php echo attr($site_id) ?>')"><?php echo xlt('Send Email Reminders'); ?></a>
+                                    <a class="dropdown-item" href="#" onclick="popNotify('', <?php echo attr_js('./library/rc_sms_notification.php?' . QueryString::buildUntyped(['dryrun' => 1, 'type' => 'email', 'site' => $site_id])); ?>)"><?php echo xlt('Test Email Reminders'); ?></a>
+                                    <a class="dropdown-item" href="#" onclick="popNotify('live', <?php echo attr_js('./library/rc_sms_notification.php?' . QueryString::buildUntyped(['type' => 'email', 'site' => $site_id])); ?>)"><?php echo xlt('Send Email Reminders'); ?></a>
                                 <?php } ?>
                                 <?php if ($serviceEnum === ServiceType::ETHERFAX) { ?>
                                     <a class="dropdown-item" href="#" onclick="docInfo(event, portalUrl)"><?php echo xlt('Portal Gateway'); ?></a>

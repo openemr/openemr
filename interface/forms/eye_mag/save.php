@@ -40,7 +40,10 @@ use OpenEMR\Billing\HcpcsDrugDefaults;
 use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Database\QueryUtils;
+use OpenEMR\Common\Forms\EncounterFormAccess;
+use OpenEMR\Common\Http\QueryString;
 use OpenEMR\Common\Logging\EventAuditLogger;
+use OpenEMR\Common\Session\PatientSessionUtil;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Forms\EyeMag\CopyMode;
@@ -51,12 +54,15 @@ use OpenEMR\Forms\EyeMag\PmsfhPanel;
 use OpenEMR\Forms\EyeMag\ProviderAddress;
 use OpenEMR\Forms\EyeMag\ProviderPhone;
 use OpenEMR\Forms\EyeMag\SqlFragment;
+use OpenEMR\Forms\EyeMag\VisitDocumentTask;
+use OpenEMR\Forms\EyeMag\VisitFax;
 use OpenEMR\Forms\EyeMag\Zone;
 use OpenEMR\Pdf\ConfigMpdf;
 use OpenEMR\Services\FormService;
 use OpenEMR\Services\Globals\UserSettingsService;
 use OpenEMR\Services\PatientIssuesService;
 use Symfony\Component\HttpFoundation\Request;
+use Symfony\Component\HttpFoundation\Response;
 
 $srcdir = OEGlobalsBag::getInstance()->getSrcDir();
 require_once("php/" . $form_name . "_functions.php");
@@ -327,18 +333,25 @@ if ($providerID == '0') {
 // If the DB shows a uniqueID ie. an owner, and the save request uniqueID does not = the uniqueID in the DB,
 // ask if the new user wishes to take ownership?
 // If yes, any other's attempt to save fields/form are denied and the return code says you are not the owner...
-if (($_REQUEST['unlock'] ?? null) === '1') {
-    // we are releasing the form, by closing the page or clicking on ACTIVE FORM, so unlock it.
-    // if it's locked and they own it ($REQUEST[LOCKEDBY] == LOCKEDBY), they can unlock it
-    $query = "SELECT LOCKED,LOCKEDBY,LOCKEDDATE from form_eye_locking WHERE ID=?";
-    $lock = sqlQuery($query, [$form_id]);
-    if (($lock['LOCKED'] > '')) { // && ($_REQUEST['LOCKEDBY'] == $lock['LOCKEDBY'])) {
-        $query = "update form_eye_locking set LOCKED='',LOCKEDBY='' where id=?";
-        sqlQuery($query, [$form_id]);
-    }
+if ($request->request->getString('unlock') === '1') {
+    // The page releases the form as it closes, or when the user clicks ACTIVE FORM. It sends the
+    // LOCKEDBY it holds, so a lock that another page has taken since then stays in place.
+    QueryUtils::sqlStatementThrowException(
+        "UPDATE form_eye_locking SET LOCKED = '', LOCKEDBY = '' WHERE id = ? AND COALESCE(LOCKEDBY, '') IN (?, '')",
+        [(int) $form_id, $request->request->getString('LOCKEDBY')]
+    );
 
     exit;
-} elseif (($_REQUEST['acquire_lock'] ?? null) === "1") {
+}
+
+// The page releases its lock as it closes, when another chart may already be open, so check the
+// form's patient only after that. A drawing names its form in the id parameter instead of form_id.
+EncounterFormAccess::assertFormBelongsToSessionPatient(
+    $form_id !== '' ? (int) $form_id : EncounterFormAccess::requestId($request->query, 'id'),
+    $form_folder
+);
+
+if ($request->request->getString('acquire_lock') === '1') {
     // we are taking over the form's active state, others will go read-only
     $query = "UPDATE form_eye_locking set LOCKED='1',LOCKEDBY=? where id=?";// " and LOCKEDBY=?";
     $result = sqlQuery($query, [$_REQUEST['uniqueID'], $form_id ]);
@@ -526,13 +539,12 @@ if (($_REQUEST["mode"]  ?? '') == "new") {
             $DOCS['pcp']['phone']   = $DOC1['phonew1'];
             $DOCS['pcp']['phone2']  = ProviderPhone::alternate($DOC1);
             // does the fax already exist?
-            $query = "SELECT * FROM form_taskman WHERE TO_ID=? AND PATIENT_ID=? AND ENC_ID=?";
-            $FAX_PCP = sqlQuery($query, [$_REQUEST['pcp'], $pid, $encounter]);
-            if ($FAX_PCP['ID']) { // it is here already, make them print and manually fax it.  Show icon
+            $FAX_PCP = VisitDocumentTask::findFax($request->request->all()['pcp'] ?? null, $pid, $encounter);
+            if ($FAX_PCP !== null) { // it is here already, make them print and manually fax it.  Show icon
                 $DOCS['pcp']['fax_info'] = "&nbsp;&nbsp;
                                             <span id='status_Fax_pcp'>
-                                                <a href='" . $webRoot . "/controller.php?document&view&patient_id=" . $pid . "&doc_id=" . $FAX_PCP['DOC_ID'] . "'
-                                                    target='_blank' title='" . xla('View the Summary Report sent via Fax Server on') . " " . $FAX_PCP['COMPLETED_DATE'] . ".'>
+                                                <a href='" . attr($webRoot . '/controller.php?document&view&' . QueryString::buildUntyped(['patient_id' => $pid, 'doc_id' => $FAX_PCP['DOC_ID']])) . "'
+                                                    target='_blank' title='" . attr(VisitFax::linkTitle($FAX_PCP)) . "'>
                                                     <i class='far fa-file-pdf fa-fw'></i>
                                                 </a>
                                                 <i class='fas fa-redo fa-fw'
@@ -563,13 +575,12 @@ if (($_REQUEST["mode"]  ?? '') == "new") {
             $DOCS['ref']['phonew2'] = ProviderPhone::alternate($DOC2);
 
             // does the fax already exist?
-            $query = "SELECT * FROM form_taskman WHERE TO_ID=? AND PATIENT_ID=? AND ENC_ID=?";
-            $FAX_REF = sqlQuery($query, [$_REQUEST['rDOC'], $pid, $encounter]);
-            if ($FAX_REF['ID'] > '') { // it is here already, make them print and manually fax it.  Show icon
+            $FAX_REF = VisitDocumentTask::findFax($request->request->all()['rDOC'] ?? null, $pid, $encounter);
+            if ($FAX_REF !== null) { // it is here already, make them print and manually fax it.  Show icon
                 $DOCS['ref']['fax_info'] = "&nbsp;&nbsp;
                                             <span id='status_Fax_ref'>
-                                                <a href='" . $webRoot . "/controller.php?document&view&patient_id=" . $pid . "&doc_id=" . $FAX_REF['DOC_ID'] . "'
-                                                    target='_blank' title='" . xla('View the Summary Report sent via Fax Server on') . " " . $FAX_REF['COMPLETED_DATE'] . ".'>
+                                                <a href='" . attr($webRoot . '/controller.php?document&view&' . QueryString::buildUntyped(['patient_id' => $pid, 'doc_id' => $FAX_REF['DOC_ID']])) . "'
+                                                    target='_blank' title='" . attr(VisitFax::linkTitle($FAX_REF)) . "'>
                                                     <i class='far fa-file-pdf fa-fw'></i>
                                                 </a>
                                                 <i class='fas fa-redo fa-fw'
@@ -608,8 +619,13 @@ if (($_REQUEST["mode"]  ?? '') == "new") {
         $panelType = $form_type;
         $r_PMSFH = $_REQUEST['r_PMSFH'] ?? '';
         if ($deletion == 1 && $issue !== '') {
-            eye_mag_row_delete("issue_encounter", "list_id = '" . add_escape_custom($issue) . "'");
-            eye_mag_row_delete("lists", "id = '" . add_escape_custom($issue) . "'");
+            // The issue popup sends no form_id, so it may still show another patient's issue.
+            if (QueryUtils::fetchSingleValue('SELECT id FROM lists WHERE id = ? AND pid = ?', 'id', [$issue, $pid]) === null) {
+                AccessDeniedHelper::deny('Eye exam issue to delete is not in the open chart', httpStatus: Response::HTTP_NOT_FOUND);
+            }
+
+            eye_mag_row_delete("issue_encounter", "list_id = '" . add_escape_custom($issue) . "' AND pid = " . PatientSessionUtil::getPid());
+            eye_mag_row_delete("lists", "id = '" . add_escape_custom($issue) . "' AND pid = " . PatientSessionUtil::getPid());
             $PMSFH = build_PMSFH($pid);
             send_json_values($PMSFH);
             exit;
@@ -774,7 +790,7 @@ if (($_REQUEST["mode"]  ?? '') == "new") {
                             `erx_uploaded` = '0',
                             `modifydate` = NOW(),
                             `subtype` = ?
-                        WHERE `id` = ?
+                        WHERE `id` = ? AND `pid` = ?
                         SQL,
                 [
                     $form_type,
@@ -796,6 +812,7 @@ if (($_REQUEST["mode"]  ?? '') == "new") {
                     $_REQUEST['form_reaction'],
                     $subtype,
                     $issue,
+                    $pid,
                 ]
             );
             if ($text_type == "medication" && $form_end != '') {
@@ -870,8 +887,10 @@ if (($_REQUEST["mode"]  ?? '') == "new") {
     }
 
     if (($_REQUEST['action'] ?? '') == 'code_PMSFH') {
-        $query = "UPDATE lists SET diagnosis = ? WHERE id = ?";
-        sqlStatement($query, [$_POST['code'], $_POST['issue']]);
+        QueryUtils::sqlStatementThrowException(
+            'UPDATE lists SET diagnosis = ? WHERE id = ? AND pid = ?',
+            [$request->request->getString('code'), $request->request->getString('issue'), $pid]
+        );
         exit;
     }
 
