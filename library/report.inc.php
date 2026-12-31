@@ -528,7 +528,6 @@ function printRecData($data_array, $recres, $N): void
 
 function printData($retar, $key, $sep, $date_format): void
 {
-    // $retar[$key]
     if (@array_key_exists($key, $retar)) {
         $length = count($retar[$key]);
         for ($iter = $length; $iter >= 1; $iter--) {

@@ -412,8 +412,7 @@ final class ImmunizationFhirApiTest extends TestCase
     private function assertSeededImmunization(
         array $resource,
         string $expectedCvxCode = self::INFLUENZA_CVX
-    ): void
-    {
+    ): void {
         $this->assertSame('Immunization', $resource['resourceType'] ?? null);
         $this->assertSame($this->immunizationUuid, $resource['id'] ?? null);
         $this->assertSame('completed', $resource['status'] ?? null);

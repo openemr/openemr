@@ -65,8 +65,10 @@ trait VersionedProfileTrait
     public function setGlobalsBag(OEGlobalsBag $globalsBag): void
     {
         // set the highest supported US Core profile version in our Globals
-        $defaultVersion = $globalsBag->getString(GlobalConnectorsEnum::FHIR_US_CORE_MAX_SUPPORTED_PROFILE_VERSION->value
-            , self::PROFILE_VERSION_8_0_0);
+        $defaultVersion = $globalsBag->getString(
+            GlobalConnectorsEnum::FHIR_US_CORE_MAX_SUPPORTED_PROFILE_VERSION->value,
+            self::PROFILE_VERSION_8_0_0
+        );
         $this->setHighestCompatibleUSCoreProfileVersion($defaultVersion);
     }
 
@@ -79,7 +81,7 @@ trait VersionedProfileTrait
     public function setHighestCompatibleUSCoreProfileVersion(string $version): void
     {
         // set the highest supported US Core profile version in our Globals
-        if (in_array($version, self::PROFILE_VERSIONS_ALL)) {
+        if (in_array($version, self::PROFILE_VERSIONS_ALL, true)) {
             $this->highestUSCoreProfileVersion = $version;
         } else {
             $this->getLogger()->error("Attempt to set unsupported US Core profile version {version}", ['version' => $version]);

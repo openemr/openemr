@@ -16,7 +16,7 @@ final class FixtureManagerTest extends TestCase
 {
     private FixtureManager $fixtureManager;
 
-    public function setUp(): void
+    protected function setUp(): void
     {
         $this->fixtureManager = new FixtureManager();
     }

@@ -14,6 +14,8 @@ declare(strict_types=1);
 
 namespace OpenEMR\Documents;
 
+use OpenEMR\Common\Http\QueryString;
+
 final class DicomViewerUrl
 {
     /**
@@ -25,9 +27,11 @@ final class DicomViewerUrl
     public static function retrieve(string $webPath, string $patientId, string $documentId, string $type): string
     {
         // The bare "retrieve" key selects the controller action, so it has no value.
-        return $webPath
-            . '&retrieve&patient_id=' . urlencode($patientId)
-            . '&document_id=' . urlencode($documentId)
-            . '&as_file=false&type=' . urlencode($type);
+        return $webPath . '&retrieve&' . QueryString::build([
+            'patient_id' => $patientId,
+            'document_id' => $documentId,
+            'as_file' => 'false',
+            'type' => $type,
+        ]);
     }
 }

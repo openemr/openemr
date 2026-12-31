@@ -15,6 +15,7 @@
 
 use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Common\Csrf\CsrfUtils;
+use OpenEMR\Common\Http\QueryString;
 use OpenEMR\Common\Session\SessionUtil;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\OEGlobalsBag;
@@ -55,7 +56,7 @@ SessionUtil::setSession('pid', true);
 SessionUtil::setSession('register', true);
 SessionUtil::setSession('register_silo_ajax', true);
 
-$landingpage = "index.php?site=" . urlencode((string) $session->get('site_id'));
+$landingpage = "index.php?" . QueryString::build(['site' => (string) $session->get('site_id')]);
 
 // Prepare data for the template
 $data = [

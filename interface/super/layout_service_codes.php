@@ -206,7 +206,6 @@ $res = sqlStatement(
 );
 
 while ($row = sqlFetchArray($res)) {
-  // $jobj = json_decode($row['notes'], true);
     if ($row['grp_services'] == '*') {
         $row['grp_services'] = '';
     }

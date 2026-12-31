@@ -43,11 +43,11 @@ set_time_limit(0);
 $session = SessionWrapperFactory::getInstance()->getActiveSession();
 
 $GLOBALS_REF = $GLOBALS;
-$eRxGlobals = new eRxGlobals($GLOBALS_REF);
+$eRxGlobals = new ERxGlobals($GLOBALS_REF);
 $eRxPage = new ErxPage(
     new ErxXmlBuilder(
         $eRxGlobals,
-        new eRxStore(),
+        new ERxStore(),
         ServiceContainer::getGuzzle(),
         OEGlobalsBag::getInstance()->getBoolean('http_verify_ssl', true),
     ),

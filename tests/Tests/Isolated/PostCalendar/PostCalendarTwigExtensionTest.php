@@ -117,5 +117,4 @@ final class PostCalendarTwigExtensionTest extends TestCase
 
         self::assertSame(['2026-06-01', '2026-06-15'], array_keys($sorted));
     }
-
 }

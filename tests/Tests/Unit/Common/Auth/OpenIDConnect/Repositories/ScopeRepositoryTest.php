@@ -24,7 +24,7 @@ final class ScopeRepositoryTest extends TestCase
 {
     private ScopeRepository $scopeRepository;
 
-    public function setUp(): void
+    protected function setUp(): void
     {
         $mock = $this->createMock(ServerConfig::class);
         $mock->method('areSystemScopesEnabled')
@@ -38,7 +38,6 @@ final class ScopeRepositoryTest extends TestCase
         $scopeRepository = $this->scopeRepository;
         $expectedScopes = $scopeRepository->getCurrentSmartScopes();
         $validatorArray = $scopeRepository->buildScopeValidatorArray($expectedScopes);
-//        $this->assertNotEmpty($validatorArray, "Scope validator array should not be empty");
         $scopes = [];
         foreach ($validatorArray as $scopeResourceList) {
             foreach ($scopeResourceList as $scopeEntity) {

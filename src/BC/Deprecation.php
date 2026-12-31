@@ -35,6 +35,13 @@ final class Deprecation
 {
     public static DeprecationMode $mode = DeprecationMode::Warning;
 
+    public static function configureMode(mixed $configuredMode): void
+    {
+        self::$mode = is_string($configuredMode) && $configuredMode === 'error'
+            ? DeprecationMode::Error
+            : DeprecationMode::Warning;
+    }
+
     /**
      * @param literal-string $message
      */

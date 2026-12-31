@@ -14,7 +14,7 @@ declare(strict_types=1);
 
 namespace OpenEMR\Tests\Services\Rx\Ensora;
 
-use eRxStore;
+use ERxStore;
 use GuzzleHttp\Client;
 use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Rx\Ensora\ErxGlobalsInterface;
@@ -79,7 +79,7 @@ final class ErxPageUploadedFlagTest extends TestCase
 
     private function page(): ErxPage
     {
-        $builder = new ErxXmlBuilder($this->createStub(ErxGlobalsInterface::class), new eRxStore(), new Client(), true);
+        $builder = new ErxXmlBuilder($this->createStub(ErxGlobalsInterface::class), new ERxStore(), new Client(), true);
 
         return (new ErxPage($builder, new NullLogger()))->setPatientId($this->pid);
     }

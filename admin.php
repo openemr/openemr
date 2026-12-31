@@ -29,8 +29,14 @@
  * no user authentication.
  */
 
+use Dotenv\Dotenv;
+use OpenEMR\Common\Http\QueryString;
+use OpenEMR\Common\Http\SecurityHeaders\LegacySecurityHeaders;
+use OpenEMR\Common\Http\SecurityHeaders\SecurityHeaderPolicy;
+use OpenEMR\Core\OEEnvBag;
+
 // getenv() also sees Apache SetEnv and FastCGI parameters, so it covers all three ways above.
-// This script loads no autoloader, so it cannot read the Request object.
+// The autoloader is not loaded yet, so this check cannot read the Request object.
 if ((getenv('OPENEMR_ADMIN_PHP_ENABLED') ?: '') !== '1') {
     http_response_code(403);
     header('Content-Type: text/plain');
@@ -44,6 +50,13 @@ $response = OpenEMR\Common\Compatibility\Checker::checkPhpVersion();
 if ($response !== true) {
     die(htmlspecialchars($response));
 }
+
+require_once __DIR__ . '/vendor/autoload.php';
+
+if (file_exists(__DIR__ . '/.env')) {
+    Dotenv::createImmutable(__DIR__)->load();
+}
+(new LegacySecurityHeaders(SecurityHeaderPolicy::fromEnvironment(OEEnvBag::getInstance())))->register();
 
 require_once "version.php";
 
@@ -150,7 +163,7 @@ function adminSqlQuery($statement, $link)
                             echo "  <td>" . htmlspecialchars($dbase, ENT_NOQUOTES) . "</td>\n";
 
                             if (!$config) {
-                                echo "  <td colspan='3'><a href='setup.php?site=" . htmlspecialchars(urlencode($sfname), ENT_QUOTES) . "' class='text-decoration-none'>Needs setup, click here to run it</a></td>\n";
+                                echo "  <td colspan='3'><a href='" . htmlspecialchars('setup.php?' . QueryString::build(['site' => $sfname]), ENT_QUOTES) . "' class='text-decoration-none'>Needs setup, click here to run it</a></td>\n";
                             } elseif ($errmsg) {
                                 echo "  <td colspan='3' class='text-danger'>" . htmlspecialchars($errmsg, ENT_NOQUOTES) . "</td>\n";
                             } else {
@@ -181,17 +194,17 @@ function adminSqlQuery($statement, $link)
                                 echo "  <td>" . htmlspecialchars($openemr_name, ENT_NOQUOTES) . "</td>\n";
                                 echo "  <td>" . htmlspecialchars($openemr_version, ENT_NOQUOTES) . "</td>\n";
                                 if ($v_database != $database_version) {
-                                    echo "  <td><a href='sql_upgrade.php?site=" . htmlspecialchars(urlencode($sfname), ENT_QUOTES) . "' class='text-decoration-none'>Upgrade Database</a></td>\n";
+                                    echo "  <td><a href='" . htmlspecialchars('sql_upgrade.php?' . QueryString::build(['site' => $sfname]), ENT_QUOTES) . "' class='text-decoration-none'>Upgrade Database</a></td>\n";
                                 } elseif (($v_acl > $database_acl)) {
-                                    echo "  <td><a href='acl_upgrade.php?site=" . htmlspecialchars(urlencode($sfname), ENT_QUOTES) . "' class='text-decoration-none'>Upgrade Access Controls</a></td>\n";
+                                    echo "  <td><a href='" . htmlspecialchars('acl_upgrade.php?' . QueryString::build(['site' => $sfname]), ENT_QUOTES) . "' class='text-decoration-none'>Upgrade Access Controls</a></td>\n";
                                 } elseif (($v_realpatch != $database_patch)) {
-                                    echo "  <td><a href='sql_patch.php?site=" . htmlspecialchars(urlencode($sfname), ENT_QUOTES) . "' class='text-decoration-none'>Patch Database</a></td>\n";
+                                    echo "  <td><a href='" . htmlspecialchars('sql_patch.php?' . QueryString::build(['site' => $sfname]), ENT_QUOTES) . "' class='text-decoration-none'>Patch Database</a></td>\n";
                                 } else {
                                     echo "  <td><i class='fa fa-check fa-lg text-success' aria-hidden='true' ></i></a></td>\n";
                                 }
                                 if (($v_database == $database_version) && ($v_acl <= $database_acl) && ($v_realpatch == $database_patch)) {
-                                    echo "  <td><a href='interface/login/login.php?site=" . htmlspecialchars(urlencode($sfname), ENT_QUOTES) . "' class='text-decoration-none'><i class='fa fa-sign-in-alt fa-lg' aria-hidden='true' data-toggle='tooltip' data-placement='top' title ='Login to site " . htmlspecialchars($sfname, ENT_QUOTES) . "'></i></a></td>\n";
-                                    echo "  <td><a href='portal/index.php?site=" . htmlspecialchars(urlencode($sfname), ENT_QUOTES) . "' class='text-decoration-none'><i class='fa fa-sign-in-alt fa-lg' aria-hidden='true' data-toggle='tooltip' data-placement='top' title ='Login to site " . htmlspecialchars($sfname, ENT_QUOTES) . "'></i></a></td>\n";
+                                    echo "  <td><a href='" . htmlspecialchars('interface/login/login.php?' . QueryString::build(['site' => $sfname]), ENT_QUOTES) . "' class='text-decoration-none'><i class='fa fa-sign-in-alt fa-lg' aria-hidden='true' data-toggle='tooltip' data-placement='top' title ='Login to site " . htmlspecialchars($sfname, ENT_QUOTES) . "'></i></a></td>\n";
+                                    echo "  <td><a href='" . htmlspecialchars('portal/index.php?' . QueryString::build(['site' => $sfname]), ENT_QUOTES) . "' class='text-decoration-none'><i class='fa fa-sign-in-alt fa-lg' aria-hidden='true' data-toggle='tooltip' data-placement='top' title ='Login to site " . htmlspecialchars($sfname, ENT_QUOTES) . "'></i></a></td>\n";
                                 } else {
                                     echo "  <td><i class='fa fa-ban fa-lg text-secondary' aria-hidden='true'></i></td>\n";
                                     echo "  <td><i class='fa fa-ban fa-lg text-secondary' aria-hidden='true'></i></td>\n";

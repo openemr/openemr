@@ -20,7 +20,7 @@ use OpenEMR\Core\OEGlobalsBag;
 require_once OEGlobalsBag::getInstance()->getSrcDir() . '/ESign/Form/Signable.php';
 require_once OEGlobalsBag::getInstance()->getSrcDir() . '/ESign/SignableIF.php';
 
-class Form_LBF_Signable extends Form_Signable implements SignableIF
+class FormLbfSignable extends FormSignable implements SignableIF
 {
     /**
      * Get the data in an array for this form.
@@ -46,3 +46,6 @@ class Form_LBF_Signable extends Form_Signable implements SignableIF
         return $data;
     }
 }
+
+// Keep the old name working for a release; see OpenEMR\BC\LegacyClassNames.
+class_alias(FormLbfSignable::class, 'ESign\\Form_LBF_Signable');

@@ -8,8 +8,10 @@
  * @author    Vinish K <vinish@zhservices.com>
  * @author    Riju K P <rijukp@zhservices.com>
  * @author    Stephen Nielson <snielson@discoverandchange.com>_
+ * @author    Michael A. Smith <michael@opencoreemr.com>
  * @copyright Copyright (c) 2014 Z&H Consultancy Services Private Limited <sam@zhservices.com>
  * @copyright Copyright (c) 2022 Discover and Change <snielson@discoverandchange.com>
+ * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
@@ -22,7 +24,6 @@ use Carecoordination\Model\EncounterccdadispatchTable;
 use Carecoordination\Model\EncountermanagerTable;
 use DOMDocument;
 use Laminas\Http\Response as LaminasResponse;
-use Laminas\Hydrator\Exception\RuntimeException;
 use Laminas\Mvc\Controller\AbstractActionController;
 use Laminas\View\Model\JsonModel;
 use Laminas\View\Model\ViewModel;
@@ -30,6 +31,7 @@ use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
+use OpenEMR\Common\Filesystem\TemporaryDirectory;
 use OpenEMR\Common\Http\RequestTerminator;
 use OpenEMR\Common\Logging\EventAuditLogger;
 use OpenEMR\Common\Session\SessionWrapperFactory;
@@ -40,6 +42,7 @@ use OpenEMR\Services\FacilityService;
 use OpenEMR\Services\PractitionerService;
 use OpenEMR\Services\Qrda\QrdaReportService;
 use OpenEMR\Validators\ProcessingResult;
+use Symfony\Component\Filesystem\Filesystem;
 use Symfony\Component\HttpFoundation\Response;
 use XSLTProcessor;
 
@@ -305,10 +308,7 @@ class EncountermanagerController extends AbstractActionController
         return $view;
     }
 
-    /**
-     * @return false|string
-     */
-    public function buildCCDAHtml($content)
+    public function buildCCDAHtml(string $content): string
     {
         return $this->getEncountermanagerTable()->getCcdaAsHTML($content);
     }
@@ -337,21 +337,18 @@ class EncountermanagerController extends AbstractActionController
             $docForeignId > 0 ? $docForeignId : null
         );
 
-        $dir = sys_get_temp_dir() . "/CCDA_$id/";
+        $temporary_directory = TemporaryDirectory::create('ccda_export_');
+        $dir = $temporary_directory->makeSubdirectory('documents') . '/';
         $filename = "CCDA_$id.xml";
         $filename_html = "CCDA_$id.html";
 
-        if (!is_dir($dir)) {
-            if (!mkdir($dir, true) && !is_dir($dir)) {
-                throw new RuntimeException(sprintf('Directory "%s" was not created', $dir));
-            }
-            chmod($dir, 0777);
-        }
-
-        $zip_dir = sys_get_temp_dir() . "/";
         $zip_name = "CCDA_$id.zip";
+        $zip_path = $temporary_directory->path . '/' . $zip_name;
 
         $content = $ccdaDocument->get_data();
+        if ($content === false) {
+            throw new \RuntimeException('The C-CDA document could not be read');
+        }
         $f = fopen($dir . $filename, "w");
         fwrite($f, $content);
         fclose($f);
@@ -361,9 +358,10 @@ class EncountermanagerController extends AbstractActionController
         fwrite($f, $content);
         fclose($f);
 
-        copy(__DIR__ . "/../../../../../public/xsl/cda.xsl", $dir . "CDA.xsl");
+        $this->copyCdaStylesheet($dir);
 
-        $this->zipDirectory($dir, $zip_dir . $zip_name);
+        $this->zipDirectory($dir, $zip_path);
+        $temporary_directory->removeSubdirectory('documents');
 
         ob_clean();
         header("Cache-Control: public");
@@ -372,11 +370,7 @@ class EncountermanagerController extends AbstractActionController
         header('Content-Disposition: attachment; filename="' . $this->sanitizeFilename($zip_name) . '"');
         header("Content-Type: application/download");
         header("Content-Transfer-Encoding: binary");
-        readfile($zip_dir . $zip_name);
-
-        // Clean up temp files - both the zip and source directory
-        unlink($zip_dir . $zip_name);
-        $this->deleteDirectory($dir);
+        readfile($zip_path);
 
         $view = new ViewModel();
         $view->setTerminal(true);
@@ -391,15 +385,9 @@ class EncountermanagerController extends AbstractActionController
         $pids = $this->params('pids');
         $document_type = $this->params('document_type') ?? '';
         if ($pids != '') {
-            $parent_dir = sys_get_temp_dir() . "/CCDA_Patient_Documents_" . time();
-            if (!is_dir($parent_dir)) {
-                if (!mkdir($parent_dir, true) && !is_dir($parent_dir)) {
-                    throw new \RuntimeException(sprintf('Directory "%s" was not created', $parent_dir));
-                }
-                chmod($parent_dir, 0777);
-            }
+            $temporary_directory = TemporaryDirectory::create('ccda_export_');
 
-            $dir = $parent_dir . "/";
+            $dir = $temporary_directory->makeSubdirectory('documents') . '/';
             $arr = explode('|', (string)$pids);
             foreach ($arr as $row) {
                 $pid = (int) $row;
@@ -413,14 +401,15 @@ class EncountermanagerController extends AbstractActionController
                     // xml version for parsing or transfer.
                     $ccdaDocuments = \Document::getDocumentsForForeignReferenceId('ccda', $id);
                     $content = !empty($ccdaDocuments) ? $ccdaDocuments[0]->get_data() : ""; // nothing here to export
+                    if ($content === false) {
+                        throw new \RuntimeException('The C-CDA document could not be read');
+                    }
                     // From header oid for an unstructured document.
                     // used if the auto create patient document export is on in the C-CDA generator.
                     // else document_type is correctly set if purposely sent as unstructured from CCM
                     if (stripos($content, '2.16.840.1.113883.10.20.22.1.10') > 0) {
                         $doc_type = 'unstructured';
                     }
-                    /* let's not have a dir per patient for now! though we'll keep for awhile.
-                     * $dir = $parent_dir . "/CCDA_{$row_inner['lname']}_{$row_inner['fname']}/";*/
                     // Sanitize patient names for safe filesystem use
                     $safeLname = $this->sanitizeFilename($row_inner['lname'] ?? '');
                     $safeFname = $this->sanitizeFilename($row_inner['fname'] ?? '');
@@ -431,12 +420,6 @@ class EncountermanagerController extends AbstractActionController
                     $filename .= "_" . date("Y_m_d_His"); // ensure somewhat unique
                     $filename_html = $filename . ".html";
                     $filename .= ".xml";
-                    if (!is_dir($dir)) {
-                        if (!mkdir($dir, true) && !is_dir($dir)) {
-                            throw new \RuntimeException(sprintf('Directory "%s" was not created', $dir));
-                        }
-                        chmod($dir, 0777);
-                    }
                     $f2 = fopen($dir . $filename, "w");
                     fwrite($f2, $content);
                     fclose($f2);
@@ -448,10 +431,9 @@ class EncountermanagerController extends AbstractActionController
                         fclose($f2);
                     }
                 }
-                copy(__DIR__ . "/../../../../../public/xsl/cda.xsl", $dir . "CDA.xsl");
+                $this->copyCdaStylesheet($dir);
             }
 
-            $zip_dir = sys_get_temp_dir() . "/";
             $zip_name = "CCDA";
             // since we are sending this out to the filesystem we need to whitelist these document types so that we don't
             // get any kind of filesystem injection attack here.
@@ -459,7 +441,9 @@ class EncountermanagerController extends AbstractActionController
                 $zip_name .= "_All";
             }
             $zip_name .= "_" . date("Y_m_d_His") . ".zip";
-            $this->zipDirectory($parent_dir, $zip_dir . $zip_name);
+            $zip_path = $temporary_directory->path . '/' . $zip_name;
+            $this->zipDirectory($dir, $zip_path);
+            $temporary_directory->removeSubdirectory('documents');
 
             ob_clean();
             header("Cache-Control: public");
@@ -468,11 +452,7 @@ class EncountermanagerController extends AbstractActionController
             header('Content-Disposition: attachment; filename="' . $this->sanitizeFilename($zip_name) . '"');
             header("Content-Type: application/download");
             header("Content-Transfer-Encoding: binary");
-            readfile($zip_dir . $zip_name);
-
-            // Clean up temp files - both the zip and source directory
-            unlink($zip_dir . $zip_name);
-            $this->deleteDirectory($parent_dir);
+            readfile($zip_path);
 
             $view = new ViewModel();
             $view->setTerminal(true);
@@ -565,6 +545,18 @@ class EncountermanagerController extends AbstractActionController
     }
 
     /**
+     * Copy cda.xsl into an export directory as CDA.xsl, with the partial it
+     * imports by relative path, so the bundled XML still renders.
+     */
+    private function copyCdaStylesheet(string $dir): void
+    {
+        $xslDir = __DIR__ . '/../../../../../public/xsl/';
+        $filesystem = new Filesystem();
+        $filesystem->copy($xslDir . 'cda.xsl', $dir . 'CDA.xsl', true);
+        $filesystem->copy($xslDir . '_narrative-block-attrs.xsl', $dir . '_narrative-block-attrs.xsl', true);
+    }
+
+    /**
      * Sanitize a string for safe use in filenames and HTTP Content-Disposition headers.
      * Preserves patient name readability while removing dangerous characters.
      *
@@ -586,31 +578,6 @@ class EncountermanagerController extends AbstractActionController
         $name = preg_replace('/[_ ]+/', '_', (string) $name);
         // Trim underscores from ends
         return trim((string) $name, '_');
-    }
-
-    /**
-     * Recursively delete a directory and all its contents.
-     *
-     * @param string $dir Directory path to delete
-     */
-    private function deleteDirectory(string $dir): void
-    {
-        if (!is_dir($dir)) {
-            return;
-        }
-        $iterator = new \RecursiveIteratorIterator(
-            new \RecursiveDirectoryIterator($dir, \FilesystemIterator::SKIP_DOTS),
-            \RecursiveIteratorIterator::CHILD_FIRST
-        );
-        foreach ($iterator as $file) {
-            /** @var \SplFileInfo $file */
-            if ($file->isDir()) {
-                rmdir($file->getPathname());
-            } else {
-                unlink($file->getPathname());
-            }
-        }
-        rmdir($dir);
     }
 
     /**

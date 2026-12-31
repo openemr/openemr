@@ -90,6 +90,50 @@ final class OpenEndedPeriodTest extends TestCase
         $this->assertTrue($interval['highClosed']);
     }
 
+    /**
+     * @param class-string<QdmServiceInterface> $class
+     * @param array<string, mixed>              $record
+     */
+    #[DataProvider('ongoingRecords')]
+    public function testAZeroEndDateIsNoEndDate(string $class, array $record, string $period): void
+    {
+        $record[$class === MedicationActiveService::class ? 'end_date' : 'enddate'] = '0000-00-00';
+        $interval = $this->interval($class, $record, $period);
+        $this->assertNull($interval['high']);
+        $this->assertTrue($interval['highClosed']);
+    }
+
+    public function testAMedicationWithAZeroStartDateStartsWhenItWasAdded(): void
+    {
+        [$class, $record, $period] = self::ongoingRecords()['medication'];
+        $record['start_date'] = '0000-00-00';
+        $record['date_added'] = '2024-02-03 09:00:00';
+        $interval = $this->interval($class, $record, $period);
+        $this->assertSame('2024-02-03T09:00:00.000+00:00', $interval['low']);
+        $this->assertTrue($interval['lowClosed']);
+    }
+
+    public function testAnAllergyWithAZeroStartDateHasAnUnknownStart(): void
+    {
+        [$class, $record, $period] = self::ongoingRecords()['allergy'];
+        $record['begdate'] = '0000-00-00 00:00:00';
+        $interval = $this->interval($class, $record, $period);
+        $this->assertNull($interval['low']);
+        $this->assertFalse($interval['lowClosed']);
+    }
+
+    public function testAVisitWithAZeroEndTimeEndsWhenItStarts(): void
+    {
+        $visit = self::visit('0000-00-00 00:00:00');
+        $interval = $this->interval(EncounterService::class, $visit, 'relevantPeriod');
+        $this->assertSame($interval['low'], $interval['high']);
+
+        $model = Json::decode(Json::encode($this->service(EncounterService::class)->makeQdmModel(new QdmRecord($visit, 1, 1))));
+        $this->assertIsArray($model);
+        $this->assertIsArray($model['lengthOfStay']);
+        $this->assertSame(0, $model['lengthOfStay']['value']);
+    }
+
     public function testAVisitWithNoEndTimeEndsWhenItStarts(): void
     {
         $interval = $this->interval(EncounterService::class, self::visit(null), 'relevantPeriod');

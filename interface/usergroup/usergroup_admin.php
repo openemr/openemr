@@ -34,6 +34,7 @@ use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Http\CurrentRequest;
 use OpenEMR\Common\Http\InputInt;
 use OpenEMR\Common\Http\InputString;
+use OpenEMR\Common\Http\QueryString;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Common\Uuid\UuidRegistry;
 use OpenEMR\Core\Header;
@@ -63,6 +64,10 @@ if (!AclMain::aclCheckCore('admin', 'super')) {
             if (AclExtended::isGroupIncludeSuperuser($aro_group)) {
                 die(xlt('Saving denied'));
             };
+            // a user can only assign groups whose permissions they hold
+            if (!is_string($aro_group) || !AclExtended::iHaveGroupPermissions($aro_group)) {
+                die(xlt('Saving denied'));
+            }
         }
     }
     if (($_POST['mode'] ?? '') === 'update') {
@@ -312,7 +317,7 @@ if (isset($_POST["privatemode"]) && $_POST["privatemode"] == "user_admin") {
         // (`WHERE revoked = 0`) so repeated saves are cheap.
         if ($actvar === 0) {
             AuthUtils::revokeOAuthTokensForUser(
-                \OpenEMR\Common\Http\CurrentRequest::get()->request->getInt('id')
+                CurrentRequest::get()->request->getInt('id')
             );
         }
         // Display message when Emergency Login user was activated
@@ -794,7 +799,7 @@ function resetMfaCounter(username) {
                             }
 
                             print "<tr>
-                                <td><a href='user_admin.php?id=" . attr_url($iter["id"]) . "&csrf_token_form=" . CsrfUtils::collectCsrfToken(session: $session) .
+                                <td><a href='user_admin.php?" . QueryString::buildUntyped(['id' => $iter["id"], 'csrf_token_form' => CsrfUtils::collectCsrfToken(session: $session)]) .
                                 "' class='medium_modal' onclick='top.restoreSession()'>" . text($iter["username"]) . "</a>" . "</td>
                                 <td>" . text($iter["fname"]) . ' ' . text($iter["lname"]) . "&nbsp;</td>
                                 <td>" . text($iter["email"] ?? '') . "&nbsp;</td>
@@ -925,9 +930,7 @@ function resetMfaCounter(username) {
 
                 $grouplist = [];
                 foreach ($result5 as $iter) {
-                    $grouplist[$iter["name"]] = ($grouplist[$iter["name"]] ?? '') . text($iter["user"]) .
-                        "(<a class='link_submit' href='usergroup_admin.php?mode=delete_group&id=" .
-                        attr_url($iter["id"]) . "&csrf_token_form=" . CsrfUtils::collectCsrfToken(session: $session) . "' onclick='top.restoreSession()'>" . xlt('Remove') . "</a>), ";
+                    $grouplist[$iter["name"]] = ($grouplist[$iter["name"]] ?? '') . text($iter["user"]) . "(<a class='link_submit' href='usergroup_admin.php?" . QueryString::buildUntyped(['mode' => 'delete_group', 'id' => $iter["id"], 'csrf_token_form' => CsrfUtils::collectCsrfToken(session: $session)]) . "' onclick='top.restoreSession()'>" . xlt('Remove') . "</a>), ";
                 }
 
                 foreach ($grouplist as $groupname => $list) {

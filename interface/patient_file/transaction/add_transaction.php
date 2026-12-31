@@ -24,9 +24,11 @@ use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Http\CurrentRequest;
+use OpenEMR\Common\Http\QueryString;
 use OpenEMR\Core\Header;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\OeUI\OemrUI;
+use OpenEMR\Services\PatientTransactionService;
 use OpenEMR\Services\ReferralDisplay;
 use OpenEMR\Services\ReferralFormLoaded;
 use OpenEMR\Services\ReferralTaskService;
@@ -49,7 +51,6 @@ if (file_exists($fname)) {
 
 $transid = empty($_REQUEST['transid']) ? 0 : $_REQUEST['transid'] + 0;
 $mode    = empty($_POST['mode' ]) ? '' : $_POST['mode' ];
-// $inmode    = $_GET['inmode'];
 $body_onload_code = "";
 
 // Transaction read/write surface; align the permission check with the
@@ -199,7 +200,7 @@ function transaction_end_group(): void
 }
 
 // If we are editing a transaction, get its ID and data.
-$trow = $transid ? getTransById($transid) : [];
+$trow = ($transid && is_numeric($transid)) ? PatientTransactionService::getTransById((int) $transid) : [];
 ?>
 <html>
 <head>
@@ -441,7 +442,7 @@ $oemr_ui = new OemrUI($arrOeUiSettings);
 </head>
 <body onload="<?php echo $body_onload_code; ?>" >
     <div id="container_div" class="<?php echo $oemr_ui->oeContainer();?> mt-3">
-        <form name='new_transaction' method='post' action='add_transaction.php?transid=<?php echo attr_url((string) $transid); ?>' onsubmit='return validate(this)'>
+        <form name='new_transaction' method='post' action='<?php echo attr('add_transaction.php?' . QueryString::buildUntyped(['transid' => $transid])); ?>' onsubmit='return validate(this)'>
             <input type="hidden" name="csrf_token_form" value="<?php echo CsrfUtils::collectCsrfToken(session: $session); ?>" />
             <input type='hidden' name='mode' value='add' />
             <input type='hidden' name='<?php echo attr(ReferralFormLoaded::REPLY_DATE_FIELD); ?>' value='<?php echo attr(is_array($trow) && is_string($trow['reply_date'] ?? null) ? $trow['reply_date'] : ''); ?>' />
@@ -576,7 +577,7 @@ $oemr_ui = new OemrUI($arrOeUiSettings);
                             accumActionConditions($frow, $condition_str);
 
                             $currvalue  = '';
-                            if (isset($trow[$field_id])) {
+                            if (is_string($field_id) && isset($trow[$field_id])) {
                                 $currvalue = $trow[$field_id];
                             }
 

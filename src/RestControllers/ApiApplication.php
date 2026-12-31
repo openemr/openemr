@@ -16,6 +16,9 @@ namespace OpenEMR\RestControllers;
 
 use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Common\Http\HttpRestRequest;
+use OpenEMR\Common\Http\SecurityHeaders\SecurityHeaderPolicy;
+use OpenEMR\Common\Http\SecurityHeaders\SecurityHeadersSubscriber;
+use OpenEMR\Core\OEEnvBag;
 use OpenEMR\Core\OEHttpKernel;
 use OpenEMR\RestControllers\Subscriber\ApiResponseLoggerListener;
 use OpenEMR\RestControllers\Subscriber\AuthorizationListener;
@@ -107,6 +110,10 @@ class ApiApplication
 
         // handle conversion of controller response objects to request responses (json, text, etc).
         $eventDispatcher->addSubscriber(new ViewRendererListener());
+
+        $eventDispatcher->addSubscriber(new SecurityHeadersSubscriber(
+            static fn(): SecurityHeaderPolicy => SecurityHeaderPolicy::fromEnvironment(OEEnvBag::getInstance()),
+        ));
 
         $controllerResolver = new ControllerResolver($this->logger());
         // TODO: @adunsulag we aren't really leveraging the ArgumentResolver yet, but we can use it to resolve controller arguments

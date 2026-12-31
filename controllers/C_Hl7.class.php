@@ -12,7 +12,7 @@
 
 use OpenEMR\Core\OEGlobalsBag;
 
-class C_Hl7 extends Controller
+class Hl7Controller extends Controller
 {
     public function __construct()
     {
@@ -32,8 +32,11 @@ class C_Hl7 extends Controller
             $msg = $_POST['hl7data'];
         }
 
-        $hp = new Parser_HL7v2($msg);
+        $hp = new ParserHl7V2($msg);
         $this->assign("hl7_array", $hp->parse());
         return;
     }
 }
+
+// Keep the old name working for a release; see OpenEMR\BC\LegacyClassNames.
+class_alias(Hl7Controller::class, 'C_Hl7');

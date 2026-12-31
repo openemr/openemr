@@ -20,6 +20,7 @@ use OpenEMR\Common\Auth\AuthGlobal;
 use OpenEMR\Common\Crypto\CryptoGenException;
 use OpenEMR\Common\Crypto\CryptoInterface;
 use OpenEMR\Common\Csrf\CsrfUtils;
+use OpenEMR\Common\Http\QueryString;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\OEGlobalsBag;
 use Psr\Log\LoggerInterface;
@@ -58,7 +59,7 @@ class SphereRevert
     {
         $this->logger = $logger ?? ServiceContainer::getLogger();
 
-        if (!in_array($front, ['patient', 'clinic-phone', 'clinic-retail'])) {
+        if (!in_array($front, ['patient', 'clinic-phone', 'clinic-retail'], true)) {
             $this->logger->error("SphereRevert getToken front needs to be patient or clinic-phone or clinic-retail. Exiting.");
             exit;
         }
@@ -116,7 +117,13 @@ class SphereRevert
                 'aggregator1' => Sphere::AGGREGATOR_ID,
                 'custid' => $this->custid,
                 'password' => $this->custpass,
-                'returnurl' => $this->returnUrl . "?action=" . urlencode($action) . "&front=" . urlencode($this->front) . "&uuid_tx=" . urlencode($uuidTx) . "&revert=1&csrf_token=" . urlencode(CsrfUtils::collectCsrfToken($session, 'sphere_revert')),
+                'returnurl' => $this->returnUrl . "?" . QueryString::build([
+                    'action' => $action,
+                    'front' => $this->front,
+                    'uuid_tx' => $uuidTx,
+                    'revert' => '1',
+                    'csrf_token' => CsrfUtils::collectCsrfToken($session, 'sphere_revert'),
+                ]),
                 'action' => $action,
                 'transid' => $transid
             ]

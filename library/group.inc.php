@@ -26,42 +26,42 @@ use OpenEMR\Common\Session\SessionUtil;
 //Fetches groups data by given search parameter (used in popup search when in add_edit_event for groups)
 function getGroup($gid)
 {
-    $model = new Therapy_Groups();
+    $model = new TherapyGroups();
     return $model->getGroup($gid);
 }
 
 //Fetches groups data by given search parameter (used in popup search when in add_edit_event for groups)
 function getGroupData($search_params, $result_columns, $column): array
 {
-    $model = new Therapy_Groups();
+    $model = new TherapyGroups();
     return $model->getGroupData($search_params, $result_columns, $column);
 }
 
 //Fetches group statuses from 'groupstat' list
 function getGroupStatuses(): array
 {
-    $model = new Group_Statuses();
+    $model = new GroupStatuses();
     return $model->getGroupStatuses();
 }
 
 //Fetches group attendance statuses from 'attendstat' list
 function getGroupAttendanceStatuses(): array
 {
-    $model = new Group_Statuses();
+    $model = new GroupStatuses();
     return $model->getGroupAttendanceStatuses();
 }
 
 //Fetches counselors for specific group
 function getCounselors($gid): array
 {
-    $model = new Therapy_Groups_Counselors();
+    $model = new TherapyGroupsCounselors();
     return $model->getCounselors($gid);
 }
 
 //Fetches participants of group
 function getParticipants($gid, $onlyActive = false): array
 {
-    $model = new Therapy_groups_participants();
+    $model = new TherapyGroupsParticipants();
     return $model->getParticipants($gid, $onlyActive);
 }
 
@@ -89,7 +89,7 @@ function getUserNameById($uid): string
 function getGroupCounselorsNames($gid): array
 {
 
-    $model = new Therapy_Groups_Counselors();
+    $model = new TherapyGroupsCounselors();
     return $model->getAllCounselorsNames($gid);
 }
 

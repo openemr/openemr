@@ -25,6 +25,7 @@ use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Events\Patient\PatientUpdatedEventAux;
+use OpenEMR\Patient\UnsavedContactData;
 use OpenEMR\Services\ContactAddressService;
 use OpenEMR\Services\ContactRelationService;
 use OpenEMR\Services\ContactService;
@@ -64,6 +65,9 @@ $newdata['patient_data']['id'] = $_POST['db_id'];
 $addressFieldsToSave = [];
 $telecomFieldsToSave = [];
 $relationFieldsToSave = [];
+
+// Parts of the contact data the user must be told about because they were not saved
+$unsavedContactData = [];
 
 $fres = sqlStatement("SELECT * FROM layout_options " .
   "WHERE form_id = 'DEM' AND uor > 0 AND field_id != '' " .
@@ -120,6 +124,7 @@ while ($frow = sqlFetchArray($fres)) {
                 ]);
             }
         } catch (\Throwable $e) {
+            $unsavedContactData[] = UnsavedContactData::Addresses;
             $logger->error("Error collecting address field", [
                 'field_id' => $field_id,
                 'error' => $e->getMessage()
@@ -145,6 +150,7 @@ while ($frow = sqlFetchArray($fres)) {
                 }
             }
         } catch (\Throwable $e) {
+            $unsavedContactData[] = UnsavedContactData::Telecoms;
             $logger->error("Error collecting telecom field", [
                 'field_id' => $field_id,
                 'error' => $e->getMessage()
@@ -171,6 +177,7 @@ while ($frow = sqlFetchArray($fres)) {
                 }
             }
         } catch (\Throwable $e) {
+            $unsavedContactData[] = UnsavedContactData::RelatedPersons;
             $logger->error("Error collecting relation field", [
                 'field_id' => $field_id,
                 'error' => $e->getMessage()
@@ -262,6 +269,7 @@ if (!empty($addressFieldsToSave)) {
                     ]);
                 }
             } catch (\Throwable $e) {
+                $unsavedContactData[] = UnsavedContactData::Addresses;
                 $logger->error("Exception processing address field", [
                     'field_id' => $fieldId,
                     'error' => $e->getMessage(),
@@ -271,6 +279,7 @@ if (!empty($addressFieldsToSave)) {
             }
         }
     } catch (\Throwable $e) {
+        $unsavedContactData[] = UnsavedContactData::Addresses;
         $logger->error("Fatal error in address processing", [
             'pid' => $pid,
             'error' => $e->getMessage(),
@@ -344,6 +353,7 @@ if (!empty($telecomFieldsToSave)) {
                     ]);
                 }
             } catch (\Throwable $e) {
+                $unsavedContactData[] = UnsavedContactData::Telecoms;
                 $logger->error("Exception processing telecom field", [
                     'field_id' => $fieldId,
                     'error' => $e->getMessage(),
@@ -353,6 +363,7 @@ if (!empty($telecomFieldsToSave)) {
             }
         }
     } catch (\Throwable $e) {
+        $unsavedContactData[] = UnsavedContactData::Telecoms;
         $logger->error("Fatal error in telecom processing", [
             'pid' => $pid,
             'error' => $e->getMessage(),
@@ -417,6 +428,7 @@ if (!empty($relationFieldsToSave)) {
                     ]);
                 }
             } catch (\Throwable $e) {
+                $unsavedContactData[] = UnsavedContactData::RelatedPersons;
                 $logger->error("Exception processing relation field", [
                     'field_id' => $fieldId,
                     'error' => $e->getMessage(),
@@ -426,6 +438,7 @@ if (!empty($relationFieldsToSave)) {
             }
         }
     } catch (\Throwable $e) {
+        $unsavedContactData[] = UnsavedContactData::RelatedPersons;
         $logger->error("Fatal error in relation processing", [
             'pid' => $pid,
             'error' => $e->getMessage(),
@@ -435,12 +448,14 @@ if (!empty($relationFieldsToSave)) {
     }
 }
 
+$unsavedContactNotice = UnsavedContactData::notice(...$unsavedContactData);
+
 /**
  * Trigger events for listeners
  */
 try {
     OEGlobalsBag::getInstance()->getKernel()->getEventDispatcher()->dispatch(
-        new PatientUpdatedEventAux($pid, $_POST),
+        new PatientUpdatedEventAux($pid, $_POST, $unsavedContactNotice),
         PatientUpdatedEventAux::EVENT_HANDLE
     );
 } catch (\Throwable $e) {
@@ -448,5 +463,8 @@ try {
         'error' => $e->getMessage()
     ]);
 }
+
+// The chart shows this when it loads.
+OEGlobalsBag::getInstance()->set('unsaved_contact_notice', $unsavedContactNotice);
 
 include_once("demographics.php");

@@ -1085,6 +1085,23 @@ paths:
             enum:
               - '0'
               - '1'
+        -
+          name: _offset
+          in: query
+          description: 'The number of records to skip.'
+          required: false
+          schema:
+            type: integer
+            minimum: 0
+        -
+          name: _limit
+          in: query
+          description: 'The maximum number of records to return. 0 means unlimited.'
+          required: false
+          schema:
+            type: integer
+            maximum: 200
+            minimum: 0
       responses:
         200:
           $ref: '#/components/responses/standard'
@@ -2875,6 +2892,23 @@ paths:
           required: false
           schema:
             type: string
+        -
+          name: _offset
+          in: query
+          description: 'The number of records to skip.'
+          required: false
+          schema:
+            type: integer
+            minimum: 0
+        -
+          name: _limit
+          in: query
+          description: 'The maximum number of records to return. 0 means unlimited.'
+          required: false
+          schema:
+            type: integer
+            maximum: 200
+            minimum: 0
       responses:
         200:
           $ref: '#/components/responses/standard'
@@ -3104,6 +3138,23 @@ paths:
           required: false
           schema:
             type: string
+        -
+          name: _offset
+          in: query
+          description: 'The number of records to skip.'
+          required: false
+          schema:
+            type: integer
+            minimum: 0
+        -
+          name: _limit
+          in: query
+          description: 'The maximum number of records to return. 0 means unlimited.'
+          required: false
+          schema:
+            type: integer
+            maximum: 200
+            minimum: 0
       responses:
         200:
           $ref: '#/components/responses/standard'
@@ -11226,6 +11277,10 @@ components:
         subscriber_street:
           description: 'The subscriber street address of insurance.'
           type: string
+        subscriber_street_line_2:
+          description: 'Optional second street address line. Omit on update to preserve it. Send null or an empty string to clear it.'
+          type: string
+          nullable: true
         subscriber_postal_code:
           description: 'The subscriber postal code of insurance.'
           type: string
@@ -11247,6 +11302,10 @@ components:
         subscriber_employer_street:
           description: 'The subscriber employer street of insurance.'
           type: string
+        subscriber_employer_street_line_2:
+          description: 'Optional second street address line. Omit on update to preserve it. Send null or an empty string to clear it.'
+          type: string
+          nullable: true
         subscriber_employer_postal_code:
           description: 'The subscriber employer postal code of insurance.'
           type: string

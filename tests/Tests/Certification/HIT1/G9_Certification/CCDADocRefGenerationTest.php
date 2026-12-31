@@ -18,6 +18,7 @@ use DOMNameSpaceNode;
 use DOMNode;
 use DOMText;
 use DOMXPath;
+use OpenEMR\Common\Http\QueryString;
 use OpenEMR\Tests\Api\ApiTestClient;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\HttpFoundation\Response;
@@ -76,7 +77,10 @@ final class CCDADocRefGenerationTest extends TestCase
     private function generateCcda(): string
     {
         // TODO: @snielson we would rather use post with parameters but the current implementation uses get parameters for the patient
-        $response = self::$testClient->post("/apis/default/fhir/DocumentReference/\$docref?patient=" . self::PATIENT_ID_PRIMARY, []);
+        $response = self::$testClient->post(
+            '/apis/default/fhir/DocumentReference/$docref?' . QueryString::build(['patient' => self::PATIENT_ID_PRIMARY]),
+            [],
+        );
 
         $result = $response->getBody()->getContents();
         $this->assertNotEmpty($result);

@@ -25,19 +25,19 @@ abstract class RuleCriteriaFactory
 
     public function __construct()
     {
-        $this->strategyMap[RuleCriteriaType::ageMin] = new RuleCriteriaAgeBuilder();
-        $this->strategyMap[RuleCriteriaType::ageMax] = new RuleCriteriaAgeBuilder();
-        $this->strategyMap[RuleCriteriaType::sex] = new RuleCriteriaSexBuilder();
+        $this->strategyMap[RuleCriteriaType::AGE_MIN] = new RuleCriteriaAgeBuilder();
+        $this->strategyMap[RuleCriteriaType::AGE_MAX] = new RuleCriteriaAgeBuilder();
+        $this->strategyMap[RuleCriteriaType::SEX] = new RuleCriteriaSexBuilder();
 
-        $this->strategyMap[RuleCriteriaType::issue] = new RuleCriteriaListsBuilder();
-        $this->strategyMap[RuleCriteriaType::medication] = new RuleCriteriaListsBuilder();
-        $this->strategyMap[RuleCriteriaType::diagnosis] = new RuleCriteriaListsBuilder();
-        $this->strategyMap[RuleCriteriaType::surgery] = new RuleCriteriaListsBuilder();
-        $this->strategyMap[RuleCriteriaType::allergy] = new RuleCriteriaListsBuilder();
+        $this->strategyMap[RuleCriteriaType::ISSUE] = new RuleCriteriaListsBuilder();
+        $this->strategyMap[RuleCriteriaType::MEDICATION] = new RuleCriteriaListsBuilder();
+        $this->strategyMap[RuleCriteriaType::DIAGNOSIS] = new RuleCriteriaListsBuilder();
+        $this->strategyMap[RuleCriteriaType::SURGERY] = new RuleCriteriaListsBuilder();
+        $this->strategyMap[RuleCriteriaType::ALLERGY] = new RuleCriteriaListsBuilder();
 
-        $this->strategyMap[RuleCriteriaType::lifestyle] = new RuleCriteriaDatabaseBuilder();
-        $this->strategyMap[RuleCriteriaType::custom] = new RuleCriteriaDatabaseBuilder();
-        $this->strategyMap[RuleCriteriaType::custom_bucket] = new RuleCriteriaDatabaseBuilder();
+        $this->strategyMap[RuleCriteriaType::LIFESTYLE] = new RuleCriteriaDatabaseBuilder();
+        $this->strategyMap[RuleCriteriaType::CUSTOM] = new RuleCriteriaDatabaseBuilder();
+        $this->strategyMap[RuleCriteriaType::CUSTOM_BUCKET] = new RuleCriteriaDatabaseBuilder();
     }
 
     public function resolveCriteriaType($method, $methodDetail, $ruleValue)

@@ -77,6 +77,7 @@ final class EyeMagProviderAddressTest extends TestCase
             'csrf_token_form' => $token,
             'form_save' => 'Save',
             'form_abook_type' => 'external_provider',
+            'form_npi' => '1234567893',
             'form_fname' => 'Provider',
             'form_lname' => $lastName,
             'form_organization' => $organization,

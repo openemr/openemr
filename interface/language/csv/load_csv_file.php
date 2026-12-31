@@ -12,6 +12,7 @@
 
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
+use OpenEMR\Common\Http\QueryString;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 
 // Ensure this script is not called separately
@@ -41,7 +42,7 @@ while ($row = sqlFetchArray($resLanguages)) {
 $session = SessionWrapperFactory::getInstance()->getActiveSession();
 ?>
 <form name="process_csv" method="post" enctype="multipart/form-data"
-    action="?m=csvval&csrf_token_form=<?php echo CsrfUtils::collectCsrfToken(session: $session); ?>"
+    action="<?php echo attr('?' . QueryString::build(['m' => 'csvval', 'csrf_token_form' => CsrfUtils::collectCsrfToken(session: $session)])); ?>"
     onsubmit="return top.restoreSession()">
 
     <!-- Select Language. Cloned from lang_definition.php. -->

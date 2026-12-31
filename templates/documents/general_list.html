@@ -199,7 +199,7 @@ $(function () {
             popsrc = "{$GLOBALS.webroot}/library/dicom_frame.php?csrf_token_form={$CSRF_TOKEN_FORM|attr_url}&web_path=" + popsrc;
             dflg = true;
         }
-        popsrc = popsrc.replace('&view&', '&retrieve&') + 'as_file=false';
+        popsrc = popsrc.replace('&view&', '&retrieve&') + '&as_file=false';
         let poContentModal = function () {
             let wname = '_' + Math.random().toString(36).substr(2, 6);
             let opt = "menubar=no,location=no,resizable=yes,scrollbars=yes,status=no";

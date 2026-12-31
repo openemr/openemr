@@ -41,7 +41,7 @@ class TransactionsHelpPageTest extends PantherTestCase
     {
         $this->base();
         try {
-            $this->login(LoginTestData::username, LoginTestData::password);
+            $this->login(LoginTestData::USERNAME, LoginTestData::PASSWORD);
             $this->crawler = $this->client->request('GET', self::HELP_PAGE);
             $pageText = $this->crawler->filterXPath('//body')->text();
 

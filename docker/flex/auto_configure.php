@@ -26,6 +26,10 @@
  *   php auto_configure.php server=mysql rootpass=secret iuserpass=secure123
  *   php auto_configure.php -f "server=mysql rootpass=secret login=openemr"
  * ============================================================================
+ *
+ * @package   OpenEMR
+ * @link      https://www.open-emr.org
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
 // Load OpenEMR's Composer autoloader
@@ -140,11 +144,11 @@ $installSettings['development_translations'] = 'BLANK';        // Enable dev tra
 // The -f format is useful when passing all settings as a single string from
 // the shell script (which is how openemr.sh calls this script).
 
-for ($i=1; $i < count($argv); $i++) {
-    if ($argv[$i] == '-f' && isset($argv[$i+1])) {
+for ($i = 1; $i < count($argv); $i++) {
+    if ($argv[$i] == '-f' && isset($argv[$i + 1])) {
         // Handle case where a single string contains all parameters
         // This format is used by openemr.sh: php auto_configure.php -f "server=mysql rootpass=root"
-        $configString = $argv[$i+1];
+        $configString = $argv[$i + 1];
         $configPairs = preg_split('/\s+/', trim($configString));
         foreach ($configPairs as $pair) {
             if (str_contains($pair, '=')) {

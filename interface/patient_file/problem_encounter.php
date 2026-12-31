@@ -21,6 +21,7 @@ $session = \OpenEMR\Common\Session\SessionWrapperFactory::getInstance()->getActi
 use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
+use OpenEMR\Common\Http\QueryString;
 use OpenEMR\Common\Lists\IssueTypeRegistry;
 use OpenEMR\Core\Header;
 use OpenEMR\Core\OEGlobalsBag;
@@ -52,7 +53,6 @@ if (!empty($_POST['form_save'])) {
 
     $form_pid = $_POST['form_pid'];
     $form_pelist = $_POST['form_pelist'];
-    // $pattern = '|/(\d+),(\d+),([YN])|';
     $pattern = '|/(\d+),(\d+)|';
 
     preg_match_all($pattern, (string) $form_pelist, $matches);
@@ -68,9 +68,7 @@ if (!empty($_POST['form_save'])) {
     $patientIssuesService->replacePatientEncounterIssues($pid, $encountersByListId, $session->get('authUserID'));
 
 
-    echo "<html><body>"
-    . '<script type="text/javascript" src="' . $webroot . "/interface/main/tabs/js/include_opener.js?v=" . attr_url(OEGlobalsBag::getInstance()->getString('v_js_includes')) . '"></script>'
-    . "<script>\n";
+    echo "<html><body>" . '<script type="text/javascript" src="' . $webroot . "/interface/main/tabs/js/include_opener.js?" . QueryString::build(['v' => OEGlobalsBag::getInstance()->getString('v_js_includes')]) . "\"></script><script>\n";
     if ($alertmsg) {
         echo " alert(" . js_escape($alertmsg) . ");\n";
     }
@@ -267,8 +265,6 @@ function doclick(pfx, id) {
             // pelist looks like /problem,encounter/problem,encounter/[...].
             echo "<input type='hidden' name='form_pelist' value='/";
             while ($row = sqlFetchArray($peres)) {
-                // echo $row['list_id'] . "," . $row['encounter'] . "," .
-                //  ($row['resolved'] ? "Y" : "N") . "/";
                 echo attr($row['list_id']) . "," . attr($row['encounter']) . "/";
             }
             echo "' />\n";

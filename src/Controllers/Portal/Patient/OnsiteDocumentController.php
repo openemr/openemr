@@ -20,6 +20,7 @@ namespace OpenEMR\Controllers\Portal\Patient;
 use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Forms\CoreFormToPortalUtility;
+use OpenEMR\Common\Http\QueryString;
 use OpenEMR\Common\Session\PortalPatientAccessGuard;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\OEGlobalsBag;
@@ -97,10 +98,10 @@ final readonly class OnsiteDocumentController
                 ? (new DocumentTemplateService())->renderPortalTemplateMenu($pid, $cuser, true)
                 : '',
             'datetimepicker_js' => PortalValues::scriptOutput($globals->getString('srcdir') . '/js/xl/jquery-datetimepicker-2-5-4-alternate.js.php'),
-            'portal_home_url' => '../home.php?site=' . urlencode($siteId === '' ? 'default' : $siteId),
+            'portal_home_url' => '../home.php?' . QueryString::build(['site' => $siteId === '' ? 'default' : $siteId]),
             // The patient's Exit link when the page opened a document for them has always dropped
             // the 'default' fallback.
-            'exit_url' => '../home.php?site=' . urlencode($siteId),
+            'exit_url' => '../home.php?' . QueryString::build(['site' => $siteId]),
         ]));
     }
 

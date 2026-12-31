@@ -19,6 +19,7 @@ use GuzzleHttp\Exception\GuzzleException;
 use GuzzleHttp\RequestOptions;
 use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Common\Database\DatabaseQueryTrait;
+use OpenEMR\Common\Http\QueryString;
 use OpenEMR\Common\Utils\Json;
 use OpenEMR\Common\Uuid\UniqueInstallationUuid;
 use OpenEMR\Core\OEGlobalsBag;
@@ -178,7 +179,7 @@ class TelemetryService
             ];
         }
 
-        $endpoint = "https://reg.open-emr.org/api/usage?SiteID=" . urlencode($site_uuid);
+        $endpoint = "https://reg.open-emr.org/api/usage?" . QueryString::build(['SiteID' => $site_uuid]);
         $interval = date("Ym", strtotime("-33 Days"));
 
         $timeZoneResult = $this->querySingleRow("SELECT `gl_value` as zone FROM `globals` WHERE `gl_value` > '' AND `gl_name` = 'gbl_time_zone' LIMIT 1", []);

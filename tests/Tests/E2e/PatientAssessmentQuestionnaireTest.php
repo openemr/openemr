@@ -57,7 +57,7 @@ class PatientAssessmentQuestionnaireTest extends PantherTestCase
         try {
             $this->insertFixtureData();
             $this->base();
-            $this->login(LoginTestData::username, LoginTestData::password);
+            $this->login(LoginTestData::USERNAME, LoginTestData::PASSWORD);
             // Built while the app shell is loaded: it carries the shell's CSRF token.
             $this->client->request('GET', $this->dashboardUrl($this->pid));
             $this->openAssessmentsPage();

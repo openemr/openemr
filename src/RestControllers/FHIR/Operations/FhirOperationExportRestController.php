@@ -82,9 +82,6 @@ class FhirOperationExportRestController
      */
     const FHIR_DOCUMENT_CATEGORY = 'FHIR Export Document';
 
-    /**
-     * @var LoggerInterface
-     */
     private readonly LoggerInterface $logger;
 
     /**
@@ -92,9 +89,6 @@ class FhirOperationExportRestController
      */
     private array $resourceRegistry = [];
 
-    /**
-     * @var bool
-     */
     private readonly bool $isExportDisabled;
 
     private readonly FhirExportJobService $fhirExportJobService;
@@ -245,7 +239,7 @@ class FhirOperationExportRestController
             );
             $response = $this->createResponseForCode(StatusCode::BAD_REQUEST);
             $operationOutcome = $this->createOperationOutcomeError($exception->getMessage());
-            $response->getBody()->write(json_encode($operationOutcome) );
+            $response->getBody()->write(json_encode($operationOutcome));
         } catch (AccessDeniedException $exception) {
             $response = $this->createResponseForCode(StatusCode::UNAUTHORIZED);
             $operationOutcome = $this->createOperationOutcomeError($exception->getMessage());

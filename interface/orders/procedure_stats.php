@@ -241,8 +241,6 @@ function process_result_code($row): void
                     continue;
                 }
 
-                // list($codetype, $code) = explode(':', $codestring);
-                // if ($codetype !== 'IPPF') continue;
                 $key = $codestring;
                 loadColumnData($key, $row);
             }
@@ -418,7 +416,7 @@ if (!empty($_POST['form_submit'])) {
         }
 
         if (
-            in_array($askey, ['regdate', 'sex', 'DOB', 'lname', 'fname', 'mname', 'contrastart', 'referral_source'])
+            in_array($askey, ['regdate', 'sex', 'DOB', 'lname', 'fname', 'mname', 'contrastart', 'referral_source'], true)
         ) {
             continue;
         }
@@ -488,7 +486,6 @@ if (!empty($_POST['form_submit'])) {
 
     genStartRow("bgcolor='#dddddd'");
 
-    // proc_stats_genHeadCell($arr_by[$form_by]);
     // If the key is an MA or IPPF code, then add a column for its description.
     if ($form_by === '5') {
         proc_stats_genHeadCell([$arr_by[$form_by], xl('Description')]);
@@ -498,9 +495,6 @@ if (!empty($_POST['form_submit'])) {
 
     // Generate headings for values to be shown.
     foreach ($form_show as $value) {
-      // if ($value == '.total') { // Total Positives
-      //   proc_stats_genHeadCell(xl('Total'));
-      // }
         if ($value == '.tneg') { // Total Negatives
             proc_stats_genHeadCell(xl('Negatives'));
         } elseif ($value == '.age') { // Age
@@ -559,9 +553,6 @@ if (!empty($_POST['form_submit'])) {
 
       // Generate data for this row.
         foreach ($form_show as $value) {
-            // if ($value == '.total') { // Total Positives
-            //   proc_stats_genNumCell($totalsvcs, $cnum++);
-            // }
             if ($value == '.tneg') { // Total Negatives
                 proc_stats_genNumCell($areport[$key]['.neg'], $cnum++);
             } elseif ($value == '.age') { // Age
@@ -588,7 +579,6 @@ if (!empty($_POST['form_submit'])) {
       // Generate the line of totals.
         genStartRow("bgcolor='#dddddd'");
 
-      // proc_stats_genHeadCell(xl('Totals'));
       // If the key is an MA or IPPF code, then add a column for its description.
         if ($form_by === '5') {
             proc_stats_genHeadCell([xl('Totals'), '']);
@@ -615,7 +605,7 @@ if ($form_output != 3) {
     <?php if ($form_output == 2) { ?>
  var win = top.printLogPrint ? top : opener.top;
  win.printLogPrint(window);
-<?php } ?>
+    <?php } ?>
 </script>
 
 </body>

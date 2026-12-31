@@ -31,7 +31,7 @@ trait LoginTrait
     {
         $this->base();
         try {
-            $this->login(LoginTestData::username, LoginTestData::password);
+            $this->login(LoginTestData::USERNAME, LoginTestData::PASSWORD);
         } catch (\Throwable $e) {
             // Close client
             $this->client->quit();

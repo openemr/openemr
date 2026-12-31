@@ -247,10 +247,8 @@ class HandleImageService
      * $sourceImage = 'C:\xampp\htdocs\openemr\public\images\balloons-154949_960_720.png';
      * $resizedImage = $control->resizeImage($sourceImage, 200, 200);
      *
-     * @return string
      * @throws Exception
      */
-
     public function isImagickAvailable(): bool
     {
         return extension_loaded('imagick');

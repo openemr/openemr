@@ -17,6 +17,7 @@
  */
 
 use OpenEMR\Common\Csrf\CsrfUtils;
+use OpenEMR\Common\Http\QueryString;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\OEGlobalsBag;
 
@@ -375,9 +376,8 @@ $session = SessionWrapperFactory::getInstance()->getActiveSession();
     // ajax mode allows calling script to be in the same scope as options.inc.php.
     function specialtyFormDialog(mode = 'iframe', size = 'modal-sm', formHandler = 'name_history') {
     event.preventDefault();
-    let url = '<?php echo OEGlobalsBag::getInstance()->getWebRoot(); ?>/library/specialty_forms.php?';
-    url += "form_handler=" + encodeURIComponent(formHandler);
-    url += "&csrf_token_form=" + <?php echo js_escape(CsrfUtils::collectCsrfToken(session: $session)); ?>;
+    let url = <?php echo js_escape(OEGlobalsBag::getInstance()->getWebRoot() . '/library/specialty_forms.php?' . QueryString::build(['csrf_token_form' => CsrfUtils::collectCsrfToken(session: $session)])); ?>;
+    url += '&form_handler=' + encodeURIComponent(formHandler);
     let title = xl("Add to History");
     dlgopen('', '', size, 500, '', '', {
     allowResize: true,

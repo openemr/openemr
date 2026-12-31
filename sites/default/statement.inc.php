@@ -1,6 +1,7 @@
 <?php
 
-/* This is a template for printing patient statements and collection
+/**
+ * This is a template for printing patient statements and collection
  * letters.  You must customize it to suit your practice.  If your
  * needs are simple then you do not need programming experience to do
  * this - just read the comments and make appropriate substitutions.
@@ -25,6 +26,7 @@
  * @license https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
+use OpenEMR\Billing\Statement\StatementAgingLine;
 use OpenEMR\Core\OEGlobalsBag;
 
 // The location/name of a temporary file to hold printable statements.
@@ -240,7 +242,7 @@ function create_HTML_statement($stmt)
         $description = OEGlobalsBag::getInstance()->getBoolean('use_custom_statement') ? substr((string) $line['desc'], 0, 30) : $line['desc'];
 
         $tmp = substr((string) $description, 0, 14);
-        if (in_array($tmp, ['Procedure 9920', 'Procedure 9921', 'Procedure 9200', 'Procedure 9201'])) {
+        if (in_array($tmp, ['Procedure 9920', 'Procedure 9921', 'Procedure 9200', 'Procedure 9201'], true)) {
             $description = str_replace("Procedure", xl('Office Visit') . ":", $description);
         }
 
@@ -346,16 +348,6 @@ function create_HTML_statement($stmt)
         $out .= "\n";
     }
 
-    # Generate the string of aging text.  This will look like:
-    # Current xxx.xx / 31-60 x.xx / 61-90 x.xx / Over-90 xxx.xx
-    # ....+....1....+....2....+....3....+....4....+....5....+....6....+
-    #
-    $ageline = xl('Current') . ': ' . sprintf("%.2f", $aging[0]);
-    for ($age_index = 1; $age_index < ($num_ages - 1); ++$age_index) {
-        $ageline .= ' | ' . ($age_index * 30 + 1) . '-' . ($age_index * 30 + 30) . ':' .
-            sprintf(" %.2f", OEGlobalsBag::getInstance()->getString('gbl_currency_symbol') . '' . $aging[$age_index]);
-    }
-
     // Fixed text labels
     $label_ptname = xl('Name');
     $label_today = xl('Date');
@@ -394,7 +386,6 @@ function create_HTML_statement($stmt)
     $out .= sprintf("%-s\n", $label_call);
     $out .= sprintf("%-s\n", $label_prompt);
     $out .= "\n";
-    // $out .= sprintf("%-s\n", $billing_contact);
     $out .= sprintf("  %-s %-25s\n", $label_dept, $label_bill_phone);
     if (OEGlobalsBag::getInstance()->getBoolean('statement_message_to_patient')) {
         $out .= "\n";
@@ -405,9 +396,7 @@ function create_HTML_statement($stmt)
 
     if (OEGlobalsBag::getInstance()->getBoolean('show_aging_on_custom_statement')) {
         # code for ageing
-        $ageline .= ' | ' . xl('Over') . ' ' . ($age_index * 30) . ':' .
-            sprintf(" %.2f", $aging[$age_index]);
-        $out .= "\n" . $ageline . "\n\n";
+        $out .= "\n" . StatementAgingLine::format($aging) . "\n\n";
         $count++;
     }
 
@@ -718,7 +707,7 @@ function create_statement($stmt): string
         $description = OEGlobalsBag::getInstance()->getBoolean('use_custom_statement') ? substr((string) $line['desc'], 0, 30) : $line['desc'];
 
         $tmp = substr((string) $description, 0, 14);
-        if (in_array($tmp, ['Procedure 9920', 'Procedure 9921', 'Procedure 9200', 'Procedure 9201'])) {
+        if (in_array($tmp, ['Procedure 9920', 'Procedure 9921', 'Procedure 9200', 'Procedure 9201'], true)) {
             $description = str_replace("Procedure", xl('Office Visit') . ":", $description);
         }
 
@@ -983,7 +972,7 @@ function osp_create_HTML_statement($stmt)
         $description = OEGlobalsBag::getInstance()->getBoolean('use_custom_statement') ? substr((string) $line['desc'], 0, 30) : $line['desc'];
 
         $tmp = substr((string) $description, 0, 14);
-        if (in_array($tmp, ['Procedure 9920', 'Procedure 9921', 'Procedure 9200', 'Procedure 9201'])) {
+        if (in_array($tmp, ['Procedure 9920', 'Procedure 9921', 'Procedure 9200', 'Procedure 9201'], true)) {
             $description = str_replace("Procedure", xl('Office Visit') . ":", $description);
         }
 
@@ -1033,15 +1022,6 @@ function osp_create_HTML_statement($stmt)
     //  At line 20 we start middle third.
 
     // while ($count++ < 16) $out .= "\n";
-    # Generate the string of aging text.  This will look like:
-    # Current xxx.xx / 31-60 x.xx / 61-90 x.xx / Over-90 xxx.xx
-    # ....+....1....+....2....+....3....+....4....+....5....+....6....+
-    #
-    $ageline = xl('Current') . ': ' . sprintf("%.2f", $aging[0]);
-    for ($age_index = 1; $age_index < ($num_ages - 1); ++$age_index) {
-        $ageline .= ' | ' . ($age_index * 30 + 1) . '-' . ($age_index * 30 + 30) . ':' .
-            sprintf(" %.2f", OEGlobalsBag::getInstance()->getString('gbl_currency_symbol') . '' . $aging[$age_index]);
-    }
 
     // Fixed text labels
     $label_ptname = xl('Name');
@@ -1092,9 +1072,7 @@ function osp_create_HTML_statement($stmt)
 
     if (OEGlobalsBag::getInstance()->getBoolean('show_aging_on_custom_statement')) {
         # code for ageing
-        $ageline .= ' | ' . xl('Over') . ' ' . ($age_index * 30) . ':' .
-            sprintf(" %.2f", $aging[$age_index]);
-        $out .= "\n" . $ageline . "\n\n";
+        $out .= "\n" . StatementAgingLine::format($aging) . "\n\n";
         $count++;
     }
 
@@ -1127,7 +1105,6 @@ function osp_create_HTML_statement($stmt)
         }
     }
 
-    // while ($count++ < 29) $out .= "\n";
     $out .= sprintf("%-10s %s\n", null, $label_retpay);
     $out .= '</pre></div>';
     $out .= '<div style="width:7.0in;border-top:1pt dotted black;font-size:12px;margin:0px;"><br /><br />
@@ -1140,7 +1117,6 @@ function osp_create_HTML_statement($stmt)
     $out .= "      </td><td style=width:2.0in;vertical-align:middle;'>";
     $practice_cards = OEGlobalsBag::getInstance()->get('OE_SITE_DIR') . "/images/visa_mc_disc_credit_card_logos_176x35.gif";
     if (file_exists(OEGlobalsBag::getInstance()->get('OE_SITE_DIR') . "/images/visa_mc_disc_credit_card_logos_176x35.gif")) {
-        // $out .= "<img onclick='getPayment()' src='$practice_cards' style='width:100%;margin:4px auto;'><br /><p>\n".$label_totaldue.": ".$stmt['amount']."</p>";
         $out .= "<br /><p>" . $label_totaldue . ": " . $stmt['amount'] . "</p>";
     }
 

@@ -93,9 +93,9 @@ class PatientAdvanceDirectiveService extends BaseService
         return $result;
     }
 
-    public function getAdvancedDirectiveCodes(): array {
+    public function getAdvancedDirectiveCodes(): array
+    {
         return array_map(static fn($codeMap): string => FhirCodeSystemConstants::LOINC . "|" . $codeMap['code'], self::LOINC_CODES);
-
     }
 
     public function search($openEMRSearchParameters, $isAndCondition = true): ProcessingResult
@@ -246,7 +246,7 @@ class PatientAdvanceDirectiveService extends BaseService
         $observations = [];
         $listService = new ListService();
         $optionId = $listService->getListOption('yes_no_unknown', 'yes');
-        if ( !$optionId ) {
+        if (!$optionId) {
             $this->getLogger()->error('List option "yes" not found in "yes_no_unknown" list.');
             return $observations;
         }

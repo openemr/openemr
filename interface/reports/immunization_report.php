@@ -369,7 +369,6 @@ if (!empty($_POST['form_get_hl7']) && ($_POST['form_get_hl7'] === 'true')) {
                                             " where ct.ct_key='CVX' ORDER BY name";
                                         $cres = sqlStatement($query1);
                                         echo "   <select multiple='multiple' size='3' name='form_code[]' class='form-control'>\n";
-                                        // echo "    <option value=''>-- " . xl('All Codes') . " --\n";
                                         while ($crow = sqlFetchArray($cres)) {
                                             $codeid = $crow['id'];
                                             echo "    <option value='" . attr($codeid) . "'";

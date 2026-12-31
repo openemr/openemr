@@ -32,11 +32,13 @@ use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Forms\FormReportRenderer;
 use OpenEMR\Common\Forms\PatientReportFormTitles;
+use OpenEMR\Common\Http\QueryString;
 use OpenEMR\Common\Lists\IssueTypeRegistry;
 use OpenEMR\Core\Header;
 use OpenEMR\Core\OEGlobalsBag;
+use OpenEMR\Documents\ReportImageUrl;
 use OpenEMR\MedicalDevice\MedicalDevice;
-use OpenEMR\Pdf\Config_Mpdf;
+use OpenEMR\Pdf\ConfigMpdf;
 use OpenEMR\Services\EmployerService;
 use OpenEMR\Services\FacilityService;
 use Symfony\Component\HttpFoundation\Response;
@@ -70,7 +72,7 @@ if ($PDF_FAX) {
 }
 
 if ($PDF_OUTPUT) {
-    $config_mpdf = Config_Mpdf::getConfigMpdf();
+    $config_mpdf = ConfigMpdf::getConfigMpdf();
     // special settings for patient custom report that are necessary for mpdf
     $config_mpdf['margin_top'] *= 1.5;
     $config_mpdf['margin_bottom'] *= 1.5;
@@ -139,7 +141,7 @@ function getContent()
 <html>
 <head>
     <?php Header::setupHeader(['esign-theme-only', 'search-highlight']); ?>
-    <?php } ?>
+<?php } ?>
 
     <?php // do not show stuff from report.php in forms that is encapsulated
     // by div of navigateLink class. Specifically used for CAMOS, but
@@ -171,7 +173,7 @@ function getContent()
         <?php } ?>
 
 </head>
-<?php } ?>
+    <?php } ?>
 
 <body>
     <div class="container">
@@ -346,7 +348,6 @@ function getContent()
                         echo "<hr />";
                         echo "<div class='text demographics' id='DEM'>\n";
                         print "<h4>" . xlt('Patient Data') . ":</h4>";
-                        // printRecDataOne($patient_data_array, getRecPatientData ($pid), $N);
                         $result1 = getPatientData($pid);
                         $result2 = (new EmployerService())->getMostRecentEmployerData($pid);
                         echo "   <div class='table-responsive'><table class='table'>\n";
@@ -358,7 +359,6 @@ function getContent()
                         echo "<div class='text history' id='HIS'>\n";
                         if (AclMain::aclCheckCore('patients', 'med')) {
                             print "<h4>" . xlt('History Data') . ":</h4>";
-                            // printRecDataOne($history_data_array, getRecHistoryData ($pid), $N);
                             $result1 = getHistoryData($pid);
                             echo "   <table>\n";
                             display_layout_rows('HIS', $result1);
@@ -366,10 +366,6 @@ function getContent()
                         }
 
                         echo "</div>";
-
-                        // } elseif ($val == "employer") {
-                        //   print "<br /><span class='bold'>".xl('Employer Data').":</span><br />";
-                        //   printRecDataOne($employer_data_array, getRecEmployerData ($pid), $N);
                     } elseif ($val == "insurance") {
                         echo "<hr />";
                         echo "<div class='text insurance'>";
@@ -417,7 +413,6 @@ function getContent()
                             echo "<tr><td class='font-weight-bold'>" . xlt('Total') . "</td><td class='text'>" . text(oeFormatMoney($total)) . "</td></tr>";
                             echo "</table></div>";
                             echo "<pre>";
-                            // print_r($billings);
                             echo "</pre>";
                         } else {
                             printPatientBilling($pid);
@@ -465,7 +460,6 @@ function getContent()
                         echo "<div class='text transactions'>\n";
                         print "<h4>" . xlt('Patient Communication sent') . ":</h4>";
                         $sql = "SELECT concat( 'Messsage Type: ', batchcom.msg_type, ', Message Subject: ', batchcom.msg_subject, ', Sent on:', batchcom.msg_date_sent ) AS batchcom_data, batchcom.msg_text, concat( users.fname, users.lname ) AS user_name FROM `batchcom` JOIN `users` ON users.id = batchcom.sent_by WHERE batchcom.patient_id=?";
-                        // echo $sql;
                         $result = sqlStatement($sql, [$pid]);
                         while ($row = sqlFetchArray($result)) {
                             echo text($row['batchcom_data']) . ", By: " . text($row['user_name']) . "<br />Text:<br /> " . text($row['msg_txt']) . "<br />\n";
@@ -530,7 +524,7 @@ function getContent()
 
                             // adding support for .txt MDM-TXA interface/orders/receive_hl7_results.inc.php
                             if ($extension != (".pdf" || ".txt")) {
-                                $tempCDoc = new C_Document();
+                                $tempCDoc = new DocumentController();
                                 $tempCDoc->onReturnRetrieveKey();
                                 $tempFile = $tempCDoc->retrieve_action($d->get_foreign_id(), $document_id, false, true, true, true);
                                 // tmp file in temporary_files_dir
@@ -541,11 +535,11 @@ function getContent()
                                 unlink($tempFileName);
                             }
 
-                            if (in_array($extension, [".png", ".jpg", ".jpeg", ".gif"])) {
+                            if (in_array($extension, [".png", ".jpg", ".jpeg", ".gif"], true)) {
                                 if ($PDF_OUTPUT) {
                                     // OK to link to the image file because it will be accessed by the
                                     // mPDF parser and not the browser.
-                                    $tempDocC = new C_Document();
+                                    $tempDocC = new DocumentController();
                                     $tempDocC->onReturnRetrieveKey();
                                     $fileTemp = $tempDocC->retrieve_action($d->get_foreign_id(), $document_id, false, true, true, true);
                                     // tmp file in ../documents/temp since need to be available via webroot
@@ -560,9 +554,8 @@ function getContent()
                                     $tmp_files_remove[] = $from_file_tmp_web_name;
                                     echo " /><br /><br />";
                                 } else {
-                                    echo "<img src='" . OEGlobalsBag::getInstance()->getWebRoot() .
-                                        "/controller.php?document&retrieve&patient_id=&document_id=" .
-                                        attr_url($document_id) . "&as_file=false&original_file=true&disable_exit=false&show_original=true'><br /><br />";
+                                    $imageUrl = ReportImageUrl::original(OEGlobalsBag::getInstance()->getWebRoot(), $pid, (string) $document_id);
+                                    echo "<img src='" . attr($imageUrl) . "'><br /><br />";
                                 }
                             } else {
                                 // Most clinic documents are expected to be PDFs, and in that happy case
@@ -575,7 +568,7 @@ function getContent()
                                     try {
                                         // below header isn't being used. missed maybe!
                                         $pg_header = "<span>" . xlt('Document') . " " . text($fname) . "-" . text($d->get_id()) . "</span>";
-                                        $tempDocC = new C_Document();
+                                        $tempDocC = new DocumentController();
                                         $tempDocC->onReturnRetrieveKey();
                                         $pdfTemp = $tempDocC->retrieve_action($d->get_foreign_id(), $document_id, false, true, true, true);
                                         // tmp file in temporary_files_dir
@@ -611,7 +604,7 @@ function getContent()
                                     }
                                 } elseif ($extension == ".txt") {
                                     echo "<pre>";
-                                    $tempDocC = new C_Document();
+                                    $tempDocC = new DocumentController();
                                     $tempDocC->onReturnRetrieveKey();
                                     $textTemp = $tempDocC->retrieve_action($d->get_foreign_id(), $document_id, false, true, true, true);
                                     echo text($textTemp);
@@ -619,7 +612,7 @@ function getContent()
                                 } else {
                                     if ($PDF_OUTPUT) {
                                         // OK to link to the image file because it will be accessed by the mPDF parser and not the browser.
-                                        $tempDocC = new C_Document();
+                                        $tempDocC = new DocumentController();
                                         $tempDocC->onReturnRetrieveKey();
                                         $fileTemp = $tempDocC->retrieve_action($d->get_foreign_id(), $document_id, false, false, true, true);
                                         // tmp file in ../documents/temp since need to be available via webroot
@@ -631,7 +624,8 @@ function getContent()
                                         if ($extension === '.pdf' || $extension === '.zip') {
                                             echo "<strong>" . xlt('Available Document') . ":</strong><em> " . text($fname) . "</em><br />";
                                         } else {
-                                            echo "<img src='" . OEGlobalsBag::getInstance()->getWebRoot() . "/controller.php?document&retrieve&patient_id=&document_id=" . attr_url($document_id) . "&as_file=false&original_file=false'><br /><br />";
+                                            $imageUrl = ReportImageUrl::converted(OEGlobalsBag::getInstance()->getWebRoot(), $pid, (string) $document_id);
+                                            echo "<img src='" . attr($imageUrl) . "'><br /><br />";
                                         }
                                     }
                                 }
@@ -699,7 +693,6 @@ function getContent()
                                 echo text(lookup_code_descriptions($dcode)) . "<br />\n";
                             }
 
-                            // echo $diagnosis." -- ".lookup_code_descriptions($diagnosis)."\n";
                             echo "</div>";
                         }
 
@@ -845,7 +838,7 @@ function getContent()
             header('Content-Disposition: attachment; filename="' . basename($archive_name) . '"');
 
             ob_end_clean();
-            @readfile($archive_name) or error_log("Archive temp file not found: " . $archive_name);
+            @readfile($archive_name) || error_log("Archive temp file not found: " . $archive_name);
 
             unlink($archive_name);
         } else {
@@ -858,13 +851,13 @@ function getContent()
     } else {
         ?>
         <?php if (!$printable) { ?>
-        <script src="<?php echo OEGlobalsBag::getInstance()->getWebRoot() ?>/interface/patient_file/report/custom_report.js?v=<?php echo $v_js_includes; ?>"></script>
+        <script src="<?php echo attr(OEGlobalsBag::getInstance()->getWebRoot() . '/interface/patient_file/report/custom_report.js?' . QueryString::build(['v' => $v_js_includes])); ?>"></script>
         <script>
             const searchBarHeight = document.querySelectorAll('.report_search_bar')[0].clientHeight;
             document.getElementById('backLink').style.marginTop = `${searchBarHeight}px`;
         </script>
-    <?php } ?>
+        <?php } ?>
 
 </body>
 </html>
-<?php } ?>
+    <?php } ?>

@@ -20,10 +20,17 @@ declare(strict_types=1);
 
 namespace OpenEMR\Tests\Services\Billing;
 
+use DateTimeImmutable;
+use Lcobucci\Clock\FrozenClock;
+use OpenEMR\BC\ServiceContainer;
+use OpenEMR\Billing\ClaimLogTime;
+use OpenEMR\Billing\Hcfa1500;
+use OpenEMR\Billing\X125010837I;
 use OpenEMR\Billing\X125010837P;
 use OpenEMR\Common\Database\QueryUtils;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
+use Psr\Clock\ClockInterface;
 
 final class X125010837PZipLogTest extends TestCase
 {
@@ -54,6 +61,7 @@ final class X125010837PZipLogTest extends TestCase
      */
     protected function tearDown(): void
     {
+        ServiceContainer::reset();
         $this->removeCreatedRows();
         parent::tearDown();
     }
@@ -71,6 +79,28 @@ final class X125010837PZipLogTest extends TestCase
         $this->assertStringNotContainsString('Rejecting claim', $log);
         $this->assertStringContainsString('*10101~', $claimText);
         $this->assertStringContainsString('*20202~', $claimText);
+    }
+
+    /**
+     * Each generator logs the time it started the claim, to the millisecond.
+     */
+    public function testEveryGeneratorLogsTheTimeToTheMillisecond(): void
+    {
+        $now = new DateTimeImmutable('2026-12-29T22:14:07.082+00:00');
+        ServiceContainer::override(ClockInterface::class, new FrozenClock($now));
+
+        [, $professional] = $this->generateClaim('101010101', '202020202');
+        $institutional = '';
+        X125010837I::generateX12837I($this->pid, $this->encounter, $this->partnerId, $institutional, array_fill(0, 428, ''));
+        $paper = '';
+        (new Hcfa1500())->genHcfa1500($this->pid, $this->encounter, $paper);
+
+        $this->assertIsString($institutional);
+        $this->assertIsString($paper);
+        $ending = ' on ' . ClaimLogTime::format($now) . ".\n";
+        $this->assertStringContainsString("Generating 837P claim {$this->pid}-{$this->encounter} for ADA  LOVELACE" . $ending, $professional);
+        $this->assertStringContainsString("Generating 837I claim {$this->pid}-{$this->encounter} for ADA  LOVELACE" . $ending, $institutional);
+        $this->assertStringContainsString("Generating HCFA claim {$this->pid}-{$this->encounter} for ADA  LOVELACE" . $ending, $paper);
     }
 
     /**

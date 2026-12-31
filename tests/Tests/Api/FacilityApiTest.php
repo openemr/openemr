@@ -40,8 +40,6 @@ final class FacilityApiTest extends TestCase
     protected function tearDown(): void
     {
         $this->fixtureManager->removeFixtures();
-//        $this->testClient->cleanupRevokeAuth();
-//        $this->testClient->cleanupClient();
     }
 
     #[Test]

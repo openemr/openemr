@@ -61,6 +61,7 @@ use OpenEMR\Common\CodeTypes\CodeTypeRegistry;
 use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Http\CurrentRequest;
+use OpenEMR\Common\Http\QueryString;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\Header;
 use OpenEMR\Core\OEGlobalsBag;
@@ -492,9 +493,9 @@ function normal_generate_receipt($patient_id, $encounter = 0): void
                             <button class="btn btn-secondary btn-undo" onclick='return deleteme();'><?php echo xlt('Undo Checkout'); ?></button>
                         <?php } ?>
                         <?php if ($details) { ?>
-                            <button class="btn btn-secondary btn-hide" onclick="top.restoreSession(); window.location.href = 'pos_checkout.php?details=0&ptid=<?php echo attr_url($patient_id); ?>&enc=<?php echo attr_url($encounter); ?>'"><?php echo xlt('Hide Details'); ?></button>
+                            <button class="btn btn-secondary btn-hide" onclick="top.restoreSession(); window.location.href = <?php echo attr_js('pos_checkout.php?' . QueryString::buildUntyped(['details' => '0', 'ptid' => $patient_id, 'enc' => $encounter])); ?>"><?php echo xlt('Hide Details'); ?></button>
                         <?php } else { ?>
-                            <button class="btn btn-secondary btn-show" onclick="top.restoreSession(); window.location.href = 'pos_checkout.php?details=1&ptid=<?php echo attr_url($patient_id); ?>&enc=<?php echo attr_url($encounter); ?>'"><?php echo xlt('Show Details'); ?></button>
+                            <button class="btn btn-secondary btn-show" onclick="top.restoreSession(); window.location.href = <?php echo attr_js('pos_checkout.php?' . QueryString::buildUntyped(['details' => '1', 'ptid' => $patient_id, 'enc' => $encounter])); ?>"><?php echo xlt('Show Details'); ?></button>
                         <?php } ?>
                     </div>
                 </div>
@@ -503,7 +504,7 @@ function normal_generate_receipt($patient_id, $encounter = 0): void
     </body>
     </html>
     <?php // echoing the closing tags for receipts
-} // end function normal_generate_receipt()
+}
 ?>
     <?php
 
@@ -547,7 +548,6 @@ function normal_generate_receipt($patient_id, $encounter = 0): void
         // Modifying prices requires the acct/disc permission.
         // if ($code_type == 'TAX' || ($code_type != 'COPAY' && !AclMain::aclCheckCore('acct','disc')))
         echo "  readonly";
-        // else echo " style='text-align:right' onkeyup='computeTotals()'";
         echo "></td>\n";
         echo " </tr>\n";
         ++$lino;
@@ -600,6 +600,19 @@ function normal_generate_receipt($patient_id, $encounter = 0): void
     if (!empty($_POST['form_save'])) {
         CsrfUtils::checkCsrfInput(INPUT_POST, dieOnFail: true);
 
+        // Amount Paid is a plain amount: digits with an optional decimal part of at most two digits and at most
+        // ten whole digits (the payment columns are decimal(12,2)). Anything else is refused before anything is
+        // posted, and an amount of zero posts no payment.
+        $postedAmount = trim((string) ($_POST['form_amount'] ?? ''));
+        $amountDigits = str_replace('.', '', $postedAmount, $amountDots);
+        [$amountWhole, $amountFraction] = array_pad(explode('.', $postedAmount, 2), 2, '');
+        if (
+            $postedAmount !== ''
+            && ($amountDigits === '' || !ctype_digit($amountDigits) || $amountDots > 1 || strlen($amountWhole) > 10 || strlen($amountFraction) > 2)
+        ) {
+            die(xlt('Amount Paid must be a number with at most two decimals, for example 25.00. Nothing was saved.'));
+        }
+
       // On a save, do the following:
       // Flag drug_sales and billing items as billed.
       // Post the corresponding invoice with its payment(s) to sql-ledger
@@ -639,7 +652,7 @@ function normal_generate_receipt($patient_id, $encounter = 0): void
           "pid = ? AND encounter = ? AND " .
           "code_type = 'TAX'", [$form_pid,$form_encounter]);
 
-        $form_amount = $_POST['form_amount'];
+        $form_amount = (float) $postedAmount;
         $lines = $_POST['line'];
 
         for ($lino = 0; $lines[$lino]['code_type']; ++$lino) {
@@ -692,7 +705,7 @@ function normal_generate_receipt($patient_id, $encounter = 0): void
             if (OEGlobalsBag::getInstance()->getBoolean('discount_by_money')) {
                 $amount  = sprintf('%01.2f', trim((string) $_POST['form_discount']));
             } else {
-                $form_discount = trim((string) $_POST['form_discount']) ?? 0;
+                $form_discount = (float) trim((string) $_POST['form_discount']);
                 if ($form_discount < 100) {
                     $total_discount = $form_discount * $form_amount / (100 - $form_discount);
                     $amount = sprintf('%01.2f', $total_discount);
@@ -720,8 +733,8 @@ function normal_generate_receipt($patient_id, $encounter = 0): void
         }
 
       // Post payment.
-        if ($_POST['form_amount']) {
-            $amount  = sprintf('%01.2f', trim((string) $_POST['form_amount']));
+        if ((float) $postedAmount > 0) {
+            $amount  = sprintf('%01.2f', $postedAmount);
             $form_source = trim((string) $_POST['form_source']);
             $paydesc = trim((string) $_POST['form_method']);
             // Fetching the existing code and modifier
@@ -938,7 +951,7 @@ function normal_generate_receipt($patient_id, $encounter = 0): void
                 discount = 0.01 * discount * computeDiscountedTotals(0, false);
                 <?php } ?>
                 var total = computeDiscountedTotals(discount, true);
-                f.form_amount.value = total.toFixed(<?php echo js_escape($currdecimals); ?>);
+                f.form_amount.value = Math.max(0, total).toFixed(<?php echo js_escape($currdecimals); ?>);
                 return true;
             }
 
@@ -1108,7 +1121,6 @@ function normal_generate_receipt($patient_id, $encounter = 0): void
                                         // Accumulate taxes for this product.
                                         $tmp = sqlQuery("SELECT taxrates FROM drug_templates WHERE drug_id = ? " .
                                           " ORDER BY selector LIMIT 1", [$drow['drug_id']]);
-                                        // accumTaxes($drow['fee'], $tmp['taxrates']);
                                         $taxrates = $tmp['taxrates'];
                                         markTaxes($taxrates);
 

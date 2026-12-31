@@ -50,7 +50,6 @@ try {
 
         // For each relationship, get addresses and telecoms
         foreach ($relatedPersonRecords as $record) {
-
             // Get target person's contact record
             $targetId = $record['person_id'];
             $targetContact = $contactService->getOrCreateForEntity('person', $targetId);

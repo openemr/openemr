@@ -16,6 +16,7 @@ require_once("../../globals.php");
 use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
+use OpenEMR\Common\Http\QueryString;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\Header;
 use OpenEMR\Core\OEGlobalsBag;
@@ -30,10 +31,8 @@ $session = SessionWrapperFactory::getInstance()->getActiveSession();
 $message = '';
 if (isset($_REQUEST['message_code'])) {
     $message_code = $_REQUEST['message_code'] ?? null;
-    switch ($message_code) {
-        case 'success':
-            $message = xlt("Trusted message was sent");
-            break;
+    if ($message_code == 'success') {
+        $message = xlt("Trusted message was sent");
     }
 }
 
@@ -58,7 +57,7 @@ $verifyMessageReceivedChecked = OEGlobalsBag::getInstance()->getBoolean('phimail
 <head>
     <meta charset="utf-8" />
     <?php Header::setupHeader(['datetime-picker', 'opener', 'moment', 'select2']); ?>
-    <link rel="stylesheet" href="<?php echo OEGlobalsBag::getInstance()->getWebRoot(); ?>/interface/main/messages/css/reminder_style.css?v=<?php echo OEGlobalsBag::getInstance()->getString('v_js_includes'); ?>">
+    <link rel="stylesheet" href="<?php echo attr(OEGlobalsBag::getInstance()->getWebRoot() . '/interface/main/messages/css/reminder_style.css?' . QueryString::build(['v' => OEGlobalsBag::getInstance()->getString('v_js_includes')])); ?>">
 
     <?php
 
@@ -77,7 +76,7 @@ $verifyMessageReceivedChecked = OEGlobalsBag::getInstance()->getBoolean('phimail
 
     echo "<title>" .  xlt('Messages, Reminders, Recalls') . "</title>";
     ?>
-    <script src="js/trusted-messages.js?v=<?php echo attr_url(OEGlobalsBag::getInstance()->getString('v_js_includes')); ?>" type="text/javascript"></script>
+    <script src="<?php echo attr('js/trusted-messages.js?' . QueryString::build(['v' => OEGlobalsBag::getInstance()->getString('v_js_includes')])); ?>" type="text/javascript"></script>
 </head>
 <body class='body_top'>
     <div id="container_div" class="<?php echo attr($oemr_ui->oeContainer()); ?>">

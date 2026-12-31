@@ -4,7 +4,7 @@
 
 /**
  * The prior-visit canvas image URL routes through controller.php, which maps
- * query-string parameters to C_Document::retrieve_action($patient_id,
+ * query-string parameters to DocumentController::retrieve_action($patient_id,
  * $document_id, $as_file) by name.
  *
  * Run with: npm run test:js -- tests/js/eye-mag-prior-canvas-url.test.js

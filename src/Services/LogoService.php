@@ -17,6 +17,7 @@
 
 namespace OpenEMR\Services;
 
+use OpenEMR\Common\Http\QueryString;
 use OpenEMR\Core\ModulesApplication;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Events\Services\LogoFilterEvent;
@@ -44,8 +45,6 @@ class LogoService
 
     /**
      * Filesystem class
-     *
-     * @var Filesystem
      */
     private readonly Filesystem $fs;
 
@@ -168,7 +167,7 @@ class LogoService
         $return = "";
         foreach ($this->finder as $f) {
             $return = $f->getRealPath();
-            $return = ($timestamp) ? $return . "?t=" . $f->getMTime() : $return;
+            $return = ($timestamp) ? $return . '?' . QueryString::buildUntyped(['t' => $f->getMTime()]) : $return;
         }
 
         return $return;

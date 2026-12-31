@@ -8,7 +8,6 @@
 
 namespace OpenEMR\Tests\Isolated\Telemetry;
 
-use OpenEMR\Telemetry\BackgroundTaskManager;
 use PHPUnit\Framework\TestCase;
 
 final class BackgroundTaskManagerTest extends TestCase
@@ -69,41 +68,5 @@ final class BackgroundTaskManagerTest extends TestCase
         $expectedSql = "UPDATE `background_services` SET `active` = '0' WHERE `name` = 'Telemetry_Task'";
         $this->assertEquals($expectedSql, $this->taskManager->getLastSql());
         $this->assertEquals([], $this->taskManager->getLastBinds());
-    }
-}
-
-class BackgroundTaskManagerStub extends BackgroundTaskManager
-{
-    private $mockFetchSingleValue;
-    private $lastSql = '';
-    private $lastBinds = [];
-
-    public function setMockFetchSingleValue($value): void
-    {
-        $this->mockFetchSingleValue = $value;
-    }
-
-    public function getLastSql(): string
-    {
-        return $this->lastSql;
-    }
-
-    public function getLastBinds(): array
-    {
-        return $this->lastBinds;
-    }
-
-    protected function fetchSingleValue($sqlStatement, $column, $binds = [])
-    {
-        $this->lastSql = $sqlStatement;
-        $this->lastBinds = $binds;
-        return $this->mockFetchSingleValue;
-    }
-
-    protected function fetchRecordsNoLog($sqlStatement, $binds): array
-    {
-        $this->lastSql = $sqlStatement;
-        $this->lastBinds = $binds;
-        return [];
     }
 }

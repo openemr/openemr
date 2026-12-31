@@ -33,7 +33,6 @@ namespace OpenEMR\Services\PatientFinder;
 
 final readonly class PatientFinderBuiltInColumns
 {
-
     /**
      * The option ids an administrator can give a finder column list entry to show one of
      * these columns.

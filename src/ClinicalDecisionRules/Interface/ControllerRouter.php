@@ -65,8 +65,15 @@ class ControllerRouter
 
     public function isWriteAction(string $controller, string $action): bool
     {
-        // PHP resolves class and method names without regard to case, so match the same way.
-        return in_array(strtolower($action), self::WRITE_ACTIONS[strtolower($controller)] ?? [], true);
+        // Match the way ActionRouter::methodFor() resolves the method: without
+        // regard to case, and ignoring underscores.
+        $method = strtolower(ActionRouter::methodFor($action));
+        foreach (self::WRITE_ACTIONS[strtolower($controller)] ?? [] as $writeAction) {
+            if (strtolower(ActionRouter::methodFor($writeAction)) === $method) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /**
