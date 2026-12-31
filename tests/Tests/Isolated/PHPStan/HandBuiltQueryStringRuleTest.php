@@ -33,7 +33,7 @@ final class HandBuiltQueryStringRuleTest extends RuleTestCase
     {
         $message = static fn (string $key): string => sprintf('Query parameter "%s" is concatenated by hand.', $key);
         $this->analyse(
-            [__DIR__ . '/data/hand_built_query_string.php'],
+            [__DIR__ . '/data/hand_built_query_string.php.txt'],
             [
                 [$message('id'), 22, HandBuiltQueryString::TIP],
                 [$message('id'), 23, HandBuiltQueryString::TIP],
