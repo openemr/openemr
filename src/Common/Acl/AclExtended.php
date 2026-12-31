@@ -1083,36 +1083,61 @@ class AclExtended
      */
     public static function getGroupPermissions($group_name, &$perms): void
     {
-        self::addPermissions(
-            'SELECT map.acl_id FROM gacl_aro_groups grp'
-            . ' JOIN gacl_aro_groups above ON above.lft <= grp.lft AND above.rgt >= grp.rgt'
-            . ' JOIN gacl_aro_groups_map map ON map.group_id = above.id'
-            . ' WHERE grp.name = ?',
-            [$group_name],
-            $perms,
-        );
+        self::addPermissions($group_name, null, $perms);
     }
 
     /**
-     * Update $perms, as described for getGroupPermissions(), from the entries a query selects.
+     * Update $perms, as described for getGroupPermissions(), from the entries of a group or of
+     * a user, including those of the groups above.
      *
-     * @param literal-string $aclIds a query for the IDs of the entries
-     * @param list<mixed> $binds
      * @param array<array<array<bool>>> $perms The array to update
      */
-    private static function addPermissions(string $aclIds, array $binds, array &$perms): void
+    private static function addPermissions(?string $groupName, mixed $username, array &$perms): void
     {
-        $rows = QueryUtils::fetchRecordsNoLog(
-            'SELECT aco.section_value, aco.value, acl.return_value, MIN(acl.allow) AS allow'
-            . ' FROM gacl_acl acl'
-            . ' JOIN gacl_aco_map aco ON aco.acl_id = acl.id'
-            . ' WHERE acl.enabled = 1'
-            . ' AND acl.id IN (' . $aclIds . ')'
-            . ' AND NOT EXISTS (SELECT 1 FROM gacl_axo_map axo WHERE axo.acl_id = acl.id)'
-            . ' AND NOT EXISTS (SELECT 1 FROM gacl_axo_groups_map axog WHERE axog.acl_id = acl.id)'
-            . ' GROUP BY aco.section_value, aco.value, acl.return_value',
-            $binds,
-        );
+        // entries are combined below and not in SQL, which can ignore case in return values
+        $sql = <<<'SQL'
+        SELECT
+            aco.section_value,
+            aco.value,
+            acl.return_value,
+            acl.allow
+        FROM gacl_acl AS acl
+        INNER JOIN gacl_aco_map AS aco ON acl.id = aco.acl_id
+        WHERE
+            acl.enabled = 1
+            AND acl.id IN (
+                SELECT map.acl_id
+                FROM gacl_aro_groups AS grp
+                INNER JOIN
+                    gacl_aro_groups AS above
+                    ON grp.lft >= above.lft AND grp.rgt <= above.rgt
+                INNER JOIN gacl_aro_groups_map AS map ON above.id = map.group_id
+                WHERE grp.name = ?
+                UNION
+                SELECT direct.acl_id
+                FROM gacl_aro_map AS direct
+                WHERE direct.section_value = 'users' AND direct.value = ?
+                UNION
+                SELECT map.acl_id
+                FROM gacl_aro AS aro
+                INNER JOIN gacl_groups_aro_map AS member ON aro.id = member.aro_id
+                INNER JOIN gacl_aro_groups AS grp ON member.group_id = grp.id
+                INNER JOIN
+                    gacl_aro_groups AS above
+                    ON grp.lft >= above.lft AND grp.rgt <= above.rgt
+                INNER JOIN gacl_aro_groups_map AS map ON above.id = map.group_id
+                WHERE aro.section_value = 'users' AND aro.value = ?
+            )
+            AND NOT EXISTS (
+                SELECT 1 FROM gacl_axo_map AS axo
+                WHERE axo.acl_id = acl.id
+            )
+            AND NOT EXISTS (
+                SELECT 1 FROM gacl_axo_groups_map AS axog
+                WHERE axog.acl_id = acl.id
+            )
+        SQL;
+        $rows = QueryUtils::fetchRecordsNoLog($sql, [$groupName, $username, $username]);
         /** @var array{section_value: string, value: string, return_value: ?string, allow: int|string} $row */
         foreach ($rows as $row) {
             $section = $row['section_value'];
@@ -1144,17 +1169,7 @@ class AclExtended
             return self::$userPermissionsCache[$cacheKey];
         }
         $perms = [];
-        self::addPermissions(
-            "SELECT acl_id FROM gacl_aro_map WHERE section_value = 'users' AND value = ?"
-            . ' UNION SELECT map.acl_id FROM gacl_aro aro'
-            . ' JOIN gacl_groups_aro_map member ON member.aro_id = aro.id'
-            . ' JOIN gacl_aro_groups grp ON grp.id = member.group_id'
-            . ' JOIN gacl_aro_groups above ON above.lft <= grp.lft AND above.rgt >= grp.rgt'
-            . ' JOIN gacl_aro_groups_map map ON map.group_id = above.id'
-            . " WHERE aro.section_value = 'users' AND aro.value = ?",
-            [$username, $username],
-            $perms,
-        );
+        self::addPermissions(null, $username, $perms);
         if ($cacheKey !== null) {
             self::$userPermissionsCache[$cacheKey] = $perms;
         }

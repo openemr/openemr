@@ -17,6 +17,7 @@ declare(strict_types=1);
 namespace OpenEMR\Tests\Unit\Common\Acl;
 
 use OpenEMR\Common\Acl\AclExtended;
+use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Gacl\GaclApi;
@@ -208,6 +209,16 @@ final class AclExtendedHeldPermissionsTest extends TestCase
 
         self::assertTrue(AclExtended::iHaveGroupPermissions('Fixture Held Theirs'));
         self::assertTrue(AclExtended::iHavePermissionsOf(self::OTHER));
+    }
+
+    public function testReturnValuesThatDifferInCaseAreSeparate(): void
+    {
+        $this->addGroup('Fixture Held Mine', [], self::ME);
+        $this->addGroup('Fixture Held Theirs', [['write', self::ALLOW]], self::OTHER);
+        $this->addGroup('Fixture Held Upper', [['WRITE', self::DENY]], self::OTHER);
+
+        self::assertTrue(AclMain::aclCheckCore('patients', 'med', self::OTHER, 'write'));
+        self::assertFalse(AclExtended::iHavePermissionsOf(self::OTHER));
     }
 
     public function testAGrantOnAChildGroupDoesNotCount(): void
