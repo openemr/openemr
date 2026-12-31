@@ -197,16 +197,10 @@ foreach (glob($dir) as $file) {
     if (!is_file($file)) {
         continue;
     }
-    sqlQueryNoLog("truncate audit_master");
-    sqlQueryNoLog("truncate audit_details");
     $patientData = [];
     try {
         if ($dedup) {
             $patientData = CdaComponentParseHelpers::parseCcdaPatientRole($file);
-            if (empty($patientData)) {
-                outputMessage("File load issue. Skipping: " . text($file) . "\n");
-                continue;
-            }
             $duplicates = CdaComponentParseHelpers::checkDuplicatePatient($patientData);
             if (!empty($duplicates)) {
                 if ($enableMoves) {
@@ -223,6 +217,9 @@ foreach (glob($dir) as $file) {
         outputMessage("Duplicate check failed. Skipping: " . text($file) . "\n" . $e->getMessage() . "\n");
         continue;
     }
+    // Only a file that will be imported clears the staging tables; they can hold documents waiting for review.
+    sqlQueryNoLog("truncate audit_master");
+    sqlQueryNoLog("truncate audit_details");
     //  1. import ccda document (bypassed in development-mode)
     $exitCode = 0;
     $commandOutput = '';

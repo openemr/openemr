@@ -3,8 +3,6 @@
 /**
  * The C-CDA import script skips a file whose duplicate check fails, instead of importing it anyway.
  *
- * Runs the script itself, which empties the audit_master and audit_details tables.
- *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
  * @author    Michael A. Smith <michael@opencoreemr.com>
@@ -18,6 +16,7 @@ namespace OpenEMR\Tests\Services\Cda;
 
 use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Core\OEGlobalsBag;
+use OpenEMR\Services\Cda\CdaComponentParseHelpers;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Filesystem\Filesystem;
@@ -28,18 +27,34 @@ final class CcdaImportDuplicateCheckTest extends TestCase
     /** Well above what the test database hands out. */
     private const PID = 990000301;
 
+    private const NAME = '<name><given>Dupe</given><family>Fixture</family></name>';
+    private const BIRTH_DATE = '<birthTime value="19800203"/>';
+    private const ADDRESS = '<addr><streetAddressLine>1 Test Way</streetAddressLine><city>Portland</city>'
+        . '<state>OR</state><postalCode>97201</postalCode></addr>';
+
     private string $sourcePath = '';
 
     protected function setUp(): void
     {
         $this->sourcePath = sys_get_temp_dir() . '/ccda-import-' . bin2hex(random_bytes(6));
         (new Filesystem())->mkdir($this->sourcePath);
+        // A document waiting for review, which a skipped file must not clear.
+        QueryUtils::sqlStatementThrowException(
+            <<<'SQL'
+            INSERT INTO audit_master (
+                pid, user_id, approval_status, modified_time, ip_address, type
+            )
+            VALUES (?, 1, 1, NOW(), '127.0.0.1', 1)
+            SQL,
+            [self::PID]
+        );
     }
 
     protected function tearDown(): void
     {
         (new Filesystem())->remove($this->sourcePath);
         QueryUtils::sqlStatementThrowException('DELETE FROM patient_data WHERE pid = ?', [self::PID]);
+        QueryUtils::sqlStatementThrowException('DELETE FROM audit_master WHERE pid = ?', [self::PID]);
     }
 
     #[DataProvider('uncheckableFileProvider')]
@@ -50,51 +65,31 @@ final class CcdaImportDuplicateCheckTest extends TestCase
 
     public function testSkipsADuplicateItCannotMove(): void
     {
-        QueryUtils::sqlStatementThrowException(
-            <<<'SQL'
-            INSERT INTO patient_data (
-                pid, fname, lname, dob, phone_home, street, city, state, postal_code
-            )
-            VALUES (
-                ?,
-                'Dupe',
-                'Fixture',
-                '1980-02-03',
-                '5035550142',
-                '1 Test Way',
-                'Portland',
-                'OR',
-                '97201'
-            )
-            SQL,
-            [self::PID]
-        );
-        // A file where the script expects its duplicates directory.
-        (new Filesystem())->dumpFile($this->sourcePath . '/duplicates', '');
+        $this->addPatient('1 Test Way', 'Portland', 'OR', '97201');
+        // A directory where the file would go.
+        (new Filesystem())->mkdir($this->sourcePath . '/duplicates/patient.xml');
 
         $this->assertSkipped(
-            <<<'XML'
-            <ClinicalDocument xmlns="urn:hl7-org:v3">
-              <recordTarget>
-                <patientRole>
-                  <addr>
-                    <streetAddressLine>1 Test Way</streetAddressLine>
-                    <city>Portland</city>
-                    <state>OR</state>
-                    <postalCode>97201</postalCode>
-                  </addr>
-                  <telecom value="tel:5035550142"/>
-                  <patient>
-                    <name><given>Dupe</given><family>Fixture</family></name>
-                    <birthTime value="19800203"/>
-                  </patient>
-                </patientRole>
-              </recordTarget>
-            </ClinicalDocument>
-            XML,
+            self::document(self::ADDRESS, self::NAME . self::BIRTH_DATE),
             'Failed to move file to: ' . $this->sourcePath . '/duplicates/patient.xml',
             ['--enableMoves=true']
         );
+    }
+
+    public function testFindsADuplicateWithoutAnAddress(): void
+    {
+        $this->addPatient('', '', '', '');
+
+        $this->assertCount(1, $this->duplicatesOf(self::document('', self::NAME . self::BIRTH_DATE)));
+    }
+
+    public function testFindsADuplicateWhoseBirthDateHasATimeZone(): void
+    {
+        $this->addPatient('1 Test Way', 'Portland', 'OR', '97201');
+
+        $this->assertCount(1, $this->duplicatesOf(
+            self::document(self::ADDRESS, self::NAME . '<birthTime value="198002031200-0500"/>')
+        ));
     }
 
     /**
@@ -125,6 +120,44 @@ final class CcdaImportDuplicateCheckTest extends TestCase
         $this->assertStringContainsString('Finished patients import: 0 imported, 1 failed', $output);
         $this->assertSame(1, $import->getExitCode(), $import->getErrorOutput());
         $this->assertFileExists($file);
+        $this->assertCount(
+            1,
+            QueryUtils::fetchRecords('SELECT id FROM audit_master WHERE pid = ?', [self::PID]),
+            'the document waiting for review is still there'
+        );
+    }
+
+    /**
+     * @return array<mixed>
+     */
+    private function duplicatesOf(string $contents): array
+    {
+        $file = $this->sourcePath . '/patient.xml';
+        (new Filesystem())->dumpFile($file, $contents);
+        return CdaComponentParseHelpers::checkDuplicatePatient(CdaComponentParseHelpers::parseCcdaPatientRole($file));
+    }
+
+    private function addPatient(string $street, string $city, string $state, string $postalCode): void
+    {
+        QueryUtils::sqlStatementThrowException(
+            <<<'SQL'
+            INSERT INTO patient_data (
+                pid, fname, lname, dob, phone_home, street, city, state, postal_code
+            )
+            VALUES (?, 'Dupe', 'Fixture', '1980-02-03', '5035550142', ?, ?, ?, ?)
+            SQL,
+            [self::PID, $street, $city, $state, $postalCode]
+        );
+    }
+
+    /**
+     * @codeCoverageIgnore Data providers run before coverage instrumentation starts.
+     */
+    private static function document(string $address, string $patient): string
+    {
+        return '<ClinicalDocument xmlns="urn:hl7-org:v3"><recordTarget><patientRole>' . $address
+            . '<telecom value="tel:5035550142"/><patient>' . $patient . '</patient>'
+            . '</patientRole></recordTarget></ClinicalDocument>';
     }
 
     /**
@@ -135,13 +168,20 @@ final class CcdaImportDuplicateCheckTest extends TestCase
     public static function uncheckableFileProvider(): array
     {
         return [
+            'empty' => ['', 'The file is empty or cannot be read.'],
+            'not XML' => ['not XML', 'The file is not valid XML.'],
+            'no default namespace' => ['<ClinicalDocument/>', 'The document has no default XML namespace.'],
             'no patient section' => ['<ClinicalDocument xmlns="urn:hl7-org:v3"/>', 'No <patientRole> section found.'],
             'no patient in the section' => [
                 '<ClinicalDocument xmlns="urn:hl7-org:v3"><recordTarget><patientRole/></recordTarget></ClinicalDocument>',
                 'No <patient> element found.',
             ],
-            'no default namespace' => ['<ClinicalDocument/>', 'The document has no default XML namespace.'],
-            'not XML' => ['not XML', 'The file is not valid XML.'],
+            'no name' => [self::document(self::ADDRESS, self::BIRTH_DATE), 'The patient has no first or last name.'],
+            'no birth date' => [self::document(self::ADDRESS, self::NAME), 'The patient has no complete birth date.'],
+            'year of birth only' => [
+                self::document(self::ADDRESS, self::NAME . '<birthTime value="1980"/>'),
+                'The patient has no complete birth date.',
+            ],
         ];
     }
 }
