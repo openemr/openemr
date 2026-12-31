@@ -13,27 +13,11 @@
 
 namespace OpenEMR\FHIR\DomainModels;
 
-use OpenEMR\FHIR\R4\FHIRElement;
-
 trait FHIRDomainModelBasicDataTypeExtensionTrait
 {
     public function jsonSerialize(): mixed
     {
-        $json = parent::jsonSerialize();
         // A FHIR primitive such as FHIRDateTime serializes to its scalar value, which has no keys to rewrite
-        if (!is_array($json)) {
-            return $json;
-        }
-        if ($this instanceof FHIRElement) {
-            if (empty($json['value']) && !empty($this->getExtension())) {
-                unset($json['value']);
-                $json['_extension'] = [];
-                foreach ($this->getExtension() as $extension) {
-                    $json['_extension'][] = $extension->jsonSerialize();
-                }
-            }
-        }
-
-        return $json;
+        return parent::jsonSerialize();
     }
 }
