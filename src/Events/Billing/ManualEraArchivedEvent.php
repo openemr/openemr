@@ -53,7 +53,9 @@ final class ManualEraArchivedEvent extends Event
     {
         $pairs = [];
         foreach ($matches as [$pid, $encounter]) {
-            if (!self::isPositiveId($pid) || !self::isPositiveId($encounter)) {
+            $patientId = self::positiveId($pid);
+            $encounterId = self::positiveId($encounter);
+            if ($patientId === null || $encounterId === null) {
                 // Core preserves some payer-supplied IDs verbatim. Allow only the exact original pair.
                 if (is_string($pid) && is_string($encounter) && in_array([$pid, $encounter], $this->nativeMatches, true)) {
                     $pairs[] = [$pid, $encounter];
@@ -61,15 +63,17 @@ final class ManualEraArchivedEvent extends Event
                 }
                 throw new \InvalidArgumentException('Invoice matches require positive patient and encounter IDs.');
             }
-            $pairs[] = [(string) $pid, (string) $encounter];
+            $pairs[] = [$patientId, $encounterId];
         }
         return $pairs;
     }
 
-    /** @phpstan-assert-if-true int|string $id */
-    private static function isPositiveId(mixed $id): bool
+    private static function positiveId(mixed $id): ?string
     {
-        return is_int($id) ? $id > 0 : is_string($id) && ctype_digit($id) && trim($id, '0') !== '';
+        if (is_int($id)) {
+            return $id > 0 ? (string) $id : null;
+        }
+        return is_string($id) && ctype_digit($id) && trim($id, '0') !== '' ? $id : null;
     }
 
     /** @return list<array{string,string}> */
