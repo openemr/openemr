@@ -100,7 +100,7 @@ use Symfony\Component\HttpFoundation\Response;
     $('#addEvent').on('click', function(){
         top.restoreSession();
         var url = <?php echo js_escape(OEGlobalsBag::getInstance()->getKernel()->getRootDir() . '/main/calendar/add_edit_event.php?' . QueryString::buildUntyped(['group' => 'true', 'groupid' => $groupId])); ?>;
-        dlgopen(url, '_blank', newAppointmentDialog ? 'min(75%, 1000px)' : 775, newAppointmentDialog ? 561 : 500);
+        dlgopen(url, '_blank', newAppointmentDialog ? 'min(75%, 1000px)' : 775, newAppointmentDialog ? 553 : 500);
     });
 
     function goToEvent(url) {
