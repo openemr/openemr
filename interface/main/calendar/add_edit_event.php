@@ -34,6 +34,7 @@
 
 use OpenEMR\Appointment\AppointmentProviders;
 use OpenEMR\Appointment\FollowupInterval;
+use OpenEMR\Appointment\RepeatSeriesSplit;
 use OpenEMR\Appointment\VisitList\VisitListEditor;
 use OpenEMR\BC\ServiceContainer;
 use OpenEMR\BC\Utilities;
@@ -53,6 +54,7 @@ use OpenEMR\Events\Appointments\AppointmentDialogCloseEvent;
 use OpenEMR\Events\Appointments\AppointmentRenderEvent;
 use OpenEMR\Events\Appointments\AppointmentSetEvent;
 use OpenEMR\Patient\Lookup\PatientLookupTerm;
+use OpenEMR\Services\AppointmentService;
 use OpenEMR\Services\HolidayService;
 use Symfony\Component\HttpFoundation\Response;
 
@@ -164,7 +166,7 @@ if ($group_disabled) {
     echo '<script>$(function () {$("input").prop("disabled", true);$("select").prop("disabled", true);}) </script>';
 }
 
-function InsertEventFull()
+function InsertEventFull(): ?int
 {
     global $new_multiple_value,$provider,$event_date,$duration,$recurrspec,$starttime,$endtime,$locationspec;
     // The posted follow-up, or for a Duplicate whose form has no such field, its source's.
@@ -488,6 +490,35 @@ if (!empty($_POST['form_action']) && ($_POST['form_action'] == "save")) {
         // what is multiple key around this $eid?
         $row = sqlQuery("SELECT pc_multiple FROM openemr_postcalendar_events WHERE pc_eid = ?", [$eid]);
 
+        // A Current or Future save: the series and what replaces its dates are saved together or not at all.
+        $post = CurrentRequest::get()->request;
+        $recurrAffect = $post->getString('recurr_affect');
+        $seriesEventId = CurrentRequest::get()->query->getInt('eid');
+        $seriesSplit = new RepeatSeriesSplit(
+            insert: static fn(array $args): int => InsertEvent($args, track: false) ?? throw new \LogicException('The replacement appointment has no ID'),
+            track: static function (int $replacementId, array $args) use ($session): void {
+                $pid = AppointmentService::calendarPidOrNull($args['form_pid'] ?? null) ?? '';
+                if (!in_array($pid, ['', '0'], true)) {
+                    manage_tracker_status($args['event_date'], $args['starttime'], $replacementId, $pid, $session->get('authUser'), $args['form_apptstatus'], $args['form_room']);
+                }
+            },
+        );
+        // The posted form as a replacement for one provider. A Current one is forced to NOT REPEAT.
+        $replacement = static fn(mixed $providerId, int $multiple, ?string $followup): array => [
+            ...$post->all(),
+            'new_multiple_value' => $multiple,
+            'form_provider' => $providerId,
+            'event_date' => $event_date,
+            'duration' => $duration * 60,
+            'form_enddate' => DateToYYYYMMDD($post->getString('form_enddate')),
+            'recurrspec' => $recurrspec,
+            'starttime' => $starttime,
+            'endtime' => $endtime,
+            'locationspec' => $locationspec,
+            'followup_interval' => $followup,
+            ...($recurrAffect === 'current' ? ['form_repeat' => '0', 'days_every_week' => '0', 'recurrspec' => $noRecurrspec, 'form_enddate' => null] : []),
+        ];
+
         // ====================================
         // multiple providers
         // ====================================
@@ -501,97 +532,25 @@ if (!empty($_POST['form_action']) && ($_POST['form_action'] == "save")) {
             // get the new list of providers from the submitted form
             $providers_new = $_POST['form_provider'];
             // read before the series rows change; the Provider tab has no interval field
-            $keptFollowup = FollowupInterval::kept($followupForm, CurrentRequest::get()->query->getInt('eid'));
+            $keptFollowup = FollowupInterval::kept($followupForm, $seriesEventId);
+
+            // one replacement for each provider selected on the form, under a new key that groups them
+            $replacements = static function () use ($replacement, $providers_new, $keptFollowup): array {
+                $max = QueryUtils::fetchSingleValue('SELECT MAX(pc_multiple) AS max FROM openemr_postcalendar_events', 'max');
+                $newMultiple = (is_numeric($max) ? (int) $max : 0) + 1;
+                return array_map(
+                    static fn(mixed $providerId): array => $replacement($providerId, $newMultiple, $keptFollowup),
+                    is_array($providers_new) ? $providers_new : []
+                );
+            };
 
             // ===== Only current event of repeating series =====
-            if ($_POST['recurr_affect'] == 'current') {
-                // update all existing event records to exclude the current date
-                foreach ($providers_current as $provider) {
-                    // update the provider's original event
-                    // get the original event's repeat specs
-                    $origEvent = sqlQuery("SELECT pc_recurrspec FROM openemr_postcalendar_events " .
-                    " WHERE pc_aid = ? AND pc_multiple=?", [$provider,$row['pc_multiple']]);
-                    $oldRecurrspec = unserialize($origEvent['pc_recurrspec'], ['allowed_classes' => false]);
-                    $selected_date = date("Ymd", strtotime((string) $_POST['selected_date']));
-                    if ($oldRecurrspec['exdate'] != "") {
-                        $oldRecurrspec['exdate'] .= "," . $selected_date;
-                    } else {
-                        $oldRecurrspec['exdate'] .= $selected_date;
-                    }
-
-                    // mod original event recur specs to exclude this date
-                        QueryUtils::sqlStatementThrowException(
-                            "UPDATE openemr_postcalendar_events SET pc_recurrspec = ? WHERE pc_aid = ? AND pc_multiple = ?",
-                            [serialize($oldRecurrspec), $provider, $row['pc_multiple']]
-                        );
-                }
-
-                // obtain the next available unique key to group multiple providers around some event
-                $q = sqlStatement("SELECT MAX(pc_multiple) as max FROM openemr_postcalendar_events");
-                $max = sqlFetchArray($q);
-                $new_multiple_value = $max['max'] + 1;
-
-                // insert a new event record for each provider selected on the form
-                foreach ($providers_new as $provider) {
-                    // insert a new event on this date with POST form data
-                    $args = $_POST;
-                    // specify some special variables needed for the INSERT
-                    $args['new_multiple_value'] = $new_multiple_value;
-                    $args['form_provider'] = $provider;
-                    $args['event_date'] = $event_date;
-                    $args['duration'] = $duration * 60;
-                    // this event is forced to NOT REPEAT
-                    $args['form_repeat'] = "0";
-                    $args['days_every_week'] = "0";
-                    $args['recurrspec'] = $noRecurrspec;
-                    $args['form_enddate'] = null;
-                    $args['starttime'] = $starttime;
-                    $args['endtime'] = $endtime;
-                    $args['locationspec'] = $locationspec;
-                    $args['followup_interval'] = $keptFollowup;
-                    InsertEvent($args);
-                }
-            } elseif ($_POST['recurr_affect'] == 'future') { // ===== Future Recurring events of a repeating series =====
-                // update all existing event records to
-                // stop recurring on this date-1
-                $selected_date = date("Y-m-d", (strtotime((string) $_POST['selected_date']) - 24 * 60 * 60));
-                foreach ($providers_current as $provider) {
-                    // In case of a change in the middle of the event
-                    if (strcmp((string) $_POST['event_start_date'], (string) $_POST['selected_date']) != 0) {
-                        // mod original event recur specs to end on this date
-                        QueryUtils::sqlStatementThrowException(
-                            "UPDATE openemr_postcalendar_events SET pc_enddate = ? WHERE pc_aid = ? AND pc_multiple = ?",
-                            [$selected_date, $provider, $row['pc_multiple']]
-                        );
-                    } else { // In case of a change in the event head
-                        QueryUtils::sqlStatementThrowException(
-                            "DELETE FROM openemr_postcalendar_events WHERE pc_aid = ? AND pc_multiple = ?",
-                            [$provider, $row['pc_multiple']]
-                        );
-                    }
-                }
-
-                // obtain the next available unique key to group multiple providers around some event
-                $q = sqlStatement("SELECT MAX(pc_multiple) as max FROM openemr_postcalendar_events");
-                $max = sqlFetchArray($q);
-                $new_multiple_value = $max['max'] + 1;
-
-                // insert a new event record for each provider selected on the form
-                foreach ($providers_new as $provider) {
-                    // insert a new event on this date with POST form data
-                    $args = $_POST;
-                    // specify some special variables needed for the INSERT
-                    $args['new_multiple_value'] = $new_multiple_value;
-                    $args['form_provider'] = $provider;
-                    $args['event_date'] = $event_date;
-                    $args['duration'] = $duration * 60;
-                    $args['recurrspec'] = $recurrspec;
-                    $args['starttime'] = $starttime;
-                    $args['endtime'] = $endtime;
-                    $args['locationspec'] = $locationspec;
-                    $args['followup_interval'] = $keptFollowup;
-                    InsertEvent($args);
-                }
+            if ($recurrAffect === 'current') {
+                $seriesSplit->current($seriesEventId, RepeatSeriesSplit::date($post->getString('selected_date')), $replacements);
+            } elseif ($recurrAffect === 'future') { // ===== Future Recurring events of a repeating series =====
+                // at the series' first date, the replacement takes the place of all of it
+                $wholeSeries = $post->getString('event_start_date') === $post->getString('selected_date');
+                $seriesSplit->future($seriesEventId, RepeatSeriesSplit::date($post->getString('selected_date')), $wholeSeries, $replacements);
             } else {
                 /* =================================================================== */
                 // ===== a Single event or All events in a repeating series ==========
@@ -713,57 +672,13 @@ if (!empty($_POST['form_action']) && ($_POST['form_action'] == "save")) {
                 $prov =  $_POST['form_provider'];
             }
 
-            if ($_POST['recurr_affect'] == 'current') {
-                // get the original event's repeat specs
-                $origEvent = sqlQuery("SELECT pc_recurrspec FROM openemr_postcalendar_events WHERE pc_eid = ?", [$eid]);
-                $oldRecurrspec = unserialize($origEvent['pc_recurrspec'], ['allowed_classes' => false]);
-                $selected_date = date("Ymd", strtotime((string) $_POST['selected_date']));
-                if ($oldRecurrspec['exdate'] != "") {
-                    $oldRecurrspec['exdate'] .= "," . $selected_date;
-                } else {
-                    $oldRecurrspec['exdate'] .= $selected_date;
-                }
-
-                // mod original event recur specs to exclude this date
-                    QueryUtils::sqlStatementThrowException(
-                        "UPDATE openemr_postcalendar_events SET pc_recurrspec = ? WHERE pc_eid = ?",
-                        [serialize($oldRecurrspec), $eid]
-                    );
-
-                // insert a new event on this date with POST form data
-                $args = $_POST;
-                // specify some special variables needed for the INSERT
-                $args['event_date'] = $event_date;
-                $args['duration'] = $duration * 60;
-                // this event is forced to NOT REPEAT
-                $args['form_repeat'] = "0";
-                $args['days_every_week'] = "0";
-                $args['recurrspec'] = $noRecurrspec;
-                $args['form_enddate'] = null;
-                $args['starttime'] = $starttime;
-                $args['endtime'] = $endtime;
-                $args['locationspec'] = $locationspec;
-                $args['followup_interval'] = FollowupInterval::kept($followupForm, CurrentRequest::get()->query->getInt('eid'));
-                InsertEvent($args);
-            } elseif ($_POST['recurr_affect'] == 'future') {
-                // mod original event to stop recurring on this date-1
-                $selected_date = date("Ymd", (strtotime((string) $_POST['selected_date']) - 24 * 60 * 60));
-                QueryUtils::sqlStatementThrowException(
-                    "UPDATE openemr_postcalendar_events SET pc_enddate = ? WHERE pc_eid = ?",
-                    [$selected_date, $eid]
-                );
-
-                // insert a new event starting on this date with POST form data
-                $args = $_POST;
-                // specify some special variables needed for the INSERT
-                $args['event_date'] = $event_date;
-                $args['duration'] = $duration * 60;
-                $args['recurrspec'] = $recurrspec;
-                $args['starttime'] = $starttime;
-                $args['endtime'] = $endtime;
-                $args['locationspec'] = $locationspec;
-                $args['followup_interval'] = FollowupInterval::kept($followupForm, CurrentRequest::get()->query->getInt('eid'));
-                InsertEvent($args);
+            $replacements = static fn(): array => [
+                $replacement($prov, 0, FollowupInterval::kept($followupForm, $seriesEventId)),
+            ];
+            if ($recurrAffect === 'current') {
+                $seriesSplit->current($seriesEventId, RepeatSeriesSplit::date($post->getString('selected_date')), $replacements);
+            } elseif ($recurrAffect === 'future') {
+                $seriesSplit->future($seriesEventId, RepeatSeriesSplit::date($post->getString('selected_date')), false, $replacements);
             } else {
         // perform a check to see if user changed event date
         // this is important when editing an existing recurring event
@@ -1039,7 +954,7 @@ if ($groupid) {
 
  // Get the providers list. It keeps an existing appointment's own providers even if
  // they are no longer active, so saving does not move the appointment to someone else.
-    $providers = AppointmentProviders::forEditor(is_numeric($eid) ? (int) $eid : 0);
+    $providers = AppointmentProviders::forEditor(is_numeric($eid) ? $eid : 0);
 
  // Get event categories.
     $cres = sqlStatement("SELECT pc_catid, pc_catname, pc_recurrtype, pc_duration, pc_end_all_day " .
