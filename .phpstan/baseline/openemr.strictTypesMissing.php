@@ -6489,21 +6489,6 @@ $ignoreErrors[] = [
 $ignoreErrors[] = [
     'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../library/classes/smtp/login_sasl_client.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../library/classes/smtp/sasl.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../library/classes/smtp/smtp.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^File does not start with declare\\(strict_types\\=1\\)\\.$#',
-    'count' => 1,
     'path' => __DIR__ . '/../../library/classes/thumbnail/Thumbnail.class.php',
 ];
 $ignoreErrors[] = [

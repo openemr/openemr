@@ -132,9 +132,6 @@ exempt:
   - library/classes/TreeMenu.php
   - library/js/CategoryTreeMenu.js
   - library/js/DocumentTreeMenu.js
-- reason: Manuel Lemos SMTP/SASL classes, bundled third-party code.
-  paths:
-  - library/classes/smtp/*
 - reason: Number-to-words class from djgeespot.com, bundled third-party code whose original terms are unknown. Deprecated.
   paths:
   - library/classes/NumberToText.class.php

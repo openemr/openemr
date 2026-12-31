@@ -243,8 +243,7 @@
         "exclude-from-classmap": [
             "src/Common/Compatibility/Checker.php",
             "library/classes/ClinicalTypes/",
-            "library/classes/rulesets/",
-            "library/classes/smtp/"
+            "library/classes/rulesets/"
         ]
     },
     "autoload-dev": {

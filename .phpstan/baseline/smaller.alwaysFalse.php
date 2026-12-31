@@ -21,10 +21,5 @@ $ignoreErrors[] = [
     'count' => 1,
     'path' => __DIR__ . '/../../interface/super/edit_layout.php',
 ];
-$ignoreErrors[] = [
-    'message' => '#^Comparison operation "\\<" between 0 and 0 is always false\\.$#',
-    'count' => 2,
-    'path' => __DIR__ . '/../../library/classes/smtp/smtp.php',
-];
 
 return ['parameters' => ['ignoreErrors' => $ignoreErrors]];

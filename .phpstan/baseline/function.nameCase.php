@@ -27,56 +27,6 @@ $ignoreErrors[] = [
     'path' => __DIR__ . '/../../interface/super/edit_list.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Call to function gettype\\(\\) with incorrect case\\: GetType$#',
-    'count' => 2,
-    'path' => __DIR__ . '/../../library/classes/smtp/sasl.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^Call to function key\\(\\) with incorrect case\\: Key$#',
-    'count' => 2,
-    'path' => __DIR__ . '/../../library/classes/smtp/sasl.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^Call to function next\\(\\) with incorrect case\\: Next$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../library/classes/smtp/sasl.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^Call to function reset\\(\\) with incorrect case\\: Reset$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../library/classes/smtp/sasl.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^Call to function gettype\\(\\) with incorrect case\\: GetType$#',
-    'count' => 4,
-    'path' => __DIR__ . '/../../library/classes/smtp/smtp.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^Call to function htmlentities\\(\\) with incorrect case\\: HtmlEntities$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../library/classes/smtp/smtp.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^Call to function key\\(\\) with incorrect case\\: Key$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../library/classes/smtp/smtp.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^Call to function ksort\\(\\) with incorrect case\\: KSort$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../library/classes/smtp/smtp.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^Call to function next\\(\\) with incorrect case\\: Next$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../library/classes/smtp/smtp.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^Call to function reset\\(\\) with incorrect case\\: Reset$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../library/classes/smtp/smtp.php',
-];
-$ignoreErrors[] = [
     'message' => '#^Call to function define\\(\\) with incorrect case\\: DEFINE$#',
     'count' => 7,
     'path' => __DIR__ . '/../../portal/account/index_reset.php',
