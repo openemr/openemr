@@ -153,16 +153,22 @@ final class ClientAdminActionTest extends TestCase
         self::assertEditMessage($response, 'requires a confidential client');
     }
 
-    public function testConnectionSettingsAreSavedAndAudited(): void
+    #[TestWith(['https://app.example/old-launch', 'https://app.example/launch', 'https://app.example/old-launch'])]
+    #[TestWith([
+        'https://app.example/launch#access_token=secret',
+        'https://app.example/launch#access_token=secret',
+        'https://app.example/launch',
+    ])]
+    public function testConnectionSettingsAreSavedAndAudited(string $oldLaunch, string $newLaunch, string $auditedOldLaunch): void
     {
         $client = self::client(['openid']);
         $client->setRedirectUri('https://app.example/old?tenant=1&client_secret=private|https://app.example/other');
-        $client->setLaunchUri('https://app.example/old-launch');
+        $client->setLaunchUri($oldLaunch);
         $client->setJwksUri('https://user:private@app.example/keys');
         $legacyKeys = '{"keys":[{"kty":"oct","k":"private-material"}]}';
         $client->setJwks($legacyKeys);
         $version = ClientConnectionSettings::fromClient($client)->version();
-        $settings = new ClientConnectionSettings('https://app.example/new', 'https://app.example/launch', '', '');
+        $settings = new ClientConnectionSettings('https://app.example/new', $newLaunch, '', '');
         $repository = $this->createMock(ClientRepository::class);
         $repository->method('getClientEntity')->willReturn($client);
         $repository->expects($this->once())->method('saveConnectionSettings')->with($client, $version, $settings)->willReturn(true);
@@ -177,7 +183,7 @@ final class ClientAdminActionTest extends TestCase
         $controller = $this->controller($repository, $this->audit('update_client_connection_settings', [
             'previous_connection_settings' => [
                 'redirect_uri' => 'https://app.example/old?tenant=1&client_secret=[redacted]|https://app.example/other',
-                'initiate_login_uri' => 'https://app.example/old-launch',
+                'initiate_login_uri' => $auditedOldLaunch,
                 'jwks_uri' => '[redacted]',
                 'jwks_sha256' => hash('sha256', $legacyKeys),
             ],

@@ -1108,6 +1108,8 @@ class ClientAdminController
 
     private static function auditUri(string $uri): string
     {
+        // Legacy URI fragments can contain access tokens.
+        $uri = explode('#', $uri, 2)[0];
         // Older registrations may have embedded credentials in the URL.
         if (parse_url($uri, PHP_URL_USER) !== null) {
             return '[redacted]';
