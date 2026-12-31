@@ -16,6 +16,7 @@ require_once(__DIR__ . "/../../globals.php");
 require_once("functions.php");
 
 use OpenEMR\Common\Acl\AclMain;
+use OpenEMR\Common\Forms\EncounterFormAccess;
 use OpenEMR\Common\Http\CurrentRequest;
 use OpenEMR\Common\Http\InputString;
 use OpenEMR\Common\Session\EncounterSessionUtil;
@@ -63,7 +64,10 @@ if (InputString::of(CurrentRequest::get()->query, 'mode') == 'new') {
     participant_insertions($newid, $therapy_group, $group_encounter_data, $appt_data);
 } elseif (InputString::of(CurrentRequest::get()->query, 'mode') == 'update') { // If editing a form
     // Update form_group_attendance table
-    $id = InputString::of(CurrentRequest::get()->query, 'id');
+    $id = EncounterFormAccess::requirePositiveFormId(
+        EncounterFormAccess::requestId(CurrentRequest::get()->query, 'id'),
+        'group_attendance',
+    );
     $sql_for_form_tga = "UPDATE form_group_attendance SET date = NOW(), user = ?, groupname = ?, authorized = ? WHERE id = ?;";
     $sqlBindArray = [];
     array_push($sqlBindArray, $session->get('authUser'), $session->get('authProvider'), $userauthorized, $id);

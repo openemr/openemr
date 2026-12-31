@@ -158,6 +158,25 @@ final class EncounterFormAccess
     }
 
     /**
+     * For a page that adds a form when it gets no id and changes one when it does: requestId(),
+     * but a malformed id ends the request with an audited 404, so it is never read as "no id".
+     *
+     * @param InputBag<string> $query
+     */
+    public static function requireRequestId(InputBag $query, string $key, string $formDir): int
+    {
+        $formId = self::requestId($query, $key);
+        if ($formId === null) {
+            AccessDeniedHelper::deny(
+                sprintf('Malformed form id for %s', $formDir),
+                'security-access',
+                Response::HTTP_NOT_FOUND,
+            );
+        }
+        return $formId;
+    }
+
+    /**
      * The id a non-negative int or canonical decimal string (`42`, not `042`, `4.2` or `1e3`)
      * stands for, or null for anything else. Reads database ids as well as request ones.
      */

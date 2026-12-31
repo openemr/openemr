@@ -22,7 +22,6 @@ use OpenEMR\BC\Utilities;
 use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Forms\EncounterFormAccess;
 use OpenEMR\Common\Http\CurrentRequest;
-use OpenEMR\Common\Http\InputString;
 use OpenEMR\Common\Http\QueryString;
 use OpenEMR\Common\Session\EncounterSessionUtil;
 use OpenEMR\Common\Session\PatientSessionUtil;
@@ -66,7 +65,7 @@ if (Utilities::isDateEmpty($_POST["hospitalization_date_from"])) {
     $_POST["is_hospitalized"] = "1";
 }
 
-$id = (int)(InputString::of(CurrentRequest::get()->query, 'id') ?? '');
+$id = EncounterFormAccess::requireRequestId(CurrentRequest::get()->query, 'id', 'misc_billing_options');
 EncounterFormAccess::assertFormBelongsToSessionPatient($id, 'misc_billing_options');
 
 $sets = "pid = ?,

@@ -122,7 +122,7 @@ $from_lbf_edit = $patient_portal ? 1 : $from_lbf_edit;
 $from_issue_form = !empty($_REQUEST['from_issue_form']);
 
 $formname = InputString::of(CurrentRequest::get()->query, 'formname') ?? '';
-$formid = CurrentRequest::get()->query->has('id') ? (int)InputString::of(CurrentRequest::get()->query, 'id') : 0;
+$formid = EncounterFormAccess::requireRequestId(CurrentRequest::get()->query, 'id', $formname);
 // know LBF origin
 $form_origin = CurrentRequest::get()->query->has('formOrigin') ? (int)InputString::of(CurrentRequest::get()->query, 'formOrigin') : null;
 $is_portal_module = $form_origin === 2;

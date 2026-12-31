@@ -76,6 +76,10 @@ if (InputString::of(CurrentRequest::get()->request, 'mode') == 'new' && (OEGloba
 $defaultPosCode = $encounterService->getPosCode(InputString::of(CurrentRequest::get()->request, 'facility_id'));
 $onset_date = CurrentRequest::get()->request->has('form_onset_date') ? DateTimeToYYYYMMDDHHMMSS(InputString::of(CurrentRequest::get()->request, 'form_onset_date')) : null;
 $sensitivity = InputString::of(CurrentRequest::get()->request, 'form_sensitivity');
+// An empty sensitivity means none, so a malformed one must not be saved as empty.
+if ($sensitivity === null && CurrentRequest::get()->request->has('form_sensitivity')) {
+    AccessDeniedHelper::deny('newpatient/save.php: malformed sensitivity', 'security-access');
+}
 $pc_catid = InputString::of(CurrentRequest::get()->request, 'pc_catid') ?? '';
 $facility_id = InputString::of(CurrentRequest::get()->request, 'facility_id');
 $billing_facility = InputString::of(CurrentRequest::get()->request, 'billing_facility') ?? '';
