@@ -25,7 +25,6 @@ use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
-use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Http\CurrentRequest;
 use OpenEMR\Common\Http\InputString;
 use OpenEMR\Common\Http\QueryString;
@@ -35,6 +34,7 @@ use OpenEMR\Common\Logging\EventAuditLogger;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\Header;
 use OpenEMR\Core\OEGlobalsBag;
+use OpenEMR\Services\LayoutDestinationValidator;
 
 // Indicates if deactivated layouts are included in the dropdown.
 $form_inactive = !empty($_REQUEST['form_inactive']);
@@ -614,13 +614,8 @@ if (!empty($_POST['formaction']) && ($_POST['formaction'] == "save") && $layout_
     // Keep the stored layout ID exactly. A layout ID may end with a space.
     $tlayout = InputString::of($posted, 'targetlayout') ?? '';
     $tgroup = trim(InputString::of($posted, 'targetgroup') ?? '');
-    $targetGroup = ($tlayout !== '' && $tgroup !== '' && isset($layouts[$tlayout]))
-        ? QueryUtils::querySingleRow(
-            "SELECT 1 AS ok FROM layout_group_properties WHERE grp_form_id = ? AND grp_group_id = ?",
-            [$tlayout, $tgroup]
-        )
-        : false;
-    if (!is_array($targetGroup)) {
+    $destinationValidator = new LayoutDestinationValidator();
+    if (!$destinationValidator->hasValidTargetGroup($tlayout, $tgroup, $layouts)) {
         $saveError = xl('Invalid target layout or group.');
     } else {
         $selectedFields = array_filter(
