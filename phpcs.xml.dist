@@ -52,7 +52,6 @@
     <exclude-pattern>*/src/FHIR/R4/*</exclude-pattern>
     <exclude-pattern>*/src/Common/Database/TableTypes.php</exclude-pattern>
     <exclude-pattern>*/gacl/*</exclude-pattern>
-    <exclude-pattern>*/library/smarty/*</exclude-pattern>
     <exclude-pattern>*/library/classes/smtp/*</exclude-pattern>
     <exclude-pattern>*/library/classes/TreeMenu.php</exclude-pattern>
     <exclude-pattern>*/library/classes/NumberToText.class.php</exclude-pattern>
@@ -75,7 +74,6 @@
     <exclude-pattern>*/src/FHIR/R4/*</exclude-pattern>
     <exclude-pattern>*/src/Common/Database/TableTypes.php</exclude-pattern>
     <exclude-pattern>*/gacl/*</exclude-pattern>
-    <exclude-pattern>*/library/smarty/*</exclude-pattern>
     <exclude-pattern>*/library/classes/smtp/*</exclude-pattern>
     <exclude-pattern>*/library/classes/TreeMenu.php</exclude-pattern>
     <exclude-pattern>*/library/classes/NumberToText.class.php</exclude-pattern>

@@ -124,9 +124,6 @@ exempt:
 - reason: phpGACL, bundled third-party code.
   paths:
   - gacl/*
-- reason: Smarty plugins, bundled third-party code.
-  paths:
-  - library/smarty/*
 - reason: PEAR HTML_TreeMenu, bundled third-party code.
   paths:
   - library/classes/TreeMenu.php
