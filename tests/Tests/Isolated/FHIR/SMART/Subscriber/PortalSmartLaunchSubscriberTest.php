@@ -287,8 +287,10 @@ final class PortalSmartLaunchSubscriberTest extends TestCase
     {
         $globals = $this->createMock(OEGlobalsBag::class);
         $globals->method('getBoolean')
-            ->with('rest_fhir_api')
-            ->willReturn($value);
+            ->willReturnMap([
+                ['rest_fhir_api', $value],
+                ['disable_translation', true],
+            ]);
         return $globals;
     }
 
@@ -320,7 +322,8 @@ final class PortalSmartLaunchSubscriberTest extends TestCase
 
     private function installTranslationStubGlobalsBag(): void
     {
-        $globals = new OEGlobalsBag(['disable_translation' => true]);
+        $globals = new OEGlobalsBag();
+        $globals->set('disable_translation', true);
         $this->writeSingletonInstances(OEGlobalsBag::class, [OEGlobalsBag::class => $globals]);
     }
 
