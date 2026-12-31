@@ -110,6 +110,30 @@ final class EdiFormatTest extends TestCase
         ];
     }
 
+    #[DataProvider('htmlIdProvider')]
+    public function testHtmlId(string $input, string $expected): void
+    {
+        self::assertSame($expected, EdiFormat::htmlId($input));
+    }
+
+    /**
+     * @return array<string, array{string, string}>
+     *
+     * @codeCoverageIgnore Data providers run before coverage instrumentation starts.
+     */
+    public static function htmlIdProvider(): array
+    {
+        return [
+            'check number' => ['EFT123456789', 'EFT123456789'],
+            'hyphen and underscore kept' => ['ICN-2026_01', 'ICN-2026_01'],
+            'file name dot dropped' => ['remit_0915.835', 'remit_0915835'],
+            'spaces dropped' => ['CHK 1001 A', 'CHK1001A'],
+            'quotes and markup dropped' => ["a'b\"c<d>e=f", 'abcdef'],
+            'non-ascii dropped' => ['caf' . "\u{00E9}" . '1', 'caf1'],
+            'empty string' => ['', ''],
+        ];
+    }
+
     public function testConstructorIsPrivate(): void
     {
         $ctor = (new \ReflectionClass(EdiFormat::class))->getConstructor();
