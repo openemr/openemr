@@ -101,7 +101,6 @@ final readonly class ClientConnectionSettings
             && mb_check_encoding($domain, 'UTF-8')
             && Preg::match('/[\x00-\x20\x7f]/', $domain) === 0
             && strpbrk($domain, '#%/:<>?@[\\]^|') === false;
-
     }
 
     private static function isLoopbackHost(string $host): bool
