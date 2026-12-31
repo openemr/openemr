@@ -16,6 +16,8 @@ require_once(__DIR__ . "/../../globals.php");
 
 use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Forms\EncounterFormAccess;
+use OpenEMR\Common\Http\CurrentRequest;
+use OpenEMR\Common\Http\InputString;
 use OpenEMR\Common\Session\EncounterSessionUtil;
 use OpenEMR\Common\Session\PatientSessionUtil;
 use OpenEMR\Common\Session\SessionWrapperFactory;
@@ -36,7 +38,7 @@ if (!$encounter) { // comes from globals.php
     die(xlt("Internal error: we do not seem to be in an encounter!"));
 }
 
-$id = (int) ($_GET['id'] ?? '');
+$id = (int) (InputString::of(CurrentRequest::get()->query, 'id') ?? '');
 EncounterFormAccess::assertFormBelongsToSessionPatient($id, 'transfer_summary');
 
 $sets = "pid = ?,
@@ -63,14 +65,14 @@ if (empty($id)) {
             $session->get('authProvider'),
             $session->get('authUser'),
             $userauthorized,
-            $_POST["provider"] ?? '',
-            $_POST["client_name"],
-            $_POST["transfer_to"],
-            $_POST["transfer_date"],
-            $_POST["status_of_admission"],
-            $_POST["diagnosis"],
-            $_POST["intervention_provided"],
-            $_POST["overall_status_of_discharge"]
+            InputString::of(CurrentRequest::get()->request, "provider") ?? '',
+            InputString::of(CurrentRequest::get()->request, "client_name"),
+            InputString::of(CurrentRequest::get()->request, "transfer_to"),
+            InputString::of(CurrentRequest::get()->request, "transfer_date"),
+            InputString::of(CurrentRequest::get()->request, "status_of_admission"),
+            InputString::of(CurrentRequest::get()->request, "diagnosis"),
+            InputString::of(CurrentRequest::get()->request, "intervention_provided"),
+            InputString::of(CurrentRequest::get()->request, "overall_status_of_discharge")
         ]
     );
     (new FormService())->addForm($encounter, "Transfer Summary", $newid, "transfer_summary", $pid, $userauthorized);
@@ -82,14 +84,14 @@ if (empty($id)) {
             $session->get('authProvider'),
             $session->get('authUser'),
             $userauthorized,
-            $_POST["provider"] ?? '',
-            $_POST["client_name"],
-            $_POST["transfer_to"],
-            $_POST["transfer_date"],
-            $_POST["status_of_admission"],
-            $_POST["diagnosis"],
-            $_POST["intervention_provided"],
-            $_POST["overall_status_of_discharge"],
+            InputString::of(CurrentRequest::get()->request, "provider") ?? '',
+            InputString::of(CurrentRequest::get()->request, "client_name"),
+            InputString::of(CurrentRequest::get()->request, "transfer_to"),
+            InputString::of(CurrentRequest::get()->request, "transfer_date"),
+            InputString::of(CurrentRequest::get()->request, "status_of_admission"),
+            InputString::of(CurrentRequest::get()->request, "diagnosis"),
+            InputString::of(CurrentRequest::get()->request, "intervention_provided"),
+            InputString::of(CurrentRequest::get()->request, "overall_status_of_discharge"),
             $id
         ]
     );

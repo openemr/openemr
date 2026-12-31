@@ -16,6 +16,8 @@ require_once(__DIR__ . "/../../globals.php");
 
 use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Forms\EncounterFormAccess;
+use OpenEMR\Common\Http\CurrentRequest;
+use OpenEMR\Common\Http\InputString;
 use OpenEMR\Common\Session\EncounterSessionUtil;
 use OpenEMR\Common\Session\PatientSessionUtil;
 use OpenEMR\Common\Session\SessionWrapperFactory;
@@ -36,7 +38,7 @@ if (!$encounter) { // comes from globals.php
     die(xlt("Internal error: we do not seem to be in an encounter!"));
 }
 
-$id = (int) ($_GET['id'] ?? '');
+$id = (int) (InputString::of(CurrentRequest::get()->query, 'id') ?? '');
 EncounterFormAccess::assertFormBelongsToSessionPatient($id, 'treatment_plan');
 
 $sets = "pid = ?,
@@ -65,17 +67,17 @@ if (empty($id)) {
             $session->get('authProvider'),
             $session->get('authUser'),
             $userauthorized,
-            $_POST["provider"],
-            $_POST["client_name"],
-            $_POST["client_number"],
-            $_POST["admit_date"],
-            $_POST["presenting_issues"],
-            $_POST["patient_history"],
-            $_POST["medications"],
-            $_POST["anyother_relevant_information"],
-            $_POST["diagnosis"],
-            $_POST["treatment_received"],
-            $_POST["recommendation_for_follow_up"]
+            InputString::of(CurrentRequest::get()->request, "provider"),
+            InputString::of(CurrentRequest::get()->request, "client_name"),
+            InputString::of(CurrentRequest::get()->request, "client_number"),
+            InputString::of(CurrentRequest::get()->request, "admit_date"),
+            InputString::of(CurrentRequest::get()->request, "presenting_issues"),
+            InputString::of(CurrentRequest::get()->request, "patient_history"),
+            InputString::of(CurrentRequest::get()->request, "medications"),
+            InputString::of(CurrentRequest::get()->request, "anyother_relevant_information"),
+            InputString::of(CurrentRequest::get()->request, "diagnosis"),
+            InputString::of(CurrentRequest::get()->request, "treatment_received"),
+            InputString::of(CurrentRequest::get()->request, "recommendation_for_follow_up")
         ]
     );
 
@@ -88,17 +90,17 @@ if (empty($id)) {
             $session->get("authProvider"),
             $session->get("authUser"),
             $userauthorized,
-            $_POST["provider"],
-            $_POST["client_name"],
-            $_POST["client_number"],
-            $_POST["admit_date"],
-            $_POST["presenting_issues"],
-            $_POST["patient_history"],
-            $_POST["medications"],
-            $_POST["anyother_relevant_information"],
-            $_POST["diagnosis"],
-            $_POST["treatment_received"],
-            $_POST["recommendation_for_follow_up"],
+            InputString::of(CurrentRequest::get()->request, "provider"),
+            InputString::of(CurrentRequest::get()->request, "client_name"),
+            InputString::of(CurrentRequest::get()->request, "client_number"),
+            InputString::of(CurrentRequest::get()->request, "admit_date"),
+            InputString::of(CurrentRequest::get()->request, "presenting_issues"),
+            InputString::of(CurrentRequest::get()->request, "patient_history"),
+            InputString::of(CurrentRequest::get()->request, "medications"),
+            InputString::of(CurrentRequest::get()->request, "anyother_relevant_information"),
+            InputString::of(CurrentRequest::get()->request, "diagnosis"),
+            InputString::of(CurrentRequest::get()->request, "treatment_received"),
+            InputString::of(CurrentRequest::get()->request, "recommendation_for_follow_up"),
             $id
         ]
     );

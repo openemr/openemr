@@ -16,6 +16,8 @@ require_once(__DIR__ . "/../../globals.php");
 require_once("functions.php");
 
 use OpenEMR\Common\Acl\AclMain;
+use OpenEMR\Common\Http\CurrentRequest;
+use OpenEMR\Common\Http\InputString;
 use OpenEMR\Common\Session\EncounterSessionUtil;
 use OpenEMR\Common\Session\PatientSessionUtil;
 use OpenEMR\Common\Session\SessionWrapperFactory;
@@ -43,7 +45,7 @@ $appt_data = get_appt_data($encounter);
 $group_encounter_data = get_group_encounter_data($encounter);
 
 // If saving new form
-if ($_GET['mode'] == 'new') {
+if (InputString::of(CurrentRequest::get()->query, 'mode') == 'new') {
     // Get the number that should be the new form's id
     $newid = largest_id_plus_one('form_group_attendance');
 
@@ -59,9 +61,9 @@ if ($_GET['mode'] == 'new') {
 
     // Database insertions for participants
     participant_insertions($newid, $therapy_group, $group_encounter_data, $appt_data);
-} elseif ($_GET['mode'] == 'update') { // If editing a form
+} elseif (InputString::of(CurrentRequest::get()->query, 'mode') == 'update') { // If editing a form
     // Update form_group_attendance table
-    $id = $_GET['id'];
+    $id = InputString::of(CurrentRequest::get()->query, 'id');
     $sql_for_form_tga = "UPDATE form_group_attendance SET date = NOW(), user = ?, groupname = ?, authorized = ? WHERE id = ?;";
     $sqlBindArray = [];
     array_push($sqlBindArray, $session->get('authUser'), $session->get('authProvider'), $userauthorized, $id);

@@ -24,6 +24,8 @@ use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Database\QueryUtils;
+use OpenEMR\Common\Http\CurrentRequest;
+use OpenEMR\Common\Http\InputString;
 use OpenEMR\Common\Session\PatientSessionUtil;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\OEGlobalsBag;
@@ -43,23 +45,23 @@ $facilityService = new FacilityService();
 $group_id = $session->get('therapy_group');
 $provider_id = $userauthorized ? $session->get('authUserID') : 0;
 
-$date             = (isset($_POST['form_date']))            ? DateToYYYYMMDD($_POST['form_date']) : '';
-$onset_date       = (isset($_POST['form_onset_date']))      ? DateToYYYYMMDD($_POST['form_onset_date']) : '';
-$sensitivity      = $_POST['form_sensitivity'] ?? '';
-$pc_catid         = $_POST['pc_catid'] ?? '';
-$facility_id      = $_POST['facility_id'] ?? '';
-$billing_facility = $_POST['billing_facility'] ?? '';
-$reason           = $_POST['reason'] ?? '';
-$mode             = $_POST['mode'] ?? '';
-$referral_source  = $_POST['form_referral_source'] ?? '';
-$pos_code         = $_POST['pos_code'] ?? '';
+$date             = (CurrentRequest::get()->request->has('form_date'))            ? DateToYYYYMMDD(InputString::of(CurrentRequest::get()->request, 'form_date')) : '';
+$onset_date       = (CurrentRequest::get()->request->has('form_onset_date'))      ? DateToYYYYMMDD(InputString::of(CurrentRequest::get()->request, 'form_onset_date')) : '';
+$sensitivity      = InputString::of(CurrentRequest::get()->request, 'form_sensitivity') ?? '';
+$pc_catid         = InputString::of(CurrentRequest::get()->request, 'pc_catid') ?? '';
+$facility_id      = InputString::of(CurrentRequest::get()->request, 'facility_id') ?? '';
+$billing_facility = InputString::of(CurrentRequest::get()->request, 'billing_facility') ?? '';
+$reason           = InputString::of(CurrentRequest::get()->request, 'reason') ?? '';
+$mode             = InputString::of(CurrentRequest::get()->request, 'mode') ?? '';
+$referral_source  = InputString::of(CurrentRequest::get()->request, 'form_referral_source') ?? '';
+$pos_code         = InputString::of(CurrentRequest::get()->request, 'pos_code') ?? '';
 $counselors       = (isset($_POST['counselors']) && is_array($_POST['counselors']))  ?  implode(', ', $_POST['counselors']) : $provider_id;
 
 
 $facilityresult = $facilityService->getById($facility_id);
 $facility = $facilityresult['name'];
 
-if ($mode == 'new') {
+if ($mode === 'new') {
     $provider_id = $userauthorized ? $session->get('authUserID') : 0;
     $encounter = QueryUtils::generateId();
     (new FormService())->addForm(
@@ -103,8 +105,8 @@ if ($mode == 'new') {
         $userauthorized,
         $date
     );
-} elseif ($mode == 'update') {
-    $id = $_POST["id"];
+} elseif ($mode === 'update') {
+    $id = InputString::of(CurrentRequest::get()->request, "id");
     $result = sqlQuery("SELECT encounter, sensitivity FROM form_groups_encounter WHERE id = ?", [$id]);
     if ($result['sensitivity'] && !AclMain::aclCheckCore('sensitivities', $result['sensitivity'])) {
         AccessDeniedHelper::deny('Unauthorized access to sensitive group encounter');
@@ -195,14 +197,14 @@ $result4 = sqlStatement("SELECT fe.encounter,fe.date,openemr_postcalendar_catego
         ?>
      top.window.parent.left_nav.setPatientEncounter(EncounterIdArray,EncounterDateArray,CalendarCategoryArray);
  top.restoreSession();
-<?php if ($mode == 'new') { ?>
+<?php if ($mode === 'new') { ?>
     //todo - checking necessary
     if(parent.left_nav) {
-        parent.left_nav.setEncounter(<?php echo js_escape(oeFormatShortDate($date)) . ", " . js_escape($encounter) . ", window.name"; ?>);
+        parent.left_nav.setEncounter(<?php echo js_escape(oeFormatShortDate($date)) . ", " . js_escape((string) $encounter) . ", window.name"; ?>);
         //console.log('new - parent.left_nav is defined');
     }
     else {
-        parent.parent.frames["left_nav"].setEncounter(<?php echo js_escape(oeFormatShortDate($date)) . ", " . js_escape($encounter) . ", window.name"; ?>);
+        parent.parent.frames["left_nav"].setEncounter(<?php echo js_escape(oeFormatShortDate($date)) . ", " . js_escape((string) $encounter) . ", window.name"; ?>);
         //console.log('new - parent.left_nav is undefined');
     }
 <?php } // end if new encounter ?>

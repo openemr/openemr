@@ -21,6 +21,8 @@
 
 use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Forms\EncounterSensitivityGuard;
+use OpenEMR\Common\Http\CurrentRequest;
+use OpenEMR\Common\Http\InputString;
 use OpenEMR\Common\Session\EncounterSessionUtil;
 use OpenEMR\Common\Session\PatientSessionUtil;
 use OpenEMR\Common\Session\SessionWrapperFactory;
@@ -41,7 +43,7 @@ require_once("$srcdir/formatting.inc.php");
 require_once("$srcdir/options.inc.php");
 
 $returnurl = 'encounter_top.php';
-$formid = (int)($_GET['id'] ?? 0);
+$formid = (int)(InputString::of(CurrentRequest::get()->query, 'id') ?? 0);
 
 $session = SessionWrapperFactory::getInstance()->getActiveSession();
 

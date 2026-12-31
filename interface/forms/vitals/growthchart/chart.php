@@ -44,6 +44,7 @@ use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Http\CurrentRequest;
+use OpenEMR\Common\Http\InputString;
 use OpenEMR\Common\Http\QueryString;
 use OpenEMR\Common\Session\PatientSessionUtil;
 use OpenEMR\Common\Session\SessionWrapperFactory;
@@ -108,8 +109,8 @@ if (!empty($first_datapoint)) {
     }
 }
 
-if (isset($_GET['chart_type'])) {
-    $charttype = $_GET['chart_type'];
+if (CurrentRequest::get()->query->has('chart_type')) {
+    $charttype = InputString::of(CurrentRequest::get()->query, 'chart_type');
 }
 
 // sort the datapoints
@@ -479,7 +480,7 @@ function convertpoint($coord): array
 }
 
 
-if (($_GET['html'] ?? null) == 1) {
+if ((InputString::of(CurrentRequest::get()->query, 'html')) == 1) {
     // build the html css page if selected
     cssHeader();
     cssPage($chartCss1, $chartCss2);
@@ -516,7 +517,7 @@ if (($_GET['html'] ?? null) == 1) {
             // get age of patient at this data-point
             // to get data from function getPatientAgeYMD including $age,$age_in_months, $ageinYMD
             extract(getPatientAgeYMD($dob, $date));
-            if ($charttype == 'birth') {
+            if ($charttype === 'birth') {
                 // for birth style chart, we use the age in months
                 $age = $age_in_months;
             }
@@ -525,11 +526,11 @@ if (($_GET['html'] ?? null) == 1) {
             // for example, a data point for a 18 month old can be excluded
             // from that patient's 2-20 yr chart
             $daysold = getPatientAgeInDays($dob, $date);
-            if ($daysold >= (365 * 2) && $charttype == "birth") {
+            if ($daysold >= (365 * 2) && $charttype === "birth") {
                 continue;
             }
 
-            if ($daysold <= (365 * 2) && $charttype == "2-20") {
+            if ($daysold <= (365 * 2) && $charttype === "2-20") {
                 continue;
             }
 
@@ -546,7 +547,7 @@ if (($_GET['html'] ?? null) == 1) {
             $point = convertpoint([(int) $x,$y2]);
             echo("<div id='" . attr($point[2]) . "' class='graphic' style='position: absolute; top: " . attr($point[1]) . "pt; left: " . attr($point[0]) . "pt;'><img src='redbox.gif' /></div>\n");
 
-            if ($charttype == "birth") {
+            if ($charttype === "birth") {
                 // Draw Head circumference
                 $HC_x = $HC_dot_x + $HC_delta_x * $age;
                 $HC_y = $HC_dot_y - $HC_delta_y * ($head_circ - 11);
@@ -557,7 +558,7 @@ if (($_GET['html'] ?? null) == 1) {
                 $HT = $HT_x + $HT_delta_x * ($height - $HToffset);
                 $point = convertpoint([$HT,$WT]);
                 echo("<div id='" . attr($point[2]) . "' class='graphic' style='position: absolute; top: " . attr($point[1]) . "pt; left: " . attr($point[0]) . "pt;'><img src='reddot.gif' /></div>\n");
-            } elseif ($charttype == "2-20") {
+            } elseif ($charttype === "2-20") {
                 // Draw BMI
                 $bmi = $weight / $height / $height * 703;
                 $bmi_x = $bmi_dot_x + $bmi_delta_x * ($age - 2);
@@ -571,7 +572,7 @@ if (($_GET['html'] ?? null) == 1) {
             $datestr = substr($date, 0, 4) . "/" . substr($date, 4, 2) . "/" . substr($date, 6, 2);
 
             // birth to 24 mos chart has 8 rows to fill.
-            if ($count < 8 && $charttype == "birth") {
+            if ($count < 8 && $charttype === "birth") {
                 $point = convertpoint([$datatable_x,$datatable_y]);
                 echo("<div id='" . attr($point[2]) . "' class='label_custom' style='position: absolute; top: " . attr($point[1]) . "pt; left: " . attr($point[0]) . "pt;'>" . text($datestr) . "</div>\n");
                 $point = convertpoint([$datatable_x + $datatable_age_offset,$datatable_y]);
@@ -586,7 +587,7 @@ if (($_GET['html'] ?? null) == 1) {
             }
 
             // 2 to 20 year-old chart has 7 rows to fill.
-            if ($count < 7  && $charttype == "2-20") {
+            if ($count < 7  && $charttype === "2-20") {
                 $point = convertpoint([$datatable_x,$datatable_y]);
                 echo("<div id='" . attr($point[2]) . "' class='label_custom' style='position: absolute; top: " . attr($point[1]) . "pt; left: " . attr($point[0]) . "pt;'>" . text($datestr) . "</div>\n");
                 $point = convertpoint([$datatable_x + $datatable_age_offset,$datatable_y]);
@@ -601,7 +602,7 @@ if (($_GET['html'] ?? null) == 1) {
             }
 
             // Head Circumference chart has 5 rows to fill in
-            if ($count < 5 && $charttype == "birth") {
+            if ($count < 5 && $charttype === "birth") {
                 $point = convertpoint([$datatable2_x,$datatable2_y]);
                 echo("<div id='" . attr($point[2]) . "' class='label_custom' style='position: absolute; top: " . attr($point[1]) . "pt; left: " . attr($point[0]) . "pt;'>" . text($datestr) . "</div>\n");
                 $point = convertpoint([$datatable2_x + $datatable2_age_offset,$datatable2_y]);
@@ -616,7 +617,7 @@ if (($_GET['html'] ?? null) == 1) {
             }
 
             // BMI chart has 14 rows to fill in.
-            if ($count < 14 && $charttype == "2-20") {
+            if ($count < 14 && $charttype === "2-20") {
                 $point = convertpoint([$datatable2_x,$datatable2_y]);
                 echo("<div id='" . attr($point[2]) . "' class='label_custom' style='position: absolute; top: " . attr($point[1]) . "pt; left: " . attr($point[0]) . "pt;'>" . text($datestr) . "</div>\n");
                 $point = convertpoint([$datatable2_x + $datatable2_age_offset,$datatable2_y]);
@@ -673,7 +674,7 @@ foreach ($datapoints as $data) {
         // get age of patient at this data-point
         // to get data from function getPatientAgeYMD including $age, $ageinYMD, $age_in_months
         extract(getPatientAgeYMD($dob, $date));
-        if ($charttype == 'birth') {
+        if ($charttype === 'birth') {
             // for birth style chart, we use the age in months
             $age = $age_in_months;
         }
@@ -682,11 +683,11 @@ foreach ($datapoints as $data) {
         // for example, a data point for a 18 month old can be excluded
         // from that patient's 2-20 yr chart
         $daysold = getPatientAgeInDays($dob, $date);
-        if ($daysold > (365 * 2) && $charttype == "birth") {
+        if ($daysold > (365 * 2) && $charttype === "birth") {
             continue;
         }
 
-        if ($daysold < (365 * 2) && $charttype == "2-20") {
+        if ($daysold < (365 * 2) && $charttype === "2-20") {
             continue;
         }
 
@@ -702,7 +703,7 @@ foreach ($datapoints as $data) {
         imageellipse($im, (int) $x, (int) $y2, 12, 12, $color); // outer ring
         imagefilledellipse($im, (int) $x, (int) $y2, 5, 5, $color); // center dot
 
-        if ($charttype == "birth") {
+        if ($charttype === "birth") {
             // Draw Head circumference
             $HC_x = $HC_dot_x + $HC_delta_x * $age;
             $HC_y = $HC_dot_y - $HC_delta_y * ((is_scalar($head_circ) ? (int) $head_circ : 0) - 11);
@@ -711,7 +712,7 @@ foreach ($datapoints as $data) {
             $WT = $WT_y - $WT_delta_y * ($weight - $WToffset);
             $HT = $HT_x + $HT_delta_x * ($height - $HToffset);
             imagefilledellipse($im, (int) $HT, (int) $WT, 10, 10, $color);
-        } elseif ($charttype == "2-20") {
+        } elseif ($charttype === "2-20") {
             // Draw BMI
             $bmi = $weight / $height / $height * 703;
             $bmi_x = $bmi_dot_x + $bmi_delta_x * ($age - 2);
@@ -724,7 +725,7 @@ foreach ($datapoints as $data) {
         $datestr = substr($date, 0, 4) . "/" . substr($date, 4, 2) . "/" . substr($date, 6, 2);
 
         // birth to 24 mos chart has 8 rows to fill.
-        if ($count < 8 && $charttype == "birth") {
+        if ($count < 8 && $charttype === "birth") {
             imagestring($im, 2, $datatable_x, $datatable_y, $datestr, $color);
             imagestring($im, 2, ($datatable_x + $datatable_age_offset), $datatable_y, $ageinYMD, $color);
             imagestring($im, 2, ($datatable_x + $datatable_weight_offset), $datatable_y, unitsWt($weight), $color);
@@ -734,7 +735,7 @@ foreach ($datapoints as $data) {
         }
 
         // 2 to 20 year-old chart has 7 rows to fill.
-        if ($count < 7  && $charttype == "2-20") {
+        if ($count < 7  && $charttype === "2-20") {
             imagestring($im, 2, $datatable_x, $datatable_y, $datestr, $color);
             imagestring($im, 2, ($datatable_x + $datatable_age_offset), $datatable_y, $ageinYMD, $color);
             imagestring($im, 2, ($datatable_x + $datatable_weight_offset), $datatable_y, unitsWt($weight), $color);
@@ -744,7 +745,7 @@ foreach ($datapoints as $data) {
         }
 
         // Head Circumference chart has 5 rows to fill in
-        if ($count < 5 && $charttype == "birth") {
+        if ($count < 5 && $charttype === "birth") {
             imagestring($im, 2, $datatable2_x, $datatable2_y, $datestr, $color);
             imagestring($im, 2, ($datatable2_x + $datatable2_age_offset), $datatable2_y, $ageinYMD, $color);
             imagestring($im, 2, ($datatable2_x + $datatable2_weight_offset), $datatable2_y, unitsWt($weight), $color);
@@ -754,7 +755,7 @@ foreach ($datapoints as $data) {
         }
 
         // BMI chart has 14 rows to fill in.
-        if ($count < 14 && $charttype == "2-20") {
+        if ($count < 14 && $charttype === "2-20") {
             imagestring($im, 2, $datatable2_x, $datatable2_y, $datestr, $color);
             imagestring($im, 2, ($datatable2_x + $datatable2_age_offset), $datatable2_y, $ageinYMD, $color);
             imagestring($im, 2, ($datatable2_x + $datatable2_weight_offset), $datatable2_y, unitsWt($weight), $color);
@@ -767,7 +768,7 @@ foreach ($datapoints as $data) {
     }
 }
 
-if (($_GET['pdf'] ?? null) == 1) {
+if ((InputString::of(CurrentRequest::get()->query, 'pdf')) == 1) {
     $pdf = new Cezpdf("LETTER");
     $pdf->ezSetMargins(0, 0, 0, 0);
 

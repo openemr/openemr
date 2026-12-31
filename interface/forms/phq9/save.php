@@ -17,6 +17,7 @@ use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Forms\EncounterFormAccess;
 use OpenEMR\Common\Http\CurrentRequest;
 use OpenEMR\Common\Http\InputInt;
+use OpenEMR\Common\Http\InputString;
 use OpenEMR\Common\Session\EncounterSessionUtil;
 use OpenEMR\Common\Session\PatientSessionUtil;
 use OpenEMR\Common\Session\SessionWrapperFactory;
@@ -42,10 +43,10 @@ if (!$encounter) {
     $encounter = date("Ymd");
 }
 
-if ($_GET["mode"] == "new") {
+if (InputString::of(CurrentRequest::get()->query, "mode") == "new") {
     $newid = formSubmit("form_phq9", $_POST, $formId, $userauthorized);
     (new FormService())->addForm($encounter, "PHQ-9 Form", $newid, "phq9", $pid, $userauthorized);
-} elseif ($_GET["mode"] == "update") {
+} elseif (InputString::of(CurrentRequest::get()->query, "mode") == "update") {
     EncounterFormAccess::requirePositiveFormId($formId, 'phq9');
     sqlStatement(
         "update form_phq9 set pid = ?,
@@ -69,16 +70,16 @@ if ($_GET["mode"] == "new") {
             $session->get('authProvider'),
             $session->get('authUser'),
             $userauthorized,
-            $_POST["interest_score"],
-            $_POST["hopeless_score"],
-            $_POST["sleep_score"],
-            $_POST["fatigue_score"],
-            $_POST["appetite_score"],
-            $_POST["failure_score"],
-            $_POST["focus_score"],
-            $_POST["psychomotor_score"],
-            $_POST["suicide_score"],
-            $_POST["difficulty"],
+            InputString::of(CurrentRequest::get()->request, "interest_score"),
+            InputString::of(CurrentRequest::get()->request, "hopeless_score"),
+            InputString::of(CurrentRequest::get()->request, "sleep_score"),
+            InputString::of(CurrentRequest::get()->request, "fatigue_score"),
+            InputString::of(CurrentRequest::get()->request, "appetite_score"),
+            InputString::of(CurrentRequest::get()->request, "failure_score"),
+            InputString::of(CurrentRequest::get()->request, "focus_score"),
+            InputString::of(CurrentRequest::get()->request, "psychomotor_score"),
+            InputString::of(CurrentRequest::get()->request, "suicide_score"),
+            InputString::of(CurrentRequest::get()->request, "difficulty"),
             $formId
         ]
     );

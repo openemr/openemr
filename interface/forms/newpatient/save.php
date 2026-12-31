@@ -23,6 +23,8 @@ use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Forms\EncounterFormAccess;
 use OpenEMR\Common\Forms\EncounterSensitivityGuard;
+use OpenEMR\Common\Http\CurrentRequest;
+use OpenEMR\Common\Http\InputString;
 use OpenEMR\Common\Session\PatientSessionUtil;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Common\Uuid\UuidRegistry;
@@ -60,38 +62,38 @@ if (empty($patient)) {
 }
 $puuid = UuidRegistry::uuidToString($patient['uuid']);
 
-if ($_POST['mode'] == 'new' && (OEGlobalsBag::getInstance()->get('enc_service_date') == 'hide_both' || OEGlobalsBag::getInstance()->get('enc_service_date') == 'show_edit')) {
+if (InputString::of(CurrentRequest::get()->request, 'mode') == 'new' && (OEGlobalsBag::getInstance()->get('enc_service_date') == 'hide_both' || OEGlobalsBag::getInstance()->get('enc_service_date') == 'show_edit')) {
     $date = (new DateTime())->format('Y-m-d H:i:s');
-} elseif ($_POST['mode'] == 'update' && (OEGlobalsBag::getInstance()->get('enc_service_date') == 'hide_both' || OEGlobalsBag::getInstance()->get('enc_service_date') == 'show_new')) {
-    $enc_from_id = sqlQuery("SELECT `encounter` FROM `form_encounter` WHERE `id` = ?", [intval($_POST['id'])]);
+} elseif (InputString::of(CurrentRequest::get()->request, 'mode') == 'update' && (OEGlobalsBag::getInstance()->get('enc_service_date') == 'hide_both' || OEGlobalsBag::getInstance()->get('enc_service_date') == 'show_new')) {
+    $enc_from_id = sqlQuery("SELECT `encounter` FROM `form_encounter` WHERE `id` = ?", [intval(InputString::of(CurrentRequest::get()->request, 'id'))]);
     $enc = $encounterService->getEncounterById($enc_from_id['encounter']);
     $enc_data = $enc->getData();
     $date = $enc_data[0]['date'];
 } else {
-    $date = isset($_POST['form_date']) ? DateTimeToYYYYMMDDHHMMSS($_POST['form_date']) : null;
+    $date = CurrentRequest::get()->request->has('form_date') ? DateTimeToYYYYMMDDHHMMSS(InputString::of(CurrentRequest::get()->request, 'form_date')) : null;
 }
-$defaultPosCode = $encounterService->getPosCode($_POST['facility_id']);
-$onset_date = isset($_POST['form_onset_date']) ? DateTimeToYYYYMMDDHHMMSS($_POST['form_onset_date']) : null;
-$sensitivity = $_POST['form_sensitivity'] ?? null;
-$pc_catid = $_POST['pc_catid'] ?? '';
-$facility_id = $_POST['facility_id'] ?? null;
-$billing_facility = $_POST['billing_facility'] ?? '';
-$reason = $_POST['reason'] ?? null;
-$mode = $_POST['mode'] ?? null;
-$referral_source = $_POST['form_referral_source'] ?? null;
-$class_code = $_POST['class_code'] ?? '';
-$pos_code = (empty($_POST['pos_code'])) ? $defaultPosCode : $_POST['pos_code'];
-$in_collection = $_POST['in_collection'] ?? null;
-$parent_enc_id = $_POST['parent_enc_id'] ?? null;
-$encounter_provider = $_POST['provider_id'] ?? null;
-$referring_provider_id = $_POST['referring_provider_id'] ?? null;
+$defaultPosCode = $encounterService->getPosCode(InputString::of(CurrentRequest::get()->request, 'facility_id'));
+$onset_date = CurrentRequest::get()->request->has('form_onset_date') ? DateTimeToYYYYMMDDHHMMSS(InputString::of(CurrentRequest::get()->request, 'form_onset_date')) : null;
+$sensitivity = InputString::of(CurrentRequest::get()->request, 'form_sensitivity');
+$pc_catid = InputString::of(CurrentRequest::get()->request, 'pc_catid') ?? '';
+$facility_id = InputString::of(CurrentRequest::get()->request, 'facility_id');
+$billing_facility = InputString::of(CurrentRequest::get()->request, 'billing_facility') ?? '';
+$reason = InputString::of(CurrentRequest::get()->request, 'reason');
+$mode = InputString::of(CurrentRequest::get()->request, 'mode');
+$referral_source = InputString::of(CurrentRequest::get()->request, 'form_referral_source');
+$class_code = InputString::of(CurrentRequest::get()->request, 'class_code') ?? '';
+$pos_code = (InputString::isBlank(CurrentRequest::get()->request, 'pos_code')) ? $defaultPosCode : InputString::of(CurrentRequest::get()->request, 'pos_code');
+$in_collection = InputString::of(CurrentRequest::get()->request, 'in_collection');
+$parent_enc_id = InputString::of(CurrentRequest::get()->request, 'parent_enc_id');
+$encounter_provider = InputString::of(CurrentRequest::get()->request, 'provider_id');
+$referring_provider_id = InputString::of(CurrentRequest::get()->request, 'referring_provider_id');
 // save therapy group if exist in external_id column
-$external_id = $_POST['form_gid'] ?? '';
-$ordering_provider_id = $_POST['ordering_provider_id'] ?? null;
+$external_id = InputString::of(CurrentRequest::get()->request, 'form_gid') ?? '';
+$ordering_provider_id = InputString::of(CurrentRequest::get()->request, 'ordering_provider_id');
 $taxonomyRequest = Request::createFromGlobals()->request;
 $provider_taxonomy = $taxonomyRequest->has('provider_taxonomy') ? $taxonomyRequest->getString('provider_taxonomy') : null;
 
-$discharge_disposition = $_POST['discharge_disposition'] ?? null;
+$discharge_disposition = InputString::of(CurrentRequest::get()->request, 'discharge_disposition');
 $discharge_disposition = $discharge_disposition != '_blank' ? $discharge_disposition : null;
 
 $facilityresult = $facilityService->getById($facility_id);
@@ -104,7 +106,7 @@ $nexturl = $normalurl;
 $provider_id = $session->get('authUserID') ?: 0;
 $provider_id = $encounter_provider ?: $provider_id;
 
-$encounter_type = $_POST['encounter_type'] ?? '';
+$encounter_type = InputString::of(CurrentRequest::get()->request, 'encounter_type') ?? '';
 $encounter_type_code = null;
 $encounter_type_description = null;
 // we need to lookup the codetype and the description from this if we have one
@@ -178,7 +180,7 @@ if ($mode == 'new') {
     }
     $encounter = $result->getData()[0]['eid'];
 } elseif ($mode == 'update') {
-    $id = $_POST["id"];
+    $id = InputString::of(CurrentRequest::get()->request, "id");
     // Get encounter UUID
     $encResult = QueryUtils::querySingleRow('SELECT `uuid`, `pid`, `encounter` FROM `form_encounter` WHERE `id` = ?', [$id]);
     if (!is_array($encResult)) {
@@ -201,7 +203,7 @@ if ($mode == 'new') {
     }
     $encounter = $result->getData()[0]['eid'];
 } else {
-    die("Unknown mode '" . text($mode) . "'");
+    die("Unknown mode '" . text($mode ?? '') . "'");
 }
 
 setencounter($encounter);
@@ -209,7 +211,7 @@ setencounter($encounter);
 // Update the list of issues associated with this encounter.
 // always delete the issues for this encounter
 $patientIssueService = new PatientIssuesService();
-$patientIssueService->replaceIssuesForEncounter($pid, $encounter, $_POST['issues'] ?? [], $session->get('authUserID'));
+$patientIssueService->replaceIssuesForEncounter($pid, $encounter, CurrentRequest::get()->request->all('issues'), $session->get('authUserID'));
 
 $result4 = sqlStatement("SELECT fe.encounter,fe.date,openemr_postcalendar_categories.pc_catname FROM form_encounter AS fe " .
     " left join openemr_postcalendar_categories on fe.pc_catid=openemr_postcalendar_categories.pc_catid  WHERE fe.pid = ? order by fe.date desc", [$pid]);
@@ -243,7 +245,7 @@ $result4 = sqlStatement("SELECT fe.encounter,fe.date,openemr_postcalendar_catego
         var my_win_name = w.name;
         my_left_nav.setPatientEncounter(EncounterIdArray, EncounterDateArray, CalendarCategoryArray);
         top.restoreSession();
-        <?php if ($mode == 'new') { ?>
+        <?php if ($mode === 'new') { ?>
         my_left_nav.setEncounter(<?php echo js_escape(oeFormatShortDate($date)) . ", " . js_escape($encounter) . ", window.name"; ?>);
         // Load the tab set for the new encounter, w is usually the RBot frame.
         w.location.href = '<?php echo "$rootdir/patient_file/encounter/encounter_top.php"; ?>';
