@@ -11,6 +11,11 @@
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
+// A color input shows black for a short color such as #abc, so write it out as #aabbcc
+function expandShortColor(color) {
+    return color.replace(/^#([0-9a-f])([0-9a-f])([0-9a-f])$/i, '#$1$1$2$2$3$3');
+}
+
 export function syncFacilityColor(doc) {
     const text = doc.getElementById('ncolor');
     const picker = doc.getElementById('ncolor_picker');
@@ -21,8 +26,11 @@ export function syncFacilityColor(doc) {
     // Accepting the color already shown changes nothing, so it can fire change without input
     picker.addEventListener('change', copyPickedColor);
     text.addEventListener('change', () => {
-        picker.value = text.value;
+        picker.value = expandShortColor(text.value);
     });
+    if (text.value !== '') {
+        picker.value = expandShortColor(text.value);
+    }
 }
 
 if (document.getElementById('ncolor_picker') !== null) {

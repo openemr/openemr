@@ -45,4 +45,22 @@ describe('facility color', () => {
         text.dispatchEvent(new Event('change'));
         expect(picker.value).toBe('#abcdef');
     });
+
+    test('a typed short color updates the picker and stays as typed', () => {
+        text.value = '#aBc';
+        text.dispatchEvent(new Event('change'));
+        expect(picker.value).toBe('#aabbcc');
+        expect(text.value).toBe('#aBc');
+    });
+
+    test('a saved short color shows in the picker when the form opens', () => {
+        document.body.innerHTML = '<input type="text" id="ncolor" value="#0f8"><input type="color" id="ncolor_picker" value="#0f8">';
+        syncFacilityColor(document);
+        expect(document.getElementById('ncolor_picker').value).toBe('#00ff88');
+        expect(document.getElementById('ncolor').value).toBe('#0f8');
+    });
+
+    test('the picker stays white when no color is saved', () => {
+        expect(picker.value).toBe('#ffffff');
+    });
 });
