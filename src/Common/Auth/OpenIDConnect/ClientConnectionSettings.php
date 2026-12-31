@@ -9,9 +9,11 @@ declare(strict_types=1);
 
 namespace OpenEMR\Common\Auth\OpenIDConnect;
 
+use Composer\Pcre\Preg;
 use OpenEMR\Common\Auth\OpenIDConnect\Entities\ClientEntity;
 use OpenEMR\Common\Auth\OpenIDConnect\JWT\JsonWebKeySet;
 use OpenEMR\Common\Http\SsrfSafeUrlValidator;
+use ParagonIE\ConstantTime\Base64UrlSafe;
 use phpseclib3\Crypt\EC\Curves\secp256k1;
 use phpseclib3\Crypt\EC\Curves\secp256r1;
 use phpseclib3\Crypt\EC\Curves\secp384r1;
@@ -66,7 +68,7 @@ final readonly class ClientConnectionSettings
 
     private static function isValidBrowserUri(string $uri, bool $isRedirect = false): bool
     {
-        if (preg_match('/[\x00-\x20\x7f]/', $uri) !== 0 || str_contains($uri, chr(92))) {
+        if (Preg::match('/[\x00-\x20\x7f]/', $uri) !== 0 || str_contains($uri, chr(92))) {
             return false;
         }
         $parts = parse_url($uri);
@@ -179,11 +181,15 @@ final readonly class ClientConnectionSettings
 
     private static function decodeBase64Url(mixed $value): ?string
     {
-        if (!is_string($value) || preg_match('/\A[A-Za-z0-9_-]+\z/', $value) !== 1) {
+        if (!is_string($value) || Preg::match('/\A[A-Za-z0-9_-]+\z/', $value) !== 1) {
             return null;
         }
-        $decoded = base64_decode(strtr($value, '-_', '+/'), true);
-        if ($decoded === false || rtrim(strtr(base64_encode($decoded), '+/', '-_'), '=') !== $value) {
+        try {
+            $decoded = Base64UrlSafe::decode($value);
+        } catch (\RangeException) {
+            return null;
+        }
+        if (Base64UrlSafe::encodeUnpadded($decoded) !== $value) {
             return null;
         }
         return $decoded;

@@ -24,6 +24,7 @@ use OpenEMR\FHIR\SMART\ExternalClinicalDecisionSupport\RouteController;
 use OpenEMR\Services\DecisionSupportInterventionService;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\HttpFoundation\Request;
+use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpFoundation\Session\Session;
 use Symfony\Component\HttpFoundation\Session\SessionInterface;
 use Symfony\Component\HttpFoundation\Session\Storage\MockArraySessionStorage;
@@ -133,6 +134,7 @@ final class RouteControllerTest extends TestCase
 
         $this->assertTrue($this->controller->supportsRequest($request), "Request should be supported");
         $response = $this->controller->dispatch($request);
+        self::assertInstanceOf(Response::class, $response);
         self::assertSame(302, $response->getStatusCode());
         $location = $response->headers->get('Location');
         self::assertNotNull($location);

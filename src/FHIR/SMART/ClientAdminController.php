@@ -14,6 +14,7 @@
 
 namespace OpenEMR\FHIR\SMART;
 
+use Composer\Pcre\Preg;
 use Exception;
 use JsonException;
 use OpenEMR\BC\ServiceContainer;
@@ -462,11 +463,15 @@ class ClientAdminController
      */
     private function renderEdit(ClientEntity $client, Request $request): Response
     {
+        $clientId = $client->getIdentifier();
+        if (!is_string($clientId)) {
+            throw new \UnexpectedValueException('Expected a client identifier.');
+        }
         $listAction = $this->getActionUrl(['list']);
-        $disableClientLink = $this->getActionUrl(['edit', $client->getIdentifier(), 'disable']);
-        $enableClientLink = $this->getActionUrl(['edit', $client->getIdentifier(), 'enable']);
-        $disableSkipAuthorizationFlowLink = $this->getActionUrl(['edit', $client->getIdentifier(), 'disable-authorization-flow-skip']);
-        $enableSkipAuthorizationFlowLink = $this->getActionUrl(['edit', $client->getIdentifier(), 'enable-authorization-flow-skip']);
+        $disableClientLink = $this->getActionUrl(['edit', $clientId, 'disable']);
+        $enableClientLink = $this->getActionUrl(['edit', $clientId, 'enable']);
+        $disableSkipAuthorizationFlowLink = $this->getActionUrl(['edit', $clientId, 'disable-authorization-flow-skip']);
+        $enableSkipAuthorizationFlowLink = $this->getActionUrl(['edit', $clientId, 'enable-authorization-flow-skip']);
         $registeredGrantTypes = $client->getGrantTypes();
         $grantTypes = (new ClientGrantTypePolicy())->allowedGrantTypes($registeredGrantTypes);
         $isEnabled = $client->isEnabled();
@@ -541,7 +546,7 @@ class ClientAdminController
             /** @var array<string, mixed> $tokenObject */
             foreach (($user['accessTokens'] ?? []) as $tokenObject) {
                 $accessTokenList[] = [
-                    'link' => $this->getActionUrl(['edit', $client->getIdentifier(), self::REVOKE_ACCESS_TOKEN, $tokenObject['id'] ?? ''])
+                    'link' => $this->getActionUrl(['edit', $clientId, self::REVOKE_ACCESS_TOKEN, $tokenObject['id'] ?? ''])
                     ,'tokenObj' => $tokenObject
                 ];
             }
@@ -549,14 +554,14 @@ class ClientAdminController
             /** @var array<string, mixed> $tokenObject */
             foreach (($user['refreshTokens'] ?? []) as $tokenObject) {
                 $refreshTokenList[] = [
-                    'link' => $this->getActionUrl(['edit', $client->getIdentifier(), self::REVOKE_REFRESH_TOKEN, $tokenObject['id'] ?? ''])
+                    'link' => $this->getActionUrl(['edit', $clientId, self::REVOKE_REFRESH_TOKEN, $tokenObject['id'] ?? ''])
                     ,'tokenObj' => $tokenObject
                 ];
             }
             $user['accessTokens'] = $accessTokenList;
             $user['refreshTokens'] = $refreshTokenList;
             $trustedUsersList[] = [
-                'link' => $this->getActionUrl(['edit', $client->getIdentifier(), self::REVOKE_TRUSTED_USER, $user['user_id'] ?? ''])
+                'link' => $this->getActionUrl(['edit', $clientId, self::REVOKE_TRUSTED_USER, $user['user_id'] ?? ''])
                 ,'user' => $user
             ];
         }
@@ -568,7 +573,7 @@ class ClientAdminController
             // we want to make sure we can add additional services at some point
             $servicesList[] = [
                 'service' => $service
-                ,'link' => $this->getActionUrl([RouteController::EXTERNAL_CDR_ACTION, 'edit', $this->actionUrlBuilder->clientReference($client->getIdentifier())])
+                ,'link' => $this->getActionUrl([RouteController::EXTERNAL_CDR_ACTION, 'edit', $this->actionUrlBuilder->clientReference($clientId)])
             ];
         }
         // The entry a client is limited to can drop off the list (made inactive, or given a login) while
@@ -587,20 +592,20 @@ class ClientAdminController
             ,'allowedGrantTypes' => $grantTypes
             ,'supportedGrantTypes' => ClientGrantTypePolicy::SUPPORTED
             ,'grantTypesVersion' => ClientGrantTypePolicy::selectionVersion($registeredGrantTypes)
-            ,'grantTypesLink' => $this->getActionUrl(['edit', $client->getIdentifier(), 'grant-types'])
+            ,'grantTypesLink' => $this->getActionUrl(['edit', $clientId, 'grant-types'])
             ,'requestMessage' => $requestMessage
             ,'isEnabled' => $isEnabled
             ,'formValues' => $formValues
             ,'connectionSettings' => ClientConnectionSettings::fromClient($client)
-            ,'connectionSettingsLink' => $this->getActionUrl(['edit', $client->getIdentifier(), 'connection-settings'])
-            ,'clientIdLink' => $this->getActionUrl(['edit', $client->getIdentifier(), 'client-id'])
-            ,'clientSecretLink' => $this->getActionUrl(['edit', $client->getIdentifier(), 'client-secret'])
-            ,'hasClientSecret' => $client->isConfidential() && $this->clientRepo->hasClientSecret($client->getIdentifier())
+            ,'connectionSettingsLink' => $this->getActionUrl(['edit', $clientId, 'connection-settings'])
+            ,'clientIdLink' => $this->getActionUrl(['edit', $clientId, 'client-id'])
+            ,'clientSecretLink' => $this->getActionUrl(['edit', $clientId, 'client-secret'])
+            ,'hasClientSecret' => $client->isConfidential() && $this->clientRepo->hasClientSecret($clientId)
             ,'scopes' => $client->getScopes()
-            ,'scopesLink' => $this->getActionUrl(['edit', $client->getIdentifier(), 'scopes'])
+            ,'scopesLink' => $this->getActionUrl(['edit', $clientId, 'scopes'])
             ,'addableScopes' => (new ClientScopeEditPolicy($this->getScopeRepository()))
                 ->addableScopes($client, $this->getScopeRepository()->getCurrentSmartScopes())
-            ,'addressBookLink' => $this->getActionUrl(['edit', $client->getIdentifier(), 'address-book'])
+            ,'addressBookLink' => $this->getActionUrl(['edit', $clientId, 'address-book'])
             ,'addressBookUuid' => $addressBookUuid
             ,'addressBookRecipients' => $addressBookRecipients
             ,'addressBookLimitUnlisted' => $addressBookUuid !== null && !in_array($addressBookUuid, array_column($addressBookRecipients, 'uuid'), true)
@@ -653,20 +658,12 @@ class ClientAdminController
     }
 
     /**
-     * Retrieves the CSRF token string to use
-     */
-    private function getCSRFToken(): string
-    {
-        return CsrfUtils::collectCsrfToken($this->session, self::CSRF_TOKEN_NAME);
-    }
-
-    /**
      * Returns a URL string representing an action request to this controller.  You can pass in a single action
      * or pass in an array with each element representing a segment of the action.  Additional query params to pass
      * to the actions can be specified in the options array.
      *
      * @param string|array<int, mixed> $action
-     * @param array<string, mixed> $options
+     * @param array{queryParams?: array<string, mixed>, fragment?: string} $options
      */
     private function getActionUrl(string|array $action, array $options = []): string
     {
@@ -835,7 +832,7 @@ class ClientAdminController
                 /** @var string $tokenType */
                 $tokenType = $parts['token_type'] ?? '';
                 $databaseRecord = $this->getDatabaseRecordForToken($jti, $tokenType);
-                if ($databaseRecord !== null) {
+                if ($databaseRecord !== null && is_string($databaseRecord['client_id'])) {
                     $parts['client_id'] = $databaseRecord['client_id'];
                     $parts['status'] = $databaseRecord['revoked'] != 0 ? 'revoked' : $parts['status'];
 
@@ -845,7 +842,10 @@ class ClientAdminController
                     } else {
                         $parts['revoke_link'] = $this->getActionUrl([self::TOKEN_TOOLS_ACTION, self::REVOKE_ACCESS_TOKEN], ['queryParams' => $queryParams]);
                     }
-                    $parts['user_link'] = $this->getActionUrl(['edit', $databaseRecord['client_id']], ['fragment' => $databaseRecord['user_id']]);
+                    $userId = $databaseRecord['user_id'];
+                    $parts['user_link'] = $this->getActionUrl(['edit', $databaseRecord['client_id']], [
+                        'fragment' => is_string($userId) || is_int($userId) ? (string) $userId : '',
+                    ]);
                 } else {
                     $message = xl("JWT not found in system");
                     $parts = [];
@@ -1123,7 +1123,7 @@ class ClientAdminController
         if (parse_url($uri, PHP_URL_USER) !== null) {
             return '[redacted]';
         }
-        return preg_replace_callback(
+        return Preg::replaceCallback(
             '/([?&;])([^?&;=]+)=([^&;]*)/',
             static function (array $match): string {
                 $name = strtolower(urldecode($match[2]));
@@ -1132,7 +1132,7 @@ class ClientAdminController
                     : $match[0];
             },
             $uri
-        ) ?? '[redacted]';
+        );
     }
 
     /** @param array<string, list<string>|array<string, string|null>> $changes */

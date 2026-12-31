@@ -105,7 +105,7 @@ class RouteController
 
     public function cdrInfoAction(Request $request): Response
     {
-        $serviceId = $request->query->get('serviceId', '');
+        $serviceId = $request->query->getString('serviceId');
         $csrfToken = $request->query->get('csrf_token', '');
 
         if (CsrfUtils::verifyCsrfToken($csrfToken, session: $this->session) === false) {
@@ -130,7 +130,7 @@ class RouteController
         $params = $this->getRootParams();
         $params['showEditLink'] = AclMain::aclCheckCore("admin", "super");
         if ($params['showEditLink']) {
-            $params['serviceReference'] = $this->actionUrlBuilder->clientReference($service->getId());
+            $params['serviceReference'] = $this->actionUrlBuilder->clientReference($serviceId);
         }
         $params['nav']['subtitle'] = $service->getName();
         $params['service'] = $service;
@@ -163,14 +163,15 @@ class RouteController
         }
         $params['nav']['navs'] = [];
         // only admin users can edit the attributes.
+        $clientReference = $this->actionUrlBuilder->clientReference($serviceId);
         $params['smartAppEdit'] = $this->actionUrlBuilder->buildUrl(['edit', $service->getClient()->getIdentifier()], ['fragment' => 'services']);
         $params['clientListUrl'] = $this->actionUrlBuilder->buildUrl([self::EXTERNAL_CDR_ACTION, 'list']);
         $params['alertType'] = $alertType;
         $params['saveMessage'] = $saveMessage;
         $params['service'] = $service;
-        $params['saveAction'] = $this->actionUrlBuilder->buildUrl([self::EXTERNAL_CDR_ACTION, 'save', $this->actionUrlBuilder->clientReference($service->getClient()->getIdentifier())]);
-        $params['disableClientUrl'] = $this->actionUrlBuilder->buildUrl([self::EXTERNAL_CDR_ACTION, 'disable', $this->actionUrlBuilder->clientReference($service->getClient()->getIdentifier())]);
-        $params['enableClientUrl'] = $this->actionUrlBuilder->buildUrl([self::EXTERNAL_CDR_ACTION, 'enable', $this->actionUrlBuilder->clientReference($service->getClient()->getIdentifier())]);
+        $params['saveAction'] = $this->actionUrlBuilder->buildUrl([self::EXTERNAL_CDR_ACTION, 'save', $clientReference]);
+        $params['disableClientUrl'] = $this->actionUrlBuilder->buildUrl([self::EXTERNAL_CDR_ACTION, 'disable', $clientReference]);
+        $params['enableClientUrl'] = $this->actionUrlBuilder->buildUrl([self::EXTERNAL_CDR_ACTION, 'enable', $clientReference]);
         $params['predictiveDSIListID'] = DecisionSupportInterventionService::LIST_ID_PREDICTIVE_DSI;
         $params['evidenceDSIListID'] = DecisionSupportInterventionService::LIST_ID_EVIDENCE_DSI;
         $bodyContents = $this->twig->render("interface/smart/admin-client/external-cdr-edit.html.twig", $params);
@@ -232,7 +233,7 @@ class RouteController
             [
                 self::EXTERNAL_CDR_ACTION,
                 'edit',
-                $this->actionUrlBuilder->clientReference($service->getId()),
+                $this->actionUrlBuilder->clientReference($serviceId),
             ],
             ['queryParams' => ['status' => $status]]
         );

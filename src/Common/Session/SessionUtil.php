@@ -97,6 +97,23 @@ class SessionUtil
     private static ?SessionHandlerInterface $sessionHandler = null;
 
     /**
+     * HttpSessionFactory creates a WriteThroughSession that manages its own write lock.
+     * It can differ from the active session held by SessionWrapperFactory.
+     */
+    public static function setSessionAttribute(SessionInterface $session, string $key, mixed $value): void
+    {
+        $factory = SessionWrapperFactory::getInstance();
+        if ($factory->isSessionActive() && $factory->getActiveSession() === $session) {
+            self::withWritableSession(static function (SessionInterface $active) use ($key, $value): void {
+                $active->set($key, $value);
+            });
+            return;
+        }
+
+        $session->set($key, $value);
+    }
+
+    /**
      * @param string|array<string, mixed> $session_key_or_array
      */
     public static function setSession(string|array $session_key_or_array, $session_value = null): void

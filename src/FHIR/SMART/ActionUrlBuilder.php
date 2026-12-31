@@ -16,6 +16,7 @@ namespace OpenEMR\FHIR\SMART;
 
 use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Http\QueryString;
+use OpenEMR\Common\Session\SessionUtil;
 use Symfony\Component\HttpFoundation\Session\SessionInterface;
 
 class ActionUrlBuilder
@@ -34,7 +35,7 @@ class ActionUrlBuilder
         if (!is_string($reference)) {
             $reference = self::REFERENCE_PREFIX . bin2hex(random_bytes(16));
             $references[$clientId] = $reference;
-            $this->session->set(self::CLIENT_REFERENCES, $references);
+            SessionUtil::setSessionAttribute($this->session, self::CLIENT_REFERENCES, $references);
         }
         return $reference;
     }
@@ -60,7 +61,6 @@ class ActionUrlBuilder
 
     /**
      * @param string|array<int, mixed> $action
-    /**
      * @param array{queryParams?: array<string, mixed>, fragment?: string} $options
      */
     public function buildUrl(string|array $action, array $options = []): string
@@ -69,7 +69,14 @@ class ActionUrlBuilder
             if (($action[0] ?? '') === 'edit' && is_string($action[1] ?? null)) {
                 $action[1] = $this->clientReference($action[1]);
             }
-            $action = implode("/", $action);
+            $segments = [];
+            foreach ($action as $segment) {
+                if (!is_string($segment) && !is_int($segment)) {
+                    throw new \InvalidArgumentException('Action segments must be strings or integers.');
+                }
+                $segments[] = (string) $segment;
+            }
+            $action = implode('/', $segments);
         }
         $url = $this->actionURL . '?' . QueryString::buildUntyped([
             'action' => $action,

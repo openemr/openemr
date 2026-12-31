@@ -14,8 +14,8 @@ namespace OpenEMR\Tests\Acceptance\Support\OAuth2;
 
 use Lcobucci\JWT\Signer\Key;
 use Lcobucci\JWT\Signer\Key\InMemory;
-use OpenEMR\Tests\Acceptance\Support\AcceptanceContext;
 use OpenEMR\Common\Utils\Json;
+use OpenEMR\Tests\Acceptance\Support\AcceptanceContext;
 use OpenEMR\Tests\Acceptance\Support\ArtifactBrowser;
 use OpenEMR\Tests\Acceptance\Support\LoginFlow;
 use OpenEMR\Tests\Acceptance\Support\ResponseHeaders;
@@ -67,8 +67,8 @@ final class AuthCodeFlow
     private const REDIRECT_URI = 'https://acceptance-harness.example/callback';
 
     // The 8.6 release branch still renders client IDs in the list and Edit URLs.
-    // Only the DCR response status changed in 8.6. The copy-only UI targets 8.7.
-    private const FIRST_COPY_ONLY_CLIENT_ID_VERSION = '8.7.0';
+    // From 8.7 the edit page displays the ID while links use session references.
+    private const FIRST_CLIENT_REFERENCE_VERSION = '8.7.0';
 
     /**
      * Run the full flow — DCR → admin approval → /authorize → login →
@@ -339,9 +339,9 @@ final class AuthCodeFlow
         $list = $admin->request('GET', $baseUrl . '/interface/smart/admin-client.php');
         Assert::assertSame(200, $admin->getResponse()->getStatusCode(), 'The client list must open for an authenticated admin');
         // Source runs may omit an artifact version. Packaged runs supply the version under test.
-        $expectHiddenClientId = !AcceptanceContext::hasExpectedVersion()
-            || version_compare(AcceptanceContext::expectedVersion(), self::FIRST_COPY_ONLY_CLIENT_ID_VERSION, '>=');
-        if ($expectHiddenClientId) {
+        $expectClientReferences = !AcceptanceContext::hasExpectedVersion()
+            || version_compare(AcceptanceContext::expectedVersion(), self::FIRST_CLIENT_REFERENCE_VERSION, '>=');
+        if ($expectClientReferences) {
             Assert::assertStringNotContainsString($clientId, $admin->getResponse()->getContent(), 'The client list must omit the raw client ID');
         }
 
@@ -354,24 +354,12 @@ final class AuthCodeFlow
 
         $edit = $admin->click($row->selectLink('Edit')->link());
         Assert::assertSame(200, $admin->getResponse()->getStatusCode(), 'The edit link must open the client');
-        if ($expectHiddenClientId) {
-            Assert::assertStringNotContainsString($clientId, $admin->getResponse()->getContent(), 'The edit page must omit the raw client ID');
+        if ($expectClientReferences) {
+            $clientIdField = $edit->filterXPath('//input[@id="client-id" and @readonly]');
+            Assert::assertCount(1, $clientIdField, 'The edit page must have a read-only client ID field');
+            Assert::assertSame($clientId, $clientIdField->attr('value'), 'The edit page must display the client ID');
         }
 
-        // Action URL format: admin-client.php?action=edit/<clientId>/enable&csrf_token=<t>
-        // The ClientAdminController parses `action` by exploding on '/'
-        // then match-ing on [main, subject, sub-action]. On success it
-        // 307-redirects to the list page; on failure it renders the 404
-        // template with 200. Follow the redirect and assert on the
-        // final rendered page — that's where we can look for the
-        // Enabled indicator.
-        $action = 'edit/' . $clientId . '/enable';
-        // http_build_query(), not QueryString: release branches run this file without that class.
-        $enableUrl = $baseUrl . '/interface/smart/admin-client.php?' . http_build_query([
-            'action' => $action,
-            'csrf_token' => $csrf,
-        ]);
-        
         $admin->followRedirects(true);
         $enableLink = $edit->selectLink('Enable Client');
         if ($enableLink->count() > 0) {
