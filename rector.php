@@ -150,7 +150,6 @@ return RectorConfig::configure()
         // Leave generated and bundled third-party docblocks as their
         // generators and authors wrote them.
         RemoveUselessDocblockSummaryRector::class => [
-            __DIR__ . '/interface/main/calendar/modules/PostCalendar',
             __DIR__ . '/library/classes/TreeMenu.php',
             __DIR__ . '/src/FHIR/R4',
         ],

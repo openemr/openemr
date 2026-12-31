@@ -49,6 +49,16 @@ licenses:
   paths:
   - interface/webhooks/payment/rainforest.php
   - library/FeeSheet.class.php
+- value: http://www.gnu.org/copyleft/gpl.html GNU General Public License 2 or later
+  reason: PostNuke and PostCalendar, which grant GPL version 2 or later.
+  paths:
+  - interface/main/calendar/config.php
+  - interface/main/calendar/includes/*
+  - interface/main/calendar/modules/PostCalendar/*
+- value: https://opensource.org/licenses/BSD-3-Clause BSD-3-Clause
+  reason: PEAR Date_Calc, released under the PHP License 2.02. Its clause 4 allows use under later versions, and version 4 is the 3-clause BSD license.
+  paths:
+  - interface/main/calendar/modules/PostCalendar/pnincludes/Date/Calc.php
 - value: http://opensource.org/licenses/gpl-license.php GNU Public License
   reason: Theme file that names the GPL without a version.
   paths:
@@ -138,8 +148,3 @@ exempt:
 - reason: Number-to-words class from djgeespot.com, bundled third-party code whose original terms are unknown. Deprecated.
   paths:
   - library/classes/NumberToText.class.php
-- reason: PostNuke and PostCalendar, bundled third-party code.
-  paths:
-  - interface/main/calendar/config.php
-  - interface/main/calendar/includes/*
-  - interface/main/calendar/modules/PostCalendar/*

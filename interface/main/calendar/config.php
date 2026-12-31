@@ -1,14 +1,16 @@
 <?php
 
-// ----------------------------------------------------------------------
-// Database & System Config
-//
-//      dbtype:     type of database, currently only mysql
-//      system:     0 for Unix/Linux, 1 for Windows
-//      encoded:    0 for MySQL information unenccoded
-//                  1 for encoded
-// ----------------------------------------------------------------------
-//
+/**
+ * PostNuke system configuration
+ *
+ * - dbtype: type of database, currently only mysqli
+ * - system: 0 for Unix/Linux, 1 for Windows
+ * - prefix: prefix of the PostNuke and PostCalendar table names
+ *
+ * @package   OpenEMR
+ * @link      https://www.open-emr.org
+ * @license   http://www.gnu.org/copyleft/gpl.html GNU General Public License 2 or later
+ */
 
 // collect the adodb libraries to support mysqli_mod that is needed for mysql ssl support
 require_once(__DIR__ . "/../../../vendor/adodb/adodb-php/adodb.inc.php");

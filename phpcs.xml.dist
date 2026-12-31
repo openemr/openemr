@@ -56,9 +56,6 @@
     <exclude-pattern>*/library/classes/smtp/*</exclude-pattern>
     <exclude-pattern>*/library/classes/TreeMenu.php</exclude-pattern>
     <exclude-pattern>*/library/classes/NumberToText.class.php</exclude-pattern>
-    <exclude-pattern>*/interface/main/calendar/config.php</exclude-pattern>
-    <exclude-pattern>*/interface/main/calendar/includes/*</exclude-pattern>
-    <exclude-pattern>*/interface/main/calendar/modules/PostCalendar/*</exclude-pattern>
   </rule>
   <rule ref="Generic.Commenting.DocComment">
     <exclude name="Generic.Commenting.DocComment.ContentAfterOpen"/>
@@ -79,9 +76,6 @@
     <exclude-pattern>*/library/classes/smtp/*</exclude-pattern>
     <exclude-pattern>*/library/classes/TreeMenu.php</exclude-pattern>
     <exclude-pattern>*/library/classes/NumberToText.class.php</exclude-pattern>
-    <exclude-pattern>*/interface/main/calendar/config.php</exclude-pattern>
-    <exclude-pattern>*/interface/main/calendar/includes/*</exclude-pattern>
-    <exclude-pattern>*/interface/main/calendar/modules/PostCalendar/*</exclude-pattern>
   </rule>
 
   <!-- The keyword elseif SHOULD be used instead of else if.
