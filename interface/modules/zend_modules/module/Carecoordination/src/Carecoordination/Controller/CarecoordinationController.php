@@ -31,6 +31,7 @@ use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Logging\EventAuditLogger;
 use OpenEMR\Common\Session\SessionWrapperFactory;
+use OpenEMR\Common\Utils\Json;
 use OpenEMR\Common\Utils\ValidationUtils;
 use OpenEMR\Common\Utils\XmlParseException;
 use OpenEMR\Core\OEGlobalsBag;
@@ -95,38 +96,41 @@ class CarecoordinationController extends AbstractActionController
     }
 
     /**
-     * delete an audit record
+     * Delete an audit record. The import list calls this in the background
+     * and reloads itself, so answer with JSON rather than a view: there is
+     * no delete-audit template to render, and rendering one is what used
+     * to fail with HTTP 500 after the record was already deleted.
      */
-    public function deleteAuditAction(): ViewModel
+    public function deleteAuditAction(): Response
     {
-        $request = $this->getRequest();
-        $rawAmid = $request->getPost('am_id');
-        if ($rawAmid !== null && $rawAmid !== '') {
-            CsrfUtils::checkCsrfInput(INPUT_POST, dieOnFail: true);
-            $amidInt = (int) $rawAmid;
-            if (!$this->isAuditMasterAccessible($amidInt)) {
-                AccessDeniedHelper::deny('CarecoordinationController::deleteAudit: audit_master not accessible by caller');
-            }
-            $this->getCarecoordinationTable()->deleteImportAuditData(['audit_master_id' => $amidInt]);
-            [$authUser, $authProvider] = $this->auditIdentity();
-            EventAuditLogger::getInstance()->newEvent(
-                'carecoord-delete',
-                $authUser,
-                $authProvider,
-                1,
-                "amid=$amidInt"
-            );
+        CsrfUtils::checkCsrfInput(INPUT_POST, dieOnFail: true);
+        $rawAmid = $this->getRequest()->getPost('am_id');
+        if (!is_numeric($rawAmid) || (int) $rawAmid <= 0) {
+            return $this->deleteAuditResponse(false, Response::STATUS_CODE_400);
         }
-        $category_details = $this->getCarecoordinationTable()->fetch_cat_id('CCDA');
-        $records = $this->getCarecoordinationTable()->document_fetch(['cat_title' => 'CCDA', 'type' => '12']);
+        $amidInt = (int) $rawAmid;
+        if (!$this->isAuditMasterAccessible($amidInt)) {
+            AccessDeniedHelper::deny('CarecoordinationController::deleteAudit: audit_master not accessible by caller');
+        }
+        $this->getCarecoordinationTable()->deleteImportAuditData(['audit_master_id' => $amidInt]);
+        [$authUser, $authProvider] = $this->auditIdentity();
+        EventAuditLogger::getInstance()->newEvent(
+            'carecoord-delete',
+            $authUser,
+            $authProvider,
+            1,
+            "amid=$amidInt"
+        );
+        return $this->deleteAuditResponse(true, Response::STATUS_CODE_200);
+    }
 
-        return new ViewModel([
-            'records' => $records,
-            'category_id' => $category_details[0]['id'],
-            'file_location' => basename($_FILES['file']['name'] ?? ''),
-            'patient_id' => '00',
-            'listenerObject' => $this->listenerObject
-        ]);
+    private function deleteAuditResponse(bool $deleted, int $statusCode): Response
+    {
+        $response = new Response();
+        $response->setStatusCode($statusCode);
+        $response->getHeaders()->addHeaderLine('Content-Type', 'application/json');
+        $response->setContent(Json::encode(['deleted' => $deleted]));
+        return $response;
     }
 
     /**
