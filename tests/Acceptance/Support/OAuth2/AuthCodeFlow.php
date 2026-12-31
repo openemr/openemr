@@ -15,7 +15,6 @@ namespace OpenEMR\Tests\Acceptance\Support\OAuth2;
 use Lcobucci\JWT\Signer\Key;
 use Lcobucci\JWT\Signer\Key\InMemory;
 use OpenEMR\Common\Utils\Json;
-use OpenEMR\Tests\Acceptance\Support\AcceptanceContext;
 use OpenEMR\Tests\Acceptance\Support\ArtifactBrowser;
 use OpenEMR\Tests\Acceptance\Support\LoginFlow;
 use OpenEMR\Tests\Acceptance\Support\ResponseHeaders;
@@ -66,10 +65,6 @@ final class AuthCodeFlow
      */
     private const REDIRECT_URI = 'https://acceptance-harness.example/callback';
 
-    // The 8.6 release branch still renders client IDs in the list and Edit URLs.
-    // From 8.7 the edit page displays the ID while links use session references.
-    private const FIRST_CLIENT_REFERENCE_VERSION = '8.7.0';
-
     /**
      * Run the full flow — DCR → admin approval → /authorize → login →
      * consent → /token — and return the minted access_token.
@@ -107,7 +102,7 @@ final class AuthCodeFlow
         // conditionally skip — cleaner than replicating openemr's
         // internal manual-approval rules on the harness side and
         // risking drift.
-        self::enableClient($baseUrl, $clientId, $clientName);
+        self::enableClient($baseUrl, $clientName);
 
         // Step 3-6: the actual OAuth authorization-code flow. The
         // token exchange presents the client_secret in the body
@@ -188,7 +183,7 @@ final class AuthCodeFlow
 
         $clientName = 'AcceptanceAuthCodeJwt-' . bin2hex(random_bytes(4));
         [$clientId, $privateKey, $publicKey] = self::registerJwtClient($baseUrl, $clientName, $scope);
-        self::enableClient($baseUrl, $clientId, $clientName);
+        self::enableClient($baseUrl, $clientName);
 
         $assertion = ClientCredentialsAssertionGenerator::generateAssertion(
             $privateKey,
@@ -221,7 +216,7 @@ final class AuthCodeFlow
 
         $clientName = 'AcceptanceAuthCodeJwtRaw-' . bin2hex(random_bytes(4));
         [$clientId, $privateKey, $publicKey] = self::registerJwtClient($baseUrl, $clientName, $scope);
-        self::enableClient($baseUrl, $clientId, $clientName);
+        self::enableClient($baseUrl, $clientName);
 
         $assertion = ClientCredentialsAssertionGenerator::generateAssertion(
             $privateKey,
@@ -331,20 +326,15 @@ final class AuthCodeFlow
         return [$clientId, $privateKey, $publicKey];
     }
 
-    private static function enableClient(string $baseUrl, string $clientId, string $clientName): void
+    private static function enableClient(string $baseUrl, string $clientName): void
     {
         $admin = ArtifactBrowser::create();
         LoginFlow::loginAsAdmin($admin, $baseUrl, "AuthCodeFlow enable-client for {$clientName}");
 
         $list = $admin->request('GET', $baseUrl . '/interface/smart/admin-client.php');
         Assert::assertSame(200, $admin->getResponse()->getStatusCode(), 'The client list must open for an authenticated admin');
-        // Source runs may omit an artifact version. Packaged runs supply the version under test.
-        $expectClientReferences = !AcceptanceContext::hasExpectedVersion()
-            || version_compare(AcceptanceContext::expectedVersion(), self::FIRST_CLIENT_REFERENCE_VERSION, '>=');
-        if ($expectClientReferences) {
-            Assert::assertStringNotContainsString($clientId, $admin->getResponse()->getContent(), 'The client list must omit the raw client ID');
-        }
 
+        // Find the client by name: older artifacts link rows by client ID, newer ones by session reference.
         $findClientRow = static fn (Crawler $list): Crawler => $list->filterXPath('//tbody/tr')->reduce(
             static fn (Crawler $row): bool => $row->filterXPath('descendant-or-self::tr/td[2]')->count() === 1
                 && $row->filterXPath('descendant-or-self::tr/td[2]')->innerText() === $clientName

@@ -105,6 +105,33 @@ final class ClientAdminControllerTest extends TestCase
         $this->assertStringContainsString('Mock Template', $response->getContent());
     }
 
+    public function testListActionLinksOmitTheRawClientId(): void
+    {
+        $clientId = 'test-client-123';
+        $this->mockClientRepo->method('listClientEntities')
+            ->willReturn([$this->createMockClientEntity($clientId)]);
+        $clients = null;
+        $twig = $this->createStub(Environment::class);
+        $twig->method('render')->willReturnCallback(
+            static function (string $template, array $params) use (&$clients): string {
+                $clients = $params['clients'] ?? null;
+                return '';
+            }
+        );
+        $this->controller->setTwig($twig);
+
+        $this->controller->listAction();
+
+        self::assertIsArray($clients);
+        self::assertCount(1, $clients);
+        $client = $clients[0] ?? null;
+        self::assertIsArray($client);
+        $link = $client['link'] ?? null;
+        self::assertIsString($link);
+        self::assertStringContainsString('edit/~', urldecode($link));
+        self::assertStringNotContainsString($clientId, urldecode($link));
+    }
+
     public function testEditActionWithValidClientId(): void
     {
         // Arrange
