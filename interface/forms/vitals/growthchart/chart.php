@@ -89,8 +89,8 @@ $sex = strtolower((string) $patient_data['sex']);
 // of the currently viewed vitals by the user. We will use this
 // date to define which chart is displayed on the screen
 $charttype = "2-20"; // default the chart-type to ages 2-20
-$datapoints = $vitalsService->getVitalsHistoryForPatient($pid, true);
-$first_datapoint = $datapoints[0];
+$datapoints = $vitalsService->getVitalsHistoryForPatient($pid, null);
+$first_datapoint = $datapoints[0] ?? null;
 if (!empty($first_datapoint)) {
     $date = str_replace('-', '', substr((string) $first_datapoint['date'], 0, 10));
     $height = (($isMetric) ? convertHeightToUs($first_datapoint['height']) : $first_datapoint['height']);
