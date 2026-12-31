@@ -25,6 +25,7 @@ use OpenEMR\Common\Forms\EncounterFormAccess;
 use OpenEMR\Common\Forms\EncounterSensitivityGuard;
 use OpenEMR\Common\Http\CurrentRequest;
 use OpenEMR\Common\Http\InputString;
+use OpenEMR\Common\Session\EncounterSessionUtil;
 use OpenEMR\Common\Session\PatientSessionUtil;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Common\Uuid\UuidRegistry;
@@ -211,7 +212,7 @@ setencounter($encounter);
 // Update the list of issues associated with this encounter.
 // always delete the issues for this encounter
 $patientIssueService = new PatientIssuesService();
-$patientIssueService->replaceIssuesForEncounter($pid, $encounter, CurrentRequest::get()->request->all('issues'), $session->get('authUserID'));
+$patientIssueService->replaceIssuesForEncounter((string) $pid, (string) EncounterSessionUtil::getEncounter(), CurrentRequest::get()->request->all('issues'));
 
 $result4 = sqlStatement("SELECT fe.encounter,fe.date,openemr_postcalendar_categories.pc_catname FROM form_encounter AS fe " .
     " left join openemr_postcalendar_categories on fe.pc_catid=openemr_postcalendar_categories.pc_catid  WHERE fe.pid = ? order by fe.date desc", [$pid]);

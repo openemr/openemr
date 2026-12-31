@@ -197,14 +197,18 @@ $result4 = sqlStatement("SELECT fe.encounter,fe.date,openemr_postcalendar_catego
         ?>
      top.window.parent.left_nav.setPatientEncounter(EncounterIdArray,EncounterDateArray,CalendarCategoryArray);
  top.restoreSession();
-<?php if ($mode === 'new') { ?>
+<?php
+if ($mode === 'new') {
+    $shortDate = oeFormatShortDate($date);
+    $shortDate = is_string($shortDate) ? $shortDate : '';
+    ?>
     //todo - checking necessary
     if(parent.left_nav) {
-        parent.left_nav.setEncounter(<?php echo js_escape(oeFormatShortDate($date)) . ", " . js_escape((string) $encounter) . ", window.name"; ?>);
+        parent.left_nav.setEncounter(<?php echo js_escape($shortDate) . ", " . js_escape((string) $encounter) . ", window.name"; ?>);
         //console.log('new - parent.left_nav is defined');
     }
     else {
-        parent.parent.frames["left_nav"].setEncounter(<?php echo js_escape(oeFormatShortDate($date)) . ", " . js_escape((string) $encounter) . ", window.name"; ?>);
+        parent.parent.frames["left_nav"].setEncounter(<?php echo js_escape($shortDate) . ", " . js_escape((string) $encounter) . ", window.name"; ?>);
         //console.log('new - parent.left_nav is undefined');
     }
 <?php } // end if new encounter ?>
