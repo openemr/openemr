@@ -221,18 +221,22 @@ jobs:
         TAG: ${{ inputs.candidate_tag }}
       run: .github/scripts/dockerhub-delete-tag.sh
 
-  # Copy the published tags onto GHCR (openemr/openemr#16430) so CI and
-  # users can pull from there when Docker Hub refuses pulls. A separate
-  # job so a GHCR failure can't block the Docker Hub publish or the
-  # candidate cleanup. Dated tags stay on Docker Hub only.
+  # Copy the published tags onto GHCR, ECR Public, and Quay.io
+  # (openemr/openemr#16430) so CI and users can pull from there when
+  # Docker Hub refuses pulls. A separate job so a mirror failure can't
+  # block the Docker Hub publish or the candidate cleanup. Dated tags
+  # stay on Docker Hub only.
   mirror-ghcr:
-    name: Mirror to GHCR
+    name: Mirror images
     needs: [publish]
     runs-on: ubuntu-24.04
     timeout-minutes: 20
+    # ECR Public and Quay.io trust only this environment's OIDC subject.
+    environment: publish
     permissions:
       contents: read
       packages: write
+      id-token: write
     steps:
     - name: Checkout
       uses: actions/checkout@v7
@@ -248,7 +252,10 @@ jobs:
         username: ${{ secrets.DOCKERHUB_USERNAME }}
         password: ${{ secrets.DOCKERHUB_TOKEN }}
 
-    - name: Mirror published tags to GHCR
+    - name: Mirror published tags
       uses: ./.github/actions/mirror-to-ghcr
       with:
         image-refs: ${{ inputs.expanded_tags }}
+        ecr-role-arn: ${{ vars.AWS_ECR_PUBLIC_ROLE_ARN }}
+        ecr-registry-alias: ${{ vars.ECR_PUBLIC_REGISTRY_ALIAS }}
+        quay-robot-username: ${{ vars.QUAY_ROBOT_USERNAME }}
