@@ -27,6 +27,8 @@ on:
     - 'tests/Acceptance/bin/lib/**'
     - 'tests/bats/ci-scripts/**'
     - '.github/workflows/test-byte-identical-scripts.yml'
+    # Its list of workflows is checked against coverage-status.sh.
+    - '.github/workflows/coverage-status.yml'
   workflow_dispatch:
 
 permissions:
@@ -76,6 +78,7 @@ jobs:
         bats tests/bats/ci-scripts/admin-approval/
         bats tests/bats/ci-scripts/welcome-new-contributors/
         bats tests/bats/ci-scripts/pr-limit/
+        bats tests/bats/ci-scripts/coverage-status/
         bats tests/bats/ci-scripts/check-docker-tag-freshness/
         bats tests/bats/ci-scripts/check-release-image-export-ignore/
         bats tests/bats/ci-scripts/check-release-image-tarball-parity/

@@ -271,7 +271,7 @@ $session = SessionWrapperFactory::getInstance()->getActiveSession();
         });
         parent.left_nav.setPatient(pname, pid, pubpid, '', str_dob);
         parent.left_nav.setPatientEncounter(EncounterIdArray, EncounterDateArray, CalendarCategoryArray);
-        var docurl = '../controller.php?document&view' + "&patient_id=" + encodeURIComponent(pid) + "&document_id=" + encodeURIComponent(doc_id) + "&";
+        var docurl = '../controller.php?controller=document&action=view' + "&patient_id=" + encodeURIComponent(pid) + "&document_id=" + encodeURIComponent(doc_id) + "&";
         var paturl = 'patient_file/summary/demographics.php?pid=' + encodeURIComponent(pid);
         parent.left_nav.loadFrame('dem1', 'pat', paturl);
         parent.left_nav.loadFrame('doc0', 'enc', docurl);
@@ -287,7 +287,7 @@ $session = SessionWrapperFactory::getInstance()->getActiveSession();
      */
     function previewDocument(doc_id) {
         top.restoreSession();
-        var docurl = '../controller.php?document&view' + "&patient_id=0&document_id=" + encodeURIComponent(doc_id) + "&";
+        var docurl = '../controller.php?controller=document&action=view' + "&patient_id=0&document_id=" + encodeURIComponent(doc_id) + "&";
         parent.left_nav.loadFrame('adm0', 'msc', docurl);
     }
 

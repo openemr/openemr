@@ -16,7 +16,12 @@ declare(strict_types=1);
 
 namespace OpenEMR\Tests\RestControllers;
 
+use OpenEMR\BC\Deprecation;
+use OpenEMR\BC\DeprecationMode;
+use OpenEMR\Common\Http\CurrentRequest;
+use OpenEMR\Common\Http\HttpRestRequest;
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\IgnoreDeprecations;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
@@ -34,6 +39,22 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
  */
 final class ControllerRoutingTest extends TestCase
 {
+    private DeprecationMode $deprecationMode;
+
+    /**
+     * CI makes deprecations throw, and act() has to run past its own.
+     */
+    protected function setUp(): void
+    {
+        $this->deprecationMode = Deprecation::$mode;
+        Deprecation::$mode = DeprecationMode::Warning;
+    }
+
+    protected function tearDown(): void
+    {
+        Deprecation::$mode = $this->deprecationMode;
+    }
+
     /**
      * Test that dispatch() extracts controller and action regardless of parameter order.
      *
@@ -150,6 +171,7 @@ final class ControllerRoutingTest extends TestCase
      * This documents the bug that dispatch() fixes. When the first parameter
      * is not the controller name, act() tries to load a non-existent controller.
      */
+    #[IgnoreDeprecations]
     #[Test]
     public function testActFailsWithWrongParameterOrder(): void
     {
@@ -161,6 +183,7 @@ final class ControllerRoutingTest extends TestCase
 
         // act() incorrectly interprets 'patient_id' as the controller name,
         // which is not in the VALID_CONTROLLERS whitelist
+        $this->expectUserDeprecationMessageMatches('/positional controller\.php URLs are deprecated/');
         $this->expectException(BadRequestHttpException::class);
         $this->expectExceptionMessage("Missing or invalid 'controller' parameter");
 
@@ -219,6 +242,7 @@ final class ControllerRoutingTest extends TestCase
      * The explicit 'action=list' must not be lost due to key collision with the
      * positional action parameter.
      */
+    #[IgnoreDeprecations]
     #[Test]
     public function testActPreservesExplicitActionAsSubAction(): void
     {
@@ -229,6 +253,8 @@ final class ControllerRoutingTest extends TestCase
             $dispatchParams = $params;
             return '';
         });
+
+        $this->expectUserDeprecationMessageMatches('/positional controller\.php URLs are deprecated/');
 
         // Simulate URL: ?practice_settings&pharmacy&action=list
         $qarray = ['practice_settings' => '', 'pharmacy' => '', 'action' => 'list'];
@@ -241,6 +267,58 @@ final class ControllerRoutingTest extends TestCase
         // Verify explicit 'action=list' is preserved as 'sub_action'
         $this->assertArrayHasKey('sub_action', $dispatchParams);
         $this->assertSame('list', $dispatchParams['sub_action']);
+    }
+
+    /**
+     * @param array<string, string> $query
+     * @param array<string, mixed> $params
+     */
+    #[Test]
+    #[DataProvider('linkProvider')]
+    public function testLinkNamesItsRoute(array $query, string $action, bool $inlining, array $params, string $expected): void
+    {
+        $previous = CurrentRequest::has() ? CurrentRequest::get() : null;
+        CurrentRequest::set(HttpRestRequest::create('/openemr/controller.php?' . http_build_query($query)));
+
+        try {
+            $link = (new \ReflectionMethod(\Controller::class, 'link'))->invoke(new \Controller(), $action, $inlining, $params);
+        } finally {
+            if ($previous instanceof HttpRestRequest) {
+                CurrentRequest::set($previous);
+            } else {
+                CurrentRequest::reset();
+            }
+        }
+
+        $this->assertSame('/openemr/controller.php?' . $expected, $link);
+    }
+
+    /**
+     * @return array<string, array{array<string, string>, string, bool, array<string, mixed>, string}>
+     *
+     * @codeCoverageIgnore Data providers run before coverage instrumentation starts.
+     */
+    public static function linkProvider(): array
+    {
+        $viewLink = 'controller=document&action=view&doc_id=5';
+        $nodeLink = 'controller=practice_settings&action=document_category&sub_action=add_node&parent_id=5';
+
+        return [
+            'from a named URL' => [
+                ['patient_id' => '1', 'action' => 'list', 'controller' => 'document'], 'view', false, ['doc_id' => 5], $viewLink,
+            ],
+            'from a positional URL' => [
+                ['document' => '', 'list' => '', 'patient_id' => '1'], 'view', false, ['doc_id' => 5], $viewLink,
+            ],
+            'to a sub-controller from a named URL' => [
+                ['controller' => 'practice_settings', 'action' => 'document_category', 'sub_action' => 'list'],
+                'add_node', true, ['parent_id' => 5], $nodeLink,
+            ],
+            'to a sub-controller from a positional URL' => [
+                ['practice_settings' => '', 'document_category' => '', 'action' => 'list'],
+                'add_node', true, ['parent_id' => 5], $nodeLink,
+            ],
+        ];
     }
 
     /**

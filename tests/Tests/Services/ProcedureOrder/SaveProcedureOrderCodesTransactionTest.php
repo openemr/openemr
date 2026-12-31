@@ -101,33 +101,26 @@ class SaveProcedureOrderCodesTransactionTest extends TestCase
     #[Test]
     public function aDatabaseFailureRollsBackBeforeReturning(): void
     {
-        QueryUtils::sqlStatementThrowException(
-            "CREATE TRIGGER test_qoe_txn_failure BEFORE UPDATE ON procedure_order_code FOR EACH ROW "
-            . "BEGIN IF NEW.procedure_order_id = " . self::ORDER_ID . " THEN "
-            . "SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Injected order update failure'; END IF; END"
-        );
-        $this->expectException(SqlQueryException::class);
-        try {
-            saveProcedureOrderCodes(self::ORDER_ID, $this->post('8 hours', '21'));
-        } finally {
+        $failedStatement = null;
+        $this->withSecondConnection(function (Connection $other) use (&$failedStatement): void {
+            // The save deletes the answers, then times out updating the order line that this connection holds.
+            $other->fetchOne(
+                'SELECT procedure_order_seq FROM procedure_order_code WHERE procedure_order_id = ? FOR UPDATE',
+                [self::ORDER_ID]
+            );
+            $this->withShortLockWait(function () use (&$failedStatement): void {
+                try {
+                    saveProcedureOrderCodes(self::ORDER_ID, $this->post('8 hours', '21'));
+                } catch (SqlQueryException $e) {
+                    $failedStatement = $e->getSqlStatement();
+                }
+            });
             $this->assertSame(['FAST=12 hours', 'GEST=143'], $this->savedAnswers());
             $this->assertFalse(QueryUtils::isInTransaction(), 'Rollback must finish before returning to the caller');
-        }
-    }
+        });
 
-    #[Test]
-    public function setupRecoversATriggerLeftByAnInterruptedRun(): void
-    {
-        QueryUtils::sqlStatementThrowException(
-            "CREATE TRIGGER test_qoe_txn_failure BEFORE UPDATE ON procedure_order_code FOR EACH ROW "
-            . "SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Leftover interrupted-run trigger'"
-        );
-
-        $this->setUp();
-        saveProcedureOrderCodes(self::ORDER_ID, $this->post('8 hours', '21'));
-
-        $this->assertSame(['FAST=8 hours', 'GEST=150'], $this->savedAnswers());
-        $this->assertFalse(QueryUtils::isInTransaction());
+        $this->assertIsString($failedStatement, 'The save must fail');
+        $this->assertStringStartsWith('UPDATE procedure_order_code', $failedStatement);
     }
 
     #[Test]
@@ -204,12 +197,10 @@ class SaveProcedureOrderCodesTransactionTest extends TestCase
         $rollbackOnTimeout = QueryUtils::fetchSingleValue('SELECT @@GLOBAL.innodb_rollback_on_timeout AS setting', 'setting');
         self::assertIsNumeric($rollbackOnTimeout);
         self::assertSame(0, (int) $rollbackOnTimeout, 'A timeout that ends the transaction would hide an early read');
-        $sessionTimeout = QueryUtils::fetchSingleValue('SELECT @@SESSION.innodb_lock_wait_timeout AS seconds', 'seconds');
-        self::assertIsNumeric($sessionTimeout);
 
         $specimensSeen = [];
         $saveError = null;
-        $this->withSecondConnection(function (Connection $other) use (&$specimensSeen, &$saveError, $sessionTimeout): void {
+        $this->withSecondConnection(function (Connection $other) use (&$specimensSeen, &$saveError): void {
             // The other save holds the order row and has not committed its new specimen.
             $other->fetchOne(
                 'SELECT procedure_order_id FROM procedure_order WHERE procedure_order_id = ? FOR UPDATE',
@@ -221,25 +212,24 @@ class SaveProcedureOrderCodesTransactionTest extends TestCase
                 'specimen_identifier' => 'other save',
             ]);
 
-            QueryUtils::sqlStatementThrowException('SET SESSION innodb_lock_wait_timeout = 1');
-            try {
-                // The save joins this transaction. A lock timeout undoes only the statement that waited, so the
-                // transaction stays open and keeps the view of anything the save read before it.
-                QueryUtils::inOuterTransaction(function () use ($other, &$specimensSeen, &$saveError): void {
-                    try {
-                        (new ProcedureOrderAnswerReplacement())->save(self::ORDER_ID, static fn(): array => []);
-                    } catch (SqlQueryException) {
-                        $saveError = OEGlobalsBag::getInstance()->getInt('last_mysql_error_no');
-                    }
-                    $other->commit();
-                    $other->beginTransaction();
-                    $specimensSeen = $this->savedSpecimenIdentifiers();
-                });
-            } catch (\RuntimeException) {
-                // The failed save makes the outer transaction roll back and throw.
-            } finally {
-                QueryUtils::sqlStatementThrowException('SET SESSION innodb_lock_wait_timeout = ' . (int) $sessionTimeout);
-            }
+            $this->withShortLockWait(function () use ($other, &$specimensSeen, &$saveError): void {
+                try {
+                    // The save joins this transaction. A lock timeout undoes only the statement that waited, so the
+                    // transaction stays open and keeps the view of anything the save read before it.
+                    QueryUtils::inOuterTransaction(function () use ($other, &$specimensSeen, &$saveError): void {
+                        try {
+                            (new ProcedureOrderAnswerReplacement())->save(self::ORDER_ID, static fn(): array => []);
+                        } catch (SqlQueryException) {
+                            $saveError = OEGlobalsBag::getInstance()->getInt('last_mysql_error_no');
+                        }
+                        $other->commit();
+                        $other->beginTransaction();
+                        $specimensSeen = $this->savedSpecimenIdentifiers();
+                    });
+                } catch (\RuntimeException) {
+                    // The failed save makes the outer transaction roll back and throw.
+                }
+            });
         });
 
         $this->assertSame(self::LOCK_WAIT_TIMEOUT, $saveError, 'The save must wait for the order row');
@@ -302,6 +292,23 @@ class SaveProcedureOrderCodesTransactionTest extends TestCase
         }
     }
 
+    /**
+     * Runs $test while the application's own connection gives up on a lock after one second.
+     *
+     * @param Closure(): void $test
+     */
+    private function withShortLockWait(Closure $test): void
+    {
+        $sessionTimeout = QueryUtils::fetchSingleValue('SELECT @@SESSION.innodb_lock_wait_timeout AS seconds', 'seconds');
+        self::assertIsNumeric($sessionTimeout);
+        QueryUtils::sqlStatementThrowException('SET SESSION innodb_lock_wait_timeout = 1');
+        try {
+            $test();
+        } finally {
+            QueryUtils::sqlStatementThrowException('SET SESSION innodb_lock_wait_timeout = ' . (int) $sessionTimeout);
+        }
+    }
+
     private function insertOrderRow(int $orderId): void
     {
         QueryUtils::sqlStatementThrowException(
@@ -357,7 +364,6 @@ class SaveProcedureOrderCodesTransactionTest extends TestCase
 
     private function removeRows(): void
     {
-        QueryUtils::sqlStatementThrowException('DROP TRIGGER IF EXISTS test_qoe_txn_failure');
         foreach (['procedure_answers', 'procedure_specimen', 'procedure_order_code'] as $table) {
             QueryUtils::sqlStatementThrowException("DELETE FROM $table WHERE procedure_order_id = ?", [self::ORDER_ID]);
         }

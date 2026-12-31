@@ -1,6 +1,6 @@
 <?php
 
-// phpcs:disable Squiz.Classes.ValidClassName.NotPascalCase -- bundled PostNuke class, kept until #16806 adopts it
+// phpcs:disable PSR1.Classes.ClassDeclaration.MissingNamespace,Squiz.Classes.ValidClassName.NotPascalCase -- bundled PostNuke class, kept until #16806 adopts it
 
 // File: $Id$
 // ----------------------------------------------------------------------

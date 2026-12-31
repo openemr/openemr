@@ -17,6 +17,8 @@ require_once("../library/clinical_rules.php");
 use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
+use OpenEMR\Common\Http\CurrentRequest;
+use OpenEMR\Common\Http\InputString;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\Header;
 use OpenEMR\Core\OEGlobalsBag;
@@ -75,8 +77,8 @@ function getMeasureNumber($row)
 
 
 // Collect parameters (set defaults if empty)
-$target_date = (isset($_GET['target_date'])) ? trim((string) $_GET['target_date']) : date('Y-m-d H:i:s');
-$nested = (isset($_GET['nested'])) ? trim((string) $_GET['nested']) : 'false';
+$target_date = (CurrentRequest::get()->query->has('target_date')) ? trim((string) InputString::of(CurrentRequest::get()->query, 'target_date')) : date('Y-m-d H:i:s');
+$nested = (CurrentRequest::get()->query->has('nested')) ? trim((string) InputString::of(CurrentRequest::get()->query, 'nested')) : 'false';
 $xml = new PQRIXml();
 
 // Add the XML parent tag.

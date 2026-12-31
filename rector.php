@@ -21,6 +21,7 @@ use OpenEMR\Rector\Rules\OEGlobalsBagTypedGettersRector;
 use OpenEMR\Rector\Rules\RemoveUselessDocblockSummaryRector;
 use OpenEMR\Rector\Rules\SafeIdenticalOverEqualRector;
 use OpenEMR\Rector\Rules\StrictBase64DecodeToConstantTimeRector;
+use OpenEMR\Rector\Rules\SuperglobalToRequestRector;
 use OpenEMR\Rector\Rules\UrlencodeConcatToQueryStringRector;
 use Rector\Caching\ValueObject\Storage\FileCacheStorage;
 use Rector\CodeQuality\Rector\ClassMethod\InlineArrayReturnAssignRector;
@@ -58,6 +59,7 @@ use Rector\TypeDeclaration\Rector\ClassMethod\NarrowObjectReturnTypeRector;
 use Rector\TypeDeclaration\Rector\ClassMethod\ReturnTypeFromStrictTypedPropertyRector;
 use Rector\TypeDeclaration\Rector\Closure\AddClosureNeverReturnTypeRector;
 use Rector\TypeDeclaration\Rector\Closure\ClosureReturnTypeRector;
+use Rector\TypeDeclaration\Rector\FuncCall\AddArrowFunctionParamArrayWhereDimFetchRector;
 use Rector\TypeDeclaration\Rector\FunctionLike\AddClosureParamTypeForArrayReduceRector;
 use Rector\TypeDeclaration\Rector\FunctionLike\AddReturnTypeDeclarationFromYieldsRector;
 use Rector\TypeDeclaration\Rector\Property\TypedPropertyFromStrictSetUpRector;
@@ -227,6 +229,37 @@ return RectorConfig::configure()
         UrlencodeConcatToQueryStringRector::class => [
             __DIR__ . '/interface/modules/custom_modules/oe-module-comlink-telehealth/public/index-portal.php',
         ],
+        // These areas still read $_GET, $_POST and $_COOKIE. They convert one area
+        // at a time, and each conversion removes its line here. Before removing
+        // one, check its keys for the hazards that the rule cannot see:
+        // https://github.com/openemr/openemr/issues/11254
+        SuperglobalToRequestRector::class => [
+            __DIR__ . '/controller.php',
+            __DIR__ . '/gacl',
+            __DIR__ . '/interface/batchcom',
+            __DIR__ . '/interface/billing',
+            __DIR__ . '/interface/drugs',
+            __DIR__ . '/interface/forms',
+            __DIR__ . '/interface/forms_admin',
+            // Command-line scripts write $_GET['site'] for this file to read.
+            __DIR__ . '/interface/globals.php',
+            __DIR__ . '/interface/language',
+            __DIR__ . '/interface/logview',
+            __DIR__ . '/interface/main',
+            __DIR__ . '/interface/modules',
+            __DIR__ . '/interface/new',
+            __DIR__ . '/interface/orders',
+            __DIR__ . '/interface/patient_file',
+            __DIR__ . '/interface/patient_tracker',
+            __DIR__ . '/interface/reports',
+            __DIR__ . '/interface/super',
+            __DIR__ . '/interface/usergroup',
+            __DIR__ . '/ippf_upgrade.php',
+            __DIR__ . '/library',
+            __DIR__ . '/portal',
+            __DIR__ . '/setup.php',
+            __DIR__ . '/sphere',
+        ],
     ])
     ->withCache(
         // ensure file system caching is used instead of in-memory
@@ -255,6 +288,7 @@ return RectorConfig::configure()
     // but that doesn't seem to be working, so hard-coding for now.
     ->withPhpVersion(PhpVersion::PHP_83)
     ->withRules([
+        AddArrowFunctionParamArrayWhereDimFetchRector::class,
         AddClosureNeverReturnTypeRector::class,
         AddClosureParamTypeForArrayReduceRector::class,
         AddMethodCallBasedStrictParamTypeRector::class,
@@ -287,6 +321,7 @@ return RectorConfig::configure()
         SafeIdenticalOverEqualRector::class,
         SingularSwitchToIfRector::class,
         StrictBase64DecodeToConstantTimeRector::class,
+        SuperglobalToRequestRector::class,
         TypedPropertyFromDocblockSetUpDefinedRector::class,
         TypedPropertyFromStrictSetUpRector::class,
         UrlencodeConcatToQueryStringRector::class,

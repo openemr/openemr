@@ -940,11 +940,11 @@ function show_PRIOR_CANVAS_section(section, newValue) {
     var pid    =  $('#pid').val();
     var zone   = section;
     const params = new URLSearchParams({ // DocumentController::retrieve_action() matches these query parameters by name.
-        patient_id: pid,
+        controller: 'document', action: 'retrieve', patient_id: pid,
         document_id: newValue,
         as_file: 'false'
     });
-    const result = base + '/controller.php?document&retrieve&' + params;
+    const result = base + '/controller.php?' + params;
     const cp_forward = '<button onclick="replace_CANVAS(\''+zone+'\',\''+result+'\'); return false;" id="Replace_Canvas_ANTSEG" class="ui-button ui-corner-all ui-widget"><?php echo xlt('Use this image'); ?></button>';
     const filler = "<div class='tools text-info'><?php echo xlt('Previous Encounter Drawings'); ?>: "+cp_forward+"</div><div class='borderShadow'><img src='"+result+"' alt='<?php echo xla("Loading prior image");?>...'></div>";
 
@@ -1049,13 +1049,13 @@ function editScripts(url) {
     var pid = $('#pid').val();
         var AddScript = function () {
             var iam = top.frames.editScripts;
-            const params = new URLSearchParams({ id: '', pid: pid });
-            iam.location.href = base + "/controller.php?prescription&edit&" + params;
+            const params = new URLSearchParams({ controller: 'prescription', action: 'edit', id: '', pid: pid });
+            iam.location.href = base + "/controller.php?" + params;
         };
         var ListScripts = function () {
             var iam = top.frames.editScripts;
-            const params = new URLSearchParams({ id: pid });
-            iam.location.href = base + "/controller.php?prescription&list&" + params;
+            const params = new URLSearchParams({ controller: 'prescription', action: 'list', id: pid });
+            iam.location.href = base + "/controller.php?" + params;
         };
 
         let title = 'Prescriptions';

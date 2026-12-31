@@ -168,7 +168,7 @@ function normalizeDirectoryName(string $input): string
 $formid = (int)($_REQUEST['id'] ?? 0);
 
 $reload_url = $rootdir . '/patient_file/encounter/view_form.php?' . QueryString::build(['formname' => 'procedure_order', 'id' => $formid]);
-$req_url = OEGlobalsBag::getInstance()->getWebRoot() . '/controller.php?document&retrieve&' . QueryString::build(['patient_id' => (string) $pid, 'document_id' => '']);
+$req_url = OEGlobalsBag::getInstance()->getWebRoot() . '/controller.php?' . QueryString::build(['controller' => 'document', 'action' => 'retrieve', 'patient_id' => (string) $pid, 'document_id' => '']);
 $reqStr = "";
 
 // If Save or Transmit was clicked, save the info.

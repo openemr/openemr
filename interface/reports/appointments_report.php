@@ -50,6 +50,7 @@ use OpenEMR\Services\SpreadSheetService;
 use OpenEMR\Services\Utils\DateFormatterUtils;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\BC\ServiceContainer;
+use Symfony\Component\HttpFoundation\Response;
 
 $session = SessionWrapperFactory::getInstance()->getActiveSession();
 if (!empty($_POST)) {
@@ -174,7 +175,10 @@ if (empty($_POST['form_csvexport'])) {
 <head>
     <title><?php echo xlt('Appointments Report'); ?></title>
 
-    <?php Header::setupHeader(["datetime-picker","report-helper"]); ?>
+    <?php
+    Header::setupHeader(["datetime-picker","report-helper"]);
+    (new Response(ServiceContainer::getTwig()->render('calendar/add_edit_event/opener_js.html.twig', ['newDialog' => OEGlobalsBag::getInstance()->getBoolean('gbl_appt_dialog_redesign', false)])))->sendContent();
+    ?>
 
     <script>
         $(function () {
@@ -199,7 +203,7 @@ if (empty($_POST['form_csvexport'])) {
         }
 
         function oldEvt(eventid) {
-            dlgopen('../main/calendar/add_edit_event.php?eid=' + encodeURIComponent(eventid), 'blank', 775, 500);
+            dlgopen('../main/calendar/add_edit_event.php?eid=' + encodeURIComponent(eventid), 'blank', newAppointmentDialog ? 'min(75%, 1000px)' : 775, newAppointmentDialog ? 561 : 500);
         }
 
         </script>
