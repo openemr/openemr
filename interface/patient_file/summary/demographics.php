@@ -1139,7 +1139,7 @@ $oemr_ui = new OemrUI($arrOeUiSettings);
                  */
                 function filterActiveIssues(array $i): array
                 {
-                    return array_filter($i, fn($_i): bool => ($_i['outcome'] != 1) && (empty($_i['enddate']) || (strtotime((string) $_i['enddate']) > strtotime('now'))));
+                    return array_filter(array_filter($i, is_array(...)), fn(array $_i): bool => ($_i['outcome'] != 1) && (empty($_i['enddate']) || (strtotime((string) $_i['enddate']) > strtotime('now'))));
                 }
 
                 // ALLERGY CARD
