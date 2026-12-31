@@ -29,6 +29,7 @@ use Rector\CodeQuality\Rector\Equal\UseIdenticalOverEqualWithSameTypeRector;
 use Rector\CodeQuality\Rector\Expression\InlineIfToExplicitIfRector;
 use Rector\CodeQuality\Rector\FuncCall\ChangeArrayPushToArrayAssignRector;
 use Rector\CodeQuality\Rector\LogicalAnd\LogicalToBooleanRector;
+use Rector\CodeQuality\Rector\New_\NewStaticToNewSelfRector;
 use Rector\CodeQuality\Rector\NotEqual\CommonNotEqualRector;
 use Rector\CodeQuality\Rector\Switch_\SingularSwitchToIfRector;
 use Rector\CodingStyle\Rector\ArrowFunction\ArrowFunctionDelegatingCallToFirstClassCallableRector;
@@ -307,6 +308,7 @@ return RectorConfig::configure()
         KnownMagicClassMethodTypeRector::class,
         LogicalToBooleanRector::class,
         NarrowObjectReturnTypeRector::class,
+        NewStaticToNewSelfRector::class,
         OEGlobalsBagTypedGettersRector::class,
         ReduceAlwaysFalseIfOrRector::class,
         RemoveAlwaysTrueIfConditionRector::class,
