@@ -9,7 +9,7 @@
 
 require_once('AbstractAmcReport.php');
 
-class AMC_Unimplemented extends AbstractAmcReport implements RsUnimplementedIF, IAmcItemizedReport
+class AmcUnimplemented extends AbstractAmcReport implements RsUnimplementedIF, IAmcItemizedReport
 {
     public function __construct()
     {
@@ -49,3 +49,6 @@ class AMC_Unimplemented extends AbstractAmcReport implements RsUnimplementedIF, 
         return new AmcItemizedActionData();
     }
 }
+
+// Keep the old name working for a release; see OpenEMR\BC\LegacyClassNames.
+class_alias(AmcUnimplemented::class, 'AMC_Unimplemented');

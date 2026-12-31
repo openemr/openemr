@@ -7,7 +7,7 @@
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
-class AMC_304c extends AbstractAmcReport
+class Amc304c extends AbstractAmcReport
 {
     public function getTitle(): string
     {
@@ -21,11 +21,14 @@ class AMC_304c extends AbstractAmcReport
 
     public function createDenominator(): AmcFilterIF
     {
-        return new AMC_304c_Denominator();
+        return new Amc304cDenominator();
     }
 
     public function createNumerator(): AmcFilterIF
     {
-        return new AMC_304c_Numerator();
+        return new Amc304cNumerator();
     }
 }
+
+// Keep the old name working for a release; see OpenEMR\BC\LegacyClassNames.
+class_alias(Amc304c::class, 'AMC_304c');

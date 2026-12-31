@@ -13,6 +13,9 @@
 use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
+use OpenEMR\Common\Http\CurrentRequest;
+use OpenEMR\Common\Http\InputInt;
+use OpenEMR\Common\Http\InputString;
 use OpenEMR\Common\Http\QueryString;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\Header;
@@ -246,10 +249,10 @@ $mainQrdaPayerCodeSendArr['C'] = "5";
 $mainQrdaPayerCodeSendArr['D'] = "349";
 
 //Provider selection
-$form_provider = $_GET['form_provider'];
+$form_provider = InputString::of(CurrentRequest::get()->query, 'form_provider');
 
 //Get Report Information
-$report_id = $_GET['report_id'];
+$report_id = InputInt::of(CurrentRequest::get()->query, 'report_id') ?? 0;
 $report_view = collectReportDatabase($report_id);
 $target_date = $report_view['date_target'];
 $dataSheet = json_decode((string) $report_view['data'], true);

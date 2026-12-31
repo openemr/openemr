@@ -7,7 +7,9 @@
  * @package   OpenEMR
  * @link      https://www.open-emr.org
  * @author    Jerry Padgett <sjpadgett@gmail.com>
+ * @author    Michael A. Smith <michael@opencoreemr.com>
  * @copyright Copyright (c) 2026 Jerry Padgett <sjpadgett@gmail.com>
+ * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
@@ -822,7 +824,7 @@ class ContactRelationService extends BaseService
      *
      * @param int $contactId The contact whose relationships we're querying
      * @param bool $includeInactive Whether to include inactive relationships
-     * @return array Array of relationships with entity details from all target entity types
+     * @return list<array<mixed>> Array of relationships with entity details from all target entity types
      */
     public function getRelationshipsWithDetails(
         int $ownerContactId,

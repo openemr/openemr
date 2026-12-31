@@ -22,6 +22,7 @@ use OpenEMR\Common\Database\LayoutColumnUpdate;
 use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Forms\CoreFormToPortalUtility;
 use OpenEMR\Common\Forms\EncounterFormAccess;
+use OpenEMR\Common\Http\CurrentRequest;
 use OpenEMR\Common\Http\QueryString;
 use OpenEMR\Common\Layouts\LayoutsUtils;
 use OpenEMR\Common\Session\SessionWrapperFactory;
@@ -34,7 +35,7 @@ use OpenEMR\Services\FormService;
 // block of code to securely support use by the patient portal
 // Need access to classes, so run autoloader now instead of in globals.php.
 require_once __DIR__ . "/../../../vendor/autoload.php";
-$patientPortalSession = CoreFormToPortalUtility::isPatientPortalSession($_GET);
+$patientPortalSession = CoreFormToPortalUtility::isPatientPortalSession(CurrentRequest::get()->query);
 if ($patientPortalSession) {
     $session = SessionWrapperFactory::getInstance()->getPortalSession();
     $ignoreAuth_onsite_portal = true;

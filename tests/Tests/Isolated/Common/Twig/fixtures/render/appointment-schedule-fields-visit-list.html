@@ -1,0 +1,111 @@
+<section class="appointment-card appointment-when" aria-labelledby="appointment_when_title">
+    <div class="appointment-card-header">
+        <h2 class="appointment-card-title" id="appointment_when_title"><i class="fa fa-clock" aria-hidden="true"></i>When</h2>
+        <div class="d-none">
+            <div>
+                <div class="appointment-segmented" role="radiogroup" aria-labelledby="appointment_when_title">
+                    <input class="appointment-toggle" type="radio" name="form_allday" onclick="set_allday()" value="0" id="rballday2" checked />
+                    <label for="rballday2" id="tdallday2">Time</label>
+                    <input class="appointment-toggle" type="radio" name="form_allday" onclick="set_allday()" value="1" id="rballday1" />
+                    <label for="rballday1" id="tdallday1">All day event</label>
+                </div>
+            </div>
+        </div>
+    </div>
+    <input type="hidden" name="form_repeat_exdate" id="form_repeat_exdate" value="" />
+    <div class="appointment-field">
+        <label for="form_date">Date</label>
+        <div>
+            <input class="form-control datepicker appointment-input-date" type="text" size="10" name="form_date" id="form_date" value="2026-03-16" title="event date or starting date" onchange="dateChanged()" />
+        </div>
+    </div>
+    <div class="appointment-field d-none">
+        <label for="form_hour">Start</label>
+        <div>
+            <div class="appointment-time">
+                <input class="form-control" type="text" size="2" name="form_hour" id="form_hour" value="9" title="Event start time" aria-label="Hour" />
+                <span aria-hidden="true">:</span>
+                <input class="form-control" type="text" size="2" name="form_minute" value="30" title="Event start time" aria-label="Minute" />
+                                    <select class="form-control appointment-time-ampm" name="form_ampm" title="Note: 12:00 noon is PM, not AM" aria-label="AM/PM">
+                        <option value="1">AM</option>
+                        <option value="2">PM</option>
+                    </select>
+                            </div>
+        </div>
+    </div>
+    <div class="appointment-field d-none">
+        <label id="tdallday4" for="tdallday5">Duration</label>
+        <div>
+            <div class="appointment-inline">
+                <input class="form-control appointment-input-number" id="tdallday5" type="text" size="4" name="form_duration" value="0" title="Event duration in minutes" />
+                <span class="text-muted">min</span>
+            </div>
+        </div>
+    </div>
+            <input type='hidden' name='form_visit_list' value='1' />
+    <div class="appointment-field">
+        <label for='form_visit_seq'>Order #</label>
+        <div>
+            <input class='form-control appointment-input-number' type='number' min='1' step='1' name='form_visit_seq' id='form_visit_seq' value='3' title='Place on the Visit List; the patient there and those after move down one' />
+        </div>
+    </div>
+    <div class="appointment-field">
+        <label for='form_visit_stop'>Stop #</label>
+        <div>
+            <input class='form-control appointment-input-number' type='number' min='1' step='1' name='form_visit_stop' id='form_visit_stop' value='' title='Optional; patients at one address share a stop' />
+        </div>
+    </div>
+    <p class="appointment-note">Visit List patient: no appointment time. Other patients move down to make room.</p>
+    <div class="appointment-repeat d-none">
+        <div>
+            <div class="appointment-chips">
+                <input class="appointment-toggle" type="checkbox" name="form_repeat" id="form_repeat" onclick="set_repeat(this)" value="1" />
+                <label class="appointment-chip" for="form_repeat" id="tdrepeat1"><i class="fa fa-redo" aria-hidden="true"></i>Repeats</label>
+                <span id="days_every_week_row">
+                    <input class="appointment-toggle" type="checkbox" id="days_every_week" name="days_every_week" onclick="set_days_every_week()" />
+                    <label class="appointment-chip" for="days_every_week" id="days_label"><i class="fa fa-calendar-week" aria-hidden="true"></i>Days Of Week</label>
+                </span>
+            </div>
+        </div>
+        <div class="d-none" id="repeat_options">
+            <div>
+                <div class="appointment-inline">
+                    <select class="form-control appointment-input-auto" name="form_repeat_freq" title="Every, every other, every 3rd, etc.">
+                                                    <option value="1">every</option>
+                                                    <option value="2">2nd</option>
+                                            </select>
+                                        <select class="form-control appointment-input-auto" name="form_repeat_type" aria-label="Repeats">
+                                                    <option value="0">day</option>
+                                                    <option value="1">week</option>
+                                                    <option value="5">?</option>
+                                                    <option value="6">?</option>
+                                            </select>
+                </div>
+            </div>
+        </div>
+        <div class="d-none" id="days">
+            <div class="appointment-days">
+                                    <span class="appointment-day">
+                        <input class="appointment-toggle" type="checkbox" name="day_1" id="day_1" />
+                        <label class="appointment-day-label" for="day_1">Su</label>
+                    </span>
+                                    <span class="appointment-day">
+                        <input class="appointment-toggle" type="checkbox" name="day_2" id="day_2" />
+                        <label class="appointment-day-label" for="day_2">Mo</label>
+                    </span>
+                                    <span class="appointment-day">
+                        <input class="appointment-toggle" type="checkbox" name="day_3" id="day_3" />
+                        <label class="appointment-day-label" for="day_3">Tu</label>
+                    </span>
+                            </div>
+        </div>
+        <div class="d-none" id="repeat_until">
+            <div>
+                <div class="appointment-inline">
+                    <label for="form_enddate" id="tdrepeat2">until date</label>
+                    <input class="form-control datepicker appointment-input-date" type="text" size="10" name="form_enddate" id="form_enddate" value="" title="last date of this event" />
+                                    </div>
+            </div>
+        </div>
+    </div>
+</section>

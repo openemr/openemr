@@ -34,6 +34,8 @@
 require_once(__DIR__ . "/../../globals.php");
 require_once(__DIR__ . "/../../../controllers/C_Document.class.php");
 
+use OpenEMR\BC\ServiceContainer;
+use OpenEMR\Common\Crypto\CryptoGenException;
 use OpenEMR\Common\Http\QueryString;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\Header;
@@ -41,6 +43,7 @@ use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Forms\EyeMag\VisualFieldMarks;
 use OpenEMR\Forms\EyeMag\WearingRx;
 use OpenEMR\Services\FacilityService;
+use Symfony\Component\Filesystem\Filesystem;
 
 $session = SessionWrapperFactory::getInstance()->getActiveSession();
 
@@ -784,20 +787,26 @@ function narrative($pid, $encounter, $cols, $form_id, $choice = 'full'): void
                     $tempDocC->onReturnRetrieveKey();
                     try {
                         $fileTemp = $tempDocC->retrieve_action($pid, -1, false, true, true, true, 'patient_picture');
-                        if (!empty($fileTemp)) {
+                        if (is_string($fileTemp) && $fileTemp !== '') {
                             if ($PDF_OUTPUT) {
                                 // tmp file in ../documents/temp since need to be available via webroot
-                                $from_file_tmp_web_name = tempnam(OEGlobalsBag::getInstance()->get('OE_SITE_DIR') . '/documents/temp', "oer");
-                                file_put_contents($from_file_tmp_web_name, $fileTemp);
+                                $filesystem = new Filesystem();
+                                $from_file_tmp_web_name = $filesystem->tempnam(OEGlobalsBag::getInstance()->getString('OE_SITE_DIR') . '/documents/temp', 'oer');
+                                $filesystem->dumpFile($from_file_tmp_web_name, $fileTemp);
                                 echo "<img src='" . $from_file_tmp_web_name . "' style='width:220px;'>";
                                 $tmp_files_remove[] = $from_file_tmp_web_name;
                             } else {
-                                $filetoshow = OEGlobalsBag::getInstance()->getWebRoot() . "/controller.php?document&retrieve&" . QueryString::buildUntyped(['patient_id' => $pid, 'document_id' => '-1', 'as_file' => 'false', 'original_file' => 'true', 'disable_exit' => 'false', 'show_original' => 'true', 'context' => 'patient_picture']);
+                                $filetoshow = OEGlobalsBag::getInstance()->getWebRoot() . "/controller.php?" . QueryString::buildUntyped(['controller' => 'document', 'action' => 'retrieve', 'patient_id' => $pid, 'document_id' => '-1', 'as_file' => 'false', 'original_file' => 'true', 'disable_exit' => 'false', 'show_original' => 'true', 'context' => 'patient_picture']);
                                 echo "<img src='" . $filetoshow . "' style='width:220px;'>";
                             }
                         }
-                    } catch (\Throwable $ex) {
-                        echo "No patient photo " . $ex;
+                    } catch (CryptoGenException | \RuntimeException $ex) {
+                        // The report can be saved to the chart as a PDF, so keep the details in the log.
+                        ServiceContainer::getLogger()->error('Eye exam report: could not load the patient photo', [
+                            'patient_id' => $pid,
+                            'exception' => $ex,
+                        ]);
+                        echo xlt('The patient photo could not be loaded.');
                     }
                 }
                 ?>
@@ -2795,7 +2804,7 @@ function display_draw_image($zone, $encounter, $pid): void
             echo "<img src='" . $from_file_tmp_web_name . "' style='width:220px;height:120px;'>";
             $tmp_files_remove[] = $from_file_tmp_web_name;
         } else {
-            $filetoshow = OEGlobalsBag::getInstance()->getWebRoot() . "/controller.php?document&retrieve&" . QueryString::buildUntyped(['patient_id' => $pid, 'document_id' => $doc['id'], 'as_file' => 'false', 'blahblah' => random_int(0, mt_getrandmax())]);
+            $filetoshow = OEGlobalsBag::getInstance()->getWebRoot() . "/controller.php?" . QueryString::buildUntyped(['controller' => 'document', 'action' => 'retrieve', 'patient_id' => $pid, 'document_id' => $doc['id'], 'as_file' => 'false', 'blahblah' => random_int(0, mt_getrandmax())]);
             echo "<img src='" . $filetoshow . "' style='width:220px;height:120px;'>";
         }
     } else {

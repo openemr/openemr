@@ -23,8 +23,10 @@ declare(strict_types=1);
 
 namespace OpenEMR\Tests\Services\Common\Layouts;
 
+use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\OEGlobalsBag;
+use OpenEMR\Services\ContactService;
 use OpenEMR\Tests\Fixtures\LayoutFieldFixtureManager;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
@@ -49,6 +51,7 @@ final class FieldRenderingSnapshotTest extends TestCase
     private const SITE_ID = 'default';
     private const AUTH_USER_ID = '1';
     private const TEST_PID = 999999;
+    private const RELATIONS_WARNING = 'Some related persons could not be loaded, so this list may be incomplete.';
 
     private static ?LayoutFieldFixtureManager $fixtures = null;
 
@@ -293,6 +296,67 @@ final class FieldRenderingSnapshotTest extends TestCase
 
         self::assertSame(1, substr_count($html, '<option'));
         self::assertStringContainsString('<option value="Arkansas" selected>Arkansas</option>', $html);
+    }
+
+    /**
+     * A relation to a person who no longer exists stops the list from loading.
+     * The people already loaded still show, with a warning that some may be
+     * missing.
+     */
+    #[Test]
+    #[DataProvider('relatedPersonModes')]
+    public function relatedPersonsThatCannotAllBeLoadedShowAWarning(string $mode): void
+    {
+        $GLOBALS['pid'] = self::TEST_PID;
+        // Other cases may already have created this patient's contact.
+        $contactId = (new ContactService())->getOrCreateForEntity('patient_data', self::TEST_PID)->get_id();
+        $personId = QueryUtils::sqlInsert("INSERT INTO person (first_name, last_name) VALUES ('Loaded', 'Relative')");
+        try {
+            $insertRelation = "INSERT INTO contact_relation (contact_id, target_table, target_id, contact_priority) VALUES (?, 'person', ?, ?)";
+            QueryUtils::sqlInsert($insertRelation, [$contactId, $personId, 1]);
+            // No person has this id.
+            QueryUtils::sqlInsert($insertRelation, [$contactId, $personId + 1, 2]);
+
+            $html = self::captureRendererOutput($mode, self::baseFrow(56, 'test_related_person_list'), '');
+        } finally {
+            QueryUtils::sqlStatementThrowException('DELETE FROM contact_relation WHERE contact_id = ?', [$contactId]);
+            QueryUtils::sqlStatementThrowException("DELETE FROM contact WHERE foreign_table_name = 'person' AND foreign_id = ?", [$personId]);
+            QueryUtils::sqlStatementThrowException('DELETE FROM person WHERE id = ?', [$personId]);
+        }
+
+        self::assertStringContainsString('Relative', $html);
+        self::assertStringContainsString(self::RELATIONS_WARNING, $html);
+        self::assertStringNotContainsString('NO RELATED PERSONS', $html);
+    }
+
+    /**
+     * @return array<string, array{string}>
+     *
+     * @codeCoverageIgnore Data providers run before coverage instrumentation starts.
+     */
+    public static function relatedPersonModes(): array
+    {
+        return [
+            'edit' => ['edit'],
+            'display' => ['display'],
+        ];
+    }
+
+    /**
+     * A person added to a form that has no contact for the patient would not be
+     * saved, so the form doesn't offer to add one.
+     */
+    #[Test]
+    public function relatedPersonsCannotBeAddedWhenThePatientContactDidNotLoad(): void
+    {
+        // An id that isn't a number fails before any contact is loaded.
+        $GLOBALS['pid'] = 'not-an-id';
+
+        $html = self::captureRendererOutput('edit', self::baseFrow(56, 'test_related_person_list'), '');
+
+        self::assertStringContainsString(self::RELATIONS_WARNING, $html);
+        self::assertStringNotContainsString('NO RELATED PERSONS', $html);
+        self::assertStringNotContainsString('btn_add_relation_', $html);
     }
 
     /**

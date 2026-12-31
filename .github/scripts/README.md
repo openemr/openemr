@@ -20,6 +20,7 @@ from testing or reuse.
 | [`admin-approval.sh`](admin-approval.sh) | [`.github/actions/admin-approval/`](../actions/admin-approval/action.yml) | [`tests/bats/ci-scripts/admin-approval/`](../../tests/bats/ci-scripts/admin-approval/) (BATS, gh mocked via PATH shim) |
 | [`welcome-new-contributors.sh`](welcome-new-contributors.sh) | [`.github/workflows/welcome-new-contributors.yml`](../workflows/welcome-new-contributors.yml) | [`tests/bats/ci-scripts/welcome-new-contributors/`](../../tests/bats/ci-scripts/welcome-new-contributors/) (BATS, gh mocked via PATH shim) |
 | [`pr-limit.sh`](pr-limit.sh) | [`.github/workflows/pr-limit.yml`](../workflows/pr-limit.yml) | [`tests/bats/ci-scripts/pr-limit/`](../../tests/bats/ci-scripts/pr-limit/) (BATS, gh mocked via PATH shim) |
+| [`coverage-status.sh`](coverage-status.sh) | [`.github/workflows/coverage-status.yml`](../workflows/coverage-status.yml) | [`tests/bats/ci-scripts/coverage-status/`](../../tests/bats/ci-scripts/coverage-status/) (BATS, gh and curl mocked via PATH shim) |
 
 ## Running the tests locally
 

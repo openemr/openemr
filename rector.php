@@ -21,13 +21,16 @@ use OpenEMR\Rector\Rules\OEGlobalsBagTypedGettersRector;
 use OpenEMR\Rector\Rules\RemoveUselessDocblockSummaryRector;
 use OpenEMR\Rector\Rules\SafeIdenticalOverEqualRector;
 use OpenEMR\Rector\Rules\StrictBase64DecodeToConstantTimeRector;
+use OpenEMR\Rector\Rules\SuperglobalToRequestRector;
 use OpenEMR\Rector\Rules\UrlencodeConcatToQueryStringRector;
 use Rector\Caching\ValueObject\Storage\FileCacheStorage;
+use Rector\CodeQuality\Rector\ClassConstFetch\VariableConstFetchToClassConstFetchRector;
 use Rector\CodeQuality\Rector\ClassMethod\InlineArrayReturnAssignRector;
 use Rector\CodeQuality\Rector\Equal\UseIdenticalOverEqualWithSameTypeRector;
 use Rector\CodeQuality\Rector\Expression\InlineIfToExplicitIfRector;
 use Rector\CodeQuality\Rector\FuncCall\ChangeArrayPushToArrayAssignRector;
 use Rector\CodeQuality\Rector\LogicalAnd\LogicalToBooleanRector;
+use Rector\CodeQuality\Rector\New_\NewStaticToNewSelfRector;
 use Rector\CodeQuality\Rector\NotEqual\CommonNotEqualRector;
 use Rector\CodeQuality\Rector\Switch_\SingularSwitchToIfRector;
 use Rector\CodingStyle\Rector\ArrowFunction\ArrowFunctionDelegatingCallToFirstClassCallableRector;
@@ -42,6 +45,7 @@ use Rector\DeadCode\Rector\If_\RemoveDeadInstanceOfRector;
 use Rector\DeadCode\Rector\Property\RemoveUnusedPrivatePropertyRector;
 use Rector\DeadCode\Rector\Property\RemoveUselessVarTagRector;
 use Rector\DeadCode\Rector\Switch_\RemoveDuplicatedCaseInSwitchRector;
+use Rector\DeadCode\Rector\TryCatch\RemoveDeadCatchRector;
 use Rector\Php80\Rector\Class_\ClassPropertyAssignToConstructorPromotionRector;
 use Rector\Php83\Rector\ClassConst\AddTypeToConstRector;
 use Rector\Privatization\Rector\MethodCall\PrivatizeLocalGetterToPropertyRector;
@@ -58,6 +62,7 @@ use Rector\TypeDeclaration\Rector\ClassMethod\NarrowObjectReturnTypeRector;
 use Rector\TypeDeclaration\Rector\ClassMethod\ReturnTypeFromStrictTypedPropertyRector;
 use Rector\TypeDeclaration\Rector\Closure\AddClosureNeverReturnTypeRector;
 use Rector\TypeDeclaration\Rector\Closure\ClosureReturnTypeRector;
+use Rector\TypeDeclaration\Rector\FuncCall\AddArrowFunctionParamArrayWhereDimFetchRector;
 use Rector\TypeDeclaration\Rector\FunctionLike\AddClosureParamTypeForArrayReduceRector;
 use Rector\TypeDeclaration\Rector\FunctionLike\AddReturnTypeDeclarationFromYieldsRector;
 use Rector\TypeDeclaration\Rector\Property\TypedPropertyFromStrictSetUpRector;
@@ -109,6 +114,9 @@ return RectorConfig::configure()
     ->withSkip([
         __DIR__ . '/interface/modules/custom_modules/oe-module-claimrev-connect',
         __DIR__ . '/interface/modules/custom_modules/oe-module-dorn',
+        // Deprecated third-party classes, to be deleted:
+        // https://github.com/openemr/openemr/issues/16801
+        __DIR__ . '/library/classes/smtp',
         // PHPStan rule tests analyze these files and assert the exact lines they
         // report, so a rewrite here removes the cases the tests check.
         __DIR__ . '/tests/Tests/Isolated/PHPStan/data',
@@ -149,7 +157,6 @@ return RectorConfig::configure()
         // Leave generated and bundled third-party docblocks as their
         // generators and authors wrote them.
         RemoveUselessDocblockSummaryRector::class => [
-            __DIR__ . '/interface/main/calendar/modules/PostCalendar',
             __DIR__ . '/library/classes/TreeMenu.php',
             __DIR__ . '/src/FHIR/R4',
         ],
@@ -227,6 +234,64 @@ return RectorConfig::configure()
         UrlencodeConcatToQueryStringRector::class => [
             __DIR__ . '/interface/modules/custom_modules/oe-module-comlink-telehealth/public/index-portal.php',
         ],
+        // These areas still read $_GET, $_POST and $_COOKIE. They convert one area
+        // at a time, and each conversion removes its line here. Before removing
+        // one, check its keys for the hazards that the rule cannot see:
+        // https://github.com/openemr/openemr/issues/11254
+        SuperglobalToRequestRector::class => [
+            __DIR__ . '/controller.php',
+            __DIR__ . '/gacl',
+            __DIR__ . '/interface/batchcom',
+            __DIR__ . '/interface/billing',
+            __DIR__ . '/interface/drugs',
+            __DIR__ . '/interface/forms/aftercare_plan',
+            __DIR__ . '/interface/forms/ankleinjury',
+            __DIR__ . '/interface/forms/CAMOS',
+            __DIR__ . '/interface/forms/clinic_note',
+            __DIR__ . '/interface/forms/clinical_instructions',
+            __DIR__ . '/interface/forms/clinical_notes',
+            __DIR__ . '/interface/forms/dictation',
+            __DIR__ . '/interface/forms/eye_mag',
+            __DIR__ . '/interface/forms/fee_sheet',
+            __DIR__ . '/interface/forms/functional_cognitive_status',
+            __DIR__ . '/interface/forms/gad7',
+            __DIR__ . '/interface/forms/group_attendance',
+            __DIR__ . '/interface/forms/LBF',
+            __DIR__ . '/interface/forms/misc_billing_options',
+            __DIR__ . '/interface/forms/newGroupEncounter',
+            __DIR__ . '/interface/forms/newpatient',
+            __DIR__ . '/interface/forms/note',
+            __DIR__ . '/interface/forms/phq9',
+            __DIR__ . '/interface/forms/physical_exam',
+            __DIR__ . '/interface/forms/prior_auth',
+            __DIR__ . '/interface/forms/procedure_order',
+            __DIR__ . '/interface/forms/questionnaire_assessments',
+            __DIR__ . '/interface/forms/ros',
+            __DIR__ . '/interface/forms/soap',
+            __DIR__ . '/interface/forms/track_anything',
+            __DIR__ . '/interface/forms/transfer_summary',
+            __DIR__ . '/interface/forms/treatment_plan',
+            __DIR__ . '/interface/forms/vitals',
+            __DIR__ . '/interface/forms_admin',
+            // Command-line scripts write $_GET['site'] for this file to read.
+            __DIR__ . '/interface/globals.php',
+            __DIR__ . '/interface/language',
+            __DIR__ . '/interface/logview',
+            __DIR__ . '/interface/main',
+            __DIR__ . '/interface/modules',
+            __DIR__ . '/interface/new',
+            __DIR__ . '/interface/orders',
+            __DIR__ . '/interface/patient_file',
+            __DIR__ . '/interface/patient_tracker',
+            __DIR__ . '/interface/reports',
+            __DIR__ . '/interface/super',
+            __DIR__ . '/interface/usergroup',
+            __DIR__ . '/ippf_upgrade.php',
+            __DIR__ . '/library',
+            __DIR__ . '/portal',
+            __DIR__ . '/setup.php',
+            __DIR__ . '/sphere',
+        ],
     ])
     ->withCache(
         // ensure file system caching is used instead of in-memory
@@ -255,6 +320,7 @@ return RectorConfig::configure()
     // but that doesn't seem to be working, so hard-coding for now.
     ->withPhpVersion(PhpVersion::PHP_83)
     ->withRules([
+        AddArrowFunctionParamArrayWhereDimFetchRector::class,
         AddClosureNeverReturnTypeRector::class,
         AddClosureParamTypeForArrayReduceRector::class,
         AddMethodCallBasedStrictParamTypeRector::class,
@@ -273,9 +339,11 @@ return RectorConfig::configure()
         KnownMagicClassMethodTypeRector::class,
         LogicalToBooleanRector::class,
         NarrowObjectReturnTypeRector::class,
+        NewStaticToNewSelfRector::class,
         OEGlobalsBagTypedGettersRector::class,
         ReduceAlwaysFalseIfOrRector::class,
         RemoveAlwaysTrueIfConditionRector::class,
+        RemoveDeadCatchRector::class,
         RemoveDeadInstanceOfRector::class,
         RemoveDuplicatedCaseInSwitchRector::class,
         RemoveUnusedPrivateClassConstantRector::class,
@@ -287,9 +355,11 @@ return RectorConfig::configure()
         SafeIdenticalOverEqualRector::class,
         SingularSwitchToIfRector::class,
         StrictBase64DecodeToConstantTimeRector::class,
+        SuperglobalToRequestRector::class,
         TypedPropertyFromDocblockSetUpDefinedRector::class,
         TypedPropertyFromStrictSetUpRector::class,
         UrlencodeConcatToQueryStringRector::class,
+        VariableConstFetchToClassConstFetchRector::class,
     ])
     ->withPhpSets()
     ->withPreparedSets(

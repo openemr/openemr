@@ -52,6 +52,11 @@ final class StatementRunRequestTest extends TestCase
         ];
     }
 
+    public function testAZeroPortalValueIsNotAPortalRun(): void
+    {
+        $this->assertNull(StatementRunRequest::fromPost(self::post(['form_portalnotify' => '0'])));
+    }
+
     public function testTheCheckedInvoicesAndWithoutUpdate(): void
     {
         $run = StatementRunRequest::fromPost(self::post([

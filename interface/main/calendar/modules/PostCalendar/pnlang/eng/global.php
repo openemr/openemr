@@ -1,52 +1,25 @@
 <?php
 
-/*
- *  $Id$
+/**
+ * PostCalendar text used on every page
  *
- *  PostCalendar::PostNuke Events Calendar Module
- *  Copyright (C) 2002  The PostCalendar Team
- *  http://postcalendar.tv
+ * Part of PostCalendar, an events calendar module for PostNuke.
  *
- *  This program is free software; you can redistribute it and/or modify
- *  it under the terms of the GNU General Public License as published by
- *  the Free Software Foundation; either version 2 of the License, or
- *  (at your option) any later version.
- *
- *  This program is distributed in the hope that it will be useful,
- *  but WITHOUT ANY WARRANTY; without even the implied warranty of
- *  MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
- *  GNU General Public License for more details.
- *
- *  You should have received a copy of the GNU General Public License
- *  along with this program; if not, write to the Free Software
- *  Foundation, Inc., 59 Temple Place, Suite 330, Boston, MA  02111-1307  USA
- *
- *  To read the license please read the docs/license.txt or visit
- *  http://www.gnu.org/copyleft/gpl.html
- *
+ * @package   OpenEMR
+ * @link      https://www.open-emr.org
+ * @author    The PostCalendar Team
+ * @copyright Copyright (c) 2002 The PostCalendar Team <http://postcalendar.tv>
+ * @license   http://www.gnu.org/copyleft/gpl.html GNU General Public License 2 or later
  */
 
 use OpenEMR\Common\Calendar\DayOfWeek;
 use OpenEMR\Common\Calendar\Month;
 
 //=========================================================================
-//  The following define is necessary for the date and time functions
-//  set it to the locale for this language
-//=========================================================================
-define('_PC_LOCALE', xl('_PC_LOCALE'));
-//=========================================================================
 //  Defines used in all files
 //=========================================================================
-// new in 3.9.9
-
-define('_PC_FILTER_USERS', xl('Default/Global'));
-define('_PC_FILTER_USERS_ALL', xl('All Users'));
-define('_PC_FILTER_CATEGORY', xl('All Categories'));
-define('_PC_FILTER_TOPIC', xl('All Topics'));
 define('_USER_BUSY_TITLE', xl('Busy'));
 define('_USER_BUSY_MESSAGE', xl('I am busy during this time.'));
-define('_PC_JUMP_MENU_SUBMIT', xl('Save'));
-define('_PC_TPL_VIEW_SUBMIT', xl('change'));
 define('_CALJAN', Month::January->label());
 define('_CALFEB', Month::February->label());
 define('_CALMAR', Month::March->label());
@@ -73,10 +46,6 @@ define('_CALWEDNESDAY', DayOfWeek::Wednesday->label());
 define('_CALTHURSDAY', DayOfWeek::Thursday->label());
 define('_CALFRIDAY', DayOfWeek::Friday->label());
 define('_CALSATURDAY', DayOfWeek::Saturday->label());
-define('_CAL_DAYVIEW', xl('Day'));
-define('_CAL_WEEKVIEW', xl('Week'));
-define('_CAL_MONTHVIEW', xl('Month'));
-define('_CAL_YEARVIEW', xl('Year'));
 define('_PC_REPEATING_HEADER', xl('Repeating Info:'));
 define('_PC_NO_REPEAT', xl('Event does not repeat'));
 define('_PC_REPEAT', xl('Event repeats every'));
