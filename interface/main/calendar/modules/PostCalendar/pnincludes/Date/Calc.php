@@ -50,7 +50,7 @@
  * @license   https://opensource.org/licenses/BSD-3-Clause BSD-3-Clause
  */
 
-// phpcs:disable Squiz.Classes.ValidClassName.NotPascalCase -- PEAR's own class name, kept for code outside core that uses it
+// phpcs:disable PSR1.Classes.ClassDeclaration.MissingNamespace,Squiz.Classes.ValidClassName.NotPascalCase -- PEAR's own global class name, kept for code outside core that uses it
 
 //This provides a cross-platform alternative to strftime() for when it will be removed from PHP.
 use function PHP81_BC\strftime;

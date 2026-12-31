@@ -14,7 +14,7 @@
  * @license   http://www.gnu.org/copyleft/gpl.html GNU General Public License 2 or later
  */
 
-// phpcs:disable Squiz.Classes.ValidClassName.NotPascalCase -- PostNuke's own class name, kept for code outside core that uses it
+// phpcs:disable PSR1.Classes.ClassDeclaration.MissingNamespace,Squiz.Classes.ValidClassName.NotPascalCase -- PostNuke's own global class name, kept for code outside core that uses it
 
 /**
  * Set incoming text to be copied verbatim to the output buffer

@@ -14,6 +14,8 @@
 
 declare(strict_types=1);
 
+namespace OpenEMR\Tests\Isolated\library;
+
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
