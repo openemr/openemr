@@ -10,6 +10,7 @@ declare(strict_types=1);
 namespace OpenEMR\Tests\Isolated\Common\Auth\OpenIDConnect;
 
 use OpenEMR\Common\Auth\OpenIDConnect\ClientConnectionSettings;
+use OpenEMR\Common\Utils\Json;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
@@ -29,6 +30,10 @@ final class ClientConnectionSettingsTest extends TestCase
             'localhost' => ['http://localhost:8080/app', true, true],
             'IPv4 loopback' => ['http://127.0.0.2/app', true, true],
             'IPv6 loopback' => ['http://[::1]:8080/app', true, true],
+            'IPv6 address' => ['https://[2001:db8::1]/app', true, true],
+            'malformed IPv6 address' => ['https://[:::1]/app', false, false],
+            'unbracketed IPv6 address' => ['https://2001:db8::1/app', false, false],
+            'forbidden host character' => ['https://exa<mple.org/app', false, false],
             'localhost subdomain' => ['http://localhost.example.org/app', false, true],
             'native app' => ['org.example.app:/callback', true, false],
             'custom scheme without a dot' => ['myapp://cb', false, false],
@@ -116,7 +121,7 @@ final class ClientConnectionSettingsTest extends TestCase
     /** @param array<string, string|list<string>> ...$keys */
     private static function accepts(array ...$keys): bool
     {
-        $jwks = json_encode(['keys' => $keys], JSON_THROW_ON_ERROR);
+        $jwks = Json::encode(['keys' => $keys]);
         return (new ClientConnectionSettings('', '', '', $jwks))->hasValidJwks();
     }
 }

@@ -16,15 +16,21 @@ declare(strict_types=1);
 namespace OpenEMR\Tests\Isolated\Common\Auth\OpenIDConnect\Grant;
 
 use DateInterval;
+use GuzzleHttp\Psr7\ServerRequest;
 use League\OAuth2\Server\Exception\OAuthServerException;
+use League\OAuth2\Server\Repositories\AccessTokenRepositoryInterface;
 use League\OAuth2\Server\Repositories\AuthCodeRepositoryInterface;
+use League\OAuth2\Server\Repositories\ClientRepositoryInterface;
 use League\OAuth2\Server\Repositories\RefreshTokenRepositoryInterface;
+use League\OAuth2\Server\Repositories\ScopeRepositoryInterface;
+use League\OAuth2\Server\ResponseTypes\ResponseTypeInterface;
 use OpenEMR\Common\Auth\OpenIDConnect\Entities\ClientEntity;
 use OpenEMR\Common\Auth\OpenIDConnect\Grant\ClientGrantTypeGuardTrait;
 use OpenEMR\Common\Auth\OpenIDConnect\Grant\CustomAuthCodeGrant;
 use OpenEMR\Common\Auth\OpenIDConnect\Grant\CustomClientCredentialsGrant;
 use OpenEMR\Common\Auth\OpenIDConnect\Grant\CustomPasswordGrant;
 use OpenEMR\Common\Auth\OpenIDConnect\Grant\CustomRefreshTokenGrant;
+use OpenEMR\Common\Utils\Json;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
@@ -101,6 +107,58 @@ final class ClientGrantTypeEnforcementWiringIsolatedTest extends TestCase
             $this->assertSame('unauthorized_client', $exception->getErrorType());
             $this->assertSame(400, $exception->getHttpStatusCode());
         }
+    }
+
+    public function testDisabledPublicClientCannotRedeemAnAuthorizationCode(): void
+    {
+        $client = new ClientEntity();
+        $client->setIdentifier('public-client');
+        $client->setIsConfidential(false);
+        $client->setIsEnabled(false);
+        $client->setGrantTypes(['authorization_code']);
+        $clients = $this->createStub(ClientRepositoryInterface::class);
+        $clients->method('getClientEntity')->willReturn($client);
+        $scopes = $this->createStub(ScopeRepositoryInterface::class);
+        $scopes->method('finalizeScopes')->willReturn([]);
+        $tokens = $this->createMock(AccessTokenRepositoryInterface::class);
+        $tokens->expects($this->never())->method('getNewToken');
+
+        $grant = new class (
+            $this->createStub(AuthCodeRepositoryInterface::class),
+            $this->createStub(RefreshTokenRepositoryInterface::class),
+            new DateInterval('PT5M'),
+            []
+        ) extends CustomAuthCodeGrant {
+            public function encryptCode(string $payload): string
+            {
+                return $this->encrypt($payload);
+            }
+        };
+        $grant->setLogger(new NullLogger());
+        $grant->setClientRepository($clients);
+        $grant->setScopeRepository($scopes);
+        $grant->setAccessTokenRepository($tokens);
+        $grant->setEncryptionKey('disabled-public-client-test-key');
+        $verifier = str_repeat('a', 43);
+        // The code was issued while the client was still enabled.
+        $code = $grant->encryptCode(Json::encode([
+            'auth_code_id' => 'code',
+            'client_id' => 'public-client',
+            'expire_time' => time() + 60,
+            'redirect_uri' => null,
+            'scopes' => [],
+            'user_id' => 'user',
+            'code_challenge' => rtrim(strtr(base64_encode(hash('sha256', $verifier, true)), '+/', '-_'), '='),
+            'code_challenge_method' => 'S256',
+        ]));
+        $request = (new ServerRequest('POST', 'https://openemr.example/oauth2/default/token'))->withParsedBody([
+            'client_id' => 'public-client',
+            'code' => $code,
+            'code_verifier' => $verifier,
+        ]);
+
+        $this->expectExceptionObject(OAuthServerException::invalidClient($request));
+        $grant->respondToAccessTokenRequest($request, $this->createStub(ResponseTypeInterface::class), new DateInterval('PT1H'));
     }
 
     public function testAuthCodeJwtBranchDoesNotReturnBeforeTheEnabledAndGrantChecks(): void

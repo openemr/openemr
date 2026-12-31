@@ -1035,18 +1035,21 @@ class ClientAdminController
         }
 
         $current = ClientConnectionSettings::fromClient($client);
+        // Keep an untouched value exactly as stored, so trimming it does not count as an edit.
         $settings = new ClientConnectionSettings(
-            implode('|', array_map(trim(...), explode('|', $redirect))),
-            trim($launch),
-            trim($jwksUri),
-            trim($jwks),
+            $redirect === $current->redirectUri ? $redirect : implode('|', array_map(trim(...), explode('|', $redirect))),
+            $launch === $current->launchUri ? $launch : trim($launch),
+            $jwksUri === $current->jwksUri ? $jwksUri : trim($jwksUri),
+            $jwks === $current->jwks ? $jwks : trim($jwks),
         );
+        // The URI takes precedence, so clearing it puts the inline keys into use.
+        $activatesInlineKeys = $settings->jwksUri === '' && $current->jwksUri !== '';
         $message = match (true) {
             $version !== $current->version() => xl('The connection settings changed after this page loaded. Review them and save again.'),
             $settings->redirectUri !== $current->redirectUri && !$settings->hasValidRedirects() => xl('Separate redirect URIs with a vertical bar. Use HTTPS for remote callbacks. HTTP is allowed for loopback callbacks.'),
             $settings->launchUri !== $current->launchUri && !$settings->hasValidLaunchUri() => xl('Enter a valid HTTP or HTTPS launch URI.'),
             $settings->jwksUri !== $current->jwksUri && !$settings->hasValidJwksUri() => xl('Enter a publicly reachable HTTPS JSON Web Key Set URI.'),
-            $settings->jwks !== $current->jwks && !$settings->hasValidJwks() => xl('Enter a JSON Web Key Set containing only public keys and at least one RSA key usable for RS384 verification.'),
+            ($activatesInlineKeys || $settings->jwks !== $current->jwks) && !$settings->hasValidJwks() => xl('Enter a JSON Web Key Set containing only public keys and at least one RSA key usable for RS384 verification.'),
             default => null,
         };
         if ($message !== null) {

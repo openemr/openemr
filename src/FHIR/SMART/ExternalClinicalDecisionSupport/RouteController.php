@@ -111,7 +111,7 @@ class RouteController
         if (CsrfUtils::verifyCsrfToken($csrfToken, session: $this->session) === false) {
             return $this->notFoundAction($request);
         }
-        if (empty(trim((string) $serviceId))) {
+        if (trim($serviceId) === '') {
             return $this->notFoundAction($request);
         }
         $dsiService = $this->getDecisionsSupportInterventionService();
