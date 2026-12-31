@@ -9,6 +9,10 @@
  *
  */
 
+/**
+ * @deprecated since 8.7.0; use MyMailer, or phpmailer/phpmailer directly.
+ *             Nothing in OpenEMR calls it. Scheduled for removal no earlier than 8.8.0.
+ */
 class smtp_class
 {
     public $user = "";
@@ -823,3 +827,6 @@ class smtp_class
         return($success);
     }
 }
+
+// Emit last: in error mode it throws, and the classes must already exist.
+\OpenEMR\BC\Deprecation::emit('library/classes/smtp/smtp.php is deprecated; use MyMailer, or phpmailer/phpmailer directly.');

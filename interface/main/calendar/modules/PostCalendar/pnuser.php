@@ -368,6 +368,8 @@ function postcalendar_user_search(): string
     // from session.language_direction inside a [-php-] block).
     $languageDirection = $session->get('language_direction');
     $tpl->assign('body_class', is_string($languageDirection) ? $languageDirection : '');
+    // The appointment dialog opens at its own height (UI/UX Enhancements > New Appointment Dialog).
+    $tpl->assign('newAppointmentDialog', OEGlobalsBag::getInstance()->getBoolean('gbl_appt_dialog_redesign', false));
     // Only the 'default' PostCalendar template set ships with the
     // codebase (per the earlier tplview removal — see 2f84202232);
     // hardcoding the template name matches what pnuserapi.php does

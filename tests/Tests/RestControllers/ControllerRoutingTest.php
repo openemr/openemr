@@ -21,6 +21,7 @@ use OpenEMR\BC\DeprecationMode;
 use OpenEMR\Common\Http\CurrentRequest;
 use OpenEMR\Common\Http\HttpRestRequest;
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\IgnoreDeprecations;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
@@ -170,6 +171,7 @@ final class ControllerRoutingTest extends TestCase
      * This documents the bug that dispatch() fixes. When the first parameter
      * is not the controller name, act() tries to load a non-existent controller.
      */
+    #[IgnoreDeprecations]
     #[Test]
     public function testActFailsWithWrongParameterOrder(): void
     {
@@ -240,6 +242,7 @@ final class ControllerRoutingTest extends TestCase
      * The explicit 'action=list' must not be lost due to key collision with the
      * positional action parameter.
      */
+    #[IgnoreDeprecations]
     #[Test]
     public function testActPreservesExplicitActionAsSubAction(): void
     {

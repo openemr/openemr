@@ -389,7 +389,13 @@ class EncounterccdadispatchTable
             '</occupation>';
     }
 
-    public function getRelatedPersons($foreign_id)
+    /**
+     * A failed query is left to stop the export: a document sent without the
+     * related persons would look complete to whoever receives it.
+     *
+     * @return list<array<string, mixed>>
+     */
+    public function getRelatedPersons($foreign_id): array
     {
         $contactService = new ContactService();
         $relationService = new ContactRelationService();
@@ -399,90 +405,93 @@ class EncounterccdadispatchTable
 
         $relatedPersons = [];
 
-        try {
-            // Get the contact for this entity
-            /**
-             * @global string $foreign_table The foreign table name (e.g., 'patient_data')
-             * @global int    $foreign_id    The foreign ID (e.g., patient ID)
-             */
-            $foreign_table = 'patient_data';
-            $foreign_id ??= 0;
-            $ownerContact = $contactService->getForEntity($foreign_table, $foreign_id);
-            if ($ownerContact) {
-                $relatedEntityRecords = $relationService->getRelationshipsWithDetails($ownerContact->get_id(), false);
-                $relatedPersonRecords = array_filter($relatedEntityRecords, static fn(array $rel): bool => isset($rel['target_table']) && $rel['target_table'] === 'person');
-                // For each relationship, get addresses and telecoms
-                foreach ($relatedPersonRecords as $record) {
-                    // Get target person's contact record
-                    $targetId = $record['person_id'];
-                    $targetContact = $contactService->getOrCreateForEntity('person', $targetId);
-                    $targetContactId = $targetContact->get_id();
-
-                    $relatedPerson = [
-                        'owner_contact_relation_id' => $record['owner_contact_relation_id'],
-                        'owner_contact_id' => $record['owner_contact_id'],
-                        'target_table' => 'person',
-                        'target_id' => $targetId,
-                        'target_contact_id' => $targetContactId,
-                        'first_name' => $record['first_name'] ?? '',
-                        'last_name' => $record['last_name'] ?? '',
-                        'gender' => $record['gender'] ?? '',
-                        'birth_date' => $record['birth_date'] ?? '',
-                        'relationship' => $record['relationship'] ?? '',
-                        'role' => $record['role'] ?? '',
-                        'contact_priority' => $record['contact_priority'] ?? 1,
-                        'is_primary_contact' => $record['is_primary_contact'] ?? false,
-                        'is_emergency_contact' => $record['is_emergency_contact'] ?? false,
-                        'can_make_medical_decisions' => $record['can_make_medical_decisions'] ?? false,
-                        'can_receive_medical_info' => $record['can_receive_medical_info'] ?? false,
-                        'active' => $record['active'] ?? true,
-                        'start_date' => $record['start_date'] ?? '',
-                        'end_date' => $record['end_date'] ?? '',
-                        'notes' => $record['notes'] ?? '',
-                        'addresses' => [],
-                        'telecoms' => []
-                    ];
-                    if ($record['person_id']) {
-                        // Get addresses for this person's contact
-                        $addressRecords = $addressService->getAddressesForContact($targetContactId, true);
-                        foreach ($addressRecords as $addr) {
-                            $relatedPerson['addresses'][] = [
-                                'contact_address_id' => $addr['contact_address_id'] ?? $addr['id'],
-                                'use' => $addr['use'] ?? 'home',
-                                'type' => $addr['type'] ?? 'postal',
-                                'line1' => $addr['line1'] ?? '',
-                                'line2' => $addr['line2'] ?? '',
-                                'city' => $addr['city'] ?? '',
-                                'state' => $addr['state'] ?? '',
-                                'zip' => $addr['zip'] ?? '',
-                                'country' => $addr['country'] ?? '',
-                                'district' => $addr['district'] ?? '',
-                                'status' => $addr['status'] ?? 'A',
-                                'is_primary' => $addr['is_primary'] ?? 'N'
-                            ];
-                        }
-                        // Get telecoms for this person's contact
-                        $telecomRecords = $telecomService->getTelecomsForContact($targetContactId, true);
-                        foreach ($telecomRecords as $telecom) {
-                            $relatedPerson['telecoms'][] = [
-                                'contact_id' => $targetContactId,
-                                'contact_telecom_id' => $telecom['contact_telecom_id'] ?? $telecom['id'],
-                                'system' => $telecom['system'] ?? 'phone',
-                                'use' => $telecom['use'] ?? 'home',
-                                'value' => $telecom['value'] ?? '',
-                                'rank' => $telecom['rank'] ?? 1,
-                                'status' => $telecom['status'] ?? 'A',
-                                'is_primary' => $telecom['is_primary'] ?? 'N',
-                                'notes' => $telecom['notes'] ?? ''
-                            ];
-                        }
-                    }
-                    $relatedPersons[] = $relatedPerson;
+        // Get the contact for this entity
+        /**
+         * @global string $foreign_table The foreign table name (e.g., 'patient_data')
+         * @global int    $foreign_id    The foreign ID (e.g., patient ID)
+         */
+        $foreign_table = 'patient_data';
+        $foreign_id ??= 0;
+        $ownerContact = $contactService->getForEntity($foreign_table, $foreign_id);
+        if ($ownerContact) {
+            $relatedEntityRecords = $relationService->getRelationshipsWithDetails($ownerContact->get_id(), false);
+            $relatedPersonRecords = array_filter($relatedEntityRecords, static fn(array $rel): bool => isset($rel['target_table']) && $rel['target_table'] === 'person');
+            // For each relationship, get addresses and telecoms
+            foreach ($relatedPersonRecords as $record) {
+                $relationId = $record['owner_contact_relation_id'];
+                $targetId = $record['person_id'] ?? null;
+                if ($targetId === null) {
+                    // The relation outlived the person, so there is no one to export.
+                    ServiceContainer::getLogger()->warning('Leaving a relation to a missing person out of the C-CDA', [
+                        'owner_contact_relation_id' => $relationId,
+                    ]);
+                    continue;
                 }
+                // Get target person's contact record
+                $targetContact = $contactService->getOrCreateForEntity('person', $targetId);
+                $targetContactId = $targetContact->get_id();
+
+                $relatedPerson = [
+                    'owner_contact_relation_id' => $relationId,
+                    'owner_contact_id' => $record['owner_contact_id'],
+                    'target_table' => 'person',
+                    'target_id' => $targetId,
+                    'target_contact_id' => $targetContactId,
+                    'first_name' => $record['first_name'] ?? '',
+                    'last_name' => $record['last_name'] ?? '',
+                    'gender' => $record['gender'] ?? '',
+                    'birth_date' => $record['birth_date'] ?? '',
+                    'relationship' => $record['relationship'] ?? '',
+                    'role' => $record['role'] ?? '',
+                    'contact_priority' => $record['contact_priority'] ?? 1,
+                    'is_primary_contact' => $record['is_primary_contact'] ?? false,
+                    'is_emergency_contact' => $record['is_emergency_contact'] ?? false,
+                    'can_make_medical_decisions' => $record['can_make_medical_decisions'] ?? false,
+                    'can_receive_medical_info' => $record['can_receive_medical_info'] ?? false,
+                    'active' => $record['active'] ?? true,
+                    'start_date' => $record['start_date'] ?? '',
+                    'end_date' => $record['end_date'] ?? '',
+                    'notes' => $record['notes'] ?? '',
+                    'addresses' => [],
+                    'telecoms' => []
+                ];
+                if ($record['person_id']) {
+                    // Get addresses for this person's contact
+                    $addressRecords = $addressService->getAddressesForContact($targetContactId, true);
+                    foreach ($addressRecords as $addr) {
+                        $relatedPerson['addresses'][] = [
+                            'contact_address_id' => $addr['contact_address_id'] ?? $addr['id'],
+                            'use' => $addr['use'] ?? 'home',
+                            'type' => $addr['type'] ?? 'postal',
+                            'line1' => $addr['line1'] ?? '',
+                            'line2' => $addr['line2'] ?? '',
+                            'city' => $addr['city'] ?? '',
+                            'state' => $addr['state'] ?? '',
+                            'zip' => $addr['zip'] ?? '',
+                            'country' => $addr['country'] ?? '',
+                            'district' => $addr['district'] ?? '',
+                            'status' => $addr['status'] ?? 'A',
+                            'is_primary' => $addr['is_primary'] ?? 'N'
+                        ];
+                    }
+                    // Get telecoms for this person's contact
+                    $telecomRecords = $telecomService->getTelecomsForContact($targetContactId, true);
+                    foreach ($telecomRecords as $telecom) {
+                        $relatedPerson['telecoms'][] = [
+                            'contact_id' => $targetContactId,
+                            'contact_telecom_id' => $telecom['contact_telecom_id'] ?? $telecom['id'],
+                            'system' => $telecom['system'] ?? 'phone',
+                            'use' => $telecom['use'] ?? 'home',
+                            'value' => $telecom['value'] ?? '',
+                            'rank' => $telecom['rank'] ?? 1,
+                            'status' => $telecom['status'] ?? 'A',
+                            'is_primary' => $telecom['is_primary'] ?? 'N',
+                            'notes' => $telecom['notes'] ?? ''
+                        ];
+                    }
+                }
+                $relatedPersons[] = $relatedPerson;
             }
-        } catch (\Throwable) {
-            error_log("fail related person");
-            return '';
         }
         return $relatedPersons;
     }
@@ -4107,39 +4116,39 @@ class EncounterccdadispatchTable
             }
         }
         // --- Append SDOH Goals, Concerns, and Interventions from HistorySdohService ---
-        try {
-            $sdoh = (HistorySdohService::getCurrentAssessment((int)$pid)) ?? null;
-            if ($sdoh) {
-                // Author/provenance (use last updater or current user)
-                $authorId = $sdoh['user'] ?? $sdoh['provider'] ?? (OEGlobalsBag::getInstance()->get('authUserID') ?? null);
-                $authorTime = $sdoh['updated_at'] ?? $sdoh['assessment_date'] ?? date('Y-m-d');
-                $encId = (int)($sdoh['encounter'] ?? $encounter ?? 0);
+        // A failure here stops the export, so an incomplete document never looks complete.
+        $sdoh = (HistorySdohService::getCurrentAssessment((int)$pid)) ?? null;
+        if ($sdoh) {
+            // Author/provenance (use last updater or current user)
+            $authorId = $sdoh['user'] ?? $sdoh['provider'] ?? (OEGlobalsBag::getInstance()->get('authUserID') ?? null);
+            $authorTime = $sdoh['updated_at'] ?? $sdoh['assessment_date'] ?? date('Y-m-d');
+            $encId = (int)($sdoh['encounter'] ?? $encounter ?? 0);
 
-                $provenanceXml = $this->getAuthorXmlForRecord(
-                    ['author_id' => $authorId, 'time' => $authorTime],
-                    $pid,
-                    $encounter
-                );
-                $extension = base64_encode($site_id . $encId);
+            $provenanceXml = $this->getAuthorXmlForRecord(
+                ['author_id' => $authorId, 'time' => $authorTime],
+                $pid,
+                $encounter
+            );
+            $extension = base64_encode($site_id . $encId);
 
-                // Goals
-                $calcGoals = HistorySdohService::buildGoals($sdoh, $pid);
-                foreach ($calcGoals as $g) {
-                    $measure = $g['target'][0]['measure'] ?? null; // CodeableConcept
-                    $code = $measure['coding'][0]['code'] ?? '';
-                    $codeType = $this->ccSystemToCodeType($measure['coding'][0]['system'] ?? '');
-                    $codeText = $this->ccText($measure ?: ($g['description'] ?? ''));
-                    $desc = $this->ccText($g['description'] ?? '');
-                    $date = substr($g['startDate'] ?? $authorTime, 0, 10);
-                    $sha = $this->formatUid(($sdoh['id'] ?? 'sdoh') . $desc . $date);
+            // Goals
+            $calcGoals = HistorySdohService::buildGoals($sdoh, $pid);
+            foreach ($calcGoals as $g) {
+                $measure = $g['target'][0]['measure'] ?? null; // CodeableConcept
+                $code = $measure['coding'][0]['code'] ?? '';
+                $codeType = $this->ccSystemToCodeType($measure['coding'][0]['system'] ?? '');
+                $codeText = $this->ccText($measure ?: ($g['description'] ?? ''));
+                $desc = $this->ccText($g['description'] ?? '');
+                $date = substr($g['startDate'] ?? $authorTime, 0, 10);
+                $sha = $this->formatUid(($sdoh['id'] ?? 'sdoh') . $desc . $date);
 
-                    $descCode = $g["description"]["coding"][0]["code"] ?? '';
-                    $descCodeType = $this->ccSystemToCodeType($g["description"]["coding"][0]["system"] ?? '');
-                    $descCodeSystem = "2.16.840.1.113883.6.96"; // SNOMED CT OID
-                    $descCodeText = $desc;
-                    $value_type = $descCode ? "CD" : "";
+                $descCode = $g["description"]["coding"][0]["code"] ?? '';
+                $descCodeType = $this->ccSystemToCodeType($g["description"]["coding"][0]["system"] ?? '');
+                $descCodeSystem = "2.16.840.1.113883.6.96"; // SNOMED CT OID
+                $descCodeText = $desc;
+                $value_type = $descCode ? "CD" : "";
 
-                    $goals .= '<item>' . $provenanceXml . '
+                $goals .= '<item>' . $provenanceXml . '
                     <extension>' . xmlEscape($extension) . '</extension>
                     <sha_extension>' . xmlEscape($sha) . '</sha_extension>
                     <care_plan_type>goal</care_plan_type>
@@ -4159,31 +4168,31 @@ class EncounterccdadispatchTable
                     <sdoh_code_type>' . xmlEscape($descCodeType) . '</sdoh_code_type>
                     <sdoh_code_system>' . xmlEscape($descCodeSystem) . '</sdoh_code_system>
                 </item>';
-                }
-                // End Goals
-                // --- SDOH Health Concerns from current assessment (mirrors goals/interventions)
-                $sdohConcerns = HistorySdohService::concernsFromCurrentAssessmentV3($pid);
-                foreach ($sdohConcerns as $c) {
-                    $provXml = $this->getAuthorXmlForRecord(
-                        ['author_id' => $c['author']['author_id'] ?? null, 'time' => $c['author']['time'] ?? ($c['date'] ?? null)],
-                        $pid,
-                        $encounter
-                    );
+            }
+            // End Goals
+            // --- SDOH Health Concerns from current assessment (mirrors goals/interventions)
+            $sdohConcerns = HistorySdohService::concernsFromCurrentAssessmentV3($pid);
+            foreach ($sdohConcerns as $c) {
+                $provXml = $this->getAuthorXmlForRecord(
+                    ['author_id' => $c['author']['author_id'] ?? null, 'time' => $c['author']['time'] ?? ($c['date'] ?? null)],
+                    $pid,
+                    $encounter
+                );
 
-                    $issuesXml = "<issues>";
-                    foreach (($c['issues']['issue_uuid'] ?? []) as $u) {
-                        if ($u === '' || $u === null) {
-                            continue;
-                        }
-                        $issuesXml .= "<issue_uuid>" . xmlEscape((string)$u) . "</issue_uuid>";
+                $issuesXml = "<issues>";
+                foreach (($c['issues']['issue_uuid'] ?? []) as $u) {
+                    if ($u === '' || $u === null) {
+                        continue;
                     }
-                    $issuesXml .= "</issues>";
+                    $issuesXml .= "<issue_uuid>" . xmlEscape((string)$u) . "</issue_uuid>";
+                }
+                $issuesXml .= "</issues>";
 
-                    $encId = (int)($sdoh['encounter'] ?? $encounter ?? 0);
-                    $extension = base64_encode($site_id . $encId);
-                    $sha = $this->formatUid('sdoh_assess_concern' . ($c['code'] ?? '') . ($c['date'] ?? '') . ($c['text'] ?? ''));
+                $encId = (int)($sdoh['encounter'] ?? $encounter ?? 0);
+                $extension = base64_encode($site_id . $encId);
+                $sha = $this->formatUid('sdoh_assess_concern' . ($c['code'] ?? '') . ($c['date'] ?? '') . ($c['text'] ?? ''));
 
-                    $concerns .= "<concern>{$provXml}
+                $concerns .= "<concern>{$provXml}
                         {$issuesXml}
                         <encounter>" . xmlEscape($encId) . "</encounter>
                         <extension>" . xmlEscape($extension) . "</extension>
@@ -4196,23 +4205,23 @@ class EncounterccdadispatchTable
                         <date_formatted>" . xmlEscape($c['date_formatted'] ?? '') . "</date_formatted>
                         <assessment>" . xmlEscape('SDOH') . "</assessment>
                     </concern>";
-                }
+            }
 
-                // Interventions
-                $calcInterventions = HistorySdohService::buildInterventions($sdoh, (int)$pid, ['include_manual' => true]);
-                foreach ($calcInterventions as $sr) {
-                    $codeCC = $sr['code'] ?? []; // CodeableConcept
-                    $coding0 = $codeCC['coding'][0] ?? [];
-                    $icode = $coding0['code'] ?? '';
-                    $icodeSys = $coding0['system'] ?? '';
-                    $codeType = $this->ccSystemToCodeType($icodeSys) ?: 'SNOMED-CT';
-                    $codeText = $this->ccText($codeCC);
-                    $desc = $codeText;
-                    $date = substr($sr['authoredOn'] ?? $authorTime, 0, 10);
-                    $proposed = isset($sr['occurrenceDateTime']) ? substr($sr['occurrenceDateTime'], 0, 10) : '';
-                    $sha = $this->formatUid(($sdoh['id'] ?? 'sdoh') . $desc . $date);
+            // Interventions
+            $calcInterventions = HistorySdohService::buildInterventions($sdoh, (int)$pid, ['include_manual' => true]);
+            foreach ($calcInterventions as $sr) {
+                $codeCC = $sr['code'] ?? []; // CodeableConcept
+                $coding0 = $codeCC['coding'][0] ?? [];
+                $icode = $coding0['code'] ?? '';
+                $icodeSys = $coding0['system'] ?? '';
+                $codeType = $this->ccSystemToCodeType($icodeSys) ?: 'SNOMED-CT';
+                $codeText = $this->ccText($codeCC);
+                $desc = $codeText;
+                $date = substr($sr['authoredOn'] ?? $authorTime, 0, 10);
+                $proposed = isset($sr['occurrenceDateTime']) ? substr($sr['occurrenceDateTime'], 0, 10) : '';
+                $sha = $this->formatUid(($sdoh['id'] ?? 'sdoh') . $desc . $date);
 
-                    $planofcare .= '<item>' . $provenanceXml . '
+                $planofcare .= '<item>' . $provenanceXml . '
                     <extension>' . xmlEscape($extension) . '</extension>
                     <sha_extension>' . xmlEscape($sha) . '</sha_extension>
                     <date>' . xmlEscape($date) . '</date>
@@ -4228,10 +4237,7 @@ class EncounterccdadispatchTable
                     <code_type>' . xmlEscape($codeType) . '</code_type>
                     <moodCode>RQO</moodCode>
                 </item>';
-                }
             }
-        } catch (\Throwable) {
-            // Optional: error_log('CCDA SDOH error: ' . $e->getMessage());
         }
 
         $planofcare .= '</planofcare>';
