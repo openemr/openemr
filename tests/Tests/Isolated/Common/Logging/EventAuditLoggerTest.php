@@ -677,15 +677,15 @@ final class EventAuditLoggerTest extends TestCase
         self::assertCount(2, $captured);
         self::assertSame(1, $captured[0]->patientId);
         self::assertSame('patient-record-select', $captured[0]->event);
-        self::assertStringContainsString('selects=5;', Base64::decode((string) $captured[0]->comments));
-        self::assertStringContainsString('patient_data', Base64::decode((string) $captured[0]->comments));
-        self::assertStringContainsString('insurance_data', Base64::decode((string) $captured[0]->comments));
+        self::assertStringContainsString('selects=5;', Base64::decode($captured[0]->comments));
+        self::assertStringContainsString('patient_data', Base64::decode($captured[0]->comments));
+        self::assertStringContainsString('insurance_data', Base64::decode($captured[0]->comments));
 
         self::assertNull($captured[1]->patientId);
-        self::assertStringContainsString('selects=5;', Base64::decode((string) $captured[1]->comments));
-        self::assertStringContainsString('users', Base64::decode((string) $captured[1]->comments));
-        self::assertStringContainsString('prescriptions', Base64::decode((string) $captured[1]->comments));
-        self::assertStringContainsString('openemr_postcalendar_events', Base64::decode((string) $captured[1]->comments));
+        self::assertStringContainsString('selects=5;', Base64::decode($captured[1]->comments));
+        self::assertStringContainsString('users', Base64::decode($captured[1]->comments));
+        self::assertStringContainsString('prescriptions', Base64::decode($captured[1]->comments));
+        self::assertStringContainsString('openemr_postcalendar_events', Base64::decode($captured[1]->comments));
     }
 
     public function testRequestModeFlushesAllKeyedSummariesInFirstReadOrderBeforeWrite(): void
@@ -717,11 +717,11 @@ final class EventAuditLoggerTest extends TestCase
 
         self::assertCount(4, $captured);
         self::assertNull($captured[0]->patientId);
-        self::assertStringContainsString('selects=2;', Base64::decode((string) $captured[0]->comments));
+        self::assertStringContainsString('selects=2;', Base64::decode($captured[0]->comments));
         self::assertSame(4, $captured[1]->patientId);
-        self::assertStringContainsString('selects=2;', Base64::decode((string) $captured[1]->comments));
+        self::assertStringContainsString('selects=2;', Base64::decode($captured[1]->comments));
         self::assertSame(9, $captured[2]->patientId);
-        self::assertStringContainsString('selects=1;', Base64::decode((string) $captured[2]->comments));
+        self::assertStringContainsString('selects=1;', Base64::decode($captured[2]->comments));
         self::assertSame('patient-record-update', $captured[3]->event);
     }
 
