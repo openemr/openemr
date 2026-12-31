@@ -18,6 +18,8 @@ namespace OpenEMR\Tests\Isolated\Common\Http;
 use OpenEMR\Common\Http\RawPostParser;
 use OpenEMR\Common\Http\RawPostParserException;
 use OpenEMR\Common\Http\RawRequestBodyReader;
+use PHPUnit\Framework\Attributes\PreserveGlobalState;
+use PHPUnit\Framework\Attributes\RunInSeparateProcess;
 use PHPUnit\Framework\TestCase;
 
 final class RawPostParserTest extends TestCase
@@ -268,14 +270,7 @@ final class RawPostParserTest extends TestCase
         $rawLimit = ini_get('memory_limit');
         $bytes = 256 * 1024 * 1024;
         if ($rawLimit !== '' && $rawLimit !== '-1') {
-            $unit = strtolower(substr($rawLimit, -1));
-            $value = (int) $rawLimit;
-            $bytes = match ($unit) {
-                'g' => $value * 1024 * 1024 * 1024,
-                'm' => $value * 1024 * 1024,
-                'k' => $value * 1024,
-                default => max($value, 1),
-            };
+            $bytes = max(self::memoryLimitBytes($rawLimit), 1);
         }
         $arrayBudget = max(1000, intdiv(min(256 * 1024 * 1024, $bytes), 4096));
         $fields = intdiv($arrayBudget, $depth) + 2;
@@ -320,14 +315,7 @@ final class RawPostParserTest extends TestCase
 
     private static function memoryLimitBytes(string $raw): int
     {
-        $unit = strtolower(substr($raw, -1));
-        $value = (int) $raw;
-        return match ($unit) {
-            'g' => $value * 1024 * 1024 * 1024,
-            'm' => $value * 1024 * 1024,
-            'k' => $value * 1024,
-            default => $value,
-        };
+        return ini_parse_quantity($raw);
     }
 
     /**
@@ -343,6 +331,9 @@ final class RawPostParserTest extends TestCase
             $contentLength,
         ))->parse();
     }
+
+    #[RunInSeparateProcess]
+    #[PreserveGlobalState(false)]
     public function testMemoryLimitWithTrailingSpaceOrHexQuantityStillAllowsLargeForm(): void
     {
         $pairs = [];
