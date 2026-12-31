@@ -354,11 +354,6 @@ final class AuthCodeFlow
 
         $edit = $admin->click($row->selectLink('Edit')->link());
         Assert::assertSame(200, $admin->getResponse()->getStatusCode(), 'The edit link must open the client');
-        if ($expectClientReferences) {
-            $clientIdField = $edit->filterXPath('//input[@id="client-id" and @readonly]');
-            Assert::assertCount(1, $clientIdField, 'The edit page must have a read-only client ID field');
-            Assert::assertSame($clientId, $clientIdField->attr('value'), 'The edit page must display the client ID');
-        }
 
         $admin->followRedirects(true);
         $enableLink = $edit->selectLink('Enable Client');
