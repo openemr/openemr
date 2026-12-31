@@ -75,6 +75,7 @@ $eraEncounters = [];
 $eraname = '';
 $eracount = 0;
 $reviewed = null;
+$digest = '';
 $g_posting_adj_disable = OEGlobalsBag::getInstance()->getBoolean('posting_adj_disable') ? 'checked' : '';
 $posting_adj_disable = UserSettingsService::prevSetting('sl_eob_search.', 'posting_adj_disable', 'posting_adj_disable', $g_posting_adj_disable);
 
@@ -459,7 +460,6 @@ if ($searchRequest->getString('form_search') === 'Search') {
                                 }
 
                                 echo "<!-- Notes from ERA upload processing:\n";
-                                $parseResult = null;
                                 if ($shouldParseEra) {
                                     // The ERA's segments as strings; anything else (unset, an array) reads as empty.
                                     $eraString = static fn(mixed $value): string => is_scalar($value) ? (string) $value : '';
@@ -505,12 +505,14 @@ if ($searchRequest->getString('form_search') === 'Search') {
                                         $reviewed = ManualEraUpload::openReviewedCopy($tmp_name, $digest);
                                         if ($reviewed !== null) {
                                             $event = new ManualEraArchivedEvent($eraname, $digest, $eracount, $eraEncounters);
-                                            if (FailOpenEventDispatch::dispatch(
-                                                OEGlobalsBag::getInstance()->getKernel()->getEventDispatcher(),
-                                                ServiceContainer::getLogger(),
-                                                $event,
-                                                ManualEraArchivedEvent::EVENT_NAME,
-                                            )) {
+                                            if (
+                                                FailOpenEventDispatch::dispatch(
+                                                    OEGlobalsBag::getInstance()->getKernel()->getEventDispatcher(),
+                                                    ServiceContainer::getLogger(),
+                                                    $event,
+                                                    ManualEraArchivedEvent::EVENT_NAME,
+                                                )
+                                            ) {
                                                 $eraEncounters = $event->getInvoiceMatches();
                                             }
                                         }

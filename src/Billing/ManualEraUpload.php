@@ -33,7 +33,9 @@ final class ManualEraUpload
         $input = fopen($path, 'rb');
         if ($input !== false) {
             try {
-                if (stream_copy_to_stream($input, $copy) !== false && fflush($copy)
+                if (
+                    stream_copy_to_stream($input, $copy) !== false
+                    && fflush($copy)
                     && hash_file('sha256', $copyPath) === $digest
                 ) {
                     return ['path' => $copyPath, 'stream' => $copy];

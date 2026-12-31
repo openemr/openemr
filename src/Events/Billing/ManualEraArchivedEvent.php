@@ -66,6 +66,7 @@ final class ManualEraArchivedEvent extends Event
         return $pairs;
     }
 
+    /** @phpstan-assert-if-true int|string $id */
     private static function isPositiveId(mixed $id): bool
     {
         return is_int($id) ? $id > 0 : is_string($id) && ctype_digit($id) && trim($id, '0') !== '';

@@ -81,7 +81,7 @@ Expand an area to see where each event name is dispatched. A site marked _(modul
 
 | Event name | Constant | Dispatched in |
 |---|---|---|
-| `billing.manual_era.archived` | [`Billing\ManualEraArchivedEvent::EVENT_NAME`](#billingmanualeraarchivedevent) | [`interface/billing/sl_eob_search.php:508`](../../interface/billing/sl_eob_search.php#L508) `(file scope)` |
+| `billing.manual_era.archived` | [`Billing\ManualEraArchivedEvent::EVENT_NAME`](#billingmanualeraarchivedevent) | [`interface/billing/sl_eob_search.php:509`](../../interface/billing/sl_eob_search.php#L509) `(file scope)` |
 | `billing.payment.action.delete.payment` | [`Billing\Payments\DeletePayment::ACTION_DELETE_PAYMENT`](#billingpaymentsdeletepayment) | [`interface/billing/search_payments.php:62`](../../interface/billing/search_payments.php#L62) `(file scope)` |
 | `billing.payment.action.post.front.payment` | [`Billing\Payments\PostFrontPayment::ACTION_POST_FRONT_PAYMENT`](#billingpaymentspostfrontpayment) | [`interface/patient_file/front_payment.php:2009`](../../interface/patient_file/front_payment.php#L2009) `(file scope)` |
 | `billing.837p.presentation` | [`Billing\ProfessionalClaimPresentationEvent::EVENT_NAME`](#billingprofessionalclaimpresentationevent) | [`src/Billing/BillingProcessor/Tasks/PreparesProfessionalClaims.php:43`](../../src/Billing/BillingProcessor/Tasks/PreparesProfessionalClaims.php#L43) `Billing\BillingProcessor\Tasks\PreparesProfessionalClaims::preparePresentation` |
@@ -671,7 +671,7 @@ Other constants: `ERA_CHECKS_SELECTED_EVENT` = `openemr:billing:era:checks-selec
 
 | Constant | Name | Dispatched in |
 |---|---|---|
-| `EVENT_NAME` | `billing.manual_era.archived` | [`interface/billing/sl_eob_search.php:508`](../../interface/billing/sl_eob_search.php#L508) `(file scope)` |
+| `EVENT_NAME` | `billing.manual_era.archived` | [`interface/billing/sl_eob_search.php:509`](../../interface/billing/sl_eob_search.php#L509) `(file scope)` |
 
 <details><summary>Listener API</summary>
 

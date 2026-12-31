@@ -39,6 +39,7 @@ use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Events\Billing\BillingJavascriptEventNames;
 use OpenEMR\PaymentProcessing\Recorder;
 use OpenEMR\Services\Utils\DateFormatterUtils;
+use Symfony\Component\HttpFoundation\Response;
 
 // Buffer all output so we can archive it to a file.
 ob_start();
@@ -439,8 +440,10 @@ $archiveDigest = $query->has('archive_digest') ? (InputString::of($query, 'archi
 if ($archiveDigest !== null) {
     $reviewedCopy = ManualEraUpload::openReviewedCopy($eraFilePath, $archiveDigest);
     if ($reviewedCopy === null) {
-        http_response_code(409);
-        ServiceContainer::getTwig()->display('billing/manual-era-conflict.html.twig');
+        (new Response(
+            ServiceContainer::getTwig()->render('billing/manual-era-conflict.html.twig'),
+            Response::HTTP_CONFLICT,
+        ))->send();
         exit;
     }
     $eraFilePath = $reviewedCopy['path'];
