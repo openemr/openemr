@@ -17,6 +17,7 @@ namespace OpenEMR\Tests\Services\Cda;
 use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Services\Cda\CdaComponentParseHelpers;
+use OpenEMR\Tests\Support\WebUserCommand;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Filesystem\Filesystem;
@@ -124,7 +125,7 @@ final class CcdaImportDuplicateCheckTest extends TestCase
             }
         }
 
-        $this->assertStringContainsString('Development Mode is ON', $import->getOutput());
+        $this->assertStringContainsString('Development Mode is ON', $import->getOutput(), $import->getErrorOutput());
         $this->assertStringNotContainsString('Finished patients import', $import->getOutput());
         $this->assertNotSame(0, $import->getExitCode());
         $this->assertSame(['1', '1'], array_column($restored, 'gl_value'));
@@ -150,7 +151,7 @@ final class CcdaImportDuplicateCheckTest extends TestCase
 
         $import = $this->import(['--isDev=false', ...$options]);
         $output = $import->getOutput();
-        $this->assertStringContainsString('Duplicate check failed. Skipping: ' . $file, $output);
+        $this->assertStringContainsString('Duplicate check failed. Skipping: ' . $file, $output, $import->getErrorOutput());
         $this->assertStringContainsString($reason, $output);
         $this->assertStringNotContainsString('CCDA import failed', $output, 'the import did not start');
         $this->assertStringContainsString('Finished patients import: 0 imported, 1 failed', $output);
@@ -170,7 +171,7 @@ final class CcdaImportDuplicateCheckTest extends TestCase
     private function import(array $options, array $phpOptions = []): Process
     {
         $projectDir = OEGlobalsBag::getInstance()->getProjectDir();
-        $import = new Process([
+        $import = new Process(WebUserCommand::wrap([
             PHP_BINARY,
             ...$phpOptions,
             $projectDir . '/contrib/util/ccda_import/import_ccda.php',
@@ -179,7 +180,7 @@ final class CcdaImportDuplicateCheckTest extends TestCase
             '--openemrPath=' . $projectDir,
             '--dedup=true',
             ...$options,
-        ], $projectDir, ['OPENEMR_ENABLE_CCDA_IMPORT' => '1'], timeout: 120);
+        ]), $projectDir, ['OPENEMR_ENABLE_CCDA_IMPORT' => '1'], timeout: 120);
         $import->run();
         return $import;
     }
