@@ -78,6 +78,7 @@ final class RepeatSeriesSplitSaveTest extends TestCase
         $this->assertStringContainsString(self::CLOSED, $this->save($eventId, 'current', $multiple));
 
         $kept = $this->rows(self::SERIES);
+        $this->assertCount($multiple ? 2 : 1, $kept, 'every provider keeps the original series');
         $this->assertSame(array_fill(0, count($kept), '20310310,20310317'), array_column($kept, 'exdate'));
         $this->assertSame(array_fill(0, count($kept), self::LAST), array_column($kept, 'end'));
         $saved = $this->rows(self::REPLACEMENT);
