@@ -25,13 +25,14 @@ final class EdiPath
      *
      * Both paths are resolved with realpath(), so `..` segments and symlinks
      * are followed before the comparison and stream wrappers never match.
+     * realpath() throws on a null byte, so a path with one is refused first.
      *
      * @param string $path      path of the file
      * @param string $directory directory the file must be inside, at any depth
      */
     public static function fileInDirectory(string $path, string $directory): ?string
     {
-        if ($path === '' || $directory === '') {
+        if ($path === '' || $directory === '' || str_contains($path, "\0")) {
             return null;
         }
         $realDir = realpath($directory);

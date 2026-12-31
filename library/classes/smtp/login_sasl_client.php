@@ -14,6 +14,10 @@ define("SASL_LOGIN_STATE_IDENTIFY_USER", 1);
 define("SASL_LOGIN_STATE_IDENTIFY_PASSWORD", 2);
 define("SASL_LOGIN_STATE_DONE", 3);
 
+/**
+ * @deprecated since 8.7.0; use MyMailer, or phpmailer/phpmailer directly.
+ *             Nothing in OpenEMR calls it. Scheduled for removal no earlier than 8.8.0.
+ */
 class login_sasl_client_class
 {
     public $credentials = [];

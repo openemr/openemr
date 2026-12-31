@@ -123,6 +123,17 @@ final class Edih276ErrorInfoTest extends TestCase
         self::assertSame([], $this->rejectedSegments($html));
     }
 
+    public function testTheTableIdKeepsOnlyIdCharacters(): void
+    {
+        $bht03 = "REF'1 title=\"x\"";
+        file_put_contents($this->fixturePath, $this->build276(bht03: $bht03));
+
+        $html = edih_display_text($this->fixturePath, 'HR', $bht03);
+
+        self::assertStringContainsString("<table id='REF1titlex' cols=3 class='segtxt'>", $html);
+        self::assertStringContainsString('TESTPATIENT', $html);
+    }
+
     /**
      * Error info is `ISA13+ST02*IK3*segmentId*position[*segmentId*position]`,
      * the form edih_errseg_parse() reads. Positions count from ST = 1.

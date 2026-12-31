@@ -110,6 +110,11 @@ final class EdiPathTest extends TestCase
         self::assertNull(EdiPath::fileInDirectory($this->history . '/f835/remit.835', ''));
     }
 
+    public function testNullByteIsRefused(): void
+    {
+        self::assertNull(EdiPath::fileInDirectory($this->history . "/f835/remit.835\0", $this->history));
+    }
+
     public function testMissingDirectoryIsRefused(): void
     {
         self::assertNull(EdiPath::fileInDirectory($this->history . '/f835/remit.835', $this->root . '/none'));

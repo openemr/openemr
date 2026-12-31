@@ -222,8 +222,9 @@ final class UserGroupAssignmentTest extends TestCase
      * Posts the user update form for a user, keeping their name.
      *
      * @param list<string> $groups
+     * @param array<string, string> $extra more form fields
      */
-    private function updateGroups(Client $http, string $token, string $id, array $groups): string
+    private function updateGroups(Client $http, string $token, string $id, array $groups, array $extra = []): string
     {
         $response = $http->post($this->baseUrl . self::USER_SAVE, ['form_params' => [
             'csrf_token_form' => $token,
@@ -234,7 +235,7 @@ final class UserGroupAssignmentTest extends TestCase
             'lname' => 'Groups',
             'active' => 'on',
             'access_group' => $groups,
-        ]]);
+        ] + $extra]);
         $this->assertSame(200, $response->getStatusCode(), 'user page reached');
         return (string)$response->getBody();
     }
@@ -281,5 +282,24 @@ final class UserGroupAssignmentTest extends TestCase
         $expected = [self::$group, 'Physicians'];
         sort($expected);
         $this->assertSame($expected, $groups);
+    }
+
+    #[Test]
+    public function anEditKeepsTheUsername(): void
+    {
+        [$admin, $token] = self::signIn($this->baseUrl, 'admin', 'pass');
+        [$username] = $this->addUser($admin, $token, 'pass', self::$group);
+        $id = $this->idOf($username);
+        $other = $username . '-other';
+
+        $this->updateGroups($admin, $token, $id, [self::$group, 'Physicians'], ['username' => $other]);
+
+        $this->assertSame($id, $this->idOf($username), 'username kept');
+        $this->assertSame([], $this->groupsOf($other), 'no user with the other name');
+        $groups = $this->groupsOf($username);
+        sort($groups);
+        $expected = [self::$group, 'Physicians'];
+        sort($expected);
+        $this->assertSame($expected, $groups, 'the rest of the edit is saved');
     }
 }
