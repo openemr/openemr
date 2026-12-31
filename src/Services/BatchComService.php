@@ -129,18 +129,26 @@ class BatchComService extends BaseService
      */
     public static function generateCsv(ADORecordSet|false $sqlResult): Response
     {
-        $rows = [];
-        while (($row = QueryUtils::fetchArrayFromResultSet($sqlResult)) !== false) {
-            $rows[] = $row;
-        }
-
         $filename = 'CSVdata-' . date('Y-m-d:H:i:s') . '.csv';
-        return new Response(self::buildCsv($rows), Response::HTTP_OK, [
+        return new Response(self::buildCsv(self::rowsFromResultSet($sqlResult)), Response::HTTP_OK, [
             'Pragma' => 'private',
             'Cache-Control' => 'private, must-revalidate',
             'Content-Type' => 'text/comma-separated-values',
             'Content-Disposition' => 'attachment; filename=' . $filename,
         ]);
+    }
+
+    /**
+     * Each row of a result set as it is fetched, so serialising a large result set
+     * never retains every row at once.
+     *
+     * @return \Generator<int, array<array-key, mixed>>
+     */
+    private static function rowsFromResultSet(ADORecordSet|false $sqlResult): \Generator
+    {
+        while (($row = QueryUtils::fetchArrayFromResultSet($sqlResult)) !== false) {
+            yield $row;
+        }
     }
 
     /**

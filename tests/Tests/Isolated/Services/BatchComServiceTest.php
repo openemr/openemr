@@ -137,4 +137,18 @@ final class BatchComServiceTest extends TestCase
             (string) $response->headers->get('Content-Disposition')
         );
     }
+
+    #[Test]
+    public function buildCsvSerialisesRowsFromAGenerator(): void
+    {
+        $rows = static function (): \Generator {
+            yield ['fname' => 'Ann', 'lname' => 'Lee'];
+            yield ['fname' => 'Bob', 'lname' => 'Ray'];
+        };
+
+        $this->assertSame(
+            "\"fname\",\"lname\"\n\"Ann\",\"Lee\"\n\"Bob\",\"Ray\"\n",
+            BatchComService::buildCsv($rows())
+        );
+    }
 }
