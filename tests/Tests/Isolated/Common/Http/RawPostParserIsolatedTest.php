@@ -406,7 +406,7 @@ final class RawPostParserIsolatedTest extends TestCase
     {
         $this->assertSame(
             ['note' => "a\0b", 'next' => '1'],
-            RawPostParser::parseBodyWithSeparators('note=a%00b&next=1')
+            RawPostParser::parseBodyWithSeparators('note=a%00b&next=1', '&')
         );
     }
 }

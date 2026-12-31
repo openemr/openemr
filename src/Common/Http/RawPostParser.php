@@ -272,17 +272,14 @@ final class RawPostParser
     private static function memoryLimitBytes(): int
     {
         $raw = ini_get('memory_limit');
-        if ($raw === '' || $raw === '-1') {
+        if (trim($raw) === '' || trim($raw) === '-1') {
             return 256 * 1024 * 1024;
         }
-        $unit = strtolower(substr($raw, -1));
-        $value = (int) $raw;
-        return match ($unit) {
-            'g' => $value * 1024 * 1024 * 1024,
-            'm' => $value * 1024 * 1024,
-            'k' => $value * 1024,
-            default => max($value, 1),
-        };
+        $bytes = ini_parse_quantity($raw);
+        if ($bytes < 0) {
+            return 256 * 1024 * 1024;
+        }
+        return max($bytes, 1);
     }
 
     /**

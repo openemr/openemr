@@ -202,7 +202,8 @@ final class RawPostParserTest extends TestCase
             $expected = ['b' => $expected];
         }
 
-        $this->assertSame(['a' => $expected, 'd' => '2'], $this->parse($kept));
+        $keptName = $depth === 1 ? 'a_c' : 'a';
+        $this->assertSame([$keptName => $expected, 'd' => '2'], $this->parse($kept));
         $this->assertSame(['d' => '2'], $this->parse($dropped));
     }
 
@@ -341,5 +342,27 @@ final class RawPostParserTest extends TestCase
             'application/x-www-form-urlencoded',
             $contentLength,
         ))->parse();
+    }
+    public function testMemoryLimitWithTrailingSpaceOrHexQuantityStillAllowsLargeForm(): void
+    {
+        $pairs = [];
+        for ($i = 0; $i < 1500; $i++) {
+            $pairs[] = "f{$i}={$i}";
+        }
+        $body = implode('&', $pairs);
+
+        $previous = ini_get('memory_limit');
+        try {
+            foreach (['256M ', '0x10000000'] as $setting) {
+                if (ini_set('memory_limit', $setting) === false) {
+                    $this->fail("Could not set memory_limit to {$setting}");
+                }
+                $parsed = $this->parse($body);
+                $this->assertCount(1500, $parsed);
+                $this->assertSame('1499', $parsed['f1499']);
+            }
+        } finally {
+            ini_set('memory_limit', $previous);
+        }
     }
 }
