@@ -33,6 +33,7 @@ use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Events\PatientReport\PatientReportEvent;
 use OpenEMR\Menu\PatientMenuRole;
 use OpenEMR\OeUI\OemrUI;
+use OpenEMR\Services\DirectEncounterSensitivityLookup;
 use Symfony\Component\EventDispatcher\GenericEvent;
 
 $ISSUE_TYPES = IssueTypeRegistry::issueTypes();
@@ -361,7 +362,7 @@ $oemr_ui = new OemrUI($arrOeUiSettings);
                                     } else { ?>
                                         <?php
                                         $isfirst = 1;
-                                        $reportSensitivityGuard = new EncounterSensitivityGuard();
+                                        $reportSensitivityGuard = new EncounterSensitivityGuard(new DirectEncounterSensitivityLookup());
                                         $lbfAcoByFormdir = [];
                                         $res = sqlStatement("SELECT forms.encounter, forms.form_id, forms.form_name, " .
                                         "forms.formdir, forms.date AS fdate, form_encounter.date " .
@@ -522,7 +523,9 @@ $oemr_ui = new OemrUI($arrOeUiSettings);
                                     <td class='text'><?php echo xlt('Order Descriptions'); ?></td>
                                 </tr>
                                 <?php
-                                $procedureSensitivityGuard = new EncounterSensitivityGuard();
+                                $procedureSensitivityGuard = ($reportSensitivityGuard ?? null) instanceof EncounterSensitivityGuard
+                                    ? $reportSensitivityGuard
+                                    : new EncounterSensitivityGuard(new DirectEncounterSensitivityLookup());
                                 // The order report needs patients/med, and the order form needs its registry permission.
                                 $listProcedureOrders = $auth_med && AclMain::aclCheckForm('procedure_order');
                                 $res = $listProcedureOrders ? sqlStatement(
