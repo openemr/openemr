@@ -34,7 +34,11 @@ final readonly class AuditChainKeyManager
                 (c.chain IS NOT NULL AND c.chain <> '' AND c.version <> 7)
                 OR k.log_id IS NOT NULL
             )
-        ORDER BY COALESCE(k.linked_after_log_id, c.log_id) DESC, IF(k.log_id IS NULL, 0, 1) DESC, c.log_id DESC LIMIT 1
+        ORDER BY
+            COALESCE(k.linked_after_log_id, c.log_id) DESC,
+            IF(k.log_id IS NULL, 0, 1) DESC,
+            c.log_id DESC
+        LIMIT 1
         SQL;
 
     public function __construct(
@@ -207,7 +211,7 @@ final readonly class AuditChainKeyManager
         if (!AuditChain::anchorIsValid($anchorId, $anchorChain, $anchorMac, AuditChain::anchorKey($key, $history->latest()->mac ?? ''))) {
             return AuditChainState::AnchorInvalid;
         }
-        $lastId = self::text($last === false ? '0' : $last['log_id']);
+        $lastId = self::text($last === false ? '0' : ($last['link_pos'] ?? $last['log_id']));
         if ($anchorId !== '0' && ($lastId !== $anchorId || self::text($last === false ? null : $last['chain']) !== $anchorChain)) {
             return AuditChainState::TailMissing;
         }

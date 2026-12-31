@@ -17,10 +17,13 @@ namespace OpenEMR\Tests\Isolated\Common\Logging\Audit;
 use OpenEMR\Common\Database\SqlQueryException;
 use OpenEMR\Common\Logging\Audit\AuditChain;
 use OpenEMR\Common\Logging\Audit\AuditChainChecker;
+use OpenEMR\Common\Logging\Audit\AuditChainEpoch;
+use OpenEMR\Common\Logging\Audit\AuditChainEpochKind;
 use OpenEMR\Common\Logging\Audit\AuditChainFailure;
 use OpenEMR\Common\Logging\Audit\AuditChainFailureItem;
 use OpenEMR\Common\Logging\Audit\AuditChainReader;
 use OpenEMR\Common\Logging\Audit\AuditChainRows;
+use OpenEMR\Common\Logging\Audit\AuditChainState;
 use PHPUnit\Framework\TestCase;
 
 class AuditChainReaderTest extends TestCase
@@ -558,6 +561,136 @@ class AuditChainReaderTest extends TestCase
         self::assertStringContainsString('CASE WHEN c.version = 7 THEN k.chain ELSE c.chain END', $anchorQueries[0]);
         self::assertStringContainsString('c.version <> 7', $anchorQueries[0]);
         self::assertStringContainsString('k.log_id IS NOT NULL', $anchorQueries[0]);
+    }
+
+    public function testClosedTailIntactComparesDeferredLinkPosition(): void
+    {
+        $oldKey = self::KEY;
+        $newKey = str_repeat('b', 64);
+        $chain1 = AuditChain::link(AuditChain::genesis(), '1', '', $oldKey);
+        $chain2 = AuditChain::link($chain1, '2', '', $oldKey);
+        $epoch = (new AuditChainEpoch(
+            number: '1',
+            kind: AuditChainEpochKind::Rotation,
+            afterLogId: '1',
+            createdAt: '2026-01-01 00:00:00',
+            actor: 'tester',
+            osAccount: 'root',
+            reason: 'rotate',
+            keyId: AuditChainEpoch::keyId($newKey),
+            previousKeyId: AuditChainEpoch::keyId($oldKey),
+            previousState: AuditChainState::Verified,
+            previousLogId: '1',
+            previousChain: $chain2,
+            previousAnchor: AuditChain::anchorMac('1', $chain2, $oldKey),
+            previousRows: '2',
+            previousDigest: '',
+        ))->signed($newKey, $oldKey);
+        $chain3 = AuditChain::link($chain2, '3', '', $newKey);
+
+        $rows = new readonly class ($epoch, $chain2, $chain3, $newKey) implements AuditChainRows {
+            public function __construct(
+                private AuditChainEpoch $epoch,
+                private string $chain2,
+                private string $chain3,
+                private string $newKey,
+            ) {
+            }
+
+            public function one(string $sql, array $params): ?array
+            {
+                if (str_contains($sql, 'log_chain_anchor')) {
+                    return [
+                        'log_id' => '3',
+                        'chain' => $this->chain3,
+                        'mac' => AuditChain::anchorMac('3', $this->chain3, AuditChain::anchorKey($this->newKey, $this->epoch->mac)),
+                    ];
+                }
+                if (str_contains($sql, 'MIN(COALESCE(k.linked_after_log_id')) {
+                    return ['min_id' => '3', 'max_id' => '3'];
+                }
+                if (str_contains($sql, 'AND COALESCE(k.linked_after_log_id, c.log_id) < ?')) {
+                    return ['log_id' => '2', 'link_pos' => '1', 'chain' => $this->chain2];
+                }
+                if (str_contains($sql, 'k.linked_after_log_id = ?')) {
+                    return ['log_id' => '3', 'chain' => $this->chain3];
+                }
+                if (str_contains($sql, 'SELECT MIN(c.log_id) AS min_id')) {
+                    return ['min_id' => '1'];
+                }
+                return null;
+            }
+
+            public function many(string $sql, array $params): array
+            {
+                if (str_contains($sql, 'FROM log_chain_epoch')) {
+                    return [$this->epoch->columns()];
+                }
+                if (str_contains($sql, 'LIMIT 500') && ($params[4] ?? '') === '3') {
+                    return [['log_id' => '3', 'link_pos' => '3', 'is_link' => '0', 'checksum' => '', 'checksum_api' => '', 'chain' => $this->chain3]];
+                }
+                return [];
+            }
+        };
+
+        $failures = AuditChainReader::reportFrom(
+            $rows,
+            '2026-01-02 00:00:00',
+            '2026-01-02 23:59:59',
+            $newKey,
+            static fn (string $id): string => $id === AuditChainEpoch::keyId($oldKey) ? $oldKey : '',
+        )['failures'];
+        self::assertSame([], array_map(static fn (AuditChainFailureItem $i): AuditChainFailure => $i->kind, $failures));
+    }
+
+    public function testEmptyWindowAfterDeferredTailUsesLinkPosition(): void
+    {
+        $key = self::KEY;
+        $chain1 = AuditChain::link(AuditChain::genesis(), '1', '', $key);
+        $chain3 = AuditChain::link($chain1, '3', '', $key);
+        $chain2 = AuditChain::link($chain3, '2', '', $key);
+
+        $rows = new readonly class ($chain1, $chain2, $chain3, $key) implements AuditChainRows {
+            public function __construct(
+                private string $chain1,
+                private string $chain2,
+                private string $chain3,
+                private string $key,
+            ) {
+            }
+
+            public function one(string $sql, array $params): ?array
+            {
+                if (str_contains($sql, 'log_chain_anchor')) {
+                    return ['log_id' => '3', 'chain' => $this->chain2, 'mac' => AuditChain::anchorMac('3', $this->chain2, $this->key)];
+                }
+                if (str_contains($sql, 'AND l.date < ?')) {
+                    return ['log_id' => '2', 'link_pos' => '3', 'checksum' => '', 'checksum_api' => '', 'chain' => $this->chain2];
+                }
+                if (str_contains($sql, 'AND COALESCE(k.linked_after_log_id, c.log_id) < ?')) {
+                    return ($params[0] ?? '') === '3'
+                        ? ['log_id' => '1', 'link_pos' => '1', 'chain' => $this->chain1]
+                        : null;
+                }
+                if (str_contains($sql, 'k.linked_after_log_id = ?')) {
+                    return ['log_id' => '2', 'chain' => $this->chain2];
+                }
+                return null;
+            }
+
+            public function many(string $sql, array $params): array
+            {
+                if (str_contains($sql, 'LIMIT 500') && ($params[0] ?? '') === '3' && ($params[1] ?? '') === '3') {
+                    return [
+                        ['log_id' => '3', 'link_pos' => '3', 'is_link' => '0', 'checksum' => '', 'checksum_api' => '', 'chain' => $this->chain3],
+                        ['log_id' => '2', 'link_pos' => '3', 'is_link' => '1', 'checksum' => '', 'checksum_api' => '', 'chain' => $this->chain2],
+                    ];
+                }
+                return [];
+            }
+        };
+
+        self::assertSame([], $this->readerKinds($rows));
     }
 
     public function testAForgedDeferredSealIsABreak(): void

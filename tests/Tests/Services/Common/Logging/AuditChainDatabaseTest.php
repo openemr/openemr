@@ -203,7 +203,7 @@ final class AuditChainDatabaseTest extends TestCase
         [$busy] = $this->writeWhileBusy(1);
         $this->write();
         $this->conn->executeStatement('DELETE FROM log_chain_link WHERE log_id = ?', [$busy]);
-        self::assertContains(AuditChainFailure::Break, self::kinds(self::failures()));
+        self::assertContains(AuditChainFailure::Anchor, self::kinds(self::failures()));
     }
 
     public function testRowsWithoutAKeyAreAllCounted(): void
@@ -234,7 +234,7 @@ final class AuditChainDatabaseTest extends TestCase
         $this->write();
         $this->conn->executeStatement('DELETE FROM log_comment_encrypt WHERE log_id = ?', [$second]);
         $this->conn->executeStatement('DELETE FROM log WHERE id = ?', [$second]);
-        self::assertContains(AuditChainFailure::Break, self::kinds(self::failures()));
+        self::assertContains(AuditChainFailure::Anchor, self::kinds(self::failures()));
     }
 
     public function testARestartAfterKeyLossChainsAgainAndKeepsHistory(): void
@@ -489,12 +489,12 @@ final class AuditChainDatabaseTest extends TestCase
         self::assertGreaterThan($lateId, (int) $linkRow['linked_after_log_id']);
         self::assertSame([], self::tampering());
 
-        // Deleting that linked late row must be detected as a chain break
+        // Deleting the final deferred link must be detected via the anchor
         $this->conn->executeStatement('DELETE FROM log WHERE id = ?', [$lateId]);
         $this->conn->executeStatement('DELETE FROM log_comment_encrypt WHERE log_id = ?', [$lateId]);
         $this->conn->executeStatement('DELETE FROM log_chain_link WHERE log_id = ?', [$lateId]);
 
-        self::assertContains(AuditChainFailure::Break, self::tampering());
+        self::assertContains(AuditChainFailure::Anchor, self::tampering());
     }
 
     public function testReportOnAuditConnectionIgnoresApplicationTimeZoneForApiRows(): void
@@ -532,7 +532,7 @@ final class AuditChainDatabaseTest extends TestCase
         // Simulate application session running in a non-UTC time zone
         $appConn = self::connect();
         try {
-            $appConn->executeStatement("SET SESSION time_zone = '-05:00'");
+            $appConn->executeStatement("SET SESSION time_zone = '+05:45'");
             $report = AuditChainReader::reportOnConnection(
                 $this->conn,
                 OEGlobalsBag::getInstance()->getString('OE_SITE_DIR'),
@@ -608,7 +608,7 @@ final class AuditChainDatabaseTest extends TestCase
     {
         return array_values(array_filter(
             self::kinds(self::failures()),
-            static fn (AuditChainFailure $kind): bool => in_array($kind, [AuditChainFailure::Break, AuditChainFailure::Content, AuditChainFailure::Missing], true),
+            static fn (AuditChainFailure $kind): bool => in_array($kind, [AuditChainFailure::Anchor, AuditChainFailure::Break, AuditChainFailure::Content, AuditChainFailure::Missing], true),
         ));
     }
 

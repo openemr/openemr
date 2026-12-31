@@ -2841,6 +2841,9 @@
             <column name="log_id" comments="log.id of the sealed audit row this link covers">
                 <foreignKey table="log" column="id" />
             </column>
+            <column name="linked_after_log_id" comments="log_chain_anchor.log_id when this deferred row was linked">
+                <foreignKey table="log" column="id" />
+            </column>
             <column name="chain" comments="HMAC of the previous chain, this log id, and the row checksum"/>
         </table>
         <table name="log_chain_epoch" comments="Signed records of each restart or key rotation of the audit checksum chain">

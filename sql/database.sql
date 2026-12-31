@@ -12954,7 +12954,8 @@ CREATE TABLE `log_comment_encrypt` (
   `version` tinyint(4) NOT NULL DEFAULT '0' COMMENT '0 for mycrypt, 1 for openssl, 4 row checksum, 5 chained checksum, 6 checksum stored without a chain link, 7 sealed row whose chain link is kept in log_chain_link',
   `chain` char(128) DEFAULT NULL COMMENT 'HMAC of the previous chain, this log id, and the row checksum',
   PRIMARY KEY (`id`),
-  KEY `log_id` (`log_id`)
+  KEY `log_id` (`log_id`),
+  KEY `version_log_id` (`version`, `log_id`)
 ) ENGINE=InnoDB;
 
 --

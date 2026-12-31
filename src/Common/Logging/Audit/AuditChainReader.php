@@ -47,6 +47,7 @@ final class AuditChainReader
     private const string EARLIER_SQL = <<<'SQL'
         SELECT
             c.log_id,
+            COALESCE(k.linked_after_log_id, c.log_id) AS link_pos,
             COALESCE(k.chain, c.chain) AS chain
         FROM log_comment_encrypt c
         LEFT JOIN log_chain_link k ON k.log_id = c.log_id AND c.version = 7
@@ -57,7 +58,11 @@ final class AuditChainReader
                 OR k.log_id IS NOT NULL
             )
             AND COALESCE(k.linked_after_log_id, c.log_id) < ?
-        ORDER BY COALESCE(k.linked_after_log_id, c.log_id) DESC, IF(k.log_id IS NULL, 0, 1) DESC, c.log_id DESC LIMIT 1
+        ORDER BY
+            COALESCE(k.linked_after_log_id, c.log_id) DESC,
+            IF(k.log_id IS NULL, 0, 1) DESC,
+            c.log_id DESC
+        LIMIT 1
         SQL;
 
     private const string WALK_SQL = <<<'SQL'
@@ -103,7 +108,11 @@ final class AuditChainReader
             )
             AND (
                 (k.log_id IS NULL AND c.log_id >= ? AND c.log_id <= ?)
-                OR (k.log_id IS NOT NULL AND k.linked_after_log_id >= ? AND k.linked_after_log_id <= ?)
+                OR (
+                    k.log_id IS NOT NULL
+                    AND k.linked_after_log_id >= ?
+                    AND k.linked_after_log_id <= ?
+                )
             )
             AND (
                 COALESCE(k.linked_after_log_id, c.log_id) > ?
@@ -115,7 +124,11 @@ final class AuditChainReader
                     )
                 )
             )
-        ORDER BY COALESCE(k.linked_after_log_id, c.log_id) ASC, IF(k.log_id IS NULL, 0, 1) ASC, c.log_id ASC LIMIT 500
+        ORDER BY
+            COALESCE(k.linked_after_log_id, c.log_id) ASC,
+            IF(k.log_id IS NULL, 0, 1) ASC,
+            c.log_id ASC
+        LIMIT 500
         SQL;
 
     private const string NEXT_SQL = <<<'SQL'
@@ -158,12 +171,17 @@ final class AuditChainReader
                 OR k.log_id IS NOT NULL
             )
             AND COALESCE(k.linked_after_log_id, c.log_id) > ?
-        ORDER BY COALESCE(k.linked_after_log_id, c.log_id) ASC, IF(k.log_id IS NULL, 0, 1) ASC, c.log_id ASC LIMIT 1
+        ORDER BY
+            COALESCE(k.linked_after_log_id, c.log_id) ASC,
+            IF(k.log_id IS NULL, 0, 1) ASC,
+            c.log_id ASC
+        LIMIT 1
         SQL;
 
     private const string BEFORE_SQL = <<<'SQL'
         SELECT
             c.log_id,
+            COALESCE(k.linked_after_log_id, c.log_id) AS link_pos,
             c.checksum,
             c.checksum_api,
             COALESCE(k.chain, c.chain) AS chain,
@@ -201,12 +219,17 @@ final class AuditChainReader
                 OR k.log_id IS NOT NULL
             )
             AND l.date < ?
-        ORDER BY COALESCE(k.linked_after_log_id, c.log_id) DESC, IF(k.log_id IS NULL, 0, 1) DESC, c.log_id DESC LIMIT 1
+        ORDER BY
+            COALESCE(k.linked_after_log_id, c.log_id) DESC,
+            IF(k.log_id IS NULL, 0, 1) DESC,
+            c.log_id DESC
+        LIMIT 1
         SQL;
 
     private const string AFTER_SQL = <<<'SQL'
         SELECT
             c.log_id,
+            COALESCE(k.linked_after_log_id, c.log_id) AS link_pos,
             c.checksum,
             c.checksum_api,
             COALESCE(k.chain, c.chain) AS chain,
@@ -244,7 +267,11 @@ final class AuditChainReader
                 OR k.log_id IS NOT NULL
             )
             AND l.date > ?
-        ORDER BY COALESCE(k.linked_after_log_id, c.log_id) ASC, IF(k.log_id IS NULL, 0, 1) ASC, c.log_id ASC LIMIT 1
+        ORDER BY
+            COALESCE(k.linked_after_log_id, c.log_id) ASC,
+            IF(k.log_id IS NULL, 0, 1) ASC,
+            c.log_id ASC
+        LIMIT 1
         SQL;
 
     private const string UNLINKED_SQL = <<<'SQL'
@@ -491,7 +518,11 @@ final class AuditChainReader
                     )
                 )
             )
-        ORDER BY COALESCE(k.linked_after_log_id, c.log_id) DESC, IF(k.log_id IS NULL, 0, 1) DESC, c.log_id DESC LIMIT 1
+        ORDER BY
+            COALESCE(k.linked_after_log_id, c.log_id) DESC,
+            IF(k.log_id IS NULL, 0, 1) DESC,
+            c.log_id DESC
+        LIMIT 1
         SQL;
 
     public static function signedLink(AuditChainRows $rows, string $logId, string $key): bool
@@ -789,14 +820,14 @@ final class AuditChainReader
     {
         $before = $rows->one(self::BEFORE_SQL, [$start]);
         $after = $rows->one(self::AFTER_SQL, [$end]);
-        $beforeId = is_array($before) ? self::scalar($before['log_id'] ?? null) : '';
-        $afterId = is_array($after) ? self::scalar($after['log_id'] ?? null) : '';
-        if ($beforeId !== '' && $afterId !== '') {
-            $low = $beforeId;
-            $high = $afterId;
+        $beforePos = is_array($before) ? self::scalar($before['link_pos'] ?? $before['log_id'] ?? null) : '';
+        $afterPos = is_array($after) ? self::scalar($after['link_pos'] ?? $after['log_id'] ?? null) : '';
+        if ($beforePos !== '' && $afterPos !== '') {
+            $low = $beforePos;
+            $high = $afterPos;
             if (self::idIsAfter($low, $high)) {
-                $low = $afterId;
-                $high = $beforeId;
+                $low = $afterPos;
+                $high = $beforePos;
             }
             $checker = self::checkerFrom($rows, $low, $key, $history);
             $complete = self::walkWindow($rows, $checker, $low, $high);
@@ -807,21 +838,17 @@ final class AuditChainReader
             return [$checker, $complete];
         }
 
-        $boundId = $beforeId !== '' ? $beforeId : $afterId;
-        $checker = $boundId === ''
-            ? new AuditChainChecker(AuditChain::genesis(), $key, $history->isEmpty() ? null : $history)
-            : self::checkerFrom($rows, $boundId, $key, $history);
-        if (is_array($before)) {
-            self::addRow($checker, $before);
+        $boundPos = $beforePos !== '' ? $beforePos : $afterPos;
+        if ($boundPos === '') {
+            return [new AuditChainChecker(AuditChain::genesis(), $key, $history->isEmpty() ? null : $history), true];
         }
-        if (is_array($after)) {
-            self::addRow($checker, $after);
-        }
-        if ($boundId !== '') {
-            self::verifyNextChainedRow($rows, $checker, $boundId);
+        $checker = self::checkerFrom($rows, $boundPos, $key, $history);
+        $complete = self::walkWindow($rows, $checker, $boundPos, $boundPos);
+        if ($complete) {
+            self::verifyNextChainedRow($rows, $checker, $boundPos);
         }
 
-        return [$checker, true];
+        return [$checker, $complete];
     }
 
     /**
@@ -934,10 +961,10 @@ final class AuditChainReader
     {
         $next = (string) ((int) $epoch->afterLogId + 1);
         $last = $rows->one(self::EARLIER_SQL, [$next]);
-        $lastId = is_array($last) ? self::scalar($last['log_id'] ?? null) : '0';
+        $lastPos = is_array($last) ? self::scalar($last['link_pos'] ?? $last['log_id'] ?? null) : '0';
         $lastChain = is_array($last) ? self::scalar($last['chain'] ?? null) : '';
 
-        return $lastId === $epoch->previousLogId && $lastChain === $epoch->previousChain;
+        return $lastPos === $epoch->previousLogId && $lastChain === $epoch->previousChain;
     }
 
     /**

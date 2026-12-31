@@ -662,6 +662,8 @@ header('Content-type: text/html; charset=utf-8');
                             : 'Updating version indicators';
 
                         $keyReady = false;
+                        $retainedAnchor = false;
+                        $site = '';
                         try {
                             $chainedRow = \OpenEMR\Common\Database\QueryUtils::querySingleRow(
                                 "SELECT 1 AS found FROM log_comment_encrypt WHERE (chain IS NOT NULL AND chain <> '') OR version = 5 LIMIT 1",
@@ -676,7 +678,7 @@ header('Content-type: text/html; charset=utf-8');
                                 static function (string $sql, array $values): void {
                                     \OpenEMR\Common\Database\QueryUtils::sqlStatementThrowException($sql, $values, true);
                                 },
-                                static function (): ?array {
+                                static function () use (&$retainedAnchor): ?array {
                                     $row = \OpenEMR\Common\Database\QueryUtils::querySingleRow(
                                         'SELECT a.log_id, a.chain, a.mac, (SELECT e.mac FROM log_chain_epoch e ORDER BY e.epoch_no DESC LIMIT 1) AS epoch FROM log_chain_anchor a WHERE a.id = 1',
                                         [],
@@ -685,6 +687,7 @@ header('Content-type: text/html; charset=utf-8');
                                     if (!is_array($row)) {
                                         return null;
                                     }
+                                    $retainedAnchor = true;
                                     $anchor = [];
                                     foreach ($row as $column => $value) {
                                         if (is_string($column)) {
@@ -700,11 +703,19 @@ header('Content-type: text/html; charset=utf-8');
                         }
                         if (!$keyReady) {
                             $chainKeyMissing = true;
-                            $outcome = '<p class="text-danger">'
-                                . xlt('The audit chain key was not stored. The database version was not updated.')
-                                . ' '
-                                . xlt('Fix the site directory, then run the upgrade again.')
-                                . '</p>';
+                            if ($retainedAnchor && !\OpenEMR\Common\Logging\Audit\AuditChainKey::stored($site)) {
+                                $outcome = '<p class="text-danger">'
+                                    . xlt('The audit chain key file is missing while the database still has a chain anchor. The database version was not updated.')
+                                    . ' '
+                                    . xlt('Restore the audit chain key or follow the restart procedure in Documentation/audit-chain-key.md, then run the upgrade again.')
+                                    . '</p>';
+                            } else {
+                                $outcome = '<p class="text-danger">'
+                                    . xlt('The audit chain key was not stored. The database version was not updated.')
+                                    . ' '
+                                    . xlt('Fix the site directory, then run the upgrade again.')
+                                    . '</p>';
+                            }
                         } else {
                             echo "<p class='text-success'>" . $line . "...</p><br />\n";
                             $versionService->update($desiredVersion);
