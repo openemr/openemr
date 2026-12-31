@@ -10,6 +10,7 @@ declare(strict_types=1);
 namespace OpenEMR\Tests\Isolated\Common\Auth\OpenIDConnect;
 
 use OpenEMR\Common\Auth\OpenIDConnect\ClientConnectionSettings;
+use OpenEMR\Common\Utils\Json;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
@@ -108,7 +109,7 @@ final class ClientConnectionSettingsTest extends TestCase
     /** @param array<string, string|list<string>> ...$keys */
     private static function accepts(array ...$keys): bool
     {
-        $jwks = json_encode(['keys' => $keys], JSON_THROW_ON_ERROR);
+        $jwks = Json::encode(['keys' => $keys]);
         return (new ClientConnectionSettings('', '', '', $jwks))->hasValidJwks();
     }
 }
