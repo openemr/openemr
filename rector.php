@@ -29,7 +29,6 @@ use Rector\CodeQuality\Rector\ClassMethod\InlineArrayReturnAssignRector;
 use Rector\CodeQuality\Rector\Equal\UseIdenticalOverEqualWithSameTypeRector;
 use Rector\CodeQuality\Rector\Expression\InlineIfToExplicitIfRector;
 use Rector\CodeQuality\Rector\FuncCall\ChangeArrayPushToArrayAssignRector;
-use Rector\CodeQuality\Rector\If_\SimplifyIfNullableReturnRector;
 use Rector\CodeQuality\Rector\LogicalAnd\LogicalToBooleanRector;
 use Rector\CodeQuality\Rector\New_\NewStaticToNewSelfRector;
 use Rector\CodeQuality\Rector\NotEqual\CommonNotEqualRector;
@@ -40,7 +39,6 @@ use Rector\Config\RectorConfig;
 use Rector\DeadCode\Rector\ClassConst\RemoveUnusedPrivateClassConstantRector;
 use Rector\DeadCode\Rector\ClassMethod\RemoveReturnTagIncompatibleWithNativeTypeRector;
 use Rector\DeadCode\Rector\ClassMethod\RemoveUselessUnionReturnDocblockRector;
-use Rector\DeadCode\Rector\Closure\RemoveUnusedClosureVariableUseRector;
 use Rector\DeadCode\Rector\If_\ReduceAlwaysFalseIfOrRector;
 use Rector\DeadCode\Rector\If_\RemoveAlwaysTrueIfConditionRector;
 use Rector\DeadCode\Rector\If_\RemoveDeadInstanceOfRector;
@@ -65,7 +63,6 @@ use Rector\TypeDeclaration\Rector\ClassMethod\ReturnTypeFromStrictTypedPropertyR
 use Rector\TypeDeclaration\Rector\Closure\AddClosureNeverReturnTypeRector;
 use Rector\TypeDeclaration\Rector\Closure\ClosureReturnTypeRector;
 use Rector\TypeDeclaration\Rector\FuncCall\AddArrowFunctionParamArrayWhereDimFetchRector;
-use Rector\TypeDeclaration\Rector\FunctionLike\AddClosureParamTypeForArrayMapRector;
 use Rector\TypeDeclaration\Rector\FunctionLike\AddClosureParamTypeForArrayReduceRector;
 use Rector\TypeDeclaration\Rector\FunctionLike\AddReturnTypeDeclarationFromYieldsRector;
 use Rector\TypeDeclaration\Rector\Property\TypedPropertyFromStrictSetUpRector;
@@ -326,7 +323,6 @@ return RectorConfig::configure()
     ->withRules([
         AddArrowFunctionParamArrayWhereDimFetchRector::class,
         AddClosureNeverReturnTypeRector::class,
-        AddClosureParamTypeForArrayMapRector::class,
         AddClosureParamTypeForArrayReduceRector::class,
         AddMethodCallBasedStrictParamTypeRector::class,
         AddParamTypeBasedOnPHPUnitDataProviderRector::class,
@@ -351,7 +347,6 @@ return RectorConfig::configure()
         RemoveDeadCatchRector::class,
         RemoveDeadInstanceOfRector::class,
         RemoveDuplicatedCaseInSwitchRector::class,
-        RemoveUnusedClosureVariableUseRector::class,
         RemoveUnusedPrivateClassConstantRector::class,
         RemoveUnusedPrivatePropertyRector::class,
         RemoveReturnTagIncompatibleWithNativeTypeRector::class,
@@ -359,7 +354,6 @@ return RectorConfig::configure()
         RemoveUselessVarTagRector::class,
         RemoveUselessDocblockSummaryRector::class,
         SafeIdenticalOverEqualRector::class,
-        SimplifyIfNullableReturnRector::class,
         SingularSwitchToIfRector::class,
         StrictBase64DecodeToConstantTimeRector::class,
         SuperglobalToRequestRector::class,
