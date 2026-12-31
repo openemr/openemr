@@ -597,6 +597,16 @@ final class LogTablesSinkTest extends TestCase
         ]);
         $this->connection->method('lastInsertId')->willReturn('9');
         $linked = [];
+        $writtenChain = '';
+        $this->connection->method('insert')->willReturnCallback(
+            static function (string $table, array $data = []) use (&$writtenChain): int {
+                if ($table === 'log_comment_encrypt') {
+                    $writtenChain = is_string($data['chain'] ?? null) ? $data['chain'] : '';
+                }
+
+                return 1;
+            },
+        );
         $this->connection->method('executeStatement')->willReturnCallback(
             static function (string $sql, array $params = []) use (&$linked): int {
                 self::assertStringNotContainsString('UPDATE log_comment_encrypt', $sql);
@@ -610,7 +620,8 @@ final class LogTablesSinkTest extends TestCase
 
         (new LogTablesSink(conn: $this->connection, chainKey: self::CHAIN_KEY))->record($this->createEvent());
 
-        self::assertSame([['8', AuditChain::link(AuditChain::genesis(), '8', 'real', self::CHAIN_KEY)]], $linked);
+        self::assertNotSame('', $writtenChain);
+        self::assertSame([['8', '9', AuditChain::link($writtenChain, '8', 'real', self::CHAIN_KEY)]], $linked);
     }
 
     public function testAFailedWriteNamesTheUser(): void

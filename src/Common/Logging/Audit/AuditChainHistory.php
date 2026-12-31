@@ -58,15 +58,19 @@ final readonly class AuditChainHistory
         $keys = [];
         $problems = [];
         $lastId = 0;
+        $lastEpochNo = 0;
         foreach ($rows->many(AuditChainEpoch::SELECT_SQL, []) as $row) {
             $epoch = AuditChainEpoch::fromRow($row);
             $number = count($epochs) + 1;
-            if ($epoch === null || $epoch->number !== (string) $number || (int) $epoch->afterLogId <= $lastId) {
+            $canonicalNum = $epoch !== null && ctype_digit($epoch->number) && ($epoch->number === '0' || !str_starts_with($epoch->number, '0'));
+            $epochNum = $canonicalNum ? (int) $epoch->number : 0;
+            if ($epoch === null || !$canonicalNum || $epochNum !== $lastEpochNo + 1 || (int) $epoch->afterLogId <= $lastId) {
                 $problems[] = new AuditChainFailureItem(AuditChainFailure::Epoch, $epoch->afterLogId ?? '');
                 if ($epoch === null || (int) $epoch->afterLogId <= $lastId) {
                     continue;
                 }
             }
+            $lastEpochNo = $epochNum > $lastEpochNo ? $epochNum : $lastEpochNo + 1;
             $lastId = (int) $epoch->afterLogId;
             if ($number === 1) {
                 $keys[0] = $find($epoch->previousKeyId);
@@ -95,6 +99,39 @@ final readonly class AuditChainHistory
         }
 
         return new self($epochs, array_values($keys), $problems);
+    }
+
+    /**
+     * True when any tampering problem remains open after the latest valid Restart epoch.
+     * Gaps closed by an earlier restart stay in $this->problems for the report
+     * without blocking later key rotations.
+     */
+    public function hasOpenTampering(): bool
+    {
+        $problemIds = [];
+        foreach ($this->problems as $problem) {
+            if ($problem->id !== '') {
+                $problemIds[$problem->id] = true;
+            }
+        }
+        $latestRestartAfter = -1;
+        foreach ($this->epochs as $epoch) {
+            if ($epoch->kind === AuditChainEpochKind::Restart && !isset($problemIds[$epoch->afterLogId])) {
+                $latestRestartAfter = (int) $epoch->afterLogId;
+            }
+        }
+        foreach ($this->problems as $problem) {
+            if (!$problem->kind->isTampering()) {
+                continue;
+            }
+            if ($latestRestartAfter >= 0 && ctype_digit($problem->id) && (int) $problem->id < $latestRestartAfter) {
+                continue;
+            }
+
+            return true;
+        }
+
+        return false;
     }
 
     public function isEmpty(): bool

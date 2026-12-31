@@ -93,10 +93,10 @@ class AuditChainReaderTest extends TestCase
         $rows = new ScriptedChainRows(
             [
                 'anchor' => self::anchor('0', AuditChain::genesis()),
-                'MIN(c.log_id)' => ['min_id' => '10', 'max_id' => '10'],
+                'MIN(COALESCE(k.linked_after_log_id, c.log_id))' => ['min_id' => '10', 'max_id' => '10'],
                 'MIN(log_id)' => ['min_id' => '10'],
                 'log_chain_anchor' => self::anchor('10', $chain),
-                'WHERE c.log_id = ?' => ['chain' => $chain],
+                'k.linked_after_log_id = ?' => ['chain' => $chain],
             ],
             [
                 'c.log_id >= ?' => [['log_id' => '10', 'checksum' => '', 'chain' => $chain]],
@@ -120,7 +120,7 @@ class AuditChainReaderTest extends TestCase
         $rows = new ScriptedChainRows(
             [
                 'anchor' => self::anchor('0', AuditChain::genesis()),
-                'MIN(c.log_id)' => ['min_id' => null, 'max_id' => null],
+                'MIN(COALESCE(k.linked_after_log_id, c.log_id))' => ['min_id' => null, 'max_id' => null],
                 'l.date < ?' => ['log_id' => '1', 'checksum' => '', 'chain' => $before],
                 'l.date > ?' => ['log_id' => '2', 'checksum' => '', 'chain' => $after],
             ],
@@ -150,9 +150,9 @@ class AuditChainReaderTest extends TestCase
         $rows = new ScriptedChainRows(
             [
                 'anchor' => self::anchor('0', AuditChain::genesis()),
-                'MIN(c.log_id)' => ['min_id' => null, 'max_id' => null],
+                'MIN(COALESCE(k.linked_after_log_id, c.log_id))' => ['min_id' => null, 'max_id' => null],
                 'l.date < ?' => ['log_id' => '2', 'checksum' => '', 'chain' => $second],
-                'c.log_id < ?' => ['chain' => $first],
+                'COALESCE(k.linked_after_log_id, c.log_id) < ?' => ['chain' => $first],
                 'l.date > ?' => ['log_id' => '3', 'checksum' => '', 'chain' => $third],
             ],
             [
@@ -176,9 +176,9 @@ class AuditChainReaderTest extends TestCase
         $rows = new ScriptedChainRows(
             [
                 'anchor' => self::anchor('0', AuditChain::genesis()),
-                'MIN(c.log_id)' => ['min_id' => '12', 'max_id' => '12'],
+                'MIN(COALESCE(k.linked_after_log_id, c.log_id))' => ['min_id' => '12', 'max_id' => '12'],
                 'log_chain_anchor' => self::anchor('12', $older),
-                'WHERE c.log_id = ?' => ['chain' => $stored],
+                'k.linked_after_log_id = ?' => ['chain' => $stored],
             ],
             [
                 'c.log_id >= ?' => [['log_id' => '12', 'checksum' => '', 'chain' => $stored]],
@@ -198,7 +198,7 @@ class AuditChainReaderTest extends TestCase
         $rows = new ScriptedChainRows(
             [
                 'anchor' => self::anchor('0', AuditChain::genesis()),
-                'MIN(c.log_id)' => ['min_id' => null, 'max_id' => null],
+                'MIN(COALESCE(k.linked_after_log_id, c.log_id))' => ['min_id' => null, 'max_id' => null],
                 'log_chain_anchor' => null,
             ],
             [],
@@ -214,7 +214,7 @@ class AuditChainReaderTest extends TestCase
         $rows = new ScriptedChainRows(
             [
                 'anchor' => self::anchor('0', AuditChain::genesis()),
-                'MIN(c.log_id)' => ['min_id' => '4', 'max_id' => '4'],
+                'MIN(COALESCE(k.linked_after_log_id, c.log_id))' => ['min_id' => '4', 'max_id' => '4'],
                 'log_chain_anchor' => self::anchor('0', AuditChain::genesis()),
                 'log_id > ?' => ['log_id' => '4'],
             ],
@@ -233,9 +233,9 @@ class AuditChainReaderTest extends TestCase
         $rows = new ScriptedChainRows(
             [
                 'anchor' => self::anchor('0', AuditChain::genesis()),
-                'MIN(c.log_id)' => ['min_id' => '4', 'max_id' => '9'],
+                'MIN(COALESCE(k.linked_after_log_id, c.log_id))' => ['min_id' => '4', 'max_id' => '9'],
                 'log_chain_anchor' => self::anchor('4', $older),
-                'WHERE c.log_id = ?' => ['chain' => $older],
+                'k.linked_after_log_id = ?' => ['chain' => $older],
                 'log_id > ?' => ['log_id' => '9'],
             ],
             [
@@ -257,10 +257,10 @@ class AuditChainReaderTest extends TestCase
         $rows = new ScriptedChainRows(
             [
                 'anchor' => self::anchor('0', AuditChain::genesis()),
-                'MIN(c.log_id)' => ['min_id' => null, 'max_id' => null],
+                'MIN(COALESCE(k.linked_after_log_id, c.log_id))' => ['min_id' => null, 'max_id' => null],
                 'l.date < ?' => ['log_id' => '5', 'checksum' => '', 'chain' => $high],
                 'l.date > ?' => ['log_id' => '3', 'checksum' => '', 'chain' => $low],
-                'c.log_id < ?' => ['chain' => AuditChain::genesis()],
+                'COALESCE(k.linked_after_log_id, c.log_id) < ?' => ['chain' => AuditChain::genesis()],
             ],
             [
                 'c.log_id >= ?' => [
@@ -280,10 +280,10 @@ class AuditChainReaderTest extends TestCase
         $rows = new ScriptedChainRows(
             [
                 'anchor' => self::anchor('0', AuditChain::genesis()),
-                'MIN(c.log_id)' => ['min_id' => '10', 'max_id' => '10'],
+                'MIN(COALESCE(k.linked_after_log_id, c.log_id))' => ['min_id' => '10', 'max_id' => '10'],
                 'MIN(log_id)' => ['min_id' => '10'],
                 'log_chain_anchor' => self::anchor('10', $chain),
-                'WHERE c.log_id = ?' => ['chain' => $chain],
+                'k.linked_after_log_id = ?' => ['chain' => $chain],
             ],
             [
                 'c.log_id >= ?' => [['log_id' => '10', 'checksum' => '', 'chain' => $chain]],
@@ -299,7 +299,7 @@ class AuditChainReaderTest extends TestCase
         $rows = new ScriptedChainRows(
             [
                 'anchor' => self::anchor('0', AuditChain::genesis()),
-                'MIN(c.log_id)' => ['min_id' => null, 'max_id' => null],
+                'MIN(COALESCE(k.linked_after_log_id, c.log_id))' => ['min_id' => null, 'max_id' => null],
                 'MIN(log_id)' => ['min_id' => null],
             ],
             [
@@ -315,7 +315,7 @@ class AuditChainReaderTest extends TestCase
         $rows = new ScriptedChainRows(
             [
                 'anchor' => self::anchor('0', AuditChain::genesis()),
-                'MIN(c.log_id)' => ['min_id' => null, 'max_id' => null],
+                'MIN(COALESCE(k.linked_after_log_id, c.log_id))' => ['min_id' => null, 'max_id' => null],
                 'MIN(log_id)' => ['min_id' => null],
                 'c.version = 6' => ['log_id' => '8', 'total' => '3'],
             ],
@@ -335,10 +335,10 @@ class AuditChainReaderTest extends TestCase
         $rows = new ScriptedChainRows(
             [
                 'anchor' => self::anchor('0', AuditChain::genesis()),
-                'MIN(c.log_id)' => ['min_id' => '10', 'max_id' => '99'],
+                'MIN(COALESCE(k.linked_after_log_id, c.log_id))' => ['min_id' => '10', 'max_id' => '99'],
                 'MIN(log_id)' => ['min_id' => '10'],
                 'log_chain_anchor' => self::anchor('10', $chain),
-                'WHERE c.log_id = ?' => ['chain' => $chain],
+                'k.linked_after_log_id = ?' => ['chain' => $chain],
             ],
             [
                 'c.log_id >= ?' => $page,
@@ -425,7 +425,7 @@ class AuditChainReaderTest extends TestCase
 
             public function one(string $sql, array $params): ?array
             {
-                if (str_contains($sql, 'MIN(c.log_id)')) {
+                if (str_contains($sql, 'MIN(COALESCE(k.linked_after_log_id, c.log_id))')) {
                     return ['min_id' => '3', 'max_id' => '3'];
                 }
                 if (str_contains($sql, 'log_id <')) {
@@ -459,7 +459,7 @@ class AuditChainReaderTest extends TestCase
         $rows = new ScriptedChainRows(
             [
                 'anchor' => self::anchor('0', AuditChain::genesis()),
-                'MIN(c.log_id)' => null,
+                'MIN(COALESCE(k.linked_after_log_id, c.log_id))' => null,
                 'log_chain_anchor' => null,
             ],
             [],
@@ -488,10 +488,10 @@ class AuditChainReaderTest extends TestCase
             new ScriptedChainRows(
                 [
                     'anchor' => self::anchor('0', AuditChain::genesis()),
-                    'MIN(c.log_id)' => ['min_id' => '10', 'max_id' => '10'],
+                    'MIN(COALESCE(k.linked_after_log_id, c.log_id))' => ['min_id' => '10', 'max_id' => '10'],
                     'MIN(log_id)' => ['min_id' => '10'],
                     'log_chain_anchor' => self::anchor('10', $chain),
-                    'WHERE c.log_id = ?' => ['chain' => $chain],
+                    'k.linked_after_log_id = ?' => ['chain' => $chain],
                 ],
                 [
                     'c.log_id >= ?' => [['log_id' => '10', 'checksum' => '', 'chain' => $chain]],
@@ -512,7 +512,7 @@ class AuditChainReaderTest extends TestCase
         $rows = new ScriptedChainRows(
             [
                 'log_chain_anchor' => ['log_id' => '4', 'chain' => $older, 'mac' => AuditChain::anchorMac('5', $newer, self::KEY)],
-                'WHERE c.log_id = ?' => ['chain' => $older],
+                'k.linked_after_log_id = ?' => ['chain' => $older],
             ],
             [],
         );
@@ -553,7 +553,7 @@ class AuditChainReaderTest extends TestCase
         $report = AuditChainReader::reportFrom($rows, '2026-01-01', '2026-01-02', self::KEY);
         self::assertFalse($report['anchored']);
         self::assertSame([AuditChainFailure::Anchor], array_map(static fn (AuditChainFailureItem $i): AuditChainFailure => $i->kind, $report['failures']));
-        $anchorQueries = array_values(array_filter($queries, static fn (string $q): bool => str_contains($q, 'WHERE c.log_id = ?')));
+        $anchorQueries = array_values(array_filter($queries, static fn (string $q): bool => str_contains($q, 'k.linked_after_log_id = ?')));
         self::assertCount(1, $anchorQueries);
         self::assertStringContainsString('CASE WHEN c.version = 7 THEN k.chain ELSE c.chain END', $anchorQueries[0]);
         self::assertStringContainsString('c.version <> 7', $anchorQueries[0]);

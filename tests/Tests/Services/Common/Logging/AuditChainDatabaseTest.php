@@ -472,6 +472,94 @@ final class AuditChainDatabaseTest extends TestCase
         return AuditChainReader::reportFrom($rows, $day . ' 00:00:00', $day . ' 23:59:59', $key, static fn (string $id): string => AuditChainKey::archived($site, $id))['failures'];
     }
 
+    public function testADeletedLateSealedRowBelowAnchorIsReported(): void
+    {
+        $first = $this->write();
+        // Hold a transaction on log_chain_anchor so a busy write seals a v7 row ($lateId)
+        $lateIds = $this->writeWhileBusy(1);
+        $lateId = $lateIds[0];
+        // Next normal write ($later > $lateId) writes itself first, then links $lateId at linked_after_log_id = $later
+        $later = $this->write();
+        self::assertGreaterThan($first, $later);
+        self::assertGreaterThan($lateId, $later);
+
+        $linkRow = $this->conn->fetchAssociative('SELECT log_id, linked_after_log_id FROM log_chain_link WHERE log_id = ?', [$lateId]);
+        self::assertIsArray($linkRow);
+        self::assertTrue(is_numeric($linkRow['linked_after_log_id'] ?? null));
+        self::assertGreaterThan($lateId, (int) $linkRow['linked_after_log_id']);
+        self::assertSame([], self::tampering());
+
+        // Deleting that linked late row must be detected as a chain break
+        $this->conn->executeStatement('DELETE FROM log WHERE id = ?', [$lateId]);
+        $this->conn->executeStatement('DELETE FROM log_comment_encrypt WHERE log_id = ?', [$lateId]);
+        $this->conn->executeStatement('DELETE FROM log_chain_link WHERE log_id = ?', [$lateId]);
+
+        self::assertContains(AuditChainFailure::Break, self::tampering());
+    }
+
+    public function testReportOnAuditConnectionIgnoresApplicationTimeZoneForApiRows(): void
+    {
+        $previousRemoteAddr = $_SERVER['REMOTE_ADDR'] ?? null;
+        $_SERVER['REMOTE_ADDR'] = '127.0.0.1';
+        $apiEvent = new Event(
+            self::DAY . ' 12:00:00',
+            'api-call',
+            'API',
+            'tester',
+            'Default',
+            'dGVzdA==',
+            '',
+            1,
+            1,
+            'api',
+            null,
+            null,
+            [
+                'user_id' => 1,
+                'client_id' => 'client1',
+                'patient_id' => 1,
+                'method' => 'GET',
+                'request' => '/apis/default/api/patient',
+                'request_url' => '/apis/default/api/patient',
+                'request_body' => '',
+                'response' => '200',
+            ],
+        );
+        for ($i = 0; $i < 3; $i++) {
+            $this->sink->record($apiEvent);
+        }
+
+        // Simulate application session running in a non-UTC time zone
+        $appConn = self::connect();
+        try {
+            $appConn->executeStatement("SET SESSION time_zone = '-05:00'");
+            $report = AuditChainReader::reportOnConnection(
+                $this->conn,
+                OEGlobalsBag::getInstance()->getString('OE_SITE_DIR'),
+                self::DAY . ' 00:00:00',
+                self::DAY . ' 23:59:59',
+            );
+            self::assertTrue($report['anchored']);
+            self::assertSame([], self::kinds($report['failures']));
+            // Also verify that reading via the mismatched-TZ connection sees the shifted timestamp,
+            // while AuditChainReader::reportOnConnection() on the audit connection remains clean.
+            $tzMismatchReport = AuditChainReader::reportOnConnection(
+                $appConn,
+                OEGlobalsBag::getInstance()->getString('OE_SITE_DIR'),
+                self::DAY . ' 00:00:00',
+                self::DAY . ' 23:59:59',
+            );
+            self::assertNotSame([], self::kinds($tzMismatchReport['failures']));
+        } finally {
+            $appConn->close();
+            if ($previousRemoteAddr === null) {
+                unset($_SERVER['REMOTE_ADDR']);
+            } else {
+                $_SERVER['REMOTE_ADDR'] = $previousRemoteAddr;
+            }
+        }
+    }
+
     /**
      * @return list<int>
      */

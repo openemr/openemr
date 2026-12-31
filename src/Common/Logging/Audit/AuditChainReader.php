@@ -17,9 +17,11 @@ declare(strict_types=1);
 
 namespace OpenEMR\Common\Logging\Audit;
 
+use Doctrine\DBAL\Connection;
+use Doctrine\DBAL\Exception as DbalException;
 use OpenEMR\BC\ServiceContainer;
-use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Database\SqlQueryException;
+use OpenEMR\Common\Logging\EventAuditLogger;
 use OpenEMR\Core\OEGlobalsBag;
 
 final class AuditChainReader
@@ -28,8 +30,8 @@ final class AuditChainReader
 
     private const string SPAN_SQL = <<<'SQL'
         SELECT
-            MIN(c.log_id) AS min_id,
-            MAX(c.log_id) AS max_id
+            MIN(COALESCE(k.linked_after_log_id, c.log_id)) AS min_id,
+            MAX(COALESCE(k.linked_after_log_id, c.log_id)) AS max_id
         FROM log_comment_encrypt c
         LEFT JOIN log_chain_link k ON k.log_id = c.log_id AND c.version = 7
         INNER JOIN log l ON l.id = c.log_id
@@ -54,13 +56,15 @@ final class AuditChainReader
                 (c.chain IS NOT NULL AND c.chain != '' AND c.version <> 7)
                 OR k.log_id IS NOT NULL
             )
-            AND c.log_id < ?
-        ORDER BY c.log_id DESC LIMIT 1
+            AND COALESCE(k.linked_after_log_id, c.log_id) < ?
+        ORDER BY COALESCE(k.linked_after_log_id, c.log_id) DESC, IF(k.log_id IS NULL, 0, 1) DESC, c.log_id DESC LIMIT 1
         SQL;
 
     private const string WALK_SQL = <<<'SQL'
         SELECT
             c.log_id,
+            COALESCE(k.linked_after_log_id, c.log_id) AS link_pos,
+            IF(k.log_id IS NULL, 0, 1) AS is_link,
             c.checksum,
             c.checksum_api,
             COALESCE(k.chain, c.chain) AS chain,
@@ -97,8 +101,21 @@ final class AuditChainReader
                 (c.chain IS NOT NULL AND c.chain != '' AND c.version <> 7)
                 OR k.log_id IS NOT NULL
             )
-            AND c.log_id >= ? AND c.log_id <= ?
-        ORDER BY c.log_id ASC LIMIT 500
+            AND (
+                (k.log_id IS NULL AND c.log_id >= ? AND c.log_id <= ?)
+                OR (k.log_id IS NOT NULL AND k.linked_after_log_id >= ? AND k.linked_after_log_id <= ?)
+            )
+            AND (
+                COALESCE(k.linked_after_log_id, c.log_id) > ?
+                OR (
+                    COALESCE(k.linked_after_log_id, c.log_id) = ?
+                    AND (
+                        IF(k.log_id IS NULL, 0, 1) > ?
+                        OR (IF(k.log_id IS NULL, 0, 1) = ? AND c.log_id >= ?)
+                    )
+                )
+            )
+        ORDER BY COALESCE(k.linked_after_log_id, c.log_id) ASC, IF(k.log_id IS NULL, 0, 1) ASC, c.log_id ASC LIMIT 500
         SQL;
 
     private const string NEXT_SQL = <<<'SQL'
@@ -140,8 +157,8 @@ final class AuditChainReader
                 (c.chain IS NOT NULL AND c.chain != '' AND c.version <> 7)
                 OR k.log_id IS NOT NULL
             )
-            AND c.log_id > ?
-        ORDER BY c.log_id ASC LIMIT 1
+            AND COALESCE(k.linked_after_log_id, c.log_id) > ?
+        ORDER BY COALESCE(k.linked_after_log_id, c.log_id) ASC, IF(k.log_id IS NULL, 0, 1) ASC, c.log_id ASC LIMIT 1
         SQL;
 
     private const string BEFORE_SQL = <<<'SQL'
@@ -184,7 +201,7 @@ final class AuditChainReader
                 OR k.log_id IS NOT NULL
             )
             AND l.date < ?
-        ORDER BY c.log_id DESC LIMIT 1
+        ORDER BY COALESCE(k.linked_after_log_id, c.log_id) DESC, IF(k.log_id IS NULL, 0, 1) DESC, c.log_id DESC LIMIT 1
         SQL;
 
     private const string AFTER_SQL = <<<'SQL'
@@ -227,7 +244,7 @@ final class AuditChainReader
                 OR k.log_id IS NOT NULL
             )
             AND l.date > ?
-        ORDER BY c.log_id ASC LIMIT 1
+        ORDER BY COALESCE(k.linked_after_log_id, c.log_id) ASC, IF(k.log_id IS NULL, 0, 1) ASC, c.log_id ASC LIMIT 1
         SQL;
 
     private const string UNLINKED_SQL = <<<'SQL'
@@ -345,36 +362,61 @@ final class AuditChainReader
      */
     public static function report(string $start, string $end): array
     {
+        $siteDir = OEGlobalsBag::getInstance()->getString('OE_SITE_DIR');
         try {
-            $found = QueryUtils::querySingleRow("SHOW TABLES LIKE 'log_chain_anchor'", [], false);
-        } catch (SqlQueryException $failure) {
+            $conn = EventAuditLogger::auditConnection($siteDir);
+        } catch (DbalException | \RuntimeException $failure) {
+            ServiceContainer::getLogger()->error('Audit chain verification failed to open audit connection', ['exception' => $failure]);
+
+            return ['failures' => [new AuditChainFailureItem(AuditChainFailure::Read)], 'anchored' => false];
+        }
+
+        try {
+            return self::reportOnConnection($conn, $siteDir, $start, $end);
+        } finally {
+            $conn->close();
+        }
+    }
+
+    /**
+     * Read the tamper report on a given connection (normally the audit/non-audited
+     * connection, whose session time zone matches the writer so TIMESTAMP columns
+     * like api_log.created_time hash identically regardless of site time zone).
+     *
+     * @return array{failures: list<AuditChainFailureItem>, anchored: bool}
+     */
+    public static function reportOnConnection(Connection $conn, string $siteDir, string $start, string $end): array
+    {
+        try {
+            $found = $conn->fetchAssociative("SHOW TABLES LIKE 'log_chain_anchor'");
+        } catch (DbalException $failure) {
             return ['failures' => self::reported($failure), 'anchored' => false];
         }
         if (!is_array($found)) {
             return ['failures' => [new AuditChainFailureItem(AuditChainFailure::Upgrade)], 'anchored' => false];
         }
 
-        $siteDir = OEGlobalsBag::getInstance()->getString('OE_SITE_DIR');
-
-        // One snapshot, so a row committed while the report runs cannot
-        // appear after the anchor and look like a deleted tail.
-        // A site can leave the server on read committed. Ask for a
-        // repeatable read before this report's own transaction. A caller
-        // that already opened one keeps that transaction.
-        $opened = !QueryUtils::isInTransaction();
+        $rows = new AuditChainConnectionRows($conn);
+        $opened = !$conn->isTransactionActive();
         try {
             if (!$opened) {
-                return self::checkSite($siteDir, $start, $end);
+                return self::checkSite($rows, $siteDir, $start, $end);
             }
 
-            QueryUtils::sqlStatementThrowException(self::repeatableReadStatement(), [], true);
-            /** @var array{failures: list<AuditChainFailureItem>, anchored: bool} $result */
-            $result = QueryUtils::inTransaction(
-                static fn (): array => self::checkSite($siteDir, $start, $end),
-            );
+            $conn->executeStatement(self::repeatableReadStatement());
+            $conn->beginTransaction();
+            try {
+                $result = self::checkSite($rows, $siteDir, $start, $end);
+                $conn->commit();
 
-            return $result;
-        } catch (SqlQueryException $failure) {
+                return $result;
+            } catch (\Throwable $failure) {
+                if ($conn->isTransactionActive()) {
+                    $conn->rollBack();
+                }
+                throw $failure;
+            }
+        } catch (DbalException | SqlQueryException $failure) {
             return ['failures' => self::reported($failure), 'anchored' => false];
         }
     }
@@ -385,9 +427,8 @@ final class AuditChainReader
      *
      * @return array{failures: list<AuditChainFailureItem>, anchored: bool}
      */
-    private static function checkSite(string $siteDir, string $start, string $end): array
+    private static function checkSite(AuditChainRows $rows, string $siteDir, string $start, string $end): array
     {
-        $rows = new AuditChainDatabaseRows();
         // A key change archives the new key before it commits and replaces
         // the key file after. Reading the file before the snapshot keeps the
         // first key, and currentKey() finds a later one in the archive.
@@ -409,13 +450,59 @@ final class AuditChainReader
      * Whether $key signed the link stored on $logId. Damage elsewhere in
      * the chain does not change the answer.
      */
+    private const string ROW_BY_ID_SQL = <<<'SQL'
+        SELECT
+            c.log_id,
+            COALESCE(k.linked_after_log_id, c.log_id) AS link_pos,
+            IF(k.log_id IS NULL, 0, 1) AS is_link,
+            c.checksum,
+            c.checksum_api,
+            COALESCE(k.chain, c.chain) AS chain
+        FROM log_comment_encrypt c
+        LEFT JOIN log_chain_link k ON k.log_id = c.log_id AND c.version = 7
+        WHERE
+            c.log_id = ?
+            AND (
+                (c.chain IS NOT NULL AND c.chain != '' AND c.version <> 7)
+                OR k.log_id IS NOT NULL
+            )
+        LIMIT 1
+        SQL;
+
+    private const string EARLIER_POS_SQL = <<<'SQL'
+        SELECT
+            c.log_id,
+            COALESCE(k.chain, c.chain) AS chain
+        FROM log_comment_encrypt c
+        LEFT JOIN log_chain_link k ON k.log_id = c.log_id AND c.version = 7
+        INNER JOIN log l ON l.id = c.log_id
+        WHERE
+            (
+                (c.chain IS NOT NULL AND c.chain != '' AND c.version <> 7)
+                OR k.log_id IS NOT NULL
+            )
+            AND (
+                COALESCE(k.linked_after_log_id, c.log_id) < ?
+                OR (
+                    COALESCE(k.linked_after_log_id, c.log_id) = ?
+                    AND (
+                        IF(k.log_id IS NULL, 0, 1) < ?
+                        OR (IF(k.log_id IS NULL, 0, 1) = ? AND c.log_id < ?)
+                    )
+                )
+            )
+        ORDER BY COALESCE(k.linked_after_log_id, c.log_id) DESC, IF(k.log_id IS NULL, 0, 1) DESC, c.log_id DESC LIMIT 1
+        SQL;
+
     public static function signedLink(AuditChainRows $rows, string $logId, string $key): bool
     {
-        $row = $rows->one(self::WALK_SQL, [$logId, $logId]);
+        $row = $rows->one(self::ROW_BY_ID_SQL, [$logId]);
         if (!is_array($row)) {
             return false;
         }
-        $earlier = $rows->one(self::EARLIER_SQL, [$logId]);
+        $pos = self::scalar($row['link_pos'] ?? null);
+        $isLink = (int) self::scalar($row['is_link'] ?? null);
+        $earlier = $rows->one(self::EARLIER_POS_SQL, [$pos, $pos, $isLink, $isLink, $logId]);
         $previous = is_array($earlier) ? self::scalar($earlier['chain'] ?? null) : '';
         $expected = AuditChain::link(
             $previous === '' ? AuditChain::genesis() : $previous,
@@ -434,14 +521,15 @@ final class AuditChainReader
      * Driver numbers are the exception code, or a standalone token in the
      * text. A number buried in an account name is not a missing table.
      */
-    public static function kindForQueryFailure(SqlQueryException $failure): AuditChainFailure
+    public static function kindForQueryFailure(SqlQueryException|DbalException $failure): AuditChainFailure
     {
         $code = $failure->getCode();
         if ($code === 1146 || $code === 1054) {
             return AuditChainFailure::Upgrade;
         }
 
-        $text = strtolower($failure->sqlError . ' ' . $failure->getMessage());
+        $sqlError = $failure instanceof SqlQueryException ? $failure->sqlError : '';
+        $text = strtolower($sqlError . ' ' . $failure->getMessage());
         if (
             str_contains($text, '42s02')
             || str_contains($text, '42s22')
@@ -460,7 +548,7 @@ final class AuditChainReader
     /**
      * @return list<AuditChainFailureItem>
      */
-    private static function reported(SqlQueryException $failure): array
+    private static function reported(SqlQueryException|DbalException $failure): array
     {
         if (self::kindForQueryFailure($failure) === AuditChainFailure::Read) {
             ServiceContainer::getLogger()->error('The audit chain could not be read', [
@@ -628,8 +716,8 @@ final class AuditChainReader
         }
 
         $stored = $rows->one(
-            "SELECT CASE WHEN c.version = 7 THEN k.chain ELSE c.chain END AS chain FROM log_comment_encrypt c LEFT JOIN log_chain_link k ON k.log_id = c.log_id AND c.version = 7 INNER JOIN log l ON l.id = c.log_id WHERE c.log_id = ? AND ((c.chain IS NOT NULL AND c.chain <> '' AND c.version <> 7) OR k.log_id IS NOT NULL)",
-            [$anchorLogId],
+            "SELECT CASE WHEN c.version = 7 THEN k.chain ELSE c.chain END AS chain FROM log_comment_encrypt c LEFT JOIN log_chain_link k ON k.log_id = c.log_id AND c.version = 7 INNER JOIN log l ON l.id = c.log_id WHERE ((k.log_id IS NULL AND c.log_id = ? AND c.chain IS NOT NULL AND c.chain <> '' AND c.version <> 7) OR (k.log_id IS NOT NULL AND k.linked_after_log_id = ?)) ORDER BY IF(k.log_id IS NULL, 0, 1) DESC, c.log_id DESC LIMIT 1",
+            [$anchorLogId, $anchorLogId],
         );
         $storedChain = is_array($stored) ? ($stored['chain'] ?? null) : null;
         if (AuditChainChecker::anchorDeleted($anchorLogId, $anchorChain, is_string($storedChain) ? $storedChain : null)) {
@@ -647,30 +735,42 @@ final class AuditChainReader
      */
     private static function walkWindow(AuditChainRows $rows, AuditChainChecker $checker, string $minId, string $maxId): bool
     {
-        $cursor = $minId;
+        $cursorPos = $minId;
+        $cursorLink = 0;
+        $cursorId = '0';
         $guard = 0;
         while ($guard < 100000) {
             $guard++;
-            $batch = $rows->many(self::WALK_SQL, [$cursor, $maxId]);
+            $batch = $rows->many(self::WALK_SQL, [$cursorPos, $maxId, $cursorPos, $maxId, $cursorPos, $cursorPos, $cursorLink, $cursorLink, $cursorId]);
             if ($batch === []) {
                 return true;
             }
-            $last = $cursor;
+            $lastPos = $cursorPos;
+            $lastLink = $cursorLink;
+            $lastId = $cursorId;
             foreach ($batch as $row) {
                 self::addRow($checker, $row);
                 $id = self::scalar(self::column($row, 'log_id'));
+                $pos = self::scalar(self::column($row, 'link_pos'));
+                $isLink = (int) self::scalar(self::column($row, 'is_link'));
                 if ($id !== '') {
-                    $last = $id;
+                    $lastPos = $pos !== '' ? $pos : $id;
+                    $lastLink = $isLink;
+                    $lastId = $id;
                 }
             }
-            if ($last === $maxId || count($batch) < self::BATCH) {
+            if (count($batch) < self::BATCH) {
                 return true;
             }
-            if ($last === $cursor) {
+            $advanced = (int) $lastPos > (int) $cursorPos
+                || ($lastPos === $cursorPos && ($lastLink > $cursorLink || ($lastLink === $cursorLink && (int) $lastId > (int) $cursorId)));
+            if (!$advanced) {
                 $checker->unfinished();
                 return false;
             }
-            $cursor = (string) ((int) $last + 1);
+            $cursorPos = $lastPos;
+            $cursorLink = $lastLink;
+            $cursorId = (string) ((int) $lastId + 1);
         }
 
         $checker->unfinished();

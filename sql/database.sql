@@ -12980,9 +12980,11 @@ DROP TABLE IF EXISTS `log_chain_link`;
 CREATE TABLE `log_chain_link` (
   `id` bigint(20) NOT NULL AUTO_INCREMENT COMMENT 'Surrogate key of this link record',
   `log_id` bigint(20) NOT NULL COMMENT 'log.id of the sealed audit row this link covers',
+  `linked_after_log_id` bigint(20) NOT NULL DEFAULT 0 COMMENT 'log_chain_anchor.log_id when this deferred row was linked',
   `chain` char(128) NOT NULL COMMENT 'HMAC of the previous chain, this log id, and the row checksum',
   PRIMARY KEY (`id`),
-  UNIQUE KEY `log_id` (`log_id`)
+  UNIQUE KEY `log_id` (`log_id`),
+  KEY `linked_after_log_id` (`linked_after_log_id`)
 ) ENGINE=InnoDB COMMENT='Chain links appended later for audit rows stored while the chain was busy';
 
 --

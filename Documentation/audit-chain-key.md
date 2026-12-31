@@ -117,10 +117,11 @@ outside the database.
 
 An audit write waits up to one second for the chain. If the chain is still
 busy, the row is stored with its own keyed seal, and the next chained write
-usually links it into the chain. The report counts these rows while they
-have no link. A row whose id is lower than a link committed while that row
-was being stored is not linked later. It keeps its seal, and the report
-goes on checking that seal and counting the row.
+links every unlinked sealed row in the current epoch into `log_chain_link`,
+including late rows whose `log_id` is lower than the anchor. Each link
+records `linked_after_log_id` so the tamper report walks the chain in link
+order and detects deletion of any late sealed row. The report counts sealed
+rows while they have not yet been linked.
 
 That link is appended to the `log_chain_link` table. OpenEMR never
 updates or deletes a stored row in `log`, `log_comment_encrypt`, `api_log`,

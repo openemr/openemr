@@ -120,12 +120,14 @@ class LogTablesSink implements SinkInterface
         try {
             $this->conn->beginTransaction();
             $anchor = $this->conn->fetchAssociative(
-                'SELECT log_id, chain, mac, (SELECT e.mac FROM log_chain_epoch e ORDER BY e.epoch_no DESC LIMIT 1) AS epoch FROM log_chain_anchor WHERE id = 1 FOR UPDATE',
+                'SELECT log_id, chain, mac, (SELECT e.mac FROM log_chain_epoch e ORDER BY e.epoch_no DESC LIMIT 1) AS epoch, (SELECT COALESCE(MAX(e.after_log_id), 0) FROM log_chain_epoch e) AS epoch_after FROM log_chain_anchor WHERE id = 1 FOR UPDATE',
             );
             $anchorId = self::text(is_array($anchor) ? ($anchor['log_id'] ?? null) : null);
             $previous = self::text(is_array($anchor) ? ($anchor['chain'] ?? null) : null);
             $mac = self::text(is_array($anchor) ? ($anchor['mac'] ?? null) : null);
             $epoch = self::text(is_array($anchor) ? ($anchor['epoch'] ?? null) : null);
+            $epochAfter = self::text(is_array($anchor) ? ($anchor['epoch_after'] ?? null) : null);
+            $epochAfter = $epochAfter === '' ? '0' : $epochAfter;
             if (!AuditChain::anchorIsValid($anchorId, $previous, $mac, AuditChain::anchorKey($key, $epoch)) && $this->chainKey === '' && $this->siteDir !== null) {
                 // The key may have been changed since this process read it.
                 $key = AuditChainReader::currentKey(new AuditChainConnectionRows($this->conn), $this->readChainKey(), $this->siteDir);
@@ -136,8 +138,8 @@ class LogTablesSink implements SinkInterface
                 $this->rollBackQuietly();
                 $invalidAnchor = true;
             } else {
-                $previous = $this->linkDeferred($anchorId, $previous, $key);
                 [$logId, $chain] = $this->write($event, $previous, $key, '5');
+                $chain = $this->linkDeferred($logId, $chain, $key, $epochAfter);
                 $this->conn->executeStatement(
                     'UPDATE log_chain_anchor SET log_id = ?, chain = ?, mac = ? WHERE id = 1',
                     [$logId, $chain, AuditChain::anchorMac($logId, $chain, AuditChain::anchorKey($key, $epoch))],
@@ -168,11 +170,6 @@ class LogTablesSink implements SinkInterface
         }
     }
 
-    /**
-     * The key to seal a busy write with. This process may hold a key that
-     * was lost or replaced since it was read, and a seal made with a lost
-     * key would look like a break in the chain that follows a restart.
-     */
     /**
      * The key of the epoch that contains this log id, when a later rotation
      * has already closed that epoch. Null means the row is in the newest epoch.
@@ -243,7 +240,7 @@ class LogTablesSink implements SinkInterface
      * row in log_chain_link. The sealed row itself is never changed, so
      * the writer needs no UPDATE privilege on the audit tables.
      */
-    public function linkDeferred(string $afterId, string $previous, string $key): string
+    public function linkDeferred(string $afterId, string $previous, string $key, string $epochStartId = '0'): string
     {
         $rows = $this->conn->fetchAllAssociative(
             <<<'SQL'
@@ -261,7 +258,7 @@ class LogTablesSink implements SinkInterface
                 )
             ORDER BY log_id ASC
             SQL,
-            [$afterId],
+            [$epochStartId],
         );
         foreach ($rows as $row) {
             $logId = self::text($row['log_id'] ?? null);
@@ -273,8 +270,8 @@ class LogTablesSink implements SinkInterface
             }
             $previous = AuditChain::link($previous, $logId, $checksum, $key, $checksumApi);
             $this->conn->executeStatement(
-                'INSERT INTO log_chain_link (log_id, chain) VALUES (?, ?)',
-                [$logId, $previous],
+                'INSERT INTO log_chain_link (log_id, linked_after_log_id, chain) VALUES (?, ?, ?)',
+                [$logId, $afterId, $previous],
             );
         }
 

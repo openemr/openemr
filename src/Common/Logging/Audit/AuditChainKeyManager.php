@@ -24,6 +24,7 @@ final readonly class AuditChainKeyManager
     private const string LAST_SQL = <<<'SQL'
         SELECT
             c.log_id,
+            COALESCE(k.linked_after_log_id, c.log_id) AS link_pos,
             COALESCE(k.chain, c.chain) AS chain
         FROM log_comment_encrypt c
         LEFT JOIN log_chain_link k ON k.log_id = c.log_id AND c.version = 7
@@ -33,7 +34,7 @@ final readonly class AuditChainKeyManager
                 (c.chain IS NOT NULL AND c.chain <> '' AND c.version <> 7)
                 OR k.log_id IS NOT NULL
             )
-        ORDER BY c.log_id DESC LIMIT 1
+        ORDER BY COALESCE(k.linked_after_log_id, c.log_id) DESC, IF(k.log_id IS NULL, 0, 1) DESC, c.log_id DESC LIMIT 1
         SQL;
 
     public function __construct(
@@ -85,13 +86,13 @@ final readonly class AuditChainKeyManager
             }
 
             $sink = new LogTablesSink(conn: $this->conn, chainKey: $newKey, logger: $this->logger);
-            $previousId = self::text($last === false ? '0' : $last['log_id']);
+            $previousId = self::text($last === false ? '0' : ($last['link_pos'] ?? $last['log_id']));
             $previousChain = self::text($last === false ? null : $last['chain']);
             if ($state === AuditChainState::Verified) {
-                $linked = $sink->linkDeferred($anchorId, $anchorChain, $key);
+                $linked = $sink->linkDeferred($anchorId, $anchorChain, $key, $opened->afterLogId ?? '0');
                 if ($linked !== $anchorChain) {
                     $last = $this->conn->fetchAssociative(self::LAST_SQL, [$from]);
-                    $previousId = self::text($last === false ? '0' : $last['log_id']);
+                    $previousId = self::text($last === false ? '0' : ($last['link_pos'] ?? $last['log_id']));
                     $previousChain = $linked;
                 }
             }
@@ -217,10 +218,8 @@ final readonly class AuditChainKeyManager
         if ($anchorId !== '0' && $present === false) {
             return AuditChainState::TailMissing;
         }
-        foreach ($history->problems as $problem) {
-            if ($problem->kind->isTampering()) {
-                return AuditChainState::ChainDamaged;
-            }
+        if ($history->hasOpenTampering()) {
+            return AuditChainState::ChainDamaged;
         }
         $found = AuditChainReader::failuresSince($rows, $history->start(count($history->epochs)), $key, $history);
 
