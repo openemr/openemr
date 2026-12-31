@@ -1360,6 +1360,7 @@ final class TwigTemplateRenderTest extends TestCase
                     new InsuranceCompanyOption(40, 'OTHER PAYER'),
                 ],
                 'chosen' => 40,
+                'eachCheck' => false,
                 'eraname' => "20261021_77_60054'x",
                 'csrfToken' => 'token"1',
             ],
@@ -1368,8 +1369,21 @@ final class TwigTemplateRenderTest extends TestCase
 
         yield 'billing/era_process no company chosen' => [
             'billing/era_process.html.twig',
-            ['payers' => [new InsuranceCompanyOption(12, 'ONLY PAYER')], 'chosen' => 0, 'eraname' => '20261021_77_60054', 'csrfToken' => 'token'],
+            ['payers' => [new InsuranceCompanyOption(12, 'ONLY PAYER')], 'chosen' => 0, 'eachCheck' => false, 'eraname' => '20261021_77_60054', 'csrfToken' => 'token'],
             $fixtureDir . '/era-process-none.html',
+        ];
+
+        // The file's checks lead to several companies: each check's own comes chosen.
+        yield 'billing/era_process each check its own company' => [
+            'billing/era_process.html.twig',
+            [
+                'payers' => [new InsuranceCompanyOption(12, 'ONE PAYER'), new InsuranceCompanyOption(40, 'OTHER PAYER')],
+                'chosen' => 0,
+                'eachCheck' => true,
+                'eraname' => '20261021_77_60054',
+                'csrfToken' => 'token',
+            ],
+            $fixtureDir . '/era-process-each-check.html',
         ];
 
         // ERA posting report: nothing is added to it when every claim was one of ours.
