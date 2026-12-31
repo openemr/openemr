@@ -21,6 +21,9 @@ const $ = require('jquery');
 
 const forms = path.resolve(__dirname, '../../interface/forms/eye_mag');
 const store = fs.readFileSync(path.join(forms, 'js/impplan_store.js'), 'utf8');
+// These files hold PHP or much unrelated code, so take only the functions under test, which have no PHP in them.
+const shorthand = fs.readFileSync(path.join(forms, 'js/shorthand_eye.js'), 'utf8').match(/^function process_kb_1\([\s\S]*?^}/m)[0];
+const popup = fs.readFileSync(path.join(forms, 'a_issue.php'), 'utf8').match(/^ {8}function submit_this_form\([\s\S]*?^ {8}}/m)[0];
 
 const EXAM = '../../forms/eye_mag/save.php?sub=1&mode=update&id=17';
 
@@ -47,7 +50,7 @@ beforeAll(() => {
         },
         abort: () => {},
     }));
-    page = new Function('$', `${store}; return { store_IMPPLAN };`)($);
+    page = new Function('$', `const response = {}; ${store}; ${shorthand}; ${popup}; return { store_IMPPLAN, process_kb_1, submit_this_form };`)($);
 });
 
 beforeEach(() => {
@@ -101,7 +104,7 @@ test('a save refused because another user holds the form does not allow a second
     expect(alerted).toHaveBeenCalledTimes(1);
 });
 
-describe('an Impression/Plan save refused because another user holds the form', () => {
+describe('a save refused because another user holds the form', () => {
     const LOCKED = { status: 200, text: 'Code 400' };
 
     beforeEach(() => {
@@ -135,6 +138,58 @@ describe('an Impression/Plan save refused because another user holds the form', 
         sent[0](LOCKED);
 
         expect(window.code_400).not.toHaveBeenCalled();
+    });
+
+    test('makes the chart READ-ONLY once when shorthand sends several issues', () => {
+        page.process_kb_1('PMH', 'Diabetes.Asthma', '');
+        sent.forEach(reply => reply(LOCKED));
+
+        expect(sent).toHaveLength(2);
+        expect(window.code_400).toHaveBeenCalledTimes(1);
+    });
+});
+
+describe('the issue popup', () => {
+    const names = [
+        'form_title', 'form_diagnosis', 'form_begin', 'form_end', 'form_referredby', 'form_reaction',
+        'form_classification', 'form_comments', 'form_outcome', 'form_destination', 'issue',
+    ];
+
+    beforeEach(() => {
+        document.body.innerHTML = `<form id="theform">${names.map(name => `<input name="${name}">`).join('')}</form>`;
+        // jsdom does not offer a form's fields as properties of the form, as browsers do.
+        const form = document.forms[0];
+        names.forEach(name => { form[name] = form.elements[name]; });
+        form.form_title.value = 'Cataract';
+        window.restoreSession = () => {};
+        // The popup is a frame of the exam page. Here the parent of the window is the window itself.
+        window.code_400 = jest.fn();
+        window.populate_form = jest.fn();
+    });
+
+    afterEach(() => {
+        delete window.restoreSession;
+        delete window.code_400;
+        delete window.populate_form;
+        document.body.innerHTML = '';
+    });
+
+    test('keeps the typed issue and tells the user when another user holds the form', () => {
+        answer = { status: 200, text: 'Code 400' };
+        page.submit_this_form();
+
+        expect(window.code_400).toHaveBeenCalledTimes(1);
+        expect(window.populate_form).not.toHaveBeenCalled();
+        expect(document.forms[0].form_title.value).toBe('Cataract');
+    });
+
+    test('clears the form and updates the page after a save', () => {
+        answer = { status: 200, text: '{}' };
+        page.submit_this_form();
+
+        expect(window.code_400).not.toHaveBeenCalled();
+        expect(window.populate_form).toHaveBeenCalledTimes(1);
+        expect(document.forms[0].form_title.value).toBe('');
     });
 });
 

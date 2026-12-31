@@ -198,6 +198,13 @@ function process_kb_1(field,text,appendix)
                 url          : url,
                 data         : formData,
                 success:(function (result) {
+                             // Another user holds the form. Each entry saves on its own, so say so only once.
+                    if (result === 'Code 400') {
+                        if (IMPPLAN_chart_active()) {
+                            code_400();
+                        }
+                        return;
+                    }
                              obj = JSON.parse(result);
                              $("#QP_PMH").html(obj.PMH_panel);
                     if ($('#PMH_right').height() > $('#PMH_left').height()) {
