@@ -34,6 +34,10 @@ switch ($getAction) {
             true
         );
 
+        if ($result === false) {
+            break;
+        }
+
         //Grab all relevant columns
         $result['query'] = str_replace(
             'a.id,a.allow,a.return_value',

@@ -182,7 +182,7 @@ class Gacl
     {
         $acl_result = $this->acl_query($aco_section_value, $aco_value, $aro_section_value, $aro_value, $axo_section_value, $axo_value, $root_aro_group, $root_axo_group);
 
-        return $acl_result['allow'];
+        return $acl_result['allow'] ?? null;
     }
 
     /**
@@ -204,7 +204,7 @@ class Gacl
     {
         $acl_result = $this->acl_query($aco_section_value, $aco_value, $aro_section_value, $aro_value, $axo_section_value, $axo_value, $root_aro_group, $root_axo_group);
 
-        return $acl_result['return_value'];
+        return $acl_result['return_value'] ?? null;
     }
 
     /**
@@ -258,9 +258,51 @@ class Gacl
      * @param string $root_axo_group The value of the AXO group (optional)
      * @param bool $debug Debug the operation if true (optional)
      * @param bool $return_all Option to return all applicable ACL's rather than just one. (optional) (Added by OpenEMR)
-     * @return array Returns as much information as possible about the ACL so other functions can trim it down and omit unwanted data.
+     * @return array<array-key, mixed>|false Returns as much information as possible about the ACL so other functions can trim it down and omit unwanted data.
      */
     public function acl_query($aco_section_value, $aco_value, $aro_section_value, $aro_value, $axo_section_value = null, $axo_value = null, $root_aro_group = null, $root_axo_group = null, $debug = null, $return_all = false)
+    {
+        return $this->queryRules(
+            $aco_section_value,
+            $aco_value,
+            $aro_section_value,
+            $aro_value,
+            $axo_section_value,
+            $axo_value,
+            $root_aro_group,
+            $root_axo_group,
+            $debug,
+            $return_all
+        );
+    }
+
+    /**
+     * Only for the deny-overrides evaluator, which consumes every matching rule.
+     *
+     * @param string $section
+     * @param string $value
+     * @param string $user
+     * @return array<array-key, mixed>|false
+     */
+    public function rulesForDecision($section, $value, $user): array|false
+    {
+        return $this->queryRules($section, $value, 'users', $user, return_all: true, ordered: false);
+    }
+
+    /**
+     * @param string $aco_section_value
+     * @param string $aco_value
+     * @param string $aro_section_value
+     * @param string $aro_value
+     * @param string|null $axo_section_value
+     * @param string|null $axo_value
+     * @param string|null $root_aro_group
+     * @param string|null $root_axo_group
+     * @param bool|null $debug
+     * @param bool $return_all
+     * @return array<array-key, mixed>|false
+     */
+    private function queryRules($aco_section_value, $aco_value, $aro_section_value, $aro_value, $axo_section_value = null, $axo_value = null, $root_aro_group = null, $root_axo_group = null, $debug = null, $return_all = false, bool $ordered = true): array|false
     {
 
         $retarr = false;
@@ -408,9 +450,11 @@ class Gacl
 
             $order_by[] = 'a.updated_date DESC';
 
+        if ($ordered) {
             $query .= '
 					ORDER BY	' . implode(',', $order_by) . '
 					';
+        }
 
             // we are only interested in the first row unless $return_all is set
                         $rs = $return_all ? $this->db->Execute($query) : $this->db->SelectLimit($query, 1);

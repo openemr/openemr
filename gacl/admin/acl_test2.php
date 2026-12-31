@@ -62,8 +62,8 @@ foreach ($rows as $row) {
     $acl_result = $gacl_api->acl_query($aco_section_value, $aco_value, $aro_section_value, $aro_value);
     $acl_check_end_time = $profiler->getMicroTime();
 
-    $access = &$acl_result['allow'];
-    $return_value = &$acl_result['return_value'];
+    $access = $acl_result['allow'] ?? null;
+    $return_value = $acl_result['return_value'] ?? null;
 
     $acl_check_time = ($acl_check_end_time - $acl_check_begin_time) * 1000;
     $total_acl_check_time += $acl_check_time;
