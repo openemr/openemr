@@ -3171,6 +3171,9 @@ function canvas_select($zone, $encounter, $pid): string
     $canvi = [];
     if (!empty($documents['docs_in_name']['Drawings'])) {
         foreach ($documents['docs_in_name']['Drawings'] as $doc) {
+            if (!is_array($doc)) {
+                continue;
+            }
             if (!preg_match("/_" . $zone . "_VIEW/", (string) $doc['name'])) {
                 continue;
             }
@@ -3180,7 +3183,7 @@ function canvas_select($zone, $encounter, $pid): string
             $canvi[] = $doc;
         }
     }
-    usort($canvi, fn($a, $b): int => $b['encounter_date'] <=> $a['encounter_date']);
+    usort($canvi, fn(array $a, array $b): int => $b['encounter_date'] <=> $a['encounter_date']);
     if (!empty($canvi)) {
         if ($canvi[0]['encounter_id'] != $encounter) {
             // put today on the front as current, item "0"
@@ -5369,7 +5372,7 @@ function display_VisualAcuities($pid = 0): string
         // We have to get this data if it exists for each prior visit.
         // if it is a resource hog, then maybe show just the last 10
         //  Have to test that but for now show it all.
-        usort($priors, function ($a, $b): int {
+        usort($priors, function (array $a, array $b): int {
             $dateA = strtotime((string) $a['visit_date']);
             $dateB = strtotime((string) $b['visit_date']);
 
