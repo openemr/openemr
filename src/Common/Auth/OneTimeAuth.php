@@ -63,6 +63,11 @@ class OneTimeAuth
         $this->globalsBag = OEGlobalsBag::getInstance();
     }
 
+    private static function generatePortalPin(): string
+    {
+        return RandomGenUtils::produceRandomString(6, '0123456789');
+    }
+
     /**
      * @throws \Exception
      *
@@ -93,7 +98,7 @@ class OneTimeAuth
         $expiry = new DateTime($date_base);
         $expiry->add(new DateInterval($p['expiry_interval'] ?? 'PT15M'));
         $token = RandomGenUtils::createUniqueToken(RandomGenUtils::DEFAULT_TOKEN_LENGTH);
-        $pin = substr(str_shuffle(str_shuffle("0123456789")), 0, 6);
+        $pin = self::generatePortalPin();
         if (empty($p['pid']) || empty($token)) {
             $err = xlt("Onetime failed with missing PID or the token creation failed");
             $this->systemLogger->error($err);
