@@ -35,10 +35,12 @@ function render() {
 }
 
 beforeEach(() => {
+    jest.spyOn(console, 'error').mockImplementation(() => {});
     globalThis.fetch = jest.fn().mockResolvedValue({ ok: true, json: async () => response });
 });
 
 afterEach(() => {
+    jest.restoreAllMocks();
     globalThis.fetch = originalFetch;
 });
 
@@ -74,13 +76,14 @@ test('posts the previewed rows without the header and keeps the same values when
 });
 
 test.each([
-    ['HTTP error', { ok: false }],
-    ['invalid JSON', { ok: true, json: async () => JSON.parse('invalid') }],
-    ['unexpected response', { ok: true, json: async () => ({}) }],
-])('recovers from %s and uses the newly selected column on retry', async (_, failure) => {
+    ['HTTP error', { ok: false, status: 403, statusText: '' }, new Error('CSV import failed: HTTP 403')],
+    ['invalid JSON', { ok: true, json: async () => JSON.parse('invalid') }, expect.any(SyntaxError)],
+    ['unexpected response', { ok: true, json: async () => ({}) }, new Error('Invalid CSV import response')],
+])('recovers from %s and uses the newly selected column on retry', async (_, failure, expectedError) => {
     const model = render();
     fetch.mockResolvedValueOnce(failure);
     await model.previewChanges();
+    expect(console.error).toHaveBeenCalledWith(expectedError);
     expect(model.mode()).toBe('verify');
     expect(model.error()).toBe(message);
 
@@ -96,8 +99,10 @@ test.each([
 test('returns to verification without resubmitting when the commit response is lost', async () => {
     const model = render();
     await model.previewChanges();
-    fetch.mockRejectedValueOnce(new TypeError('offline'));
+    const offline = new TypeError('offline');
+    fetch.mockRejectedValueOnce(offline);
     await model.commitChanges();
+    expect(console.error).toHaveBeenCalledWith(offline);
     expect(model.mode()).toBe('verify');
     expect(model.error()).toBe(message);
     expect(fetch).toHaveBeenCalledTimes(2);

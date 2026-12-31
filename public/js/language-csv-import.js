@@ -37,7 +37,7 @@ export function initLanguageCsvImport(element, ko) {
                 }),
             });
             if (!response.ok) {
-                throw new Error(response.statusText);
+                throw new Error(`CSV import failed: HTTP ${response.status} ${response.statusText}`.trim());
             }
             const data = await response.json();
             if (!Array.isArray(data?.created) || !Array.isArray(data.updated)) {
@@ -45,7 +45,8 @@ export function initLanguageCsvImport(element, ko) {
             }
             result(data);
             mode(preview ? 'preview' : 'committed');
-        } catch {
+        } catch (err) {
+            console.error(err);
             // A failed response does not tell us whether a commit reached the server.
             error(requestError);
             mode('verify');

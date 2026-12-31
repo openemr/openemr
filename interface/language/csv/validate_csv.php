@@ -1,6 +1,8 @@
 <?php
 
-/*
+/**
+ * Validate uploaded translations and display the CSV import preview.
+ *
  * @package OpenEMR
  * @link    https://www.open-emr.org
  * @author  Kevin Yeh <kevin.y@integralemr.com>
@@ -14,6 +16,7 @@ use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Http\CurrentRequest;
 use OpenEMR\Common\Session\SessionWrapperFactory;
+use OpenEMR\Common\Utils\Json;
 use OpenEMR\Core\OEGlobalsBag;
 
 // Ensure this script is not called separately
@@ -53,8 +56,13 @@ if ($handle) {
     }
 }
 
-$rowsJson = json_encode($file_contents);
-if (count($file_contents) === 0 || $rowsJson === false) {
+if (count($file_contents) === 0) {
+    die(xlt('Unable to Parse file! Verify File encoding'));
+}
+
+try {
+    $rowsJson = Json::encode($file_contents);
+} catch (\JsonException) {
     die(xlt('Unable to Parse file! Verify File encoding'));
 }
 
