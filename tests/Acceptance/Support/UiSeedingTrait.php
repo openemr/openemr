@@ -1492,6 +1492,21 @@ trait UiSeedingTrait
     }
 
     /**
+     * Documents page for the persist category: the upload widget plus
+     * the category tree that lists the persist document.
+     *
+     * Build its query with http_build_query(), not QueryString: this suite is
+     * synced to release branches whose src/ has no QueryString class.
+     */
+    private function persistDocumentUploadUrl(int $patientPid): string
+    {
+        return '/controller.php?document&upload&' . http_build_query([
+            'patient_id' => $patientPid,
+            'parent_id' => self::PERSIST_DOC_CATEGORY_ID,
+        ]);
+    }
+
+    /**
      * True iff the persist document filename appears in the patient's
      * Medical Record category document listing.
      */
@@ -1500,10 +1515,7 @@ trait UiSeedingTrait
         $client = $this->requireClient();
         $client->switchTo()->defaultContent();
         $this->dismissAnyOpenModals();
-        $client->request(
-            'GET',
-            "/controller.php?document&upload&patient_id={$patientPid}&parent_id=" . self::PERSIST_DOC_CATEGORY_ID,
-        );
+        $client->request('GET', $this->persistDocumentUploadUrl($patientPid));
         // Wait for the upload widget's file input as the "page
         // scaffold rendered" gate — #source-name is the file input
         // that this same URL is going to interact with for uploads.
@@ -1547,18 +1559,13 @@ trait UiSeedingTrait
     {
         $client = $this->requireClient();
         // 1×1 transparent PNG — minimal valid PNG bytes.
-        $pngBytes = base64_decode(
-            'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkAAIAAAoAAv/lxKUAAAAASUVORK5CYII=',
-        );
+        $pngBytes = \OpenEMR\Common\Utils\LenientBase64::decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkAAIAAAoAAv/lxKUAAAAASUVORK5CYII=');
         $tmpPath = '/tmp/' . self::PERSIST_DOC_FILENAME;
         file_put_contents($tmpPath, $pngBytes);
 
         $client->switchTo()->defaultContent();
         $this->dismissAnyOpenModals();
-        $client->request(
-            'GET',
-            "/controller.php?document&upload&patient_id={$patientPid}&parent_id=" . self::PERSIST_DOC_CATEGORY_ID,
-        );
+        $client->request('GET', $this->persistDocumentUploadUrl($patientPid));
         // File input is name="file[]" id="source-name". Attach a
         // LocalFileDetector so sendKeys uploads the local file bytes
         // over the WebDriver protocol to the Selenium node's Chrome
@@ -1603,10 +1610,7 @@ trait UiSeedingTrait
         $client = $this->requireClient();
         $client->switchTo()->defaultContent();
         $this->dismissAnyOpenModals();
-        $client->request(
-            'GET',
-            "/controller.php?document&upload&patient_id={$patientPid}&parent_id=" . self::PERSIST_DOC_CATEGORY_ID,
-        );
+        $client->request('GET', $this->persistDocumentUploadUrl($patientPid));
         // Find + click the file link in the tree.
         $client->wait(30)->until(
             fn(JavaScriptExecutor $d): bool => (bool) $d->executeScript(
@@ -1663,7 +1667,10 @@ trait UiSeedingTrait
             self::fail("Doc view URL has no doc_id param: {$viewUrl}");
         }
         $docId = (int) $m[1];
-        $retrieveUrl = "/controller.php?document&retrieve&patient_id={$patientPid}&document_id={$docId}";
+        $retrieveUrl = '/controller.php?document&retrieve&' . http_build_query([
+            'patient_id' => $patientPid,
+            'document_id' => $docId,
+        ]);
         // Async fetch needs a script timeout — default is 0.
         $webDriver = $client->getWebDriver();
         if ($webDriver instanceof RemoteWebDriver) {

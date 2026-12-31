@@ -40,6 +40,7 @@
 #       version, the tarball or the image can't be read
 
 set -euo pipefail
+shopt -s inherit_errexit
 
 FIRST_VERSION=8.7.0
 WEB_ROOT=/var/www/localhost/htdocs/openemr
