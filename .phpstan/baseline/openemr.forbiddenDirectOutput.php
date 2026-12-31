@@ -263,7 +263,7 @@ $ignoreErrors[] = [
 ];
 $ignoreErrors[] = [
     'message' => '#^echo is forbidden\\. Return output in a Response or render it with a Twig template\\.$#',
-    'count' => 26,
+    'count' => 25,
     'path' => __DIR__ . '/../../contrib/util/ccda_import/import_ccda.php',
 ];
 $ignoreErrors[] = [
