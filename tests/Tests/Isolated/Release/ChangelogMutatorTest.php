@@ -26,7 +26,6 @@ namespace OpenEMR\Tests\Isolated\Release;
 use OpenEMR\Common\Command\ReleasePrep\MutatorContext;
 use OpenEMR\Release\BranchVersionResolver;
 use OpenEMR\Release\ChangelogGenerator;
-use OpenEMR\Release\GitHubApi;
 use OpenEMR\Release\Mutator\ChangelogMutator;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Process\Process;
@@ -63,7 +62,6 @@ final class ChangelogMutatorTest extends TestCase
 
   - some prior 8.2.0 bug ([#100](https://github.com/openemr/openemr/pull/100))
 
-
 MD);
 
         $result = $this->apply('8.2.1', relBranch: 'rel-820');
@@ -96,7 +94,6 @@ MD);
 ### Fixed
 
   - some prior 8.2.0 bug ([#100](https://github.com/openemr/openemr/pull/100))
-
 
 MD);
 
@@ -363,114 +360,5 @@ MD);
             }
         }
         rmdir($path);
-    }
-}
-
-/**
- * Stub resolver that returns a fixed previous-release version string,
- * bypassing the manifest fetch that BranchVersionResolver would make in
- * production. Tests inject this so they don't need a network round-trip
- * to openemr/website-openemr/data/releases.json.
- */
-final readonly class StubBranchVersionResolver extends BranchVersionResolver
-{
-    public function __construct(private string $previousVersion)
-    {
-        // repoDir doesn't matter -- previousRelease() is overridden and
-        // never reaches the parent's git-tag fallback path.
-        parent::__construct('/tmp');
-    }
-
-    public function previousRelease(string $targetVersion): string
-    {
-        return $this->previousVersion;
-    }
-}
-
-/**
- * Non-capturing stub: returns a fixed section body regardless of
- * arguments, sufficient for prepend/replace/idempotence assertions.
- */
-final class StubChangelogGenerator extends ChangelogGenerator
-{
-    public function __construct()
-    {
-        parent::__construct(new GitHubApi('test/test'));
-    }
-
-    public function generate(
-        string $base,
-        string $head,
-        ?string $title = null,
-        bool $includeGhsa = true,
-        ?string $compareLinkOverride = null,
-    ): string {
-        $version = $title ?? 'unknown';
-        $link = $compareLinkOverride ?? $head;
-        return sprintf(
-            "## [%s](https://github.com/openemr/openemr/compare/%s...%s) - 2026-07-12\n\n### Fixed\n\n  - stub body ([#42](https://github.com/openemr/openemr/pull/42))\n\n",
-            $version,
-            $base,
-            $link,
-        );
-    }
-}
-
-/**
- * Mutable stub whose body can be swapped between calls -- lets tests
- * simulate the post-GHSA-publish amendment flow (release-time body ->
- * post-ghsa body -> back again) without spinning up the full
- * generator machinery.
- */
-final class SwitchableChangelogGenerator extends ChangelogGenerator
-{
-    public string $body = '';
-
-    public function __construct()
-    {
-        parent::__construct(new GitHubApi('test/test'));
-    }
-
-    public function generate(
-        string $base,
-        string $head,
-        ?string $title = null,
-        bool $includeGhsa = true,
-        ?string $compareLinkOverride = null,
-    ): string {
-        return $this->body;
-    }
-}
-
-/**
- * Capturing stub for asserting the arguments the mutator passes to
- * ChangelogGenerator::generate(). Returns a minimal body so the
- * prepend logic can still execute; assertions inspect the captured
- * fields on the returned object.
- */
-final class CapturingChangelogGenerator extends ChangelogGenerator
-{
-    public string $base = '';
-    public string $head = '';
-    public ?string $title = null;
-    public ?string $compareLinkOverride = null;
-
-    public function __construct()
-    {
-        parent::__construct(new GitHubApi('test/test'));
-    }
-
-    public function generate(
-        string $base,
-        string $head,
-        ?string $title = null,
-        bool $includeGhsa = true,
-        ?string $compareLinkOverride = null,
-    ): string {
-        $this->base = $base;
-        $this->head = $head;
-        $this->title = $title;
-        $this->compareLinkOverride = $compareLinkOverride;
-        return "## [{$title}](placeholder) - 2026-07-12\n\n### Fixed\n\n  - captured ([#1](https://x/1))\n\n";
     }
 }
