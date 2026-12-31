@@ -288,16 +288,20 @@ class ModulesApplication
         // We skip the audit log as it has no bearing on user activity and is core system related...
         $resultSet = sqlStatementNoLog($statement = "SELECT mod_name, mod_directory FROM modules WHERE mod_active = 1 AND type != 1 ORDER BY `mod_ui_order`, `date`");
         $db_modules = [];
-        $failed_modules[] = [];
+        $failed_modules = [];
         while ($row = sqlFetchArray($resultSet)) {
             $modulePath = $customModulePath . $row['mod_directory'] . '/' . attr(self::CUSTOM_MODULE_BOOSTRAP_NAME);
-            if ($this->isFileReadableWithRetry($modulePath, 3, 50)) {
+            // 5 tries, 250 ms apart: a bootstrap file that is only briefly missing (for
+            // example mid-deploy) gets up to a second to come back before the module is
+            // force-disabled, while a truly missing one stalls this page by at most that
+            // second instead of the old 15.
+            if ($this->isFileReadableWithRetry($modulePath, 5, 250)) {
                 $db_modules[] = ["name" => $row["mod_name"], "directory" => $row['mod_directory'], "path" => $customModulePath . $row['mod_directory'], "available" => true, "error" => ""];
             } else {
                 // Can't include a missing bootstrap. Notify user and log the error.
                 error_log("Custom module " . errorLogEscape($customModulePath . $row['mod_directory'])
                     . '/' . self::CUSTOM_MODULE_BOOSTRAP_NAME
-                    . " is enabled but after 3 tries can not read the bootstrap script. System will force disable module.");
+                    . " is enabled but after 5 tries can not read the bootstrap script. System will force disable module.");
                 $failed_modules[] = ["name" => $row["mod_name"], "directory" => $row['mod_directory'], "path" => $customModulePath . $row['mod_directory'], "available" => false, "error" => "Module is missing bootstrap."];
                 // disable
                 sqlStatementNoLog("UPDATE modules SET mod_active = 0 WHERE mod_directory = ? AND type != 1", [$row['mod_directory']]);
@@ -312,15 +316,21 @@ class ModulesApplication
         $eventDispatcher->dispatch(new ModuleLoadEvents($db_modules, $failed_modules), ModuleLoadEvents::MODULES_LOADED);
     }
 
-    private function isFileReadableWithRetry(string $filePath, int $retries = 3, int $wait = 100): bool
+    /**
+     * @param int $retries How many times to try reading the file.
+     * @param int $wait Milliseconds to wait between tries.
+     */
+    private function isFileReadableWithRetry(string $filePath, int $retries = 5, int $wait = 250): bool
     {
-        while ($retries > 0) {
+        for ($attempt = 1; $attempt <= $retries; $attempt++) {
             if (is_readable($filePath)) {
                 return true;
             }
-            $retries--;
-            error_log("Custom module bootstrap file " . errorLogEscape($filePath) . " is not readable. Retry Count:" . errorLogEscape(3 - $retries));
-            usleep($wait * 100000); // Wait for a x milliseconds before retrying
+            if ($attempt === $retries) {
+                break;
+            }
+            error_log("Custom module bootstrap file " . errorLogEscape($filePath) . " is not readable. Retry Count:" . errorLogEscape((string) $attempt));
+            usleep($wait * 1000); // $wait is milliseconds; usleep() takes microseconds.
         }
         return false;
     }
