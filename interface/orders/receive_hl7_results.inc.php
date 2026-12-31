@@ -997,10 +997,17 @@ function receive_hl7_results(&$hl7, &$matchreq, $lab_id = 0, $direction = 'B', $
             $porow = false;
             $pcrow = false;
             // A results-only feed does not use ORC-2 to select an order.
-            $orcHasOwnOrderNumber = $direction != 'R'
-                && LabOrderIdentifiers::parsePlacerOrderNumber($a[2] ?? '', $d2) !== null;
-            if ($direction != 'R' && $a[2]) {
-                $in_orderid = intval($a[2]);
+            $orcPlacerOrderNumber = $direction != 'R'
+                ? LabOrderIdentifiers::parsePlacerOrderNumber($a[2] ?? '', $d2)
+                : null;
+            $orcOrderId = LabOrderIdentifiers::procedureOrderIdFromPlacer($orcPlacerOrderNumber);
+            $orcHasOwnOrderNumber = $orcOrderId !== null;
+            if ($orcOrderId !== null) {
+                $in_orderid = $orcOrderId;
+            } elseif ($orcPlacerOrderNumber !== null) {
+                // An alphanumeric identifier cannot select one of our orders
+                // and must not leave the previous OBR's order cached.
+                $in_orderid = 0;
             }
         } elseif ('TXA' == $a[0] && 'MDM' == $msgtype) {
             $context = $a[0];
@@ -1011,11 +1018,6 @@ function receive_hl7_results(&$hl7, &$matchreq, $lab_id = 0, $direction = 'B', $
         } elseif ('OBR' == $a[0] && 'ORU' == $msgtype) {
             $context = $a[0];
             $arep = [];
-            if ($direction != 'R' && $a[2]) {
-                $in_orderid = intval($a[2]);
-                $porow = false;
-                $pcrow = false;
-            }
 
             $tmp = explode($d2, $a[4]);
             $in_procedure_code = $tmp[0];
@@ -1034,7 +1036,30 @@ function receive_hl7_results(&$hl7, &$matchreq, $lab_id = 0, $direction = 'B', $
             // The placer and filler identifiers are the first component of
             // OBR-2 and OBR-3. The other components name the assigning authority.
             $obrIdentifiers = LabOrderIdentifiers::fromObr($a[2] ?? '', $a[3] ?? '', $d2);
-            $hasOwnOrderNumber = $obrIdentifiers->hasPlacerOrderNumber() || $orcHasOwnOrderNumber;
+            if ($direction == 'R') {
+                $hasOwnOrderNumber = $obrIdentifiers->hasPlacerOrderNumber();
+                if ($hasOwnOrderNumber) {
+                    // An OBR with its own placer order number selects its order
+                    // afresh, not the preceding OBR's cached order.
+                    $in_orderid = 0;
+                }
+            } else {
+                $hasOwnOrderNumber = $orcHasOwnOrderNumber;
+                $obrOrderId = $obrIdentifiers->procedureOrderId();
+                if ($obrOrderId !== null) {
+                    $in_orderid = $obrOrderId;
+                    $hasOwnOrderNumber = true;
+                    $porow = false;
+                    $pcrow = false;
+                } elseif ($obrIdentifiers->hasPlacerOrderNumber()) {
+                    // An alphanumeric OBR-2 cannot select one of our orders
+                    // and must not leave the previous OBR's order cached.
+                    $in_orderid = 0;
+                    $hasOwnOrderNumber = false;
+                    $porow = false;
+                    $pcrow = false;
+                }
+            }
             $orcHasOwnOrderNumber = false;
             $patientAccountNumber = $messageIdentifiers->patientAccountNumber();
             // Child results will have these pointers to their parent.

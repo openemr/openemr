@@ -64,6 +64,26 @@ final readonly class LabOrderIdentifiers
         return $placerOrderNumber === '' || trim($placerOrderNumber, '0') === '';
     }
 
+    /**
+     * The placer order number as a positive procedure_order id when it is
+     * digit-only. A bidirectional feed echoes our order id as the placer order
+     * number; any other identifier cannot select one of our orders.
+     */
+    public function procedureOrderId(): ?int
+    {
+        return self::procedureOrderIdFromPlacer($this->placerOrderNumber);
+    }
+
+    public static function procedureOrderIdFromPlacer(?string $placerOrderNumber): ?int
+    {
+        if ($placerOrderNumber === null || !ctype_digit($placerOrderNumber)) {
+            return null;
+        }
+        $orderId = (int) $placerOrderNumber;
+
+        return $orderId > 0 ? $orderId : null;
+    }
+
     public function hasPlacerOrderNumber(): bool
     {
         return $this->placerOrderNumber !== null;

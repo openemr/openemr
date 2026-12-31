@@ -984,6 +984,215 @@ final class ReceiveHl7ResultsOrderMatchTest extends TestCase
     }
 
     #[Test]
+    public function childObrWithOwnOrcOrderAndPlaceholderObrPlacerFilesItsOwnOrder(): void
+    {
+        $precedingOrderId = $this->insertOrder(self::FIRST_PUBPID, '');
+        $childOrderId = $this->insertOrder(self::FIRST_PUBPID, '');
+
+        $hl7 = self::messageHeader()
+            . $this->patientGroup(
+                'Firstaccession',
+                '19700101',
+                'M',
+                '100',
+                placer: (string) $precedingOrderId,
+                filler: 'FILL-PRECEDING-PLACEHOLDER'
+            )
+            . self::segment('ORC', [1 => 'RE', 2 => (string) $childOrderId], 2) . chr(13)
+            . self::childObrSegment(2, '0000', 'FILL-CHILD-PLACEHOLDER', 'FILL-PARENT-NOT-SENT')
+            . self::glucoseResultSegment('300');
+
+        $this->receive($hl7, false, 'B');
+
+        $this->assertSame(3, $this->orderCount(self::FIRST_PUBPID), 'The child must not create an order');
+        $this->assertSame(['100'], $this->resultsOnOrder($precedingOrderId), 'The child must not file on the preceding order');
+        $this->assertSame(['300'], $this->resultsOnOrder($childOrderId), 'A placeholder OBR-2 must not clear the ORC order');
+        $this->assertSame('FILL-CHILD-PLACEHOLDER', $this->orderRow($childOrderId)['filler_order_number']);
+    }
+
+    /**
+     * @return array<string, array{string}>
+     *
+     * @codeCoverageIgnore Data providers run before coverage instrumentation starts.
+     */
+    public static function placeholderOrcPlacerProvider(): array
+    {
+        return [
+            'empty' => [''],
+            'all zeros' => ['0000'],
+        ];
+    }
+
+    #[Test]
+    #[DataProvider('placeholderOrcPlacerProvider')]
+    public function childObrAfterPlaceholderOrcDoesNotReusePrecedingOrder(string $orcPlacer): void
+    {
+        $orderId = $this->insertOrder(self::FIRST_PUBPID, '');
+
+        $hl7 = self::messageHeader()
+            . $this->patientGroup(
+                'Firstaccession',
+                '19700101',
+                'M',
+                '100',
+                placer: (string) $orderId,
+                filler: 'FILL-PRECEDING-ORC',
+                orderId: $orderId
+            )
+            . self::segment('ORC', [1 => 'RE', 2 => $orcPlacer], 2) . chr(13)
+            . self::childObrSegment(2, '', 'FILL-CHILD-AFTER-ORC', 'FILL-PARENT-NOT-SENT')
+            . self::glucoseResultSegment('300');
+
+        $matchRequests = [];
+        $response = receive_hl7_results($hl7, $matchRequests, $this->labId, 'B');
+
+        $this->assertTrue(
+            $response['fatal'] ?? false,
+            'A placeholder ORC-2 is not an order number of the child'
+        );
+        $this->assertStringContainsString(
+            'Parent report not found in this patient group: FILL-PARENT-NOT-SENT',
+            $this->messageText($response)
+        );
+        $this->assertSame([], $this->resultsOnOrder($orderId), 'The rejected child must not file on the preceding order');
+        $this->assertSame(2, $this->orderCount(self::FIRST_PUBPID), 'The rejected child must not create an order');
+    }
+
+    #[Test]
+    public function nonNumericOrcPlacerDoesNotCountAsOwnOrderForChild(): void
+    {
+        $orderId = $this->insertOrder(self::FIRST_PUBPID, '');
+
+        $hl7 = self::messageHeader()
+            . $this->patientGroup(
+                'Firstaccession',
+                '19700101',
+                'M',
+                '100',
+                placer: (string) $orderId,
+                filler: 'FILL-PRECEDING-ORC',
+                orderId: $orderId
+            )
+            . self::segment('ORC', [1 => 'RE', 2 => self::ALPHANUMERIC_PLACER], 2) . chr(13)
+            . self::childObrSegment(2, '', 'FILL-CHILD-NONNUMERIC-ORC', 'FILL-PARENT-NOT-SENT')
+            . self::glucoseResultSegment('300');
+
+        $matchRequests = [];
+        $response = receive_hl7_results($hl7, $matchRequests, $this->labId, 'B');
+
+        $this->assertTrue(
+            $response['fatal'] ?? false,
+            'A non-numeric ORC-2 cannot select an order of its own'
+        );
+        $this->assertStringContainsString(
+            'Parent report not found in this patient group: FILL-PARENT-NOT-SENT',
+            $this->messageText($response)
+        );
+        $this->assertSame([], $this->resultsOnOrder($orderId), 'The rejected child must not file on the preceding order');
+        $this->assertSame(2, $this->orderCount(self::FIRST_PUBPID), 'The rejected child must not create an order');
+    }
+
+    #[Test]
+    public function resultsOnlyChildWithOwnPlacerAndMissingParentFilesItsOwnOrder(): void
+    {
+        $precedingOrderId = $this->insertOrder(self::FIRST_PUBPID, '111', null, '111');
+        $childOrderId = $this->insertOrder(self::FIRST_PUBPID, '222', null, '222');
+
+        $hl7 = self::messageHeader()
+            . $this->patientGroup(
+                'Firstaccession',
+                '19700101',
+                'M',
+                '100',
+                placer: '111',
+                filler: 'FILL-PRECEDING-R'
+            )
+            . self::childObrSegment(2, '222', 'FILL-CHILD-R', 'FILL-PARENT-NOT-SENT')
+            . self::glucoseResultSegment('300');
+
+        $this->receive($hl7, false, 'R');
+
+        $this->assertSame(3, $this->orderCount(self::FIRST_PUBPID), 'The child must not create an order');
+        $this->assertSame(['100'], $this->resultsOnOrder($precedingOrderId), 'The child must not file on the preceding order');
+        $this->assertSame(['300'], $this->resultsOnOrder($childOrderId), 'The child must file on its own OBR-2 order');
+    }
+
+    #[Test]
+    public function resultsOnlySecondObrWithOwnPlacerFilesItsOwnOrder(): void
+    {
+        $precedingOrderId = $this->insertOrder(self::FIRST_PUBPID, '111', null, '111');
+        $secondOrderId = $this->insertOrder(self::FIRST_PUBPID, '222', null, '222');
+
+        $hl7 = self::messageHeader()
+            . $this->patientGroup(
+                'Firstaccession',
+                '19700101',
+                'M',
+                '100',
+                placer: '111',
+                filler: 'FILL-FIRST-R'
+            )
+            . self::segment('OBR', [1 => '2', 2 => '222', 3 => 'FILL-SECOND-R', 4 => '2345-7^Glucose', 7 => '20261201080000', 22 => '20261201110000', 25 => 'F'], 30) . chr(13)
+            . self::glucoseResultSegment('300');
+
+        $this->receive($hl7, false, 'R');
+
+        $this->assertSame(3, $this->orderCount(self::FIRST_PUBPID), 'The second OBR must not create an order');
+        $this->assertSame(['100'], $this->resultsOnOrder($precedingOrderId), 'The second OBR must not file on the first OBR order');
+        $this->assertSame(['300'], $this->resultsOnOrder($secondOrderId), 'The second OBR must file on its own OBR-2 order');
+    }
+
+    #[Test]
+    public function childObrWithOwnPlacerAndPresentParentFilesOnParentOrder(): void
+    {
+        $parentOrderId = $this->insertOrder(self::FIRST_PUBPID, '');
+        $childOrderId = $this->insertOrder(self::FIRST_PUBPID, '');
+
+        $hl7 = self::messageHeader()
+            . $this->patientGroup(
+                'Firstaccession',
+                '19700101',
+                'M',
+                '100',
+                placer: (string) $parentOrderId,
+                filler: 'FILL-PRESENT-PARENT'
+            )
+            . self::childObrSegment(2, (string) $childOrderId, 'FILL-CHILD-PARENT-FOUND', 'FILL-PRESENT-PARENT')
+            . self::glucoseResultSegment('300');
+
+        $this->receive($hl7, false, 'B');
+
+        $this->assertSame(3, $this->orderCount(self::FIRST_PUBPID), 'The child must not create an order');
+        $this->assertSame(['100', '300'], $this->resultsOnOrder($parentOrderId), 'The present parent overrides the child OBR-2');
+        $this->assertSame([], $this->resultsOnOrder($childOrderId), 'The child must not file on its OBR-2 when the parent is present');
+    }
+
+    #[Test]
+    public function resultsOnlyChildObrWithOwnPlacerAndPresentParentFilesOnParentOrder(): void
+    {
+        $parentOrderId = $this->insertOrder(self::FIRST_PUBPID, '111', null, '111', 'FILL-PRESENT-PARENT');
+        $childOrderId = $this->insertOrder(self::FIRST_PUBPID, '222', null, '222', 'FILL-CHILD-PARENT-FOUND');
+
+        $hl7 = self::messageHeader()
+            . $this->patientGroup(
+                'Firstaccession',
+                '19700101',
+                'M',
+                '100',
+                placer: '111',
+                filler: 'FILL-PRESENT-PARENT'
+            )
+            . self::childObrSegment(2, '222', 'FILL-CHILD-PARENT-FOUND', 'FILL-PRESENT-PARENT')
+            . self::glucoseResultSegment('300');
+
+        $this->receive($hl7, false, 'R');
+
+        $this->assertSame(3, $this->orderCount(self::FIRST_PUBPID), 'The child must not create an order');
+        $this->assertSame(['100', '300'], $this->resultsOnOrder($parentOrderId), 'The present parent overrides the child OBR-2');
+        $this->assertSame([], $this->resultsOnOrder($childOrderId), 'The child must not file on its OBR-2 when the parent is present');
+    }
+
+    #[Test]
     public function legacyOrderFoundThroughControlIdIsNotBackfilled(): void
     {
         $this->receive($this->message('Firstaccession', '19700101', 'M', '110'));

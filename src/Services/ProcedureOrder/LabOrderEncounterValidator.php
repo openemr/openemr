@@ -40,33 +40,29 @@ final readonly class LabOrderEncounterValidator
                 ? null
                 : new EncounterId($storedOrderEncounterId);
         } elseif (is_string($storedOrderEncounterId) && ctype_digit($storedOrderEncounterId)) {
-            $encounter = (int) $storedOrderEncounterId;
-            $orderEncounterId = $encounter === 0 ? null : new EncounterId($encounter);
+            $orderEncounterId = self::parseEncounterDigits($storedOrderEncounterId);
         } else {
             return self::invalidOrderEncounterMessage($orderId);
         }
 
-        if (
-            $reportedVisitNumber !== null
-            && $reportedVisitNumber !== ''
-            && !ctype_digit($reportedVisitNumber)
-        ) {
-            return self::invalidReportedEncounterMessage($orderId, $reportedVisitNumber);
+        $reportedEncounterId = null;
+        if ($reportedVisitNumber !== null && $reportedVisitNumber !== '') {
+            if (!ctype_digit($reportedVisitNumber)) {
+                return self::invalidReportedEncounterMessage($orderId, $reportedVisitNumber);
+            }
+            $reportedEncounterId = self::parseEncounterDigits($reportedVisitNumber);
         }
 
         return LabOrderEncounterMismatch::between(
             $orderId,
             $orderEncounterId,
-            self::parseReportedEncounterId($reportedVisitNumber),
+            $reportedEncounterId,
         )?->message();
     }
 
-    private static function parseReportedEncounterId(?string $visitNumber): ?EncounterId
+    private static function parseEncounterDigits(string $digits): ?EncounterId
     {
-        if ($visitNumber === null || $visitNumber === '' || !ctype_digit($visitNumber)) {
-            return null;
-        }
-        $encounter = (int) $visitNumber;
+        $encounter = (int) $digits;
 
         return $encounter > 0 ? new EncounterId($encounter) : null;
     }

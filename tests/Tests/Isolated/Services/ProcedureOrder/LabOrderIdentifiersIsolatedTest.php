@@ -63,6 +63,19 @@ final class LabOrderIdentifiersIsolatedTest extends TestCase
     }
 
     #[Test]
+    public function procedureOrderIdReadsOnlyAPositiveNumericPlacer(): void
+    {
+        $identifiers = LabOrderIdentifiers::fromObr(' 00123 ^LAB', '', '^');
+
+        $this->assertSame(123, $identifiers->procedureOrderId());
+        $this->assertSame(4410023, LabOrderIdentifiers::procedureOrderIdFromPlacer('4410023'));
+        $this->assertNull(LabOrderIdentifiers::procedureOrderIdFromPlacer(null));
+        $this->assertNull(LabOrderIdentifiers::procedureOrderIdFromPlacer('0000'));
+        $this->assertNull(LabOrderIdentifiers::procedureOrderIdFromPlacer('ACC123'));
+        $this->assertNull(LabOrderIdentifiers::procedureOrderIdFromPlacer('000A'));
+    }
+
+    #[Test]
     public function placeholderPlacerIsNotAnIdentifier(): void
     {
         $this->assertTrue(LabOrderIdentifiers::isPlaceholderPlacer(''));

@@ -43,11 +43,20 @@ final readonly class LabOrderParentReference
         }
 
         $reportParts = explode($componentSeparator, $obr29Field);
+        $parentReportKey = str_replace(
+            $escapeCharacter,
+            $componentSeparator,
+            $reportParts[1] ?? ''
+        );
+        if ($parentReportKey === '') {
+            return new self(false, '', '');
+        }
+
         $resultParts = explode($componentSeparator, $obr26Field);
 
         return new self(
             true,
-            str_replace($escapeCharacter, $componentSeparator, $reportParts[1] ?? ''),
+            $parentReportKey,
             str_replace($escapeCharacter, $componentSeparator, $resultParts[0])
                 . $fieldSeparator . ($resultParts[1] ?? ''),
         );

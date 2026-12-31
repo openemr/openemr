@@ -62,11 +62,16 @@ final class LabOrderParentReferenceIsolatedTest extends TestCase
     #[Test]
     public function anAbsentParentReferenceHasNoKeys(): void
     {
-        $reference = self::reference();
+        foreach (['', '0', '1^'] as $obr29) {
+            $reference = self::reference($obr29);
 
-        $this->assertSame('', $reference->parentReportKey());
-        $this->assertSame('', $reference->parentResultKey());
-        $this->assertNull($reference->unresolvedParentError(parentFound: false, hasOwnOrderNumber: false));
+            $this->assertSame('', $reference->parentReportKey(), "OBR-29 '$obr29' has no report key");
+            $this->assertSame('', $reference->parentResultKey(), "OBR-29 '$obr29' has no result key");
+            $this->assertNull(
+                $reference->unresolvedParentError(parentFound: false, hasOwnOrderNumber: false),
+                "OBR-29 '$obr29' is not a parent reference"
+            );
+        }
     }
 
     #[Test]
