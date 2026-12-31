@@ -37,10 +37,57 @@
             window.sel_patient();
         });
     }
+    let paragraphDirty = false;
+    window.somethingChanged = false;
+    const paragraphEditor = document.querySelector('textarea[name="paragraph"], textarea#paragraph, textarea[data-lbf-paragraph]');
+    if (paragraphEditor) {
+        const initialParagraph = paragraphEditor.value;
+        const markDirty = function () {
+            paragraphDirty = paragraphEditor.value !== initialParagraph;
+            window.somethingChanged = paragraphDirty;
+        };
+        paragraphEditor.addEventListener('input', markDirty);
+        paragraphEditor.addEventListener('change', markDirty);
+        if (paragraphEditor.form) {
+            paragraphEditor.form.addEventListener('submit', function () {
+                paragraphDirty = false;
+                window.somethingChanged = false;
+            });
+        }
+    }
+    window.addEventListener('beforeunload', function (e) {
+        if (!paragraphDirty) {
+            return;
+        }
+        e.preventDefault();
+        e.returnValue = '';
+    });
+    function confirmDiscardParagraph() {
+        if (!paragraphDirty) {
+            return true;
+        }
+        const shell = window.parent;
+        const message = shell && typeof shell.xl === 'function'
+            ? shell.xl('You have unsaved changes. Do you want to proceed without saving?')
+            : 'You have unsaved changes. Do you want to proceed without saving?';
+        if (!window.confirm(message)) {
+            return false;
+        }
+        paragraphDirty = false;
+        window.somethingChanged = false;
+        return true;
+    }
+
     const layoutSelect = document.getElementById('form_id');
     const pickForm = document.getElementById('lbf-stmt-pick');
     if (layoutSelect && pickForm) {
+        let lastLayout = layoutSelect.value;
         layoutSelect.addEventListener('change', function () {
+            if (!confirmDiscardParagraph()) {
+                layoutSelect.value = lastLayout;
+                return;
+            }
+            lastLayout = layoutSelect.value;
             pickForm.submit();
         });
     }
@@ -129,6 +176,9 @@
                 return;
             }
             e.preventDefault();
+            if (!confirmDiscardParagraph()) {
+                return;
+            }
             if (typeof top !== 'undefined' && typeof top.restoreSession === 'function') {
                 top.restoreSession();
             }
@@ -146,6 +196,9 @@
         const pidEl = document.getElementById('pid');
         const form = document.getElementById('lbf-stmt-pick');
         if (!pidEl || !form) {
+            return;
+        }
+        if (!confirmDiscardParagraph()) {
             return;
         }
         pidEl.value = String(pid);

@@ -27,6 +27,7 @@
     // The patient the header showed when this page started. If another one is
     // chosen before this page finishes loading, this page is out of date.
     const startPatient = model.application_data.patient();
+    const startEncounterId = startPatient && typeof startPatient.selectedEncounterID === 'function' ? String(startPatient.selectedEncounterID() || '') : '';
 
     window.addEventListener('load', function () {
         const pid = data.pid || '';
@@ -71,6 +72,10 @@
             if (!found) {
                 patient.encounterArray.push(new shell.encounter_data(eid, edate, ''));
             }
+        }
+        const currentEncounterId = patient && typeof patient.selectedEncounterID === 'function' ? String(patient.selectedEncounterID() || '') : '';
+        if (startPatient && current === startPatient && currentEncounterId !== startEncounterId) {
+            return;
         }
         nav.setEncounter(edate, eid, 'enc');
     });

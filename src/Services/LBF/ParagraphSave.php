@@ -123,7 +123,11 @@ final class ParagraphSave
                 $this->lockId = (int) $formsId;
             }
             if ($this->lockId > 0) {
-                $this->locked = SignatureWriteLock::acquire('forms', $this->lockId);
+                try {
+                    $this->locked = SignatureWriteLock::acquire('forms', $this->lockId);
+                } catch (SqlQueryException $lockError) {
+                    $this->logCheckFailure($lockError);
+                }
             }
         }
     }

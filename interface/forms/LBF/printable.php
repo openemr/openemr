@@ -98,17 +98,27 @@ if ($formid > 0) {
 } else {
     $patientid = is_scalar($pid) ? intval($pid) : 0;
     $denied = '';
-    if ($visitid > 0) {
-        // A requested visit feeds visit attributes into the form, so it needs the same
-        // ownership and encounter checks as a saved form. A blank form needs no visit.
+    $requestedFormName = is_string($formname) ? $formname : '';
+    if ($requestedFormName !== '' && !AclMain::aclCheckCore('admin', 'super')) {
+        $layoutSpec = (new \OpenEMR\Services\LBF\LayoutCatalog())->acoSpec($requestedFormName);
+        if ($layoutSpec !== '') {
+            $layoutRule = \OpenEMR\Services\LBF\Controller\GenerateController::categoryRule($layoutSpec);
+            if (!is_array($layoutRule) || !AclMain::aclCheckCore($layoutRule['section'], $layoutRule['value'])) {
+                $denied = "Unauthorized attempt to print LBF layout " . $requestedFormName;
+            }
+        }
+    }
+    // Resolve the effective visit (explicit visitid or session encounter) before checking access.
+    $effectiveVisit = $visitid > 0 ? $visitid : (is_scalar($encounter ?? 0) ? intval($encounter ?? 0) : 0);
+    if ($denied === '' && $effectiveVisit > 0) {
         $reader = new \OpenEMR\Services\LBF\LbfReader();
-        $policy = $patientid > 0 ? $reader->encounterPolicy($patientid, $visitid) : null;
+        $policy = $patientid > 0 ? $reader->encounterPolicy($patientid, $effectiveVisit) : null;
         if (
-            !$reader->encounterOwnedBy($patientid, $visitid)
+            !$reader->encounterOwnedBy($patientid, $effectiveVisit)
             || !is_array($policy)
             || !\OpenEMR\Services\LBF\OpenForm::mayOpenEncounter($policy)
         ) {
-            $denied = "Unauthorized attempt to print an LBF form for visit " . $visitid;
+            $denied = "Unauthorized attempt to print an LBF form for visit " . $effectiveVisit;
         }
     }
 }

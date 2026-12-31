@@ -20,8 +20,10 @@ use OpenEMR\Services\LBF\StatementEntry;
 
 require_once dirname(__DIR__) . '/vendor/autoload.php';
 $routedRequest = CurrentRequest::get();
-// The session cookie path needs the web root, which globals.php sets later.
-OEGlobalsBag::getInstance()->set('web_root', StatementEntry::webRoot($routedRequest, dirname(__DIR__)));
+// Keep the boundary-safe web root consistent for session setup, bootstrap, and dispatch
+// (e.g. a sibling Alias such as /var/www/html-openemr beside /var/www/html).
+$statementWebRoot = StatementEntry::webRoot($routedRequest, dirname(__DIR__));
+OEGlobalsBag::getInstance()->set('web_root', $statementWebRoot);
 $patientPortalSession = CoreFormToPortalUtility::isPatientPortalSession($routedRequest->query->all());
 if ($patientPortalSession) {
     $session = SessionWrapperFactory::getInstance()->getPortalSession();
@@ -31,4 +33,7 @@ if ($patientPortalSession) {
 }
 
 require_once dirname(__DIR__) . '/interface/globals.php';
-StatementEntry::dispatch(CurrentRequest::get(), OEGlobalsBag::getInstance()->getWebRoot(), $patientPortalSession);
+if (OEGlobalsBag::getInstance()->getWebRoot() !== $statementWebRoot) {
+    OEGlobalsBag::getInstance()->set('web_root', $statementWebRoot);
+}
+StatementEntry::dispatch(CurrentRequest::get(), $statementWebRoot, $patientPortalSession);
