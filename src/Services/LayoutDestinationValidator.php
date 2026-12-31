@@ -17,10 +17,10 @@ namespace OpenEMR\Services;
 use Closure;
 use OpenEMR\Common\Database\QueryUtils;
 
-final class LayoutDestinationValidator
+final readonly class LayoutDestinationValidator
 {
     /** @var Closure(string, string): bool */
-    private readonly Closure $groupExists;
+    private Closure $groupExists;
 
     /**
      * @param (Closure(string, string): bool)|null $groupExists
