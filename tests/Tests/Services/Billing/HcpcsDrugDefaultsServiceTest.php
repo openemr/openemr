@@ -153,5 +153,4 @@ final class HcpcsDrugDefaultsServiceTest extends TestCase
         ], $choices[self::CODE] ?? null);
         $this->assertNull(HcpcsDrugDefaults::forDrug($spaced, self::CODE));
     }
-
 }

@@ -14,7 +14,7 @@ require_once(\OpenEMR\Core\OEGlobalsBag::getInstance()->getProjectDir() . "/cont
 use OpenEMR\Common\Session\SessionWrapperFactory;
 
 /**
- * Function to add a document via the C_Document class.
+ * Function to add a document via the DocumentController class.
  *
  * @param string  $name                           Name of the document
  * @param string  $type                           Mime type of file
@@ -68,7 +68,7 @@ function addNewDocument(
     $_POST['process'] = 'true';
 
     // Add the Document and return the newly added document id
-    $cd = new C_Document();
+    $cd = new DocumentController();
     $cd->manual_set_owner = $owner;
     if ($skip_acl_check) {
         $cd->skipAclCheck();

@@ -217,16 +217,6 @@ function searchPersonTable($first_name, $last_name, $birthDate, $phone): array
         $params[] = "%$phone%";
     }
 
-    /*if (!empty($email)) {
-        $sql .= " AND EXISTS (
-            SELECT 1 FROM contact_telecom ct3
-            WHERE ct3.contact_id = c.id
-            AND ct3.system = 'email'
-            AND ct3.value LIKE ?
-        )";
-        $params[] = "%$email%";
-    }*/
-
     $sql .= " GROUP BY p.id, c.id, ppl.patient_id, pd.pid, ppl.link_method, ppl.linked_date";
     $sql .= " ORDER BY p.last_name, p.first_name LIMIT 50";
 
@@ -386,7 +376,6 @@ function handleCreatePerson(array $input, PersonService $personService, $contact
 
     // Store email/phone separately for contact_telecom
     $phone = trim($input['phone'] ?? '');
-    /* $email = trim($input['email'] ?? ''); */
 
     $logger->debug('Attempting to create person', [
         'has_phone' => $phone !== '' && $phone !== '0'
@@ -499,23 +488,6 @@ function handleCreatePerson(array $input, PersonService $personService, $contact
                 'contact_id' => $contactId
             ]);
         }
-
-        // email was commented out above, so commenting this out too
-//        if (!empty($email)) {
-//            $emailResult = $telecomService->saveTelecomsForContact($contactId, [
-//                'contact_id' => [$contactId],
-//                'system' => ['email'],
-//                'value' => [$email],
-//                'use' => ['home'],
-//                'rank' => [1]
-//            ]);
-//
-//            $addedTelecoms[] = 'email';
-//            $logger->debug("Email added to contact_telecom", [
-//                'contact_id' => $contactId,
-//                'email' => $email
-//            ]);
-//        }
     } catch (\Throwable $e) {
         $logger->error("Exception adding telecoms", [
             'contact_id' => $contactId,

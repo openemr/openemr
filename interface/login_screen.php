@@ -12,7 +12,9 @@
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
+use OpenEMR\Common\Http\QueryString;
 use OpenEMR\Common\Session\SessionWrapperFactory;
+use OpenEMR\Core\OEGlobalsBag;
 
 $ignoreAuth = true;
 // Set $sessionAllowWrite to true to prevent session concurrency issues during authorization related code.
@@ -20,15 +22,17 @@ $ignoreAuth = true;
 $sessionAllowWrite = true;
 require_once("./globals.php");
 $session = SessionWrapperFactory::getInstance()->getCoreSession();
+$loginUrl = OEGlobalsBag::getInstance()->getString('rootdir') . '/login/login.php?'
+    . QueryString::buildUntyped(['site' => $session->get('site_id')]);
 ?>
 <html>
 <body>
 
 <script>
- top.location.href='<?php echo "$rootdir/login/login.php?site="; ?>' + <?php echo js_url($session->get('site_id')); ?>;
+ top.location.href = <?php echo js_escape($loginUrl); ?>;
 </script>
 
-<a href='<?php echo "$rootdir/login/login.php?site=" . attr_url($session->get('site_id')); ?>'><?php echo xlt('Follow manually'); ?></a>
+<a href='<?php echo attr($loginUrl); ?>'><?php echo xlt('Follow manually'); ?></a>
 
 <p>
 <?php echo xlt('OpenEMR requires Javascript to perform user authentication.'); ?>

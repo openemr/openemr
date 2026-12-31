@@ -3,7 +3,9 @@
 /**
  * @package   OpenEMR
  * @link      https://www.open-emr.org
+ * @author    Michael A. Smith <michael@opencoreemr.com>
  * @copyright Copyright (c) 2010-2011 Aron Racho <aron@mi-squred.com>
+ * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
@@ -36,9 +38,11 @@ class ReminderIntervals
     public function addDetail($detail)
     {
         $details = $this->detailMap[$detail->intervalType->code] ?? null;
-        $details ??= [];
+        if (!is_array($details)) {
+            $details = [];
+        }
 
-        array_push($details, $detail);
+        $details[] = $detail;
         $this->detailMap[$detail->intervalType->code] = $details;
     }
 
@@ -46,7 +50,7 @@ class ReminderIntervals
     {
         $types = [];
         foreach (array_keys($this->detailMap) as $code) {
-            array_push($types, ReminderIntervalType::from($code));
+            $types[] = ReminderIntervalType::from($code);
         }
 
         return $types;

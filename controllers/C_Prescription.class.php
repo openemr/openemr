@@ -1,7 +1,7 @@
 <?php
 
 /**
- * C_Prescription class
+ * PrescriptionController class
  *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
@@ -24,7 +24,8 @@ use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Forms\FormActionBarSettings;
 use OpenEMR\Common\Http\CurrentRequest;
 use OpenEMR\Common\Http\InputString;
-use OpenEMR\Common\Http\oeHttp;
+use OpenEMR\Common\Http\OeHttp;
+use OpenEMR\Common\Http\QueryString;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Rx\RxList;
@@ -32,7 +33,7 @@ use OpenEMR\Services\CodeTypesService;
 use OpenEMR\Services\DrugSalesService;
 use OpenEMR\Services\PatientIssuesService;
 
-class C_Prescription extends Controller
+class PrescriptionController extends Controller
 {
     public $pconfig;
     public $providerid = 0;
@@ -149,7 +150,7 @@ class C_Prescription extends Controller
         $session = SessionWrapperFactory::getInstance()->getActiveSession();
 
         $urlCodes = $this->getCodeTypesService()->collectCodeTypes("diagnosis", "csv");
-        $url = OEGlobalsBag::getInstance()->get('webroot') . '/interface/patient_file/encounter/select_codes.php?codetype=' . urlencode((string) $urlCodes);
+        $url = OEGlobalsBag::getInstance()->get('webroot') . '/interface/patient_file/encounter/select_codes.php?' . QueryString::build(['codetype' => (string) $urlCodes]);
         $this->assign('diagnosisCodes', $this->getDiagnosisCodesList($this->prescriptions[0]));
         $this->assign("addCodeUrl", $url);
 
@@ -207,11 +208,11 @@ class C_Prescription extends Controller
                 } else {
                     // If there are drugs to compare, collect the data
                     // (array_filter removes empty items)
-                    $rxcui_list = implode("+", array_filter($nameList));
+                    // rxnav reads the list as '+'-separated; encoding turns each space into '+'.
+                    $rxcui_list = implode(' ', array_filter($nameList));
                     $interactionFailureMessage = xlt('Drug interactions could not be checked. Please verify these medications using another source.');
                     try {
-                        // Unable to urlencode the $rxcui, since this breaks the + items on call to rxnav.nlm.nih.gov; so need to include it in the path
-                        $response = oeHttp::get('https://rxnav.nlm.nih.gov/REST/interaction/list.json?rxcuis=' . $rxcui_list);
+                        $response = OeHttp::get('https://rxnav.nlm.nih.gov/REST/interaction/list.json?' . QueryString::build(['rxcuis' => $rxcui_list]));
                         if ($response->status() < 200 || $response->status() >= 300) {
                             $interaction = $interactionFailureMessage;
                         } else {
@@ -390,8 +391,6 @@ class C_Prescription extends Controller
             return;
         }
 
-        // print_r($_POST);
-
     // Stupid Smarty code treats empty values as not specified values.
     // Since active is a checkbox, represent the unchecked state as -1.
         if (empty($_POST['active'])) {
@@ -403,7 +402,6 @@ class C_Prescription extends Controller
 
         $this->prescriptions[0] = new Prescription($_POST['id']);
         parent::populate_object($this->prescriptions[0]);
-        // echo $this->prescriptions[0]->toString(true);
         $this->prescriptions[0]->persist();
         $_POST['process'] = "";
 
@@ -498,7 +496,7 @@ class C_Prescription extends Controller
         if ($dispenseError) {
             // Show error and return to prescription list
             echo "<script>alert(" . js_escape($dispenseError) . "); ";
-            echo "window.location.href = 'controller.php?prescription&list&id=" . attr_url($patientId) . "';</script>";
+            echo 'window.location.href = ' . js_escape('controller.php?prescription&list&' . QueryString::buildUntyped(['id' => $patientId])) . ';</script>';
             exit;
         }
 
@@ -1176,7 +1174,6 @@ class C_Prescription extends Controller
             $toFile = $pdf->ezOutput();
         } else {
             $pdf->ezStream();
-            // $pdf->ezStream(array('compress' => 0)); // for testing with uncompressed output
         }
 
         return;
@@ -1210,8 +1207,6 @@ class C_Prescription extends Controller
         }
 
         $mail->From = OEGlobalsBag::getInstance()->getString('practice_return_email_path');
-//        $mail->FromName = $p->provider->get_name_display();
-//        $text_body  = $p->get_prescription_display();
         $mail->Body = $mailBody;
         $mail->Subject = OEGlobalsBag::getInstance()->getString('openemr_name') . " " . xl("Prescription");
         $mail->AddAddress($email);
@@ -1251,9 +1246,6 @@ class C_Prescription extends Controller
             $this->assign("NO_RESULTS", xl("No results found for") . ": " . $_POST['drug']);
         }
 
-        // print_r($_POST);
-        // $this->assign("PROCESS","");
-
         $_POST['process'] = "";
     }
 
@@ -1282,7 +1274,6 @@ class C_Prescription extends Controller
 
                 $fileName = OEGlobalsBag::getInstance()->get('OE_SITE_DIR') . "/documents/" . $p->get_id() .
                 $p->get_patient_id() . "_fax_.pdf";
-                // print "filename is $fileName";
                 touch($fileName); // php bug
                 $handle = fopen($fileName, "w");
                 if (!$handle) {
@@ -1295,7 +1286,6 @@ class C_Prescription extends Controller
 
                 fclose($handle);
                 $args = " -n -d $faxNum $fileName";
-                // print "command is $cmd $args<br />";
                 exec($cmd . $args);
             }
         } else {
@@ -1313,7 +1303,6 @@ class C_Prescription extends Controller
         $pdf->ezSetMargins(OEGlobalsBag::getInstance()->getInt('rx_top_margin'), OEGlobalsBag::getInstance()->getInt('rx_bottom_margin'), OEGlobalsBag::getInstance()->getInt('rx_left_margin'), OEGlobalsBag::getInstance()->getInt('rx_right_margin'));
         $pdf->selectFont('Helvetica');
 
-        // $print_header = true;
         $on_this_page = 0;
 
         // print prescriptions body
@@ -1321,7 +1310,6 @@ class C_Prescription extends Controller
         $ids = preg_split('/::/', substr((string) $id, 1, strlen((string) $id) - 2), -1, PREG_SPLIT_NO_EMPTY);
         foreach ($ids as $id) {
             $p = new Prescription($id);
-            // if ($print_header == true) {
             if ($on_this_page == 0) {
                 $this->multiprint_header($pdf, $p);
             }
@@ -1330,7 +1318,6 @@ class C_Prescription extends Controller
                 $this->multiprint_footer($pdf);
                 $pdf->ezNewPage();
                 $this->multiprint_header($pdf, $p);
-                // $print_header = false;
                 $on_this_page = 1;
             }
 
@@ -1398,3 +1385,6 @@ class C_Prescription extends Controller
         return $formattedCodes;
     }
 }
+
+// Keep the old name working for a release; see OpenEMR\BC\LegacyClassNames.
+class_alias(PrescriptionController::class, 'C_Prescription');

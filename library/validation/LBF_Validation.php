@@ -8,7 +8,7 @@
  * @link      https://www.open-emr.org
  */
 
-class LBF_Validation
+class LbfValidation
 {
     /* If another library is used the key names can be modified here */
     const VJS_KEY_REQUIRED = 'presence';
@@ -59,3 +59,6 @@ class LBF_Validation
         return json_encode($constraints);
     }
 }
+
+// Keep the old name working for a release; see OpenEMR\BC\LegacyClassNames.
+class_alias(LbfValidation::class, 'LBF_Validation');

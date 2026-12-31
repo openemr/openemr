@@ -1,5 +1,7 @@
 <?php
 
+// phpcs:disable Squiz.Classes.ValidClassName.NotPascalCase -- bundled PEAR Date_Calc, kept until #16806 adopts it
+
 // The constant telling us what day starts the week. Monday (1) is the
 // international standard. Redefine this to 0 if you want weeks to
 // begin on Sunday.
@@ -214,7 +216,7 @@ class Date_Calc
                 floor($year / 100) + 77);
 
         return $day - 7 * floor($day / 7);
-    } // end func dayOfWeek
+    }
 
     /**
      * Returns week of the year, first Sunday is first day of first week
@@ -481,7 +483,7 @@ class Date_Calc
         $day = Date_Calc::daysInMonth((string) $month, (string) $year);
 
         return Date_Calc::dateFormat((string) $day, (string) $month, (string) $year, $format);
-    } // end func endOfPrevMonth
+    }
 
     /**
      * Returns date of the next weekday of given date,
@@ -841,7 +843,7 @@ class Date_Calc
             } else {
                 return 28;
             }
-        } elseif ($month == 4 or $month == 6 or $month == 9 or $month == 11) {
+        } elseif (in_array($month, [4, 6, 9, 11])) {
             return 30;
         } else {
             return 31;
@@ -893,7 +895,7 @@ class Date_Calc
         }
 
         return ceil(((Date_Calc::daysInMonth($month, $year) - $first_week_days) / 7) + 1);
-    } // end func weeksInMonth
+    }
 
     /**
      * Find the day of the week for the first of the month of given date.
@@ -991,7 +993,7 @@ class Date_Calc
             - ($this_weekday - DATE_CALC_BEGIN_WEEKDAY)); */
 
         return(Date_Calc::daysToDate($beginOfWeek, $format));
-    } // end of func beginOfWeek
+    }
 
     /**
      * Find the month day of the end of week for given date,
@@ -1212,7 +1214,7 @@ class Date_Calc
         }
 
         return $month_array;
-    } // end func getCalendarMonth
+    }
 
     /**
      * Return a set of arrays to construct a calendar year for
@@ -1319,7 +1321,7 @@ class Date_Calc
         $year = sprintf("%02d", $year);
 
         return(Date_Calc::dateFormat($day, $month, $century . $year, $format));
-    } // end func daysToDate
+    }
 
     /**
      * Calculates the date of the Nth weekday of the month,
@@ -1435,7 +1437,7 @@ class Date_Calc
         }
 
         return $output;
-    } // end func dateFormat
+    }
 
     /**
      * Returns the current local year in format CCYY
@@ -1645,4 +1647,4 @@ class Date_Calc
 
         return($weekdays);
     }
-} // end class Date_calendar
+}

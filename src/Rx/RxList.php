@@ -60,14 +60,14 @@
 
 namespace OpenEMR\Rx;
 
-use OpenEMR\Common\Http\oeHttp;
+use OpenEMR\Common\Http\OeHttp;
 
 class RxList
 {
     public function getPage($query)
     {
         $url = "https://rxnav.nlm.nih.gov/REST/Prescribe/drugs";
-        $response = oeHttp::get($url, ['name' => $query]);
+        $response = OeHttp::get($url, ['name' => $query]);
         $buffer = $response->body();
         return $buffer ?: false;
     }
@@ -134,7 +134,6 @@ class RxList
             if (str_contains((string) $tokens[$pos], "<synonym>")) {
                 // found a generic line 'token'
                 $type = "synonym";
-                // print "generic_name record start at $pos<BR>\n";
                 $ending = "</synonym>";
                 $record = $pos;
             }
@@ -161,7 +160,6 @@ class RxList
                 $my_pos = stripos((string) $tokens[$pos], "<");
                 $hash[$type] = $my_pos !== false ? substr((string) $tokens[$pos], 0, $my_pos) : $tokens[$pos];
                 $hash[$type] = str_replace("&amp;", "&", $hash[$type]);
-                // print "hash[$type] = ".htmlentities($hash[$type])."<BR>\n";
                 $type = "";
                 $ending = "";
             }

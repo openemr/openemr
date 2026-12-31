@@ -307,6 +307,17 @@ final class TwigTemplateRenderTest extends TestCase
         ];
 
         // Task text is what staff and API clients typed: it is shown as text, markup and all.
+        yield 'carecoordination/not_imported with markup in a file name' => [
+            'carecoordination/not_imported.html.twig',
+            [
+                'documents' => [
+                    ['document_id' => 7, 'name' => '<b>old</b>.xml', 'date' => '', 'type' => 'CCD'],
+                    ['document_id' => 8, 'name' => 'broken.xml', 'date' => '', 'type' => null],
+                ],
+                'viewUrl' => '/base/documents/documents/retrieve/',
+            ],
+            $fixtureDir . '/carecoordination-not-imported.html',
+        ];
         yield 'tasks/task_history with markup in a note' => [
             'tasks/task_history.html.twig',
             [
@@ -1330,6 +1341,13 @@ final class TwigTemplateRenderTest extends TestCase
                 'logstart' => 208,
             ],
             $fixtureDir . '/direct-message-log-populated.html',
+        ];
+
+        // The notice is escaped for the script it sits in.
+        yield 'patient/demographics/unsaved_contact_notice two parts, with markup' => [
+            'patient/demographics/unsaved_contact_notice.html.twig',
+            ['notice' => "Check the \"addresses\".\nCheck the </script> relations."],
+            $fixtureDir . '/unsaved-contact-notice.html',
         ];
 
         // Posting Payments after an ERA upload: the company unattended posting would choose comes

@@ -18,7 +18,7 @@ use OpenEMR\Core\OEGlobalsBag;
 
 require_once OEGlobalsBag::getInstance()->getSrcDir() . '/ESign/VerificationIF.php';
 
-class Utils_Verification implements VerificationIF
+class UtilsVerification implements VerificationIF
 {
     public function hash($data, $algo = 'sha3-512'): string
     {
@@ -58,3 +58,6 @@ class Utils_Verification implements VerificationIF
         return hash_equals($currentHash, $hash);
     }
 }
+
+// Keep the old name working for a release; see OpenEMR\BC\LegacyClassNames.
+class_alias(UtilsVerification::class, 'ESign\\Utils_Verification');

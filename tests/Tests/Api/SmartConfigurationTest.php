@@ -19,18 +19,13 @@ final class SmartConfigurationTest extends TestCase
 
     private ApiTestClient $testClient;
 
-    /**
-     * @var string
-     */
-    private $baseUrl;
-
     protected function setUp(): void
     {
         $baseUrl = getenv("OPENEMR_BASE_URL_API", true) ?: "https://localhost";
         $this->testClient = new ApiTestClient($baseUrl, false);
     }
 
-    public function tearDown(): void
+    protected function tearDown(): void
     {
         $this->testClient->cleanupRevokeAuth();
         $this->testClient->cleanupClient();

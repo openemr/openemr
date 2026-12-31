@@ -26,6 +26,7 @@ use OpenEMR\Common\Forms\FormAclGuard;
 use OpenEMR\Common\Forms\FormLockGuard;
 use OpenEMR\Common\Http\CurrentRequest;
 use OpenEMR\Common\Http\InputInt;
+use OpenEMR\Common\Http\QueryString;
 use OpenEMR\Common\Session\EncounterSessionUtil;
 use OpenEMR\Common\Session\PatientSessionUtil;
 use OpenEMR\Common\Session\SessionWrapperFactory;
@@ -105,7 +106,7 @@ if ($formid) {
 
 <body bgcolor="#dddddd" topmargin="0" rightmargin="0" leftmargin="2"
  bottommargin="0" marginwidth="2" marginheight="0">
-<form method="post" action="<?php echo $rootdir ?>/forms/clinic_note/new.php?id=<?php echo attr_url($formid); ?>"
+<form method="post" action="<?php echo attr($rootdir . '/forms/clinic_note/new.php?' . QueryString::build(['id' => $formid])); ?>"
  onsubmit="return top.restoreSession()">
 <input type="hidden" name="csrf_token_form" value="<?php echo CsrfUtils::collectCsrfToken(session: $session); ?>" />
 

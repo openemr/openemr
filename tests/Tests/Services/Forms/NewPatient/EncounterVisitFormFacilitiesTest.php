@@ -16,7 +16,7 @@ declare(strict_types=1);
 namespace OpenEMR\Tests\Services\Forms\NewPatient;
 
 use OpenEMR\Core\OEGlobalsBag;
-use OpenEMR\Forms\NewPatient\C_EncounterVisitForm;
+use OpenEMR\Forms\NewPatient\EncounterVisitFormController;
 use OpenEMR\Services\FacilityService;
 use PHPUnit\Framework\TestCase;
 
@@ -99,9 +99,9 @@ final class EncounterVisitFormFacilitiesTest extends TestCase
         $this->assertSame([], $this->selectedIds($billing));
     }
 
-    private function form(): C_EncounterVisitForm
+    private function form(): EncounterVisitFormController
     {
-        return (new \ReflectionClass(C_EncounterVisitForm::class))->newInstanceWithoutConstructor();
+        return (new \ReflectionClass(EncounterVisitFormController::class))->newInstanceWithoutConstructor();
     }
 
     private function facilityService(): FacilityService

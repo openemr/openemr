@@ -30,7 +30,7 @@ class RuleCriteriaSexBuilder extends RuleCriteriaBuilder
     public function resolveRuleCriteriaType($method, $methodDetail, $value)
     {
         if (strpos((string) $method, "sex")) {
-            return RuleCriteriaType::from(RuleCriteriaType::sex);
+            return RuleCriteriaType::from(RuleCriteriaType::SEX);
         }
 
         return null;

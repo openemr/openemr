@@ -172,7 +172,7 @@ if (!empty($_POST['form_refresh'])) {
 <th class='bold'><?php echo xlt('Description'); ?></th>
     <?php if (related_codes_are_used()) { ?>
    <th class='bold'><?php echo xlt('Related'); ?></th>
-<?php } ?>
+    <?php } ?>
     <?php
     $pres = sqlStatement("SELECT title FROM list_options " .
      "WHERE list_id = 'pricelevel' AND activity = 1 ORDER BY seq");

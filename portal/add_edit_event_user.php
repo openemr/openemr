@@ -21,6 +21,7 @@ use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Http\CurrentRequest;
 use OpenEMR\Common\Http\InputInt;
 use OpenEMR\Common\Http\InputString;
+use OpenEMR\Common\Http\QueryString;
 use OpenEMR\Common\Session\SessionUtil;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\OEGlobalsBag;
@@ -33,7 +34,7 @@ $session = SessionWrapperFactory::getInstance()->getActiveSession();
 $globalsBag = OEGlobalsBag::getInstance();
 
 // landing page definition -- where to go if something goes wrong
-$landingpage = "index.php?site=" . urlencode((string) $session->get('site_id'));
+$landingpage = "index.php?" . QueryString::build(['site' => (string) $session->get('site_id')]);
 //
 
 // kick out if patient not authenticated
@@ -65,7 +66,7 @@ $patientid = InputInt::of(CurrentRequest::get()->query, 'patid') ?: 0;
 // did someone tamper with eid?
 $checkEidInAppt = false;
 $patient_appointments = fetchAppointments('1970-01-01', '2382-12-31', $pid);
-$checkEidInAppt = array_search($eid, array_column($patient_appointments, 'pc_eid'));
+$checkEidInAppt = array_search((string) $eid, array_column($patient_appointments, 'pc_eid'), true);
 
 if ($eid !== 0 && $checkEidInAppt === false) {
     echo xlt("Error: Invalid Event ID");
@@ -614,7 +615,6 @@ if ($userid) {
         }
 
         echo " durations[" . attr($crow['pc_catid']) . "] = " . attr($duration) . ";\n";
-        // echo " rectypes[" . $crow['pc_catid'] . "] = " . $crow['pc_recurrtype'] . "\n";
         $catoptions .= "    <option value='" . attr($crow['pc_catid']) . "'";
         if ($eid !== 0) {
             if ($crow['pc_catid'] == $row['pc_catid']) {
@@ -642,7 +642,7 @@ if ($userid) {
 </script>
 <body class="skin-blue">
     <div class="container-fluid">
-        <form method='post' name='theaddform' id='theaddform' action='add_edit_event_user.php?eid=<?php echo attr_url($eid); ?>'>
+        <form method='post' name='theaddform' id='theaddform' action='<?php echo attr('add_edit_event_user.php?' . QueryString::build(['eid' => $eid])); ?>'>
 <input type="hidden" name="csrf_token_form" value="<?php echo CsrfUtils::collectCsrfToken($session, 'portal-appointment'); ?>" />
             <div class="col-12">
                 <input type="hidden" name="form_action" id="form_action" value="" />

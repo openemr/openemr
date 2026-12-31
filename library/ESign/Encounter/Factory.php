@@ -23,7 +23,7 @@ require_once OEGlobalsBag::getInstance()->getSrcDir() . '/ESign/Encounter/Signab
 require_once OEGlobalsBag::getInstance()->getSrcDir() . '/ESign/Encounter/Button.php';
 require_once OEGlobalsBag::getInstance()->getSrcDir() . '/ESign/Encounter/Log.php';
 
-class Encounter_Factory implements FactoryIF
+class EncounterFactory implements FactoryIF
 {
     public function __construct(protected $_encounterId)
     {
@@ -31,21 +31,24 @@ class Encounter_Factory implements FactoryIF
 
     public function createConfiguration(): ConfigurationIF
     {
-        return new Encounter_Configuration();
+        return new EncounterConfiguration();
     }
 
     public function createSignable(): SignableIF
     {
-        return new Encounter_Signable($this->_encounterId);
+        return new EncounterSignable($this->_encounterId);
     }
 
     public function createButton(): ButtonIF
     {
-        return new Encounter_Button($this->_encounterId);
+        return new EncounterButton($this->_encounterId);
     }
 
     public function createLog(): LogIF
     {
-        return new Encounter_Log($this->_encounterId);
+        return new EncounterLog($this->_encounterId);
     }
 }
+
+// Keep the old name working for a release; see OpenEMR\BC\LegacyClassNames.
+class_alias(EncounterFactory::class, 'ESign\\Encounter_Factory');

@@ -96,8 +96,28 @@ final class TaskAutomationTest extends TestCase
     private static function open(TaskStatus $status = TaskStatus::Requested): TaskSummary
     {
         return new TaskSummary(
-            self::TASK, 'CBC', null, $status, TaskPriority::Routine, null, 7, null, null,
-            'Practitioner', 4, null, null, null, 'DiagnosticReport', self::REPORT, null, null, null, 2, null, 'result:12',
+            self::TASK,
+            'CBC',
+            null,
+            $status,
+            TaskPriority::Routine,
+            null,
+            7,
+            null,
+            null,
+            'Practitioner',
+            4,
+            null,
+            null,
+            null,
+            'DiagnosticReport',
+            self::REPORT,
+            null,
+            null,
+            null,
+            2,
+            null,
+            'result:12',
         );
     }
 
@@ -193,8 +213,28 @@ final class TaskAutomationTest extends TestCase
                 return self::TASK;
             });
         $this->list->method('task')->willReturn(new TaskSummary(
-            self::TASK, 'Refill request', null, TaskStatus::Requested, TaskPriority::Routine, null, 7, null, null,
-            null, null, null, 'records', null, null, null, null, null, null, 1, null, 'weno:refill:8812',
+            self::TASK,
+            'Refill request',
+            null,
+            TaskStatus::Requested,
+            TaskPriority::Routine,
+            null,
+            7,
+            null,
+            null,
+            null,
+            null,
+            null,
+            'records',
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            1,
+            null,
+            'weno:refill:8812',
         ));
         $this->tasks->expects(self::once())->method('update')
             ->with(self::TASK, ['status' => 'completed', 'status_reason' => null], null, 1, null, null, 'openemr:source-resolved')
@@ -302,8 +342,28 @@ final class TaskAutomationTest extends TestCase
     {
         $this->sources->method('taskForSource')->willReturn(self::TASK);
         $this->list->method('task')->willReturn(new TaskSummary(
-            self::TASK, 'Weekly refill review', null, TaskStatus::Requested, TaskPriority::Routine, null, 7, null, null,
-            null, null, null, 'records', null, null, null, null, null, null, 1, TaskRecurrence::Weekly, 'weno:refill:8812',
+            self::TASK,
+            'Weekly refill review',
+            null,
+            TaskStatus::Requested,
+            TaskPriority::Routine,
+            null,
+            7,
+            null,
+            null,
+            null,
+            null,
+            null,
+            'records',
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            1,
+            TaskRecurrence::Weekly,
+            'weno:refill:8812',
         ));
         $this->tasks->expects(self::once())->method('update')
             ->with(self::TASK, ['status' => 'completed', 'status_reason' => null], null, 1, null, null, 'openemr:source-resolved')
@@ -354,8 +414,28 @@ final class TaskAutomationTest extends TestCase
         $this->sources->method('sourceSetups')->willReturn([]);
         $this->sources->method('abnormalRoutineResultTasks')->willReturn([self::TASK]);
         $urgent = new TaskSummary(
-            self::TASK, 'CBC', null, TaskStatus::Requested, TaskPriority::Urgent, null, 7, null, null,
-            'Practitioner', 4, null, null, null, 'DiagnosticReport', self::REPORT, null, null, null, 3, null, 'result:12',
+            self::TASK,
+            'CBC',
+            null,
+            TaskStatus::Requested,
+            TaskPriority::Urgent,
+            null,
+            7,
+            null,
+            null,
+            'Practitioner',
+            4,
+            null,
+            null,
+            null,
+            'DiagnosticReport',
+            self::REPORT,
+            null,
+            null,
+            null,
+            3,
+            null,
+            'result:12',
         );
         $this->list->method('task')->willReturnOnConsecutiveCalls(self::open(), $urgent);
         $this->tasks->expects(self::once())->method('update')

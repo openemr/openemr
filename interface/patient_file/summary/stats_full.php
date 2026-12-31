@@ -30,6 +30,7 @@ use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Menu\PatientMenuRole;
 use OpenEMR\OeUI\OemrUI;
 use OpenEMR\Services\ListService;
+use OpenEMR\Services\PatientIssuesService;
 use OpenEMR\Services\Utils\DateFormatterUtils;
 
 $pid = SessionWrapperFactory::getInstance()->getActiveSession()->get('pid', 0);
@@ -223,7 +224,7 @@ $oemr_ui = new OemrUI($arrOeUiSettings);
                         // Only redirect to eRx.php if the user has an eRx role configured,
                         // otherwise allow them to add allergies via the normal interface.
                         $userHasErxRole = false;
-                        if (in_array($t, ['allergy', 'medications']) && OEGlobalsBag::getInstance()->getBoolean('erx_enable')) {
+                        if (in_array($t, ['allergy', 'medications'], true) && OEGlobalsBag::getInstance()->getBoolean('erx_enable')) {
                             $session = SessionWrapperFactory::getInstance()->getActiveSession();
                             $erxRoleRow = QueryUtils::fetchSingleValue(
                                 "SELECT newcrop_user_role FROM users WHERE id = ?",
@@ -253,7 +254,7 @@ $oemr_ui = new OemrUI($arrOeUiSettings);
 
                     // if no issues (will place a 'None' text vs. toggle algorithm here)
                     if (sqlNumRows($pres) < 1) {
-                        if (getListTouch($pid, $t)) {
+                        if ((is_int($pid) || is_string($pid)) && PatientIssuesService::getListTouch($pid, $t) !== null) {
                             // Data entry has happened to this type, so can display an explicit None.
                             $noIssues = true;
                         } else {
@@ -438,7 +439,7 @@ $oemr_ui = new OemrUI($arrOeUiSettings);
                                 </div>
                             </div>
                         </div>
-                            <?php endwhile; ?>
+                        <?php endwhile; ?>
                     </div>
                 <?php endforeach; ?>
             </form>

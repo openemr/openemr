@@ -54,7 +54,7 @@ trait PatientOpenTrait
 
         if ($login) {
             // login
-            $this->login(LoginTestData::username, LoginTestData::password);
+            $this->login(LoginTestData::USERNAME, LoginTestData::PASSWORD);
         }
 
         // search for last name via anySearchBox

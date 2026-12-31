@@ -8,6 +8,7 @@
 
 use OpenEMR\Common\Http\CurrentRequest;
 use OpenEMR\Common\Http\InputString;
+use OpenEMR\Common\Http\QueryString;
 
 /**
  * Set the site ID if required.
@@ -40,5 +41,5 @@ require_once __DIR__ . '/vendor/autoload.php';
     }
     \OpenEMR\Core\OEGlobalsBag::getInstance()->set('OE_SITE_DIR', __DIR__ . "/sites/{$site_id}");
     $isInstalled = \OpenEMR\BC\ServiceContainer::getSiteInstallState()->isInstalled;
-    header('Location: ' . ($isInstalled ? 'interface/login/login.php' : 'setup.php') . "?site=$site_id");
+    header('Location: ' . ($isInstalled ? 'interface/login/login.php' : 'setup.php') . '?' . QueryString::build(['site' => $site_id]));
 })();

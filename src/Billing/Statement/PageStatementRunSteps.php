@@ -17,7 +17,7 @@ namespace OpenEMR\Billing\Statement;
 
 use Mpdf\Mpdf;
 use OpenEMR\Common\Database\QueryUtils;
-use OpenEMR\Pdf\Config_Mpdf;
+use OpenEMR\Pdf\ConfigMpdf;
 
 final readonly class PageStatementRunSteps implements StatementRunSteps
 {
@@ -59,7 +59,7 @@ final readonly class PageStatementRunSteps implements StatementRunSteps
         $categoryId = is_array($category) && is_numeric($category['id'] ?? null) ? (int) $category['id'] : 0;
         // The batch is HTML or text; with HTML statements the document is its PDF.
         if ($this->htmlStatements) {
-            $pdf = new Mpdf(Config_Mpdf::getConfigMpdf());
+            $pdf = new Mpdf(ConfigMpdf::getConfigMpdf());
             if ($this->rightToLeft) {
                 $pdf->SetDirectionality('rtl');
             }

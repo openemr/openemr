@@ -26,11 +26,11 @@ final class TrustedUserServiceTest extends TestCase
     /** @var list<string> uuid strings of users this test created */
     private array $createdUserUuids = [];
 
-    public function setUp(): void
+    protected function setUp(): void
     {
     }
 
-    public function tearDown(): void
+    protected function tearDown(): void
     {
         // clean up any database records we made
         sqlQueryNoLog("DELETE FROM `oauth_trusted_user` WHERE `code` LIKE '%"

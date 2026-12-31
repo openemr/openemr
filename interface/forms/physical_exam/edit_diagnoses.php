@@ -19,6 +19,7 @@ require_once(__DIR__ . "/../../globals.php");
 use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
+use OpenEMR\Common\Http\QueryString;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\Header;
 use OpenEMR\Forms\PhysicalExam\DiagnosisHelper;
@@ -71,7 +72,6 @@ if ($_POST['form_save']) {
     }
 
     echo " window.close();\n";
-  // echo " opener.location.reload();\n";
     echo " if (opener.refreshme) opener.refreshme();\n";
     echo "</script></body></html>\n";
     exit();
@@ -95,7 +95,7 @@ $diagnosisRows = array_pad(
     ['ordering' => null, 'diagnosis' => '']
 );
 ?>
-<form method='post' name='theform' action='edit_diagnoses.php?lineid=<?php echo attr_url($line_id); ?>'
+<form method='post' name='theform' action='<?php echo attr('edit_diagnoses.php?' . QueryString::build(['lineid' => $line_id])); ?>'
  onsubmit='return top.restoreSession()'>
 <input type="hidden" name="csrf_token_form" value="<?php echo CsrfUtils::collectCsrfToken(session: $session); ?>" />
 

@@ -63,7 +63,7 @@ class Cat1 extends \Mustache_Engine
         $this->submission_program = $options['submission_program'] ?? null;
     }
 
-    public function renderCat1Xml()
+    public function renderCat1Xml(): string
     {
         // we pass in ourselves as the context so mustache can see all of our methods, and helper methods
 

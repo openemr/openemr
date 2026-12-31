@@ -59,7 +59,7 @@ final class GroupExportFhirApiTest extends TestCase
         QueryUtils::sqlStatementThrowException("UPDATE globals SET gl_value = ? WHERE gl_name = 'site_addr_oath'", [$baseUrl]);
     }
 
-    public function tearDown(): void
+    protected function tearDown(): void
     {
         // try/finally so the site_addr_oath restore always runs even if a
         // cleanup HTTP call throws (Guzzle can raise on connection errors).
@@ -81,11 +81,7 @@ final class GroupExportFhirApiTest extends TestCase
         $this->testClient->setAuthToken(BulkAPITestClient::OPENEMR_AUTH_ENDPOINT);
         // the audience and internal oauth server url need to match, if the internal oauth server is not the same as the external
         // phpunit endpoint location we are going to have issues with the test client not being able to get an access token.
-//        $this->markTestIncomplete("Incomplete until we figure out how to deal with localhost differences in test environments and inferno environments.");
-//        // we just want to execute the code
-//        // non-existent group, but make sure the route exists
         $groupId = '99999999-511f-4f6d-bc97-b65a78cf1996';
-//
         $this->testClient->setHeaders([
             'Accept' => FhirOperationExportRestController::ACCEPT_HEADER_OPERATION_OUTCOME,
             'Prefer' => FhirOperationExportRestController::PREFER_HEADER,

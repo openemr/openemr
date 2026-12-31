@@ -24,6 +24,7 @@ use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Http\CurrentRequest;
+use OpenEMR\Common\Http\QueryString;
 use OpenEMR\Common\Session\PatientSessionUtil;
 use OpenEMR\Core\Header;
 use OpenEMR\Services\ListService;
@@ -106,7 +107,8 @@ function render_list_select(string $field, string $list_id, $current, string $pl
     foreach ($opts as $o) {
         $sel = ($current === $o['option_id']) ? " selected" : "";
         $codes = $o['codes'] ?? '';
-        $code = $system = '';
+        $code = '';
+        $system = '';
         if ($codes) {
             if ($codes[0] === '{') {
                 $cd = json_decode((string) $codes, true) ?: [];
@@ -163,7 +165,7 @@ $self = basename((string) $_SERVER['PHP_SELF']);
 </head>
 <body class="body_top mt-3">
     <div class="container-xl mb-3">
-        <form method="post" action="history_sdoh_save.php?pid=<?php echo attr_url($pid); ?>" onsubmit="top.restoreSession()">
+        <form method="post" action="<?php echo attr('history_sdoh_save.php?' . QueryString::build(['pid' => $pid])); ?>" onsubmit="top.restoreSession()">
             <input type="hidden" name="csrf_token_form" value="<?php echo attr($csrf); ?>">
             <input type="hidden" name="history_sdoh_id" value="<?php echo attr($info['id'] ?? 0); ?>">
 
@@ -175,7 +177,7 @@ $self = basename((string) $_SERVER['PHP_SELF']);
                             <?php echo xlt("Last Updated") . ": " . text(oeFormatShortDate($info['updated_at'] ?? '')); ?>
                         </span>
                     <?php endif; ?>
-                    <a class="btn btn-outline-primary btn-sm" href="<?php echo attr($self . '?pid=' . $pid . '&new=1'); ?>">
+                    <a class="btn btn-outline-primary btn-sm" href="<?php echo attr($self . '?' . QueryString::build(['pid' => $pid, 'new' => '1'])); ?>">
                         <?php echo xlt("New Assessment"); ?>
                     </a>
                 </div>
@@ -429,7 +431,7 @@ $self = basename((string) $_SERVER['PHP_SELF']);
             <!-- Form Actions -->
             <div class="mb-4 mt-2 float-right">
                 <button type="submit" class="btn btn-primary"><?php echo xlt("Save Assessment"); ?></button>
-                <a class="btn btn-secondary" href="history_sdoh_widget.php?pid=<?php echo attr_url($pid); ?>">
+                <a class="btn btn-secondary" href="<?php echo attr('history_sdoh_widget.php?' . QueryString::build(['pid' => $pid])); ?>">
                     <?php echo xlt("Cancel"); ?>
                 </a>
             </div>

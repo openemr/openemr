@@ -14,7 +14,7 @@
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
-class Therapy_groups_participants
+class TherapyGroupsParticipants
 {
     const TABLE = 'therapy_groups_participants';
     const PATIENT_TABLE = 'patient_data';
@@ -74,15 +74,12 @@ class Therapy_groups_participants
 
         $sql = "SELECT COUNT(*) AS count FROM " . self::TABLE . " WHERE pid = ? AND group_id = ?";
 
-//        $result = sqlStatement($sql, array($pid, $groupId));
-//        $count = sqlFetchArray($result);
         $count = sqlQuery($sql, [$pid, $groupId]);
         return$count['count'] > 0;
     }
 
     public function saveParticipant($participantData): bool
     {
-           // print_r($participantData);die;
         $sql = "INSERT INTO " . self::TABLE . " VALUES(?,?,?,?,?,?);";
         $data[] = $participantData['group_id'];
         $data[] = $participantData['pid'];
@@ -96,3 +93,6 @@ class Therapy_groups_participants
         return (bool) $result;
     }
 }
+
+// Keep the old name working for a release; see OpenEMR\BC\LegacyClassNames.
+class_alias(TherapyGroupsParticipants::class, 'Therapy_groups_participants');

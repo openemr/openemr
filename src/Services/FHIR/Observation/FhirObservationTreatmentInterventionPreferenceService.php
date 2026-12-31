@@ -68,7 +68,7 @@ class FhirObservationTreatmentInterventionPreferenceService extends FhirServiceB
     private const TABLE = 'patient_treatment_intervention_preferences';
     private const DEFAULT_STATUS = 'final';
 
-    public function loadSearchParameters(): array
+    protected function loadSearchParameters(): array
     {
         return [
             'patient' => $this->getPatientContextSearchField(),

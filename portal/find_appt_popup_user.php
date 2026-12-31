@@ -25,6 +25,7 @@
 // This issue no longer exists - epsdky 2019
 
 use OpenEMR\Common\Calendar\ConfiguredScheduleHours;
+use OpenEMR\Common\Http\QueryString;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\Header;
 use OpenEMR\Core\OEGlobalsBag;
@@ -44,7 +45,7 @@ if (!empty($session->get('pid')) && !empty($session->get('patient_portal_onsite_
     $site_id = $session->get('site_id');
     SessionWrapperFactory::getInstance()->destroyPortalSession();
     // landing page definition -- where to go if something goes wrong
-    $landingpage = "index.php?site=" . urlencode((string) $site_id);
+    $landingpage = "index.php?" . QueryString::build(['site' => (string) $site_id]);
     header('Location: ' . $landingpage . '&w');
     exit();
 }
@@ -174,7 +175,6 @@ $slotsperday = (int)(60 * 60 * 24 / $slotsecs);
 //
 $providerid = $_REQUEST['providerid'] ?? '';
 if ($providerid) {
-
     // Create and initialize the slot array. Values are bit-mapped:
     //   bit 0 = in-office occurs here
     //   bit 1 = out-of-office occurs here
@@ -184,7 +184,6 @@ if ($providerid) {
     $slots = array_pad([], $slotcount, 0);
 
     // Note there is no need to sort the query results.
-    //  echo $sdate." -- ".$edate;
     $query = "SELECT pc_eventDate, pc_endDate, pc_startTime, pc_duration, " .
         "pc_recurrtype, pc_recurrspec, pc_alldayevent, pc_catid, pc_prefcatid, pc_title " .
         "FROM openemr_postcalendar_events " .
@@ -298,7 +297,7 @@ if ($providerid) {
 <body class="body_top">
 
     <div class="table-primary" id="searchCriteria">
-        <form method='post' name='theform' action='./find_appt_popup_user.php?providerid=<?php echo attr_url($providerid); ?>&catid=<?php echo attr_url($input_catid); ?>'>
+        <form method='post' name='theform' action='<?php echo attr('./find_appt_popup_user.php?' . QueryString::buildUntyped(['providerid' => $providerid, 'catid' => $input_catid])); ?>'>
             <input type="hidden" name='bypatient' />
             <div class="form-row mx-0 align-items-center">
                 <label for="startdate" class="col-1 mx-2 col-form-label"><?php echo xlt('Start date:'); ?></label>
@@ -349,13 +348,15 @@ if ($providerid) {
 
                         $utime = ($slotbase + $i) * $slotsecs;
                         // Honor Admin -> Config -> Calendar start/end hours.
-                        if (!ConfiguredScheduleHours::containsSlot(
-                            $utime,
-                            $catslots,
-                            $slotsecs,
-                            $scheduleStartHour,
-                            $scheduleEndHour
-                        )) {
+                        if (
+                            !ConfiguredScheduleHours::containsSlot(
+                                $utime,
+                                $catslots,
+                                $slotsecs,
+                                $scheduleStartHour,
+                                $scheduleEndHour
+                            )
+                        ) {
                             continue;
                         }
                         $thisdate = date("Y-m-d", $utime);

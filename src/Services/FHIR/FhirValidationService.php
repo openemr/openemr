@@ -101,10 +101,6 @@ class FhirValidationService
         string $code_value,
         string $details_value
     ): FHIROperationOutcome {
-        $outcome = UtilsService::createOperationOutcomeResource($severity_value, $code_value, $details_value);
-        if (!$outcome instanceof FHIROperationOutcome) {
-            throw new \RuntimeException('Expected FHIROperationOutcome from UtilsService');
-        }
-        return $outcome;
+        return UtilsService::createOperationOutcomeResource($severity_value, $code_value, $details_value);
     }
 }

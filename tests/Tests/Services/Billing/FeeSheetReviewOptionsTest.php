@@ -65,7 +65,7 @@ final class FeeSheetReviewOptionsTest extends TestCase
     {
         $choices = array_values(array_filter(
             load_fee_sheet_options('standard'),
-            static fn(\fee_sheet_option $option): bool => $option->category === self::CATEGORY
+            static fn(\FeeSheetOption $option): bool => $option->category === self::CATEGORY
         ));
 
         $this->assertCount(4, $choices);

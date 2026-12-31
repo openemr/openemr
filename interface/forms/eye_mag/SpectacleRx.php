@@ -21,6 +21,7 @@ use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Http\CurrentRequest;
+use OpenEMR\Common\Http\QueryString;
 use OpenEMR\Common\Http\RequestTerminator;
 use OpenEMR\Common\Session\PatientSessionUtil;
 use OpenEMR\Common\Session\SessionWrapperFactory;
@@ -376,7 +377,7 @@ if ($_REQUEST['dispensed'] ?? '') {
 
         <?php Header::setupHeader(['opener', 'pure', 'jscolor']); ?>
 
-        <link rel="stylesheet" href="../../forms/<?php echo $form_folder; ?>/css/style.css?v=<?php echo attr_url(OEGlobalsBag::getInstance()->getString('v_js_includes')); ?>" type="text/css">
+        <link rel="stylesheet" href="<?php echo attr('../../forms/' . $form_folder . '/css/style.css?' . QueryString::build(['v' => OEGlobalsBag::getInstance()->getString('v_js_includes')])); ?>" type="text/css">
 
         <style>
             .title {
@@ -636,7 +637,7 @@ if ($_REQUEST['dispensed'] ?? '') {
                                                 if ($adds) {
                                                     ?>
                                                                 <td><?php echo xlt('ADD'); ?></td>
-                                                        <?php }
+                                                <?php }
                                                 ?>
                                                     </tr>
                                                     <tr>
@@ -650,7 +651,7 @@ if ($_REQUEST['dispensed'] ?? '') {
                                                         if ($adds) {
                                                             ?>
                                                                 <td><?php echo text($row['ODADD']); ?></td>
-                                                            <?php } ?>
+                                                        <?php } ?>
                                                     </tr>
                                                     <tr>
                                                         <td colspan="2" class="text-right align-middle font-weight-bold">
@@ -690,7 +691,7 @@ if ($_REQUEST['dispensed'] ?? '') {
                                                         if ($adds) {
                                                             ?>
                                                                 <td><?php echo xlt('ADD'); ?></td>
-                                                            <?php }
+                                                        <?php }
                                                         ?>
                                                     </tr>
                                                     <tr>
@@ -758,7 +759,7 @@ if ($_REQUEST['dispensed'] ?? '') {
 <html>
 <head>
     <?php Header::setupHeader([ 'opener', 'jquery-ui', 'jquery-ui-redmond', 'pure', 'jscolor' ]); ?>
-    <link rel="stylesheet" href="../../forms/<?php echo $form_folder; ?>/css/style.css?v=<?php echo attr_url(OEGlobalsBag::getInstance()->getString('v_js_includes')); ?>">
+    <link rel="stylesheet" href="<?php echo attr('../../forms/' . $form_folder . '/css/style.css?' . QueryString::build(['v' => OEGlobalsBag::getInstance()->getString('v_js_includes')])); ?>">
 
     <style>
         .title {
@@ -1231,7 +1232,8 @@ if ($refType?->isContactLens()) {
                                 <tr>
                                     <td colspan="2" class="right bold text-uppercase"><?php echo xlt('Brand'); ?>:</td>
                                     <td colspan="4" class="left"><?php echo text($CTLBRANDOD); ?> <?php if ($CTLMANUFACTUREROD) {
-                                        echo "(" . text($CTLMANUFACTUREROD) . ")";} ?></td>
+                                        echo "(" . text($CTLMANUFACTUREROD) . ")";
+                                                                 } ?></td>
                                 </tr>
                                 <tr class="bold">
                                     <td><?php echo xlt('SPH{{Sphere}}'); ?></td>
@@ -1243,7 +1245,7 @@ if ($refType?->isContactLens()) {
                                 if ($adds) {
                                     ?>
                                             <td><?php echo xlt('ADD{{Bifocal Add}}'); ?></td>
-                                        <?php } ?>
+                                <?php } ?>
                                 </tr>
                                 <tr>
                                     <td><input type=text id="CTLODSPH" name="CTLODSPH" value="<?php echo attr($ODSPH); ?>">
@@ -1261,7 +1263,7 @@ if ($refType?->isContactLens()) {
                                         ?>
                                             <td><input type=text id="CTLODADD" name="CTLODADD" value="<?php echo attr($ODADD); ?>">
                                             </td>
-                                        <?php } ?>
+                                    <?php } ?>
                                 </tr>
                                 <tr>
                                     <td colspan="2" class="right bold text-uppercase"><?php echo xlt('Quantity:'); ?></td>
@@ -1278,7 +1280,8 @@ if ($refType?->isContactLens()) {
                                 <tr>
                                     <td colspan="2" class="right bold text-uppercase"><?php echo xlt('Brand'); ?>:</td>
                                     <td colspan="4" class="left"><?php echo text($CTLBRANDOS); ?> <?php if ($CTLMANUFACTUREROS) {
-                                        echo "(" . text($CTLMANUFACTUREROS) . ")";} ?></td>
+                                        echo "(" . text($CTLMANUFACTUREROS) . ")";
+                                                                 } ?></td>
                                 </tr>
                                 <tr class="bold" style="line-height:0.3em;font-size:0.6em;">
                                     <td><?php echo xlt('SPH{{Sphere}}'); ?></td>
@@ -1290,7 +1293,7 @@ if ($refType?->isContactLens()) {
                                     if ($adds) {
                                         ?>
                                             <td><?php echo xlt('ADD{{Bifocal Add}}'); ?></td>
-                                        <?php } ?>
+                                    <?php } ?>
                                 </tr>
                                 <tr>
                                     <td><input type=text id="CTLOSSPH" name="CTLOSSPH" value="<?php echo attr($OSSPH); ?>">
@@ -1307,7 +1310,7 @@ if ($refType?->isContactLens()) {
                                     if ($adds) {
                                         ?>
                                             <td><input type=text id="CTLOSADD" name="CTLOSADD" value="<?php echo attr($OSADD); ?>"></td>
-                                        <?php } ?>
+                                    <?php } ?>
                                 </tr>
                                 <tr>
                                     <td colspan="2" class="right bold text-uppercase"><?php echo xlt('Quantity:'); ?></td>
@@ -1357,7 +1360,7 @@ if ($refType?->isContactLens()) {
                     if ($prov_data['suffix']) {
                         echo ", " . $prov_data['suffix'];
                     } ?>
-                    <?php if (isset($prov_data['state_license_number']) && is_string( $prov_data['state_license_number'])) { ?>
+                    <?php if (isset($prov_data['state_license_number']) && is_string($prov_data['state_license_number'])) { ?>
                         <br/><?php echo xlt('State License Number'); ?>: <?php echo text($prov_data['state_license_number']); ?>
                     <?php } ?>
 

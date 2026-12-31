@@ -21,11 +21,7 @@ class NQF_0024_PopulationCriteria1 implements CqmPopulationCrtiteriaFactory
 
     public function createNumerators(): array
     {
-        $nums = [];
-        $nums[] = new NQF_0024_Numerator1();
-        $nums[] = new NQF_0024_Numerator2();
-        $nums[] = new NQF_0024_Numerator3();
-        return $nums;
+        return [new NQF_0024_Numerator1(), new NQF_0024_Numerator2(), new NQF_0024_Numerator3()];
     }
 
     public function createDenominator(): CqmFilterIF

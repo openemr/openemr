@@ -15,6 +15,7 @@
 
 namespace OpenEMR\Billing;
 
+use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Billing\Claim;
 use OpenEMR\Billing\HCFAInfo;
 use OpenEMR\Core\OEGlobalsBag;
@@ -146,7 +147,8 @@ class Hcfa1500
         $this->hcfa_data = '';
         $this->hcfa_proc_index = 0;
 
-        $today = time();
+        $now = ServiceContainer::getClock()->now();
+        $today = $now->getTimestamp();
 
         $claim = new Claim($pid, $encounter, false, $payerId);
 
@@ -154,7 +156,7 @@ class Hcfa1500
             $claim->patientFirstName() . ' ' .
             $claim->patientMiddleName() . ' ' .
             $claim->patientLastName() . ' on ' .
-            date('Y-m-d H:i', $today) . ".\n";
+            ClaimLogTime::format($now) . ".\n";
 
         while ($this->hcfa_proc_index < $claim->procCount()) {
             if ($this->hcfa_proc_index) {
@@ -319,7 +321,8 @@ class Hcfa1500
 
         // Box 11a. Insured's Birth Date and Sex
         if ($new_medicare_logic) {
-            $tmpdob = $tmpsex = '';
+            $tmpdob = '';
+            $tmpsex = '';
             if ($claim->payerSequence() !== 'P') {
                 $tmpdob = $claim->insuredDOB(1);
                 $tmpsex = $claim->insuredSex(1);

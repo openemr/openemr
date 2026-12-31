@@ -36,7 +36,6 @@ if ((($session->get('encounter') == '') || ($session->get('pid') == '')) || (Inp
     $out_of_encounter = true;
 }
 
-//  formHeader("Form: CAMOS");
 function myAuth(): int
 {
     return AclMain::aclCheckCore('camos', 'administer', '', 'write') ? 1 : 0;
@@ -630,7 +629,6 @@ if (str_starts_with($hidden_mode, 'clone')) {
                 $bpd = $vitalsRow['bpd'] ?? '';
                 $pulse = $vitalsRow['pulse'] ?? '';
                 $temperature = $vitalsRow['temperature'] ?? '';
-          //              $clone_vitals = "/* vitals_key:: weight :: height :: systolic :: diastolic :: pulse :: temperature */\n";
                 $clone_vitals = "";
                 $clone_vitals .= "/* vitals\n :: $weight\n :: $height\n :: $bps\n :: $bpd\n :: $pulse\n :: $temperature\n */";
                 $clone_data_array[$clone_vitals] = $clone_vitals;
@@ -688,7 +686,6 @@ if ($preselect_category_override != '') {
 
 if (str_starts_with($hidden_mode, 'clone')) {
     echo "f2.textarea_content.value = '';\n";
-//  echo "f2.textarea_content.value += '/* count = ".count($clone_data_array)."*/\\n$break\\n';";
     echo "f2.textarea_content.value += '/* count = " . count($clone_data_array) . "*/\\n$break\\n';";
     foreach ($clone_data_array as $val) {
         echo "f2.textarea_content.value = f2.textarea_content.value + " . js_escape($val) . " + \"\\n" . $break . "\\n\"" . ";\n";
@@ -1049,7 +1046,6 @@ $(function (body) {
 <input type="hidden" name="csrf_token_form" value="<?php echo CsrfUtils::collectCsrfToken(session: $session); ?>" />
 <?php
 if (!$out_of_encounter) {
-//  echo "<h1>$out_of_encounter</h1>\n";
     ?>
 <input type='button' name='clone' value='<?php echo xla('Clone'); ?>' onClick="js_button('clone', 'clone')">
 <input type='button' name='clone_visit' value='<?php echo xla('Clone Past Visit'); ?>' onClick="js_button('clone last visit', 'clone last visit')">
@@ -1201,7 +1197,6 @@ if (!$out_of_encounter) { // do not do stuff that is encounter specific if not i
     <?php
     echo "<a href='" . FormActionBarSettings::EXIT_URL . "' onclick='top.restoreSession()'>[" . xlt('Leave The Form') . "]</a>";
     echo "<a href='" . OEGlobalsBag::getInstance()->getWebRoot() . "/interface/forms/CAMOS/help.html' target='new'> | [" . xlt('Help') . "]</a>";
-//  echo $previous_encounter_data; //probably don't need anymore now that we have clone last visit
 }
 ?>
 </div>

@@ -13,6 +13,7 @@
  */
 
 use OpenEMR\ClinicalDecisionRules\Interface\Common;
+use OpenEMR\Common\Http\QueryString;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\Header;
 use OpenEMR\Core\OEGlobalsBag;
@@ -24,9 +25,9 @@ $session = SessionWrapperFactory::getInstance()->getActiveSession();
 <head>
     <?php Header::setupHeader(['opener']); ?>
     <?php if ($session->get('language_direction') === "rtl") { ?>
-        <link rel="stylesheet" href="<?php echo OEGlobalsBag::getInstance()->get('themes_static_relative'); ?>/misc/rtl_rules.css?v=<?php echo OEGlobalsBag::getInstance()->get('v_js_includes'); ?>" />
+        <link rel="stylesheet" href="<?php echo attr(OEGlobalsBag::getInstance()->getString('themes_static_relative') . '/misc/rtl_rules.css?' . QueryString::build(['v' => OEGlobalsBag::getInstance()->getString('v_js_includes')])); ?>" />
     <?php } else { ?>
-        <link rel="stylesheet" href="<?php echo OEGlobalsBag::getInstance()->get('themes_static_relative'); ?>/misc/rules.css?v=<?php echo OEGlobalsBag::getInstance()->get('v_js_includes'); ?>" />
+        <link rel="stylesheet" href="<?php echo attr(OEGlobalsBag::getInstance()->getString('themes_static_relative') . '/misc/rules.css?' . QueryString::build(['v' => OEGlobalsBag::getInstance()->getString('v_js_includes')])); ?>" />
     <?php } ?>
 </head>
 
@@ -45,7 +46,7 @@ $session = SessionWrapperFactory::getInstance()->getActiveSession();
                 <tr>
                     <td class="title"><?php echo xlt('Rule Edit'); ?></td>
                     <td>
-                        <a href="index.php?action=detail!view&id=<?php echo attr_url($rule->id); ?>" class="iframe_medium btn btn-secondary" onclick="top.restoreSession()"><?php echo xlt('Cancel'); ?></a>
+                        <a href="<?php echo attr('index.php?' . QueryString::buildUntyped(['action' => 'detail!view', 'id' => $rule->id])); ?>" class="iframe_medium btn btn-secondary" onclick="top.restoreSession()"><?php echo xlt('Cancel'); ?></a>
                         <a href="javascript:;" class="iframe_medium btn btn-primary" id="btn_save" onclick="top.restoreSession()"><span><?php echo xlt('Save'); ?></span></a>
                     </td>
                 </tr>

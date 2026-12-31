@@ -57,7 +57,7 @@ class FhirOrganizationService implements IResourceSearchableService, IResourceRe
         $this->addMappedService($this->facilityService);
         $this->addMappedService($this->insuranceService);
         // TODO: ask @brady.miller if we need x12 clearinghouses here for our organization list... eventually yes, but for ONC?
-        // TODO: @adunsulag look at adding Pharmacies on here as well... @see C_Pharmacy class
+        // TODO: @adunsulag look at adding Pharmacies on here as well... @see PharmacyController class
         $this->addMappedService(new FhirOrganizationProcedureProviderService());
         // External organizations from the address book, such as a referral's recipient (#14710).
         $this->addMappedService(new FhirOrganizationAddressBookService());
@@ -195,7 +195,6 @@ class FhirOrganizationService implements IResourceSearchableService, IResourceRe
      * Returns the organization that we can find connected to the user.
      *
      * @param FHIRReference $user Practitioner that we want to return the corresponding organization
-     * @return FHIRReference|null
      */
     public function getOrganizationReferenceFromUserReference(FHIRReference $user): ?\OpenEMR\FHIR\R4\FHIRElement\FHIRReference
     {

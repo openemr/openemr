@@ -26,6 +26,7 @@ namespace OpenEMR\Tests\WebUi;
 
 use GuzzleHttp\Client;
 use GuzzleHttp\Cookie\CookieJar;
+use OpenEMR\Common\Http\QueryString;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
@@ -233,7 +234,7 @@ final class DashboardFragmentPermissionTest extends TestCase
             'shot_record' => $http->get($this->baseUrl . self::SUMMARY . 'shot_record.php?output=html'),
             'vitals_fragment' => $post(self::SUMMARY . 'vitals_fragment.php'),
             'labdata_fragment' => $post(self::SUMMARY . 'labdata_fragment.php'),
-            'lbf_fragment' => $post(self::SUMMARY . 'lbf_fragment.php?formname=' . urlencode(self::$layout)),
+            'lbf_fragment' => $post(self::SUMMARY . 'lbf_fragment.php?' . QueryString::build(['formname' => self::$layout])),
             'track_anything_fragment' => $post(self::SUMMARY . 'track_anything_fragment.php'),
             'track_history' => $http->get($this->baseUrl . '/interface/forms/track_anything/history.php'),
             'questionnaire' => $http->get($this->baseUrl . '/interface/forms/questionnaire_assessments/patient_portal.php?formid=999999999'),

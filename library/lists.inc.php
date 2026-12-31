@@ -25,55 +25,103 @@
  * @author    Rod Roark <rod@sunsetsystems.com>
  * @author    Brady Miller <brady.g.miller@gmail.com>
  * @author    Teny <teny@zhservices.com>
+ * @author    Marcello Costagliola <marcello.costagliola1@gmail.com>
+ * @copyright Copyright (c) 2026 Marcello Costagliola <marcello.costagliola1@gmail.com>
  * @link      https://www.open-emr.org
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
+use OpenEMR\BC\Deprecation;
 use OpenEMR\Common\Session\SessionWrapperFactory;
+use OpenEMR\Services\PatientIssuesService;
 
+/**
+ * The `lists` row with this id, or false when there is none.
+ *
+ * @deprecated since 8.7.0; use OpenEMR\Services\PatientIssuesService::getOneById(). A service can't
+ *             take the raw SQL column list in $cols. Nothing in OpenEMR calls it. Scheduled for
+ *             removal no earlier than 8.8.0.
+ */
 function getListById($id, $cols = "*")
 {
+    Deprecation::emit('getListById() is deprecated; use ' . PatientIssuesService::class . '::getOneById().');
     return sqlQuery("select " . escape_sql_column_name(process_cols_escape($cols), ['lists']) . " from lists where id=? order by date DESC limit 0,1", [$id]);
 }
 
-
+/**
+ * Creates a `lists` row for the session's user and group, and returns its id.
+ *
+ * @deprecated since 8.7.0; use OpenEMR\Services\PatientIssuesService::createIssue(), which also
+ *             checks the issue type and dispatches the save events. Nothing in OpenEMR calls it.
+ *             Scheduled for removal no earlier than 8.8.0.
+ */
 function addList($pid, $type, $title, $comments, $activity = "1")
 {
+    Deprecation::emit('addList() is deprecated; use ' . PatientIssuesService::class . '::createIssue().');
     $session = SessionWrapperFactory::getInstance()->getActiveSession();
     return sqlInsert("insert into lists (date, pid, type, title, activity, comments, user, groupname) values (NOW(), ?, ?, ?, ?, ?, ?, ?)", [$pid, $type, $title, $activity, $comments, $session->get('authUser'), $session->get('authProvider')]);
 }
 
+/**
+ * Sets the `activity` flag of a `lists` row to 0.
+ *
+ * @deprecated since 8.7.0; use OpenEMR\Services\PatientIssuesService::updateIssue(), which also
+ *             checks the issue type and dispatches the save events. Nothing in OpenEMR calls it.
+ *             Scheduled for removal no earlier than 8.8.0.
+ */
 function disappearList($id): bool
 {
+    Deprecation::emit('disappearList() is deprecated; use ' . PatientIssuesService::class . '::updateIssue().');
     sqlStatement("update lists set activity = '0' where id=?", [$id]);
     return true;
 }
 
+/**
+ * Sets the `activity` flag of a `lists` row to 1.
+ *
+ * @deprecated since 8.7.0; use OpenEMR\Services\PatientIssuesService::updateIssue(), which also
+ *             checks the issue type and dispatches the save events. Nothing in OpenEMR calls it.
+ *             Scheduled for removal no earlier than 8.8.0.
+ */
 function reappearList($id): bool
 {
+    Deprecation::emit('reappearList() is deprecated; use ' . PatientIssuesService::class . '::updateIssue().');
     sqlStatement("update lists set activity = '1' where id=?", [$id]);
     return true;
 }
 
+/**
+ * The `lists_touch` timestamp for a patient/type; false when $patient_id is not int|string or
+ * unmatched. The body lives in PatientIssuesService; see the migration tracker, openemr/openemr#11674.
+ *
+ * @deprecated since 8.7.0; use OpenEMR\Services\PatientIssuesService::getListTouch(). Nothing in
+ *             OpenEMR calls it. Scheduled for removal no earlier than 8.8.0.
+ */
 function getListTouch($patient_id, $type)
 {
-    $ret = sqlQuery("SELECT `date` FROM `lists_touch` WHERE pid=? AND type=?", [$patient_id,$type]);
-
-    if (!empty($ret)) {
-        return $ret['date'];
-    } else {
+    Deprecation::emit('getListTouch() is deprecated; use ' . PatientIssuesService::class . '::getListTouch().');
+    if (!is_int($patient_id) && !is_string($patient_id)) {
         return false;
     }
+    $type = is_scalar($type) ? (string) $type : '';
+
+    return PatientIssuesService::getListTouch($patient_id, $type) ?? false;
 }
 
+/**
+ * Records that a patient/type combination has been touched, unless already touched; does
+ * nothing when $patient_id is not int|string. The body lives in PatientIssuesService.
+ *
+ * @deprecated since 8.7.0; use OpenEMR\Services\PatientIssuesService::setListTouch(). Nothing in
+ *             OpenEMR calls it. Scheduled for removal no earlier than 8.8.0.
+ */
 function setListTouch($patient_id, $type): void
 {
-    $ret = sqlQuery("SELECT `date` FROM `lists_touch` WHERE pid=? AND type=?", [$patient_id,$type]);
-
-    if (!empty($ret)) {
-                // Already touched, so can exit
+    Deprecation::emit('setListTouch() is deprecated; use ' . PatientIssuesService::class . '::setListTouch().');
+    if (!is_int($patient_id) && !is_string($patient_id)) {
         return;
-    } else {
-        sqlStatement("INSERT INTO `lists_touch` ( `pid`,`type`,`date` ) VALUES ( ?, ?, NOW() )", [$patient_id,$type]);
     }
+    $type = is_scalar($type) ? (string) $type : '';
+
+    PatientIssuesService::setListTouch($patient_id, $type);
 }

@@ -20,6 +20,7 @@ require_once(__DIR__ . '/../globals.php');
 use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
+use OpenEMR\Common\Http\QueryString;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\Header;
 use OpenEMR\Core\OEGlobalsBag;
@@ -125,7 +126,10 @@ if (array_key_exists('search_logs', $_POST)) {
                 $fd = fopen($error_log_path . '/' . $file, 'r');
                 $bat_content = fread($fd, filesize($error_log_path . '/' . $file));
                 ?>
-                <p><?php echo xlt('Download'); ?>: <a href="erx_logview.php?filename=<?php echo attr_url($file); ?>&csrf_token_form=<?php echo CsrfUtils::collectCsrfToken(session: $session); ?>"><?php echo text($file); ?></a></p>
+                <p><?php echo xlt('Download'); ?>: <a href="<?php echo attr('erx_logview.php?' . QueryString::build([
+                    'filename' => $file,
+                    'csrf_token_form' => CsrfUtils::collectCsrfToken(session: $session),
+                ])); ?>"><?php echo text($file); ?></a></p>
                 <textarea rows="35" cols="132"><?php echo text($bat_content); ?></textarea>
                 <?php
             }

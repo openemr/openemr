@@ -18,8 +18,8 @@ use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Common\Crypto\CryptoGenException;
 use OpenEMR\Common\Crypto\CryptoInterface;
 use OpenEMR\Common\Database\QueryUtils;
-use OpenEMR\Common\Http\oeHttp;
-use OpenEMR\Common\Http\oeHttpRequest;
+use OpenEMR\Common\Http\OeHttp;
+use OpenEMR\Common\Http\OeHttpRequest;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Common\Utils\FileUtils;
 use OpenEMR\Common\ValueObjects\PhoneNumber;
@@ -567,14 +567,14 @@ class FaxDocumentService
     /**
      * Perform the media HTTP GET and return a normalized result. Isolated as a
      * protected seam so downloadAndStoreFromUrl() can be unit tested without the
-     * oeHttp transport: tests override this to feed canned responses.
+     * OeHttp transport: tests override this to feed canned responses.
      *
      * @return array{status: int, body: string, contentType: string}|null Null on transport failure.
      */
     protected function fetchMediaBytes(string $mediaUrl, string $projectId, string $apiToken, bool $useBearer): ?array
     {
         try {
-            $httpRequest = new oeHttpRequest(oeHttp::client());
+            $httpRequest = new OeHttpRequest(OeHttp::client());
 
             if ($useBearer) {
                 $httpRequest->usingHeaders(['Authorization' => 'Bearer ' . $apiToken]);

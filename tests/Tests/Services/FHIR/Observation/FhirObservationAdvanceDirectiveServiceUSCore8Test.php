@@ -405,8 +405,10 @@ final class FhirObservationAdvanceDirectiveServiceUSCore8Test extends TestCase
                 $system = (string)$coding->getSystem();
                 $code = (string)$coding->getCode();
 
-                if ($system === FhirCodeSystemConstants::HL7_US_CORE_CATEGORY_OBSERVATION
-                    && $code === FhirObservationAdvanceDirectiveService::CATEGORY_OBSERVATION_ADI) {
+                if (
+                    $system === FhirCodeSystemConstants::HL7_US_CORE_CATEGORY_OBSERVATION
+                    && $code === FhirObservationAdvanceDirectiveService::CATEGORY_OBSERVATION_ADI
+                ) {
                     $hasAdiCategory = true;
                     break 2;
                 }

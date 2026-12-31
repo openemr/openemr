@@ -17,17 +17,15 @@ class HttpResponseHelper
     {
         $response = null;
 
-        switch ($serializationStrategy) {
-            case 'JSON':
-                $messageObject = null;
-                if (is_string($payload)) {
-                    $messageObject = new \stdClass();
-                    $messageObject->message = $payload;
-                }
+        if ($serializationStrategy == 'JSON') {
+            $messageObject = null;
+            if (is_string($payload)) {
+                $messageObject = new \stdClass();
+                $messageObject->message = $payload;
+            }
 
-                header("Content-Type: application/json; charset=utf-8");
-                $response = !empty($messageObject) ? json_encode($messageObject) : json_encode($payload);
-                break;
+            header("Content-Type: application/json; charset=utf-8");
+            $response = !empty($messageObject) ? json_encode($messageObject) : json_encode($payload);
         }
 
         header("Expires: on, 01 Jan 1970 00:00:00 GMT");

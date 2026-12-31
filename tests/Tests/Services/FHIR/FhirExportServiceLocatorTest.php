@@ -24,17 +24,18 @@ final class FhirExportServiceLocatorTest extends TestCase
      */
     private $object;
 
-    public function setUp(): void
+    protected function setUp(): void
     {
     }
 
-    public function tearDown(): void
+    protected function tearDown(): void
     {
     }
 
     public function testFindExportServices(): void
     {
-        $noop = function (): void {};
+        $noop = function (): void {
+        };
         $routes = [
             'GET /fhir/Patient' => $noop
             ,'GET /fhir/SomeRandomResourceWithNoServiceDefinition' => $noop
