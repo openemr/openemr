@@ -151,29 +151,31 @@ final class LayoutFieldConstraint
         }
 
         if (self::enabled($rule['pastDate'] ?? null)) {
-            $day = self::calendarDay($value, true, $dateFormat);
+            $yearOnly = self::yearOnly($rule['pastDate']);
+            $day = self::calendarDay($value, true, $dateFormat, $yearOnly);
             if ($day === null) {
                 return 'past';
             }
-            $limit = self::yearOnly($rule['pastDate']) ? date('Y') . '-01-01' : date('Y-m-d');
-            if ($day >= $limit) {
+            if ($yearOnly ? $day >= date('Y') . '-01-01' : $day > date('Y-m-d')) {
                 return 'past';
             }
         }
 
         if (self::enabled($rule['futureDate'] ?? null)) {
-            $day = self::calendarDay($value, true, $dateFormat);
+            $yearOnly = self::yearOnly($rule['futureDate']);
+            $day = self::calendarDay($value, true, $dateFormat, $yearOnly);
             if ($day === null) {
                 return 'future';
             }
-            $limit = self::yearOnly($rule['futureDate']) ? date('Y') . '-12-31' : date('Y-m-d');
+            $limit = $yearOnly ? date('Y') . '-12-31' : date('Y-m-d');
             if ($day <= $limit) {
                 return 'future';
             }
         }
 
         if (self::enabled($rule['date'] ?? null)) {
-            $day = self::calendarDay($value, !self::dateOnly($rule['date']), $dateFormat);
+            $yearOnly = self::yearOnly($rule['date']);
+            $day = self::calendarDay($value, !self::dateOnly($rule['date']), $dateFormat, $yearOnly);
             if ($day === null || !self::withinDateBounds($day, $rule['date'], $dateFormat)) {
                 return 'date';
             }
@@ -315,11 +317,14 @@ function lbfApplyLayoutConstraints(f) {
                     checks.push(groupEl);
                 }
             }
-        } else if (!el.disabled) {
+        } else if (!el.disabled && !((el.type === 'checkbox' || el.type === 'radio') && !el.checked)) {
             checks.push(el);
         }
         for (var ci = 0; ci < checks.length; ci++) {
             el = checks[ci];
+            if (lbfIsHidden(el)) {
+                continue;
+            }
             var values = [];
             if (el.tagName && el.tagName.toUpperCase() === 'SELECT' && el.multiple && el.options) {
                 for (var oi = 0; oi < el.options.length; oi++) {
@@ -420,34 +425,38 @@ function lbfConstraintBad(v, rule, dateFormat, today) {
         }
     }
     var allowTime = !(rule.date && rule.date.dateOnly === true);
-    if (rule.pastDate || rule.futureDate || rule.date) {
-        var day = lbfConstraintDay(v, allowTime, dateFormat);
+    if (rule.pastDate) {
+        var pastYearOnly = rule.pastDate.onlyYear === true;
+        var day = lbfConstraintDay(v, true, dateFormat, pastYearOnly);
+        today = typeof today === 'string' ? today : '';
+        if (day === '' || (pastYearOnly ? day.slice(0, 4) >= today.slice(0, 4) : day > today)) {
+            bad = true;
+        }
+    }
+    if (rule.futureDate) {
+        var futureYearOnly = rule.futureDate.onlyYear === true;
+        var day = lbfConstraintDay(v, true, dateFormat, futureYearOnly);
+        today = typeof today === 'string' ? today : '';
+        if (day === '' || (futureYearOnly ? day.slice(0, 4) <= today.slice(0, 4) : day <= today)) {
+            bad = true;
+        }
+    }
+    if (rule.date) {
+        var dateYearOnly = rule.date.onlyYear === true;
+        var day = lbfConstraintDay(v, allowTime, dateFormat, dateYearOnly);
         if (day === '') {
             bad = true;
-        } else if (rule.date && typeof rule.date === 'object') {
-            var earliest = typeof rule.date.earliest === 'string' ? lbfConstraintDay(rule.date.earliest, true, dateFormat) : '';
-            var latest = typeof rule.date.latest === 'string' ? lbfConstraintDay(rule.date.latest, true, dateFormat) : '';
+        } else if (typeof rule.date === 'object') {
+            var earliest = typeof rule.date.earliest === 'string' ? lbfConstraintDay(rule.date.earliest, true, dateFormat, false) : '';
+            var latest = typeof rule.date.latest === 'string' ? lbfConstraintDay(rule.date.latest, true, dateFormat, false) : '';
             if (earliest === '' && typeof rule.date.earliest === 'string') {
-                earliest = lbfConstraintDay(rule.date.earliest, true, 1);
+                earliest = lbfConstraintDay(rule.date.earliest, true, 1, false);
             }
             if (latest === '' && typeof rule.date.latest === 'string') {
-                latest = lbfConstraintDay(rule.date.latest, true, 1);
+                latest = lbfConstraintDay(rule.date.latest, true, 1, false);
             }
             if ((earliest !== '' && day < earliest) || (latest !== '' && day > latest)) {
                 bad = true;
-            }
-        }
-        if (!bad && day !== '' && (rule.pastDate || rule.futureDate)) {
-            today = typeof today === 'string' ? today : '';
-            if (rule.pastDate) {
-                if (rule.pastDate.onlyYear === true ? day.slice(0, 4) >= today.slice(0, 4) : day >= today) {
-                    bad = true;
-                }
-            }
-            if (rule.futureDate) {
-                if (rule.futureDate.onlyYear === true ? day.slice(0, 4) <= today.slice(0, 4) : day <= today) {
-                    bad = true;
-                }
             }
         }
     }
@@ -642,8 +651,30 @@ function lbfSchemeAllowed(value, rule) {
     }
     return schemes.indexOf(value.slice(0, cut).toLowerCase()) >= 0;
 }
-function lbfConstraintDay(text, allowTime, dateFormat) {
+function lbfIsHidden(el) {
+    if (!el || el.type === 'hidden') {
+        return true;
+    }
+    var cur = el;
+    while (cur && cur.nodeType === 1) {
+        if (cur.style && cur.style.display === 'none') {
+            return true;
+        }
+        if (typeof window !== 'undefined' && window.getComputedStyle) {
+            var cs = window.getComputedStyle(cur);
+            if (cs && cs.display === 'none') {
+                return true;
+            }
+        }
+        cur = cur.parentNode;
+    }
+    return false;
+}
+function lbfConstraintDay(text, allowTime, dateFormat, allowYearOnly) {
     text = lbfTrim(text);
+    if (allowYearOnly && /^[1-9]\d{3}$/.test(text)) {
+        return text + '-01-01';
+    }
     var clock = '(?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d)?';
     var twelve = '(?:0?[1-9]|1[0-2]):[0-5]\\d(?::[0-5]\\d)? ?[AaPp][Mm]';
     var time = allowTime ? '(?:[ T](?:' + clock + '|' + twelve + '))?' : '';
@@ -941,9 +972,12 @@ JS;
      * ISO date, or a numeric date in the configured display order, with an optional time.
      * Null when it is not a calendar day. Trailing text does not count.
      */
-    private static function calendarDay(string $value, bool $allowTime = true, int $dateFormat = 1): ?string
+    private static function calendarDay(string $value, bool $allowTime = true, int $dateFormat = 1, bool $allowYearOnly = false): ?string
     {
         $value = trim($value);
+        if ($allowYearOnly && Preg::isMatch('/\A[1-9]\d{3}\z/', $value)) {
+            return $value . '-01-01';
+        }
         $dateFormat = self::dateFormat($dateFormat);
         $clock = '(?:[01]\d|2[0-3]):[0-5]\d(?::[0-5]\d)?';
         $twelve = '(?:0?[1-9]|1[0-2]):[0-5]\d(?::[0-5]\d)? ?[AaPp][Mm]';

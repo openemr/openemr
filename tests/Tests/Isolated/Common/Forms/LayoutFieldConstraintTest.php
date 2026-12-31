@@ -657,4 +657,27 @@ JS;
         $this->assertStringContainsString("else if (body !== \"[A-Za-z]+(?:[ '-][A-Za-z]+)*\")", $source);
         $this->assertStringContainsString("if (ch === ']' && i !== classStart)", $source);
     }
+
+    public function testYearOnlyPastDateAcceptsFourDigitYear(): void
+    {
+        $rule = ['pastDate' => ['onlyYear' => true]];
+        $this->assertNull(LayoutFieldConstraint::rejects('1999', $rule, 1));
+        $this->assertSame('past', LayoutFieldConstraint::rejects(date('Y'), $rule, 1));
+    }
+
+    public function testPastDateAcceptsTodayToMatchDatePicker(): void
+    {
+        $rule = ['pastDate' => true];
+        $this->assertNull(LayoutFieldConstraint::rejects(date('Y-m-d'), $rule, 0));
+        $tomorrow = date('Y-m-d', strtotime('+1 day'));
+        $this->assertSame('past', LayoutFieldConstraint::rejects($tomorrow, $rule, 0));
+    }
+
+    public function testBrowserScriptSkipsUncheckedScalarCheckboxesAndHiddenInputs(): void
+    {
+        $js = LayoutFieldConstraint::checkerSource();
+        $this->assertStringContainsString("el.type === 'checkbox' || el.type === 'radio'", $js);
+        $this->assertStringContainsString('function lbfIsHidden(el)', $js);
+        $this->assertStringContainsString('if (lbfIsHidden(el))', $js);
+    }
 }

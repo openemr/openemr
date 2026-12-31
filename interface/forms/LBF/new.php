@@ -588,7 +588,7 @@ if (
                 if (!$formid) {
                     $deferredNewFormWrites[] = ['patient', $field_id, $value];
                 } else {
-                    sqlStatement(LayoutColumnUpdate::patientStatement($field_id), [$value, $pid]);
+                    QueryUtils::sqlStatementThrowException(LayoutColumnUpdate::patientStatement($field_id), [$value, $pid]);
                 }
             }
             continue;
@@ -599,7 +599,7 @@ if (
             if (!$formid) {
                 $deferredNewFormWrites[] = ['shared', $field_id, $value];
             } else {
-                sqlStatement(
+                QueryUtils::sqlStatementThrowException(
                     "REPLACE INTO shared_attributes SET " .
                     "pid = ?, encounter = ?, field_id = ?, last_update = NOW(), " .
                     "user_id = ?, field_value = ?",
@@ -616,7 +616,7 @@ if (
             if (!$formid) {
                 $deferredNewFormWrites[] = ['encounter', $field_id, $value];
             } else {
-                sqlStatement(LayoutColumnUpdate::encounterStatement($field_id), [$value, $pid, $visitid]);
+                QueryUtils::sqlStatementThrowException(LayoutColumnUpdate::encounterStatement($field_id), [$value, $pid, $visitid]);
             }
             continue;
         }
@@ -1442,7 +1442,7 @@ if (
                         }
                     } else {
                         $currvalue = lbf_current_value($frow, $formid, (!empty($is_lbf)) ? 0 : $encounter);
-                        if (!$formid && ($layoutRuleRejected ?? false) === true && is_string($field_id) && array_key_exists($field_id, $redisplayOnlyValues)) {
+                        if (($layoutRuleRejected ?? false) === true && is_string($field_id) && array_key_exists($field_id, $redisplayOnlyValues)) {
                             $currvalue = $redisplayOnlyValues[$field_id];
                             $keptPosted = true;
                             if ($data_type == 4) {
