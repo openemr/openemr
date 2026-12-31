@@ -38,7 +38,8 @@ use Symfony\Component\Panther\Client;
  * the workflow's `wizard-upgrade` matrix scenario passes that flag.
  *
  * Walks the wizard:
- *   1. Load /sql_upgrade.php, sign in as the administrator, and
+ *   1. Load /sql_upgrade.php, sign in as the administrator (where the
+ *      code asks for it, #16338), and
  *      assert the version-selector form renders (has
  *      form_old_version select + form_submit button)
  *   2. Verify the from-version is available in the dropdown options
@@ -93,16 +94,21 @@ final class UpgradeWizardUiTest extends TestCase
         // completed the migration OR the artifact isn't in the
         // expected pre-migration state.
         $client->request('GET', '/sql_upgrade.php');
-        try {
-            $client->waitFor('input[name="upgrade_sign_in"]', 20);
-        } catch (TimeoutException) {
-            self::fail(
-                "sql_upgrade.php did not ask for an administrator sign-in within 20s. "
-                . "Current URL: {$client->getCurrentURL()}. "
-                . "Page source snippet:\n" . substr($client->getWebDriver()->getPageSource(), 0, 1200),
-            );
+        // The administrator sign-in came with #16338. This file is kept byte-identical
+        // on the release branches, and a branch without that change (its code has no
+        // UpgradeSignIn) goes straight to the version selector.
+        if (self::branchHasUpgradeSignIn()) {
+            try {
+                $client->waitFor('input[name="upgrade_sign_in"]', 20);
+            } catch (TimeoutException) {
+                self::fail(
+                    "sql_upgrade.php did not ask for an administrator sign-in within 20s. "
+                    . "Current URL: {$client->getCurrentURL()}. "
+                    . "Page source snippet:\n" . substr($client->getWebDriver()->getPageSource(), 0, 1200),
+                );
+            }
+            $client->submitForm('sign_in', ['username' => 'admin', 'password' => 'pass']);
         }
-        $client->submitForm('sign_in', ['username' => 'admin', 'password' => 'pass']);
         try {
             $client->waitFor('select[name="form_old_version"]', 20);
         } catch (TimeoutException) {
@@ -214,5 +220,14 @@ final class UpgradeWizardUiTest extends TestCase
             $client->getTitle(),
             'Post-redirect page title should be "OpenEMR Login"',
         );
+    }
+
+    /**
+     * Whether the code under test asks for a sign-in on the upgrade pages. Read from
+     * the checkout, not the class, so the file still analyses on a branch without it.
+     */
+    private static function branchHasUpgradeSignIn(): bool
+    {
+        return is_file(dirname(__DIR__, 3) . '/src/Common/Auth/UpgradeSignIn/UpgradeSignIn.php');
     }
 }

@@ -1,15 +1,24 @@
 # Copy images that a job just pushed to Docker Hub onto GitHub Container
-# Registry (openemr/openemr#16430), so CI and users can pull from GHCR when
-# Docker Hub refuses pulls. Digests match on both registries.
+# Registry, Amazon ECR Public, and Quay.io (openemr/openemr#16430), so CI
+# and users can pull from another registry when Docker Hub refuses pulls.
+# Digests match on every registry.
 #
 # The logic lives in .github/scripts/mirror-image-to-ghcr.sh (tested under
 # tests/bats/ci-scripts/mirror-image-to-ghcr/), which skips dated tags.
 # Callers must check out the repository, set up Buildx, log in to Docker
-# Hub, and grant the job `packages: write`. The workflow's own
-# GITHUB_TOKEN pushes to GHCR, so no secret is needed.
-name: Mirror to GHCR
+# Hub, and grant the job `packages: write`. GHCR takes the workflow's own
+# GITHUB_TOKEN. ECR Public and Quay.io sign in with the job's OIDC token,
+# so they also need `id-token: write` and `environment: publish`: both
+# trust only that environment's subject,
+# `repo:openemr/openemr:environment:publish`. No secret is stored for any
+# of the three.
+#
+# One registry being down never stops the copies to the others, but any
+# failed copy still fails the job.
+name: Mirror images
 description: >-
-  Copy Docker Hub image refs onto ghcr.io with the same digests.
+  Copy Docker Hub image refs onto ghcr.io, ECR Public, and quay.io with the
+  same digests.
 
 inputs:
   image-refs:
@@ -17,6 +26,25 @@ inputs:
       Docker Hub refs to copy (e.g. `openemr/openemr:latest`), separated by
       whitespace or commas.
     required: true
+  ecr-role-arn:
+    description: >-
+      IAM role to assume for ECR Public pushes (the
+      `AWS_ECR_PUBLIC_ROLE_ARN` variable). Empty skips ECR Public.
+    required: false
+    default: ''
+  ecr-registry-alias:
+    description: >-
+      ECR Public registry alias (the `ECR_PUBLIC_REGISTRY_ALIAS` variable).
+      Empty skips ECR Public.
+    required: false
+    default: ''
+  quay-robot-username:
+    description: >-
+      Quay.io robot account with federation set up for this repository
+      (the `QUAY_ROBOT_USERNAME` variable, e.g. `openemr+github_publish`).
+      Empty skips Quay.io.
+    required: false
+    default: ''
 
 runs:
   using: composite
@@ -28,9 +56,63 @@ runs:
       username: ${{ github.actor }}
       password: ${{ github.token }}
 
-  - name: Copy images to GHCR
+  - name: Configure AWS credentials for ECR Public
+    if: ${{ !cancelled() && inputs.ecr-role-arn != '' && inputs.ecr-registry-alias != '' }}
+    uses: aws-actions/configure-aws-credentials@v6
+    with:
+      role-to-assume: ${{ inputs.ecr-role-arn }}
+      # ECR Public's API lives only in us-east-1.
+      aws-region: us-east-1
+
+  - name: Log in to ECR Public
+    if: ${{ !cancelled() && inputs.ecr-role-arn != '' && inputs.ecr-registry-alias != '' }}
+    uses: aws-actions/amazon-ecr-login@v2
+    with:
+      registry-type: public
+
+  # Quay.io robot federation: trade the job's GitHub OIDC token for a
+  # one-hour robot token, then log in with it. Each request is time-boxed
+  # so a stalled Quay.io cannot hold up the copies to the other registries.
+  - name: Log in to Quay.io
+    if: ${{ !cancelled() && inputs.quay-robot-username != '' }}
+    shell: bash
+    env:
+      QUAY_ROBOT: ${{ inputs.quay-robot-username }}
+    run: |
+      oidc_token=$(curl -fsS --connect-timeout 10 --max-time 30 -H "Authorization: bearer ${ACTIONS_ID_TOKEN_REQUEST_TOKEN}" "${ACTIONS_ID_TOKEN_REQUEST_URL}" | jq -er .value)
+      printf '::add-mask::%s\n' "${oidc_token}"
+      # On failure, print the token's issuer, subject and audience, the
+      # claims a federation binding matches on. Print Quay's body only for
+      # an HTTP error (curl exit 22): a transfer cut short after a 200 could
+      # hold part of the robot token.
+      status=0
+      response=$(curl -sS --fail-with-body --connect-timeout 10 --max-time 30 -u "${QUAY_ROBOT}:${oidc_token}" https://quay.io/oauth2/federation/robot/token) || status=$?
+      if (( status != 0 )); then
+        if (( status == 22 )); then
+          printf '::error::Quay.io refused the token exchange: %s\n' "${response}"
+        else
+          printf '::error::Quay.io token exchange failed (curl exit %s)\n' "${status}"
+        fi
+        payload=$(cut -d . -f 2 <<< "${oidc_token}" | tr '_-' '/+')
+        while (( ${#payload} % 4 )); do payload+='='; done
+        base64 -d <<< "${payload}" | jq -c '{iss, sub, aud}'
+        exit 1
+      fi
+      quay_token=$(jq -er .token <<< "${response}")
+      printf '::add-mask::%s\n' "${quay_token}"
+      timeout 120 docker login quay.io --username "${QUAY_ROBOT}" --password-stdin <<< "${quay_token}"
+
+  # One step for every registry, so each tag is resolved to a digest once
+  # and every mirror gets that same digest. A registry whose login failed
+  # fails its own copies; the script still copies to the others.
+  - name: Copy images to the mirrors
+    if: ${{ !cancelled() }}
     shell: bash
     env:
       IMAGE_REFS: ${{ inputs.image-refs }}
+      MIRRORS: >-
+        ghcr.io
+        ${{ inputs.ecr-role-arn != '' && inputs.ecr-registry-alias != '' && format('public.ecr.aws/{0}', inputs.ecr-registry-alias) || '' }}
+        ${{ inputs.quay-robot-username != '' && 'quay.io' || '' }}
       SCRIPT: ${{ github.action_path }}/../../scripts/mirror-image-to-ghcr.sh
     run: '"${SCRIPT}"'
