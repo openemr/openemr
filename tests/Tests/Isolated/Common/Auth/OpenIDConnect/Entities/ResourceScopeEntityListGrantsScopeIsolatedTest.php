@@ -27,6 +27,15 @@ final class ResourceScopeEntityListGrantsScopeIsolatedTest extends TestCase
     /** @var array{present: bool, value: bool} */
     private array $translationSetting = ['present' => false, 'value' => false];
 
+    protected function setUp(): void
+    {
+        $globals = OEGlobalsBag::getInstance();
+        $this->translationSetting = [
+            'present' => $globals->has('disable_translation'),
+            'value' => $globals->getBoolean('disable_translation'),
+        ];
+    }
+
     protected function tearDown(): void
     {
         $globals = OEGlobalsBag::getInstance();
@@ -116,12 +125,7 @@ final class ResourceScopeEntityListGrantsScopeIsolatedTest extends TestCase
      */
     public function testEveryServerAdvertisedScopeIsGrantable(): void
     {
-        $globals = OEGlobalsBag::getInstance();
-        $this->translationSetting = [
-            'present' => $globals->has('disable_translation'),
-            'value' => $globals->getBoolean('disable_translation'),
-        ];
-        $globals->set('disable_translation', true);
+        OEGlobalsBag::getInstance()->set('disable_translation', true);
         foreach ([false, true] as $systemScopesEnabled) {
             $serverScopes = new ServerScopeListEntity();
             $serverScopes->setSystemScopesEnabled($systemScopesEnabled);
