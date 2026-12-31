@@ -22,6 +22,7 @@ use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
+use OpenEMR\Common\Layouts\LayoutsUtils;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Events\Patient\PatientUpdatedEventAux;
@@ -183,7 +184,7 @@ while ($frow = sqlFetchArray($fres)) {
                 'error' => $e->getMessage()
             ]);
         }
-    } elseif (isset($_POST["form_$field_id"]) || $data_type == 21) {
+    } elseif (LayoutsUtils::isSubmittedField(is_numeric($data_type) ? (int) $data_type : 0, is_string($field_id) ? $field_id : '', $_POST)) {
         $newdata[$table][$colname] = get_layout_form_value($frow);
     }
 }

@@ -1504,10 +1504,10 @@ function generate_form_field($frow, $currvalue): void
             $smallform,
             $lbfchange,
             '',
-            null,
+            ($disabled ? ['disabled' => 'disabled'] : null),
             true,
             $backup_list
-        );
+        ) . LayoutsUtils::multiselectPresentMarkerHtml(is_string($field_id) ? $field_id : '', $disabled);
 
     // A set of lab test results; Gestation, 3 radio buttons, test value, notes field:
     } elseif ($data_type == 37) {
@@ -1558,7 +1558,8 @@ function generate_form_field($frow, $currvalue): void
             $disabled,
             $lbfchange,
             true,
-            $smallform
+            $smallform,
+            LayoutsUtils::multiselectPresentMarkerHtml(is_string($field_id) ? $field_id : '', $disabled)
         );
     } elseif ($data_type == 45) { // Multiple provider list, local providers only
         $ures = sqlStatement("SELECT id, fname, lname, specialty FROM users " .
@@ -1582,10 +1583,10 @@ function generate_form_field($frow, $currvalue): void
 
         if (!$got_selected && $currvalue) {
             echo "<option value='" . attr($currvalue) . "' selected>* " . text($currvalue) . " *</option>";
-            echo "</select>";
+            echo "</select>" . LayoutsUtils::multiselectPresentMarkerHtml(is_string($field_id) ? $field_id : '', $disabled);
             echo " <span class='text-danger' title='" . xla('Please choose a valid selection from the list.') . "'>" . xlt('Fix this') . "!</span>";
         } else {
-            echo "</select>";
+            echo "</select>" . LayoutsUtils::multiselectPresentMarkerHtml(is_string($field_id) ? $field_id : '', $disabled);
         }
 
     // Patient selector field.
@@ -4423,7 +4424,8 @@ function dropdown_facility(
     $disabled = '',
     $onchange = '',
     $multiple = false,
-    $class = ''
+    $class = '',
+    string $afterHtml = ''
 ): void {
     $have_selected = false;
     $fres = (new FacilityService())->getAllFacility();
@@ -4510,7 +4512,7 @@ function dropdown_facility(
         echo "    <option value='" . attr($option_value) . "' label='" . attr($option_label) . "' selected='selected'>" . text($option_content) . "</option>\n";
     }
 
-    echo "   </select>\n";
+    echo "   </select>" . $afterHtml . "\n";
 }
 
 /**

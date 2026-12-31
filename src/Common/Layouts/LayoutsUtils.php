@@ -22,6 +22,57 @@ use OpenEMR\Common\Utils\JsonUtils;
 class LayoutsUtils
 {
     /**
+     * Layout data types rendered as HTML `<select multiple>` elements whose
+     * browser submission omits `form_<field_id>` when every option is cleared.
+     *
+     * @var list<int>
+     */
+    public const MULTISELECT_DATA_TYPES = [33, 36, 44, 45];
+
+    /**
+     * Hidden input name emitted alongside editable multi-select fields so save
+     * handlers can distinguish a cleared multi-select from an omitted or
+     * disabled field.
+     */
+    public static function multiselectPresentMarkerName(string $fieldId): string
+    {
+        return 'layout_present_' . $fieldId;
+    }
+
+    /**
+     * Render the hidden presence marker for an editable multi-select field, or
+     * an empty string when the field is disabled.
+     */
+    public static function multiselectPresentMarkerHtml(string $fieldId, string $disabled = ''): string
+    {
+        if ($fieldId === '' || $disabled !== '') {
+            return '';
+        }
+
+        $name = htmlspecialchars(self::multiselectPresentMarkerName($fieldId), ENT_QUOTES, 'UTF-8');
+        return "<input type='hidden' name='{$name}' value='1' />";
+    }
+
+    /**
+     * Return whether a layout field should be read from POST and saved.
+     *
+     * @param array<array-key, mixed> $post
+     */
+    public static function isSubmittedField(int $dataType, string $fieldId, array $post): bool
+    {
+        if ($fieldId === '') {
+            return false;
+        }
+
+        if (isset($post['form_' . $fieldId]) || $dataType === 21) {
+            return true;
+        }
+
+        return in_array($dataType, self::MULTISELECT_DATA_TYPES, true)
+            && isset($post[self::multiselectPresentMarkerName($fieldId)]);
+    }
+
+    /**
      * Returns the (translated) title of an active list option, or $option itself when it has none.
      */
     public static function getListItemTitle(string $list, ?string $option): ?string
