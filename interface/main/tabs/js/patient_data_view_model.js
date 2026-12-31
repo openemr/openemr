@@ -31,7 +31,7 @@ function patient_data_view_model(pname,pid,pubpid,str_dob,hasPicture)
           return patient_picture_default_url;
       }
       return webroot_url + '/controller.php' +
-             '?document&retrieve' +
+             '?controller=document&action=retrieve' +
              '&patient_id=' + encodeURIComponent(pid) +
              '&document_id=-1' +
              '&as_file=false' +

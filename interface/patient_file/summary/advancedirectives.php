@@ -173,7 +173,7 @@ $web_root = OEGlobalsBag::getInstance()->getWebRoot();
                             $idDoc = $myrows4['id'];
                             ?>
                             <br />
-                            <a href='<?php echo attr($web_root . '/controller.php?document&retrieve&' . QueryString::buildUntyped(['patient_id' => $pid, 'document_id' => $idDoc, 'as_file' => 'true'])); ?>'>
+                            <a href='<?php echo attr($web_root . '/controller.php?' . QueryString::buildUntyped(['controller' => 'document', 'action' => 'retrieve', 'patient_id' => $pid, 'document_id' => $idDoc, 'as_file' => 'true'])); ?>'>
                                 <?php echo text(xl_document_category($nameDoc)); ?>
                             </a>
                             <?php echo text($dateTimeDoc);

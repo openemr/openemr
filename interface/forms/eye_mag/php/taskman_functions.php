@@ -69,7 +69,7 @@ function make_task($ajax_req): void
     } elseif (($task['ID'] ?? '') && $task['COMPLETED'] >= '1') {
         if ($task['DOC_TYPE'] == 'Fax') {
             $send['DOC_link'] = "<a href=\"JavaScript:void(0);\"
-                                    onclick=\"openNewForm(" . attr_js(OEGlobalsBag::getInstance()->getWebRoot() . '/controller.php?document&view&' . QueryString::buildUntyped(['patient_id' => $task['PATIENT_ID'], 'doc_id' => $task['DOC_ID']])) . ", 'Fax Report');\"
+                                    onclick=\"openNewForm(" . attr_js(OEGlobalsBag::getInstance()->getWebRoot() . '/controller.php?' . QueryString::buildUntyped(['controller' => 'document', 'action' => 'view', 'patient_id' => $task['PATIENT_ID'], 'doc_id' => $task['DOC_ID']])) . ", 'Fax Report');\"
                                     title='" . attr(VisitFax::linkTitle($task)) . "'>
 								    <i class='far fa-file-pdf fa-fw'></i>
                                  </a>
@@ -134,7 +134,7 @@ function process_tasks($task)
 
     if ($task['DOC_TYPE'] == "Fax" && VisitFax::documentId($task) !== null) {
         // now return any objects you need to Eye Form
-        $send['DOC_link'] = '<a onclick="openNewForm(' . attr_js(OEGlobalsBag::getInstance()->getWebRoot() . '/controller.php?document&view&' . QueryString::buildUntyped(['patient_id' => $task['PATIENT_ID'], 'doc_id' => $task['DOC_ID']])) . ", 'Fax Report');\"
+        $send['DOC_link'] = '<a onclick="openNewForm(' . attr_js(OEGlobalsBag::getInstance()->getWebRoot() . '/controller.php?' . QueryString::buildUntyped(['controller' => 'document', 'action' => 'view', 'patient_id' => $task['PATIENT_ID'], 'doc_id' => $task['DOC_ID']])) . ", 'Fax Report');\"
                                 href=\"JavaScript:void(0);\"
                                 title='" . ($faxed
                                     ? xla('Report was faxed to') . " " . attr($task['to_name']) . " @ " . attr($task['to_fax']) . ". " . xla('Click to view.')

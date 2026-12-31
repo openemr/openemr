@@ -55,7 +55,7 @@ class PrescriptionController extends Controller
     public function __construct()
     {
         parent::__construct();
-        $this->assign("TOP_ACTION", OEGlobalsBag::getInstance()->get('webroot') . "/controller.php?" . "prescription" . "&");
+        $this->assign("TOP_ACTION", OEGlobalsBag::getInstance()->getWebRoot() . "/controller.php?controller=prescription&action=");
         $this->assign("STYLE", OEGlobalsBag::getInstance()->get('style'));
         $this->assign("WEIGHT_LOSS_CLINIC", OEGlobalsBag::getInstance()->get('weight_loss_clinic'));
         $this->assign("SIMPLIFIED_PRESCRIPTIONS", OEGlobalsBag::getInstance()->get('simplified_prescriptions') === '1');
@@ -496,7 +496,7 @@ class PrescriptionController extends Controller
         if ($dispenseError) {
             // Show error and return to prescription list
             echo "<script>alert(" . js_escape($dispenseError) . "); ";
-            echo 'window.location.href = ' . js_escape('controller.php?prescription&list&' . QueryString::buildUntyped(['id' => $patientId])) . ';</script>';
+            echo 'window.location.href = ' . js_escape('controller.php?' . QueryString::buildUntyped(['controller' => 'prescription', 'action' => 'list', 'id' => $patientId])) . ';</script>';
             exit;
         }
 
