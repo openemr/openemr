@@ -60,11 +60,8 @@ if (empty($formid)) {
 
 $clinical_notes_type = $clinicalNotesService->getClinicalNoteTypes();
 $clinical_notes_category = $clinicalNotesService->getClinicalNoteCategories();
-/**
- * @param list<array<string, mixed>> $items
- */
-$getDefaultValue = function ($items) {
-    $selectedItem = array_filter($items, fn(array $val): mixed => $val['selected']);
+$getDefaultValue = function (array $items) {
+    $selectedItem = array_filter(array_filter($items, is_array(...)), fn(array $val): bool => $val['selected'] === true);
     if (empty($selectedItem)) {
         return ''; // default to an empty value if there is no default option
     }

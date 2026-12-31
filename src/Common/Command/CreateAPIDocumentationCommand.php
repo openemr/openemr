@@ -6,7 +6,9 @@
  * @package openemr
  * @link      https://www.open-emr.org
  * @author    Stephen Nielson <stephen@nielson.org>
+ * @author    Michael A. Smith <michael@opencoreemr.com>
  * @copyright Copyright (c) 2021 Stephen Nielson <stephen@nielson.org>
+ * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
@@ -79,11 +81,13 @@ class CreateAPIDocumentationCommand extends Command
             }
         }
 
-        if (isset($data['tags'])) {
+        if (isset($data['tags']) && is_array($data['tags'])) {
+            $tags = array_filter($data['tags'], is_array(...));
             usort(
-                $data['tags'],
+                $tags,
                 static fn(array $a, array $b): int => strcmp((string) $a['name'], (string) $b['name'])
             );
+            $data['tags'] = $tags;
         }
 
         $resultYaml = file_put_contents(

@@ -3171,6 +3171,9 @@ function canvas_select($zone, $encounter, $pid): string
     $canvi = [];
     if (!empty($documents['docs_in_name']['Drawings'])) {
         foreach ($documents['docs_in_name']['Drawings'] as $doc) {
+            if (!is_array($doc)) {
+                continue;
+            }
             if (!preg_match("/_" . $zone . "_VIEW/", (string) $doc['name'])) {
                 continue;
             }

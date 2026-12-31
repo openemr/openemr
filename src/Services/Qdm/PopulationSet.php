@@ -6,7 +6,9 @@
  * @package   OpenEMR
  * @link      https://www.open-emr.org
  * @author    Stephen Nielson <stephen@nielson.org>
+ * @author    Michael A. Smith <michael@opencoreemr.com>
  * @copyright Copyright (c) 2022 Stephen Nielson <stephen@nielson.org>
+ * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
@@ -23,7 +25,8 @@ class PopulationSet
         $this->populations = $jsonPopulationSet['populations'] ?? [];
         $this->stratifications = $jsonPopulationSet['stratifications'] ?? [];
         $this->supplemental_data_elements = $jsonPopulationSet['supplemental_data_elements'] ?? [];
-        $this->observations = $jsonPopulationSet['observations'] ?? [];
+        $observations = $jsonPopulationSet['observations'] ?? [];
+        $this->observations = is_array($observations) ? array_values(array_filter($observations, is_array(...))) : [];
 
 
         $this->population_set_id = $jsonPopulationSet['population_set_id'] ?? '';
@@ -45,7 +48,7 @@ class PopulationSet
     public $supplemental_data_elements;
 
     /**
-     * @var array
+     * @var list<array<mixed>>
      */
     public $observations;
 
