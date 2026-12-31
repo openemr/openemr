@@ -43,6 +43,7 @@ use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Forms\EyeMag\VisualFieldMarks;
 use OpenEMR\Forms\EyeMag\WearingRx;
 use OpenEMR\Services\FacilityService;
+use Symfony\Component\Filesystem\Filesystem;
 
 $session = SessionWrapperFactory::getInstance()->getActiveSession();
 
@@ -786,11 +787,12 @@ function narrative($pid, $encounter, $cols, $form_id, $choice = 'full'): void
                     $tempDocC->onReturnRetrieveKey();
                     try {
                         $fileTemp = $tempDocC->retrieve_action($pid, -1, false, true, true, true, 'patient_picture');
-                        if (!empty($fileTemp)) {
+                        if (is_string($fileTemp) && $fileTemp !== '') {
                             if ($PDF_OUTPUT) {
                                 // tmp file in ../documents/temp since need to be available via webroot
-                                $from_file_tmp_web_name = tempnam(OEGlobalsBag::getInstance()->get('OE_SITE_DIR') . '/documents/temp', "oer");
-                                file_put_contents($from_file_tmp_web_name, $fileTemp);
+                                $filesystem = new Filesystem();
+                                $from_file_tmp_web_name = $filesystem->tempnam(OEGlobalsBag::getInstance()->getString('OE_SITE_DIR') . '/documents/temp', 'oer');
+                                $filesystem->dumpFile($from_file_tmp_web_name, $fileTemp);
                                 echo "<img src='" . $from_file_tmp_web_name . "' style='width:220px;'>";
                                 $tmp_files_remove[] = $from_file_tmp_web_name;
                             } else {

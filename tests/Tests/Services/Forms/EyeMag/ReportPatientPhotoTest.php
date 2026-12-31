@@ -21,6 +21,8 @@ use OpenEMR\Core\OEGlobalsBag;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Filesystem\Filesystem;
 
+use function Symfony\Component\String\u;
+
 final class ReportPatientPhotoTest extends TestCase
 {
     /** Ids well above what the test database hands out. */
@@ -51,7 +53,13 @@ final class ReportPatientPhotoTest extends TestCase
             $session->set($key, $value);
         }
         $globals = OEGlobalsBag::getInstance();
-        foreach (['pid' => self::PID, 'document_storage_method' => Document::STORAGE_METHOD_FILESYSTEM] as $key => $value) {
+        foreach (
+            [
+            'pid' => self::PID,
+            'document_storage_method' => Document::STORAGE_METHOD_FILESYSTEM,
+            'PDF_OUTPUT' => 0,
+            ] as $key => $value
+        ) {
             $this->savedGlobals[$key] = $globals->get($key);
             $globals->set($key, $value);
         }
@@ -94,6 +102,18 @@ final class ReportPatientPhotoTest extends TestCase
 
         $this->assertStringContainsString('context=patient_picture', $report);
         $this->assertStringNotContainsString('The patient photo could not be loaded.', $report);
+    }
+
+    public function testPutsThePhotoInThePdf(): void
+    {
+        OEGlobalsBag::getInstance()->set('PDF_OUTPUT', 1);
+
+        $photo = u($this->report())->match("/<img src='([^']+)' style='width:220px;'>/")[1] ?? null;
+
+        $this->assertIsString($photo);
+        $filesystem = new Filesystem();
+        $this->assertSame('photo', $filesystem->readFile($photo));
+        $filesystem->remove($photo);
     }
 
     private function report(): string
