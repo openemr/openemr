@@ -177,16 +177,6 @@ $ignoreErrors[] = [
     'path' => __DIR__ . '/../../library/ajax/immunization_export.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Call to an undefined method HTML_TreeMenu_Presentation\\:\\:toHTML\\(\\)\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../library/classes/TreeMenu.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^Call to an undefined method object\\:\\:ensureVisible\\(\\)\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../library/classes/TreeMenu.php',
-];
-$ignoreErrors[] = [
     'message' => '#^Call to an undefined method object\\:\\:Initialize\\(\\)\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/smtp/sasl.php',
