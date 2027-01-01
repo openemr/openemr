@@ -992,12 +992,7 @@ class Events extends Base
                                     " . $frequency . "
                                     " . $no_dupes . "
                                 ORDER BY cal.pc_eventDate,cal.pc_startTime";
-                try {
-                    $result = sqlStatement($sql_GOGREEN, $escapedArr);
-                } catch (\Throwable) {
-                    $this->MedEx->logging->log_this($sql_GOGREEN);
-                    exit;
-                }
+                $result = sqlStatement($sql_GOGREEN, $escapedArr);
                 while ($appt = sqlFetchArray($result)) {
                     [$response, $results] = $this->MedEx->checkModality($event, $appt, $icon);
                     if ($results == false) {
