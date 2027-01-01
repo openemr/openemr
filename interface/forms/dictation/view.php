@@ -17,6 +17,9 @@
 require_once(__DIR__ . "/../../globals.php");
 
 use OpenEMR\Common\Csrf\CsrfUtils;
+use OpenEMR\Common\Http\CurrentRequest;
+use OpenEMR\Common\Http\InputString;
+use OpenEMR\Common\Http\QueryString;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\Header;
 use OpenEMR\Core\OEGlobalsBag;
@@ -36,7 +39,7 @@ $session = SessionWrapperFactory::getInstance()->getActiveSession();
 </head>
 <body class="body_top">
 <?php
-$obj = formFetch("form_dictation", $_GET["id"]);
+$obj = formFetch("form_dictation", InputString::of(CurrentRequest::get()->query, "id"));
 ?>
 <div class="container">
     <div class="row">
@@ -46,7 +49,7 @@ $obj = formFetch("form_dictation", $_GET["id"]);
     </div>
     <div class="row">
         <div class="col-12">
-            <form method=post action="<?php echo $rootdir?>/forms/dictation/save.php?mode=update&id=<?php echo attr_url($_GET["id"]);?>" name="my_form">
+            <form method=post action="<?php echo attr($rootdir . '/forms/dictation/save.php?' . QueryString::build(['mode' => 'update', 'id' => CurrentRequest::get()->query->getString('id')]));?>" name="my_form">
                 <input type="hidden" name="csrf_token_form" value="<?php echo CsrfUtils::collectCsrfToken(session: $session); ?>" />
                 <fieldset>
                     <legend class=""><?php echo xlt('Dictation')?></legend>

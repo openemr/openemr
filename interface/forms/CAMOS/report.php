@@ -12,6 +12,7 @@
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
+use OpenEMR\Common\Http\QueryString;
 use OpenEMR\Core\OEGlobalsBag;
 
 require_once(__DIR__ . '/../../globals.php');
@@ -31,7 +32,8 @@ function CAMOS_report($pid, $encounter, $cols, $id): void
         echo " | ";
         echo "<a href='{$webroot}/interface/forms/CAMOS/rx_print.php?letterhead=true&signer=doctor' target=_new>" . xlt('Letterhead that doctor signs') . "</a>\n";
         echo "<br />";
-        echo "<a href='{$webroot}/interface/forms/CAMOS/notegen.php?pid=" . attr_url("$pid") . "&encounter=" . attr_url("$encounter") . "' target=_new>" . xlt('Print This Encounter') . "</a>\n";
+        $noteUrl = $webroot . '/interface/forms/CAMOS/notegen.php?' . QueryString::buildUntyped(['pid' => $pid, 'encounter' => $encounter]);
+        echo "<a href='" . attr($noteUrl) . "' target=_new>" . xlt('Print This Encounter') . "</a>\n";
         echo " | ";
         echo "<a href='{$webroot}/interface/forms/CAMOS/notegen.php' target=_new>" . xlt('Print Any Encounter') . "</a></div>\n";
         $content = replace((int) $pid, (int) $encounter, $data['content'] ?? '');

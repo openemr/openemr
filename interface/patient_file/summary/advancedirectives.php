@@ -19,6 +19,7 @@ use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Http\CurrentRequest;
+use OpenEMR\Common\Http\QueryString;
 use OpenEMR\Common\Logging\EventAuditLogger;
 use OpenEMR\Common\Session\PatientSessionUtil;
 use OpenEMR\Core\Header;
@@ -172,7 +173,7 @@ $web_root = OEGlobalsBag::getInstance()->getWebRoot();
                             $idDoc = $myrows4['id'];
                             ?>
                             <br />
-                            <a href='<?php echo $web_root; ?>/controller.php?document&retrieve&patient_id=<?php echo attr_url((string) $pid); ?>&document_id=<?php echo attr_url($idDoc); ?>&as_file=true'>
+                            <a href='<?php echo attr($web_root . '/controller.php?' . QueryString::buildUntyped(['controller' => 'document', 'action' => 'retrieve', 'patient_id' => $pid, 'document_id' => $idDoc, 'as_file' => 'true'])); ?>'>
                                 <?php echo text(xl_document_category($nameDoc)); ?>
                             </a>
                             <?php echo text($dateTimeDoc);

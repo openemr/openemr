@@ -18,6 +18,7 @@ require_once("../globals.php");
 use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
+use OpenEMR\Common\Http\QueryString;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\Header;
 
@@ -68,7 +69,7 @@ $session = SessionWrapperFactory::getInstance()->getActiveSession();
             <h2><?php echo xlt('Billing Note for ') . text($row['fname']) . " " . text($row['lname']); ?></h2>
         </div>
         <div class="row mx-auto">
-            <form method='post' action='sl_eob_patient_note.php?patient_id=<?php echo attr_url($patient_id); ?>'>
+            <form method='post' action='<?php echo attr('sl_eob_patient_note.php?' . QueryString::buildUntyped(['patient_id' => $patient_id])); ?>'>
                 <input type="hidden" name="csrf_token_form" value="<?php echo CsrfUtils::collectCsrfToken(session: $session); ?>" />
                 <div class="row">
                     <div class="col-12 pb-1">

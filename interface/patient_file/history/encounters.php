@@ -129,7 +129,7 @@ function getDocListByEncID($encounter, $raw_encounter_date, $pid): void
             }
             $docTitle = $note ?: xl("View document");
 
-            $docHref = OEGlobalsBag::getInstance()->getWebRoot() . "/controller.php?document&view&" . QueryString::buildUntyped(['patient_id' => $pid, 'doc_id' => $documentrow['id']]);
+            $docHref = OEGlobalsBag::getInstance()->getWebRoot() . "/controller.php?" . QueryString::buildUntyped(['controller' => 'document', 'action' => 'view', 'patient_id' => $pid, 'doc_id' => $documentrow['id']]);
             echo "<div class='text docrow' id='" . attr($documentrow['id']) . "'data-toggle='tooltip' data-placement='top' title='" . attr($docTitle) . "'>\n";
             echo "<a href='$docHref' onclick='top.restoreSession()' >" . xlt('Document') . ": " . text($documentrow['document_name'])  . '-' . $documentrow['id'] . ' (' . text(xl_document_category($documentrow['name'])) . ')' . "</a>";
             echo "</div>";
@@ -189,11 +189,14 @@ function generatePageElement($start, $pagesize, $billing, $issue, $text): void
     if ($start < 0) {
         $start = 0;
     }
-    $url = "encounters.php?" . QueryString::buildUntyped(['pagestart' => $start, 'pagesize' => $pagesize]);
-    $url .= "&billing=" . attr_url($billing);
-    $url .= "&issue=" . attr_url($issue);
+    $url = 'encounters.php?' . QueryString::buildUntyped([
+        'pagestart' => $start,
+        'pagesize' => $pagesize,
+        'billing' => $billing,
+        'issue' => $issue,
+    ]);
 
-    echo "<a href='" . $url . "' onclick='top.restoreSession()'>" . $text . "</a>";
+    echo "<a href='" . attr($url) . "' onclick='top.restoreSession()'>" . $text . "</a>";
 }
 
 ?>
@@ -202,14 +205,14 @@ function generatePageElement($start, $pagesize, $billing, $issue, $text): void
 <head>
 <!-- Main style sheet comes after the page-specific stylesheet to facilitate overrides. -->
 <?php if ($session->get('language_direction') == "rtl") { ?>
-  <link rel="stylesheet" href="<?php echo OEGlobalsBag::getInstance()->getKernel()->getThemesRelative(); ?>/misc/rtl_encounters.css?v=<?php echo OEGlobalsBag::getInstance()->get('v_js_includes'); ?>" />
+  <link rel="stylesheet" href="<?php echo attr(OEGlobalsBag::getInstance()->getKernel()->getThemesRelative() . '/misc/rtl_encounters.css?' . QueryString::build(['v' => OEGlobalsBag::getInstance()->getString('v_js_includes')])); ?>" />
 <?php } else { ?>
-  <link rel="stylesheet" href="<?php echo OEGlobalsBag::getInstance()->getKernel()->getThemesRelative(); ?>/misc/encounters.css?v=<?php echo OEGlobalsBag::getInstance()->get('v_js_includes'); ?>" />
+  <link rel="stylesheet" href="<?php echo attr(OEGlobalsBag::getInstance()->getKernel()->getThemesRelative() . '/misc/encounters.css?' . QueryString::build(['v' => OEGlobalsBag::getInstance()->getString('v_js_includes')])); ?>" />
 <?php } ?>
 <!-- Not sure why we don't want this ui to be B.S responsive. -->
 <?php Header::setupHeader(['no_textformat']); ?>
 
-<script src="<?php echo OEGlobalsBag::getInstance()->getWebRoot() ?>/library/js/ajtooltip.js?v=<?php echo attr_url(OEGlobalsBag::getInstance()->getString('v_js_includes')); ?>"></script>
+<script src="<?php echo attr(OEGlobalsBag::getInstance()->getWebRoot() . '/library/js/ajtooltip.js?' . QueryString::build(['v' => OEGlobalsBag::getInstance()->getString('v_js_includes')])); ?>"></script>
 
 <script>
 
@@ -241,10 +244,10 @@ function toencounter(rawdata) {
 
 function todocument(docid) {
   const params = new URLSearchParams({
-    patient_id: <?php echo js_escape($pid); ?>,
+    controller: 'document', action: 'view', patient_id: <?php echo js_escape($pid); ?>,
     doc_id: docid
   });
-  h = '<?php echo OEGlobalsBag::getInstance()->getWebRoot() ?>/controller.php?document&view&' + params;
+  h = '<?php echo OEGlobalsBag::getInstance()->getWebRoot() ?>/controller.php?' + params;
   top.restoreSession();
   location.href = h;
 }
@@ -316,14 +319,14 @@ window.onload = function() {
         $pagesize = OEGlobalsBag::getInstance()->get('encounter_page_size', 0);
     }
     $pagestart = $_GET['pagestart'] ?? 0;
-    $getStringForPage = "&pagesize=" . attr_url($pagesize) . "&pagestart=" . attr_url($pagestart);
+    $pageParams = ['pagesize' => $pagesize, 'pagestart' => $pagestart];
 
     ?>
 
     <?php if ($billing_view) { ?>
-        <a href='encounters.php?billing=0&issue=<?php echo $issue . $getStringForPage; ?>' class="btn btn-small btn-info" onclick='top.restoreSession()' style='font-size: 11px'><?php echo xlt('To Clinical View'); ?></a>
+        <a href='<?php echo attr('encounters.php?' . QueryString::buildUntyped(['billing' => '0', 'issue' => $issue, ...$pageParams])); ?>' class="btn btn-small btn-info" onclick='top.restoreSession()' style='font-size: 11px'><?php echo xlt('To Clinical View'); ?></a>
     <?php } else { ?>
-        <a href='encounters.php?billing=1&issue=<?php echo $issue . $getStringForPage; ?>' class="btn btn-small btn-info" onclick='top.restoreSession()' style='font-size: 11px'><?php echo xlt('To Billing View'); ?></a>
+        <a href='<?php echo attr('encounters.php?' . QueryString::buildUntyped(['billing' => '1', 'issue' => $issue, ...$pageParams])); ?>' class="btn btn-small btn-info" onclick='top.restoreSession()' style='font-size: 11px'><?php echo xlt('To Billing View'); ?></a>
     <?php } ?>
     &nbsp; &nbsp;
      <a  href='#' id='printbutton' class='btn btn-secondary btn-print'>  <?php echo xlt('Print page'); ?>   </a>

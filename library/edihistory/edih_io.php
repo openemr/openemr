@@ -12,6 +12,7 @@
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
+use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Http\CurrentRequest;
 use OpenEMR\Common\Http\InputString;
 
@@ -704,8 +705,6 @@ function edih_disp_clmhist(): string
 
 /**
  * function to check whether an era payment has been processed and applied
- *
- * @uses sqlQuery()
  */
 function edih_disp_era_processed(): string
 {
@@ -715,9 +714,10 @@ function edih_disp_era_processed(): string
     if ($ckno) {
         $srchval = 'ePay - ' . $ckno;
         // reference like '%".$srchval."%'"
-        $row = sqlQuery("SELECT reference, pay_total, global_amount FROM ar_session WHERE reference = ?", [$srchval]);
-        if (!empty($row)) {
-            $str_html .= "trace {$row['reference']} total \${$row['pay_total']}";
+        /** @var array{reference: string, pay_total: string, global_amount: string}|false $row */
+        $row = QueryUtils::querySingleRow("SELECT reference, pay_total, global_amount FROM ar_session WHERE reference = ?", [$srchval]);
+        if ($row !== false) {
+            $str_html .= "trace " . text($row['reference']) . " total $" . text($row['pay_total']);
             if ($row['global_amount'] === '0' || $row['global_amount'] === '0.00') {
                 $str_html .= " fully allocated";
             } else {

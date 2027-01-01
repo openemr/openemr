@@ -22,6 +22,7 @@ require_once \OpenEMR\Core\OEGlobalsBag::getInstance()->getSrcDir() . "/options.
 use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
+use OpenEMR\Common\Http\QueryString;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Common\Utils\FormatMoney;
 use OpenEMR\Core\Header;
@@ -215,7 +216,7 @@ function salesByItemLineItem(int $patient_id, int $encounter_id, string $rowcat,
             <?php } ?>
   <td class="detail">
             <?php if (OEGlobalsBag::getInstance()->get('sales_report_invoice') == 0 || OEGlobalsBag::getInstance()->get('sales_report_invoice') == 2) { ?>
-   <a href='../patient_file/pos_checkout.php?ptid=<?php echo attr_url($patient_id); ?>&enc=<?php echo attr_url($encounter_id); ?>' target='_blank' rel='noopener'>
+   <a href='<?php echo attr('../patient_file/pos_checkout.php?' . QueryString::build(['ptid' => $patient_id, 'enc' => $encounter_id])); ?>' target='_blank' rel='noopener'>
                 <?php echo text($invnumber); ?></a>
             <?php }
 

@@ -161,14 +161,14 @@ input[type="radio"] {
 </style>
 
 <?php if (!$PDF_OUTPUT) { ?>
-<link rel="stylesheet" href="<?php echo $web_root ?>/library/ESign/css/esign_report.css?v=<?php echo $v_js_includes; ?>" />
-<script src="<?php echo $web_root?>/library/js/searchHighlight.js?v=<?php echo $v_js_includes; ?>"></script>
+<link rel="stylesheet" href="<?php echo attr($web_root . '/library/ESign/css/esign_report.css?' . QueryString::build(['v' => $globalsBag->getString('v_js_includes')])); ?>" />
+<script src="<?php echo attr($web_root . '/library/js/searchHighlight.js?' . QueryString::build(['v' => $globalsBag->getString('v_js_includes')])); ?>"></script>
     <!-- Unclear where a conflict occurs but if jquery is already in scope then !!!! removed noconflict sjp 12-1-2019-->
 <script>var $j = '$';</script>
 
     <?php // if the track_anything form exists, then include the styling
     if (file_exists(__DIR__ . "/../../forms/track_anything/style.css")) { ?>
- <link rel="stylesheet" href="<?php echo $web_root?>/interface/forms/track_anything/style.css?v=<?php echo $v_js_includes; ?>">
+ <link rel="stylesheet" href="<?php echo attr($web_root . '/interface/forms/track_anything/style.css?' . QueryString::build(['v' => $globalsBag->getString('v_js_includes')])); ?>">
     <?php  } ?>
 
 <script>

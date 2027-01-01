@@ -205,7 +205,7 @@ $display_div = "style='display:block;'";
                 <?php
                 if (sqlNumRows($resultSet)) {
                     while ($row = sqlFetchArray($resultSet)) {
-                        $url = OEGlobalsBag::getInstance()->getWebRoot() . "/controller.php?document&retrieve&" . QueryString::buildUntyped(['patient_id' => $row["foreign_id"], 'document_id' => $row["id"], 'as_file' => 'false']);
+                        $url = OEGlobalsBag::getInstance()->getWebRoot() . "/controller.php?" . QueryString::buildUntyped(['controller' => 'document', 'action' => 'retrieve', 'patient_id' => $row["foreign_id"], 'document_id' => $row["id"], 'as_file' => 'false']);
                         // Get the notes for this document.
                         $notes = [];
                         $note = '';

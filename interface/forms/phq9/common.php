@@ -39,10 +39,13 @@ require_once("phq9.inc.php"); // common strings
 
 use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Forms\FormActionBarSettings;
+use OpenEMR\Common\Http\CurrentRequest;
+use OpenEMR\Common\Http\InputString;
+use OpenEMR\Common\Http\QueryString;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\Header;
 
-$obj = $viewmode == 'update' ? formFetch("form_phq9", $_GET["id"]) : null;
+$obj = $viewmode == 'update' ? formFetch("form_phq9", InputString::of(CurrentRequest::get()->query, "id")) : null;
 $session = SessionWrapperFactory::getInstance()->getActiveSession();
 ?>
 <html>
@@ -58,7 +61,7 @@ $session = SessionWrapperFactory::getInstance()->getActiveSession();
     </script>
     <?php $qno = 0; ?>
 
-    <script src="<?php echo $rootdir; ?>/forms/phq9/phq9_javasrc.js?v=<?php echo attr_url(\OpenEMR\Core\OEGlobalsBag::getInstance()->getString('v_js_includes')); ?>"></script>
+    <script src="<?php echo attr($rootdir . '/forms/phq9/phq9_javasrc.js?' . QueryString::build(['v' => \OpenEMR\Core\OEGlobalsBag::getInstance()->getString('v_js_includes')])); ?>"></script>
 
     <script>
         // stuff that uses embedded php must go here, not in the include javascript file -
@@ -85,7 +88,7 @@ $session = SessionWrapperFactory::getInstance()->getActiveSession();
     </script>
     <div class="col-12">
         <h3><?php echo text($str_form_name); ?></h3>
-        <form method=post action="<?php echo $rootdir; ?>/forms/phq9/save.php?mode=<?php echo attr_url($viewmode); ?>&id=<?php echo attr_url($_GET['id'] ?? 0); ?>" name="my_form"<?php if (!$obj) {
+        <form method=post action="<?php echo attr($rootdir . '/forms/phq9/save.php?' . QueryString::build(['mode' => $viewmode, 'id' => CurrentRequest::get()->query->getString('id', '0')])); ?>" name="my_form"<?php if (!$obj) {
             ?> onSubmit="return(check_all());"<?php
                                   }?>>
             <input type="hidden" name="csrf_token_form" value="<?php echo CsrfUtils::collectCsrfToken(session: $session); ?>" />

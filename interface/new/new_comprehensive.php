@@ -23,6 +23,7 @@ require_once("$srcdir/validation/LBF_Validation.php");
 use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
+use OpenEMR\Common\Http\QueryString;
 use OpenEMR\Common\Layouts\SearchClass;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\Header;
@@ -307,7 +308,7 @@ function selBlur(elem) {
 // This invokes the patient search dialog.
 function searchme() {
  var f = document.forms[0];
- var url = '../main/finder/patient_select.php?popup=1&csrf_token_form=<?php echo CsrfUtils::collectCsrfToken(session: $session); ?>';
+ var url = <?php echo js_escape('../main/finder/patient_select.php?' . QueryString::build(['popup' => '1', 'csrf_token_form' => CsrfUtils::collectCsrfToken(session: $session)])); ?>;
 
 <?php
 $lres = getLayoutRes($SHORT_FORM);
@@ -622,7 +623,7 @@ $constraints = LbfValidation::generate_validate_constraints("DEM");
                             <?php
                             generate_form_field(['data_type' => 1,'field_id' => ('i' . $i . 'subscriber_relationship'),'list_id' => 'sub_relation','empty_title' => ' ', 'smallform' => 'true'], '');
                             ?>
-                            <a href="javascript:popUp('../../interface/patient_file/summary/browse.php?browsenum=<?php echo attr_url($i); ?>')" class='text'>(<?php echo xlt('Browse'); ?>)</a>
+                            <a href="javascript:popUp(<?php echo attr_js('../../interface/patient_file/summary/browse.php?' . QueryString::build(['browsenum' => $i])); ?>)" class='text'>(<?php echo xlt('Browse'); ?>)</a>
                           </div>
                           <label class='col-form-label col-md-1 mb-2 required'><?php echo xlt('Policy Number'); ?>:</label>
                           <div class="col-md-5 mb-2">

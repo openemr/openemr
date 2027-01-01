@@ -37,16 +37,21 @@
  *   re-hides the dead-escape sites this file is trying to surface.
  */
 
+use OpenEMR\Common\Utils\Json;
+
 /**
  * Escape a javascript literal.
  *
+ * Encodes < and >, because an unclosed "<!--<script>" in a literal would keep the browser from
+ * seeing the page's own closing script tag. Replaces invalid UTF-8 with U+FFFD, so the result is
+ * always a literal.
+ *
  * @param string $text
- * @return string
  */
 #[NoDiscard]
-function js_escape($text)
+function js_escape($text): string
 {
-    return json_encode($text);
+    return Json::encode($text, JSON_HEX_TAG | JSON_INVALID_UTF8_SUBSTITUTE);
 }
 
 /**
@@ -135,7 +140,7 @@ function safe_href(?string $url): string
  * @return string
  */
 #[NoDiscard]
-function js_url($text)
+function js_url($text): string
 {
     return js_escape(urlencode($text ?? ''));
 }
@@ -356,7 +361,7 @@ function xla($key): string
  * @return string The translated string escaped for JavaScript.
  */
 #[NoDiscard]
-function xlj($key)
+function xlj($key): string
 {
     return js_escape(hsc_private_xl_or_warn($key));
 }

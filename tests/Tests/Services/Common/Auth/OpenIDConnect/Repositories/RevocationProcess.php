@@ -48,15 +48,19 @@ final readonly class RevocationProcess
     public function waitUntilBlocked(Connection $connection): void
     {
         // Matched by connection, because MariaDB lists the statement without its bound values.
-        $statement = $this->what === 'client' ? '%FROM oauth_clients%FOR UPDATE%' : 'UPDATE%api_refresh_token%';
+        $statement = match ($this->what) {
+            'client' => '/FROM oauth_clients.*FOR UPDATE/is',
+            'user' => '/^UPDATE.*users.*user_token_version/is',
+            default => '/^UPDATE.*api_refresh_token/is',
+        };
         $deadline = microtime(true) + 30;
         while (microtime(true) < $deadline && $this->process->isRunning()) {
             if (Preg::isMatch('/^connection=(\d+)$/m', $this->process->getOutput(), $matches)) {
-                $waiting = $connection->fetchOne(
-                    'SELECT COUNT(*) FROM information_schema.processlist WHERE id = ? AND info LIKE ?',
-                    [$matches[1], $statement]
-                );
-                if (is_numeric($waiting) && (int) $waiting === 1) {
+                // MySQL 9.3 can't read information_schema.processlist while any listed statement
+                // holds bytes that aren't valid text, as the user's binary UUID does (error 3854).
+                $statements = array_column($connection->fetchAllAssociative('SHOW FULL PROCESSLIST'), 'Info', 'Id');
+                $running = $statements[(int) $matches[1]] ?? null;
+                if (is_string($running) && Preg::isMatch($statement, $running)) {
                     return;
                 }
             }

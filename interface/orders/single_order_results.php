@@ -17,6 +17,7 @@ require_once(\OpenEMR\Core\OEGlobalsBag::getInstance()->get("include_root") . "/
 
 use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclMain;
+use OpenEMR\Common\Http\QueryString;
 use OpenEMR\Core\Header;
 use OpenEMR\Core\OEGlobalsBag;
 
@@ -67,7 +68,7 @@ body {
 }
 </style>
 
-<script src="../../library/topdialog.js?v=<?php echo attr_url(OEGlobalsBag::getInstance()->getString('v_js_includes')); ?>"></script>
+<script src="<?php echo attr('../../library/topdialog.js?' . QueryString::build(['v' => OEGlobalsBag::getInstance()->getString('v_js_includes')])); ?>"></script>
 <script>
     <?php require(OEGlobalsBag::getInstance()->getSrcDir() . "/restoreSession.php"); ?>
 </script>
@@ -86,7 +87,7 @@ body {
             f.submit();
         }
     }
-    let stayHere = './single_order_results.php?orderid=' + <?php echo js_escape($orderid); ?>;
+    let stayHere = <?php echo js_escape('./single_order_results.php?' . QueryString::build(['orderid' => $orderid])); ?>;
     window.location.assign(stayHere);
 </script>
 <?php } ?>

@@ -40,7 +40,7 @@ class DocumentService extends BaseService
      */
     public function getDownloadLink($documentId, $pid = null): string
     {
-        $queryParams = ['document' => '', 'retrieve' => '','patient_id' => '', 'document_id' => $documentId];
+        $queryParams = ['controller' => 'document', 'action' => 'retrieve', 'patient_id' => '', 'document_id' => $documentId];
         if (isset($pid)) {
             $queryParams['patient_id'] = $pid;
         }
@@ -175,7 +175,7 @@ class DocumentService extends BaseService
 
         $filename = empty($filenameSql['name']) ? "unknownName" : $filenameSql['name'];
 
-        $obj = new \C_Document(withCsrfToken: false);
+        $obj = new \DocumentController(withCsrfToken: false);
         $obj->onReturnRetrieveKey();
         $document = $obj->retrieve_action($pid, $did, true, true, true);
         if (empty($document)) {

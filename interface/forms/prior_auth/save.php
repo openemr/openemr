@@ -27,6 +27,6 @@ CsrfUtils::checkCsrfInput(INPUT_POST, dieOnFail: true);
 $_POST['date_from']  = (!empty($_POST['date_from'])) ? DateToYYYYMMDD($_POST['date_from']) : null;
 $_POST['date_to']  = (!empty($_POST['date_to'])) ? DateToYYYYMMDD($_POST['date_to']) : null;
 
-$c = new C_FormPriorAuth();
+$c = new FormPriorAuthController();
 echo $c->default_action_process();
 @formJump();

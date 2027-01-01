@@ -44,6 +44,7 @@ require_once("../../../library/options.inc.php");
 use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
+use OpenEMR\Common\Http\QueryString;
 use OpenEMR\Core\Header;
 use OpenEMR\Core\OEGlobalsBag;
 
@@ -92,9 +93,9 @@ $main_spell .= "ORDER BY procedure_report.date_collected DESC ";
 <?php Header::setupHeader('dygraphs'); ?>
 
 <?php if ($session->get('language_direction') === "rtl") { ?>
-  <link rel="stylesheet" href="<?php echo OEGlobalsBag::getInstance()->getKernel()->getThemesRelative(); ?>/misc/rtl_labdata.css?v=<?php echo OEGlobalsBag::getInstance()->get('v_js_includes'); ?>" />
+  <link rel="stylesheet" href="<?php echo attr(OEGlobalsBag::getInstance()->getKernel()->getThemesRelative() . '/misc/rtl_labdata.css?' . QueryString::build(['v' => OEGlobalsBag::getInstance()->getString('v_js_includes')])); ?>" />
 <?php } else { ?>
-  <link rel="stylesheet" href="<?php echo OEGlobalsBag::getInstance()->getKernel()->getThemesRelative(); ?>/misc/labdata.css?v=<?php echo OEGlobalsBag::getInstance()->get('v_js_includes'); ?>" />
+  <link rel="stylesheet" href="<?php echo attr(OEGlobalsBag::getInstance()->getKernel()->getThemesRelative() . '/misc/labdata.css?' . QueryString::build(['v' => OEGlobalsBag::getInstance()->getString('v_js_includes')])); ?>" />
 <?php } ?>
 
 <script>

@@ -27,7 +27,7 @@ require_once "C_FormVitals.class.php";
 $session = SessionWrapperFactory::getInstance()->getActiveSession();
 CsrfUtils::checkCsrfInput(INPUT_POST, dieOnFail: true);
 
-$c = new C_FormVitals();
+$c = new FormVitalsController();
 $c->default_action_process();
 
 $validationErrors = $session->get('vitals_validation_errors');

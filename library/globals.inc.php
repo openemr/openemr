@@ -1137,8 +1137,8 @@ $GLOBALS_METADATA = [
 
     // UI/UX Enhancements Tab
     //
-    // Switches for screen features a practice may turn off, such as changes that have not had
-    // clinical safety review yet. Each says whether it is on or off by default.
+    // Switches for screen features a practice may turn on or off, such as changes that have not
+    // had clinical safety review yet. Each says whether it is on or off by default.
     'UI/UX Enhancements' => [
 
         'gbl_pt_open_new_window' => [
@@ -1181,6 +1181,13 @@ $GLOBALS_METADATA = [
             'bool',                           // data type
             '0',                              // default = false
             xl("Search patients as you type in the appointment dialog's Patient box and in the Patient Finder popup. Leave off to use the popup with a Search by menu and Search button instead.")
+        ],
+
+        'gbl_appt_dialog_redesign' => [
+            xl('New Appointment Dialog'),
+            'bool',                           // data type
+            '0',                              // default = false
+            xl('Use the redesigned appointment dialog: Details, When and Notes cards, with Save and Cancel always in view. Leave off to use the previous dialog. Both save appointments the same way.')
         ],
 
     ],
@@ -1474,6 +1481,101 @@ $GLOBALS_METADATA = [
             ],                          // data type
             '1',                              // default = true
             xl('Patient statements can be generated as plain text or with a modern graphical appearance.')
+        ],
+
+        'statement_envelope' => [
+            xl('Statement envelope'),
+            [
+                'default' => xl('None'),
+                'hash9' => xl('#9 double-window'),
+                'hash10' => xl('#10 double-window'),
+                'custom' => xl('Custom')
+            ],
+            'default',
+            xl('Fits printed and PDF statements to a double-window envelope. None keeps the stock layout and the physical remit address. Portal and email statements stay on screen and are not windowed, and a bad Custom envelope does not stop a portal or email run. The plain-text window positions are for the PDF download. To print plain text with an envelope, set page-left=0 and page-top=0 in OPENEMR_PRINT_COMMAND in the site config.php. #9 and #10 place their carton offsets on the paper size in Globals, measured from the bottom of that page. On Letter they are the US letter cuts. The folded sheet is taken to rest on the bottom of the envelope, so a #9 letter sheet can sit about 7/32 in below the flap. A site that still has its own statement.inc.php is not moved into the windows. Custom measurements that are blank or do not fit are refused for print, PDF, and download instead of using the stock layout.')
+        ],
+
+        'statement_envelope_help' => [
+            xl('Statement envelope help'),
+            GlobalSetting::DATA_TYPE_HTML_DISPLAY_SECTION,
+            '',
+            '',
+            [
+                GlobalSetting::DATA_TYPE_OPTION_RENDER_CALLBACK => \OpenEMR\Billing\StatementEnvelopeGlobalConfig::renderCustomFields(...)
+            ],
+        ],
+
+        'statement_env_units' => [
+            xl('Envelope units'),
+            [
+                'in' => xl('Inches'),
+                'cm' => xl('Centimeters'),
+            ],
+            'in',
+            xl('Units on the carton.')
+        ],
+
+        'statement_env_height' => [
+            xl('Envelope height'),
+            'text',
+            '3-7/8',
+            xl('Flap-up height.')
+        ],
+
+        'statement_env_return_height' => [
+            xl('Return height'),
+            'text',
+            '1-3/16',
+            xl('Return window height.')
+        ],
+
+        'statement_env_return_width' => [
+            xl('Return width'),
+            'text',
+            '3-1/2',
+            xl('Return window width.')
+        ],
+
+        'statement_env_return_left' => [
+            xl('Return from left'),
+            'text',
+            '3/8',
+            xl('Return window, from left.')
+        ],
+
+        'statement_env_return_bottom' => [
+            xl('Return from bottom'),
+            'text',
+            '2',
+            xl('Return window, from bottom.')
+        ],
+
+        'statement_env_to_height' => [
+            xl('Patient height'),
+            'text',
+            '1',
+            xl('Patient window height.')
+        ],
+
+        'statement_env_to_width' => [
+            xl('Patient width'),
+            'text',
+            '4',
+            xl('Patient window width.')
+        ],
+
+        'statement_env_to_left' => [
+            xl('Patient from left'),
+            'text',
+            '3/8',
+            xl('Patient window, from left.')
+        ],
+
+        'statement_env_to_bottom' => [
+            xl('Patient from bottom'),
+            'text',
+            '1/2',
+            xl('Patient window, from bottom.')
         ],
 
         'billing_phone_number' => [

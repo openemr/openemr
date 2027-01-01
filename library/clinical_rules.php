@@ -9,10 +9,12 @@
  * @author    Medical Information Integration, LLC
  * @author    Ensofttek, LLC
  * @author    Stephen Waite <stephen.waite@open-emr.org>
+ * @author    Michael A. Smith <michael@opencoreemr.com>
  * @copyright Copyright (c) 2010-2019 Brady Miller <brady.g.miller@gmail.com>
  * @copyright Copyright (c) 2011 Medical Information Integration, LLC
  * @copyright Copyright (c) 2011 Ensofttek, LLC
  * @copyright Copyright (c) 2026 OpenEMR Foundation Inc
+ * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
@@ -117,9 +119,8 @@ function clinical_summary_widget($patient_id, $mode, $dateTarget = '', $organize
 
         if ($action['custom_flag']) {
             // Start link for reminders that use the custom rules input screen
-            $url = "../rules/patient_data.php?" . QueryString::buildUntyped(['category' => $action['category']]);
-            $url .= "&item=" . attr_url($action['item']);
-            echo "<a href='" . $url . "' class='medium_modal' onclick='return top.restoreSession()'>";
+            $url = '../rules/patient_data.php?' . QueryString::buildUntyped(['category' => $action['category'], 'item' => $action['item']]);
+            echo "<a href='" . attr($url) . "' class='medium_modal' onclick='return top.restoreSession()'>";
         } elseif ($action['clin_rem_link']) {
             // Start link for reminders that use the custom rules input screen
             $remLink = is_string($action['clin_rem_link']) ? $action['clin_rem_link'] : '';
@@ -705,7 +706,7 @@ function test_rules_clinic_group_calculation($type = '', array $dateArray = [], 
         //  will actually need rather than pass in a explicit patient_id for each patient in
         //  a separate call to this function.
         $rules = resolve_rules_sql($type, $patient_id, false, $plan, $user);
-        $filteredRules = array_filter($rules, fn($rule): bool => $rule['amc_flag'] || $rule['cqm_flag']);
+        $filteredRules = array_filter($rules, fn(array $rule): bool => $rule['amc_flag'] || $rule['cqm_flag']);
 
         // TODO: @adunsulag I'd prefer to use a service here, but in order to be consistent with everything else in this file we will use sqlStatementCdrEngine
         $sql =  "SELECT id, name, federal_ein, facility_npi, tax_id_type FROM facility WHERE facility.billing_location = 1 "
@@ -2120,7 +2121,7 @@ function set_plan_activity_patient($plan, $type, $setting, $patient_id): void
  * @param bool $configurableOnly true if only want the configurable (per patient) rules (ie. ignore cqm and amc rules)
  * @param  string   $plan             collect rules for specific plan
  * @param  string   $user             If a user is set, then will only show rules that user has permission to see
- * @return array                      rules
+ * @return list<array<mixed>>         rules
  */
 function resolve_rules_sql($type = '', $patient_id = '0', $configurableOnly = false, $plan = '', $user = ''): array
 {

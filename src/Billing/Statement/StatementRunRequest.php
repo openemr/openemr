@@ -37,7 +37,7 @@ final readonly class StatementRunRequest
     public static function fromPost(InputBag $post): ?self
     {
         $delivery = match (true) {
-            $post->getString('form_portalnotify') !== '' => StatementDelivery::Portal,
+            !in_array($post->getString('form_portalnotify'), ['', '0'], true) => StatementDelivery::Portal,
             $post->getString('form_email') !== '' => StatementDelivery::Email,
             $post->getString('form_download') !== '' => StatementDelivery::Download,
             $post->getString('form_pdf') !== '' => StatementDelivery::Pdf,

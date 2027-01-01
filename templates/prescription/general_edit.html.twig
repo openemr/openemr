@@ -97,7 +97,7 @@
 </head>
 <body id="prescription_edit">
 <div class="container-xl">
-    <form name="prescribe" id="prescribe"  method="post" action="{{ webroot }}/controller.php?prescription&edit&id={{ prescription.id|attr_url }}&pid={{ prescription.patient.id|attr_url }}" >
+    <form name="prescribe" id="prescribe"  method="post" action="{{ webroot }}/controller.php?controller=prescription&action=edit&id={{ prescription.id|attr_url }}&pid={{ prescription.patient.id|attr_url }}" >
         <table class="prescription-controls">
             <tr>
                 <td class="title font-weight-bold">{{"Add"|xlt}}&nbsp;</td>
@@ -107,14 +107,14 @@
                     <a id="save-print" href=# onclick="submitAndPrint();" class="btn btn-secondary btn-sm btn-save-print">{{'Save and Print'|xlt}}</a>
                     {% elseif bottomActionBarDisplay %}
                         {# We want the back button to show up on top if the settings are to show the bottom action bar #}
-                        <a id="back" class='btn btn-secondary btn-sm btn-back' href="controller.php?prescription&list&id={{prescription.patient.id|attr_url}}">{{'Back'|xlt}}</a>
+                        <a id="back" class='btn btn-secondary btn-sm btn-back' href="controller.php?controller=prescription&action=list&id={{prescription.patient.id|attr_url}}">{{'Back'|xlt}}</a>
                     {% endif %}
                     {% if dispenseEnabled %}
                         <input type="button" name="toggle_dispense" class='btn btn-secondary btn-toggle-dispense btn-sm my-0 mr-1 ml-1' value="{{'Dispense Prescription'|xla}}" />
                     &nbsp; &nbsp; &nbsp; &nbsp;
                     {% endif %}
                     {% if topActionBarDisplay %}
-                        <a id="back" class='btn btn-secondary btn-sm btn-back' href="controller.php?prescription&list&id={{prescription.patient.id|attr_url}}">{{'Back'|xlt}}</a>
+                        <a id="back" class='btn btn-secondary btn-sm btn-back' href="controller.php?controller=prescription&action=list&id={{prescription.patient.id|attr_url}}">{{'Back'|xlt}}</a>
                     {% endif %}
                 </td>
             </tr>
@@ -186,7 +186,7 @@
                 </label>
             </div>
             <select class="input-sm form-control" type="input" name="drug" id="drug"></select>
-            <a href="javascript:;" id="druglookup" class="small" name="B4" onclick="$('#hiddendiv').show(); document.getElementById('hiddendiv').innerHTML='&lt;iframe src=&quot;controller.php?prescription&amp;lookup&amp;drug=&quot; width=&quot;100%&quot;height=&quot;75&quot; scrolling=&quot;no&quot; frameborder=&quot;no&quot;&gt;&lt;/iframe&gt;'">
+            <a href="javascript:;" id="druglookup" class="small" name="B4" onclick="$('#hiddendiv').show(); document.getElementById('hiddendiv').innerHTML='&lt;iframe src=&quot;controller.php?controller=prescription&amp;action=lookup&amp;drug=&quot; width=&quot;100%&quot;height=&quot;75&quot; scrolling=&quot;no&quot; frameborder=&quot;no&quot;&gt;&lt;/iframe&gt;'">
                 ({{'Search Web API'|xlt}})
             </a>
             <div class="jumbotron jumbotron-fluid" id="hiddendiv" style="display: none">&nbsp;</div>
@@ -372,7 +372,7 @@
                 <div class="col-12 justify-content-end">
                     <a id="save" href=# onclick="submitfun();" class="btn btn-primary btn-sm btn-save mr-3">{{'Save'|xlt}}</a>
                     <a id="save-print-bottom" href=# onclick="submitAndPrint();" class="btn btn-secondary btn-sm btn-save-print mr-3">{{'Save and Print'|xlt}}</a>
-                    <a id="back" class='btn btn-secondary btn-sm btn-back' href="controller.php?prescription&list&id={{prescription.patient.id|attr_url}}">{{'Back'|xlt}}</a>
+                    <a id="back" class='btn btn-secondary btn-sm btn-back' href="controller.php?controller=prescription&action=list&id={{prescription.patient.id|attr_url}}">{{'Back'|xlt}}</a>
                 </div>
             </div>
         {% endif %}
