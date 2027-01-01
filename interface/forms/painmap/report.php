@@ -23,7 +23,7 @@ require('C_FormPainMap.class.php');
 function painmap_report($pid, $encounter, $cols, $id): void
 {
     /* Create a form object. */
-    $c = new C_FormPainMap();
+    $c = new FormPainMapController();
     /* Render the form. */
     echo $c->report_action($id);
 }

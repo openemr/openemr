@@ -56,14 +56,6 @@ class LogProperties
      * @var string
      */
     private $iv;
-    /**
-     * @var Container
-     */
-    private $container;
-    /**
-     * @var TransmitProperties
-     */
-    private $provider;
 
     public function __construct()
     {

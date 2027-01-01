@@ -31,10 +31,8 @@ $session = SessionWrapperFactory::getInstance()->getActiveSession();
 $message = '';
 if (isset($_REQUEST['message_code'])) {
     $message_code = $_REQUEST['message_code'] ?? null;
-    switch ($message_code) {
-        case 'success':
-            $message = xlt("Trusted message was sent");
-            break;
+    if ($message_code == 'success') {
+        $message = xlt("Trusted message was sent");
     }
 }
 

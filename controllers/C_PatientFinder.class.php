@@ -8,7 +8,7 @@
 
 use OpenEMR\Core\OEGlobalsBag;
 
-class C_PatientFinder extends Controller
+class PatientFinderController extends Controller
 {
     public function __construct()
     {
@@ -17,7 +17,7 @@ class C_PatientFinder extends Controller
         ///////////////////////////////////
         //// What should this be?????
         //////////////////////////////////
-        $this->assign("CURRENT_ACTION", OEGlobalsBag::getInstance()->get('webroot') . "/controller.php?" . "practice_settings&patient_finder&");
+        $this->assign("CURRENT_ACTION", OEGlobalsBag::getInstance()->getWebRoot() . "/controller.php?controller=practice_settings&action=patient_finder&");
         /////////////////////////////////
         $this->assign("STYLE", OEGlobalsBag::getInstance()->get('style'));
     }
@@ -156,3 +156,6 @@ class C_PatientFinder extends Controller
         return $result_array;
     }
 }
+
+// Keep the old name working for a release; see OpenEMR\BC\LegacyClassNames.
+class_alias(PatientFinderController::class, 'C_PatientFinder');

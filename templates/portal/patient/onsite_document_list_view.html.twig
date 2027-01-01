@@ -513,7 +513,7 @@
                     <a class="btn btn-outline-primary mb-1" id="a_docReturn" href="#" onclick='window.location.replace({{ exit_url|attr_js }})'>{{ 'Exit'|xlt }}</a>
                 {% endif %}
                 {% if is_module %}
-                    <a class="text-danger btn btn-outline-secondary mb-1" id="a_docReturn" href="#" onclick='window.location.replace("{{ web_root }}/controller.php?document&upload&patient_id={{ cpid|attr_url }}&parent_id={{ save_catid|attr_url }}&referer_flag={{ referer_flag|attr_url }}")'>{{ 'Return'|xlt }}</a>
+                    <a class="text-danger btn btn-outline-secondary mb-1" id="a_docReturn" href="#" onclick='window.location.replace("{{ web_root }}/controller.php?controller=document&action=upload&patient_id={{ cpid|attr_url }}&parent_id={{ save_catid|attr_url }}&referer_flag={{ referer_flag|attr_url }}")'>{{ 'Return'|xlt }}</a>
                 {% endif %}
             </div>
         </nav>

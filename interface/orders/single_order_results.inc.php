@@ -222,7 +222,7 @@ function generate_result_row(&$ctx, &$row, &$rrow, $priors_omitted = false): voi
             $d = new Document($result_document_id);
             echo "  <td colspan='3'>";
             if (empty(OEGlobalsBag::getInstance()->get('PATIENT_REPORT_ACTIVE'))) {
-                echo "<a href='" . attr(OEGlobalsBag::getInstance()->getWebRoot() . '/controller.php?document&retrieve&' . QueryString::buildUntyped(['patient_id' => $ctx['patient_id'], 'document_id' => $result_document_id])) . "' ";
+                echo "<a href='" . attr(OEGlobalsBag::getInstance()->getWebRoot() . '/controller.php?' . QueryString::buildUntyped(['controller' => 'document', 'action' => 'retrieve', 'patient_id' => $ctx['patient_id'], 'document_id' => $result_document_id])) . "' ";
                 echo "onclick='top.restoreSession()'>";
             }
 

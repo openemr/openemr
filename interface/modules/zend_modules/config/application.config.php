@@ -33,11 +33,18 @@ $core_modules = [
 // $zendConfigurationPath is loaded using ModulesApplication.php from globals.php
 /** @var ?string $webRootPath */
 /** @var ?string $zendConfigurationPath */
+$vendor_path = OEGlobalsBag::getInstance()->getKernel()->getVendorDir();
+$module_paths = [
+    realpath(__DIR__) . '/../module',
+    // yes this means you can install modules through composer... but you have to either include them into core modules
+    // array up above
+    $vendor_path
+];
 $plugin_modules = \OpenEMR\Core\ModulesApplication::oemr_zend_load_modules_from_db(
     $webRootPath ?? '',
-    $zendConfigurationPath ?? ''
+    $zendConfigurationPath ?? '',
+    $module_paths
 );
-$vendor_path = OEGlobalsBag::getInstance()->getKernel()->getVendorDir();
 
 return [
     'modules' =>  array_merge($core_modules, $plugin_modules)
@@ -45,12 +52,7 @@ return [
         'config_glob_paths' =>  [
             realpath(__DIR__) . '/autoload/{,*.}{global,local}.php',
         ],
-        'module_paths' =>  [
-            realpath(__DIR__) . '/../module',
-                // yes this means you can install modules through composer... but you have to either include them into core modules
-                // array up above
-            $vendor_path
-        ],
+        'module_paths' => $module_paths,
     ],
     'service_manager' => []
 ];

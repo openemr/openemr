@@ -65,7 +65,7 @@ foreach ($documentIds as $documentId) {
     }
 
     // Copy the document
-    $obj = new C_Document();
+    $obj = new DocumentController();
     $obj->onReturnRetrieveKey();
     $document = $obj->retrieve_action("", $documentId, true, true, true);
     if ($document) {

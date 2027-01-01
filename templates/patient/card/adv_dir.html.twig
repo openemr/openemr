@@ -1,3 +1,18 @@
+{#
+Advance directives card of the patient dashboard
+
+@package   OpenEMR
+@link      https://www.open-emr.org
+@author    Robert Down <robertdown@live.com>
+@author    Brady Miller <brady.g.miller@gmail.com>
+@author    Jerry Padgett <sjpadgett@gmail.com>
+@author    Michael A. Smith <michael@opencoreemr.com>
+@copyright Copyright (c) 2021-2023 Robert Down <robertdown@live.com>
+@copyright Copyright (c) 2021-2023 Brady Miller <brady.g.miller@gmail.com>
+@copyright Copyright (c) 2023-2025 Jerry Padgett <sjpadgett@gmail.com>
+@copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
+@license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+#}
 {% extends "patient/card/card_base.html.twig" %}
 
 {% block content %}
@@ -6,7 +21,7 @@
     {% for a in advDirArr %}
         <div class="list-group-item p-1">
             <div class="d-flex w-100 justify-content-between">
-                <a href='{{ webroot|attr }}/controller.php?document&retrieve&patient_id={{ a.pid|attr_url }}&document_id={{ a.docID|attr_url }}&as_file=true' onclick='top.restoreSession()'>{{ a.docName|xlDocCategory|text }}</a>
+                <a href='{{ webroot|attr }}/controller.php?controller=document&action=retrieve&patient_id={{ a.pid|attr_url }}&document_id={{ a.docID|attr_url }}&as_file=true' onclick='top.restoreSession()'>{{ a.docName|xlDocCategory|text }}</a>
                 {{ a.docDate|shortDate|text }}
             </div>
         </div>

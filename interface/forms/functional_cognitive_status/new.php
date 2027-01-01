@@ -16,6 +16,8 @@
 require_once(__DIR__ . "/../../globals.php");
 
 use OpenEMR\Common\Csrf\CsrfUtils;
+use OpenEMR\Common\Http\CurrentRequest;
+use OpenEMR\Common\Http\InputString;
 use OpenEMR\Common\Http\QueryString;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\Header;
@@ -30,7 +32,7 @@ require_once("$srcdir/options.inc.php");
 $session = SessionWrapperFactory::getInstance()->getActiveSession();
 
 $returnurl = 'encounter_top.php';
-$formid = (int) ($_GET['id'] ?? 0);
+$formid = (int) (InputString::of(CurrentRequest::get()->query, 'id') ?? 0);
 if ($formid) {
     $sql = "SELECT * FROM `form_functional_cognitive_status` WHERE id=? AND pid = ? AND encounter = ?";
     $res = sqlStatement($sql, [$formid,$session->get('pid'), $session->get('encounter')]);

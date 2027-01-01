@@ -19,6 +19,8 @@
 require_once("../../interface/globals.php");
 
 use OpenEMR\Common\Acl\AclMain;
+use OpenEMR\Common\Http\CurrentRequest;
+use OpenEMR\Common\Http\InputString;
 use OpenEMR\Core\OEGlobalsBag;
 use Symfony\Component\HttpKernel\Exception\BadRequestHttpException;
 
@@ -31,18 +33,18 @@ if (!AclMain::aclCheckCore('admin', 'super')) {
     exit;
 }
 
-$db = $_GET['db'] ?? '0';
+$db = InputString::of(CurrentRequest::get()->query, 'db') ?? '0';
 // Restrict $db to the known set of supported standardized tables. The value
 // flows into filesystem paths (contrib/<db>, temporary_files_dir/<db>); an
 // unconstrained value enables directory traversal in temp_dir_cleanup().
 if (!in_array($db, ['ICD9', 'ICD10', 'RXNORM', 'SNOMED', 'CQM_VALUESET'], true)) {
     throw new BadRequestHttpException('Invalid database type');
 }
-$version = $_GET['version'] ?? '0';
-$rf = $_GET['rf'] ?? '0';
-$file_revision_date = $_GET['file_revision_date'] ?? '0';
-$file_checksum = $_GET['file_checksum'] ?? '0';
-$newInstall =   $_GET['newInstall'] ?? '0';
+$version = InputString::of(CurrentRequest::get()->query, 'version') ?? '0';
+$rf = InputString::of(CurrentRequest::get()->query, 'rf') ?? '0';
+$file_revision_date = InputString::of(CurrentRequest::get()->query, 'file_revision_date') ?? '0';
+$file_checksum = InputString::of(CurrentRequest::get()->query, 'file_checksum') ?? '0';
+$newInstall =   InputString::of(CurrentRequest::get()->query, 'newInstall') ?? '0';
 $mainPATH = OEGlobalsBag::getInstance()->getProjectDir() . "/contrib/" . strtolower((string) $db);
 
 $files_array = scandir($mainPATH);
@@ -68,7 +70,7 @@ if ($db === 'RXNORM') {
         exit;
     }
 } elseif ($db === 'SNOMED') {
-    if ($rf == "rf2") {
+    if ($rf === "rf2") {
         if (!snomedRF2_import()) {
             echo htmlspecialchars(xl('ERROR: Unable to load the file into the database.'), ENT_NOQUOTES) . "<br />";
             temp_dir_cleanup($db);
@@ -77,7 +79,7 @@ if ($db === 'RXNORM') {
 
         drop_old_sct();
         chg_ct_external_torf2();
-    } elseif ($version == "US Extension") {
+    } elseif ($version === "US Extension") {
         if (!snomed_import(true)) {
             echo htmlspecialchars(xl('ERROR: Unable to load the file into the database.'), ENT_NOQUOTES) . "<br />";
             temp_dir_cleanup($db);

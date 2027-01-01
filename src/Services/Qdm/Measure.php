@@ -4,7 +4,9 @@
  * @package   OpenEMR
  * @link      https://www.open-emr.org
  * @author    Ken Chapple <ken@mi-squared.com>
+ * @author    Michael A. Smith <michael@opencoreemr.com>
  * @copyright Copyright (c) 2021 Ken Chapple <ken@mi-squared.com>
+ * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
@@ -109,6 +111,9 @@ class Measure extends AbstractType
         }
     }
 
+    /**
+     * @return list<array<string, mixed>> each population set, followed by one entry per stratification
+     */
     public function population_sets_and_stratifications_for_measure()
     {
         $hashIdsSeen = [];
@@ -146,6 +151,10 @@ class Measure extends AbstractType
         return $population_set_array;
     }
 
+    /**
+     * @param list<array<string, mixed>> $population_set_array
+     * @param-out list<array<string, mixed>> $population_set_array
+     */
     private function addStratificationToArray($stratification, $population_set_id, &$population_set_array): void
     {
         $stratification_id = null;
@@ -199,7 +208,7 @@ class Measure extends AbstractType
         $population_set_hash = $this->population_sets_and_stratifications_for_measure();
         $filtered_set_hash = array_filter(
             $population_set_hash,
-            function ($ps) use ($population_set_key): bool {
+            function (array $ps) use ($population_set_key): bool {
                 $set_id = $ps['population_set_id'] ?? null;
                 $strat_id = $ps['stratification_id'] ?? null;
                 return $set_id == $population_set_key || $strat_id == $population_set_key;

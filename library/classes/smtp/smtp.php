@@ -1,6 +1,6 @@
 <?php
 
-// phpcs:disable Squiz.Classes.ValidClassName.NotPascalCase -- bundled SMTP class, removed by #16801
+// phpcs:disable PSR1.Classes.ClassDeclaration.MissingNamespace,Squiz.Classes.ValidClassName.NotPascalCase -- bundled SMTP class, removed by #16801
 
 /*
  * smtp.php
@@ -9,6 +9,10 @@
  *
  */
 
+/**
+ * @deprecated since 8.7.0; use MyMailer, or phpmailer/phpmailer directly.
+ *             Nothing in OpenEMR calls it. Scheduled for removal no earlier than 8.8.0.
+ */
 class smtp_class
 {
     public $user = "";
@@ -474,10 +478,8 @@ class smtp_class
                     } else {
                         if ($success_code == 0) {
                             $code = $this->Tokenize($this->error, " -");
-                            switch ($code) {
-                                case "421":
-                                    $fallback = 0;
-                                    break;
+                            if ($code == "421") {
+                                $fallback = 0;
                             }
                         }
                     }
@@ -825,3 +827,6 @@ class smtp_class
         return($success);
     }
 }
+
+// Emit last: in error mode it throws, and the classes must already exist.
+\OpenEMR\BC\Deprecation::emit('library/classes/smtp/smtp.php is deprecated; use MyMailer, or phpmailer/phpmailer directly.');

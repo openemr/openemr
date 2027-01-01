@@ -173,11 +173,11 @@ $(function () {
             location.reload();
         }
         $(this).val(e.params.data.label);
-        location.href  = "{$GLOBALS.webroot}/controller.php?document&list&patient_id=" + encodeURIComponent(e.params.data.value) + "&patient_name=" + encodeURIComponent(e.params.data.label);
+        location.href  = "{$GLOBALS.webroot}/controller.php?controller=document&action=list&patient_id=" + encodeURIComponent(e.params.data.value) + "&patient_name=" + encodeURIComponent(e.params.data.label);
     });
 
     $(".pBtn").click(function(event) {
-        location.href  = "{$GLOBALS.webroot}/controller.php?document&list&patient_id=00"; // reset
+        location.href  = "{$GLOBALS.webroot}/controller.php?controller=document&action=list&patient_id=00"; // reset
     });
 });
 $("#list_collapse").detach().appendTo("#objTreeMenu_1_node_1 nobr");
@@ -193,13 +193,28 @@ $(function () {
         let popsrc = $(this).next("a").attr('href') || '';
         let diview = $(this).next("a").text();
         let dflg = false;
-        if (!popsrc.includes('&view&')) {
+        if (popsrc === '') {
+            // A document the user may not open has no link.
             return false;
-        } else if (diview.toLowerCase().includes('.dcm') || diview.toLowerCase().includes('.zip')) {
-            popsrc = "{$GLOBALS.webroot}/library/dicom_frame.php?csrf_token_form={$CSRF_TOKEN_FORM|attr_url}&web_path=" + popsrc;
-            dflg = true;
         }
-        popsrc = popsrc.replace('&view&', '&retrieve&') + '&as_file=false';
+        const link = new URL(popsrc, window.location.href);
+        const params = link.searchParams;
+        if (params.get('action') !== 'view') {
+            return false;
+        }
+        if (diview.toLowerCase().includes('.dcm') || diview.toLowerCase().includes('.zip')) {
+            // dicom_frame.php builds the retrieve link from the document's ids. It needs web_path to show a document.
+            params.delete('controller');
+            params.delete('action');
+            params.set('web_path', "{$GLOBALS.webroot}/controller.php?controller=document");
+            params.set('csrf_token_form', {$CSRF_TOKEN_FORM|js_escape});
+            popsrc = "{$GLOBALS.webroot}/library/dicom_frame.php?" + params;
+            dflg = true;
+        } else {
+            params.set('action', 'retrieve');
+            params.set('as_file', 'false');
+            popsrc = link.pathname + link.search;
+        }
         let poContentModal = function () {
             let wname = '_' + Math.random().toString(36).substr(2, 6);
             let opt = "menubar=no,location=no,resizable=yes,scrollbars=yes,status=no";

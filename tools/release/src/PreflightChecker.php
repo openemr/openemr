@@ -14,7 +14,6 @@ declare(strict_types=1);
 
 namespace OpenEMR\Release;
 
-use OpenEMR\Common\Http\QueryString;
 use Symfony\Component\Console\Output\OutputInterface;
 use Symfony\Component\Process\Process;
 
@@ -38,7 +37,7 @@ class PreflightChecker
         // ("Fixed in 8.2.0") or one containing `&`/`?` would silently
         // corrupt the query. Quote the milestone value so GitHub search
         // treats it as one term.
-        $endpoint = '/search/issues?' . QueryString::build([
+        $endpoint = '/search/issues?' . http_build_query([
             'q' => sprintf('milestone:"%s" repo:%s state:open', $milestone, $this->repo),
         ]);
 

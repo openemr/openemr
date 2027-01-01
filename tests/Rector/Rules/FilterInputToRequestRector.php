@@ -25,19 +25,13 @@ use PhpParser\Node\Expr\BinaryOp\Coalesce;
 use PhpParser\Node\Expr\ConstFetch;
 use PhpParser\Node\Expr\FuncCall;
 use PhpParser\Node\Expr\Isset_;
-use PhpParser\Node\Expr\PropertyFetch;
 use PhpParser\Node\Expr\StaticCall;
 use PhpParser\Node\Expr\Ternary;
 use PhpParser\Node\Expr\Variable;
 use PhpParser\Node\Identifier;
 use PhpParser\Node\Name;
 use PhpParser\Node\Scalar\String_;
-use PhpParser\Node\Stmt\ClassLike;
-use PhpParser\Node\Stmt\Namespace_;
-use PhpParser\NodeFinder;
 use Rector\Rector\AbstractRector;
-use Rector\StaticTypeMapper\ValueObject\Type\AliasedObjectType;
-use Rector\StaticTypeMapper\ValueObject\Type\FullyQualifiedObjectType;
 use Symplify\RuleDocGenerator\ValueObject\CodeSample\CodeSample;
 use Symplify\RuleDocGenerator\ValueObject\RuleDefinition;
 
@@ -50,6 +44,8 @@ use Symplify\RuleDocGenerator\ValueObject\RuleDefinition;
  */
 final class FilterInputToRequestRector extends AbstractRector
 {
+    use InputBagReads;
+
     /**
      * Map of filter_input() source constant to the Request property holding that input
      */
@@ -206,20 +202,7 @@ CODE_SAMPLE
             return null;
         }
 
-        $this->queueImport(CurrentRequest::class);
-        $this->queueImport(InputString::class);
-
-        return new StaticCall(
-            new Name('InputString'),
-            'of',
-            [
-                new Arg(new PropertyFetch(
-                    new StaticCall(new Name('CurrentRequest'), 'get'),
-                    $bag,
-                )),
-                new Arg($args[1]->value),
-            ],
-        );
+        return $this->inputStringCall('of', $bag, $args[1]->value);
     }
 
     /**
@@ -258,62 +241,5 @@ CODE_SAMPLE
             return null;
         }
         return strtoupper(ltrim($expr->name->toString(), '\\'));
-    }
-
-    /**
-     * Whether the rewrite can name $className by its short name: the file
-     * declares no class-like with that name, no import binds the name to
-     * another class, and the file does not import the class under an alias,
-     * which would leave the short name unbound.
-     *
-     * @param class-string $className
-     */
-    private function shortNameIsFree(string $className): bool
-    {
-        $fileNode = $this->getFile()->getFileNode();
-        if ($fileNode === null) {
-            return false;
-        }
-        // With several namespace blocks Rector reports only the root's imports,
-        // so the checks below could not see them all.
-        if ($fileNode->isNamespaced() && !$fileNode->getNamespace() instanceof Namespace_) {
-            return false;
-        }
-        $wanted = new FullyQualifiedObjectType($className);
-        // PHP rejects a conflicting declaration anywhere in the file, even in
-        // an if block or a function body that never runs.
-        $declared = (new NodeFinder())->findFirst(
-            $fileNode->stmts,
-            static fn (Node $node): bool => $node instanceof ClassLike
-                && $node->name instanceof Identifier
-                && strcasecmp($node->name->toString(), $wanted->getShortName()) === 0,
-        );
-        if ($declared !== null) {
-            return false;
-        }
-        foreach ($fileNode->resolveUsedImportTypes() as $import) {
-            $importedClass = $import instanceof AliasedObjectType
-                ? $import->getFullyQualifiedName()
-                : $import->getClassName();
-            $sameClass = strcasecmp($importedClass, $className) === 0;
-            $sameShortName = strcasecmp($import->getShortName(), $wanted->getShortName()) === 0;
-            if ($sameClass !== $sameShortName) {
-                return false;
-            }
-        }
-        return true;
-    }
-
-    /**
-     * @param class-string $className
-     */
-    private function queueImport(string $className): void
-    {
-        $fileNode = $this->getFile()->getFileNode();
-        $type = new FullyQualifiedObjectType($className);
-        if ($fileNode === null || $fileNode->hasImport($type)) {
-            return;
-        }
-        $fileNode->getPendingImports()->addUseImport($type);
     }
 }

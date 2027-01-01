@@ -12,7 +12,7 @@ use OpenEMR\Common\Acl\AclExtended;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Services\CodeTypesService;
 
-class C_DocumentCategory extends Controller
+class DocumentCategoryController extends Controller
 {
     public $document_categories;
     public $tree;
@@ -24,8 +24,8 @@ class C_DocumentCategory extends Controller
         parent::__construct();
         $this->document_categories = [];
         $this->assign("FORM_ACTION", OEGlobalsBag::getInstance()->get('webroot') . "/controller.php?" . ($_SERVER['QUERY_STRING'] ?? ''));
-        $this->assign("CURRENT_ACTION", OEGlobalsBag::getInstance()->get('webroot') . "/controller.php?" . "practice_settings&document_category&");
-        $this->link = OEGlobalsBag::getInstance()->get('webroot') . "/controller.php?" . "document_category&";
+        $this->assign("CURRENT_ACTION", OEGlobalsBag::getInstance()->getWebRoot() . "/controller.php?controller=practice_settings&action=document_category&");
+        $this->link = OEGlobalsBag::getInstance()->getWebRoot() . "/controller.php?controller=document_category&";
         $this->assign("STYLE", OEGlobalsBag::getInstance()->get('style'));
         $this->assign("V_JS_INCLUDES", OEGlobalsBag::getInstance()->get('v_js_includes'));
 
@@ -198,3 +198,6 @@ class C_DocumentCategory extends Controller
         return $node;
     }
 }
+
+// Keep the old name working for a release; see OpenEMR\BC\LegacyClassNames.
+class_alias(DocumentCategoryController::class, 'C_DocumentCategory');
