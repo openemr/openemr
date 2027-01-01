@@ -48,6 +48,28 @@ final class ClinicalStylesheetTest extends TestCase
         $this->assertSame($isLinked, str_contains($html, 'href="' . $address . '"'));
     }
 
+    #[Test]
+    public function ccrReferenceLinkDropsTheSpaceAroundItsAddress(): void
+    {
+        $html = $this->transform('ccr.xsl', <<<'XML'
+            <ContinuityOfCareRecord xmlns="urn:astm-org:CCR"><References><Reference><Locations><Location><Description>
+            <Text> HTTPS://example.org/Path </Text>
+            </Description></Location></Locations></Reference></References></ContinuityOfCareRecord>
+            XML);
+
+        $this->assertStringContainsString('href="HTTPS://example.org/Path"', $html);
+    }
+
+    /** The page scrolls to its own sections itself. A link to a file has to open, even one with a fragment. */
+    #[Test]
+    public function smoothScrollingTakesOnlyLinksWithinThePage(): void
+    {
+        $html = $this->transform('cda.xsl', '<ClinicalDocument xmlns="urn:hl7-org:v3"/>');
+
+        $this->assertStringContainsString('.cda-render a[href^="#"]', $html);
+        $this->assertStringNotContainsString('a[href*="#"]', $html);
+    }
+
     /**
      * @return array<string, array{string, bool}>
      *

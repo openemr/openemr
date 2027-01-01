@@ -27,8 +27,8 @@ class UnimportedClinicalDocumentService
     /** audit_master.type of the imports that the retired CCR and CCD screens left waiting for review */
     private const RETIRED_IMPORT_TYPES = [11 => ClinicalDocumentType::Ccr, 13 => ClinicalDocumentType::LegacyCcd];
 
-    /** @var array<int, ClinicalDocumentType> documents found in this request whose own category doesn't exist */
-    private array $withoutCategory = [];
+    /** @var array<int, ClinicalDocumentType> types of the documents set aside in this request, filed or not */
+    private array $types = [];
 
     /** @var array<int, true> */
     private array $unreadable = [];
@@ -51,25 +51,30 @@ class UnimportedClinicalDocumentService
     /**
      * Puts a document that won't be imported in its own category, where the viewer picks the right stylesheet.
      *
-     * One that someone has given to a patient in the meantime stays where they put it.
+     * One in several categories stays in them, since each one limits who can open it. So does one that someone has given
+     * to a patient in the meantime.
      */
     public function file(int $documentId, ClinicalDocumentType $type): void
     {
         $categoryId = $this->findCategoryId($type);
-        if ($categoryId === null) {
-            $this->withoutCategory[$documentId] = $type;
-        }
+        $this->types[$documentId] = $type;
         QueryUtils::sqlStatementThrowException(
             <<<'SQL'
             UPDATE categories_to_documents AS cd
             INNER JOIN documents AS d ON cd.document_id = d.id
+                INNER JOIN (
+                    SELECT document_id
+                    FROM categories_to_documents
+                    WHERE document_id = ?
+                    GROUP BY document_id
+                    HAVING COUNT(*) = 1
+                ) AS single_category ON cd.document_id = single_category.document_id
             SET cd.category_id = ?
             WHERE
-                cd.document_id = ?
-                AND d.imported = 0
+                d.imported = 0
                 AND (d.foreign_id = 0 OR d.foreign_id IS NULL)
             SQL,
-            [$categoryId ?? self::ROOT_CATEGORY_ID, $documentId]
+            [$documentId, $categoryId ?? self::ROOT_CATEGORY_ID]
         );
         $this->logger->warning('Clinical document not imported: the C-CDA import does not read this type', [
             'document_id' => $documentId,
@@ -158,7 +163,7 @@ class UnimportedClinicalDocumentService
             $id = is_numeric($row['id']) ? (int) $row['id'] : 0;
             $categoryType = is_string($row['category_name']) ? ClinicalDocumentType::tryFrom($row['category_name']) : null;
             $type = is_numeric($row['pending_type']) ? self::RETIRED_IMPORT_TYPES[(int) $row['pending_type']] ?? null : null;
-            $type ??= $categoryType ?? $this->withoutCategory[$id] ?? null;
+            $type ??= $this->types[$id] ?? $categoryType;
             if (isset($this->unreadable[$id]) || $type?->isImportable() === true) {
                 $type = null;
             } elseif ($type === null) {

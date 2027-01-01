@@ -438,6 +438,59 @@ final class CarecoordinationImportTypeTest extends TestCase
         $this->assertNotContains($id, array_column(Documents::fetchXmlDocuments(), 'doc_id'));
     }
 
+    /**
+     * Each category limits who can open a document, so filing one in several must not lift those limits.
+     *
+     * @param list<string> $categories
+     */
+    #[Test]
+    #[DataProvider('severalCategoriesProvider')]
+    public function keepsAndListsADocumentInSeveralCategories(array $categories): void
+    {
+        $id = $this->storeDocument('<ContinuityOfCareRecord/>');
+        QueryUtils::sqlStatementThrowException('DELETE FROM categories_to_documents WHERE document_id = ?', [$id]);
+        foreach ($categories as $category) {
+            QueryUtils::sqlStatementThrowException(
+                <<<'SQL'
+                INSERT INTO categories_to_documents (category_id, document_id)
+                SELECT
+                    MIN(id),
+                    ?
+                FROM categories
+                WHERE name = ?
+                SQL,
+                [$id, $category]
+            );
+        }
+
+        $service = new UnimportedClinicalDocumentService(new NullLogger());
+        $service->file($id, ClinicalDocumentType::Ccr);
+
+        $this->assertSame('CCR', array_column($service->listForCurrentUser(), 'type', 'document_id')[$id] ?? null);
+        $this->assertEqualsCanonicalizing(
+            $categories,
+            array_column(QueryUtils::fetchRecords(
+                'SELECT c.name FROM categories_to_documents AS cd INNER JOIN categories AS c ON cd.category_id = c.id WHERE cd.document_id = ?',
+                [$id]
+            ), 'name')
+        );
+    }
+
+    /**
+     * @return array<string, array{list<string>}>
+     *
+     * @codeCoverageIgnore Data providers run before coverage instrumentation starts.
+     */
+    public static function severalCategoriesProvider(): array
+    {
+        return [
+            'waiting in the root category' => [['Categories', 'Medical Record']],
+            'in its own category already' => [['Categories', 'CCR']],
+            'saved by an upload' => [['CCDA', 'Medical Record']],
+            'in its own category and an upload' => [['CCR', 'CCDA']],
+        ];
+    }
+
     #[Test]
     public function leavesADocumentThatWasGivenToAPatient(): void
     {
