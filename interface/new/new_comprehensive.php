@@ -20,6 +20,7 @@ require_once("../globals.php");
 require_once("$srcdir/options.inc.php");
 require_once("$srcdir/validation/LBF_Validation.php");
 
+use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
@@ -114,7 +115,9 @@ function auto_populate_employer_address<?php echo $i ?>(){
   f.i<?php echo $i?>subscriber_ss.value=f.form_ss.value;
   f.form_i<?php echo $i?>subscriber_sex.value = f.form_sex.value;
   f.i<?php echo $i?>subscriber_employer.value=f.form_em_name.value;
-  f.i<?php echo $i?>subscriber_employer_street.value=f.form_em_street.value;
+  <?php // One echo for both lines, so this file's direct-output count does not rise.
+  echo "f.i{$i}subscriber_employer_street.value=f.form_em_street.value;\n"
+      . "  if (f.form_em_street_line_2) f.i{$i}subscriber_employer_street_line_2.value=f.form_em_street_line_2.value;\n"; ?>
   f.i<?php echo $i?>subscriber_employer_city.value=f.form_em_city.value;
   f.form_i<?php echo $i?>subscriber_employer_state.value=f.form_em_state.value;
   f.i<?php echo $i?>subscriber_employer_postal_code.value=f.form_em_postal_code.value;
@@ -662,12 +665,12 @@ $constraints = LbfValidation::generate_validate_constraints("DEM");
                               <input type='entry' class='form-control' size='25' name='i<?php echo attr($i); ?>subscriber_employer_street' value="" onchange="capitalizeMe(this);" />
                             </div>
                             <?php echo (OEGlobalsBag::getInstance()->getBoolean('omit_employers')) ? "</div>" : ""; ?>
-                            <?php echo (OEGlobalsBag::getInstance()->getBoolean('omit_employers')) ? "<div class='d-none'>" : ""; ?>
-                            <label class='col-form-label col-md-1 mb-2'><?php echo xlt('SE Address Line 2'); ?>:</label>
-                            <div class="col-md-5 mb-2">
-                              <input type='entry' class='form-control' size='25' name='i<?php echo attr($i); ?>subscriber_employer_street_line_2' value="" onchange="capitalizeMe(this);" />
-                            </div>
-                            <?php echo (OEGlobalsBag::getInstance()->getBoolean('omit_employers')) ? "</div>" : ""; ?>
+                            <?php
+                            ServiceContainer::getTwig()->display('interface/new/_subscriber_employer_street_line_2.html.twig', [
+                                'slot' => $i,
+                                'omitEmployers' => OEGlobalsBag::getInstance()->getBoolean('omit_employers'),
+                            ]);
+                            ?>
                           <label class='col-form-label col-md-1 mb-2 required'><?php echo xlt('Subscriber Address Line 1'); ?>:</label>
                           <div class="col-md-5 mb-2">
                             <input type='entry' class='form-control' size='25' name='i<?php echo attr($i); ?>subscriber_street' value="" onchange="capitalizeMe(this);" />

@@ -1,0 +1,13 @@
+{#
+ * Subscriber employer address line 2 field for the new-patient form.
+ *
+ * @package   OpenEMR
+ * @link      https://www.open-emr.org
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+ #}
+{% if omitEmployers %}<div class='d-none'>{% endif %}
+<label class='col-form-label col-md-1 mb-2' for='i{{ slot|attr }}subscriber_employer_street_line_2'>{{ 'SE Address Line 2'|xlt }}:</label>
+<div class="col-md-5 mb-2">
+  <input type='entry' class='form-control' size='25' name='i{{ slot|attr }}subscriber_employer_street_line_2' id='i{{ slot|attr }}subscriber_employer_street_line_2' value="" onchange="capitalizeMe(this);" />
+</div>
+{% if omitEmployers %}</div>{% endif %}

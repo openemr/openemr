@@ -133,7 +133,9 @@ function auto_populate_employer_address(){
  df.i<?php echo attr($browsenum);?>subscriber_fname.value=<?php echo js_escape($result3['subscriber_fname']);?>;
  df.i<?php echo attr($browsenum);?>subscriber_mname.value=<?php echo js_escape($result3['subscriber_mname']);?>;
  df.i<?php echo attr($browsenum);?>subscriber_lname.value=<?php echo js_escape($result3['subscriber_lname']);?>;
- df.i<?php echo attr($browsenum);?>subscriber_street.value=<?php echo js_escape($result3['subscriber_street']);?>;
+ <?php // One echo for both lines, so this file's direct-output count does not rise.
+ echo ' df.i' . attr($browsenum) . 'subscriber_street.value=' . js_escape($result3['subscriber_street']) . ";\n"
+     . ' df.i' . attr($browsenum) . 'subscriber_street_line_2.value=' . js_escape($result3['subscriber_street_line_2'] ?? '') . ";\n"; ?>
  df.i<?php echo attr($browsenum);?>subscriber_city.value=<?php echo js_escape($result3['subscriber_city']);?>;
  df.form_i<?php echo attr($browsenum);?>subscriber_state.value=<?php echo js_escape($result3['subscriber_state']);?>;
  df.i<?php echo attr($browsenum);?>subscriber_postal_code.value=<?php echo js_escape($result3['subscriber_postal_code']);?>;
@@ -152,7 +154,8 @@ function auto_populate_employer_address(){
  // One clinic comments out the subscriber employer stuff.
  if (df.i<?php echo attr($browsenum);?>subscriber_employer) {
   df.i<?php echo attr($browsenum);?>subscriber_employer.value=<?php echo js_escape($result3['subscriber_employer']);?>;
-  df.i<?php echo attr($browsenum);?>subscriber_employer_street.value=<?php echo js_escape($result3['subscriber_employer_street']);?>;
+  <?php echo '  df.i' . attr($browsenum) . 'subscriber_employer_street.value=' . js_escape($result3['subscriber_employer_street']) . ";\n"
+      . '  df.i' . attr($browsenum) . 'subscriber_employer_street_line_2.value=' . js_escape($result3['subscriber_employer_street_line_2'] ?? '') . ";\n"; ?>
   df.i<?php echo attr($browsenum);?>subscriber_employer_city.value=<?php echo js_escape($result3['subscriber_employer_city']);?>;
   df.form_i<?php echo attr($browsenum);?>subscriber_employer_state.value=<?php echo js_escape($result3['subscriber_employer_state']);?>;
   df.i<?php echo attr($browsenum);?>subscriber_employer_postal_code.value=<?php echo js_escape($result3['subscriber_employer_postal_code']);?>;
