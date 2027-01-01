@@ -19,6 +19,7 @@
 require_once("../globals.php");
 
 use OpenEMR\Billing\BillingReport;
+use OpenEMR\Billing\DaySheet\DaySheetReportService;
 use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Http\CurrentRequest;
@@ -115,7 +116,7 @@ $first_user = '';
 /** @var array<string, array{user: string, fee: float, inspay: float, insadj: float, patadj: float, patpay: float}> */
 $user_totals = [];
 
-if ($ret = getBillsBetweendayReport($code_type)) {
+if ($ret = DaySheetReportService::fetchRows(is_string($code_type) ? $code_type : '')) {
 // checking to see if there is any information in the array if not display a message (located after this if statement)
     $anypats = count($ret);
 
@@ -126,7 +127,7 @@ if ($ret = getBillsBetweendayReport($code_type)) {
 
 // $iter has encounter information
 
-    $all4 = array_natsort($ret, 'pid', 'fulname', 'asc');
+    $all4 = DaySheetReportService::sortGroups($ret, 'pid', 'fulname');
 
     if (InputInt::of(CurrentRequest::get()->request, 'end_of_day_totals_only') === 1) {
         $totals_only = 1;

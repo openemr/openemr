@@ -31,12 +31,12 @@ final readonly class BillRow
 
     /**
      * Build a BillRow from a heterogeneous array row produced by
-     * getBillsBetweendayReport(). Missing or null numeric fields are
+     * DaySheetReportService::fetchRows(). Missing or null numeric fields are
      * treated as 0 — the legacy aggregator relied on PHP's silent null
      * coercion in `+=`, and this preserves that behavior at the boundary
      * instead of letting null propagate further.
      *
-     * @param array<string, mixed> $row
+     * @param array<mixed> $row
      */
     public static function fromArray(array $row): self
     {
