@@ -645,36 +645,19 @@ final class AuditChainDatabaseTest extends TestCase
         $anchor = $holder->fetchAssociative('SELECT log_id, chain, mac FROM log_chain_anchor WHERE id = 1 FOR UPDATE');
         self::assertIsArray($anchor);
         $anchorId = (string) self::int($anchor['log_id'] ?? 0);
-        $chain = is_string($anchor['chain'] ?? null) ? $anchor['chain'] : '';
+
+        $clock = new class implements ClockInterface {
+            public function now(): \DateTimeImmutable
+            {
+                return new \DateTimeImmutable('2091-05-06 12:00:00', new \DateTimeZone('UTC'));
+            }
+        };
 
         $waiter = $this->startWaitingWriter($this->site);
         try {
             $this->waitForAnchorWaiter();
-            $newKey = AuditChainKey::generate();
-            AuditChainKey::archive($this->site, $this->key);
-            AuditChainKey::activate($this->site, $newKey);
-            $epoch = (new AuditChainEpoch(
-                number: '1',
-                kind: AuditChainEpochKind::Rotation,
-                afterLogId: $anchorId,
-                createdAt: self::DAY . ' 12:00:00',
-                actor: 'tester',
-                osAccount: 'test',
-                reason: 'two-connection rotation test',
-                keyId: AuditChainEpoch::keyId($newKey),
-                previousKeyId: AuditChainEpoch::keyId($this->key),
-                previousState: AuditChainState::Verified,
-                previousLogId: $anchorId,
-                previousChain: $chain,
-                previousAnchor: $chain,
-                previousRows: '1',
-                previousDigest: hash('sha512', $chain),
-            ))->signed($newKey, $this->key);
-            $holder->insert('log_chain_epoch', $epoch->columns());
-            $holder->executeStatement(
-                'UPDATE log_chain_anchor SET mac = ? WHERE id = 1',
-                [AuditChain::anchorMac($anchorId, $chain, AuditChain::anchorKey($newKey, $epoch->mac))],
-            );
+            (new AuditChainKeyManager($holder, $this->site, $clock, new NullLogger()))
+                ->apply(self::change(AuditChainEpochKind::Rotation));
             $holder->commit();
         } finally {
             if ($holder->isTransactionActive()) {
@@ -684,12 +667,23 @@ final class AuditChainDatabaseTest extends TestCase
             $this->finishWaitingWriter($waiter);
         }
 
-        $latestRow = $this->conn->fetchAssociative('SELECT log_id, version FROM log_comment_encrypt ORDER BY log_id DESC LIMIT 1');
-        self::assertIsArray($latestRow);
-        self::assertGreaterThan((int) $anchorId, self::int($latestRow['log_id'] ?? 0));
-        self::assertSame(5, self::int($latestRow['version'] ?? 0));
-        self::assertContains(AuditChainFailure::Rotation, self::kinds($this->siteFailures()));
-        self::assertSame([], self::tampering());
+        $waiterRow = $this->conn->fetchAssociative(
+            'SELECT l.id AS log_id, c.version FROM log l INNER JOIN log_comment_encrypt c ON c.log_id = l.id WHERE l.event = ? AND l.id > ? ORDER BY l.id DESC LIMIT 1',
+            ['chain-test-waiter', $anchorId],
+        );
+        self::assertIsArray($waiterRow);
+        self::assertGreaterThan((int) $anchorId, self::int($waiterRow['log_id'] ?? 0));
+        self::assertSame(5, self::int($waiterRow['version'] ?? 0));
+        $siteKinds = self::kinds($this->siteFailures());
+        self::assertContains(AuditChainFailure::Rotation, $siteKinds);
+        self::assertSame([], array_values(array_filter(
+            $siteKinds,
+            static fn (AuditChainFailure $kind): bool => in_array(
+                $kind,
+                [AuditChainFailure::Anchor, AuditChainFailure::Break, AuditChainFailure::Content, AuditChainFailure::Missing, AuditChainFailure::Epoch],
+                true,
+            ),
+        )));
     }
 
     private function waitForAnchorWaiter(): void
@@ -712,8 +706,10 @@ final class AuditChainDatabaseTest extends TestCase
     {
         $root = dirname(__DIR__, 5);
         $code = <<<'PHP'
-require $argv[1] . '/interface/globals.php';
-$conn = OpenEMR\BC\ServiceContainer::getConnection();
+require $argv[1] . '/vendor/autoload.php';
+$conn = Doctrine\DBAL\DriverManager::getConnection(
+    OpenEMR\BC\DatabaseConnectionOptions::forSite($argv[1] . '/sites/default')->toDbalParams(),
+);
 $siteDir = $argv[2] !== '' ? $argv[2] : null;
 $chainKey = $argv[3];
 $sink = new OpenEMR\Common\Logging\Audit\LogTablesSink(
