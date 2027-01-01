@@ -21,6 +21,7 @@ use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Common\Command\Trait\CommandLineDebugStylerTrait;
 use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Session\SessionWrapperFactory;
+use OpenEMR\Services\ClinicalNotesFormIds;
 use OpenEMR\Services\CodeTypesService;
 use OpenEMR\Services\FormService;
 use OpenEMR\Services\InsuranceCompanyService;
@@ -307,13 +308,9 @@ class CdaTemplateImportDispose
         if (empty($clinical_note_array)) {
             return;
         }
-        $newid = '';
         $encounter_for_forms = null;
         $forms_encounters = null;
-        $res = QueryUtils::fetchRecords("SELECT MAX(form_id) as largestId FROM `form_clinical_notes`");
-        foreach ($res as $val) {
-            $newid = $val['largestId'] ? $val['largestId'] + 1 : 1;
-        }
+        $newid = (new ClinicalNotesFormIds())->next();
 
         $session = SessionWrapperFactory::getInstance()->getActiveSession();
         $authProvider = $session->get("authProvider");

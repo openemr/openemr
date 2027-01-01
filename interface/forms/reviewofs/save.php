@@ -18,7 +18,6 @@ require_once(__DIR__ . "/../../globals.php");
 use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Forms\EncounterFormAccess;
 use OpenEMR\Common\Http\CurrentRequest;
-use OpenEMR\Common\Http\InputInt;
 use OpenEMR\Common\Http\InputString;
 use OpenEMR\Common\Session\EncounterSessionUtil;
 use OpenEMR\Common\Session\PatientSessionUtil;
@@ -33,10 +32,7 @@ $userauthorized = PatientSessionUtil::getUserAuthorized();
 
 CsrfUtils::checkCsrfInput(INPUT_POST, dieOnFail: true);
 
-$formIdInput = InputInt::of(CurrentRequest::get()->query, 'id');
-$formId = is_int($formIdInput) && $formIdInput >= 0 ? $formIdInput : 0;
-
-EncounterFormAccess::assertFormBelongsToSessionPatient($formId, 'reviewofs');
+$formId = EncounterFormAccess::requireSaveAccess(CurrentRequest::get()->query, 'id', 'reviewofs');
 
 if (InputString::of(CurrentRequest::get()->query, "mode") == "new") {
     $newid = formSubmit("form_reviewofs", $_POST, $formId, $userauthorized);
