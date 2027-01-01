@@ -241,8 +241,7 @@ class Header
                         self::$scripts[] = $s;
                     }
 
-                    if ($k == "compact-theme" && (in_array("no_main-theme", $selectedAssets) || !OEGlobalsBag::getInstance()->getBoolean('enable_compact_mode'))) {
-                    } else {
+                    if ($k != "compact-theme" || !in_array("no_main-theme", $selectedAssets) && OEGlobalsBag::getInstance()->getBoolean('enable_compact_mode')) {
                         foreach ($tmpRtl['links'] as $l) {
                             self::$links[] = $l;
                         }

@@ -195,10 +195,6 @@ class FormROS extends ORDataObject
             $this->populate();
         }
     }
-    public function populate()
-    {
-        parent::populate();
-    }
 
     public function set_id($id)
     {
