@@ -494,6 +494,121 @@ class LbfSavePathTest extends TestCase
     }
 
     /**
+     * A refused Write Once value was never stored, so the page names the field and leaves it open.
+     */
+    #[Test]
+    public function testARefusedWriteOnceFieldIsNamedAndStaysOpenUntilItIsStored(): void
+    {
+        $this->ruledField('Count', 'ZZ count', '["1"]');
+        $this->ruledField('Weight', 'ZZ weight', '');
+
+        $refused = $this->postForm(['form_Count' => '150', 'bn_save' => 'Save']);
+        $this->assertStringContainsString('does not match the rule for this field: ZZ count.', $refused);
+        $this->assertStringNotContainsString('change the answer that hides it', $refused);
+        $this->assertStringContainsString("value='150'", $this->inputTag($refused, 'form_Count'));
+        $this->assertStringNotContainsString('readonly', $this->inputTag($refused, 'form_Count'));
+
+        // An accepted value that was held back by another field is not stored either.
+        $held = $this->postForm(['form_Count' => '50', 'form_Weight' => '500', 'bn_save' => 'Save']);
+        $this->assertStringContainsString("value='50'", $this->inputTag($held, 'form_Count'));
+        $this->assertStringNotContainsString('readonly', $this->inputTag($held, 'form_Count'));
+
+        $this->postForm(['form_Count' => '50', 'form_Weight' => '60', 'bn_save' => 'Save']);
+        $stored = $this->postForm(['form_Count' => '50', 'form_Weight' => '500', 'bn_save' => 'Save'], $this->formId());
+        $this->assertStringContainsString('does not match the rule for this field: ZZ weight.', $stored);
+        $this->assertStringContainsString('readonly', $this->inputTag($stored, 'form_Count'));
+    }
+
+    /**
+     * The browser skips a field that a skip condition hides, so the alert says how to show it.
+     */
+    #[Test]
+    public function testARefusedFieldWithASkipConditionSaysHowToShowIt(): void
+    {
+        $this->ruledField('Count', 'ZZ count', '');
+        QueryUtils::sqlStatementThrowException(
+            'UPDATE layout_options SET conditions = ? WHERE form_id = ? AND field_id = ?',
+            [
+                serialize([['id' => 'Note', 'itemid' => '', 'operator' => 'eq', 'value' => 'no', 'andor' => '']]),
+                self::FORM,
+                'Count',
+            ]
+        );
+
+        $refused = $this->postForm(['form_Count' => '150', 'form_Note' => 'no', 'bn_save' => 'Save']);
+
+        $this->assertStringContainsString(
+            'this field: ZZ count. If you do not see the field, change the answer that hides it.',
+            $refused
+        );
+    }
+
+    /**
+     * Three units for 100.00 cost 33.3333 each. Correcting a clinical field must not make that 99.99.
+     */
+    #[Test]
+    public function testARefusedFieldKeepsTheFeeOfAStoredService(): void
+    {
+        $this->ruledField('Count', 'ZZ count', '');
+        QueryUtils::sqlStatementThrowException(
+            <<<'SQL'
+            INSERT INTO layout_group_properties (grp_form_id, grp_group_id, grp_title, grp_services)
+            VALUES (?, '', 'ZZ save', '*'), (?, '1', 'ZZ group', '')
+            SQL,
+            [self::FORM, self::FORM]
+        );
+        $billingId = QueryUtils::sqlInsert(
+            <<<'SQL'
+            INSERT INTO billing (date, code_type, code, pid, encounter, code_text, activity, billed, units, fee, modifier)
+            VALUES (NOW(), 'CPT4', '99213', ?, ?, 'ZZ visit', 1, 0, 3, 100.00, '')
+            SQL,
+            [self::PID, self::ENCOUNTER]
+        );
+        $line = ['id' => $billingId, 'code_type' => 'CPT4', 'code' => '99213', 'price' => '33.333333333333'];
+
+        $refused = $this->postForm([
+            'form_Count' => '150',
+            'form_fs_bill' => [$line],
+            'form_fs_pricelevel' => 'standard',
+            'bn_save' => 'Save',
+        ]);
+        $this->assertSame(1, Preg::match("/name='form_fs_bill\\[0\\]\\[price\\]' value='([^']*)'/", $refused, $price));
+        $this->postForm([
+            'form_Count' => '50',
+            'form_fs_bill' => [['price' => $price[1] ?? ''] + $line],
+            'form_fs_pricelevel' => 'standard',
+            'bn_save' => 'Save',
+        ]);
+
+        $row = QueryUtils::querySingleRow('SELECT fee, units FROM billing WHERE id = ?', [$billingId]);
+        $this->assertIsArray($row);
+        $this->assertSame('100.00', $row['fee'] ?? null);
+        $this->assertSame(3, $this->whole($row['units'] ?? null));
+    }
+
+    /**
+     * Add a text field that only takes whole numbers from 1 to 100.
+     */
+    private function ruledField(string $fieldId, string $title, string $editOptions): void
+    {
+        $this->layoutField($fieldId, 'F', 60, 2, '');
+        QueryUtils::sqlStatementThrowException(
+            "UPDATE layout_options SET title = ?, edit_options = ?, validation = 'int1' WHERE form_id = ? AND field_id = ?",
+            [$title, $editOptions, self::FORM, $fieldId]
+        );
+    }
+
+    /**
+     * Read the input element with this name.
+     */
+    private function inputTag(string $page, string $name): string
+    {
+        $this->assertSame(1, Preg::match("/<input[^>]*name='" . $name . "'[^>]*>/", $page, $match));
+
+        return $match[0] ?? '';
+    }
+
+    /**
      * @param array<string, mixed> $fields
      */
     private function postForm(array $fields, int $formId = 0, bool $allowServerError = false): string
@@ -735,6 +850,8 @@ class LbfSavePathTest extends TestCase
         QueryUtils::sqlStatementThrowException('DELETE FROM form_encounter WHERE pid = ? AND encounter = ?', [self::PID, self::ENCOUNTER]);
         QueryUtils::sqlStatementThrowException('DELETE FROM patient_data WHERE pid = ?', [self::PID]);
         QueryUtils::sqlStatementThrowException('DELETE FROM layout_options WHERE form_id = ?', [self::FORM]);
+        QueryUtils::sqlStatementThrowException('DELETE FROM layout_group_properties WHERE grp_form_id = ?', [self::FORM]);
+        QueryUtils::sqlStatementThrowException('DELETE FROM billing WHERE pid = ?', [self::PID]);
         QueryUtils::sqlStatementThrowException('DELETE FROM history_data WHERE pid = ?', [self::PID]);
         QueryUtils::sqlStatementThrowException('DELETE FROM employer_data WHERE pid = ?', [self::PID]);
         QueryUtils::sqlStatementThrowException('DELETE FROM shared_attributes WHERE pid = ?', [self::PID]);

@@ -15,6 +15,7 @@
  */
 
 use OpenEMR\Billing\FeeSheet;
+use OpenEMR\Billing\FeeSheetBillingLine;
 use OpenEMR\Billing\FeeSheetHtml;
 use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclMain;
@@ -78,19 +79,6 @@ $redisplayOnlyValues = [];
  * instead of the stored rows, so the next save still sends them.
  */
 $lbfRestorePostedFeeSheet = static function (FeeSheet $fs, mixed $postedBill, mixed $postedProd): void {
-    $existingServices = [];
-    if (is_array($fs->serviceitems)) {
-        foreach ($fs->serviceitems as $existingItem) {
-            if (!is_array($existingItem)) {
-                continue;
-            }
-            $hidden = $existingItem['hidden'] ?? null;
-            $existingId = is_array($hidden) && isset($hidden['id']) && is_numeric($hidden['id']) ? (int) $hidden['id'] : 0;
-            if ($existingId > 0) {
-                $existingServices[$existingId] = $existingItem;
-            }
-        }
-    }
     $fs->serviceitems = [];
     if (is_array($postedBill)) {
         foreach ($postedBill as $postedLine) {
@@ -102,16 +90,20 @@ $lbfRestorePostedFeeSheet = static function (FeeSheet $fs, mixed $postedBill, mi
             if (($postedLine['del'] ?? null) && $lineId <= 0) {
                 continue;
             }
-            $existing = $lineId > 0 ? ($existingServices[$lineId] ?? null) : null;
+            $existing = (new FeeSheetBillingLine())->editable($lineId, $fs->pid, $fs->encounter);
             $postedPrice = $postedLine['price'] ?? null;
+            // The posted price is for one unit, and a stored service posts no units. The line takes
+            // a total and rounds it to cents, so use every unit or the next save changes the fee.
+            $lineUnits = $postedLine['units'] ?? $existing['units'] ?? 1;
+            $lineUnits = is_numeric($lineUnits) && (int) $lineUnits !== 0 ? (int) $lineUnits : 1;
             $fs->addServiceLineItem([
                 'id' => $postedLine['id'] ?? 0,
                 'codetype' => is_scalar($postedLine['code_type']) ? (string) $postedLine['code_type'] : '',
                 'code' => is_scalar($postedLine['code']) ? trim((string) $postedLine['code']) : '',
-                'revenue_code' => $postedLine['revenue_code'] ?? (is_array($existing) ? ($existing['revenue_code'] ?? '') : ''),
+                'revenue_code' => $postedLine['revenue_code'] ?? $existing['revenue_code'] ?? '',
                 'modifier' => isset($postedLine['mod']) && is_scalar($postedLine['mod']) ? trim((string) $postedLine['mod']) : '',
-                'units' => $postedLine['units'] ?? 1,
-                'fee' => is_numeric($postedPrice) ? (0 + $postedPrice) : 0,
+                'units' => $lineUnits,
+                'fee' => (is_numeric($postedPrice) ? (0 + $postedPrice) : 0) * $lineUnits,
                 'pricelevel' => $postedLine['pricelevel'] ?? '',
                 'billed' => $postedLine['billed'] ?? null,
                 'provider_id' => $postedLine['provid'] ?? 0,
@@ -380,6 +372,8 @@ if (
     $layoutConstraintJson = LbfValidation::generate_validate_constraints($formname);
     $layoutRules = \OpenEMR\Common\Forms\LayoutFieldConstraint::map(is_string($layoutConstraintJson) ? $layoutConstraintJson : '');
     $layoutRuleRejected = false;
+    $rejectedTitles = [];
+    $rejectedMayBeHidden = false;
     while ($frow = sqlFetchArray($fres)) {
         $field_id = $frow['field_id'];
         $data_type = $frow['data_type'];
@@ -398,9 +392,14 @@ if (
             continue; // skip static text fields
         }
         $fieldKey = is_string($field_id) ? $field_id : '';
-        $rememberRejected = static function () use (&$redisplayOnlyValues, $fieldKey, $data_type, $frow): void {
+        $rememberRejected = static function () use (&$redisplayOnlyValues, &$rejectedTitles, &$rejectedMayBeHidden, $fieldKey, $data_type, $frow): void {
             if ($fieldKey === '') {
                 return;
+            }
+            $title = is_string($frow['title'] ?? null) ? trim($frow['title']) : '';
+            $rejectedTitles[] = $title === '' ? $fieldKey : xl_layout_label($title);
+            if (!in_array($frow['conditions'] ?? '', ['', null, 'a:0:{}'], true)) {
+                $rejectedMayBeHidden = true;
             }
             $request = \OpenEMR\Common\Http\CurrentRequest::get()->request->all();
             $posted = $request['form_' . $fieldKey] ?? null;
@@ -484,12 +483,6 @@ if (
                 && \OpenEMR\Common\Forms\LayoutFieldConstraint::rejects(trim($postedDate), ['format' => $typedFormat]) !== null
             ) {
                 $layoutRuleRejected = true;
-                $skippedRule = xl('A value was not saved because it does not match the rule for this field.');
-                if ($alertmsg === '') {
-                    $alertmsg = $skippedRule;
-                } elseif (!str_contains($alertmsg, $skippedRule)) {
-                    $alertmsg .= ' ' . $skippedRule;
-                }
                 $rememberRejected();
                 continue;
             }
@@ -498,12 +491,6 @@ if (
             $value = get_layout_form_value($frow);
         } catch (\DateMalformedStringException) {
             $layoutRuleRejected = true;
-            $skippedRule = xl('A value was not saved because it does not match the rule for this field.');
-            if ($alertmsg === '') {
-                $alertmsg = $skippedRule;
-            } elseif (!str_contains($alertmsg, $skippedRule)) {
-                $alertmsg .= ' ' . $skippedRule;
-            }
             $rememberRejected();
             continue;
         }
@@ -561,12 +548,6 @@ if (
             }
             if ($ruleFailed) {
                 $layoutRuleRejected = true;
-                $skippedRule = xl('A value was not saved because it does not match the rule for this field.');
-                if ($alertmsg === '') {
-                    $alertmsg = $skippedRule;
-                } elseif (!str_contains($alertmsg, $skippedRule)) {
-                    $alertmsg .= ' ' . $skippedRule;
-                }
                 $rememberRejected();
                 continue;
             }
@@ -653,6 +634,16 @@ if (
             }
         }
     } // end while save
+
+    if ($layoutRuleRejected) {
+        $skippedRule = xl('A value was not saved because it does not match the rule for this field') . ': '
+            . implode(', ', $rejectedTitles) . '.';
+        if ($rejectedMayBeHidden) {
+            // The browser does not check a field that a skip condition hides, so the user may not see it.
+            $skippedRule .= ' ' . xl('If you do not see the field, change the answer that hides it.');
+        }
+        $alertmsg = trim($alertmsg . ' ' . $skippedRule);
+    }
 
     if (!$formid && !$layoutRuleRejected) {
         // Creating a new form. Get the new form_id by inserting and deleting a dummy row.
@@ -1456,7 +1447,9 @@ if (
                     accumActionConditions($frow, $condition_str);
 
                     $currvalue = '';
+                    $storedValue = '';
                     $keptPosted = false;
+                    $keptRefused = false;
                     $retainedDateText = null;
 
                     if (LayoutsUtils::isOption($edit_options, 'H')) {
@@ -1466,9 +1459,11 @@ if (
                         }
                     } else {
                         $currvalue = lbf_current_value($frow, $formid, (!empty($is_lbf)) ? 0 : $encounter);
+                        $storedValue = $currvalue;
                         if (($layoutRuleRejected ?? false) === true && is_string($field_id) && array_key_exists($field_id, $redisplayOnlyValues)) {
                             $currvalue = $redisplayOnlyValues[$field_id];
                             $keptPosted = true;
+                            $keptRefused = true;
                             if ($data_type == 4) {
                                 // Refused text as typed. Date formatting would scramble it.
                                 $retainedDateText = $currvalue;
@@ -1531,6 +1526,12 @@ if (
                     $default_value = is_array($frow) ? ($frow['default_value'] ?? '') : '';
                     if (!$keptPosted && !$formid && $is_form_field && $default_value !== '' && ($currvalue === '' || $currvalue === null)) {
                         $currvalue = $default_value;
+                    }
+
+                    // A Write Once field is locked when its value is stored. Text put back after a refused
+                    // save is not stored yet, so leave it open, unless it is an accepted default value.
+                    if (is_array($frow) && $keptPosted && in_array($storedValue, ['', null], true)) {
+                        $frow['write_once_open'] = $keptRefused || $currvalue !== $default_value;
                     }
 
                     $this_levels = $this_group;
