@@ -293,7 +293,7 @@ final class RawPostParserTest extends TestCase
                 $this->markTestSkipped('Not enough memory left to build the oversized field.');
             }
         }
-        $body = 'csrf_token_form=tok&note=' . str_repeat('x', $fieldBytes);
+        $body = http_build_query(['csrf_token_form' => 'tok', 'note' => str_repeat('x', $fieldBytes)]);
         $previous = ini_get('memory_limit');
         $used = memory_get_usage(true);
         $target = (int) ceil(($used + 2 * 1024 * 1024) / (1024 * 1024));
