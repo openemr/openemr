@@ -652,7 +652,7 @@ if (!$alertmsg && $saveFeeSheet) {
             if ($tmp_form_id) {
                 // Contraceptive method does not match existing contraception data for this visit,
                 // or there is no such data.  Open a new or existing Contraception Summary form.
-                $contraParams = ['formname' => 'LBFcontra', 'id' => $tmp_form_id < 0 ? 0 : $tmp_form_id];
+                $contraParams = ['formname' => 'LBFcontra', 'id' => max(0, $tmp_form_id)];
                 if (!empty($_POST['bn_save_close']) && !empty($_POST['form_has_charges'])) {
                     $contraParams['from_save_and_checkout'] = 1;
                 }

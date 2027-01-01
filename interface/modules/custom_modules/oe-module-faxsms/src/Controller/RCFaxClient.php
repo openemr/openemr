@@ -538,7 +538,7 @@ class RCFaxClient extends AppDispatch implements FaxChannelInterface, SmsChannel
                 ->request('/account/~/extension/~/fax');
             $this->platform->sendRequest($request);
         } catch (ApiException $e) {
-            throw new Exception($this->handleApiException($e));
+            throw new Exception($this->handleApiException($e), $e->getCode(), $e);
         }
     }
 
