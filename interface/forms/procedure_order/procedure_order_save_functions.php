@@ -625,7 +625,7 @@ function saveProcedureAnswers($formid, $poseq, $ptid, $postData, $index): void
 
         if ($fldtype == 'G') {
             if ($postData["G1_$prefix$qcode"]) {
-                $data = $postData["G1_$prefix$qcode"] * 7 + $postData["G2_$prefix$qcode"];
+                $data = $postData["G1_$prefix$qcode"] * 7 + ($postData["G2_$prefix$qcode"] ?: 0);
             }
         } else {
             $data = $postData["$prefix$qcode"];
