@@ -105,7 +105,7 @@ $(function () {
                     <?php
                 }
                 ?>
-                <li class='ui-state-default sortable_li <?php echo $this->escapeHtml($rowforms[1]);?>' id='<?php echo preg_replace('/\s/','_',$this->escapeHtml($rowforms[0]));?>'>
+                <li class='ui-state-default sortable_li' data-source="<?php echo attr($rowforms[1]); ?>" id='<?php echo preg_replace('/\s/','_',$this->escapeHtml($rowforms[0]));?>'>
                     <?php echo text($rowforms[0]);
                     if(is_array($rowforms[2] ?? null)){
                         ?>
@@ -113,7 +113,7 @@ $(function () {
                             <?php
                             foreach($rowforms[2] as $key_sub => $value_sub){
                             ?>
-                            <li class='ui-state-default <?php echo $this->escapeHtml($rowforms[2][$key_sub][1]);?>'><?php echo $this->listenerObject->z_xlt($rowforms[2][$key_sub][0]);?></li>
+                            <li class='ui-state-default' data-source="<?php echo attr($rowforms[2][$key_sub][1]); ?>"><?php echo $this->listenerObject->z_xlt($rowforms[2][$key_sub][0]);?></li>
                             <?php
                             }
                             ?>
@@ -153,7 +153,7 @@ $(function () {
                         <?php
                         }
                         ?>
-                        <li class="ui-state-default ui-state-disabled sortable_li <?php echo $completed;?>" style="color: #f70428 !important;" id="ID<?php echo $this->escapeHtml($row['ccda_components_field']);?>">
+                        <li class="ui-state-default ui-state-disabled sortable_li <?php echo $completed;?>" style="color: #f70428 !important;" id="ID<?php echo $this->escapeHtml($row['ccda_components_field']);?>" data-component="<?php echo attr($row['ccda_components_field']); ?>">
                             <?php echo $this->listenerObject->z_xlt($row['ccda_components_name']);?>
                         </li>
                         <script>
@@ -165,7 +165,7 @@ $(function () {
                         $count++;
                     }
                     ?>
-                    <li class="ui-state-default ui-state-disabled <?php echo $completed;?> <?php echo "sub_".$this->escapeHtml($row['ccda_components_field']);?> <?php echo "FIELD".$this->escapeHtml($row['ccda_sections_field']) ;?> child-drop-area" style="color: #000000 !important; display: none;">
+                    <li class="ui-state-default ui-state-disabled <?php echo $completed;?> <?php echo "sub_".$this->escapeHtml($row['ccda_components_field']);?> child-drop-area" data-section="<?php echo attr($row['ccda_sections_field']); ?>" style="color: #000000 !important; display: none;">
                         <?php echo $this->listenerObject->z_xlt($row['ccda_sections_name']);?>
                     </li>
                     <?php
@@ -173,7 +173,7 @@ $(function () {
                         foreach($this->saved[$row['ccda_components_field']][$row['ccda_sections_field']] as $key_1 => $value_1){
                             if(!$this->listenerObject->z_xlt($this->saved[$row['ccda_components_field']][$row['ccda_sections_field']][$key_1]['name'])) continue;
                         ?>
-                        <li class="ui-state-default sortable_li <?php echo "sub_".$this->escapeHtml($row['ccda_components_field']);?> <?php echo $this->escapeHtml($this->saved[$row['ccda_components_field']][$row['ccda_sections_field']][$key_1]['class']);?> " style="display: none">
+                        <li class="ui-state-default sortable_li <?php echo "sub_".$this->escapeHtml($row['ccda_components_field']);?>" data-source="<?php echo attr($this->saved[$row['ccda_components_field']][$row['ccda_sections_field']][$key_1]['class']); ?>" style="display: none">
                             <?php
                             echo $this->listenerObject->z_xlt($this->saved[$row['ccda_components_field']][$row['ccda_sections_field']][$key_1]['name']);
                             ?>

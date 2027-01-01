@@ -13,9 +13,6 @@
 
 const LISTS_PER_PAGE = 2;
 
-// A saved source can name several fields, with spaces after the commas: 3|form_vitals|bps, bpd.
-const SOURCE = /(?:^|\s)([1-4]\|[^\s,]+(?:[\s,]*,\s*[^\s,]+)*)/;
-
 function initPager(pager, doc) {
     const lists = [...doc.getElementsByClassName(pager.dataset.pagedLists)];
     if (lists.length <= LISTS_PER_PAGE) {
@@ -48,11 +45,14 @@ function initPager(pager, doc) {
     show(0);
 }
 
+/** Dropping an item below a section gives it the sub_ class of the component of the section. */
+const isBelowSection = (item) => [...item.classList].some((name) => name.startsWith('sub_'));
+
 /**
  * Reads the mapping from the list of C-CDA components, in the format SetupController::savedataAction() parses.
  *
- * A class marks what each item is: FIELD<section>, or <type>|<source> for a form, table, field or folder. jQuery UI
- * adds classes of its own, so these can be anywhere in the class attribute.
+ * Data attributes say what each item is: a component, a section of one, or a source (<type>|<name>) for a form, table,
+ * field or folder.
  *
  * @param {Element} list
  * @returns {string}
@@ -61,18 +61,13 @@ export function readMapping(list) {
     let mapping = '';
     // Only the items themselves: a table also holds a nested list of all its fields, which the user did not map.
     for (const item of list.children) {
-        const classes = [...item.classList];
-        const source = item.className.match(SOURCE)?.[1];
-        const section = classes.find((name) => name.startsWith('FIELD'));
-        if (source !== undefined) {
-            // Dropping an item below a section gives it the sub_ class of the section's component.
-            if (classes.some((name) => name.startsWith('sub_'))) {
-                mapping += `|*|${source}`;
-            }
+        const { component, section, source } = item.dataset;
+        if (component !== undefined) {
+            mapping += `|***|${component}`;
         } else if (section !== undefined) {
-            mapping += `|**|${section.slice('FIELD'.length)}`;
-        } else if (item.id.startsWith('ID')) {
-            mapping += `|***|${item.id.slice('ID'.length)}`;
+            mapping += `|**|${section}`;
+        } else if (source !== undefined && isBelowSection(item)) {
+            mapping += `|*|${source}`;
         }
     }
     return mapping;

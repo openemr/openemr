@@ -108,8 +108,10 @@ describe('Care Coordination setup pager', () => {
     });
 });
 
-const COMPONENT = '<li class="ui-state-default ui-state-disabled ui-sortable-handle" id="IDprogress_note"></li>';
-const SECTION = '<li class="ui-state-disabled sub_progress_note FIELDplan child-drop-area ui-sortable-handle"></li>';
+const COMPONENT = '<li class="ui-state-default ui-sortable-handle" id="IDprogress_note" data-component="progress_note"></li>';
+const SECTION = '<li class="sub_progress_note child-drop-area ui-sortable-handle" data-section="plan"></li>';
+
+const item = (source) => `<li class="sortable_li ui-sortable-handle sub_progress_note" data-source="${source}"></li>`;
 
 function mappingOf(items) {
     document.body.innerHTML = `<ul id="sortabledrop">${items}</ul>`;
@@ -124,45 +126,38 @@ describe('Care Coordination setup mapping', () => {
         ['a table', '3|form_vitals'],
         ['a table field', '3|form_vitals|bps'],
         ['several table fields', '3|form_vitals|bps,bpd'],
-        ['several table fields with spaces', '3|form_vitals|bps, bpd , pulse'],
+        ['several table fields with spaces', '3|form_vitals|bps, bpd'],
+        ['a field list that ends in a comma', '3|form_vitals|bps, '],
         ['a document folder', '4|12'],
-    ])('reads %s next to the classes jQuery UI adds', (_, source) => {
-        const item = `<li class="ui-state-default sortable_li ${source} ui-sortable-handle sub_progress_note"></li>`;
-
-        expect(mappingOf(COMPONENT + SECTION + item)).toBe(`|***|progress_note|**|plan|*|${source}`);
+    ])('reads %s', (_, source) => {
+        expect(mappingOf(COMPONENT + SECTION + item(source))).toBe(`|***|progress_note|**|plan|*|${source}`);
     });
 
     test('reads a component without sections', () => {
-        const noSection = '<li class="sub_goals FIELD child-drop-area"></li>';
+        const noSection = '<li class="sub_goals child-drop-area" data-section=""></li>';
 
-        expect(mappingOf(`<li id="IDgoals"></li>${noSection}`)).toBe('|***|goals|**|');
+        expect(mappingOf(`<li id="IDgoals" data-component="goals"></li>${noSection}`)).toBe('|***|goals|**|');
     });
 
     test('maps a dropped table, not each of its fields', () => {
         const table = `
-            <li class="sortable_li 3|form_vitals sub_progress_note" id="form_vitals">
-                <ul><li class="3|form_vitals|bps ui-sortable-handle"></li></ul>
+            <li class="sortable_li sub_progress_note" id="form_vitals" data-source="3|form_vitals">
+                <ul><li class="ui-sortable-handle" data-source="3|form_vitals|bps"></li></ul>
             </li>`;
 
         expect(mappingOf(COMPONENT + SECTION + table)).toBe('|***|progress_note|**|plan|*|3|form_vitals');
     });
 
-    test('does not take a form for a component because of its name', () => {
-        const form = '<li class="sortable_li 1|id_check sub_progress_note" id="ID_Check"></li>';
-
-        expect(mappingOf(COMPONENT + SECTION + form)).toBe('|***|progress_note|**|plan|*|1|id_check');
-    });
-
     test('skips an item that is not below a section, and the spacers', () => {
         const spacer = '<li class="ui-state-default ui-state-disabled sortable_li"></li>';
+        const misplaced = '<li class="sortable_li" data-source="1|care_plan"></li>';
 
-        expect(mappingOf(`${spacer}${COMPONENT}<li class="sortable_li 1|care_plan"></li>${SECTION}`))
-            .toBe('|***|progress_note|**|plan');
+        expect(mappingOf(spacer + COMPONENT + misplaced + SECTION)).toBe('|***|progress_note|**|plan');
     });
 
     test('sends the mapping as it is when the user saves', () => {
         document.body.innerHTML = `
-            <ul id="sortabledrop">${COMPONENT}${SECTION}<li class="1|care_plan sub_progress_note"></li></ul>
+            <ul id="sortabledrop">${COMPONENT}${SECTION}${item('1|care_plan')}</ul>
             <form>
                 <input type="submit" name="save" value="Save" disabled>
                 <input type="hidden" id="tosave" name="tosave" value="">
