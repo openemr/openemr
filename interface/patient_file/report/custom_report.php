@@ -714,10 +714,13 @@ function getContent()
                         if (!is_array($irow)) {
                             continue;
                         }
-                        if (
-                            ($irow['type'] ?? '') === 'medication'
-                            && (!AclMain::aclCheckCore('patients', 'med') || !AclMain::aclCheckIssue('medication'))
-                        ) {
+                        // The selection page offers Issues only to users with patients/med, so a posted
+                        // issue_N needs that permission whatever the issue type. Medication rows also
+                        // need the medication issue permission.
+                        if (!AclMain::aclCheckCore('patients', 'med')) {
+                            continue;
+                        }
+                        if (($irow['type'] ?? '') === 'medication' && !AclMain::aclCheckIssue('medication')) {
                             continue;
                         }
                         $diagnosis = $irow['diagnosis'];
