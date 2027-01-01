@@ -170,7 +170,9 @@ if (!OEGlobalsBag::getInstance()->getBoolean('simplified_demographics')) {
             $field('copay'),
             $select('subscriber_sex'),
             DateToYYYYMMDD($field('effective_date')),
-            $field('accept_assignment')
+            $field('accept_assignment'),
+            subscriber_street_line_2: $field('subscriber_street_line_2'),
+            subscriber_employer_street_line_2: $field('subscriber_employer_street_line_2')
         );
     }
 }
