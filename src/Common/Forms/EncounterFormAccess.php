@@ -96,7 +96,7 @@ final class EncounterFormAccess
         }
 
         $sessionPid ??= PatientSessionUtil::getPid();
-        $owner = self::fetchFormOwner($formId, $formDir);
+        $owner = self::fetchFormOwner($formId, $formDir, $sessionPid, $sessionEncounter);
 
         if (
             !self::isFormOwnedBySession(
@@ -172,12 +172,14 @@ final class EncounterFormAccess
     private static function requireOpenPatientAndEncounter(int $formId, string $formDir): void
     {
         $pid = PatientSessionUtil::getPid();
+        $encounter = EncounterSessionUtil::getEncounter();
         self::assertFormBelongsToSessionPatient($formId, $formDir, $pid);
 
         $sensitivityGuard = new EncounterSensitivityGuard();
-        $sensitivityGuard->requireMayOpen($pid, EncounterSessionUtil::getEncounter());
+        $sensitivityGuard->requireMayOpen($pid, $encounter);
         if ($formId > 0) {
-            $sensitivityGuard->requireMayOpenForm($pid, $formId, self::fetchFormOwner($formId, $formDir)['encounter'] ?? null, 0);
+            $owner = self::fetchFormOwner($formId, $formDir, $pid, $encounter);
+            $sensitivityGuard->requireMayOpenForm($pid, $formId, $owner['encounter'] ?? null, 0);
         }
     }
 
@@ -316,13 +318,28 @@ final class EncounterFormAccess
      * checks (e.g. sensitivity ACL) can compose this with
      * `isFormOwnedBySession()` and reuse the returned encounter.
      *
+     * One form id can have several rows: a C-CDA import registers the same id in each encounter
+     * its notes belong to. Name the open patient and encounter to get their row if there is one.
+     * Otherwise this returns the oldest.
+     *
      * @return array{pid: int, encounter: int}|null
      */
-    public static function fetchFormOwner(int $formId, string $formDir): ?array
-    {
+    public static function fetchFormOwner(
+        int $formId,
+        string $formDir,
+        ?int $openPid = null,
+        ?int $openEncounter = null,
+    ): ?array {
         $row = QueryUtils::querySingleRow(
-            "SELECT pid, encounter FROM forms WHERE form_id = ? AND formdir = ? AND deleted = 0",
-            [$formId, $formDir],
+            <<<'SQL'
+            SELECT
+                pid,
+                encounter
+            FROM forms
+            WHERE form_id = ? AND formdir = ? AND deleted = 0
+            ORDER BY pid = ? DESC, encounter = ? DESC, id ASC LIMIT 1
+            SQL,
+            [$formId, $formDir, $openPid, $openEncounter],
         );
         if (!is_array($row)) {
             return null;
