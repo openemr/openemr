@@ -192,7 +192,7 @@ final readonly class AuditChainKey
         $directory = self::writableDirectory($siteDir);
         $staged = $directory . '/audit-chain.' . bin2hex(random_bytes(4)) . '.staged';
         self::create($staged, $key);
-        if (!rename($staged, $directory . '/audit-chain.key')) {
+        if (!@rename($staged, $directory . '/audit-chain.key')) {
             unlink($staged);
             throw new \RuntimeException('Unable to store the audit chain key.');
         }

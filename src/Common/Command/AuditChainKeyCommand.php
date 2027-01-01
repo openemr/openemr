@@ -16,6 +16,7 @@ namespace OpenEMR\Common\Command;
 
 use Doctrine\DBAL\Exception as DbalException;
 use OpenEMR\BC\ServiceContainer;
+use OpenEMR\Common\Logging\Audit\AuditChainActivationException;
 use OpenEMR\Common\Logging\Audit\AuditChainEpochKind;
 use OpenEMR\Common\Logging\Audit\AuditChainKeyChange;
 use OpenEMR\Common\Logging\Audit\AuditChainKeyManager;
@@ -94,6 +95,22 @@ final class AuditChainKeyCommand extends Command
             $epoch = ($this->manager ?? self::manager())->apply($change);
         } catch (AuditChainRefusal $refusal) {
             $io->error($refusal->getMessage());
+
+            return Command::FAILURE;
+        } catch (AuditChainActivationException $activation) {
+            ServiceContainer::getLogger()->error('The audit chain key activation failed after commit', [
+                'epoch' => $activation->epoch->number,
+                'kind' => $activation->epoch->kind->value,
+                'archivedFile' => $activation->archivedFile,
+                'exception' => $activation,
+            ]);
+            $io->error(sprintf(
+                'Audit chain epoch %s (%s) is already open in the database and the new key was archived as %s, but audit-chain.key was not updated. Do not run this command again. Copy %s to audit-chain.key (mode 0600, owned by the web server user) and to the other web servers, then run the Audit Log Tamper Report.',
+                $activation->epoch->number,
+                $activation->epoch->kind->value,
+                $activation->archivedFile,
+                $activation->archivedFile,
+            ));
 
             return Command::FAILURE;
         } catch (DbalException | \RuntimeException $failure) {

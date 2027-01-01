@@ -185,7 +185,15 @@ final readonly class AuditChainKeyManager
             'osAccount' => $epoch->osAccount,
             'previousState' => $epoch->previousState->value,
         ]);
-        AuditChainKey::activate($this->siteDir, $newKey);
+        try {
+            AuditChainKey::activate($this->siteDir, $newKey);
+        } catch (\RuntimeException $failure) {
+            throw new AuditChainActivationException(
+                $epoch,
+                sprintf('audit-chain.%s.key', $epoch->keyId),
+                $failure,
+            );
+        }
 
         return $epoch;
     }

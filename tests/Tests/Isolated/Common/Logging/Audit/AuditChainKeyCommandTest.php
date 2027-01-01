@@ -122,6 +122,62 @@ final class AuditChainKeyCommandTest extends TestCase
         }
     }
 
+    public function testActivationFailureAfterCommitExplainsManualRecovery(): void
+    {
+        $site = sys_get_temp_dir() . '/oe-chain-act-' . bin2hex(random_bytes(4));
+        mkdir($site . '/documents/logs_and_misc', 0700, true);
+        $oldKey = str_repeat('b', 64);
+        $keyFile = $site . '/documents/logs_and_misc/audit-chain.key';
+        file_put_contents($keyFile, $oldKey);
+        chmod($keyFile, 0600);
+        try {
+            $conn = $this->createMock(Connection::class);
+            $conn->method('beginTransaction');
+            $conn->method('commit')->willReturnCallback(static function () use ($keyFile): void {
+                // Make rename() onto audit-chain.key fail even when tests run as root.
+                unlink($keyFile);
+                mkdir($keyFile, 0700);
+                file_put_contents($keyFile . '/blocker', 'x');
+            });
+            $conn->method('fetchAssociative')->willReturnCallback(static fn (string $sql): array|false => match (true) {
+                str_contains($sql, 'log_chain_anchor') => ['log_id' => '10', 'chain' => 'c', 'mac' => 'bad'],
+                default => false,
+            });
+            $conn->method('fetchAllAssociative')->willReturn([]);
+            $conn->method('fetchOne')->willReturnCallback(static fn (string $sql): string => match (true) {
+                str_contains($sql, 'MAX(epoch_no)') => '0',
+                str_contains($sql, 'MAX(id)') => '10',
+                str_contains($sql, 'MAX(log_id)') => '10',
+                default => '0',
+            });
+            $conn->method('insert')->willReturn(1);
+            $conn->method('lastInsertId')->willReturn('11');
+            $conn->method('executeStatement')->willReturn(1);
+
+            $clock = $this->createStub(ClockInterface::class);
+            $clock->method('now')->willReturn(new \DateTimeImmutable('2027-01-01 12:00:00', new \DateTimeZone('UTC')));
+
+            $manager = new AuditChainKeyManager($conn, $site, $clock, new NullLogger(), 'cli');
+            $tester = new CommandTester(new AuditChainKeyCommand($manager));
+            $exitCode = $tester->execute([
+                'action' => 'restart',
+                '--actor' => 'Jane',
+                '--reason' => 'Activation failure test',
+                '--confirm' => true,
+            ]);
+            self::assertSame(1, $exitCode);
+            $display = \Composer\Pcre\Preg::replace('/\s+/', ' ', $tester->getDisplay());
+            $compact = str_replace(' ', '', $display);
+            self::assertStringContainsString('epoch 1', $display);
+            self::assertStringContainsString('Do not run this command again', $display);
+            self::assertStringContainsString('audit-chain.key', $display);
+            self::assertStringContainsString('other web servers', $display);
+            self::assertMatchesRegularExpression('/audit-chain\.[0-9a-f]{64}\.key/', $compact);
+        } finally {
+            (new \Symfony\Component\Filesystem\Filesystem())->remove($site);
+        }
+    }
+
     public function testARestartInRangeCountsAsTampering(): void
     {
         $epoch = self::epoch(AuditChainEpochKind::Restart, AuditChainState::KeyMissing)->signed('new');
