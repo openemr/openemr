@@ -2,7 +2,8 @@
 
 /**
  * Thrown when a search parameter's value can't be parsed. Today that is a date or date-time the date
- * parser rejects. It carries, besides the parser's message, what to tell the client about the value:
+ * parser rejects, or a value for a uuid column that isn't a uuid. It carries, besides the parser's
+ * message, what to tell the client about the value:
  * that goes into the 400 response's OperationOutcome, while the parser's message stays in the server's
  * validation messages and log.
  *
@@ -27,6 +28,9 @@ final class SearchParameterSyntaxException extends SearchFieldException
 {
     /** Said of a value when the thrower gives no message for the client. */
     public const DEFAULT_CLIENT_MESSAGE = 'has a value that is not valid.';
+
+    /** Said of a uuid search value that isn't a uuid. */
+    public const UUID_CLIENT_MESSAGE = 'must be a UUID, such as 95e8d830-3068-48cf-930a-2fefb18c2bcf.';
 
     /**
      * @param string $clientMessage what is wrong with the value, written for the client to read after
