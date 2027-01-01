@@ -239,9 +239,10 @@ class ClinicalNotesService extends BaseService
     {
         // generateId() never hands two saves the same id. Skip one that an older or imported form,
         // numbered from the notes table instead, already uses.
+        $registeredForm = 'SELECT id FROM forms WHERE form_id = ? AND formdir = ? LIMIT 1';
         do {
             $form_id = QueryUtils::generateId();
-        } while (QueryUtils::fetchRecords("SELECT id FROM forms WHERE form_id = ? AND formdir = 'clinical_notes' LIMIT 1", [$form_id]) !== []);
+        } while (QueryUtils::fetchRecords($registeredForm, [$form_id, 'clinical_notes']) !== []);
 
         (new FormService())->addForm($encounter, "Clinical Notes Form", $form_id, "clinical_notes", $pid, $userauthorized);
         return $form_id;
