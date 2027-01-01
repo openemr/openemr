@@ -86,7 +86,7 @@ class GroupService extends BaseService
 
         $sqlIds .= $sqlFrom . $whereClause->getFragment();
         $sqlBindArray = $whereClause->getBoundValues();
-        $uuids =  QueryUtils::fetchTableColumn($sqlIds, 'uuid', $sqlBindArray);
+        $uuids = QueryUtils::fetchTableColumn($sqlIds, 'uuid', $sqlBindArray);
         if (!empty($uuids)) {
             // TODO: if we have a LARGE number of provider groups we will reach our max parameter count here...
             // need to do optimization here for large # of providers.

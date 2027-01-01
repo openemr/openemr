@@ -141,12 +141,12 @@ final class OneTimeAuthPolicyTest extends TestCase
     public static function typeJugglingBypassProvider(): array
     {
         return [
-            'leading zero stripped'   => ['012345', '12345'],
+            'leading zero stripped' => ['012345', '12345'],
             'leading zero stripped 2' => ['056789', '56789'],
-            'scientific notation'     => ['123456', '123456e0'],
-            'decimal equivalent'      => ['123456', '123456.0'],
-            'zero padded'             => ['123456', '0123456'],
-            'plain wrong'             => ['123456', '654321'],
+            'scientific notation' => ['123456', '123456e0'],
+            'decimal equivalent' => ['123456', '123456.0'],
+            'zero padded' => ['123456', '0123456'],
+            'plain wrong' => ['123456', '654321'],
         ];
     }
 
@@ -171,11 +171,11 @@ final class OneTimeAuthPolicyTest extends TestCase
     public static function nonStringProvider(): array
     {
         return [
-            'null'    => [null],
-            'int'     => [123456],
-            'float'   => [123456.0],
-            'array'   => [['123456']],
-            'bool'    => [true],
+            'null' => [null],
+            'int' => [123456],
+            'float' => [123456.0],
+            'array' => [['123456']],
+            'bool' => [true],
         ];
     }
 

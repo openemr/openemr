@@ -48,7 +48,7 @@ if (!empty($_POST['execute_report_id'])) {
     $rule_filter = (!empty($_POST['type'])) ? $_POST['type'] : "";
     $plan_filter = (!empty($_POST['plan'])) ? $_POST['plan'] : "";
     $organize_method = (empty($plan_filter)) ? "default" : "plans";
-    $provider  = $_POST['provider'];
+    $provider = $_POST['provider'];
     $pat_prov_rel = (empty($_POST['pat_prov_rel'])) ? "primary" : $_POST['pat_prov_rel'];
 
 

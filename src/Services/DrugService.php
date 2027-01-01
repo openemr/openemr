@@ -249,7 +249,7 @@ class DrugService extends BaseService
 
             $sql .= $whereClause->getFragment();
             $sqlBindArray = $whereClause->getBoundValues();
-            $statementResults =  QueryUtils::sqlStatementThrowException($sql, $sqlBindArray);
+            $statementResults = QueryUtils::sqlStatementThrowException($sql, $sqlBindArray);
 
             while ($row = sqlFetchArray($statementResults)) {
                 $resultRecord = $this->createResultRecordFromDatabaseResult($row);

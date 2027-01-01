@@ -57,7 +57,7 @@ class Edih835Codes
 
         // Claim Status
         // loop 2100", Claim Payment Information
-        $this->code835['CLAIM_STATUS'] =  [
+        $this->code835['CLAIM_STATUS'] = [
         "1" => "Primary",
         "2" => "Secondary",
         "3" => "Tertiary",
@@ -78,7 +78,7 @@ class Edih835Codes
 
         // Claim Transaction Code
         // loop 2100", Claim Payment Information
-        $this->code835['CLP06'] =  [
+        $this->code835['CLP06'] = [
         "12" => "Preferred Provider Org (PPO)",
         "13" => "Point of Service",
         "14" => "Exclusive Provider Org (EPO)",

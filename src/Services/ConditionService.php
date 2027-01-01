@@ -79,7 +79,7 @@ class ConditionService extends BaseService
 
         $sql .= $whereClause->getFragment();
         $sqlBindArray = $whereClause->getBoundValues();
-        $statementResults =  QueryUtils::sqlStatementThrowException($sql, $sqlBindArray);
+        $statementResults = QueryUtils::sqlStatementThrowException($sql, $sqlBindArray);
 
 
         $processingResult = new ProcessingResult();
@@ -216,7 +216,7 @@ class ConditionService extends BaseService
         $data['uuid'] = (new UuidRegistry(['table_name' => self::CONDITION_TABLE]))->createUuid();
 
         $query = $this->buildInsertColumns($data);
-        $sql  = " INSERT INTO lists SET";
+        $sql = " INSERT INTO lists SET";
         $sql .= "     date=NOW(),";
         $sql .= "     activity=1,";
         $sql .= "     type='medical_problem',";
@@ -337,7 +337,7 @@ class ConditionService extends BaseService
         $puuidBytes = UuidRegistry::uuidToBytes($puuid);
         $auuid = UuidRegistry::uuidToBytes($uuid);
         $pid = $this->getIdByUuid($puuidBytes, self::PATIENT_TABLE, "pid");
-        $sql  = "DELETE FROM lists WHERE pid=? AND uuid=? AND type='medical_problem'";
+        $sql = "DELETE FROM lists WHERE pid=? AND uuid=? AND type='medical_problem'";
 
         $results = sqlStatement($sql, [$pid, $auuid]);
 

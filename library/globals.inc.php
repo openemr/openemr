@@ -285,7 +285,7 @@ $GLOBALS_METADATA = [
             xl('Type of columns displayed for patient search results')
         ],
 
-        GlobalAppearanceEnum::SIMPLIFIED_PRESCRIPTIONS->value  => [
+        GlobalAppearanceEnum::SIMPLIFIED_PRESCRIPTIONS->value => [
             xl('Simplified Prescriptions'),
             'bool',                           // data type
             '0',                              // default = false

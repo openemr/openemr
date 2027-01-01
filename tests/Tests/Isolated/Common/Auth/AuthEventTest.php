@@ -84,8 +84,8 @@ final class AuthEventTest extends TestCase
     {
         return [
             'arbitrary non-empty string' => ['some-event'],
-            'single character'           => ['x'],
-            'whitespace only'            => [' '],
+            'single character' => ['x'],
+            'whitespace only' => [' '],
         ];
     }
 

@@ -29,7 +29,7 @@ namespace OpenEMR\FHIR\R4;
 class PHPFHIRParserMap implements \ArrayAccess, \Iterator
 {
     /** @var array */
-    private $_bigDumbMap =  [
+    private $_bigDumbMap = [
     'date' =>
      [
     'fullClassName' => \OpenEMR\FHIR\R4\FHIRElement\FHIRDate::class,

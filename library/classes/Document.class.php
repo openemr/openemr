@@ -1177,9 +1177,9 @@ class Document extends ORDataObject
         $docUUID = (new UuidRegistry(['table_name' => $this->_table]))->createUuid();
         $this->set_uuid($docUUID);
         $this->name = $filename;
-        $this->size  = strlen($data);
-        $this->hash  = hash('sha3-512', $data);
-        $this->type  = $this->type_array['file_url'];
+        $this->size = strlen($data);
+        $this->hash = hash('sha3-512', $data);
+        $this->type = $this->type_array['file_url'];
         $this->owner = $owner ?: $session->get('authUserID');
         $this->date_expires = $date_expires;
         $this->encounter_id = $encounter_id;

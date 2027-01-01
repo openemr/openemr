@@ -295,7 +295,7 @@ class AclMain
                             ON usr. username =  garo.value
                         WHERE
                           garo.section_value = ? AND usr. id = ?";
-        $res_groups     = sqlStatement($sql_user_group, ['users',$user_id]);
+        $res_groups = sqlStatement($sql_user_group, ['users',$user_id]);
 
         // Prepare the group queries with the placemakers and binding array for the IN part
         $groups_sql_param = [];
@@ -310,7 +310,7 @@ class AclMain
                 $groupPlacemakers .= ",?";
             }
         }
-        $sql_group_acl_base  = " SELECT
+        $sql_group_acl_base = " SELECT
                         COUNT(allowed) AS count
                       FROM
                         module_acl_group_settings AS group_settings
@@ -320,28 +320,28 @@ class AclMain
                         group_settings.group_id IN (" . $groupPlacemakers . ") AND acl_sections.`section_identifier` = ? ";
 
         $sql_group_acl_allowed = $sql_group_acl_base . " AND group_settings.allowed = '1'";
-        $sql_group_acl_denied  = $sql_group_acl_base . " AND group_settings.allowed = '0'";
+        $sql_group_acl_denied = $sql_group_acl_base . " AND group_settings.allowed = '0'";
 
         // Complete the group queries sql binding array
         $groups_sql_param[] = $section_identifier;
 
-        $res_user_denied    = QueryUtils::querySingleRow($sql_user_acl, [$section_identifier, $user_id, 0]);
-        $count_user_denied  = $res_user_denied['count'] ?? 0;
+        $res_user_denied = QueryUtils::querySingleRow($sql_user_acl, [$section_identifier, $user_id, 0]);
+        $count_user_denied = $res_user_denied['count'] ?? 0;
 
-        $res_user_allowed   = sqlQuery($sql_user_acl, [$section_identifier, $user_id, 1]);
+        $res_user_allowed = sqlQuery($sql_user_acl, [$section_identifier, $user_id, 1]);
         $count_user_allowed = $res_user_allowed['count'];
 
-        $count_group_denied  = 0;
+        $count_group_denied = 0;
         $count_group_allowed = 0;
         if ($groupPlacemakers !== "") {
             // Need a separate copy of the params for the denied query since
             // $groups_sql_param already has $section_identifier appended.
             $groups_denied_param = $groups_sql_param;
 
-            $res_group_denied   = QueryUtils::querySingleRow($sql_group_acl_denied, $groups_denied_param);
+            $res_group_denied = QueryUtils::querySingleRow($sql_group_acl_denied, $groups_denied_param);
             $count_group_denied = $res_group_denied['count'] ?? 0;
 
-            $res_group_allowed   = sqlQuery($sql_group_acl_allowed, $groups_sql_param);
+            $res_group_allowed = sqlQuery($sql_group_acl_allowed, $groups_sql_param);
             $count_group_allowed = $res_group_allowed['count'];
         }
 

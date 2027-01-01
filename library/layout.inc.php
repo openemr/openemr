@@ -16,10 +16,10 @@
 // array of the data_types of the fields
 // TODO: Move these all to a statically typed class with constants that can be referenced throughout the codebase!
 $datatypes = [
-    "1"  => xl("List box"),
-    "2"  => xl("Textbox"),
-    "3"  => xl("Textarea"),
-    "4"  => xl("Text-date"),
+    "1" => xl("List box"),
+    "2" => xl("Textbox"),
+    "3" => xl("Textarea"),
+    "4" => xl("Text-date"),
     "10" => xl("Providers"),
     "11" => xl("Providers NPI"),
     "12" => xl("Pharmacies"),

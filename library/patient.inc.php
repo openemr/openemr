@@ -138,7 +138,7 @@ function getFacility($facid = 0)
 
     if (OEGlobalsBag::getInstance()->getBoolean('login_into_facility')) {
         // facility is saved in sessions
-        $facility  = $facilityService->getById($session->get('facilityId'));
+        $facility = $facilityService->getById($session->get('facilityId'));
     } else {
         if ($facid == 0) {
             $facility = $facilityService->getPrimaryBillingLocation();

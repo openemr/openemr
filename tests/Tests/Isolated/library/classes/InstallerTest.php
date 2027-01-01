@@ -92,21 +92,21 @@ final class InstallerTest extends TestCase
     protected function setUp(): void
     {
         $installSettings = [
-            'iuser'                    => 'admin',
-            'iuname'                   => 'Administrator',
-            'iuserpass'                => 'pass',
-            'igroup'                   => 'Default',
-            'server'                   => 'localhost', // mysql server
-            'loginhost'                => 'localhost', // php/apache server
-            'port'                     => '3306',
-            'root'                     => 'root',
-            'rootpass'                 => 'hunter2',
-            'login'                    => 'openemr',
-            'pass'                     => 'openemr',
-            'dbname'                   => 'openemr',
-            'collate'                  => 'utf8mb4_general_ci',
-            'site'                     => 'default',
-            'source_site_id'           => 'default',
+            'iuser' => 'admin',
+            'iuname' => 'Administrator',
+            'iuserpass' => 'pass',
+            'igroup' => 'Default',
+            'server' => 'localhost', // mysql server
+            'loginhost' => 'localhost', // php/apache server
+            'port' => '3306',
+            'root' => 'root',
+            'rootpass' => 'hunter2',
+            'login' => 'openemr',
+            'pass' => 'openemr',
+            'dbname' => 'openemr',
+            'collate' => 'utf8mb4_general_ci',
+            'site' => 'default',
+            'source_site_id' => 'default',
         ];
 
         $this->installer = new Installer($installSettings, new NullLogger());

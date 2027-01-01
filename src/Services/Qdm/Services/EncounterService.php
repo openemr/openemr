@@ -94,7 +94,7 @@ class EncounterService extends AbstractQdmService implements QdmServiceInterface
             '_id' => $enc_id,
             'id' => $enc_id,
             'relevantPeriod' => new Interval([
-                'low' =>  new DateTime([
+                'low' => new DateTime([
                     'date' => $start->format('Y-m-d H:i:s')
                 ]),
                 'high' => new DateTime([

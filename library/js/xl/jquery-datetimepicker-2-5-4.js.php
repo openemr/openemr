@@ -105,7 +105,7 @@ if (!isset($language_direction)) {
             <?php } ?>
         <?php } else { ?>
             <?php if ($datetimepicker_formatInput) {
-                $time_format_without_secs =  DateFormatterUtils::getTimeFormat(); ?>
+                $time_format_without_secs = DateFormatterUtils::getTimeFormat(); ?>
                 format: '<?php echo DateFormatRead("jquery-datetimepicker") . " " . $time_format_without_secs; ?>',
                 formatTime: '<?php echo $time_format_without_secs; ?>',
                 validateOnBlur: false,

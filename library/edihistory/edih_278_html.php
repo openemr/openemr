@@ -654,7 +654,7 @@ function edih_278_transaction_html($obj278, $bht03)
                 //
                 $evt_html .= "<tr class='" . attr($cls) . "'><td><em>Home Health</em></td><td><em>HH Began</em> " . text($elem02) . "</td><td colspan=2>" . text($elem01) . "</td></tr>" . PHP_EOL;
                 $evt_html .= ($elem03 || $elem04) ? "<tr class='" . attr($cls) . "'><td>&gt;</td><td colspan=2><em>Period</em> " . text($elem04) . "</td><td>(MCR) " . text($elem07) . "</td></tr>" . PHP_EOL : "";
-                $evt_html .= ($elem08) ?  "<tr class='" . attr($cls) . "'><td>&gt;</td><td colspan=2><em>Period</em> " . text($elem08) . "</td><td>(MCR) " . attr($elem05) . "</td></tr>" . PHP_EOL : "";
+                $evt_html .= ($elem08) ? "<tr class='" . attr($cls) . "'><td>&gt;</td><td colspan=2><em>Period</em> " . text($elem08) . "</td><td>(MCR) " . attr($elem05) . "</td></tr>" . PHP_EOL : "";
                 //
                 continue;
             }
@@ -726,7 +726,7 @@ function edih_278_transaction_html($obj278, $bht03)
                         }
                     }
                 } elseif (isset($sar[1]) && $sar[1]) {
-                    $elem01 =  $sar[1];
+                    $elem01 = $sar[1];
                 }
 
                 $elem02 = (isset($sar[2]) && $sar[2]) ? edih_format_money($sar[2]) : "";
@@ -769,7 +769,7 @@ function edih_278_transaction_html($obj278, $bht03)
                         }
                     }
                 } elseif (isset($sar[1]) && $sar[1]) {
-                    $elem01 =  $sar[1];
+                    $elem01 = $sar[1];
                 }
 
                 $elem02 = (isset($sar[2]) && $sar[2]) ? edih_format_money($sar[2]) : "";

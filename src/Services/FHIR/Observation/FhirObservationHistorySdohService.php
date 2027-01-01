@@ -239,7 +239,7 @@ class FhirObservationHistorySdohService extends FhirServiceBase implements IPati
             }
             $profiles = array_merge(...$profiles);
             $value = $record[$mapping['column']] ?? null;
-            $valueDescription =  $mapping['description'] ?? null;
+            $valueDescription = $mapping['description'] ?? null;
             // if we have a db interaction that populates a _codes column we will use that as the value and the display column as the description
             // as it has the master source record
             $column = $mapping['column'];
@@ -364,7 +364,7 @@ class FhirObservationHistorySdohService extends FhirServiceBase implements IPati
                                 self::USCGI_SCREENING_ASSESSMENT_URI => self::PROFILE_VERSIONS_ALL
                             ],
                             "{$column}_codes" => $fullcode,
-                            "{$column}_display" =>  $mapping[$codeSystem]['display'] ?? $mapping[$codeSystem]['code'],
+                            "{$column}_display" => $mapping[$codeSystem]['display'] ?? $mapping[$codeSystem]['code'],
                             // TODO: until we can figure out how to treat the SDOH history as an actual QuestionnaireResponse, we will will skip the derivedFrom
                             'column' => $column,
                         ];

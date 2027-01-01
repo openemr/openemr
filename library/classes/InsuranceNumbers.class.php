@@ -25,7 +25,7 @@ class InsuranceNumbers extends ORDataObject
         public $provider_number_type;
         public $provider_number_type_array =
         [
-            ""   => "Unspecified",
+            "" => "Unspecified",
             "0B" => "State License Number",
             "1A" => "Blue Cross Provider Number",
             "1B" => "Blue Shield Provider Number",
@@ -49,7 +49,7 @@ class InsuranceNumbers extends ORDataObject
         public $rendering_provider_number_type;
         public $rendering_provider_number_type_array =
         [
-            ""   => "Unspecified",
+            "" => "Unspecified",
             "0B" => "State License Number",
             "1A" => "Blue Cross Provider Number",
             "1B" => "Blue Shield Provider Number",

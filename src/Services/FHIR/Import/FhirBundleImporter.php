@@ -128,12 +128,12 @@ final class FhirBundleImporter
             self::transformStripNonAsciiTelecomEmails(...),
         ];
         $this->perTypeTransforms = [
-            'Patient'           => [self::transformTagFirstNameOfficial(...)],
-            'Practitioner'      => [self::transformTagFirstNameOfficial(...)],
-            'Organization'      => [self::transformMintOrganizationNpi(...)],
-            'CarePlan'          => [self::transformCareplanForcePlanIntent(...)],
-            'CareTeam'          => [self::transformCareteamKeepPractitionerParticipants(...)],
-            'Observation'       => [self::transformObservationDropRejectedLoincs(...)],
+            'Patient' => [self::transformTagFirstNameOfficial(...)],
+            'Practitioner' => [self::transformTagFirstNameOfficial(...)],
+            'Organization' => [self::transformMintOrganizationNpi(...)],
+            'CarePlan' => [self::transformCareplanForcePlanIntent(...)],
+            'CareTeam' => [self::transformCareteamKeepPractitionerParticipants(...)],
+            'Observation' => [self::transformObservationDropRejectedLoincs(...)],
             'MedicationRequest' => [self::transformInlineMedicationReference(...)],
         ];
     }

@@ -77,20 +77,20 @@ final class CORSAllowedOriginRegistryTest extends TestCase
     public static function normalizeOriginProvider(): array
     {
         return [
-            'basic https origin'              => ['https://app.example.com', 'https://app.example.com'],
-            'origin with path strips path'    => ['https://app.example.com/callback', 'https://app.example.com'],
-            'http default port omitted'       => ['http://app.example.com:80', 'http://app.example.com'],
-            'https default port omitted'      => ['https://app.example.com:443', 'https://app.example.com'],
-            'non-default port kept'           => ['https://app.example.com:8443', 'https://app.example.com:8443'],
-            'host lowercased'                 => ['https://APP.Example.COM', 'https://app.example.com'],
-            'scheme lowercased'               => ['HTTPS://app.example.com', 'https://app.example.com'],
-            'empty string returns null'       => ['', null],
-            'relative path returns null'      => ['/callback', null],
-            'missing scheme returns null'     => ['app.example.com', null],
-            'missing host returns null'       => ['https://', null],
-            'whitespace is trimmed'           => ['  https://app.example.com  ', 'https://app.example.com'],
-            'query string stripped'           => ['https://app.example.com/cb?x=1', 'https://app.example.com'],
-            'fragment stripped'               => ['https://app.example.com/cb#frag', 'https://app.example.com'],
+            'basic https origin' => ['https://app.example.com', 'https://app.example.com'],
+            'origin with path strips path' => ['https://app.example.com/callback', 'https://app.example.com'],
+            'http default port omitted' => ['http://app.example.com:80', 'http://app.example.com'],
+            'https default port omitted' => ['https://app.example.com:443', 'https://app.example.com'],
+            'non-default port kept' => ['https://app.example.com:8443', 'https://app.example.com:8443'],
+            'host lowercased' => ['https://APP.Example.COM', 'https://app.example.com'],
+            'scheme lowercased' => ['HTTPS://app.example.com', 'https://app.example.com'],
+            'empty string returns null' => ['', null],
+            'relative path returns null' => ['/callback', null],
+            'missing scheme returns null' => ['app.example.com', null],
+            'missing host returns null' => ['https://', null],
+            'whitespace is trimmed' => ['  https://app.example.com  ', 'https://app.example.com'],
+            'query string stripped' => ['https://app.example.com/cb?x=1', 'https://app.example.com'],
+            'fragment stripped' => ['https://app.example.com/cb#frag', 'https://app.example.com'],
         ];
     }
 }

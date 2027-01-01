@@ -43,10 +43,10 @@ final class EdihArchiveNamePatternTest extends TestCase
     public static function acceptedNamesProvider(): array
     {
         return [
-            'timestamped archive'  => ['20260701_archive.zip'],
-            'dashed name'          => ['test-archive.zip'],
-            'dotted name'          => ['archive.2026.zip'],
-            'alphanumeric only'    => ['archive1.zip'],
+            'timestamped archive' => ['20260701_archive.zip'],
+            'dashed name' => ['test-archive.zip'],
+            'dotted name' => ['archive.2026.zip'],
+            'alphanumeric only' => ['archive1.zip'],
         ];
     }
 
@@ -58,17 +58,17 @@ final class EdihArchiveNamePatternTest extends TestCase
     public static function rejectedNamesProvider(): array
     {
         return [
-            'unix-style parent-dir path'    => ['../../etc/passwd'],
+            'unix-style parent-dir path' => ['../../etc/passwd'],
             'windows-style parent-dir path' => ['..\\..\\Windows\\win.ini'],
-            'no extension'             => ['foo'],
-            'wrong extension'          => ['foo.php'],
-            'double extension probe'   => ['foo.zip.evil'],
-            'empty'                    => [''],
-            'leading dot'              => ['.zip'],
-            'contains slash'           => ['dir/archive.zip'],
-            'contains backslash'       => ['dir\\archive.zip'],
-            'contains space'           => ['my archive.zip'],
-            'null byte'                => ["archive.zip\0.php"],
+            'no extension' => ['foo'],
+            'wrong extension' => ['foo.php'],
+            'double extension probe' => ['foo.zip.evil'],
+            'empty' => [''],
+            'leading dot' => ['.zip'],
+            'contains slash' => ['dir/archive.zip'],
+            'contains backslash' => ['dir\\archive.zip'],
+            'contains space' => ['my archive.zip'],
+            'null byte' => ["archive.zip\0.php"],
         ];
     }
 }

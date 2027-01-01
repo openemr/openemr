@@ -466,7 +466,7 @@ function edih_277_csv_data($obj277): array
             $stacct = array_values(array_unique($st['bht03']));
             $clmct += count($stacct);
             $st_icn = $st['icn'];  // same value as $obj277->envelopes['ISA']['icn']
-            $stn =  $st['stn'];
+            $stn = $st['stn'];
             //
             if ($tp == 'HR') {
                 $ret_ar[$icn]['file'][$fdx]['Claim_ct'] = $clmct;
@@ -1317,7 +1317,7 @@ function edih_271_csv_data($obj270): array
                     $bnfteq = '';
                     $rej_ct = 0;
                     //
-                    $dtkey =  ($ft === 'f271') ? 'RspDate' : 'ReqDate';
+                    $dtkey = ($ft === 'f271') ? 'RspDate' : 'ReqDate';
                     //
                     $ret_ar[$icn]['claim'][$cdx]['PtName'] = '';
                     $ret_ar[$icn]['claim'][$cdx][$dtkey] = $gsdate;
@@ -1404,7 +1404,7 @@ function edih_271_csv_data($obj270): array
                     if (strlen($sar[1])) {
                         $bnfteq .= ($bnfteq) ? '|' . $sar[1] : $sar[1];
                     } elseif (strlen($sar[2])) {
-                        $bnfteq .= ($bnfteq) ?  '|' . $sar[2] : $sar[2];
+                        $bnfteq .= ($bnfteq) ? '|' . $sar[2] : $sar[2];
                     } else {
                         csv_edihist_log('Invalid EQ segment, missing benefit type in ' . $fn);
                         continue;

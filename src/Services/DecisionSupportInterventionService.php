@@ -202,7 +202,7 @@ class DecisionSupportInterventionService extends BaseService
     private function getAttributes($listId, ?string $dsiServiceId): array
     {
         if (empty($dsiServiceId)) {
-            $query =  "SELECT "
+            $query = "SELECT "
                 . "lo.list_id, lo.option_id, lo.title, lo.seq "
                 . ", dsi.id,dsi.client_id,dsi.clinical_rule_id,dsi.source_value,dsi.created_by,dsi.last_updated_by"
                 . ", dsi.created_at,dsi.last_updated_at FROM list_options lo "

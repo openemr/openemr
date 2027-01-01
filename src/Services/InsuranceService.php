@@ -133,7 +133,7 @@ class InsuranceService extends BaseService
         $pagination = $config?->getPagination();
         $sql .= $whereClause->getFragment() . $orderClause . SearchConfigClauseBuilder::buildQueryPaginationClause($pagination);
         $sqlBindArray = $whereClause->getBoundValues();
-        $statementResults =  QueryUtils::sqlStatementThrowException($sql, $sqlBindArray);
+        $statementResults = QueryUtils::sqlStatementThrowException($sql, $sqlBindArray);
 
         $processingResult = new ProcessingResult();
         if ($pagination !== null) {

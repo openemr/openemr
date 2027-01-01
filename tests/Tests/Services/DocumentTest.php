@@ -35,7 +35,7 @@ class DocumentTest extends TestCase
         $folder = 'services-test-file';
         $categoryId = null;
         $fileName = "Patient-" . $jobId . ".ndjson";
-        $fullPath =  $folder . DIRECTORY_SEPARATOR . $fileName;
+        $fullPath = $folder . DIRECTORY_SEPARATOR . $fileName;
         $eid = 12345;
 
         $data = json_encode(['id' => $jobId]);

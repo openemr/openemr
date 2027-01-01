@@ -566,7 +566,7 @@ class ClientAdminController
             ];
         }
 
-        $servicesList =  [];
+        $servicesList = [];
         if ($client->hasDSI()) {
             $dsiService = new DecisionSupportInterventionService();
             $service = $dsiService->getServiceForClient($client);
@@ -868,7 +868,7 @@ class ClientAdminController
             ,'tokenSettings' => $textSetting
             ,'databaseRecord' => $databaseRecord
             ,'parts' => $parts
-            ,'encodedParts' =>  json_encode($parts, JSON_PRETTY_PRINT)
+            ,'encodedParts' => json_encode($parts, JSON_PRETTY_PRINT)
         ];
         return $this->renderTwigPage("interface/smart/admin-client/token-parse", "interface/smart/admin-client/token-parse.html.twig", $params);
     }

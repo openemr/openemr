@@ -163,7 +163,7 @@ class MfaUtils
     public function getU2fRequests()
     {
         $u2f = new \u2flib_server\U2F($this->appId);
-        $requests =  json_encode($u2f->getAuthenticateData($this->registrations));
+        $requests = json_encode($u2f->getAuthenticateData($this->registrations));
         sqlStatement(
             "UPDATE users_secure SET login_work_area = ? WHERE id = ?",
             [$requests, $this->uid]

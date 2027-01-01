@@ -272,10 +272,10 @@ final readonly class CalendarViewModel
             $cursorYmd = date('Ymd', $cursor);
             $cursorDow = (int) date('w', $cursor);
             $currentWeek[] = [
-                'dateYmd'   => $cursorYmd,
-                'day'       => (int) date('d', $cursor),
+                'dateYmd' => $cursorYmd,
+                'day' => (int) date('d', $cursor),
                 'dayOfWeek' => $cursorDow,
-                'inMonth'   => (int) date('m', $cursor) === $month,
+                'inMonth' => (int) date('m', $cursor) === $month,
                 'isWeekend' => $cursorDow === 0 || $cursorDow === 6,
                 'isCurrent' => $currentDate !== null && $cursorYmd === $currentDate,
             ];
@@ -299,9 +299,9 @@ final readonly class CalendarViewModel
             // `xl(date('F', $caldate))` then appended `date('Y')`
             // separately.
             'monthLabel' => date('F', $anchor),
-            'year'       => $year,
-            'month'      => $month,
-            'weeks'      => $weeks,
+            'year' => $year,
+            'month' => $month,
+            'weeks' => $weeks,
         ];
     }
 
@@ -360,11 +360,11 @@ final readonly class CalendarViewModel
             return $event;
         }
 
-        $hour   = str_pad((string) $firstTimeSlot['hour'], 2, '0', STR_PAD_LEFT);
+        $hour = str_pad((string) $firstTimeSlot['hour'], 2, '0', STR_PAD_LEFT);
         $minute = str_pad((string) $firstTimeSlot['minute'], 2, '0', STR_PAD_LEFT);
 
         $event['startTime'] = "{$hour}:{$minute}:00";
-        $event['duration']  = ($clinicEndMin - $clinicStartMin) * 60;
+        $event['duration'] = ($clinicEndMin - $clinicStartMin) * 60;
 
         return $event;
     }
@@ -432,9 +432,9 @@ final readonly class CalendarViewModel
 
         return [
             'startInterval' => $startInterval,
-            'endInterval'   => $endInterval,
-            'top'           => ($startInterval * $timeslotHeightVal) . $timeslotHeightUnit,
-            'height'        => (($endInterval - $startInterval) * $timeslotHeightVal) . $timeslotHeightUnit,
+            'endInterval' => $endInterval,
+            'top' => ($startInterval * $timeslotHeightVal) . $timeslotHeightUnit,
+            'height' => (($endInterval - $startInterval) * $timeslotHeightVal) . $timeslotHeightUnit,
         ];
     }
 
@@ -557,10 +557,10 @@ final readonly class CalendarViewModel
             $durationSecInt = is_int($durationSec) ? $durationSec : (is_string($durationSec) ? (int) $durationSec : 0);
 
             $candidates[] = [
-                'eid'   => $rawEid,
+                'eid' => $rawEid,
                 'isOut' => $catidInt === 3,
                 'start' => $eStart,
-                'end'   => $eStart + (int) ($durationSecInt / 60),
+                'end' => $eStart + (int) ($durationSecInt / 60),
             ];
         }
 
@@ -600,10 +600,10 @@ final readonly class CalendarViewModel
             $leftpos = 0.0;
             foreach ($eidsInSlot as $eid) {
                 $prevWidth = $positions[$eid]['width'] ?? null;
-                $prevLeft  = $positions[$eid]['leftpos'] ?? null;
+                $prevLeft = $positions[$eid]['leftpos'] ?? null;
 
                 $positions[$eid] = [
-                    'width'   => $prevWidth === null ? $width : min($prevWidth, $width),
+                    'width' => $prevWidth === null ? $width : min($prevWidth, $width),
                     'leftpos' => $prevLeft === null ? $leftpos : max($prevLeft, $leftpos),
                 ];
 
@@ -1387,8 +1387,8 @@ final readonly class CalendarViewModel
             }
 
             return [
-                'content'    => $content,
-                'tooltip'    => $tooltip . "\n(" . xl('double click to edit') . ')',
+                'content' => $content,
+                'tooltip' => $tooltip . "\n(" . xl('double click to edit') . ')',
                 'extraClass' => '',
             ];
         }
@@ -1540,8 +1540,8 @@ final readonly class CalendarViewModel
         $content .= '</span>';
 
         return [
-            'content'    => $content,
-            'tooltip'    => $tooltip . "\n(" . xl('double click to edit') . ')',
+            'content' => $content,
+            'tooltip' => $tooltip . "\n(" . xl('double click to edit') . ')',
             'extraClass' => $extraClass,
         ];
     }
@@ -1618,8 +1618,8 @@ final readonly class CalendarViewModel
             }
 
             return [
-                'content'    => $content,
-                'tooltip'    => $tooltip . "\n(" . xl('double click to edit') . ')',
+                'content' => $content,
+                'tooltip' => $tooltip . "\n(" . xl('double click to edit') . ')',
                 'extraClass' => '',
             ];
         }
@@ -1768,8 +1768,8 @@ final readonly class CalendarViewModel
         $content .= '</span>';
 
         return [
-            'content'    => $content,
-            'tooltip'    => $tooltip . "\n(" . xl('double click to edit') . ')',
+            'content' => $content,
+            'tooltip' => $tooltip . "\n(" . xl('double click to edit') . ')',
             'extraClass' => $extraClass,
         ];
     }

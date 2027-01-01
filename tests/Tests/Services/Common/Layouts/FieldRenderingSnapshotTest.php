@@ -108,18 +108,18 @@ final class FieldRenderingSnapshotTest extends TestCase
         foreach (self::TOUCHED_GLOBALS as $key) {
             self::$previousGlobals[$key] = [
                 'present' => array_key_exists($key, $GLOBALS),
-                'value'   => $GLOBALS[$key] ?? null,
+                'value' => $GLOBALS[$key] ?? null,
             ];
         }
         $factory = SessionWrapperFactory::getInstance();
         self::$previousSession = [
             'hadSession' => $factory->isSessionActive(),
-            'session'    => $factory->isSessionActive() ? $factory->getActiveSession() : null,
+            'session' => $factory->isSessionActive() ? $factory->getActiveSession() : null,
         ];
         $bag = OEGlobalsBag::getInstance();
         self::$previousOEGlobalsBagPid = [
             'hadPid' => $bag->has('pid'),
-            'pid'    => $bag->has('pid') ? $bag->get('pid') : null,
+            'pid' => $bag->has('pid') ? $bag->get('pid') : null,
         ];
 
         // Pin the timezone so any renderer code path that reads PHP's
@@ -398,22 +398,22 @@ final class FieldRenderingSnapshotTest extends TestCase
     private static function baseFrow(int $dataType, string $fieldId, array $overrides = []): array
     {
         $defaults = [
-            'data_type'      => $dataType,
-            'field_id'       => $fieldId,
-            'title'          => 'Test Field',
-            'description'    => 'Test description',
-            'list_id'        => null,
+            'data_type' => $dataType,
+            'field_id' => $fieldId,
+            'title' => 'Test Field',
+            'description' => 'Test description',
+            'list_id' => null,
             'list_backup_id' => null,
-            'edit_options'   => '',
-            'form_id'        => 'DEM',
-            'fld_length'     => 20,
-            'fld_rows'       => 3,
-            'max_length'     => 255,
-            'seq'            => 1,
-            'uor'            => 1,
-            'source'         => 'F',
-            'group_id'       => '1',
-            'validation'     => '',
+            'edit_options' => '',
+            'form_id' => 'DEM',
+            'fld_length' => 20,
+            'fld_rows' => 3,
+            'max_length' => 255,
+            'seq' => 1,
+            'uor' => 1,
+            'source' => 'F',
+            'group_id' => '1',
+            'validation' => '',
         ];
         // Overrides win over defaults; PHP's array_merge keeps right-hand keys.
         return array_merge($defaults, $overrides);
@@ -434,202 +434,202 @@ final class FieldRenderingSnapshotTest extends TestCase
 
         yield 'list-box' => [
             'data_type' => 1,
-            'frow'      => self::baseFrow(1, 'test_list_box', ['list_id' => $listId]),
+            'frow' => self::baseFrow(1, 'test_list_box', ['list_id' => $listId]),
             'currvalue' => $optionId,
         ];
         yield 'textbox' => [
             'data_type' => 2,
-            'frow'      => self::baseFrow(2, 'test_textbox'),
+            'frow' => self::baseFrow(2, 'test_textbox'),
             'currvalue' => 'sample text',
         ];
         yield 'textarea' => [
             'data_type' => 3,
-            'frow'      => self::baseFrow(3, 'test_textarea'),
+            'frow' => self::baseFrow(3, 'test_textarea'),
             'currvalue' => "line one\nline two",
         ];
         yield 'text-date' => [
             'data_type' => 4,
-            'frow'      => self::baseFrow(4, 'test_text_date'),
+            'frow' => self::baseFrow(4, 'test_text_date'),
             'currvalue' => '2026-01-15',
         ];
         yield 'checkboxes' => [
             'data_type' => 21,
-            'frow'      => self::baseFrow(21, 'test_checkboxes', ['list_id' => $listId]),
+            'frow' => self::baseFrow(21, 'test_checkboxes', ['list_id' => $listId]),
             'currvalue' => $optionId,
         ];
         yield 'textbox-list' => [
             'data_type' => 22,
-            'frow'      => self::baseFrow(22, 'test_textbox_list', ['list_id' => $listId]),
+            'frow' => self::baseFrow(22, 'test_textbox_list', ['list_id' => $listId]),
             'currvalue' => $optionId . ':typed',
         ];
         yield 'checkboxes-with-text' => [
             'data_type' => 25,
-            'frow'      => self::baseFrow(25, 'test_checkboxes_with_text', ['list_id' => $listId]),
+            'frow' => self::baseFrow(25, 'test_checkboxes_with_text', ['list_id' => $listId]),
             'currvalue' => $optionId . ':typed',
         ];
         yield 'list-box-with-add' => [
             'data_type' => 26,
-            'frow'      => self::baseFrow(26, 'test_list_box_with_add', ['list_id' => $listId]),
+            'frow' => self::baseFrow(26, 'test_list_box_with_add', ['list_id' => $listId]),
             'currvalue' => $optionId,
         ];
         yield 'radio-buttons' => [
             'data_type' => 27,
-            'frow'      => self::baseFrow(27, 'test_radio_buttons', ['list_id' => $listId]),
+            'frow' => self::baseFrow(27, 'test_radio_buttons', ['list_id' => $listId]),
             'currvalue' => $optionId,
         ];
         yield 'static-text' => [
             'data_type' => 31,
-            'frow'      => self::baseFrow(31, 'test_static_text', ['description' => 'Static label']),
+            'frow' => self::baseFrow(31, 'test_static_text', ['description' => 'Static label']),
             'currvalue' => '',
         ];
         yield 'multiple-select-list' => [
             'data_type' => 36,
-            'frow'      => self::baseFrow(36, 'test_multiple_select_list', ['list_id' => $listId]),
+            'frow' => self::baseFrow(36, 'test_multiple_select_list', ['list_id' => $listId]),
             'currvalue' => $optionId,
         ];
         yield 'list-box-with-search' => [
             'data_type' => 43,
-            'frow'      => self::baseFrow(43, 'test_list_box_with_search', ['list_id' => $listId]),
+            'frow' => self::baseFrow(43, 'test_list_box_with_search', ['list_id' => $listId]),
             'currvalue' => $optionId,
         ];
         yield 'list-box-with-comment' => [
             'data_type' => 46,
-            'frow'      => self::baseFrow(46, 'test_list_box_with_comment', ['list_id' => $listId]),
+            'frow' => self::baseFrow(46, 'test_list_box_with_comment', ['list_id' => $listId]),
             'currvalue' => $optionId,
         ];
         yield 'issue-types' => [
             'data_type' => 17,
-            'frow'      => self::baseFrow(17, 'test_issue_types'),
+            'frow' => self::baseFrow(17, 'test_issue_types'),
             'currvalue' => 'medical_problem',
         ];
         yield 'lifestyle-status' => [
             'data_type' => 28,
-            'frow'      => self::baseFrow(28, 'test_lifestyle_status', ['list_id' => $listId]),
+            'frow' => self::baseFrow(28, 'test_lifestyle_status', ['list_id' => $listId]),
             'currvalue' => $optionId . '|current|2026-01-15',
         ];
         yield 'smoking-status' => [
             'data_type' => 32,
-            'frow'      => self::baseFrow(32, 'test_smoking_status', ['list_id' => 'smoking_status']),
+            'frow' => self::baseFrow(32, 'test_smoking_status', ['list_id' => 'smoking_status']),
             'currvalue' => '449868002|current|2026-01-15',
         ];
         yield 'race-ethnicity' => [
             'data_type' => 33,
-            'frow'      => self::baseFrow(33, 'test_race_ethnicity', ['list_id' => $listId]),
+            'frow' => self::baseFrow(33, 'test_race_ethnicity', ['list_id' => $listId]),
             'currvalue' => $optionId,
         ];
         yield 'nation-notes' => [
             'data_type' => 34,
-            'frow'      => self::baseFrow(34, 'test_nation_notes', ['list_id' => $listId]),
+            'frow' => self::baseFrow(34, 'test_nation_notes', ['list_id' => $listId]),
             'currvalue' => 'note body|*|*|*|',
         ];
         yield 'lab-results' => [
             'data_type' => 37,
-            'frow'      => self::baseFrow(37, 'test_lab_results', ['list_id' => $listId]),
+            'frow' => self::baseFrow(37, 'test_lab_results', ['list_id' => $listId]),
             'currvalue' => $optionId . '|positive|note',
         ];
         yield 'image-canvas' => [
             'data_type' => 40,
-            'frow'      => self::baseFrow(40, 'test_image_canvas'),
+            'frow' => self::baseFrow(40, 'test_image_canvas'),
             'currvalue' => '/images/test.png',
         ];
         yield 'patient-signature' => [
             'data_type' => 41,
-            'frow'      => self::baseFrow(41, 'test_patient_signature'),
+            'frow' => self::baseFrow(41, 'test_patient_signature'),
             'currvalue' => '/sig/patient.png',
         ];
         yield 'user-signature' => [
             'data_type' => 42,
-            'frow'      => self::baseFrow(42, 'test_user_signature'),
+            'frow' => self::baseFrow(42, 'test_user_signature'),
             'currvalue' => '/sig/user.png',
         ];
         yield 'providers' => [
             'data_type' => 10,
-            'frow'      => self::baseFrow(10, 'test_providers'),
+            'frow' => self::baseFrow(10, 'test_providers'),
             'currvalue' => '',
         ];
         yield 'providers-npi' => [
             'data_type' => 11,
-            'frow'      => self::baseFrow(11, 'test_providers_npi'),
+            'frow' => self::baseFrow(11, 'test_providers_npi'),
             'currvalue' => '',
         ];
         yield 'pharmacies' => [
             'data_type' => 12,
-            'frow'      => self::baseFrow(12, 'test_pharmacies'),
+            'frow' => self::baseFrow(12, 'test_pharmacies'),
             'currvalue' => '',
         ];
         yield 'address-book' => [
             'data_type' => 14,
-            'frow'      => self::baseFrow(14, 'test_address_book'),
+            'frow' => self::baseFrow(14, 'test_address_book'),
             'currvalue' => '',
         ];
         yield 'billing-codes' => [
             'data_type' => 15,
-            'frow'      => self::baseFrow(15, 'test_billing_codes'),
+            'frow' => self::baseFrow(15, 'test_billing_codes'),
             'currvalue' => '',
         ];
         yield 'insurances' => [
             'data_type' => 16,
-            'frow'      => self::baseFrow(16, 'test_insurances'),
+            'frow' => self::baseFrow(16, 'test_insurances'),
             'currvalue' => '',
         ];
         yield 'visit-categories' => [
             'data_type' => 18,
-            'frow'      => self::baseFrow(18, 'test_visit_categories'),
+            'frow' => self::baseFrow(18, 'test_visit_categories'),
             'currvalue' => '',
         ];
         yield 'exam-results' => [
             'data_type' => 23,
-            'frow'      => self::baseFrow(23, 'test_exam_results', ['list_id' => $listId]),
+            'frow' => self::baseFrow(23, 'test_exam_results', ['list_id' => $listId]),
             'currvalue' => $optionId . '|positive|note',
         ];
         yield 'facilities' => [
             'data_type' => 35,
-            'frow'      => self::baseFrow(35, 'test_facilities'),
+            'frow' => self::baseFrow(35, 'test_facilities'),
             'currvalue' => '',
         ];
         yield 'multi-select-facilities' => [
             'data_type' => 44,
-            'frow'      => self::baseFrow(44, 'test_multi_select_facilities'),
+            'frow' => self::baseFrow(44, 'test_multi_select_facilities'),
             'currvalue' => '',
         ];
         yield 'multi-select-provider' => [
             'data_type' => 45,
-            'frow'      => self::baseFrow(45, 'test_multi_select_provider'),
+            'frow' => self::baseFrow(45, 'test_multi_select_provider'),
             'currvalue' => '',
         ];
         yield 'patient-allergies' => [
             'data_type' => 24,
-            'frow'      => self::baseFrow(24, 'test_patient_allergies'),
+            'frow' => self::baseFrow(24, 'test_patient_allergies'),
             'currvalue' => '',
         ];
         yield 'patient-name' => [
             'data_type' => 51,
-            'frow'      => self::baseFrow(51, 'test_patient_name'),
+            'frow' => self::baseFrow(51, 'test_patient_name'),
             'currvalue' => '',
         ];
         yield 'previous-names' => [
             'data_type' => 52,
-            'frow'      => self::baseFrow(52, 'test_previous_names'),
+            'frow' => self::baseFrow(52, 'test_previous_names'),
             'currvalue' => '',
         ];
         yield 'patient-encounters-list' => [
             'data_type' => 53,
-            'frow'      => self::baseFrow(53, 'test_patient_encounters_list'),
+            'frow' => self::baseFrow(53, 'test_patient_encounters_list'),
             'currvalue' => '',
         ];
         yield 'address-list' => [
             'data_type' => 54,
-            'frow'      => self::baseFrow(54, 'test_address_list', ['blank_form' => true]),
+            'frow' => self::baseFrow(54, 'test_address_list', ['blank_form' => true]),
             'currvalue' => '',
         ];
         yield 'telecom-list' => [
             'data_type' => 55,
-            'frow'      => self::baseFrow(55, 'test_telecom_list', ['blank_form' => true]),
+            'frow' => self::baseFrow(55, 'test_telecom_list', ['blank_form' => true]),
             'currvalue' => '',
         ];
         yield 'related-person-list' => [
             'data_type' => 56,
-            'frow'      => self::baseFrow(56, 'test_related_person_list', ['blank_form' => true]),
+            'frow' => self::baseFrow(56, 'test_related_person_list', ['blank_form' => true]),
             'currvalue' => '',
         ];
     }

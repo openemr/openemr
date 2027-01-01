@@ -160,13 +160,13 @@ function getFormsByCategory($state = '1', $lbfonly = false): array
     );
     while ($lrow = sqlFetchArray($lres)) {
         $rrow = [];
-        $rrow['category']  = $lrow['grp_mapping'] ?: 'Clinical';
-        $rrow['name']      = $lrow['grp_title'];
-        $rrow['nickname']  = $lrow['grp_title'];
+        $rrow['category'] = $lrow['grp_mapping'] ?: 'Clinical';
+        $rrow['name'] = $lrow['grp_title'];
+        $rrow['nickname'] = $lrow['grp_title'];
         $rrow['directory'] = $lrow['grp_form_id']; // should start with LBF
-        $rrow['priority']  = $lrow['grp_seq'];
-        $rrow['aco_spec']  = $lrow['grp_aco_spec'];
-        $rrow['LBF']       = true; // Flag this form as LBF
+        $rrow['priority'] = $lrow['grp_seq'];
+        $rrow['aco_spec'] = $lrow['grp_aco_spec'];
+        $rrow['LBF'] = true; // Flag this form as LBF
         $all[] = $rrow;
     }
 

@@ -185,34 +185,34 @@ function oeFormatAge($dobYMD, $nowYMD = '', $format = 0)
   // Strip any dashes from the dates.
     $dobYMD = preg_replace('/-/', '', (string) $dobYMD);
     $nowYMD = preg_replace('/-/', '', (string) $nowYMD);
-    $dobDay   = substr((string) $dobYMD, 6, 2);
+    $dobDay = substr((string) $dobYMD, 6, 2);
     $dobMonth = substr((string) $dobYMD, 4, 2);
-    $dobYear  = substr((string) $dobYMD, 0, 4);
+    $dobYear = substr((string) $dobYMD, 0, 4);
 
     if ($nowYMD) {
-        $nowDay   = substr($nowYMD, 6, 2);
+        $nowDay = substr($nowYMD, 6, 2);
         $nowMonth = substr($nowYMD, 4, 2);
-        $nowYear  = substr($nowYMD, 0, 4);
+        $nowYear = substr($nowYMD, 0, 4);
     } else {
-        $nowDay   = date("d");
+        $nowDay = date("d");
         $nowMonth = date("m");
-        $nowYear  = date("Y");
+        $nowYear = date("Y");
     }
 
     if ($format == 3) {
         // Gestational age as weeks and days.
         $secs = mktime(0, 0, 0, $nowMonth, $nowDay, $nowYear) -
             mktime(0, 0, 0, $dobMonth, $dobDay, $dobYear);
-        $days  = intval($secs / (24 * 60 * 60));
+        $days = intval($secs / (24 * 60 * 60));
         $weeks = intval($days / 7);
         $days %= 7;
-        $age   = "$weeks " . ($weeks === 1 ? xl('week') : xl('weeks')) .
+        $age = "$weeks " . ($weeks === 1 ? xl('week') : xl('weeks')) .
              " $days " . ($days === 1 ? xl('day') : xl('days'));
     } else {
         // Years or months.
-        $dayDiff   = $nowDay   - $dobDay;
+        $dayDiff = $nowDay - $dobDay;
         $monthDiff = $nowMonth - $dobMonth;
-        $yearDiff  = $nowYear  - $dobYear;
+        $yearDiff = $nowYear - $dobYear;
         $ageInMonths = $yearDiff * 12 + $monthDiff;
         if ($dayDiff < 0) {
             --$ageInMonths;

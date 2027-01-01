@@ -107,14 +107,14 @@ final class RecurrenceStartDateAdjusterTest extends TestCase
     public static function passThroughRepeatTypeProvider(): array
     {
         return [
-            'zero'            => [0],
-            'daily (1)'       => [1],
-            'weekly (2)'      => [2],
-            'monthly (3)'     => [3],
-            'yearly (4)'      => [4],
+            'zero' => [0],
+            'daily (1)' => [1],
+            'weekly (2)' => [2],
+            'monthly (3)' => [3],
+            'yearly (4)' => [4],
             'above range (10)' => [10],
-            'negative'        => [-1],
-            'large'           => [99],
+            'negative' => [-1],
+            'large' => [99],
         ];
     }
 

@@ -61,11 +61,11 @@ final class RecurrenceSpecBuilderTest extends TestCase
     public static function repeatTypesBelowThresholdProvider(): array
     {
         return [
-            'type 0 (none)'    => [0],
-            'type 1 (daily)'   => [1],
-            'type 2 (weekly)'  => [2],
+            'type 0 (none)' => [0],
+            'type 1 (daily)' => [1],
+            'type 2 (weekly)' => [2],
             'type 3 (monthly)' => [3],
-            'type 4 (yearly)'  => [4],
+            'type 4 (yearly)' => [4],
         ];
     }
 
@@ -140,9 +140,9 @@ final class RecurrenceSpecBuilderTest extends TestCase
             '5th Sunday (type 5)' => ['2024-03-31', 5, 0, 5],
 
             // Boundary days 1, 7, 8, 14, 15 to exercise the intdiv.
-            'day 1 -> nth 1'  => ['2024-03-01', 5, 5, 1],
-            'day 7 -> nth 1'  => ['2024-03-07', 5, 4, 1],
-            'day 8 -> nth 2'  => ['2024-03-08', 5, 5, 2],
+            'day 1 -> nth 1' => ['2024-03-01', 5, 5, 1],
+            'day 7 -> nth 1' => ['2024-03-07', 5, 4, 1],
+            'day 8 -> nth 2' => ['2024-03-08', 5, 5, 2],
             'day 14 -> nth 2' => ['2024-03-14', 5, 4, 2],
             'day 15 -> nth 3' => ['2024-03-15', 5, 5, 3],
 
@@ -201,8 +201,8 @@ final class RecurrenceSpecBuilderTest extends TestCase
     {
         return [
             'negative' => [-1],
-            'ten'      => [10],
-            'huge'     => [999],
+            'ten' => [10],
+            'huge' => [999],
         ];
     }
 
@@ -225,7 +225,7 @@ final class RecurrenceSpecBuilderTest extends TestCase
     public static function invalidRepeatFreqProvider(): array
     {
         return [
-            'zero'     => [0],
+            'zero' => [0],
             'negative' => [-1],
             'huge negative' => [-999],
         ];

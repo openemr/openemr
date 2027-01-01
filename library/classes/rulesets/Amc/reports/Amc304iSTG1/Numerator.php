@@ -27,13 +27,13 @@ class Amc304iStg1Numerator implements AmcFilterIF
         }
 
         $no_problems = sqlQuery("select count(*) as cnt from lists_touch where pid = ? and type = 'medical_problem'", [$patient->id]);
-        $problems    = sqlQuery("select count(*) as cnt from lists where pid = ? and type = 'medical_problem'", [$patient->id]);
+        $problems = sqlQuery("select count(*) as cnt from lists where pid = ? and type = 'medical_problem'", [$patient->id]);
 
-        $no_allergy     = sqlQuery("select count(*) as cnt from lists_touch where pid = ? and type = 'allergy'", [$patient->id]);
-        $allergies      = sqlQuery("select count(*) as cnt from lists where pid = ? and type = 'allergy'", [$patient->id]);
+        $no_allergy = sqlQuery("select count(*) as cnt from lists_touch where pid = ? and type = 'allergy'", [$patient->id]);
+        $allergies = sqlQuery("select count(*) as cnt from lists where pid = ? and type = 'allergy'", [$patient->id]);
 
         $no_medication = sqlQuery("select count(*) as cnt from lists_touch where pid = ? and type = 'medication'", [$patient->id]);
-        $medications   = sqlQuery("select count(*) as cnt from lists where pid = ? and type = 'medication'", [$patient->id]);
+        $medications = sqlQuery("select count(*) as cnt from lists where pid = ? and type = 'medication'", [$patient->id]);
         $prescriptions = sqlQuery("select count(*) as cnt from prescriptions where patient_id = ? ", [$patient->id]);
         return ($no_problems['cnt'] > 0 || $problems['cnt'] > 0) && ($no_allergy['cnt'] > 0 || $allergies['cnt'] > 0) && ($no_medication['cnt'] > 0 || $medications['cnt'] > 0 || $prescriptions['cnt'] > 0);
     }
