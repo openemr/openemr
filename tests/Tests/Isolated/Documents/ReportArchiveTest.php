@@ -57,6 +57,15 @@ class ReportArchiveTest extends TestCase
         self::assertSame(['scan.pdf' => 'first', '2-scan.pdf' => 'second', '3-Scan.pdf' => 'third'], self::contents($archive));
     }
 
+    public function testNamesThatDifferOnlyInTheCaseOfAnAccentedLetterAreAllKept(): void
+    {
+        $archive = $this->archive();
+        $archive->add('Ärzte.pdf', 'first');
+        $archive->add('ärzte.pdf', 'second');
+
+        self::assertSame(['Ärzte.pdf' => 'first', '2-ärzte.pdf' => 'second'], self::contents($archive));
+    }
+
     public function testNamesCannotPointOutsideTheFolderTheyAreUnpackedIn(): void
     {
         $archive = $this->archive();
