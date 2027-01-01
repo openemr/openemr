@@ -204,7 +204,7 @@ class EncounterVisitFormController
     {
         $facilities = $facilityService->getAllServiceLocations();
 
-        $facilities = array_map(function ($facility) use ($default_fac_override): array {
+        $facilities = array_map(function (array $facility) use ($default_fac_override): array {
             return [
                 'id' => $facility['id'],
                 'name' => $facility['name'],
@@ -752,7 +752,7 @@ class EncounterVisitFormController
             return $provider;
         }, $MBO->getReferringProviders());
 
-        $orderingProviders = array_map(function ($provider) use ($encounter) {
+        $orderingProviders = array_map(function (array $provider) use ($encounter): array {
             $provider['selected'] = $provider['id'] == ($encounter['ordering_provider_id'] ?? 0);
             return $provider;
         }, $MBO->getOrderingProviders());

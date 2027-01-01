@@ -11,6 +11,7 @@
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
+use OpenEMR\Billing\EdiHistory\EdiFormat;
 
 /**
  * format segments for display of x12 edi files
@@ -1247,7 +1248,7 @@ function edih_display_text($filepath, $filetype = '', $claimid = '', $trace = fa
     //
     $capstr .= ($claimid) ? " ID: " . text($claimid) : "";
     //
-    $str_html .= "<table id=" . attr($tbl_id) . " cols=3 class='segtxt'><caption>" . text($capstr) . "</caption>" . PHP_EOL;
+    $str_html .= "<table id='" . attr(EdiFormat::htmlId(is_string($tbl_id) ? $tbl_id : '')) . "' cols=3 class='segtxt'><caption>" . text($capstr) . "</caption>" . PHP_EOL;
     $str_html .= "<thead>" . PHP_EOL;
     $str_html .= "<tr><th class='btloop'>Loop</th><th class='btloop'>Num</th>";
     $str_html .= "<th class='segtxt'>Segment (<em>File:</em> " . text($fn) . ")</th></tr>" . PHP_EOL;

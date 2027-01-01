@@ -20,6 +20,7 @@
 namespace OpenEMR\Common\Acl;
 
 use OpenEMR\Common\Acl\AclMain;
+use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Gacl\GaclApi;
 use OpenEMR\Services\Globals\UserSettingsService;
@@ -1070,7 +1071,8 @@ class AclExtended
     }
 
     /**
-     * Update the provided array of ACOs that the designated group has entries for.
+     * Update the provided array of ACOs that the designated group has entries for,
+     * directly or through the groups above it.
      * This is an array keyed on ACO section ID with values that are arrays keyed on ACO ID
      * with values that are arrays keyed on return value: true when allowed, false when denied.
      * As in AclMain::aclCheckCore(), a denial takes precedence, and entries that are disabled
@@ -1081,33 +1083,75 @@ class AclExtended
      */
     public static function getGroupPermissions($group_name, &$perms): void
     {
-        /** @var GaclApi $gacl */
-        $gacl = self::collectGaclApiObject();
-        $acl_ids = $gacl->search_acl(false, false, false, false, $group_name, false, false, false, false);
-        if (!is_array($acl_ids)) {
-            throw new \RuntimeException('The permissions of an access group could not be read');
-        }
-        foreach ($acl_ids as $acl_id) {
-            /** @var array{allow: int|string, enabled: int|string, return_value: string, aco: array<string, list<string>>, axo: array<mixed>, axo_groups: array<mixed>}|false $acl */
-            $acl = is_numeric($acl_id) ? $gacl->get_acl((int)$acl_id) : false;
-            if ($acl === false || !(bool)$acl['enabled'] || $acl['axo'] !== [] || $acl['axo_groups'] !== []) {
-                continue;
-            }
-            $ret = $acl['return_value'];
-            $allow = (bool)$acl['allow'];
-            foreach ($acl['aco'] as $sectionid => $acos) {
-                if ($sectionid != 'placeholder') {
-                    foreach ($acos as $aco) {
-                        $perms[$sectionid][$aco][$ret] = $allow && ($perms[$sectionid][$aco][$ret] ?? true);
-                    }
-                }
+        self::addPermissions($group_name, null, $perms);
+    }
+
+    /**
+     * Update $perms, as described for getGroupPermissions(), from the entries of a group or of
+     * a user, including those of the groups above.
+     *
+     * @param array<array<array<bool>>> $perms The array to update
+     */
+    private static function addPermissions(?string $groupName, mixed $username, array &$perms): void
+    {
+        // entries are combined below and not in SQL, which can ignore case in return values
+        $sql = <<<'SQL'
+        SELECT
+            aco.section_value,
+            aco.value,
+            acl.return_value,
+            acl.allow
+        FROM gacl_acl AS acl
+        INNER JOIN gacl_aco_map AS aco ON acl.id = aco.acl_id
+        WHERE
+            acl.enabled = 1
+            AND acl.id IN (
+                SELECT map.acl_id
+                FROM gacl_aro_groups AS grp
+                INNER JOIN
+                    gacl_aro_groups AS above
+                    ON grp.lft >= above.lft AND grp.rgt <= above.rgt
+                INNER JOIN gacl_aro_groups_map AS map ON above.id = map.group_id
+                WHERE grp.name = ?
+                UNION
+                SELECT direct.acl_id
+                FROM gacl_aro_map AS direct
+                WHERE direct.section_value = 'users' AND direct.value = ?
+                UNION
+                SELECT map.acl_id
+                FROM gacl_aro AS aro
+                INNER JOIN gacl_groups_aro_map AS member ON aro.id = member.aro_id
+                INNER JOIN gacl_aro_groups AS grp ON member.group_id = grp.id
+                INNER JOIN
+                    gacl_aro_groups AS above
+                    ON grp.lft >= above.lft AND grp.rgt <= above.rgt
+                INNER JOIN gacl_aro_groups_map AS map ON above.id = map.group_id
+                WHERE aro.section_value = 'users' AND aro.value = ?
+            )
+            AND NOT EXISTS (
+                SELECT 1 FROM gacl_axo_map AS axo
+                WHERE axo.acl_id = acl.id
+            )
+            AND NOT EXISTS (
+                SELECT 1 FROM gacl_axo_groups_map AS axog
+                WHERE axog.acl_id = acl.id
+            )
+        SQL;
+        $rows = QueryUtils::fetchRecordsNoLog($sql, [$groupName, $username, $username]);
+        /** @var array{section_value: string, value: string, return_value: ?string, allow: int|string} $row */
+        foreach ($rows as $row) {
+            $section = $row['section_value'];
+            $aco = $row['value'];
+            $ret = $row['return_value'] ?? '';
+            if ($section !== 'placeholder') {
+                $perms[$section][$aco][$ret] = (bool)$row['allow'] && ($perms[$section][$aco][$ret] ?? true);
             }
         }
     }
 
     /**
-     * Return an array of all ACOs that the designated user's groups have entries for,
-     * as described for getGroupPermissions().
+     * Return an array of all ACOs that the designated user has entries for, directly or
+     * through groups and the groups above them, as described for getGroupPermissions().
      *
      * @param  string  $username              Name of user
      * @return array<array<array<bool>>>      The array of ACOs
@@ -1124,14 +1168,8 @@ class AclExtended
         if ($cacheKey !== null && array_key_exists($cacheKey, self::$userPermissionsCache)) {
             return self::$userPermissionsCache[$cacheKey];
         }
-        $gacl = self::collectGaclApiObject();
         $perms = [];
-        $username_acl_groups = self::aclGetGroupTitles($username); // array of roles for the user
-        if ($username_acl_groups) {
-            foreach ($username_acl_groups as $group_name) {
-                self::getGroupPermissions($group_name, $perms);
-            }
-        }
+        self::addPermissions(null, $username, $perms);
         if ($cacheKey !== null) {
             self::$userPermissionsCache[$cacheKey] = $perms;
         }
