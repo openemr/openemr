@@ -66,6 +66,9 @@ final class PortalSmartLaunchSubscriberTest extends TestCase
      */
     private array $originalSessionFactoryInstances = [];
 
+    /** @var array{present: bool, value: bool} */
+    private array $translationSetting = ['present' => false, 'value' => false];
+
     /**
      * @var array<class-string<OEGlobalsBag>, OEGlobalsBag>
      */
@@ -88,6 +91,13 @@ final class PortalSmartLaunchSubscriberTest extends TestCase
         $this->originalGlobalsBagInstances = $this->readSingletonInstances(OEGlobalsBag::class);
         $this->writeSingletonInstances(SessionWrapperFactory::class, []);
 
+        // Save prior disable_translation state before installing stub.
+        $globals = OEGlobalsBag::getInstance();
+        $this->translationSetting = [
+            'present' => $globals->has('disable_translation'),
+            'value' => $globals->getBoolean('disable_translation'),
+        ];
+
         // Stub OEGlobalsBag with disable_translation=true so xl() called from
         // renderTile() (for `navText`) short-circuits before reaching the
         // SessionWrapperFactory + sqlStatementNoLog() translation path — that
@@ -101,6 +111,16 @@ final class PortalSmartLaunchSubscriberTest extends TestCase
     {
         $this->writeSingletonInstances(SessionWrapperFactory::class, $this->originalSessionFactoryInstances);
         $this->writeSingletonInstances(OEGlobalsBag::class, $this->originalGlobalsBagInstances);
+
+        // Restore disable_translation to its original state.
+        $globals = OEGlobalsBag::getInstance();
+        if ($this->translationSetting['present']) {
+            $globals->set('disable_translation', $this->translationSetting['value']);
+        } else {
+            $globals->remove('disable_translation');
+            unset($GLOBALS['disable_translation']);
+        }
+
         $_SERVER = $this->originalServer;
         $_COOKIE = $this->originalCookie;
         if ($this->originalSessionWasSet) {
@@ -287,8 +307,10 @@ final class PortalSmartLaunchSubscriberTest extends TestCase
     {
         $globals = $this->createMock(OEGlobalsBag::class);
         $globals->method('getBoolean')
-            ->with('rest_fhir_api')
-            ->willReturn($value);
+            ->willReturnMap([
+                ['rest_fhir_api', $value],
+                ['disable_translation', true],
+            ]);
         return $globals;
     }
 
@@ -320,7 +342,8 @@ final class PortalSmartLaunchSubscriberTest extends TestCase
 
     private function installTranslationStubGlobalsBag(): void
     {
-        $globals = new OEGlobalsBag(['disable_translation' => true]);
+        $globals = new OEGlobalsBag();
+        $globals->set('disable_translation', true);
         $this->writeSingletonInstances(OEGlobalsBag::class, [OEGlobalsBag::class => $globals]);
     }
 
