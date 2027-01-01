@@ -163,9 +163,10 @@ if (($_REQUEST['mode'] ?? '') == "update") {  // store any changed fields in dis
 
     if (sqlNumRows($dispense_fields) > 0) {
         while ($row = sqlFetchArray($dispense_fields)) {
-            // exclude critical columns/fields, define below as needed
+            // exclude critical columns/fields, define below as needed.
+            // The visit (encounter and REFDATE) is set when the prescription is dispensed.
             if (
-                in_array($row['Field'], ['id', 'pid', 'user', 'groupname', 'authorized', 'activity', 'date'])
+                in_array($row['Field'], ['id', 'pid', 'user', 'groupname', 'authorized', 'activity', 'date', 'encounter', 'REFDATE'], true)
             ) {
                 continue;
             }
