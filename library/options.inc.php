@@ -4471,8 +4471,12 @@ function dropdown_facility(
         echo "    <option value='" . attr($option_value) . "' $option_selected_attr>" . text($option_content) . "</option>\n";
     }
 
+    $knownIds = [];
     foreach ($fres as $frow) {
         $facility_id = $frow['id'];
+        if (is_int($facility_id) || is_string($facility_id)) {
+            $knownIds[] = (string) $facility_id;
+        }
         $option_value = $facility_id;
         $option_selected_attr = '';
         if ($multiple) {
@@ -4505,6 +4509,15 @@ function dropdown_facility(
         echo "    <option value='" . attr($option_value) . "' $option_selected_attr>" . text($option_content) . "</option>\n";
     }
 
+    $unknownOptions = '';
+    if ($multiple) {
+        // Keep stored ids that match no facility selected, so saving the form with
+        // the present marker does not silently erase a value the list cannot show.
+        foreach (LayoutsUtils::unmatchedStoredIds($selected, $knownIds) as $storedId) {
+            $unknownOptions .= "    <option value='" . attr($storedId) . "' label='" . attr('(' . xl('Do not change') . ')') . "' selected='selected'>" . text(xl('Missing or Invalid') . ' (' . $storedId . ')') . "</option>\n";
+        }
+    }
+
     if (!$have_selected && !$multiple) {
         $option_value = $selected;
         $option_label = '(' . xl('Do not change') . ')';
@@ -4512,7 +4525,7 @@ function dropdown_facility(
         echo "    <option value='" . attr($option_value) . "' label='" . attr($option_label) . "' selected='selected'>" . text($option_content) . "</option>\n";
     }
 
-    echo "   </select>" . $afterHtml . "\n";
+    echo $unknownOptions . "   </select>" . $afterHtml . "\n";
 }
 
 /**

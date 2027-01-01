@@ -73,6 +73,26 @@ class LayoutsUtils
     }
 
     /**
+     * Stored ids in a pipe-separated multi-select value that match none of the
+     * ids the list can show, so the form can keep them selected instead of the
+     * save silently dropping a value the user never saw.
+     *
+     * @param list<string> $knownIds
+     * @return list<string>
+     */
+    public static function unmatchedStoredIds(string $stored, array $knownIds): array
+    {
+        $unmatched = [];
+        foreach (explode('|', $stored) as $storedId) {
+            if ($storedId === '' || $storedId === '0' || in_array($storedId, $knownIds, true) || in_array($storedId, $unmatched, true)) {
+                continue;
+            }
+            $unmatched[] = $storedId;
+        }
+        return $unmatched;
+    }
+
+    /**
      * Returns the (translated) title of an active list option, or $option itself when it has none.
      */
     public static function getListItemTitle(string $list, ?string $option): ?string

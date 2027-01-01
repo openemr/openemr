@@ -111,4 +111,31 @@ final class LayoutsUtilsTest extends TestCase
             'empty field id returns false'            => [36, '', ['layout_present_' => '1'], false],
         ];
     }
+
+    /**
+     * @param list<string> $knownIds
+     * @param list<string> $expected
+     */
+    #[DataProvider('unmatchedStoredIdsProvider')]
+    public function testUnmatchedStoredIds(string $stored, array $knownIds, array $expected): void
+    {
+        $this->assertSame($expected, LayoutsUtils::unmatchedStoredIds($stored, $knownIds));
+    }
+
+    /**
+     * @return array<string, array{string, list<string>, list<string>}>
+     */
+    public static function unmatchedStoredIdsProvider(): array
+    {
+        return [
+            'empty value'                  => ['', ['3', '4'], []],
+            'all ids known'                => ['3|4', ['3', '4'], []],
+            'deleted facility kept'        => ['3|9', ['3', '4'], ['9']],
+            'only an unknown id'           => ['9', ['3', '4'], ['9']],
+            'unspecified zero ignored'     => ['0|3', ['3'], []],
+            'empty segments ignored'       => ['|9||', ['3'], ['9']],
+            'duplicates reported once'     => ['9|9', ['3'], ['9']],
+            'no facilities at all'         => ['5|6', [], ['5', '6']],
+        ];
+    }
 }
