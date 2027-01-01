@@ -71,7 +71,7 @@ class TeleHealthRemoteRegistrationService
      */
     private TeleHealthUserRepository $userRepository;
 
-    public function __construct(TelehealthGlobalConfig $config, private readonly TelehealthRegistrationCodeService $codeService, ?LoggerInterface $logger = null)
+    public function __construct(TelehealthGlobalConfig $config, private readonly TelehealthRegistrationCodeService $codeService, ?LoggerInterface $logger = null, ?TeleHealthUserRepository $userRepository = null)
     {
         $this->apiURL = $config->getRegistrationAPIURI();
         $this->apiId = $config->getRegistrationAPIUserId();
@@ -79,7 +79,7 @@ class TeleHealthRemoteRegistrationService
         $this->apiCMSID = $config->getRegistrationAPICmsId();
         $this->institutionId = $config->getInstitutionId();
         $this->institutionName = $config->getInstitutionName();
-        $this->userRepository = new TeleHealthUserRepository();
+        $this->userRepository = $userRepository ?? new TeleHealthUserRepository();
         // Every call is a JSON POST carrying the API credentials in headers. A redirect would turn it
         // into a GET without the body anyway, so none is followed.
         $this->httpClient = new Client(['allow_redirects' => false]);
@@ -168,8 +168,10 @@ class TeleHealthRemoteRegistrationService
         $response = $this->sendAPIRequest($this->getEndpointUrl("userprovision"), $httpDataRequest);
 
         if ($response['status'] != 200) {
-            ServiceContainer::getLogger()->error("TeleHealthRemoteRegistrationService: Failed to provision user {username}", ['username' => $request->getUsername()
-                , 'response' => $response]);
+            $this->logger->error(
+                "TeleHealthRemoteRegistrationService: Failed to provision user {username}",
+                ['username' => $request->getUsername(), ...$this->responseLogContext($response, 'userprovision')]
+            );
             return false;
         }
 
@@ -185,7 +187,14 @@ class TeleHealthRemoteRegistrationService
             $userId = $this->userRepository->saveUser($userSaveRecord);
             $this->logger->debug("Registered user on comlink api ", ['username' => $request->getUsername(), 'id' => $userId]);
         } catch (SqlQueryException $exception) {
-            $this->logger->error("User registered on comlink api but did not save to database", ['exception' => $exception, 'record' => $userSaveRecord]);
+            $this->logger->error(
+                "User registered on comlink api but did not save to database",
+                [
+                    'exceptionClass' => $exception::class,
+                    'username' => $request->getUsername(),
+                    'isPatient' => $request->isPatient(),
+                ]
+            );
             throw $exception;
         }
         return $userId;
@@ -233,8 +242,10 @@ class TeleHealthRemoteRegistrationService
         $response = $this->sendAPIRequest($this->getEndpointUrl("userupdate"), $httpDataRequest);
 
         if ($response['status'] != 200) {
-            $this->logger->error("TeleHealthRemoteRegistrationService: Failed to update provisioned user {username}", ['username' => $request->getUsername()
-                , 'response' => $response]);
+            $this->logger->error(
+                "TeleHealthRemoteRegistrationService: Failed to update provisioned user {username}",
+                ['username' => $request->getUsername(), ...$this->responseLogContext($response, 'userupdate')]
+            );
             return false;
         }
 
@@ -262,7 +273,10 @@ class TeleHealthRemoteRegistrationService
         unset($httpDataRequest['passwordString']);
 
         if ($response['status'] != 200) {
-            $this->logger->error("TeleHealthRemoteRegistrationService: Failed to suspend user {username}", ['username' => $username, 'response' => $response]);
+            $this->logger->error(
+                "TeleHealthRemoteRegistrationService: Failed to suspend user {username}",
+                ['username' => $username, ...$this->responseLogContext($response, 'usersuspend')]
+            );
             return false;
         }
 
@@ -287,7 +301,10 @@ class TeleHealthRemoteRegistrationService
         $response = $this->sendAPIRequest($this->getEndpointUrl("userresume"), $httpDataRequest);
         $httpDataRequest = null; // clear out passwords in memory
         if ($response['status'] != 200) {
-            $this->logger->error("TeleHealthRemoteRegistrationService: Failed to resume user {username}", ['username' => $username, 'response' => $response]);
+            $this->logger->error(
+                "TeleHealthRemoteRegistrationService: Failed to resume user {username}",
+                ['username' => $username, ...$this->responseLogContext($response, 'userresume')]
+            );
             return false;
         }
 
@@ -310,7 +327,10 @@ class TeleHealthRemoteRegistrationService
         $response = $this->sendAPIRequest($this->getEndpointUrl("userresume"), $httpDataRequest);
 
         if ($response['status'] != 200) {
-            $this->logger->error("TeleHealthRemoteRegistrationService: Failed to deactivate user {username}", ['username' => $username, 'response' => $response]);
+            $this->logger->error(
+                "TeleHealthRemoteRegistrationService: Failed to deactivate user {username}",
+                ['username' => $username, ...$this->responseLogContext($response, 'userresume')]
+            );
             return false;
         }
 
@@ -361,9 +381,14 @@ class TeleHealthRemoteRegistrationService
                 $internalErrorResponse = 'The registration endpoint answered with a redirect, which is not followed';
             }
         } catch (GuzzleException $exception) {
+            $endpointPath = parse_url($endpointUrl, PHP_URL_PATH);
             $this->logger->error(
-                "TeleHealthRemoteRegistrationService: Failed to send registration request to {endUrl}: " . $exception->getMessage(),
-                ['trace' => $exception->getTraceAsString(), 'endUrl' => $endpointUrl, 'exception' => $exception]
+                "TeleHealthRemoteRegistrationService: Failed to send registration request to {endpointPath}",
+                [
+                    'endpointPath' => is_string($endpointPath) ? $endpointPath : '',
+                    'exceptionClass' => $exception::class,
+                    'code' => $exception->getCode(),
+                ]
             );
             if ($exception->getCode() == 401) { // unauthorized exception meaning the credentials are incorrect
                 $statusCode = 401;
@@ -373,5 +398,20 @@ class TeleHealthRemoteRegistrationService
         }
 
         return ['status' => $statusCode, 'internalStatus' => $internalStatusCode, 'bodyResponse' => $bodyResponse, 'internalError' => $internalErrorResponse];
+    }
+
+    /**
+     * Return minimal non-sensitive response metadata for error logs.
+     *
+     * @param array<mixed> $response
+     * @return array{status: mixed, internalStatus: mixed, endpoint: string}
+     */
+    private function responseLogContext(array $response, string $endpoint): array
+    {
+        return [
+            'status' => $response['status'] ?? null,
+            'internalStatus' => $response['internalStatus'] ?? null,
+            'endpoint' => $endpoint,
+        ];
     }
 }
