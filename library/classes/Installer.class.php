@@ -1608,53 +1608,10 @@ $config = ' . $configMarker . '; /////////////
             $this->logger->error('Unable to store the audit database account', ['exception' => $failure]);
             $this->execute_sql($plan->dropAccountStatement(), false);
         }
-        if ($stored && $tables !== []) {
-            $this->narrowApplicationPrivileges($tables);
-        }
         $this->disconnect();
         $this->user_database_connection();
 
         return $stored;
-    }
-
-    /**
-     * Narrow the application database account using the active root connection
-     * so it cannot UPDATE, DELETE, DROP, ALTER, TRIGGER, or INDEX on audit tables.
-     *
-     * @param list<string> $tables
-     */
-    private function narrowApplicationPrivileges(array $tables): void
-    {
-        if (!AuditLogGrantPlan::accepts($this->dbname, $this->login, $this->loginhost)) {
-            $this->logger->warning('Skipping application privilege narrowing for non-simple identifier');
-
-            return;
-        }
-        $revoked = false;
-        $statements = [
-            ...AuditLogGrantPlan::narrowApplicationStatements($this->dbname, $this->login, $this->loginhost),
-            ...AuditLogGrantPlan::tablePrivilegeStatements($this->dbname, $this->login, $this->loginhost, $tables),
-        ];
-        foreach ($statements as $index => $statement) {
-            if ($this->execute_sql($statement, false) === false) {
-                $this->logger->warning('Unable to narrow application privileges on audit tables');
-                if ($revoked) {
-                    $restore = AuditLogGrantPlan::restoreApplicationPrivilegesStatement(
-                        $this->dbname,
-                        $this->login,
-                        $this->loginhost,
-                    );
-                    if ($this->execute_sql($restore, false) === false) {
-                        $this->logger->error('Unable to restore application database privileges after narrowing failure');
-                    }
-                }
-
-                return;
-            }
-            if ($index === 0) {
-                $revoked = true;
-            }
-        }
     }
 
     /**

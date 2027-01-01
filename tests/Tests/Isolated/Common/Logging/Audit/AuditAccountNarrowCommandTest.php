@@ -1,0 +1,163 @@
+<?php
+
+/**
+ * Tests for the audit account narrowing console command.
+ *
+ * @package   OpenEMR
+ * @link      https://www.open-emr.org
+ * @author    Simon Quigley <squigley@altispeed.com>
+ * @copyright Copyright (c) 2026 Simon Quigley <squigley@altispeed.com>
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+ */
+
+declare(strict_types=1);
+
+namespace OpenEMR\Tests\Isolated\Common\Logging\Audit;
+
+use Composer\Pcre\Preg;
+use OpenEMR\BC\DatabaseConnectionOptions;
+use OpenEMR\Common\Command\AuditAccountNarrowCommand;
+use OpenEMR\Core\OEGlobalsBag;
+use PHPUnit\Framework\TestCase;
+use Symfony\Component\Console\Command\Command;
+use Symfony\Component\Console\Tester\CommandTester;
+
+final class AuditAccountNarrowCommandTest extends TestCase
+{
+    private string $baseDir;
+
+    private string $siteDir;
+
+    protected function setUp(): void
+    {
+        $this->baseDir = sys_get_temp_dir() . '/openemr-narrow-cmd-' . bin2hex(random_bytes(4));
+        $this->siteDir = $this->baseDir . '/sites/default';
+        mkdir($this->siteDir, 0700, true);
+        OEGlobalsBag::getInstance()->set('fileroot', $this->baseDir);
+    }
+
+    protected function tearDown(): void
+    {
+        @rmdir($this->siteDir);
+        @rmdir($this->baseDir . '/sites');
+        @rmdir($this->baseDir);
+        OEGlobalsBag::getInstance()->set('fileroot', '');
+    }
+
+    public function testDryRunPrintsPlanWithoutExecutingStatements(): void
+    {
+        $executed = [];
+        $command = $this->makeCommand(
+            ['log', 'log_comment_encrypt', 'api_log', 'log_chain_anchor', 'log_chain_link', 'log_chain_epoch', 'users', 'patient_data'],
+            static function (string $sql) use (&$executed): void {
+                $executed[] = $sql;
+            },
+        );
+
+        $tester = new CommandTester($command);
+        $status = $tester->execute(['--app-host' => 'localhost']);
+
+        self::assertSame(Command::SUCCESS, $status);
+        self::assertSame([], $executed);
+        $display = $tester->getDisplay();
+        self::assertStringContainsString("REVOKE ALL PRIVILEGES ON `openemr`.* FROM 'app'@'localhost';", $display);
+        self::assertStringContainsString("GRANT UPDATE, DELETE, DROP, ALTER, TRIGGER, INDEX ON `openemr`.`users` TO 'app'@'localhost';", $display);
+        self::assertStringContainsString("GRANT UPDATE, DELETE, DROP, ALTER, TRIGGER, INDEX ON `openemr`.`patient_data` TO 'app'@'localhost';", $display);
+        self::assertStringNotContainsString("`openemr`.`log`", $display);
+        self::assertStringNotContainsString("`openemr`.`log_chain_anchor`", $display);
+        self::assertStringNotContainsString("`openemr`.`log_chain_link`", $display);
+        self::assertStringNotContainsString("`openemr`.`log_chain_epoch`", $display);
+    }
+
+    public function testApplyExecutesAllStatementsAndReportsSuccess(): void
+    {
+        $executed = [];
+        $command = $this->makeCommand(
+            ['log', 'users'],
+            static function (string $sql) use (&$executed): void {
+                $executed[] = $sql;
+            },
+        );
+
+        $tester = new CommandTester($command);
+        $status = $tester->execute(['--app-host' => 'localhost', '--apply' => true]);
+
+        self::assertSame(Command::SUCCESS, $status);
+        self::assertCount(3, $executed);
+        self::assertStringContainsString("REVOKE ALL PRIVILEGES ON `openemr`.* FROM 'app'@'localhost'", $executed[0]);
+        self::assertStringContainsString("GRANT UPDATE, DELETE, DROP, ALTER, TRIGGER, INDEX ON `openemr`.`users` TO 'app'@'localhost'", $executed[2]);
+        $display = Preg::replace('/\s+/', ' ', $tester->getDisplay());
+        self::assertStringContainsString('1 non-audit tables granted', $display);
+    }
+
+    public function testApplyFailureAfterRevokeRestoresBroadGrantAndReturnsFailure(): void
+    {
+        $executed = [];
+        $command = $this->makeCommand(
+            ['log', 'users'],
+            static function (string $sql) use (&$executed): void {
+                $executed[] = $sql;
+                if (str_contains($sql, '`users`')) {
+                    throw new \RuntimeException('simulated grant error');
+                }
+            },
+        );
+
+        $tester = new CommandTester($command);
+        $status = $tester->execute(['--app-host' => 'localhost', '--apply' => true]);
+
+        self::assertSame(Command::FAILURE, $status);
+        self::assertCount(4, $executed);
+        self::assertSame("GRANT ALL PRIVILEGES ON `openemr`.* TO 'app'@'localhost'", $executed[3]);
+        $display = Preg::replace('/\s+/', ' ', $tester->getDisplay());
+        self::assertStringContainsString('Audit tables are NOT narrowed', $display);
+    }
+
+    public function testApplyFailureWhenRestoreAlsoFailsReportsBothErrors(): void
+    {
+        $command = $this->makeCommand(
+            ['log', 'users'],
+            static function (string $sql): void {
+                if (str_contains($sql, '`users`')) {
+                    throw new \RuntimeException('simulated grant error');
+                }
+                if (str_starts_with($sql, 'GRANT ALL PRIVILEGES')) {
+                    throw new \RuntimeException('restore denied');
+                }
+            },
+        );
+
+        $tester = new CommandTester($command);
+        $status = $tester->execute(['--app-host' => 'localhost', '--apply' => true]);
+
+        self::assertSame(Command::FAILURE, $status);
+        $display = Preg::replace('/\s+/', ' ', $tester->getDisplay());
+        self::assertStringContainsString('simulated grant error', $display);
+        self::assertStringContainsString('Failed to restore application database privileges: restore denied', $display);
+    }
+
+    /**
+     * @param list<string> $tables
+     * @param \Closure(string): void $execute
+     */
+    private function makeCommand(array $tables, \Closure $execute): AuditAccountNarrowCommand
+    {
+        $options = new DatabaseConnectionOptions(
+            host: 'localhost',
+            port: 3306,
+            dbname: 'openemr',
+            user: 'app',
+            password: 'secret',
+        );
+
+        return new AuditAccountNarrowCommand(
+            connector: static fn (string $db, string $user, string $pass): array => [
+                'tables' => $tables,
+                'execute' => $execute,
+                'close' => static function (): void {
+                },
+            ],
+            optionsReader: static fn (string $dir): DatabaseConnectionOptions => $options,
+        );
+    }
+}

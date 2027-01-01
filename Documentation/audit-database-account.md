@@ -31,17 +31,35 @@ append audit rows.
 
 ## Narrowing the application account
 
-During a new install with root database access, setup narrows the
-application account automatically after creating the schema and audit
-account:
+Setup and `sql_upgrade.php` create and maintain the write-only audit account
+without narrowing the application account automatically, so schema upgrades
+and test suites that run as the application account continue to work.
 
-1. `AuditLogGrantPlan::narrowApplicationStatements()` replaces `GRANT ALL`
+To narrow the application account after installation (and again after any
+upgrade or module install that adds new tables), run the console command with
+privileged DBA/root credentials:
+
+```sh
+# Inspect the SQL plan first (dry run):
+php bin/console openemr:audit-account-narrow --site=default --app-host=localhost --root-user=root --root-password-env=MYSQL_ROOT_PASSWORD
+
+# Execute the narrowing statements:
+php bin/console openemr:audit-account-narrow --site=default --app-host=localhost --root-user=root --root-password-env=MYSQL_ROOT_PASSWORD --apply
+```
+
+The command runs:
+
+1. `AuditLogGrantPlan::narrowApplicationStatements()` to replace `GRANT ALL`
    with an explicit database-wide list that omits `UPDATE`, `DELETE`,
    `DROP`, `ALTER`, `TRIGGER`, and `INDEX`.
-2. `AuditLogGrantPlan::tablePrivilegeStatements()` grants `UPDATE, DELETE,
-   DROP, ALTER, TRIGGER, INDEX` back per table for every non-audit table, skipping
-   `log`, `log_comment_encrypt`, `api_log`, `log_chain_anchor`,
+2. `AuditLogGrantPlan::tablePrivilegeStatements()` to grant `UPDATE, DELETE,
+   DROP, ALTER, TRIGGER, INDEX` back per table for every live non-audit table,
+   skipping `log`, `log_comment_encrypt`, `api_log`, `log_chain_anchor`,
    `log_chain_link`, and `log_chain_epoch`.
+
+If any statement fails after `REVOKE ALL`, the command attempts to restore
+`GRANT ALL PRIVILEGES` and exits non-zero, reporting whether the restore
+succeeded or failed.
 
 Omitting `DROP` blocks `TRUNCATE` and `RENAME`, omitting `ALTER` blocks
 `ALTER TABLE ... ENGINE=BLACKHOLE`, `MODIFY`, and `DROP COLUMN`, and
