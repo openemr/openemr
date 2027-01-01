@@ -39,25 +39,44 @@ final class CustomReportIssuePermissionTest extends TestCase
         return substr($source, $start, $end - $start);
     }
 
+    /**
+     * Offset of the guard in the issue branch, after checking that its own block is only a continue.
+     */
+    private function assertGuardSkipsTheIssue(string $branch, string $condition): int
+    {
+        $guard = strpos($branch, 'if (' . $condition . ') {');
+        $this->assertIsInt($guard, 'the issue branch checks ' . $condition);
+        $this->assertMatchesRegularExpression(
+            '/\A\s*continue;\s*\}/',
+            substr($branch, $guard + strlen('if (' . $condition . ') {')),
+            'the block for ' . $condition . ' skips the issue'
+        );
+        return $guard;
+    }
+
+    private function renderOffset(string $branch): int
+    {
+        $render = strpos($branch, 'echo "<div class=\'text issue\'>"');
+        $this->assertIsInt($render, 'the issue branch renders the issue');
+        return $render;
+    }
+
     #[Test]
     public function everyPostedIssueRequiresMedicalPermission(): void
     {
         $branch = self::issueBranch();
-        $guard = strpos($branch, "if (!AclMain::aclCheckCore('patients', 'med')) {");
-        $this->assertIsInt($guard, 'the issue branch refuses users without patients/med');
-        $render = strpos($branch, 'echo "<div class=\'text issue\'>"');
-        $this->assertIsInt($render, 'the issue branch renders the issue');
-        $this->assertLessThan($render, $guard, 'the permission check runs before the issue is rendered');
-        $this->assertStringContainsString('continue;', substr($branch, $guard, $render - $guard));
+        $guard = $this->assertGuardSkipsTheIssue($branch, "!AclMain::aclCheckCore('patients', 'med')");
+        $this->assertLessThan($this->renderOffset($branch), $guard, 'the permission check runs before the issue is rendered');
     }
 
     #[Test]
     public function medicationRowsStillNeedTheMedicationIssuePermission(): void
     {
         $branch = self::issueBranch();
-        $this->assertMatchesRegularExpression(
-            '/\(\$irow\[\'type\'\] \?\? \'\'\) === \'medication\' && !AclMain::aclCheckIssue\(\'medication\'\)/',
-            $branch
+        $guard = $this->assertGuardSkipsTheIssue(
+            $branch,
+            "(\$irow['type'] ?? '') === 'medication' && !AclMain::aclCheckIssue('medication')"
         );
+        $this->assertLessThan($this->renderOffset($branch), $guard, 'the medication check runs before the issue is rendered');
     }
 }
