@@ -111,6 +111,28 @@ final class Edih999RejectionHighlightTest extends TestCase
         self::assertStringContainsString("class='bterr'>BHT*second", $html);
     }
 
+    public function testTa1AppliesToEveryTransactionSetOfItsInterchangeOnly(): void
+    {
+        $isa = 'ISA*00*          *00*          *ZZ*SENDER         *ZZ*RECEIVER       *240101*1200*^*00501*';
+        $set = static fn (string $stn): string => "ST*999*$stn~AK1*HC*1~AK2*837*$stn~IK3*BHT*2*2010*8~IK5*R~AK9*R*1*1*0~SE*7*$stn~";
+        $text = $isa . '123456789*0*T*:~TA1*987654321*240101*1200*A*000~GS*FA*S*R*20240101*1200*1*X*005010X231A1~'
+            . $set('0001') . $set('0002') . 'GE*2*1~IEA*1*123456789~'
+            . $isa . '223456789*0*T*:~GS*FA*S*R*20240101*1200*2*X*005010X231A1~'
+            . $set('0003') . 'GE*1*2~IEA*1*223456789~';
+        $path = tempnam(sys_get_temp_dir(), 'edih999');
+        self::assertIsString($path);
+        try {
+            file_put_contents($path, $text);
+            $envelopes = (new \OpenEMR\Billing\EdiHistory\X12File($path))->edih_envelopes();
+        } finally {
+            unlink($path);
+        }
+
+        self::assertIsArray($envelopes);
+        self::assertIsArray($envelopes['ST']);
+        self::assertSame(['987654321', '987654321', '0'], array_column($envelopes['ST'], 'trace'));
+    }
+
     // The existing CSV reader uses the deprecated default fgetcsv escape argument.
     #[IgnoreDeprecations]
     public function testProducerToParser(): void
@@ -120,7 +142,7 @@ final class Edih999RejectionHighlightTest extends TestCase
         mkdir($site . '/documents/edi/history/csv', 0777, true);
         file_put_contents($site . '/documents/edi/history/csv/claims_f837.csv', '');
         $bag = \OpenEMR\Core\OEGlobalsBag::getInstance();
-        $hadSite = $bag->has('OE_SITE_DIR');
+        $hadSite = array_key_exists('OE_SITE_DIR', $GLOBALS);
         $oldSite = $bag->get('OE_SITE_DIR');
         $bag->set('OE_SITE_DIR', $site);
         try {
