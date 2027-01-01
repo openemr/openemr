@@ -116,7 +116,6 @@ exempt:
   - public/assets/*
   - swagger/*
   - library/js/vendors/*
-  - library/js/dwv/*
   - interface/modules/zend_modules/public/css/bootstrap*
   - interface/modules/zend_modules/public/css/jquery*
   - interface/modules/zend_modules/public/js/lib/*
