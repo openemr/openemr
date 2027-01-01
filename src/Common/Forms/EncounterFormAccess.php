@@ -307,6 +307,23 @@ final class EncounterFormAccess
     }
 
     /**
+     * Ends the request with an audited 404 unless a hydrated form still has the id that was
+     * checked, or none for a new form. `Controller::populate_object` drops punctuation from
+     * the posted names and method names ignore case, so a posted `ID` sets the id as `id` does.
+     */
+    public static function requireUnchangedFormId(mixed $hydratedId, int $formId, string $formDir): void
+    {
+        $id = in_array($hydratedId, [null, ''], true) ? 0 : self::canonicalId($hydratedId);
+        if ($id !== $formId) {
+            AccessDeniedHelper::deny(
+                sprintf('Form id changed while saving %s', $formDir),
+                'security-access',
+                Response::HTTP_NOT_FOUND,
+            );
+        }
+    }
+
+    /**
      * Set a hydrated form object's pid to the session patient. Intended to
      * run after a generic hydration step (e.g. `Controller::populate_object`
      * which iterates `$_POST` and calls `set_$field` for each key), so the
