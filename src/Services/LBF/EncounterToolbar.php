@@ -60,8 +60,11 @@ class EncounterToolbar
             }
             $payload[] = [
                 'holder' => $item['form_id'] . '~' . $item['instance_id'],
-                'url' => $base . '?form_id=' . rawurlencode($item['form_id'])
-                    . '&pid=' . $pid . '&instance_id=' . $item['instance_id'],
+                'url' => $base . '?' . http_build_query([
+                    'form_id' => $item['form_id'],
+                    'pid' => $pid,
+                    'instance_id' => $item['instance_id'],
+                ], '', '&', PHP_QUERY_RFC3986),
             ];
         }
         if ($payload === []) {

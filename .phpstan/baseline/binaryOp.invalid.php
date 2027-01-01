@@ -1817,11 +1817,6 @@ $ignoreErrors[] = [
     'path' => __DIR__ . '/../../interface/globals.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Binary operation "\\^" between non\\-empty\\-string and non\\-empty\\-string\\|false results in an error\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../interface/globals.php',
-];
-$ignoreErrors[] = [
     'message' => '#^Binary operation "\\." between mixed and \'\\<br\\>\' results in an error\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/language/csv/commit_csv.php',

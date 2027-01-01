@@ -645,16 +645,16 @@ class GenerateController
             $csrfTokenValue = CsrfUtils::collectCsrfToken($session);
         } catch (\RuntimeException) {
             $csrfTokenValue = '';
-        } catch (\Throwable $e) {
-            throw $e;
         }
         if ($instanceId > 0 && $formId !== '' && $pid > 0 && $csrfTokenValue !== '') {
-            $openQuery = 'form_id=' . rawurlencode($formId)
-                . '&pid=' . $pid
-                . '&instance_id=' . $instanceId
-                . '&csrf_token_form=' . rawurlencode($csrfTokenValue);
-            $formUrl = Bootstrap::pageUrl('open') . '?' . $openQuery . '&dest=form';
-            $printUrl = Bootstrap::pageUrl('open') . '?' . $openQuery . '&dest=print';
+            $openParams = [
+                'form_id' => $formId,
+                'pid' => $pid,
+                'instance_id' => $instanceId,
+                'csrf_token_form' => $csrfTokenValue,
+            ];
+            $formUrl = Bootstrap::pageUrl('open') . '?' . http_build_query($openParams + ['dest' => 'form'], '', '&', PHP_QUERY_RFC3986);
+            $printUrl = Bootstrap::pageUrl('open') . '?' . http_build_query($openParams + ['dest' => 'print'], '', '&', PHP_QUERY_RFC3986);
         }
 
         $this->sendPage($twig->render('generate.html.twig', [
@@ -781,11 +781,13 @@ class GenerateController
         } catch (\RuntimeException) {
             $token = '';
         }
-        $url = Bootstrap::pageUrl('open') . '?form_id=' . rawurlencode($formId)
-            . '&pid=' . $pid
-            . '&instance_id=' . $instanceId
-            . '&dest=' . rawurlencode($dest)
-            . '&csrf_token_form=' . rawurlencode($token);
+        $url = Bootstrap::pageUrl('open') . '?' . http_build_query([
+            'form_id' => $formId,
+            'pid' => $pid,
+            'instance_id' => $instanceId,
+            'dest' => $dest,
+            'csrf_token_form' => $token,
+        ], '', '&', PHP_QUERY_RFC3986);
         (new RedirectResponse($url, Response::HTTP_FOUND))->send();
         exit;
     }

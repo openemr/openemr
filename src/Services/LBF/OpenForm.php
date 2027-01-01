@@ -104,10 +104,12 @@ final readonly class OpenForm
 
         $webroot = OEGlobalsBag::getInstance()->getWebRoot();
         if ($dest === 'print') {
-            $url = $webroot . '/interface/forms/LBF/printable.php?formname=' . rawurlencode($formId)
-                . '&formid=' . $instanceId
-                . '&patientid=' . $pid
-                . '&visitid=' . $encounter;
+            $url = $webroot . '/interface/forms/LBF/printable.php?' . http_build_query([
+                'formname' => $formId,
+                'formid' => $instanceId,
+                'patientid' => $pid,
+                'visitid' => $encounter,
+            ], '', '&', PHP_QUERY_RFC3986);
             (new RedirectResponse($url, Response::HTTP_FOUND))->send();
             return;
         }
@@ -119,10 +121,11 @@ final readonly class OpenForm
         } catch (\RuntimeException) {
             $token = '';
         }
-        $url = $webroot . '/interface/patient_file/encounter/encounter_top.php?set_encounter='
-            . rawurlencode((string) $encounter)
-            . '&set_pid=' . rawurlencode((string) $pid)
-            . '&csrf_token_form=' . rawurlencode($token);
+        $url = $webroot . '/interface/patient_file/encounter/encounter_top.php?' . http_build_query([
+            'set_encounter' => (string) $encounter,
+            'set_pid' => (string) $pid,
+            'csrf_token_form' => $token,
+        ], '', '&', PHP_QUERY_RFC3986);
         (new RedirectResponse($url, Response::HTTP_FOUND))->send();
     }
 
