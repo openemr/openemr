@@ -540,7 +540,8 @@ if (!empty($_POST['form_refresh']) || !empty($_POST['form_orderby'])) {
             }
         } catch (RuntimeException $e) {
             $logger = ServiceContainer::getLogger();
-            $logger->logError($e->getMessage());
+            $logger->error('Appointments report spreadsheet export failed', ['exception' => $e]);
+            (new Response('', Response::HTTP_INTERNAL_SERVER_ERROR))->send();
         }
     } else {
         $pid_list = [];  // Initialize list of PIDs for Superbill option
