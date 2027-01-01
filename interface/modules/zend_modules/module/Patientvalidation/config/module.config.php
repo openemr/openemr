@@ -20,7 +20,7 @@ return [
     /* declare all controllers */
     'controllers' => [
         'factories' => [
-            PatientvalidationController::class =>  fn(ContainerInterface $container, $requestedName): PatientvalidationController => new PatientvalidationController($container->get(PatientDataTable::class))
+            PatientvalidationController::class => fn(ContainerInterface $container, $requestedName): PatientvalidationController => new PatientvalidationController($container->get(PatientDataTable::class))
         ],
     ],
 
@@ -31,16 +31,16 @@ return [
     'router' => [
         'routes' => [
             'patientvalidation' => [
-                'type'    => Segment::class,
+                'type' => Segment::class,
                 'options' => [
-                    'route'    => '/patientvalidation[/:action][/:id]',
+                    'route' => '/patientvalidation[/:action][/:id]',
                     'constraints' => [
                         'action' => '[a-zA-Z][a-zA-Z0-9_-]*',
-                        'id'     => '[0-9]+',
+                        'id' => '[0-9]+',
                     ],
                     'defaults' => [
                         'controller' => PatientvalidationController::class,
-                        'action'     => 'index',
+                        'action' => 'index',
                     ],
                 ],
             ],

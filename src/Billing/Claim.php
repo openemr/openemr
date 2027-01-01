@@ -335,9 +335,9 @@ class Claim
             $crow = sqlQuery("SELECT * FROM insurance_companies WHERE id = ?", [$drow['provider']]);
             $orow = new InsuranceCompany($drow['provider']);
             $this->payers[$ins] = [];
-            $this->payers[$ins]['data']    = $drow;
+            $this->payers[$ins]['data'] = $drow;
             $this->payers[$ins]['company'] = $crow;
-            $this->payers[$ins]['object']  = $orow;
+            $this->payers[$ins]['object'] = $orow;
         }
 
         // if the claim was previously billed to another insurance
@@ -424,7 +424,7 @@ class Claim
 
         if (!empty($this->invoice[$code])) {
             $date = '';
-            $deductible  = 0;
+            $deductible = 0;
             $coinsurance = 0;
             $inslabel = ($this->payerSequence($ins) === 'S') ? 'Ins2' : 'Ins1';
             $insnumber = substr($inslabel, 3);
@@ -527,8 +527,8 @@ class Claim
                 $coinsurance = $ptresp;
             }
 
-            if ($deductible  > $ptresp) {
-                $deductible  = $ptresp;
+            if ($deductible > $ptresp) {
+                $deductible = $ptresp;
             }
 
             // Find out if this payer paid anything at all on this claim.  This will
@@ -551,7 +551,7 @@ class Claim
                 $deductible = $ptresp - $coinsurance;
             }
 
-            $deductible  = sprintf('%.2f', $deductible);
+            $deductible = sprintf('%.2f', $deductible);
             $coinsurance = sprintf('%.2f', $coinsurance);
 
             if ($date && $deductible != 0) {
@@ -704,7 +704,7 @@ class Claim
         if (!OEGlobalsBag::getInstance()->getBoolean('gen_x12_based_on_ins_co')) {
             return false;
         }
-        return $this->x12Clean(trim($this->x12_partner['x12_submitter_name']  ?? ''));
+        return $this->x12Clean(trim($this->x12_partner['x12_submitter_name'] ?? ''));
     }
 
     /**

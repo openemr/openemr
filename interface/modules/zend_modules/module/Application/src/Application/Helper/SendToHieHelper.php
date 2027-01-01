@@ -41,7 +41,7 @@ class SendToHieHelper extends \Laminas\View\Helper\AbstractHelper
         $viewModel = $this->sendController->sendAction();
         $arr = $viewModel->getVariables();
         $arr['required_butons'] = $required_buttons;
-        $arr['send_via']        = $send_via;
+        $arr['send_via'] = $send_via;
         if (!empty($download_format)) {
             $arr['download_format'] = $download_format;
         }

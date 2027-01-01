@@ -238,12 +238,12 @@ $item_count = 0;
 
 while ($frow = sqlFetchArray($fres)) {
     $this_group = $frow['group_id'];
-    $titlecols  = $frow['titlecols'];
-    $datacols   = $frow['datacols'];
-    $data_type  = $frow['data_type'];
-    $field_id   = $frow['field_id'];
-    $list_id    = $frow['list_id'];
-    $currvalue  = '';
+    $titlecols = $frow['titlecols'];
+    $datacols = $frow['datacols'];
+    $data_type = $frow['data_type'];
+    $field_id = $frow['field_id'];
+    $list_id = $frow['list_id'];
+    $currvalue = '';
 
     if (str_starts_with((string) $field_id, 'em_')) {
         $tmp = substr((string) $field_id, 3);

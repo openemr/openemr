@@ -161,7 +161,7 @@ class Date_Calc
             $year -= 1;
         }
 
-        $day =     ( floor((13 * $month - 1) / 5) +
+        $day = ( floor((13 * $month - 1) / 5) +
                 $day + ($year % 100) +
                 floor(($year % 100) / 4) +
                 floor(($year / 100) / 4) - 2 *
@@ -450,10 +450,10 @@ class Date_Calc
             }
         }
 
-        return ( floor((  146097 * $century)    /  4) +
-                floor(( 1461 * $year)        /  4) +
-                floor(( 153 * $month +  2) /  5) +
-                    $day +  1721119);
+        return ( floor((  146097 * $century) / 4) +
+                floor(( 1461 * $year) / 4) +
+                floor(( 153 * $month + 2) / 5) +
+                    $day + 1721119);
     }
 
     /**
@@ -470,18 +470,18 @@ class Date_Calc
     public static function daysToDate($days, $format = "%Y%m%d"): string
     {
 
-        $days         -=     1721119;
-        $century     =    floor(( 4 * $days -  1) /  146097);
-        $days        =    floor(4 * $days - 1 - 146097 * $century);
-        $day        =    floor($days /  4);
+        $days -= 1721119;
+        $century = floor(( 4 * $days - 1) / 146097);
+        $days = floor(4 * $days - 1 - 146097 * $century);
+        $day = floor($days / 4);
 
-        $year        =    floor(( 4 * $day +  3) /  1461);
-        $day        =    floor(4 * $day +  3 -  1461 * $year);
-        $day        =    floor(($day +  4) /  4);
+        $year = floor(( 4 * $day + 3) / 1461);
+        $day = floor(4 * $day + 3 - 1461 * $year);
+        $day = floor(($day + 4) / 4);
 
-        $month        =    floor(( 5 * $day -  3) /  153);
-        $day        =    floor(5 * $day -  3 -  153 * $month);
-        $day        =    floor(($day +  5) /  5);
+        $month = floor(( 5 * $day - 3) / 153);
+        $day = floor(5 * $day - 3 - 153 * $month);
+        $day = floor(($day + 5) / 5);
 
         if ($month < 10) {
             $month += 3;

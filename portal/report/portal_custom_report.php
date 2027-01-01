@@ -74,13 +74,13 @@ if ($PDF_OUTPUT) {
 }
 
 // get various authorization levels
-$auth_notes_a  = true; // AclMain::aclCheckCore('encounters', 'notes_a');
-$auth_notes    = true; // AclMain::aclCheckCore('encounters', 'notes');
+$auth_notes_a = true; // AclMain::aclCheckCore('encounters', 'notes_a');
+$auth_notes = true; // AclMain::aclCheckCore('encounters', 'notes');
 $auth_coding_a = true; // AclMain::aclCheckCore('encounters', 'coding_a');
-$auth_coding   = true; // AclMain::aclCheckCore('encounters', 'coding');
-$auth_relaxed  = true; // AclMain::aclCheckCore('encounters', 'relaxed');
-$auth_med      = true; // AclMain::aclCheckCore('patients'  , 'med');
-$auth_demo     = true; // AclMain::aclCheckCore('patients'  , 'demo');
+$auth_coding = true; // AclMain::aclCheckCore('encounters', 'coding');
+$auth_relaxed = true; // AclMain::aclCheckCore('encounters', 'relaxed');
+$auth_med = true; // AclMain::aclCheckCore('patients'  , 'med');
+$auth_demo = true; // AclMain::aclCheckCore('patients'  , 'demo');
 
 $esignApi = new Api();
 

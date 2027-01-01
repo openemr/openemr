@@ -21,7 +21,7 @@ use Symfony\Contracts\EventDispatcher\Event;
 class PortalCredentialsUpdatedEvent extends Event
 {
     const EVENT_UPDATE_PRE = 'patient.portal-credentials.update.pre';
-    const EVENT_UPDATE_POST  = 'patient.portal-credentials.update.post';
+    const EVENT_UPDATE_POST = 'patient.portal-credentials.update.post';
 
     // TODO: do we want to expose the patient password credentials to module listeners?
 

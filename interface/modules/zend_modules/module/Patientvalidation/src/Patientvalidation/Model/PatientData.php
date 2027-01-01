@@ -137,7 +137,7 @@ class PatientData implements InputFilterAwareInterface
     public function exchangeArray($data)
     {
 
-        $this->id     = (!empty($data['id'])) ? $data['id'] : null;
+        $this->id = (!empty($data['id'])) ? $data['id'] : null;
         $this->fname = (!empty($data['fname'])) ? $data['fname'] : null;
         $this->lname = (!empty($data['lname'])) ? $data['lname'] : null;
         $this->sex = (!empty($data['sex'])) ? $data['sex'] : null;
@@ -148,29 +148,29 @@ class PatientData implements InputFilterAwareInterface
 
     public static $inputsValidations = [
         [
-            'name'     => 'id',
+            'name' => 'id',
             'required' => true,
-            'filters'  => [
+            'filters' => [
                 ['name' => 'Int'],
             ],
         ],
         [
-            'name'     => 'fname',
+            'name' => 'fname',
             'required' => true,
 
         ],
         [
-            'name'     => 'lname',
+            'name' => 'lname',
             'required' => true,
 
         ],
 
         [
-            'name'     => 'sex',
+            'name' => 'sex',
             'required' => true,
         ],
         [
-            'name'     => 'DOB',
+            'name' => 'DOB',
             'required' => true,
         ]
     ];

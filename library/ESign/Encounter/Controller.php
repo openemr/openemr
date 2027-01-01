@@ -119,7 +119,7 @@ class EncounterController extends AbstractController
         $amendment = $this->getRequest()->getParam('amendment', '');
 
         // If google sign-in enable then valid google sign-in
-        if ($force_google ===  1) {
+        if ($force_google === 1) {
             // Confirm the token is the signed-in user's without changing the session.
             $signedInId = SignedInUser::id($session);
             $valid = is_string($googleSigninToken) && $signedInId !== null

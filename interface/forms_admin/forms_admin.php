@@ -229,7 +229,7 @@ $bigdata = getRegistered("%") or $bigdata = false;
                             if (stristr((string) $fname, ".tar.gz") || stristr((string) $fname, ".tar") || stristr((string) $fname, ".zip") || stristr((string) $fname, ".gz")) {
                                 $phpState = "PHP compressed";
                             } else {
-                                $phpState =  "PHP extracted";
+                                $phpState = "PHP extracted";
                             }
                             ?>
                             <tr>

@@ -70,7 +70,7 @@ class PortalCard extends CardModel
         $sql = "SELECT grp_title FROM layout_group_properties WHERE grp_group_id = 4 AND grp_form_id = 'DEM'";
         $res = sqlStatement($sql);
         $nrow = sqlFetchArray($res);
-        $groupName = ($nrow['grp_title']  !== '' ? $nrow['grp_title'] : 'Choices');
+        $groupName = ($nrow['grp_title'] !== '' ? $nrow['grp_title'] : 'Choices');
 
         $this->opts = [
             'acl' => ['patients', 'demo'],

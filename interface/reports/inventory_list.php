@@ -32,8 +32,8 @@ if (!empty($_POST)) {
 //
 $ORDERHASH = [
     'name' => 'd.name, d.drug_id',
-    'act'  => 'd.active, d.name, d.drug_id',
-    'con'  => 'd.consumable, d.name, d.drug_id',
+    'act' => 'd.active, d.name, d.drug_id',
+    'con' => 'd.consumable, d.name, d.drug_id',
 ];
 
 // Check permission for this report.

@@ -122,7 +122,7 @@ final class Claim277Renderer
         $nameText = text($name);
         $nm108Text = text($nm108);
         $nm109Text = text($nm109);
-        $html  = "<tr class='{$cls}'><td>&gt;</td><td colspan=3 title='{$descrAttr}'>{$nameText}</td></tr>";
+        $html = "<tr class='{$cls}'><td>&gt;</td><td colspan=3 title='{$descrAttr}'>{$nameText}</td></tr>";
         $html .= "<tr class='{$cls}'><td>&gt;</td><td colspan=3 title='{$descrAttr}'><em>{$nm108Text}</em> {$nm109Text}</td></tr>";
 
         return ['html' => $html, 'name' => $name];
@@ -241,7 +241,7 @@ final class Claim277Renderer
         $stc03Text = text($stc03);
         $sc101Text = text($sc101 ?? '');
         $stcHeadText = text($stc02 . ' ' . $stc04);
-        $html  = ($sc101 !== null) ? "<tr class='{$cls}'><td>{$stc03Text}</td><td colspan=2>{$sc101Text}</td><td>{$stcHeadText}</td></tr>" : "";
+        $html = ($sc101 !== null) ? "<tr class='{$cls}'><td>{$stc03Text}</td><td colspan=2>{$sc101Text}</td><td>{$stcHeadText}</td></tr>" : "";
         $html .= ($sc102 !== null) ? $row(text($sc102)) : "";
         $html .= ($sc103) ? $entity(text($sc103)) : "";
         $html .= ($stc05 || $stc06 || $stc08 || $stc09) ? $labeled('Payment', text($stc05 . " " . $stc06 . " " . $stc08 . " " . $stc09)) : "";

@@ -284,9 +284,9 @@ if (isset($_POST["privatemode"]) && $_POST["privatemode"] == "user_admin") {
             $alertmsg .= $passwordError;
         }
 
-        $tqvar  = (!empty($_POST["authorized"])) ? 1 : 0;
-        $actvar = (!empty($_POST["active"]))     ? 1 : 0;
-        $calvar = (!empty($_POST["calendar"]))   ? 1 : 0;
+        $tqvar = (!empty($_POST["authorized"])) ? 1 : 0;
+        $actvar = (!empty($_POST["active"])) ? 1 : 0;
+        $calvar = (!empty($_POST["calendar"])) ? 1 : 0;
         $portalvar = (!empty($_POST["portal_user"])) ? 1 : 0;
 
         sqlStatement("UPDATE users SET authorized = ?, active = ?, " .
@@ -409,36 +409,36 @@ if (isset($_POST["mode"])) {
         if ($doit) {
             // Declare field mappings by type: POST key => column name
             $stringFields = [
-                'rumple'               => 'username',
-                'fname'                => 'fname',
-                'mname'                => 'mname',
-                'lname'                => 'lname',
-                'suffix'               => 'suffix',
-                'email'                => 'email',
-                'valedictory'          => 'valedictory',
-                'federaltaxid'         => 'federaltaxid',
+                'rumple' => 'username',
+                'fname' => 'fname',
+                'mname' => 'mname',
+                'lname' => 'lname',
+                'suffix' => 'suffix',
+                'email' => 'email',
+                'valedictory' => 'valedictory',
+                'federaltaxid' => 'federaltaxid',
                 'state_license_number' => 'state_license_number',
-                'erxrole'              => 'newcrop_user_role',
-                'physician_type'       => 'physician_type',
-                'main_menu_role'       => 'main_menu_role',
-                'patient_menu_role'    => 'patient_menu_role',
-                'erxprid'              => 'weno_prov_id',
-                'info'                 => 'info',
-                'federaldrugid'        => 'federaldrugid',
-                'upin'                 => 'upin',
-                'npi'                  => 'npi',
-                'taxonomy'             => 'taxonomy',
-                'specialty'            => 'specialty',
-                'default_warehouse'    => 'default_warehouse',
-                'irnpool'              => 'irnpool',
+                'erxrole' => 'newcrop_user_role',
+                'physician_type' => 'physician_type',
+                'main_menu_role' => 'main_menu_role',
+                'patient_menu_role' => 'patient_menu_role',
+                'erxprid' => 'weno_prov_id',
+                'info' => 'info',
+                'federaldrugid' => 'federaldrugid',
+                'upin' => 'upin',
+                'npi' => 'npi',
+                'taxonomy' => 'taxonomy',
+                'specialty' => 'specialty',
+                'default_warehouse' => 'default_warehouse',
+                'irnpool' => 'irnpool',
             ];
             // POST key => [column name, default value]
             $intFields = [
-                'authorized'           => ['authorized', 0],
-                'facility_id'          => ['facility_id', 0],
-                'billing_facility_id'  => ['billing_facility_id', 0],
-                'see_auth'             => ['see_auth', 1],
-                'supervisor_id'        => ['supervisor_id', 0],
+                'authorized' => ['authorized', 0],
+                'facility_id' => ['facility_id', 0],
+                'billing_facility_id' => ['billing_facility_id', 0],
+                'see_auth' => ['see_auth', 1],
+                'supervisor_id' => ['supervisor_id', 0],
             ];
 
             $post = CurrentRequest::get()->request;

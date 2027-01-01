@@ -37,7 +37,7 @@ if (
 }
 
 $mode = $_GET['mode'] ?? null;
-$id   = $_GET['id'] ?? null;
+$id = $_GET['id'] ?? null;
 $type = $_GET['type'] ?? '';
 $code = $_GET['code'] ?? '';
 $text = $_GET['text'] ?? '';

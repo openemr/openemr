@@ -45,22 +45,22 @@ $facilityService = new FacilityService();
 $group_id = $session->get('therapy_group');
 $provider_id = $userauthorized ? $session->get('authUserID') : 0;
 
-$date             = (CurrentRequest::get()->request->has('form_date'))            ? DateToYYYYMMDD(InputString::of(CurrentRequest::get()->request, 'form_date')) : '';
-$onset_date       = (CurrentRequest::get()->request->has('form_onset_date'))      ? DateToYYYYMMDD(InputString::of(CurrentRequest::get()->request, 'form_onset_date')) : '';
-$sensitivity      = InputString::of(CurrentRequest::get()->request, 'form_sensitivity');
+$date = (CurrentRequest::get()->request->has('form_date')) ? DateToYYYYMMDD(InputString::of(CurrentRequest::get()->request, 'form_date')) : '';
+$onset_date = (CurrentRequest::get()->request->has('form_onset_date')) ? DateToYYYYMMDD(InputString::of(CurrentRequest::get()->request, 'form_onset_date')) : '';
+$sensitivity = InputString::of(CurrentRequest::get()->request, 'form_sensitivity');
 // An empty sensitivity means none, so a malformed one must not be saved as empty.
 if ($sensitivity === null && CurrentRequest::get()->request->has('form_sensitivity')) {
     AccessDeniedHelper::deny('newGroupEncounter/save.php: malformed sensitivity', 'security-access');
 }
-$sensitivity      ??= '';
-$pc_catid         = InputString::of(CurrentRequest::get()->request, 'pc_catid') ?? '';
-$facility_id      = InputString::of(CurrentRequest::get()->request, 'facility_id') ?? '';
+$sensitivity ??= '';
+$pc_catid = InputString::of(CurrentRequest::get()->request, 'pc_catid') ?? '';
+$facility_id = InputString::of(CurrentRequest::get()->request, 'facility_id') ?? '';
 $billing_facility = InputString::of(CurrentRequest::get()->request, 'billing_facility') ?? '';
-$reason           = InputString::of(CurrentRequest::get()->request, 'reason') ?? '';
-$mode             = InputString::of(CurrentRequest::get()->request, 'mode') ?? '';
-$referral_source  = InputString::of(CurrentRequest::get()->request, 'form_referral_source') ?? '';
-$pos_code         = InputString::of(CurrentRequest::get()->request, 'pos_code') ?? '';
-$counselors       = (isset($_POST['counselors']) && is_array($_POST['counselors']))  ?  implode(', ', $_POST['counselors']) : $provider_id;
+$reason = InputString::of(CurrentRequest::get()->request, 'reason') ?? '';
+$mode = InputString::of(CurrentRequest::get()->request, 'mode') ?? '';
+$referral_source = InputString::of(CurrentRequest::get()->request, 'form_referral_source') ?? '';
+$pos_code = InputString::of(CurrentRequest::get()->request, 'pos_code') ?? '';
+$counselors = (isset($_POST['counselors']) && is_array($_POST['counselors'])) ? implode(', ', $_POST['counselors']) : $provider_id;
 
 
 $facilityresult = $facilityService->getById($facility_id);

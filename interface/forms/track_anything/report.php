@@ -29,7 +29,7 @@ function track_anything_report($pid, $encounter, $cols, $id): void
     echo "<table border='1'>";
 
     // get name of selected track, used for GraphTitle
-    $spell  = "SELECT form_track_anything_type.name AS track_name ";
+    $spell = "SELECT form_track_anything_type.name AS track_name ";
     $spell .= "FROM form_track_anything ";
     $spell .= "INNER JOIN form_track_anything_type ON form_track_anything.procedure_type_id = form_track_anything_type.track_anything_type_id ";
     $spell .= "WHERE id = ? AND form_track_anything_type.active = 1";
@@ -38,7 +38,7 @@ function track_anything_report($pid, $encounter, $cols, $id): void
     //------------
 
     // get correct track
-    $spell0  = "SELECT DISTINCT track_timestamp ";
+    $spell0 = "SELECT DISTINCT track_timestamp ";
     $spell0 .= "FROM form_track_anything_results ";
     $spell0 .= "WHERE track_anything_id = ? ";
     $spell0 .= "ORDER BY track_timestamp DESC ";
@@ -48,12 +48,12 @@ function track_anything_report($pid, $encounter, $cols, $id): void
     while ($myrow = sqlFetchArray($query)) {
         $thistime = $myrow['track_timestamp'];
         $shownameflag++;
-        $spell  = "SELECT form_track_anything_results.itemid, form_track_anything_results.result, form_track_anything_type.name AS the_name ";
+        $spell = "SELECT form_track_anything_results.itemid, form_track_anything_results.result, form_track_anything_type.name AS the_name ";
         $spell .= "FROM form_track_anything_results ";
         $spell .= "INNER JOIN form_track_anything_type ON form_track_anything_results.itemid = form_track_anything_type.track_anything_type_id ";
         $spell .= "WHERE track_anything_id = ? AND track_timestamp = ? AND form_track_anything_type.active = 1 ";
         $spell .= "ORDER BY form_track_anything_type.position ASC, the_name ASC ";
-        $query2  = sqlStatement($spell, [$formid, $thistime]);
+        $query2 = sqlStatement($spell, [$formid, $thistime]);
 
         // is this the <tbale>-head?
         if ($shownameflag === 1) {
@@ -71,7 +71,7 @@ function track_anything_report($pid, $encounter, $cols, $id): void
         echo "<tr><td class='time'>" . text($thistime) . "</td>";
         $ofc_date[$row] = $thistime; // save for chart-form
         $col_i = 0; // how many columns
-        $query2  = sqlStatement($spell, [$formid, $thistime]);
+        $query2 = sqlStatement($spell, [$formid, $thistime]);
         while ($myrow2 = sqlFetchArray($query2)) {
             echo "<td class='item'>&nbsp;" . text($myrow2['result']) . "&nbsp;</td>";
             if (is_numeric($myrow2['result'])) {

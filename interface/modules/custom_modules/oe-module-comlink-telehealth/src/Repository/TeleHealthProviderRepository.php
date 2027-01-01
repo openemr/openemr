@@ -42,7 +42,7 @@ class TeleHealthProviderRepository
 
     public function getEnabledProviders(): array
     {
-        $providers =  [];
+        $providers = [];
         // if we auto provision we need to grab our entire provider array
         if ($this->config->shouldAutoProvisionProviders()) {
             // grab all the providers and return them as enabled settings

@@ -34,16 +34,16 @@ return [
     'router' => [
         'routes' => [
             'acl' => [
-                'type'    => Segment::class,
+                'type' => Segment::class,
                 'options' => [
-                    'route'    => '/acl[/:action][/:id]',
+                    'route' => '/acl[/:action][/:id]',
                     'constraints' => [
                         'action' => '[a-zA-Z][a-zA-Z0-9_-]*',
-                        'id'     => '[0-9]+',
+                        'id' => '[0-9]+',
                     ],
                     'defaults' => [
                         'controller' => Controller\AclController::class,
-                        'action'     => 'index',
+                        'action' => 'index',
                     ],
                 ],
             ],
@@ -64,7 +64,7 @@ return [
     ],
     'service_manager' => [
         'factories' => [
-            Model\AclTable::class =>  fn(ContainerInterface $container, $requestedName): Model\AclTable => new Model\AclTable(),
+            Model\AclTable::class => fn(ContainerInterface $container, $requestedName): Model\AclTable => new Model\AclTable(),
         ]
     ]
 ];

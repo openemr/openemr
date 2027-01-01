@@ -65,10 +65,10 @@ $payment_id = InputInt::of(CurrentRequest::get()->query, 'payment_id')
 if ($mode !== '') {
     CsrfUtils::checkCsrfInput(INPUT_POST, dieOnFail: true);
 }
-$request_payment_id      = $payment_id ;
-$hidden_patient_code     = $_REQUEST['hidden_patient_code'] ?? '';
-$default_search_patient  = $_POST['default_search_patient'] ?? '';
-$hidden_type_code        = $_REQUEST['hidden_type_code'] ?? '';
+$request_payment_id = $payment_id ;
+$hidden_patient_code = $_REQUEST['hidden_patient_code'] ?? '';
+$default_search_patient = $_POST['default_search_patient'] ?? '';
+$hidden_type_code = $_REQUEST['hidden_type_code'] ?? '';
 //===============================================================================
 // ar_session addition code
 //===============================================================================

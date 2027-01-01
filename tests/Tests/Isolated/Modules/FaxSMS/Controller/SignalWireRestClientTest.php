@@ -50,8 +50,8 @@ use Psr\Http\Message\RequestInterface;
 final class SignalWireRestClientTest extends TestCase
 {
     private const PROJECT = 'a1b2c3d4-0000-0000-0000-projectsid01';
-    private const TOKEN   = 'PT_secret_token_value';
-    private const SPACE   = 'example.signalwire.com';
+    private const TOKEN = 'PT_secret_token_value';
+    private const SPACE = 'example.signalwire.com';
 
     private const EXPECTED_PATH = '/api/laml/2010-04-01/Accounts/' . self::PROJECT . '/Faxes';
 
@@ -77,23 +77,23 @@ final class SignalWireRestClientTest extends TestCase
         $client = $this->makeClient(
             [
                 new Response(201, ['Content-Type' => 'application/json'], (string) json_encode([
-                    'sid'          => 'FX0000000000000000000000000000aa',
-                    'status'       => 'queued',
-                    'direction'    => 'outbound',
-                    'from'         => '+15557654321',
-                    'to'           => '+15551234567',
-                    'num_pages'    => '0',
-                    'duration'     => '0',
+                    'sid' => 'FX0000000000000000000000000000aa',
+                    'status' => 'queued',
+                    'direction' => 'outbound',
+                    'from' => '+15557654321',
+                    'to' => '+15551234567',
+                    'num_pages' => '0',
+                    'duration' => '0',
                     'date_created' => '2026-06-16T13:45:07Z',
-                    'media_url'    => 'https://files.signalwire.com/media/FX0000.pdf',
+                    'media_url' => 'https://files.signalwire.com/media/FX0000.pdf',
                 ])),
             ],
             $history
         );
 
         $fax = $client->fax->v1->faxes->create([
-            'to'       => '+15551234567',
-            'from'     => '+15557654321',
+            'to' => '+15551234567',
+            'from' => '+15557654321',
             'mediaUrl' => 'https://example.org/sites/default/fax/outbound.pdf',
         ]);
 
@@ -131,20 +131,20 @@ final class SignalWireRestClientTest extends TestCase
                 new Response(200, [], (string) json_encode([
                     'faxes' => [
                         [
-                            'sid'       => 'FXinbound1',
-                            'status'    => 'received',
+                            'sid' => 'FXinbound1',
+                            'status' => 'received',
                             'direction' => 'inbound',
-                            'from'      => '+15550001111',
-                            'to'        => '+15557654321',
+                            'from' => '+15550001111',
+                            'to' => '+15557654321',
                             'num_pages' => 2,
                             'media_url' => 'https://files.signalwire.com/media/FXinbound1.pdf',
                         ],
                         [
-                            'sid'       => 'FXinbound2',
-                            'status'    => 'received',
+                            'sid' => 'FXinbound2',
+                            'status' => 'received',
                             'direction' => 'inbound',
-                            'from'      => '+15550002222',
-                            'to'        => '+15557654321',
+                            'from' => '+15550002222',
+                            'to' => '+15557654321',
                             'num_pages' => 1,
                             'media_url' => 'https://files.signalwire.com/media/FXinbound2.pdf',
                         ],
@@ -157,7 +157,7 @@ final class SignalWireRestClientTest extends TestCase
 
         $faxes = $client->fax->v1->faxes->read(
             [
-                'dateCreatedAfter'      => '2026-06-01T00:00:01+00:00',
+                'dateCreatedAfter' => '2026-06-01T00:00:01+00:00',
                 'dateCreatedOnOrBefore' => '2026-06-16T23:59:59+00:00',
             ],
             100
@@ -245,11 +245,11 @@ final class SignalWireRestClientTest extends TestCase
         $client = $this->makeClient(
             [
                 new Response(200, [], (string) json_encode([
-                    'sid'       => 'FXfetchme',
-                    'status'    => 'delivered',
+                    'sid' => 'FXfetchme',
+                    'status' => 'delivered',
                     'direction' => 'outbound',
                     'num_pages' => 3,
-                    'duration'  => 42,
+                    'duration' => 42,
                     'media_url' => 'https://files.signalwire.com/media/FXfetchme.pdf',
                 ])),
             ],
@@ -275,10 +275,10 @@ final class SignalWireRestClientTest extends TestCase
             [
                 // No date_created; 'pages' instead of 'num_pages'; no duration/media_url.
                 new Response(200, [], (string) json_encode([
-                    'sid'       => 'FXsparse',
-                    'status'    => 'queued',
+                    'sid' => 'FXsparse',
+                    'status' => 'queued',
                     'direction' => 'outbound',
-                    'pages'     => 5,
+                    'pages' => 5,
                 ])),
             ],
             $history
@@ -298,7 +298,7 @@ final class SignalWireRestClientTest extends TestCase
         $client = $this->makeClient(
             [
                 new Response(400, [], (string) json_encode([
-                    'code'    => 21212,
+                    'code' => 21212,
                     'message' => 'Invalid To phone number.',
                 ])),
             ],
@@ -340,7 +340,7 @@ final class SignalWireRestClientTest extends TestCase
 
         $client = new Client(self::PROJECT, self::TOKEN, [
             'signalwireSpaceUrl' => 'https://' . self::SPACE . '/',
-            'httpClient'         => $guzzle,
+            'httpClient' => $guzzle,
         ]);
 
         $client->fax->v1->faxes->getContext('FXz')->fetch();
@@ -356,7 +356,7 @@ final class SignalWireRestClientTest extends TestCase
         $this->expectException(\InvalidArgumentException::class);
         new Client(self::PROJECT, self::TOKEN, [
             'signalwireSpaceUrl' => self::SPACE,
-            'httpClient'         => new \stdClass(),
+            'httpClient' => new \stdClass(),
         ]);
     }
 
@@ -376,7 +376,7 @@ final class SignalWireRestClientTest extends TestCase
 
         return new Client(self::PROJECT, self::TOKEN, [
             'signalwireSpaceUrl' => self::SPACE,
-            'httpClient'         => $guzzle,
+            'httpClient' => $guzzle,
         ]);
     }
 

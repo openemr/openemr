@@ -33,7 +33,7 @@ if (!$thisauth) {
 }
 
 $layout_id = empty($_GET['layout_id']) ? '' : $_GET['layout_id'];
-$group_id  = empty($_GET['group_id' ]) ? '' : $_GET['group_id' ];
+$group_id = empty($_GET['group_id' ]) ? '' : $_GET['group_id' ];
 $request = CurrentRequest::get();
 $form_form_id = $request->request->getString('form_form_id');
 $servicesCodes = '';
@@ -215,24 +215,24 @@ if (!empty($_POST['form_submit']) && !$alertmsg) {
 }
 
 $row = [
-    'grp_form_id'    => '',
-    'grp_title'      => '',
-    'grp_subtitle'   => '',
-    'grp_mapping'    => 'Clinical',
-    'grp_seq'        => '0',
-    'grp_activity'   => '1',
-    'grp_repeats'    => '0',
-    'grp_columns'    => '4',
-    'grp_size'       => '9',
+    'grp_form_id' => '',
+    'grp_title' => '',
+    'grp_subtitle' => '',
+    'grp_mapping' => 'Clinical',
+    'grp_seq' => '0',
+    'grp_activity' => '1',
+    'grp_repeats' => '0',
+    'grp_columns' => '4',
+    'grp_size' => '9',
     'grp_issue_type' => '',
-    'grp_aco_spec'   => '',
+    'grp_aco_spec' => '',
     // 'grp_save_close' => '0',
-    'grp_init_open'  => '0',
-    'grp_referrals'  => '0',
-    'grp_unchecked'  => '0',
-    'grp_services'   => '',
-    'grp_products'   => '',
-    'grp_diags'      => '',
+    'grp_init_open' => '0',
+    'grp_referrals' => '0',
+    'grp_unchecked' => '0',
+    'grp_services' => '',
+    'grp_products' => '',
+    'grp_diags' => '',
     'grp_last_update' => '',
 ];
 

@@ -87,23 +87,23 @@ use OpenEMR\Installer\Installer;
 
 // Set up default configuration settings
 $installSettings = [];
-$installSettings['iuser']                    = 'admin';
-$installSettings['iuname']                   = 'Administrator';
-$installSettings['iuserpass']                = 'pass';
-$installSettings['igroup']                   = 'Default';
-$installSettings['server']                   = 'localhost'; // mysql server
-$installSettings['loginhost']                = 'localhost'; // php/apache server
-$installSettings['port']                     = '3306';
-$installSettings['root']                     = 'root';
-$installSettings['rootpass']                 = 'BLANK';
-$installSettings['login']                    = 'openemr';
-$installSettings['pass']                     = 'openemr';
-$installSettings['dbname']                   = 'openemr';
-$installSettings['collate']                  = 'utf8mb4_general_ci';
-$installSettings['site']                     = 'default';
-$installSettings['source_site_id']           = 'BLANK';
-$installSettings['clone_database']           = 'BLANK';
-$installSettings['no_root_db_access']        = 'BLANK';
+$installSettings['iuser'] = 'admin';
+$installSettings['iuname'] = 'Administrator';
+$installSettings['iuserpass'] = 'pass';
+$installSettings['igroup'] = 'Default';
+$installSettings['server'] = 'localhost'; // mysql server
+$installSettings['loginhost'] = 'localhost'; // php/apache server
+$installSettings['port'] = '3306';
+$installSettings['root'] = 'root';
+$installSettings['rootpass'] = 'BLANK';
+$installSettings['login'] = 'openemr';
+$installSettings['pass'] = 'openemr';
+$installSettings['dbname'] = 'openemr';
+$installSettings['collate'] = 'utf8mb4_general_ci';
+$installSettings['site'] = 'default';
+$installSettings['source_site_id'] = 'BLANK';
+$installSettings['clone_database'] = 'BLANK';
+$installSettings['no_root_db_access'] = 'BLANK';
 $installSettings['development_translations'] = 'BLANK';
 
 // Collect parameters(if exist) for installation configuration settings

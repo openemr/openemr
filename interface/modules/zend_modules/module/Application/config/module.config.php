@@ -31,65 +31,65 @@ return [
             'home' => [
                 'type' => Literal::class,
                 'options' => [
-                    'route'    => '/',
+                    'route' => '/',
                     'defaults' => [
                         'controller' => IndexController::class,
-                        'action'     => 'index',
+                        'action' => 'index',
                     ],
                 ],
             ],
             // The literal match does a simple string comparison and serves up the controller
             // when the expression matches exactly
             'application' => [
-                'type'    => Literal::class,
+                'type' => Literal::class,
                 'options' => [
-                    'route'    => '/application',
+                    'route' => '/application',
                     'defaults' => [
-                        'controller'    => IndexController::class,
-                        'action'        => 'index',
+                        'controller' => IndexController::class,
+                        'action' => 'index',
                     ],
                 ],
                 // child routes will load up as /application/child_route_key/ using the segment matcher which uses regex for the routers
                 'may_terminate' => true,
                 'child_routes' => [
                     'index' => [
-                        'type'    => Segment::class,
+                        'type' => Segment::class,
                         'options' => [
-                            'route'    => '/index[/:action]',
+                            'route' => '/index[/:action]',
                             'constraints' => [
                                 'action' => '[a-zA-Z][a-zA-Z0-9_-]*',
                             ],
                             'defaults' => [
                                 'controller' => IndexController::class,
-                                'action'     => 'index',
+                                'action' => 'index',
                             ],
                         ],
                     ],
                     'sendto' => [
-                        'type'    => Segment::class,
+                        'type' => Segment::class,
                         'options' => [
-                            'route'    => '/sendto[/:action]',
+                            'route' => '/sendto[/:action]',
                             'constraints' => [
                                 'action' => '[a-zA-Z][a-zA-Z0-9_-]*',
                             ],
                             'defaults' => [
                                 'controller' => SendtoController::class,
-                                'action'     => 'index',
+                                'action' => 'index',
                             ],
                         ],
                     ],
                     'soap' => [
-                        'type'    => Segment::class,
+                        'type' => Segment::class,
                         'options' => [
-                            'route'    => '/soap[/:action]',
+                            'route' => '/soap[/:action]',
                             'constraints' => [
                                 'action' => '[a-zA-Z][a-zA-Z0-9_-]*',
-                                'id'     => '[a-zA-Z_]*',
-                                'val'    => '[0-9]*',
+                                'id' => '[a-zA-Z_]*',
+                                'val' => '[0-9]*',
                             ],
                             'defaults' => [
                                 'controller' => SoapController::class,
-                                'action'     => 'index',
+                                'action' => 'index',
                             ],
                         ],
                     ],
@@ -125,15 +125,15 @@ return [
     ],
     'view_manager' => [
         'display_not_found_reason' => true,
-        'display_exceptions'       => true,
-        'doctype'                  => 'HTML5',
-        'not_found_template'       => 'error/404',
-        'exception_template'       => 'error/index',
+        'display_exceptions' => true,
+        'doctype' => 'HTML5',
+        'not_found_template' => 'error/404',
+        'exception_template' => 'error/index',
         'template_map' => [
-            'layout/layout'           => __DIR__ . '/../view/layout/layout.phtml',
+            'layout/layout' => __DIR__ . '/../view/layout/layout.phtml',
             'application/index/index' => __DIR__ . '/../view/application/index/index.phtml',
-            'error/404'               => __DIR__ . '/../view/error/404.phtml',
-            'error/index'             => __DIR__ . '/../view/error/index.phtml',
+            'error/404' => __DIR__ . '/../view/error/404.phtml',
+            'error/index' => __DIR__ . '/../view/error/index.phtml',
         ],
         'template_path_stack' => [
             __DIR__ . '/../view',
@@ -148,7 +148,7 @@ return [
                 // TODO: we should look at renaming this to be TranslatorAdapter
                 new \Application\Helper\TranslatorViewHelper()
             // TODO: this used to be the Getvariables functionality.. the whole thing has a leaky abstraction and should be refactored into services instead of jumping to a controller view
-            , 'sendToHie'      => fn(\Interop\Container\ContainerInterface $container, $requestedName): \Application\Helper\SendToHieHelper => new \Application\Helper\SendToHieHelper($container->get(SendtoController::class))
+            , 'sendToHie' => fn(\Interop\Container\ContainerInterface $container, $requestedName): \Application\Helper\SendToHieHelper => new \Application\Helper\SendToHieHelper($container->get(SendtoController::class))
         ]
     ],
 ];

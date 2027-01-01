@@ -79,7 +79,7 @@ if ($PDF_OUTPUT) {
     $config_mpdf['margin_top'] *= 1.5;
     $config_mpdf['margin_bottom'] *= 1.5;
     $config_mpdf['margin_header'] = OEGlobalsBag::getInstance()->getInt('pdf_top_margin');
-    $config_mpdf['margin_footer'] =  OEGlobalsBag::getInstance()->getInt('pdf_bottom_margin');
+    $config_mpdf['margin_footer'] = OEGlobalsBag::getInstance()->getInt('pdf_bottom_margin');
     $pdf = new mPDF($config_mpdf);
     if ($session->get('language_direction') == 'rtl') {
         $pdf->SetDirectionality('rtl');

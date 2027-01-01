@@ -32,13 +32,13 @@ if (!AclMain::aclCheckCore('patients', 'lab')) {
 
 $code_types = CodeTypeRegistry::codeTypes();
 
-$from_date     = isset($_POST['form_from_date']) ? DateToYYYYMMDD($_POST['form_from_date']) : '0000-00-00';
-$to_date       = isset($_POST['form_to_date']) ? DateToYYYYMMDD($_POST['form_to_date']) : date('Y-m-d');
-$form_by       = $_POST['form_by'] ?? null;     // this is a scalar
-$form_show     = $_POST['form_show'] ?? null;   // this is an array
+$from_date = isset($_POST['form_from_date']) ? DateToYYYYMMDD($_POST['form_from_date']) : '0000-00-00';
+$to_date = isset($_POST['form_to_date']) ? DateToYYYYMMDD($_POST['form_to_date']) : date('Y-m-d');
+$form_by = $_POST['form_by'] ?? null;     // this is a scalar
+$form_show = $_POST['form_show'] ?? null;   // this is an array
 $form_facility = $_POST['form_facility'] ?? '';
-$form_sexes    = $_POST['form_sexes'] ?? '3';
-$form_output   = isset($_POST['form_output']) ? 0 + $_POST['form_output'] : 1;
+$form_sexes = $_POST['form_sexes'] ?? '3';
+$form_output = isset($_POST['form_output']) ? 0 + $_POST['form_output'] : 1;
 $session = SessionWrapperFactory::getInstance()->getActiveSession();
 
 if (empty($form_by)) {
@@ -53,8 +53,8 @@ if (empty($form_show)) {
 //
 $report_title = xl('Procedure Statistics Report');
 $arr_by = [
-  4  => xl('Specific Result'),
-  5  => xl('Followups Indicated'),
+  4 => xl('Specific Result'),
+  5 => xl('Followups Indicated'),
 ];
 
 // This will become the array of reportable values.
@@ -63,10 +63,10 @@ $areport = [];
 // This accumulates the bottom line totals.
 $atotals = [];
 
-$arr_show   = [
+$arr_show = [
   // '.total' => array('title' => 'Total Positives'),
-  '.tneg'  => ['title' => 'Total Negatives'],
-  '.age'   => ['title' => 'Age Category'],
+  '.tneg' => ['title' => 'Total Negatives'],
+  '.age' => ['title' => 'Age Category'],
 ]; // info about selectable columns
 
 $arr_titles = []; // will contain column headers

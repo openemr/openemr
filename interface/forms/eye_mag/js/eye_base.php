@@ -3386,7 +3386,7 @@ $("body").on("click","[name^='old_canvas']", function() {
                                             }
                                             <?php
                                             // This query is specific to the provider.
-                                            $query  = "select seq from list_options where option_id=?";
+                                            $query = "select seq from list_options where option_id=?";
                                             $result = sqlStatement($query, ["Eye_defaults_$providerID"]);
 
                                             $list = sqlFetchArray($result);

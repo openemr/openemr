@@ -61,7 +61,7 @@ class AddressService extends BaseService
     {
         $freshId = $this->getFreshId("id", "addresses");
 
-        $addressesSql  = " INSERT INTO addresses SET";
+        $addressesSql = " INSERT INTO addresses SET";
         $addressesSql .= "     id=?,";
         $addressesSql .= "     line1=?,";
         $addressesSql .= "     line2=?,";
@@ -98,7 +98,7 @@ class AddressService extends BaseService
      */
     public function update(AddressData $data, int $foreignId): int|string|null
     {
-        $addressesSql  = " UPDATE addresses SET";
+        $addressesSql = " UPDATE addresses SET";
         $addressesSql .= "     line1=?,";
         $addressesSql .= "     line2=?,";
         $addressesSql .= "     city=?,";

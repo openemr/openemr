@@ -39,7 +39,7 @@ class Immunization implements InputFilterAwareInterface
     {
         if (!$this->inputFilter) {
             $inputFilter = new InputFilter();
-            $factory     = new InputFactory();
+            $factory = new InputFactory();
             $this->inputFilter = $inputFilter;
         }
 

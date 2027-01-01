@@ -33,10 +33,10 @@ $noteid = $_REQUEST['noteid'];
 $ptname = $prow['title'] . ' ' . $prow['fname'] . ' ' . $prow['mname'] .
   ' ' . $prow['lname'];
 
-$title       = '';
+$title = '';
 $assigned_to = '';
-$body        = '';
-$activity    = 0;
+$body = '';
+$activity = 0;
 if ($noteid) {
     $nrow = getPnoteById($noteid, 'title,assigned_to,activity,body');
     $title = $nrow['title'];

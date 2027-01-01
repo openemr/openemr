@@ -43,9 +43,9 @@ class DocumentCategoryController extends Controller
 
     public function list_action(): string
     {
-        $icon         = 'folder.gif';
+        $icon = 'folder.gif';
         $expandedIcon = 'folder-expanded.gif';
-        $menu  = new TreeMenu();
+        $menu = new TreeMenu();
         $this->_last_node = null;
         $rnode = $this->arrayRecurse($this->tree->tree);
 

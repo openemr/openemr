@@ -40,7 +40,7 @@ use OpenEMR\Services\UserService;
 $date_init = OEGlobalsBag::getInstance()->get('date_init', '');
 
 // This can come from the URL if it's an Add.
-$title   = CurrentRequest::get()->request->getString('title') ?: CurrentRequest::get()->query->getString('title') ?: 'LBTref';
+$title = CurrentRequest::get()->request->getString('title') ?: CurrentRequest::get()->query->getString('title') ?: 'LBTref';
 $form_id = $title;
 
 // Plugin support.
@@ -50,7 +50,7 @@ if (file_exists($fname)) {
 }
 
 $transid = empty($_REQUEST['transid']) ? 0 : $_REQUEST['transid'] + 0;
-$mode    = empty($_POST['mode' ]) ? '' : $_POST['mode' ];
+$mode = empty($_POST['mode' ]) ? '' : $_POST['mode' ];
 $body_onload_code = "";
 
 // Transaction read/write surface; align the permission check with the
@@ -101,7 +101,7 @@ if ($mode) {
 
     while ($frow = sqlFetchArray($fres)) {
         $data_type = $frow['data_type'];
-        $field_id  = $frow['field_id'];
+        $field_id = $frow['field_id'];
         $value = get_layout_form_value($frow);
 
         if ($transid) { // existing form
@@ -539,7 +539,7 @@ $oemr_ui = new OemrUI($arrOeUiSettings);
                             $this_group = $frow['group_id'];
                             // Handle a data category (group) change.
                             if (strcmp((string) $this_group, (string) $last_group) != 0) {
-                                $group_seq  = substr((string) $this_group, 0, 1);
+                                $group_seq = substr((string) $this_group, 0, 1);
                                 $group_name = $grparr[$this_group]['grp_title'];
                                 $last_group = $this_group;
                                 if ($group_seq == 1) {
@@ -567,16 +567,16 @@ $oemr_ui = new OemrUI($arrOeUiSettings);
 
                         while ($frow = sqlFetchArray($fres)) {
                             $this_group = $frow['group_id'];
-                            $titlecols  = $frow['titlecols'];
-                            $datacols   = $frow['datacols'];
-                            $data_type  = $frow['data_type'];
-                            $field_id   = $frow['field_id'];
-                            $list_id    = $frow['list_id'];
+                            $titlecols = $frow['titlecols'];
+                            $datacols = $frow['datacols'];
+                            $data_type = $frow['data_type'];
+                            $field_id = $frow['field_id'];
+                            $list_id = $frow['list_id'];
 
                             // Accumulate action conditions into a JSON expression for the browser side.
                             accumActionConditions($frow, $condition_str);
 
-                            $currvalue  = '';
+                            $currvalue = '';
                             if (is_string($field_id) && isset($trow[$field_id])) {
                                 $currvalue = $trow[$field_id];
                             }
@@ -591,7 +591,7 @@ $oemr_ui = new OemrUI($arrOeUiSettings);
                             // Handle a data category (group) change.
                             if (strcmp((string) $this_group, (string) $last_group) != 0) {
                                 transaction_end_group();
-                                $group_seq  = substr((string) $this_group, 0, 1);
+                                $group_seq = substr((string) $this_group, 0, 1);
                                 $group_name = $grparr[$this_group]['grp_title'];
                                 $last_group = $this_group;
                                 if ($group_seq == 1) {

@@ -32,7 +32,7 @@ class Module
          * Determines if the module namespace should be prepended to the controller name.
          * This is the case if the route match contains a parameter key matching the MODULE_NAMESPACE constant.
          */
-        $eventManager        = $e->getApplication()->getEventManager();
+        $eventManager = $e->getApplication()->getEventManager();
         $moduleRouteListener = new ModuleRouteListener();
         $moduleRouteListener->attach($eventManager);
 

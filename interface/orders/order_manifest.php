@@ -92,27 +92,27 @@ function generate_order_summary($orderid): void
 
   // Get insurance info.
     $ins_policy = '';
-    $ins_group  = '';
-    $ins_name   = '';
-    $ins_addr   = '';
-    $ins_city   = '';
-    $ins_state  = '';
-    $ins_zip    = '';
+    $ins_group = '';
+    $ins_name = '';
+    $ins_addr = '';
+    $ins_city = '';
+    $ins_state = '';
+    $ins_zip = '';
     // The primary policy in force on the visit date, or on the order date for an order with no visit.
     $dateOrdered = is_array($orow) ? ($orow['date_ordered'] ?? null) : null;
     $policies = PoliciesOnDay::read(new InsuranceService(), $patient_id, $encdate !== '' ? $encdate : $dateOrdered);
     $insuranceCompanyId = $policies->companyId(InsuranceLevel::Primary);
     if ($insuranceCompanyId !== null) {
         $ins_policy = $policies->column(InsuranceLevel::Primary, 'policy_number');
-        $ins_group  = $policies->column(InsuranceLevel::Primary, 'group_number');
+        $ins_group = $policies->column(InsuranceLevel::Primary, 'group_number');
         $insco = new InsuranceCompany($insuranceCompanyId);
         if (!empty($insco)) {
-            $ins_name  = $insco->get_name();
-            $tmp       = $insco->get_address();
-            $ins_addr  = $tmp->get_line1();
-            $ins_city  = $tmp->get_city();
+            $ins_name = $insco->get_name();
+            $tmp = $insco->get_address();
+            $ins_addr = $tmp->get_line1();
+            $ins_city = $tmp->get_city();
             $ins_state = $tmp->get_state();
-            $ins_zip   = $tmp->get_zip();
+            $ins_zip = $tmp->get_zip();
         }
     }
     ?>
@@ -263,10 +263,10 @@ function generate_order_summary($orderid): void
         $encount = 0;
 
         while ($row = sqlFetchArray($res)) {
-            $order_seq      = empty($row['procedure_order_seq']) ? 0 : ($row['procedure_order_seq'] + 0);
+            $order_seq = empty($row['procedure_order_seq']) ? 0 : ($row['procedure_order_seq'] + 0);
             $procedure_code = empty($row['procedure_code'  ]) ? '' : $row['procedure_code'];
             $procedure_name = empty($row['procedure_name'  ]) ? '' : $row['procedure_name'];
-            $diagnoses      = empty($row['diagnoses'       ]) ? '' : $row['diagnoses'];
+            $diagnoses = empty($row['diagnoses'       ]) ? '' : $row['diagnoses'];
 
             // Create a string of HTML representing the procedure answers.
             // This code cloned from gen_hl7_order.inc.php.

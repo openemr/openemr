@@ -105,8 +105,8 @@ function receiptsByMethodLineItem(
 
         $insarray[$rowmethod][0] += $rowpayamount;
         $insarray[$rowmethod][1] += $rowadjamount;
-        $grandpaytotal  += $rowpayamount;
-        $grandadjtotal  += $rowadjamount;
+        $grandpaytotal += $rowpayamount;
+        $grandadjtotal += $rowadjamount;
     }
 }
 
@@ -149,7 +149,7 @@ function showLineItem(
         }
 
         $methodpaytotal = 0;
-        $methodadjtotal  = 0;
+        $methodadjtotal = 0;
         $paymethod = $rowmethod;
         $paymethodleft = $paymethod;
     }
@@ -225,9 +225,9 @@ function showLineItem(
     }
 
     $methodpaytotal += $rowpayamount;
-    $grandpaytotal  += $rowpayamount;
+    $grandpaytotal += $rowpayamount;
     $methodadjtotal += $rowadjamount;
-    $grandadjtotal  += $rowadjamount;
+    $grandadjtotal += $rowadjamount;
 }
 
 // This is called by usort() when reporting by payer with details.
@@ -248,9 +248,9 @@ function payerCmp($a, $b): int
 }
 
 $form_from_date = (isset($_POST['form_from_date'])) ? DateToYYYYMMDD($_POST['form_from_date']) : date('Y-m-d');
-$form_to_date   = (isset($_POST['form_to_date'])) ? DateToYYYYMMDD($_POST['form_to_date']) : date('Y-m-d');
+$form_to_date = (isset($_POST['form_to_date'])) ? DateToYYYYMMDD($_POST['form_to_date']) : date('Y-m-d');
 $form_use_edate = $_POST['form_use_edate'] ?? null;
-$form_facility  = $_POST['form_facility'] ?? null;
+$form_facility = $_POST['form_facility'] ?? null;
 $form_report_by = $_POST['form_report_by'] ?? null;
 $form_proc_codefull = trim($_POST['form_proc_codefull'] ?? '');
 // Parse the code type and the code from <code_type>:<code>
@@ -517,12 +517,12 @@ if (!empty($_POST['form_refresh'])) {
     <?php
 
     if ($_POST['form_refresh']) {
-        $paymethod   = "";
+        $paymethod = "";
         $paymethodleft = "";
         $methodpaytotal = 0;
-        $grandpaytotal  = 0;
-        $methodadjtotal  = 0;
-        $grandadjtotal  = 0;
+        $grandpaytotal = 0;
+        $methodadjtotal = 0;
+        $grandadjtotal = 0;
 
         $form_provider = $_POST['form_provider'];
         if (!AclMain::aclCheckCore('acct', 'rep_a')) {

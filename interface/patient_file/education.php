@@ -23,10 +23,10 @@ use OpenEMR\Core\Header;
 
 $educationdir = \OpenEMR\Core\OEGlobalsBag::getInstance()->getString('OE_SITE_DIR') . "/documents/education";
 
-$codetype  = empty($_REQUEST['type'    ]) ? '' : $_REQUEST['type'    ];
+$codetype = empty($_REQUEST['type'    ]) ? '' : $_REQUEST['type'    ];
 $codevalue = empty($_REQUEST['code'    ]) ? '' : $_REQUEST['code'    ];
-$language  = empty($_REQUEST['language']) ? '' : strtolower((string) $_REQUEST['language']);
-$source    = empty($_REQUEST['source'  ]) ? '' : $_REQUEST['source'  ];
+$language = empty($_REQUEST['language']) ? '' : strtolower((string) $_REQUEST['language']);
+$source = empty($_REQUEST['source'  ]) ? '' : $_REQUEST['source'  ];
 
 $errmsg = '';
 
@@ -39,17 +39,17 @@ if (!empty($_POST['bn_submit'])) {
         // https://www.nlm.nih.gov/medlineplus/connect/application.html
         $params = [];
         // Set code type in URL.
-        if ('ICD9'   == $codetype) {
+        if ('ICD9' == $codetype) {
             $params['mainSearchCriteria.v.cs'] = '2.16.840.1.113883.6.103';
-        } elseif ('ICD10'  == $codetype) {
+        } elseif ('ICD10' == $codetype) {
             $params['mainSearchCriteria.v.cs'] = '2.16.840.1.113883.6.90';
         } elseif ('SNOMED' == $codetype) {
             $params['mainSearchCriteria.v.cs'] = '2.16.840.1.113883.6.96';
-        } elseif ('RXCUI'  == $codetype) {
+        } elseif ('RXCUI' == $codetype) {
             $params['mainSearchCriteria.v.cs'] = '2.16.840.1.113883.6.88';
-        } elseif ('NDC'    == $codetype) {
+        } elseif ('NDC' == $codetype) {
             $params['mainSearchCriteria.v.cs'] = '2.16.840.1.113883.6.69';
-        } elseif ('LOINC'  == $codetype) {
+        } elseif ('LOINC' == $codetype) {
             $params['mainSearchCriteria.v.cs'] = '2.16.840.1.113883.6.1';
         } else {
             die(xlt('Code type not recognized') . ': ' . text($codetype));

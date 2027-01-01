@@ -47,9 +47,9 @@ $plugin_modules = \OpenEMR\Core\ModulesApplication::oemr_zend_load_modules_from_
 );
 
 return [
-    'modules' =>  array_merge($core_modules, $plugin_modules)
-    ,'module_listener_options' =>  [
-        'config_glob_paths' =>  [
+    'modules' => array_merge($core_modules, $plugin_modules)
+    ,'module_listener_options' => [
+        'config_glob_paths' => [
             realpath(__DIR__) . '/autoload/{,*.}{global,local}.php',
         ],
         'module_paths' => $module_paths,

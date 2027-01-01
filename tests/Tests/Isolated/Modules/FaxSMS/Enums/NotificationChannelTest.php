@@ -45,16 +45,16 @@ final class NotificationChannelTest extends TestCase
     public static function legacyTypeProvider(): array
     {
         return [
-            'uppercase EMAIL'         => ['EMAIL', NotificationChannel::EMAIL],
-            'lowercase email'         => ['email', NotificationChannel::EMAIL],
-            'mixed-case Email'        => ['Email', NotificationChannel::EMAIL],
-            'uppercase SMS'           => ['SMS', NotificationChannel::SMS],
-            'lowercase sms'           => ['sms', NotificationChannel::SMS],
-            'mixed-case Sms'          => ['Sms', NotificationChannel::SMS],
-            'null defaults to SMS'    => [null, NotificationChannel::SMS],
-            'empty string defaults'   => ['', NotificationChannel::SMS],
+            'uppercase EMAIL' => ['EMAIL', NotificationChannel::EMAIL],
+            'lowercase email' => ['email', NotificationChannel::EMAIL],
+            'mixed-case Email' => ['Email', NotificationChannel::EMAIL],
+            'uppercase SMS' => ['SMS', NotificationChannel::SMS],
+            'lowercase sms' => ['sms', NotificationChannel::SMS],
+            'mixed-case Sms' => ['Sms', NotificationChannel::SMS],
+            'null defaults to SMS' => [null, NotificationChannel::SMS],
+            'empty string defaults' => ['', NotificationChannel::SMS],
             'unknown defaults to SMS' => ['fax', NotificationChannel::SMS],
-            'whitespace defaults'     => ['  ', NotificationChannel::SMS],
+            'whitespace defaults' => ['  ', NotificationChannel::SMS],
         ];
     }
 }

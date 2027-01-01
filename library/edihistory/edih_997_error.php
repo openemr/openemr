@@ -109,7 +109,7 @@ function edih_997_errdata($obj997): array
                 // Data Element Reference Number : Data Element Reference Number Composite
             } else {
                 // business unit identifier
-                $diag['err'][$idx]['ctxacct'] =  $sar[2] ?? '';
+                $diag['err'][$idx]['ctxacct'] = $sar[2] ?? '';
             }
 
             //
@@ -275,16 +275,16 @@ function edih_997_err_report($err_array): string
         $str_html .= (isset($v['ctxloop'])) ? " <em>Position</em> " . text($v['ctxloop']) : "";
         $str_html .= (isset($v['ctxelem'])) ? " <em>Element</em> " . text($v['ctxelem']) . "<br />" . PHP_EOL : PHP_EOL;
         //
-        $str_html .= (isset($v['ik401'])) ?  "Data Element <em>element</em> " . text($v['ik401']) : "";
-        $str_html .= (isset($v['ik402'])) ?  " <em>ref</em> " . text($v['ik402']) : "";
-        $str_html .= (isset($v['ik404'])) ?  " <em>data</em> " . text($v['ik404']) : "";
+        $str_html .= (isset($v['ik401'])) ? "Data Element <em>element</em> " . text($v['ik401']) : "";
+        $str_html .= (isset($v['ik402'])) ? " <em>ref</em> " . text($v['ik402']) : "";
+        $str_html .= (isset($v['ik404'])) ? " <em>data</em> " . text($v['ik404']) : "";
         $str_html .= (isset($v['ik403'])) ? "<br /> <em>code</em> " . text($v['ik403']) . " " . text(edih_997_code_text('ak403', $v['ik403'])) . "<br />" : "<br />";
         //
-        $str_html .= (isset($v['ik501']) && $v['ik501']) ?  "<em>Status</em> " . text($v['ik501']) . " " . text(edih_997_code_text('ak501', $v['ik501'])) . "<br />" : "";
-        $str_html .= (isset($v['ik502']) && $v['ik502']) ?  " <em>code</em> " . text($v['ik502']) . " " . text(edih_997_code_text('ak502', $v['ik502'])) . "<br />" : "";
-        $str_html .= (isset($v['ik503']) && $v['ik503']) ?  " <em>code</em> " . text($v['ik503']) . " " . text(edih_997_code_text('ak502', $v['ik503'])) . "<br />" : "";
-        $str_html .= (isset($v['ik504']) && $v['ik504']) ?  " <em>code</em> " . text($v['ik504']) . " " . text(edih_997_code_text('ak502', $v['ik504'])) . "<br />" : "";
-        $str_html .= (isset($v['ik505']) && $v['ik505']) ?  " <em>code</em> " . text($v['ik505']) . " " . text(edih_997_code_text('ak502', $v['ik505'])) . "<br />" : "";
+        $str_html .= (isset($v['ik501']) && $v['ik501']) ? "<em>Status</em> " . text($v['ik501']) . " " . text(edih_997_code_text('ak501', $v['ik501'])) . "<br />" : "";
+        $str_html .= (isset($v['ik502']) && $v['ik502']) ? " <em>code</em> " . text($v['ik502']) . " " . text(edih_997_code_text('ak502', $v['ik502'])) . "<br />" : "";
+        $str_html .= (isset($v['ik503']) && $v['ik503']) ? " <em>code</em> " . text($v['ik503']) . " " . text(edih_997_code_text('ak502', $v['ik503'])) . "<br />" : "";
+        $str_html .= (isset($v['ik504']) && $v['ik504']) ? " <em>code</em> " . text($v['ik504']) . " " . text(edih_997_code_text('ak502', $v['ik504'])) . "<br />" : "";
+        $str_html .= (isset($v['ik505']) && $v['ik505']) ? " <em>code</em> " . text($v['ik505']) . " " . text(edih_997_code_text('ak502', $v['ik505'])) . "<br />" : "";
         //
         $str_html .= "</p>" . PHP_EOL;
     }

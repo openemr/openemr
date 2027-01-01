@@ -136,7 +136,7 @@ function get_appt_data($encounter_id)
 
 function getGroupAttendance($form_id): array
 {
-    $participants_sql =  "SELECT tgpa.*, p.fname, p.lname " .
+    $participants_sql = "SELECT tgpa.*, p.fname, p.lname " .
         "FROM therapy_groups_participant_attendance as tgpa " .
         "JOIN patient_data as p ON tgpa.pid = p.id " .
         "WHERE tgpa.form_id = ?;";

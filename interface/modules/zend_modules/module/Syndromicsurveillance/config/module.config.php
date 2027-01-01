@@ -1,5 +1,13 @@
 <?php
 
+/**
+ * Laminas configuration for the Syndromicsurveillance module
+ *
+ * @package   OpenEMR
+ * @link      https://www.open-emr.org
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+ */
+
 namespace Syndromicsurveillance;
 
 use Interop\Container\ContainerInterface;
@@ -16,16 +24,16 @@ return [
     'router' => [
         'routes' => [
             'syndromicsurveillance' => [
-                'type'    => 'segment',
+                'type' => 'segment',
                 'options' => [
-                    'route'    => '/syndromicsurveillance[/:action][/:id]',
+                    'route' => '/syndromicsurveillance[/:action][/:id]',
                     'constraints' => [
                         'action' => '[a-zA-Z][a-zA-Z0-9_-]*',
-                        'id'     => '[0-9]+',
+                        'id' => '[0-9]+',
                     ],
                     'defaults' => [
                         'controller' => SyndromicsurveillanceController::class,
-                        'action'     => 'index',
+                        'action' => 'index',
                     ],
                 ],
             ],

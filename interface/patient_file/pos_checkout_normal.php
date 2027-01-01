@@ -658,8 +658,8 @@ function normal_generate_receipt($patient_id, $encounter = 0): void
         for ($lino = 0; $lines[$lino]['code_type']; ++$lino) {
             $line = $lines[$lino];
             $code_type = $line['code_type'];
-            $id        = $line['id'];
-            $amount    = sprintf('%01.2f', trim((string) $line['amount']));
+            $id = $line['id'];
+            $amount = sprintf('%01.2f', trim((string) $line['amount']));
 
 
             if ($code_type == 'PROD') {
@@ -703,7 +703,7 @@ function normal_generate_receipt($patient_id, $encounter = 0): void
         if ($_POST['form_discount']) {
             $amount = '0.00';
             if (OEGlobalsBag::getInstance()->getBoolean('discount_by_money')) {
-                $amount  = sprintf('%01.2f', trim((string) $_POST['form_discount']));
+                $amount = sprintf('%01.2f', trim((string) $_POST['form_discount']));
             } else {
                 $form_discount = (float) trim((string) $_POST['form_discount']);
                 if ($form_discount < 100) {
@@ -734,7 +734,7 @@ function normal_generate_receipt($patient_id, $encounter = 0): void
 
       // Post payment.
         if ((float) $postedAmount > 0) {
-            $amount  = sprintf('%01.2f', $postedAmount);
+            $amount = sprintf('%01.2f', $postedAmount);
             $form_source = trim((string) $_POST['form_source']);
             $paydesc = trim((string) $_POST['form_method']);
             // Fetching the existing code and modifier
@@ -1012,9 +1012,9 @@ function normal_generate_receipt($patient_id, $encounter = 0): void
                                     </tr>
                                     <?php
                                     $inv_encounter = '';
-                                    $inv_date      = '';
-                                    $inv_provider  = 0;
-                                    $inv_payer     = 0;
+                                    $inv_date = '';
+                                    $inv_provider = 0;
+                                    $inv_payer = 0;
                                     $gcac_related_visit = false;
                                     $gcac_service_provided = false;
 

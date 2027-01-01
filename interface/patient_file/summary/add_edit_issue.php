@@ -250,7 +250,7 @@ if (!empty($_POST['form_save'])) {
     CsrfUtils::checkCsrfInput(INPUT_POST, dieOnFail: true);
 
     $form_begin = !empty($_POST['form_begin']) ? DateTimeToYYYYMMDDHHMMSS($_POST['form_begin']) : null;
-    $form_end   = !empty($_POST['form_end']) ? DateTimeToYYYYMMDDHHMMSS($_POST['form_end']) : null;
+    $form_end = !empty($_POST['form_end']) ? DateTimeToYYYYMMDDHHMMSS($_POST['form_end']) : null;
     $form_return = !empty($_POST['form_return']) ? DateToYYYYMMDD($_POST['form_return']) : null;
 
     $form_injury_part = $_POST['form_medical_system'] ?? '';
@@ -761,7 +761,7 @@ function getCodeText($code)
                 );
                 while ($vrow = sqlFetchArray($vres)) {
                     $formdir = $vrow['formdir'];
-                    $formid  = $vrow['form_id'];
+                    $formid = $vrow['form_id'];
                     $visitid = $vrow['encounter'];
                     echo " <li><a href='#'>" . text(oeFormatShortDate(substr((string) $vrow['date'], 0, 10))) . ' ' .
                         text($vrow['form_name']) . "</a></li>\n";

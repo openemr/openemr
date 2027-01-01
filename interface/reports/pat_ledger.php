@@ -314,12 +314,12 @@ if (!empty($_REQUEST['form_from_date'])) {
     $form_from_date = DateToYYYYMMDD($_POST['form_from_date']);
 }
 
-$form_to_date   = (!empty($_POST['form_to_date'])) ? DateToYYYYMMDD($_POST['form_to_date']) : date('Y-m-d');
-$form_facility  = $_REQUEST['form_facility'];
-$form_provider  = $_REQUEST['form_provider'];
-$form_patient   = $_REQUEST['form_patient'];
-$form_pid       = $_REQUEST['form_pid'];
-$form_dob       = $_REQUEST['form_dob'] ?? null;
+$form_to_date = (!empty($_POST['form_to_date'])) ? DateToYYYYMMDD($_POST['form_to_date']) : date('Y-m-d');
+$form_facility = $_REQUEST['form_facility'];
+$form_provider = $_REQUEST['form_provider'];
+$form_patient = $_REQUEST['form_patient'];
+$form_pid = $_REQUEST['form_pid'];
+$form_dob = $_REQUEST['form_dob'] ?? null;
 
 if ($_REQUEST['form_csvexport']) {
     header("Pragma: public");
@@ -790,10 +790,10 @@ if ($_REQUEST['form_refresh'] || $_REQUEST['form_csvexport']) {
             $print .= "<td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td>";
             $print .= "</tr>\n";
 
-            $total_units  += $erow['units'] ?? 1;
+            $total_units += $erow['units'] ?? 1;
             $total_chg += $erow['fee'];
             $total_bal += $erow['fee'];
-            $enc_units  += $erow['units'] ?? 1;
+            $enc_units += $erow['units'] ?? 1;
             $enc_chg += $erow['fee'];
             $enc_bal += $erow['fee'];
             $orow++;

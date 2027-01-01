@@ -72,7 +72,7 @@ if (!AclMain::aclCheckCore('patients', 'notes', '', ['write','addonly'])) {
 $N = 15;
 $M = 15;
 
-$mode   = $_REQUEST['mode'] ?? null;
+$mode = $_REQUEST['mode'] ?? null;
 $offset = $_REQUEST['offset'] ?? null;
 $offset_sent = $_REQUEST['offset_sent'] ?? null;
 $form_active = $_REQUEST['form_active'] ?? null;

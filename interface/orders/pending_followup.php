@@ -77,8 +77,8 @@ function pendingFollowupLineItem(array $row, string $codetype, string $code): vo
 }
 
 $form_from_date = fixDate($_POST['form_from_date'], date('Y-m-d'));
-$form_to_date   = fixDate($_POST['form_to_date'], date('Y-m-d'));
-$form_facility  = $_POST['form_facility'];
+$form_to_date = fixDate($_POST['form_to_date'], date('Y-m-d'));
+$form_facility = $_POST['form_facility'];
 
 $session = SessionWrapperFactory::getInstance()->getActiveSession();
 if ($_POST['form_csvexport']) {
@@ -198,7 +198,7 @@ if ($_POST['form_refresh'] || $_POST['form_csvexport']) {
     $sqlBindArray = [];
 
     $from_date = $form_from_date;
-    $to_date   = $form_to_date;
+    $to_date = $form_to_date;
 
     // DISTINCT because a lab may define the same result code more than once, which would
     // list one pending follow-up twice. MySQL 8 then needs every ORDER BY column selected.

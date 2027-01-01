@@ -783,7 +783,7 @@ class EhiExporter
         return [
             'php_memory_limit' => ini_get('memory_limit') ?: xl("Unknown")
             ,'max_document_size' => FileUtils::getHumanReadableFileSize($maxDocSize)
-            ,'disk_free_space' =>  $freeSpace
+            ,'disk_free_space' => $freeSpace
             ,'total_patients' => $totalPatients
             ,'default_zip_size' => '500'
         ];
@@ -861,7 +861,7 @@ class EhiExporter
         }
         $task->setStatus('processing');
         $task->error_message = null; // a retry starts without the last attempt's error
-        $updatedTask  = $this->taskService->update($task);
+        $updatedTask = $this->taskService->update($task);
         return $this->processJobTask($updatedTask);
     }
 

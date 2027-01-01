@@ -143,7 +143,7 @@ final class PhoneNotificationCommandTest extends TestCase
             patients: [$patient],
             facilitiesMap: [
                 'phone_map' => [3 => '555-0000'],
-                'msg_map'   => [3 => 'Facility greeting'],
+                'msg_map' => [3 => 'Facility greeting'],
             ],
             client: new FakeMaviqClient([new FakeRestResponse(false)]),
         );

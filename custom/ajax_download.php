@@ -96,7 +96,7 @@ if (!isset($criteriaPatients[$ruleID])) {
 $patients = $criteriaPatients[$ruleID];
 
 $from_date = date('Y', strtotime((string) $target_date)) . "-01-01";
-$to_date =  date('Y', strtotime((string) $target_date)) . "-12-31";
+$to_date = date('Y', strtotime((string) $target_date)) . "-12-31";
 
 if (count($patients)) {
     $zip = new ZipArchive();

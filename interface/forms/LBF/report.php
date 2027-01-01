@@ -45,7 +45,7 @@ function lbf_report($pid, $encounter, $cols, $id, $formname, $no_wrap = false): 
     "WHERE form_id = ? AND uor > 0 " .
     "ORDER BY group_id, seq", [$formname]);
     while ($frow = sqlFetchArray($fres)) {
-        $field_id  = $frow['field_id'];
+        $field_id = $frow['field_id'];
         $currvalue = '';
         if (LayoutsUtils::isOption(is_string($frow['edit_options']) ? $frow['edit_options'] : null, 'H')) {
             if (isset($shrow[$field_id])) {

@@ -90,11 +90,11 @@ namespace OpenEMR\Tests\Isolated\Modules\FaxSMS\View {
             return [
                 'RingCentral fax' => [ServiceType::RINGCENTRAL, 'fax', ['received', 'sent', 'logs', 'upload']],
                 'RingCentral sms' => [ServiceType::RINGCENTRAL, 'sms', ['received', 'sent', 'messages', 'logs', 'alerts']],
-                'etherFAX'        => [ServiceType::ETHERFAX, 'fax', ['received', 'sent', 'logs', 'upload']],
-                'SignalWire'      => [ServiceType::SIGNALWIRE, 'fax', ['received', 'sent', 'upload']],
-                'Twilio sms'      => [ServiceType::TWILIO_SMS, 'sms', ['received', 'sent', 'messages', 'logs', 'alerts']],
-                'Clickatell sms'  => [ServiceType::CLICKATELL_SMS, 'sms', ['received', 'sent', 'messages', 'logs', 'alerts']],
-                'Email'           => [ServiceType::EMAIL, 'email', ['received', 'sent', 'alerts']],
+                'etherFAX' => [ServiceType::ETHERFAX, 'fax', ['received', 'sent', 'logs', 'upload']],
+                'SignalWire' => [ServiceType::SIGNALWIRE, 'fax', ['received', 'sent', 'upload']],
+                'Twilio sms' => [ServiceType::TWILIO_SMS, 'sms', ['received', 'sent', 'messages', 'logs', 'alerts']],
+                'Clickatell sms' => [ServiceType::CLICKATELL_SMS, 'sms', ['received', 'sent', 'messages', 'logs', 'alerts']],
+                'Email' => [ServiceType::EMAIL, 'email', ['received', 'sent', 'alerts']],
             ];
         }
 
@@ -124,18 +124,18 @@ namespace OpenEMR\Tests\Isolated\Modules\FaxSMS\View {
         {
             return [
                 // etherFAX keeps Caller Id / Length / extracted-eye / MRN Match.
-                'etherFAX received (11)'   => [ServiceType::ETHERFAX, 'fax', 'received', 11],
-                'etherFAX sent (9)'        => [ServiceType::ETHERFAX, 'fax', 'sent', 9],
+                'etherFAX received (11)' => [ServiceType::ETHERFAX, 'fax', 'received', 11],
+                'etherFAX sent (9)' => [ServiceType::ETHERFAX, 'fax', 'sent', 9],
                 // SignalWire drops those columns.
-                'SignalWire received (7)'  => [ServiceType::SIGNALWIRE, 'fax', 'received', 7],
-                'SignalWire sent (7)'      => [ServiceType::SIGNALWIRE, 'fax', 'sent', 7],
-                'RC fax received (7)'      => [ServiceType::RINGCENTRAL, 'fax', 'received', 7],
-                'RC sms received (7)'      => [ServiceType::RINGCENTRAL, 'sms', 'received', 7],
-                'RC sms alerts (5)'        => [ServiceType::RINGCENTRAL, 'sms', 'alerts', 5],
+                'SignalWire received (7)' => [ServiceType::SIGNALWIRE, 'fax', 'received', 7],
+                'SignalWire sent (7)' => [ServiceType::SIGNALWIRE, 'fax', 'sent', 7],
+                'RC fax received (7)' => [ServiceType::RINGCENTRAL, 'fax', 'received', 7],
+                'RC sms received (7)' => [ServiceType::RINGCENTRAL, 'sms', 'received', 7],
+                'RC sms alerts (5)' => [ServiceType::RINGCENTRAL, 'sms', 'alerts', 5],
                 // Twilio sent carries Price + Reply; Clickatell sent does not.
-                'Twilio sent (7)'          => [ServiceType::TWILIO_SMS, 'sms', 'sent', 7],
-                'Clickatell sent (5)'      => [ServiceType::CLICKATELL_SMS, 'sms', 'sent', 5],
-                'Twilio messages (6)'      => [ServiceType::TWILIO_SMS, 'sms', 'messages', 6],
+                'Twilio sent (7)' => [ServiceType::TWILIO_SMS, 'sms', 'sent', 7],
+                'Clickatell sent (5)' => [ServiceType::CLICKATELL_SMS, 'sms', 'sent', 5],
+                'Twilio messages (6)' => [ServiceType::TWILIO_SMS, 'sms', 'messages', 6],
             ];
         }
 
@@ -163,11 +163,11 @@ namespace OpenEMR\Tests\Isolated\Modules\FaxSMS\View {
         {
             return [
                 'RingCentral fax' => [ServiceType::RINGCENTRAL, 'fax', true],
-                'etherFAX'        => [ServiceType::ETHERFAX, 'fax', true],
-                'SignalWire'      => [ServiceType::SIGNALWIRE, 'fax', true],
+                'etherFAX' => [ServiceType::ETHERFAX, 'fax', true],
+                'SignalWire' => [ServiceType::SIGNALWIRE, 'fax', true],
                 'RingCentral sms' => [ServiceType::RINGCENTRAL, 'sms', false],
-                'Twilio sms'      => [ServiceType::TWILIO_SMS, 'sms', false],
-                'Email'           => [ServiceType::EMAIL, 'email', false],
+                'Twilio sms' => [ServiceType::TWILIO_SMS, 'sms', false],
+                'Email' => [ServiceType::EMAIL, 'email', false],
             ];
         }
 

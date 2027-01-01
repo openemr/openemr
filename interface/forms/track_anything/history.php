@@ -70,22 +70,22 @@ if (!$ASC_DESC) {
 
 // set up some vars
 //-------------------
-$items_c        = 0;        # (count how many items are tracked)
-$items_n        = [];  # (save items names)
-$row_gl         = 0;        # (global count of data_rows)
-$row_lc         = 0;        # (local count of data_rows)
-$hidden_loop    = '';       # (collects all <input type='hidden'> entries )
-$date_global    = [];  # (collects items datetime for global rows)
-$value_global   = [];  # (collects items' values [global array])
-$date_local     = [];  # (collects items' datetime for local row)
-$value_local    = [];  # (collects item's values [local array])
+$items_c = 0;        # (count how many items are tracked)
+$items_n = [];  # (save items names)
+$row_gl = 0;        # (global count of data_rows)
+$row_lc = 0;        # (local count of data_rows)
+$hidden_loop = '';       # (collects all <input type='hidden'> entries )
+$date_global = [];  # (collects items datetime for global rows)
+$value_global = [];  # (collects items' values [global array])
+$date_local = [];  # (collects items' datetime for local row)
+$value_local = [];  # (collects item's values [local array])
 $save_item_flag = 0;        # flag to get item_names
-$localplot      = 0;        # flag if local plot-button is shown
-$localplot_c    = [];  # dummy counter for localplot
-$globalplot     = 0;        # flag if global plot-button is shown
-$globalplot_c   = [];  # flag if global plot-button is shown
-$track_count    = 0;        # counts tracks and generates div-ids
-$row            = 0;        # cumulative data-row counter (used at $row++ inside loop)
+$localplot = 0;        # flag if local plot-button is shown
+$localplot_c = [];  # dummy counter for localplot
+$globalplot = 0;        # flag if global plot-button is shown
+$globalplot_c = [];  # flag if global plot-button is shown
+$track_count = 0;        # counts tracks and generates div-ids
+$row = 0;        # cumulative data-row counter (used at $row++ inside loop)
 // -----------end setup vars
 
 $session = SessionWrapperFactory::getInstance()->getActiveSession();
@@ -209,7 +209,7 @@ echo "<hr>";
 
 
 // get name and id of selected track
-$spell  = "SELECT form_track_anything.procedure_type_id AS the_id, form_track_anything_type.name AS the_name ";
+$spell = "SELECT form_track_anything.procedure_type_id AS the_id, form_track_anything_type.name AS the_name ";
 $spell .= "FROM form_track_anything ";
 $spell .= "INNER JOIN form_track_anything_type ON form_track_anything.procedure_type_id = form_track_anything_type.track_anything_type_id ";
 $spell .= "WHERE id = ? AND form_track_anything_type.active = 1";
@@ -231,7 +231,7 @@ echo "<hr>";
 
 
 // get all track data, sort it by date $ASC_DESC, print it out grouped by encounter
-$spell  = "SELECT form_track_anything.id, forms.encounter, form_track_anything_results.track_timestamp AS sortdate ";
+$spell = "SELECT form_track_anything.id, forms.encounter, form_track_anything_results.track_timestamp AS sortdate ";
 $spell .= "FROM form_track_anything ";
 $spell .= "JOIN forms ON form_track_anything.id = forms.form_id ";
 $spell .= "JOIN form_track_anything_results ON form_track_anything.id = form_track_anything_results.track_anything_id ";
@@ -247,13 +247,13 @@ while ($myrow = sqlFetchArray($query)) {
     $track_count++;
 
     // reset local arrays;
-    $date_local     = [];  # (collects items' datetime for local row)
-    $value_local    = [];  # (collects item's values [local array])
-    $localplot_c    = []; // counter to decide if graph-button is shown
-    $shownameflag   = 0; // show table-head ?
-    $localplot      = 0; // show graph-button?
-    $col            = 0; // how many Items per row
-    $row_lc         = 0; // local row counter
+    $date_local = [];  # (collects items' datetime for local row)
+    $value_local = [];  # (collects item's values [local array])
+    $localplot_c = []; // counter to decide if graph-button is shown
+    $shownameflag = 0; // show table-head ?
+    $localplot = 0; // show graph-button?
+    $col = 0; // how many Items per row
+    $row_lc = 0; // local row counter
     // --- end reset local arrays
 
 
@@ -264,7 +264,7 @@ while ($myrow = sqlFetchArray($query)) {
     echo "<a href='../../patient_file/encounter/encounter_top.php?" . attr($encounterQuery) . "' target='RBot'>" . xlt('encounter') . " #" . text($the_encounter) . "</a>]";
     echo "</small>";
     echo "<table border='1'>";
-    $spell2  = "SELECT DISTINCT track_timestamp ";
+    $spell2 = "SELECT DISTINCT track_timestamp ";
     $spell2 .= "FROM form_track_anything_results ";
     $spell2 .= "WHERE track_anything_id = ? ";
     $spell2 .= "ORDER BY track_timestamp " . escape_sort_order($ASC_DESC);
@@ -274,13 +274,13 @@ while ($myrow = sqlFetchArray($query)) {
         $shownameflag++;
 
         // get data of this specific track
-        $spell3  = "SELECT form_track_anything_results.itemid, form_track_anything_results.result, form_track_anything_type.name AS the_name ";
+        $spell3 = "SELECT form_track_anything_results.itemid, form_track_anything_results.result, form_track_anything_type.name AS the_name ";
         $spell3 .= "FROM form_track_anything_results ";
         $spell3 .= "INNER JOIN form_track_anything_type ON form_track_anything_results.itemid = form_track_anything_type.track_anything_type_id ";
         $spell3 .= "WHERE track_anything_id = ? AND track_timestamp = ? AND form_track_anything_type.active = 1 ";
         $spell3 .= "ORDER BY form_track_anything_results.track_timestamp " . escape_sort_order($ASC_DESC) . ", ";
         $spell3 .= " form_track_anything_type.position ASC, the_name ASC ";
-        $query3  = sqlStatement($spell3, [$the_track, $thistime]);
+        $query3 = sqlStatement($spell3, [$the_track, $thistime]);
 
         // print local <table>-heads
         // ----------------------------
@@ -307,14 +307,14 @@ while ($myrow = sqlFetchArray($query)) {
         echo "<tr><td class='time'>&nbsp;" . text($thistime) . "</td>";
         $col_i = 0; // how many columns
         $date_global[$row_gl] = $thistime; // save datetime into global array
-        $date_local[$row_lc]  = $thistime; // save datetime into local array
+        $date_local[$row_lc] = $thistime; // save datetime into local array
 
-        $query3  = sqlStatement($spell3, [$the_track, $thistime]);
+        $query3 = sqlStatement($spell3, [$the_track, $thistime]);
         while ($myrow3 = sqlFetchArray($query3)) {
             echo "<td class='item'>&nbsp;" . text($myrow3['result']) . "&nbsp;</td>";
             if (is_numeric($myrow3['result'])) {
                     $value_global[$col_i][$row_gl] = $myrow3['result']; // save value into global array
-                    $value_local[$col_i][$row_lc]  = $myrow3['result']; // save value into local array
+                    $value_local[$col_i][$row_lc] = $myrow3['result']; // save value into local array
             }
 
             $col_i++;

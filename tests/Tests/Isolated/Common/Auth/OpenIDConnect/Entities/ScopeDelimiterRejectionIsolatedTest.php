@@ -39,17 +39,17 @@ final class ScopeDelimiterRejectionIsolatedTest extends TestCase
     public static function privilegedColonScopesProvider(): array
     {
         return [
-            'system:Patient.read'   => ['system:Patient.read'],
-            'system:Patient.write'  => ['system:Patient.write'],
-            'system:*.read'         => ['system:*.read'],
-            'user:Patient.read'     => ['user:Patient.read'],
-            'user:Encounter.write'  => ['user:Encounter.write'],
-            'patient:Patient.read'  => ['patient:Patient.read'],
+            'system:Patient.read' => ['system:Patient.read'],
+            'system:Patient.write' => ['system:Patient.write'],
+            'system:*.read' => ['system:*.read'],
+            'user:Patient.read' => ['user:Patient.read'],
+            'user:Encounter.write' => ['user:Encounter.write'],
+            'patient:Patient.read' => ['patient:Patient.read'],
             'patient:Observation.read' => ['patient:Observation.read'],
             'system:Observation.cruds' => ['system:Observation.cruds'],
             // Unknown-context colon scopes (not on the allow-list) must also
             // be rejected — the allow-list is api + site only.
-            'unknowncontext:X'      => ['unknowncontext:X'],
+            'unknowncontext:X' => ['unknowncontext:X'],
         ];
     }
 
@@ -69,10 +69,10 @@ final class ScopeDelimiterRejectionIsolatedTest extends TestCase
     public static function legacyColonScopesProvider(): array
     {
         return [
-            'api:oemr'      => ['api:oemr'],
-            'api:fhir'      => ['api:fhir'],
-            'api:port'      => ['api:port'],
-            'site:default'  => ['site:default'],
+            'api:oemr' => ['api:oemr'],
+            'api:fhir' => ['api:fhir'],
+            'api:port' => ['api:port'],
+            'site:default' => ['site:default'],
         ];
     }
 
@@ -91,12 +91,12 @@ final class ScopeDelimiterRejectionIsolatedTest extends TestCase
     public static function slashScopesProvider(): array
     {
         return [
-            'system/Patient.read'      => ['system/Patient.read'],
-            'system/Patient.write'     => ['system/Patient.write'],
-            'system/*.read'            => ['system/*.read'],
-            'user/Patient.read'        => ['user/Patient.read'],
-            'user/Encounter.write'     => ['user/Encounter.write'],
-            'patient/Patient.read'     => ['patient/Patient.read'],
+            'system/Patient.read' => ['system/Patient.read'],
+            'system/Patient.write' => ['system/Patient.write'],
+            'system/*.read' => ['system/*.read'],
+            'user/Patient.read' => ['user/Patient.read'],
+            'user/Encounter.write' => ['user/Encounter.write'],
+            'patient/Patient.read' => ['patient/Patient.read'],
             'patient/Observation.read' => ['patient/Observation.read'],
         ];
     }
@@ -117,10 +117,10 @@ final class ScopeDelimiterRejectionIsolatedTest extends TestCase
     {
         return [
             'system slash' => ['system/Patient.read', 'system'],
-            'user slash'   => ['user/Patient.write',  'user'],
+            'user slash' => ['user/Patient.write',  'user'],
             'patient slash' => ['patient/Patient.read', 'patient'],
-            'api colon'    => ['api:fhir',            'api'],
-            'site colon'   => ['site:default',        'site'],
+            'api colon' => ['api:fhir',            'api'],
+            'site colon' => ['site:default',        'site'],
         ];
     }
 

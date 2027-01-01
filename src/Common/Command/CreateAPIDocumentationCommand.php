@@ -46,7 +46,7 @@ class CreateAPIDocumentationCommand extends Command
     {
         $fileroot = OEGlobalsBag::getInstance()->getProjectDir();
         $fileDestinationFolder = $fileroot . DIRECTORY_SEPARATOR . "swagger" . DIRECTORY_SEPARATOR;
-        $fileDestinationYaml =  $fileDestinationFolder . "openemr-api.yaml";
+        $fileDestinationYaml = $fileDestinationFolder . "openemr-api.yaml";
 
         $generator = new Generator();
         // Use only AttributeAnnotationFactory to avoid picking up docblock comments as summaries

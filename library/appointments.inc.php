@@ -288,8 +288,8 @@ function fetchEvents($from_date, $to_date, $where_param = null, $orderby_param =
                 }
 
                 $rfreq = $event_recurrspec['event_repeat_on_freq'];
-                $rnum  = $event_recurrspec['event_repeat_on_num'];
-                $rday  = $event_recurrspec['event_repeat_on_day'];
+                $rnum = $event_recurrspec['event_repeat_on_num'];
+                $rday = $event_recurrspec['event_repeat_on_day'];
                 $exdate = $event_recurrspec['exdate'];
 
                 [$ny, $nm, $nd] = explode('-', (string) $event['pc_eventDate']);
@@ -494,13 +494,13 @@ function fetchXPastAppts($pid2, $pastApptsNumber, $orderOfAppts = '1'): array
             $count2 = count($totalAppts);
         }
         if ($orderOfAppts == '1') {
-            $eventDate  = array_column($totalAppts, 'pc_eventDate');
-            $eventTime  = array_column($totalAppts, 'pc_startTime');
+            $eventDate = array_column($totalAppts, 'pc_eventDate');
+            $eventTime = array_column($totalAppts, 'pc_startTime');
             array_multisort($eventDate, SORT_ASC, $eventTime, SORT_ASC, $totalAppts);
             $totalAppts = array_slice($totalAppts, -$pastApptsNumber, $pastApptsNumber);
         } elseif ($orderOfAppts == '2') {
-            $eventDate  = array_column($totalAppts, 'pc_eventDate');
-            $eventTime  = array_column($totalAppts, 'pc_startTime');
+            $eventDate = array_column($totalAppts, 'pc_eventDate');
+            $eventTime = array_column($totalAppts, 'pc_startTime');
             array_multisort($eventDate, SORT_DESC, $eventTime, SORT_ASC, $totalAppts);
             $totalAppts = array_slice($totalAppts, 0, $pastApptsNumber);
         }

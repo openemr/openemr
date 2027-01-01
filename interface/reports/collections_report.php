@@ -57,77 +57,77 @@ $bgcolor = "#aaaaaa";
 $export_patient_count = 0;
 $export_dollars = 0;
 
-$form_date      = (isset($_POST['form_date'])) ? DateToYYYYMMDD($_POST['form_date']) : "";
-$form_to_date   = (isset($_POST['form_to_date'])) ? DateToYYYYMMDD($_POST['form_to_date']) : "";
-$form_category  = $_POST['form_category'] ?? null;
+$form_date = (isset($_POST['form_date'])) ? DateToYYYYMMDD($_POST['form_date']) : "";
+$form_to_date = (isset($_POST['form_to_date'])) ? DateToYYYYMMDD($_POST['form_to_date']) : "";
+$form_category = $_POST['form_category'] ?? null;
 $is_ins_summary = $form_category == 'Ins Summary';
-$is_due_ins     = ($form_category == 'Due Ins') || $is_ins_summary;
-$is_due_pt      = $form_category == 'Due Pt';
-$is_all         = $form_category == 'All';
+$is_due_ins = ($form_category == 'Due Ins') || $is_ins_summary;
+$is_due_pt = $form_category == 'Due Pt';
+$is_all = $form_category == 'All';
 // $is_ageby_lad = is aged by last active date which is determined to be either the dos,
 // the last payment date or the last statement date applied by statement.inc.php
-$is_ageby_lad   = str_contains(($_POST['form_ageby'] ?? ''), 'Last');
-$form_facility  = $_POST['form_facility'] ?? null;
-$form_provider  = $_POST['form_provider'] ?? null;
-$provider_name  = '';
-$form_payer_id  = CurrentRequest::get()->request->getInt('form_payer_id');
+$is_ageby_lad = str_contains(($_POST['form_ageby'] ?? ''), 'Last');
+$form_facility = $_POST['form_facility'] ?? null;
+$form_provider = $_POST['form_provider'] ?? null;
+$provider_name = '';
+$form_payer_id = CurrentRequest::get()->request->getInt('form_payer_id');
 // reposition the page after closing invoice variables
-$form_page_y    = $_POST['form_page_y'] ?? '';
-$form_offset_y  = $_POST['form_offset_y'] ?? '';
-$form_y         = $_POST['form_y'] ?? '';
+$form_page_y = $_POST['form_page_y'] ?? '';
+$form_offset_y = $_POST['form_offset_y'] ?? '';
+$form_y = $_POST['form_y'] ?? '';
 
 if (!empty($_POST['form_refresh']) || !empty($_POST['form_export']) || !empty($_POST['form_csvexport'])) {
     if ($is_ins_summary) {
-        $form_cb_ssn      = false;
-        $form_cb_dob      = false;
-        $form_cb_pubpid   = false;
-        $form_cb_adate    = false;
-        $form_cb_policy   = false;
-        $form_cb_phone    = false;
-        $form_cb_city     = false;
-        $form_cb_ins1     = false;
+        $form_cb_ssn = false;
+        $form_cb_dob = false;
+        $form_cb_pubpid = false;
+        $form_cb_adate = false;
+        $form_cb_policy = false;
+        $form_cb_phone = false;
+        $form_cb_city = false;
+        $form_cb_ins1 = false;
         $form_cb_referrer = false;
-        $form_cb_idays    = false;
-        $form_cb_err      = false;
+        $form_cb_idays = false;
+        $form_cb_err = false;
         $form_cb_group_number = false;
     } else {
-        $form_cb_ssn      = !empty($_POST['form_cb_ssn']);
-        $form_cb_dob      = !empty($_POST['form_cb_dob']);
-        $form_cb_pubpid   = !empty($_POST['form_cb_pubpid']);
-        $form_cb_adate    = !empty($_POST['form_cb_adate']);
-        $form_cb_policy   = !empty($_POST['form_cb_policy']);
-        $form_cb_phone    = !empty($_POST['form_cb_phone']);
-        $form_cb_city     = !empty($_POST['form_cb_city']);
-        $form_cb_ins1     = !empty($_POST['form_cb_ins1']);
+        $form_cb_ssn = !empty($_POST['form_cb_ssn']);
+        $form_cb_dob = !empty($_POST['form_cb_dob']);
+        $form_cb_pubpid = !empty($_POST['form_cb_pubpid']);
+        $form_cb_adate = !empty($_POST['form_cb_adate']);
+        $form_cb_policy = !empty($_POST['form_cb_policy']);
+        $form_cb_phone = !empty($_POST['form_cb_phone']);
+        $form_cb_city = !empty($_POST['form_cb_city']);
+        $form_cb_ins1 = !empty($_POST['form_cb_ins1']);
         $form_cb_referrer = !empty($_POST['form_cb_referrer']);
-        $form_cb_idays    = !empty($_POST['form_cb_idays']);
-        $form_cb_err      = !empty($_POST['form_cb_err']);
-        $form_cb_group_number      = !empty($_POST['form_cb_group_number']);
+        $form_cb_idays = !empty($_POST['form_cb_idays']);
+        $form_cb_err = !empty($_POST['form_cb_err']);
+        $form_cb_group_number = !empty($_POST['form_cb_group_number']);
     }
 } else {
-    $form_cb_ssn      = false;
-    $form_cb_dob      = true;
-    $form_cb_pubpid   = false;
-    $form_cb_adate    = false;
-    $form_cb_policy   = true;
-    $form_cb_phone    = true;
-    $form_cb_city     = false;
-    $form_cb_ins1     = true;
+    $form_cb_ssn = false;
+    $form_cb_dob = true;
+    $form_cb_pubpid = false;
+    $form_cb_adate = false;
+    $form_cb_policy = true;
+    $form_cb_phone = true;
+    $form_cb_city = false;
+    $form_cb_ins1 = true;
     $form_cb_referrer = false;
-    $form_cb_idays    = true;
-    $form_cb_err      = false;
+    $form_cb_idays = true;
+    $form_cb_err = false;
     $form_cb_group_number = false;
 }
 
 $form_age_cols = (int) ($_POST['form_age_cols'] ?? null);
-$form_age_inc  = (int) ($_POST['form_age_inc'] ?? null);
+$form_age_inc = (int) ($_POST['form_age_inc'] ?? null);
 if ($form_age_cols > 0 && $form_age_cols < 50) {
     if ($form_age_inc <= 0) {
         $form_age_inc = 30;
     }
 } else {
     $form_age_cols = 0;
-    $form_age_inc  = 0;
+    $form_age_inc = 0;
 }
 
 // The Insurance column: the plan due under Due Ins, the plan the Payer filter
@@ -183,9 +183,9 @@ if ($form_provider) {
 
 $final_colspan = $form_cb_adate ? 6 : 5;
 $form_cb_with_debt = !empty($_POST['form_cb_with_debt']);
-$grand_total_charges     = 0;
+$grand_total_charges = 0;
 $grand_total_adjustments = 0;
-$grand_total_paid        = 0;
+$grand_total_paid = 0;
 $grand_total_agedbal = [];
 for ($c = 0; $c < $form_age_cols; ++$c) {
     $grand_total_agedbal[$c] = 0;
@@ -265,9 +265,9 @@ function endPatient($ptrow): void
         }
     }
 
-    $grand_total_charges     += $ptrow['charges'];
+    $grand_total_charges += $ptrow['charges'];
     $grand_total_adjustments += $ptrow['adjustments'];
-    $grand_total_paid        += $ptrow['paid'];
+    $grand_total_paid += $ptrow['paid'];
     for ($c = 0; $c < $form_age_cols; ++$c) {
         $grand_total_agedbal[$c] += ($ptrow['agedbal'][$c] ?? 0);
     }
@@ -310,9 +310,9 @@ function endInsurance($insrow): void
         echo " </tr>\n";
     }
 
-    $grand_total_charges     += $insrow['charges'];
+    $grand_total_charges += $insrow['charges'];
     $grand_total_adjustments += $insrow['adjustments'];
-    $grand_total_paid        += $insrow['paid'];
+    $grand_total_paid += $insrow['paid'];
     for ($c = 0; $c < $form_age_cols; ++$c) {
         $grand_total_agedbal[$c] += $insrow['agedbal'][$c];
     }
@@ -704,7 +704,7 @@ if (!empty($_POST['form_refresh']) || !empty($_POST['form_export']) || !empty($_
         foreach ($selectedInvoices as $key => $value) {
              [$key_newval['pid'], $key_newval['encounter']] = explode(".", (string) $key);
              $newkey = $key_newval['pid'];
-             $newencounter =  $key_newval['encounter'];
+             $newencounter = $key_newval['encounter'];
              # added this condition to handle the downloading of individual invoices (TLH)
             if (($_POST['form_individual'] ?? '') == 1) {
                 $where .= " OR f.encounter = ? ";
@@ -848,7 +848,7 @@ if (!empty($_POST['form_refresh']) || !empty($_POST['form_export']) || !empty($_
             continue;
         }
 
-        if ($is_due_pt && $duncount <  0) {
+        if ($is_due_pt && $duncount < 0) {
             continue;
         }
 
@@ -868,26 +868,26 @@ if (!empty($_POST['form_refresh']) || !empty($_POST['form_export']) || !empty($_
         $isduept = ($duncount >= 0) ? " checked" : "";
 
         $row = [];
-        $row['id']        = $erow['id'];
-        $row['pid']       = $patient_id;
+        $row['id'] = $erow['id'];
+        $row['pid'] = $patient_id;
         $row['encounter'] = $encounter_id;
         $row['invnumber'] = "$patient_id.$encounter_id";
-        $row['custid']    = $patient_id;
-        $row['name']      = $erow['fname'] . ' ' . $erow['lname'];
-        $row['address1']  = $erow['street'];
-        $row['city']      = $erow['city'];
-        $row['state']     = $erow['state'];
-        $row['zipcode']   = $erow['postal_code'];
-        $row['phone']     = $erow['phone_home'];
-        $row['duncount']  = $duncount;
-        $row['dos']       = $svcdate;
-        $row['ss']        = $erow['ss'];
-        $row['DOB']       = $erow['DOB'];
-        $row['pubpid']    = $erow['pubpid'];
-        $row['billnote']  = $erow['billing_note'];
-        $row['referrer']  = $erow['referrer'];
-        $row['provider']  = $erow['provider_id'];
-        $row['irnumber']  = $erow['invoice_refno'];
+        $row['custid'] = $patient_id;
+        $row['name'] = $erow['fname'] . ' ' . $erow['lname'];
+        $row['address1'] = $erow['street'];
+        $row['city'] = $erow['city'];
+        $row['state'] = $erow['state'];
+        $row['zipcode'] = $erow['postal_code'];
+        $row['phone'] = $erow['phone_home'];
+        $row['duncount'] = $duncount;
+        $row['dos'] = $svcdate;
+        $row['ss'] = $erow['ss'];
+        $row['DOB'] = $erow['DOB'];
+        $row['pubpid'] = $erow['pubpid'];
+        $row['billnote'] = $erow['billing_note'];
+        $row['referrer'] = $erow['referrer'];
+        $row['provider'] = $erow['provider_id'];
+        $row['irnumber'] = $erow['invoice_refno'];
         $row['bill_date'] = $erow['bill_date'];  // use this for ins_due claim age date
         $row['in_collection'] = $erow['in_collection'];
         $row['matched_ins'] = $matched_ins;
@@ -1153,9 +1153,9 @@ if (!empty($_POST['form_refresh']) || !empty($_POST['form_export']) || !empty($_
 
             $ptrow['agedbal'] = [];
         } else {
-            $ptrow['amount']      += $row['amount'];
-            $ptrow['paid']        += $row['paid'];
-            $ptrow['charges']     += $row['charges'];
+            $ptrow['amount'] += $row['amount'];
+            $ptrow['paid'] += $row['paid'];
+            $ptrow['charges'] += $row['charges'];
             $ptrow['adjustments'] += $row['adjustments'];
             ++$ptrow['count'];
         }

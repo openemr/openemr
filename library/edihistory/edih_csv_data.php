@@ -149,7 +149,7 @@ function edih_csv_process_html($data_ar, $err_only = false): string
                 $typ = (isset($csvfile['RspType'])) ? $claim['RspType'] : '';
                 $auth = (isset($csvfile['Auth'])) ? $claim['Auth'] : '';
                 //
-                $ins = (isset($csvfile['InsBnft'])) ? $claim['InsBnft']  : '';
+                $ins = (isset($csvfile['InsBnft'])) ? $claim['InsBnft'] : '';
                 $ins = (isset($csvfile['InsLevel'])) ? $claim['InsLevel'] : $ins;
                 //
                 $clm = (isset($csvfile['ClaimID'])) ? $claim['ClaimID'] : $ins;
@@ -188,7 +188,7 @@ function edih_csv_process_html($data_ar, $err_only = false): string
                         'fmt' => 'seg',
                         'csrf_token_form' => CsrfUtils::collectCsrfToken(session: $session),
                     ]) . "'>" . text($pid) . "</a>" : "";
-                    $dd_str .= ($auth && $auth == 'Rsp' || $auth == 'Reply') ?  "<a class='sub' href='edih_main.php?" . QueryString::buildUntyped([
+                    $dd_str .= ($auth && $auth == 'Rsp' || $auth == 'Reply') ? "<a class='sub' href='edih_main.php?" . QueryString::buildUntyped([
                         'gtbl' => 'claim',
                         'ftype' => $ft,
                         'rsptype' => 'f278',

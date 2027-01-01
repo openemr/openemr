@@ -36,7 +36,7 @@ class WenoLogService
 
     public function getLastPrescriptionLogStatus(): bool|array|null
     {
-        $params  = "Sync Report";
+        $params = "Sync Report";
         $sql = "SELECT * FROM weno_download_log WHERE VALUE = ?  ORDER BY `created_at` DESC, `id` DESC LIMIT 1";
 
         return sqlQuery($sql, [$params]);

@@ -63,7 +63,7 @@ if (CurrentRequest::get()->isMethod('POST')) {
     CsrfUtils::checkCsrfInput(INPUT_POST, dieOnFail: true);
 }
 
-$form_step   = isset($_POST['form_step']) ? trim((string) $_POST['form_step']) : '0';
+$form_step = isset($_POST['form_step']) ? trim((string) $_POST['form_step']) : '0';
 $form_status = isset($_POST['form_status' ]) ? trim((string) $_POST['form_status' ]) : '';
 
 if (!empty($_POST['form_import'])) {
@@ -167,7 +167,7 @@ $EXPORT_FILE = OEGlobalsBag::getInstance()->getString('temporary_files_dir') . "
                     if (is_uploaded_file($_FILES['userfile']['tmp_name'])) {
                         $form_vendor = $_POST['vendor'];
                         $form_action = intval($_POST['action']);
-                        $form_group  = intval($_POST['group']);
+                        $form_group = intval($_POST['group']);
                         $lab_id = getLabID($form_vendor);
 
                         $form_status .= xlt('Applying') . "...<br />";
@@ -361,8 +361,8 @@ $EXPORT_FILE = OEGlobalsBag::getInstance()->getString('temporary_files_dir') . "
                                             continue;
                                         }
 
-                                        $pcode   = trim((string) $acsv[1]);
-                                        $qcode   = trim((string) $acsv[0]);
+                                        $pcode = trim((string) $acsv[1]);
+                                        $qcode = trim((string) $acsv[0]);
                                         $options = trim((string) $acsv[2]) . ':' . trim((string) $acsv[3]);
                                         if (empty($pcode) || empty($qcode)) {
                                             continue;
@@ -468,8 +468,8 @@ $EXPORT_FILE = OEGlobalsBag::getInstance()->getString('temporary_files_dir') . "
                                             continue;
                                         }
 
-                                        $pcode   = trim((string) $acsv[0]);
-                                        $qcode   = trim((string) $acsv[1]);
+                                        $pcode = trim((string) $acsv[0]);
+                                        $qcode = trim((string) $acsv[1]);
                                         $required = strtolower(substr($acsv[3], 0, 1)) === 't' ? 1 : 0;
                                         $options = trim((string) $acsv[5]);
                                         if (empty($pcode) || empty($qcode)) {

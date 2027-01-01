@@ -259,7 +259,7 @@ if ($isNN) {
 <div class="container-fluid">
   <input type="hidden" name="list_id" id="list_id" value="<?php echo $rowContext['cl_list_id'] ?? ''; ?>" />
   <?php if (($rowContext['cl_list_item_long'] ?? null) || !$isNN) { ?>
-  <h3 class="text-center"><?php echo (text($rowContext['cl_list_item_long'] ?? ''))  ?: text((string)$contextName) . $contextHint; ?></h3>
+  <h3 class="text-center"><?php echo (text($rowContext['cl_list_item_long'] ?? '')) ?: text((string)$contextName) . $contextHint; ?></h3>
     <div id="tab1" class="tabset_content tabset_content_active">
         <form id="mainForm">
             <input type="hidden" name="type" id="type" value="<?php echo  attr($type); ?>" />

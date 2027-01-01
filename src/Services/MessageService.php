@@ -43,7 +43,7 @@ class MessageService
 
     public function insert($pid, $data)
     {
-        $sql  = " INSERT INTO pnotes SET";
+        $sql = " INSERT INTO pnotes SET";
         $sql .= "     date=NOW(),";
         $sql .= "     activity=1,";
         $sql .= "     authorized=1,";
@@ -79,7 +79,7 @@ class MessageService
     {
         $existingBody = sqlQuery("SELECT body FROM pnotes WHERE pid = ? AND id = ?", [$pid, $mid]);
 
-        $sql  = " UPDATE pnotes SET";
+        $sql = " UPDATE pnotes SET";
         $sql .= "     body=?,";
         $sql .= "     groupname=?,";
         $sql .= "     user=?,";

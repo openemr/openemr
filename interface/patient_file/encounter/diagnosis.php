@@ -35,14 +35,14 @@ if (!AclMain::aclCheckCore('encounters', 'coding_a')) {
     }
 }
 
-$mode              = $_REQUEST['mode'];
-$type              = $_REQUEST['type'];
-$code              = $_REQUEST['code'];
-$modifier          = $_REQUEST['modifier'];
-$units             = $_REQUEST['units'];
-$fee               = $_REQUEST['fee'];
-$text              = $_REQUEST['text'];
-$payment_method    = $_REQUEST['payment_method'];
+$mode = $_REQUEST['mode'];
+$type = $_REQUEST['type'];
+$code = $_REQUEST['code'];
+$modifier = $_REQUEST['modifier'];
+$units = $_REQUEST['units'];
+$fee = $_REQUEST['fee'];
+$text = $_REQUEST['text'];
+$payment_method = $_REQUEST['payment_method'];
 $insurance_company = $_REQUEST['insurance_company'];
 
 $target = '_parent';

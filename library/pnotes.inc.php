@@ -388,7 +388,7 @@ function updatePnote($id, $newtext, $title, $assigned_to, $message_status = "", 
     $sql = "UPDATE pnotes SET " .
         "body = ?, activity = ?, title= ?, " .
         "assigned_to = ?, update_by = ?, update_date = NOW()";
-    $bindingParams =  [$body, $activity, $title, $assigned_to, $session->get('authUserID')];
+    $bindingParams = [$body, $activity, $title, $assigned_to, $session->get('authUserID')];
     if ($message_status) {
         $sql .= " ,message_status = ?";
         $bindingParams[] = $message_status;

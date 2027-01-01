@@ -53,9 +53,9 @@ class AclController extends AbstractActionController
         $this->createTreeView($arrayCategories, 0);
         $sections = ob_get_clean();
 
-        $user_group_main     = $this->createUserGroups("user_group_", "", "draggable2");
-        $user_group_allowed  = $this->createUserGroups("user_group_allowed_", "display:none;", "draggable3", "class='class_li'");
-        $user_group_denied   = $this->createUserGroups("user_group_denied_", "display:none;", "draggable4", "class='class_li'");
+        $user_group_main = $this->createUserGroups("user_group_", "", "draggable2");
+        $user_group_allowed = $this->createUserGroups("user_group_allowed_", "display:none;", "draggable3", "class='class_li'");
+        $user_group_denied = $this->createUserGroups("user_group_denied_", "display:none;", "draggable4", "class='class_li'");
 
         $result = $this->getAclTable()->getActiveModules();
         $array_active_modules = [];
@@ -63,14 +63,14 @@ class AclController extends AbstractActionController
             $array_active_modules[$row['mod_id']] = $row['mod_name'];
         }
                 return new ViewModel([
-                                'user_group_main'       => $user_group_main,
-                    'user_group_allowed'    => $user_group_allowed,
-                    'user_group_denied'     => $user_group_denied,
-                    'sections'              => $sections,
-                    'component_id'          => "0-" . $module_id,
-                    'module_id'             => $module_id,
-                    'listenerObject'            => $this->listenerObject,
-                    'active_modules'        => $array_active_modules,
+                                'user_group_main' => $user_group_main,
+                    'user_group_allowed' => $user_group_allowed,
+                    'user_group_denied' => $user_group_denied,
+                    'sections' => $sections,
+                    'component_id' => "0-" . $module_id,
+                    'module_id' => $module_id,
+                    'listenerObject' => $this->listenerObject,
+                    'active_modules' => $array_active_modules,
                         ]);
     }
 
@@ -99,16 +99,16 @@ class AclController extends AbstractActionController
         foreach ($data as $row) {
             if ($row['parent_section'] == 0) {
                 $module_data['module_name'] = [
-                                                                            'id'    => $row['section_id'],
-                                                                            'name'  => $row['section_name']
+                                                                            'id' => $row['section_id'],
+                                                                            'name' => $row['section_name']
                                                                     ];
             } else {
                 $module_data['module_components'][$row['section_id']] = $row['section_name'];
             }
         }
 
-                $data           = $this->getAclTable()->getGroupAcl($module_id);
-                $saved_ACL  = [];
+                $data = $this->getAclTable()->getGroupAcl($module_id);
+                $saved_ACL = [];
         foreach ($data as $row) {
             if (empty($saved_ACL[$row['section_id']])) {
                 $saved_ACL[$row['section_id']] = [];
@@ -118,11 +118,11 @@ class AclController extends AbstractActionController
         }
         return new ViewModel(
             [
-                                        'user_groups'  => $user_groups,
+                                        'user_groups' => $user_groups,
                                         'listenerObject' => $this->listenerObject,
-                                        'module_data'  => $module_data,
-                                        'module_id'    => $module_id,
-                                        'acl_data'     => $saved_ACL
+                                        'module_data' => $module_data,
+                                        'module_id' => $module_id,
+                                        'acl_data' => $saved_ACL
                                     ]
         );
     }
@@ -190,7 +190,7 @@ class AclController extends AbstractActionController
             $array_groups_allowed = [];
             $array_groups_denied = [];
 
-                      $res_users   = $this->getAclTable()->getAclDataUsers($selected_componet_arr[1]);
+                      $res_users = $this->getAclTable()->getAclDataUsers($selected_componet_arr[1]);
             foreach ($res_users as $row) {
                 if ($row['allowed'] == 1) {
                     if (!$array_users_allowed[$row['group_id']]) {
@@ -207,7 +207,7 @@ class AclController extends AbstractActionController
                 }
             }
 
-                        $res_group   = $this->getAclTable()->getAclDataGroups($selected_componet_arr[1]);
+                        $res_group = $this->getAclTable()->getAclDataGroups($selected_componet_arr[1]);
             foreach ($res_group as $row) {
                 if ($row['allowed'] == 1) {
                     $array_groups_allowed[] = $row['group_id'];
@@ -223,7 +223,7 @@ class AclController extends AbstractActionController
                         $arr_return['user_denied'] = $array_users_denied;
                         echo json_encode($arr_return);
         } elseif ($ajax_mode === "save_acl_advanced") {
-            $ACL_DATA  = json_decode($this->postString('acl_data'), true);
+            $ACL_DATA = json_decode($this->postString('acl_data'), true);
             $allowed = is_array($ACL_DATA) && is_array($ACL_DATA['allowed'] ?? null) ? $ACL_DATA['allowed'] : [];
             $denied = is_array($ACL_DATA) && is_array($ACL_DATA['denied'] ?? null) ? $ACL_DATA['denied'] : [];
             $module_id = $this->postString('module_id');
@@ -259,10 +259,10 @@ class AclController extends AbstractActionController
 
             echo json_encode($array_sections);
         } elseif ($ajax_mode === "save_sections_by_module") {
-            $module_id          = $this->postString('mod_id');
-            $parent_id          = $this->postString('parent_id');
+            $module_id = $this->postString('mod_id');
+            $parent_id = $this->postString('parent_id');
             $section_identifier = $this->postString('section_identifier');
-            $section_name       = $this->postString('section_name');
+            $section_name = $this->postString('section_name');
 
             if (!$parent_id) {
                 $parent_id = $module_id;
@@ -310,7 +310,7 @@ class AclController extends AbstractActionController
     private function createTreeView($array, $currentParent, $currLevel = 0, $prevLevel = -1): void
     {
         /** Html Escape Function */
-        $escapeHtml         = $this->htmlEscaper;
+        $escapeHtml = $this->htmlEscaper;
 
         foreach ($array as $categoryId => $category) {
             if ($category['name'] == '') {
@@ -354,12 +354,12 @@ class AclController extends AbstractActionController
     private function createUserGroups(string $id = "user_group_", string $visibility = "", string $dragabble = "draggable", string $li_class = ""): string
     {
         /** Html Escape Function */
-        $escapeHtml         = $this->htmlEscaper;
+        $escapeHtml = $this->htmlEscaper;
 
         $output_string = "";
         $res_users = $this->getAclTable()->aclUserGroupMapping();
 
-        $tempList  = [];
+        $tempList = [];
         foreach ($res_users as $row) {
             $tempList[$row['group_id']]['group_name'] = $row['group_name'];
             $tempList[$row['group_id']]['group_id'] = $row['group_id'];

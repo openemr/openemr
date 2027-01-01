@@ -91,7 +91,7 @@ final class GroupExportFhirApiTest extends TestCase
         $this->assertEquals(Response::HTTP_ACCEPTED, $actualResult->getStatusCode());
         $this->assertNotEmpty($actualResult->getHeaders()['Content-Location'][0], "Content-Location header should be populatd");
         // because everything happens synchronously in this test, we can check the content location
-        $request =  HttpRestRequest::create($actualResult->getHeaders()['Content-Location'][0]);
+        $request = HttpRestRequest::create($actualResult->getHeaders()['Content-Location'][0]);
         $this->assertStringEndsWith('/fhir/$bulkdata-status', $request->getPathInfo(), 'Content-Location should end with /fhir/$bulkdata-status');
         $this->assertNotEmpty($request->query->get('job'), "Job query parameter should be present in the Content-Location URL");
         $job = $request->query->get('job');

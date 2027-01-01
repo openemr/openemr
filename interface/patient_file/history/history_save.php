@@ -48,7 +48,7 @@ $fres = sqlStatement(
     "ORDER BY form_id, group_id, seq"
 );
 while ($frow = sqlFetchArray($fres)) {
-    $field_id  = $frow['field_id'];
+    $field_id = $frow['field_id'];
     // get value only if field exist in $_POST (prevent deleting of field with disabled attribute)
     if (isset($_POST["form_$field_id"])) {
         $newdata[$field_id] = get_layout_form_value($frow);

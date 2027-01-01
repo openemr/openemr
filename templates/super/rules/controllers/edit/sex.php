@@ -18,10 +18,10 @@ use OpenEMR\ClinicalDecisionRules\Interface\RuleTemplateExtension;
 <p class="form-row">
     <span class="left_col colhead req" data-fld="fld_sex"><?php echo xlt('Sex');?></span>
     <span class="end_col">
-    <?php echo RuleTemplateExtension::render_select([ "target"   =>  "fld_sex",
-                                     "name"     =>  "fld_sex",
-                                     "value"    =>  $criteria->value,
-                                     "options"  =>  $criteria->getOptions() ]); ?>
+    <?php echo RuleTemplateExtension::render_select([ "target" => "fld_sex",
+                                     "name" => "fld_sex",
+                                     "value" => $criteria->value,
+                                     "options" => $criteria->getOptions() ]); ?>
     </span>
 </p>
 

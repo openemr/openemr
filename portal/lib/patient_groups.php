@@ -38,7 +38,7 @@ if ($postMode === 'save_groups' && !AclMain::aclCheckCore('patients', 'demo', ''
 }
 
 $templateService = new DocumentTemplateService();
-$group_list =  $templateService->fetchDefaultGroups();
+$group_list = $templateService->fetchDefaultGroups();
 $profile_list = $templateService->fetchDefaultProfiles();
 $_POST['mode'] ??= null;
 

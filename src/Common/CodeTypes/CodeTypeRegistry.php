@@ -62,11 +62,11 @@ final class CodeTypeRegistry
             $label = $row['ct_label'] ?? '';
             $codeTypes[$key] = [
                 'active' => $row['ct_active'],
-                'id'   => $row['ct_id'],
-                'fee'  => $row['ct_fee'],
-                'mod'  => $row['ct_mod'],
+                'id' => $row['ct_id'],
+                'fee' => $row['ct_fee'],
+                'mod' => $row['ct_mod'],
                 'just' => $row['ct_just'],
-                'rel'  => $row['ct_rel'],
+                'rel' => $row['ct_rel'],
                 'nofs' => $row['ct_nofs'],
                 'diag' => $row['ct_diag'],
                 'mask' => $row['ct_mask'],

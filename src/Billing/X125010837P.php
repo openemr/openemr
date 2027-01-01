@@ -202,7 +202,7 @@ class X125010837P
                 "*" . "2" . "*" ;
                 // check for 3rd party
                 if ($claim->x12_submitter_name()) {
-                    $out .=  $claim->x12_submitter_name() .
+                    $out .= $claim->x12_submitter_name() .
                     "*" .
                     "*" .
                     "*" .
@@ -624,7 +624,7 @@ class X125010837P
             } else {
                 $log .= "*** Missing patient last name.\n";
             }
-            $out .=  "*";
+            $out .= "*";
             if ($claim->patientFirstName()) {
                 $out .= $claim->patientFirstName();
             } else {

@@ -95,7 +95,7 @@ class PrescriptionController extends Controller
                     $drug_attributes .= ',';
                 }
 
-                $drug_attributes .=    "["  .
+                $drug_attributes .= "["  .
                     js_escape($row['name'])       . ","  . //  0
                     js_escape($row['form'])       . ","  . //  1
                     js_escape($row['dosage'])     . "," . //  2
@@ -931,8 +931,8 @@ class PrescriptionController extends Controller
     public function multiprintcss_body($p)
     {
         $d = $this->get_prescription_body_text($p);
-        $patterns =  ['/\n/','/     /'];
-        $replace =  ['<br />','&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;'];
+        $patterns = ['/\n/','/     /'];
+        $replace = ['<br />','&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;'];
         $d = preg_replace($patterns, $replace, $d);
         echo ("<div class='scriptdiv'>\n" . $d . "</div>\n");
     }

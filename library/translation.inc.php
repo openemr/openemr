@@ -117,8 +117,8 @@ if (!(function_exists('xl'))) {
         // TRANSLATE
         // first, clean lines
         // convert new lines to spaces and remove windows end of lines
-        $patterns =  ['/\n/','/\r/'];
-        $replace =  [' ',''];
+        $patterns = ['/\n/','/\r/'];
+        $replace = [' ',''];
         $constant = preg_replace($patterns, $replace, $constant) ?? $constant;
 
         // Check cache first
@@ -167,12 +167,12 @@ if (!(function_exists('xlCleanup'))) {
     function xlCleanup(string $string): string
     {
         if (OEGlobalsBag::getInstance()->getBoolean('translate_no_safe_apostrophe')) {
-            $patterns =  ['/\n/','/\r/','/\{\{.*\}\}/'];
-            $replace =  [' ','',''];
+            $patterns = ['/\n/','/\r/','/\{\{.*\}\}/'];
+            $replace = [' ','',''];
         } else {
             // convert apostrophes and quotes to safe apostrophe
-            $patterns =  ['/\n/','/\r/','/"/',"/'/",'/\{\{.*\}\}/'];
-            $replace =  [' ','','`','`',''];
+            $patterns = ['/\n/','/\r/','/"/',"/'/",'/\{\{.*\}\}/'];
+            $replace = [' ','','`','`',''];
         }
 
         return preg_replace($patterns, $replace, $string) ?? $string;

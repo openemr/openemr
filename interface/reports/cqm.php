@@ -66,7 +66,7 @@ if (!empty($report_id)) {
     $target_date = $report_view['date_target'];
     $plan_filter = $report_view['plan'];
     $organize_method = $report_view['organize_mode'];
-    $provider  = $report_view['provider'];
+    $provider = $report_view['provider'];
     $pat_prov_rel = $report_view['pat_prov_rel'];
 
 
@@ -95,7 +95,7 @@ if (!empty($report_id)) {
     $rule_filter = (isset($_POST['form_rule_filter'])) ? trim((string) $_POST['form_rule_filter']) : CertificationReportTypes::DEFAULT;
     $plan_filter = (isset($_POST['form_plan_filter'])) ? trim((string) $_POST['form_plan_filter']) : "";
     $organize_method = (empty($plan_filter)) ? "default" : "plans";
-    $provider  = trim($_POST['form_provider'] ?? '');
+    $provider = trim($_POST['form_provider'] ?? '');
     $pat_prov_rel = (empty($_POST['form_pat_prov_rel'])) ? "primary" : trim((string) $_POST['form_pat_prov_rel']);
     $dataSheet = [];
 }
@@ -123,7 +123,7 @@ $formData = [
     ,'date_report' => isset($date_report) ? DateFormatterUtils::oeFormatDateTime($date_report, "global", true) : ''
     ,'report_id' => $report_id ?? null
     ,'show_help' => $show_help
-    ,'oemrUiSettings' =>  [
+    ,'oemrUiSettings' => [
         'heading_title' => xl('Add/Edit Patient Transaction'),
         'include_patient_name' => false,
         'expandable' => false,

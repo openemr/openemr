@@ -44,10 +44,10 @@ if (!AclMain::aclCheckCore('patients', 'docs')) {
 }
 
 $nextLocation = 0;      // offset to resume scanning
-$keyLocation  = false;  // offset of a potential {string} to replace
-$keyLength    = 0;      // length of {string} to replace
-$groupLevel   = 0;      // 0 if not in a {GRP} section
-$groupCount   = 0;      // 0 if no items in the group yet
+$keyLocation = false;  // offset of a potential {string} to replace
+$keyLength = 0;      // length of {string} to replace
+$groupLevel = 0;      // 0 if not in a {GRP} section
+$groupCount = 0;      // 0 if no items in the group yet
 $itemSeparator = '; ';  // separator between group items
 
 // Check if the current location has the specified {string}.
@@ -128,10 +128,10 @@ function doSubs($s)
     global $groupLevel, $groupCount, $itemSeparator, $pid, $encounter, $ext;
 
     $nextLocation = 0;
-    $patientRow   = is_array($ptrow) ? $ptrow : [];
-    $clinical     = null;
-    $groupLevel   = 0;
-    $groupCount   = 0;
+    $patientRow = is_array($ptrow) ? $ptrow : [];
+    $clinical = null;
+    $groupLevel = 0;
+    $groupCount = 0;
 
     while (($keyLocation = strpos((string) $s, '{', $nextLocation)) !== false) {
         $nextLocation = $keyLocation + 1;
@@ -262,7 +262,7 @@ function doSubs($s)
         } elseif (preg_match('/^\{(LBF\w+):(\w+)\}/', substr((string) $s, $keyLocation), $matches)) {
             // This handles keys like {LBFxxx:fieldid} for layout-based encounter forms.
             $formname = $matches[1];
-            $fieldid  = $matches[2];
+            $fieldid = $matches[2];
             $keyLength = 3 + strlen($formname) + strlen($fieldid);
             $data = '';
             $currvalue = '';
@@ -295,7 +295,7 @@ function doSubs($s)
         } elseif (preg_match('/^\{(DEM|HIS):(\w+)\}/', substr((string) $s, $keyLocation), $matches)) {
             // This handles keys like {DEM:fieldid} and {HIS:fieldid}.
             $formname = $matches[1];
-            $fieldid  = $matches[2];
+            $fieldid = $matches[2];
             $keyLength = 3 + strlen($formname) + strlen($fieldid);
             $data = '';
             $currvalue = '';
@@ -343,8 +343,8 @@ if ($encounter) {
 }
 
 $form_filename = $_REQUEST['form_filename'];
-$templatedir   = \OpenEMR\Core\OEGlobalsBag::getInstance()->getString('OE_SITE_DIR') . "/documents/doctemplates";
-$templatepath  = "$templatedir/" . check_file_dir_name($form_filename);
+$templatedir = \OpenEMR\Core\OEGlobalsBag::getInstance()->getString('OE_SITE_DIR') . "/documents/doctemplates";
+$templatepath = "$templatedir/" . check_file_dir_name($form_filename);
 
 // Create a temporary file to hold the output.
 $fname = tempnam(OEGlobalsBag::getInstance()->getString('temporary_files_dir'), 'OED');
@@ -353,20 +353,20 @@ $fname = tempnam(OEGlobalsBag::getInstance()->getString('temporary_files_dir'), 
 $default_mimetype = 'application/octet-stream';
 $ext = strtolower(array_pop(explode('.', (string) $form_filename)));
 $doc_to_mimetype = [
-    'doc'  => 'application/msword',
-    'dot'  => 'application/msword',
+    'doc' => 'application/msword',
+    'dot' => 'application/msword',
     'dotx' => 'application/msword',
-    'htm'  => 'text/html',
+    'htm' => 'text/html',
     'html' => 'text/html',
-    'ods'  => 'application/vnd.oasis.opendocument.spreadsheet',
-    'odt'  => 'application/vnd.oasis.opendocument.text',
-    'ott'  => 'application/vnd.oasis.opendocument.text',
-    'pdf'  => 'application/pdf',
-    'ppt'  => 'application/vnd.ms-powerpoint',
-    'ps'   => 'application/postscript',
-    'rtf'  => 'application/rtf',
-    'txt'  => 'text/plain',
-    'xls'  => 'application/vnd.ms-excel',
+    'ods' => 'application/vnd.oasis.opendocument.spreadsheet',
+    'odt' => 'application/vnd.oasis.opendocument.text',
+    'ott' => 'application/vnd.oasis.opendocument.text',
+    'pdf' => 'application/pdf',
+    'ppt' => 'application/vnd.ms-powerpoint',
+    'ps' => 'application/postscript',
+    'rtf' => 'application/rtf',
+    'txt' => 'text/plain',
+    'xls' => 'application/vnd.ms-excel',
 ];
 $mimetype = $doc_to_mimetype[$ext] ?? $default_mimetype;
 

@@ -87,7 +87,7 @@ $query = "select  *,form_encounter.date as encounter_date
     $data = QueryUtils::querySingleRow($query, [$_REQUEST['encounter'] ?? '', $pid]) ?: [];
     $data['ODMPDD'] = $data['ODPDMeasured'] ?? null;
     $data['OSMPDD'] = $data['OSPDMeasured'] ?? null;
-    $data['BPDD']   = (int) $data['ODMPDD'] + (int) $data['OSMPDD'];
+    $data['BPDD'] = (int) $data['ODMPDD'] + (int) $data['OSMPDD'];
     @extract($data);
 
     // Defaults for the form columns extracted from the joined form_eye_*
@@ -117,19 +117,19 @@ $query = "select  *,form_encounter.date as encounter_date
     $CTLODQUANTITY ??= '';
     $CTLOSQUANTITY ??= '';
 
-    $ODMPDD     = $ODPDMeasured;
-    $OSMPDD     = $OSPDMeasured;
-    $BPDD       = (int) $ODMPDD + (int) $OSMPDD;
+    $ODMPDD = $ODPDMeasured;
+    $OSMPDD = $OSPDMeasured;
+    $BPDD = (int) $ODMPDD + (int) $OSMPDD;
 
     // Mutation branches below (mode=update/remove, RXTYPE=..., dispensed=1)
     // do not send an encounter, so the querySingleRow above returns [] and
     // these lookups run with missing keys. Fall back to null rather than
     // emit undefined-array-key warnings on every mutation request.
-    $query      = "SELECT * FROM users where id = ?";
-    $prov_data  = sqlQuery($query, [$data['provider_id'] ?? null]);
+    $query = "SELECT * FROM users where id = ?";
+    $prov_data = sqlQuery($query, [$data['provider_id'] ?? null]);
 
-    $query      = "SELECT * FROM patient_data where pid=?";
-    $pat_data   = sqlQuery($query, [$data['pid'] ?? null]);
+    $query = "SELECT * FROM patient_data where pid=?";
+    $pat_data = sqlQuery($query, [$data['pid'] ?? null]);
 
     $practice_data = $facilityService->getPrimaryBusinessEntity();
 
@@ -309,15 +309,15 @@ if ($refType !== null) {
         // Every refraction stores the same eight measurements on the joined
         // record under its own column prefix, so the method picks the columns
         // instead of a branch per method.
-        $ODSPH      = $data[$prefix . 'ODSPH'];
-        $ODAXIS     = $data[$prefix . 'ODAXIS'];
-        $ODCYL      = $data[$prefix . 'ODCYL'];
-        $ODPRISM    = $data[$prefix . 'ODPRISM'];
-        $OSSPH      = $data[$prefix . 'OSSPH'];
-        $OSCYL      = $data[$prefix . 'OSCYL'];
-        $OSAXIS     = $data[$prefix . 'OSAXIS'];
-        $OSPRISM    = $data[$prefix . 'OSPRISM'];
-        $COMMENTS   = $data[$refType->commentsColumn()];
+        $ODSPH = $data[$prefix . 'ODSPH'];
+        $ODAXIS = $data[$prefix . 'ODAXIS'];
+        $ODCYL = $data[$prefix . 'ODCYL'];
+        $ODPRISM = $data[$prefix . 'ODPRISM'];
+        $OSSPH = $data[$prefix . 'OSSPH'];
+        $OSCYL = $data[$prefix . 'OSCYL'];
+        $OSAXIS = $data[$prefix . 'OSAXIS'];
+        $OSPRISM = $data[$prefix . 'OSPRISM'];
+        $COMMENTS = $data[$refType->commentsColumn()];
 
         if ($refType->hasAddPower()) {
             $ODADD2 = $data[$prefix . 'ODADD'];
@@ -327,29 +327,29 @@ if ($refType !== null) {
         // A contact lens is fitted, not just refracted, so it carries the lens
         // geometry and the brand/supplier list selections as well.
         if ($refType->isContactLens()) {
-            $ODBC       = $data[$prefix . 'ODBC'];
-            $ODDIAM     = $data[$prefix . 'ODDIAM'];
-            $ODADD      = $data[$prefix . 'ODADD'];
-            $ODVA       = $data[$prefix . 'ODVA'];
+            $ODBC = $data[$prefix . 'ODBC'];
+            $ODDIAM = $data[$prefix . 'ODDIAM'];
+            $ODADD = $data[$prefix . 'ODADD'];
+            $ODVA = $data[$prefix . 'ODVA'];
 
-            $OSBC       = $data[$prefix . 'OSBC'];
-            $OSDIAM     = $data[$prefix . 'OSDIAM'];
-            $OSADD      = $data[$prefix . 'OSADD'];
-            $OSVA       = $data[$prefix . 'OSVA'];
+            $OSBC = $data[$prefix . 'OSBC'];
+            $OSDIAM = $data[$prefix . 'OSDIAM'];
+            $OSADD = $data[$prefix . 'OSADD'];
+            $OSVA = $data[$prefix . 'OSVA'];
 
-            $CTLMANUFACTUREROD  = getListItemTitle('CTLManufacturer', $data[$prefix . 'MANUFACTUREROD']);
-            $CTLMANUFACTUREROS  = getListItemTitle('CTLManufacturer', $data[$prefix . 'MANUFACTUREROS']);
-            $CTLSUPPLIEROD      = getListItemTitle('CTLManufacturer', $data[$prefix . 'SUPPLIEROD']);
-            $CTLSUPPLIEROS      = getListItemTitle('CTLManufacturer', $data[$prefix . 'SUPPLIEROS']);
-            $CTLBRANDOD         = getListItemTitle('CTLManufacturer', $data[$prefix . 'BRANDOD']);
-            $CTLBRANDOS         = getListItemTitle('CTLManufacturer', $data[$prefix . 'BRANDOS']);
+            $CTLMANUFACTUREROD = getListItemTitle('CTLManufacturer', $data[$prefix . 'MANUFACTUREROD']);
+            $CTLMANUFACTUREROS = getListItemTitle('CTLManufacturer', $data[$prefix . 'MANUFACTUREROS']);
+            $CTLSUPPLIEROD = getListItemTitle('CTLManufacturer', $data[$prefix . 'SUPPLIEROD']);
+            $CTLSUPPLIEROS = getListItemTitle('CTLManufacturer', $data[$prefix . 'SUPPLIEROS']);
+            $CTLBRANDOD = getListItemTitle('CTLManufacturer', $data[$prefix . 'BRANDOD']);
+            $CTLBRANDOS = getListItemTitle('CTLManufacturer', $data[$prefix . 'BRANDOS']);
         }
     }
 
     // Since we selected the Print Icon, we must be dispensing this - add to dispensed table now
-    $table_name      = "form_eye_mag_dispense";
+    $table_name = "form_eye_mag_dispense";
     $dispense_fields = QueryUtils::listTableFields($table_name);
-    $fields          = [];
+    $fields = [];
 
     if (count($dispense_fields) > 0) {
         // exclude critical columns/fields, define below as needed

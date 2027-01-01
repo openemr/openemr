@@ -64,7 +64,7 @@ function is_clinic($code): bool
     );
 }
 
-$form_use_edate  = intval($_POST['form_use_edate'] ?? 0);
+$form_use_edate = intval($_POST['form_use_edate'] ?? 0);
 
 $form_proc_codefull = trim($_POST['form_proc_codefull'] ?? '');
 // Parse the code type and the code from <code_type>:<code>
@@ -72,7 +72,7 @@ $tmp_code_array = explode(':', $form_proc_codefull);
 $form_proc_codetype = $tmp_code_array[0];
 $form_proc_code = $tmp_code_array[1] ?? null;
 
-$form_dx_codefull  = trim($_POST['form_dx_codefull'] ?? '');
+$form_dx_codefull = trim($_POST['form_dx_codefull'] ?? '');
 // Parse the code type and the code from <code_type>:<code>
 $tmp_code_array = explode(':', $form_dx_codefull);
 $form_dx_codetype = $tmp_code_array[0];
@@ -80,9 +80,9 @@ $form_dx_code = $tmp_code_array[1] ?? null;
 
 $form_procedures = empty($_POST['form_procedures']) ? 0 : 1;
 $form_from_date = (isset($_POST['form_from_date'])) ? DateToYYYYMMDD($_POST['form_from_date']) : date('Y-m-01');
-$form_to_date   = (isset($_POST['form_to_date'])) ? DateToYYYYMMDD($_POST['form_to_date']) : date('Y-m-d');
+$form_to_date = (isset($_POST['form_to_date'])) ? DateToYYYYMMDD($_POST['form_to_date']) : date('Y-m-d');
 
-$form_facility   = $_POST['form_facility'] ?? null;
+$form_facility = $_POST['form_facility'] ?? null;
 ?>
 <html>
 <head>
@@ -668,8 +668,8 @@ $form_facility   = $_POST['form_facility'] ?? null;
                 </tr>
                                 <?php
                             } // end details
-                            $doctotal1   += $amount1;
-                            $doctotal2   += $amount2;
+                            $doctotal1 += $amount1;
+                            $doctotal2 += $amount2;
 
                             $grandtotal1 += $amount1;
                             $grandtotal2 += $amount2;

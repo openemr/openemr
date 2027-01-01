@@ -171,15 +171,15 @@ final class PrescriptionServiceIsolatedTest extends TestCase
         // derives, primary keys, or bookkeeping columns whose value would
         // let a caller lie about who wrote the prescription and when.
         return [
-            'primary key id'               => ['id'],
-            'server-generated uuid'        => ['uuid'],
-            'server-managed active'        => ['active'],
-            'server-managed date_added'    => ['date_added'],
+            'primary key id' => ['id'],
+            'server-generated uuid' => ['uuid'],
+            'server-managed active' => ['active'],
+            'server-managed date_added' => ['date_added'],
             'server-managed date_modified' => ['date_modified'],
-            'legacy user provenance'       => ['user'],
-            'legacy site scoping'          => ['site'],
-            'audit created_by'             => ['created_by'],
-            'audit updated_by'             => ['updated_by'],
+            'legacy user provenance' => ['user'],
+            'legacy site scoping' => ['site'],
+            'audit created_by' => ['created_by'],
+            'audit updated_by' => ['updated_by'],
         ];
     }
 

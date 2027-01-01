@@ -66,7 +66,7 @@ class Thumbnail
             return false;
         }
 
-        $width  = $info['width'] ?? $info[0];
+        $width = $info['width'] ?? $info[0];
         $height = $info['height'] ?? $info[1];
 
         // Calculate aspect ratio
@@ -85,10 +85,10 @@ class Thumbnail
         if (($wRatio * $height) < $this->max_size) {
             // Image is horizontal
             $tHeight = ceil($wRatio * $height);
-            $tWidth  = $this->max_size;
+            $tWidth = $this->max_size;
         } else {
             // Image is vertical
-            $tWidth  = ceil($hRatio * $width);
+            $tWidth = ceil($hRatio * $width);
             $tHeight = $this->max_size;
         }
 

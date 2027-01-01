@@ -1314,7 +1314,7 @@ $oemr_ui = new OemrUI($arrOeUiSettings);
                         // btnLabel/btnLink/linkMethod are owned by the card
                         // class — it supplies them via getTemplateVariables(),
                         // which wins the array_merge below.
-                        'btnClass'   => 'js-card-toggle-edit',
+                        'btnClass' => 'js-card-toggle-edit',
                     ];
                     // Merge with ViewCard variables and render CARD template (not form!)
                     echo "<div class='col-12 m-0 p-0 px-2'>";
@@ -1337,11 +1337,11 @@ $oemr_ui = new OemrUI($arrOeUiSettings);
                         'initiallyCollapsed' => UserSettingsService::getUserSetting('card_care_experience') == 0,
                         'card_bg_color' => '',
                         'card_text_color' => '',
-                        'forceAlwaysOpen' =>  !$card->canCollapse(),
+                        'forceAlwaysOpen' => !$card->canCollapse(),
                         // btnLabel/btnLink/linkMethod are owned by the card
                         // class — it supplies them via getTemplateVariables(),
                         // which wins the array_merge below.
-                        'btnClass'   => 'js-card-toggle-edit',
+                        'btnClass' => 'js-card-toggle-edit',
                     ];
 
                     // Merge with ViewCard variables and render CARD template (not form!)

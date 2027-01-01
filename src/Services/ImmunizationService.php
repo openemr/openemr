@@ -163,7 +163,7 @@ class ImmunizationService extends BaseService
 
         $sql .= $whereClause->getFragment();
         $sqlBindArray = $whereClause->getBoundValues();
-        $statementResults =  QueryUtils::sqlStatementThrowException($sql, $sqlBindArray);
+        $statementResults = QueryUtils::sqlStatementThrowException($sql, $sqlBindArray);
 
 
         $processingResult = new ProcessingResult();
@@ -291,7 +291,7 @@ class ImmunizationService extends BaseService
                 $data['uuid'] = $uuid;
 
                 [$set, $bind] = $this->splitColumnQuery($this->buildInsertColumns($data));
-                $sql  = " INSERT INTO immunizations SET";
+                $sql = " INSERT INTO immunizations SET";
                 $sql .= "     create_date=NOW(),";
                 $sql .= $set;
 

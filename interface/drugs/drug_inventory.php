@@ -18,7 +18,7 @@ use OpenEMR\Core\OEGlobalsBag;
 
 // Check authorizations.
 $auth_admin = AclMain::aclCheckCore('admin', 'drugs');
-$auth_lots  = $auth_admin                             ||
+$auth_lots = $auth_admin                             ||
     AclMain::aclCheckCore('inventory', 'lots') ||
     AclMain::aclCheckCore('inventory', 'purchases') ||
     AclMain::aclCheckCore('inventory', 'transfers') ||
@@ -38,15 +38,15 @@ $is_user_restricted = isUserRestricted();
 //
 $ORDERHASH = [
   'prod' => 'd.name, d.drug_id, di.expiration, di.lot_number',
-  'act'  => 'd.active, d.name, d.drug_id, di.expiration, di.lot_number',
-  'ndc'  => 'd.ndc_number, d.name, d.drug_id, di.expiration, di.lot_number',
-  'con'  => 'd.consumable, d.name, d.drug_id, di.expiration, di.lot_number',
+  'act' => 'd.active, d.name, d.drug_id, di.expiration, di.lot_number',
+  'ndc' => 'd.ndc_number, d.name, d.drug_id, di.expiration, di.lot_number',
+  'con' => 'd.consumable, d.name, d.drug_id, di.expiration, di.lot_number',
   'form' => 'lof.title, d.name, d.drug_id, di.expiration, di.lot_number',
-  'lot'  => 'di.lot_number, d.name, d.drug_id, di.expiration',
-  'wh'   => 'lo.title, d.name, d.drug_id, di.expiration, di.lot_number',
-  'fac'  => 'f.name, d.name, d.drug_id, di.expiration, di.lot_number',
-  'qoh'  => 'di.on_hand, d.name, d.drug_id, di.expiration, di.lot_number',
-  'exp'  => 'di.expiration, d.name, d.drug_id, di.lot_number',
+  'lot' => 'di.lot_number, d.name, d.drug_id, di.expiration',
+  'wh' => 'lo.title, d.name, d.drug_id, di.expiration, di.lot_number',
+  'fac' => 'f.name, d.name, d.drug_id, di.expiration, di.lot_number',
+  'qoh' => 'di.on_hand, d.name, d.drug_id, di.expiration, di.lot_number',
+  'exp' => 'di.expiration, d.name, d.drug_id, di.lot_number',
 ];
 
 $form_facility = 0 + empty($_REQUEST['form_facility']) ? 0 : $_REQUEST['form_facility'];
@@ -117,8 +117,8 @@ function inventory_processData(array $data): array
 {
     $data['inventory_id'] = [$data['inventory_id']];
     $data['lot_number'] = [$data['lot_number']];
-    $data['facname'] =  [$data['facname']];
-    $data['title'] =  [$data['title']];
+    $data['facname'] = [$data['facname']];
+    $data['title'] = [$data['title']];
     $data['on_hand'] = [$data['on_hand']];
     $data['expiration'] = [$data['expiration']];
     return $data;
@@ -350,7 +350,7 @@ $lres = sqlStatement(
     "WHERE list_id = 'warehouse' ORDER BY seq, title"
 );
 while ($lrow = sqlFetchArray($lres)) {
-    $whid  = $lrow['option_id'];
+    $whid = $lrow['option_id'];
     $facid = $lrow['option_value'];
     if ($is_user_restricted && !isWarehouseAllowed($facid, $whid)) {
         continue;

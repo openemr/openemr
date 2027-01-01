@@ -249,7 +249,7 @@ function allVitalsPat($patient_id, $from_date, $to_date): array
 function allImmuPat($patient_id, $from_date, $to_date): array
 {
     $immArr = [];
-    $immQry =   "SELECT * FROM immunizations " .
+    $immQry = "SELECT * FROM immunizations " .
             "WHERE patient_id = ? " .
             "AND (administered_date BETWEEN ? AND ?)";
     $immRes = sqlStatement($immQry, [$patient_id, $from_date, $to_date]);

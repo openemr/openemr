@@ -71,7 +71,7 @@ class ThumbnailGenerator
                     break;
                 // for CouchDB store
                 case 1:
-                    $new_file =  $this->generate_couch_file($row['couch_docid'], $row['url']);
+                    $new_file = $this->generate_couch_file($row['couch_docid'], $row['url']);
                     break;
             }
 

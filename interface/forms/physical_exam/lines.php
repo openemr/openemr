@@ -38,73 +38,73 @@ function physical_exam_lines(): array
 {
     return [
         ['code' => 'GEN', 'label' => xl('GEN'), 'lines' => [
-            'GENWELL'  => xl('Appearance'),
+            'GENWELL' => xl('Appearance'),
         ]],
         ['code' => 'EYE', 'label' => xl('EYE'), 'lines' => [
-            'EYECP'    => xl('Conjuntiva, pupils'),
+            'EYECP' => xl('Conjuntiva, pupils'),
         ]],
         ['code' => 'ENT', 'label' => xl('ENT'), 'lines' => [
-            'ENTTM'    => xl('TMs/EAMs/EE, ext nose'),
+            'ENTTM' => xl('TMs/EAMs/EE, ext nose'),
             'ENTNASAL' => xl('Nasal mucosa pink, septum midline'),
-            'ENTORAL'  => xl('Oral mucosa pink, throat clear'),
-            'ENTNECK'  => xl('Neck supple'),
-            'ENTTHY'   => xl('Thyroid normal'),
+            'ENTORAL' => xl('Oral mucosa pink, throat clear'),
+            'ENTNECK' => xl('Neck supple'),
+            'ENTTHY' => xl('Thyroid normal'),
         ]],
         ['code' => 'CV', 'label' => xl('CV'), 'lines' => [
-            'CVRRR'    => xl('RRR without MOR'),
-            'CVNTOH'   => xl('No thrills or heaves'),
-            'CVCP'     => xl('Cartoid pulsations nl, pedal pulses nl'),
-            'CVNPE'    => xl('No peripheral edema'),
+            'CVRRR' => xl('RRR without MOR'),
+            'CVNTOH' => xl('No thrills or heaves'),
+            'CVCP' => xl('Cartoid pulsations nl, pedal pulses nl'),
+            'CVNPE' => xl('No peripheral edema'),
         ]],
         ['code' => 'CHEST', 'label' => xl('CHEST'), 'lines' => [
-            'CHNSD'    => xl('No skin dimpling or breast nodules'),
+            'CHNSD' => xl('No skin dimpling or breast nodules'),
         ]],
         ['code' => 'RESP', 'label' => xl('RESP'), 'lines' => [
-            'RECTAB'   => xl('Chest CTAB'),
-            'REEFF'    => xl('Respirator effort unlabored'),
+            'RECTAB' => xl('Chest CTAB'),
+            'REEFF' => xl('Respirator effort unlabored'),
         ]],
         ['code' => 'GI', 'label' => xl('GI'), 'lines' => [
-            'GIMASS'   => xl('No masses, tenderness'),
-            'GIOG'     => xl('No organomegaly'),
-            'GIHERN'   => xl('No hernia'),
-            'GIRECT'   => xl('Anus nl, no rectal tenderness/mass'),
+            'GIMASS' => xl('No masses, tenderness'),
+            'GIOG' => xl('No organomegaly'),
+            'GIHERN' => xl('No hernia'),
+            'GIRECT' => xl('Anus nl, no rectal tenderness/mass'),
         ]],
         ['code' => 'GU', 'label' => xl('GU'), 'lines' => [
-            'GUTEST'   => xl('No testicular tenderness, masses'),
-            'GUPROS'   => xl('Prostate w/o enlrgmt, nodules, tender'),
-            'GUEG'     => xl('Nl ext genitalia, vag mucosa, cervix'),
-            'GUAD'     => xl('No adnexal tenderness/masses'),
+            'GUTEST' => xl('No testicular tenderness, masses'),
+            'GUPROS' => xl('Prostate w/o enlrgmt, nodules, tender'),
+            'GUEG' => xl('Nl ext genitalia, vag mucosa, cervix'),
+            'GUAD' => xl('No adnexal tenderness/masses'),
         ]],
         ['code' => 'LYMPH', 'label' => xl('LYMPH'), 'lines' => [
-            'LYAD'     => xl('No adenopathy (2 areas required)'),
+            'LYAD' => xl('No adenopathy (2 areas required)'),
         ]],
         ['code' => 'MUSC', 'label' => xl('MUSC'), 'lines' => [
-            'MUSTR'    => xl('Strength'),
-            'MUROM'    => xl('ROM'),
-            'MUSTAB'   => xl('Stability'),
-            'MUINSP'   => xl('Inspection'),
+            'MUSTR' => xl('Strength'),
+            'MUROM' => xl('ROM'),
+            'MUSTAB' => xl('Stability'),
+            'MUINSP' => xl('Inspection'),
         ]],
         ['code' => 'NEURO', 'label' => xl('NEURO'), 'lines' => [
-            'NEUCN2'   => xl('CN2-12 intact'),
-            'NEUREF'   => xl('Reflexes normal'),
-            'NEUSENS'  => xl('Sensory exam normal'),
+            'NEUCN2' => xl('CN2-12 intact'),
+            'NEUREF' => xl('Reflexes normal'),
+            'NEUSENS' => xl('Sensory exam normal'),
         ]],
         ['code' => 'PSYCH', 'label' => xl('PSYCH'), 'lines' => [
-            'PSYOR'    => xl('Orientated x 3'),
-            'PSYAFF'   => xl('Affect normal'),
+            'PSYOR' => xl('Orientated x 3'),
+            'PSYAFF' => xl('Affect normal'),
         ]],
         ['code' => 'SKIN', 'label' => xl('SKIN'), 'lines' => [
-            'SKRASH'   => xl('No rash or abnormal lesions'),
+            'SKRASH' => xl('No rash or abnormal lesions'),
         ]],
         ['code' => 'OTHER', 'label' => xl('OTHER'), 'lines' => [
-            'OTHER'    => xl('Other'),
+            'OTHER' => xl('Other'),
         ]],
 
         // These generate the Treatment lines:
         ['code' => '*', 'label' => '', 'lines' => [
             'TRTLABS' => xl('Labs'),
             'TRTXRAY' => xl('X-ray'),
-            'TRTRET'  => xl('Return Visit'),
+            'TRTRET' => xl('Return Visit'),
         ]],
     ];
 }

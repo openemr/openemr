@@ -21,7 +21,7 @@ class Module implements AutoloaderProviderInterface
 {
     public function onBootstrap(MvcEvent $e)
     {
-        $eventManager        = $e->getApplication()->getEventManager();
+        $eventManager = $e->getApplication()->getEventManager();
         $moduleRouteListener = new ModuleRouteListener();
         $moduleRouteListener->attach($eventManager);
     }
@@ -29,13 +29,13 @@ class Module implements AutoloaderProviderInterface
     public function init(ModuleManager $mm)
     {
         $mm->getEventManager()->getSharedManager()->attach(__NAMESPACE__, 'dispatch', function ($e): void {
-            $controller             = $e->getTarget();
-            $route                      = $controller->getEvent()->getRouteMatch();
-            $controller_name    = $route->getParam('controller');
+            $controller = $e->getTarget();
+            $route = $controller->getEvent()->getRouteMatch();
+            $controller_name = $route->getParam('controller');
             $controller->layout('documents/layout');
             $controller->getEvent()->getViewModel()->setVariables([
                         'current_controller' => $route->getParam('controller'),
-                        'current_action'         => $route->getParam('action'),
+                        'current_action' => $route->getParam('action'),
                     ]);
         });
     }

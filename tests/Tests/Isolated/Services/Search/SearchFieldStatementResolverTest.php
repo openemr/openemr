@@ -46,21 +46,21 @@ final class SearchFieldStatementResolverTest extends TestCase
     public static function invalidFieldIdentifierProvider(): array
     {
         return [
-            'sql injection or clause'   => ["name = '' OR 1=1 -- "],
-            'statement terminator'      => ["name; DROP TABLE patient_data"],
-            'subquery'                  => ["(SELECT password FROM users LIMIT 1)"],
-            'backtick quoted'           => ["`name`"],
-            'double dotted'             => ["a.b.c"],
-            'embedded space'            => ["name OR"],
-            'comment sequence'          => ["name--"],
-            'union keyword with space'  => ["name UNION SELECT"],
-            'empty string'              => [""],
-            'hyphenated fhir param'     => ["questionnaire-code"],
-            'wildcard'                  => ["*"],
-            'parenthesized function'    => ["LOWER(name)"],
-            'numeric literal'           => ["42"],
-            'decimal numeric literal'   => ["1.2"],
-            'digit-leading identifier'  => ["9col"],
+            'sql injection or clause' => ["name = '' OR 1=1 -- "],
+            'statement terminator' => ["name; DROP TABLE patient_data"],
+            'subquery' => ["(SELECT password FROM users LIMIT 1)"],
+            'backtick quoted' => ["`name`"],
+            'double dotted' => ["a.b.c"],
+            'embedded space' => ["name OR"],
+            'comment sequence' => ["name--"],
+            'union keyword with space' => ["name UNION SELECT"],
+            'empty string' => [""],
+            'hyphenated fhir param' => ["questionnaire-code"],
+            'wildcard' => ["*"],
+            'parenthesized function' => ["LOWER(name)"],
+            'numeric literal' => ["42"],
+            'decimal numeric literal' => ["1.2"],
+            'digit-leading identifier' => ["9col"],
             'digit-leading dotted part' => ["patient.9col"],
         ];
     }
@@ -73,9 +73,9 @@ final class SearchFieldStatementResolverTest extends TestCase
     public static function validFieldIdentifierProvider(): array
     {
         return [
-            'simple column'  => ['name'],
-            'underscored'    => ['policy_number'],
-            'dotted column'  => ['patient.puuid'],
+            'simple column' => ['name'],
+            'underscored' => ['policy_number'],
+            'dotted column' => ['patient.puuid'],
             'numeric suffix' => ['line1'],
         ];
     }
@@ -283,9 +283,9 @@ final class SearchFieldStatementResolverTest extends TestCase
     public static function dateTimezoneProvider(): array
     {
         return [
-            'winter, utc'         => ['2021-01-15T09:30:00Z', ['2021-01-15 10:30:00.000000', '2021-01-15 10:30:00.999000']],
-            'summer, utc'         => ['2021-07-15T08:30:00Z', ['2021-07-15 10:30:00.000000', '2021-07-15 10:30:00.999000']],
-            'winter, utc offset'  => ['2021-01-15T04:30:00-05:00', ['2021-01-15 10:30:00.000000', '2021-01-15 10:30:00.999000']],
+            'winter, utc' => ['2021-01-15T09:30:00Z', ['2021-01-15 10:30:00.000000', '2021-01-15 10:30:00.999000']],
+            'summer, utc' => ['2021-07-15T08:30:00Z', ['2021-07-15 10:30:00.000000', '2021-07-15 10:30:00.999000']],
+            'winter, utc offset' => ['2021-01-15T04:30:00-05:00', ['2021-01-15 10:30:00.000000', '2021-01-15 10:30:00.999000']],
             'winter, no timezone' => ['2021-01-15T10:30:00', ['2021-01-15 10:30:00.000000', '2021-01-15 10:30:00.999000']],
             'summer, no timezone' => ['2021-07-15T10:30:00', ['2021-07-15 10:30:00.000000', '2021-07-15 10:30:00.999000']],
         ];

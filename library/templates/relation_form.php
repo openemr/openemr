@@ -76,7 +76,7 @@ try {
             $relatedPerson = [
                 'owner_contact_relation_id' => $record['owner_contact_relation_id'],
                 'owner_contact_id' => $record['owner_contact_id'],
-                'target_table' =>  'person',
+                'target_table' => 'person',
                 'target_id' => $targetId,
                 'target_contact_id' => $targetContactId,
                 'first_name' => $record['first_name'] ?? '',

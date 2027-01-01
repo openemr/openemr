@@ -96,7 +96,7 @@ if ($_REQUEST['action'] == 'show_task') {
 // or should the web not do these at all, leave them to the background processor?
 
 
-$query  = "SELECT * FROM form_taskman where PATIENT_ID=? AND (COMPLETED is NULL or COMPLETED != '1')  order by REQ_DATE";
+$query = "SELECT * FROM form_taskman where PATIENT_ID=? AND (COMPLETED is NULL or COMPLETED != '1')  order by REQ_DATE";
 $result = sqlStatement($query, [$ajax_req['pid']]);
 while ($task = sqlFetchArray($result)) {
     $send = process_tasks($task);

@@ -95,9 +95,9 @@ $currdecimals = intval(OEGlobalsBag::getInstance()->get('currency_decimals') ?? 
 // Details default to yes now.
 $details = (!isset($_GET['details']) || !empty($_GET['details'])) ? 1 : 0;
 
-$patient_id   = empty($_GET['ptid']) ? $pid : intval($_GET['ptid']);
-$encounter_id = empty($_GET['enid']) ?    0 : intval($_GET['enid']);
-$checkout_id  = empty($_GET['coid']) ?   '' : $_GET['coid']; // timestamp of checkout
+$patient_id = empty($_GET['ptid']) ? $pid : intval($_GET['ptid']);
+$encounter_id = empty($_GET['enid']) ? 0 : intval($_GET['enid']);
+$checkout_id = empty($_GET['coid']) ? '' : $_GET['coid']; // timestamp of checkout
 
 // This flag comes from the Fee Sheet form and perhaps later others.
 $rapid_data_entry = empty($_GET['rde']) ? 0 : 1;
@@ -1550,11 +1550,11 @@ if (!empty($_POST['form_save']) && !$alertmsg) {
     for ($lino = 0; !empty($lines[$lino]['code_type']); ++$lino) {
         $line = $lines[$lino];
         $code_type = $line['code_type'];
-        $code      = $line['code'];
-        $id        = $line['id'];
+        $code = $line['code'];
+        $id = $line['id'];
         $chargecat = $line['chargecat'] ?? '';
-        $amount    = formatMoneyNumber(trim((string) $line['amount']));
-        $linetax   = 0;
+        $amount = formatMoneyNumber(trim((string) $line['amount']));
+        $linetax = 0;
 
         // Skip saving taxes and adjustments for billed items.
         if (!empty($line['billtime'])) {
@@ -1644,9 +1644,9 @@ if (!empty($_POST['form_save']) && !$alertmsg) {
     if ($_POST['form_discount'] != 0) {
         $discount = trim((string) $_POST['form_discount']);
         if (OEGlobalsBag::getInstance()->getBoolean('discount_by_money')) {
-            $amount  = formatMoneyNumber($discount);
+            $amount = formatMoneyNumber($discount);
         } else {
-            $amount  = formatMoneyNumber($discount * $form_amount / 100);
+            $amount = formatMoneyNumber($discount * $form_amount / 100);
         }
         $memo = trimPost('form_discount_type');
         $recorder = new Recorder();
@@ -1674,7 +1674,7 @@ if (!empty($_POST['form_save']) && !$alertmsg) {
             $amount = formatMoneyNumber(trim((string) $line['amount']));
             if ($amount != 0.00) {
                 $method = $line['method'];
-                $refno  = $line['refno'];
+                $refno = $line['refno'];
                 if ($method !== '' && $refno !== '') {
                     $method .= " $refno";
                 }
@@ -1717,7 +1717,7 @@ if (!empty($_POST['form_save']) && !$alertmsg) {
 
 // Void attributes.
 $form_reason = empty($_GET['form_reason']) ? '' : $_GET['form_reason'];
-$form_notes  = empty($_GET['form_notes' ]) ? '' : $_GET['form_notes'];
+$form_notes = empty($_GET['form_notes' ]) ? '' : $_GET['form_notes'];
 
 // If "regen" encounter ID was given, then we must generate a new receipt ID.
 //
@@ -2302,9 +2302,9 @@ echo "<input type='hidden' name='form_pid' value='" . attr($patient_id) . "' />\
 <p>
 <table cellspacing='5' id='paytable' width='85%'>
 <?php
-$inv_date      = '';
-$inv_provider  = 0;
-$inv_payer     = 0;
+$inv_date = '';
+$inv_provider = 0;
+$inv_payer = 0;
 $gcac_related_visit = false;
 $gcac_service_provided = false;
 

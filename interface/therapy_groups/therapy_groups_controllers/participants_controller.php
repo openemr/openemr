@@ -74,7 +74,7 @@ class ParticipantsController extends BaseController
         $statuses = [];
         $names = [];
         foreach ($data['participants'] as $key => $row) {
-            $statuses[$key]  = $row['group_patient_status'];
+            $statuses[$key] = $row['group_patient_status'];
             $names[$key] = $row['lname'] . ' ' . $row['fname'];
         }
 

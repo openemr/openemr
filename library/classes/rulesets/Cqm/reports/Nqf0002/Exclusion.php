@@ -20,7 +20,7 @@ class Nqf0002Exclusion implements CqmFilterIF
     public function test(CqmPatient $patient, $beginDate, $endDate): bool
     {
        //Children who are taking antibiotics in the 30 days prior to the diagnosis of pharyngitis
-        $antibiotics  = implode(',', Codes::lookup(Medication::ANTIBIOTIC_FOR_PHARYNGITIS, 'RXNORM'));
+        $antibiotics = implode(',', Codes::lookup(Medication::ANTIBIOTIC_FOR_PHARYNGITIS, 'RXNORM'));
         $pharyngitis_snomed_codes = [];
         $pharyngitis_icd9_codes = [];
         $pharyngitis_icd10_codes = [];
@@ -37,8 +37,8 @@ class Nqf0002Exclusion implements CqmFilterIF
         }
 
         $pharyngitis_snomed_codes = "'" . implode("','", $pharyngitis_snomed_codes) . "'";
-        $pharyngitis_icd9_codes   = "'" . implode("','", $pharyngitis_icd9_codes) . "'";
-        $pharyngitis_icd10_codes  = "'" . implode("','", $pharyngitis_icd10_codes) . "'";
+        $pharyngitis_icd9_codes = "'" . implode("','", $pharyngitis_icd9_codes) . "'";
+        $pharyngitis_icd10_codes = "'" . implode("','", $pharyngitis_icd10_codes) . "'";
         $tonsillitis_snomed_codes = [];
         $tonsillitis_icd9_codes = [];
         $tonsillitis_icd10_codes = [];
@@ -55,8 +55,8 @@ class Nqf0002Exclusion implements CqmFilterIF
         }
 
         $tonsillitis_snomed_codes = "'" . implode("','", $tonsillitis_snomed_codes) . "'";
-        $tonsillitis_icd9_codes   = "'" . implode("','", $tonsillitis_icd9_codes) . "'";
-        $tonsillitis_icd10_codes  = "'" . implode(',', $tonsillitis_icd10_codes) . "'";
+        $tonsillitis_icd9_codes = "'" . implode("','", $tonsillitis_icd9_codes) . "'";
+        $tonsillitis_icd10_codes = "'" . implode(',', $tonsillitis_icd10_codes) . "'";
 
 
         $query = "SELECT count(*) as cnt FROM form_encounter fe " .

@@ -380,8 +380,8 @@ class HandleImageService
 
         $imageContent = is_file($imageData) ? file_get_contents($imageData) : $imageData;
         // Check for extension availability
-        $usingImagick =  $this->isImagickAvailable() && $useExt === 'imagick';
-        $usingGd =  $this->isGdAvailable() && $useExt === 'gd' && !$usingImagick;
+        $usingImagick = $this->isImagickAvailable() && $useExt === 'imagick';
+        $usingGd = $this->isGdAvailable() && $useExt === 'gd' && !$usingImagick;
 
         if (!$usingImagick && !$usingGd) {
             return false; // todo Could provide an alternative method but JS will pick this up

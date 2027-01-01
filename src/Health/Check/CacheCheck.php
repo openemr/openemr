@@ -71,7 +71,7 @@ class CacheCheck implements HealthCheckInterface
         if ($redisTls) {
             $certKeyPath = getenv('REDIS_TLS_CERT_KEY_PATH') ?: '';
             $sslOptions = [
-                'verify_peer'      => true,
+                'verify_peer' => true,
                 'verify_peer_name' => true,
             ];
             if ($certKeyPath !== '') {
@@ -79,7 +79,7 @@ class CacheCheck implements HealthCheckInterface
             }
             if (getenv('REDIS_X509') === 'yes' && $certKeyPath !== '') {
                 $sslOptions['local_cert'] = $certKeyPath . '/redis-master-cert';
-                $sslOptions['local_pk']   = $certKeyPath . '/redis-master-key';
+                $sslOptions['local_pk'] = $certKeyPath . '/redis-master-key';
             }
             $options['stream'] = $sslOptions;
         }

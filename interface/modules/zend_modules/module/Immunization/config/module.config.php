@@ -1,5 +1,13 @@
 <?php
 
+/**
+ * Laminas configuration for the Immunization module
+ *
+ * @package   OpenEMR
+ * @link      https://www.open-emr.org
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+ */
+
 namespace Immunization;
 
 use Immunization\Controller\ImmunizationController;
@@ -17,16 +25,16 @@ return [
     'router' => [
         'routes' => [
             'immunization' => [
-                'type'    => Segment::class,
+                'type' => Segment::class,
                 'options' => [
-                    'route'    => '/immunization[/:action][/:id]',
+                    'route' => '/immunization[/:action][/:id]',
                     'constraints' => [
                         'action' => '[a-zA-Z][a-zA-Z0-9_-]*',
-                        'id'     => '[0-9]+',
+                        'id' => '[0-9]+',
                     ],
                     'defaults' => [
                         'controller' => ImmunizationController::class,
-                        'action'     => 'index',
+                        'action' => 'index',
                     ],
                 ],
             ],

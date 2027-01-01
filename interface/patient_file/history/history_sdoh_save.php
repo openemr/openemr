@@ -82,7 +82,7 @@ $interventions = HistorySdohService::buildInterventions($_POST, $pid, [
     'include_due' => true]);
 $interventionsSave = ($interventions !== []) ? json_encode($interventions) : '';
 // --- Disability Status (overall)
-$disability_status       = trim($_POST['disability_status'] ?? '');
+$disability_status = trim($_POST['disability_status'] ?? '');
 $disability_status_notes = trim($_POST['disability_status_notes'] ?? '');
 
 // Build data array for save

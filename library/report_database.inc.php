@@ -341,7 +341,7 @@ function collectItemizedRuleDisplayTitle($report_id, $itemized_test_id, $numerat
                     }
 
                     if (!empty($tempCqmAmcString)) {
-                        $dispTitle .=  "(" . $tempCqmAmcString . ")";
+                        $dispTitle .= "(" . $tempCqmAmcString . ")";
                     }
 
                     if (!(empty($row['concatenated_label']))) {

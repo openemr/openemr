@@ -180,7 +180,7 @@ final class DefaultTabsFilterTest extends TestCase
 
         // Legacy key shape, exactly as main_screen.php prepends it, with query string.
         $tabs = [[
-            'id'    => 'adm',
+            'id' => 'adm',
             'label' => 'Password Reset',
             'notes' => $notes . '?csrf_token_form=dummy',
         ]];

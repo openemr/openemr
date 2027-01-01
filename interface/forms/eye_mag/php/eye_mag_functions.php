@@ -75,9 +75,9 @@ function priors_select($zone, $orig_id, $id_to_show, $pid, $type = 'text')
                     forms.formdir='eye_mag' and form_eye_base.pid=? ORDER BY encounter_date DESC LIMIT 20";
                     // Unlike the obj data(PMSFH,Clinical,IMPPLAN etc), this data is static.
                     // It only needs to be passed once to the client side.
-        $result     = sqlStatement($query, [$pid]);
-        $counter    = sqlNumRows($result);
-        $priors     = [];
+        $result = sqlStatement($query, [$pid]);
+        $counter = sqlNumRows($result);
+        $priors = [];
         if ($counter < 2) {
             return;
         }
@@ -221,7 +221,7 @@ function display_PRIOR_section($zone, $orig_id, $id_to_show, $pid, $report = '0'
 {
     global $form_folder;
 
-    $query  = "SELECT * FROM form_eye_mag_prefs
+    $query = "SELECT * FROM form_eye_mag_prefs
                 where PEZONE='PREFS' AND id=?
                 ORDER BY ZONE_ORDER,ordering";
 
@@ -1704,7 +1704,7 @@ margin: 2px 0 2px 2px;">
         <?php
     } elseif ($zone == "IMPPLAN") {
         if ($report == '0') {
-            $output =  priors_select($zone, $orig_id, $id_to_show, $pid);
+            $output = priors_select($zone, $orig_id, $id_to_show, $pid);
         }
         ?>
         <input disabled type="hidden" id="PRIORS_<?php echo attr($zone); ?>_prefix" name="PRIORS_<?php echo attr($zone); ?>_prefix" value="">
@@ -1830,7 +1830,7 @@ function build_PMSFH($pid): array
                     if (str_contains($diag, ':')) {
                         [$codetype, $code] = explode(':', $diag);
                     }
-                    $order   = ["\r\n", "\n","\r"];
+                    $order = ["\r\n", "\n","\r"];
                     $codedesc = str_replace($order, '', $codedesc);
                     $codetext .= text($diag) . " (" . text($codedesc) . ")";
                 }
@@ -1848,7 +1848,7 @@ function build_PMSFH($pid): array
 
             $comments = ($row['comments'] != null) ? ($row['comments']) : ("");
             $counter_here = count($PMSFH[$panel_type]);
-            $newdata =   [
+            $newdata = [
                 'title' => $disptitle,
                 'status' => $statusCompute,
                 'begdate' => $row['begdate'],
@@ -1913,12 +1913,12 @@ function build_PMSFH($pid): array
     "ORDER BY seq");
     $PMSFH['SOCH'] = [];
     while ($group_fields = sqlFetchArray($group_fields_query)) {
-        $titlecols  = $group_fields['titlecols'];
-        $datacols   = $group_fields['datacols'];
-        $data_type  = $group_fields['data_type'];
-        $field_id   = $group_fields['field_id'];
-        $list_id    = $group_fields['list_id'];
-        $currvalue  = '';
+        $titlecols = $group_fields['titlecols'];
+        $datacols = $group_fields['datacols'];
+        $data_type = $group_fields['data_type'];
+        $field_id = $group_fields['field_id'];
+        $list_id = $group_fields['list_id'];
+        $currvalue = '';
         if ((preg_match("/^\|?0\|?\|?/", ($result1[$field_id] ?? ''))) || ($result1[$field_id] == '')) {
             continue;
         }
@@ -2291,7 +2291,7 @@ function display_PMSFH($rows, $view = "pending", $min_height = "min-height:344px
     }
 
     echo $display_PMSFH['Eye Meds'];
-    $count = $count + ($count['Surgery'] ?? null) +  4;
+    $count = $count + ($count['Surgery'] ?? null) + 4;
     if (($count >= $column_max) && ($row_count < $rows)) {
         echo $div;
         $count = 0;
@@ -2299,7 +2299,7 @@ function display_PMSFH($rows, $view = "pending", $min_height = "min-height:344px
     }
 
     echo $display_PMSFH['PMH'];
-    $count = $count + ($count['Surgery'] ?? null) +  4;
+    $count = $count + ($count['Surgery'] ?? null) + 4;
     if (($count >= $column_max) && ($row_count < $rows)) {
         echo $div;
         $count = 0;
@@ -3028,7 +3028,7 @@ function display_QP($zone, $provider_id)
     $here = [];
     $action = '';
     ob_start();
-    $query  = "SELECT * FROM list_options where list_id =?  ORDER BY seq";
+    $query = "SELECT * FROM list_options where list_id =?  ORDER BY seq";
     $result = sqlStatement($query, ["Eye_QP_" . $zone . "_$provider_id"]);
     if (sqlNumRows($result) < '1') {
         // this provider's list has not been created yet.
@@ -3049,9 +3049,9 @@ function display_QP($zone, $provider_id)
         // PHP turns a null array key into '', so these fallbacks keep the old grouping.
         $qpTitle = is_string($QP['title']) ? $QP['title'] : '';
         $qpSubtype = is_string($QP['subtype']) ? $QP['subtype'] : '';
-        $here[$qpTitle][$qpSubtype]['notes']    = is_string($QP['notes']) ? $QP['notes'] : '';     // the text to fill into form
-        $here[$qpTitle][$qpSubtype]['codes']    = $QP['codes'];     // the code if attached.
-        $here[$qpTitle][$qpSubtype]['mapping']  = is_string($QP['mapping']) ? $QP['mapping'] : '';   // the fieldname without laterality eg CONJ
+        $here[$qpTitle][$qpSubtype]['notes'] = is_string($QP['notes']) ? $QP['notes'] : '';     // the text to fill into form
+        $here[$qpTitle][$qpSubtype]['codes'] = $QP['codes'];     // the code if attached.
+        $here[$qpTitle][$qpSubtype]['mapping'] = is_string($QP['mapping']) ? $QP['mapping'] : '';   // the fieldname without laterality eg CONJ
         $here[$qpTitle][$qpSubtype]['activity'] = $QP['activity'];  // 1 to replace, 2 to append
     }
 
@@ -3257,7 +3257,7 @@ function display_draw_section($zone, $encounter, $pid, $side = 'OU', $counter = 
     $filepath = OEGlobalsBag::getInstance()->get('oer_config')['documents']['repository'] . $pid . "/";
     $base_name = $pid . "_" . $encounter . "_" . $side . "_" . $zone . "_VIEW";
 
-    $file_history =  $filepath . $base_name;
+    $file_history = $filepath . $base_name;
 
     ?>
     <div id="Draw_<?php echo attr($zone); ?>" name="Draw_<?php echo attr($zone); ?>" class="Draw_class canvas">
@@ -3462,7 +3462,7 @@ function document_engine($pid): array
     $my_name = [];
     $children_names = [];
     $zones = [];
-    $sql1 =  sqlStatement("Select * from categories");
+    $sql1 = sqlStatement("Select * from categories");
     while ($row1 = sqlFetchArray($sql1)) {
         $categories[] = $row1;
         $row1['name'] = preg_replace('/ - Eye/', '', (string) $row1['name']);
@@ -3488,7 +3488,7 @@ function document_engine($pid): array
                 categories, documents, categories_to_documents
                 where documents.foreign_id=? and documents.id=categories_to_documents.document_id and
                 categories_to_documents.category_id=categories.id and documents.deleted = 0 ORDER BY categories.name";
-    $sql2 =  sqlStatement($query, [$pid]);
+    $sql2 = sqlStatement($query, [$pid]);
     while ($row2 = sqlFetchArray($sql2)) {
         // the document may not be created on the same day as the encounter, use encounter date first
         // get encounter date from encounter id
@@ -3513,15 +3513,15 @@ function document_engine($pid): array
         $docs_by_date[$row2['encounter_date']][] = $row2;
     }
 
-    $documents['categories']        = $categories;
-    $documents['my_name']           = $my_name;
-    $documents['children_names']    = $children_names;
-    $documents['parent_name']       = $parent_name ?? null;
-    $documents['zones']             = $zones;
-    $documents['docs_in_zone']      = $docs_in_zone ?? '';
-    $documents['docs_in_cat_id']    = $docs_in_cat_id ?? '';
-    $documents['docs_in_name']      = $docs_in_name ?? '';
-    $documents['docs_by_date']      = $docs_by_date ?? '';
+    $documents['categories'] = $categories;
+    $documents['my_name'] = $my_name;
+    $documents['children_names'] = $children_names;
+    $documents['parent_name'] = $parent_name ?? null;
+    $documents['zones'] = $zones;
+    $documents['docs_in_zone'] = $docs_in_zone ?? '';
+    $documents['docs_in_cat_id'] = $docs_in_cat_id ?? '';
+    $documents['docs_in_name'] = $docs_in_name ?? '';
+    $documents['docs_by_date'] = $docs_by_date ?? '';
 
     return [$documents];
 }
@@ -4060,10 +4060,10 @@ function start_your_engines($FIELDS)
     $result = sqlStatement($query);
     while ($term_sheet = sqlFetchArray($result)) {
         if ($term_sheet['title'] > '') {
-            $newdata =   [
-              'term'        => $term_sheet['title'], // the term to search for + possible option_values eg. CSME:DM|IOL|RVO
-              'location'    => $term_sheet['notes'], // the Eye Form field to search for the term
-              'codes'       => $term_sheet['codes']  // the specific code for this term/location, may be blank
+            $newdata = [
+              'term' => $term_sheet['title'], // the term to search for + possible option_values eg. CSME:DM|IOL|RVO
+              'location' => $term_sheet['notes'], // the Eye Form field to search for the term
+              'codes' => $term_sheet['codes']  // the specific code for this term/location, may be blank
               ];
             $clinical_terms[] = $newdata;
         }
@@ -4191,12 +4191,12 @@ function start_your_engines($FIELDS)
 
                             // is there CSME
                             if ($side === "right eye") {
-                                $location  = "ODMACULA";
+                                $location = "ODMACULA";
                                 $location1 = "ODDISC";
                                 $location2 = "ODVESSELS";
                                 $location3 = "ODPERIPH";
                             } elseif ($side === "left eye") {
-                                $location  = "OSMACULA";
+                                $location = "OSMACULA";
                                 $location1 = "OSDISC";
                                 $location2 = "OSVESSELS";
                                 $location3 = "OSPERIPH";
@@ -4213,12 +4213,12 @@ function start_your_engines($FIELDS)
 
                             // is there (NVD or NVE) or BDR?
                             // we often document this though as "no NVD/NVE/PDR" which in the current state would mean these would match as hits...
-                            $NVD    = "NVD";
-                            $NVE    = "NVE";
-                            $PPDR   = "PPDR";
-                            $PDR    = "PDR";
-                            $BDR    = "BDR";
-                            $IRMA   = "IrMA";
+                            $NVD = "NVD";
+                            $NVE = "NVE";
+                            $PPDR = "PPDR";
+                            $PDR = "PDR";
+                            $BDR = "BDR";
+                            $IRMA = "IrMA";
                             // note stripos() is case-insensitive
                             if (
                                 ( (stripos((string) $FIELDS[$location1], $NVD) !== false) ||
@@ -4233,7 +4233,7 @@ function start_your_engines($FIELDS)
                                 $hit_PDR[$side] = '1';
                             } elseif (
                                 (stripos((string) $FIELDS[$location2], $PPDR) !== false) ||
-                                (stripos((string) $FIELDS[$location], $IRMA)  !== false) ||
+                                (stripos((string) $FIELDS[$location], $IRMA) !== false) ||
                                 (stripos((string) $FIELDS[$location2], $IRMA) !== false) ||
                                 (stripos((string) $FIELDS[$location3], $IRMA) !== false)
                             ) {
@@ -4429,8 +4429,8 @@ function coding_carburetor($term, $field)
     $search_term = $term . " " . $field;
     $res = main_code_set_search($code_type, $search_term);
     while ($row = sqlFetchArray($res)) {
-        $newdata =   [
-                        'code'  =>  $row['code'],
+        $newdata = [
+                        'code' => $row['code'],
                         'code_text' => $row['code_text'],
                         'code_type' => $row['code_type_name'],
                         'code_desc' => $row['code_desc'] ?? ''
@@ -4463,24 +4463,24 @@ function coding_engine($term, $code_found, $location, $side = ''): array
     }
 
     $code_desc = lookup_code_descriptions($code_found['code']);
-    $order   = ["\r\n", "\n","\r"];
+    $order = ["\r\n", "\n","\r"];
     $code_desc = str_replace($order, '', $code_desc);
 
     $code_text = text($code_found['code']) . " (" . text($code_desc) . ")";
     $replace = " ";
-    $sub_term =  str_replace($replace, "", $term);
+    $sub_term = str_replace($replace, "", $term);
     // some codes are bilateral, some not, some are per eyelid.  Comment this out for now:
     // (preg_match("/right/",$code_desc))? $side = xlt('OD{{right eye}}') : $side = xlt('OS{{left eye}}');
 
-    $newdata =   [
-        'title'         => ucfirst((string) $term) . " " . $side,
-        'location'      => $location,
-        'diagnosis'     => $code,
-        'code'          => $code,
-        'codetype'      => $code_found['code_type'],
-        'codedesc'      => $code_desc,
-        'codetext'      => $code_text,
-        'PMSFH_link'    => "Clinical_" . $sub_term
+    $newdata = [
+        'title' => ucfirst((string) $term) . " " . $side,
+        'location' => $location,
+        'diagnosis' => $code,
+        'code' => $code,
+        'codetype' => $code_found['code_type'],
+        'codedesc' => $code_desc,
+        'codetext' => $code_text,
+        'PMSFH_link' => "Clinical_" . $sub_term
     ];
     return [$sub_term,$newdata];
 }
@@ -4628,7 +4628,7 @@ function display_GlaucomaFlowSheet($pid, $bywhat = 'byday'): string
             }
 
             // build the Target line values for each date.
-            $j =  $i - 1;
+            $j = $i - 1;
             if ($visit['ODIOPTARGET'] > '') {
                 $ODIOPTARGETS[$i] = $visit['ODIOPTARGET'];
             } elseif ($i == 0) { // this should be set on in view/page load.  Keep for reports though...
@@ -5406,13 +5406,13 @@ function display_VisualAcuities($pid = 0): string
                 continue;
             }
             // Current Correction or CC refers to the VA with current glasses.
-            $query  = "select * from form_eye_mag_wearing where PID=? and FORM_ID=? and RX_NUMBER =1";
-            $wear   = sqlQuery($query, [$pid,$prior['form_id']]);
+            $query = "select * from form_eye_mag_wearing where PID=? and FORM_ID=? and RX_NUMBER =1";
+            $wear = sqlQuery($query, [$pid,$prior['form_id']]);
             $prior['CCODVA'] = $wear['ODVA'];
             $prior['CCOSVA'] = $wear['OSVA'];
 
             $visit['exam_date'] = date('Y-m-d', $old_date_timestamp);
-            $array_va_dates[]   = $visit['exam_date'];
+            $array_va_dates[] = $visit['exam_date'];
             // Some people write Va as 20/20, or 6/6.
             // We need to remove the prefix + the "/"
             // We are also ignoring HM,LP,NLP,CF etc for graphing purposes.
@@ -5429,18 +5429,18 @@ function display_VisualAcuities($pid = 0): string
             $prior['MROSVA'] = preg_replace("/\d+\//", "", (string) $prior['MROSVA']);
             $prior['CTLODVA'] = preg_replace("/\d+\//", "", (string) $prior['CTLODVA']);
             $prior['CTLOSVA'] = preg_replace("/\d+\//", "", (string) $prior['CTLOSVA']);
-            $array_va_SCODVA[]  = preg_replace("/(.*)[^\d](.*)/", "$1", (string) $prior['SCODVA']);
-            $array_va_SCOSVA[]  = preg_replace("/(.*)[^\d](.*)/", "$1", (string) $prior['SCOSVA']);
-            $array_va_CCODVA[]  = preg_replace("/(.*)[^\d](.*)/", "$1", (string) $prior['CCODVA']);
-            $array_va_CCOSVA[]  = preg_replace("/(.*)[^\d](.*)/", "$1", (string) $prior['CCOSVA']);
-            $array_va_PHODVA[]  = preg_replace("/(.*)[^\d](.*)/", "$1", (string) $prior['PHODVA']);
-            $array_va_PHOSVA[]  = preg_replace("/(.*)[^\d](.*)/", "$1", (string) $prior['PHOSVA']);
-            $array_va_ARODVA[]  = preg_replace("/(.*)[^\d](.*)/", "$1", (string) $prior['ARODVA']);
-            $array_va_AROSVA[]  = preg_replace("/(.*)[^\d](.*)/", "$1", (string) $prior['AROSVA']);
-            $array_va_MRODVA[]  = preg_replace("/(.*)[^\d](.*)/", "$1", (string) $prior['MRODVA']);
-            $array_va_MROSVA[]  = preg_replace("/(.*)[^\d](.*)/", "$1", (string) $prior['MROSVA']);
-            $array_va_CRODVA[]  = preg_replace("/(.*)[^\d](.*)/", "$1", (string) $prior['CRODVA']);
-            $array_va_CROSVA[]  = preg_replace("/(.*)[^\d](.*)/", "$1", (string) $prior['CROSVA']);
+            $array_va_SCODVA[] = preg_replace("/(.*)[^\d](.*)/", "$1", (string) $prior['SCODVA']);
+            $array_va_SCOSVA[] = preg_replace("/(.*)[^\d](.*)/", "$1", (string) $prior['SCOSVA']);
+            $array_va_CCODVA[] = preg_replace("/(.*)[^\d](.*)/", "$1", (string) $prior['CCODVA']);
+            $array_va_CCOSVA[] = preg_replace("/(.*)[^\d](.*)/", "$1", (string) $prior['CCOSVA']);
+            $array_va_PHODVA[] = preg_replace("/(.*)[^\d](.*)/", "$1", (string) $prior['PHODVA']);
+            $array_va_PHOSVA[] = preg_replace("/(.*)[^\d](.*)/", "$1", (string) $prior['PHOSVA']);
+            $array_va_ARODVA[] = preg_replace("/(.*)[^\d](.*)/", "$1", (string) $prior['ARODVA']);
+            $array_va_AROSVA[] = preg_replace("/(.*)[^\d](.*)/", "$1", (string) $prior['AROSVA']);
+            $array_va_MRODVA[] = preg_replace("/(.*)[^\d](.*)/", "$1", (string) $prior['MRODVA']);
+            $array_va_MROSVA[] = preg_replace("/(.*)[^\d](.*)/", "$1", (string) $prior['MROSVA']);
+            $array_va_CRODVA[] = preg_replace("/(.*)[^\d](.*)/", "$1", (string) $prior['CRODVA']);
+            $array_va_CROSVA[] = preg_replace("/(.*)[^\d](.*)/", "$1", (string) $prior['CROSVA']);
             $array_va_CTLODVA[] = preg_replace("/(.*)[^\d](.*)/", "$1", (string) $prior['CTLODVA']);
             $array_va_CTLOSVA[] = preg_replace("/(.*)[^\d](.*)/", "$1", (string) $prior['CTLOSVA']);
             $flip_priors_CC[] = $prior;
@@ -5888,8 +5888,8 @@ function generate_specRx($W)
 {
     global $pid,$form_id,$encounter,$display_W_width;
 
-    $query  = "select * from form_eye_mag_wearing where PID=? and FORM_ID=? and ENCOUNTER=? and RX_NUMBER =?";
-    $wear   = sqlQuery($query, [$pid,$form_id,$encounter,$W]);
+    $query = "select * from form_eye_mag_wearing where PID=? and FORM_ID=? and ENCOUNTER=? and RX_NUMBER =?";
+    $wear = sqlQuery($query, [$pid,$form_id,$encounter,$W]);
     if ($wear) {
         $RX_VALUE = '1';
         @extract($wear);
@@ -6032,7 +6032,7 @@ function generate_specRx($W)
                           <td name="W_wide"><input type="text" class="prism" id="BPDD_<?php echo attr($W); ?>" name="BPDD_<?php echo attr($W); ?>" value="<?php echo attr($BPDD ?? ''); ?>" tabindex="<?php echo attr($W); ?>0128"></td>
                           <td name="W_wide"><input type="text" class="prism" id="BPDN_<?php echo attr($W); ?>" name="BPDN_<?php echo attr($W); ?>" value="<?php echo attr($BPDN ?? ''); ?>" tabindex="<?php echo attr($W); ?>0129"></td>
                           <td name="W_wide" title="<?php echo xla('Lens Material Options'); ?>" colspan="2">
-                            <?php echo generate_select_list("LENS_MATERIAL_" . $W, "Eye_Lens_Material", ($LENS_MATERIAL  ?? ''), '', ' ', '', 'restoreSession;submit_form();', '', ['style' => 'width:120px','tabindex' => $W . '0130']); ?>
+                            <?php echo generate_select_list("LENS_MATERIAL_" . $W, "Eye_Lens_Material", ($LENS_MATERIAL ?? ''), '', ' ', '', 'restoreSession;submit_form();', '', ['style' => 'width:120px','tabindex' => $W . '0130']); ?>
                           </td>
                         </tr>
                         <tr>

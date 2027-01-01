@@ -34,29 +34,29 @@ class SetupController extends AbstractActionController
     public function __construct(\Carecoordination\Model\SetupTable $setupTable)
     {
         $this->setupTable = $setupTable;
-        $this->listenerObject   = new Listener();
+        $this->listenerObject = new Listener();
     }
 
     public function indexAction()
     {
-        $layout     = $this->layout();
+        $layout = $this->layout();
         $layout->setTemplate('carecoordination/layout/setup');
 
-        $index      = $this->getSetupTable()->getSections();
-        $forms      = $this->getSetupTable()->getFormsList();
-        $lbfforms   = $this->getSetupTable()->getLbfList();
+        $index = $this->getSetupTable()->getSections();
+        $forms = $this->getSetupTable()->getFormsList();
+        $lbfforms = $this->getSetupTable()->getLbfList();
         $table_list = $this->getSetupTable()->getTableList();
-        $folders    = $this->getSetupTable()->getDocuments();
+        $folders = $this->getSetupTable()->getDocuments();
         $ccda_saved = $this->getSetupTable()->getMappedFields(1);
         return new ViewModel([
-            'menu'                      => ['system_based_forms' => 'System Based Forms','layout_based_forms' => 'Layout Based Forms', 'database_tables' => 'Database Tables', 'folders' => 'Document Folders'],
-            'sections'                  => $index,
-            'system_based_forms'        => $forms,
-            'layout_based_forms'        => $lbfforms,
-            'database_tables'           => $table_list,
-        'saved'         => $ccda_saved,
-            'folders'                   => $folders,
-            'listenerObject'          => $this->listenerObject,
+            'menu' => ['system_based_forms' => 'System Based Forms','layout_based_forms' => 'Layout Based Forms', 'database_tables' => 'Database Tables', 'folders' => 'Document Folders'],
+            'sections' => $index,
+            'system_based_forms' => $forms,
+            'layout_based_forms' => $lbfforms,
+            'database_tables' => $table_list,
+        'saved' => $ccda_saved,
+            'folders' => $folders,
+            'listenerObject' => $this->listenerObject,
         ]);
     }
 
@@ -68,9 +68,9 @@ class SetupController extends AbstractActionController
         CsrfUtils::checkCsrfInput(INPUT_POST, dieOnFail: true);
 
         $existing_id = $this->getSetupTable()->getMaxIdCcda();
-        $request    = $this->getRequest();
-        $action     = $request->getPost('save');
-        $tosave     = $request->getPost('tosave');
+        $request = $this->getRequest();
+        $action = $request->getPost('save');
+        $tosave = $request->getPost('tosave');
 
         // Each identifier reaches SQL identifier/column grammar downstream, so
         // reject anything outside the alphanumeric/underscore shape here before
@@ -79,51 +79,51 @@ class SetupController extends AbstractActionController
 
         $components = explode('|***|', (string) $tosave);
         foreach ($components as $value) {
-            $sections       = explode('|**|', $value);
-            $component_name     = array_shift($sections);
+            $sections = explode('|**|', $value);
+            $component_name = array_shift($sections);
 
             foreach ($sections as $value_1) {
-                $forms      = explode('|*|', $value_1);
-                $section_name   = array_shift($forms);
+                $forms = explode('|*|', $value_1);
+                $section_name = array_shift($forms);
 
                 foreach ($forms as $value_2) {
-                    $value_2    = trim($value_2);
-                    $sub_id     = '';
-                    $form_dir   = '';
-                    $form_type  = '';
+                    $value_2 = trim($value_2);
+                    $sub_id = '';
+                    $form_dir = '';
+                    $form_type = '';
                     $form_table = '';
 
                     if (substr($value_2, 0, 1) == 1) {
-                        $form_dir   = preg_replace('/^1\|/', '', $value_2);
-                        $form_type  = 1;
+                        $form_dir = preg_replace('/^1\|/', '', $value_2);
+                        $form_type = 1;
                     } elseif (substr($value_2, 0, 1) == 2) {
-                        $value_2    = preg_replace('/^2\|/', '', $value_2);
+                        $value_2 = preg_replace('/^2\|/', '', $value_2);
                         if (strpos((string) $value_2, '|')) {
-                            $temp_1     = explode('|', (string) $value_2);
+                            $temp_1 = explode('|', (string) $value_2);
                             $form_table = $temp_1[0];
                             $form_dir = $temp_1[0];
-                            $sub_id     = $temp_1[1];
+                            $sub_id = $temp_1[1];
                         } else {
                             $form_dir = $value_2;
                         }
 
-                        $form_type  = 2;
+                        $form_type = 2;
                     } elseif (substr($value_2, 0, 1) == 3) {
                         $value_2 = preg_replace('/^3\|/', '', $value_2);
                         if (strpos((string) $value_2, '|')) {
-                            $temp_1     = explode('|', (string) $value_2);
+                            $temp_1 = explode('|', (string) $value_2);
                             $form_table = $temp_1[0];
                             $form_dir = $temp_1[0];
-                            $sub_id     = $temp_1[1];
+                            $sub_id = $temp_1[1];
                         } else {
                             $form_dir = $value_2;
                         }
 
                         $form_type = 1;
                     } elseif (substr($value_2, 0, 1) == 4) {
-                        $value_2    = preg_replace('/^4\|/', '', $value_2);
-                        $form_dir   = $value_2;
-                        $form_type  = 3;
+                        $value_2 = preg_replace('/^4\|/', '', $value_2);
+                        $form_dir = $value_2;
+                        $form_type = 3;
                     }
 
                     $form_dir = trim((string) $form_dir);

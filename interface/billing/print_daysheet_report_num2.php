@@ -151,7 +151,7 @@ if ($ret = getBillsBetweendayReport($code_type)) {
             'patadj' => 0.0,
             'patpay' => 0.0,
         ];
-        $user_totals[$u]['fee']    += is_numeric($feeVal) ? (float) $feeVal : 0.0;
+        $user_totals[$u]['fee'] += is_numeric($feeVal) ? (float) $feeVal : 0.0;
         $user_totals[$u]['inspay'] += is_numeric($insCodeVal) ? (float) $insCodeVal : 0.0;
         $user_totals[$u]['insadj'] += is_numeric($insAdjVal) ? (float) $insAdjVal : 0.0;
         $user_totals[$u]['patadj'] += is_numeric($patAdjVal) ? (float) $patAdjVal : 0.0;

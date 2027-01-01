@@ -37,7 +37,7 @@ if (!empty($_POST)) {
 }
 
 $form_from_date = CurrentRequest::get()->request->has('form_from_date') ? DateToYYYYMMDD(CurrentRequest::get()->request->getString('form_from_date')) : date('Y-01-01');
-$form_to_date   = CurrentRequest::get()->request->has('form_to_date') ? DateToYYYYMMDD(CurrentRequest::get()->request->getString('form_to_date')) : date('Y-m-d');
+$form_to_date = CurrentRequest::get()->request->has('form_to_date') ? DateToYYYYMMDD(CurrentRequest::get()->request->getString('form_to_date')) : date('Y-m-d');
 $form_facility = $_POST['form_facility'] ?? '';
 // All referrals, the open ones, or the overdue ones (#14710).
 $form_show = ReferralDisplay::show(CurrentRequest::get()->request->getString('form_show'));

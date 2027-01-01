@@ -44,7 +44,7 @@ $version = InputString::of(CurrentRequest::get()->query, 'version') ?? '0';
 $rf = InputString::of(CurrentRequest::get()->query, 'rf') ?? '0';
 $file_revision_date = InputString::of(CurrentRequest::get()->query, 'file_revision_date') ?? '0';
 $file_checksum = InputString::of(CurrentRequest::get()->query, 'file_checksum') ?? '0';
-$newInstall =   InputString::of(CurrentRequest::get()->query, 'newInstall') ?? '0';
+$newInstall = InputString::of(CurrentRequest::get()->query, 'newInstall') ?? '0';
 $mainPATH = OEGlobalsBag::getInstance()->getProjectDir() . "/contrib/" . strtolower((string) $db);
 
 $files_array = scandir($mainPATH);

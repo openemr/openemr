@@ -24,7 +24,7 @@ use OpenEMR\Core\Header;
 use OpenEMR\Core\OEGlobalsBag;
 
 $drug_id = $_REQUEST['drug'];
-$lot_id  = $_REQUEST['lot'];
+$lot_id = $_REQUEST['lot'];
 $info_msg = "";
 
 if (!AclMain::aclCheckCore('admin', 'drugs')) {

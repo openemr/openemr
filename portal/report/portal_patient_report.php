@@ -128,7 +128,7 @@ try {
     $event = new PatientReportFilterEvent();
     $event->populateData($data);
     $updatedEvent = $globalsBag->getKernel()->getEventDispatcher()->dispatch($event, PatientReportFilterEvent::FILTER_PORTAL_TWIG_DATA);
-    $updatedData  = $event->getDataAsArray();
+    $updatedData = $event->getDataAsArray();
     echo $twig->render("portal/portal_patient_report.html.twig", $updatedData);
 } catch (SyntaxError $exception) {
     ServiceContainer::getLogger()->error($exception->getMessage(), ['trace' => $exception->getTraceAsString(), 'file' => $exception->getFile()]);

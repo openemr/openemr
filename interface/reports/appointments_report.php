@@ -112,14 +112,14 @@ if (!empty($_POST['show_address'])) {
 
 $chk_show_dob = CurrentRequest::get()->request->getBoolean('show_dob');
 
-$provider  = $_POST['form_provider'] ?? null;
+$provider = $_POST['form_provider'] ?? null;
 // RM if 'all' selected set to null
 if ($provider[0] == '') {
     $provider = null;
 }
 
-$facility  = $_POST['form_facility'] ?? null;  // (CHEMED) facility filter
-$form_orderby = (!empty($_REQUEST['form_orderby']) && getComparisonOrder($_REQUEST['form_orderby'])) ?  $_REQUEST['form_orderby'] : 'date';
+$facility = $_POST['form_facility'] ?? null;  // (CHEMED) facility filter
+$form_orderby = (!empty($_REQUEST['form_orderby']) && getComparisonOrder($_REQUEST['form_orderby'])) ? $_REQUEST['form_orderby'] : 'date';
 
 // Reminders related stuff
 $incl_reminders = isset($_POST['incl_reminders']) ? 1 : 0;
@@ -567,9 +567,9 @@ if (!empty($_POST['form_refresh']) || !empty($_POST['form_orderby'])) {
             $pid_list[] = $appointment['pid'];
             $apptdate_list[] = $appointment['pc_eventDate'];
             $patient_id = $appointment['pid'];
-            $docname  = $appointment['ulname'] . ', ' . $appointment['ufname'] . ' ' . $appointment['umname'];
+            $docname = $appointment['ulname'] . ', ' . $appointment['ufname'] . ' ' . $appointment['umname'];
 
-            $errmsg  = "";
+            $errmsg = "";
             $pc_apptstatus = $appointment['pc_apptstatus'];
             ?>
 

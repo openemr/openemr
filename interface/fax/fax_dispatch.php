@@ -329,10 +329,10 @@ if ($request->request->getString('form_save') !== '') {
     } // end copy to chart
 
     if ($request->request->getBoolean('form_cb_forward')) {
-        $form_from     = trim($request->request->getString('form_from'));
-        $form_to       = trim($request->request->getString('form_to'));
-        $form_fax      = trim($request->request->getString('form_fax'));
-        $form_message  = trim($request->request->getString('form_message'));
+        $form_from = trim($request->request->getString('form_from'));
+        $form_to = trim($request->request->getString('form_to'));
+        $form_fax = trim($request->request->getString('form_fax'));
+        $form_message = trim($request->request->getString('form_message'));
         $form_finemode = $request->request->getBoolean('form_finemode') ? '-m' : '-l';
 
         // Generate a cover page using enscript.  This can be a cool thing

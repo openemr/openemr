@@ -21,8 +21,8 @@ use OpenEMR\Common\Session\SessionWrapperFactory;
 $session = SessionWrapperFactory::getInstance()->getActiveSession();
 CsrfUtils::checkCsrfInput(INPUT_GET, dieOnFail: true);
 
-$listid  = $_GET['listid'];
-$target  = $_GET['target'];
+$listid = $_GET['listid'];
+$target = $_GET['target'];
 $current = $_GET['current'];
 
 $res = sqlStatement("SELECT option_id FROM list_options WHERE list_id = ? AND activity = 1 " .

@@ -52,14 +52,14 @@ echo "<div id='ta_type'>";
 // save new item to a track
 //-----------------------------
 if ($dbaction === 'add') {
-        $the_name   = InputString::of(CurrentRequest::get()->request, 'name');
-        $the_descr  = InputString::of(CurrentRequest::get()->request, 'description');
-        $the_pos    = InputString::of(CurrentRequest::get()->request, 'position');
+        $the_name = InputString::of(CurrentRequest::get()->request, 'name');
+        $the_descr = InputString::of(CurrentRequest::get()->request, 'description');
+        $the_pos = InputString::of(CurrentRequest::get()->request, 'position');
         $the_parent = InputString::of(CurrentRequest::get()->request, 'parentid');
-        $the_type   = InputString::of(CurrentRequest::get()->request, 'the_type');
+        $the_type = InputString::of(CurrentRequest::get()->request, 'the_type');
 
     if ($the_name != null) {
-        $insertspell  = "INSERT INTO form_track_anything_type ";
+        $insertspell = "INSERT INTO form_track_anything_type ";
         $insertspell .= "(name, description, position, parent, active) VALUES (?,?,?,?,?)";
         $save_into_db = sqlInsert($insertspell, [$the_name, $the_descr, $the_pos, $the_parent,1]);
     } else {
@@ -85,13 +85,13 @@ if ($dbaction === 'add') {
 // edit existing track/items
 //-----------------------------
 if ($dbaction === 'edit') {
-        $the_name   = InputString::of(CurrentRequest::get()->request, 'name');
-        $the_descr  = InputString::of(CurrentRequest::get()->request, 'description');
-        $the_pos    = InputString::of(CurrentRequest::get()->request, 'position');
+        $the_name = InputString::of(CurrentRequest::get()->request, 'name');
+        $the_descr = InputString::of(CurrentRequest::get()->request, 'description');
+        $the_pos = InputString::of(CurrentRequest::get()->request, 'position');
         $the_item = InputString::of(CurrentRequest::get()->request, 'itemid');
 
     if ($the_name != null) {
-        $updatespell  = "UPDATE form_track_anything_type ";
+        $updatespell = "UPDATE form_track_anything_type ";
         $updatespell .= "SET name = ?, description = ?, position = ? ";
         $updatespell .= "WHERE track_anything_type_id = ? ";
         sqlStatement($updatespell, [$the_name, $the_descr, $the_pos, $the_item]);
@@ -107,8 +107,8 @@ if ($dbaction === 'edit') {
 
 //-----------------------------
 if ($dbaction === 'delete' && AclMain::aclCheckCore('admin', 'super')) {
-        $the_item   = InputString::of(CurrentRequest::get()->request, 'itemid');
-        $deletespell  = "DELETE FROM form_track_anything_type ";
+        $the_item = InputString::of(CurrentRequest::get()->request, 'itemid');
+        $deletespell = "DELETE FROM form_track_anything_type ";
         $deletespell .= "WHERE track_anything_type_id = ? ";
         sqlStatement($deletespell, [$the_item]);
 }
@@ -150,18 +150,18 @@ if ($create_track) {
 // user clicked some buttons...
 $the_item = trim(InputString::of(CurrentRequest::get()->request, 'typeid') ?? '');
 if ($the_item) {
-    $add        = InputString::of(CurrentRequest::get()->request, 'add');
-    $edit       = InputString::of(CurrentRequest::get()->request, 'edit');
-    $delete     = InputString::of(CurrentRequest::get()->request, 'delete');
+    $add = InputString::of(CurrentRequest::get()->request, 'add');
+    $edit = InputString::of(CurrentRequest::get()->request, 'edit');
+    $delete = InputString::of(CurrentRequest::get()->request, 'delete');
     $deactivate = InputString::of(CurrentRequest::get()->request, 'deact');
-    $activate   = InputString::of(CurrentRequest::get()->request, 'act');
+    $activate = InputString::of(CurrentRequest::get()->request, 'act');
 
     // add a new item to track
     //------------------------
     if ($add) {
         // add item to parent
         echo "<table class='add'><tr><td>";
-        $spell  = "SELECT name FROM form_track_anything_type ";
+        $spell = "SELECT name FROM form_track_anything_type ";
         $spell .= "WHERE track_anything_type_id = ?";
         $myrow = sqlQuery($spell, [$the_item]);
         echo "<br />&nbsp;&nbsp;";
@@ -194,12 +194,12 @@ if ($the_item) {
 
     if ($edit) {
         echo "<table class='edit'><tr><td>";
-        $spell  = "SELECT name, description, position FROM form_track_anything_type ";
+        $spell = "SELECT name, description, position FROM form_track_anything_type ";
         $spell .= "WHERE track_anything_type_id = ?";
         $myrow = sqlQuery($spell, [$the_item]);
-        $the_name   = $myrow['name'];
-        $the_descr  = $myrow['description'];
-        $the_pos    = $myrow['position'];
+        $the_name = $myrow['name'];
+        $the_descr = $myrow['description'];
+        $the_pos = $myrow['position'];
         echo "<br />&nbsp;&nbsp;";
         echo xlt('Edit')  . " <b>" . text($the_name) . "</b><br />&nbsp;";
         echo "<form method='post' action='" . $rootdir . "/forms/track_anything/create.php' onsubmit='return top.restoreSession()'>\n";
@@ -227,10 +227,10 @@ if ($the_item) {
 
     if ($delete) {
         echo "<table class='del'><tr><td>\n";
-        $spell  = "SELECT name FROM form_track_anything_type ";
+        $spell = "SELECT name FROM form_track_anything_type ";
         $spell .= "WHERE track_anything_type_id = ?";
         $myrow = sqlQuery($spell, [$the_item]);
-        $the_name   = $myrow['name'];
+        $the_name = $myrow['name'];
 
         echo "<br />&nbsp;&nbsp;<span class='failure'>\n";
         echo xlt('Are you sure you want to delete') . " <b>" . text($the_name) . "</b>?</span><br />\n";
@@ -254,7 +254,7 @@ if ($the_item) {
 
     if ($deactivate) {
     // deactivate the item/track
-        $updatespell  = "UPDATE form_track_anything_type ";
+        $updatespell = "UPDATE form_track_anything_type ";
         $updatespell .= "SET active = '0' ";
         $updatespell .= "WHERE track_anything_type_id = ? ";
         sqlStatement($updatespell, [$the_item]);
@@ -262,7 +262,7 @@ if ($the_item) {
 
     if ($activate) {
     // activate the item/track
-        $updatespell  = "UPDATE form_track_anything_type ";
+        $updatespell = "UPDATE form_track_anything_type ";
         $updatespell .= "SET active = '1' ";
         $updatespell .= "WHERE track_anything_type_id = ? ";
         sqlStatement($updatespell, [$the_item]);
@@ -285,16 +285,16 @@ echo "<table width='100%'>\n";
   echo "<th width='20%'>&nbsp; </th>\n";
  echo "</tr>\n";
 // get all track-setups
-$spell  = "SELECT * FROM form_track_anything_type ";
+$spell = "SELECT * FROM form_track_anything_type ";
 $spell .= "WHERE parent = 0 ";
 $spell .= "ORDER BY position ASC, active DESC, name ASC";
 $result = sqlStatement($spell);
 while ($myrow = sqlFetchArray($result)) {
-    $type_id        = $myrow['track_anything_type_id'];
-    $type_name      = $myrow['name'];
-    $type_pos       = $myrow['position'];
-    $type_descr     = $myrow['description'];
-    $type_active    = $myrow['active'];
+    $type_id = $myrow['track_anything_type_id'];
+    $type_name = $myrow['name'];
+    $type_pos = $myrow['position'];
+    $type_descr = $myrow['description'];
+    $type_active = $myrow['active'];
     echo "<form method='post' action='" . $rootdir . "/forms/track_anything/create.php' onsubmit='return top.restoreSession()'>\n";
 
     echo "<tr>\n";
@@ -324,16 +324,16 @@ while ($myrow = sqlFetchArray($result)) {
     echo "<input type='hidden' name='typeid' value='" . attr($type_id) . "'>";
     echo "</td></tr>\n";
     echo "</form>\n";
-    $spell2  = "SELECT * FROM form_track_anything_type ";
+    $spell2 = "SELECT * FROM form_track_anything_type ";
     $spell2 .= "WHERE parent = ? ";
     $spell2 .= "ORDER BY position ASC, active DESC, name ASC";
     $result2 = sqlStatement($spell2, [$type_id]);
     while ($myrow2 = sqlFetchArray($result2)) {
-        $item_id        = $myrow2['track_anything_type_id'];
-        $item_name      = $myrow2['name'];
-        $item_pos       = $myrow2['position'];
-        $item_descr     = $myrow2['description'];
-        $item_active    = $myrow2['active'];
+        $item_id = $myrow2['track_anything_type_id'];
+        $item_name = $myrow2['name'];
+        $item_pos = $myrow2['position'];
+        $item_descr = $myrow2['description'];
+        $item_active = $myrow2['active'];
         echo "<form method='post' action='" . $rootdir . "/forms/track_anything/create.php' onsubmit='return top.restoreSession()'>\n";
         echo "<tr>\n";
         if ($item_active == '1') {

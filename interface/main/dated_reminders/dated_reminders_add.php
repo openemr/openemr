@@ -32,7 +32,7 @@ if (!AclMain::aclCheckCore('patients', 'notes')) {
 $dateRanges = [];
 // $dateranges = array ( number_period => text to display ) == period is always in the singular
 // eg. $dateRanges['4_week'] = '4 Weeks From Now';
-$dateRanges['1_day'] =  xl('1 Day From Now');
+$dateRanges['1_day'] = xl('1 Day From Now');
 $dateRanges['2_day'] = xl('2 Days From Now');
 $dateRanges['3_day'] = xl('3 Days From Now');
 $dateRanges['4_day'] = xl('4 Days From Now');

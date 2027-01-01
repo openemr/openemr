@@ -142,9 +142,9 @@ function postcalendar_getDate($format = 'Ymd'): string
         // if we still don't have a date then calculate it
         // check the jump menu, might be a 'jumpdate' input field or m/d/y select lists
         if ($jumpdate) {
-            $jumpyear  = substr((string) $jumpdate, 0, 4);
+            $jumpyear = substr((string) $jumpdate, 0, 4);
             $jumpmonth = substr((string) $jumpdate, 5, 2);
-            $jumpday   = substr((string) $jumpdate, 8, 2);
+            $jumpday = substr((string) $jumpdate, 8, 2);
         } else {
             $session = SessionWrapperFactory::getInstance()->getActiveSession();
             $lastcaldate = $session->get('lastcaldate');
@@ -219,14 +219,14 @@ function &postcalendar_userapi_getCategories(): array
     foreach ($result->iterateNumeric() as $row) {
         [$catid, $catname, $constantid, $catcolor, $catdesc, $rtype, $rspec, $rfreq, $duration, $limit, $end_date_flag, $end_date_type, $end_date_freq, $end_all_day, $cattype, $active, $seq, $aco] = $row;
 
-        $categories[$i]['id']     = $catid;
-        $categories[$i]['name']   = $catname;
-        $categories[$i]['constantid']   = $constantid;
-        $categories[$i]['color']  = $catcolor;
+        $categories[$i]['id'] = $catid;
+        $categories[$i]['name'] = $catname;
+        $categories[$i]['constantid'] = $constantid;
+        $categories[$i]['color'] = $catcolor;
         $categories[$i]['desc'] = $catdesc;
         $categories[$i]['value_cat_type'] = $cattype;
-        $categories[$i]['active']   = $active;
-        $categories[$i]['sequence']   = $seq;
+        $categories[$i]['active'] = $active;
+        $categories[$i]['sequence'] = $seq;
         $categories[$i]['event_repeat'] = $rtype;
         $rspecs = unserialize($rspec ?? '', ['allowed_classes' => false]);
         $categories[$i]['event_repeat_freq'] = $rspecs['event_repeat_freq'] ?? null;

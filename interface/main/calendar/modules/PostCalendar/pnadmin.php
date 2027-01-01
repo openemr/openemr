@@ -38,7 +38,7 @@ function postcalendar_admin_modifyconfig($msg = '', $showMenu = true): string
     $header = "<html><head><title>" . xlt("Calendar") . "</title>";
     $header .= Header::setupHeader('', false)  . '</head><body>';
 
-    $body  = $output->generateText($header);
+    $body = $output->generateText($header);
 
     if (!empty($msg)) {
         $body .= $output->generateText(postcalendar_adminmenu("clearCache"));
@@ -67,7 +67,7 @@ function postcalendar_admin_categoriesConfirm(): string
 	<head>
 EOF;
     $header .= Header::setupHeader('', false)  . '</head><body><div class="container">';
-    $body  = $output->generateText($header);
+    $body = $output->generateText($header);
     $body .= $output->generateText(postcalendar_adminmenu("category"));
     [$id, $del, $name, $constantid, $value_cat_type, $desc, $color, $event_repeat, $event_repeat_freq, $event_repeat_freq_type, $event_repeat_on_num, $event_repeat_on_day, $event_repeat_on_freq, $durationh, $durationm, $end_date_flag, $end_date_type, $end_date_freq, $end_all_day, $active, $sequence, $aco, $newname, $newconstantid, $newdesc, $newcolor, $new_event_repeat, $new_event_repeat_freq, $new_event_repeat_freq_type, $new_event_repeat_on_num, $new_event_repeat_on_day, $new_event_repeat_on_freq, $new_durationh, $new_durationm, $new_limitid, $new_end_date_flag, $new_end_date_type, $new_end_date_freq, $new_end_all_day, $new_value_cat_type, $newactive, $newsequence, $newaco] = pnVarCleanFromInput(
         'id',
@@ -667,13 +667,13 @@ function postcalendar_adminmenu($menuItem): string
 {
     global $bgcolor1, $bgcolor2;
 
-    $categoryURL  = pnModURL(__POSTCALENDAR__, 'admin', 'categories');
-    $cacheURL     = pnModURL(__POSTCALENDAR__, 'admin', 'clearCache');
-    $systemURL    = pnModURL(__POSTCALENDAR__, 'admin', 'testSystem');
+    $categoryURL = pnModURL(__POSTCALENDAR__, 'admin', 'categories');
+    $cacheURL = pnModURL(__POSTCALENDAR__, 'admin', 'clearCache');
+    $systemURL = pnModURL(__POSTCALENDAR__, 'admin', 'testSystem');
 
     $categoryText = text(_EDIT_PC_CONFIG_CATEGORIES);
-    $cacheText    = text(_PC_CLEAR_CACHE);
-    $systemText   = text(_PC_TEST_SYSTEM);
+    $cacheText = text(_PC_CLEAR_CACHE);
+    $systemText = text(_PC_TEST_SYSTEM);
 
     $output = " <div class='container mt-3 mb-3'><ul class='nav nav-pills'>";
 
@@ -772,7 +772,7 @@ function postcalendar_admin_testSystem(): string
 
     $error = '';
     if ($modversion['version'] != $version) {
-        $error  = '<br /><div class="text-danger">';
+        $error = '<br /><div class="text-danger">';
         $error .= "new version $modversion[version] installed but not updated!";
         $error .= '</div>';
     }

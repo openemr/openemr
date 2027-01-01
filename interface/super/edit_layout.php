@@ -106,7 +106,7 @@ function genGroupSelector(string $name, $layout_id, $default = ''): string
         "grp_form_id = ? AND grp_group_id != '' ORDER BY grp_group_id",
         [$layout_id]
     );
-    $s  = "<select class='form-control form-control-sm' name='" . xla($name) . "'>";
+    $s = "<select class='form-control form-control-sm' name='" . xla($name) . "'>";
     $s .= "<option value=''>" . xlt('None{{Group}}') . "</option>";
     $arr = [];
     $arrid = '';
@@ -195,8 +195,8 @@ function swapGroups($id1, $id2): void
   // $i is now the number of matching characters/levels.
     if ($i < strlen((string) $id1) && $i < strlen((string) $id2)) {
         $common = substr((string) $id1, 0, $i);
-        $pfx1   = substr((string) $id1, $i, 1);
-        $pfx2   = substr((string) $id2, $i, 1);
+        $pfx1 = substr((string) $id1, $i, 1);
+        $pfx2 = substr((string) $id2, $i, 1);
         $tmpname = $common . '#';
       // To avoid collision use 3 renames.
         fuzzyRename($common . $pfx1, $common . '#');
@@ -495,11 +495,11 @@ if (!empty($_POST['formaction']) && ($_POST['formaction'] == "save") && $layout_
         for (; !empty($iter['condition_id'][$cix]); ++$cix) {
             $andor = empty($iter['condition_andor'][$cix]) ? '' : $iter['condition_andor'][$cix];
             $condarr[$cix] = [
-            'id'       => $iter['condition_id'      ][$cix],
-            'itemid'   => $iter['condition_itemid'  ][$cix],
+            'id' => $iter['condition_id'      ][$cix],
+            'itemid' => $iter['condition_itemid'  ][$cix],
             'operator' => $iter['condition_operator'][$cix],
-            'value'    => $iter['condition_value'   ][$cix],
-            'andor'    => $andor,
+            'value' => $iter['condition_value'   ][$cix],
+            'andor' => $andor,
             ];
         }
         $conditions = $cix ? serialize($condarr) : '';
@@ -608,7 +608,7 @@ if (!empty($_POST['formaction']) && ($_POST['formaction'] == "save") && $layout_
     // Copy field(s) to the specified group in another layout.
     // It's important to skip any duplicate field names.
     $tlayout = $_POST['targetlayout'];
-    $tgroup  = $_POST['targetgroup'];
+    $tgroup = $_POST['targetgroup'];
     foreach (explode(" ", (string) $_POST['selectedfields']) as $onefield) {
         $srow = sqlQuery(
             "SELECT * FROM layout_options WHERE " .
@@ -728,7 +728,7 @@ if (!empty($_POST['formaction']) && ($_POST['formaction'] == "save") && $layout_
     // Renaming a group. This might include moving to a different parent group.
     CsrfUtils::checkCsrfInput(INPUT_POST, dieOnFail: true);
     $newparent = $_POST['renamegroupparent'];  // this is an ID
-    $oldid     = $_POST['renameoldgroupname']; // this is an ID
+    $oldid = $_POST['renameoldgroupname']; // this is an ID
     $oldparent = substr((string) $oldid, 0, -1);
     $newid = $oldid;
     if ($newparent != $oldparent) {
@@ -1025,7 +1025,7 @@ function writeFieldLine($linedata): void
       "  <th colspan='3' class='text-left font-weight-bold'>" .
       xlt('For') . " " . text($linedata['field_id']) . " " .
       "<select class='form-control form-control-sm' name='fld[" . attr($fld_line_no) . "][action]' onchange='actionChanged(" . attr_js($fld_line_no) . ")'>" .
-      "<option value='skip'  " . ($action == 'skip'  ? 'selected' : '') . ">" . xlt('hide this field') . "</option>" .
+      "<option value='skip'  " . ($action == 'skip' ? 'selected' : '') . ">" . xlt('hide this field') . "</option>" .
       "<option value='value' " . ($action == 'value' ? 'selected' : '') . ">" . xlt('set value to') . "</option>" .
       "<option value='hsval' " . ($action == 'hsval' ? 'selected' : '') . ">" . xlt('hide else set to') . "</option>" .
       "</select>" .
@@ -1096,7 +1096,7 @@ function writeFieldLine($linedata): void
             foreach (
                 [
                 'and' => xl('And'),
-                'or'  => xl('Or'),
+                'or' => xl('Or'),
                 ] as $key => $value
             ) {
                 $extra_html .= "    <option value='" . attr($key) . "'";
@@ -1119,7 +1119,7 @@ function writeFieldLine($linedata): void
     $extra_html .=
       "</table>\n";
 
-    $extra_html .=  "<table class='w-100'>\n" .
+    $extra_html .= "<table class='w-100'>\n" .
     " <tr>\n" .
     "  <td colspan='3' class='text-left font-weight-bold'>\"" . text($linedata['field_id']) . '" ' .
     xlt('will have the following validation rules') . ":</td>\n" .

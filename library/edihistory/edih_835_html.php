@@ -292,7 +292,7 @@ function edih_835_transaction_html(array $trans_array, Edih271Codes $codes27x, E
                 if (isset($sar[1]) && $sar[1]) {
                     if ($sar[1] == 'LU') {
                         $ref01 = 'Location';
-                        $ref02 = (isset($sar[2])) ? $cd27x->get_271_code('POS', $sar[2])  : '';
+                        $ref02 = (isset($sar[2])) ? $cd27x->get_271_code('POS', $sar[2]) : '';
                     } else {
                         // entity ID code
                         $ref01 = (isset($sar[1])) ? $cd27x->get_271_code('REF', $sar[1]) : '';
@@ -364,13 +364,13 @@ function edih_835_transaction_html(array $trans_array, Edih271Codes $codes27x, E
                             $per05 = $v;
                             break;
                         case 6:
-                            $per06 = ($per03 === 'TE') ? edih_format_telephone($v) :  $v;
+                            $per06 = ($per03 === 'TE') ? edih_format_telephone($v) : $v;
                             break;
                         case 7:
                             $per07 = $v;
                             break;
                         case 8:
-                            $per08 = ($per03 === 'TE') ? edih_format_telephone($v) :  $v;
+                            $per08 = ($per03 === 'TE') ? edih_format_telephone($v) : $v;
                     }
                 }
 
@@ -1216,7 +1216,7 @@ function edih_835_payment_html(array $segments, Edih271Codes $codes27x, Edih835C
                             // PLB 4, 6, 8, 10, 12, 14
                             // monetary amount
                             $plb_amt = ($p) ? edih_format_money($p) : "";
-                            $acctng['plbadj'] +=  ($p) ? (float)$p : 0;
+                            $acctng['plbadj'] += ($p) ? (float)$p : 0;
                         }
                     }
 
@@ -1379,7 +1379,7 @@ function edih_835_payment_html(array $segments, Edih271Codes $codes27x, Edih835C
                             $cav = $v ?: 0;
                         } elseif ($k == 2) {
                             // quantity elem 4, 7, 10, 13, 16, 19
-                            $cq =  $v ?: "";
+                            $cq = $v ?: "";
                             if ($cq && strcmp($cq, '1') > 0) {
                                 $cav *= $cq;
                             }

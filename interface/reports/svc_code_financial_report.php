@@ -42,16 +42,16 @@ if (!empty($_POST)) {
     CsrfUtils::checkCsrfInput(INPUT_POST, dieOnFail: true);
 }
 
-$grand_total_units  = 0;
-$grand_total_amt_billed  = 0;
-$grand_total_amt_paid  = 0;
-$grand_total_amt_adjustment  = 0;
-$grand_total_amt_balance  = 0;
+$grand_total_units = 0;
+$grand_total_amt_billed = 0;
+$grand_total_amt_paid = 0;
+$grand_total_amt_adjustment = 0;
+$grand_total_amt_balance = 0;
 
 $form_from_date = (isset($_POST['form_from_date'])) ? DateToYYYYMMDD($_POST['form_from_date']) : date('Y-m-d');
-$form_to_date   = (isset($_POST['form_to_date'])) ? DateToYYYYMMDD($_POST['form_to_date']) : date('Y-m-d');
-$form_facility  = isset($_POST['form_facility']) && $_POST['form_facility'] !== '' ? (int) $_POST['form_facility'] : null;
-$form_provider  = isset($_POST['form_provider']) && $_POST['form_provider'] !== '' ? (int) $_POST['form_provider'] : null;
+$form_to_date = (isset($_POST['form_to_date'])) ? DateToYYYYMMDD($_POST['form_to_date']) : date('Y-m-d');
+$form_facility = isset($_POST['form_facility']) && $_POST['form_facility'] !== '' ? (int) $_POST['form_facility'] : null;
+$form_provider = isset($_POST['form_provider']) && $_POST['form_provider'] !== '' ? (int) $_POST['form_provider'] : null;
 
 if (!empty($_POST['form_csvexport'])) {
     header("Pragma: public");
@@ -223,11 +223,11 @@ if (!empty($_POST['form_refresh']) || !empty($_POST['form_csvexport'])) {
     foreach ($summaries as $summary) {
         $rows[$summary->code . '|' . $summary->units] = $summary->toArray();
     }
-    $grand_total_units  = 0;
-    $grand_total_amt_billed  = 0;
-    $grand_total_amt_paid  = 0;
-    $grand_total_amt_adjustment  = 0;
-    $grand_total_amt_balance  = 0;
+    $grand_total_units = 0;
+    $grand_total_amt_billed = 0;
+    $grand_total_amt_paid = 0;
+    $grand_total_amt_adjustment = 0;
+    $grand_total_amt_balance = 0;
 
     if ($_POST['form_csvexport']) {
       // CSV headers:
@@ -277,11 +277,11 @@ if (!empty($_POST['form_refresh']) || !empty($_POST['form_csvexport'])) {
         $csv = csvEscape($row['Procedure codes']) . ',' . csvEscape($row['Units']) . ',' . csvEscape(oeFormatMoney($row['Amt Billed'])) . ',' . csvEscape(oeFormatMoney($row['Paid Amt'])) . ',' . csvEscape(oeFormatMoney($row['Adjustment Amt'])) . ',' . csvEscape(oeFormatMoney($row['Balance Amt'])) . "\n";
 
         $bgcolor = ((++$orow & 1) ? "#ffdddd" : "#ddddff");
-                       $grand_total_units  += $row['Units'];
-                                       $grand_total_amt_billed  += $row['Amt Billed'];
-                                       $grand_total_amt_paid  += $row['Paid Amt'];
-                                       $grand_total_amt_adjustment  += $row['Adjustment Amt'];
-                                       $grand_total_amt_balance  += $row['Balance Amt'];
+                       $grand_total_units += $row['Units'];
+                                       $grand_total_amt_billed += $row['Amt Billed'];
+                                       $grand_total_amt_paid += $row['Paid Amt'];
+                                       $grand_total_amt_adjustment += $row['Adjustment Amt'];
+                                       $grand_total_amt_balance += $row['Balance Amt'];
 
         if ($_POST['form_csvexport']) {
             echo $csv;

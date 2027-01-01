@@ -66,7 +66,7 @@ $printable = $_POST['print'] ?? null;
 
 // main db-spell
 //----------------------------------------
-$main_spell  = "SELECT procedure_result.procedure_result_id, procedure_result.result, procedure_result.result_text,  procedure_result.result_code, procedure_result.units, procedure_result.abnormal, procedure_result.range, ";
+$main_spell = "SELECT procedure_result.procedure_result_id, procedure_result.result, procedure_result.result_text,  procedure_result.result_code, procedure_result.units, procedure_result.abnormal, procedure_result.range, ";
 $main_spell .= "procedure_report.date_collected, procedure_report.review_status, ";
 $main_spell .= "procedure_order.encounter_id ";
 $main_spell .= "FROM procedure_result ";
@@ -131,14 +131,14 @@ function checkAll(bx) {
             <div class='col-12 jumbotron py-4 mt-3' id='labdata'>
                 <?php
                 // some patient data...
-                $spell  = "SELECT * ";
+                $spell = "SELECT * ";
                 $spell .= "FROM patient_data ";
                 $spell .= "WHERE pid = ?";
                 //---
                 $myrow = sqlQuery($spell, [$pid]);
                 $lastname = $myrow["lname"];
-                $firstname  = $myrow["fname"];
-                $DOB  = $myrow["DOB"];
+                $firstname = $myrow["fname"];
+                $DOB = $myrow["DOB"];
                 ?>
 
                 <?php
@@ -180,7 +180,7 @@ function checkAll(bx) {
                                         $tab = 0;
                                         echo "<td>";
 
-                                        $spell  = "SELECT DISTINCT procedure_result.result_code AS value_code ";
+                                        $spell = "SELECT DISTINCT procedure_result.result_code AS value_code ";
                                         $spell .= "FROM procedure_result ";
                                         $spell .= "JOIN procedure_report ";
                                         $spell .= "	ON procedure_result.procedure_report_id = procedure_report.procedure_report_id ";
@@ -190,7 +190,7 @@ function checkAll(bx) {
                                         $spell .= "AND procedure_result.result IS NOT NULL ";
                                         $spell .= "AND procedure_result.result != ''";
                                         $spell .= "ORDER BY procedure_result.result_code ASC ";
-                                        $query  = sqlStatement($spell, [$pid]);
+                                        $query = sqlStatement($spell, [$pid]);
 
                                         // Select which items to view...
                                         $i = 0;
@@ -277,15 +277,15 @@ function checkAll(bx) {
                             echo "<tr><td colspan='7'><div id='graph_item_" . attr($item_graph) . "' class='chart-dygraphs'></div></td></tr>";
                             $value_count = 0;
                             $value_array = []; // reset local array
-                            $date_array  = [];//  reset local array
+                            $date_array = [];//  reset local array
 
                             // get data from db
-                            $spell  = $main_spell;
-                            $query  = sqlStatement($spell, [$this_value,$pid]);
+                            $spell = $main_spell;
+                            $query = sqlStatement($spell, [$this_value,$pid]);
                             $the_item = '';
                             while ($myrow = sqlFetchArray($query)) {
-                                $value_array[0][$value_count]   = $myrow['result'];
-                                $date_array[$value_count]   = $myrow['date_collected'];
+                                $value_array[0][$value_count] = $myrow['result'];
+                                $date_array[$value_count] = $myrow['date_collected'];
                                 $the_item = $myrow['result_text'];
                                 echo "<tr>";
                                 echo "<td class='list_item'>" . text($myrow['result_text']) . "</td>";
@@ -388,21 +388,21 @@ function checkAll(bx) {
                         $i = 0;
                         // get all data of patient's items
                         foreach ($value_select as $this_value) {
-                            $spell  = $main_spell;
-                            $query  = sqlStatement($spell, [$this_value,$pid]);
+                            $spell = $main_spell;
+                            $query = sqlStatement($spell, [$this_value,$pid]);
 
                             while ($myrow = sqlFetchArray($query)) {
-                                $value_matrix[$i]['procedure_result_id']  = $myrow['procedure_result_id'];
-                                $value_matrix[$i]['result_code']          = $myrow['result_code'];
-                                $value_matrix[$i]['result_text']          = $myrow['result_text'];
-                                $value_matrix[$i]['result']               = $myrow['result'];
-                                $value_matrix[$i]['units']                = $myrow['units'];
-                                $value_matrix[$i]['range']                = $myrow['range'];
-                                $value_matrix[$i]['abnormal']             = $myrow['abnormal'];
-                                $value_matrix[$i]['review_status']        = $myrow['review_status'];
-                                $value_matrix[$i]['encounter_id']         = $myrow['encounter_id'];
-                                $value_matrix[$i]['date_collected']       = $myrow['date_collected'];
-                                $datelist[]                             = $myrow['date_collected'];
+                                $value_matrix[$i]['procedure_result_id'] = $myrow['procedure_result_id'];
+                                $value_matrix[$i]['result_code'] = $myrow['result_code'];
+                                $value_matrix[$i]['result_text'] = $myrow['result_text'];
+                                $value_matrix[$i]['result'] = $myrow['result'];
+                                $value_matrix[$i]['units'] = $myrow['units'];
+                                $value_matrix[$i]['range'] = $myrow['range'];
+                                $value_matrix[$i]['abnormal'] = $myrow['abnormal'];
+                                $value_matrix[$i]['review_status'] = $myrow['review_status'];
+                                $value_matrix[$i]['encounter_id'] = $myrow['encounter_id'];
+                                $value_matrix[$i]['date_collected'] = $myrow['date_collected'];
+                                $datelist[] = $myrow['date_collected'];
                                 $i++;
                             }
                         }

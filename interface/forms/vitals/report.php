@@ -97,9 +97,9 @@ function vitals_report($pid, $encounter, $cols, $id, $print = true)
                 // show appropriate units
                 $mode = OEGlobalsBag::getInstance()->get('us_weight_format');
                 if (OEGlobalsBag::getInstance()->get('units_of_measurement') == 2) {
-                    $vitals .=  text($convValue) . " " . xlt('kg') . " (" . text(US_weight($value, $mode)) . ")";
+                    $vitals .= text($convValue) . " " . xlt('kg') . " (" . text(US_weight($value, $mode)) . ")";
                 } elseif (OEGlobalsBag::getInstance()->get('units_of_measurement') == 3) {
-                    $vitals .=  text(US_weight($value, $mode));
+                    $vitals .= text(US_weight($value, $mode));
                 } elseif (OEGlobalsBag::getInstance()->get('units_of_measurement') == 4) {
                     $vitals .= text($convValue) . " " . xlt('kg');
                 } else { // = 1 or not set

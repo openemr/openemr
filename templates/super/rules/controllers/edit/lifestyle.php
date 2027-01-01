@@ -18,10 +18,10 @@ use OpenEMR\ClinicalDecisionRules\Interface\RuleTemplateExtension;
 <p class="form-row">
     <span class="left_col colhead req" data-fld="fld_lifestyle"><?php echo text($criteria->getTitle()); ?></span>
     <span class="end_col">
-    <?php echo RuleTemplateExtension::render_select([ "target"   =>  "fld_lifestyle",
-                                     "name"     =>  "fld_lifestyle",
-                                     "value"    =>  $criteria->type,
-                                     "options"  =>  $criteria->getOptions() ]); ?>
+    <?php echo RuleTemplateExtension::render_select([ "target" => "fld_lifestyle",
+                                     "name" => "fld_lifestyle",
+                                     "value" => $criteria->type,
+                                     "options" => $criteria->getOptions() ]); ?>
     </span>
 </p>
 

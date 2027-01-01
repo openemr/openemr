@@ -62,10 +62,10 @@ $installSettings = [];
 // during installation. This is the account you'll use to log into OpenEMR
 // for the first time.
 
-$installSettings['iuser']                    = 'admin';         // Admin username
-$installSettings['iuname']                   = 'Administrator'; // Admin full name
-$installSettings['iuserpass']                = 'pass';          // Admin password (CHANGE IN PRODUCTION!)
-$installSettings['igroup']                   = 'Default';       // User group for admin
+$installSettings['iuser'] = 'admin';         // Admin username
+$installSettings['iuname'] = 'Administrator'; // Admin full name
+$installSettings['iuserpass'] = 'pass';          // Admin password (CHANGE IN PRODUCTION!)
+$installSettings['igroup'] = 'Default';       // User group for admin
 
 // ----------------------------------------------------------------------------
 // Database Connection Settings
@@ -74,9 +74,9 @@ $installSettings['igroup']                   = 'Default';       // User group fo
 // The "server" is the database hostname (e.g., "mysql", "mysql-lb").
 // The "loginhost" is the hostname of the web server (used for some internal checks).
 
-$installSettings['server']                   = 'localhost';    // MySQL server hostname
-$installSettings['loginhost']                = 'localhost';    // Web server hostname
-$installSettings['port']                     = '3306';         // MySQL port (default: 3306)
+$installSettings['server'] = 'localhost';    // MySQL server hostname
+$installSettings['loginhost'] = 'localhost';    // Web server hostname
+$installSettings['port'] = '3306';         // MySQL port (default: 3306)
 
 // ----------------------------------------------------------------------------
 // Database Root Credentials
@@ -85,8 +85,8 @@ $installSettings['port']                     = '3306';         // MySQL port (de
 // In production, use strong passwords and consider using a dedicated
 // database setup script instead of root credentials.
 
-$installSettings['root']                     = 'root';         // MySQL root username
-$installSettings['rootpass']                 = 'BLANK';        // MySQL root password (BLANK = empty)
+$installSettings['root'] = 'root';         // MySQL root username
+$installSettings['rootpass'] = 'BLANK';        // MySQL root password (BLANK = empty)
 
 // ----------------------------------------------------------------------------
 // OpenEMR Database User Credentials
@@ -95,9 +95,9 @@ $installSettings['rootpass']                 = 'BLANK';        // MySQL root pas
 // will use to connect to the database. This user is created during installation
 // and has permissions only for the OpenEMR database.
 
-$installSettings['login']                    = 'openemr';      // OpenEMR database username
-$installSettings['pass']                     = 'openemr';      // OpenEMR database password
-$installSettings['dbname']                   = 'openemr';      // Database name
+$installSettings['login'] = 'openemr';      // OpenEMR database username
+$installSettings['pass'] = 'openemr';      // OpenEMR database password
+$installSettings['dbname'] = 'openemr';      // Database name
 
 // ----------------------------------------------------------------------------
 // Database Character Encoding
@@ -106,7 +106,7 @@ $installSettings['dbname']                   = 'openemr';      // Database name
 // the recommended setting as it supports all Unicode characters including
 // emojis and special characters from various languages.
 
-$installSettings['collate']                  = 'utf8mb4_general_ci'; // Character encoding
+$installSettings['collate'] = 'utf8mb4_general_ci'; // Character encoding
 
 // ----------------------------------------------------------------------------
 // Site Configuration
@@ -114,7 +114,7 @@ $installSettings['collate']                  = 'utf8mb4_general_ci'; // Characte
 // OpenEMR supports multi-site installations (multiple instances sharing one
 // codebase). For single-site installations, use "default".
 
-$installSettings['site']                     = 'default';      // Site identifier
+$installSettings['site'] = 'default';      // Site identifier
 
 // ----------------------------------------------------------------------------
 // Advanced Options (typically not used in standard installations)
@@ -122,9 +122,9 @@ $installSettings['site']                     = 'default';      // Site identifie
 // These options are for advanced use cases like cloning existing installations
 // or setting up multi-site configurations. Most installations leave these as "BLANK".
 
-$installSettings['source_site_id']           = 'BLANK';        // Source site for cloning
-$installSettings['clone_database']           = 'BLANK';        // Clone existing database
-$installSettings['no_root_db_access']        = 'BLANK';        // Don't use root for DB setup
+$installSettings['source_site_id'] = 'BLANK';        // Source site for cloning
+$installSettings['clone_database'] = 'BLANK';        // Clone existing database
+$installSettings['no_root_db_access'] = 'BLANK';        // Don't use root for DB setup
 $installSettings['development_translations'] = 'BLANK';        // Enable dev translations
 
 // ============================================================================
@@ -197,8 +197,7 @@ if (! $installer->quick_install()) {
     // This will cause the container startup to fail, which is the correct
     // behavior since OpenEMR cannot run without proper installation
     throw new Exception("ERROR: " . $installer->error_message . "\n");
-} else {
-    // Installation succeeded - print the debug message
-    // This typically includes information about what was created and configured
-    echo $installer->debug_message . "\n";
 }
+// Installation succeeded - print the debug message
+// This typically includes information about what was created and configured
+echo $installer->debug_message . "\n";

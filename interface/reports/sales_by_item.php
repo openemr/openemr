@@ -37,7 +37,7 @@ if (!empty($_POST)) {
     CsrfUtils::checkCsrfInput(INPUT_POST, dieOnFail: true);
 }
 
-$form_provider  = $_POST['form_provider'] ?? null;
+$form_provider = $_POST['form_provider'] ?? null;
 if (!AclMain::aclCheckCore('acct', 'rep_a')) {
     // only allow user to see their encounter information
     $form_provider = $session->get('authUserID');
@@ -241,16 +241,16 @@ function salesByItemLineItem(int $patient_id, int $encounter_id, string $rowcat,
         } // End not csv export
     } // end details
     $producttotal += $rowamount;
-    $cattotal     += $rowamount;
-    $grandtotal   += $rowamount;
-    $productqty   += $qty;
-    $catqty       += $qty;
-    $grandqty     += $qty;
+    $cattotal += $rowamount;
+    $grandtotal += $rowamount;
+    $productqty += $qty;
+    $catqty += $qty;
+    $grandqty += $qty;
 }
 
 $form_from_date = (isset($_POST['form_from_date'])) ? DateToYYYYMMDD($_POST['form_from_date']) : date('Y-m-d');
-$form_to_date   = (isset($_POST['form_to_date'])) ? DateToYYYYMMDD($_POST['form_to_date']) : date('Y-m-d');
-$form_facility  = $_POST['form_facility'] ?? null;
+$form_to_date = (isset($_POST['form_to_date'])) ? DateToYYYYMMDD($_POST['form_to_date']) : date('Y-m-d');
+$form_facility = $_POST['form_facility'] ?? null;
 
 if (!empty($_POST['form_csvexport'])) {
     header("Pragma: public");

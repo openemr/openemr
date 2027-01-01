@@ -57,11 +57,11 @@ final class RouterTest extends TestCase
     public static function validModules(): array
     {
         return [
-            'lowercase form'      => ['form', 'Form'],
+            'lowercase form' => ['form', 'Form'],
             'lowercase encounter' => ['encounter', 'Encounter'],
-            'ucfirst form'        => ['Form', 'Form'],
-            'upper encounter'     => ['ENCOUNTER', 'Encounter'],
-            'padded form'         => ['  form  ', 'Form'],
+            'ucfirst form' => ['Form', 'Form'],
+            'upper encounter' => ['ENCOUNTER', 'Encounter'],
+            'padded form' => ['  form  ', 'Form'],
         ];
     }
 
@@ -80,16 +80,16 @@ final class RouterTest extends TestCase
     public static function maliciousModules(): array
     {
         return [
-            'empty string'       => [''],
-            'null'               => [null],
-            'traversal to tmp'   => ['../../../../../../../../tmp/send'],
-            'absolute path'      => ['/etc/passwd'],
-            'dot dot'            => ['..'],
-            'sibling Abstract'   => ['Abstract'],
-            'sibling Utils'      => ['Utils'],
+            'empty string' => [''],
+            'null' => [null],
+            'traversal to tmp' => ['../../../../../../../../tmp/send'],
+            'absolute path' => ['/etc/passwd'],
+            'dot dot' => ['..'],
+            'sibling Abstract' => ['Abstract'],
+            'sibling Utils' => ['Utils'],
             'embedded null byte' => ["fo\0rm"],
-            'unknown module'     => ['admin'],
-            'nested valid name'  => ['../form'],
+            'unknown module' => ['admin'],
+            'nested valid name' => ['../form'],
         ];
     }
 }

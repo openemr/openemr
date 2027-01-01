@@ -39,8 +39,8 @@ if (!empty($_POST)) {
 
 $userService = new UserService();
 
-$form_from_date  = (!empty($_POST['form_from_date'])) ? DateToYYYYMMDD($_POST['form_from_date']) : date('Y-01-01');
-$form_to_date    = (!empty($_POST['form_to_date'])) ? DateToYYYYMMDD($_POST['form_to_date']) : date('Y-m-d');
+$form_from_date = (!empty($_POST['form_from_date'])) ? DateToYYYYMMDD($_POST['form_from_date']) : date('Y-01-01');
+$form_to_date = (!empty($_POST['form_to_date'])) ? DateToYYYYMMDD($_POST['form_to_date']) : date('Y-m-d');
 
 // In the case of CSV export only, a download will be forced.
 if (!empty($_POST['form_csvexport'])) {
@@ -236,14 +236,14 @@ if (!empty($_POST['form_refresh']) || !empty($_POST['form_csvexport'])) {
     $res = sqlStatement($query, $sqlBindArray);
 
     while ($row = sqlFetchArray($res)) {
-        $msg_date        = $row['date'];
-        $user            = $row['user'];
-        $patient_name    = $row['lname'] . ', ' . $row['fname'] . ' ' . $row['mname'];
-        $patient_id      = $row['pubpid'];
-        $patient_dob     = $row['dob'];
-        $msg_type        = is_string($row['title'] ?? null) ? $row['title'] : '';
-        $msg_status      = is_string($row['message_status'] ?? null) ? $row['message_status'] : '';
-        $updateById      = $row['update_by'];
+        $msg_date = $row['date'];
+        $user = $row['user'];
+        $patient_name = $row['lname'] . ', ' . $row['fname'] . ' ' . $row['mname'];
+        $patient_id = $row['pubpid'];
+        $patient_dob = $row['dob'];
+        $msg_type = is_string($row['title'] ?? null) ? $row['title'] : '';
+        $msg_status = is_string($row['message_status'] ?? null) ? $row['message_status'] : '';
+        $updateById = $row['update_by'];
         if ($updateById) {
             $userRecord = $userService->getUser($updateById);
             if ($userRecord === false) {
@@ -253,7 +253,7 @@ if (!empty($_POST['form_refresh']) || !empty($_POST['form_csvexport'])) {
         } else {
             $update_by = '';
         }
-        $update_date     = $row['update_date'];
+        $update_date = $row['update_date'];
         if ($_POST['form_csvexport']) {
             echo csvEscape(oeFormatShortDate(substr((string) $msg_date, 0, 10))) . ',';
             echo csvEscape($user) . ',';

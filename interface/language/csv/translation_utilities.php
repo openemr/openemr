@@ -112,7 +112,7 @@ function verify_file($filename, $language, $replace = true, $source_name = '', $
         while (($data = fgetcsv($handle, 1000, ",")) !== false) {
             $num = count($data);
             if ($num >= 2) {
-                $constant   = str_replace("\r\n", "\n", $data[$constant_colummn]);
+                $constant = str_replace("\r\n", "\n", $data[$constant_colummn]);
                 $definition = str_replace("\r\n", "\n", $data[$definition_column]);
                 if (!$first || $constant != 'constant_name') {
                     $result = verify_translation($constant, $definition, $language, $replace, $source_name);

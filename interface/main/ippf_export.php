@@ -396,7 +396,7 @@ $session = SessionWrapperFactory::getInstance()->getActiveSession();
 if (!empty($form_submit)) {
     CsrfUtils::checkCsrfInput(INPUT_POST, dieOnFail: true);
 
-    $beg_year  = $_POST['form_year'];
+    $beg_year = $_POST['form_year'];
     $beg_month = $_POST['form_month'];
     $end_year = $beg_year;
     $end_month = $beg_month + 1;
@@ -544,7 +544,7 @@ $months = [1 => 'January', 2 => 'February', 3 => 'March', 4 => 'April',
  10 => 'October', 11 => 'November', 12 => 'December'];
 
 $selmonth = date('m') - 1;
-$selyear  = date('Y') + 0;
+$selyear = date('Y') + 0;
 if ($selmonth < 1) {
     $selmonth = 12;
     --$selyear;
