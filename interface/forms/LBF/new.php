@@ -34,6 +34,7 @@ use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Services\CodeTypesService;
 use OpenEMR\Services\EmployerService;
 use OpenEMR\Services\FormService;
+use OpenEMR\Validators\LbfValidation;
 
 // block of code to securely support use by the patient portal
 // Need access to classes, so run autoloader now instead of in globals.php.
