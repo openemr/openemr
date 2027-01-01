@@ -33,10 +33,12 @@ use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Orders\Hl7OrderGenerationException;
+use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Common\Utils\Json;
 use OpenEMR\Core\Header;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Services\Procedure\PatientMatchFormKey;
+use OpenEMR\Services\Procedure\PatientMatchTokenStore;
 
 // Check authorization.
 $thisauth = AclMain::aclCheckCore('patients', 'med');
@@ -134,13 +136,13 @@ function openResults(orderid) {
 }
 
 // Invokes the patient matching dialog.
-// args is a JSON-encoded array of patient attributes.
+// token is an opaque server-side reference to the pending match key in the session.
 // The dialog script will directly insert the selected pid value, or 0,
-// into the value of the form field named "[select][$key]".
+// into the value of the form field named "select[<encoded key>]".
 //
-function openPtMatch(args) {
+function openPtMatch(token) {
     top.restoreSession();
-    dlgopen('patient_match_dialog.php?key=' + encodeURIComponent(args), '_blank', 850, 400, '', dlgtitle);
+    dlgopen('patient_match_dialog.php?token=' + encodeURIComponent(token), '_blank', 850, 400, '', dlgtitle);
 }
 
 function openPatient(pid) {
@@ -269,12 +271,16 @@ function doWait(e){
 
     // Generate HTML to request patient matching.
     if (!empty($info['match']) && is_array($info['match'])) {
+        $session = SessionWrapperFactory::getInstance()->getActiveSession();
+        $matchKeys = array_map(strval(...), array_keys($info['match']));
+        $matchTokens = PatientMatchTokenStore::registerMany($session, $matchKeys);
         foreach ($info['match'] as $matchkey => $matchval) {
             $matchreqs = true;
+            $matchToken = $matchTokens[$matchkey];
             $s .= " <tr class='detail'>\n";
             $s .= "  <td>&nbsp;</td>\n";
             $s .= "  <td>&nbsp;</td>\n";
-            $s .= "  <td><a href='javascript:openPtMatch(" . attr_js($matchkey) . ")'>";
+            $s .= "  <td><a href='javascript:openPtMatch(" . attr_js($matchToken) . ")'>";
             try {
                 $decoded = Json::decode($matchkey);
             } catch (\JsonException) {
