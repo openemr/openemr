@@ -123,6 +123,8 @@ describe('Care Coordination setup mapping', () => {
         ['a layout based form field', '2|LBF1|weight'],
         ['a table', '3|form_vitals'],
         ['a table field', '3|form_vitals|bps'],
+        ['several table fields', '3|form_vitals|bps,bpd'],
+        ['several table fields with spaces', '3|form_vitals|bps, bpd , pulse'],
         ['a document folder', '4|12'],
     ])('reads %s next to the classes jQuery UI adds', (_, source) => {
         const item = `<li class="ui-state-default sortable_li ${source} ui-sortable-handle sub_progress_note"></li>`;

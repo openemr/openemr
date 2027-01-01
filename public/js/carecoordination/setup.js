@@ -13,6 +13,9 @@
 
 const LISTS_PER_PAGE = 2;
 
+// A saved source can name several fields, with spaces after the commas: 3|form_vitals|bps, bpd.
+const SOURCE = /(?:^|\s)([1-4]\|[^\s,]+(?:[\s,]*,\s*[^\s,]+)*)/;
+
 function initPager(pager, doc) {
     const lists = [...doc.getElementsByClassName(pager.dataset.pagedLists)];
     if (lists.length <= LISTS_PER_PAGE) {
@@ -49,7 +52,7 @@ function initPager(pager, doc) {
  * Reads the mapping from the list of C-CDA components, in the format SetupController::savedataAction() parses.
  *
  * A class marks what each item is: FIELD<section>, or <type>|<source> for a form, table, field or folder. jQuery UI
- * adds classes of its own, so look at each class separately.
+ * adds classes of its own, so these can be anywhere in the class attribute.
  *
  * @param {Element} list
  * @returns {string}
@@ -59,7 +62,7 @@ export function readMapping(list) {
     // Only the items themselves: a table also holds a nested list of all its fields, which the user did not map.
     for (const item of list.children) {
         const classes = [...item.classList];
-        const source = classes.find((name) => /^[1-4]\|/.test(name));
+        const source = item.className.match(SOURCE)?.[1];
         const section = classes.find((name) => name.startsWith('FIELD'));
         if (source !== undefined) {
             // Dropping an item below a section gives it the sub_ class of the section's component.
