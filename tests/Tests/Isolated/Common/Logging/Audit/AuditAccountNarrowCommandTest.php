@@ -18,6 +18,7 @@ use Composer\Pcre\Preg;
 use OpenEMR\BC\DatabaseConnectionOptions;
 use OpenEMR\Common\Command\AuditAccountNarrowCommand;
 use OpenEMR\Core\OEGlobalsBag;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Tester\CommandTester;
@@ -466,6 +467,46 @@ final class AuditAccountNarrowCommandTest extends TestCase
                 $bag->remove('OE_SITE_DIR');
             }
             @rmdir($tmpSite);
+        }
+    }
+
+    /**
+     * @return array<string, array{string, list<string>}>
+     *
+     * @codeCoverageIgnore Data providers run before coverage instrumentation starts.
+     */
+    public static function grantLineProvider(): array
+    {
+        $to = ' TO `app`@`localhost`';
+
+        return [
+            'update on some columns' => ['GRANT SELECT, UPDATE (`comments`, `user`) ON `open_emr`.`log`' . $to, ['UPDATE']],
+            'escaped database name' => ['GRANT DROP, ALTER ON `open\\_emr`.*' . $to, ['DROP', 'ALTER']],
+            'wildcard database name' => ['GRANT TRIGGER ON `open%`.*' . $to, ['TRIGGER']],
+            'everything on the database' => ['GRANT ALL PRIVILEGES ON `open_emr`.*' . $to, ['ALL PRIVILEGES']],
+            'table grant with grant option' => ['GRANT DROP ON `open_emr`.`log`' . $to . ' WITH GRANT OPTION', ['DROP']],
+            'server-wide through a role' => ['GRANT SUPER, CREATE USER ON *.* TO `ops`', ['SUPER', 'CREATE USER']],
+            'the narrowed grants' => ['GRANT SELECT, INSERT, CREATE, ALTER ROUTINE, EVENT ON `open_emr`.*' . $to, []],
+            'insert on some columns' => ['GRANT INSERT (`comments`) ON `open_emr`.`log`' . $to, []],
+            'another database' => ['GRANT ALL PRIVILEGES ON `open\\_emr2`.*' . $to, []],
+            'an underscore in the site name is not a wildcard' => ['GRANT DROP ON `openXemr`.*' . $to, []],
+            'a table that is not an audit table' => ['GRANT UPDATE, DELETE, DROP ON `open_emr`.`users`' . $to, []],
+            'a role by itself' => ['GRANT `ops`' . $to, []],
+            'proxy' => ["GRANT PROXY ON ''@'%'" . $to . ' WITH GRANT OPTION', []],
+        ];
+    }
+
+    /**
+     * @param list<string> $privileges
+     */
+    #[DataProvider('grantLineProvider')]
+    public function testFindForbiddenGrants(string $line, array $privileges): void
+    {
+        $found = AuditAccountNarrowCommand::findForbiddenGrants([$line], 'open_emr', ['log']);
+
+        self::assertCount(count($privileges), $found, implode('; ', $found));
+        foreach ($privileges as $index => $privilege) {
+            self::assertStringStartsWith('SHOW GRANTS allows ' . $privilege . ' on ', $found[$index]);
         }
     }
 }

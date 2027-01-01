@@ -16,6 +16,7 @@ namespace OpenEMR\Common\Command;
 
 use Composer\Pcre\Preg;
 use Doctrine\DBAL\ArrayParameterType;
+use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\DriverManager;
 use Doctrine\DBAL\Exception as DbalException;
 use Doctrine\DBAL\ParameterType;
@@ -236,7 +237,18 @@ final class AuditAccountNarrowCommand extends Command
             }
 
             if (isset($session['verifyEffectiveNarrowing'])) {
-                $verification = ($session['verifyEffectiveNarrowing'])($tables);
+                try {
+                    $verification = ($session['verifyEffectiveNarrowing'])($tables);
+                } catch (\RuntimeException | DbalException $failure) {
+                    $io->error(sprintf(
+                        "The grants for '%s'@'%s' were changed, but they could not be checked with the site's own database login: %s. Run this command again from a host where that login works.",
+                        $options->user,
+                        $appHost,
+                        $failure->getMessage(),
+                    ));
+
+                    return Command::FAILURE;
+                }
                 if ($verification['violations'] !== []) {
                     $io->error(sprintf(
                         "Effective privilege check failed for site connection CURRENT_USER() = %s (narrowed '%s'@'%s'). The application can still modify audit tables: %s. Check role grants and matching host entries in mysql.user.",
@@ -382,11 +394,9 @@ final class AuditAccountNarrowCommand extends Command
                         $presentAuditTables[] = $auditTable;
                         $quotedTable = chr(96) . $auditTable . chr(96);
 
-                        try {
-                            $appConn->executeStatement('DELETE FROM ' . $quotedTable . ' WHERE 0');
-                            $violations[] = 'DELETE allowed on ' . $auditTable;
-                        } catch (DbalException) {
-                            // Expected: DELETE is denied on audit tables.
+                        $outcome = self::probeOutcome($appConn, 'DELETE FROM ' . $quotedTable . ' WHERE 0');
+                        if ($outcome !== null) {
+                            $violations[] = 'DELETE ' . $outcome . ' on ' . $auditTable;
                         }
 
                         $column = $conn->fetchOne(
@@ -395,11 +405,9 @@ final class AuditAccountNarrowCommand extends Command
                         );
                         if (is_string($column) && Preg::isMatch('/\A[A-Za-z0-9_]+\z/', $column)) {
                             $quotedCol = chr(96) . $column . chr(96);
-                            try {
-                                $appConn->executeStatement('UPDATE ' . $quotedTable . ' SET ' . $quotedCol . ' = ' . $quotedCol . ' WHERE 0');
-                                $violations[] = 'UPDATE allowed on ' . $auditTable;
-                            } catch (DbalException) {
-                                // Expected: UPDATE is denied on audit tables.
+                            $outcome = self::probeOutcome($appConn, 'UPDATE ' . $quotedTable . ' SET ' . $quotedCol . ' = ' . $quotedCol . ' WHERE 0');
+                            if ($outcome !== null) {
+                                $violations[] = 'UPDATE ' . $outcome . ' on ' . $auditTable;
                             }
                         }
                     }
@@ -431,8 +439,24 @@ final class AuditAccountNarrowCommand extends Command
     }
 
     /**
+     * Null when the server denies the statement (table or column access),
+     * otherwise what happened. Any other error proves nothing about the grants.
+     */
+    private static function probeOutcome(Connection $appConn, string $sql): ?string
+    {
+        try {
+            $appConn->executeStatement($sql);
+        } catch (DbalException $failure) {
+            return in_array($failure->getCode(), [1142, 1143], true) ? null : 'could not be checked';
+        }
+
+        return 'allowed';
+    }
+
+    /**
      * Inspect SHOW GRANTS lines from the application connection for write or DDL
-     * privileges on *.*, the site database, or any existing audit table.
+     * privileges on *.*, the site database, or any existing audit table. A grant
+     * on some columns counts, and so does a database name written as a pattern.
      *
      * @param list<string> $grantLines
      * @param list<string> $auditTables
@@ -453,7 +477,8 @@ final class AuditAccountNarrowCommand extends Command
             $targetRaw = $match[2] ?? '';
             $target = strtolower(str_replace([chr(96), ' '], '', $targetRaw));
 
-            $applies = $target === '*.*' || $target === $dbLower . '.*';
+            $global = $target === '*.*';
+            $applies = $global || (str_ends_with($target, '.*') && self::databasePatternMatches(substr($target, 0, -2), $dbLower));
             if (!$applies) {
                 foreach ($auditLower as $tbl) {
                     if ($target === $dbLower . '.' . $tbl) {
@@ -466,14 +491,25 @@ final class AuditAccountNarrowCommand extends Command
                 continue;
             }
 
-            $tokens = array_map(static fn (string $p): string => strtoupper(trim($p)), explode(',', $privList));
+            // UPDATE (`comments`, `user`) is an UPDATE. Drop the column list before splitting on commas.
+            $privileges = explode(',', Preg::replace('/\([^)]*\)/', '', $privList));
+            $tokens = array_map(static fn (string $p): string => strtoupper(trim($p)), $privileges);
             foreach ($tokens as $token) {
-                if (in_array($token, $forbidden, true)) {
+                if (in_array($token, $forbidden, true) || ($global && in_array($token, AuditLogGrantPlan::GLOBAL_WRITE_PRIVILEGES, true))) {
                     $violations[] = sprintf('SHOW GRANTS allows %s on %s', $token, $targetRaw);
                 }
             }
         }
 
         return array_values(array_unique($violations));
+    }
+
+    /**
+     * The database name of a grant is a LIKE pattern: my\_db names my_db,
+     * and an unescaped _ or % is a wildcard.
+     */
+    private static function databasePatternMatches(string $pattern, string $database): bool
+    {
+        return fnmatch(strtr($pattern, ['\\_' => '_', '\\%' => '%', '_' => '?', '%' => '*']), $database);
     }
 }

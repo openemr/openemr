@@ -157,6 +157,101 @@ final class AuditAccountNarrowCommandDatabaseTest extends TestCase
         }
     }
 
+    public function testApplyFailsWhenRoleStillGrantsAColumnUpdate(): void
+    {
+        [$rootConn, $rootUser, $rootPass, $dbHost, $dbPort, $dbName] = $this->connectRoot();
+        $appHost = $this->clientHostFor($rootConn, $dbHost);
+        $suffix = bin2hex(random_bytes(3));
+        $appUser = 'oe_nrw_c_' . $suffix;
+        $appPass = bin2hex(random_bytes(12));
+        $roleName = 'oe_role_c_' . $suffix;
+        $escapedDb = str_replace('_', '\\_', $dbName);
+
+        try {
+            $rootConn->executeStatement("CREATE USER '{$appUser}'@'{$appHost}' IDENTIFIED BY '{$appPass}'");
+            $rootConn->executeStatement("GRANT ALL PRIVILEGES ON `{$dbName}`.* TO '{$appUser}'@'{$appHost}'");
+            $rootConn->executeStatement("CREATE ROLE '{$roleName}'");
+            $rootConn->executeStatement("GRANT UPDATE (comments) ON `{$dbName}`.log TO '{$roleName}'");
+            $rootConn->executeStatement("GRANT ALTER ON `{$escapedDb}`.* TO '{$roleName}'");
+            $rootConn->executeStatement("GRANT '{$roleName}' TO '{$appUser}'@'{$appHost}'");
+            $rootConn->executeStatement("SET DEFAULT ROLE '{$roleName}' FOR '{$appUser}'@'{$appHost}'");
+
+            $tester = $this->runApply($rootUser, $rootPass, $appHost, new DatabaseConnectionOptions(
+                dbname: $dbName,
+                host: $dbHost,
+                port: $dbPort,
+                user: $appUser,
+                password: $appPass,
+            ));
+
+            self::assertSame(Command::FAILURE, $tester->getStatusCode());
+            $display = Preg::replace('/[\s!]+/', ' ', $tester->getDisplay());
+            self::assertStringContainsString('SHOW GRANTS allows UPDATE on', $display);
+            self::assertStringContainsString('SHOW GRANTS allows ALTER on', $display);
+        } finally {
+            $rootConn->executeStatement("DROP ROLE IF EXISTS '{$roleName}'");
+            $rootConn->executeStatement("DROP USER IF EXISTS '{$appUser}'@'{$appHost}'");
+            $rootConn->close();
+        }
+    }
+
+    public function testApplySaysWhenTheSiteLoginCannotBeChecked(): void
+    {
+        [$rootConn, $rootUser, $rootPass, $dbHost, $dbPort, $dbName] = $this->connectRoot();
+        $appUser = 'oe_nrw_u_' . bin2hex(random_bytes(3));
+        $appPass = bin2hex(random_bytes(12));
+        // A documentation address, so this machine cannot log in as the account.
+        $appHost = '192.0.2.10';
+
+        try {
+            $rootConn->executeStatement("CREATE USER '{$appUser}'@'{$appHost}' IDENTIFIED BY '{$appPass}'");
+            $rootConn->executeStatement("GRANT ALL PRIVILEGES ON `{$dbName}`.* TO '{$appUser}'@'{$appHost}'");
+
+            $tester = $this->runApply($rootUser, $rootPass, $appHost, new DatabaseConnectionOptions(
+                dbname: $dbName,
+                host: $dbHost,
+                port: $dbPort,
+                user: $appUser,
+                password: $appPass,
+            ));
+
+            self::assertSame(Command::FAILURE, $tester->getStatusCode());
+            $display = Preg::replace('/[\s!]+/', ' ', $tester->getDisplay());
+            self::assertStringContainsString('were changed, but they could not be checked', $display);
+        } finally {
+            $rootConn->executeStatement("DROP USER IF EXISTS '{$appUser}'@'{$appHost}'");
+            $rootConn->close();
+        }
+    }
+
+    private function runApply(string $rootUser, string $rootPass, string $appHost, DatabaseConnectionOptions $options): CommandTester
+    {
+        $tmpSite = sys_get_temp_dir() . '/openemr-narrow-' . bin2hex(random_bytes(4));
+        mkdir($tmpSite, 0700, true);
+        $bag = OEGlobalsBag::getInstance();
+        $prevSite = $bag->getString('OE_SITE_DIR');
+        putenv('OPENEMR_TEST_ROOT_PASS=' . $rootPass);
+        try {
+            $bag->set('OE_SITE_DIR', $tmpSite);
+            $tester = new CommandTester(new AuditAccountNarrowCommand(
+                optionsReader: static fn (string $dir): DatabaseConnectionOptions => $options,
+            ));
+            $tester->execute([
+                '--site' => basename($tmpSite),
+                '--app-host' => $appHost,
+                '--root-user' => $rootUser,
+                '--root-password-env' => 'OPENEMR_TEST_ROOT_PASS',
+                '--apply' => true,
+            ]);
+
+            return $tester;
+        } finally {
+            $bag->set('OE_SITE_DIR', $prevSite);
+            putenv('OPENEMR_TEST_ROOT_PASS');
+            rmdir($tmpSite);
+        }
+    }
+
     private function clientHostFor(Connection $rootConn, string $dbHost): string
     {
         if ($dbHost === 'localhost') {

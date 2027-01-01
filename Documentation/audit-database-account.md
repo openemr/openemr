@@ -57,7 +57,14 @@ The command runs:
 2. `AuditLogGrantPlan::tablePrivilegeStatements()` to grant `UPDATE, DELETE,
    DROP, ALTER, TRIGGER, INDEX` back per table for every live non-audit table,
    skipping `log`, `log_comment_encrypt`, `api_log`, `log_chain_anchor`,
-   `log_chain_link`, and `log_chain_epoch`.
+   `log_chain_link`, `log_chain_pending`, and `log_chain_epoch`.
+
+It then connects with the site's own database login and checks that `DELETE`
+and `UPDATE` are denied on every audit table, and that `SHOW GRANTS` lists no
+write or schema privilege on them, including one that comes from a role, a
+grant on some columns, or a database name written as a pattern (`my\_db`). If
+any is left, or the login cannot connect, the command exits non-zero and says
+so. The new grants stay in place.
 
 If any statement fails after `REVOKE ALL`, the command attempts to restore
 `GRANT ALL PRIVILEGES` and exits non-zero, reporting whether the restore
@@ -75,8 +82,10 @@ work.
   privileged DBA/root connection that can query `mysql.user` and issue `GRANT`,
   it reapplies `AuditLogGrantPlan::grantStatements()` for the existing audit
   account's host(s), granting newly added audit tables (such as
-  `log_chain_link` and `log_chain_epoch`). On an unprivileged application
-  connection, existing stored credentials are left untouched.
+  `log_chain_link` and `log_chain_epoch`). A command-line upgrade must also
+  run as the OS user that owns `audit-db.php`, because the file is refused
+  when another user owns it. On an unprivileged application connection,
+  existing stored credentials are left untouched.
 - **Which account runs upgrades:** Because the narrowed application account
   intentionally lacks `ALTER`, `DROP`, and `TRIGGER` on the audit tables,
   any schema upgrade that alters audit tables must be run with a privileged
