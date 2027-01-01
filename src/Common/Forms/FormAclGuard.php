@@ -49,6 +49,14 @@ final class FormAclGuard
     }
 
     /**
+     * Whether the user may add a form of this kind, for a page that offers to.
+     */
+    public static function mayAdd(string $formDir): bool
+    {
+        return AclMain::aclCheckForm($formDir, '', self::ADD_LEVELS);
+    }
+
+    /**
      * Ends the request unless the user may save this form: add a new one
      * (form id 0), or change an existing one.
      *
@@ -57,7 +65,7 @@ final class FormAclGuard
     public static function assertCanSave(string $formDir, int $formId): void
     {
         if ($formId <= 0) {
-            if (AclMain::aclCheckForm($formDir, '', self::ADD_LEVELS)) {
+            if (self::mayAdd($formDir)) {
                 return;
             }
             self::deny($formDir, 'add');

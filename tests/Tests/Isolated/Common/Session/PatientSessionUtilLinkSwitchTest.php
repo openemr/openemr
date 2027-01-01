@@ -220,7 +220,7 @@ final class PatientSessionUtilLinkSwitchTest extends TestCase
         $path = 'interface/patient_file/encounter/view_form.php';
         $calls = self::functionCalls((new Filesystem())->readFile(dirname(__DIR__, 5) . '/' . $path));
         $guard = array_search('requireCsrfForLinkSwitch', $calls, true);
-        $owner = array_search('fetchFormOwner', $calls, true);
+        $owner = array_search('fetchOpenFormOwner', $calls, true);
 
         $this->assertIsInt($guard, "{$path} should call the guard");
         $this->assertIsInt($owner, "{$path} should look up the form's owner");
