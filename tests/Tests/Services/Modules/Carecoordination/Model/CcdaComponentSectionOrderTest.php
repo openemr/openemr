@@ -1,7 +1,7 @@
 <?php
 
 /**
- * Database tests for the order of the C-CDA component and section list on the setup and mapper screens.
+ * Database tests for the order of the C-CDA component and section list on the setup screen.
  *
  * @package   OpenEMR
  * @link      https://www.open-emr.org
@@ -14,36 +14,20 @@ declare(strict_types=1);
 
 namespace OpenEMR\Tests\Services\Modules\Carecoordination\Model;
 
-use Carecoordination\Model\MapperTable;
 use Carecoordination\Model\SetupTable;
 use OpenEMR\Common\Database\QueryUtils;
-use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 final class CcdaComponentSectionOrderTest extends TestCase
 {
     /**
-     * @return array<string, array{SetupTable|MapperTable}>
-     *
-     * @codeCoverageIgnore Data providers run before coverage instrumentation starts.
-     */
-    public static function tableProvider(): array
-    {
-        return [
-            'setup screen' => [new SetupTable()],
-            'mapper screen' => [new MapperTable()],
-        ];
-    }
-
-    /**
      * Components without sections come first, then components with sections;
      * each group in component ID order, and sections in section ID order.
      */
-    #[DataProvider('tableProvider')]
-    public function testComponentsAndSectionsComeBackInIdOrder(SetupTable|MapperTable $table): void
+    public function testComponentsAndSectionsComeBackInIdOrder(): void
     {
         $actual = [];
-        foreach ($table->getSections() as $row) {
+        foreach ((new SetupTable())->getSections() as $row) {
             $actual[] = [
                 self::stringValue($row['ccda_components_field']),
                 self::nullableStringValue($row['ccda_sections_field']),
