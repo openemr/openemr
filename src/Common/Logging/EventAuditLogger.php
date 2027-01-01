@@ -147,8 +147,9 @@ class EventAuditLogger implements AuditLoggerInterface
         }
 
         $sinks = [];
-        $sinks[] = new Audit\LogTablesSink(conn: $auditConn);
+        $logTablesSink = new Audit\LogTablesSink(conn: $auditConn);
 
+        $forwarder = null;
         $enableAtna = $bag->getBoolean('enable_atna_audit');
         if ($enableAtna) {
             $writer = new Audit\Atna\TcpWriter(
@@ -157,15 +158,13 @@ class EventAuditLogger implements AuditLoggerInterface
                 localCert: $bag->getString('atna_audit_localcert'),
                 caCert: $bag->getString('atna_audit_cacert'),
             );
-            $atnaSink = new Audit\AtnaSink(
+            $forwarder = new Audit\AtnaSink(
                 clock: ServiceContainer::getClock(),
                 writer: $writer,
                 host: $bag->getString('atna_audit_host'),
                 serverName: $_SERVER['SERVER_NAME'] ?? '',
                 serverAddress: $_SERVER['SERVER_ADDR'] ?? '',
             );
-
-            $sinks[] = $atnaSink;
         }
 
         $enabledEventCategories = array_filter([
@@ -187,12 +186,13 @@ class EventAuditLogger implements AuditLoggerInterface
         );
 
         return new self(
-            sink: new Audit\MultiSink($sinks),
+            sink: $logTablesSink,
             session: SessionWrapperFactory::getInstance()->getActiveSession(),
             config: $auditConfig,
             breakglassChecker: new BreakglassChecker($auditConn),
             clock: ServiceContainer::getClock(),
             failureLogger: ServiceContainer::getLogger(),
+            forwarder: $forwarder,
         );
     }
 
@@ -204,6 +204,11 @@ class EventAuditLogger implements AuditLoggerInterface
 
     private bool $writingSummary = false;
 
+    /** @var list<Audit\Event> */
+    private array $unforwarded = [];
+
+    private bool $forwarding = false;
+
     public function __construct(
         private readonly Audit\SinkInterface $sink,
         private readonly SessionInterface $session,
@@ -211,6 +216,7 @@ class EventAuditLogger implements AuditLoggerInterface
         private readonly BreakglassCheckerInterface $breakglassChecker,
         private readonly ClockInterface $clock,
         private readonly ?LoggerInterface $failureLogger = null,
+        private readonly ?Audit\SinkInterface $forwarder = null,
     ) {
     }
 
@@ -693,6 +699,7 @@ class EventAuditLogger implements AuditLoggerInterface
         // Now that we know _what_ to log, check _if_ it should be logged
         $user = (string) ($this->session->get('authUser') ?? '');
         if (!$this->shouldLogSqlEvent($user, $querytype, $eventCategory)) {
+            $this->forwardUnforwarded();
             return;
         }
 
@@ -883,6 +890,24 @@ class EventAuditLogger implements AuditLoggerInterface
     public function flushAuditWrites(): void
     {
         $this->flushPendingQuerySummary();
+        $this->forwardUnforwarded();
+    }
+
+    private function forwardUnforwarded(): void
+    {
+        if ($this->forwarder === null || $this->forwarding || $this->unforwarded === []) {
+            return;
+        }
+
+        $this->forwarding = true;
+        try {
+            while ($this->unforwarded !== []) {
+                $event = array_shift($this->unforwarded);
+                $this->forwarder->record($event);
+            }
+        } finally {
+            $this->forwarding = false;
+        }
     }
 
     /**
@@ -1064,6 +1089,12 @@ class EventAuditLogger implements AuditLoggerInterface
         );
 
         $this->sink->record($auditEvent);
+        if ($this->forwarder !== null) {
+            $this->unforwarded[] = $auditEvent;
+            if (!$this->writingSummary) {
+                $this->forwardUnforwarded();
+            }
+        }
     }
 
     /**

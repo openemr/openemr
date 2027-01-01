@@ -2250,4 +2250,136 @@ final class EventAuditLoggerTest extends TestCase
         self::assertSame('0', $bag->getString('audit_events_scheduling'));
         self::assertSame('1', $bag->getString('audit_events_patient-record'));
     }
+
+    public function testLocalAuditRowsAreWrittenBeforeForwardingToAtna(): void
+    {
+        $order = [];
+        $localSink = new class ($order) implements \OpenEMR\Common\Logging\Audit\SinkInterface {
+            /** @param list<string> $order */
+            public function __construct(private array &$order)
+            {
+            }
+
+            public function record(\OpenEMR\Common\Logging\Audit\Event $event): void
+            {
+                $this->order[] = 'local:' . $event->event;
+            }
+        };
+        $forwarder = new class ($order) implements \OpenEMR\Common\Logging\Audit\SinkInterface {
+            /** @param list<string> $order */
+            public function __construct(private array &$order)
+            {
+            }
+
+            public function record(\OpenEMR\Common\Logging\Audit\Event $event): void
+            {
+                $this->order[] = 'forward:' . $event->event;
+            }
+        };
+
+        $session = new \Symfony\Component\HttpFoundation\Session\Session(
+            new \Symfony\Component\HttpFoundation\Session\Storage\MockArraySessionStorage(),
+        );
+        $session->set('authUser', 'admin');
+        $session->set('authProvider', 'Default');
+
+        $config = new AuditConfig(
+            enabled: true,
+            forceBreakglass: false,
+            queryEvents: true,
+            httpRequestEvents: false,
+            enabledEventTypes: [EventCategory::SecurityAdministration],
+            queryDetail: AuditQueryDetail::Request,
+        );
+
+        $breakglass = $this->createStub(BreakglassCheckerInterface::class);
+        $breakglass->method('isBreakglassUser')->willReturn(false);
+
+        $clock = $this->createStub(\Psr\Clock\ClockInterface::class);
+        $clock->method('now')->willReturn(new \DateTimeImmutable('2027-01-01 12:00:00', new \DateTimeZone('UTC')));
+
+        $logger = new EventAuditLogger(
+            sink: $localSink,
+            session: $session,
+            config: $config,
+            breakglassChecker: $breakglass,
+            clock: $clock,
+            forwarder: $forwarder,
+        );
+
+        $logger->auditSQLEvent('SELECT id FROM users WHERE id = 1', true, []);
+        $logger->auditSQLEvent('UPDATE users SET fname = ? WHERE id = 1', true, ['Alice']);
+
+        self::assertSame([
+            'local:security-administration-select',
+            'local:security-administration-update',
+            'forward:security-administration-select',
+            'forward:security-administration-update',
+        ], $order);
+    }
+
+    public function testFlushAuditWritesForwardsPendingSummary(): void
+    {
+        $order = [];
+        $localSink = new class ($order) implements \OpenEMR\Common\Logging\Audit\SinkInterface {
+            /** @param list<string> $order */
+            public function __construct(private array &$order)
+            {
+            }
+
+            public function record(\OpenEMR\Common\Logging\Audit\Event $event): void
+            {
+                $this->order[] = 'local:' . $event->event;
+            }
+        };
+        $forwarder = new class ($order) implements \OpenEMR\Common\Logging\Audit\SinkInterface {
+            /** @param list<string> $order */
+            public function __construct(private array &$order)
+            {
+            }
+
+            public function record(\OpenEMR\Common\Logging\Audit\Event $event): void
+            {
+                $this->order[] = 'forward:' . $event->event;
+            }
+        };
+
+        $session = new \Symfony\Component\HttpFoundation\Session\Session(
+            new \Symfony\Component\HttpFoundation\Session\Storage\MockArraySessionStorage(),
+        );
+        $session->set('authUser', 'admin');
+        $session->set('authProvider', 'Default');
+
+        $config = new AuditConfig(
+            enabled: true,
+            forceBreakglass: false,
+            queryEvents: true,
+            httpRequestEvents: false,
+            enabledEventTypes: [EventCategory::SecurityAdministration],
+            queryDetail: AuditQueryDetail::Request,
+        );
+
+        $breakglass = $this->createStub(BreakglassCheckerInterface::class);
+        $breakglass->method('isBreakglassUser')->willReturn(false);
+
+        $clock = $this->createStub(\Psr\Clock\ClockInterface::class);
+        $clock->method('now')->willReturn(new \DateTimeImmutable('2027-01-01 12:00:00', new \DateTimeZone('UTC')));
+
+        $logger = new EventAuditLogger(
+            sink: $localSink,
+            session: $session,
+            config: $config,
+            breakglassChecker: $breakglass,
+            clock: $clock,
+            forwarder: $forwarder,
+        );
+
+        $logger->auditSQLEvent('SELECT id FROM users WHERE id = 1', true, []);
+        $logger->flushAuditWrites();
+
+        self::assertSame([
+            'local:security-administration-select',
+            'forward:security-administration-select',
+        ], $order);
+    }
 }
