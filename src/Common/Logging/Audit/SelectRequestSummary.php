@@ -130,7 +130,7 @@ final class SelectRequestSummary
     }
 
     /**
-     * The summary of what was collected, then the collector is empty again.
+     * Build a summary of what was collected without clearing the collector.
      */
     public function snapshot(string $label): SelectAuditSummary
     {
