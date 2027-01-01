@@ -23,11 +23,7 @@ class Amc314g1222Denominator implements AmcFilterIF
         // Seen by the EP
         //  (basically needs an Office Visit within the report dates)
         $options = [ Encounter::OPTION_ENCOUNTER_COUNT => 1 ];
-        if (Helper::check(ClinicalType::ENCOUNTER, Encounter::ENC_OFF_VIS, $patient, $beginDate, $endDate, $options)) {
-            return true;
-        } else {
-            return false;
-        }
+        return Helper::check(ClinicalType::ENCOUNTER, Encounter::ENC_OFF_VIS, $patient, $beginDate, $endDate, $options);
     }
 }
 

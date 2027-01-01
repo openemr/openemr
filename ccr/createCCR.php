@@ -137,15 +137,16 @@ function gnrtCCR($ccr, $raw = "no", $requested_by = ""): void
 
     $ccr->preserveWhiteSpace = false;
     $ccr->formatOutput = true;
-
     if ($raw == "yes") {
         // simply send the xml to a textarea (nice debugging tool)
         echo "<textarea rows='35' cols='500' style='width:95%' readonly>";
         echo $ccr->saveXml();
         echo "</textarea>";
         return;
-    } elseif ($raw == "hybrid") {
-// send a file that contains a hybrid file of the raw xml and the xsl stylesheet
+    }
+
+    if ($raw == "hybrid") {
+        // send a file that contains a hybrid file of the raw xml and the xsl stylesheet
         createHybridXML($ccr);
     } elseif ($raw == "pure") {
 // send a zip file that contains a separate xml data file and xsl stylesheet

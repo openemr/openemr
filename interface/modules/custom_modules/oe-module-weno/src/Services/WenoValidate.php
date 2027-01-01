@@ -195,13 +195,12 @@ class WenoValidate extends ModuleService
             if ($valid === false) {
                 $this->handleValidationFailure('verify_encryption_key', 'invalid_response');
                 return false;
-            } elseif (stripos($valid, 'ERROR') !== false || $code !== '') {
+            }
+            if (stripos($valid, 'ERROR') !== false || $code !== '') {
                 $this->handleValidationFailure('verify_encryption_key', $valid);
                 return (int)$code;
-            } else {
-                $valid = (strtolower($valid) === 'true') || ($valid == '1') && !empty($valid);
             }
-            return $valid;
+            return (strtolower($valid) === 'true') || ($valid == '1') && !empty($valid);
         } catch (\Throwable) {
             return false;
         }
@@ -230,10 +229,9 @@ class WenoValidate extends ModuleService
                 $result = XmlUtils::tryLoadString((string) $xmlContent, LIBXML_NOCDATA);
                 $result = json_decode(json_encode($result), true); // make associative array.
                 return $result ?: [];
-            } else {
-                error_log(text("invalid_http_status_$httpCode"));
-                return "connection_problem_$httpCode";
             }
+            error_log(text("invalid_http_status_$httpCode"));
+            return "connection_problem_$httpCode";
         } catch (GuzzleException $e) {
             error_log(errorLogEscape($e->getMessage()));
             return 'connection_problem_notconnected';

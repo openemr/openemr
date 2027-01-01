@@ -137,8 +137,8 @@ $query = "select  *,form_encounter.date as encounter_date
 
 $RXTYPE ??= '';
 $encounter ??= '';
-
-if (($_REQUEST['mode'] ?? '') == "update") {  // store any changed fields in dispense table
+if (($_REQUEST['mode'] ?? '') == "update") {
+    // store any changed fields in dispense table
     CsrfUtils::checkCsrfInput(INPUT_POST, dieOnFail: true);
     $table_name = "form_eye_mag_dispense";
     // Confirm the target dispense row belongs to the session patient before
@@ -160,7 +160,6 @@ if (($_REQUEST['mode'] ?? '') == "update") {  // store any changed fields in dis
     $query = "show columns from " . $table_name;
     $dispense_fields = sqlStatement($query);
     $fields = [];
-
     if (sqlNumRows($dispense_fields) > 0) {
         while ($row = sqlFetchArray($dispense_fields)) {
             // exclude critical columns/fields, define below as needed.
@@ -178,9 +177,9 @@ if (($_REQUEST['mode'] ?? '') == "update") {  // store any changed fields in dis
         $fields['RXTYPE'] = $RXTYPE;
         $insert_this_id = formUpdate($table_name, $fields, $updateId, $session->get('userauthorized'));
     }
-
     exit;
-} elseif (($_REQUEST['mode'] ?? '') == "remove") {
+}
+if (($_REQUEST['mode'] ?? '') == "remove") {
     CsrfUtils::checkCsrfInput(INPUT_POST, dieOnFail: true);
     // Scope the dispense mutation to the session patient so the request-supplied
     // delete_id cannot reach dispense rows outside the opened chart.
@@ -188,7 +187,10 @@ if (($_REQUEST['mode'] ?? '') == "update") {  // store any changed fields in dis
     sqlStatement($query, [$_REQUEST['delete_id'], $pid]);
     echo xlt('Prescription successfully removed.');
     exit;
-} elseif ($_REQUEST['RXTYPE'] ?? '') {  // store any changed fields
+}
+
+if ($_REQUEST['RXTYPE'] ?? '') {
+    // store any changed fields
     CsrfUtils::checkCsrfInput(INPUT_POST, dieOnFail: true);
     // Scope the dispense mutation to the session patient (see remove branch above).
     $query = "UPDATE form_eye_mag_dispense set RXTYPE=? where id=? AND pid=?";

@@ -132,11 +132,10 @@ class ControllerReview extends BaseController
         if (!empty($clinicalRuleLog)) {
             $this->insertFeedbackForClinicalRuleLog($clinicalRuleLog, $rule, $pid, $authUserID);
             return $this->redirect($this->reviewViewUrl($ruleId, $pid, $session, self::ERROR_MESSAGE_SUCCESS));
-        } else {
-            // TODO: if there is no feedback... we never should have gotten here... log an error and throw an exception
-            ServiceContainer::getLogger()->error("No rule {ruleId} found in clinical rule log. This should never have been reached", ['ruleId' => $ruleId]);
-            return $this->redirect($this->reviewViewUrl($ruleId, $pid, $session, self::ERROR_MESSAGE_FAILED));
         }
+        // TODO: if there is no feedback... we never should have gotten here... log an error and throw an exception
+        ServiceContainer::getLogger()->error("No rule {ruleId} found in clinical rule log. This should never have been reached", ['ruleId' => $ruleId]);
+        return $this->redirect($this->reviewViewUrl($ruleId, $pid, $session, self::ERROR_MESSAGE_FAILED));
     }
 
     /**
@@ -171,9 +170,8 @@ class ControllerReview extends BaseController
                 if ($ruleItem['rule_id'] === $rule->id) {
                     if ($row['category'] == 'clinical_reminder_widget') {
                         return $row;
-                    } else {
-                        $otherMatchingRow = $row;
                     }
+                    $otherMatchingRow = $row;
                 }
             }
         }

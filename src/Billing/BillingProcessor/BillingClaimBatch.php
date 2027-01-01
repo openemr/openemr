@@ -204,7 +204,8 @@ class BillingClaimBatch
                     }
                 }
                 continue;
-            } elseif (!$this->bat_content) {
+            }
+            if (!$this->bat_content) {
                 die("Error:<br />\nInput must begin with 'ISA'; " . "found '" . text($elems[0]) . "' instead");
             }
 

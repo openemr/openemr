@@ -21,11 +21,7 @@ class Amc302eNumerator implements AmcFilterIF
         //  (true if an entry in lists_touch or an active entry in lists)
         $firstCheck = sqlQuery("SELECT * FROM `lists_touch` WHERE `pid`=? AND `type`=?", [$patient->id,'allergy']);
         $secondCheck = sqlQuery("SELECT * FROM `lists` WHERE `activity`='1' AND `pid`=? AND `type`=?", [$patient->id,'allergy']);
-        if (!(empty($firstCheck)) || !(empty($secondCheck))) {
-            return true;
-        } else {
-            return false;
-        }
+        return !(empty($firstCheck)) || !(empty($secondCheck));
     }
 }
 

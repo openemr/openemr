@@ -1397,13 +1397,17 @@ function buildPatientArray($patient_id = '', $provider = '', $pat_prov_rel = 'pr
             // Look at an individual physician
             if ($provider == 'group_calculation' && $pat_prov_rel == 'encounter') {
                 return buildPatientArrayEncounterBillingFacility($start, $batchSize, $onlyCount, $billing_facility);
-            } elseif ($provider == 'group_calculation' && $pat_prov_rel == 'primary') {
+            }
+            if ($provider == 'group_calculation' && $pat_prov_rel == 'primary') {
                 return buildPatientArrayPrimaryProviderBillingFacility($start, $batchSize, $onlyCount, $billing_facility);
-            } elseif ($pat_prov_rel == 'encounter_billing_facility' && is_numeric($provider)) {
+            }
+            if ($pat_prov_rel == 'encounter_billing_facility' && is_numeric($provider)) {
                 return buildPatientArrayEncounterBillingFacility($start, $batchSize, $onlyCount, $billing_facility, $provider);
-            } elseif ($pat_prov_rel == 'primary_billing_facility' && is_numeric($provider)) {
+            }
+            if ($pat_prov_rel == 'primary_billing_facility' && is_numeric($provider)) {
                 return buildPatientArrayPrimaryProviderBillingFacility($start, $batchSize, $onlyCount, $billing_facility, $provider);
-            } elseif ($pat_prov_rel == 'encounter') {
+            }
+            if ($pat_prov_rel == 'encounter') {
                 // Choose patients that are related to specific physician by an encounter (OR the provider was a referral originator)
                 $sql = "select DISTINCT `pid` FROM `form_encounter` WHERE `provider_id` =? OR `supervisor_id` = ? "
                     . " UNION select DISTINCT `transactions`.`pid` FROM transactions "
@@ -1733,12 +1737,10 @@ function test_filter($patient_id, $rule, $dateTarget)
         $dc = database_check($patient_id, $filter, '', '', $dateTarget);
         if ($dc === false) {
             return false;
-        } elseif ($dc === 'continue') {
-            ;
-        } else { // $dc === true
-            // need to check if other required filters in other categories also pass
-            $anySuccess = true;
         }
+        // $dc === true
+        // need to check if other required filters in other categories also pass
+        $anySuccess = true;
     }
 
     // -------- Lists Filter (inclusion) ----
@@ -1756,12 +1758,10 @@ function test_filter($patient_id, $rule, $dateTarget)
         $lc = lists_check($patient_id, $filter, $dateTarget);
         if ($lc === false) {
             return false;
-        } elseif ($lc === 'continue') {
-            ;
-        } else { // $lc === true
-            // need to check if other required filters in other categories also pass
-            $anySuccess = true;
         }
+        // $lc === true
+        // need to check if other required filters in other categories also pass
+        $anySuccess = true;
     }
 
     // -------- Procedure (labs,imaging,test,procedures,etc) Filter (inclusion) ----
@@ -1776,11 +1776,9 @@ function test_filter($patient_id, $rule, $dateTarget)
         $pc = procedure_check($patient_id, $filter, '', '', $dateTarget);
         if ($pc) {
             return false;
-        } elseif ($pc === 'continue') {
-            ;
-        } else { // $pc === true
-            $anySuccess = true;
         }
+        // $pc === true
+        $anySuccess = true;
     }
 
     if ($anySuccess === false) {
@@ -1834,9 +1832,9 @@ function test_filter($patient_id, $rule, $dateTarget)
         if ($lc === false) {
             // a required exclusion did not succeed, so patient can not be excluded from rule. return true
             return true;
-        } elseif ($lc === 'continue') {
+        }
+        if ($lc === 'continue') {
             // all exclusion filters are optional and none succeeded
-            ;
         } else { // $lc === true
             $anyExcludesFound = true;
         }
@@ -1846,16 +1844,8 @@ function test_filter($patient_id, $rule, $dateTarget)
         return "EXCLUDED";
     }
 
-    // $anyExcludesFound is either empty string (no exclusions found) or false (exclusions found, all optional, and did not succeed)
-    // $anySuccess is either empty string (no inclusions found) or true (inclusions found and succeeded)
-
-    if ($anyExcludesFound === '') {
-        // inclusions passed and no exclusions
-        return true;
-    } else {
-        // inclusions succeeded. exclusions found, were optional, and did not succeed
-        return true;
-    }
+    // inclusions succeeded. exclusions found, were optional, and did not succeed
+    return true;
 }
 
 /**
@@ -1928,12 +1918,10 @@ function test_targets($patient_id, $rule, ?string $group_id = null, $dateFocus =
         $dc = database_check($patient_id, $target, $interval, $dateFocus, $dateTarget);
         if ($dc === false) {
             return false;
-        } elseif ($dc === 'continue') {
-            ;
-        } else { // $dc === true
-            // need to check if other required targets in other categories also pass
-            $anySuccess = true;
         }
+        // $dc === true
+        // need to check if other required targets in other categories also pass
+        $anySuccess = true;
     }
 
     // -------- Procedure (labs,imaging,test,procedures,etc) Target ----
@@ -1946,11 +1934,9 @@ function test_targets($patient_id, $rule, ?string $group_id = null, $dateFocus =
         $pc = procedure_check($patient_id, $target, $interval, $dateFocus, $dateTarget);
         if ($pc === false) {
             return false;
-        } elseif ($pc === 'continue') {
-            ;
-        } else { // $pc === true
-            $anySuccess = true;
         }
+        // $pc === true
+        $anySuccess = true;
     }
 
     // -------- Appointment Target ----
@@ -1964,11 +1950,9 @@ function test_targets($patient_id, $rule, ?string $group_id = null, $dateFocus =
         $ac = appointment_check($patient_id, $dateFocus, $dateTarget);
         if ($ac === false) {
             return false;
-        } elseif ($ac === 'continue') {
-            ;
-        } else { // $ac === true
-            $anySuccess = true;
         }
+        // $ac === true
+        $anySuccess = true;
     }
 
     return $anySuccess === true;
@@ -3396,22 +3380,22 @@ function dueStatusCompare(string $old, string $new): bool
  */
 function itemsNumberCompare($comp, $thres, $num_items): bool
 {
-
     if (($comp == "eq") && ($num_items == $thres)) {
         return true;
-    } elseif (($comp == "ne") && ($num_items != $thres) && ($num_items > 0)) {
-        return true;
-    } elseif (($comp == "gt") && ($num_items > $thres)) {
-        return true;
-    } elseif (($comp == "ge") && ($num_items >= $thres)) {
-        return true;
-    } elseif (($comp == "lt") && ($num_items < $thres) && ($num_items > 0)) {
-        return true;
-    } elseif (($comp == "le") && ($num_items <= $thres) && ($num_items > 0)) {
+    }
+    if (($comp == "ne") && ($num_items != $thres) && ($num_items > 0)) {
         return true;
     }
-
-    return false;
+    if (($comp == "gt") && ($num_items > $thres)) {
+        return true;
+    }
+    if (($comp == "ge") && ($num_items >= $thres)) {
+        return true;
+    }
+    if (($comp == "lt") && ($num_items < $thres) && ($num_items > 0)) {
+        return true;
+    }
+    return ($comp == "le") && ($num_items <= $thres) && ($num_items > 0);
 }
 
 /**
@@ -3425,13 +3409,17 @@ function convertCompSql($comp): string
 
     if ($comp == "eq") {
         return "=";
-    } elseif ($comp == "ne") {
+    }
+    if ($comp == "ne") {
         return "!=";
-    } elseif ($comp == "gt") {
+    }
+    if ($comp == "gt") {
         return ">";
-    } elseif ($comp == "ge") {
+    }
+    if ($comp == "ge") {
         return ">=";
-    } elseif ($comp == "lt") {
+    }
+    if ($comp == "lt") {
         return "<";
     }
 

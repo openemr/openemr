@@ -730,9 +730,8 @@ class HTML_TreeMenu_Listbox extends HTML_TreeMenu_Presentation
 
         if ($this->promoText) {
             return sprintf('<option value="">%s</option>%s', text($this->promoText ?? ''), $nodeHTML);
-        } else {
-            return $nodeHTML;
         }
+        return $nodeHTML;
     }
 
     /**

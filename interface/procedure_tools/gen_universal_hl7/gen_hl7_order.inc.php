@@ -418,7 +418,6 @@ function universal_send_hl7_order($ppid, $out): string
     if (empty($msgid)) {
         return xl('Internal error: Cannot find MSH-10');
     }
-
     if ($protocol == 'DL' || $pprow['orders_path'] === '') {
         header("Pragma: public");
         header("Expires: 0");
@@ -428,19 +427,19 @@ function universal_send_hl7_order($ppid, $out): string
         header("Content-Description: File Transfer");
         echo $out;
         exit;
-    } elseif ($protocol == 'SFTP') {
+    }
+
+    if ($protocol == 'SFTP') {
         // Compute the target path/file name.
         $filename = $msgid . '.txt';
         if ($pprow['orders_path']) {
             $filename = $pprow['orders_path'] . '/' . $filename;
         }
-
         // Connect to the server and write the file.
         $sftp = new \phpseclib3\Net\SFTP($remote_host);
         if (!$sftp->login($pprow['login'], $pprow['password'])) {
             return xl('Login to this remote host failed') . ": '$remote_host'";
         }
-
         if (!$sftp->put($filename, $out)) {
             return xl('Creating this file on remote host failed') . ": '$filename'";
         }

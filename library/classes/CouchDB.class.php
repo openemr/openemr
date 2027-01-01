@@ -31,11 +31,7 @@ class CouchDB
     {
         $resp = $this->send("GET", "/"); // response: string(46) "{"couchdb": "Welcome", "version": "0.7.0a553"}"
         $response = json_decode((string) $resp);
-        if ($response->couchdb && $response->version) {
-            return true;
-        } else {
-            return false;
-        }
+        return $response->couchdb && $response->version;
     }
 
     public function createDB(): bool

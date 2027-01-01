@@ -109,10 +109,9 @@ class Profiler
 
         if (array_key_exists($name, $this->endTime)) {
             return ($this->endTime[$name] - $this->startTime[$name]);
-        } else {
-            $now = $this->getMicroTime();
-            return ($now - $this->startTime[$name]);
         }
+        $now = $this->getMicroTime();
+        return ($now - $this->startTime[$name]);
     }
 
     /**

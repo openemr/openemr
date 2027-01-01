@@ -38,9 +38,8 @@ class RuleCriteriaDatabaseBuilder extends RuleCriteriaBuilder
 
             if ($exploded[0] == 'CUSTOM') {
                 return RuleCriteriaType::from(RuleCriteriaType::CUSTOM_BUCKET);
-            } else {
-                return RuleCriteriaType::from(RuleCriteriaType::CUSTOM);
             }
+            return RuleCriteriaType::from(RuleCriteriaType::CUSTOM);
         }
 
         return null;

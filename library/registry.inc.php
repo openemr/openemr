@@ -93,9 +93,8 @@ function installSQL($dir): bool
         }
 
         return true;
-    } else {
-        return false;
     }
+    return false;
 }
 
 
@@ -180,10 +179,9 @@ function getFormsByCategory($state = '1', $lbfonly = false): array
                     $name1 = $a['nickname'] ?: $a['name'];
                     $name2 = $b['nickname'] ?: $b['name'];
                     return $name1 <=> $name2;
-                } else {
-                    // Sort LBF with the same priority after standard forms
-                    return $b['LBF'] ? -1 : 1;
                 }
+                // Sort LBF with the same priority after standard forms
+                return $b['LBF'] ? -1 : 1;
             }
             return $a['priority'] < $b['priority'] ? -1 : 1;
         }

@@ -154,7 +154,8 @@ trait QuestionnaireTraits
     {
         if (is_array($fhirObjectOrArray)) {
             return $fhirObjectOrArray;
-        } elseif (is_object($fhirObjectOrArray)) {
+        }
+        if (is_object($fhirObjectOrArray)) {
             $a = $fhirObjectOrArray->jsonSerialize();
             $a = json_decode(json_encode($a), true);
             $handle = function (&$a) use (&$handle): void {
@@ -170,9 +171,8 @@ trait QuestionnaireTraits
             };
             $handle($a);
             return $a;
-        } else {
-            throw new Exception(xlt('A valid FHIR object or array must be specified.'));
         }
+        throw new Exception(xlt('A valid FHIR object or array must be specified.'));
     }
 
     /**
@@ -289,17 +289,17 @@ trait QuestionnaireTraits
     private function getDateTime($mixed)
     {
         $type = gettype($mixed);
-
         if ($type === 'string') {
             return new \DateTime($mixed);
-        } elseif ($type === 'integer') {
+        }
+
+        if ($type === 'integer') {
             $d = new \DateTime();
             $d->setTimestamp($mixed);
             return $d;
-        } else {
-            // Assume this is already a DateTime object.
-            return $mixed;
         }
+        // Assume this is already a DateTime object.
+        return $mixed;
     }
 
     /**

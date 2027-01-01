@@ -66,15 +66,13 @@ class Users
             }
 
             return $providers;
-        } else {
-            $sql = "SELECT pc_aid From " . self::EVENTS_TABLE . " WHERE pc_eid = ?";
-            $result = sqlStatement($sql, [$eid]);
-            while ($p = sqlFetchArray($result)) {
-                $providers[] = $p['pc_aid'];
-            }
-
-            return $providers;
         }
+        $sql = "SELECT pc_aid From " . self::EVENTS_TABLE . " WHERE pc_eid = ?";
+        $result = sqlStatement($sql, [$eid]);
+        while ($p = sqlFetchArray($result)) {
+            $providers[] = $p['pc_aid'];
+        }
+        return $providers;
     }
 
 

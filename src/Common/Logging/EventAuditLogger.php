@@ -832,9 +832,11 @@ class EventAuditLogger implements AuditLoggerInterface
                 $fieldValues    = explode("'", (string) $sql);
                 if (in_array('medical_problem', $fieldValues)) {
                     return 'Problem List';
-                } elseif (in_array('medication', $fieldValues)) {
+                }
+                if (in_array('medication', $fieldValues)) {
                     return 'Medication';
-                } elseif (in_array('allergy', $fieldValues)) {
+                }
+                if (in_array('allergy', $fieldValues)) {
                     return 'Allergy';
                 }
             }
@@ -845,9 +847,11 @@ class EventAuditLogger implements AuditLoggerInterface
             $fieldValues    = explode("'", $trimSQL);
             if (in_array('medical_problem', $fieldValues)) {
                 return 'Problem List';
-            } elseif (in_array('medication', $fieldValues)) {
+            }
+            if (in_array('medication', $fieldValues)) {
                 return 'Medication';
-            } elseif (in_array('allergy', $fieldValues)) {
+            }
+            if (in_array('allergy', $fieldValues)) {
                 return 'Allergy';
             }
         } elseif ($table == 'immunizations') {

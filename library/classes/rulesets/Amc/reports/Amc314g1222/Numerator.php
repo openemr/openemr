@@ -23,11 +23,7 @@ class Amc314g1222Numerator implements AmcFilterIF
                   "WHERE  f.formdir != 'newpatient' AND f.deleted = 0 AND f.pid = ? AND (f.date BETWEEN ? AND ?) ";
 
         $check = sqlQuery($encQry, [$patient->id, $beginDate, $endDate]);
-        if (!(empty($check))) {
-            return true;
-        } else {
-            return false;
-        }
+        return !(empty($check));
     }
 }
 

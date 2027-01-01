@@ -21,11 +21,7 @@ class Amc302f2Stg1Denominator implements AmcFilterIF
     {
         //Number of unique patients seen by the EP during the EHR reporting period
         $options = [ Encounter::OPTION_ENCOUNTER_COUNT => 1 ];
-        if (Helper::checkAnyEncounter($patient, $beginDate, $endDate, $options)) {
-            return true;
-        } else {
-            return false;
-        }
+        return Helper::checkAnyEncounter($patient, $beginDate, $endDate, $options);
     }
 }
 

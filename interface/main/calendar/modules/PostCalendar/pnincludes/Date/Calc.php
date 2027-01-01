@@ -406,18 +406,17 @@ class Date_Calc
         if (empty($month)) {
             $month = Date_Calc::dateNow("%m");
         }
-
         if ($month == 2) {
             if (Date_Calc::isLeapYear($year)) {
                 return 29;
-            } else {
-                return 28;
             }
-        } elseif (in_array($month, [4, 6, 9, 11])) {
-            return 30;
-        } else {
-            return 31;
+            return 28;
         }
+
+        if (in_array($month, [4, 6, 9, 11])) {
+            return 30;
+        }
+        return 31;
     }
 
     /**
@@ -529,9 +528,8 @@ class Date_Calc
 
         if ($wdate > Date_Calc::daysInMonth($month, $year)) {
                 return -1;
-        } else {
-            return(Date_Calc::dateFormat($wdate, $month, $year, $format));
         }
+        return(Date_Calc::dateFormat($wdate, $month, $year, $format));
     }
 
     /**

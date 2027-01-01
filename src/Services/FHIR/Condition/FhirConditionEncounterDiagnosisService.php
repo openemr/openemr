@@ -265,12 +265,13 @@ class FhirConditionEncounterDiagnosisService extends FhirServiceBase implements 
         if ($this->isClinicalStatusInactive($dataRecord)) {
             return 'inactive';
         }
-
         // Outcome 1 is "Resolved". Occurrence 1 is "First", not a status; the
         // occurrence values above it are the recurrence kinds.
         if ($dataRecord['outcome'] == 1) {
             return 'resolved';
-        } elseif ($dataRecord['occurrence'] > 1) {
+        }
+
+        if ($dataRecord['occurrence'] > 1) {
             return 'recurrence';
         }
 

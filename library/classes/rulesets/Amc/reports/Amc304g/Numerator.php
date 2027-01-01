@@ -19,11 +19,7 @@ class Amc304gNumerator implements AmcFilterIF
         // Simply need to have the patient portal allowed.
         // TO DO: THIS ASSUMES THAT THERE IS A FUNCTIONING PATIENT PORTAL
         $check = sqlQuery("SELECT `allow_patient_portal` FROM `patient_data` WHERE `pid`=?", [$patient->id]);
-        if ($check['allow_patient_portal'] == "YES") {
-            return true;
-        } else {
-            return false;
-        }
+        return $check['allow_patient_portal'] == "YES";
     }
 }
 

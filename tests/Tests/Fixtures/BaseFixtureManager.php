@@ -175,7 +175,6 @@ abstract class BaseFixtureManager
     private function getValueFromFunction($value)
     {
         $functionName = strtok($value, "()");
-
         // white list our functions here
         if ($functionName === "uuid") {
             $table = strtok("(,)");
@@ -184,13 +183,13 @@ abstract class BaseFixtureManager
                 $table = trim($table, "'\" \t\n\r\0\x0B");
                 return $this->getUuid($table);
             }
-
             throw new \BadMethodCallException("uuid(table_name) function is missing table name");
-        } elseif ($functionName === "generateId") {
-            return QueryUtils::generateId();
-        } else {
-            throw new \BadMethodCallException("Function could not be interpreted from fixture: " . $value);
         }
+
+        if ($functionName === "generateId") {
+            return QueryUtils::generateId();
+        }
+        throw new \BadMethodCallException("Function could not be interpreted from fixture: " . $value);
         return ""; // return empty string
     }
 

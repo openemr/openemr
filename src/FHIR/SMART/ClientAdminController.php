@@ -171,10 +171,11 @@ class ClientAdminController
     {
         $action = $this->normalizeAction($request);
         $this->checkSecurity($request, $action);
-
         if ($action === '' || $action === 'list/') {
             return $this->listAction();
-        } elseif ($this->getExternalCDRController()->supportsRequest($request)) {
+        }
+
+        if ($this->getExternalCDRController()->supportsRequest($request)) {
             /** @var Response */
             return $this->getExternalCDRController()->dispatch($request);
         }

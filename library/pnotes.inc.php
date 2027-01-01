@@ -41,16 +41,11 @@ function checkPnotesNoteId(int $id, string $user): bool
         && (in_array($user, [$check['user'], $check['assigned_to']]))
     ) {
         return true;
-    } elseif (
-        checkPortalAuthUser($user)
+    }
+    return checkPortalAuthUser($user)
         && !empty($check['id'])
         && ($check['id'] == $id)
-        && ('portal-user' === $check['assigned_to'])
-    ) {
-        return true;
-    } else {
-        return false;
-    }
+        && ('portal-user' === $check['assigned_to']);
 }
 
 /**
@@ -62,11 +57,7 @@ function checkPnotesNoteId(int $id, string $user): bool
 function checkPortalAuthUser(string $user): bool
 {
     $check = QueryUtils::querySingleRow("SELECT `id` FROM users WHERE portal_user = 1 AND username = ? AND active = 1", [$user]);
-    if (!empty($check['id'])) {
-        return true;
-    } else {
-        return false;
-    }
+    return !empty($check['id']);
 }
 
 /**
@@ -557,9 +548,8 @@ function deletePnote($id, ?int $pid = null): bool
     ) {
         QueryUtils::sqlStatementThrowException("UPDATE pnotes SET deleted = '1', update_by = ?, update_date = NOW() WHERE id=?", [$session->get('authUserID'), $id]);
         return true;
-    } else {
-        return false;
     }
+    return false;
 }
 
 // Note that it is assumed that html escaping has happened before this function is called
@@ -569,9 +559,8 @@ function pnoteConvertLinks($note)
     if (empty($noteActiveLink)) {
         // something bad happened (preg_replace returned null) or the $note was empty
         return $note;
-    } else {
-        return $noteActiveLink;
     }
+    return $noteActiveLink;
 }
 
 /**

@@ -324,7 +324,8 @@ class InsuranceRestController
         $insertedResult = $this->insuranceService->insert($data);
         if (!$insertedResult->isValid()) {
             return RestControllerHelper::createProcessingResultResponse($request, $insertedResult, 200, false);
-        } elseif (empty($insertedResult->hasData())) {
+        }
+        if (empty($insertedResult->hasData())) {
             $insertedResult = new ProcessingResult();
             $insertedResult->addInternalError('Insurance Policy record not found after insert');
             return RestControllerHelper::createProcessingResultResponse($request, $insertedResult, 200);

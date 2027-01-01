@@ -34,17 +34,19 @@ class RuleCriteriaListsBuilder extends RuleCriteriaBuilder
                 if ($exploded[0] == "CUSTOM") {
                     // its a medical issue
                     return RuleCriteriaType::from(RuleCriteriaType::ISSUE);
-                } else {
-                    // assume its a diagnosis
-                    return RuleCriteriaType::from(RuleCriteriaType::DIAGNOSIS);
                 }
-            } elseif ($methodDetail == 'medication') {
+                // assume its a diagnosis
+                return RuleCriteriaType::from(RuleCriteriaType::DIAGNOSIS);
+            }
+            if ($methodDetail == 'medication') {
                 // its a medication
                 return RuleCriteriaType::from(RuleCriteriaType::MEDICATION);
-            } elseif ($methodDetail == 'allergy') {
+            }
+            if ($methodDetail == 'allergy') {
                 // its a medication
                 return RuleCriteriaType::from(RuleCriteriaType::ALLERGY);
-            } elseif ($methodDetail == 'surgery') {
+            }
+            if ($methodDetail == 'surgery') {
                 // its a medication
                 return RuleCriteriaType::from(RuleCriteriaType::SURGERY);
             }

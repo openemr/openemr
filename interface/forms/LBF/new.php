@@ -335,9 +335,9 @@ if (
                 $newPatientData[$field_id] = $value;
                 sqlStatement(LayoutColumnUpdate::patientStatement($field_id), [$value, $pid]);
             }
-
             continue;
-        } elseif ($source == 'E') {
+        }
+        if ($source == 'E') {
             // Save to shared_attributes. Can't delete entries for empty fields because with the P option
             // it's important to know when a current empty value overrides a previous value.
             sqlStatement(
@@ -347,7 +347,8 @@ if (
                 [$pid, $visitid, $field_id, $session->get('authUserID'), $value]
             );
             continue;
-        } elseif ($source == 'V') {
+        }
+        if ($source == 'V') {
             // Save to form_encounter.
             if (!is_string($field_id)) {
                 throw new \OpenEMR\Common\Database\SqlQueryException('', 'The layout column cannot be saved.');

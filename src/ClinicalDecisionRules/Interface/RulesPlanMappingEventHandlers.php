@@ -173,9 +173,8 @@ class RulesPlanMappingEventHandlers
         $row_chk = sqlFetchArray($res_chk);
         if ($row_chk == $plan_id) {
             throw new \Exception("002");
-        } else {
-            throw new \Exception("007");
         }
+        throw new \Exception("007");
     }
 
     public static function submitChanges($plan_id, $added_rules, $removed_rules)
@@ -249,10 +248,6 @@ class RulesPlanMappingEventHandlers
         $res = sqlStatement($sql_st, [$plan_id]);
 
         $row = sqlFetchArray($res);
-        if ($row['normal_flag'] == 1) {
-            return true;
-        } else {
-            return false;
-        }
+        return $row['normal_flag'] == 1;
     }
 }

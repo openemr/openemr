@@ -239,11 +239,14 @@ class AuthUtils
         $patientInfo = QueryUtils::querySingleRow($getPatientSQL, [$username], log: false);
         if (empty($patientInfo) || empty($patientInfo['id']) || empty($patientInfo['pid'])) {
             return $rejectPortalAttempt('patient portal information not found');
-        } elseif (empty($patientInfo['portal_username']) || empty($patientInfo['portal_login_username']) || empty($patientInfo['portal_pwd'])) {
+        }
+        if (empty($patientInfo['portal_username']) || empty($patientInfo['portal_login_username']) || empty($patientInfo['portal_pwd'])) {
             return $rejectPortalAttempt('patient missing username, login username, or password', $patientInfo['pid']);
-        } elseif (!empty($patientInfo['portal_onetime'])) {
+        }
+        if (!empty($patientInfo['portal_onetime'])) {
             return $rejectPortalAttempt('patient account not yet verified (portal_onetime set)', $patientInfo['pid']);
-        } elseif ($patientInfo['portal_pwd_status'] != 1) {
+        }
+        if ($patientInfo['portal_pwd_status'] != 1) {
             return $rejectPortalAttempt('patient account not yet verified (portal_pwd_status is not 1)', $patientInfo['pid']);
         }
 
@@ -252,14 +255,18 @@ class AuthUtils
         $patientDataInfo = QueryUtils::querySingleRow($getPatientDataSQL, [$patientInfo['pid']], log: false);
         if (empty($patientDataInfo) || empty($patientDataInfo['pid'])) {
             return $rejectPortalAttempt('patient not found');
-        } elseif ($patientDataInfo['allow_patient_portal'] != "YES") {
+        }
+        if ($patientDataInfo['allow_patient_portal'] != "YES") {
             return $rejectPortalAttempt('patient does not permit portal access', $patientDataInfo['pid']);
-        } elseif (OEGlobalsBag::getInstance()->getBoolean('enforce_signin_email')) {
+        }
+        if (OEGlobalsBag::getInstance()->getBoolean('enforce_signin_email')) {
             if (empty($email)) {
                 return $rejectPortalAttempt('patient email was not included in credentials', $patientDataInfo['pid']);
-            } elseif (empty($patientDataInfo['email'])) {
+            }
+            if (empty($patientDataInfo['email'])) {
                 return $rejectPortalAttempt('patient does not have an email in demographics', $patientDataInfo['pid']);
-            } elseif ($patientDataInfo['email'] != $email) {
+            }
+            if ($patientDataInfo['email'] != $email) {
                 return $rejectPortalAttempt('patient email not correct', $patientDataInfo['pid']);
             }
         }
@@ -373,7 +380,8 @@ class AuthUtils
             $this->clearFromMemory($password);
             $this->preventTimingAttack();
             return false;
-        } elseif ($userInfo['active'] != 1) {
+        }
+        if ($userInfo['active'] != 1) {
             if ($this->loginAuth || $this->apiAuth) {
                 // Utilize this during logins (and not during standard password checks within openemr such as esign)
                 $this->incrementIpLoginFailedCounter($ip['ip']);

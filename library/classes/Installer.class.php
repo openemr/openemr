@@ -387,11 +387,12 @@ class Installer implements InstallerInterface
             // Above caused error, so is MariaDB 10.4+, and need to do below query instead in the mysql.global_priv table
             $checkUser = $this->execute_sql("SELECT user FROM mysql.global_priv WHERE user = '{$escapedLogin}' AND host = '{$escapedHost}'");
         }
-
         if ($checkUser === false) {
             // there was an error in the check database user query, so return false
             return false;
-        } elseif ($this->mysqliNumRows($checkUser) > 0) {
+        }
+
+        if ($this->mysqliNumRows($checkUser) > 0) {
             // the mysql user already exists, so do not need to create the user, but need to set the password
             // Note need to try two different methods, first is for newer mysql versions and second is for older mysql versions (if the first method fails)
             $returnSql = $this->execute_sql("ALTER USER '{$escapedLogin}'@'{$escapedHost}' IDENTIFIED BY '{$escapedPass}'", false);
@@ -401,12 +402,13 @@ class Installer implements InstallerInterface
             }
             return $returnSql;
         }
-
         // the mysql user does not yet exist, so create the user
         if (getenv('FORCE_DATABASE_X509_CONNECT', true) == 1) {
             // this use case is to allow enforcement of x509 database connection use in applicable docker and kubernetes auto installations
             return $this->execute_sql("CREATE USER '{$escapedLogin}'@'{$escapedHost}' IDENTIFIED BY '{$escapedPass}' REQUIRE X509");
-        } elseif (getenv('FORCE_DATABASE_SSL_CONNECT', true) == 1) {
+        }
+
+        if (getenv('FORCE_DATABASE_SSL_CONNECT', true) == 1) {
             // this use case is to allow enforcement of ssl database connection use in applicable docker and kubernetes auto installations
             return $this->execute_sql("CREATE USER '{$escapedLogin}'@'{$escapedHost}' IDENTIFIED BY '{$escapedPass}' REQUIRE SSL");
         }

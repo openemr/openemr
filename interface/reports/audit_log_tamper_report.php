@@ -242,7 +242,8 @@ $check_sum = isset($_GET['check_sum']);
             if (empty($checkSumOld)) {
                 // no checksum, so skip
                 continue;
-            } elseif (strlen((string) $checkSumOld) < 50) {
+            }
+            if (strlen((string) $checkSumOld) < 50) {
                 // for backward compatibility (for log checksums created in the sha1 days)
                 $checkSumNew = sha1($iter['date'] . $iter['event'] . $iter['user'] . $iter['groupname'] . $iter['comments'] . $iter['patient_id'] . $iter['success'] . $iter['checksum'] . $iter['crt_user']);
             } else {
