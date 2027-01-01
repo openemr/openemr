@@ -18,6 +18,7 @@ declare(strict_types=1);
 
 require_once("../../globals.php");
 
+use OpenEMR\Common\Forms\EncounterSensitivityGuard;
 use OpenEMR\Common\Http\CurrentRequest;
 use OpenEMR\Common\Http\QueryString;
 use OpenEMR\Common\Session\EncounterSessionUtil;
@@ -40,6 +41,9 @@ if ($requestPid > 0) {
     // A missing or zero encounter stops below before anything is written.
     $requestEncounter = $request->query->getInt('encounter');
     PatientSessionUtil::requireCsrfForLinkSwitch($request, $requestPid, $requestEncounter ?: null);
+    // A link can open this page without load_form.php, so check the encounter here too,
+    // before the chart switches.
+    (new EncounterSensitivityGuard())->requireMayOpen($requestPid, $requestEncounter);
     if ($requestPid !== PatientSessionUtil::getPid()) {
         // Log the chart view. This also closes the previous patient's encounter, so open the
         // link's: view.php shows an exam only in the session's encounter.

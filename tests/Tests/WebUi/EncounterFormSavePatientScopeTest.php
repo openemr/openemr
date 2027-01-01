@@ -227,6 +227,48 @@ final class EncounterFormSavePatientScopeTest extends TestCase
     }
 
     /**
+     * A link opens only an encounter that the patient has and the user may open. Given another one,
+     * the open chart stays open and no exam is added.
+     */
+    public function testEyeExamLinkOpensOnlyAnEncounterTheUserMayOpen(): void
+    {
+        [$admin, $adminToken] = $this->signIn('admin', 'pass');
+        $clinician = $this->addClinician($admin, $adminToken);
+        $openPatient = $this->addPatient($admin, $adminToken);
+        $openEncounter = $this->addEncounter($admin, $adminToken, 'normal');
+        $other = $this->addPatient($admin, $adminToken);
+        $high = $this->addEncounter($admin, $adminToken, 'high');
+
+        [$http, $token] = $this->signIn($clinician, self::CLINICIAN_PASSWORD);
+        $this->openEncounter($http, $token, $openPatient, $openEncounter);
+        $views = $this->chartViews($admin, $adminToken, $other);
+        $refused = $this->eyeExamLink($http, $token, $other, $high);
+        $this->assertRefused($refused, 403, 'view_form.php', 'a link to a high-sensitivity encounter');
+        self::assertSame($views, $this->chartViews($admin, $adminToken, $other), 'the chart does not open');
+
+        $this->openEncounter($admin, $adminToken, $openPatient, $openEncounter);
+        $mismatched = $this->eyeExamLink($admin, $adminToken, $other, $openEncounter);
+        $this->assertRefused($mismatched, 403, 'view_form.php', "a link to another patient's encounter");
+
+        $this->openEncounter($admin, $adminToken, $other, $high);
+        $summary = (string)$admin->get($this->baseUrl . '/interface/patient_file/encounter/forms.php')->getBody();
+        self::assertStringContainsString('newpatient', $summary, 'the encounter summary opens');
+        self::assertStringNotContainsString('eye_mag~', $summary, 'no exam is added to the encounter');
+        $opened = (string)$this->eyeExamLink($admin, $adminToken, $openPatient, $openEncounter)->getBody();
+        self::assertStringContainsString('view_form.php', $opened, 'a link to an encounter the user may open');
+    }
+
+    /**
+     * Follows an Eye Exam link to the form's own page, without the form loader in front of it.
+     */
+    private function eyeExamLink(Client $http, string $token, string $pid, string $encounter): ResponseInterface
+    {
+        return $http->get($this->baseUrl . '/interface/forms/eye_mag/new.php', ['query' => [
+            'pid' => $pid, 'encounter' => $encounter, 'csrf_token_form' => $token,
+        ]]);
+    }
+
+    /**
      * Counts today's chart views of the patient in the Logs Viewer.
      */
     private function chartViews(Client $admin, string $token, string $pid): int
