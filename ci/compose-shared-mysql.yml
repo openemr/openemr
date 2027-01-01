@@ -3,6 +3,8 @@ services:
     command:
     - mysqld
     - --character-set-server=utf8mb4
+    # Tests that create a trigger need this: with binary logging on, MySQL wants SUPER for it.
+    - --skip-log-bin
     environment:
       MYSQL_ROOT_PASSWORD: root
     healthcheck:
