@@ -94,7 +94,7 @@ use Symfony\Component\HttpClient\HttpClient;
             return 2;
         }
 
-        $schemaPath = dirname(__DIR__) . '/contracts/dispatch.schema.json';
+        $schemaPath = __DIR__ . '/../contracts/dispatch.schema.json';
         $dispatcher = new Dispatcher(HttpClient::create(), $schemaPath);
         $targets = $opts->commaList('target-repos');
 
