@@ -78,7 +78,7 @@ final class AuditBindRedactor
 
         if ($sqlSensitive) {
             $statement = $write
-                ? self::encryptWriteTokens(self::joinAdjacentLiterals($statement), true, $crypto, $logger)
+                ? self::encryptWriteStatement(self::joinAdjacentLiterals($statement), $crypto, $logger)
                 : self::redactReadStatement($statement);
         }
 
@@ -236,51 +236,81 @@ final class AuditBindRedactor
      */
     private static function redactReadStatement(string $sql): string
     {
-        $len = strlen($sql);
         $out = '';
-        $codeBuf = '';
+        foreach (self::segments($sql) as $segment) {
+            $out .= match ($segment[0]) {
+                "'", '"' => $segment[0] . '[redacted]' . $segment[0],
+                '`' => Preg::replace(self::nineDigitPatternFor($segment), '[redacted]', $segment),
+                default => self::redactReadCode($segment),
+            };
+        }
+
+        return $out;
+    }
+
+    /**
+     * In a sensitive WRITE statement, look for hex literals only outside quotes,
+     * so '0x123456789' is read as text holding nine digits, not as a hex number.
+     */
+    private static function encryptWriteStatement(
+        string $sql,
+        ?CryptoInterface $crypto,
+        ?LoggerInterface $logger,
+    ): string {
+        $out = '';
+        $code = '';
+        foreach (self::segments($sql) as $segment) {
+            $isHexLiteral = $segment[0] === "'" && Preg::isMatch('/(?<![A-Za-z0-9_])[Xx]$/D', substr($code, -2));
+            if ($isHexLiteral || !in_array($segment[0], ["'", '"', '`'], true)) {
+                $code .= $segment;
+                continue;
+            }
+            $out .= self::encryptWriteTokens($code, true, $crypto, $logger);
+            $out .= self::encryptNineDigitRuns($segment, $crypto, $logger);
+            $code = '';
+        }
+
+        return $out . self::encryptWriteTokens($code, true, $crypto, $logger);
+    }
+
+    /**
+     * Split SQL into quoted strings, backtick identifiers, and the code and
+     * comments between them. A quote inside a comment does not open a string.
+     *
+     * @return list<non-empty-string>
+     */
+    private static function segments(string $sql): array
+    {
+        $len = strlen($sql);
+        $segments = [];
+        $start = 0;
         $i = 0;
 
         while ($i < $len) {
             $ch = $sql[$i];
-            if ($ch === '/' && $i + 1 < $len && $sql[$i + 1] === '*') {
-                $cEnd = strpos($sql, '*/', $i + 2);
-                $chunk = $cEnd === false ? substr($sql, $i) : substr($sql, $i, $cEnd + 2 - $i);
-                $codeBuf .= $chunk;
-                $i += strlen($chunk);
+            if (substr($sql, $i, 2) === '/*') {
+                $end = strpos($sql, '*/', $i + 2);
+                $i = $end === false ? $len : $end + 2;
                 continue;
             }
-            if (($ch === '-' && $i + 1 < $len && $sql[$i + 1] === '-') || $ch === '#') {
-                $nl = strpos($sql, "\n", $i);
-                $chunk = $nl === false ? substr($sql, $i) : substr($sql, $i, $nl + 1 - $i);
-                $codeBuf .= $chunk;
-                $i += strlen($chunk);
+            if ($ch === '#' || substr($sql, $i, 2) === '--') {
+                $end = strpos($sql, "\n", $i);
+                $i = $end === false ? $len : $end + 1;
                 continue;
             }
-            if ($ch === '`') {
-                $bEnd = self::scanQuoted($sql, $i, '`');
-                $codeBuf .= substr($sql, $i, $bEnd - $i);
-                $i = $bEnd;
+            if (!in_array($ch, ["'", '"', '`'], true)) {
+                $i++;
                 continue;
             }
-            if ($ch === "'" || $ch === '"') {
-                if ($codeBuf !== '') {
-                    $out .= self::redactReadCode($codeBuf);
-                    $codeBuf = '';
-                }
-                $end = self::scanQuoted($sql, $i, $ch);
-                $out .= $ch . '[redacted]' . $ch;
-                $i = $end;
-                continue;
-            }
-            $codeBuf .= $ch;
-            $i++;
+            $end = self::scanQuoted($sql, $i, $ch);
+            $segments[] = substr($sql, $start, $i - $start);
+            $segments[] = substr($sql, $i, $end - $i);
+            $start = $end;
+            $i = $end;
         }
-        if ($codeBuf !== '') {
-            $out .= self::redactReadCode($codeBuf);
-        }
+        $segments[] = substr($sql, $start);
 
-        return $out;
+        return array_values(array_filter($segments, static fn (string $segment): bool => $segment !== ''));
     }
 
     /**

@@ -390,6 +390,27 @@ final class AuditBindRedactorTest extends TestCase
         self::assertStringContainsString('UPDATE patient_data SET ss = ?', $redosOut);
     }
 
+    public function testHexLiteralsAreRecognizedOnlyOutsideQuotes(): void
+    {
+        $crypto = $this->fakeCrypto();
+
+        // Inside quotes, 0x is ordinary text, so the digits after it are still encrypted.
+        foreach (["'0x123456789'", "'0x123-45-6789'", '"0x123456789"', "\"X'123456789'\"", "'id 0xab123456789'"] as $literal) {
+            $sql = "UPDATE patient_data SET ss = $literal WHERE pid = 5";
+            $write = AuditBindRedactor::comment($sql, [], $crypto);
+            self::assertStringContainsString('{ssn}enc:', $write);
+            self::assertDoesNotMatchRegularExpression('/123-?45-?6789/', $write);
+            self::assertDoesNotMatchRegularExpression('/123-?45-?6789/', AuditBindRedactor::reveal($write, $crypto, false));
+            self::assertSame($sql, AuditBindRedactor::reveal($write, $crypto, true));
+        }
+
+        // A hex UUID keeps its digits, and a hex-looking alias keeps its name.
+        $uuid = "UPDATE patient_data SET ss = '', uuid = 0x0193a8b2c3d47e5fa123456789abcdef WHERE pid = 5";
+        self::assertSame($uuid, AuditBindRedactor::comment($uuid, [], $crypto));
+        $alias = 'SELECT ss AS `0xface` FROM patient_data';
+        self::assertSame($alias, AuditBindRedactor::comment($alias, [], $crypto));
+    }
+
     private function fakeCrypto(): CryptoInterface
     {
         $crypto = $this->createMock(CryptoInterface::class);
