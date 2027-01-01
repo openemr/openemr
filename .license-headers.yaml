@@ -134,9 +134,6 @@ exempt:
 - reason: phpGACL settings. An INI file behind a PHP guard line, which leaves no place for a PHP file header.
   paths:
   - gacl/gacl.ini.php
-- reason: Smarty plugins, bundled third-party code.
-  paths:
-  - library/smarty/*
 - reason: PEAR HTML_TreeMenu, bundled third-party code.
   paths:
   - library/classes/TreeMenu.php
