@@ -49,6 +49,11 @@ final class NewPatientInsuranceNoticeTest extends TestCase
     {
         QueryUtils::sqlStatementThrowException('DROP TEMPORARY TABLE IF EXISTS insurance_data');
         foreach ($this->patientIds() as $pid) {
+            // A later patient can get the same pid, and would inherit this contact.
+            QueryUtils::sqlStatementThrowException(
+                "DELETE FROM contact WHERE foreign_table_name = 'patient_data' AND foreign_id = ?",
+                [$pid]
+            );
             foreach (['insurance_data', 'history_data', 'employer_data', 'patient_data'] as $table) {
                 QueryUtils::sqlStatementThrowException("DELETE FROM `$table` WHERE pid = ?", [$pid]);
             }
