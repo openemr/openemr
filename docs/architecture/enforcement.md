@@ -59,6 +59,7 @@ These doc rules already fail CI. No new work — cited so the docs and the check
 | No raw `sqlStatement()`/`sqlQuery()` in `src/` (use `QueryUtils`) | scoped forbidden-functions rule (`.phpstan/extension.neon`) |
 | laminas-db only inside `zend_modules` (a boundary rule) | `ForbiddenClassesRule` |
 | No `error_log`/`mail`/`call_user_func`/`eval`/raw `curl_*`/shell exec | `ForbiddenFunctionsRule`, `ForbiddenCurlFunctionsRule`, `ForbiddenEvalRule`, `ForbiddenShellExecutionRule`, `ForbiddenStaticMethodsRule` |
+| No query strings joined by hand (use `OpenEMR\Common\Http\QueryString`) | `HandBuiltQueryStringRule`, `HandBuiltQueryStringTemplateRule` |
 | Dynamic (non-literal) value passed to `xl()` | the `literal-string` parameter type (PHPStan native) |
 | Undeclared dependencies / some core↔module leaks | `composer-require-checker` |
 | PSR-12 / PER-CS style, import hygiene, file headers | phpcs + Slevomat (`phpcs.xml.dist`) |

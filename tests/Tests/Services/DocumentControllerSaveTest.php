@@ -14,8 +14,8 @@ declare(strict_types=1);
 
 namespace OpenEMR\Tests\Services;
 
-use C_Document;
 use Document;
+use DocumentController;
 use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use PHPUnit\Framework\TestCase;
@@ -126,9 +126,9 @@ final class DocumentControllerSaveTest extends TestCase
     }
 
     /** The controller without the page it shows after saving, or the message it sends about a tagged document. */
-    private function controller(): C_Document
+    private function controller(): DocumentController
     {
-        return new class extends C_Document {
+        return new class extends DocumentController {
             /** @param mixed $doc_id */
             public function view_action(?string $patient_id, $doc_id): string
             {

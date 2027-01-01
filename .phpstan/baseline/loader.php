@@ -113,6 +113,7 @@ return ['includes' => [
     __DIR__ . '/openemr.forbiddenRequestGlobals.php',
     __DIR__ . '/openemr.forbiddenSessionAllowWrite.php',
     __DIR__ . '/openemr.forbiddenShellExecution.php',
+    __DIR__ . '/openemr.handBuiltQueryString.php',
     __DIR__ . '/openemr.noGlobalNsFunctions.php',
     __DIR__ . '/openemr.strictTypesMissing.php',
     __DIR__ . '/parameter.defaultValue.php',

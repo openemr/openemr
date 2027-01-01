@@ -40,7 +40,7 @@ class FormPainMap extends AbstractClickmapModel
      */
     public function getTitle()
     {
-        return C_FormPainMap::$FORM_TITLE;
+        return FormPainMapController::$FORM_TITLE;
     }
 
     /**
@@ -48,6 +48,6 @@ class FormPainMap extends AbstractClickmapModel
      */
     public function getCode()
     {
-        return C_FormPainMap::$FORM_CODE;
+        return FormPainMapController::$FORM_CODE;
     }
 }

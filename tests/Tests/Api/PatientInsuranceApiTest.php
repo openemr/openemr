@@ -107,6 +107,8 @@ final class PatientInsuranceApiTest extends TestCase
             'subscriber_relationship' => 'self',
             'subscriber_DOB' => '1980-01-01',
             'subscriber_street' => '123 Fixture Street',
+            'subscriber_street_line_2' => 'Unit 4',
+            'subscriber_employer_street_line_2' => 'Building B',
             'subscriber_postal_code' => '62701',
             'subscriber_city' => 'Springfield',
             'subscriber_state' => 'IL',
@@ -187,6 +189,8 @@ final class PatientInsuranceApiTest extends TestCase
         $data = $body['data'];
         $this->assertIsArray($data);
         $this->assertEquals($created['uuid'], $data['uuid'] ?? null);
+        self::assertSame('Unit 4', $data['subscriber_street_line_2']);
+        self::assertSame('Building B', $data['subscriber_employer_street_line_2']);
     }
 
     #[Test]
@@ -195,27 +199,25 @@ final class PatientInsuranceApiTest extends TestCase
         $created = $this->postFixturePolicy();
 
         $renamed = 'FixtureLast-Renamed-' . uniqid();
-        $putResponse = $this->testClient->put(
-            $this->listEndpoint(),
-            $created['uuid'],
-            [
-                'type' => 'primary',
-                'provider' => (string) $this->fixtureInsurerId,
-                'policy_number' => 'TEST-POLICY-UPDATED',
-                'subscriber_lname' => $renamed,
-                'subscriber_fname' => 'FixtureFirst',
-                'subscriber_relationship' => 'self',
-                'subscriber_DOB' => '1980-01-01',
-                'subscriber_street' => '456 Updated Street',
-                'subscriber_postal_code' => '62702',
-                'subscriber_city' => 'Springfield',
-                'subscriber_state' => 'IL',
-                'subscriber_sex' => 'Male',
-                'accept_assignment' => 'TRUE',
-                'date' => '2026-01-01',
-                'date_end' => null,
-            ]
-        );
+        $update = [
+            'type' => 'primary',
+            'provider' => (string) $this->fixtureInsurerId,
+            'policy_number' => 'TEST-POLICY-UPDATED',
+            'subscriber_lname' => $renamed,
+            'subscriber_fname' => 'FixtureFirst',
+            'subscriber_relationship' => 'self',
+            'subscriber_DOB' => '1980-01-01',
+            'subscriber_street' => '456 Updated Street',
+            'subscriber_street_line_2' => 'Suite 12',
+            'subscriber_postal_code' => '62702',
+            'subscriber_city' => 'Springfield',
+            'subscriber_state' => 'IL',
+            'subscriber_sex' => 'Male',
+            'accept_assignment' => 'TRUE',
+            'date' => '2026-01-01',
+            'date_end' => null,
+        ];
+        $putResponse = $this->testClient->put($this->listEndpoint(), $created['uuid'], $update);
         $this->assertEquals(200, $putResponse->getStatusCode(), 'PUT should 200. Body: ' . $putResponse->getBody());
 
         $follow = $this->testClient->getOne($this->listEndpoint(), $created['uuid']);
@@ -226,6 +228,25 @@ final class PatientInsuranceApiTest extends TestCase
         $this->assertIsArray($data);
         $this->assertEquals($renamed, $data['subscriber_lname'] ?? null);
         $this->assertEquals('456 Updated Street', $data['subscriber_street'] ?? null);
+        self::assertSame('Suite 12', $data['subscriber_street_line_2']);
+        self::assertSame('Building B', $data['subscriber_employer_street_line_2']);
+
+        // A change to Self can copy a patient address with no second line.
+        $update['subscriber_street_line_2'] = null;
+        $update['subscriber_employer_street_line_2'] = null;
+        $clear = $this->testClient->put($this->listEndpoint(), $created['uuid'], $update);
+        self::assertSame(200, $clear->getStatusCode());
+        $follow = $this->testClient->getOne($this->listEndpoint(), $created['uuid']);
+        self::assertSame(200, $follow->getStatusCode());
+        $readback = json_decode((string) $follow->getBody(), true);
+        self::assertIsArray($readback);
+        self::assertArrayHasKey('data', $readback);
+        $cleared = $readback['data'];
+        self::assertIsArray($cleared);
+        self::assertArrayHasKey('subscriber_street_line_2', $cleared);
+        self::assertArrayHasKey('subscriber_employer_street_line_2', $cleared);
+        self::assertNull($cleared['subscriber_street_line_2']);
+        self::assertNull($cleared['subscriber_employer_street_line_2']);
     }
 
     private function swapEndpoint(): string

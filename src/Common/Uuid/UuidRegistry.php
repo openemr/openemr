@@ -273,7 +273,7 @@ class UuidRegistry
                 "UuidRegistry::createMissingUuidForRow: unknown table '" . $tableName . "'"
             );
         }
-        if (preg_match('/^[A-Za-z_][A-Za-z0-9_]*$/', $idColumn) !== 1) {
+        if (! \Composer\Pcre\Preg::isMatch('/^[A-Za-z_][A-Za-z0-9_]*$/', $idColumn)) {
             throw new \InvalidArgumentException(
                 "UuidRegistry::createMissingUuidForRow: invalid id column '" . $idColumn . "'"
             );
@@ -290,6 +290,49 @@ class UuidRegistry
         if (QueryUtils::affectedRows() === 1) {
             $registry->insertUuidsIntoRegistry([$uuidBytes]);
         }
+    }
+
+    /**
+     * Ensure a row has a UUID (creating one if missing) and return the row.
+     * Used by authentication flows for both staff (users) and patient (patient_data)
+     * where the row may not yet have a UUID. Reads back using $idColumn/$idValue,
+     * never by username (patient_data has no username column).
+     *
+     * @param string     $tableName  table registered in UUID_TABLE_DEFINITIONS
+     * @param string     $idColumn   column to match in the WHERE clause
+     * @param int|string $idValue    id value to match
+     * @return array<string, mixed>|null the row with uuid populated, or null if no row exists
+     */
+    public static function ensureUuidAndGetRow(string $tableName, string $idColumn, int|string $idValue): ?array
+    {
+        if (!isset(self::UUID_TABLE_DEFINITIONS[$tableName])) {
+            throw new \InvalidArgumentException(
+                "UuidRegistry::ensureUuidAndGetRow: unknown table '" . $tableName . "'"
+            );
+        }
+        if (! \Composer\Pcre\Preg::isMatch('/^[A-Za-z_][A-Za-z0-9_]*$/', $idColumn)) {
+            throw new \InvalidArgumentException(
+                "UuidRegistry::ensureUuidAndGetRow: invalid id column '" . $idColumn . "'"
+            );
+        }
+        $row = QueryUtils::querySingleRow(
+            'SELECT * FROM `' . $tableName . '` WHERE BINARY `' . $idColumn . '` = ?',
+            [$idValue],
+            false
+        );
+        if (is_array($row) && ($row['uuid'] === null || $row['uuid'] === '' || $row['uuid'] === str_repeat("\0", 16))) {
+            self::createMissingUuidForRow($tableName, $idColumn, $idValue);
+            $row = QueryUtils::querySingleRow(
+                'SELECT * FROM `' . $tableName . '` WHERE BINARY `' . $idColumn . '` = ?',
+                [$idValue],
+                false
+            );
+        }
+        if (!is_array($row)) {
+            return null;
+        }
+        /** @var array<string, mixed> $row */
+        return $row;
     }
 
 

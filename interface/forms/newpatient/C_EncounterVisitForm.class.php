@@ -52,7 +52,7 @@ use function sqlStatement;
 /**
  * @phpstan-import-type UsersRow from \OpenEMR\Common\Database\TableTypes
  */
-class C_EncounterVisitForm
+class EncounterVisitFormController
 {
     private readonly Environment $twig;
 
@@ -204,7 +204,7 @@ class C_EncounterVisitForm
     {
         $facilities = $facilityService->getAllServiceLocations();
 
-        $facilities = array_map(function ($facility) use ($default_fac_override): array {
+        $facilities = array_map(function (array $facility) use ($default_fac_override): array {
             return [
                 'id' => $facility['id'],
                 'name' => $facility['name'],
@@ -690,7 +690,7 @@ class C_EncounterVisitForm
             $validationConstraints = json_decode((string) $validationConstraints["new_encounter"]["rules"], true);
             if ($validationConstraints === false) {
                 $validationConstraints = [];
-                (new \OpenEMR\Common\Logging\SystemLogger())->error("C_EncounterVisitForm: Error decoding validation constraints for encounter form");
+                (new \OpenEMR\Common\Logging\SystemLogger())->error("EncounterVisitFormController: Error decoding validation constraints for encounter form");
             }
         }
 
@@ -752,7 +752,7 @@ class C_EncounterVisitForm
             return $provider;
         }, $MBO->getReferringProviders());
 
-        $orderingProviders = array_map(function ($provider) use ($encounter) {
+        $orderingProviders = array_map(function (array $provider) use ($encounter): array {
             $provider['selected'] = $provider['id'] == ($encounter['ordering_provider_id'] ?? 0);
             return $provider;
         }, $MBO->getOrderingProviders());
@@ -868,3 +868,6 @@ class C_EncounterVisitForm
         return $default_fac_override;
     }
 }
+
+// Keep the old name working for a release; see OpenEMR\BC\LegacyClassNames.
+class_alias(EncounterVisitFormController::class, 'OpenEMR\\Forms\\NewPatient\\C_EncounterVisitForm');

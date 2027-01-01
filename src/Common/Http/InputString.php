@@ -35,6 +35,36 @@ final class InputString
     }
 
     /**
+     * Each field's value by field name, or the default when it is absent or not a string.
+     *
+     * @param InputBag<string> $bag
+     * @param list<string> $keys
+     * @return array<string, ?string>
+     */
+    public static function allOf(InputBag $bag, array $keys, ?string $default = null): array
+    {
+        $values = [];
+        foreach ($keys as $key) {
+            $values[$key] = self::of($bag, $key) ?? $default;
+        }
+        return $values;
+    }
+
+    /**
+     * Whether the field is absent or holds a value that empty() calls empty:
+     * '', '0' or an empty array.
+     *
+     * It keeps the meaning of empty($_POST['field']). Where '0' is a real
+     * answer, compare of() with null or '' instead.
+     *
+     * @param InputBag<string> $bag
+     */
+    public static function isBlank(InputBag $bag, string $key): bool
+    {
+        return in_array($bag->all()[$key] ?? null, [null, '', '0', []], true);
+    }
+
+    /**
      * The field's value with every character but digits, plus and minus
      * removed, or null when it is absent or not a string.
      *

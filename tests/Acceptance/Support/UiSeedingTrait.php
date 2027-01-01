@@ -20,7 +20,6 @@ use Facebook\WebDriver\Remote\RemoteWebElement;
 use Facebook\WebDriver\WebDriver;
 use Facebook\WebDriver\WebDriverBy;
 use Facebook\WebDriver\WebDriverExpectedCondition;
-use OpenEMR\Common\Http\QueryString;
 use RuntimeException;
 
 /**
@@ -1495,10 +1494,13 @@ trait UiSeedingTrait
     /**
      * Documents page for the persist category: the upload widget plus
      * the category tree that lists the persist document.
+     *
+     * Build its query with http_build_query(), not QueryString: this suite is
+     * synced to release branches whose src/ has no QueryString class.
      */
     private function persistDocumentUploadUrl(int $patientPid): string
     {
-        return '/controller.php?document&upload&' . QueryString::build([
+        return '/controller.php?document&upload&' . http_build_query([
             'patient_id' => $patientPid,
             'parent_id' => self::PERSIST_DOC_CATEGORY_ID,
         ]);
@@ -1665,7 +1667,7 @@ trait UiSeedingTrait
             self::fail("Doc view URL has no doc_id param: {$viewUrl}");
         }
         $docId = (int) $m[1];
-        $retrieveUrl = '/controller.php?document&retrieve&' . QueryString::build([
+        $retrieveUrl = '/controller.php?document&retrieve&' . http_build_query([
             'patient_id' => $patientPid,
             'document_id' => $docId,
         ]);

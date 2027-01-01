@@ -1309,10 +1309,14 @@ function pcSetUpHoverCards(root, config) {
         }
         var field = panel.field;
         var input = card.querySelector('.pc-hover-inline-input');
-        var value = pcHoverTypedValue(input ? input.value : panel.draft);
+        var typed = input ? input.value : panel.draft;
+        var value = pcHoverTypedValue(typed);
         var before = seenLine(field);
         var stored = before.value;
-        if (value === pcHoverTypedValue(pcHoverEditableText(field, stored))) {
+        var unedited = pcHoverEditableText(field, stored);
+        // A follow-up is compared as stored, so taking out only the spaces around it is saved;
+        // one left as it was isn't, even if it has such spaces.
+        if (typed === unedited || value === (field === 'followup' ? unedited : pcHoverTypedValue(unedited))) {
             closePanel('[data-field="' + field + '"]');
             return;
         }

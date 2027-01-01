@@ -26,6 +26,7 @@ use OpenEMR\Billing\SLEOB;
 use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
+use OpenEMR\Common\Http\CurrentRequest;
 use OpenEMR\Common\Http\QueryString;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Common\Utils\Json;
@@ -48,8 +49,8 @@ $post_to_date = $_POST['post_to_date'] ?? '';
 $deposit_date = $_POST['deposit_date'] ?? '';
 $type_code = $_POST['type_code'] ?? '';
 $confirm_overwrite = is_string($_POST['confirm_overwrite'] ?? null) ? $_POST['confirm_overwrite'] : '';
-$pending_era_temp = is_string($_POST['pending_era_temp'] ?? null) ? $_POST['pending_era_temp'] : '';
 $pending_eraname = is_string($_POST['pending_eraname'] ?? null) ? $_POST['pending_eraname'] : '';
+$withoutUpdate = CurrentRequest::get()->request->getString('form_without') === '1';
 $showOverwriteConfirm = false;
 
 //===============================================================================
@@ -149,8 +150,7 @@ if ($confirm_overwrite === 'yes' && $safePendingName !== null) {
         } elseif (is_file($erafullname)) {
             // File exists - ask user for confirmation before overwriting
             // Move temp file to a persistent temp location so it survives the request
-            $pending_era_temp = $pendingfullname;
-            rename($tmp_name, $pending_era_temp);
+            rename($tmp_name, $pendingfullname);
             $pending_eraname = $eraname;
             $showOverwriteConfirm = true;
 
@@ -190,7 +190,7 @@ if ($confirm_overwrite === 'yes' && $safePendingName !== null) {
         if ($shouldOpenPopup) {
             ?>
             var f = document.forms[0];
-            var debug = <?php echo js_escape(($_REQUEST['form_without'] ?? null) * 1); ?> ;
+            var debug = <?php echo $withoutUpdate ? 1 : 0; ?>;
          var paydate = f.check_date.value;
          var post_to_date = f.post_to_date.value;
          var deposit_date = f.deposit_date.value;
@@ -353,7 +353,8 @@ if ($confirm_overwrite === 'yes' && $safePendingName !== null) {
                                 <div class="form-group col-3 clearfix">
                                     <label class="control-label" for="form_without"><?php echo xlt('Select'); ?>:</label>
                                     <label class="checkbox">
-                                        <input name='form_without'  id='form_without' type='checkbox' value='1' />
+                                        <?php // The overwrite prompt submits this form again, so keep the user's choice. ?>
+                                        <input name='form_without' id='form_without' type='checkbox' value='1'<?php echo $showOverwriteConfirm && $withoutUpdate ? ' checked' : ''; ?> />
                                         <span class="oe-ckbox-label"><?php echo xlt('Without Update'); ?></span>
                                     </label>
                                 </div>
@@ -394,7 +395,6 @@ if ($confirm_overwrite === 'yes' && $safePendingName !== null) {
                     <input type="hidden" name="hidden_type_code" id="hidden_type_code" value="<?php echo attr($hidden_type_code); ?>" />
                     <input type='hidden' name='ajax_mode' id='ajax_mode' value='' />
                     <input type="hidden" name="confirm_overwrite" id="confirm_overwrite" value="" />
-                    <input type="hidden" name="pending_era_temp" id="pending_era_temp" value="<?php echo attr($pending_era_temp); ?>" />
                     <input type="hidden" name="pending_eraname" id="pending_eraname" value="<?php echo attr($pending_eraname); ?>" />
                 </form>
             </div>

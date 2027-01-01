@@ -307,9 +307,8 @@ if (preg_match('/^Ins(\d)/i', ($_POST['form_insurance'] ?? ''), $matches)) {
 
 $session = SessionWrapperFactory::getInstance()->getActiveSession();
 if (!empty($_POST['form_save']) || !empty($_POST['form_cancel']) || !empty($_POST['isLastClosed']) || !empty($_POST['enc_billing_note'])) {
+    CsrfUtils::checkCsrfInput(INPUT_POST, dieOnFail: true);
     if (!empty($_POST['form_save'])) {
-        CsrfUtils::checkCsrfInput(INPUT_POST, dieOnFail: true);
-
         if ($debug) {
             echo "<p><b>" . xlt("This module is in test mode. The database will not be changed.") . "</b><p>\n";
         }

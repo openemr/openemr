@@ -30,6 +30,9 @@ final class ClientGrantTypePolicy
     public const AUTHORIZATION_CODE = 'authorization_code';
     public const REFRESH_TOKEN = 'refresh_token';
     public const CLIENT_CREDENTIALS = 'client_credentials';
+    // Marks an administrator's exact selection, including an empty selection.
+    private const EXPLICIT_SELECTION = '@explicit';
+
     public const PASSWORD = 'password';
 
     /**
@@ -77,7 +80,8 @@ final class ClientGrantTypePolicy
         if (in_array($grantType, $registered, true)) {
             return true;
         }
-        return $grantType === self::REFRESH_TOKEN
+        return !in_array(self::EXPLICIT_SELECTION, $registeredGrantTypes, true)
+            && $grantType === self::REFRESH_TOKEN
             && array_intersect(self::REFRESH_ISSUING, $registered) !== [];
     }
 
@@ -90,7 +94,37 @@ final class ClientGrantTypePolicy
     public function effectiveGrantTypes(array $registeredGrantTypes): array
     {
         $known = array_values(array_intersect($registeredGrantTypes, self::SUPPORTED));
-        return $known === [] ? self::DEFAULT_GRANT_TYPES : $known;
+        return $known === [] && !in_array(self::EXPLICIT_SELECTION, $registeredGrantTypes, true)
+            ? self::DEFAULT_GRANT_TYPES
+            : $known;
+    }
+
+    /**
+     * @param list<string> $registeredGrantTypes
+     * @return list<string>
+     */
+    public function allowedGrantTypes(array $registeredGrantTypes): array
+    {
+        return array_values(array_filter(
+            self::SUPPORTED,
+            fn (string $grantType): bool => $this->isGrantAllowed($registeredGrantTypes, $grantType)
+        ));
+    }
+
+    /**
+     * @param list<string> $registeredGrantTypes
+     */
+    public static function selectionVersion(array $registeredGrantTypes): string
+    {
+        return hash('sha256', implode('|', $registeredGrantTypes));
+    }
+
+    /**
+     * @param list<string> $grantTypes validated against SUPPORTED
+     */
+    public function encodeExplicitGrantTypes(array $grantTypes): string
+    {
+        return implode('|', [self::EXPLICIT_SELECTION, ...array_intersect(self::SUPPORTED, $grantTypes)]);
     }
 
     /**

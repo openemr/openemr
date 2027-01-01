@@ -73,7 +73,6 @@ class AuthUtils
     private $loginAuth = false; // standard login authentication
     private $apiAuth = false;   // api login authentication
     private $portalApiAuth = false;   // patient portal api login authentication
-    private $otherAuth = false; // other use
 
     private readonly AuthHash $authHashAuth; // Store the private AuthHash instance.
 
@@ -100,8 +99,6 @@ class AuthUtils
             $this->apiAuth = true;
         } elseif ($mode == 'portal-api') {
             $this->portalApiAuth = true;
-        } else {
-            $this->otherAuth = true;
         }
 
         // Set up AuthHash instance for password hashing
@@ -2391,6 +2388,12 @@ class AuthUtils
         if ($userUuidStr === '') {
             return;
         }
+        // Bump user_token_version first so any in-flight token save sees the
+        // new version and aborts. Then revoke all tokens.
+        QueryUtils::sqlStatementThrowException(
+            'UPDATE users SET user_token_version = user_token_version + 1 WHERE uuid = ?',
+            [UuidRegistry::uuidToBytes($userUuidStr)]
+        );
         // Without the index the database may scan the whole table, which locks every user's rows
         // and can deadlock with a refresh or with ClientTokenVersionGuard::revokeAll().
         QueryUtils::sqlStatementThrowException(

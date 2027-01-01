@@ -145,18 +145,16 @@ function submit_form(action) {
  *  In READ-ONLY mode the form is refreshed every 15 seconds showing changes made by the user with write privileges.
  */
 function code_400() {
-        //User lost ownership.  Just watching now...
-        //now we should get every variable and update the form, every 15 seconds...
+        //User lost ownership.  Just watching now, and updating the form every 15 seconds...
     $("#active_flag").html(" READ-ONLY ");
-    toggle_active_flags("off");
+        //toggle_active_flags() would make a READ-ONLY chart active again, so two refused saves must not both call it.
+    if (IMPPLAN_chart_active()) toggle_active_flags("off");
     alert("Another user has taken control of this form.\rEntering READ-ONLY mode.");
     update_READONLY();
     this_form_id = $("#form_id").val();
     $("#COPY_SECTION").val("READONLY");
-    update_chart = setInterval(function() {
-                               if ($("#chart_status").value == "on") { clearInterval(update_chart); }
-                               update_READONLY();
-                               }, 15000);
+    clearInterval(update_chart);
+    update_chart = setInterval(update_READONLY, 15000);
 }
 
 /**
@@ -941,12 +939,12 @@ function show_PRIORS_section(section,newValue) {
 function show_PRIOR_CANVAS_section(section, newValue) {
     var pid    =  $('#pid').val();
     var zone   = section;
-    const params = new URLSearchParams({ // C_Document::retrieve_action() matches these query parameters by name.
-        patient_id: pid,
+    const params = new URLSearchParams({ // DocumentController::retrieve_action() matches these query parameters by name.
+        controller: 'document', action: 'retrieve', patient_id: pid,
         document_id: newValue,
         as_file: 'false'
     });
-    const result = base + '/controller.php?document&retrieve&' + params;
+    const result = base + '/controller.php?' + params;
     const cp_forward = '<button onclick="replace_CANVAS(\''+zone+'\',\''+result+'\'); return false;" id="Replace_Canvas_ANTSEG" class="ui-button ui-corner-all ui-widget"><?php echo xlt('Use this image'); ?></button>';
     const filler = "<div class='tools text-info'><?php echo xlt('Previous Encounter Drawings'); ?>: "+cp_forward+"</div><div class='borderShadow'><img src='"+result+"' alt='<?php echo xla("Loading prior image");?>...'></div>";
 
@@ -1051,13 +1049,13 @@ function editScripts(url) {
     var pid = $('#pid').val();
         var AddScript = function () {
             var iam = top.frames.editScripts;
-            const params = new URLSearchParams({ id: '', pid: pid });
-            iam.location.href = base + "/controller.php?prescription&edit&" + params;
+            const params = new URLSearchParams({ controller: 'prescription', action: 'edit', id: '', pid: pid });
+            iam.location.href = base + "/controller.php?" + params;
         };
         var ListScripts = function () {
             var iam = top.frames.editScripts;
-            const params = new URLSearchParams({ id: pid });
-            iam.location.href = base + "/controller.php?prescription&list&" + params;
+            const params = new URLSearchParams({ controller: 'prescription', action: 'list', id: pid });
+            iam.location.href = base + "/controller.php?" + params;
         };
 
         let title = 'Prescriptions';

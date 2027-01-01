@@ -418,6 +418,19 @@ class InsuranceCompanyService extends BaseService
     }
 
     /**
+     * Whether the insurance company search/add form updates an existing company
+     * rather than adding one: an id is present and "Save as New" was not used.
+     *
+     * @param array<string, mixed> $form
+     */
+    public function formUpdatesExisting(array $form): bool
+    {
+        return ($form['form_save'] ?? '') !== 'Save as New'
+            && ($form['form_id'] ?? null) !== null
+            && $form['form_id'] !== '';
+    }
+
+    /**
      * Persist the insurance company search/add form. Inserts a new company when
      * "Save as New" was used (or no id is present), otherwise updates the existing
      * company identified by form_id. Returns the resulting id and the display name
@@ -430,11 +443,7 @@ class InsuranceCompanyService extends BaseService
      */
     public function saveFromForm(array $form): array
     {
-        $isNew = (
-            ($form['form_save'] ?? '') === 'Save as New'
-            || ($form['form_id'] ?? null) === null
-            || $form['form_id'] === ''
-        );
+        $isNew = !$this->formUpdatesExisting($form);
 
         $data = $this->buildSaveDataFromForm($form);
 
