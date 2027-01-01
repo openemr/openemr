@@ -1535,12 +1535,12 @@ function buildPatientArrayPrimaryProviderBillingFacility($start, $batchSize, $on
         $binds[] = $billing_facility;
     }
     if (!empty($provider_id)) {
-        $sql .= " AND `providers.id`=?";
+        $sql .= " AND `providers`.`id`=? ";
         $binds[] = $provider_id;
     }
     $sql .= "UNION SELECT DISTINCT `transactions`.`pid` FROM `transactions` ";
     $sql .= "INNER JOIN lbt_data ON lbt_data.form_id = transactions.id AND lbt_data.field_id = 'refer_from' ";
-    $sql .= "INNER JOIN `users` providers ON `lbt_data`.`form_id` = `transactions`.`id` AND `lbt_data`.`form_value` = providers.id ";
+    $sql .= "INNER JOIN `users` providers ON `lbt_data`.`form_id` = `transactions`.`id` AND `lbt_data`.`field_value` = providers.id ";
     if (empty($billing_facility)) {
         $sql .= "WHERE (`providers`.`billing_facility_id` IS NOT NULL)";
     } else {
@@ -1549,7 +1549,7 @@ function buildPatientArrayPrimaryProviderBillingFacility($start, $batchSize, $on
     }
 
     if (!empty($provider_id)) {
-        $sql .= " AND `providers.id`=?";
+        $sql .= " AND `providers`.`id`=? ";
         $binds[] = $provider_id;
     }
 
