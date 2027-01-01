@@ -49,7 +49,7 @@ final class LogTablesSinkTest extends TestCase
     {
         $this->connection = $this->createMock(Connection::class);
         $this->connection->method('fetchAssociative')->willReturnCallback(
-            fn (): array|false => $this->anchor,
+            fn (string $sql): array|false => str_contains($sql, 'log_chain_epoch') ? false : $this->anchor,
         );
         $this->anchor = self::anchor('0', AuditChain::genesis());
     }
@@ -592,8 +592,8 @@ final class LogTablesSinkTest extends TestCase
     public function testOnlyAValidDeferredRowIsLinked(): void
     {
         $this->connection->method('fetchAllAssociative')->willReturn([
-            ['log_id' => '7', 'checksum' => 'forged', 'checksum_api' => '', 'chain' => 'forged'],
-            ['log_id' => '8', 'checksum' => 'real', 'checksum_api' => '', 'chain' => AuditChain::deferredSeal('8', 'real', self::CHAIN_KEY)],
+            ['log_id' => '7', 'version' => '7', 'checksum' => 'forged', 'checksum_api' => '', 'chain' => 'forged'],
+            ['log_id' => '8', 'version' => '7', 'checksum' => 'real', 'checksum_api' => '', 'chain' => AuditChain::deferredSeal('8', 'real', self::CHAIN_KEY)],
         ]);
         $this->connection->method('lastInsertId')->willReturn('9');
         $linked = [];
@@ -711,5 +711,63 @@ final class LogTablesSinkTest extends TestCase
         self::assertSame('6', $stored['version'] ?? null);
         self::assertNull($stored['chain']);
         self::assertCount(1, $logger->records);
+    }
+
+    public function testAnchorLockRunsBeforeEpochQuery(): void
+    {
+        $queries = [];
+        $conn = $this->createMock(Connection::class);
+        $conn->method('fetchAssociative')->willReturnCallback(
+            function (string $sql) use (&$queries): array|false {
+                $queries[] = $sql;
+                return str_contains($sql, 'log_chain_epoch') ? false : $this->anchor;
+            },
+        );
+        $conn->method('fetchAllAssociative')->willReturn([]);
+        $conn->method('lastInsertId')->willReturn('12');
+
+        (new LogTablesSink(conn: $conn, chainKey: self::CHAIN_KEY))->record($this->createEvent());
+
+        self::assertCount(2, $queries);
+        self::assertStringContainsString('FROM log_chain_anchor WHERE id = 1 FOR UPDATE', $queries[0]);
+        self::assertStringNotContainsString('log_chain_epoch', $queries[0]);
+        self::assertStringContainsString('FROM log_chain_epoch ORDER BY epoch_no DESC LIMIT 1', $queries[1]);
+    }
+
+    public function testBusyWriteQueuesPendingRowAndLinkingClearsIt(): void
+    {
+        $driver = PdoDriverException::new(new \PDOException('lock wait', 1205));
+        $busyConn = $this->createStub(Connection::class);
+        $busyConn->method('fetchAssociative')->willThrowException(new LockWaitTimeoutException($driver, null));
+        $busyConn->method('lastInsertId')->willReturn('9');
+        $queued = [];
+        $busyConn->method('executeStatement')->willReturnCallback(
+            static function (string $sql, array $params = []) use (&$queued): int {
+                if (str_starts_with($sql, 'INSERT INTO log_chain_pending')) {
+                    $queued[] = $params;
+                }
+                return 1;
+            },
+        );
+
+        (new LogTablesSink(conn: $busyConn, chainKey: self::CHAIN_KEY, logger: new NullLogger()))->record($this->createEvent());
+        self::assertSame([['9']], $queued);
+
+        $this->connection->method('fetchAllAssociative')->willReturn([
+            ['log_id' => '9', 'version' => '7', 'checksum' => 'real', 'checksum_api' => '', 'chain' => AuditChain::deferredSeal('9', 'real', self::CHAIN_KEY)],
+        ]);
+        $this->connection->method('lastInsertId')->willReturn('10');
+        $deleted = [];
+        $this->connection->method('executeStatement')->willReturnCallback(
+            static function (string $sql, array $params = []) use (&$deleted): int {
+                if (str_starts_with($sql, 'DELETE FROM log_chain_pending')) {
+                    $deleted[] = $params;
+                }
+                return 1;
+            },
+        );
+
+        (new LogTablesSink(conn: $this->connection, chainKey: self::CHAIN_KEY))->record($this->createEvent());
+        self::assertSame([['9']], $deleted);
     }
 }

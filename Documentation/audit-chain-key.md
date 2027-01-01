@@ -127,6 +127,7 @@ That link is appended to the `log_chain_link` table. OpenEMR never
 updates or deletes a stored row in `log`, `log_comment_encrypt`, `api_log`,
 or `log_chain_link`. A database account limited to audit writes needs
 `SELECT` and `INSERT` on `log_chain_link`, and no `UPDATE` on any of
-those four tables, and `SELECT` on `log_chain_epoch`. Only
-`log_chain_anchor` is updated. The key commands use the application
+those four tables, `SELECT` on `log_chain_epoch`, and `SELECT`, `INSERT`,
+and `DELETE` on `log_chain_pending` (the transient queue of unlinked busy
+rows). Only `log_chain_anchor` is updated. The key commands use the application
 account, which also needs `INSERT` on `log_chain_epoch`.

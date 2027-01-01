@@ -12989,6 +12989,16 @@ CREATE TABLE `log_chain_link` (
 ) ENGINE=InnoDB COMMENT='Chain links appended later for audit rows stored while the chain was busy';
 
 --
+-- Table structure for table `log_chain_pending`
+--
+
+DROP TABLE IF EXISTS `log_chain_pending`;
+CREATE TABLE `log_chain_pending` (
+  `log_id` bigint(20) NOT NULL COMMENT 'log.id of a sealed audit row waiting for a link in log_chain_link',
+  PRIMARY KEY (`log_id`)
+) ENGINE=InnoDB COMMENT='Queue of sealed audit rows waiting to be linked into the checksum chain';
+
+--
 -- Table structure for table `log_chain_epoch`
 --
 

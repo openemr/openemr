@@ -2846,6 +2846,11 @@
             </column>
             <column name="chain" comments="HMAC of the previous chain, this log id, and the row checksum"/>
         </table>
+        <table name="log_chain_pending" comments="Queue of sealed audit rows waiting to be linked into the checksum chain">
+            <column name="log_id" comments="log.id of a sealed audit row waiting for a link in log_chain_link">
+                <foreignKey table="log" column="id" />
+            </column>
+        </table>
         <table name="log_chain_epoch" comments="Signed records of each restart or key rotation of the audit checksum chain">
             <column name="id" comments="Surrogate key of this epoch record"/>
             <column name="epoch_no" comments="Sequence number of the epoch this record opens, starting at 1"/>

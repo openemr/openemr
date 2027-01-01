@@ -119,14 +119,19 @@ class LogTablesSink implements SinkInterface
         $invalidAnchor = false;
         try {
             $this->conn->beginTransaction();
+            // Lock the anchor row before reading epoch or pending state so
+            // MariaDB does not open its REPEATABLE READ snapshot while waiting.
             $anchor = $this->conn->fetchAssociative(
-                'SELECT log_id, chain, mac, (SELECT e.mac FROM log_chain_epoch e ORDER BY e.epoch_no DESC LIMIT 1) AS epoch, (SELECT COALESCE(MAX(e.after_log_id), 0) FROM log_chain_epoch e) AS epoch_after FROM log_chain_anchor WHERE id = 1 FOR UPDATE',
+                'SELECT log_id, chain, mac FROM log_chain_anchor WHERE id = 1 FOR UPDATE',
+            );
+            $epochRow = $this->conn->fetchAssociative(
+                'SELECT mac, after_log_id FROM log_chain_epoch ORDER BY epoch_no DESC LIMIT 1',
             );
             $anchorId = self::text(is_array($anchor) ? ($anchor['log_id'] ?? null) : null);
             $previous = self::text(is_array($anchor) ? ($anchor['chain'] ?? null) : null);
             $mac = self::text(is_array($anchor) ? ($anchor['mac'] ?? null) : null);
-            $epoch = self::text(is_array($anchor) ? ($anchor['epoch'] ?? null) : null);
-            $epochAfter = self::text(is_array($anchor) ? ($anchor['epoch_after'] ?? null) : null);
+            $epoch = self::text(is_array($epochRow) ? ($epochRow['mac'] ?? null) : null);
+            $epochAfter = self::text(is_array($epochRow) ? ($epochRow['after_log_id'] ?? null) : null);
             $epochAfter = $epochAfter === '' ? '0' : $epochAfter;
             if (!AuditChain::anchorIsValid($anchorId, $previous, $mac, AuditChain::anchorKey($key, $epoch)) && $this->chainKey === '' && $this->siteDir !== null) {
                 // The key may have been changed since this process read it.
@@ -245,23 +250,31 @@ class LogTablesSink implements SinkInterface
         $rows = $this->conn->fetchAllAssociative(
             <<<'SQL'
             SELECT
-                log_id,
-                checksum,
-                checksum_api,
-                chain
-            FROM log_comment_encrypt
-            WHERE
-                log_id > ? AND version = 7
-                AND NOT EXISTS (
-                    SELECT 1 FROM log_chain_link k
-                    WHERE k.log_id = log_comment_encrypt.log_id
-                )
-            ORDER BY log_id ASC
+                p.log_id,
+                e.version,
+                e.checksum,
+                e.checksum_api,
+                e.chain,
+                k.log_id AS linked_log_id
+            FROM log_chain_pending p
+            LEFT JOIN log_comment_encrypt e ON e.log_id = p.log_id
+            LEFT JOIN log_chain_link k ON k.log_id = p.log_id
+            ORDER BY p.log_id ASC
             SQL,
-            [$epochStartId],
         );
+        $epochFloor = (int) $epochStartId;
         foreach ($rows as $row) {
             $logId = self::text($row['log_id'] ?? null);
+            $linkedLogId = self::text($row['linked_log_id'] ?? null);
+            $version = self::text($row['version'] ?? null);
+            // Prune pending entries from prior epochs or already linked.
+            if (($epochFloor > 0 && (int) $logId <= $epochFloor) || $linkedLogId !== '' || $version !== '7') {
+                $this->conn->executeStatement(
+                    'DELETE FROM log_chain_pending WHERE log_id = ?',
+                    [$logId],
+                );
+                continue;
+            }
             $checksum = self::text($row['checksum'] ?? null);
             $checksumApi = self::text($row['checksum_api'] ?? null);
             $seal = self::text($row['chain'] ?? null);
@@ -272,6 +285,10 @@ class LogTablesSink implements SinkInterface
             $this->conn->executeStatement(
                 'INSERT INTO log_chain_link (log_id, linked_after_log_id, chain) VALUES (?, ?, ?)',
                 [$logId, $afterId, $previous],
+            );
+            $this->conn->executeStatement(
+                'DELETE FROM log_chain_pending WHERE log_id = ?',
+                [$logId],
             );
         }
 
@@ -290,6 +307,12 @@ class LogTablesSink implements SinkInterface
         try {
             $this->conn->beginTransaction();
             [$logId, $seal] = $this->write($event, '', $key, $key === '' ? '6' : '7');
+            if ($seal !== '') {
+                $this->conn->executeStatement(
+                    'INSERT INTO log_chain_pending (log_id) VALUES (?)',
+                    [$logId],
+                );
+            }
             $committing = true;
             $this->conn->commit();
         } catch (DbalException $failure) {

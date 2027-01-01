@@ -724,6 +724,20 @@ UPDATE `log_chain_link` SET `linked_after_log_id` = `log_id` WHERE `linked_after
 ALTER TABLE `log_chain_link` ADD KEY `linked_after_log_id` (`linked_after_log_id`);
 #EndIf
 
+#IfNotTable log_chain_pending
+CREATE TABLE `log_chain_pending` (
+  `log_id` bigint(20) NOT NULL COMMENT 'log.id of a sealed audit row waiting for a link in log_chain_link',
+  PRIMARY KEY (`log_id`)
+) ENGINE=InnoDB COMMENT='Queue of sealed audit rows waiting to be linked into the checksum chain';
+INSERT IGNORE INTO `log_chain_pending` (`log_id`)
+SELECT e.`log_id`
+FROM `log_comment_encrypt` e
+WHERE e.`version` = 7
+  AND NOT EXISTS (
+    SELECT 1 FROM `log_chain_link` k WHERE k.`log_id` = e.`log_id`
+  );
+#EndIf
+
 #IfNotTable log_chain_epoch
 CREATE TABLE `log_chain_epoch` (
   `id` int(11) NOT NULL AUTO_INCREMENT COMMENT 'Surrogate key of this epoch record',

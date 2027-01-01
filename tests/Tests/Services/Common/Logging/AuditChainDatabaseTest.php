@@ -38,6 +38,7 @@ use Psr\Clock\ClockInterface;
 use Psr\Log\NullLogger;
 use Symfony\Component\Console\Tester\CommandTester;
 use Symfony\Component\Filesystem\Filesystem;
+use Symfony\Component\Process\Process;
 
 final class AuditChainDatabaseTest extends TestCase
 {
@@ -106,6 +107,7 @@ final class AuditChainDatabaseTest extends TestCase
         if ($this->site !== '') {
             (new Filesystem())->remove($this->site);
         }
+        $this->conn->executeStatement('DELETE FROM log_chain_pending WHERE log_id > ?', [$this->floor]);
         $this->conn->executeStatement('DELETE FROM log_chain_link WHERE log_id > ?', [$this->floor]);
         foreach ($this->conn->fetchFirstColumn('SELECT log_id FROM log_chain_link WHERE log_id > ?', [$this->linkFloor]) as $link) {
             if (!in_array(self::int($link), $this->savedLinks, true)) {
@@ -590,6 +592,172 @@ final class AuditChainDatabaseTest extends TestCase
                 $_SERVER['REMOTE_ADDR'] = $previousRemoteAddr;
             }
         }
+    }
+
+    public function testWaitingWriteSucceedsWhenLockHolderLinksBusyRow(): void
+    {
+        [$busy] = $this->writeWhileBusy(1);
+
+        $holder = self::connect();
+        $holder->beginTransaction();
+        $anchor = $holder->fetchAssociative('SELECT log_id, chain, mac FROM log_chain_anchor WHERE id = 1 FOR UPDATE');
+        self::assertIsArray($anchor);
+        $previous = is_string($anchor['chain'] ?? null) ? $anchor['chain'] : '';
+
+        $waiter = $this->startWaitingWriter(null);
+        try {
+            $this->waitForAnchorWaiter();
+            $holderSink = new LogTablesSink(conn: $holder, chainKey: $this->key, logger: new NullLogger());
+            [$holderId, $chain] = $holderSink->appendChained(self::event(self::DAY . ' 12:00:00'), $previous, $this->key);
+            $chain = $holderSink->linkDeferred($holderId, $chain, $this->key);
+            $holder->executeStatement(
+                'UPDATE log_chain_anchor SET log_id = ?, chain = ?, mac = ? WHERE id = 1',
+                [$holderId, $chain, AuditChain::anchorMac($holderId, $chain, $this->key)],
+            );
+            $holder->commit();
+        } finally {
+            if ($holder->isTransactionActive()) {
+                $holder->rollBack();
+            }
+            $holder->close();
+            $this->finishWaitingWriter($waiter);
+        }
+
+        $versions = $this->conn->fetchFirstColumn(
+            'SELECT version FROM log_comment_encrypt WHERE log_id > ? ORDER BY log_id ASC',
+            [$busy],
+        );
+        self::assertGreaterThanOrEqual(2, count($versions));
+        foreach ($versions as $version) {
+            self::assertSame(5, self::int($version));
+        }
+        self::assertSame(0, self::int($this->conn->fetchOne('SELECT COUNT(*) FROM log_chain_pending WHERE log_id > ?', [$this->floor])));
+        self::assertSame([], self::failures());
+    }
+
+    public function testWaitingWriteSucceedsWhenLockHolderRotatesKey(): void
+    {
+        $this->cleanManager();
+        $this->write();
+
+        $holder = self::connect();
+        $holder->beginTransaction();
+        $anchor = $holder->fetchAssociative('SELECT log_id, chain, mac FROM log_chain_anchor WHERE id = 1 FOR UPDATE');
+        self::assertIsArray($anchor);
+        $anchorId = (string) self::int($anchor['log_id'] ?? 0);
+        $chain = is_string($anchor['chain'] ?? null) ? $anchor['chain'] : '';
+
+        $waiter = $this->startWaitingWriter($this->site);
+        try {
+            $this->waitForAnchorWaiter();
+            $newKey = AuditChainKey::generate();
+            AuditChainKey::archive($this->site, $this->key);
+            AuditChainKey::activate($this->site, $newKey);
+            $epoch = (new AuditChainEpoch(
+                number: '1',
+                kind: AuditChainEpochKind::Rotation,
+                afterLogId: $anchorId,
+                createdAt: self::DAY . ' 12:00:00',
+                actor: 'tester',
+                osAccount: 'test',
+                reason: 'two-connection rotation test',
+                keyId: AuditChainEpoch::keyId($newKey),
+                previousKeyId: AuditChainEpoch::keyId($this->key),
+                previousState: AuditChainState::Verified,
+                previousLogId: $anchorId,
+                previousChain: $chain,
+                previousAnchor: $chain,
+                previousRows: '1',
+                previousDigest: hash('sha512', $chain),
+            ))->signed($newKey, $this->key);
+            $holder->insert('log_chain_epoch', $epoch->columns());
+            $holder->executeStatement(
+                'UPDATE log_chain_anchor SET mac = ? WHERE id = 1',
+                [AuditChain::anchorMac($anchorId, $chain, AuditChain::anchorKey($newKey, $epoch->mac))],
+            );
+            $holder->commit();
+        } finally {
+            if ($holder->isTransactionActive()) {
+                $holder->rollBack();
+            }
+            $holder->close();
+            $this->finishWaitingWriter($waiter);
+        }
+
+        $latestRow = $this->conn->fetchAssociative('SELECT log_id, version FROM log_comment_encrypt ORDER BY log_id DESC LIMIT 1');
+        self::assertIsArray($latestRow);
+        self::assertGreaterThan((int) $anchorId, self::int($latestRow['log_id'] ?? 0));
+        self::assertSame(5, self::int($latestRow['version'] ?? 0));
+        self::assertContains(AuditChainFailure::Rotation, self::kinds($this->siteFailures()));
+        self::assertSame([], self::tampering());
+    }
+
+    private function waitForAnchorWaiter(): void
+    {
+        $deadline = microtime(true) + 3.0;
+        while (microtime(true) < $deadline) {
+            $waiting = $this->conn->fetchOne(
+                "SELECT COUNT(*) FROM information_schema.PROCESSLIST WHERE ID <> CONNECTION_ID() AND INFO LIKE ? AND INFO LIKE ?",
+                ['%log_chain_anchor%', '%FOR UPDATE%'],
+            );
+            if (self::int($waiting) > 0) {
+                return;
+            }
+            usleep(20_000);
+        }
+        self::fail('Timed out waiting for the concurrent writer to block on the anchor lock.');
+    }
+
+    private function startWaitingWriter(?string $siteDir): Process
+    {
+        $root = dirname(__DIR__, 5);
+        $code = <<<'PHP'
+require $argv[1] . '/interface/globals.php';
+$conn = OpenEMR\BC\ServiceContainer::getConnection();
+$siteDir = $argv[2] !== '' ? $argv[2] : null;
+$chainKey = $argv[3];
+$sink = new OpenEMR\Common\Logging\Audit\LogTablesSink(
+    conn: $conn,
+    chainKey: $chainKey,
+    logger: new Psr\Log\NullLogger(),
+    siteDir: $siteDir,
+);
+$sink->record(new OpenEMR\Common\Logging\Audit\Event(
+    $argv[4],
+    'chain-test-waiter',
+    'Other',
+    'tester',
+    'Default',
+    'dGVzdA==',
+    '',
+    null,
+    1,
+    'open-emr',
+    null,
+    null,
+    null,
+));
+PHP;
+        $process = new Process([
+            PHP_BINARY,
+            '-r',
+            $code,
+            '--',
+            $root,
+            $siteDir ?? '',
+            $siteDir === null ? $this->key : '',
+            self::DAY . ' 12:00:01',
+        ]);
+        $process->setTimeout(30);
+        $process->start();
+
+        return $process;
+    }
+
+    private function finishWaitingWriter(Process $process): void
+    {
+        $exitCode = $process->wait();
+        self::assertSame(0, $exitCode, 'Waiting writer failed: ' . $process->getErrorOutput());
     }
 
     /**
