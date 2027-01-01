@@ -83,7 +83,7 @@ class LogImportBuild
             $records = fopen($this->rxsynclog, "r");
 
             while (!feof($records)) {
-                $line = fgetcsv($records);
+                $line = fgetcsv($records, escape: '\\');
 
                 if ($l <= 2) {
                     $l++;
