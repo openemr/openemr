@@ -8,12 +8,32 @@
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
+use Composer\Pcre\Preg;
 use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Core\InfoTxt;
 use OpenEMR\Core\OEGlobalsBag;
 
+function isValidFormDirectory(mixed $directory, ?string $formsRoot = null): bool
+{
+    if (!is_string($directory) || Preg::match('/\A[A-Za-z0-9_-]+\z/', $directory) !== 1) {
+        return false;
+    }
+    if (in_array($directory, ['LBF', 'CVS'], true)) {
+        return false;
+    }
+    $base = realpath($formsRoot ?? (OEGlobalsBag::getInstance()->getSrcDir() . '/../interface/forms'));
+    if ($base === false || !is_dir($base)) {
+        return false;
+    }
+    $target = realpath($base . '/' . $directory);
+    return $target !== false && is_dir($target) && str_starts_with($target, $base . DIRECTORY_SEPARATOR);
+}
+
 function registerForm($directory, $sql_run = 0, $unpackaged = 1, $state = 0)
 {
+    if (!is_string($directory) || !isValidFormDirectory($directory)) {
+        return false;
+    }
     $check = sqlQuery("select state from registry where directory=?", [$directory]);
     if ($check == false) {
         $info = InfoTxt::read(OEGlobalsBag::getInstance()->getSrcDir() . "/../interface/forms/$directory/info.txt");
