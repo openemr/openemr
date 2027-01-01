@@ -37,6 +37,9 @@ final class LogTablesSinkTest extends TestCase
     /** @var array<string, string>|false */
     private array|false $anchor = false;
 
+    /** The one row the check after an unclear commit can find. */
+    private string $storedLogId = '';
+
     /**
      * @return array<string, string>
      */
@@ -49,7 +52,13 @@ final class LogTablesSinkTest extends TestCase
     {
         $this->connection = $this->createMock(Connection::class);
         $this->connection->method('fetchAssociative')->willReturnCallback(
-            fn (string $sql): array|false => str_contains($sql, 'log_chain_epoch') ? false : $this->anchor,
+            fn (string $sql, array $params = []): array|false => match (true) {
+                str_contains($sql, 'log_chain_epoch') => false,
+                str_contains($sql, 'FROM log_comment_encrypt') => $this->storedLogId !== '' && $params === [$this->storedLogId]
+                    ? ['log_id' => $this->storedLogId]
+                    : false,
+                default => $this->anchor,
+            },
         );
         $this->anchor = self::anchor('0', AuditChain::genesis());
     }
@@ -661,10 +670,39 @@ final class LogTablesSinkTest extends TestCase
         $this->connection->method('lastInsertId')->willReturn('15');
         $driver = PdoDriverException::new(new \PDOException('committed', 2006));
         $this->connection->method('commit')->willThrowException(new ConnectionException($driver, null));
+        $sink = new LogTablesSink(conn: $this->connection, chainKey: self::CHAIN_KEY, logger: $logger);
 
-        (new LogTablesSink(conn: $this->connection, chainKey: self::CHAIN_KEY, logger: $logger))->record($this->createEvent());
-
+        $this->storedLogId = '15';
+        $sink->record($this->createEvent());
         self::assertSame([], $logger->records);
+    }
+
+    public function testARestoredKeyIsUsedByARunningProcess(): void
+    {
+        $site = sys_get_temp_dir() . '/oe-chain-restored-' . bin2hex(random_bytes(4));
+        $keyFile = $site . '/documents/logs_and_misc/audit-chain.key';
+        mkdir(dirname($keyFile), 0700, true);
+        $key = str_repeat('c', 64);
+        $this->anchor = ['log_id' => '0', 'chain' => AuditChain::genesis(), 'mac' => AuditChain::anchorMac('0', AuditChain::genesis(), $key)];
+        $versions = [];
+        $this->connection->method('insert')->willReturnCallback(static function (string $table, array $data) use (&$versions): int {
+            if ($table === 'log_comment_encrypt') {
+                $versions[] = $data['version'] ?? null;
+            }
+
+            return 1;
+        });
+        $this->connection->method('lastInsertId')->willReturn('1');
+        try {
+            $sink = new LogTablesSink(conn: $this->connection, siteDir: $site, logger: new NullLogger());
+            $sink->record($this->createEvent());
+            file_put_contents($keyFile, $key);
+            $sink->record($this->createEvent());
+        } finally {
+            (new \Symfony\Component\Filesystem\Filesystem())->remove($site);
+        }
+
+        self::assertSame(['6', '5'], $versions);
     }
 
     public function testAnUnclearCommitIsRaisedOnlyForACommittedWrite(): void

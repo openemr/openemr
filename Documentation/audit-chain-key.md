@@ -35,10 +35,13 @@ To recover:
    every `audit-chain.<fingerprint>.key` file from that backup beside it,
    so rows from before a restart or rotation can be checked.
 2. Give each restored file to the web server user and set mode `0600`.
-3. Run the Audit Log Tamper Report.
+3. Run the Audit Log Tamper Report. Its dates start as today, so set them
+   to cover the whole time the key was missing.
 
-New audit rows are chained again from then on. Rows written while the key
-was missing stay unchained, and the report counts them.
+New audit rows are chained again from then on. A process that is already
+running looks for the key again on its next audit write, so it does not
+need a restart. Rows written while the key was missing stay unchained, and
+the report counts the ones in its date range.
 
 If no copy of the key exists, the existing chain cannot be verified. Keep
 a copy of the `log`, `log_comment_encrypt`, `api_log`, `log_chain_link`,

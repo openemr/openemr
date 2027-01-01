@@ -68,13 +68,29 @@ final class AuditChainDatabaseTest extends TestCase
     /** @var list<int> */
     private array $savedLinks = [];
 
+    /** @var list<int> */
+    private array $savedPending = [];
+
     protected function setUp(): void
     {
         $site = OEGlobalsBag::getInstance()->getString('OE_SITE_DIR');
         $this->key = AuditChainKey::fromSiteDirectory($site, false)->value();
         $this->conn = self::connect();
         $this->savedAnchor = $this->conn->fetchAssociative('SELECT * FROM log_chain_anchor WHERE id = 1');
-        $this->floor = self::int($this->conn->fetchOne('SELECT COALESCE(MAX(id), 0) FROM log'));
+        // A table can keep a row for a log row that is gone, so the floor covers all of them.
+        $this->floor = self::int($this->conn->fetchOne(
+            <<<'SQL'
+            SELECT GREATEST(
+                (SELECT COALESCE(MAX(id), 0) FROM log),
+                (SELECT COALESCE(MAX(log_id), 0) FROM log_comment_encrypt),
+                (SELECT COALESCE(MAX(log_id), 0) FROM api_log),
+                (SELECT COALESCE(MAX(log_id), 0) FROM log_chain_link),
+                (SELECT COALESCE(MAX(log_id), 0) FROM log_chain_pending)
+            )
+            SQL,
+        ));
+        // The first write links rows that were already waiting and takes them out of the queue.
+        $this->savedPending = array_map(self::int(...), $this->conn->fetchFirstColumn('SELECT log_id FROM log_chain_pending'));
         $this->savedEpochs = $this->conn->fetchAllAssociative('SELECT * FROM log_chain_epoch');
         $this->conn->executeStatement('DELETE FROM log_chain_epoch');
         // Linking only adds records above the anchor the test started with.
@@ -113,6 +129,9 @@ final class AuditChainDatabaseTest extends TestCase
             if (!in_array(self::int($link), $this->savedLinks, true)) {
                 $this->conn->executeStatement('DELETE FROM log_chain_link WHERE log_id = ?', [self::int($link)]);
             }
+        }
+        foreach ($this->savedPending as $pending) {
+            $this->conn->executeStatement('INSERT IGNORE INTO log_chain_pending (log_id) VALUES (?)', [$pending]);
         }
         $this->conn->executeStatement('DELETE FROM api_log WHERE log_id > ?', [$this->floor]);
         $this->conn->executeStatement('DELETE FROM log_comment_encrypt WHERE log_id > ?', [$this->floor]);
@@ -374,6 +393,21 @@ final class AuditChainDatabaseTest extends TestCase
         self::assertContains(AuditChainFailure::Epoch, self::kinds($this->siteFailures()));
     }
 
+    public function testARotationIsNotedWhenTheRangeStartsWithItsEvent(): void
+    {
+        $this->cleanManager();
+        $this->write();
+        (new AuditChainKeyManager($this->conn, $this->site, self::clock('2091-05-07 09:00:00'), new NullLogger()))
+            ->apply(self::change(AuditChainEpochKind::Rotation));
+        $this->writeWithSiteKey('2091-05-08 12:00:00');
+
+        self::assertSame(
+            [AuditChainFailure::EarlierRestart, AuditChainFailure::Rotation],
+            self::kinds($this->siteFailures('2091-05-07')),
+        );
+        self::assertSame([AuditChainFailure::EarlierRestart], self::kinds($this->siteFailures('2091-05-08')));
+    }
+
     public function testARemovedEpochRecordIsReported(): void
     {
         $this->write();
@@ -443,14 +477,22 @@ final class AuditChainDatabaseTest extends TestCase
         if ($withKey) {
             AuditChainKey::activate($this->site, $this->key);
         }
-        $clock = new class implements ClockInterface {
+
+        return new AuditChainKeyManager($this->conn, $this->site, self::clock('2091-05-06 13:00:00'), new NullLogger());
+    }
+
+    private static function clock(string $now): ClockInterface
+    {
+        return new class ($now) implements ClockInterface {
+            public function __construct(private readonly string $now)
+            {
+            }
+
             public function now(): \DateTimeImmutable
             {
-                return new \DateTimeImmutable('2091-05-06 13:00:00');
+                return new \DateTimeImmutable($this->now);
             }
         };
-
-        return new AuditChainKeyManager($this->conn, $this->site, $clock, new NullLogger());
     }
 
     private static function change(AuditChainEpochKind $kind): AuditChainKeyChange
@@ -529,43 +571,44 @@ final class AuditChainDatabaseTest extends TestCase
     public function testReportOnAuditConnectionIgnoresApplicationTimeZoneForApiRows(): void
     {
         $previousRemoteAddr = $_SERVER['REMOTE_ADDR'] ?? null;
-        $_SERVER['REMOTE_ADDR'] = '127.0.0.1';
-        $apiEvent = new Event(
-            self::API_DAY . ' 12:00:00',
-            'api-call',
-            'API',
-            'tester',
-            'Default',
-            'dGVzdA==',
-            '',
-            1,
-            1,
-            'api',
-            null,
-            null,
-            [
-                'user_id' => 1,
-                'client_id' => 'client1',
-                'patient_id' => 1,
-                'method' => 'GET',
-                'request' => '/apis/default/api/patient',
-                'request_url' => '/apis/default/api/patient',
-                'request_body' => '',
-                'response' => '200',
-            ],
-        );
-        for ($i = 0; $i < 3; $i++) {
-            $this->sink->record($apiEvent);
-        }
-        self::assertSame(
-            3,
-            self::int($this->conn->fetchOne('SELECT COUNT(*) FROM api_log WHERE log_id > ?', [$this->floor])),
-            'The API rows must be stored for the time-zone check to mean anything.',
-        );
-
-        // Simulate application session running in a non-UTC time zone
-        $appConn = self::connect();
+        $appConn = null;
         try {
+            $_SERVER['REMOTE_ADDR'] = '127.0.0.1';
+            $apiEvent = new Event(
+                self::API_DAY . ' 12:00:00',
+                'api-call',
+                'API',
+                'tester',
+                'Default',
+                'dGVzdA==',
+                '',
+                1,
+                1,
+                'api',
+                null,
+                null,
+                [
+                    'user_id' => 1,
+                    'client_id' => 'client1',
+                    'patient_id' => 1,
+                    'method' => 'GET',
+                    'request' => '/apis/default/api/patient',
+                    'request_url' => '/apis/default/api/patient',
+                    'request_body' => '',
+                    'response' => '200',
+                ],
+            );
+            for ($i = 0; $i < 3; $i++) {
+                $this->sink->record($apiEvent);
+            }
+            self::assertSame(
+                3,
+                self::int($this->conn->fetchOne('SELECT COUNT(*) FROM api_log WHERE log_id > ?', [$this->floor])),
+                'The API rows must be stored for the time-zone check to mean anything.',
+            );
+
+            // Simulate application session running in a non-UTC time zone
+            $appConn = self::connect();
             $appConn->executeStatement("SET SESSION time_zone = '+05:45'");
             $report = AuditChainReader::reportOnConnection(
                 $this->conn,
@@ -585,7 +628,7 @@ final class AuditChainDatabaseTest extends TestCase
             );
             self::assertContains(AuditChainFailure::Content, self::kinds($tzMismatchReport['failures']));
         } finally {
-            $appConn->close();
+            $appConn?->close();
             if ($previousRemoteAddr === null) {
                 unset($_SERVER['REMOTE_ADDR']);
             } else {
@@ -646,17 +689,10 @@ final class AuditChainDatabaseTest extends TestCase
         self::assertIsArray($anchor);
         $anchorId = (string) self::int($anchor['log_id'] ?? 0);
 
-        $clock = new class implements ClockInterface {
-            public function now(): \DateTimeImmutable
-            {
-                return new \DateTimeImmutable('2091-05-06 12:00:00', new \DateTimeZone('UTC'));
-            }
-        };
-
         $waiter = $this->startWaitingWriter($this->site);
         try {
             $this->waitForAnchorWaiter();
-            (new AuditChainKeyManager($holder, $this->site, $clock, new NullLogger()))
+            (new AuditChainKeyManager($holder, $this->site, self::clock('2091-05-06 12:00:00'), new NullLogger()))
                 ->apply(self::change(AuditChainEpochKind::Rotation));
             $holder->commit();
         } finally {

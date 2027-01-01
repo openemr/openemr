@@ -99,7 +99,11 @@ class LogTablesSink implements SinkInterface
 
     private function store(Event $event): void
     {
-        $key = $this->resolvedKey ??= $this->readChainKey();
+        if ($this->resolvedKey === null || $this->resolvedKey === '') {
+            // Look again after a missing key, so a restored file is used by a running process.
+            $this->resolvedKey = $this->readChainKey();
+        }
+        $key = $this->resolvedKey;
         if ($key === '' && $this->siteDir !== null && AuditChainKey::hasArchive($this->siteDir)) {
             $key = AuditChainReader::currentKey(new AuditChainConnectionRows($this->conn), '', $this->siteDir);
             $this->resolvedKey = $key;

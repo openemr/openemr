@@ -712,7 +712,7 @@ final class AuditChainReader
         self::noteUnchainedRows($rows, $checker, $start, $end);
         $deferred = self::checkDeferredRows($rows, $checker, $start, $end);
 
-        $failures = [...$history->problems, ...self::epochFindings($rows, $history, $checker, $start, $minId), ...$checker->failures()];
+        $failures = [...$history->problems, ...self::epochFindings($rows, $history, $checker, $start, $end, $minId), ...$checker->failures()];
         if ($deferred !== null) {
             $failures[] = $deferred;
         }
@@ -926,11 +926,12 @@ final class AuditChainReader
 
     /**
      * Every restart is shown on every report. It counts against the
-     * result when the range reaches back to it or before it.
+     * result when the range reaches back to it or before it. A rotation is
+     * shown when it happened in the range or the walk crossed it.
      *
      * @return list<AuditChainFailureItem>
      */
-    private static function epochFindings(AuditChainRows $rows, AuditChainHistory $history, AuditChainChecker $checker, string $start, string $minId): array
+    private static function epochFindings(AuditChainRows $rows, AuditChainHistory $history, AuditChainChecker $checker, string $start, string $end, string $minId): array
     {
         $findings = [];
         $first = $checker->firstSeen();
@@ -941,7 +942,7 @@ final class AuditChainReader
             if ($epoch->kind === AuditChainEpochKind::Restart) {
                 $kind = $reaches ? AuditChainFailure::Restart : AuditChainFailure::EarlierRestart;
                 $findings[] = new AuditChainFailureItem($kind, $epoch->afterLogId, 0, $epoch);
-            } elseif ($walked) {
+            } elseif ($walked || ($start <= $epoch->createdAt && $epoch->createdAt <= $end)) {
                 $findings[] = new AuditChainFailureItem(AuditChainFailure::Rotation, $epoch->afterLogId, 0, $epoch);
             }
             if ($epoch->kind === AuditChainEpochKind::Rotation && !self::closedTailIntact($rows, $epoch)) {

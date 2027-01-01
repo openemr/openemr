@@ -729,6 +729,10 @@ CREATE TABLE `log_chain_pending` (
   `log_id` bigint(20) NOT NULL COMMENT 'log.id of a sealed audit row waiting for a link in log_chain_link',
   PRIMARY KEY (`log_id`)
 ) ENGINE=InnoDB COMMENT='Queue of sealed audit rows waiting to be linked into the checksum chain';
+#EndIf
+
+-- Outside the guard, so an upgrade that stopped after the table was created still queues these rows.
+-- The next chained write drops a row that belongs to a closed epoch.
 INSERT IGNORE INTO `log_chain_pending` (`log_id`)
 SELECT e.`log_id`
 FROM `log_comment_encrypt` e
@@ -736,7 +740,6 @@ WHERE e.`version` = 7
   AND NOT EXISTS (
     SELECT 1 FROM `log_chain_link` k WHERE k.`log_id` = e.`log_id`
   );
-#EndIf
 
 #IfNotTable log_chain_epoch
 CREATE TABLE `log_chain_epoch` (
