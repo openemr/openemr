@@ -16,6 +16,7 @@ use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\PostCalendar\CalendarRenderer;
+use OpenEMR\PostCalendar\SearchDateRange;
 use OpenEMR\PostCalendar\ViewModel\SearchResultsBuilder;
 
 @define('__POSTCALENDAR__', 'PostCalendar');
@@ -299,11 +300,7 @@ function postcalendar_user_search(): string
 
         // the ajax_search form has form parameters for 'start' and 'end' already built in
         // so use them if available
-        $tmpDate = pnVarCleanFromInput("start");
-        $searchargs['start'] = isset($tmpDate) && $tmpDate != "" ? pnVarCleanFromInput("start") : "//";
-
-        $tmpDate = pnVarCleanFromInput("end");
-        $searchargs['end'] = isset($tmpDate) && $tmpDate != "" ? pnVarCleanFromInput("end") : "//";
+        $searchargs += SearchDateRange::eventArgs($start, $end);
 
         // we can limit our search by provider -- JRM March 2008
         if (isset($ProviderID) && $ProviderID != "") { // && $ProviderID != "_ALL_") {
