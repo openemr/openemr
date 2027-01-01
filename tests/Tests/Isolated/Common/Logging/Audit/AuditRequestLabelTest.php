@@ -58,7 +58,8 @@ class AuditRequestLabelTest extends TestCase
     public function testALongLabelIsCutBetweenCharacters(): void
     {
         // "GET /a?" is seven bytes, so the 497-byte cut falls inside a character.
-        $label = AuditRequestLabel::fromParts('GET', '/a?' . str_repeat('%E2%82%AC', 200) . '=1', null);
+        $target = implode('?', ['/a', str_repeat('%E2%82%AC', 200) . '=1']);
+        $label = AuditRequestLabel::fromParts('GET', $target, null);
 
         self::assertTrue(mb_check_encoding($label->label, 'UTF-8'));
         self::assertSame('GET /a?' . str_repeat('€', 163) . '...', $label->label);
