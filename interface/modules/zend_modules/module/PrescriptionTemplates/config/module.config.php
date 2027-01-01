@@ -26,31 +26,31 @@ return [
     'router' => [
         'routes' => [
             'p_html_template' => [
-                'type'    => Segment::class,
+                'type' => Segment::class,
                 'options' => [
-                    'route'    => '/prescription-html-template[/:action][/:method]',
+                    'route' => '/prescription-html-template[/:action][/:method]',
                     'constraints' => [
                         'action' => '[a-zA-Z][a-zA-Z0-9_-]*',
-                        'method'     => '[a-zA-Z][a-zA-Z0-9_-]*',
+                        'method' => '[a-zA-Z][a-zA-Z0-9_-]*',
                     ],
                     'defaults' => [
                         'controller' => HtmlTemplatesController::class,
-                        'action'     => 'default'
+                        'action' => 'default'
                     ],
                 ],
             ],
             'p_pdf_template' => [
 
-                'type'    => Segment::class,
+                'type' => Segment::class,
                 'options' => [
-                    'route'    => '/prescription-pdf-template[/:action][/:method]',
+                    'route' => '/prescription-pdf-template[/:action][/:method]',
                     'constraints' => [
                         'action' => '[a-zA-Z][a-zA-Z0-9_-]*',
-                        'method'     => '[a-zA-Z][a-zA-Z0-9_-]*',
+                        'method' => '[a-zA-Z][a-zA-Z0-9_-]*',
                     ],
                     'defaults' => [
                         'controller' => PdfTemplatesController::class,
-                        'action'     => 'default'
+                        'action' => 'default'
                     ],
                 ],
             ],

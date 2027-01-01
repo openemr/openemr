@@ -25,10 +25,10 @@ $session = SessionWrapperFactory::getInstance()->getActiveSession();
 CsrfUtils::checkCsrfInput(INPUT_POST, dieOnFail: true);
 
 // get $_POSTed data
-$titleGraph       = json_decode((string) $_POST['track'], true);
-$the_date_array   = json_decode((string) $_POST['dates'], true);
-$the_value_array  = json_decode((string) $_POST['values'], true);
-$the_item_names   = json_decode((string) $_POST['items'], true);
+$titleGraph = json_decode((string) $_POST['track'], true);
+$the_date_array = json_decode((string) $_POST['dates'], true);
+$the_value_array = json_decode((string) $_POST['values'], true);
+$the_item_names = json_decode((string) $_POST['items'], true);
 $the_checked_cols = json_decode((string) $_POST['thecheckboxes'], true);
 // ++++++/end get POSTed data
 

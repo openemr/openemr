@@ -29,12 +29,12 @@ final class LegacyInputNarrowingTest extends TestCase
     public static function nonArrayInputProvider(): array
     {
         return [
-            'null'       => [null],
-            'int'        => [42],
-            'string'     => ['hello'],
-            'bool'       => [true],
-            'float'      => [3.14],
-            'object'     => [new \stdClass()],
+            'null' => [null],
+            'int' => [42],
+            'string' => ['hello'],
+            'bool' => [true],
+            'float' => [3.14],
+            'object' => [new \stdClass()],
         ];
     }
 
@@ -42,10 +42,10 @@ final class LegacyInputNarrowingTest extends TestCase
     public static function nonStringInputProvider(): array
     {
         return [
-            'null'   => [null, ''],
-            'int'    => [42, ''],
-            'bool'   => [true, ''],
-            'array'  => [[], ''],
+            'null' => [null, ''],
+            'int' => [42, ''],
+            'bool' => [true, ''],
+            'array' => [[], ''],
             'object' => [new \stdClass(), ''],
         ];
     }

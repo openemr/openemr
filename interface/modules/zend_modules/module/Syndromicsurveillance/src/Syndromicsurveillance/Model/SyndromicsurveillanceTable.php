@@ -50,7 +50,7 @@ class SyndromicsurveillanceTable
 			ORDER BY lname, fname";
 
         $result = QueryUtils::fetchRecords($query, []);
-        $rows[0] =  [
+        $rows[0] = [
             'value' => '',
             'label' => 'Unassigned',
             'selected' => true,
@@ -60,7 +60,7 @@ class SyndromicsurveillanceTable
         foreach ($result as $row) {
             $select = $row['id'] == ($provider ?? '');
 
-            $rows[$i] =  [
+            $rows[$i] = [
                 'value' => $row['id'],
                 'label' => $row['fname'] . " " . $row['lname'],
                 'selected' => $select,
@@ -146,7 +146,7 @@ class SyndromicsurveillanceTable
             $query_string[] = $provider_selected;
         }
 
-        $query      .= " AND fe.date >= ? AND fe.date <= ?";
+        $query .= " AND fe.date >= ? AND fe.date <= ?";
         $query_string[] = $fromDate;
         $query_string[] = $toDate;
 
@@ -243,7 +243,7 @@ class SyndromicsurveillanceTable
             $query_string[] = $provider_selected;
         }
 
-        $query      .= " AND fe.date >= ? AND fe.date <= ?";
+        $query .= " AND fe.date >= ? AND fe.date <= ?";
         $query_string[] = $fromDate;
         $query_string[] = $toDate;
 
@@ -252,22 +252,22 @@ class SyndromicsurveillanceTable
         $result = QueryUtils::fetchRecords($query, $query_string);
 
         $D = "\r";
-        $nowdate    = date('YmdHis');
-        $now          = date('YmdGi');
-        $now1       = date('Y-m-d G:i');
-        $filename   = "syn_sur_" . $now . ".hl7";
+        $nowdate = date('YmdHis');
+        $now = date('YmdGi');
+        $now1 = date('Y-m-d G:i');
+        $filename = "syn_sur_" . $now . ".hl7";
 
         foreach ($result as $r) {
             $fac_name = '';
             $race_code = '';
             $ethnicity_code = '';
             $county_code = '';
-            $o_query        = "SELECT * FROM `form_observation` WHERE `encounter` =  ? AND `pid` = ? AND `activity` = ?" ;
-            $o_result       = QueryUtils::fetchRecords($o_query, [$r['encounter'], $r['patientid'], 1]);
-            $fac_name       = preg_replace('/\s+/', '', (string) $r['name']);
-            $race_code      = $this->getCodes($r['race'], 'race');
+            $o_query = "SELECT * FROM `form_observation` WHERE `encounter` =  ? AND `pid` = ? AND `activity` = ?" ;
+            $o_result = QueryUtils::fetchRecords($o_query, [$r['encounter'], $r['patientid'], 1]);
+            $fac_name = preg_replace('/\s+/', '', (string) $r['name']);
+            $race_code = $this->getCodes($r['race'], 'race');
             $ethnicity_code = $this->getCodes($r['ethnicity'], 'ethnicity');
-            $county_code    = $this->getCodes($r['county'], 'county');
+            $county_code = $this->getCodes($r['county'], 'county');
             $content .= "MSH|^~\&|OPENEMR|" . $fac_name . "^" . $r['facility_npi'] . "^NPI|||" . $nowdate . "||" .
             "ADT^A04^ADT_A01|NIST-SS-TC-XXX.XX|P^T|2.5.1|||||||||PH_SS-NoAck^SS Sender^2.16.840.1.114222.4.10.3^ISO$D";
             $content .= "EVN|" . // [[ 3.69 ]]
@@ -500,8 +500,8 @@ class SyndromicsurveillanceTable
     */
     public function convert_to_yyyymmdd($date): string
     {
-        $date   = str_replace('/', '-', $date);
-        $arr    = explode('-', $date);
+        $date = str_replace('/', '-', $date);
+        $arr = explode('-', $date);
         return $arr[2] . "-" . $arr[0] . "-" . $arr[1];
     }
 
@@ -520,10 +520,10 @@ class SyndromicsurveillanceTable
         }
 
         $format = $format ?: 'm/d/y';
-        $temp   = explode(' ', (string) $date); // split using space and consider the first portion, in case of date with time
-        $date   = $temp[0];
-        $date   = str_replace('/', '-', $date);
-        $arr    = explode('-', $date);
+        $temp = explode(' ', (string) $date); // split using space and consider the first portion, in case of date with time
+        $date = $temp[0];
+        $date = str_replace('/', '-', $date);
+        $arr = explode('-', $date);
 
         $formatted_date = $date;
         if ($format == 'm/d/y') {
@@ -544,7 +544,7 @@ class SyndromicsurveillanceTable
     public function getCodes($option_id, $list_id)
     {
         if ($option_id) {
-            $query   = "SELECT notes
+            $query = "SELECT notes
                     FROM list_options
                     WHERE list_id=? AND option_id=?";
             $res_cur = QueryUtils::querySingleRow($query, [$list_id, $option_id]);

@@ -59,11 +59,11 @@ if (empty($ins)) {
     $order = getProceduresInfo($oid, $encounter);
 
 
-    $prov_id   = $order[5];
-    $lab       = $order[7];
-    $provider  = getLabProviders($prov_id);
-    $npi       = getNPI($prov_id);
-    $pp        = getProcedureProvider($lab);
+    $prov_id = $order[5];
+    $lab = $order[7];
+    $provider = getLabProviders($prov_id);
+    $npi = getNPI($prov_id);
+    $pp = getProcedureProvider($lab);
     $provLabId = getLabconfig();
 ?>
 

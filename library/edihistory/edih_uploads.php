@@ -30,11 +30,11 @@ function edih_upload_reindex(array $_files, $top = true): array
         if (is_array($sub_name)) {
             foreach (array_keys($sub_name) as $key) {
                 $files[$name][$key] = [
-                    'name'     => $file['name'][$key],
-                    'type'     => $file['type'][$key],
+                    'name' => $file['name'][$key],
+                    'type' => $file['type'][$key],
                     'tmp_name' => $file['tmp_name'][$key],
-                    'error'    => $file['error'][$key],
-                    'size'     => $file['size'][$key],
+                    'error' => $file['error'][$key],
+                    'size' => $file['size'][$key],
                 ];
                 $files[$name] = edih_upload_reindex($files[$name], false);
             }
@@ -497,10 +497,10 @@ function edih_sort_upload($files_array, $html_out = true, $err_only = true): str
         // we have some files
         $p_ar = csv_parameters($type = "ALL");
         //
-        $prc_htm .=  "<p><em>Received Files</em></p>" . PHP_EOL;
+        $prc_htm .= "<p><em>Received Files</em></p>" . PHP_EOL;
         foreach ($files_array as $key => $val) {
             //
-            $prc_htm .=  "<ul class='fupl'>" . PHP_EOL;
+            $prc_htm .= "<ul class='fupl'>" . PHP_EOL;
             if (isset($p_ar[$key])) {
                 $tp_dir = $p_ar[$key]['directory'];
                 $tp_base = basename((string) $tp_dir);

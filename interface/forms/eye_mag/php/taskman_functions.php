@@ -31,16 +31,16 @@ function make_task($ajax_req): void
 {
     global $send;
 
-    $from_id    = $ajax_req['from_id'];
-    $to_id      = $ajax_req['to_id'];
+    $from_id = $ajax_req['from_id'];
+    $to_id = $ajax_req['to_id'];
     $patient_id = $ajax_req['pid'];
-    $doc_type   = $ajax_req['doc_type'];
-    $doc_id     = $ajax_req['doc_id'] ?? '';
-    $enc        = $ajax_req['enc'];
+    $doc_type = $ajax_req['doc_type'];
+    $doc_id = $ajax_req['doc_id'] ?? '';
+    $enc = $ajax_req['enc'];
 
-    $query      = "SELECT * FROM users WHERE id=?";
-    $to_data    =  sqlQuery($query, [$to_id]);
-    $filename   = "Fax_" . $enc . "_" . $to_data['lname'] . ".pdf";
+    $query = "SELECT * FROM users WHERE id=?";
+    $to_data = sqlQuery($query, [$to_id]);
+    $filename = "Fax_" . $enc . "_" . $to_data['lname'] . ".pdf";
 
     $query = "SELECT * FROM documents where encounter_id=? and foreign_id=? and url like ? and deleted = 0";
     $doc = sqlQuery($query, [$enc,$patient_id,'%' . $filename . '%' ]);
@@ -188,23 +188,23 @@ function update_taskman($task, $action, $value): void
  */
 function deliver_document($task): bool
 {
-    $facility_data  = (new FacilityService())->getPrimaryBillingLocation();
+    $facility_data = (new FacilityService())->getPrimaryBillingLocation();
 
-    $query          = "SELECT * FROM users WHERE id=?";
-    $from_data      = sqlQuery($query, [$task['FROM_ID']]);
-    $from_name      = $from_data['fname'] . " " . $from_data['lname'];
+    $query = "SELECT * FROM users WHERE id=?";
+    $from_data = sqlQuery($query, [$task['FROM_ID']]);
+    $from_name = $from_data['fname'] . " " . $from_data['lname'];
     if (!empty($from_data['suffix'])) {
         $from_name .= ", " . $from_data['suffix'];
     }
-    $from_fax       = preg_replace("/[^0-9]/", "", (string) $facility_data['fax']);
-    $email_sender   = OEGlobalsBag::getInstance()->getString('patient_reminder_sender_email');
+    $from_fax = preg_replace("/[^0-9]/", "", (string) $facility_data['fax']);
+    $email_sender = OEGlobalsBag::getInstance()->getString('patient_reminder_sender_email');
 
-    $to_data        = sqlQuery($query, [$task['TO_ID']]);
-    $to_fax         = preg_replace("/[^0-9]/", "", (string) $to_data['fax']);
+    $to_data = sqlQuery($query, [$task['TO_ID']]);
+    $to_fax = preg_replace("/[^0-9]/", "", (string) $to_data['fax']);
 
-    $mail           = new MyMailer();
+    $mail = new MyMailer();
 
-    $to_email       = $to_fax . "@" . OEGlobalsBag::getInstance()->getString('hylafax_server');
+    $to_email = $to_fax . "@" . OEGlobalsBag::getInstance()->getString('hylafax_server');
     // consider using admin email = Notification Email Address
     // this must be a fax server approved From: address
 
@@ -265,31 +265,31 @@ function make_document($task)
      * We want to store the current PDF version of this task.
      */
 
-    $facility_data  = (new FacilityService())->getPrimaryBillingLocation();
+    $facility_data = (new FacilityService())->getPrimaryBillingLocation();
 
-    $query          = "SELECT * FROM users WHERE id=?";
-    $from_data      = sqlQuery($query, [$task['FROM_ID']]);
-    $from_name      = $from_data['fname'] . " " . $from_data['lname'];
+    $query = "SELECT * FROM users WHERE id=?";
+    $from_data = sqlQuery($query, [$task['FROM_ID']]);
+    $from_name = $from_data['fname'] . " " . $from_data['lname'];
     if (!empty($from_data['suffix'])) {
         $from_name .= ", " . $from_data['suffix'];
     }
 
-    $to_data        = sqlQuery($query, [$task['TO_ID']]);
-    $to_name        = $to_data['fname'] . " " . $to_data['lname'];
+    $to_data = sqlQuery($query, [$task['TO_ID']]);
+    $to_name = $to_data['fname'] . " " . $to_data['lname'];
     if ($to_data['suffix']) {
         $to_name .= ", " . $to_data['suffix'];
     }
     $task['to_name'] = $to_name;
-    $to_fax         = preg_replace("/[^0-9]/", "", (string) $to_data['fax']);
+    $to_fax = preg_replace("/[^0-9]/", "", (string) $to_data['fax']);
     $task['to_fax'] = $to_fax;
 
-    $query          = "SELECT * FROM patient_data where pid=?";
-    $patientData    = sqlQuery($query, [$task['PATIENT_ID']]);
-    $pt_name        = $patientData['fname'] . ' ' . $patientData['lname'];
+    $query = "SELECT * FROM patient_data where pid=?";
+    $patientData = sqlQuery($query, [$task['PATIENT_ID']]);
+    $pt_name = $patientData['fname'] . ' ' . $patientData['lname'];
 
-    $encounter      = $task['ENC_ID'];
+    $encounter = $task['ENC_ID'];
 
-    $to_email       = $to_fax . "@" . OEGlobalsBag::getInstance()->getString('hylafax_server');
+    $to_email = $to_fax . "@" . OEGlobalsBag::getInstance()->getString('hylafax_server');
 
     $query = "select  *,form_encounter.date as encounter_date
 
@@ -320,12 +320,12 @@ function make_document($task)
     $encounter_data = sqlQuery($query, [$encounter,$task['PATIENT_ID']]);
     @extract($encounter_data);
     $encounter_date ??= '';
-    $providerID     = getProviderIdOfEncounter($encounter);
-    $providerNAME   = getProviderName($providerID);
-    $dated          = new DateTime($encounter_date);// encounter_date comes from the @extract above
-    $dated          = $dated->format('Y/m/d');
-    $visit_date     = oeFormatShortDate($dated);
-    $pid            = $task['PATIENT_ID'];
+    $providerID = getProviderIdOfEncounter($encounter);
+    $providerNAME = getProviderName($providerID);
+    $dated = new DateTime($encounter_date);// encounter_date comes from the @extract above
+    $dated = $dated->format('Y/m/d');
+    $visit_date = oeFormatShortDate($dated);
+    $pid = $task['PATIENT_ID'];
 
     $filepath = OEGlobalsBag::getInstance()->get('oer_config')['documents']['repository'] . $task['PATIENT_ID'];
 
@@ -335,24 +335,24 @@ function make_document($task)
     //  always remake it?  For now, REMAKE IT...
 
     if (($task['DOC_TYPE'] == 'Fax') || ($task['DOC_TYPE'] == 'Fax-resend')) {
-        $category_name  = "Communication%"; // Faxes are stored in the Documents->Eye Module->Communication-Eye category.
+        $category_name = "Communication%"; // Faxes are stored in the Documents->Eye Module->Communication-Eye category.
         // Do we need to translate this?
-        $query          = "select id from categories where name  like ?";
-        $ID             = sqlQuery($query, [$category_name]);
-        $category_id    = $ID['id'];
-        $filename       = "Fax_" . $encounter . "_" . $to_data['lname'] . ".pdf";
-        $count          = 0;
+        $query = "select id from categories where name  like ?";
+        $ID = sqlQuery($query, [$category_name]);
+        $category_id = $ID['id'];
+        $filename = "Fax_" . $encounter . "_" . $to_data['lname'] . ".pdf";
+        $count = 0;
         while (file_exists($filepath . '/' . $filename)) {
             $count++;
             $filename = "FAX_" . $encounter . "_" . $to_data['lname'] . "_" . $count . ".pdf";
         }
     } else {
-        $category_name  = "Encounters%";
-        $query          = "select id from categories where name like ?";
-        $ID             = sqlQuery($query, [$category_name]);
-        $category_id    = $ID['id'];
+        $category_name = "Encounters%";
+        $query = "select id from categories where name like ?";
+        $ID = sqlQuery($query, [$category_name]);
+        $category_id = $ID['id'];
 
-        $filename       = "Report_" . $encounter . ".pdf";
+        $filename = "Report_" . $encounter . ".pdf";
         foreach (glob($filepath . '/' . $filename) as $file) {
             unlink($file);
         }

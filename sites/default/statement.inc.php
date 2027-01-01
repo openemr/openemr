@@ -311,13 +311,13 @@ function create_HTML_statement($stmt)
     // reformatted to handle i8n by tony
 
     if ($windowed) {
-        $out  = "<div><pre style='font-size:12pt;line-height:1.3;margin:0;'>";
+        $out = "<div><pre style='font-size:12pt;line-height:1.3;margin:0;'>";
         $out .= "\n";
         $out .= sprintf("____________________ %s ____________________\n", $label_pgbrk);
         $out .= "\n";
         $out .= StatementEnvelope::htmlChargeHeading($label_visit, $label_desc, $label_amt) . "\n";
     } else {
-        $out  = "<div style='margin-left:60px;margin-top:20px;'><pre>";
+        $out = "<div style='margin-left:60px;margin-top:20px;'><pre>";
         $out .= "\n";
         $out .= sprintf("_______________________ %s _______________________\n", $label_pgbrk);
         $out .= "\n";
@@ -1308,7 +1308,7 @@ function osp_create_HTML_statement($stmt)
     // Note that "\n" is a line feed (new line) character.
     // reformatted to handle i8n by tony
 
-    $out  = "<div style='margin-left:60px;margin-top:0px;'>";
+    $out = "<div style='margin-left:60px;margin-top:0px;'>";
     $out .= "\n";
     $out .= sprintf("_______________________ %s _______________________\n", $label_pgbrk);
     $out .= "\n";

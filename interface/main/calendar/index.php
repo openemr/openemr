@@ -232,7 +232,7 @@ if (pnModAvailable($module)) {
 if ((empty($return)) || ($return == false)) {
     // Failed to load the module
     $output = new pnHTML();
-    $body  = $output->generateStartPage();
+    $body = $output->generateStartPage();
     $body .= $output->generateText('Failed to load module ' . text($module) . ' ( At function: "' . text($func) . '" )');
     $body .= $output->generateEndPage();
     $output->PrintPage($body);

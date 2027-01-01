@@ -218,16 +218,16 @@ class DrugSalesService extends BaseService
         $session = SessionWrapperFactory::getInstance()->getActiveSession();
 
         if (empty($patient_id)) {
-            $patient_id   = OEGlobalsBag::getInstance()->get('pid');
+            $patient_id = OEGlobalsBag::getInstance()->get('pid');
         }
 
         if (empty($sale_date)) {
-            $sale_date    = date('Y-m-d');
+            $sale_date = date('Y-m-d');
         }
 
         if (empty($user)) {
-            $user         = $session->get('authUser');
-            $userId       = $session->get('authUserID');
+            $user = $session->get('authUser');
+            $userId = $session->get('authUserID');
         } else {
             $userService = new UserService();
             $userRecord = $userService->getUserByUsername($user);
@@ -265,7 +265,7 @@ class DrugSalesService extends BaseService
         $rowdrug = QueryUtils::fetchRecords("SELECT allow_combining, reorder_point, name, dispensable " .
             "FROM drugs WHERE drug_id = ?", [$drug_id])[0];
         $allow_combining = $rowdrug['allow_combining'];
-        $dispensable     = $rowdrug['dispensable'];
+        $dispensable = $rowdrug['dispensable'];
 
         if (!$dispensable) {
             // Non-dispensable is a much simpler case and does not touch inventory.

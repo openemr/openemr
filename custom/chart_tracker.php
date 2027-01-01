@@ -36,10 +36,10 @@ if (!AclMain::aclCheckCore('patients', 'appt')) {
 }
 
 $session = SessionWrapperFactory::getInstance()->getActiveSession();
-$form_newid   = trim(InputString::of(CurrentRequest::get()->request, 'form_newid') ?? '');
-$form_curpid  = trim(InputString::of(CurrentRequest::get()->request, 'form_curpid') ?? '');
-$form_curid   = trim(InputString::of(CurrentRequest::get()->request, 'form_curid') ?? '');
-$form_newloc  = trim(InputString::of(CurrentRequest::get()->request, 'form_newloc') ?? '');
+$form_newid = trim(InputString::of(CurrentRequest::get()->request, 'form_newid') ?? '');
+$form_curpid = trim(InputString::of(CurrentRequest::get()->request, 'form_curpid') ?? '');
+$form_curid = trim(InputString::of(CurrentRequest::get()->request, 'form_curid') ?? '');
+$form_newloc = trim(InputString::of(CurrentRequest::get()->request, 'form_newloc') ?? '');
 $form_newuser = trim(InputString::of(CurrentRequest::get()->request, 'form_newuser') ?? '');
 
 if ($form_newuser) {
@@ -122,7 +122,7 @@ if ($form_newid) {
 <?php
 if (!empty($row)) {
     $userService = new UserService();
-    $ct_userid   = $row['ct_userid'];
+    $ct_userid = $row['ct_userid'];
     $ct_location = $row['ct_location'];
     $current_location = xlt('Unassigned');
     if ($ct_userid) {

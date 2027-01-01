@@ -88,14 +88,14 @@ class ModuleMenuSubscriber implements EventSubscriberInterface
         $module_query = sqlStatement("select mod_id,mod_directory,mod_name,mod_nick_name,mod_relative_link,type from modules where mod_active = 1 AND sql_run= 1 order by mod_ui_order asc");
         if (sqlNumRows($module_query)) {
             while ($modulerow = sqlFetchArray($module_query)) {
-                $module_hooks =  sqlStatement("SELECT msh.*,ms.obj_name,ms.menu_name,ms.path,m.mod_ui_name,m.type, m.mod_relative_link FROM modules_hooks_settings AS msh LEFT OUTER JOIN modules_settings AS ms ON
+                $module_hooks = sqlStatement("SELECT msh.*,ms.obj_name,ms.menu_name,ms.path,m.mod_ui_name,m.type, m.mod_relative_link FROM modules_hooks_settings AS msh LEFT OUTER JOIN modules_settings AS ms ON
                                     obj_name=enabled_hooks AND ms.mod_id=msh.mod_id LEFT OUTER JOIN modules AS m ON m.mod_id=ms.mod_id
                                     WHERE m.mod_id = ? AND fld_type=3 AND mod_active=1 AND sql_run=1 AND attached_to='modules' ORDER BY m.mod_id", [$modulerow['mod_id']]);
                 if ($modulerow['type'] == 0) {
                     $modulePath = OEGlobalsBag::getInstance()->get('customModDir');
-                    $added      = "";
+                    $added = "";
                 } else {
-                    $added      = "index";
+                    $added = "index";
                     $modulePath = OEGlobalsBag::getInstance()->get('zendModDir');
                 }
 
@@ -105,7 +105,7 @@ class ModuleMenuSubscriber implements EventSubscriberInterface
                 if (sqlNumRows($module_hooks) == 0) {
                     // module without hooks in module section
                     $acl_section = strtolower((string) $modulerow['mod_directory']);
-                    if (AclMain::zhAclCheck($session->get('authUserID'), $acl_section) ?  "" : "1") {
+                    if (AclMain::zhAclCheck($session->get('authUserID'), $acl_section) ? "" : "1") {
                         continue;
                     }
 
@@ -125,7 +125,7 @@ class ModuleMenuSubscriber implements EventSubscriberInterface
                     $jid = 0;
                     $modid = '';
                     while ($hookrow = sqlFetchArray($module_hooks)) {
-                        if (AclMain::zhAclCheck($session->get('authUserID'), $hookrow['obj_name']) ?  "" : "1") {
+                        if (AclMain::zhAclCheck($session->get('authUserID'), $hookrow['obj_name']) ? "" : "1") {
                             continue;
                         }
 
@@ -189,7 +189,7 @@ class ModuleMenuSubscriber implements EventSubscriberInterface
                     array_unshift($menu_list->children, $newEntry);
                 }
 
-                if (AclMain::zhAclCheck($session->get('authUserID'), $hookrow['obj_name']) ?  "" : "1") {
+                if (AclMain::zhAclCheck($session->get('authUserID'), $hookrow['obj_name']) ? "" : "1") {
                     continue;
                 }
 

@@ -17,7 +17,7 @@ require_once('globals.php');
 ?>
  <br />
 <?php
-$close =  xla("Close");
+$close = xla("Close");
 $print = xla("Print");
 
 $help_modal = <<<HELP

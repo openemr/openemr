@@ -439,16 +439,16 @@ class QueryUtils
     public static function selectHelper($sqlUpToFromStatement, $map): ?array
     {
         $where = $map["where"] ?? null;
-        $data  = isset($map["data"]) && is_array($map['data']) ? $map["data"]  : [];
-        $join  = $map["join"] ?? null;
+        $data = isset($map["data"]) && is_array($map['data']) ? $map["data"] : [];
+        $join = $map["join"] ?? null;
         $order = $map["order"] ?? null;
         $limit = isset($map["limit"]) ? intval($map["limit"]) : null;
 
         $sql = $sqlUpToFromStatement;
 
-        $sql .= !empty($join)  ? " " . $join        : "";
-        $sql .= !empty($where) ? " " . $where       : "";
-        $sql .= !empty($order) ? " " . $order       : "";
+        $sql .= !empty($join) ? " " . $join : "";
+        $sql .= !empty($where) ? " " . $where : "";
+        $sql .= !empty($order) ? " " . $order : "";
         $sql .= !empty($limit) ? " LIMIT " . $limit : "";
 
         $multipleResults = self::sqlStatementThrowException($sql, $data);

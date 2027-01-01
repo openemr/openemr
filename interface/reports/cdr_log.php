@@ -44,7 +44,7 @@ try {
 } catch (\Throwable $e) {
     // Log the exception
     ServiceContainer::getLogger()->error($e->getMessage(), ['exception' => $e]);
-    $contents =  ServiceContainer::getTwig()->render('error/general_http_error.html.twig');
+    $contents = ServiceContainer::getTwig()->render('error/general_http_error.html.twig');
     // Send the error response
     $response = new Response($contents, Response::HTTP_INTERNAL_SERVER_ERROR);
 }

@@ -60,7 +60,7 @@ if (!empty($_POST['form_save'])) {
     $patientIssuesService = new PatientIssuesService();
     $encountersByListId = [];
     for ($i = 0; $i < $numsets; ++$i) {
-        $list_id   = $matches[1][$i];
+        $list_id = $matches[1][$i];
         $encounter = $matches[2][$i];
         $encountersByListId[$list_id] ??= [];
         $encountersByListId[$list_id][] = $encounter;

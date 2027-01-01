@@ -359,8 +359,8 @@ window.onload = function() {
     <?php
     if ($attendant_type == 'pid') {
   // RM put patienes name, id and dob at top of the history -->
-        $name =  getPatientNameFirstLast($pid);
-        $dob =  text(oeFormatShortDate(getPatientData($pid, "DOB")['DOB']));
+        $name = getPatientNameFirstLast($pid);
+        $dob = text(oeFormatShortDate(getPatientData($pid, "DOB")['DOB']));
          $external_id = getPatientData($pid, "pubpid")['pubpid'];
         echo text($name) . " (" . text($external_id) . ")" .  "&nbsp;  &nbsp; DOB: " . $dob ;
     }
@@ -479,7 +479,7 @@ window.onload = function() {
                 $sqlBindArray[] = (is_numeric($pagesize) ? (int) $pagesize : 0);
                 $sqlBindArray[] = (is_numeric($pagestart) ? (int) $pagestart : 0);
             }
-            $upper  = $pagestart + $pagesize;
+            $upper = $pagestart + $pagesize;
             if (($upper > $numRes) || ($pagesize == 0)) {
                 $upper = $numRes;
             }
@@ -883,7 +883,7 @@ window.onload = function() {
                 }
 
                 if (OEGlobalsBag::getInstance()->getBoolean('enable_group_therapy') && !$billing_view && $therapy_group == 0) {
-                    $group_name = (($encounter_type['pc_cattype'] ?? null) == 3 && is_numeric($result4['external_id'])) ? getGroup($result4['external_id'])['group_name']  : "";
+                    $group_name = (($encounter_type['pc_cattype'] ?? null) == 3 && is_numeric($result4['external_id'])) ? getGroup($result4['external_id'])['group_name'] : "";
                     echo "<td>" . text($group_name) . "</td>\n";
                 }
 

@@ -213,18 +213,18 @@ class Generator
             $class = new ClassGenerator();
             $docblock = DocBlockGenerator::fromArray([
                 'shortDescription' => "{$base_module}\\{$datatype}",
-                'longDescription'  => 'This is a class generated with Laminas\Code\Generator.',
-                'tags'             => [
+                'longDescription' => 'This is a class generated with Laminas\Code\Generator.',
+                'tags' => [
                     [
-                        'name'        => 'QDM Version',
+                        'name' => 'QDM Version',
                         'description' => $qdm_version,
                     ],
                     [
-                        'name'        => 'author',
+                        'name' => 'author',
                         'description' => 'Ken Chapple <ken@mi-squared.com>',
                     ],
                     [
-                        'name'        => 'license',
+                        'name' => 'license',
                         'description' => 'https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3',
                     ],
                 ],
@@ -243,8 +243,8 @@ class Generator
                 $property = new PropertyGenerator();
                 $property->setDocBlock(DocBlockGenerator::fromArray([
                     'shortDescription' => '',
-                    'longDescription'  => '',
-                    'tags'             => [
+                    'longDescription' => '',
+                    'tags' => [
                         new PropertyTag(
                             $attribute['name'],
                             [self::$type_lookup[$attribute['type']]]

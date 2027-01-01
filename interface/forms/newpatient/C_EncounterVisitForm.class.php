@@ -822,7 +822,7 @@ class EncounterVisitFormController
             'language_direction' => $session->get('language_direction') ?? 'ltr',
             'validationConstraints' => $validationConstraints ?? [],
             'selectedFacilityId' => $default_fac_override,
-            'defaultClassCodeValue' => $viewmode ?  $encounter['class_code'] : '',
+            'defaultClassCodeValue' => $viewmode ? $encounter['class_code'] : '',
             'defaultEncounterTypeValue' => $viewmode ? $this->getDefaultEncounterType($viewmode, $encounter) : '',
             'pid' => $pid,
             'referringProviders' => $referringProviders,

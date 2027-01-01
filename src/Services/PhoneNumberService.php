@@ -64,7 +64,7 @@ class PhoneNumberService extends BaseService
 
         $this->getPhoneParts($data['phone']);
 
-        $phoneNumbersSql  = " INSERT INTO phone_numbers SET";
+        $phoneNumbersSql = " INSERT INTO phone_numbers SET";
         $phoneNumbersSql .= "     id=?,";
         $phoneNumbersSql .= "     country_code=?,";
         $phoneNumbersSql .= "     area_code=?,";
@@ -94,7 +94,7 @@ class PhoneNumberService extends BaseService
         $this->foreignId = $foreignId;
         $this->getPhoneParts($data['phone']);
 
-        $phoneNumbersSql  = " UPDATE phone_numbers SET";
+        $phoneNumbersSql = " UPDATE phone_numbers SET";
         $phoneNumbersSql .= "     country_code=?,";
         $phoneNumbersSql .= "     area_code=?,";
         $phoneNumbersSql .= "     prefix=?,";

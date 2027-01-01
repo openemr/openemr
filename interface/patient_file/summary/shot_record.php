@@ -132,8 +132,8 @@ function printHTML($res, $res2, $data, $title): void
 // print html css
 
   // convert end of line characters to html (escape for html output first)
-    $patterns =  ['/\n/'];
-    $replace =  ['<br />'];
+    $patterns = ['/\n/'];
+    $replace = ['<br />'];
     $res['facility_address'] = text($res['facility_address']);
     $res['facility_address'] = preg_replace($patterns, $replace, $res['facility_address']);
     $res2['patient_address'] = text($res2['patient_address']);
@@ -231,8 +231,8 @@ function printHTML($res, $res2, $data, $title): void
         echo "<tr>\n";
         foreach ($data[0] as $key => $value) {
           // convert end of line characters to space
-            $patterns =  ['/\n/'];
-            $replace =  [' '];
+            $patterns = ['/\n/'];
+            $replace = [' '];
             $key = preg_replace($patterns, $replace, (string) $key);
             echo "<th>" . text($key) . "</th>\n";
         }

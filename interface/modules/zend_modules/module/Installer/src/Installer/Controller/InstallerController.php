@@ -253,7 +253,7 @@ class InstallerController extends AbstractActionController
                 $status = $this->UnregisterModule($modId);
             } elseif ($action == "reset_module") {
                 // call listener to reset module to initial state perhaps!
-                $status =  "Success";
+                $status = "Success";
             }
             // send post same action event to module.
             if ($modType == InstModuleTable::MODULE_TYPE_CUSTOM) {

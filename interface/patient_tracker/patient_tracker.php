@@ -372,7 +372,7 @@ if (!($_REQUEST['flb_table'] ?? null)) {
                                     $icon_here[$msg_type] = $msgTypeIcons['FAILED']['html'];
                                 } elseif (($row['msg_reply'] == "CONFIRMED") || ($apptStage === "CONFIRMED")) {
                                     $appointment[$msg_type]['stage'] = "CONFIRMED"; // @phpstan-ignore offsetAccess.nonOffsetAccessible
-                                    $icon_here[$msg_type]  = $msgTypeIcons['CONFIRMED']['html'];
+                                    $icon_here[$msg_type] = $msgTypeIcons['CONFIRMED']['html'];
                                 } elseif (($row['msg_reply'] == "READ") || ($apptStage === "READ")) {
                                     $appointment[$msg_type]['stage'] = "READ"; // @phpstan-ignore offsetAccess.nonOffsetAccessible
                                     $icon_here[$msg_type] = $msgTypeIcons['READ']['html'];

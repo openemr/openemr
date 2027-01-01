@@ -34,12 +34,12 @@ if (!empty($_POST)) {
     CsrfUtils::checkCsrfInput(INPUT_POST, dieOnFail: true);
 }
 
-$form_from_date  = (!empty($_POST['form_from_date'])) ? DateToYYYYMMDD($_POST['form_from_date']) : date('Y-01-01');
-$form_to_date    = (!empty($_POST['form_to_date'])) ? DateToYYYYMMDD($_POST['form_to_date']) : date('Y-m-d');
+$form_from_date = (!empty($_POST['form_from_date'])) ? DateToYYYYMMDD($_POST['form_from_date']) : date('Y-01-01');
+$form_to_date = (!empty($_POST['form_to_date'])) ? DateToYYYYMMDD($_POST['form_to_date']) : date('Y-m-d');
 $form_patient_id = trim($_POST['form_patient_id'] ?? '');
-$form_drug_name  = trim($_POST['form_drug_name'] ?? '');
+$form_drug_name = trim($_POST['form_drug_name'] ?? '');
 $form_lot_number = trim($_POST['form_lot_number'] ?? '');
-$form_facility   = $_POST['form_facility'] ?? '';
+$form_facility = $_POST['form_facility'] ?? '';
 ?>
 <html>
 <head>
@@ -256,7 +256,7 @@ if (!empty($_POST['form_refresh'])) {
 
         $res = sqlStatement($query, $sqlBindArray);
 
-        $last_patient_id      = 0;
+        $last_patient_id = 0;
         $last_prescription_id = 0;
         while ($row = sqlFetchArray($res)) {
             // If a facility is specified, ignore rows that do not match.
@@ -272,16 +272,16 @@ if (!empty($_POST['form_refresh'])) {
                 }
             }
 
-            $patient_name    = $row['lname'] . ', ' . $row['fname'] . ' ' . $row['mname'];
-            $patient_id      = $row['pubpid'];
+            $patient_name = $row['lname'] . ', ' . $row['fname'] . ' ' . $row['mname'];
+            $patient_id = $row['pubpid'];
             $prescription_id = $row['id'];
-            $drug_name       = empty($row['name']) ? $row['drug'] : $row['name'];
-            $ndc_number      = $row['ndc_number'];
-            $drug_units      = text($row['size']) . ' ' .
+            $drug_name = empty($row['name']) ? $row['drug'] : $row['name'];
+            $ndc_number = $row['ndc_number'];
+            $drug_units = text($row['size']) . ' ' .
                    generate_display_field(['data_type' => '1','list_id' => 'drug_units'], $row['unit']);
-            $refills         = $row['refills'];
-            $reactions       = $row['reactions'];
-            $instructed      = text($row['dosage']) . ' ' .
+            $refills = $row['refills'];
+            $reactions = $row['reactions'];
+            $instructed = text($row['dosage']) . ' ' .
                    generate_display_field(['data_type' => '1','list_id' => 'drug_form'], $row['form']) .
                    ' ' .
                        generate_display_field(['data_type' => '1','list_id' => 'drug_interval'], $row['interval']);

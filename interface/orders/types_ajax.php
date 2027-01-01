@@ -105,17 +105,17 @@ while ($row = sqlFetchArray($res)) {
         }
     } else {
         if ($isOrder === 'grp' && $row['parent'] == 0) {
-            $render .=  xlt('Top Group');
+            $render .= xlt('Top Group');
         } elseif ($isOrder === 'fgp' && $row['parent'] == 0) {
             $render .= '<mark class="oe-pink-background">' . xlt('Custom Top Group') . "</mark>";
         } elseif ($isOrder === 'grp') {
-             $render .=  xlt('Sub Group');
+             $render .= xlt('Sub Group');
         } elseif ($isOrder === 'fgp') {
             $render .= '<mark class="oe-pink-background">' . xlt('Custom Sub Group') . "</mark>";
         } elseif ($isOrder === 'res') {
-            $render .=  xlt('Result');
+            $render .= xlt('Result');
         } elseif ($isOrder === 'rec') {
-            $render .=  xlt('Recommendation');
+            $render .= xlt('Recommendation');
         }
     }
 

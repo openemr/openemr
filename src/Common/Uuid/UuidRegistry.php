@@ -478,7 +478,7 @@ class UuidRegistry
                 $sqlColumns = array_map(fn($u): string => '`uuid` = ?', $uuids);
                 $sqlWhere = implode(" OR ", $sqlColumns);
                 // If using $this->table_name, then ensure uuid is unique in that table
-                $dbUUIDs =  QueryUtils::fetchRecordsNoLog("SELECT `uuid` FROM `" . $this->table_name . "` WHERE " . $sqlWhere, $uuids);
+                $dbUUIDs = QueryUtils::fetchRecordsNoLog("SELECT `uuid` FROM `" . $this->table_name . "` WHERE " . $sqlWhere, $uuids);
             } elseif ($this->document_drive === 1) {
                 $sqlColumns = array_map(fn($u): string => '`drive_uuid` = ?', $uuids);
                 $sqlWhere = implode(" OR ", $sqlColumns);

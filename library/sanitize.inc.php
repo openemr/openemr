@@ -135,7 +135,7 @@ function isWhiteFile($file)
         $white_list = $resultEvent->getAcceptedList();
     }
 
-    $mimetype  = mime_content_type($file);
+    $mimetype = mime_content_type($file);
     $isAllowedFile = false;
     if (in_array($mimetype, $white_list)) {
         $isAllowedFile = true;

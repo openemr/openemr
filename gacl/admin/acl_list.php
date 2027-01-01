@@ -132,7 +132,7 @@ switch ($getAction) {
 				WHERE ' . implode(' AND ', $filter_query);
             }
         } else {
-            $query  = '
+            $query = '
 				SELECT a.id FROM ' . $gacl_api->_db_table_prefix . 'acl a';
         }
 
@@ -255,7 +255,7 @@ switch ($getAction) {
 
         foreach (['aco','aro','axo','acl'] as $type) {
             // Grab all sections for select box
-            $options =  [
+            $options = [
                 -1 => 'Any'
             ];
 

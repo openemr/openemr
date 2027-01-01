@@ -294,9 +294,9 @@ function patient_age(string $birthday, string $date): int
  // calculate age from birthdate and a given later date
     [$birth_year, $birth_month, $birth_day] = explode("-", $birthday);
     [$date_year, $date_month, $date_day] = explode("-", $date);
-    $year_diff  = (int) $date_year - (int) $birth_year;
+    $year_diff = (int) $date_year - (int) $birth_year;
     $month_diff = (int) $date_month - (int) $birth_month;
-    $day_diff   = (int) $date_day - (int) $birth_day;
+    $day_diff = (int) $date_day - (int) $birth_day;
     if ($month_diff < 0) {
         $year_diff--;
     } elseif (($month_diff == 0) && ($day_diff < 0)) {

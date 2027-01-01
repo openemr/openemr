@@ -73,9 +73,9 @@ if (!AclMain::aclCheckCore('patients', 'appt', '', ['write','wsome'])) {
 $session = SessionWrapperFactory::getInstance()->getActiveSession();
 
 /* Things that might be passed by our opener. */
-$eid           = InputInt::of(CurrentRequest::get()->query, 'eid') ?: 0; // only for existing events
-$date          = $_GET['date'] ?? null;        // this and below only for new events
-$userid        = InputInt::of(CurrentRequest::get()->query, 'userid') ?: 0;
+$eid = InputInt::of(CurrentRequest::get()->query, 'eid') ?: 0; // only for existing events
+$date = $_GET['date'] ?? null;        // this and below only for new events
+$userid = InputInt::of(CurrentRequest::get()->query, 'userid') ?: 0;
 $default_catid = !empty($_GET['catid']) ? $_GET['catid'] : (!empty(OEGlobalsBag::getInstance()->getString('default_visit_category') ?? '') ? OEGlobalsBag::getInstance()->getString('default_visit_category') : '5');
 
 // form logic fails if not set to boolean
@@ -99,7 +99,7 @@ if (isset($_GET['starttimem'])) {
 
 if (isset($_GET['starttimeh'])) {
     $starttimeh = $_GET['starttimeh'];
-    if (OEGlobalsBag::getInstance()->get('time_display_format')  == 1 && isset($_GET['startampm'])) {
+    if (OEGlobalsBag::getInstance()->get('time_display_format') == 1 && isset($_GET['startampm'])) {
         if ($_GET['startampm'] == '2' && $starttimeh < 12) {
             $starttimeh += 12;
         }
@@ -330,12 +330,12 @@ if ($eid) {
                               WHERE pc_eid = ?", [$eid]);
     if (is_array($facility) && !$facility['pc_facility']) {
         $qmin = sqlQuery("SELECT facility_id as minId, facility FROM users WHERE id = ?", [$facility['pc_aid']]);
-        $min  = $qmin['minId'];
+        $min = $qmin['minId'];
         $min_name = $qmin['facility'];
 
         // multiple providers case
         if (OEGlobalsBag::getInstance()->getBoolean('select_multi_providers')) {
-            $mul  = $facility['pc_multiple'];
+            $mul = $facility['pc_multiple'];
             QueryUtils::sqlStatementThrowException("UPDATE openemr_postcalendar_events SET pc_facility = ? WHERE pc_multiple = ?", [$min, $mul]);
         }
 
@@ -394,8 +394,8 @@ if (!empty($_POST['form_action']) && ($_POST['form_action'] == "duplicate" || $_
         // validates the 0 -> out-of-bounds case itself.
         $my_repeat_freq = InputInt::of(CurrentRequest::get()->request, 'form_repeat_freq') ?: 0;
         $my_repeat_type = InputInt::of(CurrentRequest::get()->request, 'form_repeat_type') ?: 0;
-        $my_repeat_on_num  = 1;
-        $my_repeat_on_day  = 0;
+        $my_repeat_on_num = 1;
+        $my_repeat_on_day = 0;
         $my_repeat_on_freq = 0;
 
          // the starting date of the event, pay attention with this value
@@ -422,11 +422,11 @@ if (!empty($_POST['form_action']) && ($_POST['form_action'] == "duplicate" || $_
             $my_repeat_type,
             $my_repeat_freq,
         );
-        $my_recurrtype     = $spec->recurrType;
-        $my_repeat_type    = $spec->repeatType;
-        $my_repeat_freq    = $spec->repeatFreq;
-        $my_repeat_on_day  = $spec->repeatOnDay;
-        $my_repeat_on_num  = $spec->repeatOnNum;
+        $my_recurrtype = $spec->recurrType;
+        $my_repeat_type = $spec->repeatType;
+        $my_repeat_freq = $spec->repeatFreq;
+        $my_repeat_on_day = $spec->repeatOnDay;
+        $my_repeat_on_num = $spec->repeatOnNum;
         $my_repeat_on_freq = $spec->repeatOnFreq;
     }
 
@@ -565,7 +565,7 @@ if (!empty($_POST['form_action']) && ($_POST['form_action'] == "save")) {
                 if (count($r1)) {
                     foreach ($r1 as $to_be_removed) {
                         if (!empty($_POST['form_gid'])) {
-                            $old_eid =  sqlQuery("SELECT pc_eid FROM openemr_postcalendar_events WHERE pc_aid=? AND pc_multiple=?", [$to_be_removed,$row['pc_multiple']]);
+                            $old_eid = sqlQuery("SELECT pc_eid FROM openemr_postcalendar_events WHERE pc_aid=? AND pc_multiple=?", [$to_be_removed,$row['pc_multiple']]);
                         }
                         sqlQuery("DELETE FROM openemr_postcalendar_events WHERE pc_aid=? AND pc_multiple=?", [$to_be_removed,$row['pc_multiple']]);
                     }
@@ -671,7 +671,7 @@ if (!empty($_POST['form_action']) && ($_POST['form_action'] == "save")) {
                 $prov = $_POST['form_provider'][0];
                 $_POST['form_provider'] = $prov;
             } else {
-                $prov =  $_POST['form_provider'];
+                $prov = $_POST['form_provider'];
             }
 
             $replacements = static fn(): array => [
@@ -1111,22 +1111,22 @@ if (!empty($_GET['prov']) && ($_GET['prov'] == true)) {
     $appointmentKind = 'group';
 }
 
-$eid     = InputInt::of(CurrentRequest::get()->query, 'eid') ?: 0;
-$startm  = InputInt::of(CurrentRequest::get()->query, 'startampm') ?: 0;
-$starth  = InputInt::of(CurrentRequest::get()->query, 'starttimeh') ?: 0;
-$uid     = InputInt::of(CurrentRequest::get()->query, 'userid') ?: 0;
+$eid = InputInt::of(CurrentRequest::get()->query, 'eid') ?: 0;
+$startm = InputInt::of(CurrentRequest::get()->query, 'startampm') ?: 0;
+$starth = InputInt::of(CurrentRequest::get()->query, 'starttimeh') ?: 0;
+$uid = InputInt::of(CurrentRequest::get()->query, 'userid') ?: 0;
 $starttm = InputInt::of(CurrentRequest::get()->query, 'starttimem') ?: 0;
-$dt      = InputString::of(CurrentRequest::get()->query, 'date') ?: '';
-$cid     = InputInt::of(CurrentRequest::get()->query, 'catid') ?: 0;
+$dt = InputString::of(CurrentRequest::get()->query, 'date') ?: '';
+$cid = InputInt::of(CurrentRequest::get()->query, 'catid') ?: 0;
 
 $tabParams = array_filter([
-    'eid'        => $eid,
-    'startampm'  => $startm,
+    'eid' => $eid,
+    'startampm' => $startm,
     'starttimeh' => $starth,
-    'userid'     => $uid,
+    'userid' => $uid,
     'starttimem' => $starttm,
-    'date'       => $dt,
-    'catid'      => $cid,
+    'date' => $dt,
+    'catid' => $cid,
 ]);
 $baseQuery = QueryString::build($tabParams);
 $form_id = 'theform';
@@ -1607,7 +1607,7 @@ function SubmitForm() {
     if (f.form_action.value != 'delete' && !addEditEventConfig.visitList) {
         // Check slot availability (a Visit List patient has no slot of its own).
         var mins = parseInt(f.form_hour.value) * 60 + parseInt(f.form_minute.value);
-        <?php if (OEGlobalsBag::getInstance()->get('time_display_format')  == 1) :
+        <?php if (OEGlobalsBag::getInstance()->get('time_display_format') == 1) :
             ?>if (f.form_ampm.value == '2' && mins < 720) mins += 720;<?php
         endif ?>
         find_available('&cktime=' + mins);

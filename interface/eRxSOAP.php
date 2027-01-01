@@ -15,13 +15,13 @@ use OpenEMR\Services\PatientIssuesService;
 
 class ERxSoap
 {
-    const ACTION_ALLERGIES      = 'allergies';
-    const ACTION_MEDICATIONS    = 'medications';
+    const ACTION_ALLERGIES = 'allergies';
+    const ACTION_MEDICATIONS = 'medications';
 
-    const FLAG_PRESCRIPTION_PRESS   = '1';
-    const FLAG_PRESCRIPTION_IMPORT  = '2';
-    const FLAG_ALLERGY_PRESS        = '3';
-    const FLAG_ALLERGY_IMPORT       = '4';
+    const FLAG_PRESCRIPTION_PRESS = '1';
+    const FLAG_PRESCRIPTION_IMPORT = '2';
+    const FLAG_ALLERGY_PRESS = '3';
+    const FLAG_ALLERGY_IMPORT = '4';
 
     /** @var ?ERxGlobals */
     private $globals;
@@ -360,9 +360,9 @@ class ERxSoap
         $credentials = $this->getGlobals()->getCredentials();
 
         $this->soapSettings['credentials'] = [
-            'PartnerName'   => $credentials['0'],
-            'Name'          => $credentials['1'],
-            'Password'      => $credentials['2'],
+            'PartnerName' => $credentials['0'],
+            'Name' => $credentials['1'],
+            'Password' => $credentials['2'],
         ];
 
         return $this;
@@ -377,7 +377,7 @@ class ERxSoap
     {
         $this->soapSettings['accountRequest'] = [
             'AccountId' => $this->getGlobals()->getAccountId(),
-            'SiteId'    => $this->getSiteId(),
+            'SiteId' => $this->getSiteId(),
         ];
 
         return $this;
@@ -393,8 +393,8 @@ class ERxSoap
         $userDetails = $this->getAuthUserDetails();
 
         $this->soapSettings['patientInformationRequester'] = [
-            'UserId'    => $userDetails['id'],
-            'UserType'  => 'D',
+            'UserId' => $userDetails['id'],
+            'UserType' => 'D',
         ];
 
         return $this;
@@ -458,10 +458,10 @@ class ERxSoap
         $this->soapSettings['patientRequest']['PatientId'] = $this->getPatientId();
 
         $this->soapSettings['prescriptionHistoryRequest'] = [
-            'StartHistory'              => '2011-01-01T00:00:00.000',
-            'EndHistory'                => date('Y-m-d') . 'T23:59:59.000',
-            'PrescriptionStatus'        => 'C',
-            'PrescriptionSubStatus'     => '%',
+            'StartHistory' => '2011-01-01T00:00:00.000',
+            'EndHistory' => date('Y-m-d') . 'T23:59:59.000',
+            'PrescriptionStatus' => 'C',
+            'PrescriptionSubStatus' => '%',
             'PrescriptionArchiveStatus' => 'N',
         ];
 

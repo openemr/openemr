@@ -178,7 +178,7 @@ function clinical_summary_widget($patient_id, $mode, $dateTarget = '', $organize
         // Only when $mode is reminders-due
         if ($mode == "reminders-due" && OEGlobalsBag::getInstance()->getBoolean('enable_alert_log')) {
             $target_temp = $action['category'] . ":" . $action['item'];
-            $current_targets[$target_temp] =  ['rule_id' => $action['rule_id'],'due_status' => $action['due_status']];
+            $current_targets[$target_temp] = ['rule_id' => $action['rule_id'],'due_status' => $action['due_status']];
         }
         echo "</div>";
     }
@@ -274,7 +274,7 @@ function active_alert_summary($patient_id, $mode, $dateTarget = '', $organize_mo
         // Only when $mode is reminders-due and $test is FALSE
         if (($mode == "reminders-due") && ($test === false) && (OEGlobalsBag::getInstance()->getBoolean('enable_alert_log'))) {
             $target_temp = $action['category'] . ":" . $action['item'];
-            $current_targets[$target_temp] =  ['rule_id' => $action['rule_id'],'due_status' => $action['due_status']];
+            $current_targets[$target_temp] = ['rule_id' => $action['rule_id'],'due_status' => $action['due_status']];
         }
     }
 
@@ -709,7 +709,7 @@ function test_rules_clinic_group_calculation($type = '', array $dateArray = [], 
         $filteredRules = array_filter($rules, fn(array $rule): bool => $rule['amc_flag'] || $rule['cqm_flag']);
 
         // TODO: @adunsulag I'd prefer to use a service here, but in order to be consistent with everything else in this file we will use sqlStatementCdrEngine
-        $sql =  "SELECT id, name, federal_ein, facility_npi, tax_id_type FROM facility WHERE facility.billing_location = 1 "
+        $sql = "SELECT id, name, federal_ein, facility_npi, tax_id_type FROM facility WHERE facility.billing_location = 1 "
         . " AND id IN (SELECT DISTINCT billing_facility FROM form_encounter) "
         . " ORDER BY facility.id ASC";
         $frez = sqlStatementCdrEngine($sql);

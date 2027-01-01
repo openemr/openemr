@@ -118,12 +118,12 @@ foreach ($dataSheet as $row) {
         if (isset($row['is_main'])) {
             // Add PQRI measures
             $pqri_measures = [];
-            $pqri_measures['pqri-measure-number'] =  getMeasureNumber($row);
+            $pqri_measures['pqri-measure-number'] = getMeasureNumber($row);
             $pqri_measures['patient-population'] = getLabelNumber($row['population_label']);
             $pqri_measures['numerator'] = getLabelNumber($row['numerator_label']);
             $pqri_measures['eligible-instances'] = $row['pass_filter'];
             $pqri_measures['meets-performance-instances'] = $row['pass_target'];
-            $pqri_measures['performance-exclusion-instances'] =  $row['excluded'];
+            $pqri_measures['performance-exclusion-instances'] = $row['excluded'];
             $performance_not_met_instances = (int)$row['pass_filter'] - (int)$row['pass_target'] - (int)$row['excluded'];
             $pqri_measures['performance-not-met-instances'] = (string)$performance_not_met_instances;
             $pqri_measures['performance-rate'] = $row['percentage'];

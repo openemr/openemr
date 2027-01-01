@@ -744,10 +744,10 @@ if (!empty($_POST['form_refresh'])) {
                 </tr>
                             <tr class='bg-white' align="">
                 <?php
-                $rx_route =  generate_display_field(['data_type' => '1','list_id' => 'drug_route'], $row['route']) ;
+                $rx_route = generate_display_field(['data_type' => '1','list_id' => 'drug_route'], $row['route']) ;
                 $rx_form = generate_display_field(['data_type' => '1','list_id' => 'drug_form'], $row['hform']) ;
                 $rx_interval = generate_display_field(['data_type' => '1','list_id' => 'drug_interval'], $row['hinterval']) ;
-                $rx_units =   generate_display_field(['data_type' => '1','list_id' => 'drug_units'], $row['hunit']);
+                $rx_units = generate_display_field(['data_type' => '1','list_id' => 'drug_units'], $row['hunit']);
                 ?>
              <td> <?php echo text(oeFormatShortDate($row['prescriptions_date_modified'])); ?>&nbsp;</td>
                 <td><?php echo text($row['drug']); ?></td>
@@ -852,7 +852,7 @@ if (!empty($_POST['form_refresh'])) {
                     $tmp_t = explode('|', (string) $row['history_data_tobacco']);
                     $tmp_a = explode('|', (string) $row['history_data_alcohol']);
                     $tmp_d = explode('|', (string) $row['history_data_recreational_drugs']);
-                    $his_tobac =  generate_display_field(['data_type' => '1','list_id' => 'smoking_status'], $tmp_t[3]);
+                    $his_tobac = generate_display_field(['data_type' => '1','list_id' => 'smoking_status'], $tmp_t[3]);
                     ?>
                 <td> <?php echo text(oeFormatShortDate($row['history_data_date'])); ?>&nbsp;</td>
                                 <td> <?php

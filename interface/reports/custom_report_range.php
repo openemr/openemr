@@ -269,7 +269,7 @@ if (!empty($_POST['start']) && !empty($_POST['end'])) {
 </p>
     <?php
         $sqlBindArray = [];
-        $resQuery =    "select * from forms where " .
+        $resQuery = "select * from forms where " .
                         "form_name = 'New Patient Encounter' and " .
                         "date >= ? and date < DATE_ADD(?, INTERVAL 1 DAY) " ;
                 array_push($sqlBindArray, $startdate, $enddate);
@@ -278,7 +278,7 @@ if (!empty($_POST['start']) && !empty($_POST['end'])) {
         $sqlBindArray[] = $form_pid;
     }
 
-        $resQuery .=     " order by date DESC" ;
+        $resQuery .= " order by date DESC" ;
         $results = QueryUtils::fetchRecords($resQuery, $sqlBindArray);
 
     $pids = [];

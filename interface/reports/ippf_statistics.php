@@ -39,14 +39,14 @@ $facilityService = new FacilityService();
 $report_type = empty($_GET['t']) ? 'i' : $_GET['t'];
 
 $from_date = (isset($_POST['form_from_date'])) ? DateToYYYYMMDD($_POST['form_from_date']) : '0000-00-00';
-$to_date   = (isset($_POST['form_to_date'])) ? DateToYYYYMMDD($_POST['form_to_date']) : date('Y-m-d');
+$to_date = (isset($_POST['form_to_date'])) ? DateToYYYYMMDD($_POST['form_to_date']) : date('Y-m-d');
 
-$form_by       = $_POST['form_by'];     // this is a scalar
-$form_show     = $_POST['form_show'];   // this is an array
+$form_by = $_POST['form_by'];     // this is a scalar
+$form_show = $_POST['form_show'];   // this is an array
 $form_facility = $_POST['form_facility'] ?? '';
-$form_sexes    = $_POST['form_sexes'] ?? '3';
-$form_content  = $_POST['form_content'] ?? '1';
-$form_output   = isset($_POST['form_output']) ? 0 + $_POST['form_output'] : 1;
+$form_sexes = $_POST['form_sexes'] ?? '3';
+$form_content = $_POST['form_content'] ?? '1';
+$form_output = isset($_POST['form_output']) ? 0 + $_POST['form_output'] : 1;
 
 if (empty($form_by)) {
     $form_by = '1';
@@ -63,11 +63,11 @@ if ($report_type == 'm') {
     $arr_by = [
     101 => xl('MA Category'),
     102 => xl('Specific Service'),
-    17  => xl('Patient'),
-    9   => xl('Internal Referrals'),
-    10  => xl('External Referrals'),
+    17 => xl('Patient'),
+    9 => xl('Internal Referrals'),
+    10 => xl('External Referrals'),
     103 => xl('Referral Source'),
-    2   => xl('Total'),
+    2 => xl('Total'),
     ];
     $arr_content = [
     1 => xl('Services'),
@@ -86,14 +86,14 @@ if ($report_type == 'm') {
     $report_title = xl('GCAC Statistics Report');
     $arr_by = [
     13 => xl('Abortion-Related Categories'),
-    1  => xl('Total SRH & Family Planning'),
+    1 => xl('Total SRH & Family Planning'),
     12 => xl('Pre-Abortion Counseling'),
-    5  => xl('Abortion Method'), // includes surgical and drug-induced
-    8  => xl('Post-Abortion Followup'),
-    7  => xl('Post-Abortion Contraception'),
+    5 => xl('Abortion Method'), // includes surgical and drug-induced
+    8 => xl('Post-Abortion Followup'),
+    7 => xl('Post-Abortion Contraception'),
     11 => xl('Complications of Abortion'),
-    10  => xl('External Referrals'),
-    20  => xl('External Referral Followups'),
+    10 => xl('External Referrals'),
+    20 => xl('External Referral Followups'),
     ];
     $arr_content = [
     1 => xl('Services'),
@@ -108,12 +108,12 @@ if ($report_type == 'm') {
 } else {
     $report_title = xl('IPPF Statistics Report');
     $arr_by = [
-    3  => xl('General Service Category'),
-    4  => xl('Specific Service'),
+    3 => xl('General Service Category'),
+    4 => xl('Specific Service'),
     104 => xl('Specific Contraceptive Service'),
-    6  => xl('Contraceptive Method'),
-    9   => xl('Internal Referrals'),
-    10  => xl('External Referrals'),
+    6 => xl('Contraceptive Method'),
+    9 => xl('Internal Referrals'),
+    10 => xl('External Referrals'),
     ];
     $arr_content = [
     1 => xl('Services'),
@@ -130,10 +130,10 @@ $areport = [];
 // This accumulates the bottom line totals.
 $atotals = [];
 
-$arr_show   = [
+$arr_show = [
   '.total' => ['title' => 'Total'],
-  '.age2'  => ['title' => 'Age Category (2)'],
-  '.age9'  => ['title' => 'Age Category (9)'],
+  '.age2' => ['title' => 'Age Category (2)'],
+  '.age9' => ['title' => 'Age Category (9)'],
 ]; // info about selectable columns
 
 $arr_titles = []; // will contain column headers

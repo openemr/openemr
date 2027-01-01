@@ -37,10 +37,10 @@ return [
     'controllers' => [
         'factories' => [
             CarecoordinationController::class => fn(ContainerInterface $container, $requestedName): \Carecoordination\Controller\CarecoordinationController => new CarecoordinationController($container->get(CarecoordinationTable::class), $container->get(DocumentsController::class)),
-            EncountermanagerController::class =>  fn(ContainerInterface $container, $requestedName): \Carecoordination\Controller\EncountermanagerController => new EncountermanagerController($container->get(\Carecoordination\Model\EncountermanagerTable::class)),
+            EncountermanagerController::class => fn(ContainerInterface $container, $requestedName): \Carecoordination\Controller\EncountermanagerController => new EncountermanagerController($container->get(\Carecoordination\Model\EncountermanagerTable::class)),
             // we use factories because the controller code is used in two places.  ZF isolates the controller services into
             // their own scope and are not available from outside the module.  The factory let's us share the instantiation code.
-            EncounterccdadispatchController::class =>  EncounterccdadispatchControllerFactory::class,
+            EncounterccdadispatchController::class => EncounterccdadispatchControllerFactory::class,
             SetupController::class => SetupControllerFactory::class,
         ],
     ],
@@ -48,59 +48,59 @@ return [
     'router' => [
         'routes' => [
             'carecoordination' => [
-                'type'    => Segment::class,
+                'type' => Segment::class,
                 'options' => [
-                    'route'    => '/carecoordination[/:action][/:id]',
+                    'route' => '/carecoordination[/:action][/:id]',
                     'constraints' => [
                         'action' => '[a-zA-Z][a-zA-Z0-9_-]*',
-                        'id'     => '[0-9]+',
+                        'id' => '[0-9]+',
                     ],
                     'defaults' => [
                         'controller' => CarecoordinationController::class,
-                        'action'     => 'index',
+                        'action' => 'index',
                     ],
                 ],
             ],
             'setup' => [
-                'type'    => Segment::class,
+                'type' => Segment::class,
                 'options' => [
-                     'route'    => '/carecoordination/setup[/:action][/:id]',
+                     'route' => '/carecoordination/setup[/:action][/:id]',
                     'constraints' => [
                         'action' => '[a-zA-Z][a-zA-Z0-9_-]*',
-                        'id'     => '[0-9]+',
+                        'id' => '[0-9]+',
                      ],
                      'defaults' => [
                         'controller' => SetupController::class,
-                        'action'     => 'index',
+                        'action' => 'index',
                      ],
                 ],
             ],
             'encounterccdadispatch' => [
-                'type'    => Segment::class,
+                'type' => Segment::class,
                 'options' => [
-                    'route'    => '/encounterccdadispatch[/:action][/:id][/:val][/:id][/:val]',
+                    'route' => '/encounterccdadispatch[/:action][/:id][/:val][/:id][/:val]',
                     'constraints' => [
                         'action' => '[a-zA-Z][a-zA-Z0-9_-]*',
-                        'id'     => '[a-zA-Z_]*',
-                        'val'    => '[0-9]*',
+                        'id' => '[a-zA-Z_]*',
+                        'val' => '[0-9]*',
                     ],
                     'defaults' => [
                         'controller' => EncounterccdadispatchController::class,
-                        'action'     => 'index',
+                        'action' => 'index',
                     ],
                 ],
             ],
 
             'encountermanager' => [
-                'type'    => Segment::class,
+                'type' => Segment::class,
                 'options' => [
-                    'route'    => '/encountermanager[/:action]',
+                    'route' => '/encountermanager[/:action]',
                     'constraints' => [
                         'action' => '[a-zA-Z][a-zA-Z0-9_-]*',
                     ],
                     'defaults' => [
                         'controller' => EncountermanagerController::class,
-                        'action'     => 'index',
+                        'action' => 'index',
                     ],
                 ],
             ],
@@ -125,10 +125,10 @@ return [
 
     'service_manager' => [
         'factories' => [
-            CarecoordinationTable::class =>  fn(ContainerInterface $container, $requestedName): \Carecoordination\Model\CarecoordinationTable => new CarecoordinationTable(),
-            EncounterccdadispatchTable::class =>  fn(ContainerInterface $container, $requestedName): \Carecoordination\Model\EncounterccdadispatchTable => new EncounterccdadispatchTable(),
-            EncountermanagerTable::class =>  fn(ContainerInterface $container, $requestedName): \Carecoordination\Model\EncountermanagerTable => new EncountermanagerTable(),
-            SetupTable::class =>  fn(ContainerInterface $container, $requestedName): \Carecoordination\Model\SetupTable => new SetupTable(),
+            CarecoordinationTable::class => fn(ContainerInterface $container, $requestedName): \Carecoordination\Model\CarecoordinationTable => new CarecoordinationTable(),
+            EncounterccdadispatchTable::class => fn(ContainerInterface $container, $requestedName): \Carecoordination\Model\EncounterccdadispatchTable => new EncounterccdadispatchTable(),
+            EncountermanagerTable::class => fn(ContainerInterface $container, $requestedName): \Carecoordination\Model\EncountermanagerTable => new EncountermanagerTable(),
+            SetupTable::class => fn(ContainerInterface $container, $requestedName): \Carecoordination\Model\SetupTable => new SetupTable(),
             ModuleconfigForm::class => fn(ContainerInterface $container, $requestedName): \Carecoordination\Form\ModuleconfigForm => new ModuleconfigForm(),
             // so this isn't really a 'controller' class used as a route 'controller' but more to reuse component code for other modules...
             ModuleconfigController::class => fn(ContainerInterface $container, $requestedName): \Carecoordination\Controller\ModuleconfigController => new ModuleconfigController(),

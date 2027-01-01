@@ -41,44 +41,44 @@ if (!empty($_GET)) {
 // array of field name tags to allow internationalization
 //  of templates
 $FIELD_TAG = [
-    'DATE'             => xl('DATE'),
-    'FROM_TITLE'       => xl('FROM_TITLE'),
-    'FROM_FNAME'       => xl('FROM_FNAME'),
-    'FROM_LNAME'       => xl('FROM_LNAME'),
-    'FROM_MNAME'       => xl('FROM_MNAME'),
-    'FROM_STREET'      => xl('FROM_STREET'),
-    'FROM_CITY'        => xl('FROM_CITY'),
-    'FROM_STATE'       => xl('FROM_STATE'),
-    'FROM_POSTAL'      => xl('FROM_POSTAL'),
+    'DATE' => xl('DATE'),
+    'FROM_TITLE' => xl('FROM_TITLE'),
+    'FROM_FNAME' => xl('FROM_FNAME'),
+    'FROM_LNAME' => xl('FROM_LNAME'),
+    'FROM_MNAME' => xl('FROM_MNAME'),
+    'FROM_STREET' => xl('FROM_STREET'),
+    'FROM_CITY' => xl('FROM_CITY'),
+    'FROM_STATE' => xl('FROM_STATE'),
+    'FROM_POSTAL' => xl('FROM_POSTAL'),
     'FROM_VALEDICTORY' => xl('FROM_VALEDICTORY'),
-    'FROM_PHONE'       => xl('FROM_PHONE'),
-    'FROM_PHONECELL'   => xl('FROM_PHONECELL'),
-    'FROM_EMAIL'       => xl('FROM_EMAIL'),
-    'TO_TITLE'         => xl('TO_TITLE'),
-    'TO_FNAME'         => xl('TO_FNAME'),
-    'TO_LNAME'         => xl('TO_LNAME'),
-    'TO_MNAME'         => xl('TO_MNAME'),
-    'TO_STREET'        => xl('TO_STREET'),
-    'TO_CITY'          => xl('TO_CITY'),
-    'TO_STATE'         => xl('TO_STATE'),
-    'TO_POSTAL'        => xl('TO_POSTAL'),
-    'TO_VALEDICTORY'   => xl('TO_VALEDICTORY'),
-    'TO_PHONE'         => xl('TO_PHONE'),
-    'TO_PHONECELL'     => xl('TO_PHONECELL'),
-    'TO_FAX'           => xl('TO_FAX'),
-    'TO_ORGANIZATION'  => xl('TO_ORGANIZATION'),
-    'PT_FNAME'         => xl('PT_FNAME'),
-    'PT_LNAME'         => xl('PT_LNAME'),
-    'PT_MNAME'         => xl('PT_MNAME'),
-    'PT_STREET'        => xl('PT_STREET'),
-    'PT_CITY'          => xl('PT_CITY'),
-    'PT_STATE'         => xl('PT_STATE'),
-    'PT_POSTAL'        => xl('PT_POSTAL'),
-    'PT_PHONE_HOME'    => xl('PT_PHONE_HOME'),
-    'PT_PHONE_CELL'    => xl('PT_PHONE_CELL'),
-    'PT_SSN'           => xl('PT_SSN'),
-    'PT_EMAIL'         => xl('PT_EMAIL'),
-    'PT_DOB'           => xl('PT_DOB')
+    'FROM_PHONE' => xl('FROM_PHONE'),
+    'FROM_PHONECELL' => xl('FROM_PHONECELL'),
+    'FROM_EMAIL' => xl('FROM_EMAIL'),
+    'TO_TITLE' => xl('TO_TITLE'),
+    'TO_FNAME' => xl('TO_FNAME'),
+    'TO_LNAME' => xl('TO_LNAME'),
+    'TO_MNAME' => xl('TO_MNAME'),
+    'TO_STREET' => xl('TO_STREET'),
+    'TO_CITY' => xl('TO_CITY'),
+    'TO_STATE' => xl('TO_STATE'),
+    'TO_POSTAL' => xl('TO_POSTAL'),
+    'TO_VALEDICTORY' => xl('TO_VALEDICTORY'),
+    'TO_PHONE' => xl('TO_PHONE'),
+    'TO_PHONECELL' => xl('TO_PHONECELL'),
+    'TO_FAX' => xl('TO_FAX'),
+    'TO_ORGANIZATION' => xl('TO_ORGANIZATION'),
+    'PT_FNAME' => xl('PT_FNAME'),
+    'PT_LNAME' => xl('PT_LNAME'),
+    'PT_MNAME' => xl('PT_MNAME'),
+    'PT_STREET' => xl('PT_STREET'),
+    'PT_CITY' => xl('PT_CITY'),
+    'PT_STATE' => xl('PT_STATE'),
+    'PT_POSTAL' => xl('PT_POSTAL'),
+    'PT_PHONE_HOME' => xl('PT_PHONE_HOME'),
+    'PT_PHONE_CELL' => xl('PT_PHONE_CELL'),
+    'PT_SSN' => xl('PT_SSN'),
+    'PT_EMAIL' => xl('PT_EMAIL'),
+    'PT_DOB' => xl('PT_DOB')
 
 ];
 
@@ -92,20 +92,20 @@ $alertmsg = ''; // anything here pops up in an alert box
 
 // If the Generate button was clicked...
 if (!empty($_POST['formaction']) && ($_POST['formaction'] == "generate")) {
-    $form_pid      = $_POST['form_pid'];
-    $form_from     = $_POST['form_from'];
-    $form_to       = $_POST['form_to'];
-    $form_date     = $_POST['form_date'];
+    $form_pid = $_POST['form_pid'];
+    $form_from = $_POST['form_from'];
+    $form_to = $_POST['form_to'];
+    $form_date = $_POST['form_date'];
     $form_template = $_POST['form_template'];
-    $form_format   = $_POST['form_format'];
-    $form_body     = $_POST['form_body'];
+    $form_format = $_POST['form_format'];
+    $form_body = $_POST['form_body'];
 
     $frow = sqlQuery("SELECT * FROM users WHERE id = ?", [$form_from]);
     $trow = sqlQuery("SELECT * FROM users WHERE id = ?", [$form_to]);
 
     $datestr = $form_date;
     $from_title = $frow['title'] ? $frow['title'] . ' ' : '';
-    $to_title   = $trow['title'] ? $trow['title'] . ' ' : '';
+    $to_title = $trow['title'] ? $trow['title'] . ' ' : '';
 
     $cpstring = $_POST['form_body'];
 

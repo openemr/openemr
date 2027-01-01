@@ -57,7 +57,7 @@ use OpenEMR\Core\OEGlobalsBag;
                 $dayname = date("l", strtotime((string) $event['pc_eventDate']));
                 $dispampm = "am";
                 $disphour = substr((string) $event['pc_startTime'], 0, 2) + 0;
-                $dispmin  = substr((string) $event['pc_startTime'], 3, 2);
+                $dispmin = substr((string) $event['pc_startTime'], 3, 2);
                 if ($disphour >= 12) {
                     $dispampm = "pm";
                     if ($disphour > 12) {

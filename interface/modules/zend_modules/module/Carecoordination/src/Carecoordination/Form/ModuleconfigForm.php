@@ -30,13 +30,13 @@ class ModuleconfigForm extends Form
         * Automatic SignOff settings
         */
         $this->add([
-                'name'      => 'hie_auto_sign_off_id',
-                'attributes'    => [
-                        'type'      => 'text',
-                        'id'        => 'hie_auto_sign_off_id'
+                'name' => 'hie_auto_sign_off_id',
+                'attributes' => [
+                        'type' => 'text',
+                        'id' => 'hie_auto_sign_off_id'
                     ],
                 'options' => [
-                        'label'     => $this->zListener->z_xlt('Auto Sign-Off [days]'),
+                        'label' => $this->zListener->z_xlt('Auto Sign-Off [days]'),
                     ],
             ]);
 
@@ -46,13 +46,13 @@ class ModuleconfigForm extends Form
         $this->add([
             'type' => \Laminas\Form\Element\Checkbox::class,
                 'name' => 'hie_auto_send_id',
-                'attributes'    => [
-                        'id'        => 'hie_auto_send_id'
+                'attributes' => [
+                        'id' => 'hie_auto_send_id'
                     ],
                 'options' => [
-                        'label'         => $this->zListener->z_xlt('Auto Send'),
-                'checked_value'     => 'yes',
-                        'unchecked_value'   => 'no'
+                        'label' => $this->zListener->z_xlt('Auto Send'),
+                'checked_value' => 'yes',
+                        'unchecked_value' => 'no'
                     ],
             ]);
 
@@ -60,17 +60,17 @@ class ModuleconfigForm extends Form
         * Author settings
         */
         $this->add([
-                'name'  => 'hie_author_id',
-                'type'      => \Laminas\Form\Element\Select::class,
+                'name' => 'hie_author_id',
+                'type' => \Laminas\Form\Element\Select::class,
                 'attributes' => [
-                    'class'     => '',
-                    'data-options'  => 'required:true',
-                    'editable'  => 'false',
-                    'required'  => 'required',
-                    'id'        => 'hie_author_fname'
+                    'class' => '',
+                    'data-options' => 'required:true',
+                    'editable' => 'false',
+                    'required' => 'required',
+                    'id' => 'hie_author_fname'
                 ],
                 'options' => [
-                    'label'     => $this->zListener->z_xlt('Author'),
+                    'label' => $this->zListener->z_xlt('Author'),
                     'value_options' => $this->getProviders(),
                 ],
             ]);
@@ -79,17 +79,17 @@ class ModuleconfigForm extends Form
         * Data Enterer settings
         */
         $this->add([
-                'name'      => 'hie_data_enterer_id',
-                'type'      => \Laminas\Form\Element\Select::class,
+                'name' => 'hie_data_enterer_id',
+                'type' => \Laminas\Form\Element\Select::class,
                 'attributes' => [
-                    'class'     => '',
-                    'data-options'  => 'required:true',
-                    'editable'  => 'false',
-                    'required'  => 'required',
-                    'id'        => 'hie_data_enterer_id'
+                    'class' => '',
+                    'data-options' => 'required:true',
+                    'editable' => 'false',
+                    'required' => 'required',
+                    'id' => 'hie_data_enterer_id'
                 ],
                 'options' => [
-                    'label'     => $this->zListener->z_xlt('Data Enterer'),
+                    'label' => $this->zListener->z_xlt('Data Enterer'),
                     'value_options' => $this->getUsersList(),
                 ],
             ]);
@@ -98,17 +98,17 @@ class ModuleconfigForm extends Form
         * Informant settings
         */
         $this->add([
-                'name'  => 'hie_informant_id',
-                'type'      => \Laminas\Form\Element\Select::class,
+                'name' => 'hie_informant_id',
+                'type' => \Laminas\Form\Element\Select::class,
                 'attributes' => [
-                    'class'     => '',
-                    'data-options'  => 'required:true',
-                    'editable'  => 'false',
-                    'required'  => 'required',
-                    'id'        => 'hie_informant_id'
+                    'class' => '',
+                    'data-options' => 'required:true',
+                    'editable' => 'false',
+                    'required' => 'required',
+                    'id' => 'hie_informant_id'
                 ],
                 'options' => [
-                    'label'     => $this->zListener->z_xlt('Informant'),
+                    'label' => $this->zListener->z_xlt('Informant'),
                     'value_options' => $this->getProviders(),
                 ],
             ]);
@@ -117,10 +117,10 @@ class ModuleconfigForm extends Form
         * Personal Informant settings
         */
         $this->add([
-                'name'  => 'hie_personal_informant_id',
+                'name' => 'hie_personal_informant_id',
                 'attributes' => [
-                        'type'  => 'text',
-                        'id'    => 'hie_personal_informant_id'
+                        'type' => 'text',
+                        'id' => 'hie_personal_informant_id'
                     ],
                 'options' => [
                         'label' => $this->zListener->z_xlt('Informant'),
@@ -131,17 +131,17 @@ class ModuleconfigForm extends Form
         * Custodian settings
         */
         $this->add([
-                'name'  => 'hie_custodian_id',
-                'type'      => \Laminas\Form\Element\Select::class,
+                'name' => 'hie_custodian_id',
+                'type' => \Laminas\Form\Element\Select::class,
                 'attributes' => [
-                    'class'     => '',
-                    'data-options'  => 'required:true',
-                    'editable'  => 'false',
-                    'required'  => 'required',
-                    'id'        => 'hie_custodian_id'
+                    'class' => '',
+                    'data-options' => 'required:true',
+                    'editable' => 'false',
+                    'required' => 'required',
+                    'id' => 'hie_custodian_id'
                 ],
                 'options' => [
-                    'label'     => $this->zListener->z_xlt('Custodian'),
+                    'label' => $this->zListener->z_xlt('Custodian'),
                     'value_options' => $this->getFacilities(),
                 ],
             ]);
@@ -150,17 +150,17 @@ class ModuleconfigForm extends Form
         * Legal Authenticator settings
         */
         $this->add([
-                'name'  => 'hie_legal_authenticator_id',
-                'type'      => \Laminas\Form\Element\Select::class,
+                'name' => 'hie_legal_authenticator_id',
+                'type' => \Laminas\Form\Element\Select::class,
                 'attributes' => [
-                    'class'     => '',
-                    'data-options'  => 'required:true',
-                    'editable'  => 'false',
-                    'required'  => 'required',
-                    'id'        => 'hie_legal_authenticator_id'
+                    'class' => '',
+                    'data-options' => 'required:true',
+                    'editable' => 'false',
+                    'required' => 'required',
+                    'id' => 'hie_legal_authenticator_id'
                 ],
                 'options' => [
-                    'label'     => $this->zListener->z_xlt('Legal Authenticator'),
+                    'label' => $this->zListener->z_xlt('Legal Authenticator'),
                     'value_options' => $this->getUsers(),
                 ],
             ]);
@@ -169,17 +169,17 @@ class ModuleconfigForm extends Form
         * Authenticator settings
         */
         $this->add([
-                'name'  => 'hie_authenticator_id',
-                'type'      => \Laminas\Form\Element\Select::class,
+                'name' => 'hie_authenticator_id',
+                'type' => \Laminas\Form\Element\Select::class,
                 'attributes' => [
-                    'class'     => '',
-                    'data-options'  => 'required:true',
-                    'editable'  => 'false',
-                    'required'  => 'required',
-                    'id'        => 'hie_authenticator_id'
+                    'class' => '',
+                    'data-options' => 'required:true',
+                    'editable' => 'false',
+                    'required' => 'required',
+                    'id' => 'hie_authenticator_id'
                 ],
                 'options' => [
-                    'label'     => $this->zListener->z_xlt('Authenticator'),
+                    'label' => $this->zListener->z_xlt('Authenticator'),
                     'value_options' => $this->getUsers(),
                 ],
             ]);
@@ -188,30 +188,30 @@ class ModuleconfigForm extends Form
         * Primary Care Provider settings
         */
         $this->add([
-                'name'  => 'hie_primary_care_provider_id',
-                'type'      => \Laminas\Form\Element\Select::class,
+                'name' => 'hie_primary_care_provider_id',
+                'type' => \Laminas\Form\Element\Select::class,
                 'attributes' => [
-                    'class'     => '',
-                    'data-options'  => 'required:true',
-                    'editable'  => 'false',
-                    'required'  => 'required',
-                    'id'        => 'hie_primary_care_provider_id'
+                    'class' => '',
+                    'data-options' => 'required:true',
+                    'editable' => 'false',
+                    'required' => 'required',
+                    'id' => 'hie_primary_care_provider_id'
                 ],
                 'options' => [
-                    'label'     => $this->zListener->z_xlt('Primary Care Provider'),
+                    'label' => $this->zListener->z_xlt('Primary Care Provider'),
                     'value_options' => $this->getProviders(),
                 ],
             ]);
         $this->add([
             'type' => \Laminas\Form\Element\Checkbox::class,
             'name' => 'hie_force_latest_encounter_provenance_date',
-            'attributes'    => [
-                'id'        => 'hie_force_latest_encounter_provenance_date'
+            'attributes' => [
+                'id' => 'hie_force_latest_encounter_provenance_date'
             ],
             'options' => [
-                'label'         => $this->zListener->z_xlt('Force Provenance Author Date to be most recent encounter'),
-                'checked_value'     => 'yes',
-                'unchecked_value'   => 'no'
+                'label' => $this->zListener->z_xlt('Force Provenance Author Date to be most recent encounter'),
+                'checked_value' => 'yes',
+                'unchecked_value' => 'no'
             ],
         ]);
         $this->add([
@@ -234,17 +234,17 @@ class ModuleconfigForm extends Form
         * Authenticator settings
         */
         $this->add([
-            'name'  => 'hie_office_contact',
-            'type'      => \Laminas\Form\Element\Select::class,
+            'name' => 'hie_office_contact',
+            'type' => \Laminas\Form\Element\Select::class,
             'attributes' => [
-                'class'     => '',
-                'data-options'  => 'required:true',
-                'editable'  => 'false',
-                'required'  => 'required',
-                'id'        => 'hie_office_contact'
+                'class' => '',
+                'data-options' => 'required:true',
+                'editable' => 'false',
+                'required' => 'required',
+                'id' => 'hie_office_contact'
             ],
             'options' => [
-                'label'     => $this->zListener->z_xlt('Office Contact'),
+                'label' => $this->zListener->z_xlt('Office Contact'),
                 'value_options' => $this->getUsers(),
             ],
         ]);

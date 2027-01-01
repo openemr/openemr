@@ -50,17 +50,17 @@ $eleDataSep = "*";
 // Segment Terminator
 $segTer = "~";
 // Component Element separator
-$compEleSep     = ":";
+$compEleSep = ":";
 
 // filter conditions for the report and batch creation
 
-$from_date      = (isset($_POST['form_from_date'])) ? DateToYYYYMMDD($_POST['form_from_date']) : date('Y-m-d');
-$to_date        = (isset($_POST['form_to_date'])) ? DateToYYYYMMDD($_POST['form_to_date']) : date('Y-m-d');
-$form_facility  = (!empty($_POST['form_facility'])) ? $_POST['form_facility'] : '';
-$form_provider  = (!empty($_POST['form_users'])) ? $_POST['form_users'] : '';
+$from_date = (isset($_POST['form_from_date'])) ? DateToYYYYMMDD($_POST['form_from_date']) : date('Y-m-d');
+$to_date = (isset($_POST['form_to_date'])) ? DateToYYYYMMDD($_POST['form_to_date']) : date('Y-m-d');
+$form_facility = (!empty($_POST['form_facility'])) ? $_POST['form_facility'] : '';
+$form_provider = (!empty($_POST['form_users'])) ? $_POST['form_users'] : '';
 $exclude_policy = (!empty($_POST['removedrows'])) ? $_POST['removedrows'] : '';
-$x12_partner    = (!empty($_POST['form_x12'])) ? $_POST['form_x12'] : '';
-$X12info        = EDI270::getX12Partner($x12_partner);
+$x12_partner = (!empty($_POST['form_x12'])) ? $_POST['form_x12'] : '';
+$X12info = EDI270::getX12Partner($x12_partner);
 
 // grab appointments, sort by date and make unique to first upcoming appt by pid.
 $appts = fetchAppointments($from_date, $to_date);
@@ -74,7 +74,7 @@ foreach ($appts as $eid) {
 $sqlBindArray = [];
 
 $ids = count($ids) > 0 ? implode(',', $ids) : "'0'";
-$where  = "e.pc_eid in($ids) ";
+$where = "e.pc_eid in($ids) ";
 
 if ($form_facility != "") {
     $where .= " AND f.id = ? ";
@@ -157,10 +157,10 @@ if ($exclude_policy != "") {
         $res[] = $row;
     }
     // Get the facilities information
-    $facilities     = getUserFacilities($session->get('authUserID'));
+    $facilities = getUserFacilities($session->get('authUserID'));
 
     // Get the Providers information
-    $providers      = EDI270::getUsernames();
+    $providers = EDI270::getUsernames();
 
     // Get the x12 partners information
     $clearinghouses = EDI270::getX12Partner();
@@ -171,7 +171,7 @@ if ($exclude_policy != "") {
         $log = EDI270::requestRealTimeEligible($res, $X12info, $segTer, $compEleSep, $eFlag);
         $e = strpos((string) $log, "Error:");
         if ($e !== false) {
-            $log =  text(xlt("One or more transactions failed") .
+            $log = text(xlt("One or more transactions failed") .
                 "\n" . $log . "\n");
         }
         if ($eFlag) {

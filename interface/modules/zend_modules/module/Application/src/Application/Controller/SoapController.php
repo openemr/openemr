@@ -27,7 +27,7 @@ class SoapController extends AbstractActionController
     // should only be one call per http request lifecycle, but needs to be double checked.
     public function __construct(EncounterccdadispatchController $encounterCCDADispatchController)
     {
-        $this->listenerObject   = new Listener();
+        $this->listenerObject = new Listener();
         $this->encounterCCDADispatchController = $encounterCCDADispatchController;
     }
 

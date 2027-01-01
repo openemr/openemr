@@ -47,7 +47,7 @@ if (empty($formid)) {
 
 EncounterFormAccess::assertFormBelongsToSessionPatient(is_numeric($formid) ? (int) $formid : 0, 'track_anything');
 
-$myprocedureid =  $_POST['procedure2track'] ?? null;
+$myprocedureid = $_POST['procedure2track'] ?? null;
 
 echo "<html><head>";
 ?>
@@ -101,7 +101,7 @@ if (!$formid) {
         echo "<form method='post' action='" . $rootdir . "/forms/track_anything/new.php' onsubmit='return top.restoreSession()'>";
 
         echo "<select name='procedure2track' size='10' style='width: 300px'>";
-        $spell  = "SELECT * FROM form_track_anything_type ";
+        $spell = "SELECT * FROM form_track_anything_type ";
         $spell .= "WHERE parent = 0 AND active = 1 ";
         $spell .= "ORDER BY position ASC, name ASC ";
         $testi = sqlStatement($spell);
@@ -167,9 +167,9 @@ if ($formid) {
     // ---------------------------
 
     // getting old entries from <form>
-    $old_id     = $_POST['old_id'] ?? null;
-    $old_time   = $_POST['old_time'] ?? null;
-    $old_value  = $_POST['old_value'] ?? null;
+    $old_id = $_POST['old_id'] ?? null;
+    $old_time = $_POST['old_time'] ?? null;
+    $old_value = $_POST['old_value'] ?? null;
 
     $how_many = count($old_time ?? []);
     // do this for each data row
@@ -178,7 +178,7 @@ if ($formid) {
         $how_many_cols = count($old_value[$x] ?? []);
         for ($y = 0; $y < $how_many_cols; $y++) {
                 // here goes the UPDATE sql-spruch
-                $insertspell  = "UPDATE form_track_anything_results ";
+                $insertspell = "UPDATE form_track_anything_results ";
                 $insertspell .= "SET track_timestamp = ? , result = ? ";
                 $insertspell .= "WHERE id = ? ";
                 sqlStatement($insertspell, [$old_time[$x], $old_value[$x][$y], $old_id[$x][$y]]);
@@ -240,12 +240,12 @@ while ($myrow = sqlFetchArray($query)) {
     $thistime = $myrow['track_timestamp'];
     $shownameflag++;
 
-    $spell  = "SELECT form_track_anything_results.id AS result_id, form_track_anything_results.itemid, form_track_anything_results.result, form_track_anything_type.name AS the_name ";
+    $spell = "SELECT form_track_anything_results.id AS result_id, form_track_anything_results.itemid, form_track_anything_results.result, form_track_anything_type.name AS the_name ";
     $spell .= "FROM form_track_anything_results ";
     $spell .= "INNER JOIN form_track_anything_type ON form_track_anything_results.itemid = form_track_anything_type.track_anything_type_id ";
     $spell .= "WHERE track_anything_id = ? AND track_timestamp = ? AND form_track_anything_type.active = 1 ";
     $spell .= "ORDER BY form_track_anything_type.position ASC, the_name ASC ";
-    $query2  = sqlStatement($spell, [$formid ,$thistime]);
+    $query2 = sqlStatement($spell, [$formid ,$thistime]);
 
     // <table> heading line
     if ($shownameflag === 1) {
@@ -260,7 +260,7 @@ while ($myrow = sqlFetchArray($query)) {
     echo "<tr><td bgcolor=#eeeeec>";
     $main_counter++; // next row
     echo "<input type='text' class='datetimepicker' size='16' name='old_time[" . attr($main_counter) . "]' value='" . attr($thistime) . "'></td>";
-    $query2  = sqlStatement($spell, [$formid ,$thistime]);
+    $query2 = sqlStatement($spell, [$formid ,$thistime]);
 
     $counter = 0; // this counts columns
     while ($myrow2 = sqlFetchArray($query2)) {

@@ -102,15 +102,15 @@ class PdfLabel extends FPDF
     private function setFormat($format)
     {
         $this->_Margin_Left = $this->convertMetric($format['marginLeft'], $format['metric']);
-        $this->_Margin_Top  = $this->convertMetric($format['marginTop'], $format['metric']);
-        $this->_X_Space     = $this->convertMetric($format['SpaceX'], $format['metric']);
-        $this->_Y_Space     = $this->convertMetric($format['SpaceY'], $format['metric']);
-        $this->_X_Number    = $format['NX'];
-        $this->_Y_Number    = $format['NY'];
-        $this->_Width       = $this->convertMetric($format['width'], $format['metric']);
-        $this->_Height      = $this->convertMetric($format['height'], $format['metric']);
+        $this->_Margin_Top = $this->convertMetric($format['marginTop'], $format['metric']);
+        $this->_X_Space = $this->convertMetric($format['SpaceX'], $format['metric']);
+        $this->_Y_Space = $this->convertMetric($format['SpaceY'], $format['metric']);
+        $this->_X_Number = $format['NX'];
+        $this->_Y_Number = $format['NY'];
+        $this->_Width = $this->convertMetric($format['width'], $format['metric']);
+        $this->_Height = $this->convertMetric($format['height'], $format['metric']);
         $this->Set_Font_Size($format['font-size']);
-        $this->_Padding     = $this->convertMetric(3, 'mm');
+        $this->_Padding = $this->convertMetric(3, 'mm');
     }
 
     // convert units (in to mm, mm to in)

@@ -33,9 +33,9 @@ CsrfUtils::checkCsrfInput(INPUT_GET, dieOnFail: true);
  // then set $FTP_SERVER to an empty string.
  //
  $FTP_SERVER = "192.168.0.30";
- $FTP_USER   = "openemr";
- $FTP_PASS   = "secret";
- $FTP_DIR    = "";
+ $FTP_USER = "openemr";
+ $FTP_PASS = "secret";
+ $FTP_DIR = "";
 
  // This is the destination directory on the local machine for the
  // exported data.  Required even if FTP is used.
@@ -254,9 +254,9 @@ while (false !== ($filename = readdir($dh))) {
  closedir($dh);
  $fnprefix = sprintf("PMI%08.0f.", $nextnumber);
  $initialname = $fnprefix . "creating";
- $finalname   = $fnprefix . "DEM";
+ $finalname = $fnprefix . "DEM";
  $initialpath = "$EXPORT_PATH/$initialname";
- $finalpath   = "$EXPORT_PATH/$finalname";
+ $finalpath = "$EXPORT_PATH/$finalname";
 
  // Write the file locally with a temporary version of the name.
  @touch($initialpath); // work around possible php bug

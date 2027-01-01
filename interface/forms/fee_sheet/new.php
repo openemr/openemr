@@ -122,17 +122,17 @@ function echoServiceLines(): void
     $code_types = CodeTypeRegistry::codeTypes();
 
     foreach ($fs->serviceitems as $lino => $li) {
-        $id       = $li['hidden']['id'];
+        $id = $li['hidden']['id'];
         $codetype = $li['hidden']['code_type'];
-        $code     = $li['hidden']['code'];
+        $code = $li['hidden']['code'];
         if ($institutional) {
             $revenue_code = $li['hidden']['revenue_code'];
         }
         $modifier = $li['hidden']['mod'];
-        $billed   = $li['hidden']['billed'];
+        $billed = $li['hidden']['billed'];
         $ndc_info = $li['ndc_info'] ?? '';
         $pricelevel = $li['pricelevel'];
-        $justify  = $li['justify'];
+        $justify = $li['justify'];
         $strike1 = "";
         $strike2 = "";
         if ($li['del']) {
@@ -377,17 +377,17 @@ function echoProductLines(): void
     $code_types = CodeTypeRegistry::codeTypes();
 
     foreach ($fs->productitems as $lino => $li) {
-        $drug_id      = $li['hidden']['drug_id'];
-        $selector     = $li['hidden']['selector'];
-        $sale_id      = $li['hidden']['sale_id'];
-        $billed       = $li['hidden']['billed'];
-        $fee          = $li['fee'];
-        $price        = $li['price'];
-        $pricelevel   = $li['pricelevel'];
-        $units        = $li['units'];
-        $del          = $li['del'];
+        $drug_id = $li['hidden']['drug_id'];
+        $selector = $li['hidden']['selector'];
+        $sale_id = $li['hidden']['sale_id'];
+        $billed = $li['hidden']['billed'];
+        $fee = $li['fee'];
+        $price = $li['price'];
+        $pricelevel = $li['pricelevel'];
+        $units = $li['units'];
+        $del = $li['del'];
         $warehouse_id = $li['warehouse'];
-        $rx           = $li['rx'];
+        $rx = $li['rx'];
 
         $description = $li['code_text'];
         if ($selector !== $description) {
@@ -579,7 +579,7 @@ if (!$alertmsg && isset($_POST['pricelevel'])) {
 // otherwise current form state is over written in justify process.
 if (!$alertmsg && $saveJustification) {
     $main_provid = (int) $_POST['ProviderID'];
-    $main_supid  = (int) $_POST['SupervisorID'];
+    $main_supid = (int) $_POST['SupervisorID'];
     $fs->save(
         $billToSave,
         $_POST['prod'],
@@ -603,7 +603,7 @@ if (!$alertmsg && (!empty($_POST['bn_save']) || !empty($_POST['bn_save_close']))
 //
 if (!$alertmsg && $saveFeeSheet) {
     $main_provid = (int) ($_POST['ProviderID'] ?? 0);
-    $main_supid  = (int)($_POST['SupervisorID'] ?? 0);
+    $main_supid = (int)($_POST['SupervisorID'] ?? 0);
 
     $fs->save(
         $billToSave,
@@ -1062,7 +1062,7 @@ $name = $enrow['fname'] . ' ';
 $name .= (!empty($enrow['mname'])) ? $enrow['mname'] . ' ' . $enrow['lname'] : $enrow['lname'];
 $date = xl('for Encounter on') . ' ' . oeFormatShortDate(substr((string) $enrow['date'], 0, 10));
 $title = [xl('Fee Sheet for'), text($name), text($date)];
-$heading =  implode(" ", $title);
+$heading = implode(" ", $title);
 ?>
 <?php
 $arrOeUiSettings = [
@@ -1155,8 +1155,8 @@ $oemr_ui = new OemrUI($arrOeUiSettings);
                                 "ORDER BY fs_category, fs_option");
                             while ($row = sqlFetchArray($res)) {
                                 $fs_category = $row['fs_category'];
-                                $fs_option   = $row['fs_option'];
-                                $fs_codes    = $row['fs_codes'];
+                                $fs_option = $row['fs_option'];
+                                $fs_codes = $row['fs_codes'];
                                 if ($fs_category !== $last_category) {
                                     endFSCategory();
                                     $last_category = $fs_category;
@@ -1401,15 +1401,15 @@ $oemr_ui = new OemrUI($arrOeUiSettings);
                                     $bline = FeeSheetPostedLine::forSavedLine($_POST['bill']["$bill_lino"] ?? null, 'id', $iter['id']);
                                     $del = $bline['del'] ?? null; // preserve Delete if checked
                                     if ($institutional) {
-                                        $revenue_code   = trim((string) $iter["revenue_code"]);
+                                        $revenue_code = trim((string) $iter["revenue_code"]);
                                     }
-                                    $modifier   = trim($iter["modifier"] ?? '');
-                                    $units      = $iter["units"];
-                                    $fee        = $iter["fee"];
+                                    $modifier = trim($iter["modifier"] ?? '');
+                                    $units = $iter["units"];
+                                    $fee = $iter["fee"];
                                     $authorized = $iter["authorized"];
-                                    $ndc_info   = $iter["ndc_info"];
-                                    $justify    = trim((string) $iter['justify']);
-                                    $notecodes  = trim((string) $iter['notecodes']);
+                                    $ndc_info = $iter["ndc_info"];
+                                    $justify = trim((string) $iter['justify']);
+                                    $notecodes = trim((string) $iter['notecodes']);
                                     if ($justify) {
                                         $justify = substr(str_replace(':', ',', $justify), 0, strlen($justify) - 1);
                                     }
@@ -1419,9 +1419,9 @@ $oemr_ui = new OemrUI($arrOeUiSettings);
                                     // Also preserve other items from the form, if present.
                                     if (is_array($bline) && ($bline['id'] ?? false) && !($iter["billed"] ?? false)) {
                                         if ($institutional) {
-                                            $revenue_code   = trim((string) $bline['revenue_code']);
+                                            $revenue_code = trim((string) $bline['revenue_code']);
                                         }
-                                        $modifier   = trim($bline['mod'] ?? '');
+                                        $modifier = trim($bline['mod'] ?? '');
                                         $units = intval(trim($bline['units'] ?? ''));
                                         if (!$units) {
                                             $units = 1; // units may be negative.
@@ -1434,13 +1434,13 @@ $oemr_ui = new OemrUI($arrOeUiSettings);
                                             }
                                         }
                                         $authorized = $bline['auth'] ?? null;
-                                        $ndc_info   = '';
+                                        $ndc_info = '';
                                         if (!empty($bline['ndcnum'])) {
                                             $ndc_info = 'N4' . trim((string) $bline['ndcnum']) . '   ' . $bline['ndcuom'] .
                                             trim((string) $bline['ndcqty']);
                                         }
-                                        $justify    = $bline['justify'] ?? null;
-                                        $notecodes  = trim($bline['notecodes'] ?? '');
+                                        $justify = $bline['justify'] ?? null;
+                                        $notecodes = trim($bline['notecodes'] ?? '');
                                         $provider_id = (int) ($bline['provid'] ?? null);
                                     }
 
@@ -1450,22 +1450,22 @@ $oemr_ui = new OemrUI($arrOeUiSettings);
 
                                     $fs->addServiceLineItem([
                                     'invalid_price' => $invalidSavedPrice ? ($bline['price'] ?? '') : null,
-                                    'codetype'    => $iter['code_type'],
-                                    'code'        => trim((string) $iter['code']),
-                                    'revenue_code'    => ($revenue_code ?? null),
-                                    'modifier'    => $modifier,
-                                    'ndc_info'    => $ndc_info,
-                                    'auth'        => $authorized,
-                                    'del'         => $del,
-                                    'units'       => $units,
-                                    'pricelevel'  => $iter['pricelevel'],
-                                    'fee'         => $fee,
-                                    'id'          => $iter['id'],
-                                    'billed'      => $iter['billed'],
-                                    'code_text'   => trim((string) $iter['code_text']),
-                                    'justify'     => $justify,
+                                    'codetype' => $iter['code_type'],
+                                    'code' => trim((string) $iter['code']),
+                                    'revenue_code' => ($revenue_code ?? null),
+                                    'modifier' => $modifier,
+                                    'ndc_info' => $ndc_info,
+                                    'auth' => $authorized,
+                                    'del' => $del,
+                                    'units' => $units,
+                                    'pricelevel' => $iter['pricelevel'],
+                                    'fee' => $fee,
+                                    'id' => $iter['id'],
+                                    'billed' => $iter['billed'],
+                                    'code_text' => trim((string) $iter['code_text']),
+                                    'justify' => $justify,
                                     'provider_id' => $provider_id,
-                                    'notecodes'   => $notecodes,
+                                    'notecodes' => $notecodes,
                                     ]);
                                 }
 
@@ -1492,16 +1492,16 @@ $oemr_ui = new OemrUI($arrOeUiSettings);
                                             $PatientPay = (float) $submittedPrice;
                                         }
                                         $fs->addServiceLineItem([
-                                        'codetype'    => 'COPAY',
-                                        'code'        => '',
-                                        'modifier'    => '',
-                                        'ndc_info'    => $rowMoneyGot['date'],
-                                        'auth'        => 1,
-                                        'del'         => '',
-                                        'units'       => '',
-                                        'fee'         => $PatientPay,
+                                        'codetype' => 'COPAY',
+                                        'code' => '',
+                                        'modifier' => '',
+                                        'ndc_info' => $rowMoneyGot['date'],
+                                        'auth' => 1,
+                                        'del' => '',
+                                        'units' => '',
+                                        'fee' => $PatientPay,
                                         'invalid_price' => is_numeric($submittedPrice) ? null : $submittedPrice,
-                                        'id'          => $id,
+                                        'id' => $id,
                                         ]);
                                     }
                                 }
@@ -1544,19 +1544,19 @@ $oemr_ui = new OemrUI($arrOeUiSettings);
                                         $fs->addServiceLineItem(
                                             [
                                                 'invalid_price' => $invalidPrice ? ($iter['price'] ?? '') : null,
-                                                'codetype'    => $iter['code_type'],
-                                                'code'        => trim((string) $iter['code']),
-                                                'revenue_code'    => $revenue_code ?? null,
-                                                'modifier'    => trim($iter["mod"] ?? ''),
-                                                'ndc_info'    => $ndc_info,
-                                                'auth'        => $iter['auth'] ?? '',
-                                                'del'         => $iter['del'] ?? null,
-                                                'units'       => $units,
-                                                'fee'         => $fee,
-                                                'justify'     => $iter['justify'] ?? null,
+                                                'codetype' => $iter['code_type'],
+                                                'code' => trim((string) $iter['code']),
+                                                'revenue_code' => $revenue_code ?? null,
+                                                'modifier' => trim($iter["mod"] ?? ''),
+                                                'ndc_info' => $ndc_info,
+                                                'auth' => $iter['auth'] ?? '',
+                                                'del' => $iter['del'] ?? null,
+                                                'units' => $units,
+                                                'fee' => $fee,
+                                                'justify' => $iter['justify'] ?? null,
                                                 'provider_id' => $iter['provid'],
-                                                'notecodes'   => $iter['notecodes'] ?? null,
-                                                'pricelevel'  => $iter['pricelevel'] ?? null,
+                                                'notecodes' => $iter['notecodes'] ?? null,
+                                                'pricelevel' => $iter['pricelevel'] ?? null,
                                             ]
                                         );
                                     }
@@ -1571,21 +1571,21 @@ $oemr_ui = new OemrUI($arrOeUiSettings);
                                 while ($srow = sqlFetchArray($sres)) {
                                     $del = 0;
                                     $prod_lino = count($fs->productitems);
-                                    $rx    = !empty($srow['prescription_id']);
+                                    $rx = !empty($srow['prescription_id']);
                                     $sale_id = $srow['sale_id'];
                                     $drug_id = $srow['drug_id'];
                                     $selector = $srow['selector'];
                                     $pricelevel = $srow['pricelevel'];
-                                    $units   = $srow['quantity'];
-                                    $fee     = $srow['fee'];
-                                    $billed  = $srow['billed'];
-                                    $warehouse_id  = $srow['warehouse_id'];
+                                    $units = $srow['quantity'];
+                                    $fee = $srow['fee'];
+                                    $billed = $srow['billed'];
+                                    $warehouse_id = $srow['warehouse_id'];
                                     // Also preserve other items from the form, if present and unbilled.
                                     $convert_units = true;
 
                                     $pline = FeeSheetPostedLine::forSavedLine($_POST['prod']["$prod_lino"] ?? null, 'sale_id', $sale_id);
                                     if ($pline !== null) {
-                                        $del   = $pline['del'] ?? 0; // preserve Delete if checked
+                                        $del = $pline['del'] ?? 0; // preserve Delete if checked
                                         if (!$srow['billed']) {
                                             $convert_units = false;
                                             $units = intval(trim((string) $pline['units']));
@@ -1596,21 +1596,21 @@ $oemr_ui = new OemrUI($arrOeUiSettings);
                                             if ($fs->pricesAuthorized()) {
                                                 $fee = formatMoneyNumber((0 + trim((string) $pline['price'])) * $units);
                                             }
-                                            $rx    = !empty($pline['rx']);
+                                            $rx = !empty($pline['rx']);
                                         }
                                     }
 
                                     $fs->addProductLineItem(
                                         [
-                                            'drug_id'      => $drug_id,
-                                            'selector'     => $selector,
-                                            'pricelevel'   => $pricelevel,
-                                            'rx'           => $rx,
-                                            'del'          => $del,
-                                            'units'        => $units,
-                                            'fee'          => $fee,
-                                            'sale_id'      => $sale_id,
-                                            'billed'       => $billed,
+                                            'drug_id' => $drug_id,
+                                            'selector' => $selector,
+                                            'pricelevel' => $pricelevel,
+                                            'rx' => $rx,
+                                            'del' => $del,
+                                            'units' => $units,
+                                            'fee' => $fee,
+                                            'sale_id' => $sale_id,
+                                            'billed' => $billed,
                                             'warehouse_id' => $warehouse_id,
                                         ],
                                         $convert_units
@@ -1641,16 +1641,16 @@ $oemr_ui = new OemrUI($arrOeUiSettings);
                                             $fee = formatMoneyNumber((0 + $fee) * $units);
                                         }
 
-                                        $rx    = !empty($iter['rx']); // preserve Rx if checked
+                                        $rx = !empty($iter['rx']); // preserve Rx if checked
                                         $warehouse_id = empty($iter['warehouse_id']) ? '' : $iter['warehouse_id'];
                                         $fs->addProductLineItem(
                                             [
-                                                'drug_id'      => $iter['drug_id'],
-                                                'selector'     => $iter['selector'],
-                                                'pricelevel'   => $iter['pricelevel'],
-                                                'rx'           => $rx,
-                                                'units'        => $units,
-                                                'fee'          => $fee,
+                                                'drug_id' => $iter['drug_id'],
+                                                'selector' => $iter['selector'],
+                                                'pricelevel' => $iter['pricelevel'],
+                                                'rx' => $rx,
+                                                'units' => $units,
+                                                'fee' => $fee,
                                                 'warehouse_id' => $warehouse_id,
                                             ],
                                             false
@@ -1689,18 +1689,18 @@ $oemr_ui = new OemrUI($arrOeUiSettings);
                                             $arrcode = explode('|', $codestring);
                                             $newtype = $arrcode[0];
                                             $newcode = $arrcode[1];
-                                            $newsel  = $arrcode[2];
+                                            $newsel = $arrcode[2];
                                             if ($newtype === 'COPAY') {
                                                 $tmp = sqlQuery("SELECT copay FROM insurance_data WHERE pid = ? " .
                                                 "AND type = 'primary' ORDER BY date DESC LIMIT 1", [$fs->pid]);
                                                 $code = formatMoneyNumber($tmp['copay'] ?? 0);
                                                 $fs->addServiceLineItem([
-                                                'codetype'    => $newtype,
-                                                'code'        => $code,
-                                                'ndc_info'    => date('Y-m-d'),
-                                                'auth'        => '1',
-                                                'units'       => '1',
-                                                'fee'         => formatMoneyNumber(0 - $code),
+                                                'codetype' => $newtype,
+                                                'code' => $code,
+                                                'ndc_info' => date('Y-m-d'),
+                                                'auth' => '1',
+                                                'units' => '1',
+                                                'fee' => formatMoneyNumber(0 - $code),
                                                 ]);
                                             } elseif ($newtype === 'PROD') {
                                                 $result = sqlQuery("SELECT dt.quantity, d.route " .
@@ -1712,10 +1712,10 @@ $oemr_ui = new OemrUI($arrOeUiSettings);
                                                 $rx = !empty($result['route']);
                                                 $fs->addProductLineItem(
                                                     [
-                                                        'drug_id'      => $newcode,
-                                                        'selector'     => $newsel,
-                                                        'rx'           => $rx,
-                                                        'units'        => $units,
+                                                        'drug_id' => $newcode,
+                                                        'selector' => $newsel,
+                                                        'rx' => $rx,
+                                                        'units' => $units,
                                                     ],
                                                     false
                                                 );

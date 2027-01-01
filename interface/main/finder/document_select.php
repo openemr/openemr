@@ -217,7 +217,7 @@ foreach ($searchResult as $docResult) {
             <?php
             if (is_countable($result)) {
                 foreach ($result as $iter) {
-                    $name   = $iter['name'];
+                    $name = $iter['name'];
                     $category = $iter['category_name'];
                     $date = $iter['date'];
                     $id = $iter['id'];

@@ -34,8 +34,8 @@ class TabsWrapper
         $closeable = false
     ) {
         $this->tabs[] = [
-            'title'     => $title,
-            'content'   => $content,
+            'title' => $title,
+            'content' => $content,
             'closeable' => $closeable,
         ];
     }

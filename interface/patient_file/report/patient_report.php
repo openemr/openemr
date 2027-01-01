@@ -39,13 +39,13 @@ if (!AclMain::aclCheckCore('patients', 'pat_rep')) {
     AccessDeniedHelper::denyWithTemplate("ACL check failed for patients/pat_rep: Patient Reports", xl("Patient Reports"));
 }
 // get various authorization levels
-$auth_notes_a  = AclMain::aclCheckCore('encounters', 'notes_a');
-$auth_notes    = AclMain::aclCheckCore('encounters', 'notes');
+$auth_notes_a = AclMain::aclCheckCore('encounters', 'notes_a');
+$auth_notes = AclMain::aclCheckCore('encounters', 'notes');
 $auth_coding_a = AclMain::aclCheckCore('encounters', 'coding_a');
-$auth_coding   = AclMain::aclCheckCore('encounters', 'coding');
-$auth_relaxed  = AclMain::aclCheckCore('encounters', 'relaxed');
-$auth_med      = AclMain::aclCheckCore('patients', 'med');
-$auth_demo     = AclMain::aclCheckCore('patients', 'demo');
+$auth_coding = AclMain::aclCheckCore('encounters', 'coding');
+$auth_relaxed = AclMain::aclCheckCore('encounters', 'relaxed');
+$auth_med = AclMain::aclCheckCore('patients', 'med');
+$auth_demo = AclMain::aclCheckCore('patients', 'demo');
 
 $session = SessionWrapperFactory::getInstance()->getActiveSession();
 $pid = $session->get('pid', 0);

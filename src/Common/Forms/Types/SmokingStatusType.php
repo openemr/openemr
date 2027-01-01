@@ -32,12 +32,12 @@ class SmokingStatusType implements IOptionFormType
     public function buildPrintView($frow, ?string $currvalue, $value_allowed = true): string
     {
         $printView = '';
-        $field_id    = $frow['field_id'];
-        $list_id     = $frow['list_id'] ?? null;
+        $field_id = $frow['field_id'];
+        $list_id = $frow['list_id'] ?? null;
 
         [$smokingQuantity, $resnote, $restype, $resdate, $reslist] = $this->getSmokingData($currvalue);
 
-        $fldlength = empty($frow['fld_length']) ?  20 : $frow['fld_length'];
+        $fldlength = empty($frow['fld_length']) ? 20 : $frow['fld_length'];
         $printView .= "<table class='table'>";
         $printView .= "<tr>";
         $fldlength = htmlspecialchars((string) $fldlength, ENT_QUOTES);
@@ -98,8 +98,8 @@ class SmokingStatusType implements IOptionFormType
 
     public function buildPlaintextView($frow, ?string $currvalue): string
     {
-        $field_id    = $frow['field_id'];
-        $list_id     = $frow['list_id'] ?? null;
+        $field_id = $frow['field_id'];
+        $list_id = $frow['list_id'] ?? null;
         $s = '';
         // VicarePlus :: A selection list for smoking status.
         [$smokingQuantity, $resnote, $restype, $resdate, $reslist] = $this->getSmokingData($currvalue);
@@ -152,8 +152,8 @@ class SmokingStatusType implements IOptionFormType
 
     public function buildDisplayView($frow, ?string $currvalue): string
     {
-        $field_id    = $frow['field_id'];
-        $list_id     = $frow['list_id'] ?? null;
+        $field_id = $frow['field_id'];
+        $list_id = $frow['list_id'] ?? null;
         $s = '';
         // and a date text field:
         // VicarePlus :: A selection list for smoking status.
@@ -214,8 +214,8 @@ class SmokingStatusType implements IOptionFormType
         $formView = '';
         $edit_options = $frow['edit_options'] ?? null;
         $edit_options = is_string($edit_options) ? $edit_options : null;
-        $field_id    = $frow['field_id'];
-        $list_id     = $frow['list_id'] ?? null;
+        $field_id = $frow['field_id'];
+        $list_id = $frow['list_id'] ?? null;
         $form_id = $frow['form_id'] ?? null;
         // 'smallform' can be 'true' if we want a smaller form field, otherwise
         // can be used to assign arbitrary CSS classes to data entry fields.
@@ -403,7 +403,7 @@ class SmokingStatusType implements IOptionFormType
     // the method signature for all implementations once we decide on a better approach for data saving.
     public function getValueFromRequest($request, $frow, $prefix = 'form_',): ?string
     {
-        $field_id  = $frow['field_id'];
+        $field_id = $frow['field_id'];
         // $request["$prefix$field_id"] is an date text fields with companion
         // radio buttons to be imploded into "notes|type|date".
         $restype = $request["radio_{$field_id}"] ?? '';

@@ -97,7 +97,7 @@ function postcalendar_user_display($args)
 
     $cacheid = md5(strtotime("now"));
 
-    $out  = "\n\n<!-- START user_display -->\n\n";
+    $out = "\n\n<!-- START user_display -->\n\n";
     $out .= pnModAPIFunc('PostCalendar', 'user', 'buildView', ['Date' => $Date,
                                                                          'viewtype' => $viewtype,
                                                                          'cacheid' => $cacheid]);

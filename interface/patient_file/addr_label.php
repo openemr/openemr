@@ -38,22 +38,22 @@ $dob = oeFormatShortDate($patdata['DOB']);
 // Keep in mind the envelope is shifted by 90 degrees.
 // Changes made by Daniel Pflieger, daniel@mi-squared.com growlingflea@gmail.com
 
-$x_width =  OEGlobalsBag::getInstance()->get('env_x_width');
+$x_width = OEGlobalsBag::getInstance()->get('env_x_width');
 $y_height = OEGlobalsBag::getInstance()->get('env_y_height');
 
 // printed text details
 $font_size = OEGlobalsBag::getInstance()->getInt('env_font_size');
-$x         = OEGlobalsBag::getInstance()->getInt('env_x_dist');  // Distance from the 'top' of the envelope in portrait position
-$y         = OEGlobalsBag::getInstance()->getInt('env_y_dist'); // Distance from the right most edge of the envelope in portrait position
-$angle    = 90;   // rotation in degrees
-$black    = '000000'; // color in hexa
+$x = OEGlobalsBag::getInstance()->getInt('env_x_dist');  // Distance from the 'top' of the envelope in portrait position
+$y = OEGlobalsBag::getInstance()->getInt('env_y_dist'); // Distance from the right most edge of the envelope in portrait position
+$angle = 90;   // rotation in degrees
+$black = '000000'; // color in hexa
 
 // Format of the address
 // This number increases the spacing between the line printed on the envelope
-$xt       = .2 * $font_size;
+$xt = .2 * $font_size;
 
 // ymargin of printed text. The smaller the number, the further from the left edge edge the address is printed
-$yt       = 0;
+$yt = 0;
 
 $text1 = sprintf("%s %s\n", $patdata['fname'], $patdata['lname']);
 $text2 = sprintf("%s \n", $patdata['street']);

@@ -47,7 +47,7 @@ if (!AclMain::aclCheckCore('patients', 'demo')) {
 
 $input = PatientSelectInput::fromRequest($request);
 $fstart = $input->fstart;
-$popup  = $input->popup;
+$popup = $input->popup;
 $message = $input->message;
 $from_page = $input->fromPage;
 
@@ -186,7 +186,7 @@ if ($popup) {
     "WHERE form_id = 'DEM' AND uor > 0 AND field_id != '' " .
     "ORDER BY group_id, seq");
     while ($frow = sqlFetchArray($fres)) {
-        $field_id  = $frow['field_id'];
+        $field_id = $frow['field_id'];
         if (!is_string($field_id) || str_starts_with($field_id, 'em_')) {
             continue;
         }
@@ -280,7 +280,7 @@ if ($popup) {
     }
 } else {
     $patient = $input->patient;
-    $findBy  = $input->findBy;
+    $findBy = $input->findBy;
     $searchFields = $input->searchFields;
 
     echo "<input type='hidden' name='patient' value='" . attr($patient) . "' />\n";

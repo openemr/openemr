@@ -38,16 +38,16 @@ final class BillingCodeTypeTest extends TestCase
     public static function editOptionEProvider(): array
     {
         return [
-            'JSON E'                  => ['["E"]', true],
-            'JSON E with option 2'    => ['["2","E"]', true],
-            'JSON EP only'            => ['["EP"]', false],
-            'JSON EP with option 2'   => ['["2","EP"]', false],
-            'legacy E'                => ['E', true],
-            'legacy 2E'               => ['2E', true],
-            'legacy 2 without E'      => ['2', false],
+            'JSON E' => ['["E"]', true],
+            'JSON E with option 2' => ['["2","E"]', true],
+            'JSON EP only' => ['["EP"]', false],
+            'JSON EP with option 2' => ['["2","EP"]', false],
+            'legacy E' => ['E', true],
+            'legacy 2E' => ['2E', true],
+            'legacy 2 without E' => ['2', false],
             // A JSON number, so isOption() reads no modifiers, as for every other option.
-            'legacy 2E0'              => ['2E0', false],
-            'no options'              => [null, false],
+            'legacy 2E0' => ['2E0', false],
+            'no options' => [null, false],
         ];
     }
 
@@ -68,7 +68,7 @@ final class BillingCodeTypeTest extends TestCase
     public static function enabledOptionsProvider(): array
     {
         return [
-            'all four, JSON'   => [
+            'all four, JSON' => [
                 '["0","2","E","T","EP"]',
                 [
                     BillingCodeEditOption::MultipleCodes,
@@ -77,9 +77,9 @@ final class BillingCodeTypeTest extends TestCase
                     BillingCodeEditOption::ReadOnly,
                 ],
             ],
-            'legacy string'    => ['T0', [BillingCodeEditOption::DescriptionIsDefault, BillingCodeEditOption::ReadOnly]],
+            'legacy string' => ['T0', [BillingCodeEditOption::DescriptionIsDefault, BillingCodeEditOption::ReadOnly]],
             'other types only' => ['["EP","DAP"]', []],
-            'no options'       => [null, []],
+            'no options' => [null, []],
         ];
     }
 
@@ -118,7 +118,7 @@ final class BillingCodeTypeTest extends TestCase
     public static function codeTypeProvider(): array
     {
         return [
-            'installed'     => [true, 'CPT4'],
+            'installed' => [true, 'CPT4'],
             'not installed' => [false, ''],
         ];
     }
@@ -140,9 +140,9 @@ final class BillingCodeTypeTest extends TestCase
     public static function blankValueProvider(): array
     {
         return [
-            'null'         => [null],
+            'null' => [null],
             'empty string' => [''],
-            'zero string'  => ['0'],
+            'zero string' => ['0'],
         ];
     }
 

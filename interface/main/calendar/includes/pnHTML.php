@@ -108,7 +108,7 @@ class pnHTML
      */
     public function __construct()
     {
-        $this->header =  [];
+        $this->header = [];
         $this->parse = _PNH_PARSEINPUT;
         $this->tabindex = 0;
         $this->fileupload = 0;

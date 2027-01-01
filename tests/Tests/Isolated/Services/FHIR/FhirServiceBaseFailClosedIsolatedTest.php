@@ -28,7 +28,7 @@ use PHPUnit\Framework\TestCase;
 final class FhirServiceBaseFailClosedIsolatedTest extends TestCase
 {
     private const FAKE_RESOURCE_UUID = '11111111-2222-3333-4444-555555555555';
-    private const FAKE_PATIENT_UUID  = 'aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee';
+    private const FAKE_PATIENT_UUID = 'aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee';
 
     public function testGetOneDeniesPatientScopeOnUnmarkedService(): void
     {

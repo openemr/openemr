@@ -248,13 +248,13 @@ class SentinelUtil
         $options = [];
         if ($this->predisTls) {
             $sslOptions = [
-                'verify_peer'      => true,
+                'verify_peer' => true,
                 'verify_peer_name' => true,
-                'cafile'           => $this->masterCaFile,
+                'cafile' => $this->masterCaFile,
             ];
             if ($this->predisX509) {
                 $sslOptions['local_cert'] = $this->masterCertFile;
-                $sslOptions['local_pk']   = $this->masterKeyFile;
+                $sslOptions['local_pk'] = $this->masterKeyFile;
             }
             $options['stream'] = $sslOptions;
         }
@@ -315,10 +315,10 @@ class SentinelUtil
                 // TLS options.  PHPStan stubs only know the older positional constructor.
                 // phpredis 6.0+ array constructor; stubs only know positional form
                 $sentinel = new \RedisSentinel([
-                    'host'           => $host,
-                    'port'           => 26379,
+                    'host' => $host,
+                    'port' => 26379,
                     'connectTimeout' => self::REDIS_READ_TIMEOUT_SECONDS,
-                    'readTimeout'    => self::REDIS_READ_TIMEOUT_SECONDS,
+                    'readTimeout' => self::REDIS_READ_TIMEOUT_SECONDS,
                 ] + $this->buildSentinelAuthOptions() + $this->buildSentinelSslOptions());
 
                 $masterInfo = $sentinel->getMasterAddrByName($this->predisMaster);
@@ -333,7 +333,7 @@ class SentinelUtil
                     $masterPort = (int) $masterInfo[1];
                     $this->logger->debug('Discovered Redis master via sentinel', [
                         'sentinel' => $sentinelHost,
-                        'master'   => $masterHost . ':' . $masterPort,
+                        'master' => $masterHost . ':' . $masterPort,
                     ]);
                     return [$masterHost, $masterPort];
                 }
@@ -341,7 +341,7 @@ class SentinelUtil
                 $lastException = $e;
                 $this->logger->warning('Sentinel query failed, trying next', [
                     'sentinel' => $sentinelHost,
-                    'error'    => $e->getMessage(),
+                    'error' => $e->getMessage(),
                 ]);
             }
         }
@@ -375,13 +375,13 @@ class SentinelUtil
         }
 
         $sslOptions = [
-            'verify_peer'      => true,
+            'verify_peer' => true,
             'verify_peer_name' => true,
-            'cafile'           => $this->sentinelCaFile,
+            'cafile' => $this->sentinelCaFile,
         ];
         if ($this->predisX509) {
             $sslOptions['local_cert'] = $this->sentinelCertFile;
-            $sslOptions['local_pk']   = $this->sentinelKeyFile;
+            $sslOptions['local_pk'] = $this->sentinelKeyFile;
         }
         return ['ssl' => $sslOptions];
     }

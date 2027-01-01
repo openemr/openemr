@@ -140,9 +140,9 @@ final class ClaimExtractorTest extends TestCase
     {
         return [
             'profile' => ['profile'],
-            'email'   => ['email'],
+            'email' => ['email'],
             'address' => ['address'],
-            'phone'   => ['phone'],
+            'phone' => ['phone'],
         ];
     }
 
@@ -183,10 +183,10 @@ final class ClaimExtractorTest extends TestCase
         $result = $extractor->extract(
             ['email'],
             [
-                'name'           => 'Ada',
-                'email'          => 'ada@example.com',
+                'name' => 'Ada',
+                'email' => 'ada@example.com',
                 'email_verified' => true,
-                'phone_number'   => '555-0100',
+                'phone_number' => '555-0100',
             ],
         );
 
@@ -203,19 +203,19 @@ final class ClaimExtractorTest extends TestCase
         $result = $extractor->extract(
             ['email', 'phone'],
             [
-                'email'                 => 'ada@example.com',
-                'email_verified'        => true,
-                'phone_number'          => '555-0100',
+                'email' => 'ada@example.com',
+                'email_verified' => true,
+                'phone_number' => '555-0100',
                 'phone_number_verified' => false,
-                'unrelated'             => 'ignored',
+                'unrelated' => 'ignored',
             ],
         );
 
         self::assertSame(
             [
-                'email'                 => 'ada@example.com',
-                'email_verified'        => true,
-                'phone_number'          => '555-0100',
+                'email' => 'ada@example.com',
+                'email_verified' => true,
+                'phone_number' => '555-0100',
                 'phone_number_verified' => false,
             ],
             $result,
@@ -250,7 +250,7 @@ final class ClaimExtractorTest extends TestCase
         $result = $extractor->extract(
             ['email', $phoneScope],
             [
-                'email'        => 'ada@example.com',
+                'email' => 'ada@example.com',
                 'phone_number' => '555-0100',
             ],
         );
@@ -283,7 +283,7 @@ final class ClaimExtractorTest extends TestCase
             ['fhirUser'],
             [
                 'fhirUser' => 'https://example.org/fhir/Practitioner/1',
-                'name'     => 'Ada',
+                'name' => 'Ada',
             ],
         );
 

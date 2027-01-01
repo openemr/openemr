@@ -31,8 +31,8 @@ if (!AclMain::aclCheckCore('acct', 'rep_a')) {
 
 $alertmsg = '';
 
-$form_start_date = (!empty($_POST['form_start_date'])) ?  DateToYYYYMMDD($_POST['form_start_date']) : date('Y-01-01');
-$form_end_date  = (!empty($_POST['form_end_date'])) ? DateToYYYYMMDD($_POST['form_end_date']) : date('Y-m-d');
+$form_start_date = (!empty($_POST['form_start_date'])) ? DateToYYYYMMDD($_POST['form_start_date']) : date('Y-01-01');
+$form_end_date = (!empty($_POST['form_end_date'])) ? DateToYYYYMMDD($_POST['form_end_date']) : date('Y-m-d');
 
 $session = SessionWrapperFactory::getInstance()->getActiveSession();
 ?>
@@ -204,7 +204,7 @@ if (!empty($_POST['form_refresh'])) {
     "ORDER BY p.lname, p.fname, p.mname, p.pid, e.date", $sqlBindArray);
 
     $total_amount = 0;
-    $total_paid   = 0;
+    $total_paid = 0;
 
     for ($irow = 0; $row = sqlFetchArray($rez); ++$irow) {
         $patient_id = $row['pid'];
@@ -227,10 +227,10 @@ if (!empty($_POST['form_refresh'])) {
             "FROM ar_activity WHERE pid = ? AND encounter = ? AND deleted IS NULL",
             [$patient_id, $encounter_id]
         );
-        $inv_paid   += floatval($arow['pay']);
+        $inv_paid += floatval($arow['pay']);
         $inv_amount -= floatval($arow['adj']);
         $total_amount += $inv_amount;
-        $total_paid   += $inv_paid;
+        $total_paid += $inv_paid;
 
         $bgcolor = (($irow & 1) ? "#ffdddd" : "#ddddff");
         ?>

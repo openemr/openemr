@@ -182,7 +182,7 @@ $rule = $viewBean->rule ?>
                             <span class="mid_col"><?php echo( text($criteria->getCharacteristics()) ); ?></span>
                             <span class="end_col">
                                     <?php echo( text($criteria->getRequirements()) ) ?>
-                                    <?php echo is_null($criteria->getInterval()) ?  "" :
+                                    <?php echo is_null($criteria->getInterval()) ? "" :
                                     " | " . xlt('Interval') . ": " . text($criteria->getInterval()); ?>
                             </span>
                         </div>

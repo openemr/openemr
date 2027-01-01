@@ -296,7 +296,7 @@ $statementHistory = InvoiceStatementHistory::forVisit(
 $svcdate = substr((string) $ferow['date'], 0, 10);
 $form_payer_id = (!empty($_POST['form_payer_id'])) ? (0 + $_POST['form_payer_id']) : 0;
 $form_reference = $_POST['form_reference'] ?? null;
-$form_check_date   = fixDate(($_POST['form_check_date'] ?? ''), date('Y-m-d'));
+$form_check_date = fixDate(($_POST['form_check_date'] ?? ''), date('Y-m-d'));
 $form_deposit_date = fixDate(($_POST['form_deposit_date'] ?? ''), $form_check_date);
 $form_pay_total = (!empty($_POST['form_pay_total'])) ? (0 + $_POST['form_pay_total']) : 0;
 

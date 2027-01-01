@@ -107,10 +107,10 @@ function generate_qoe_html($ptid = 0, $orderid = 0, $dbseq = 0, $formseq = 0): s
         } elseif ($fldtype == 'G') {
             // Gestational age in weeks and days.
             $currweeks = -1;
-            $currdays  = -1;
+            $currdays = -1;
             if (!empty($answers)) {
                 $currweeks = intval($answers[0] / 7);
-                $currdays  = $answers[0] % 7;
+                $currdays = $answers[0] % 7;
             }
 
             $s .= "<select class='input-sm' name='G1_" . attr($qfieldid) . "'>";

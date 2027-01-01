@@ -35,11 +35,11 @@ if ($_REQUEST['go'] == 'sms_search') {
     $result = sqlStatement($query, [$param, $param]);
     $results = [];
     while ($frow = sqlFetchArray($result)) {
-        $data['Label']  = 'Name';
-        $data['value']  = text($frow['fname'] . " " . $frow['lname']);
-        $data['pid']    = text($frow['pid']);
+        $data['Label'] = 'Name';
+        $data['value'] = text($frow['fname'] . " " . $frow['lname']);
+        $data['pid'] = text($frow['pid']);
         $data['mobile'] = text($frow['phone_cell']);
-        $data['allow']  = text($frow['hipaa_allowsms']);
+        $data['allow'] = text($frow['hipaa_allowsms']);
         $sql = "SELECT * FROM `medex_outgoing` where msg_pid=? ORDER BY `medex_outgoing`.`msg_uid` DESC LIMIT 1";
         $data['sql'] = $sql;
         $result2 = sqlQuery($sql, [$frow['pid']]);
@@ -202,7 +202,7 @@ if ($_REQUEST['action'] == "new_recall") {
     $query = "SELECT * FROM openemr_postcalendar_events WHERE pc_pid =? ORDER BY pc_eventDate DESC LIMIT 1";
     $result2 = sqlQuery($query, [\OpenEMR\Services\AppointmentService::calendarPid($targetPidInput)]);
     if ($result2) { // if they were never actually scheduled this would be blank
-        $result['DOLV']     = oeFormatShortDate($result2['pc_eventDate']);
+        $result['DOLV'] = oeFormatShortDate($result2['pc_eventDate']);
         $result['provider'] = $result2['pc_aid'];
         $result['facility'] = $result2['pc_facility'];
     }
@@ -213,10 +213,10 @@ if ($_REQUEST['action'] == "new_recall") {
     $query = "SELECT * from medex_recalls where r_pid=?";
     $result3 = sqlQuery($query, [$targetPidInput]);
     if ($result3) {
-        $result['recall_date']  = $result3['r_eventDate'];
-        $result['PLAN']         = $result3['r_reason'];
-        $result['facility']     = $result3['r_facility'];
-        $result['provider']     = $result3['r_provider'];
+        $result['recall_date'] = $result3['r_eventDate'];
+        $result['PLAN'] = $result3['r_reason'];
+        $result['facility'] = $result3['r_facility'];
+        $result['provider'] = $result3['r_provider'];
     }
     echo json_encode($result);
     exit;

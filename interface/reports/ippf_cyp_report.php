@@ -43,7 +43,7 @@ function cypReportLineItem(int $patient_id, int $encounter_id, string $descripti
     global $product, $productleft, $productcyp, $producttotal, $productqty, $grandtotal, $grandqty;
 
     $invnumber = empty($irnumber) ? "$patient_id.$encounter_id" : $irnumber;
-    $rowcyp    = sprintf('%01.2f', $cypfactor);
+    $rowcyp = sprintf('%01.2f', $cypfactor);
     $rowresult = sprintf('%01.2f', $rowcyp * $qty);
 
     $rowproduct = $description;
@@ -129,9 +129,9 @@ function cypReportLineItem(int $patient_id, int $encounter_id, string $descripti
         } // End not csv export
     } // end details
     $producttotal += $rowresult;
-    $grandtotal   += $rowresult;
-    $productqty   += $qty;
-    $grandqty     += $qty;
+    $grandtotal += $rowresult;
+    $productqty += $qty;
+    $grandqty += $qty;
 }
 
 if (! AclMain::aclCheckCore('acct', 'rep')) {
@@ -139,8 +139,8 @@ if (! AclMain::aclCheckCore('acct', 'rep')) {
 }
 
 $form_from_date = (isset($_POST['form_from_date'])) ? DateToYYYYMMDD($_POST['form_from_date']) : date('Y-m-d');
-$form_to_date   = (isset($_POST['form_to_date'])) ? DateToYYYYMMDD($_POST['form_to_date']) : date('Y-m-d');
-$form_facility  = $_POST['form_facility'];
+$form_to_date = (isset($_POST['form_to_date'])) ? DateToYYYYMMDD($_POST['form_to_date']) : date('Y-m-d');
+$form_facility = $_POST['form_facility'];
 
 if ($_POST['form_csvexport']) {
     header("Pragma: public");
@@ -273,7 +273,7 @@ if ($_POST['form_csvexport']) {
 //
 if ($_POST['form_refresh'] || $_POST['form_csvexport']) {
     $from_date = $form_from_date;
-    $to_date   = $form_to_date;
+    $to_date = $form_to_date;
 
     $product = "";
     $productleft = "";

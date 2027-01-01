@@ -36,7 +36,7 @@ class SubstanceOrderService extends AbstractCarePlanService implements QdmServic
 
         // The medication order has an additional field for relevantPeriod that is not in the parent
         $model->relevantPeriod = new Interval([
-            'low' =>  new DateTime([
+            'low' => new DateTime([
                 'date' => $record['date']
             ]),
             'high' => new DateTime([

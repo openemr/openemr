@@ -186,8 +186,8 @@ if (isset($_GET['mode'])) {
         $manufacturer = $result['manufacturer'];
         $lot_number = $result['lot_number'];
         $administered_by_id = ($result['administered_by_id'] ?: 0);
-        $ordered_by_id      = ($result['ordering_provider'] ?: 0);
-        $entered_by_id      = ($result['created_by'] ?: 0);
+        $ordered_by_id = ($result['ordering_provider'] ?: 0);
+        $entered_by_id = ($result['created_by'] ?: 0);
 
         $administered_by = "";
         if (empty($result['administered_by']) && empty($row['administered_by_id'])) {
@@ -207,7 +207,7 @@ if (isset($_GET['mode'])) {
 
         $immuniz_completion_status = $result['completion_status'];
         $immuniz_information_source = $result['information_source'];
-        $immuniz_refusal_reason     = $result['refusal_reason'];
+        $immuniz_refusal_reason = $result['refusal_reason'];
         // set id for page
         $id = $_GET['id'];
 
@@ -279,7 +279,7 @@ function getImmunizationObservationLists($k): array
         $observation_criteria_res = sqlStatement("SELECT * FROM list_options WHERE list_id = ? AND activity=1 ORDER BY seq, title", ['immunization_observation']);
         for ($iter = 0; $row = sqlFetchArray($observation_criteria_res); $iter++) {
             $observation_criteria[0]['option_id'] = '';
-            $observation_criteria[0]['title']     = 'Unassigned';
+            $observation_criteria[0]['title'] = 'Unassigned';
             $observation_criteria[++$iter] = $row;
         }
 
@@ -290,7 +290,7 @@ function getImmunizationObservationLists($k): array
     $observation_criteria_value_res = sqlStatement("SELECT * FROM list_options WHERE list_id = ? AND activity=1 ORDER BY seq, title", ['imm_vac_eligibility_results']);
     for ($iter = 0; $row = sqlFetchArray($observation_criteria_value_res); $iter++) {
         $observation_criteria_value[0]['option_id'] = '';
-        $observation_criteria_value[0]['title']     = 'Unassigned';
+        $observation_criteria_value[0]['title'] = 'Unassigned';
         $observation_criteria_value[++$iter] = $row;
     }
 
@@ -321,12 +321,12 @@ function saveImmunizationObservationResults($id, $immunizationdata): void
     $imm_obs_data = getImmunizationObservationResults();
     foreach ($imm_obs_data as $val) {
         if ($val['imo_id'] && $val['imo_id'] != 0) {
-            $sql2                   = " DELETE
+            $sql2 = " DELETE
                                             FROM
                                               immunization_observation
                                             WHERE imo_im_id = ?
                                               AND imo_pid = ?";
-            $result2                = sqlQuery($sql2, [$val['imo_im_id'],$val['imo_pid']]);
+            $result2 = sqlQuery($sql2, [$val['imo_im_id'],$val['imo_pid']]);
         }
     }
 
@@ -338,30 +338,30 @@ function saveImmunizationObservationResults($id, $immunizationdata): void
         $vis_presented_dateval = '';
         $imo_criteria_value = '';
         if ($immunizationdata['observation_criteria'][$i] == 'vaccine_type') {
-            $code                     = $immunizationdata['cvx_vac_type_code'][$i];
-            $code_text                = $immunizationdata['code_text_hidden'][$i];
-            $code_type                = $immunizationdata['code_type_hidden'][$i];
-            $vis_published_dateval    = $immunizationdata['vis_published_date'][$i] ?: '';
-            $vis_presented_dateval    = $immunizationdata['vis_presented_date'][$i] ?: '';
-            $imo_criteria_value       = '';
+            $code = $immunizationdata['cvx_vac_type_code'][$i];
+            $code_text = $immunizationdata['code_text_hidden'][$i];
+            $code_type = $immunizationdata['code_type_hidden'][$i];
+            $vis_published_dateval = $immunizationdata['vis_published_date'][$i] ?: '';
+            $vis_presented_dateval = $immunizationdata['vis_presented_date'][$i] ?: '';
+            $imo_criteria_value = '';
         } elseif ($immunizationdata['observation_criteria'][$i] == 'disease_with_presumed_immunity') {
-            $code                     = $immunizationdata['sct_code'][$i];
-            $code_text                = $immunizationdata['codetext'][$i];
-            $code_type                = $immunizationdata['codetypehidden'][$i];
-            $imo_criteria_value       = '';
-            $vis_published_dateval    = '';
-            $vis_presented_dateval    = '';
+            $code = $immunizationdata['sct_code'][$i];
+            $code_text = $immunizationdata['codetext'][$i];
+            $code_type = $immunizationdata['codetypehidden'][$i];
+            $imo_criteria_value = '';
+            $vis_published_dateval = '';
+            $vis_presented_dateval = '';
         } elseif ($immunizationdata['observation_criteria'][$i] == 'funding_program_eligibility') {
-            $imo_criteria_value       = $immunizationdata['observation_criteria_value'][$i];
-            $code                     = '';
-            $code_text                = '';
-            $code_type                = '';
-            $vis_published_dateval    = '';
-            $vis_presented_dateval    = '';
+            $imo_criteria_value = $immunizationdata['observation_criteria_value'][$i];
+            $code = '';
+            $code_text = '';
+            $code_type = '';
+            $vis_published_dateval = '';
+            $vis_presented_dateval = '';
         }
 
         if ($immunizationdata['observation_criteria'][$i] != '') {
-            $sql                      = " INSERT INTO immunization_observation (
+            $sql = " INSERT INTO immunization_observation (
                                           imo_im_id,
                                           imo_pid,
                                           imo_criteria,
@@ -375,7 +375,7 @@ function saveImmunizationObservationResults($id, $immunizationdata): void
                                         )
                                         VALUES
                                           (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
-            $res                      = sqlQuery($sql, [$id,$session->get("pid"),$immunizationdata['observation_criteria'][$i],$imo_criteria_value,$session->get('authUserID'),$code, $code_text, $code_type,$vis_published_dateval,$vis_presented_dateval]);
+            $res = sqlQuery($sql, [$id,$session->get("pid"),$immunizationdata['observation_criteria'][$i],$imo_criteria_value,$session->get('authUserID'),$code, $code_text, $code_type,$vis_published_dateval,$vis_presented_dateval]);
         }
     }
 

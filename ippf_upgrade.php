@@ -88,10 +88,10 @@ function do_visit_form($irow, $encounter, $first): void
 
     $a = [
     'client_status' => $irow['client_status'],
-    'in_ab_proc'    => $irow['in_ab_proc'],
-    'ab_location'   => $irow['ab_location'],
+    'in_ab_proc' => $irow['in_ab_proc'],
+    'ab_location' => $irow['ab_location'],
     'complications' => $irow['fol_compl'],
-    'contrameth'    => $irow['contrameth'],
+    'contrameth' => $irow['contrameth'],
     ];
 
   // logic that applies only to the first related visit

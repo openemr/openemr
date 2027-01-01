@@ -21,13 +21,13 @@ use OpenEMR\Common\Session\SessionWrapperFactory;
 $session = SessionWrapperFactory::getInstance()->getActiveSession();
 CsrfUtils::checkCsrfInput(INPUT_GET, dieOnFail: true);
 
-$ptid     = $_GET['ptid'] + 0;
-$encid    = $_GET['encid'] + 0;
+$ptid = $_GET['ptid'] + 0;
+$encid = $_GET['encid'] + 0;
 $formname = strtr(
     $_GET['formname'],
     ['.' => '', '\\' => '', '/' => '', "'" => '', '"' => '', "\r" => '', "\n" => '']
 );
-$formid   = $_GET['formid'] + 0;
+$formid = $_GET['formid'] + 0;
 
 if (!hasFormPermission($formname)) {
     exit;

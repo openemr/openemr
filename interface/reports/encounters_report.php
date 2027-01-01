@@ -45,11 +45,11 @@ $alertmsg = ''; // not used yet but maybe later
 // For each sorting option, specify the ORDER BY argument.
 //
 $ORDERHASH = [
-  'doctor'  => 'lower(u.lname), lower(u.fname), fe.date DESC, fe.encounter DESC',
+  'doctor' => 'lower(u.lname), lower(u.fname), fe.date DESC, fe.encounter DESC',
   'patient' => 'lower(p.lname), lower(p.fname), fe.date DESC, fe.encounter DESC',
-  'pubpid'  => 'lower(p.pubpid), fe.date DESC, fe.encounter DESC',
-  'time'    => 'fe.date DESC, fe.encounter DESC, lower(u.lname), lower(u.fname)',
-  'encounter'    => 'fe.encounter DESC, fe.date DESC, lower(u.lname), lower(u.fname)',
+  'pubpid' => 'lower(p.pubpid), fe.date DESC, fe.encounter DESC',
+  'time' => 'fe.date DESC, fe.encounter DESC, lower(u.lname), lower(u.fname)',
+  'encounter' => 'fe.encounter DESC, fe.date DESC, lower(u.lname), lower(u.fname)',
   'status' => 'CASE WHEN billed_count > 0 AND unbilled_count > 0 THEN 3 ' .
             'WHEN unbilled_count > 0 THEN 1 ' .
             'WHEN billed_count > 0 THEN 4 ELSE 2 END, ' .
@@ -67,10 +67,10 @@ function show_doc_total($lastdocname, $doc_encounters): void
 }
 
 $form_from_date = (isset($_POST['form_from_date'])) ? DateToYYYYMMDD($_POST['form_from_date']) : date('Y-m-d');
-$form_to_date   = (isset($_POST['form_to_date'])) ? DateToYYYYMMDD($_POST['form_to_date']) : date('Y-m-d');
-$form_provider  = $_POST['form_provider'] ?? null;
-$form_facility  = $_POST['form_facility'] ?? null;
-$form_details   = !empty($_POST['form_details']);
+$form_to_date = (isset($_POST['form_to_date'])) ? DateToYYYYMMDD($_POST['form_to_date']) : date('Y-m-d');
+$form_provider = $_POST['form_provider'] ?? null;
+$form_facility = $_POST['form_facility'] ?? null;
+$form_details = !empty($_POST['form_details']);
 $form_new_patients = !empty($_POST['form_new_patients']);
 $form_esigned = !empty($_POST['form_esigned']);
 $form_not_esigned = !empty($_POST['form_not_esigned']);
@@ -435,7 +435,7 @@ if (!empty($_POST['form_refresh']) || !empty($_POST['form_orderby'])) {
                 }
             }
 
-            $errmsg  = "";
+            $errmsg = "";
             if ($form_details) {
                 // Fetch all other forms for this encounter.
                 $encnames = '';

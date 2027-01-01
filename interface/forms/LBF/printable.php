@@ -102,7 +102,7 @@ if ($lobj['grp_products']) {
     $LBF_PRODUCTS_SECTION = $lobj['grp_products'] == '*' ? '' : $lobj['grp_products'];
 }
 if ($lobj['grp_diags'   ]) {
-    $LBF_DIAGS_SECTION    = $lobj['grp_diags'   ] == '*' ? '' : $lobj['grp_diags'   ];
+    $LBF_DIAGS_SECTION = $lobj['grp_diags'   ] == '*' ? '' : $lobj['grp_diags'   ];
 }
 
 // Check access control.
@@ -125,7 +125,7 @@ if ($PDF_OUTPUT) {
     $config_mpdf['margin_top'] *= 1.5;
     $config_mpdf['margin_bottom'] *= 1.5;
     $config_mpdf['margin_header'] = OEGlobalsBag::getInstance()->getInt('pdf_top_margin');
-    $config_mpdf['margin_footer'] =  OEGlobalsBag::getInstance()->getInt('pdf_bottom_margin');
+    $config_mpdf['margin_footer'] = OEGlobalsBag::getInstance()->getInt('pdf_bottom_margin');
     $pdf = new mPDF($config_mpdf);
     $pdf->SetDisplayMode('real');
     if ($session->get('language_direction') === 'rtl') {
@@ -343,14 +343,14 @@ $group_levels = '';
 $group_table_active = false;
 
 while ($frow = sqlFetchArray($fres)) {
-    $this_group   = $frow['group_id'];
-    $titlecols    = $frow['titlecols'];
-    $datacols     = $frow['datacols'];
-    $data_type    = $frow['data_type'];
-    $field_id     = $frow['field_id'];
-    $list_id      = $frow['list_id'];
+    $this_group = $frow['group_id'];
+    $titlecols = $frow['titlecols'];
+    $datacols = $frow['datacols'];
+    $data_type = $frow['data_type'];
+    $field_id = $frow['field_id'];
+    $list_id = $frow['list_id'];
     $edit_options = is_string($frow['edit_options']) ? $frow['edit_options'] : null;
-    $jump_new_row      = LayoutsUtils::isOption($edit_options, 'J');
+    $jump_new_row = LayoutsUtils::isOption($edit_options, 'J');
     $prepend_blank_row = LayoutsUtils::isOption($edit_options, 'K');
 
     $currvalue = '';

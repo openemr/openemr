@@ -226,7 +226,7 @@ class FhirObservationVitalsService extends FhirServiceBase implements IPatientCo
             'fullcode' => 'LOINC:39156-5'
             ,'code' => '39156-5'
             ,'description' => 'Body mass index (BMI) [Ratio]'
-            ,'column' =>  ['BMI', 'BMI_status', 'BMI_unit']
+            ,'column' => ['BMI', 'BMI_status', 'BMI_unit']
             ,'in_vitals_panel' => true
             ,'profiles' => [
                 self::USCDI_PROFILE_BMI => self::PROFILE_VERSIONS_ALL

@@ -865,14 +865,14 @@ class ErxXmlBuilder
                 . self::field($prescription, 'title2') . ' ' . self::field($prescription, 'title3');
 
             $elements[] = $this->getOutsidePrescription([
-                'externalId'        => self::field($prescription, 'prescid'),
-                'date'              => self::field($prescription, 'date_added'),
-                'doctorName'        => self::field($prescription, 'docname'),
-                'drug'              => $this->trimData($this->stripSpecialCharacter(self::field($prescription, 'drug')), 80),
-                'dispenseNumber'    => (string) intval($quantity),
-                'sig'               => $this->trimData($this->stripSpecialCharacter($sig), 140),
-                'refillCount'       => (string) intval(self::field($prescription, 'per_refill')),
-                'prescriptionType'  => 'reconcile',
+                'externalId' => self::field($prescription, 'prescid'),
+                'date' => self::field($prescription, 'date_added'),
+                'doctorName' => self::field($prescription, 'docname'),
+                'drug' => $this->trimData($this->stripSpecialCharacter(self::field($prescription, 'drug')), 80),
+                'dispenseNumber' => (string) intval($quantity),
+                'sig' => $this->trimData($this->stripSpecialCharacter($sig), 140),
+                'refillCount' => (string) intval(self::field($prescription, 'per_refill')),
+                'prescriptionType' => 'reconcile',
             ]);
 
             $this->addSentPrescriptionId($prescriptionId);
@@ -892,14 +892,14 @@ class ErxXmlBuilder
             $medicationId = self::id($medication);
 
             $elements[] = $this->getOutsidePrescription([
-                'externalId'        => (string) $medicationId,
-                'date'              => self::field($medication, 'begdate'),
-                'doctorName'        => '',
-                'drug'              => $this->trimData(self::field($medication, 'title'), 80),
-                'dispenseNumber'    => '',
-                'sig'               => '',
-                'refillCount'       => '',
-                'prescriptionType'  => 'reconcile',
+                'externalId' => (string) $medicationId,
+                'date' => self::field($medication, 'begdate'),
+                'doctorName' => '',
+                'drug' => $this->trimData(self::field($medication, 'title'), 80),
+                'dispenseNumber' => '',
+                'sig' => '',
+                'refillCount' => '',
+                'prescriptionType' => 'reconcile',
             ]);
 
             $this->addSentMedication(new SentMedication(

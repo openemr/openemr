@@ -369,13 +369,13 @@ if (!isset($_GET["mode"])) {
             if ($run_provider !== 1) {
                 foreach ($daySheetTotals->userTotals as $slot) {
                     $user_info['user'][$k] = $slot->key;
-                    $user_info['fee'][$k]  = $slot->fee;
-                    $user_info['inspay'][$k]  = $slot->insPay;
-                    $user_info['insadj'][$k]  = $slot->insAdj;
-                    $user_info['insref'][$k]  = $slot->insRef;
-                    $user_info['patadj'][$k]  = $slot->patAdj;
-                    $user_info['patpay'][$k]  = $slot->patPay;
-                    $user_info['patref'][$k]  = $slot->patRef;
+                    $user_info['fee'][$k] = $slot->fee;
+                    $user_info['inspay'][$k] = $slot->insPay;
+                    $user_info['insadj'][$k] = $slot->insAdj;
+                    $user_info['insref'][$k] = $slot->insRef;
+                    $user_info['patadj'][$k] = $slot->patAdj;
+                    $user_info['patpay'][$k] = $slot->patPay;
+                    $user_info['patref'][$k] = $slot->patRef;
                     ++$k;
                 }
             }
@@ -383,13 +383,13 @@ if (!isset($_GET["mode"])) {
             if ($run_provider === 1) {
                 foreach ($daySheetTotals->providerTotals as $slot) {
                     $provider_info['user'][$k] = $slot->key;
-                    $provider_info['fee'][$k]  = $slot->fee;
-                    $provider_info['inspay'][$k]  = $slot->insPay;
-                    $provider_info['insadj'][$k]  = $slot->insAdj;
-                    $provider_info['insref'][$k]  = $slot->insRef;
-                    $provider_info['patadj'][$k]  = $slot->patAdj;
-                    $provider_info['patpay'][$k]  = $slot->patPay;
-                    $provider_info['patref'][$k]  = $slot->patRef;
+                    $provider_info['fee'][$k] = $slot->fee;
+                    $provider_info['inspay'][$k] = $slot->insPay;
+                    $provider_info['insadj'][$k] = $slot->insAdj;
+                    $provider_info['insref'][$k] = $slot->insRef;
+                    $provider_info['patadj'][$k] = $slot->patAdj;
+                    $provider_info['patpay'][$k] = $slot->patPay;
+                    $provider_info['patref'][$k] = $slot->patRef;
                     ++$k;
                 }
             }

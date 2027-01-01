@@ -63,9 +63,9 @@ function quest_loadPayerInfo($pid, $date = ''): array
 
         $orow = new InsuranceCompany($drow['provider']);
         $payers[$key] = [];
-        $payers[$key]['data']    = $drow;
+        $payers[$key]['data'] = $drow;
         $payers[$key]['company'] = $crow;
-        $payers[$key]['object']  = $orow;
+        $payers[$key]['object'] = $orow;
     }
 
     return $payers;

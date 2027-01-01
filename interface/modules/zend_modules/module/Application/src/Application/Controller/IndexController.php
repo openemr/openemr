@@ -43,9 +43,9 @@ class IndexController extends AbstractActionController
      */
     public function ajaxZxlAction(): JsonModel
     {
-        $request  = $this->getRequest();
-        $message  = $request->getPost()->msg;
-        $array    = ['msg' => $this->listenerObject->z_xlt($message)];
+        $request = $this->getRequest();
+        $message = $request->getPost()->msg;
+        $array = ['msg' => $this->listenerObject->z_xlt($message)];
         return new JsonModel($array);
     }
 
@@ -57,7 +57,7 @@ class IndexController extends AbstractActionController
      */
     public function searchAction()
     {
-        $request      = $this->getRequest();
+        $request = $this->getRequest();
         return $this->forward()->dispatch(IndexController::class, [
                                                       'action' => 'auto-suggest'
                                                  ]);
@@ -65,27 +65,27 @@ class IndexController extends AbstractActionController
 
     public function autoSuggestAction(): ViewModel
     {
-        $request      = $this->getRequest();
-        $post         = $request->getPost();
-        $keyword      = $request->getPost()->queryString;
-        $page         = $request->getPost()->page;
-        $searchType   = $request->getPost()->searchType;
-        $searchEleNo  = $request->getPost()->searchEleNo;
-        $searchMode   = $request->getPost()->searchMode;
-        $limit        = 20;
-        $result       = $this->listAutoSuggest($post, $limit);
+        $request = $this->getRequest();
+        $post = $request->getPost();
+        $keyword = $request->getPost()->queryString;
+        $page = $request->getPost()->page;
+        $searchType = $request->getPost()->searchType;
+        $searchEleNo = $request->getPost()->searchEleNo;
+        $searchMode = $request->getPost()->searchMode;
+        $limit = 20;
+        $result = $this->listAutoSuggest($post, $limit);
         /** disable layout **/
-        $index        = new ViewModel();
+        $index = new ViewModel();
         $index->setTerminal(true);
         $index->setVariables([
-                                        'result'        => $result,
-                                        'keyword'       => $keyword,
-                                        'page'          => $page,
-                                        'searchType'    => $searchType,
-                                        'searchEleNo'   => $searchEleNo,
-                                        'searchMode'    => $searchMode,
-                                        'limit'         => $limit,
-                                        'CommonPlugin'  => $this->CommonPlugin(),
+                                        'result' => $result,
+                                        'keyword' => $keyword,
+                                        'page' => $page,
+                                        'searchType' => $searchType,
+                                        'searchEleNo' => $searchEleNo,
+                                        'searchMode' => $searchMode,
+                                        'limit' => $limit,
+                                        'CommonPlugin' => $this->CommonPlugin(),
                                         'listenerObject' => $this->listenerObject,
                                     ]);
         return $index;

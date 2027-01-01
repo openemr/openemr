@@ -804,7 +804,7 @@ class AclExtended
     public static function getAclIdNumber($title, $return_value)
     {
         $gacl = self::collectGaclApiObject();
-        $temp_acl_id_array  = $gacl->search_acl(false, false, false, false, $title, false, false, false, $return_value);
+        $temp_acl_id_array = $gacl->search_acl(false, false, false, false, $title, false, false, false, $return_value);
         switch (count($temp_acl_id_array)) {
             case 0:
                 echo "<B>ERROR</B>, '$title' group '$return_value' ACL does not exist.</BR>";
@@ -834,7 +834,7 @@ class AclExtended
     public static function addNewACL($title, $name, $return_value, $note)
     {
         $gacl = self::collectGaclApiObject();
-        $temp_acl_id_array  = $gacl->search_acl(false, false, false, false, $title, false, false, false, $return_value);
+        $temp_acl_id_array = $gacl->search_acl(false, false, false, false, $title, false, false, false, $return_value);
         switch (count($temp_acl_id_array)) {
             case 0:
                 $group_id = $gacl->get_group_id($name, $title, 'ARO');
@@ -975,10 +975,10 @@ class AclExtended
         if ($tmp_objectID) {
             $tmp_object = $gacl->get_object_data($tmp_objectID, 'ACO');
             if (
-                $tmp_object[0][2] ==  $order_number &&
-                $tmp_object[0][0] ==  $section_name &&
-                $tmp_object[0][1] ==  $object_name &&
-                $tmp_object[0][3] ==  $object_title
+                $tmp_object[0][2] == $order_number &&
+                $tmp_object[0][0] == $section_name &&
+                $tmp_object[0][1] == $object_name &&
+                $tmp_object[0][3] == $object_title
             ) {
                 echo "The '$object_title' object in the '$section_title' section has already been updated.</BR>";
             } else {

@@ -54,7 +54,7 @@ if (isset($_FILES) && !empty($_FILES)) {
     $target = $target . time() . basename($uploadedName);
 
     if ($_FILES['uploaded']['size'] > 350000) {
-        $message .=  xlt('Your file is too large') . "<br />";
+        $message .= xlt('Your file is too large') . "<br />";
     }
     if (mime_content_type($_FILES['uploaded']['tmp_name']) != "text/plain") {
         $message .= xlt('You may only upload .txt files') . "<br />";

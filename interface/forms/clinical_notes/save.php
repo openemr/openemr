@@ -64,7 +64,7 @@ $clinicalNotesService = new ClinicalNotesService();
 if (!empty($form_id)) {
     $pid = $session->get('pid');
     $encounter = $session->get('encounter');
-    $existingIds  = $clinicalNotesService->getClinicalNoteIdsForPatientForm($form_id, $pid, $encounter);
+    $existingIds = $clinicalNotesService->getClinicalNoteIdsForPatientForm($form_id, $pid, $encounter);
 
     // in order to find the ids that are unique we have to operate on the same type system, we'll convert everything into
     // an integer

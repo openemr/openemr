@@ -110,7 +110,7 @@ class SurgeryService extends BaseService
 
         $sql .= $whereClause->getFragment();
         $sqlBindArray = $whereClause->getBoundValues();
-        $statementResults =  QueryUtils::sqlStatementThrowException($sql, $sqlBindArray);
+        $statementResults = QueryUtils::sqlStatementThrowException($sql, $sqlBindArray);
         $processingResult = new ProcessingResult();
         while ($row = sqlFetchArray($statementResults)) {
             $record = $this->createResultRecordFromDatabaseResult($row);

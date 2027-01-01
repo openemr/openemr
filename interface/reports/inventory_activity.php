@@ -355,8 +355,8 @@ function inventoryActivityLineItem(
         } // End not csv export
     } // end details
     for ($i = 0; $i < 5; ++$i) {
-        $secqtys[$i]   += $qtys[$i];
-        $priqtys[$i]   += $qtys[$i];
+        $secqtys[$i] += $qtys[$i];
+        $priqtys[$i] += $qtys[$i];
         $grandqtys[$i] += $qtys[$i];
     }
 }
@@ -369,8 +369,8 @@ if (! AclMain::aclCheckCore('acct', 'rep')) {
 $form_action = $_POST['form_action'];
 
 $form_from_date = (isset($_POST['form_from_date'])) ? DateToYYYYMMDD($_POST['form_from_date']) : date('Y-m-d');
-$form_to_date   = (isset($_POST['form_to_date'])) ? DateToYYYYMMDD($_POST['form_to_date']) : date('Y-m-d');
-$form_product  = $_POST['form_product'];
+$form_to_date = (isset($_POST['form_to_date'])) ? DateToYYYYMMDD($_POST['form_to_date']) : date('Y-m-d');
+$form_product = $_POST['form_product'];
 
 if ($form_action == 'export') {
     header("Pragma: public");
@@ -615,15 +615,15 @@ table.mymaintable td, table.mymaintable th {
 
 if ($form_action) { // if submit or export
     $from_date = $form_from_date;
-    $to_date   = $form_to_date;
+    $to_date = $form_to_date;
 
-    $product   = "";
-    $prodleft  = "";
+    $product = "";
+    $prodleft = "";
     $warehouse = "";
-    $whleft    = "";
+    $whleft = "";
     $grandqtys = [0, 0, 0, 0, 0];
-    $priqtys   = [0, 0, 0, 0, 0];
-    $secqtys   = [0, 0, 0, 0, 0];
+    $priqtys = [0, 0, 0, 0, 0];
+    $secqtys = [0, 0, 0, 0, 0];
     $last_inventory_id = 0;
 
     $sqlBindArray = [];

@@ -48,13 +48,13 @@ function send_email($subject, $body): void
     }
 }
 
-$sale_id         = $_REQUEST['sale_id'] ?? '';
-$drug_id         = $_REQUEST['drug_id'] ?? '';
+$sale_id = $_REQUEST['sale_id'] ?? '';
+$drug_id = $_REQUEST['drug_id'] ?? '';
 $prescription_id = $_REQUEST['prescription'] ?? '';
-$quantity        = $_REQUEST['quantity'] ?? '';
-$fee             = $_REQUEST['fee'] ?? '';
-$user            = $session->get('authUser');
-$encounter       = $_REQUEST['encounter'] ?? $session->get('encounter') ?? 0;
+$quantity = $_REQUEST['quantity'] ?? '';
+$fee = $_REQUEST['fee'] ?? '';
+$user = $session->get('authUser');
+$encounter = $_REQUEST['encounter'] ?? $session->get('encounter') ?? 0;
 
 if (!AclMain::aclCheckCore('admin', 'drugs')) {
     AccessDeniedHelper::denyWithTemplate("ACL check failed for admin/drugs: Dispense Drug", xl("Dispense Drug"));

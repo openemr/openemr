@@ -120,8 +120,8 @@ function inventoryTransactionsLineItem(array $row, bool $xfer = false): void
         <?php
     } // End not csv export
 
-    $grandtotal   += $row['fee'];
-    $grandqty     -= $row['quantity'];
+    $grandtotal += $row['fee'];
+    $grandqty -= $row['quantity'];
 
   // In the special case of a transfer, generate a second line item for
   // the source lot.
@@ -143,7 +143,7 @@ if (! AclMain::aclCheckCore('acct', 'rep')) {
 $form_action = $_POST['form_action'];
 
 $form_from_date = (isset($_POST['form_from_date'])) ? DateToYYYYMMDD($_POST['form_from_date']) : date('Y-m-d');
-$form_to_date   = (isset($_POST['form_to_date'])) ? DateToYYYYMMDD($_POST['form_to_date']) : date('Y-m-d');
+$form_to_date = (isset($_POST['form_to_date'])) ? DateToYYYYMMDD($_POST['form_to_date']) : date('Y-m-d');
 $form_trans_type = $_POST['form_trans_type'] ?? '0';
 
 $encount = 0;
@@ -364,7 +364,7 @@ if ($form_action == 'export') {
 
 if ($form_action) { // if submit or export
     $from_date = $form_from_date;
-    $to_date   = $form_to_date;
+    $to_date = $form_to_date;
 
     $grandtotal = 0;
     $grandqty = 0;

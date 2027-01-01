@@ -46,9 +46,9 @@ class PatientTrackerService extends BaseService
         if ($tracker_time_calc > 60 * 60 * 24) {
             $days = floor($tracker_time_calc / 60 / 60 / 24);
             if ($days >= 2) {
-                $tracker_time .=  "$days " . xl('days');
+                $tracker_time .= "$days " . xl('days');
             } else {
-                $tracker_time .=  "$days " . xl('day');
+                $tracker_time .= "$days " . xl('day');
             }
 
             $tracker_time_calc -= $days * (60 * 60 * 24);
@@ -58,15 +58,15 @@ class PatientTrackerService extends BaseService
             $hours = floor($tracker_time_calc / 60 / 60);
             if (strlen($days != 0)) {
                 if ($hours >= 2) {
-                    $tracker_time .=  ", $hours " . xl('hours');
+                    $tracker_time .= ", $hours " . xl('hours');
                 } else {
-                    $tracker_time .=  ", $hours " . xl('hour');
+                    $tracker_time .= ", $hours " . xl('hour');
                 }
             } else {
                 if ($hours >= 2) {
-                    $tracker_time .=  "$hours " . xl('hours');
+                    $tracker_time .= "$hours " . xl('hours');
                 } else {
-                    $tracker_time .=  "$hours " . xl('hour');
+                    $tracker_time .= "$hours " . xl('hour');
                 }
             }
 
@@ -78,15 +78,15 @@ class PatientTrackerService extends BaseService
                 $minutes = floor($tracker_time_calc / 60);
                 if (strlen($hours != 0)) {
                     if ($minutes >= 2) {
-                        $tracker_time .=  ", $minutes " . xl('minutes');
+                        $tracker_time .= ", $minutes " . xl('minutes');
                     } else {
-                        $tracker_time .=  ", $minutes " . xl('minute');
+                        $tracker_time .= ", $minutes " . xl('minute');
                     }
                 } else {
                     if ($minutes >= 2) {
-                        $tracker_time .=  "$minutes " . xl('minutes');
+                        $tracker_time .= "$minutes " . xl('minutes');
                     } else {
-                        $tracker_time .=  "$minutes " . xl('minute');
+                        $tracker_time .= "$minutes " . xl('minute');
                     }
                 }
 
@@ -96,16 +96,16 @@ class PatientTrackerService extends BaseService
             $minutes = round($tracker_time_calc / 60);
             if (!empty($hours) && strlen($hours != 0)) {
                 if ($minutes >= 2) {
-                    $tracker_time .=  ", $minutes " . xl('minutes');
+                    $tracker_time .= ", $minutes " . xl('minutes');
                 } else {
-                    $tracker_time .=  ", $minutes " . xl('minute');
+                    $tracker_time .= ", $minutes " . xl('minute');
                 }
             } else {
                 if ($minutes >= 2) {
-                    $tracker_time .=  "$minutes " . xl('minutes');
+                    $tracker_time .= "$minutes " . xl('minutes');
                 } else {
                     if ($minutes > 0) {
-                        $tracker_time .=  "$minutes " . xl('minute');
+                        $tracker_time .= "$minutes " . xl('minute');
                     }
                 }
             }
@@ -165,7 +165,7 @@ class PatientTrackerService extends BaseService
     public function manage_tracker_status($apptdate, $appttime, $eid, $pid, $user, $status = '', $room = '', $enc_id = '')
     {
         # First ensure the eid is not a recurrent appointment. If it is, then do not do anything and return false.
-        $pc_appt =  sqlQuery("SELECT `pc_recurrtype` FROM `openemr_postcalendar_events` WHERE `pc_eid` = ?", [$eid]);
+        $pc_appt = sqlQuery("SELECT `pc_recurrtype` FROM `openemr_postcalendar_events` WHERE `pc_eid` = ?", [$eid]);
         if ($pc_appt['pc_recurrtype'] != 0) {
             return false;
         }
@@ -254,7 +254,7 @@ class PatientTrackerService extends BaseService
         }
 
         # Ensure the entry in calendar appt entry has been updated.
-        $pc_appt =  sqlQuery("SELECT `pc_apptstatus`, `pc_room` FROM `openemr_postcalendar_events` WHERE `pc_eid` = ?", [$eid]);
+        $pc_appt = sqlQuery("SELECT `pc_apptstatus`, `pc_room` FROM `openemr_postcalendar_events` WHERE `pc_eid` = ?", [$eid]);
         if ($status != $pc_appt['pc_apptstatus']) {
             sqlStatement("UPDATE `openemr_postcalendar_events` SET `pc_apptstatus` = ? WHERE `pc_eid` = ?", [$status,$eid]);
         }

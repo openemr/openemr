@@ -29,7 +29,7 @@ use OpenEMR\Modules\FaxSMS\Controller\AppDispatch;
 $job_id = (($_REQUEST['jobId'] ?? null));
 $search = (($_REQUEST['pop_add_chart'] ?? null)) == 1;
 $data = json_decode(($_REQUEST['data'] ?? ''), true);
-$SHORT_FORM  = (in_array(OEGlobalsBag::getInstance()->get('full_new_patient_form'), ['2', '3', '4']));
+$SHORT_FORM = (in_array(OEGlobalsBag::getInstance()->get('full_new_patient_form'), ['2', '3', '4']));
 $title = xlt('Create Patient');
 if ($search) {
     $title = xlt('Copy Fax to Patient');
@@ -244,7 +244,7 @@ $form_regdate = $_POST['regdate'] ?? '' ? trim((string) $_POST['regdate']) : dat
                 <?php
                 $lres = getLayoutRes($SHORT_FORM);
                 while ($lrow = sqlFetchArray($lres)) {
-                    $field_id  = $lrow['field_id'];
+                    $field_id = $lrow['field_id'];
                     if (str_starts_with((string) $field_id, 'em_')) {
                         continue;
                     }

@@ -21,7 +21,7 @@ use OpenEMR\Common\Http\QueryString;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\Header;
 
-$filter_context =  $_REQUEST['filter_context'] ?? '';
+$filter_context = $_REQUEST['filter_context'] ?? '';
 $filter_users = $_REQUEST['filter_users'] ?? '';
 $list_id = $_REQUEST['list_id'] ?: $filter_context;
 $session = SessionWrapperFactory::getInstance()->getActiveSession();

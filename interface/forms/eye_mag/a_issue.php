@@ -130,19 +130,19 @@ $rres = sqlQuery(
     . " FROM form_eye_ros WHERE id = ? AND pid = ?",
     [$form_id, $pid]
 );
-$ROSGENERAL    = $rres['ROSGENERAL']    ?? '';
-$ROSHEENT      = $rres['ROSHEENT']      ?? '';
-$ROSCV         = $rres['ROSCV']         ?? '';
-$ROSPULM       = $rres['ROSPULM']       ?? '';
-$ROSGI         = $rres['ROSGI']         ?? '';
-$ROSGU         = $rres['ROSGU']         ?? '';
-$ROSDERM       = $rres['ROSDERM']       ?? '';
-$ROSNEURO      = $rres['ROSNEURO']      ?? '';
-$ROSPSYCH      = $rres['ROSPSYCH']      ?? '';
-$ROSMUSCULO    = $rres['ROSMUSCULO']    ?? '';
-$ROSIMMUNO     = $rres['ROSIMMUNO']     ?? '';
-$ROSENDOCRINE  = $rres['ROSENDOCRINE']  ?? '';
-$ROSCOMMENTS   = $rres['ROSCOMMENTS']   ?? '';
+$ROSGENERAL = $rres['ROSGENERAL'] ?? '';
+$ROSHEENT = $rres['ROSHEENT'] ?? '';
+$ROSCV = $rres['ROSCV'] ?? '';
+$ROSPULM = $rres['ROSPULM'] ?? '';
+$ROSGI = $rres['ROSGI'] ?? '';
+$ROSGU = $rres['ROSGU'] ?? '';
+$ROSDERM = $rres['ROSDERM'] ?? '';
+$ROSNEURO = $rres['ROSNEURO'] ?? '';
+$ROSPSYCH = $rres['ROSPSYCH'] ?? '';
+$ROSMUSCULO = $rres['ROSMUSCULO'] ?? '';
+$ROSIMMUNO = $rres['ROSIMMUNO'] ?? '';
+$ROSENDOCRINE = $rres['ROSENDOCRINE'] ?? '';
+$ROSCOMMENTS = $rres['ROSCOMMENTS'] ?? '';
 ?>
 <html>
 <head>

@@ -20,11 +20,11 @@ use OpenEMR\Common\Session\SessionWrapperFactory;
 class BillingUtilities
 {
     public const CLAIM_STATUS_CODES_CLP02 = [
-        '1'  => 'Processed as Primary',
-        '2'  => 'Processed as Secondary',
-        '3'  => 'Processed as Tertiary',
-        '4'  => 'Denied',
-        '5'  => 'Pended',
+        '1' => 'Processed as Primary',
+        '2' => 'Processed as Secondary',
+        '3' => 'Processed as Tertiary',
+        '4' => 'Denied',
+        '5' => 'Pended',
         '11' => 'Received, but not in process',
         '13' => 'Suspended',
         '15' => 'Suspended - investigation with field',

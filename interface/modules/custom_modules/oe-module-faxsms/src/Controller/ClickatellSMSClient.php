@@ -45,7 +45,7 @@ class ClickatellSMSClient extends AppDispatch implements SmsChannelInterface
         }
 
         /* Reformat $toPhone number */
-        $cleanup_chr =  ["+", " ", "(", ")", "\r", "\n", "\r\n"];
+        $cleanup_chr = ["+", " ", "(", ")", "\r", "\n", "\r\n"];
         $toPhone = str_replace($cleanup_chr, "", $toPhone);
         if ($toPhone === '') {
             return xlt('Error: no recipient phone number.');

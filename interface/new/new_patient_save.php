@@ -77,13 +77,13 @@ if ($_POST['form_create']) {
 
   // ===================
   // DBC SYSTEM WAS REMOVED
-    $form_sex               = trim((string) $_POST["sex"]) ;
-    $form_dob               = DateToYYYYMMDD(trim((string) $_POST["DOB"])) ;
-    $form_street            = '' ;
-    $form_city              = '' ;
-    $form_postcode          = '' ;
-    $form_countrycode       = '' ;
-    $form_regdate           = DateToYYYYMMDD(trim((string) $_POST['regdate']));
+    $form_sex = trim((string) $_POST["sex"]) ;
+    $form_dob = DateToYYYYMMDD(trim((string) $_POST["DOB"])) ;
+    $form_street = '' ;
+    $form_city = '' ;
+    $form_postcode = '' ;
+    $form_countrycode = '' ;
+    $form_regdate = DateToYYYYMMDD(trim((string) $_POST['regdate']));
   // EOS DBC
   // ===================
 

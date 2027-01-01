@@ -53,9 +53,9 @@ function writeTemplateLine($selector, $dosage, $period, $quantity, $refills, $pr
     echo "</td>\n";
     echo "  <td class='tmplcell drugsonly'>";
     generate_form_field([
-    'data_type'   => 1,
-    'field_id'    => 'tmpl[' . attr($tmpl_line_no) . '][period]',
-    'list_id'     => 'drug_interval',
+    'data_type' => 1,
+    'field_id' => 'tmpl[' . attr($tmpl_line_no) . '][period]',
+    'list_id' => 'drug_interval',
     'empty_title' => 'SKIP'
     ], $period);
     echo "</td>\n";

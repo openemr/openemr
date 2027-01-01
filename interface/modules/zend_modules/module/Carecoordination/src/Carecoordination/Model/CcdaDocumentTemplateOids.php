@@ -18,7 +18,7 @@ class CcdaDocumentTemplateOids
     const CCD = "2.16.840.1.113883.10.20.22.1.2";
     const REFERRAL = "2.16.840.1.113883.10.20.22.1.14";
     const TRANSFER_SUMMARY = "2.16.840.1.113883.10.20.22.1.13";
-    const CAREPLAN  = "2.16.840.1.113883.10.20.22.1.15";
+    const CAREPLAN = "2.16.840.1.113883.10.20.22.1.15";
     const CCDA_DOCUMENT_TEMPLATE_OIDS = [self::CCD, self::REFERRAL, self::TRANSFER_SUMMARY, self::CAREPLAN];
 
     public static function isValidDocumentTemplateOid($oid): bool

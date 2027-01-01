@@ -646,7 +646,7 @@ function valueset_import($type): bool
             }
             if (stripos($filename, ".xml")) {
                     $abs_path = $dir . $filename;
-                    $xml  = simplexml_load_file($abs_path, null, 0, 'ns0', true);
+                    $xml = simplexml_load_file($abs_path, null, 0, 'ns0', true);
                 foreach ($xml->DescribedValueSet as $vset) {
                     $vset_attr = $vset->attributes();
                     $nqf = $vset->xpath('ns0:Group[@displayName="NQF Number"]/ns0:Keyword');

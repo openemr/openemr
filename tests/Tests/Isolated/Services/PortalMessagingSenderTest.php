@@ -87,11 +87,11 @@ final class PortalMessagingSenderTest extends TestCase
     {
         return [
             'staff both set, posted ignored' => ['admin', 'Admin Person', 'evil', 'Evil', ['admin', 'Admin Person']],
-            'staff id only — posted wins'    => ['admin', null, 'p_id', 'p_name', ['p_id', 'p_name']],
-            'staff name only — posted wins'  => [null, 'Admin Person', 'p_id', 'p_name', ['p_id', 'p_name']],
-            'both null — posted strings'     => [null, null, 'p_id', 'p_name', ['p_id', 'p_name']],
-            'both null — posted nulls'       => [null, null, null, null, ['', '']],
-            'staff present, posted null'     => ['admin', 'Admin Person', null, null, ['admin', 'Admin Person']],
+            'staff id only — posted wins' => ['admin', null, 'p_id', 'p_name', ['p_id', 'p_name']],
+            'staff name only — posted wins' => [null, 'Admin Person', 'p_id', 'p_name', ['p_id', 'p_name']],
+            'both null — posted strings' => [null, null, 'p_id', 'p_name', ['p_id', 'p_name']],
+            'both null — posted nulls' => [null, null, null, null, ['', '']],
+            'staff present, posted null' => ['admin', 'Admin Person', null, null, ['admin', 'Admin Person']],
         ];
     }
 

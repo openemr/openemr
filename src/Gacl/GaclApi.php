@@ -751,7 +751,7 @@ class GaclApi extends Gacl
             return false;
         }
 
-        $query  = '
+        $query = '
 			SELECT		a.id
 			FROM		' . $this->_db_table_prefix . 'acl a
 			LEFT JOIN	' . $this->_db_table_prefix . 'aco_map ac ON ac.acl_id=a.id
@@ -805,7 +805,7 @@ class GaclApi extends Gacl
                         $where_query['ax1'] = 'ax.acl_id=a.id';
                         $where_query['ax2'] = '(ax.section_value=' . $this->db->Quote($axo_section_value) . ' AND ax.value IN (' . implode("','", array_map(add_escape_custom(...), $axo_value_array)) . "'))";
 
-                        $where  = 'WHERE ' . implode(' AND ', $where_query);
+                        $where = 'WHERE ' . implode(' AND ', $where_query);
 
                         $conflict_result = $this->db->GetCol($query . $where);
 
@@ -825,7 +825,7 @@ class GaclApi extends Gacl
                     $where_query['ax1'] = '(ax.section_value IS NULL AND ax.value IS NULL)';
                     $where_query['ax2'] = 'xg.name IS NULL';
 
-                    $where  = 'WHERE ' . implode(' AND ', $where_query);
+                    $where = 'WHERE ' . implode(' AND ', $where_query);
 
                     $conflict_result = $this->db->GetCol($query . $where);
 
@@ -961,7 +961,7 @@ class GaclApi extends Gacl
             $this->db->BeginTrans();
 
             // Update ACL row, and remove all mappings so they can be re-inserted.
-            $query  = '
+            $query = '
 				UPDATE	' . $this->_db_table_prefix . 'acl
 				SET             ' . $section_sql . '
 						allow=' . $this->db->Quote($allow) . ',
@@ -1023,7 +1023,7 @@ class GaclApi extends Gacl
                         return false;
                     }
 
-                    $query  = 'INSERT INTO ' . $this->_db_table_prefix . $map . '_map (acl_id,section_value,value) VALUES (' . $this->db->Quote($acl_id) . ', ' . $this->db->Quote($section_value) . ', ' . $this->db->Quote($value) . ')';
+                    $query = 'INSERT INTO ' . $this->_db_table_prefix . $map . '_map (acl_id,section_value,value) VALUES (' . $this->db->Quote($acl_id) . ', ' . $this->db->Quote($section_value) . ', ' . $this->db->Quote($value) . ')';
                     $rs = $this->db->Execute($query);
 
                     if (!is_object($rs)) {
@@ -1054,7 +1054,7 @@ class GaclApi extends Gacl
                     return false;
                 }
 
-                $query  = 'INSERT INTO ' . $this->_db_table_prefix . $map . '_groups_map (acl_id,group_id) VALUES (' . $this->db->Quote($acl_id) . ', ' . $this->db->Quote($group_id) . ')';
+                $query = 'INSERT INTO ' . $this->_db_table_prefix . $map . '_groups_map (acl_id,group_id) VALUES (' . $this->db->Quote($acl_id) . ', ' . $this->db->Quote($group_id) . ')';
                 $rs = $this->db->Execute($query);
 
                 if (!is_object($rs)) {
@@ -1144,7 +1144,7 @@ class GaclApi extends Gacl
 
         // Delete all mappings to the ACL first
         foreach (['aco_map', 'aro_map', 'axo_map', 'aro_groups_map', 'axo_groups_map'] as $map) {
-            $query  = 'DELETE FROM ' . $this->_db_table_prefix . $map . ' WHERE acl_id=' . $this->db->Quote($acl_id);
+            $query = 'DELETE FROM ' . $this->_db_table_prefix . $map . ' WHERE acl_id=' . $this->db->Quote($acl_id);
             $rs = $this->db->Execute($query);
 
             if (!is_object($rs)) {
@@ -1155,7 +1155,7 @@ class GaclApi extends Gacl
         }
 
         // Delete the ACL
-        $query  = 'DELETE FROM ' . $this->_db_table_prefix . 'acl WHERE id=' . $this->db->Quote($acl_id);
+        $query = 'DELETE FROM ' . $this->_db_table_prefix . 'acl WHERE id=' . $this->db->Quote($acl_id);
         $this->debug_text('delete query: ' . $query);
         $rs = $this->db->Execute($query);
 
@@ -1194,7 +1194,7 @@ class GaclApi extends Gacl
         };
 
         // Grab all groups from the database.
-        $query  = 'SELECT id, parent_id, name FROM ' . $table . ' ORDER BY parent_id, name';
+        $query = 'SELECT id, parent_id, name FROM ' . $table . ' ORDER BY parent_id, name';
         $rs = $this->db->Execute($query);
 
         if (!is_object($rs)) {
@@ -1237,7 +1237,7 @@ class GaclApi extends Gacl
         }
 
         if (!is_array($formatted_groups)) {
-            $formatted_groups =  [];
+            $formatted_groups = [];
         }
 
         if (isset($sorted_groups[$root_id])) {
@@ -1392,7 +1392,7 @@ class GaclApi extends Gacl
             return false;
         }
 
-        $query  = '
+        $query = '
 				SELECT		g1.id
 				FROM		' . $table . ' g1';
 
@@ -1446,7 +1446,7 @@ class GaclApi extends Gacl
             return false;
         }
 
-        $query  = 'SELECT id, parent_id, value, name, lft, rgt FROM ' . $table . ' WHERE id=' . $this->db->Quote($group_id);
+        $query = 'SELECT id, parent_id, value, name, lft, rgt FROM ' . $table . ' WHERE id=' . $this->db->Quote($group_id);
         $row = $this->db->GetRow($query);
 
         if ($row) {
@@ -1674,7 +1674,7 @@ class GaclApi extends Gacl
             $parent_rgt = &$row[2];
 
             // make room for the new group
-            $query  = 'UPDATE ' . $table . ' SET rgt=rgt+2 WHERE rgt>=' . $this->db->Quote($parent_rgt);
+            $query = 'UPDATE ' . $table . ' SET rgt=rgt+2 WHERE rgt>=' . $this->db->Quote($parent_rgt);
             $rs = $this->db->Execute($query);
 
             if (!is_object($rs)) {
@@ -1683,7 +1683,7 @@ class GaclApi extends Gacl
                 return false;
             }
 
-            $query  = 'UPDATE ' . $table . ' SET lft=lft+2 WHERE lft>' . $this->db->Quote($parent_rgt);
+            $query = 'UPDATE ' . $table . ' SET lft=lft+2 WHERE lft>' . $this->db->Quote($parent_rgt);
             $rs = $this->db->Execute($query);
 
             if (!is_object($rs)) {
@@ -1745,7 +1745,7 @@ class GaclApi extends Gacl
             return false;
         }
 
-        $query  = '
+        $query = '
 				SELECT		o.section_value,o.value';
 
         if ($option == 'RECURSE') {
@@ -1823,7 +1823,7 @@ class GaclApi extends Gacl
         }
 
         // test to see if object & group exist and if object is already a member
-        $query  = '
+        $query = '
 				SELECT		o.id AS id,g.id AS group_id,gm.group_id AS `member`
 				FROM		' . $object_table . ' o
 				LEFT JOIN	' . $group_table . ' g ON g.id=' . $this->db->Quote($group_id) . '
@@ -2018,7 +2018,7 @@ class GaclApi extends Gacl
 
         $this->db->BeginTrans();
 
-        $query  = 'UPDATE ' . $table . ' SET ' . implode(',', $set) . ' WHERE id=' . $this->db->Quote($group_id);
+        $query = 'UPDATE ' . $table . ' SET ' . implode(',', $set) . ' WHERE id=' . $this->db->Quote($group_id);
         $rs = $this->db->Execute($query);
 
         if (!is_object($rs)) {
@@ -2128,7 +2128,7 @@ class GaclApi extends Gacl
 
         // we've got the left value, and now that we've processed
         // the children of this node we also know the right value
-        $query  = 'UPDATE ' . $table . ' SET lft=' . $this->db->Quote($left) . ', rgt=' . $this->db->Quote($right) . ' WHERE id=' . $this->db->Quote($group_id);
+        $query = 'UPDATE ' . $table . ' SET lft=' . $this->db->Quote($left) . ', rgt=' . $this->db->Quote($right) . ' WHERE id=' . $this->db->Quote($group_id);
         $rs = $this->db->Execute($query);
 
         if (!is_object($rs)) {
@@ -2604,7 +2604,7 @@ class GaclApi extends Gacl
             return false;
         }
 
-        $query  = 'SELECT section_value,value,order_value,name,hidden FROM ' . $table . ' WHERE id=' . $this->db->Quote($object_id);
+        $query = 'SELECT section_value,value,order_value,name,hidden FROM ' . $table . ' WHERE id=' . $this->db->Quote($object_id);
         $rs = $this->db->Execute($query);
 
         if (!is_object($rs)) {
@@ -2890,7 +2890,7 @@ class GaclApi extends Gacl
         }
 
         // Test to see if the section is invalid or object already exists.
-        $query  = '
+        $query = '
 			SELECT		CASE WHEN o.id IS NULL THEN 0 ELSE 1 END AS object_exists
 			FROM		' . $object_sections_table . ' s
 			LEFT JOIN	' . $table . ' o ON (s.value=o.section_value AND o.value=' . $this->db->Quote($value) . ')
@@ -2991,7 +2991,7 @@ class GaclApi extends Gacl
         $query = 'SELECT value, section_value FROM ' . $table . ' WHERE id=' . $this->db->Quote($object_id);
         $old = $this->db->GetRow($query);
 
-        $query  = '
+        $query = '
 			UPDATE	' . $table . '
 			SET		section_value=' . $this->db->Quote($section_value) . ',
 					value=' . $this->db->Quote($value) . ',
@@ -3012,7 +3012,7 @@ class GaclApi extends Gacl
         if ($old[0] != $value || $old[1] != $section_value) {
             $this->debug_text("edit_object(): Value OR Section Value Changed, update other tables.");
 
-            $query  = '
+            $query = '
 				UPDATE	' . $object_map_table . '
 				SET		value=' . $this->db->Quote($value) . ',
 						section_value=' . $this->db->Quote($section_value) . '

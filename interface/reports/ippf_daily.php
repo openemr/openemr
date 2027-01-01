@@ -38,10 +38,10 @@ if (! AclMain::aclCheckCore('acct', 'rep')) {
 
 $facilityService = new FacilityService();
 
-$from_date     = (isset($_POST['form_from_date'])) ? DateToYYYYMMDD($_POST['form_from_date']) : date('Y-m-d');
+$from_date = (isset($_POST['form_from_date'])) ? DateToYYYYMMDD($_POST['form_from_date']) : date('Y-m-d');
 
 $form_facility = $_POST['form_facility'] ?? '';
-$form_output   = isset($_POST['form_output']) ? 0 + $_POST['form_output'] : 1;
+$form_output = isset($_POST['form_output']) ? 0 + $_POST['form_output'] : 1;
 
 $report_type = InputString::of(CurrentRequest::get()->query, 't') ?: '';
 $report_title = xl('Clinic Daily Record');

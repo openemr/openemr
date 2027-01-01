@@ -394,7 +394,7 @@ if (!($_REQUEST['LOCKEDBY'] ?? '')) {
     $_REQUEST['LOCKEDBY'] = random_int(0, mt_getrandmax());
 }
 
-if (($_REQUEST["mode"]  ?? '') == "new") {
+if (($_REQUEST["mode"] ?? '') == "new") {
     $base_array = [];
     $newid = formSubmit('form_eye_base', '', $id, $userauthorized);
 
@@ -409,7 +409,7 @@ if (($_REQUEST["mode"]  ?? '') == "new") {
         $query = "INSERT INTO " . $table_name . " ('id','pid') VALUES (?,?)";
         $result = sqlStatement($query, [$newid, $pid]);
     }
-} elseif (($_REQUEST["mode"]  ?? '') == "update") {
+} elseif (($_REQUEST["mode"] ?? '') == "update") {
     // The user has write privileges to work with...
 
     if (($_REQUEST['action'] ?? '') == "store_PDF") {
@@ -536,9 +536,9 @@ if (($_REQUEST["mode"]  ?? '') == "new") {
                 $DOCS['pcp']['name'] .= ", " . $DOC1['suffix'];
             }
             $DOCS['pcp']['address'] = ProviderAddress::format($DOC1);
-            $DOCS['pcp']['fax']     = $DOC1['fax'];
-            $DOCS['pcp']['phone']   = $DOC1['phonew1'];
-            $DOCS['pcp']['phone2']  = ProviderPhone::alternate($DOC1);
+            $DOCS['pcp']['fax'] = $DOC1['fax'];
+            $DOCS['pcp']['phone'] = $DOC1['phonew1'];
+            $DOCS['pcp']['phone2'] = ProviderPhone::alternate($DOC1);
             // does the fax already exist?
             $FAX_PCP = VisitDocumentTask::findFax($request->request->all()['pcp'] ?? null, $pid, $encounter);
             if ($FAX_PCP !== null) { // it is here already, make them print and manually fax it.  Show icon
@@ -726,7 +726,7 @@ if (($_REQUEST["mode"]  ?? '') == "new") {
 
         $i = 0;
         $form_begin = DateToYYYYMMDD($_REQUEST['form_begin']);
-        $form_end   = DateToYYYYMMDD($_REQUEST['form_end']);
+        $form_end = DateToYYYYMMDD($_REQUEST['form_end']);
         $form_return = DateToYYYYMMDD($_REQUEST['form_return'] ?? '');
         // The injury_part / injury_type / text_type values aren't set
         // anywhere in this branch; pre-init so PHPStan can verify the
@@ -935,7 +935,7 @@ if (($_REQUEST["mode"]  ?? '') == "new") {
     }
 
 
-    if (($_REQUEST['action']  ?? '') == 'new_pharmacy') {
+    if (($_REQUEST['action'] ?? '') == 'new_pharmacy') {
         $query = "UPDATE patient_data set pharmacy_id=? where pid=?";
         sqlStatement($query, [$_POST['new_pharmacy'], $pid]);
         echo "Pharmacy updated";
@@ -1054,7 +1054,7 @@ if (($_REQUEST["mode"]  ?? '') == "new") {
     }
 
     if ($_POST['DIL_MEDS']) {
-        $_POST['IOPPOSTTIME'] =  date('H:i:s', strtotime((string) $_POST['DIL_MEDS']));
+        $_POST['IOPPOSTTIME'] = date('H:i:s', strtotime((string) $_POST['DIL_MEDS']));
     }
 
     if (!($_POST['ATROPINE'] ?? '')) {
@@ -1274,7 +1274,7 @@ if (($_REQUEST["mode"]  ?? '') == "new") {
 
     echo json_encode($send);
     exit;
-} elseif (($_REQUEST["mode"]  ?? '') == "retrieve") {
+} elseif (($_REQUEST["mode"] ?? '') == "retrieve") {
     if ($_REQUEST['PRIORS_query']) {
         if ($_REQUEST['zone'] == 'REFRACTIONS') {
             $sql = "SELECT id from form_eye_refraction where

@@ -252,7 +252,7 @@ class Practice extends Base
         $sql = "SELECT * FROM medex_outgoing WHERE msg_pc_eid != 'recall_%' AND msg_reply LIKE 'To Send'";
         $test = sqlStatement($sql);
         while ($result1 = sqlFetchArray($test)) {
-            $query  = "SELECT * FROM openemr_postcalendar_events WHERE pc_eid = ?";
+            $query = "SELECT * FROM openemr_postcalendar_events WHERE pc_eid = ?";
             $test2 = sqlStatement($query, [$result1['msg_pc_eid']]);
             $result2 = sqlFetchArray($test2);
             // withdraw queued messages for cancelled appointments, and for '*' (reminder done by staff)
@@ -269,7 +269,7 @@ class Practice extends Base
         $result = sqlStatement($sql);
         while ($row = sqlFetchArray($result)) {
             $pid = trim((string) $row['msg_pc_eid'], "recall_");
-            $query  = "SELECT pc_eid FROM openemr_postcalendar_events WHERE (pc_eventDate > CURDATE()) AND pc_pid=?";
+            $query = "SELECT pc_eid FROM openemr_postcalendar_events WHERE (pc_eventDate > CURDATE()) AND pc_pid=?";
             $test3 = sqlStatement($query, [\OpenEMR\Services\AppointmentService::calendarPidOrNull($pid)]);
             $result3 = sqlFetchArray($test3);
             if ($result3) {
@@ -280,8 +280,8 @@ class Practice extends Base
         }
 
         while ($urow = sqlFetchArray($my_status)) {
-            $fields3['MedEx_lastupdated']   = $urow['MedEx_lastupdated'];
-            $fields3['ME_providers']        = $urow['ME_providers'];
+            $fields3['MedEx_lastupdated'] = $urow['MedEx_lastupdated'];
+            $fields3['ME_providers'] = $urow['ME_providers'];
         }
         $this->curl->setUrl($this->MedEx->getUrl('custom/sync_responses', ['token' => $token, 'id' => $urow['MedEx_id']]));
         $this->curl->setData($fields3);
@@ -437,7 +437,7 @@ class Events extends Base
                         continue;
                     }
                     $places = implode(',', $facilityIds);
-                    $query  = "SELECT * FROM openemr_postcalendar_events AS cal
+                    $query = "SELECT * FROM openemr_postcalendar_events AS cal
                                 LEFT JOIN patient_data AS pat ON cal.pc_pid=pat.pid
                                 WHERE
                                 " . $target_lang . "
@@ -479,36 +479,36 @@ class Events extends Base
                         $count_appts++;
 
                         $appt2 = [];
-                        $appt2['pc_pid']        = $appt['pc_pid'];
-                        $appt2['pc_eventDate']  = $appt['pc_eventDate'];
-                        $appt2['pc_startTime']  = $appt['pc_startTime'];
-                        $appt2['pc_eid']        = $appt['pc_eid'];
-                        $appt2['pc_aid']        = $appt['pc_aid'];
-                        $appt2['pc_catid']      = $appt['pc_catid'] ?? '';
-                        $appt2['pc_duration']   = $appt['pc_duration'] ?? 0;
-                        $appt2['reason']        = $appt['pc_hometext'] ?? '';
+                        $appt2['pc_pid'] = $appt['pc_pid'];
+                        $appt2['pc_eventDate'] = $appt['pc_eventDate'];
+                        $appt2['pc_startTime'] = $appt['pc_startTime'];
+                        $appt2['pc_eid'] = $appt['pc_eid'];
+                        $appt2['pc_aid'] = $appt['pc_aid'];
+                        $appt2['pc_catid'] = $appt['pc_catid'] ?? '';
+                        $appt2['pc_duration'] = $appt['pc_duration'] ?? 0;
+                        $appt2['reason'] = $appt['pc_hometext'] ?? '';
                         $appt2['e_is_subEvent_of'] = (!empty($appt['e_is_subEvent_of'])) ?: "0";
-                        $appt2['language']      = $appt['language'];
-                        $appt2['pc_facility']   = $appt['pc_facility'];
-                        $appt2['fname']         = $appt['fname'];
-                        $appt2['lname']         = $appt['lname'];
-                        $appt2['mname']         = $appt['mname'];
-                        $appt2['street']        = $appt['street'];
-                        $appt2['postal_code']   = $appt['postal_code'];
-                        $appt2['city']          = $appt['city'];
-                        $appt2['state']         = $appt['state'];
-                        $appt2['country_code']  = $appt['country_code'];
-                        $appt2['phone_home']    = $appt['phone_home'];
-                        $appt2['phone_cell']    = $appt['phone_cell'];
-                        $appt2['email']         = $appt['email'];
+                        $appt2['language'] = $appt['language'];
+                        $appt2['pc_facility'] = $appt['pc_facility'];
+                        $appt2['fname'] = $appt['fname'];
+                        $appt2['lname'] = $appt['lname'];
+                        $appt2['mname'] = $appt['mname'];
+                        $appt2['street'] = $appt['street'];
+                        $appt2['postal_code'] = $appt['postal_code'];
+                        $appt2['city'] = $appt['city'];
+                        $appt2['state'] = $appt['state'];
+                        $appt2['country_code'] = $appt['country_code'];
+                        $appt2['phone_home'] = $appt['phone_home'];
+                        $appt2['phone_cell'] = $appt['phone_cell'];
+                        $appt2['email'] = $appt['email'];
                         $appt2['pc_apptstatus'] = $appt['pc_apptstatus'];
 
-                        $appt2['C_UID']         = $event['C_UID'];
-                        $appt2['reply']         = "To Send";
-                        $appt2['extra']         = "QUEUED";
-                        $appt2['status']        = "SENT";
+                        $appt2['C_UID'] = $event['C_UID'];
+                        $appt2['reply'] = "To Send";
+                        $appt2['extra'] = "QUEUED";
+                        $appt2['status'] = "SENT";
 
-                        $appt2['to']            = $results;
+                        $appt2['to'] = $results;
                         $appt3[] = $appt2;
                     }
                 }
@@ -521,7 +521,7 @@ class Events extends Base
 
                 // pat.pid > '' drops recalls whose patient no longer exists; the LEFT JOIN would
                 // otherwise return them with every patient column NULL, and they can never complete.
-                $query  = "SELECT * FROM medex_recalls AS recall
+                $query = "SELECT * FROM medex_recalls AS recall
                             LEFT JOIN patient_data AS pat ON recall.r_pid=pat.pid
                             WHERE (recall.r_eventDate < CURDATE() " . $interval . " INTERVAL " . $timing . " DAY)
                               AND pat.pid > ''
@@ -550,32 +550,32 @@ class Events extends Base
 
                     $count_recalls++;
                     $recall2 = [];
-                    $recall2['pc_pid']        = $recall['r_pid'];
-                    $recall2['pc_eventDate']  = $recall['r_eventDate'];
-                    $recall2['pc_startTime']  = '10:42:00';
-                    $recall2['pc_eid']        = "recall_" . $recall['r_pid'];
-                    $recall2['pc_aid']        = $recall['r_provider'];
+                    $recall2['pc_pid'] = $recall['r_pid'];
+                    $recall2['pc_eventDate'] = $recall['r_eventDate'];
+                    $recall2['pc_startTime'] = '10:42:00';
+                    $recall2['pc_eid'] = "recall_" . $recall['r_pid'];
+                    $recall2['pc_aid'] = $recall['r_provider'];
                     $recall2['e_is_subEvent_of'] = "0";
-                    $recall2['language']      = $recall['language'];
-                    $recall2['pc_facility']   = $recall['r_facility'];
-                    $recall2['fname']         = $recall['fname'];
-                    $recall2['lname']         = $recall['lname'];
-                    $recall2['mname']         = $recall['mname'];
-                    $recall2['street']        = $recall['street'];
-                    $recall2['postal_code']   = $recall['postal_code'];
-                    $recall2['city']          = $recall['city'];
-                    $recall2['state']         = $recall['state'];
-                    $recall2['country_code']  = $recall['country_code'];
-                    $recall2['phone_home']    = $recall['phone_home'];
-                    $recall2['phone_cell']    = $recall['phone_cell'];
-                    $recall2['email']         = $recall['email'];
-                    $recall2['C_UID']         = $event['C_UID'];
+                    $recall2['language'] = $recall['language'];
+                    $recall2['pc_facility'] = $recall['r_facility'];
+                    $recall2['fname'] = $recall['fname'];
+                    $recall2['lname'] = $recall['lname'];
+                    $recall2['mname'] = $recall['mname'];
+                    $recall2['street'] = $recall['street'];
+                    $recall2['postal_code'] = $recall['postal_code'];
+                    $recall2['city'] = $recall['city'];
+                    $recall2['state'] = $recall['state'];
+                    $recall2['country_code'] = $recall['country_code'];
+                    $recall2['phone_home'] = $recall['phone_home'];
+                    $recall2['phone_cell'] = $recall['phone_cell'];
+                    $recall2['email'] = $recall['email'];
+                    $recall2['C_UID'] = $event['C_UID'];
                     // process() matches medex_outgoing on msg_type; without it the row stays 'To Send'
-                    $recall2['M_type']        = $event['M_type'];
-                    $recall2['reply']         = "To Send";
-                    $recall2['extra']         = "QUEUED";
-                    $recall2['status']        = "SENT";
-                    $recall2['to']            = $results;
+                    $recall2['M_type'] = $event['M_type'];
+                    $recall2['reply'] = "To Send";
+                    $recall2['extra'] = "QUEUED";
+                    $recall2['status'] = "SENT";
+                    $recall2['to'] = $results;
 
                     $appt3[] = $recall2;
                 }
@@ -583,9 +583,9 @@ class Events extends Base
                 if (empty($event['start_date'])) {
                     continue;
                 }
-                $today     = strtotime(date('Y-m-d'));
+                $today = strtotime(date('Y-m-d'));
                 $send_date = strtotime(is_string($event['start_date']) ? $event['start_date'] : '');
-                $start     = strtotime((string) $event['appts_start']);
+                $start = strtotime((string) $event['appts_start']);
 
                 // wait for the campaign's send date, not the first appointment date it targets;
                 // an unparsable date would otherwise compare as 0 and send immediately
@@ -696,36 +696,36 @@ class Events extends Base
                     $count_announcements++;
 
                     $appt2 = [];
-                    $appt2['pc_pid']        = $appt['pc_pid'];
-                    $appt2['pc_eventDate']  = $appt['pc_eventDate'];
-                    $appt2['pc_startTime']  = $appt['pc_startTime'];
-                    $appt2['pc_eid']        = $event['C_UID'] . '_' . $appt['pc_eid'];
-                    $appt2['pc_aid']        = $appt['pc_aid'];
-                    $appt2['pc_catid']      = $appt['pc_catid'] ?? '';
-                    $appt2['pc_duration']   = $appt['pc_duration'] ?? 0;
-                    $appt2['reason']        = $appt['pc_hometext'] ?? '';
+                    $appt2['pc_pid'] = $appt['pc_pid'];
+                    $appt2['pc_eventDate'] = $appt['pc_eventDate'];
+                    $appt2['pc_startTime'] = $appt['pc_startTime'];
+                    $appt2['pc_eid'] = $event['C_UID'] . '_' . $appt['pc_eid'];
+                    $appt2['pc_aid'] = $appt['pc_aid'];
+                    $appt2['pc_catid'] = $appt['pc_catid'] ?? '';
+                    $appt2['pc_duration'] = $appt['pc_duration'] ?? 0;
+                    $appt2['reason'] = $appt['pc_hometext'] ?? '';
                     $appt2['e_is_subEvent_of'] = (!empty($appt['e_is_subEvent_of'])) ?: "0";
-                    $appt2['language']      = $appt['language'];
-                    $appt2['pc_facility']   = $appt['pc_facility'];
-                    $appt2['fname']         = $appt['fname'];
-                    $appt2['lname']         = $appt['lname'];
-                    $appt2['mname']         = $appt['mname'];
-                    $appt2['street']        = $appt['street'];
-                    $appt2['postal_code']   = $appt['postal_code'];
-                    $appt2['city']          = $appt['city'];
-                    $appt2['state']         = $appt['state'];
-                    $appt2['country_code']  = $appt['country_code'];
-                    $appt2['phone_home']    = $appt['phone_home'];
-                    $appt2['phone_cell']    = $appt['phone_cell'];
-                    $appt2['email']         = $appt['email'];
-                    $appt2['e_apptstatus']  = $appt['pc_apptstatus'];
-                    $appt2['C_UID']         = $event['C_UID'];
+                    $appt2['language'] = $appt['language'];
+                    $appt2['pc_facility'] = $appt['pc_facility'];
+                    $appt2['fname'] = $appt['fname'];
+                    $appt2['lname'] = $appt['lname'];
+                    $appt2['mname'] = $appt['mname'];
+                    $appt2['street'] = $appt['street'];
+                    $appt2['postal_code'] = $appt['postal_code'];
+                    $appt2['city'] = $appt['city'];
+                    $appt2['state'] = $appt['state'];
+                    $appt2['country_code'] = $appt['country_code'];
+                    $appt2['phone_home'] = $appt['phone_home'];
+                    $appt2['phone_cell'] = $appt['phone_cell'];
+                    $appt2['email'] = $appt['email'];
+                    $appt2['e_apptstatus'] = $appt['pc_apptstatus'];
+                    $appt2['C_UID'] = $event['C_UID'];
 
-                    $appt2['reply']         = "To Send";
-                    $appt2['extra']         = "QUEUED";
-                    $appt2['status']        = "SENT";
+                    $appt2['reply'] = "To Send";
+                    $appt2['extra'] = "QUEUED";
+                    $appt2['status'] = "SENT";
 
-                    $appt2['to']            = $results;
+                    $appt2['to'] = $results;
                     $appt3[] = $appt2;
                 }
             } elseif ($event['M_group'] == 'SURVEY') {
@@ -760,7 +760,7 @@ class Events extends Base
                     }
 
                     $escapedArr[] = $k;
-                    $query  = "SELECT * FROM openemr_postcalendar_events AS cal
+                    $query = "SELECT * FROM openemr_postcalendar_events AS cal
                                     LEFT JOIN patient_data AS pat ON cal.pc_pid=pat.pid
                                     WHERE (
                                         cal.pc_eventDate > CURDATE() - INTERVAL " . filter_var($event['timing'], FILTER_VALIDATE_INT, ['options' => ['default' => 180]]) . " DAY AND
@@ -780,39 +780,39 @@ class Events extends Base
                             continue; // not happening - either not allowed or not possible
                         }
                         $appt2 = [];
-                        $appt2['pc_pid']        = $appt['pc_pid'];
-                        $appt2['pc_eventDate']  = $appt['pc_eventDate'];
-                        $appt2['pc_startTime']  = $appt['pc_startTime'];
-                        $appt2['pc_eid']        = $appt['pc_eid'];
-                        $appt2['pc_aid']        = $appt['pc_aid'];
-                        $appt2['pc_catid']      = $appt['pc_catid'] ?? '';
-                        $appt2['pc_duration']   = $appt['pc_duration'] ?? 0;
-                        $appt2['reason']        = $appt['pc_hometext'] ?? '';
+                        $appt2['pc_pid'] = $appt['pc_pid'];
+                        $appt2['pc_eventDate'] = $appt['pc_eventDate'];
+                        $appt2['pc_startTime'] = $appt['pc_startTime'];
+                        $appt2['pc_eid'] = $appt['pc_eid'];
+                        $appt2['pc_aid'] = $appt['pc_aid'];
+                        $appt2['pc_catid'] = $appt['pc_catid'] ?? '';
+                        $appt2['pc_duration'] = $appt['pc_duration'] ?? 0;
+                        $appt2['reason'] = $appt['pc_hometext'] ?? '';
                         $appt2['e_is_subEvent_of'] = (!empty($appt['e_is_subEvent_of'])) ?: "0";
-                        $appt2['language']      = $appt['language'];
-                        $appt2['pc_facility']   = $appt['pc_facility'];
-                        $appt2['fname']         = $appt['fname'];
-                        $appt2['lname']         = $appt['lname'];
-                        $appt2['mname']         = $appt['mname'];
-                        $appt2['street']        = $appt['street'];
-                        $appt2['postal_code']   = $appt['postal_code'];
-                        $appt2['city']          = $appt['city'];
-                        $appt2['state']         = $appt['state'];
-                        $appt2['country_code']  = $appt['country_code'];
-                        $appt2['phone_home']    = $appt['phone_home'];
-                        $appt2['phone_cell']    = $appt['phone_cell'];
-                        $appt2['email']         = $appt['email'];
+                        $appt2['language'] = $appt['language'];
+                        $appt2['pc_facility'] = $appt['pc_facility'];
+                        $appt2['fname'] = $appt['fname'];
+                        $appt2['lname'] = $appt['lname'];
+                        $appt2['mname'] = $appt['mname'];
+                        $appt2['street'] = $appt['street'];
+                        $appt2['postal_code'] = $appt['postal_code'];
+                        $appt2['city'] = $appt['city'];
+                        $appt2['state'] = $appt['state'];
+                        $appt2['country_code'] = $appt['country_code'];
+                        $appt2['phone_home'] = $appt['phone_home'];
+                        $appt2['phone_cell'] = $appt['phone_cell'];
+                        $appt2['email'] = $appt['email'];
                         $appt2['pc_apptstatus'] = $appt['pc_apptstatus'];
 
-                        $appt2['C_UID']         = $event['C_UID'];
-                        $appt2['E_fire_time']   = $event['E_fire_time'];
-                        $appt2['time_order']    = $event['time_order'];
-                        $appt2['M_type']        = $event['M_type'];
-                        $appt2['reply']         = "To Send";
-                        $appt2['extra']         = "QUEUED";
-                        $appt2['status']        = "SENT";
+                        $appt2['C_UID'] = $event['C_UID'];
+                        $appt2['E_fire_time'] = $event['E_fire_time'];
+                        $appt2['time_order'] = $event['time_order'];
+                        $appt2['M_type'] = $event['M_type'];
+                        $appt2['reply'] = "To Send";
+                        $appt2['extra'] = "QUEUED";
+                        $appt2['status'] = "SENT";
 
-                        $appt2['to']            = $results;
+                        $appt2['to'] = $results;
                         $appt3[] = $appt2;
                         $count_surveys++;
                     }
@@ -915,7 +915,7 @@ class Events extends Base
                         SELECT msg_pid from medex_outgoing where
                             campaign_uid =? and
                             msg_date > curdate() - interval 1 year )";
-                        $escapedArr[] =  (int)$event['C_UID'];
+                        $escapedArr[] = (int)$event['C_UID'];
                     }
                 }
                 if ($event['E_instructions'] == 'all') {
@@ -1015,36 +1015,36 @@ class Events extends Base
                     }
                     $count_gogreen++;
                     $appt2 = [];
-                    $appt2['pc_pid']        = $appt['pc_pid'];
-                    $appt2['pc_eventDate']  = $appt['pc_eventDate'];
-                    $appt2['pc_startTime']  = $appt['pc_startTime'];
-                    $appt2['pc_eid']        = $appt['pc_eid'];
-                    $appt2['pc_aid']        = $appt['pc_aid'];
-                    $appt2['pc_catid']      = $appt['pc_catid'] ?? '';
-                    $appt2['pc_duration']   = $appt['pc_duration'] ?? 0;
-                    $appt2['reason']        = $appt['pc_hometext'] ?? '';
+                    $appt2['pc_pid'] = $appt['pc_pid'];
+                    $appt2['pc_eventDate'] = $appt['pc_eventDate'];
+                    $appt2['pc_startTime'] = $appt['pc_startTime'];
+                    $appt2['pc_eid'] = $appt['pc_eid'];
+                    $appt2['pc_aid'] = $appt['pc_aid'];
+                    $appt2['pc_catid'] = $appt['pc_catid'] ?? '';
+                    $appt2['pc_duration'] = $appt['pc_duration'] ?? 0;
+                    $appt2['reason'] = $appt['pc_hometext'] ?? '';
                     $appt2['e_is_subEvent_of'] = (!empty($appt['e_is_subEvent_of'])) ?: "0";
-                    $appt2['language']      = $appt['language'];
-                    $appt2['pc_facility']   = $appt['pc_facility'];
-                    $appt2['fname']         = $appt['fname'];
-                    $appt2['lname']         = $appt['lname'];
-                    $appt2['mname']         = $appt['mname'];
-                    $appt2['street']        = $appt['street'];
-                    $appt2['postal_code']   = $appt['postal_code'];
-                    $appt2['city']          = $appt['city'];
-                    $appt2['state']         = $appt['state'];
-                    $appt2['country_code']  = $appt['country_code'];
-                    $appt2['phone_home']    = $appt['phone_home'];
-                    $appt2['phone_cell']    = $appt['phone_cell'];
-                    $appt2['email']         = $appt['email'];
+                    $appt2['language'] = $appt['language'];
+                    $appt2['pc_facility'] = $appt['pc_facility'];
+                    $appt2['fname'] = $appt['fname'];
+                    $appt2['lname'] = $appt['lname'];
+                    $appt2['mname'] = $appt['mname'];
+                    $appt2['street'] = $appt['street'];
+                    $appt2['postal_code'] = $appt['postal_code'];
+                    $appt2['city'] = $appt['city'];
+                    $appt2['state'] = $appt['state'];
+                    $appt2['country_code'] = $appt['country_code'];
+                    $appt2['phone_home'] = $appt['phone_home'];
+                    $appt2['phone_cell'] = $appt['phone_cell'];
+                    $appt2['email'] = $appt['email'];
                     $appt2['pc_apptstatus'] = $appt['pc_apptstatus'];
 
-                    $appt2['C_UID']         = $event['C_UID'];
-                    $appt2['reply']         = "To Send";
-                    $appt2['extra']         = "QUEUED";
-                    $appt2['status']        = "SENT";
+                    $appt2['C_UID'] = $event['C_UID'];
+                    $appt2['reply'] = "To Send";
+                    $appt2['extra'] = "QUEUED";
+                    $appt2['status'] = "SENT";
 
-                    $appt2['to']            = $results;
+                    $appt2['to'] = $results;
                     $appt3[] = $appt2;
                 }
             }
@@ -1310,8 +1310,8 @@ class Events extends Base
 
                 $rfreq = $event_recurrspec['event_repeat_on_freq'];
                 // Week 1..5 (5 = last) and day 0..6 (Sunday..Saturday), as RecurrenceSpec defines them.
-                $rnum  = filter_var($event_recurrspec['event_repeat_on_num'], FILTER_VALIDATE_INT, ['options' => ['min_range' => 1, 'max_range' => 5]]);
-                $rday  = filter_var($event_recurrspec['event_repeat_on_day'], FILTER_VALIDATE_INT, ['options' => ['min_range' => 0, 'max_range' => 6]]);
+                $rnum = filter_var($event_recurrspec['event_repeat_on_num'], FILTER_VALIDATE_INT, ['options' => ['min_range' => 1, 'max_range' => 5]]);
+                $rday = filter_var($event_recurrspec['event_repeat_on_day'], FILTER_VALIDATE_INT, ['options' => ['min_range' => 0, 'max_range' => 6]]);
                 if ($rnum === false || $rday === false) {
                     break;
                 }
@@ -1601,11 +1601,11 @@ class Callback extends Base
                 $sqlDELETE = "DELETE FROM medex_outgoing WHERE msg_pc_eid=? AND msg_reply='To Send'";
                 sqlQuery($sqlDELETE, [$data['pc_eid']]);
             }
-            $response['comments']   = $data['pc_eid'] . " - " . $data['campaign_uid'] . " - " . $data['msg_type'] . " - " . $data['reply'] . " - " . $data['extra'];
-            $response['pid']        = $data['patient_id'];
-            $response['success']    = $data['msg_type'] . " reply";
+            $response['comments'] = $data['pc_eid'] . " - " . $data['campaign_uid'] . " - " . $data['msg_type'] . " - " . $data['reply'] . " - " . $data['extra'];
+            $response['pid'] = $data['patient_id'];
+            $response['success'] = $data['msg_type'] . " reply";
         } else {
-            $response['success']    = "completed";
+            $response['success'] = "completed";
         }
         return $response;
     }
@@ -2517,7 +2517,7 @@ class Display extends Base
             if (is_numeric($progress['msg_reply'])) { // it was manually added by id
                 $sql2 = "SELECT * FROM users WHERE id =?";
 
-                $who  = sqlQuery($sql2, [$progress['msg_reply']]);
+                $who = sqlQuery($sql2, [$progress['msg_reply']]);
                 $who_name = $who['fname'] . " " . $who['lname'];
                 // Manually generated actions
                 if ($progress['msg_type'] == 'phone') { // ie. a manual phone call, not an AVM
@@ -2532,21 +2532,21 @@ class Display extends Base
             } else {
                 $who_name = "MedEx";
                 if (($progress['msg_reply'] == "READ") || ($show[$progress['msg_type']]['stage'] == "READ")) {
-                    $show[$progress['msg_type']]['stage']   = "READ";
+                    $show[$progress['msg_type']]['stage'] = "READ";
                     $icon = $this->get_icon($progress['msg_type'], "READ");
-                    $show[$progress['msg_type']]['text']    = "<span class='left'>" . $icon . " " . text($when) . "</span><br />";
+                    $show[$progress['msg_type']]['text'] = "<span class='left'>" . $icon . " " . text($when) . "</span><br />";
                     if ($progress['msg_type'] == 'AVM') {
                         $show['campaign'][$i]['status'] = "reddish";
                     }
                 } elseif (($progress['msg_reply'] == "SENT") || ($show[$progress['msg_type']]['stage'] == "SENT")) {
                     if ($show[$progress['msg_type']]['stage'] != "READ") {
-                        $show[$progress['msg_type']]['stage']   = "SENT";
+                        $show[$progress['msg_type']]['stage'] = "SENT";
                         $icon = $this->get_icon($progress['msg_type'], "SENT");
-                        $show[$progress['msg_type']]['text']    = "<span class='left'>" . $icon . " " . text($when) . "</span><br />";
+                        $show[$progress['msg_type']]['text'] = "<span class='left'>" . $icon . " " . text($when) . "</span><br />";
                     }
                 } elseif (($progress['msg_reply'] == "To Send") || ($show[$progress['msg_type']]['stage'] == "QUEUED")) {
                     if (($show[$progress['msg_type']]['stage'] != "READ") && ($show[$progress['msg_type']]['stage'] != "SENT")) {
-                        $show[$progress['msg_type']]['stage']   = "QUEUED";
+                        $show[$progress['msg_type']]['stage'] = "QUEUED";
                         $icon = $this->get_icon($progress['msg_type'], $progress['msg_reply']);
                     }
                 }
@@ -2561,7 +2561,7 @@ class Display extends Base
                     $show['progression'] .= "<span class='left'>" . $icon . " " . text($when) . "</span><br />";
                 } elseif ($progress['msg_reply'] == "FAILED") {
                     $icon = $this->get_icon($progress['msg_type'], "FAILED");
-                    $show['progression']  .= "<span class='left'>" . $icon . " " . text($when) . "</span><br />";
+                    $show['progression'] .= "<span class='left'>" . $icon . " " . text($when) . "</span><br />";
                     $show['campaign'][$i]['status'] = 1;
                 }
                 $show['campaign'][$i]['icon'] = $icon;
@@ -2616,7 +2616,7 @@ class Display extends Base
             }
         }
 
-        $query  = "SELECT * FROM openemr_postcalendar_events WHERE pc_eventDate > CURDATE() AND pc_pid =? AND pc_time >  CURDATE()- INTERVAL 16 HOUR";
+        $query = "SELECT * FROM openemr_postcalendar_events WHERE pc_eventDate > CURDATE() AND pc_pid =? AND pc_time >  CURDATE()- INTERVAL 16 HOUR";
         $result = sqlFetchArray(sqlStatement($query, [\OpenEMR\Services\AppointmentService::calendarPidOrNull($recall['r_pid'])]));
 
         if ($something_happened || $result) {
@@ -2643,7 +2643,7 @@ class Display extends Base
             $show['status'] = "whitish";
         }
         if ($logged_in) {
-            $show['progression'] =   '<div onclick="SMS_bot(\'recall_' . $recall['r_pid'] . '\');">' . $show['progression'] . '</div>';
+            $show['progression'] = '<div onclick="SMS_bot(\'recall_' . $recall['r_pid'] . '\');">' . $show['progression'] . '</div>';
         }
         return $show;
     }
@@ -3034,11 +3034,11 @@ class Display extends Base
       <div class="position-relative align-middle" style="margin:30px auto;">
             <?php
             $sqlQuery = "SELECT * FROM medex_icons ORDER BY msg_type";
-            $result  = sqlStatement($sqlQuery);
+            $result = sqlStatement($sqlQuery);
             $icons = [];
             while ($urow = sqlFetchArray($result)) {
                 $icons['msg_type']['description'] = $urow['i_description'];
-                $icons[$urow['msg_type']][$urow['msg_status']]  = $urow['i_html'];
+                $icons[$urow['msg_type']][$urow['msg_status']] = $urow['i_html'];
             } ?>
                 <div class="divTable w-100" style="margin:30px auto;">
                   <div class="divTableBody">
@@ -3113,7 +3113,7 @@ class Display extends Base
         } elseif ($_REQUEST['show'] == 'pat_list') {
             $responseA = $this->syncPat($_REQUEST['show'], $logged_in);
             $fields['pid_list'] = $responseA['pid_list'];
-            $fields['list_hits']  = $responseA['list_hits'];
+            $fields['list_hits'] = $responseA['list_hits'];
         }
 
         $this->curl->setUrl($this->MedEx->getUrl('custom/SMS_bot', ['token' => $logged_in['token'], 'r' => $logged_in['display']]));
@@ -3137,7 +3137,7 @@ class Display extends Base
         } elseif ($data['show'] == 'pat_list') {
             $responseA = $this->syncPat($_REQUEST['show'], $logged_in);
             $fields['pid_list'] = $responseA['pid_list'];
-            $fields['list_hits']  = $responseA['list_hits'];
+            $fields['list_hits'] = $responseA['list_hits'];
         }
         $session = SessionWrapperFactory::getInstance()->getActiveSession();
         $fields['providerID'] = $session->get('authUserID');
@@ -3542,15 +3542,15 @@ class MedEx
         if ($sessionFile == 'cookiejar_MedExAPI') {
             $sessionFile = OEGlobalsBag::getInstance()->getString('temporary_files_dir') . '/cookiejar_MedExAPI';
         }
-        $this->url      = rtrim('https://' . preg_replace('/^https?\:\/\//', '', is_string($url) ? $url : ''), '/') . '/cart/upload/index.php?route=api/';
-        $this->curl     = new CurlRequest($sessionFile);
+        $this->url = rtrim('https://' . preg_replace('/^https?\:\/\//', '', is_string($url) ? $url : ''), '/') . '/cart/upload/index.php?route=api/';
+        $this->curl = new CurlRequest($sessionFile);
         $this->practice = new Practice($this);
         $this->campaign = new Campaign($this);
-        $this->events   = new Events($this);
+        $this->events = new Events($this);
         $this->callback = new Callback($this);
-        $this->logging  = new Logging($this);
-        $this->display  = new Display($this);
-        $this->setup    = new Setup($this);
+        $this->logging = new Logging($this);
+        $this->display = new Display($this);
+        $this->setup = new Setup($this);
     }
 
     public function getCookie()
@@ -3574,15 +3574,15 @@ class MedEx
         $version = $versionService->fetch();
         $this->curl->setUrl($this->getUrl('login'));
         $this->curl->setData([
-        'username'  => $info['ME_username'],
-        'key'       => $info['ME_api_key'],
-        'UID'       => $info['MedEx_id'],
-        'MedEx'     => 'OpenEMR',
-        'major'     => (string) $version['v_major'],
-        'minor'     => (string) $version['v_minor'],
-        'patch'     => (string) $version['v_patch'],
-        'database'  => (string) $version['v_database'],
-        'acl'       => (string) $version['v_acl'],
+        'username' => $info['ME_username'],
+        'key' => $info['ME_api_key'],
+        'UID' => $info['MedEx_id'],
+        'MedEx' => 'OpenEMR',
+        'major' => (string) $version['v_major'],
+        'minor' => (string) $version['v_minor'],
+        'patch' => (string) $version['v_patch'],
+        'database' => (string) $version['v_database'],
+        'acl' => (string) $version['v_acl'],
         'callback_key' => $info['callback_key']
         ]);
 
@@ -3594,9 +3594,9 @@ class MedEx
         }
 
         if (!empty($response['token'])) {
-            $response['practice']   = $this->practice->sync($response['token']);
-            $response['generate']   = $this->events->generate($response['token'], $response['campaigns']['events']);
-            $response['success']    = "200";
+            $response['practice'] = $this->practice->sync($response['token']);
+            $response['generate'] = $this->events->generate($response['token'], $response['campaigns']['events']);
+            $response['success'] = "200";
         }
 
         $sql = "UPDATE medex_prefs set status = ?";

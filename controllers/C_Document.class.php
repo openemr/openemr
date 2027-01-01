@@ -245,7 +245,7 @@ class DocumentController extends Controller
             $study_name = $_POST['destination'] ? (trim((string) $_POST['destination']) . ".zip") : 'DicomStudy.zip';
             // Strip directory components to prevent path traversal (e.g. "../../evil" → "evil.zip").
             $study_name = basename($study_name);
-            $study_name =  preg_replace('/\s+/', '_', $study_name);
+            $study_name = preg_replace('/\s+/', '_', $study_name);
             $_POST['destination'] = "";
             $zipped = $this->zip_dicom_folder($study_name);
             if ($zipped) {
@@ -388,7 +388,7 @@ class DocumentController extends Controller
         } elseif ($_POST['identifier'] == "yes") {
             // send the document via email
             $d = new Document($_POST['foreign_id']);
-            $url =  $d->get_url();
+            $url = $d->get_url();
             $storagemethod = $d->get_storagemethod();
             $couch_docid = $d->get_couch_docid();
             $couch_revid = $d->get_couch_revid();
@@ -562,8 +562,8 @@ class DocumentController extends Controller
         $this->assign("PROCEDURE_TAG_ACTION", $this->link('image_procedure', params: ['document_id' => $d->get_id()]));
         // Populate the dropdown with procedure order list
         $imgOptions = "<option value='0'>-- " . xlt('Select Procedure') . " --</option>";
-        $imgOrders  = sqlStatement("select procedure_name,po.procedure_order_id,procedure_code,poc.procedure_order_title from procedure_order po inner join procedure_order_code poc on poc.procedure_order_id = po.procedure_order_id where po.patient_id = ?", [$patient_id]);
-        $mapping    = $this->get_mapped_procedure($d->get_id());
+        $imgOrders = sqlStatement("select procedure_name,po.procedure_order_id,procedure_code,poc.procedure_order_title from procedure_order po inner join procedure_order_code poc on poc.procedure_order_id = po.procedure_order_id where po.patient_id = ?", [$patient_id]);
+        $mapping = $this->get_mapped_procedure($d->get_id());
         if (sqlNumRows($imgOrders) > 0) {
             while ($row = sqlFetchArray($imgOrders)) {
                 $sel_proc = '';
@@ -580,14 +580,14 @@ class DocumentController extends Controller
 
         $this->_last_node = null;
 
-        $menu  = new TreeMenu();
+        $menu = new TreeMenu();
 
         // pass an empty array because we don't want the documents for each category showing up in this list box
         $rnode = $this->array_recurse($this->tree->tree, $patient_id, []);
         if ($rnode instanceof TreeNode) {
             $menu->addItem($rnode);
         }
-        $treeMenu_listbox  = new TreeMenuListbox($menu, ["promoText" => xl('Move Document to Category:')]);
+        $treeMenu_listbox = new TreeMenuListbox($menu, ["promoText" => xl('Move Document to Category:')]);
 
         $this->assign("tree_html_listbox", $treeMenu_listbox->toHTML());
 
@@ -712,7 +712,7 @@ class DocumentController extends Controller
             }
         }
 
-        $url =  $d->get_url();
+        $url = $d->get_url();
         $th_url = $d->get_thumb_url();
 
         $storagemethod = $d->get_storagemethod();
@@ -1164,7 +1164,7 @@ class DocumentController extends Controller
                 $content = \OpenEMR\Common\Utils\LenientBase64::decode((string) $resp->data);
             }
         } else {
-                $url =  $d->get_url();
+                $url = $d->get_url();
 
                 // strip url of protocol handler
                 $url = preg_replace("|^(.*)://|", "", (string) $url);
@@ -1285,7 +1285,7 @@ class DocumentController extends Controller
         $categories_list = $this->tree->getCategoriesArray($patient_id);
         // print_r($categories_list);
 
-        $menu  = new TreeMenu();
+        $menu = new TreeMenu();
         $rnode = $this->array_recurse($this->tree->tree, $patient_id, $categories_list);
         if ($rnode instanceof TreeNode) {
             $menu->addItem($rnode);
@@ -1476,7 +1476,7 @@ class DocumentController extends Controller
           $desc = "Please check the attached patient document.\n Content:" . $body;
           $mail = new MyMailer();
           $from_name = OEGlobalsBag::getInstance()->getString("practice_return_email_path");
-          $from =  OEGlobalsBag::getInstance()->getString("practice_return_email_path");
+          $from = OEGlobalsBag::getInstance()->getString("practice_return_email_path");
           $mail->AddReplyTo($from, $from_name);
           $mail->SetFrom($from, $from);
           $to = $email ;
@@ -1491,7 +1491,7 @@ class DocumentController extends Controller
         } else {
             $email_status = $mail->ErrorInfo;
             // echo "EMAIL ERROR: ".$email_status;
-            $retstatus =  "email_fail";
+            $retstatus = "email_fail";
         }
     }
 
@@ -1570,7 +1570,7 @@ class DocumentController extends Controller
         $proc_code = $_POST['procedure_code'];
 
         if (is_numeric($document_id)) {
-            $img_order  = sqlQuery("select * from procedure_order_code where procedure_order_id = ? and procedure_code = ? ", [$img_procedure_id,$proc_code]);
+            $img_order = sqlQuery("select * from procedure_order_code where procedure_order_id = ? and procedure_code = ? ", [$img_procedure_id,$proc_code]);
             $img_report = sqlQuery("select * from procedure_report where procedure_order_id = ? and procedure_order_seq = ? ", [$img_procedure_id,$img_order['procedure_order_seq']]);
             $img_report_id = !empty($img_report['procedure_report_id']) ? $img_report['procedure_report_id'] : 0;
             if ($img_report_id == 0) {

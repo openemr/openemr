@@ -18,7 +18,7 @@ use OpenEMR\Billing\ContraceptionBillingScan;
 
 // The deprecated functions below report their result in these variables.
 $contraception_billing_code = '';
-$contraception_billing_cyp  = -1;
+$contraception_billing_cyp = -1;
 $contraception_billing_prov = 0;
 
 /**
@@ -39,7 +39,7 @@ function _contraception_billing_check($code_type, $code, $provider): void
         ['code_type' => $code_type, 'code' => $code, 'provider_id' => $provider],
     ]);
     if ($line->cyp > $contraception_billing_cyp) {
-        $contraception_billing_cyp  = $line->cyp;
+        $contraception_billing_cyp = $line->cyp;
         $contraception_billing_code = $line->methodCode;
         $contraception_billing_prov = $provider;
     }
@@ -58,7 +58,7 @@ function contraception_billing_scan($patient_id, $encounter_id, $provider_id = 0
     // Clear the last visit's result first, as before, so nothing stale is left
     // if the scan throws.
     $contraception_billing_code = '';
-    $contraception_billing_cyp  = -1;
+    $contraception_billing_cyp = -1;
     $contraception_billing_prov = 0;
 
     $result = ContraceptionBillingScan::fromDatabase()->forEncounter(
@@ -68,7 +68,7 @@ function contraception_billing_scan($patient_id, $encounter_id, $provider_id = 0
     );
     $contraception_billing_code = $result->methodCode;
     // Keep the old int -1 when no method matched.
-    $contraception_billing_cyp  = $result->cyp === -1.0 ? -1 : $result->cyp;
+    $contraception_billing_cyp = $result->cyp === -1.0 ? -1 : $result->cyp;
     $contraception_billing_prov = $result->providerId;
 
     // Emit last, so a caller that catches the notice still reads this visit's result.

@@ -40,22 +40,22 @@ include_once(__DIR__ . "/php/eye_mag_functions.php");
 
 $session = SessionWrapperFactory::getInstance()->getActiveSession();
 
-$form_name   = "eye_mag";
+$form_name = "eye_mag";
 $form_folder = "eye_mag";
-$Form_Name   = "Eye Exam";
-$id          = intval($_REQUEST['id'] ?? 0);
-$form_id     = $id;
-$action      = $_REQUEST['action'] ?? null;
-$finalize    = $_REQUEST['finalize'] ?? null;
-$display     = $_REQUEST['display'] ?? null;
+$Form_Name = "Eye Exam";
+$id = intval($_REQUEST['id'] ?? 0);
+$form_id = $id;
+$action = $_REQUEST['action'] ?? null;
+$finalize = $_REQUEST['finalize'] ?? null;
+$display = $_REQUEST['display'] ?? null;
 // $pid and $encounter are set by globals.php from the session; use them
 // instead of request parameters.
 $pid = (int) $pid; // @phpstan-ignore variable.undefined (set by globals.php)
 $encounter = (int) $encounter; // @phpstan-ignore variable.undefined (set by globals.php)
-$refresh     = $_REQUEST['refresh'] ?? null;
+$refresh = $_REQUEST['refresh'] ?? null;
 
 // Get user preferences, for this user
-$query  = "SELECT * FROM form_eye_mag_prefs where PEZONE='PREFS' AND (id=?) ORDER BY id,ZONE_ORDER,ordering";
+$query = "SELECT * FROM form_eye_mag_prefs where PEZONE='PREFS' AND (id=?) ORDER BY id,ZONE_ORDER,ordering";
 $result = sqlStatement($query, [$session->get('authUserID')]);
 while ($prefs = sqlFetchArray($result)) {
     $LOCATION = $prefs['LOCATION'];
@@ -65,15 +65,15 @@ while ($prefs = sqlFetchArray($result)) {
 // Could do ALL preferences this way instead of the modified extract above...
 // mdsupport - user_settings prefix
 $uspfx = "EyeFormSettings_";
-$setting_tabs_left  = UserSettingsService::prevSetting($uspfx, 'setting_tabs_left', 'setting_tabs_left', '0');
-$setting_HPI        = UserSettingsService::prevSetting($uspfx, 'setting_HPI', 'setting_HPI', '1');
-$setting_PMH        = UserSettingsService::prevSetting($uspfx, 'setting_PMH', 'setting_PMH', '1');
-$setting_EXT        = UserSettingsService::prevSetting($uspfx, 'setting_EXT', 'setting_EXT', '1');
-$setting_ANTSEG     = UserSettingsService::prevSetting($uspfx, 'setting_ANTSEG', 'setting_ANTSEG', '1');
-$setting_RETINA     = UserSettingsService::prevSetting($uspfx, 'setting_RETINA', 'setting_RETINA', '1');
-$setting_SDRETINA   = UserSettingsService::prevSetting($uspfx, 'setting_SDRETINA', 'setting_SDRETINA', '1');
-$setting_NEURO      = UserSettingsService::prevSetting($uspfx, 'setting_NEURO', 'setting_NEURO', '1');
-$setting_IMPPLAN    = UserSettingsService::prevSetting($uspfx, 'setting_IMPPLAN', 'setting_IMPPLAN', '1');
+$setting_tabs_left = UserSettingsService::prevSetting($uspfx, 'setting_tabs_left', 'setting_tabs_left', '0');
+$setting_HPI = UserSettingsService::prevSetting($uspfx, 'setting_HPI', 'setting_HPI', '1');
+$setting_PMH = UserSettingsService::prevSetting($uspfx, 'setting_PMH', 'setting_PMH', '1');
+$setting_EXT = UserSettingsService::prevSetting($uspfx, 'setting_EXT', 'setting_EXT', '1');
+$setting_ANTSEG = UserSettingsService::prevSetting($uspfx, 'setting_ANTSEG', 'setting_ANTSEG', '1');
+$setting_RETINA = UserSettingsService::prevSetting($uspfx, 'setting_RETINA', 'setting_RETINA', '1');
+$setting_SDRETINA = UserSettingsService::prevSetting($uspfx, 'setting_SDRETINA', 'setting_SDRETINA', '1');
+$setting_NEURO = UserSettingsService::prevSetting($uspfx, 'setting_NEURO', 'setting_NEURO', '1');
+$setting_IMPPLAN = UserSettingsService::prevSetting($uspfx, 'setting_IMPPLAN', 'setting_IMPPLAN', '1');
 
 // Verify the requested form exists and belongs to the session's active patient and encounter.
 if ($id > 0) {
@@ -465,16 +465,16 @@ $id = $form_id;
 
 [$ODIOPTARGET, $OSIOPTARGET] = getIOPTARGETS($pid, $id, $provider_id);
 
-$query          = "SELECT * FROM patient_data where pid=?";
-$pat_data       =  sqlQuery($query, [$pid]);
+$query = "SELECT * FROM patient_data where pid=?";
+$pat_data = sqlQuery($query, [$pid]);
 
-$query          = "SELECT * FROM users where id = ?";
-$prov_data      = sqlQuery($query, [$provider_id]);
+$query = "SELECT * FROM users where id = ?";
+$prov_data = sqlQuery($query, [$provider_id]);
 
 
 $query = "SELECT * FROM users WHERE id=?";
-$pcp_data =  sqlQuery($query, [$pat_data['providerID']]);
-$ref_data =  sqlQuery($query, [$pat_data['ref_providerID']]);
+$pcp_data = sqlQuery($query, [$pat_data['providerID']]);
+$ref_data = sqlQuery($query, [$pat_data['ref_providerID']]);
 // The policies in force on the visit date.
 $policies = PoliciesOnDay::read(new InsuranceService(), $pid, $encounter_data['encounter_date'] ?? null);
 $ins_coA = $policies->companyName(InsuranceLevel::Primary);
@@ -1145,46 +1145,46 @@ if ($refresh !== null && $refresh !== 'fullscreen') {
                     } else {
                         $count_rx = 1;
                     }
-                    ${"display_W_$count_rx"}        = '';
-                    ${"ODSPH_$count_rx"}            = $wearing['ODSPH'];
-                    ${"ODCYL_$count_rx"}            = $wearing['ODCYL'];
-                    ${"ODAXIS_$count_rx"}           = $wearing['ODAXIS'];
-                    ${"OSSPH_$count_rx"}            = $wearing['OSSPH'];
-                    ${"OSCYL_$count_rx"}            = $wearing['OSCYL'];
-                    ${"OSAXIS_$count_rx"}           = $wearing['OSAXIS'];
-                    ${"ODMIDADD_$count_rx"}         = $wearing['ODMIDADD'];
-                    ${"OSMIDADD_$count_rx"}         = $wearing['OSMIDADD'];
-                    ${"ODADD_$count_rx"}            = $wearing['ODADD'];
-                    ${"OSADD_$count_rx"}            = $wearing['OSADD'];
-                    ${"ODVA_$count_rx"}             = $wearing['ODVA'];
-                    ${"OSVA_$count_rx"}             = $wearing['OSVA'];
-                    ${"ODNEARVA_$count_rx"}         = $wearing['ODNEARVA'];
-                    ${"OSNEARVA_$count_rx"}         = $wearing['OSNEARVA'];
-                    ${"ODPRISM_$count_rx"}          = $wearing['ODPRISM'] ?? null;
-                    ${"OSPRISM_$count_rx"}          = $wearing['OSPRISM'] ?? null;
-                    ${"W_$count_rx"}                = '1';
-                    ${"RX_TYPE_$count_rx"}          = $wearing['RX_TYPE'];
-                    ${"ODHPD_$count_rx"}            = $wearing['ODHPD'];
-                    ${"ODHBASE_$count_rx"}          = $wearing['ODHBASE'];
-                    ${"ODVPD_$count_rx"}            = $wearing['ODVPD'];
-                    ${"ODVBASE_$count_rx"}          = $wearing['ODVBASE'];
-                    ${"ODSLABOFF_$count_rx"}        = $wearing['ODSLABOFF'];
-                    ${"ODVERTEXDIST_$count_rx"}     = $wearing['ODVERTEXDIST'];
-                    ${"OSHPD_$count_rx"}            = $wearing['OSHPD'];
-                    ${"OSHBASE_$count_rx"}          = $wearing['OSHBASE'];
-                    ${"OSVPD_$count_rx"}            = $wearing['OSVPD'];
-                    ${"OSVBASE_$count_rx"}          = $wearing['OSVBASE'];
-                    ${"OSSLABOFF_$count_rx"}        = $wearing['OSSLABOFF'];
-                    ${"OSVERTEXDIST_$count_rx"}     = $wearing['OSVERTEXDIST'];
-                    ${"ODMPDD_$count_rx"}           = $wearing['ODMPDD'];
-                    ${"ODMPDN_$count_rx"}           = $wearing['ODMPDN'];
-                    ${"OSMPDD_$count_rx"}           = $wearing['OSMPDD'];
-                    ${"OSMPDN_$count_rx"}           = $wearing['OSMPDN'];
-                    ${"BPDD_$count_rx"}             = $wearing['BPDD'];
-                    ${"BPDN_$count_rx"}             = $wearing['BPDN'];
-                    ${"LENS_MATERIAL_$count_rx"}    = $wearing['LENS_MATERIAL'];
-                    ${"LENS_TREATMENTS_$count_rx"}  = $wearing['LENS_TREATMENTS'];
-                    ${"COMMENTS_$count_rx"}         = $wearing['COMMENTS'];
+                    ${"display_W_$count_rx"} = '';
+                    ${"ODSPH_$count_rx"} = $wearing['ODSPH'];
+                    ${"ODCYL_$count_rx"} = $wearing['ODCYL'];
+                    ${"ODAXIS_$count_rx"} = $wearing['ODAXIS'];
+                    ${"OSSPH_$count_rx"} = $wearing['OSSPH'];
+                    ${"OSCYL_$count_rx"} = $wearing['OSCYL'];
+                    ${"OSAXIS_$count_rx"} = $wearing['OSAXIS'];
+                    ${"ODMIDADD_$count_rx"} = $wearing['ODMIDADD'];
+                    ${"OSMIDADD_$count_rx"} = $wearing['OSMIDADD'];
+                    ${"ODADD_$count_rx"} = $wearing['ODADD'];
+                    ${"OSADD_$count_rx"} = $wearing['OSADD'];
+                    ${"ODVA_$count_rx"} = $wearing['ODVA'];
+                    ${"OSVA_$count_rx"} = $wearing['OSVA'];
+                    ${"ODNEARVA_$count_rx"} = $wearing['ODNEARVA'];
+                    ${"OSNEARVA_$count_rx"} = $wearing['OSNEARVA'];
+                    ${"ODPRISM_$count_rx"} = $wearing['ODPRISM'] ?? null;
+                    ${"OSPRISM_$count_rx"} = $wearing['OSPRISM'] ?? null;
+                    ${"W_$count_rx"} = '1';
+                    ${"RX_TYPE_$count_rx"} = $wearing['RX_TYPE'];
+                    ${"ODHPD_$count_rx"} = $wearing['ODHPD'];
+                    ${"ODHBASE_$count_rx"} = $wearing['ODHBASE'];
+                    ${"ODVPD_$count_rx"} = $wearing['ODVPD'];
+                    ${"ODVBASE_$count_rx"} = $wearing['ODVBASE'];
+                    ${"ODSLABOFF_$count_rx"} = $wearing['ODSLABOFF'];
+                    ${"ODVERTEXDIST_$count_rx"} = $wearing['ODVERTEXDIST'];
+                    ${"OSHPD_$count_rx"} = $wearing['OSHPD'];
+                    ${"OSHBASE_$count_rx"} = $wearing['OSHBASE'];
+                    ${"OSVPD_$count_rx"} = $wearing['OSVPD'];
+                    ${"OSVBASE_$count_rx"} = $wearing['OSVBASE'];
+                    ${"OSSLABOFF_$count_rx"} = $wearing['OSSLABOFF'];
+                    ${"OSVERTEXDIST_$count_rx"} = $wearing['OSVERTEXDIST'];
+                    ${"ODMPDD_$count_rx"} = $wearing['ODMPDD'];
+                    ${"ODMPDN_$count_rx"} = $wearing['ODMPDN'];
+                    ${"OSMPDD_$count_rx"} = $wearing['OSMPDD'];
+                    ${"OSMPDN_$count_rx"} = $wearing['OSMPDN'];
+                    ${"BPDD_$count_rx"} = $wearing['BPDD'];
+                    ${"BPDN_$count_rx"} = $wearing['BPDN'];
+                    ${"LENS_MATERIAL_$count_rx"} = $wearing['LENS_MATERIAL'];
+                    ${"LENS_TREATMENTS_$count_rx"} = $wearing['LENS_TREATMENTS'];
+                    ${"COMMENTS_$count_rx"} = $wearing['COMMENTS'];
                 }
                 ?>
               <div class="loading" id="LayerTechnical_sections_loading" name="LayerTechnical_sections_loading"><i class="fa fa-spinner fa-spin"></i>
@@ -1310,7 +1310,7 @@ if ($refresh !== null && $refresh !== 'fullscreen') {
                               <div>
                                     <?php
                                     if (($IOPTIME == '00:00:00') || (!$IOPTIME)) {
-                                        $IOPTIME =  date('H:i:s');
+                                        $IOPTIME = date('H:i:s');
                                     }
 
                                     $show_IOPTIME = date('g:i A', strtotime((string) $IOPTIME));
@@ -1895,7 +1895,7 @@ if ($refresh !== null && $refresh !== 'fullscreen') {
                     </table>
                   </div>
 
-                    <?php $display_Cyclo = (($CR ?? null) == 1)  ? ("") : ("nodisplay"); ?>
+                    <?php $display_Cyclo = (($CR ?? null) == 1) ? ("") : ("nodisplay"); ?>
                   <div id="LayerVision_CR" class="refraction autoref borderShadow <?php echo $display_Cyclo; ?>">
                     <i title="<?php echo xla('Dispense this Rx'); ?>" class="closeButton_2 fa fa-print" onclick="top.restoreSession();doscript('AR',<?php echo attr($pid); ?>,<?php echo attr($encounter); ?>);return false;"></i>
                     <span title="<?php echo xla('Close this panel and make this a Preference to stay closed'); ?>" class="closeButton fa  fa-times" id="Close_CR" name="Close_CR"></span>
@@ -4135,8 +4135,8 @@ if ($refresh !== null && $refresh !== 'fullscreen') {
                                                                   "ORDER BY fs_category, fs_option");
                                                               while ($row = sqlFetchArray($res)) {
                                                                   $fs_category = $row['fs_category'];
-                                                                  $fs_option   = $row['fs_option'];
-                                                                  $fs_codes    = $row['fs_codes'];
+                                                                  $fs_option = $row['fs_option'];
+                                                                  $fs_codes = $row['fs_codes'];
                                                                   if (!empty($fs_codes)) {
                                                                       [$code_type_here, $code] = explode("|", (string) $fs_codes);
                                                                   }
@@ -4213,7 +4213,7 @@ if ($refresh !== null && $refresh !== 'fullscreen') {
                                                                 }
                                                                 [$code_type_here, $code] = explode(":", (string) $row['codes']);
                                                                 $codedesc = lookup_code_descriptions($row['codes']);
-                                                                $order   = ["\r\n", "\n","\r"];
+                                                                $order = ["\r\n", "\n","\r"];
                                                                 $codedesc = str_replace($order, '', $codedesc);
                                                                 if ($codedesc == '') {
                                                                     $codedesc = $row['title'];
@@ -4640,11 +4640,11 @@ if ($refresh !== null && $refresh !== 'fullscreen') {
                                             <?php } ?>
                                           <tr><td class="top bold"><?php echo xlt('Pharmacy'); ?>:</td>
                                                 <?php
-                                                  $frow['data_type']    = "12";
-                                                  $frow['form_id']      = 'EYE';
-                                                  $frow['field_id']     = 'pharmacy_id';
-                                                  $frow['list_id']      = 'pharmacy_id';
-                                                  $frow['description']  = "Pharmacy";
+                                                  $frow['data_type'] = "12";
+                                                  $frow['form_id'] = 'EYE';
+                                                  $frow['field_id'] = 'pharmacy_id';
+                                                  $frow['list_id'] = 'pharmacy_id';
+                                                  $frow['description'] = "Pharmacy";
                                                   echo "<td  colspan='2'>";
                                                   ob_start();
                                                   generate_form_field($frow, $pat_data['pharmacy_id']);

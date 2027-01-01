@@ -244,7 +244,7 @@ function lbt_report($id, $formname): void
     "WHERE form_id = ? AND uor > 0 " .
     "ORDER BY group_id, seq", [$formname]);
     while ($frow = sqlFetchArray($fres)) {
-        $field_id  = $frow['field_id'];
+        $field_id = $frow['field_id'];
         $currvalue = lbt_current_value($frow, $id);
         // For brevity, skip fields without a value.
         if ($currvalue === '') {

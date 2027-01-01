@@ -92,7 +92,7 @@ if (!empty($_POST['bn_upload'])) {
             }
             $layoutid = trim((string) $acsv[0]);
             $codetype = trim((string) $acsv[1]);
-            $code     = trim((string) $acsv[2]);
+            $code = trim((string) $acsv[2]);
             if (empty($layoutid) || empty($codetype) || empty($code)) {
                 continue;
             }

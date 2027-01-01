@@ -40,7 +40,7 @@ $fe_array = [];
 
 // Paging parameters.  -1 means not applicable.
 //
-$iDisplayStart  = InputInt::of(CurrentRequest::get()->query, 'iDisplayStart') ?? -1;
+$iDisplayStart = InputInt::of(CurrentRequest::get()->query, 'iDisplayStart') ?? -1;
 $iDisplayLength = InputInt::of(CurrentRequest::get()->query, 'iDisplayLength') ?? -1;
 $limit = '';
 $limitBinds = [];
@@ -78,67 +78,67 @@ if ($what === 'codes') {
 }
 
 $form_encounter_layout = [
-    ['field_id'     => 'date',
-        'title'        => xl('Visit Date'),
-        'uor'          => '1',
-        'data_type'    => '4',               // Text-date
-        'list_id'      => '',
+    ['field_id' => 'date',
+        'title' => xl('Visit Date'),
+        'uor' => '1',
+        'data_type' => '4',               // Text-date
+        'list_id' => '',
         'edit_options' => '',
     ],
-    ['field_id'     => 'facility_id',
-        'title'        => xl('Service Facility'),
-        'uor'          => '1',
-        'data_type'    => '35',              // Facilities
-        'list_id'      => '',
+    ['field_id' => 'facility_id',
+        'title' => xl('Service Facility'),
+        'uor' => '1',
+        'data_type' => '35',              // Facilities
+        'list_id' => '',
         'edit_options' => '',
     ],
-    ['field_id'     => 'pc_catid',
-        'title'        => xl('Visit Category'),
-        'uor'          => '1',
-        'data_type'    => '18',              // Visit Category
-        'list_id'      => '',
+    ['field_id' => 'pc_catid',
+        'title' => xl('Visit Category'),
+        'uor' => '1',
+        'data_type' => '18',              // Visit Category
+        'list_id' => '',
         'edit_options' => '',
     ],
-    ['field_id'     => 'reason',
-        'title'        => xl('Reason for Visit'),
-        'uor'          => '1',
-        'data_type'    => '2',               // Text
-        'list_id'      => '',
+    ['field_id' => 'reason',
+        'title' => xl('Reason for Visit'),
+        'uor' => '1',
+        'data_type' => '2',               // Text
+        'list_id' => '',
         'edit_options' => '',
     ],
-    ['field_id'     => 'onset_date',
-        'title'        => xl('Date of Onset'),
-        'uor'          => '1',
-        'data_type'    => '4',               // Text-date
-        'list_id'      => '',
+    ['field_id' => 'onset_date',
+        'title' => xl('Date of Onset'),
+        'uor' => '1',
+        'data_type' => '4',               // Text-date
+        'list_id' => '',
         'edit_options' => '',
     ],
-    ['field_id'     => 'referral_source',
-        'title'        => xl('Referral Source'),
-        'uor'          => '1',
-        'data_type'    => '1',               // List
-        'list_id'      => 'refsource',
+    ['field_id' => 'referral_source',
+        'title' => xl('Referral Source'),
+        'uor' => '1',
+        'data_type' => '1',               // List
+        'list_id' => 'refsource',
         'edit_options' => '',
     ],
-    ['field_id'     => 'shift',
-        'title'        => xl('Shift'),
-        'uor'          => '1',
-        'data_type'    => '1',               // List
-        'list_id'      => 'shift',
+    ['field_id' => 'shift',
+        'title' => xl('Shift'),
+        'uor' => '1',
+        'data_type' => '1',               // List
+        'list_id' => 'shift',
         'edit_options' => '',
     ],
-    ['field_id'     => 'billing_facility',
-        'title'        => xl('Billing Facility'),
-        'uor'          => '1',
-        'data_type'    => '35',              // Facilities
-        'list_id'      => '',
+    ['field_id' => 'billing_facility',
+        'title' => xl('Billing Facility'),
+        'uor' => '1',
+        'data_type' => '35',              // Facilities
+        'list_id' => '',
         'edit_options' => '',
     ],
-    ['field_id'     => 'voucher_number',
-        'title'        => xl('Voucher Number'),
-        'uor'          => '1',
-        'data_type'    => '2',               // Text
-        'list_id'      => '',
+    ['field_id' => 'voucher_number',
+        'title' => xl('Voucher Number'),
+        'uor' => '1',
+        'data_type' => '2',               // Text
+        'list_id' => '',
         'edit_options' => '',
     ],
 ];
@@ -308,12 +308,12 @@ if ($what === 'fields' && $source === 'V') {
 // Build the output data array.
 //
 $out = [
-    "sEcho"                => intval($_GET['sEcho']),
-    "iTotalRecords"        => $iTotal ?: 0,
+    "sEcho" => intval($_GET['sEcho']),
+    "iTotalRecords" => $iTotal ?: 0,
     "iTotalHasMoreRecords" => false,
-    "iSearchEmptyError"    => false,
+    "iSearchEmptyError" => false,
     "iTotalDisplayRecords" => $iFilteredTotal ?: 0,
-    "aaData"               => []
+    "aaData" => []
 ];
 
 if ($what === 'fields' && $source === 'V') {
@@ -341,7 +341,7 @@ if ($what === 'fields' && $source === 'V') {
     // only go out to 500 records for performance reasons, we'll display a message if there are more
     $maxCount = 500;
     if ($iDisplayStart >= 0 && $iDisplayLength >= 0) {
-        $start  = $iDisplayStart;
+        $start = $iDisplayStart;
         $number = $iDisplayLength;
     }
     $res = main_code_set_search(

@@ -72,7 +72,7 @@ class PatientvalidationController extends BaseController
         $this->layout()->setVariable("title", $this->listenerObject->z_xlt("Patient validation"));
         $this->layout()->setVariable("translate", $this->translate);
 
-         $relatedPatients =  $this->getAllRealatedPatients();
+         $relatedPatients = $this->getAllRealatedPatients();
 
 
 

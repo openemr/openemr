@@ -224,7 +224,7 @@ class FhirGenericRestController implements IGlobalsAware
         }
         foreach ($processingResult->getData() as $searchResult) {
             $bundleEntry = [
-                'fullUrl' =>  $this->getGlobalsBag()->get('site_addr_oath') . $redirectUrl . '/' . $searchResult->getId(),
+                'fullUrl' => $this->getGlobalsBag()->get('site_addr_oath') . $redirectUrl . '/' . $searchResult->getId(),
                 'resource' => $searchResult
             ];
             if ($searchResult instanceof FHIRDomainResource) {

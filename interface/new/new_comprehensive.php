@@ -41,7 +41,7 @@ $searchcolor = empty(OEGlobalsBag::getInstance()->get('layout_search_color')) ?
   'var(--yellow)' : OEGlobalsBag::getInstance()->get('layout_search_color');
 
 $WITH_SEARCH = (OEGlobalsBag::getInstance()->get('full_new_patient_form') == '1' || OEGlobalsBag::getInstance()->get('full_new_patient_form') == '2' );
-$SHORT_FORM  = (in_array(OEGlobalsBag::getInstance()->get('full_new_patient_form'), ['2', '3', '4']));
+$SHORT_FORM = (in_array(OEGlobalsBag::getInstance()->get('full_new_patient_form'), ['2', '3', '4']));
 
 $grparr = [];
 getLayoutProperties('DEM', $grparr, '*');
@@ -420,21 +420,21 @@ $constraints = LbfValidation::generate_validate_constraints("DEM");
                         echo "</div>";
                     }
 
-                    $last_group    = '';
-                    $cell_count    = 0;
-                    $item_count    = 0;
+                    $last_group = '';
+                    $cell_count = 0;
+                    $item_count = 0;
                     $display_style = 'block';
-                    $group_seq     = 0; // this gives the DIV blocks unique IDs
+                    $group_seq = 0; // this gives the DIV blocks unique IDs
                     $condition_str = '';
 
                     while ($frow = sqlFetchArray($fres)) {
                         $this_group = $frow['group_id'];
-                        $titlecols  = $frow['titlecols'];
-                        $datacols   = $frow['datacols'];
-                        $data_type  = $frow['data_type'];
-                        $field_id   = $frow['field_id'];
-                        $list_id    = $frow['list_id'];
-                        $currvalue  = null;
+                        $titlecols = $frow['titlecols'];
+                        $datacols = $frow['datacols'];
+                        $data_type = $frow['data_type'];
+                        $field_id = $frow['field_id'];
+                        $list_id = $frow['list_id'];
+                        $currvalue = null;
 
                         // Accumulate action conditions into a JSON expression for the browser side.
                         accumActionConditions($frow, $condition_str);
@@ -843,7 +843,7 @@ $(function () {
             "(edit_options LIKE '%D%' OR  edit_options LIKE '%W%' )" .
             "ORDER BY group_id, seq");
         while ($mfrow = sqlFetchArray($mfres)) {
-            $field_id  = $mfrow['field_id'];
+            $field_id = $mfrow['field_id'];
             if (str_starts_with((string) $field_id, 'em_')) {
                 continue;
             }

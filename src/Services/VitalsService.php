@@ -204,7 +204,7 @@ class VitalsService extends BaseService
         $sql .= " ORDER BY encounter_date DESC, `date` DESC ";
 
         $sqlBindArray = $whereClause->getBoundValues();
-        $statementResults =  QueryUtils::sqlStatementThrowException($sql, $sqlBindArray);
+        $statementResults = QueryUtils::sqlStatementThrowException($sql, $sqlBindArray);
         $processingResult = new ProcessingResult();
         $orderedRecords = [];
         $recordsById = [];

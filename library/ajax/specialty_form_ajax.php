@@ -43,7 +43,7 @@ function nameHistoryDelete($id): never
 {
     $patientNameService = new PatientNameHistoryService();
     $is_ok = $patientNameService->deletePatientNameHistoryById($id);
-    $is_ok =  empty($is_ok) ? xlt("Success") : xlt("Failed");
+    $is_ok = empty($is_ok) ? xlt("Success") : xlt("Failed");
     echo js_escape($is_ok);
     exit;
 }

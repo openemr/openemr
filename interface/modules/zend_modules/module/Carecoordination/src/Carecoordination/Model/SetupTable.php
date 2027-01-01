@@ -53,12 +53,12 @@ class SetupTable
     {
         $forms = [];
 
-        $query      = "select name, directory, nickname from registry where state=? ORDER BY name";
-        $row        = QueryUtils::fetchRecords($query, [1]);
+        $query = "select name, directory, nickname from registry where state=? ORDER BY name";
+        $row = QueryUtils::fetchRecords($query, [1]);
         foreach ($row as $result) {
-            $name       = $result['nickname'] ?: $result['name'];
-            $directory  = "1|" . $result['directory'];
-            $forms[]    = [$name, $directory];
+            $name = $result['nickname'] ?: $result['name'];
+            $directory = "1|" . $result['directory'];
+            $forms[] = [$name, $directory];
         }
 
         return $forms;
@@ -73,14 +73,14 @@ class SetupTable
     {
         $lbf = [];
 
-        $query      = "select option_id, title from list_options where list_id = ? ORDER BY seq,title";
-        $row        = QueryUtils::fetchRecords($query, ['lbfnames']);
-        $count      = 0;
+        $query = "select option_id, title from list_options where list_id = ? ORDER BY seq,title";
+        $row = QueryUtils::fetchRecords($query, ['lbfnames']);
+        $count = 0;
         foreach ($row as $result) {
-            $lbf[$count][0]     = $result['title'];
-            $lbf[$count][1]     = "2|" . $result['option_id'];
-            $res_1 =  QueryUtils::fetchRecords("SELECT field_id,title FROM layout_options WHERE form_id=? ORDER BY title", [$result['option_id']]);
-            $count_sub      = 0;
+            $lbf[$count][0] = $result['title'];
+            $lbf[$count][1] = "2|" . $result['option_id'];
+            $res_1 = QueryUtils::fetchRecords("SELECT field_id,title FROM layout_options WHERE form_id=? ORDER BY title", [$result['option_id']]);
+            $count_sub = 0;
             foreach ($res_1 as $row_1) {
                 $lbf[$count][2][$count_sub][0] = ($row_1['title'] ?: $row_1['field_id']);
                 $lbf[$count][2][$count_sub][1] = $lbf[$count][1] . "|" . $row_1['field_id'];
@@ -102,15 +102,15 @@ class SetupTable
     {
         $tables = [];
 
-        $query  = "SHOW TABLES LIKE 'form_%'";
-        $res        = QueryUtils::fetchRecords($query, []);
-        $count  = 0;
+        $query = "SHOW TABLES LIKE 'form_%'";
+        $res = QueryUtils::fetchRecords($query, []);
+        $count = 0;
         foreach ($res as $row) {
-            $table_name     = array_shift($row);
-            $tables[$count][0]  = $table_name;
-            $tables[$count][1]  = "3|" . $table_name;
-            $res_desc       = QueryUtils::fetchRecords("DESCRIBE " . $table_name);
-            $count_sub      = 0;
+            $table_name = array_shift($row);
+            $tables[$count][0] = $table_name;
+            $tables[$count][1] = "3|" . $table_name;
+            $res_desc = QueryUtils::fetchRecords("DESCRIBE " . $table_name);
+            $count_sub = 0;
             foreach ($res_desc as $row_desc) {
                 $tables[$count][2][$count_sub][0] = $row_desc['Field'];
                 $tables[$count][2][$count_sub][1] = $tables[$count][1] . "|" . $row_desc['Field'];
@@ -132,8 +132,8 @@ class SetupTable
     {
         $document_categories = [];
 
-        $query      = "SELECT * FROM categories WHERE id != ? ORDER BY NAME ASC";
-        $res        = QueryUtils::fetchRecords($query, [1]);
+        $query = "SELECT * FROM categories WHERE id != ? ORDER BY NAME ASC";
+        $res = QueryUtils::fetchRecords($query, [1]);
         foreach ($res as $row) {
             $document_categories[] = [$row['name'], '4|' . $row['id']];
         }
@@ -148,44 +148,44 @@ class SetupTable
      */
     public function getMappedFields($id): array
     {
-        $mapped_values  = [];
+        $mapped_values = [];
 
-        $query      = "SELECT *, reg.name AS form_name, lo.title as title, cat.name, cat.id FROM ccda_table_mapping AS tab1
+        $query = "SELECT *, reg.name AS form_name, lo.title as title, cat.name, cat.id FROM ccda_table_mapping AS tab1
 			    LEFT JOIN ccda_field_mapping AS tab2 ON tab1.id = tab2.table_id
 			    LEFT JOIN registry AS reg ON reg.directory = tab1.form_dir
 			    LEFT JOIN list_options AS lo ON lo.list_id = ? AND tab1.form_dir=lo.option_id
                             LEFT JOIN categories AS cat ON cat.id = tab1.form_dir
 			    WHERE tab1.deleted = ?";
-        $res            = QueryUtils::fetchRecords($query, ['lbfnames', 0]);
+        $res = QueryUtils::fetchRecords($query, ['lbfnames', 0]);
 
-        $count      = 0;
-        $class      = '';
+        $count = 0;
+        $class = '';
         foreach ($res as $row) {
-            $mapped_values[$row['ccda_component']][$row['ccda_component_section']][$count]['form_dir']      = $row['form_dir'];
-            $mapped_values[$row['ccda_component']][$row['ccda_component_section']][$count]['form_type']     = $row['form_type'];
-            $mapped_values[$row['ccda_component']][$row['ccda_component_section']][$count]['form_table']    = $row['form_table'];
-            $mapped_values[$row['ccda_component']][$row['ccda_component_section']][$count]['ccda_field']    = $row['ccda_field'];
+            $mapped_values[$row['ccda_component']][$row['ccda_component_section']][$count]['form_dir'] = $row['form_dir'];
+            $mapped_values[$row['ccda_component']][$row['ccda_component_section']][$count]['form_type'] = $row['form_type'];
+            $mapped_values[$row['ccda_component']][$row['ccda_component_section']][$count]['form_table'] = $row['form_table'];
+            $mapped_values[$row['ccda_component']][$row['ccda_component_section']][$count]['ccda_field'] = $row['ccda_field'];
             if ($row['form_type'] == 1) {
                 if ($row['ccda_field']) {
-                    $mapped_values[$row['ccda_component']][$row['ccda_component_section']][$count]['name']  = $row['ccda_field'];
+                    $mapped_values[$row['ccda_component']][$row['ccda_component_section']][$count]['name'] = $row['ccda_field'];
                     $mapped_values[$row['ccda_component']][$row['ccda_component_section']][$count]['class'] = "3|" . $row['form_dir'] . "|" . $row['ccda_field'];
                 } elseif ($row['form_table'] && !$row['ccda_field']) {
-                    $mapped_values[$row['ccda_component']][$row['ccda_component_section']][$count]['name']  = $row['form_table'];
+                    $mapped_values[$row['ccda_component']][$row['ccda_component_section']][$count]['name'] = $row['form_table'];
                     $mapped_values[$row['ccda_component']][$row['ccda_component_section']][$count]['class'] = "1|" . $row['form_table'];
                 } else {
-                    $mapped_values[$row['ccda_component']][$row['ccda_component_section']][$count]['name']  = $row['form_name'];
+                    $mapped_values[$row['ccda_component']][$row['ccda_component_section']][$count]['name'] = $row['form_name'];
                     $mapped_values[$row['ccda_component']][$row['ccda_component_section']][$count]['class'] = "1|" . $row['form_dir'];
                 }
             } elseif ($row['form_type'] == 2) {
                 if ($row['ccda_field']) {
-                    $mapped_values[$row['ccda_component']][$row['ccda_component_section']][$count]['name']  = $row['ccda_field'];
+                    $mapped_values[$row['ccda_component']][$row['ccda_component_section']][$count]['name'] = $row['ccda_field'];
                     $mapped_values[$row['ccda_component']][$row['ccda_component_section']][$count]['class'] = "2|" . $row['form_dir'] . "|" . $row['ccda_field'];
                 } else {
-                    $mapped_values[$row['ccda_component']][$row['ccda_component_section']][$count]['name']  = $row['title'];
+                    $mapped_values[$row['ccda_component']][$row['ccda_component_section']][$count]['name'] = $row['title'];
                     $mapped_values[$row['ccda_component']][$row['ccda_component_section']][$count]['class'] = "2|" . $row['form_dir'];
                 }
             } elseif ($row['form_type'] == 3) {
-                $mapped_values[$row['ccda_component']][$row['ccda_component_section']][$count]['name']  = $row['name'];
+                $mapped_values[$row['ccda_component']][$row['ccda_component_section']][$count]['name'] = $row['name'];
                 $mapped_values[$row['ccda_component']][$row['ccda_component_section']][$count]['class'] = "4|" . $row['id'];
             }
 
@@ -202,8 +202,8 @@ class SetupTable
     */
     public function getMaxIdCcda()
     {
-        $query      = "select max(id) as id from ccda_table_mapping where user_id=?";
-        $res            = QueryUtils::fetchRecords($query, [1]);
+        $query = "select max(id) as id from ccda_table_mapping where user_id=?";
+        $res = QueryUtils::fetchRecords($query, [1]);
         foreach ($res as $row) {
             return $row['id'];
         }
@@ -216,11 +216,11 @@ class SetupTable
     */
     public function insertMaster($values)
     {
-        $sql        = "insert into ccda_table_mapping (ccda_component, ccda_component_section, form_dir, form_type, form_table, user_id)
+        $sql = "insert into ccda_table_mapping (ccda_component, ccda_component_section, form_dir, form_type, form_table, user_id)
 	values (?, ?, ?, ?, ?, ?)";
         QueryUtils::sqlStatementThrowException($sql, $values);
-        $query      = "select max(id) as id from ccda_table_mapping";
-        $res        = QueryUtils::fetchRecords($query, []);
+        $query = "select max(id) as id from ccda_table_mapping";
+        $res = QueryUtils::fetchRecords($query, []);
         foreach ($res as $row) {
             return $row['id'];
         }
@@ -233,7 +233,7 @@ class SetupTable
     */
     public function insertChild($values)
     {
-        $sql_sub    = "insert into ccda_field_mapping (table_id, ccda_field) values (?, ?)";
+        $sql_sub = "insert into ccda_field_mapping (table_id, ccda_field) values (?, ?)";
         QueryUtils::sqlStatementThrowException($sql_sub, $values);
     }
 

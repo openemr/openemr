@@ -63,7 +63,7 @@ class InsuranceNumbersController extends Controller
         }
 
         $ic = new InsuranceCompany();
-        $icompanies =  $ic->insurance_companies_factory();
+        $icompanies = $ic->insurance_companies_factory();
 
         // It is possible to set a group and provider number to be used in the event that there is not direct hit on the insurance-provider lookup
         // Those numbers are entered uder default

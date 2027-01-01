@@ -54,10 +54,10 @@ if (!empty($_POST)) {
 
 $facilityService = new FacilityService();
 
-$errmsg  = "";
+$errmsg = "";
 $alertmsg = ''; // not used yet but maybe later
-$grand_total_charges    = 0;
-$grand_total_copays     = 0;
+$grand_total_charges = 0;
+$grand_total_copays = 0;
 $grand_total_encounters = 0;
 
 function postError($msg): void
@@ -99,18 +99,18 @@ function endDoctor(&$docrow): void
     echo "  </td>\n";
     echo " </tr>\n";
 
-    $grand_total_charges     += $docrow['charges'];
-    $grand_total_copays      += $docrow['copays'];
-    $grand_total_encounters  += $docrow['encounters'];
+    $grand_total_charges += $docrow['charges'];
+    $grand_total_copays += $docrow['copays'];
+    $grand_total_encounters += $docrow['encounters'];
 
-    $docrow['charges']     = 0;
-    $docrow['copays']      = 0;
-    $docrow['encounters']  = 0;
+    $docrow['charges'] = 0;
+    $docrow['copays'] = 0;
+    $docrow['encounters'] = 0;
 }
 
-$form_facility  = $_POST['form_facility'] ?? '';
+$form_facility = $_POST['form_facility'] ?? '';
 $form_from_date = (isset($_POST['form_from_date'])) ? DateToYYYYMMDD($_POST['form_from_date']) : date('Y-m-d');
-$form_to_date   = (isset($_POST['form_to_date'])) ? DateToYYYYMMDD($_POST['form_to_date']) : date('Y-m-d');
+$form_to_date = (isset($_POST['form_to_date'])) ? DateToYYYYMMDD($_POST['form_to_date']) : date('Y-m-d');
 $res = null;
 if (!empty($_POST['form_refresh'])) {
     // MySQL doesn't grok full outer joins so we do it the hard way.
@@ -350,17 +350,17 @@ if (!empty($_POST['form_refresh'])) {
 
         while ($row = sqlFetchArray($res)) {
             $patient_id = $row['pid'];
-            $encounter  = $row['encounter'];
-            $docname    = $row['docname'] ?: xl('Unknown');
+            $encounter = $row['encounter'];
+            $docname = $row['docname'] ?: xl('Unknown');
 
             if ($docname != $docrow['docname']) {
                 endDoctor($docrow);
             }
 
-            $errmsg  = "";
-            $billed  = "Y";
+            $errmsg = "";
+            $billed = "Y";
             $charges = 0;
-            $copays  = 0;
+            $copays = 0;
             $gcac_related_visit = false;
 
             // Scan the billing items for status and fee total.
@@ -482,7 +482,7 @@ if (!empty($_POST['form_refresh'])) {
             }
 
             $docrow['charges'] += $charges;
-            $docrow['copays']  += $copays;
+            $docrow['copays'] += $copays;
             if ($encounter) {
                 ++$docrow['encounters'];
             }

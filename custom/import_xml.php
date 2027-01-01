@@ -66,10 +66,10 @@ $session = SessionWrapperFactory::getInstance()->getActiveSession();
 if (!InputString::isBlank(CurrentRequest::get()->request, 'form_import')) {
     CsrfUtils::checkCsrfInput(INPUT_POST, dieOnFail: true);
 
-    $apatient    = [];
-    $apcp        = [];
-    $aemployer   = [];
-    $ainsurance  = [];
+    $apatient = [];
+    $apcp = [];
+    $aemployer = [];
+    $ainsurance = [];
     $asubscriber = [];
 
   // $probearr is an array of tag names corresponding to the current

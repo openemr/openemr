@@ -83,6 +83,17 @@
     <type>error</type>
   </rule>
 
+  <!-- One space on each side of an operator. PSR-12 leaves the amount
+      of space open, so it accepts `$y    =    5`. Operators may still
+      start or end a line.
+  -->
+  <rule ref="Squiz.WhiteSpace.OperatorSpacing">
+    <properties>
+      <property name="ignoreNewlines" value="true" />
+      <property name="ignoreSpacingBeforeAssignments" value="false" />
+    </properties>
+  </rule>
+
   <!-- Use statement rules -->
   <rule ref="SlevomatCodingStandard.Namespaces.AlphabeticallySortedUses" />
   <rule ref="SlevomatCodingStandard.Namespaces.UselessAlias" />

@@ -96,7 +96,7 @@ class TreatmentPreferenceViewCard extends CardModel
         $dispatchResult = $this->getEventDispatcher()->dispatch(new RenderEvent(self::CARD_ID), RenderEvent::EVENT_HANDLE);
         $this->handlePost();
 
-         $loincCodes  = $this->service->getAvailableLoincCodes();
+         $loincCodes = $this->service->getAvailableLoincCodes();
         $result = $this->service->getPreferencesByPatient($this->pid) ?? [];
 
         $preferences = [];
@@ -135,17 +135,17 @@ class TreatmentPreferenceViewCard extends CardModel
             }
         }
         $pref = [
-            'title'            => xl('Treatment Intervention Preferences'),
-            'type'             => 'treatment_intervention',
-            'pid'              => $this->pid,
-            'auth'             => true,  // TODO ACL
-            'can_write'        => true,  // TODO ACL
-            'webroot'          => OEGlobalsBag::getInstance()->getKernel()->getWebRoot(),
-            'csrf_token'       => CsrfUtils::collectCsrfToken(session: $session),
-            'preferences'      => $preferences,
-            'loinc_codes'      => $loincCodes,
+            'title' => xl('Treatment Intervention Preferences'),
+            'type' => 'treatment_intervention',
+            'pid' => $this->pid,
+            'auth' => true,  // TODO ACL
+            'can_write' => true,  // TODO ACL
+            'webroot' => OEGlobalsBag::getInstance()->getKernel()->getWebRoot(),
+            'csrf_token' => CsrfUtils::collectCsrfToken(session: $session),
+            'preferences' => $preferences,
+            'loinc_codes' => $loincCodes,
             'current_datetime' => date('Y-m-d\TH:i'),
-            'message'          => $this->flashMessage,
+            'message' => $this->flashMessage,
         ];
 
         return array_merge($templateVars, $pref);
@@ -241,20 +241,20 @@ class TreatmentPreferenceViewCard extends CardModel
         $uid = $session->get('authUserID');
 
         return [
-            'patient_id'            => $this->pid,  // ← was 'pid'
-            'observation_code'      => trim($post['observation_code'] ?? ''),
+            'patient_id' => $this->pid,  // ← was 'pid'
+            'observation_code' => trim($post['observation_code'] ?? ''),
             'observation_code_text' => trim($post['observation_code_text'] ?? ''),
-            'value_type'            => trim($post['value_type'] ?? 'coded'),
-            'value_code'            => trim($post['value_code'] ?? ''),
-            'value_code_system'     => trim($post['value_code_system'] ?? ''),
-            'value_display'         => trim($post['value_display'] ?? ''),
-            'value_text'            => trim($post['value_text'] ?? ''),
-            'value_boolean'         => $post['value_boolean'] ?? null,
-            'status'                => trim($post['status'] ?? 'final'),
-            'effective_datetime'    => trim($post['effective_datetime'] ?? date('Y-m-d H:i:s')),
-            'note'                  => trim($post['note'] ?? ''),
-            'created_by'            => $uid,
-            'updated_by'            => $uid,
+            'value_type' => trim($post['value_type'] ?? 'coded'),
+            'value_code' => trim($post['value_code'] ?? ''),
+            'value_code_system' => trim($post['value_code_system'] ?? ''),
+            'value_display' => trim($post['value_display'] ?? ''),
+            'value_text' => trim($post['value_text'] ?? ''),
+            'value_boolean' => $post['value_boolean'] ?? null,
+            'status' => trim($post['status'] ?? 'final'),
+            'effective_datetime' => trim($post['effective_datetime'] ?? date('Y-m-d H:i:s')),
+            'note' => trim($post['note'] ?? ''),
+            'created_by' => $uid,
+            'updated_by' => $uid,
         ];
     }
 }

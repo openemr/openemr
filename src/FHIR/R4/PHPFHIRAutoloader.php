@@ -31,7 +31,7 @@ class PHPFHIRAutoloader
     const ROOT_DIR = __DIR__;
 
     /** @var array */
-    private static $_classMap =  [
+    private static $_classMap = [
     \OpenEMR\FHIR\R4\PHPFHIRParserMap::class => 'OpenEMR/FHIR/R4/PHPFHIRParserMap.php',
     \OpenEMR\FHIR\R4\PHPFHIRHelper::class => 'OpenEMR/FHIR/R4/PHPFHIRHelper.php',
     \OpenEMR\FHIR\R4\FHIRElement\FHIRDate::class => 'OpenEMR/FHIR/R4/FHIRElement/FHIRDate.php',

@@ -101,7 +101,7 @@ class AllergyIntoleranceService extends BaseService
 
         $sql .= $whereClause->getFragment();
         $sqlBindArray = $whereClause->getBoundValues();
-        $statementResults =  QueryUtils::sqlStatementThrowException($sql, $sqlBindArray);
+        $statementResults = QueryUtils::sqlStatementThrowException($sql, $sqlBindArray);
 
         $processingResult = new ProcessingResult();
         // create temp allergy uuid array since sql returns duplicates if
@@ -265,7 +265,7 @@ class AllergyIntoleranceService extends BaseService
         $data['uuid'] = (new UuidRegistry(['table_name' => self::ALLERGY_TABLE]))->createUuid();
 
         $query = $this->buildInsertColumns($data);
-        $sql  = " INSERT INTO lists SET";
+        $sql = " INSERT INTO lists SET";
         $sql .= "     date=NOW(),";
         $sql .= "     activity=1,";
         $sql .= "     type='allergy',";
@@ -384,7 +384,7 @@ class AllergyIntoleranceService extends BaseService
         $puuidBytes = UuidRegistry::uuidToBytes($puuid);
         $auuid = UuidRegistry::uuidToBytes($uuid);
         $pid = $this->getIdByUuid($puuidBytes, self::PATIENT_TABLE, "pid");
-        $sql  = "DELETE FROM lists WHERE pid=? AND uuid=? AND type='allergy'";
+        $sql = "DELETE FROM lists WHERE pid=? AND uuid=? AND type='allergy'";
 
         $results = sqlStatement($sql, [$pid, $auuid]);
 

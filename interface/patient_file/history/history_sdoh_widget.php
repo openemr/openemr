@@ -85,7 +85,7 @@ function hs_badge_class(?string $val): string
 $authorized = AclMain::aclCheckCore('patients', 'med');
 $siteId = $session->get('site_id');
 $self_form = OEGlobalsBag::getInstance()->getWebRoot() . "/interface/patient_file/history/history_sdoh.php";
-$list_url  = OEGlobalsBag::getInstance()->getWebRoot() . "/interface/patient_file/history/history_sdoh_list.php";
+$list_url = OEGlobalsBag::getInstance()->getWebRoot() . "/interface/patient_file/history/history_sdoh_list.php";
 
 $info = [];
 if ($authorized && !empty($pid)) {
@@ -103,8 +103,8 @@ if (!is_array($goals_arr)) {
 }
 $goals_text = HistorySdohService::goalsToText($goals_arr, [
     'include_category' => true,
-    'include_measure'  => true,
-    'include_due'      => true
+    'include_measure' => true,
+    'include_due' => true
 ]);
 
 $interventions_arr = json_decode($info['interventions'] ?? '[]', true) ?? [];
@@ -114,8 +114,8 @@ if (!is_array($interventions_arr)) {
 }
 $interventions_text = HistorySdohService::interventionsToText($interventions_arr, [
     'include_category' => true,
-    'include_measure'  => true,
-    'include_due'      => true
+    'include_measure' => true,
+    'include_due' => true
 ]);
 
 // Domain → list_id mapping (keep in sync with form)
@@ -123,13 +123,13 @@ $map = HistorySdohService::getListMapForDomains();
 
 // Convenience values for header meta
 $assessment_date = $info['assessment_date'] ?? $info['sdoh_assessment_date'] ?? '';
-$screening_tool  = $info['screening_tool']  ?? $info['sdoh_screening_tool']  ?? '';
-$assessor        = $info['assessor']        ?? $info['sdoh_assessor']        ?? '';
-$updated_at      = $info['updated_at']      ?? '';
+$screening_tool = $info['screening_tool'] ?? $info['sdoh_screening_tool'] ?? '';
+$assessor = $info['assessor'] ?? $info['sdoh_assessor'] ?? '';
+$updated_at = $info['updated_at'] ?? '';
 
 // Build “missing” list + quick counts
 $missingDomains = [];
-$positiveCount  = 0;
+$positiveCount = 0;
 
 foreach ($map as $col => $listId) {
     $val = $info[$col] ?? $info['sdoh_' . $col] ?? '';
@@ -150,14 +150,14 @@ foreach ($map as $col => $listId) {
 }
 
 // Hunger VS summary
-$hungerScore  = (int)($info['hunger_score'] ?? 0);
-$foodRiskId   = $info['food_insecurity'] ?? '';
+$hungerScore = (int)($info['hunger_score'] ?? 0);
+$foodRiskId = $info['food_insecurity'] ?? '';
 $foodRiskText = $foodRiskId !== '' ? hs_lo_title('sdoh_food_insecurity_risk', $foodRiskId) : '';
-$foodBadge    = ($hungerScore >= 1 || $foodRiskId === 'at_risk') ? 'badge-danger' : ($foodRiskId ? 'badge-success' : 'badge-secondary');
+$foodBadge = ($hungerScore >= 1 || $foodRiskId === 'at_risk') ? 'badge-danger' : ($foodRiskId ? 'badge-success' : 'badge-secondary');
 
 // Disability summary
-$disabId    = $info['disability_status'] ?? '';
-$disabText  = $disabId !== '' ? hs_lo_title('disability_status', $disabId) : '';
+$disabId = $info['disability_status'] ?? '';
+$disabText = $disabId !== '' ? hs_lo_title('disability_status', $disabId) : '';
 $disabBadge = $disabId ? 'badge-info' : 'badge-secondary';
 
 // Score: prefer stored instrument_score, else computed positives
@@ -192,7 +192,7 @@ $totalScore = (string) (($info['instrument_score'] ?? '') !== '' ? (int)$info['i
                     <span class="font-weight-bold"><?php echo xlt("SDOH (USCDI v3)"); ?></span>
                     <span class="btn-group btn-group-sm">
                     <?php
-                    $newUrl  = $self_form . '?' . http_build_query(['pid' => $pid, 'new' => 1, 'site' => $siteId]);
+                    $newUrl = $self_form . '?' . http_build_query(['pid' => $pid, 'new' => 1, 'site' => $siteId]);
                     $listUrl = $list_url  . '?' . http_build_query(['pid' => $pid, 'site' => $siteId]);
                     ?>
                     <a class="btn btn-outline-primary" href="<?php echo attr($newUrl); ?>"><?php echo xlt("New Assessment"); ?></a>
@@ -257,7 +257,7 @@ $totalScore = (string) (($info['instrument_score'] ?? '') !== '' ? (int)$info['i
                                 <tbody>
                                 <?php foreach ($map as $col => $listId) : ?>
                                     <?php
-                                    $val   = $info[$col] ?? $info['sdoh_' . $col] ?? '';
+                                    $val = $info[$col] ?? $info['sdoh_' . $col] ?? '';
                                     $notes = $info[$col . '_notes'] ?? $info['sdoh_' . $col . '_notes'] ?? '';
                                     $valText = ($val === '' ? xlt('Not recorded') : hs_lo_title($listId, $val));
                                     $badge = hs_badge_class($val);

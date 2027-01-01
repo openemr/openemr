@@ -134,7 +134,7 @@ $edate = date(
 // compute starting time slot number and number of slots.
 $slotstime = strtotime("$sdate 00:00:00");
 $slotetime = strtotime("$edate 00:00:00");
-$slotbase  = (int) ($slotstime / $slotsecs);
+$slotbase = (int) ($slotstime / $slotsecs);
 $slotcount = (int) ($slotetime / $slotsecs) - $slotbase;
 
 if ($slotcount <= 0 || $slotcount > 100000) {

@@ -45,7 +45,7 @@ class ClientCredentialsAssertionGenerator
 
         $jti = ServiceContainer::getUuidFactory()->uuid4()->toString();
 
-        $now   = new \DateTimeImmutable();
+        $now = new \DateTimeImmutable();
         $builder = $configuration->builder()
             // Configures the issuer (iss claim)
             ->issuedBy($clientId)

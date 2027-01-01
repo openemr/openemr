@@ -63,7 +63,7 @@ if (!AclMain::aclCheckCore('patients', 'notes', '', ['write','addonly'])) {
 // the number of records to display per screen
 $N = 25;
 
-$mode   = $_REQUEST['mode'] ?? null;
+$mode = $_REQUEST['mode'] ?? null;
 $offset = $_REQUEST['offset'] ?? null;
 $form_active = $_REQUEST['form_active'] ?? null;
 $form_inactive = $_REQUEST['form_inactive'] ?? null;

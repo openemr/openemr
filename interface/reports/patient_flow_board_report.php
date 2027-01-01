@@ -69,9 +69,9 @@ if (!empty($_POST['show_completed_drug_screens'])) {
 
 # end check box information
 
-$provider  = $_POST['form_provider'] ?? null;
-$facility  = $_POST['form_facility'] ?? null;  # (CHEMED) facility filter
-$form_orderby = (!empty($_POST['form_orderby']) && getComparisonOrder($_POST['form_orderby'])) ?  $_POST['form_orderby'] : 'date';
+$provider = $_POST['form_provider'] ?? null;
+$facility = $_POST['form_facility'] ?? null;  # (CHEMED) facility filter
+$form_orderby = (!empty($_POST['form_orderby']) && getComparisonOrder($_POST['form_orderby'])) ? $_POST['form_orderby'] : 'date';
 if (!empty($_POST["form_patient"])) {
     $form_patient = $_POST['form_patient'] ?? '';
 }
@@ -425,7 +425,7 @@ if (!empty($_POST['form_refresh']) || !empty($_POST['form_orderby'])) {
         $patient_id = $appointment['pid'];
         $tracker_id = $appointment['pt_tracker_id'];
         $last_seq = $appointment['lastseq'];
-        $docname  = $appointment['ulname'] . ', ' . $appointment['ufname'] . ' ' . $appointment['umname'];
+        $docname = $appointment['ulname'] . ', ' . $appointment['ufname'] . ' ' . $appointment['umname'];
         # only get items with a tracker id.
         if ($tracker_id == '') {
             continue;
@@ -445,7 +445,7 @@ if (!empty($_POST['form_refresh']) || !empty($_POST['form_orderby'])) {
             }
         }
 
-        $errmsg  = "";
+        $errmsg = "";
         $newarrive = '';
         $newend = '';
         $no_visit = 1;
@@ -575,7 +575,7 @@ if (!empty($_POST['form_refresh']) || !empty($_POST['form_orderby'])) {
 
                     $tracker_time = get_Tracker_Time_Interval($start_tracker_time, $next_tracker_time);
                 # add code to alert if over time interval for status
-                    $timecheck = round(abs(strtotime((string) $start_tracker_time) -  strtotime((string) $next_tracker_time)) / 60, 0);
+                    $timecheck = round(abs(strtotime((string) $start_tracker_time) - strtotime((string) $next_tracker_time)) / 60, 0);
                     if ($timecheck > $alert_time && ($alert_time != '0')) {
                         if (is_checkin($track_stat) || is_checkout($track_stat)) {  # bold the check in and check out times in this block. ?>
  <td class="detail font-weight-bold" bgcolor='<?php echo attr($alert_color) ?>'>&nbsp;<?php echo text($tracker_time); ?></td><?php

@@ -45,7 +45,7 @@ class RuleCriteriaSex extends RuleCriteria
     public function getOptions(): array
     {
         $listService = new ListService();
-        $optionsByListName  = $listService->getOptionsByListName('sex', ['active' => 1]);
+        $optionsByListName = $listService->getOptionsByListName('sex', ['active' => 1]);
         $options = [];
         foreach ($optionsByListName as $row) {
             $options[] = [ "id" => $row['option_id'], "label" => xl_list_label($row['title']) ];

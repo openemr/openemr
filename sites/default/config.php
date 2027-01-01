@@ -1,5 +1,13 @@
 <?php
 
+/**
+ * Site configuration constants
+ *
+ * @package   OpenEMR
+ * @link      https://www.open-emr.org
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+ */
+
 // Print command for spooling to printers, used by statement.inc.php.
 // This is the command to be used for printing (without the filename).
 // The word following "-P" should be the name of your printer. This
@@ -13,10 +21,10 @@ const OPENEMR_PRINT_COMMAND = 'lpr -P HPLaserjet6P -o cpi=10 -o lpi=6 -o page-le
 const OPENEMR_HYLAFAX_ENSCRIPT = 'enscript -M Letter -B -e^ --margins=36:36:36:36';
 
 //used differently by different applications, intuit programs only like numbers
-$GLOBALS['oer_config']['ofx']['bankid']     = "123456789";
+$GLOBALS['oer_config']['ofx']['bankid'] = "123456789";
 
 //you can use this to match to an existing account in you accounting application
-$GLOBALS['oer_config']['ofx']['acctid']     = "123456789";
+$GLOBALS['oer_config']['ofx']['acctid'] = "123456789";
 
 //use FL for FLORIDA compatible format, leave blank for default
 $GLOBALS['oer_config']['prescriptions']['format'] = "";
@@ -54,9 +62,9 @@ $GLOBALS['oer_config']['prescriptions']['prefix'] = '';
 // size here or for prescriptions may be an array (0, 0, width, height).
 // As above, these measurements are in points.
 $GLOBALS['oer_config']['druglabels']['paper_size'] = [0, 0, 216, 216];
-$GLOBALS['oer_config']['druglabels']['left']   = 18;
-$GLOBALS['oer_config']['druglabels']['right']  = 18;
-$GLOBALS['oer_config']['druglabels']['top']    = 18;
+$GLOBALS['oer_config']['druglabels']['left'] = 18;
+$GLOBALS['oer_config']['druglabels']['right'] = 18;
+$GLOBALS['oer_config']['druglabels']['top'] = 18;
 $GLOBALS['oer_config']['druglabels']['bottom'] = 18;
 $GLOBALS['oer_config']['druglabels']['logo_pic'] = 'druglogo.png';
 $GLOBALS['oer_config']['druglabels']['disclaimer'] =

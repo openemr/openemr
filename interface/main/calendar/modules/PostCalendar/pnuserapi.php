@@ -110,7 +110,7 @@ function postcalendar_userapi_buildView($args): string
     $session = SessionWrapperFactory::getInstance()->getActiveSession();
     $pc_username = $session->get('pc_username') ?? ''; // from Michael Brinson 2006-09-19
     $category = pnVarCleanFromInput('pc_category');
-    $topic    = pnVarCleanFromInput('pc_topic');
+    $topic = pnVarCleanFromInput('pc_topic');
 
     //=================================================================
     //  set the correct date
@@ -133,9 +133,9 @@ function postcalendar_userapi_buildView($args): string
     //=================================================================
     //  Let's just finish setting things up
     //=================================================================
-    $the_year   = substr($Date, 0, 4);
-    $the_month  = substr($Date, 4, 2);
-    $the_day    = substr($Date, 6, 2);
+    $the_year = substr($Date, 0, 4);
+    $the_month = substr($Date, 4, 2);
+    $the_day = substr($Date, 6, 2);
     $last_day = Date_Calc::daysInMonth($the_month, $the_year);
     //=================================================================
     //  populate the template object with information for
@@ -163,16 +163,16 @@ function postcalendar_userapi_buildView($args): string
     switch (_SETTING_FIRST_DAY_WEEK) {
         case _IS_MONDAY:
             $pc_array_pos = 1;
-            $first_day  = date('w', mktime(0, 0, 0, $the_month, 0, $the_year));
-            $week_day   = date('w', mktime(0, 0, 0, $the_month, $the_day - 1, $the_year));
-            $end_dow    = date('w', mktime(0, 0, 0, $the_month, $last_day, $the_year));
+            $first_day = date('w', mktime(0, 0, 0, $the_month, 0, $the_year));
+            $week_day = date('w', mktime(0, 0, 0, $the_month, $the_day - 1, $the_year));
+            $end_dow = date('w', mktime(0, 0, 0, $the_month, $last_day, $the_year));
             $the_last_day = $end_dow != 0 ? $last_day + (7 - $end_dow) : $last_day;
             break;
         case _IS_SATURDAY:
             $pc_array_pos = 6;
-            $first_day  = date('w', mktime(0, 0, 0, $the_month, 2, $the_year));
-            $week_day   = date('w', mktime(0, 0, 0, $the_month, $the_day + 1, $the_year));
-            $end_dow    = date('w', mktime(0, 0, 0, $the_month, $last_day, $the_year));
+            $first_day = date('w', mktime(0, 0, 0, $the_month, 2, $the_year));
+            $week_day = date('w', mktime(0, 0, 0, $the_month, $the_day + 1, $the_year));
+            $end_dow = date('w', mktime(0, 0, 0, $the_month, $last_day, $the_year));
             if ($end_dow == 6) {
                 $the_last_day = $last_day + 6;
             } elseif ($end_dow != 5) {
@@ -184,9 +184,9 @@ function postcalendar_userapi_buildView($args): string
         case _IS_SUNDAY:
         default:
             $pc_array_pos = 0;
-            $first_day  = date('w', mktime(0, 0, 0, $the_month, 1, $the_year));
-            $week_day   = date('w', mktime(0, 0, 0, $the_month, $the_day, $the_year));
-            $end_dow    = date('w', mktime(0, 0, 0, $the_month, $last_day, $the_year));
+            $first_day = date('w', mktime(0, 0, 0, $the_month, 1, $the_year));
+            $week_day = date('w', mktime(0, 0, 0, $the_month, $the_day, $the_year));
+            $end_dow = date('w', mktime(0, 0, 0, $the_month, $last_day, $the_year));
             $the_last_day = $end_dow != 6 ? $last_day + (6 - $end_dow) : $last_day;
             break;
     }
@@ -223,7 +223,7 @@ function postcalendar_userapi_buildView($args): string
     //  also get today's date for later use and highlighting
     //=================================================================
     $month_view_start = date('Y-m-d', mktime(0, 0, 0, $the_month, 1, $the_year));
-    $month_view_end   = date('Y-m-t', mktime(0, 0, 0, $the_month, 1, $the_year));
+    $month_view_end = date('Y-m-t', mktime(0, 0, 0, $the_month, 1, $the_year));
     $today_date = postcalendar_today('%Y-%m-%d');
     //=================================================================
     //  Setup the starting and ending date ranges for pcGetEvents()
@@ -231,19 +231,19 @@ function postcalendar_userapi_buildView($args): string
     switch ($viewtype) {
         case 'day':
             $starting_date = date('m/d/Y', mktime(0, 0, 0, $the_month, $the_day, $the_year));
-            $ending_date   = date('m/d/Y', mktime(0, 0, 0, $the_month, $the_day, $the_year));
+            $ending_date = date('m/d/Y', mktime(0, 0, 0, $the_month, $the_day, $the_year));
             break;
         case 'week':
             $starting_date = "$week_first_day_month/$week_first_day_date/$week_first_day_year";
-            $ending_date   = "$week_last_day_month/$week_last_day_date/$week_last_day_year";
+            $ending_date = "$week_last_day_month/$week_last_day_date/$week_last_day_year";
             break;
         case 'month':
             $starting_date = date('m/d/Y', mktime(0, 0, 0, $the_month, 1 - $first_day, $the_year));
-            $ending_date   = date('m/d/Y', mktime(0, 0, 0, $the_month, $the_last_day, $the_year));
+            $ending_date = date('m/d/Y', mktime(0, 0, 0, $the_month, $the_last_day, $the_year));
             break;
         case 'year':
             $starting_date = date('m/d/Y', mktime(0, 0, 0, 1, 1, $the_year));
-            $ending_date   = date('m/d/Y', mktime(0, 0, 0, 1, 1, $the_year + 1));
+            $ending_date = date('m/d/Y', mktime(0, 0, 0, 1, 1, $the_year + 1));
             break;
     }
     //=================================================================
@@ -435,8 +435,8 @@ function postcalendar_userapi_buildView($args): string
         $isPrint = (bool) $print;
         $vmTypeMap = [
             'month' => $isPrint ? ViewType::MonthPrint : ViewType::Month,
-            'week'  => $isPrint ? ViewType::WeekPrint  : ViewType::Week,
-            'day'   => $isPrint ? ViewType::DayPrint   : ViewType::Day,
+            'week' => $isPrint ? ViewType::WeekPrint : ViewType::Week,
+            'day' => $isPrint ? ViewType::DayPrint : ViewType::Day,
         ];
         // Lookup is guaranteed-present because the in_array guard
         // above narrows $viewtype to one of the three map keys.
@@ -791,8 +791,8 @@ function &postcalendar_userapi_pcQueryEvents($args): array
     $conn = pnDBGetConn();
     $pntable = pnDBGetTables();
   // link to the events tables
-    $table      =  $pntable['postcalendar_events'];
-    $cattable   =  $pntable['postcalendar_categories'];
+    $table = $pntable['postcalendar_events'];
+    $cattable = $pntable['postcalendar_categories'];
 
     $sql = "SELECT a.pc_eid,  a.pc_informant, a.pc_catid, " .
     "a.pc_title, a.pc_time, a.pc_hometext, a.pc_eventDate, a.pc_duration, " .
@@ -1001,45 +1001,45 @@ function &postcalendar_userapi_pcQueryEvents($args): array
         // add event to the array if we passed the permissions check
         // this is the common information
 
-        $events[$i]['eid']         = $tmp['eid'];
-        $events[$i]['uname']       = $tmp['uname'];
-        $events[$i]['uid']         = $cuserid;
-        $events[$i]['catid']       = $tmp['catid'];
-        $events[$i]['time']        = $tmp['time'];
-        $events[$i]['eventDate']   = $tmp['eventDate'];
-        $events[$i]['duration']    = $tmp['duration'];
+        $events[$i]['eid'] = $tmp['eid'];
+        $events[$i]['uname'] = $tmp['uname'];
+        $events[$i]['uid'] = $cuserid;
+        $events[$i]['catid'] = $tmp['catid'];
+        $events[$i]['time'] = $tmp['time'];
+        $events[$i]['eventDate'] = $tmp['eventDate'];
+        $events[$i]['duration'] = $tmp['duration'];
         $events[$i]['duration_hours'] = floor($tmp['duration'] / 3600);
         $dmin = floor(($tmp['duration'] / 60) % 60);
         $events[$i]['duration_minutes'] = substr(sprintf('%.2f', '.' . 60 * ($dmin / 100)), 2, 2);
-        $events[$i]['endDate']     = $tmp['endDate'];
-        $events[$i]['startTime']   = $tmp['startTime'];
-        $events[$i]['recurrtype']  = $tmp['recurrtype'];
-        $events[$i]['recurrfreq']  = $tmp['recurrfreq'];
-        $events[$i]['recurrspec']  = $tmp['recurrspec'];
-        $events[$i]['topic']       = $tmp['topic'];
+        $events[$i]['endDate'] = $tmp['endDate'];
+        $events[$i]['startTime'] = $tmp['startTime'];
+        $events[$i]['recurrtype'] = $tmp['recurrtype'];
+        $events[$i]['recurrfreq'] = $tmp['recurrfreq'];
+        $events[$i]['recurrspec'] = $tmp['recurrspec'];
+        $events[$i]['topic'] = $tmp['topic'];
         $events[$i]['alldayevent'] = $tmp['alldayevent'];
-        $events[$i]['catcolor']    = $tmp['catcolor'];
+        $events[$i]['catcolor'] = $tmp['catcolor'];
         // Modified 06-2009 by BM to translate the category if applicable
-        $events[$i]['catname']     = xl_appt_category($tmp['catname']);
-        $events[$i]['catdesc']     = $tmp['catdesc'];
-        $events[$i]['pccattype']   = CalendarRenderDataBuilder::categoryTypeToken($tmp['pccattype'] ?? null);
-        $events[$i]['pid']         = $tmp['pid'];
-        $events[$i]['apptstatus']  = $tmp['apptstatus'];
-        $events[$i]['pubpid']      = $tmp['pubpid'];
+        $events[$i]['catname'] = xl_appt_category($tmp['catname']);
+        $events[$i]['catdesc'] = $tmp['catdesc'];
+        $events[$i]['pccattype'] = CalendarRenderDataBuilder::categoryTypeToken($tmp['pccattype'] ?? null);
+        $events[$i]['pid'] = $tmp['pid'];
+        $events[$i]['apptstatus'] = $tmp['apptstatus'];
+        $events[$i]['pubpid'] = $tmp['pubpid'];
         $events[$i]['patient_name'] = $tmp['patient_name'];
         $events[$i]['provider_name'] = $tmp['provider_name'];
-        $events[$i]['owner_name']  = $tmp['owner_name'];
+        $events[$i]['owner_name'] = $tmp['owner_name'];
         $events[$i]['patient_address'] = $tmp['patient_address']; // RM
         $events[$i]['patient_dob'] = $tmp['patient_dob'];
         $events[$i]['patient_age'] = getPatientAge($tmp['patient_dob']);
         $events[$i]['facility_row'] = is_numeric($tmp['facility'])
             ? ($facilityRows[(int) $tmp['facility']] ?? null)
             : null;
-        $events[$i]['sharing']     = $tmp['sharing'];
-        $events[$i]['prefcatid']   = $tmp['prefcatid'];
-        $events[$i]['aid']         = $tmp['aid'];
-        $events[$i]['topictext']   = $topicname;
-        $events[$i]['intervals']   = ceil(($tmp['duration'] / 60) / OEGlobalsBag::getInstance()->get('calendar_interval'));
+        $events[$i]['sharing'] = $tmp['sharing'];
+        $events[$i]['prefcatid'] = $tmp['prefcatid'];
+        $events[$i]['aid'] = $tmp['aid'];
+        $events[$i]['topictext'] = $topicname;
+        $events[$i]['intervals'] = ceil(($tmp['duration'] / 60) / OEGlobalsBag::getInstance()->get('calendar_interval'));
         if ($events[$i]['intervals'] == 0) {
             $events[$i]['intervals'] = 1;
         }
@@ -1047,21 +1047,21 @@ function &postcalendar_userapi_pcQueryEvents($args): array
         // is this a public event to be shown as busy?
         if ($tmp['sharing'] == SHARING_BUSY && $cuserid != $userid) {
               // make it not display any information
-              $events[$i]['busy_only']   = true; // the hover box shows no patient details
-              $events[$i]['title']       = _USER_BUSY_TITLE;
-              $events[$i]['hometext']    = _USER_BUSY_MESSAGE;
-              $events[$i]['desc']        = _USER_BUSY_MESSAGE;
-              $events[$i]['conttel']     = '';
-              $events[$i]['contname']    = '';
-              $events[$i]['contemail']   = '';
-              $events[$i]['website']     = '';
-              $events[$i]['fee']         = '';
-              $events[$i]['location']    = '';
-              $events[$i]['street1']     = '';
-              $events[$i]['street2']     = '';
-              $events[$i]['city']        = '';
-              $events[$i]['state']       = '';
-              $events[$i]['postal']      = '';
+              $events[$i]['busy_only'] = true; // the hover box shows no patient details
+              $events[$i]['title'] = _USER_BUSY_TITLE;
+              $events[$i]['hometext'] = _USER_BUSY_MESSAGE;
+              $events[$i]['desc'] = _USER_BUSY_MESSAGE;
+              $events[$i]['conttel'] = '';
+              $events[$i]['contname'] = '';
+              $events[$i]['contemail'] = '';
+              $events[$i]['website'] = '';
+              $events[$i]['fee'] = '';
+              $events[$i]['location'] = '';
+              $events[$i]['street1'] = '';
+              $events[$i]['street2'] = '';
+              $events[$i]['city'] = '';
+              $events[$i]['state'] = '';
+              $events[$i]['postal'] = '';
         } else {
               // As stored, for the hover box to change it from (CalendarHoverCard).
               $events[$i]['comment_raw'] = is_string($tmp['hometext']) ? $tmp['hometext'] : '';
@@ -1077,35 +1077,35 @@ function &postcalendar_userapi_pcQueryEvents($args): array
             }
 
                 unset($display_type);
-                $events[$i]['title']       = $prepFunction($tmp['title']);
-                $events[$i]['hometext']    = $prepFunction($tmp['hometext']);
-                $events[$i]['desc']        = $events[$i]['hometext'];
-                $events[$i]['conttel']     = $prepFunction($tmp['conttel']);
-                $events[$i]['contname']    = $prepFunction($tmp['contname']);
-                $events[$i]['contemail']   = $prepFunction($tmp['contemail']);
-                $events[$i]['website']     = $prepFunction(postcalendar_makeValidURL($tmp['website']));
-                $events[$i]['fee']         = $prepFunction($tmp['fee']);
+                $events[$i]['title'] = $prepFunction($tmp['title']);
+                $events[$i]['hometext'] = $prepFunction($tmp['hometext']);
+                $events[$i]['desc'] = $events[$i]['hometext'];
+                $events[$i]['conttel'] = $prepFunction($tmp['conttel']);
+                $events[$i]['contname'] = $prepFunction($tmp['contname']);
+                $events[$i]['contemail'] = $prepFunction($tmp['contemail']);
+                $events[$i]['website'] = $prepFunction(postcalendar_makeValidURL($tmp['website']));
+                $events[$i]['fee'] = $prepFunction($tmp['fee']);
                 $loc = is_string($tmp['location']) && $tmp['location'] !== '' ? unserialize($tmp['location'], ['allowed_classes' => false]) : false;
                 // Fill in any missing keys with empty strings so every field below resolves.
                 $loc = (is_array($loc) ? $loc : []) + [
                     'event_location' => '',
-                    'event_street1'  => '',
-                    'event_street2'  => '',
-                    'event_city'     => '',
-                    'event_state'    => '',
-                    'event_postal'   => '',
+                    'event_street1' => '',
+                    'event_street2' => '',
+                    'event_city' => '',
+                    'event_state' => '',
+                    'event_postal' => '',
                 ];
-                $events[$i]['location']   = $prepFunction($loc['event_location']);
-                $events[$i]['street1']    = $prepFunction($loc['event_street1']);
-                $events[$i]['street2']    = $prepFunction($loc['event_street2']);
-                $events[$i]['city']       = $prepFunction($loc['event_city']);
-                $events[$i]['state']      = $prepFunction($loc['event_state']);
-                $events[$i]['postal']     = $prepFunction($loc['event_postal']);
+                $events[$i]['location'] = $prepFunction($loc['event_location']);
+                $events[$i]['street1'] = $prepFunction($loc['event_street1']);
+                $events[$i]['street2'] = $prepFunction($loc['event_street2']);
+                $events[$i]['city'] = $prepFunction($loc['event_city']);
+                $events[$i]['state'] = $prepFunction($loc['event_state']);
+                $events[$i]['postal'] = $prepFunction($loc['event_postal']);
         }
 
-        $events[$i]['gid']          = $tmp['gid'];
-        $events[$i]['group_name']   = $tmp['group_name'];
-        $events[$i]['group_type']   = $tmp['group_type'];
+        $events[$i]['gid'] = $tmp['gid'];
+        $events[$i]['group_name'] = $tmp['group_name'];
+        $events[$i]['group_type'] = $tmp['group_type'];
         $events[$i]['group_status'] = $tmp['group_status'];
 
         $i++;
@@ -1304,9 +1304,9 @@ function calculateEvents($days, $events, $viewtype): array
   // Optimization of the stop date to not be much later than required.
     $tmpsecs = strtotime((string) $start_date);
     if ($viewtype == 'day') {
-        $tmpsecs +=  3 * 24 * 3600;
+        $tmpsecs += 3 * 24 * 3600;
     } elseif ($viewtype == 'week') {
-        $tmpsecs +=  9 * 24 * 3600;
+        $tmpsecs += 9 * 24 * 3600;
     } elseif ($viewtype == 'month') {
         if ($day_number > 35) {
             $tmpsecs = strtotime("+41 days", $tmpsecs); // Added for 6th row by epsdky 2017
@@ -1465,8 +1465,8 @@ function calculateEvents($days, $events, $viewtype): array
                 }
 
                 $rfreq = $event_recurrspec['event_repeat_on_freq'];
-                $rnum  = $event_recurrspec['event_repeat_on_num'];
-                $rday  = $event_recurrspec['event_repeat_on_day'];
+                $rnum = $event_recurrspec['event_repeat_on_num'];
+                $rday = $event_recurrspec['event_repeat_on_day'];
                 $exdate = $event_recurrspec['exdate']; // this attribute follows the iCalendar spec http://www.ietf.org/rfc/rfc2445.txt
 
                 //==============================================================

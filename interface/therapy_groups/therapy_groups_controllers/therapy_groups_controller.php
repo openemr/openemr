@@ -134,8 +134,8 @@ class TherapyGroupsController extends BaseController
                 'group_status' => FILTER_VALIDATE_INT,
                 'group_notes' => FILTER_UNSAFE_RAW,
                 'group_guest_counselors' => FILTER_UNSAFE_RAW,
-                'counselors' => ['filter'    => FILTER_VALIDATE_INT,
-                                      'flags'     => FILTER_FORCE_ARRAY]
+                'counselors' => ['filter' => FILTER_VALIDATE_INT,
+                                      'flags' => FILTER_FORCE_ARRAY]
             ];
             if ($isEdit) {
                 $filters['group_end_date'] = FILTER_SANITIZE_SPECIAL_CHARS;

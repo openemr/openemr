@@ -64,12 +64,12 @@ class PortalPatientFixtureManager
         );
 
         return [
-            'pid'                   => $pid,
-            'pubpid'                => $pubpid,
-            'portal_username'       => $portalLoginUsername,
+            'pid' => $pid,
+            'pubpid' => $pubpid,
+            'portal_username' => $portalLoginUsername,
             'portal_login_username' => $portalLoginUsername,
-            'plain_password'        => $plainPassword,
-            'email'                 => $email,
+            'plain_password' => $plainPassword,
+            'email' => $email,
         ];
     }
 

@@ -129,7 +129,7 @@ class FhirImmunizationService extends FhirServiceBase implements IResourceUSCIGP
                         break;
                     case '01': // Religious exemption
                         $code = "RELIG";
-                        $display =  "religious objection";
+                        $display = "religious objection";
                         break;
                     case '02': // other
                         break;
@@ -153,7 +153,7 @@ class FhirImmunizationService extends FhirServiceBase implements IResourceUSCIGP
             $vaccineCode = new FHIRCodeableConcept();
             $vaccineCode->addCoding([
                 'system' => "http://hl7.org/fhir/sid/cvx",
-                'code' =>  $dataRecord['cvx_code'],
+                'code' => $dataRecord['cvx_code'],
                 'display' => $dataRecord['cvx_code_text']
             ]);
             $immunizationResource->setVaccineCode($vaccineCode);
@@ -192,7 +192,7 @@ class FhirImmunizationService extends FhirServiceBase implements IResourceUSCIGP
             $siteCode = new FHIRCodeableConcept();
             $siteCode->addCoding([
                 'system' => "http://terminology.hl7.org/CodeSystem/v3-ActSite",
-                'code' =>  $dataRecord['site_code'],
+                'code' => $dataRecord['site_code'],
                 'display' => $dataRecord['site_display']
             ]);
             $immunizationResource->setSite($siteCode);

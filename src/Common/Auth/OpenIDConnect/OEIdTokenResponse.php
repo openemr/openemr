@@ -97,8 +97,8 @@ class OEIdTokenResponse extends BearerTokenResponse
         $expireDateTime = $this->accessToken->getExpiryDateTime()->getTimestamp();
 
         $responseParams = [
-            'token_type'   => 'Bearer',
-            'expires_in'   => $expireDateTime - $this->clock->now()->getTimestamp(),
+            'token_type' => 'Bearer',
+            'expires_in' => $expireDateTime - $this->clock->now()->getTimestamp(),
             'access_token' => (string) $this->accessToken,
         ];
 

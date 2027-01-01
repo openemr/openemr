@@ -214,11 +214,11 @@ $cqmItemizedArr['exception_patients'] = "exception";
 
 //QRDA Needed Ethnicity
 $mainEthiArr = [0 => 'Not Hispanic or Latino', 1 => 'Hispanic or Latino'];
-$mainEthiCodeArr =  [0 => '2186-5', 1 => '2135-2'];
+$mainEthiCodeArr = [0 => '2186-5', 1 => '2135-2'];
 
 //QRDA Needed Race
 $mainQrdaRaceArr = [0 => 'American Indian or Alaska Native', 1 => 'Asian', 2 => 'Black or African American', 3 => 'Native Hawaiian or Other Pacific Islander', 4 => 'White', 5 => 'Other'];
-$mainQrdaRaceCodeArr =  [0 => '1002-5', 1 => '2028-9', 2 => '2054-5', 3 => '2076-8', 4 => '2106-3', 5 => '2131-1'];
+$mainQrdaRaceCodeArr = [0 => '1002-5', 1 => '2028-9', 2 => '2054-5', 3 => '2076-8', 4 => '2106-3', 5 => '2131-1'];
 
 $mainQrdaPopulationIncArr = [];
 $mainQrdaPopulationIncArr['init_patients'] = "IPP";
@@ -268,10 +268,10 @@ if (count($dataSheet) > 0) {
         if ($row['cqm_nqf_code'] == "0024") {
             if ($row['population_label'] == "Population Criteria 2") {
                 if ($row['numerator_label'] == "Numerator 1") {
-                    $stratum_1_ipp      = $row['initial_population'];
-                    $stratum_1_exclude  = $row['excluded'];
-                    $stratum_1_denom    = $row['pass_filter'];
-                    $stratum_1_numer1  = $row['pass_target'];
+                    $stratum_1_ipp = $row['initial_population'];
+                    $stratum_1_exclude = $row['excluded'];
+                    $stratum_1_denom = $row['pass_filter'];
+                    $stratum_1_numer1 = $row['pass_target'];
                 } elseif ($row['numerator_label'] == "Numerator 2") {
                     $stratum_1_numer2 = $row['pass_target'];
                 } elseif ($row['numerator_label'] == "Numerator 3") {
@@ -279,10 +279,10 @@ if (count($dataSheet) > 0) {
                 }
             } elseif ($row['population_label'] == "Population Criteria 3") {
                 if ($row['numerator_label'] == "Numerator 1") {
-                    $stratum_2_ipp      = $row['initial_population'];
-                    $stratum_2_exclude  = $row['excluded'];
-                    $stratum_2_denom    = $row['pass_filter'];
-                    $stratum_2_numer1  = $row['pass_target'];
+                    $stratum_2_ipp = $row['initial_population'];
+                    $stratum_2_exclude = $row['excluded'];
+                    $stratum_2_denom = $row['pass_filter'];
+                    $stratum_2_numer1 = $row['pass_target'];
                 } elseif ($row['numerator_label'] == "Numerator 2") {
                     $stratum_2_numer2 = $row['pass_target'];
                 } elseif ($row['numerator_label'] == "Numerator 3") {
@@ -309,7 +309,7 @@ if (count($dataSheet) > 0) {
 }
 
 $from_date = date('Y', strtotime((string) $target_date)) . "-01-01";
-$to_date =  date('Y', strtotime((string) $target_date)) . "-12-31";
+$to_date = date('Y', strtotime((string) $target_date)) . "-12-31";
 $xml = new QRDAXml();
 
 #################################################################################################

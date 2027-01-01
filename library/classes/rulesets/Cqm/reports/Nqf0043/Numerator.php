@@ -20,8 +20,8 @@ class Nqf0043Numerator implements CqmFilterIF
 
     public function test(CqmPatient $patient, $beginDate, $endDate): bool
     {
-        $vac_medication     = implode(',', Codes::lookup(Medication::PNEUMOCOCCAL_VAC, 'CVX'));
-        $vac_procedure      = implode(',', Codes::lookup(self::PNEUMOCOCCAL_VACCINE, 'SNOMED'));
+        $vac_medication = implode(',', Codes::lookup(Medication::PNEUMOCOCCAL_VAC, 'CVX'));
+        $vac_procedure = implode(',', Codes::lookup(self::PNEUMOCOCCAL_VACCINE, 'SNOMED'));
 
         $query = "select count(*) cnt from form_encounter fe " .
                "INNER JOIN procedure_order po on po.patient_id = fe.pid " .

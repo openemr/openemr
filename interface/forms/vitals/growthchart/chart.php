@@ -211,7 +211,7 @@ if ($charttype == 'birth') {
 
     $HC_dot_x = 1180;     // months starts here for Head circumference chart
     $HC_delta_x = 26.04;  // pixels per month for Head circumference chart
-    $HC_dot_y =  764;     // Head circumference starts here - at 11 inches
+    $HC_dot_y = 764;     // Head circumference starts here - at 11 inches
     $HC_delta_y = 60.00;  // calculated pixels per inch for head circumference
 
     $WT_y = 1127; // start here to draw wt and height graph at bottom of Head circumference chart
@@ -640,9 +640,9 @@ if ((InputString::of(CurrentRequest::get()->query, 'html')) == 1) {
 
 
 // create the graph
-$im     = imagecreatefrompng($chartpath . $chart);
+$im = imagecreatefrompng($chartpath . $chart);
 $color1 = imagecolorallocate($im, 0, 0, 255); // blue - color scheme imagecolorallocate($im, Red, Green, Blue)
-$color  = imagecolorallocate($im, 255, 51, 51); // red
+$color = imagecolorallocate($im, 255, 51, 51); // red
 
 // draw the patient's name
 imagestring($im, 12, $name_x, $name_y, $name, $color);
