@@ -12,8 +12,11 @@
 
 declare(strict_types=1);
 
+namespace OpenEMR\Tests\Isolated\library;
+
 require_once __DIR__ . '/../../../../library/patient.inc.php';
 
+use ErrorException;
 use OpenEMR\BC\Deprecation;
 use OpenEMR\BC\DeprecationMode;
 use PHPUnit\Framework\TestCase;

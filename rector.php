@@ -24,11 +24,13 @@ use OpenEMR\Rector\Rules\StrictBase64DecodeToConstantTimeRector;
 use OpenEMR\Rector\Rules\SuperglobalToRequestRector;
 use OpenEMR\Rector\Rules\UrlencodeConcatToQueryStringRector;
 use Rector\Caching\ValueObject\Storage\FileCacheStorage;
+use Rector\CodeQuality\Rector\ClassConstFetch\VariableConstFetchToClassConstFetchRector;
 use Rector\CodeQuality\Rector\ClassMethod\InlineArrayReturnAssignRector;
 use Rector\CodeQuality\Rector\Equal\UseIdenticalOverEqualWithSameTypeRector;
 use Rector\CodeQuality\Rector\Expression\InlineIfToExplicitIfRector;
 use Rector\CodeQuality\Rector\FuncCall\ChangeArrayPushToArrayAssignRector;
 use Rector\CodeQuality\Rector\LogicalAnd\LogicalToBooleanRector;
+use Rector\CodeQuality\Rector\New_\NewStaticToNewSelfRector;
 use Rector\CodeQuality\Rector\NotEqual\CommonNotEqualRector;
 use Rector\CodeQuality\Rector\Switch_\SingularSwitchToIfRector;
 use Rector\CodingStyle\Rector\ArrowFunction\ArrowFunctionDelegatingCallToFirstClassCallableRector;
@@ -43,6 +45,7 @@ use Rector\DeadCode\Rector\If_\RemoveDeadInstanceOfRector;
 use Rector\DeadCode\Rector\Property\RemoveUnusedPrivatePropertyRector;
 use Rector\DeadCode\Rector\Property\RemoveUselessVarTagRector;
 use Rector\DeadCode\Rector\Switch_\RemoveDuplicatedCaseInSwitchRector;
+use Rector\DeadCode\Rector\TryCatch\RemoveDeadCatchRector;
 use Rector\Php80\Rector\Class_\ClassPropertyAssignToConstructorPromotionRector;
 use Rector\Php83\Rector\ClassConst\AddTypeToConstRector;
 use Rector\Privatization\Rector\MethodCall\PrivatizeLocalGetterToPropertyRector;
@@ -59,6 +62,7 @@ use Rector\TypeDeclaration\Rector\ClassMethod\NarrowObjectReturnTypeRector;
 use Rector\TypeDeclaration\Rector\ClassMethod\ReturnTypeFromStrictTypedPropertyRector;
 use Rector\TypeDeclaration\Rector\Closure\AddClosureNeverReturnTypeRector;
 use Rector\TypeDeclaration\Rector\Closure\ClosureReturnTypeRector;
+use Rector\TypeDeclaration\Rector\FuncCall\AddArrowFunctionParamArrayWhereDimFetchRector;
 use Rector\TypeDeclaration\Rector\FunctionLike\AddClosureParamTypeForArrayReduceRector;
 use Rector\TypeDeclaration\Rector\FunctionLike\AddReturnTypeDeclarationFromYieldsRector;
 use Rector\TypeDeclaration\Rector\Property\TypedPropertyFromStrictSetUpRector;
@@ -110,6 +114,9 @@ return RectorConfig::configure()
     ->withSkip([
         __DIR__ . '/interface/modules/custom_modules/oe-module-claimrev-connect',
         __DIR__ . '/interface/modules/custom_modules/oe-module-dorn',
+        // Deprecated third-party classes, to be deleted:
+        // https://github.com/openemr/openemr/issues/16801
+        __DIR__ . '/library/classes/smtp',
         // PHPStan rule tests analyze these files and assert the exact lines they
         // report, so a rewrite here removes the cases the tests check.
         __DIR__ . '/tests/Tests/Isolated/PHPStan/data',
@@ -150,7 +157,6 @@ return RectorConfig::configure()
         // Leave generated and bundled third-party docblocks as their
         // generators and authors wrote them.
         RemoveUselessDocblockSummaryRector::class => [
-            __DIR__ . '/interface/main/calendar/modules/PostCalendar',
             __DIR__ . '/library/classes/TreeMenu.php',
             __DIR__ . '/src/FHIR/R4',
         ],
@@ -238,7 +244,12 @@ return RectorConfig::configure()
             __DIR__ . '/interface/batchcom',
             __DIR__ . '/interface/billing',
             __DIR__ . '/interface/drugs',
-            __DIR__ . '/interface/forms',
+            // These pages read fields posted as arrays, such as code[].
+            __DIR__ . '/interface/forms/clinical_notes/save.php',
+            __DIR__ . '/interface/forms/eye_mag',
+            __DIR__ . '/interface/forms/functional_cognitive_status/save.php',
+            __DIR__ . '/interface/forms/physical_exam/edit_diagnoses.php',
+            __DIR__ . '/interface/forms/track_anything/new.php',
             __DIR__ . '/interface/forms_admin',
             // Command-line scripts write $_GET['site'] for this file to read.
             __DIR__ . '/interface/globals.php',
@@ -287,6 +298,7 @@ return RectorConfig::configure()
     // but that doesn't seem to be working, so hard-coding for now.
     ->withPhpVersion(PhpVersion::PHP_83)
     ->withRules([
+        AddArrowFunctionParamArrayWhereDimFetchRector::class,
         AddClosureNeverReturnTypeRector::class,
         AddClosureParamTypeForArrayReduceRector::class,
         AddMethodCallBasedStrictParamTypeRector::class,
@@ -305,9 +317,11 @@ return RectorConfig::configure()
         KnownMagicClassMethodTypeRector::class,
         LogicalToBooleanRector::class,
         NarrowObjectReturnTypeRector::class,
+        NewStaticToNewSelfRector::class,
         OEGlobalsBagTypedGettersRector::class,
         ReduceAlwaysFalseIfOrRector::class,
         RemoveAlwaysTrueIfConditionRector::class,
+        RemoveDeadCatchRector::class,
         RemoveDeadInstanceOfRector::class,
         RemoveDuplicatedCaseInSwitchRector::class,
         RemoveUnusedPrivateClassConstantRector::class,
@@ -323,6 +337,7 @@ return RectorConfig::configure()
         TypedPropertyFromDocblockSetUpDefinedRector::class,
         TypedPropertyFromStrictSetUpRector::class,
         UrlencodeConcatToQueryStringRector::class,
+        VariableConstFetchToClassConstFetchRector::class,
     ])
     ->withPhpSets()
     ->withPreparedSets(

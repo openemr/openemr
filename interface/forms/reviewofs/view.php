@@ -18,6 +18,7 @@ require_once(__DIR__ . "/../../globals.php");
 
 use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Http\CurrentRequest;
+use OpenEMR\Common\Http\InputString;
 use OpenEMR\Common\Http\QueryString;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\Header;
@@ -37,7 +38,7 @@ $session = SessionWrapperFactory::getInstance()->getActiveSession();
     <?php Header::setupHeader();?>
 </head>
 <?php
-$obj = formFetch("form_reviewofs", $_GET["id"]);
+$obj = formFetch("form_reviewofs", InputString::of(CurrentRequest::get()->query, "id"));
 ?>
 <body class="body_top">
     <div class="container">

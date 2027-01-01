@@ -37,6 +37,7 @@ use PhpParser\Node\Scalar\String_;
 use PhpParser\Node\Stmt\Expression;
 use Rector\NodeTypeResolver\Node\AttributeKey;
 use Rector\PhpParser\Node\FileNode;
+use Rector\PhpParser\Node\Value\ValueResolver;
 use Rector\Rector\AbstractRector;
 use Rector\Reflection\ReflectionResolver;
 use Symplify\RuleDocGenerator\ValueObject\CodeSample\CodeSample;
@@ -72,8 +73,10 @@ final class SuperglobalToRequestRector extends AbstractRector
      */
     private \WeakMap $convertible;
 
-    public function __construct(private readonly ReflectionResolver $reflectionResolver)
-    {
+    public function __construct(
+        private readonly ReflectionResolver $reflectionResolver,
+        private readonly ValueResolver $valueResolver,
+    ) {
         $this->convertible = new \WeakMap();
     }
 
@@ -110,11 +113,11 @@ CODE_SAMPLE
      */
     public function getNodeTypes(): array
     {
-        return [FileNode::class, Ternary::class, Isset_::class, Empty_::class, ArrayDimFetch::class];
+        return [FileNode::class, Ternary::class, Coalesce::class, Isset_::class, Empty_::class, ArrayDimFetch::class];
     }
 
     /**
-     * @param FileNode|Ternary|Isset_|Empty_|ArrayDimFetch $node
+     * @param FileNode|Ternary|Coalesce|Isset_|Empty_|ArrayDimFetch $node
      */
     public function refactor(Node $node): ?Node
     {
@@ -124,6 +127,9 @@ CODE_SAMPLE
         }
         if ($node instanceof Ternary) {
             return $this->refactorIssetGuard($node);
+        }
+        if ($node instanceof Coalesce) {
+            return $this->valueResolver->isNull($node->right) ? $this->callFor('of', $node->left) : null;
         }
         if ($node instanceof Isset_) {
             return $this->refactorIsset($node);
@@ -141,7 +147,8 @@ CODE_SAMPLE
     /**
      * Rewrite `isset($_GET['k']) ? $_GET['k'] : $else` as `of('k') ?? $else`,
      * and `isset($_GET['k']) ? trim((string) $_GET['k']) : ''` as
-     * `trim(of('k') ?? '')`.
+     * `trim(of('k') ?? '')`. A null $else adds nothing, because of() already
+     * returns null for a missing key.
      */
     private function refactorIssetGuard(Ternary $node): ?Expr
     {
@@ -154,7 +161,7 @@ CODE_SAMPLE
             return null;
         }
         if ($this->nodeComparator->areNodesEqual($guarded, $node->if)) {
-            return new Coalesce($replacement, $node->else);
+            return $this->valueResolver->isNull($node->else) ? $replacement : new Coalesce($replacement, $node->else);
         }
 
         $call = $node->if;
