@@ -220,7 +220,7 @@ function edih_csv_process_html($data_ar, $err_only = false): string
                         'ftype' => $ft,
                         'trace' => $trc,
                         'rsptype' => $typ,
-                        'errseg' => $err,
+                        'err' => $err,
                         'fmt' => 'seg',
                         'csrf_token_form' => CsrfUtils::collectCsrfToken(session: $session),
                     ]) . "'><em>trace</em></a>" : "";
@@ -440,7 +440,7 @@ function edih_claim_history($encounter): string
                     'ftype' => $tp,
                     'trace' => $ch['Trace'],
                     'rsptype' => $ch['RspType'],
-                    'errseg' => $ch['err_seg'],
+                    'err' => $ch['err_seg'],
                     'csrf_token_form' => CsrfUtils::collectCsrfToken(session: $session),
                 ]) . "'>" . text($ch['Status']) . "</a></td>" . PHP_EOL;
                 $ch_html .= "<td><a class='seg' href='edih_main.php?" . QueryString::buildUntyped([
