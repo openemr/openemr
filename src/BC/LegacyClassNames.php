@@ -23,6 +23,10 @@ namespace OpenEMR\BC;
  * covers the other order: code that names the old class first. It loads the
  * new class, whose file makes the alias, and emits a deprecation.
  *
+ * The deprecation is best-effort. Once the new class has loaded, later uses
+ * of the old name resolve to the alias and never reach this loader, so they
+ * emit nothing. They keep working either way.
+ *
  * It runs only when no other autoloader finds a class, so code that uses the
  * new names never reaches it. A stub class under the old name would fail the
  * same naming check, which is why the old names are aliases.
