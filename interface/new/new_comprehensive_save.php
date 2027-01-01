@@ -49,7 +49,10 @@ try {
     $patientFormUnreadable = true;
 }
 if ($patientFormUnreadable) {
-    die(xlt('Save did not complete. Please contact your administrator.'));
+    (new \OpenEMR\Common\Http\RequestTerminator())->error(
+        \Symfony\Component\HttpFoundation\Response::HTTP_BAD_REQUEST,
+        xlt('Save did not complete. Please contact your administrator.'),
+    );
 }
 
 
