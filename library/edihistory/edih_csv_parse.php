@@ -1064,6 +1064,7 @@ function edih_997_csv_data($obj997): array
             $rspsttype = '';
             $bht03syn = '';
             $err_seg = '';
+            $errorTrace = '';
             $ptname = '';
             $svcdate = '';
             $have_pt = false;
@@ -1094,6 +1095,10 @@ function edih_997_csv_data($obj997): array
                     $rspsttype = csv_file_type($sar[1]);
                     $rspstn = $sar[2];
                     $bht03syn = sprintf("%s%04d", $isaicn, $rspstn);
+                    // Preserve the submitted transaction identity for highlighting;
+                    // retain the historical trace separately for metadata lookup.
+                    $errorTrace = (is_string($bticn) && strlen($bticn) === 9 ? $bticn : '         ')
+                        . $rspstn;
                     $iserr = false;
                     $err_seg = '';
                     $have_pt = false;
@@ -1109,7 +1114,7 @@ function edih_997_csv_data($obj997): array
                     $loopid = '2100';
                     $ctx_ct = 0;
                     //
-                    $err_seg .= ($err_seg) ? '' : $bht03syn . '*IK3';     // ISA13+ST02 * invalid segment ID
+                    $err_seg .= ($err_seg) ? '' : $errorTrace . '*IK3';     // ISA13+ST02 * invalid segment ID
                     $err_seg .= (isset($sar[1])) ? '*' . $sar[1] : '*';
                     $err_seg .= (isset($sar[2])) ? '*' . $sar[2] : '*';   // segment position
                     //$err_seg .= (isset($sar[3])) ? '*'.$sar[3] : '*';   // loop, first 4 characters

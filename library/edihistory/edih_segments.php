@@ -90,7 +90,7 @@ function edih_837_text($segments, $delimiter, $err_seg = ''): string
     $erisa = isset($er['trace']) ? substr($er['trace'], 0, 9) : '';
     $groups = [[]];
     foreach ($segments as $item) {
-        $parts = explode($de, (string) $item);
+        $parts = explode($de, is_string($item) ? $item : '');
         if ($parts[0] === 'ISA') {
             $groups[] = [];
         } elseif ($parts[0] === 'ST') {
@@ -102,12 +102,13 @@ function edih_837_text($segments, $delimiter, $err_seg = ''): string
     $isa13 = '';
     $afterSe = false;
     foreach ($segments as $key => $seg) {
+        $seg = is_string($seg) ? $seg : '';
         $idx++;
         $title = '';
         $stsegct++;
         $bterr = 'btseg';
         //
-        $parts = explode($de, (string) $seg);
+        $parts = explode($de, $seg);
         if ($afterSe) {
             $stn = '';
             $afterSe = false;
@@ -130,17 +131,17 @@ function edih_837_text($segments, $delimiter, $err_seg = ''): string
         }
 
         //
-        if (strncmp('ST' . $de, (string) $seg, 3) === 0) {
+        if (strncmp('ST' . $de, $seg, 3) === 0) {
             $loopid = 'Header';
             $stkey = (int)$key;
             $stsegct = 1;
-            $stn = explode($de, (string) $seg)[2];
+            $stn = explode($de, $seg)[2];
             $str_html .= "<tr><td class='btloop' title='" . attr($title) . "'>" . text($loopid) . "</td><td class='btnum' title='" . attr($key) . "'>" . text($stsegct) . "</td><td class='" . attr($bterr) . "'>" . text($seg) . "</td></tr>" . PHP_EOL;
             continue;
         }
 
         //
-        if (strncmp('BHT' . $de, (string) $seg, 4) === 0) {
+        if (strncmp('BHT' . $de, $seg, 4) === 0) {
             $loopid = 'Begin';
             $stsegct = 2;
             $str_html .= "<tr><td class='btloop' title='" . attr($title) . "'>" . text($loopid) . "</td><td class='btnum' title='" . attr($key) . "'>" . text($stsegct) . "</td><td class='" . attr($bterr) . "'>" . text($seg) . "</td></tr>" . PHP_EOL;
@@ -148,8 +149,8 @@ function edih_837_text($segments, $delimiter, $err_seg = ''): string
         }
 
         //
-        if (strncmp('HL' . $de, (string) $seg, 3) === 0) {
-            $sar = explode($de, (string) $seg);
+        if (strncmp('HL' . $de, $seg, 3) === 0) {
+            $sar = explode($de, $seg);
             if ($sar[3] == '20') {                      // level code
                 $loopid = '2000A';                      // billing provider (clinic)
             } elseif ($sar[3] == '22') {
@@ -168,7 +169,7 @@ function edih_837_text($segments, $delimiter, $err_seg = ''): string
         }
 
         //
-        if (strncmp('CLM' . $de, (string) $seg, 4) === 0) {
+        if (strncmp('CLM' . $de, $seg, 4) === 0) {
             $loopid = '2300';
             $title = 'Claim';
             $str_html .= "<tr><td class='btloop' title='" . attr($title) . "'>" . text($loopid) . "</td><td class='btnum' title='" . attr($key) . "'>" . text($stsegct) . "</td><td class='" . attr($bterr) . "'>" . text($seg) . "</td></tr>" . PHP_EOL;
@@ -177,7 +178,7 @@ function edih_837_text($segments, $delimiter, $err_seg = ''): string
         }
 
         //
-        if (strncmp('SBR' . $de, (string) $seg, 4) === 0) {
+        if (strncmp('SBR' . $de, $seg, 4) === 0) {
             if ($loopid === '2000B') {
                 $title = 'Subscriber';
                 $str_html .= "<tr><td class='btloop' title='" . attr($title) . "'>" . text($loopid) . "</td><td class='btnum' title='" . attr($key) . "'>" . text($stsegct) . "</td><td class='" . attr($bterr) . "'>" . text($seg) . "</td></tr>" . PHP_EOL;
@@ -192,7 +193,7 @@ function edih_837_text($segments, $delimiter, $err_seg = ''): string
         }
 
         //
-        if (strncmp('LX' . $de, (string) $seg, 3) === 0) {
+        if (strncmp('LX' . $de, $seg, 3) === 0) {
             $loopid = '2400';
             $title = 'Svc Line Number';
             $str_html .= "<tr><td class='btloop' title='" . attr($title) . "'>" . text($loopid) . "</td><td class='btnum' title='" . attr($key) . "'>" . text($stsegct) . "</td><td class='" . attr($bterr) . "'>" . text($seg) . "</td></tr>" . PHP_EOL;
@@ -201,7 +202,7 @@ function edih_837_text($segments, $delimiter, $err_seg = ''): string
         }
 
         //
-        if (strncmp('LIN' . $de, (string) $seg, 4) === 0) {
+        if (strncmp('LIN' . $de, $seg, 4) === 0) {
             $loopid = '2410';
             $title = 'Drug ID';
             $str_html .= "<tr><td class='btloop' title='" . attr($title) . "'>" . text($loopid) . "</td><td class='btnum' title='" . attr($key) . "'>" . text($stsegct) . "</td><td class='" . attr($bterr) . "'>" . text($seg) . "</td></tr>" . PHP_EOL;
@@ -210,7 +211,7 @@ function edih_837_text($segments, $delimiter, $err_seg = ''): string
         }
 
         //
-        if (strncmp('SVD' . $de, (string) $seg, 4) === 0) {
+        if (strncmp('SVD' . $de, $seg, 4) === 0) {
             $loopid = '2430';
             $title = 'Line Adjudication';
             $str_html .= "<tr></tr><td class='btloop' title='" . attr($title) . "'>" . text($loopid) . "</td><td class='btnum' title='" . attr($key) . "'>" . text($stsegct) . "</td><td class='" . attr($bterr) . "'>" . text($seg) . "</td></tr>" . PHP_EOL;
@@ -219,8 +220,8 @@ function edih_837_text($segments, $delimiter, $err_seg = ''): string
         }
 
         //
-        if (strncmp('NM1' . $de, (string) $seg, 4) === 0) {
-            $sar = explode($de, (string) $seg);
+        if (strncmp('NM1' . $de, $seg, 4) === 0) {
+            $sar = explode($de, $seg);
             $nm101 = $sar[1] ?? '';
             if ($loopid === 'Begin' || strcmp(substr($loopid, 0, 4), '2320') < 0) {
                 if ($nm101 == '41') {
@@ -330,7 +331,7 @@ function edih_837_text($segments, $delimiter, $err_seg = ''): string
         }
 
         //
-        if (strncmp('SE' . $de, (string) $seg, 3) === 0) {
+        if (strncmp('SE' . $de, $seg, 3) === 0) {
             $loopid = 'Trailer';
             $str_html .= "<tr><td class='btloop' title='" . attr($title) . "'>" . text($loopid) . "</td><td class='btnum' title='" . attr($key) . "'>" . text($stsegct) . "</td><td class='" . attr($bterr) . "'>" . text($seg) . "</td></tr>" . PHP_EOL;
             $title = '';
@@ -393,7 +394,7 @@ function edih_271_text($segments, $delimiter, $err_seg = ''): string
     $erisa = isset($er['trace']) ? substr($er['trace'], 0, 9) : '';
     $groups = [[]];
     foreach ($segments as $item) {
-        $parts = explode($de, (string) $item);
+        $parts = explode($de, is_string($item) ? $item : '');
         if ($parts[0] === 'ISA') {
             $groups[] = [];
         } elseif ($parts[0] === 'ST') {
@@ -405,12 +406,13 @@ function edih_271_text($segments, $delimiter, $err_seg = ''): string
     $isa13 = '';
     $afterSe = false;
     foreach ($segments as $key => $seg) {
+        $seg = is_string($seg) ? $seg : '';
         $sar = [];
         $idx++;
         $stsegct++;
         $bterr = 'btseg';
         //
-        $parts = explode($de, (string) $seg);
+        $parts = explode($de, $seg);
         if ($afterSe) {
             $stn = '';
             $afterSe = false;
@@ -433,8 +435,8 @@ function edih_271_text($segments, $delimiter, $err_seg = ''): string
         }
 
         //
-        if (strncmp('ST' . $de, (string) $seg, 3) === 0) {
-            $sar = explode($de, (string) $seg);
+        if (strncmp('ST' . $de, $seg, 3) === 0) {
+            $sar = explode($de, $seg);
             $loopid = 'Header';
             $hasst = true;
             $stsegct = 1;
@@ -445,7 +447,7 @@ function edih_271_text($segments, $delimiter, $err_seg = ''): string
         }
 
         //
-        if (strncmp('BHT' . $de, (string) $seg, 4) === 0) {
+        if (strncmp('BHT' . $de, $seg, 4) === 0) {
             $loopid = 'Begin';
             // 2nd seg in transaction, ST may not be included if segments are transaction slice
             if ($stsegct < 2) {
@@ -457,8 +459,8 @@ function edih_271_text($segments, $delimiter, $err_seg = ''): string
         }
 
         //
-        if (strncmp('HL' . $de, (string) $seg, 3) === 0) {
-            $sar = explode($de, (string) $seg);
+        if (strncmp('HL' . $de, $seg, 3) === 0) {
+            $sar = explode($de, $seg);
             if ($sar[3] == '20') {                      // level code
                 $loopid = '2000A';                      // info source (payer)
             } elseif ($sar[3] == '21') {
@@ -481,7 +483,7 @@ function edih_271_text($segments, $delimiter, $err_seg = ''): string
         }
 
         //
-        if (strncmp('NM1' . $de, (string) $seg, 4) === 0) {
+        if (strncmp('NM1' . $de, $seg, 4) === 0) {
             if (strncmp('NM1' . $de, $prevseg, 4) === 0) {
                 $str_html .= "<tr><td class='btloop'> -- </td><td class='btnum'>" . text($key) . "</td><td class='" . attr($bterr) . "'>" . text($seg) . "</td></tr>" . PHP_EOL;
                 continue;
@@ -501,11 +503,11 @@ function edih_271_text($segments, $delimiter, $err_seg = ''): string
         }
 
         //
-        if (strncmp('EB' . $de, (string) $seg, 3) === 0 || strncmp('EQ' . $de, (string) $seg, 3) === 0) {
+        if (strncmp('EB' . $de, $seg, 3) === 0 || strncmp('EQ' . $de, $seg, 3) === 0) {
             // EB* segment is in 271 type, EQ* is corresponding segment in 270 type
-            if (strncmp((string) $seg, $prevseg, 3) === 0) {
+            if (strncmp($seg, $prevseg, 3) === 0) {
                 $str_html .= "<tr><td class='btloop'>" . text($loopid) . "</td><td class='btnum'>" . text($key) . "</td><td class='" . attr($bterr) . "'>" . text($seg) . "</td></tr>" . PHP_EOL;
-                $prevseg = substr((string) $seg, 0, 3);
+                $prevseg = substr($seg, 0, 3);
                 continue;
             }
 
@@ -516,14 +518,14 @@ function edih_271_text($segments, $delimiter, $err_seg = ''): string
             };
 
             $str_html .= "<tr><td class='btloop'>" . text($loopid) . "</td><td class='btnum'>" . text($key) . "</td><td class='" . attr($bterr) . "'>" . text($seg) . "</td></tr>" . PHP_EOL;
-            $prevseg = substr((string) $seg, 0, 3);
-            $has_eb = (strncmp('EB' . $de, (string) $seg, 3) === 0);
+            $prevseg = substr($seg, 0, 3);
+            $has_eb = (strncmp('EB' . $de, $seg, 3) === 0);
             $has_iii = false;
             continue;
         }
 
         //
-        if (strncmp('III' . $de, (string) $seg, 4) === 0 && $has_eb) {
+        if (strncmp('III' . $de, $seg, 4) === 0 && $has_eb) {
             // the III segment begins a loop in 271 type, but not in 270
             $loopid = match ($loopid) {
                 '2110C' => '2115C',
@@ -538,12 +540,12 @@ function edih_271_text($segments, $delimiter, $err_seg = ''): string
                 $has_iii = true;
             }
 
-            $prevseg = substr((string) $seg, 0, 4);
+            $prevseg = substr($seg, 0, 4);
             continue;
         }
 
         //
-        if (strncmp('LS' . $de, (string) $seg, 3) === 0) {
+        if (strncmp('LS' . $de, $seg, 3) === 0) {
             $loopid = match ($loopid) {
                 '2110C', '2115C' => '2120C',
                 '2110D', '2115D' => '2120D',
@@ -555,14 +557,14 @@ function edih_271_text($segments, $delimiter, $err_seg = ''): string
         }
 
         //
-        if (strncmp('SE' . $de, (string) $seg, 3) === 0) {
+        if (strncmp('SE' . $de, $seg, 3) === 0) {
             $str_html .= "<tr><td class='btloop'>Trailer</td><td class='btnum'>" . text($key) . "</td><td class='" . attr($bterr) . "'>" . text($seg) . "</td></tr>" . PHP_EOL;
             $loopid = '0';
             continue;
         }
 
         // for all the segments that do not begin loops
-        $prevseg = substr((string) $seg, 0, strpos((string) $seg, $de) + 1);
+        $prevseg = substr($seg, 0, strpos($seg, $de) + 1);
         $str_html .= "<tr><td class='btloop'> -- </td><td class='btnum'>" . text($key) . "</td><td class='" . attr($bterr) . "'>" . text($seg) . "</td></tr>" . PHP_EOL;
         //
     }
@@ -936,7 +938,7 @@ function edih_278_text($segments, $delimiter, $err_seg = ''): string
     $erisa = isset($er['trace']) ? substr($er['trace'], 0, 9) : '';
     $groups = [[]];
     foreach ($segments as $item) {
-        $parts = explode($de, (string) $item);
+        $parts = explode($de, is_string($item) ? $item : '');
         if ($parts[0] === 'ISA') {
             $groups[] = [];
         } elseif ($parts[0] === 'ST') {
@@ -948,12 +950,13 @@ function edih_278_text($segments, $delimiter, $err_seg = ''): string
     $isa13 = '';
     $afterSe = false;
     foreach ($segments as $key => $seg) {
+        $seg = is_string($seg) ? $seg : '';
         $idx++;
         $stsegct++;
         $title = '';
         $bterr = 'btseg';
         //
-        $parts = explode($de, (string) $seg);
+        $parts = explode($de, $seg);
         if ($afterSe) {
             $stn = '';
             $afterSe = false;
@@ -976,17 +979,17 @@ function edih_278_text($segments, $delimiter, $err_seg = ''): string
         }
 
         //
-        if (strncmp('ST' . $de, (string) $seg, 3) === 0) {
+        if (strncmp('ST' . $de, $seg, 3) === 0) {
             $loopid = 'Header';
             $hasst = true;
             $stsegct = 1;
-            $stn = explode($de, (string) $seg)[2];
+            $stn = explode($de, $seg)[2];
             $str_html .= "<tr><td class='btloop'>" . text($loopid) . "</td><td class='btnum'>" . text($key) . "</td><td class='" . attr($bterr) . "'>" . text($seg) . "</td></tr>" . PHP_EOL;
             continue;
         }
 
         //
-        if (strncmp('BHT' . $de, (string) $seg, 4) === 0) {
+        if (strncmp('BHT' . $de, $seg, 4) === 0) {
             $loopid = 'Begin';
             // 2nd seg in transaction, ST may not be included if segments are transaction slice
             if ($stsegct < 2) {
@@ -998,8 +1001,8 @@ function edih_278_text($segments, $delimiter, $err_seg = ''): string
         }
 
         //
-        if (strncmp((string) $seg, 'HL' . $de, 3) === 0) {
-            $sar = explode($de, (string) $seg);
+        if (strncmp($seg, 'HL' . $de, 3) === 0) {
+            $sar = explode($de, $seg);
             $hl = $sar[1];
             $hlpc = $sar[2];                            // parent code
             $hllc = $sar[3];
@@ -1034,8 +1037,8 @@ function edih_278_text($segments, $delimiter, $err_seg = ''): string
         }
 
         //
-        if (strncmp((string) $seg, 'NM1' . $de, 4) === 0) {
-            $sar = explode($de, (string) $seg);
+        if (strncmp($seg, 'NM1' . $de, 4) === 0) {
+            $sar = explode($de, $seg);
             $nm101 = $sar[1];
             if ($loopid === '2000A') {
                 $loopid = '2010A';  // Source
@@ -1060,7 +1063,7 @@ function edih_278_text($segments, $delimiter, $err_seg = ''): string
         }
 
         //
-        if (strncmp('SE' . $de, (string) $seg, 3) === 0) {
+        if (strncmp('SE' . $de, $seg, 3) === 0) {
             $str_html .= "<tr><td class='btloop'>Trailer</td><td class='btnum'>" . text($key) . "</td><td class='" . attr($bterr) . "'>" . text($seg) . "</td></tr>" . PHP_EOL;
             $loopid = '0';
             $prevseg = 'SE';
@@ -1068,7 +1071,7 @@ function edih_278_text($segments, $delimiter, $err_seg = ''): string
         }
 
         // for all the segments that do not begin loops
-        $prevseg = substr((string) $seg, 0, strpos((string) $seg, $de));
+        $prevseg = substr($seg, 0, strpos($seg, $de));
         $str_html .= "<tr><td class='btloop'> -- </td><td class='btnum'>" . text($key) . "</td><td class='" . attr($bterr) . "'>" . text($seg) . "</td></tr>" . PHP_EOL;
         //
     }
