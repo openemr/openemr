@@ -12,29 +12,24 @@
 ?>
 <?php echo $this->doctype(); ?>
 
-<html lang="en" ng-app="documentsApp">
+<html lang="en">
     <head>
         <meta charset="utf-8">
         <?php echo $this->headTitle($this->translate()->xl('Welcome to OpenEMR'))->setSeparator(' - ')->setAutoEscape(false) ?>
-
-        <!-- TODO: Remove all of this and replace it !-->
 
         <?php echo $this->headMeta()->appendName('viewport', 'width=device-width, initial-scale=1, shrink-to-fit=no') ?>
         <!-- styles -->
         <?php echo $this->headLink(array('rel' => 'shortcut icon', 'type' => 'image/vnd.microsoft.icon', 'href' => $this->basePath() . '/images/favicon.ico')) ?>
     </head>
     <body class="body_top">
-			<div class="body_container">
-				<div class="row">
-          <div class="fullwidth">
-            <div class="container" ng-controller="documentsController">
-            <?php echo $this->content; ?>
+        <div class="body_container">
+            <div class="row">
+                <div class="fullwidth">
+                    <div class="container">
+                        <?php echo $this->content; ?>
+                    </div>
+                </div>
             </div>
-          </div>
-				</div>
-			<?php echo $this->inlineScript()->prependFile($this->basePath() . '/js/scripts/file_uploader.js')
-                                      ->prependFile($this->basePath() . '/js/lib/jquery-ui.js')
-                                      ->prependFile($this->basePath() . '/js/lib/jquery-1.10.2.min.js') ?>
-		  <?php echo $this->javascriptGlobals(); ?>
+        </div>
     </body>
 </html>
