@@ -30,7 +30,6 @@ $rootdir = OEGlobalsBag::getInstance()->getString('rootdir');
 
 $session = SessionWrapperFactory::getInstance()->getActiveSession();
 
-formHeader("Form: note");
 $returnurl = 'encounter_top.php';
 $provider_results = sqlQuery("select fname, lname from users where username=?", [$session->get('authUser')]);
 
@@ -38,6 +37,7 @@ $provider_results = sqlQuery("select fname, lname from users where username=?", 
 $form_name = "note";
 
 $formId = EncounterFormAccess::requireViewAccess(CurrentRequest::get()->query, 'id', $form_name);
+formHeader("Form: note");
 
 // get the record from the database
 $obj = [];

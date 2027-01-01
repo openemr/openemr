@@ -19,6 +19,7 @@
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
+use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Forms\EncounterFormAccess;
 use OpenEMR\Common\Http\CurrentRequest;
@@ -46,7 +47,9 @@ $session = SessionWrapperFactory::getInstance()->getActiveSession();
 
 $clinicalNotesService = new ClinicalNotesService();
 $alertMessage = '';
-if (empty($formid)) {
+// Reuse the encounter's form only for a user who may change it. One who may only add forms gets a
+// blank form, which saves as a new one.
+if ($formid === 0 && AclMain::aclCheckForm('clinical_notes', '', 'write')) {
     $sql = "SELECT form_id, encounter FROM `forms` WHERE formdir = 'clinical_notes' AND pid = ? AND encounter = ? AND deleted = 0 LIMIT 1";
     $formid = sqlQuery($sql, [$session->get('pid'), $session->get('encounter')])['form_id'] ?? 0;
     if (!empty($formid)) {

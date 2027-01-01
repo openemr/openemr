@@ -159,7 +159,7 @@ final class EncounterFormPageAccessTest extends TestCase
         ]);
     }
 
-    private function changeNote(Client $http, string $token, string $id, string $text): ResponseInterface
+    private function saveNote(Client $http, string $token, string $id, string $text): ResponseInterface
     {
         return $http->post($this->baseUrl . self::FORMS . 'clinical_notes/save.php', [
             'query' => ['id' => $id],
@@ -254,6 +254,33 @@ final class EncounterFormPageAccessTest extends TestCase
         $this->assertShows($admin->get($this->baseUrl . self::FORMS . 'dictation/view.php', ['query' => ['id' => $dictation]]), $text, 'the dictation keeps its text');
     }
 
+    /**
+     * Clinical Notes opens the encounter's existing form, which only a user who may change it can save.
+     */
+    #[Test]
+    public function anAddOnlyUserAddsAClinicalNoteBesideAnExistingOne(): void
+    {
+        [$admin, $token] = $this->signIn('admin', 'pass');
+        $pid = $this->addPatient($admin, $token);
+        $encounter = $this->addEncounter($admin, $token, '');
+        $first = $this->addNote($admin, $token);
+        $page = $this->baseUrl . self::FORMS . 'clinical_notes/new.php';
+        $this->assertShows($admin->get($page), $first, 'a user who may change the form gets the existing one');
+
+        [$http, $userToken] = $this->signIn($this->addUserHolding($admin, $token, 'addonly', self::PERMISSIONS), self::CLINICIAN_PASSWORD);
+        $this->assertSame(200, $this->openEncounter($http, $userToken, $pid, $encounter)->getStatusCode(), 'the encounter opens');
+        $blank = (string)$http->get($page)->getBody();
+        $this->assertStringNotContainsString($first, $blank, 'an add-only user gets a blank form');
+        $id = u($blank)->match('/clinical_notes\/save\.php\?id=(\d*)/')[1] ?? null;
+        $this->assertIsString($id, 'the blank form names its save page');
+
+        $second = 'Fixture second note ' . self::letters();
+        $this->assertSame(200, $this->saveNote($http, $userToken, $id, $second)->getStatusCode(), 'an add-only user adds a note');
+        $summary = $admin->get($this->baseUrl . self::SUMMARY);
+        $this->assertShows($summary, $first, 'the encounter keeps the first note');
+        $this->assertShows($summary, $second, 'the encounter shows the second note');
+    }
+
     #[Test]
     public function aClinicianOpensEveryFormAndEditsADictation(): void
     {
@@ -297,12 +324,12 @@ final class EncounterFormPageAccessTest extends TestCase
         [$http, $userToken] = $this->signIn($this->addClinician($admin, $token), self::CLINICIAN_PASSWORD);
         $this->assertSame(200, $this->openEncounter($http, $userToken, $pid, $other)->getStatusCode(), 'the other encounter opens');
         $this->assertRefused($this->saveFunctionalStatus($http, $userToken, $status, 'Fixture stray'), 404, $text, 'functional_cognitive_status/save.php');
-        $this->assertRefused($this->changeNote($http, $userToken, $notes, 'Fixture stray'), 404, $note, 'clinical_notes/save.php');
+        $this->assertRefused($this->saveNote($http, $userToken, $notes, 'Fixture stray'), 404, $note, 'clinical_notes/save.php');
 
         $this->assertSame(200, $this->openEncounter($http, $userToken, $pid, $own)->getStatusCode(), 'their own encounter opens');
         $changed = 'Fixture change ' . self::letters();
         $this->assertSame(200, $this->saveFunctionalStatus($http, $userToken, $status, $changed)->getStatusCode(), 'functional status changed');
-        $this->assertSame(200, $this->changeNote($http, $userToken, $notes, $changed)->getStatusCode(), 'clinical note changed');
+        $this->assertSame(200, $this->saveNote($http, $userToken, $notes, $changed)->getStatusCode(), 'clinical note changed');
         foreach (['functional_cognitive_status' => $status, 'clinical_notes' => $notes] as $form => $id) {
             $this->assertShows($http->get($this->baseUrl . self::FORMS . $form . '/new.php', ['query' => ['id' => $id]]), $changed, $form . ' shows the change');
         }
