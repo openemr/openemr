@@ -28,12 +28,19 @@ final class AuditAccountNarrowCommandTest extends TestCase
 
     private string $siteDir;
 
+    private bool $hadFileroot = false;
+
+    private mixed $previousFileroot = null;
+
     protected function setUp(): void
     {
         $this->baseDir = sys_get_temp_dir() . '/openemr-narrow-cmd-' . bin2hex(random_bytes(4));
         $this->siteDir = $this->baseDir . '/sites/default';
         mkdir($this->siteDir, 0700, true);
-        OEGlobalsBag::getInstance()->set('fileroot', $this->baseDir);
+        $bag = OEGlobalsBag::getInstance();
+        $this->hadFileroot = $bag->has('fileroot');
+        $this->previousFileroot = $this->hadFileroot ? $bag->get('fileroot') : null;
+        $bag->set('fileroot', $this->baseDir);
     }
 
     protected function tearDown(): void
@@ -41,7 +48,12 @@ final class AuditAccountNarrowCommandTest extends TestCase
         @rmdir($this->siteDir);
         @rmdir($this->baseDir . '/sites');
         @rmdir($this->baseDir);
-        OEGlobalsBag::getInstance()->set('fileroot', '');
+        $bag = OEGlobalsBag::getInstance();
+        if ($this->hadFileroot) {
+            $bag->set('fileroot', $this->previousFileroot);
+        } else {
+            $bag->remove('fileroot');
+        }
     }
 
     public function testDryRunPrintsPlanWithoutExecutingStatements(): void
@@ -136,11 +148,42 @@ final class AuditAccountNarrowCommandTest extends TestCase
         self::assertStringContainsString('Failed to restore application database privileges: restore denied', $display);
     }
 
+    public function testApplyRevokesPreExistingAuditTableGrants(): void
+    {
+        $executed = [];
+        $command = $this->makeCommand(
+            ['log', 'log_comment_encrypt', 'users'],
+            static function (string $sql) use (&$executed): void {
+                $executed[] = $sql;
+            },
+            ['log_comment_encrypt', 'users'],
+        );
+
+        $tester = new CommandTester($command);
+        $status = $tester->execute(['--app-host' => 'localhost', '--apply' => true]);
+
+        self::assertSame(Command::SUCCESS, $status);
+        self::assertSame("REVOKE ALL PRIVILEGES ON `openemr`.`log_comment_encrypt` FROM 'app'@'localhost'", $executed[0]);
+        self::assertSame("REVOKE ALL PRIVILEGES ON `openemr`.* FROM 'app'@'localhost'", $executed[1]);
+    }
+
+    public function testInvalidSiteNameIsRejected(): void
+    {
+        $command = $this->makeCommand(['users'], static function (string $sql): void {
+        });
+        $tester = new CommandTester($command);
+        $status = $tester->execute(['--site' => '../etc', '--app-host' => 'localhost']);
+
+        self::assertSame(Command::FAILURE, $status);
+        self::assertStringContainsString('Invalid site identifier', $tester->getDisplay());
+    }
+
     /**
      * @param list<string> $tables
      * @param \Closure(string): void $execute
+     * @param list<string> $grantedTables
      */
-    private function makeCommand(array $tables, \Closure $execute): AuditAccountNarrowCommand
+    private function makeCommand(array $tables, \Closure $execute, array $grantedTables = []): AuditAccountNarrowCommand
     {
         $options = new DatabaseConnectionOptions(
             host: 'localhost',
@@ -153,6 +196,7 @@ final class AuditAccountNarrowCommandTest extends TestCase
         return new AuditAccountNarrowCommand(
             connector: static fn (string $db, string $user, string $pass): array => [
                 'tables' => $tables,
+                'grantedTables' => $grantedTables,
                 'execute' => $execute,
                 'close' => static function (): void {
                 },

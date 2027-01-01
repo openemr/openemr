@@ -14,6 +14,7 @@ declare(strict_types=1);
 
 namespace OpenEMR\Common\Command;
 
+use Composer\Pcre\Preg;
 use Doctrine\DBAL\DriverManager;
 use Doctrine\DBAL\Exception as DbalException;
 use OpenEMR\BC\DatabaseConnectionOptions;
@@ -28,7 +29,7 @@ use Symfony\Component\Console\Style\SymfonyStyle;
 final class AuditAccountNarrowCommand extends Command
 {
     /**
-     * @param ?\Closure(string, string, string): array{tables: list<string>, execute: \Closure(string): void, close: \Closure(): void} $connector
+     * @param ?\Closure(string, string, string): array{tables: list<string>, grantedTables?: list<string>, execute: \Closure(string): void, close: \Closure(): void} $connector
      * @param ?\Closure(string): DatabaseConnectionOptions $optionsReader
      */
     public function __construct(
@@ -55,6 +56,11 @@ final class AuditAccountNarrowCommand extends Command
         $io = new SymfonyStyle($input, $output);
         $siteOption = $input->getOption('site');
         $site = is_string($siteOption) && $siteOption !== '' ? $siteOption : 'default';
+        if (!Preg::isMatch('/\A[A-Za-z0-9_.-]+\z/', $site) || $site === '.' || $site === '..') {
+            $io->error('Invalid site identifier: ' . $site);
+
+            return Command::FAILURE;
+        }
         $siteDir = $this->resolveSiteDir($site);
         if ($siteDir === '' || !is_dir($siteDir)) {
             $io->error('Site directory not found: ' . $site);
@@ -95,7 +101,7 @@ final class AuditAccountNarrowCommand extends Command
         }
 
         try {
-            $session = $this->openSession($options, $rootUser, $rootPassword);
+            $session = $this->openSession($options, $appHost, $rootUser, $rootPassword);
         } catch (\RuntimeException | DbalException $failure) {
             $io->error('Unable to connect with privileged database credentials: ' . $failure->getMessage());
 
@@ -111,9 +117,15 @@ final class AuditAccountNarrowCommand extends Command
                 return Command::FAILURE;
             }
 
+            $revokeTableStatements = AuditLogGrantPlan::revokeAuditTableStatements(
+                $options->dbname,
+                $options->user,
+                $appHost,
+                $session['grantedTables'] ?? [],
+            );
             $narrowStatements = AuditLogGrantPlan::narrowApplicationStatements($options->dbname, $options->user, $appHost);
             $tableStatements = AuditLogGrantPlan::tablePrivilegeStatements($options->dbname, $options->user, $appHost, $tables);
-            $statements = [...$narrowStatements, ...$tableStatements];
+            $statements = [...$revokeTableStatements, ...$narrowStatements, ...$tableStatements];
 
             if (!$apply) {
                 foreach ($statements as $statement) {
@@ -142,7 +154,7 @@ final class AuditAccountNarrowCommand extends Command
 
                     return Command::FAILURE;
                 }
-                if ($index === 0) {
+                if ($index >= count($revokeTableStatements)) {
                     $revoked = true;
                 }
             }
@@ -176,10 +188,14 @@ final class AuditAccountNarrowCommand extends Command
     }
 
     /**
-     * @return array{tables: list<string>, execute: \Closure(string): void, close: \Closure(): void}
+     * @return array{tables: list<string>, grantedTables?: list<string>, execute: \Closure(string): void, close: \Closure(): void}
      */
-    private function openSession(DatabaseConnectionOptions $options, string $rootUser, string $rootPassword): array
-    {
+    private function openSession(
+        DatabaseConnectionOptions $options,
+        string $appHost,
+        string $rootUser,
+        #[\SensitiveParameter] string $rootPassword,
+    ): array {
         if ($this->connector instanceof \Closure) {
             return ($this->connector)($options->dbname, $rootUser, $rootPassword);
         }
@@ -198,6 +214,16 @@ final class AuditAccountNarrowCommand extends Command
                     $tables[] = $row[0];
                 }
             }
+            $grantedRows = $conn->fetchFirstColumn(
+                'SELECT Table_name FROM mysql.tables_priv WHERE Db = ? AND User = ? AND Host = ?',
+                [$options->dbname, $options->user, $appHost],
+            );
+            $grantedTables = [];
+            foreach ($grantedRows as $tableName) {
+                if (is_string($tableName) && $tableName !== '') {
+                    $grantedTables[] = $tableName;
+                }
+            }
         } catch (DbalException $failure) {
             $conn->close();
             throw $failure;
@@ -205,6 +231,7 @@ final class AuditAccountNarrowCommand extends Command
 
         return [
             'tables' => $tables,
+            'grantedTables' => $grantedTables,
             'execute' => static function (string $sql) use ($conn): void {
                 $conn->executeStatement($sql);
             },

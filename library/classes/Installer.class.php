@@ -433,8 +433,8 @@ class Installer implements InstallerInterface
      */
     public function grant_privileges(): bool
     {
-        // Schema import drops and recreates tables. The narrower grant is
-        // applied after that import, once the table list is known.
+        // Schema import drops and recreates tables. Administrators can narrow
+        // the application account afterward with openemr:audit-account-narrow.
         return $this->execute_sql("GRANT ALL PRIVILEGES ON " . $this->escapeDatabaseName($this->dbname) . ".* TO '" . $this->escapeSql($this->login) . "'@'" . $this->escapeSql($this->loginhost) . "'");
     }
 

@@ -20,6 +20,15 @@ use Composer\Pcre\Preg;
 
 final readonly class AuditLogGrantPlan
 {
+    public const array AUDIT_TABLES = [
+        'log',
+        'log_comment_encrypt',
+        'api_log',
+        'log_chain_anchor',
+        'log_chain_link',
+        'log_chain_epoch',
+    ];
+
     public function __construct(
         public string $database,
         public string $applicationUser,
@@ -132,20 +141,37 @@ final readonly class AuditLogGrantPlan
         }
         $account = "'" . $user . "'@'" . $host . "'";
         $schema = '`' . $database . '`';
-        $skip = [
-            'log',
-            'log_comment_encrypt',
-            'api_log',
-            'log_chain_anchor',
-            'log_chain_link',
-            'log_chain_epoch',
-        ];
         $statements = [];
         foreach ($tables as $table) {
-            if (!Preg::isMatch('/\A[A-Za-z0-9_]+\z/', $table) || in_array($table, $skip, true)) {
+            if (!Preg::isMatch('/\A[A-Za-z0-9_]+\z/', $table) || in_array($table, self::AUDIT_TABLES, true)) {
                 continue;
             }
             $statements[] = 'GRANT UPDATE, DELETE, DROP, ALTER, TRIGGER, INDEX ON ' . $schema . '.`' . $table . '` TO ' . $account;
+        }
+
+        return $statements;
+    }
+
+    /**
+     * Revoke any pre-existing table-level grants on audit tables (for example,
+     * a temporary ALTER grant added for an upgrade) so narrowing leaves no
+     * residual write privileges on audit tables.
+     *
+     * @param list<string> $grantedTables Table names currently listed in mysql.tables_priv for the account
+     * @return list<string>
+     */
+    public static function revokeAuditTableStatements(string $database, string $user, string $host, array $grantedTables): array
+    {
+        if (!self::accepts($database, $user, $host)) {
+            throw new \InvalidArgumentException('The database account name is not a simple identifier.');
+        }
+        $account = "'" . $user . "'@'" . $host . "'";
+        $schema = '`' . $database . '`';
+        $statements = [];
+        foreach ($grantedTables as $table) {
+            if (in_array($table, self::AUDIT_TABLES, true)) {
+                $statements[] = 'REVOKE ALL PRIVILEGES ON ' . $schema . '.`' . $table . '` FROM ' . $account;
+            }
         }
 
         return $statements;
