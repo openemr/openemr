@@ -237,9 +237,11 @@ class ClinicalNotesService extends BaseService
 
     public function createClinicalNotesParentForm($pid, $encounter, $userauthorized)
     {
-        $largestId = QueryUtils::fetchSingleValue("SELECT COALESCE(MAX(form_id), 0) as largestId FROM `form_clinical_notes`", 'largestId');
-
-        $form_id = $largestId > 0 ? $largestId + 1 : 1;
+        // generateId() never hands two saves the same id. Skip one that an older or imported form,
+        // numbered from the notes table instead, already uses.
+        do {
+            $form_id = QueryUtils::generateId();
+        } while (QueryUtils::fetchRecords("SELECT id FROM forms WHERE form_id = ? AND formdir = 'clinical_notes' LIMIT 1", [$form_id]) !== []);
 
         (new FormService())->addForm($encounter, "Clinical Notes Form", $form_id, "clinical_notes", $pid, $userauthorized);
         return $form_id;

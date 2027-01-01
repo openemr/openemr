@@ -281,6 +281,35 @@ final class EncounterFormPageAccessTest extends TestCase
         $this->assertShows($summary, $second, 'the encounter shows the second note');
     }
 
+    /**
+     * A form saved without notes keeps its id, so the next form's notes stay out of it.
+     */
+    #[Test]
+    public function aNewClinicalNotesFormTakesAnUnusedId(): void
+    {
+        [$admin, $token] = $this->signIn('admin', 'pass');
+        $this->addPatient($admin, $token);
+        $this->addEncounter($admin, $token, '');
+        $empty = $admin->post($this->baseUrl . self::FORMS . 'clinical_notes/save.php', ['form_params' => [
+            'csrf_token_form' => $token,
+            'count' => [''],
+            'code' => [''],
+            'codetext' => [''],
+            'code_date' => [''],
+            'description' => [''],
+            'clinical_notes_type' => [''],
+            'clinical_notes_category' => [''],
+        ]]);
+        $this->assertSame(200, $empty->getStatusCode(), 'a form without notes is saved');
+        $first = $this->formId($admin, 'clinical_notes');
+
+        $note = $this->addNote($admin, $token);
+        $page = $this->baseUrl . self::FORMS . 'clinical_notes/new.php';
+        $shown = (string)$admin->get($page, ['query' => ['id' => $first]])->getBody();
+        $this->assertStringNotContainsString($note, $shown, 'the first form stays without notes');
+        $this->assertShows($admin->get($this->baseUrl . self::SUMMARY), $note, 'the encounter shows the note');
+    }
+
     #[Test]
     public function aClinicianOpensEveryFormAndEditsADictation(): void
     {
