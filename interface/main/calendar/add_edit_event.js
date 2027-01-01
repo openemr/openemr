@@ -78,7 +78,7 @@ function sel_group() {
 }
 
 // Every post of the dialog's form carries the session's CSRF token.
-$(function () {
+document.addEventListener('DOMContentLoaded', function () {
     const token = document.createElement('input');
     token.type = 'hidden';
     token.name = 'csrf_token_form';
