@@ -23,14 +23,18 @@ require_once __DIR__ . '/../../../../../library/sanitize.inc.php';
 
 final class PasswordNeedsRehashTest extends TestCase
 {
-    /** @var array<string, mixed> */
+    private const KEYS = ['gbl_auth_hash_algo', 'gbl_auth_sha512_rounds'];
+
+    /** @var array<string, mixed> The values of the keys that were set before the test */
     private array $previousGlobals = [];
 
     protected function setUp(): void
     {
         $globals = OEGlobalsBag::getInstance();
-        foreach (['gbl_auth_hash_algo', 'gbl_auth_sha512_rounds'] as $key) {
-            $this->previousGlobals[$key] = $globals->get($key);
+        foreach (self::KEYS as $key) {
+            if ($globals->has($key)) {
+                $this->previousGlobals[$key] = $globals->get($key);
+            }
         }
         $globals->set('gbl_auth_hash_algo', 'SHA512HASH');
         $globals->set('gbl_auth_sha512_rounds', '5000');
@@ -39,8 +43,12 @@ final class PasswordNeedsRehashTest extends TestCase
     protected function tearDown(): void
     {
         $globals = OEGlobalsBag::getInstance();
-        foreach ($this->previousGlobals as $key => $value) {
-            $globals->set($key, $value);
+        foreach (self::KEYS as $key) {
+            if (array_key_exists($key, $this->previousGlobals)) {
+                $globals->set($key, $this->previousGlobals[$key]);
+            } else {
+                $globals->remove($key);
+            }
         }
     }
 
