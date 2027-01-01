@@ -128,6 +128,69 @@ final class GeneratorRefusalTest extends TestCase
         $this->assertNotNull($generator->refusalReason([$this->claim('1')]));
     }
 
+    public function testAPartnerDirectoryThatCannotBeCreatedFallsBackToTheEdiDirectory(): void
+    {
+        $generator = new class (BillingProcessor::NORMAL) extends GeneratorX12Direct {
+            public string $directory = '';
+
+            protected function partnerRecords(): array
+            {
+                return [['id' => '1', 'name' => 'First Partner', 'x12_sftp_local_dir' => $this->directory]];
+            }
+        };
+        // A directory below a file can never be created.
+        (new Filesystem())->dumpFile($this->site . '/not-a-directory', '');
+        $generator->directory = $this->site . '/not-a-directory/claims';
+
+        $this->assertNull($generator->refusalReason([$this->claim('1')]));
+
+        (new Filesystem())->remove($this->site . '/documents/edi');
+
+        $this->assertNotNull($generator->refusalReason([$this->claim('1')]));
+    }
+
+    public function testADirectoryWithoutSearchPermissionIsRefused(): void
+    {
+        $directory = $this->site . '/documents/edi';
+        chmod($directory, 0600);
+        clearstatcache();
+        try {
+            if (PHP_OS_FAMILY === 'Windows' || is_executable($directory)) {
+                $this->markTestSkipped('Needs a system and user that enforce search permission.');
+            }
+            $this->assertNotNull((new GeneratorX12(BillingProcessor::NORMAL))->refusalReason([$this->claim('1')]));
+        } finally {
+            chmod($directory, 0700);
+        }
+    }
+
+    public function testARunWhoseFileWasNotWrittenDoesNotSayItIsBeingSent(): void
+    {
+        OEGlobalsBag::getInstance()->set('auto_sftp_claims_to_x12_partner', true);
+        $batch = $this->createStub(BillingClaimBatch::class);
+        $batch->method('getBatContent')->willReturn("PROBE~\n");
+        $batch->method('write_batch_file')->willReturn(false);
+        $generator = new class (BillingProcessor::NORMAL) extends GeneratorX12Direct {
+            public function useBatch(BillingClaimBatch $batch): void
+            {
+                $this->x12_partners = ['1' => ['name' => 'First Partner']];
+                $this->x12_partner_batches = ['1' => $batch];
+            }
+        };
+        $generator->useBatch($batch);
+
+        ob_start();
+        try {
+            $generator->completeToFile([]);
+        } finally {
+            $output = (string) ob_get_clean();
+            OEGlobalsBag::getInstance()->set('auto_sftp_claims_to_x12_partner', false);
+        }
+
+        $this->assertStringContainsString('Error Generating Batch File', $output);
+        $this->assertStringNotContainsString('Sending Claims', $output);
+    }
+
     public function testAPartlyWrittenBatchFileIsAFailure(): void
     {
         $batch = new BillingClaimBatch('.txt', ['claims' => [(object) ['action' => 'validate']]]);

@@ -50,16 +50,11 @@ abstract class AbstractGenerator extends AbstractProcessingTask implements Gener
 
     /**
      * Why a claim file cannot be saved in the directory, or null when it can.
-     * A missing directory can be saved to when it can be created.
+     * Creating a file also needs search permission, which Windows does not have.
      */
-    protected function unwritableReason(string $directory, bool $mayCreate = false): ?string
+    protected function unwritableReason(string $directory): ?string
     {
-        $existing = $directory;
-        while ($mayCreate && !file_exists($existing) && dirname($existing) !== $existing) {
-            $existing = dirname($existing);
-        }
-
-        if (is_dir($existing) && is_writable($existing)) {
+        if (is_dir($directory) && is_writable($directory) && (PHP_OS_FAMILY === 'Windows' || is_executable($directory))) {
             return null;
         }
 
