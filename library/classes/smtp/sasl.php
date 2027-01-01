@@ -7,7 +7,7 @@
  *
  */
 
-// phpcs:disable PSR1.Classes.ClassDeclaration.MultipleClasses,Squiz.Classes.ValidClassName.NotPascalCase -- bundled SASL classes, removed by #16801
+// phpcs:disable PSR1.Classes.ClassDeclaration.MissingNamespace,PSR1.Classes.ClassDeclaration.MultipleClasses,Squiz.Classes.ValidClassName.NotPascalCase -- bundled SASL classes, removed by #16801
 
 define("SASL_INTERACT", 2);
 define("SASL_CONTINUE", 1);
@@ -15,6 +15,10 @@ define("SASL_OK", 0);
 define("SASL_FAIL", -1);
 define("SASL_NOMECH", -4);
 
+/**
+ * @deprecated since 8.7.0; use MyMailer, or phpmailer/phpmailer directly.
+ *             Nothing in OpenEMR calls it. Scheduled for removal no earlier than 8.8.0.
+ */
 class sasl_interact_class
 {
     public $id;
@@ -50,6 +54,10 @@ class sasl_interact_class
 {/metadocument}
 */
 
+/**
+ * @deprecated since 8.7.0; use MyMailer, or phpmailer/phpmailer directly.
+ *             Nothing in OpenEMR calls it. Scheduled for removal no earlier than 8.8.0.
+ */
 class sasl_client_class
 {
     /* Public variables */
@@ -417,3 +425,6 @@ class sasl_client_class
 {/metadocument}
 
 */
+
+// Emit last: in error mode it throws, and the classes must already exist.
+\OpenEMR\BC\Deprecation::emit('library/classes/smtp/sasl.php is deprecated; use MyMailer, or phpmailer/phpmailer directly.');

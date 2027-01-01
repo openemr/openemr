@@ -615,12 +615,7 @@ window.onload = function() {
                         // Skip forms that we are not authorized to see. --JRM--
                         // pardon the wonky logic
                         $formdir = $enc['formdir'];
-                        if (
-                            ($auth_notes_a) ||
-                            ($auth_notes && $enc['user'] == $session->get('authUser')) ||
-                            ($auth_relaxed && ($formdir == 'sports_fitness' || $formdir == 'podiatry'))
-                        ) {
-                        } else {
+                        if (!($auth_notes_a || $auth_notes && $enc['user'] == $session->get('authUser') || $auth_relaxed && ($formdir == 'sports_fitness' || $formdir == 'podiatry'))) {
                             continue;
                         }
 

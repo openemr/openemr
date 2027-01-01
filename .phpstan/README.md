@@ -420,6 +420,37 @@ return new Response($twig->render('example/rows.html.twig', [
 
 Serve files with `BinaryFileResponse` or `StreamedResponse` instead of `readfile()` or `fpassthru()`. Console commands write to the Symfony Console `OutputInterface`.
 
+### HandBuiltQueryStringRule and HandBuiltQueryStringTemplateRule
+
+**Purpose:** Prevents joining URL query parameters by hand. `OpenEMR\Common\Http\QueryString` encodes every key and value, so none can be forgotten.
+
+**What they catch:**
+- A literal ending in `?key=`, `&key=` or `&amp;key=` joined to a value, by concatenation or interpolation
+- `key=` on its own between a runtime value and another value, because the first may be a URL: `$url . 'document_id=' . $id`
+- A key that is itself a runtime value: `'&' . $name . '=' . $value`
+- In templates, the same patterns made of inline HTML and `echo`, including JavaScript that joins an echoed value: `'x.php?id=' + <?php echo js_url($id); ?>`
+
+**What they don't catch:** URLs joined entirely in JavaScript, URLs in Twig or Smarty templates, and `sprintf()` formats such as `'x.php?id=%s'`.
+
+**Not every finding should be converted:** the rules match text, so they also flag strings that only look like URLs. A SMART scope (`patient/Observation.rs?category=...`), a FHIR conditional reference (`Patient?identifier=system|value`), and a stored FHIR resource path are compared literally, and encoding them breaks the match. Leave those as they are.
+
+**Baseline:** existing occurrences are in `.phpstan/baseline/openemr.handBuiltQueryString.php`, counted per file and per key.
+
+**Before (❌ Forbidden):**
+```php
+$url = 'summary.php?set_pid=' . urlencode($pid) . '&mode=' . urlencode($mode);
+```
+
+**After (✅ Recommended):**
+```php
+use OpenEMR\Common\Http\QueryString;
+
+$url = 'summary.php?' . QueryString::build(['set_pid' => $pid, 'mode' => $mode]);
+$url = QueryString::append($url, ['page' => $page]); // Adds '?' or '&' as needed
+```
+
+The result is URL-encoded only. Escape it where it is printed, with `attr()` or `js_escape()`. For values PHPStan cannot type yet, such as database rows, use `buildUntyped()` or `appendUntyped()`.
+
 ### RequireStrictTypesRule
 
 **Purpose:** Requires every PHP file to start with `declare(strict_types=1)`, as `AGENTS.md` asks of new files.

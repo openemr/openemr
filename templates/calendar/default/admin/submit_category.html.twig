@@ -1,24 +1,12 @@
 {# Category-management admin form. Mechanical Smarty→Twig conversion of
-   admin/submit_category.html. Has no [-php-] blocks. #}
+   admin/submit_category.html. Has no [-php-] blocks.
+
+   @package   OpenEMR
+   @link      https://www.open-emr.org
+   @author    Brady Miller <brady.g.miller@gmail.com>
+   @copyright Copyright (c) 2026 Brady Miller <brady.g.miller@gmail.com>
+   @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3 #}
 <!-- main navigation -->
-
-<script src="modules/{{ pcDir }}/pnincludes/AnchorPosition.js?v={{ assetVersion|attr_url }}"></script>
-<script src="modules/{{ pcDir }}/pnincludes/PopupWindow.js?v={{ assetVersion|attr_url }}"></script>
-<script src="modules/{{ pcDir }}/pnincludes/ColorPicker2.js?v={{ assetVersion|attr_url }}"></script>
-<script>
-    var cp = new ColorPicker('window');
-    // Runs when a color is clicked
-    function pickColor(color) {
-        document.getElementById(field).value = color;
-    }
-
-    var field;
-
-    function pick(anchorname, target) {
-        field = target;
-        cp.show(anchorname);
-    }
-</script>
 
 <html>
 <head>
@@ -63,7 +51,6 @@
 											&nbsp;<input type="text" class="form-control" name="newconstantid" value="" size="20"/><br />
                 							{{ _PC_CAT_COLOR|text }}:<br />
                 							&nbsp;<input type="color" name="newcolor" id='newcolor' value="var(--white)" size="10"/>
-                                            [<a href="javascript:void(0);" onClick="pick('pick','newcolor');return false;" NAME="pick" ID="pick">{{ _PC_COLOR_PICK_TITLE|text }}</a>]
             							</td>
             							<td class="align-top text-left">
                 							{{ _PC_CAT_DESC|text }}:<br />
@@ -248,7 +235,6 @@
 											&nbsp;<input type="text" class="form-control" name="constantid[]" value="{{ cat.constantid|attr }}" size="20"/><br />
                 							{{ _PC_CAT_COLOR|text }}:<br />
                 							&nbsp;<input type="color" name="color[]" id='color[{{ cat.id }}]' value="{{ cat.color|attr }}" size="10"/>
-                                            [<a href="javascript:void(0);" onClick="pick('pick','color[{{ cat.id|attr }}]');return false;" NAME="pick" ID="pick">{{ _PC_COLOR_PICK_TITLE|text }}</a>]
             							</td>
             							<td class="align-top text-left">
                 							{{ _PC_CAT_DESC|text }}:<br />

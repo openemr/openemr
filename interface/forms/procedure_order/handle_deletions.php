@@ -19,12 +19,14 @@ use OpenEMR\Common\Acl\AccessDeniedResponseFormat;
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Database\QueryUtils;
+use OpenEMR\Common\Http\CurrentRequest;
+use OpenEMR\Common\Http\InputString;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 
 $session = SessionWrapperFactory::getInstance()->getActiveSession();
 
 // Verify CSRF token
-if (!CsrfUtils::verifyCsrfToken($_POST["csrf_token_form"] ?? '', session: $session)) {
+if (!CsrfUtils::verifyCsrfToken(InputString::of(CurrentRequest::get()->request, "csrf_token_form") ?? '', session: $session)) {
     http_response_code(403);
     echo json_encode(['success' => false, 'error' => 'CSRF validation failed']);
     exit;
@@ -35,7 +37,7 @@ if (!AclMain::aclCheckCore('admin', 'super')) {
     AccessDeniedHelper::deny('Procedure order deletion access denied', format: AccessDeniedResponseFormat::Json);
 }
 
-$action = $_POST['action'] ?? '';
+$action = InputString::of(CurrentRequest::get()->request, 'action') ?? '';
 $response = ['success' => false];
 
 try {

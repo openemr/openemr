@@ -17,6 +17,8 @@ use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Forms\CoreFormToPortalUtility;
 use OpenEMR\Common\Forms\EncounterFormAccess;
+use OpenEMR\Common\Http\CurrentRequest;
+use OpenEMR\Common\Http\InputString;
 use OpenEMR\Common\Http\QueryString;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Common\Utils\Json;
@@ -28,11 +30,11 @@ use OpenEMR\Services\QuestionnaireService;
 
 // Need access to classes before globals.php so portal session context can be resolved.
 require_once(__DIR__ . '/../../../vendor/autoload.php');
-$isPortal = CoreFormToPortalUtility::isPatientPortalSession($_GET);
+$isPortal = CoreFormToPortalUtility::isPatientPortalSession(CurrentRequest::get()->query);
 if ($isPortal) {
     $ignoreAuth_onsite_portal = true;
 }
-$patientPortalOther = CoreFormToPortalUtility::isPatientPortalOther($_GET);
+$patientPortalOther = CoreFormToPortalUtility::isPatientPortalOther(CurrentRequest::get()->query);
 
 require_once(__DIR__ . '/../../globals.php');
 
@@ -68,7 +70,7 @@ $nonNegativeInt = static function (mixed $value): ?int {
     return is_int($validated) && $validated >= 0 ? $validated : null;
 };
 $questionnaireForm = $_GET['questionnaire_form'] ?? null;
-$repositoryItem = $_POST['select_item'] ?? null;
+$repositoryItem = InputString::of(CurrentRequest::get()->request, 'select_item');
 $isModule = ($_REQUEST['formOrigin'] ?? null) == 2;
 $isDashboard = ($_REQUEST['formOrigin'] ?? null) == 1;
 $mode = $scalarString($mode ?? 'new', 'new');

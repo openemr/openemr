@@ -23,6 +23,8 @@ declare(strict_types=1);
 
 namespace OpenEMR\Billing\EdiHistory;
 
+use Composer\Pcre\Preg;
+
 final class EdiFormat
 {
     private function __construct()
@@ -79,5 +81,16 @@ final class EdiFormat
         // %.14g matches the rendering of a bare float-to-string conversion
         // at the default precision ini setting, without depending on it.
         return sprintf('%.14g%%', (float)$str_val * 100);
+    }
+
+    /**
+     * Reduce a value to the characters kept in an HTML id: letters, digits,
+     * underscore and hyphen.
+     *
+     * @param string $str_val an X12 value or file name used to label a table
+     */
+    public static function htmlId(string $str_val): string
+    {
+        return Preg::replace('/[^A-Za-z0-9_-]/', '', $str_val);
     }
 }
