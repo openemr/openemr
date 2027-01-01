@@ -19,6 +19,7 @@ use OpenEMR\Common\Crypto\CryptoGenException;
 use OpenEMR\Common\Crypto\CryptoInterface;
 use OpenEMR\Common\Logging\AuditBindRedactor;
 use OpenEMR\Common\Logging\AuditCrypto;
+use OpenEMR\Common\Utils\Json;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 
@@ -87,7 +88,7 @@ final class AuditBindRedactorTest extends TestCase
         $portalInsert = 'INSERT INTO `patient_review_request` (`uuid`, `pid`, `type`, `resource_type`, `source`,'
             . ' `client_id`, `status`, `summary`, `payload`, `payload_format`, `target_table`, `target_id`,'
             . ' `created_at`, `updated_at`) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)';
-        $payload = json_encode(['fname' => 'Ann', 'ss' => '123-45-6789'], JSON_THROW_ON_ERROR);
+        $payload = Json::encode(['fname' => 'Ann', 'ss' => '123-45-6789']);
         $c5 = AuditBindRedactor::comment(
             $portalInsert,
             ['uuid', 1, 'profile', null, 'portal', null, 'pending', 'Profile update', $payload, 'json', 'patient_data', '1', '2026-12-30 23:00:00', '2026-12-30 23:00:00'],
@@ -260,6 +261,135 @@ final class AuditBindRedactorTest extends TestCase
         self::assertStringContainsString("'53703-1234'", AuditBindRedactor::reveal($write, $crypto, true));
     }
 
+    public function testBinaryUuidBindsDoNotThrowOnSensitiveWritesOrReads(): void
+    {
+        $crypto = $this->fakeCrypto();
+        $binaryUuid = "\x80\xff\x01\x93\xa8\xb2\xc3\xd4\x7e\x5f\x89\x01\x23\x45\x67\x89";
+
+        $ins = AuditBindRedactor::comment(
+            'INSERT INTO patient_data (uuid, fname, ss) VALUES (?, ?, ?)',
+            [$binaryUuid, 'Ann', '123-45-6789'],
+            $crypto,
+        );
+        self::assertStringNotContainsString('123-45-6789', $ins);
+        self::assertStringContainsString('123-45-6789', AuditBindRedactor::reveal($ins, $crypto, true));
+        self::assertStringNotContainsString('123-45-6789', AuditBindRedactor::reveal($ins, $crypto, false));
+
+        $upd = AuditBindRedactor::comment(
+            'UPDATE insurance_data SET subscriber_ss = ? WHERE uuid = ?',
+            ['987-65-4321', $binaryUuid],
+            $crypto,
+        );
+        self::assertStringNotContainsString('987-65-4321', $upd);
+        self::assertStringContainsString('987-65-4321', AuditBindRedactor::reveal($upd, $crypto, true));
+
+        $binaryWithSsn = "\x80\xff123-45-6789\xfe";
+        $mixed = AuditBindRedactor::comment(
+            'UPDATE patient_data SET ss = ? WHERE pid = ?',
+            [$binaryWithSsn, 7],
+            $crypto,
+        );
+        self::assertStringNotContainsString('123-45-6789', $mixed);
+        self::assertStringContainsString('123-45-6789', AuditBindRedactor::reveal($mixed, $crypto, true));
+
+        $read = AuditBindRedactor::comment(
+            "SELECT pid FROM patient_data WHERE uuid = \x80\xff AND ss = 123456789",
+            [$binaryUuid],
+            $crypto,
+        );
+        self::assertStringNotContainsString('123456789', $read);
+        self::assertStringContainsString("'[redacted]'", $read);
+    }
+
+    public function testMultiSpaceSeparatorsHexLiteralsAndAdversarialInputs(): void
+    {
+        $crypto = $this->fakeCrypto();
+
+        $multiSpace = AuditBindRedactor::comment(
+            'UPDATE insurance_data SET subscriber_ss = ? WHERE id = ?',
+            ['123  45  6789', 12],
+            $crypto,
+        );
+        self::assertStringNotContainsString('123  45  6789', $multiSpace);
+        self::assertSame(
+            "UPDATE insurance_data SET subscriber_ss = ? WHERE id = ? ('123  45  6789','12')",
+            AuditBindRedactor::reveal($multiSpace, $crypto, true),
+        );
+        self::assertStringNotContainsString('123  45  6789', AuditBindRedactor::reveal($multiSpace, $crypto, false));
+
+        // Hex literal containing a 9-digit decimal substring (313233342) must be encrypted as one token.
+        $hexSplit = AuditBindRedactor::comment(
+            "UPDATE patient_data SET ss = X'313233342d3536373839', uuid = X'0193a8b2c3d47e5f890123456789abcd' WHERE pid = 5",
+            [],
+            $crypto,
+        );
+        self::assertStringNotContainsString('313233342d3536373839', $hexSplit);
+        self::assertStringNotContainsString('d3536373839', $hexSplit);
+        self::assertStringContainsString("X'0193a8b2c3d47e5f890123456789abcd'", $hexSplit);
+        self::assertSame(
+            "UPDATE patient_data SET ss = X'313233342d3536373839', uuid = X'0193a8b2c3d47e5f890123456789abcd' WHERE pid = 5",
+            AuditBindRedactor::reveal($hexSplit, $crypto, true),
+        );
+        self::assertStringNotContainsString('d3536373839', AuditBindRedactor::reveal($hexSplit, $crypto, false));
+
+        // Literal fake {ssn} markers must not bypass hex SSN encryption.
+        $fakeMarker = AuditBindRedactor::comment(
+            "UPDATE patient_data SET fname = '{ssn}', ss = X'313233343536373839', postal_code = '53703-1234' WHERE pid = 5",
+            [],
+            $crypto,
+        );
+        self::assertStringNotContainsString('313233343536373839', $fakeMarker);
+        self::assertStringNotContainsString('313233343536373839', AuditBindRedactor::reveal($fakeMarker, $crypto, false));
+
+        // Unquoted 0x hex literal on write and read.
+        $hexUnquoted = AuditBindRedactor::comment(
+            'UPDATE patient_data SET ss = 0x3132332d34352d36373839 WHERE pid = 5',
+            [],
+            $crypto,
+        );
+        self::assertStringNotContainsString('3132332d34352d36373839', $hexUnquoted);
+        self::assertStringContainsString('0x3132332d34352d36373839', AuditBindRedactor::reveal($hexUnquoted, $crypto, true));
+
+        $hexRead = AuditBindRedactor::comment(
+            'SELECT pid FROM patient_data WHERE ss = 0x313233343536373839',
+            [],
+            $crypto,
+        );
+        self::assertStringNotContainsString('313233343536373839', $hexRead);
+        self::assertStringContainsString('[redacted]', $hexRead);
+
+        // Quoted hex literal immediately followed by a SQL keyword with no space (MySQL allows X'...'WHERE).
+        $hexNoSpace = AuditBindRedactor::comment(
+            "UPDATE patient_data SET ss = X'313233343536373839'WHERE pid = 5",
+            [],
+            $crypto,
+        );
+        self::assertStringNotContainsString('313233343536373839', $hexNoSpace);
+        self::assertSame(
+            "UPDATE patient_data SET ss = X'313233343536373839'WHERE pid = 5",
+            AuditBindRedactor::reveal($hexNoSpace, $crypto, true),
+        );
+        self::assertStringNotContainsString('313233343536373839', AuditBindRedactor::reveal($hexNoSpace, $crypto, false));
+
+        $hexNoSpaceSplit = AuditBindRedactor::comment(
+            "UPDATE patient_data SET ss = X'313233342d3536373839'WHERE pid = 5",
+            [],
+            $crypto,
+        );
+        self::assertStringNotContainsString('313233342d3536373839', $hexNoSpaceSplit);
+        self::assertStringNotContainsString('d3536373839', $hexNoSpaceSplit);
+        self::assertStringNotContainsString('d3536373839', AuditBindRedactor::reveal($hexNoSpaceSplit, $crypto, false));
+
+        // Repeated backslash/slash separators (4 literal backslashes per digit, 41 bytes) must not trigger PCRE catastrophic backtracking.
+        $redos = str_repeat('1\\\\\\\\', 8) . 'x';
+        $redosOut = AuditBindRedactor::comment(
+            'UPDATE patient_data SET ss = ? WHERE pid = ?',
+            [$redos, 5],
+            $crypto,
+        );
+        self::assertStringContainsString('UPDATE patient_data SET ss = ?', $redosOut);
+    }
+
     private function fakeCrypto(): CryptoInterface
     {
         $crypto = $this->createMock(CryptoInterface::class);
@@ -278,7 +408,7 @@ final class AuditBindRedactorTest extends TestCase
     public function testJsonEscapedSlashUtf8SeparatorAndCommentApostrophes(): void
     {
         $crypto = $this->fakeCrypto();
-        $jsonSlash = json_encode(['ss' => '123/45/6789'], JSON_THROW_ON_ERROR);
+        $jsonSlash = Json::encode(['ss' => '123/45/6789']);
         $outJson = AuditBindRedactor::comment(
             'INSERT INTO patient_review_request (payload) VALUES (?)',
             [$jsonSlash],

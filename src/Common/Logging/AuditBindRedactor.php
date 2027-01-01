@@ -6,8 +6,9 @@
  * When a statement names ss, ssn, or subscriber_ss:
  * - a read replaces every quoted literal, nine-digit run, and bind with [redacted];
  * - a write joins adjacent string literals and encrypts every nine-digit run
- *   (allowing one separator character between digits) in the statement and in
- *   every bind, wrapped in {ssn}...{/ssn} markers.
+ *   (allowing up to four separator characters between digits) and any
+ *   hex-encoded literal whose decoded bytes contain one, in the statement and
+ *   in every bind, wrapped in {ssn}...{/ssn} markers.
  * When a bind carries a JSON or PHP-serialized ss, ssn, or subscriber_ss key
  * (such as portal profile review payloads), it is treated the same way even if
  * the SQL does not name those columns.
@@ -35,10 +36,19 @@ final class AuditBindRedactor
     private const PREFIX = 'audit-ssn:';
 
     /**
-     * Nine digits with at most one separator character between adjacent digits.
+     * Nine digits with up to four separator characters between adjacent digits.
      * Excludes SQL/JSON delimiters so separate values are not merged.
+     * The separator repetition is atomic/possessive to prevent PCRE backtracking
+     * DoS on repeated backslashes or slashes. Binary (non-UTF-8) inputs use the
+     * byte-mode variant so PCRE never throws on raw UUID binds.
      */
-    private const NINE_DIGIT_PATTERN = '#(?<!\d)(?:\d(?:\x5c/|\x5c\x5c|[^\dA-Za-z\r\n\x27",();{}\[\]:])?){8}\d(?!\d)#u';
+    private const NINE_DIGIT_CORE = '(?<!\d)(?:\d(?>\x5c/|\x5c\x5c|[^\dA-Za-z\r\n\x27",();{}\[\]:]){0,4}+){8}\d(?!\d)';
+    private const NINE_DIGIT_PATTERN_BYTES = '#' . self::NINE_DIGIT_CORE . '#';
+    private const NINE_DIGIT_PATTERN_UTF8 = '#' . self::NINE_DIGIT_CORE . '#u';
+    private const HEX_LITERAL_CORE = '(?<![A-Za-z0-9_])(?:[Xx]\x27([0-9A-Fa-f]{2,})\x27|0x([0-9A-Fa-f]{2,})(?![A-Za-z0-9_]))';
+    private const WRITE_TOKEN_PATTERN_BYTES = '#(?:' . self::HEX_LITERAL_CORE . '|' . self::NINE_DIGIT_CORE . ')#';
+    private const WRITE_TOKEN_PATTERN_UTF8 = '#(?:' . self::HEX_LITERAL_CORE . '|' . self::NINE_DIGIT_CORE . ')#u';
+    private const UNQUOTED_HEX_PATTERN = '/(?<![A-Za-z0-9_])0x[0-9A-Fa-f]+(?![A-Za-z0-9_])/';
 
     /**
      * @param array<int|string, mixed> $binds
@@ -68,7 +78,7 @@ final class AuditBindRedactor
 
         if ($sqlSensitive) {
             $statement = $write
-                ? self::encryptNineDigitRuns(self::joinAdjacentLiterals($statement), $crypto, $logger)
+                ? self::encryptWriteTokens(self::joinAdjacentLiterals($statement), true, $crypto, $logger)
                 : self::redactReadStatement($statement);
         }
 
@@ -255,7 +265,7 @@ final class AuditBindRedactor
             }
             if ($ch === "'" || $ch === '"') {
                 if ($codeBuf !== '') {
-                    $out .= Preg::replace(self::NINE_DIGIT_PATTERN, '[redacted]', $codeBuf);
+                    $out .= self::redactReadCode($codeBuf);
                     $codeBuf = '';
                 }
                 $end = self::scanQuoted($sql, $i, $ch);
@@ -267,7 +277,7 @@ final class AuditBindRedactor
             $i++;
         }
         if ($codeBuf !== '') {
-            $out .= Preg::replace(self::NINE_DIGIT_PATTERN, '[redacted]', $codeBuf);
+            $out .= self::redactReadCode($codeBuf);
         }
 
         return $out;
@@ -372,12 +382,57 @@ final class AuditBindRedactor
         return $len;
     }
 
+    /**
+     * @return non-empty-string
+     */
+    private static function nineDigitPatternFor(string $text): string
+    {
+        return mb_check_encoding($text, 'UTF-8')
+            ? self::NINE_DIGIT_PATTERN_UTF8
+            : self::NINE_DIGIT_PATTERN_BYTES;
+    }
+
+    /**
+     * @return non-empty-string
+     */
+    private static function writeTokenPatternFor(string $text, bool $allowHexLiterals): string
+    {
+        if (!$allowHexLiterals) {
+            return self::nineDigitPatternFor($text);
+        }
+
+        return mb_check_encoding($text, 'UTF-8')
+            ? self::WRITE_TOKEN_PATTERN_UTF8
+            : self::WRITE_TOKEN_PATTERN_BYTES;
+    }
+
+    private static function redactReadCode(string $codeBuf): string
+    {
+        $redacted = Preg::replace(self::UNQUOTED_HEX_PATTERN, '[redacted]', $codeBuf);
+
+        return Preg::replace(self::nineDigitPatternFor($redacted), '[redacted]', $redacted);
+    }
+
     private static function encryptNineDigitRuns(
         string $text,
         ?CryptoInterface $crypto,
         ?LoggerInterface $logger,
     ): string {
-        if (Preg::matchAllWithOffsets(self::NINE_DIGIT_PATTERN, $text, $matches) < 1) {
+        return self::encryptWriteTokens($text, false, $crypto, $logger);
+    }
+
+    /**
+     * Encrypt nine-digit runs (and, for SQL statements, hex literals whose
+     * decoded bytes contain a nine-digit run) in a single pass.
+     */
+    private static function encryptWriteTokens(
+        string $text,
+        bool $allowHexLiterals,
+        ?CryptoInterface $crypto,
+        ?LoggerInterface $logger,
+    ): string {
+        $pattern = self::writeTokenPatternFor($text, $allowHexLiterals);
+        if (Preg::matchAllWithOffsets($pattern, $text, $matches) < 1) {
             return $text;
         }
 
@@ -387,11 +442,25 @@ final class AuditBindRedactor
         $out = '';
         $cursor = 0;
 
-        foreach ($matches[0] as $hit) {
+        foreach ($matches[0] as $idx => $hit) {
             $digits = $hit[0];
             $offset = $hit[1];
             if (!is_string($digits) || $offset < $cursor) {
                 continue;
+            }
+            if ($allowHexLiterals) {
+                $hexQuoted = $matches[1][$idx][0] ?? '';
+                $hexUnquoted = $matches[2][$idx][0] ?? '';
+                $hex = $hexQuoted !== '' ? $hexQuoted : $hexUnquoted;
+                if ($hex !== '') {
+                    if ((strlen($hex) % 2) === 1) {
+                        $hex = '0' . $hex;
+                    }
+                    $decoded = hex2bin($hex);
+                    if ($decoded === false || !Preg::isMatch(self::nineDigitPatternFor($decoded), $decoded)) {
+                        continue;
+                    }
+                }
             }
 
             // Absorb any immediately surrounding {ssn} / {/ssn} markers so fake
