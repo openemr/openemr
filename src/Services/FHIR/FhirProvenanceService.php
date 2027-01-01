@@ -465,7 +465,7 @@ class FhirProvenanceService extends FhirServiceBase implements IResourceUSCIGPro
                     }
                 } catch (SearchFieldException $exception) {
                     $message = $exception->getMessage() . " Search Field " . $exception->getField();
-                    throw new ExportException($message, 0, $lastResourceIdExported);
+                    throw new ExportException($message, 0, $lastResourceIdExported, $exception);
                 }
             }
         }

@@ -112,11 +112,6 @@ $ignoreErrors[] = [
     'path' => __DIR__ . '/../../interface/eRxStore.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method ERxStore\\:\\:sanitizeNumber\\(\\) should return string but returns string\\|null\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../interface/eRxStore.php',
-];
-$ignoreErrors[] = [
     'message' => '#^Method ERxStore\\:\\:selectActiveAllergiesByPatientId\\(\\) should return resource but returns ADORecordSet\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/eRxStore.php',

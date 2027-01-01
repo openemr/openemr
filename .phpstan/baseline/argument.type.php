@@ -2462,7 +2462,7 @@ $ignoreErrors[] = [
     'path' => __DIR__ . '/../../interface/eRxSOAP.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Parameter \\#1 \\$value of static method ERxStore\\:\\:sanitizeNumber\\(\\) expects string, mixed given\\.$#',
+    'message' => '#^Parameter \\#1 \\$value of static method ERxStore\\:\\:sanitizeNumber\\(\\) expects string\\|null, mixed given\\.$#',
     'count' => 2,
     'path' => __DIR__ . '/../../interface/eRxStore.php',
 ];

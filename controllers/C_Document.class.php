@@ -1600,15 +1600,14 @@ class DocumentController extends Controller
 
     public function get_mapped_procedure($document_id)
     {
-        $map = [];
         if (is_numeric($document_id)) {
-            $map = sqlQuery("select poc.procedure_order_id,poc.procedure_code from procedure_result pres
+            return sqlQuery("select poc.procedure_order_id,poc.procedure_code from procedure_result pres
 						   inner join procedure_report pr on pr.procedure_report_id = pres.procedure_report_id
 						   inner join procedure_order_code poc on (poc.procedure_order_id = pr.procedure_order_id and poc.procedure_order_seq = pr.procedure_order_seq)
 						   inner join procedure_order po on po.procedure_order_id = poc.procedure_order_id
 						   where pres.document_id = ?", [$document_id]);
         }
-        return $map;
+        return [];
     }
 
     public function image_result_indication($doc_id, $encounter, $image_procedure_id = 0)

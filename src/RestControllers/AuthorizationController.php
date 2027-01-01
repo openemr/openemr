@@ -10,7 +10,7 @@
  * @author    Michael A. Smith <michael@opencoreemr.com>
  * @copyright Copyright (c) 2020-2026 Jerry Padgett <sjpadgett@gmail.com>
  * @copyright Copyright (c) 2020 Brady Miller <brady.g.miller@gmail.com>
- * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
+ * @copyright Copyright (c) 2026-2027 OpenCoreEMR Inc <https://opencoreemr.com/>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
@@ -2082,7 +2082,8 @@ class AuthorizationController implements LoggerAwareInterface
                 'Id token hint could not be parsed',
                 0,
                 'invalid_request',
-                Response::HTTP_BAD_REQUEST
+                Response::HTTP_BAD_REQUEST,
+                previous: $e,
             );
         }
         if (!$token instanceof UnencryptedToken) {
@@ -2121,7 +2122,8 @@ class AuthorizationController implements LoggerAwareInterface
                 'Id token hint failed verification',
                 0,
                 'invalid_request',
-                Response::HTTP_BAD_REQUEST
+                Response::HTTP_BAD_REQUEST,
+                previous: $e,
             );
         }
         return $token->claims()->all();

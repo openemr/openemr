@@ -64,14 +64,9 @@ class EncounterLog implements LogIF
      *
      * @return bool
      */
-    public function isViewable()
+    public function isViewable(): bool
     {
-        $viewable = false;
-        if (OEGlobalsBag::getInstance()->getBoolean('esign_all')) {
-            $viewable = true;
-        }
-
-        return $viewable;
+        return OEGlobalsBag::getInstance()->getBoolean('esign_all');
     }
 }
 
