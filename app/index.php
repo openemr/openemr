@@ -33,7 +33,4 @@ if ($patientPortalSession) {
 }
 
 require_once dirname(__DIR__) . '/interface/globals.php';
-if (OEGlobalsBag::getInstance()->getWebRoot() !== $statementWebRoot) {
-    OEGlobalsBag::getInstance()->set('web_root', $statementWebRoot);
-}
-StatementEntry::dispatch(CurrentRequest::get(), $statementWebRoot, $patientPortalSession);
+StatementEntry::dispatch(CurrentRequest::get(), OEGlobalsBag::getInstance()->getWebRoot(), $patientPortalSession);

@@ -201,7 +201,24 @@ if (IS_WINDOWS) {
 // root and assigns the result to $web_root. In addition to the common case where $webserver_root is
 // /var/www/openemr and document root is /var/www, this also handles the case where document root is
 // /var/www/html and there is an Apache "Alias" command that directs /openemr to /var/www/openemr.
-$web_root = substr($webserver_root, strspn($webserver_root ^ $server_document_root, "\0"));
+$docRootStr = is_string($server_document_root) ? $server_document_root : '';
+$commonPrefixLen = strspn($webserver_root ^ $docRootStr, "\0");
+// Do not split a directory name in either path when $webserver_root is a sibling Alias
+// (e.g. /var/www/html-openemr beside /var/www/html or /var/www/html/public,
+// /var/www/openemr beside /var/www/openemr-old, or /var/www/html/openemr beside /var/www/html2).
+if (
+    $webserver_root !== $docRootStr
+    && $commonPrefixLen > 0
+    && (
+        $commonPrefixLen === strlen($webserver_root)
+        || $webserver_root[$commonPrefixLen] !== '/'
+        || ($commonPrefixLen < strlen($docRootStr) && $docRootStr[$commonPrefixLen] !== '/')
+    )
+) {
+    $lastSlash = strrpos(substr($webserver_root, 0, $commonPrefixLen), '/');
+    $commonPrefixLen = $lastSlash === false ? 0 : $lastSlash;
+}
+$web_root = substr($webserver_root, $commonPrefixLen);
 // Ensure web_root starts with a path separator
 if (preg_match("/^[^\/]/", $web_root)) {
     $web_root = "/" . $web_root;

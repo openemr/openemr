@@ -225,6 +225,7 @@ describe('layout statement scripts', () => {
             + '<a class="lbf-stmt-pick-inst" data-instance-id="12">Visit</a>';
         const location = { href: '' };
         const pageWindow = Object.create(window);
+        pageWindow.addEventListener = () => {};
         Object.defineProperty(pageWindow, 'location', { value: location });
         pageWindow.top = window.top;
         new Function('window', fs.readFileSync(path.resolve(__dirname, '../../public/js/lbf-statements/generate.js'), 'utf8'))(pageWindow);
@@ -255,6 +256,7 @@ describe('layout statement scripts', () => {
                 },
             };
             const pageWindow = Object.create(window);
+        pageWindow.addEventListener = () => {};
             Object.defineProperty(pageWindow, 'parent', { value: shell });
             Object.defineProperty(pageWindow, 'name', { value: 'mod' });
             pageWindow.confirm = () => {
@@ -343,5 +345,54 @@ describe('layout statement scripts', () => {
         expect(runSync({ startEnc: '10', targetPid: '2', targetEnc: '50' })).toEqual([['2026-12-31', '50', 'enc']]);
         // Same-patient load where user changed encounter from 10 to 20 before load must NOT overwrite.
         expect(runSync({ startEnc: '10', midEnc: '20', targetPid: '1', targetEnc: '10' })).toEqual([]);
+    });
+
+    test('marks paragraph_text editor dirty on input and guards layout change with confirm', () => {
+        document.body.innerHTML = ''
+            + '<form id="lbf-stmt-pick" data-generate-url="/app/lbf-statements/generate">'
+            + '<input id="pid" value="2" />'
+            + '<select id="form_id"><option value="LBFecho">Echo</option><option value="LBFother">Other</option></select>'
+            + '</form>'
+            + '<form id="lbf-stmt-save">'
+            + '<textarea id="paragraph_text" name="paragraph_text">Original text</textarea>'
+            + '</form>';
+        let confirms = 0;
+        let allowDiscard = false;
+        let submitted = 0;
+        const pickForm = document.getElementById('lbf-stmt-pick');
+        pickForm.submit = () => {
+            submitted++;
+        };
+        const pageWindow = Object.create(window);
+        pageWindow.addEventListener = () => {};
+        Object.defineProperty(pageWindow, 'parent', { value: { xl: (s) => s } });
+        pageWindow.confirm = () => {
+            confirms++;
+            return allowDiscard;
+        };
+        new Function('window', fs.readFileSync(path.resolve(__dirname, '../../public/js/lbf-statements/generate.js'), 'utf8'))(pageWindow);
+
+        const editor = document.getElementById('paragraph_text');
+        const layoutSelect = document.getElementById('form_id');
+        editor.value = 'Edited draft';
+        editor.dispatchEvent(new window.Event('input', { bubbles: true }));
+        expect(pageWindow.somethingChanged).toBe(true);
+
+        // Cancelling confirm reverts layout selection and does not submit.
+        layoutSelect.value = 'LBFother';
+        layoutSelect.dispatchEvent(new window.Event('change', { bubbles: true }));
+        expect(confirms).toBe(1);
+        expect(layoutSelect.value).toBe('LBFecho');
+        expect(submitted).toBe(0);
+        expect(pageWindow.somethingChanged).toBe(true);
+
+        // Confirming discard clears dirty state and submits.
+        allowDiscard = true;
+        layoutSelect.value = 'LBFother';
+        layoutSelect.dispatchEvent(new window.Event('change', { bubbles: true }));
+        expect(confirms).toBe(2);
+        expect(layoutSelect.value).toBe('LBFother');
+        expect(submitted).toBe(1);
+        expect(pageWindow.somethingChanged).toBe(false);
     });
 });

@@ -39,7 +39,7 @@
     }
     let paragraphDirty = false;
     window.somethingChanged = false;
-    const paragraphEditor = document.querySelector('textarea[name="paragraph"], textarea#paragraph, textarea[data-lbf-paragraph]');
+    const paragraphEditor = document.querySelector('textarea#paragraph_text, textarea[name="paragraph_text"], textarea[name="paragraph"], textarea#paragraph, textarea[data-lbf-paragraph]');
     if (paragraphEditor) {
         const initialParagraph = paragraphEditor.value;
         const markDirty = function () {
