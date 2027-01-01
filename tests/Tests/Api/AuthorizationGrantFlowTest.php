@@ -103,7 +103,6 @@ final class AuthorizationGrantFlowTest extends TestCase
             $redirectUri,
             $clientIdentifier,
             $clientSecret,
-            $session,
             $scopesString,
             $kernel
         );
@@ -614,7 +613,6 @@ final class AuthorizationGrantFlowTest extends TestCase
         string $redirectUri,
         string $clientIdentifier,
         string $clientSecret,
-        Session $session,
         string $scopesString,
         OEHttpKernel $kernel
     ): void {

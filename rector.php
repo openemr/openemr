@@ -36,16 +36,20 @@ use Rector\CodeQuality\Rector\Switch_\SingularSwitchToIfRector;
 use Rector\CodingStyle\Rector\ArrowFunction\ArrowFunctionDelegatingCallToFirstClassCallableRector;
 use Rector\CodingStyle\Rector\FuncCall\StrictArraySearchRector;
 use Rector\Config\RectorConfig;
-use Rector\DeadCode\Rector\ClassConst\RemoveUnusedPrivateClassConstantRector;
-use Rector\DeadCode\Rector\ClassMethod\RemoveReturnTagIncompatibleWithNativeTypeRector;
-use Rector\DeadCode\Rector\ClassMethod\RemoveUselessUnionReturnDocblockRector;
-use Rector\DeadCode\Rector\If_\ReduceAlwaysFalseIfOrRector;
-use Rector\DeadCode\Rector\If_\RemoveAlwaysTrueIfConditionRector;
-use Rector\DeadCode\Rector\If_\RemoveDeadInstanceOfRector;
-use Rector\DeadCode\Rector\Property\RemoveUnusedPrivatePropertyRector;
-use Rector\DeadCode\Rector\Property\RemoveUselessVarTagRector;
-use Rector\DeadCode\Rector\Switch_\RemoveDuplicatedCaseInSwitchRector;
-use Rector\DeadCode\Rector\TryCatch\RemoveDeadCatchRector;
+use Rector\DeadCode\Rector\Assign\RemoveUnusedVariableAssignRector;
+use Rector\DeadCode\Rector\ClassMethod\RemoveArgumentFromDefaultParentCallRector;
+use Rector\DeadCode\Rector\ClassMethod\RemoveEmptyClassMethodRector;
+use Rector\DeadCode\Rector\ClassMethod\RemoveMixedDocblockOverruledByNativeTypeRector;
+use Rector\DeadCode\Rector\ClassMethod\RemoveNullTagValueNodeRector;
+use Rector\DeadCode\Rector\ClassMethod\RemoveUnusedPrivateMethodParameterRector;
+use Rector\DeadCode\Rector\ClassMethod\RemoveUnusedPrivateMethodRector;
+use Rector\DeadCode\Rector\ClassMethod\RemoveUnusedPromotedPropertyRector;
+use Rector\DeadCode\Rector\ClassMethod\RemoveUnusedPublicMethodParameterRector;
+use Rector\DeadCode\Rector\ClassMethod\RemoveUselessReturnTagRector;
+use Rector\DeadCode\Rector\Closure\RemoveUnusedClosureVariableUseRector;
+use Rector\DeadCode\Rector\Expression\RemoveDeadStmtRector;
+use Rector\DeadCode\Rector\Node\RemoveNonExistingVarAnnotationRector;
+use Rector\DeadCode\Rector\Stmt\RemoveUnreachableStatementRector;
 use Rector\Php80\Rector\Class_\ClassPropertyAssignToConstructorPromotionRector;
 use Rector\Php83\Rector\ClassConst\AddTypeToConstRector;
 use Rector\Privatization\Rector\MethodCall\PrivatizeLocalGetterToPropertyRector;
@@ -130,6 +134,36 @@ return RectorConfig::configure()
         // Typed class constants touch about 1,068 files, so they land in batches:
         // https://github.com/openemr/openemr/issues/16767
         AddTypeToConstRector::class,
+        // The DeadCode level is raised ahead of these rules, which would change code.
+        // Each one comes back in its own pull request, which removes its line here
+        // and applies its changes. Each count is the files it changes on master.
+        RemoveUselessReturnTagRector::class, // 945 files
+        RemoveMixedDocblockOverruledByNativeTypeRector::class, // 236 files
+        RemoveUnusedVariableAssignRector::class, // 144 files
+        RemoveUnusedPrivateMethodParameterRector::class, // 29 files
+        RemoveUnusedPrivateMethodRector::class, // 19 files
+        RemoveUnreachableStatementRector::class, // 19 files
+        RemoveDeadStmtRector::class, // 11 files
+        RemoveUnusedPublicMethodParameterRector::class, // 9 files
+        // RemoveNonExistingVarAnnotationRector removes inline @var casts above
+        // return statements, which PHPStan reads, so it adds return.type errors.
+        RemoveNonExistingVarAnnotationRector::class, // 8 files
+        // RemoveNullTagValueNodeRector removes @param null and @var null tags,
+        // which leaves those parameters and properties with no type at all.
+        RemoveNullTagValueNodeRector::class, // 4 files
+        // RemoveEmptyClassMethodRector deletes empty methods that are called
+        // dynamically, such as a stream wrapper's stream_close() and ActionRouter
+        // actions, so each of its changes needs a hand check.
+        RemoveEmptyClassMethodRector::class, // 4 files
+        // RemoveUnusedPromotedPropertyRector also removes the constructor
+        // parameter, which changes the constructor's signature.
+        RemoveUnusedPromotedPropertyRector::class, // 2 files
+        // RemoveArgumentFromDefaultParentCallRector drops arguments that tests
+        // pass on purpose to pin a behavior, such as the SSRF validator's schemes.
+        RemoveArgumentFromDefaultParentCallRector::class, // 2 files
+        // RemoveUnusedClosureVariableUseRector stays off: it removes a `use`
+        // variable that the closure reads only through get_defined_vars().
+        RemoveUnusedClosureVariableUseRector::class,
         // The Firehed container compiler inlines closure source code into the
         // compiled container; first-class callables have no closure body to
         // extract, so this rule breaks container compilation for definitions
@@ -319,16 +353,6 @@ return RectorConfig::configure()
         NarrowObjectReturnTypeRector::class,
         NewStaticToNewSelfRector::class,
         OEGlobalsBagTypedGettersRector::class,
-        ReduceAlwaysFalseIfOrRector::class,
-        RemoveAlwaysTrueIfConditionRector::class,
-        RemoveDeadCatchRector::class,
-        RemoveDeadInstanceOfRector::class,
-        RemoveDuplicatedCaseInSwitchRector::class,
-        RemoveUnusedPrivateClassConstantRector::class,
-        RemoveUnusedPrivatePropertyRector::class,
-        RemoveReturnTagIncompatibleWithNativeTypeRector::class,
-        RemoveUselessUnionReturnDocblockRector::class,
-        RemoveUselessVarTagRector::class,
         RemoveUselessDocblockSummaryRector::class,
         SafeIdenticalOverEqualRector::class,
         SingularSwitchToIfRector::class,
@@ -345,7 +369,7 @@ return RectorConfig::configure()
         doctrineCodeQuality: true,
         symfonyCodeQuality: true,
     )
-    ->withDeadCodeLevel(30)
+    ->withDeadCodeLevel(69)
     ->withCodeQualityLevel(31)
     ->withCodingStyleLevel(17)
     // vendor/rector/rector/src/Config/Level/TypeDeclarationLevel.php shows the coverage levels

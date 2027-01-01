@@ -61,10 +61,6 @@ class FormSOAP extends ORDataObject
             $this->populate();
         }
     }
-    public function populate()
-    {
-        parent::populate();
-    }
 
     public function toString($html = false): string
     {
