@@ -32,13 +32,9 @@ final class AuditDatabaseAccountApplicatorDatabaseTest extends TestCase
             self::markTestSkipped('OE_SITE_DIR is not set.');
         }
 
-        try {
-            QueryUtils::querySingleRow('SELECT 1 FROM mysql.user LIMIT 1', [], false);
-        } catch (SqlQueryException) {
-            self::markTestSkipped('Current database connection cannot read mysql.user.');
-        }
-
         $options = DatabaseConnectionOptions::forSite($siteDir);
+        [$rootDb, $rootHost] = $this->openPrivilegedAdodbConnection($options);
+
         $tmpSite = sys_get_temp_dir() . '/openemr-audit-app-priv-' . bin2hex(random_bytes(4));
         mkdir($tmpSite . '/documents/logs_and_misc', 0700, true);
         if (is_file($siteDir . '/sqlconf.php')) {
@@ -49,18 +45,16 @@ final class AuditDatabaseAccountApplicatorDatabaseTest extends TestCase
         $testPass = bin2hex(random_bytes(16));
         $createdUser = false;
         $bag = OEGlobalsBag::getInstance();
+        $origAdodb = self::getAdodb();
 
         try {
-            try {
-                QueryUtils::sqlStatementThrowException(
-                    "CREATE USER '" . $testUser . "'@'%' IDENTIFIED BY '" . $testPass . "'",
-                    [],
-                    true,
-                );
-                $createdUser = true;
-            } catch (SqlQueryException) {
-                self::markTestSkipped('Current database connection cannot CREATE USER.');
-            }
+            self::setAdodb($rootDb);
+            QueryUtils::sqlStatementThrowException(
+                "CREATE USER '" . $testUser . "'@'%' IDENTIFIED BY '" . $testPass . "'",
+                [],
+                true,
+            );
+            $createdUser = true;
 
             $bag->set('OE_SITE_DIR', $tmpSite);
             AuditDatabaseCredential::create($testUser, $testPass)->write($tmpSite);
@@ -93,14 +87,15 @@ final class AuditDatabaseAccountApplicatorDatabaseTest extends TestCase
                 }
             }
         } finally {
-            $bag->set('OE_SITE_DIR', $siteDir);
             if ($createdUser) {
                 try {
                     QueryUtils::sqlStatementThrowException("DROP USER IF EXISTS '" . $testUser . "'@'%'", [], true);
                 } catch (SqlQueryException) {
-                    // Best-effort cleanup.
                 }
             }
+            self::setAdodb($origAdodb);
+            $rootDb->Close();
+            $bag->set('OE_SITE_DIR', $siteDir);
             @unlink($tmpSite . '/documents/logs_and_misc/audit-db.php');
             @unlink($tmpSite . '/sqlconf.php');
             @rmdir($tmpSite . '/documents/logs_and_misc');
@@ -116,12 +111,8 @@ final class AuditDatabaseAccountApplicatorDatabaseTest extends TestCase
             self::markTestSkipped('OE_SITE_DIR is not set.');
         }
 
-        try {
-            QueryUtils::querySingleRow('SELECT 1 FROM mysql.user LIMIT 1', [], false);
-            self::markTestSkipped('Current database connection can read mysql.user.');
-        } catch (SqlQueryException) {
-            // Expected on standard application account connections.
-        }
+        $options = DatabaseConnectionOptions::forSite($siteDir);
+        [$rootDb, $rootHost] = $this->openPrivilegedAdodbConnection($options);
 
         $tmpSite = sys_get_temp_dir() . '/openemr-audit-app-unpriv-' . bin2hex(random_bytes(4));
         mkdir($tmpSite . '/documents/logs_and_misc', 0700, true);
@@ -129,8 +120,31 @@ final class AuditDatabaseAccountApplicatorDatabaseTest extends TestCase
             copy($siteDir . '/sqlconf.php', $tmpSite . '/sqlconf.php');
         }
 
+        $unprivUser = 'oe_unpriv_' . bin2hex(random_bytes(3));
+        $unprivPass = bin2hex(random_bytes(12));
+        $unprivHost = $rootHost === 'localhost' ? 'localhost' : '%';
+        $unprivDb = null;
         $bag = OEGlobalsBag::getInstance();
+        $origAdodb = self::getAdodb();
+
         try {
+            self::setAdodb($rootDb);
+            QueryUtils::sqlStatementThrowException(
+                "CREATE USER '" . $unprivUser . "'@'" . $unprivHost . "' IDENTIFIED BY '" . $unprivPass . "'",
+                [],
+                true,
+            );
+            QueryUtils::sqlStatementThrowException(
+                "GRANT ALL PRIVILEGES ON " . chr(96) . $options->dbname . chr(96) . ".* TO '" . $unprivUser . "'@'" . $unprivHost . "'",
+                [],
+                true,
+            );
+            QueryUtils::sqlStatementThrowException('FLUSH PRIVILEGES', [], true);
+
+            $unprivDb = $this->connectAdodb($rootHost, $options->port ?? 3306, $unprivUser, $unprivPass, $options->dbname);
+            self::assertNotNull($unprivDb, 'Unable to connect as temporary unprivileged test user.');
+
+            self::setAdodb($unprivDb);
             $bag->set('OE_SITE_DIR', $tmpSite);
             AuditDatabaseCredential::create('oe_audit_unpriv0000', bin2hex(random_bytes(16)))->write($tmpSite);
 
@@ -138,6 +152,20 @@ final class AuditDatabaseAccountApplicatorDatabaseTest extends TestCase
             self::assertFalse($result->succeeded);
             self::assertStringContainsString('openemr:audit-account-narrow', $result->message);
         } finally {
+            if ($unprivDb instanceof \ADOConnection) {
+                $unprivDb->Close();
+            }
+            self::setAdodb($rootDb);
+            try {
+                QueryUtils::sqlStatementThrowException(
+                    "DROP USER IF EXISTS '" . $unprivUser . "'@'" . $unprivHost . "'",
+                    [],
+                    true,
+                );
+            } catch (SqlQueryException) {
+            }
+            self::setAdodb($origAdodb);
+            $rootDb->Close();
             $bag->set('OE_SITE_DIR', $siteDir);
             @unlink($tmpSite . '/documents/logs_and_misc/audit-db.php');
             @unlink($tmpSite . '/sqlconf.php');
@@ -145,5 +173,81 @@ final class AuditDatabaseAccountApplicatorDatabaseTest extends TestCase
             @rmdir($tmpSite . '/documents');
             @rmdir($tmpSite);
         }
+    }
+
+    /**
+     * Open a separate privileged root ADOdb connection without relying on sqlconf.php's login.
+     *
+     * @return array{0: \ADOConnection, 1: string}
+     */
+    private function openPrivilegedAdodbConnection(DatabaseConnectionOptions $options): array
+    {
+        $dbHost = ($options->host ?? '') !== '' ? (string) $options->host : '127.0.0.1';
+        $dbPort = $options->port ?? 3306;
+
+        $passwords = [];
+        foreach (['MYSQL_ROOT_PASSWORD', 'OPENEMR_MYSQL_ROOT_PASSWORD', 'MYSQL_ROOT_PASS'] as $envName) {
+            $val = getenv($envName);
+            if (is_string($val)) {
+                $passwords[] = $val;
+            }
+        }
+        $passwords[] = '';
+        $passwords[] = 'root';
+        $passwords = array_values(array_unique($passwords));
+
+        foreach ($passwords as $pass) {
+            foreach ([$dbHost, 'localhost'] as $tryHost) {
+                $conn = $this->connectAdodb($tryHost, $dbPort, 'root', $pass, $options->dbname);
+                if ($conn === null) {
+                    continue;
+                }
+                $rs = @$conn->Execute('SELECT 1 FROM mysql.user LIMIT 1');
+                if ($rs !== false) {
+                    return [$conn, $tryHost];
+                }
+                $conn->Close();
+            }
+        }
+
+        self::markTestSkipped('Unable to open a privileged root database connection.');
+    }
+
+    private function connectAdodb(
+        string $host,
+        int $port,
+        string $user,
+        string $password,
+        string $dbname,
+    ): ?\ADOConnection {
+        $conn = ADONewConnection('mysqli_log');
+        if (!$conn instanceof \ADOConnection) {
+            return null;
+        }
+        $conn->port = $port;
+        $ok = @$conn->Connect($host, $user, $password, $dbname);
+        if (!$ok) {
+            return null;
+        }
+        $conn->SetFetchMode(ADODB_FETCH_ASSOC);
+
+        return $conn;
+    }
+
+    private static function getAdodb(): mixed
+    {
+        $adodb = $GLOBALS['adodb'] ?? null;
+
+        return is_array($adodb) ? ($adodb['db'] ?? null) : null;
+    }
+
+    private static function setAdodb(mixed $conn): void
+    {
+        $adodb = $GLOBALS['adodb'] ?? null;
+        if (!is_array($adodb)) {
+            $adodb = [];
+        }
+        $adodb['db'] = $conn;
+        $GLOBALS['adodb'] = $adodb;
     }
 }
