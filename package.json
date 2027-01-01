@@ -92,7 +92,7 @@
     "jquery": "3.8.0",
     "jquery-datetimepicker": "2.5.21",
     "jquery-ui": "npm:jquery-ui-dist@1.12.1",
-    "jquery-validation": "1.22.1",
+    "jquery-validation": "1.23.0",
     "jspdf": "4.2.1",
     "jszip": "3.10.2",
     "knockout": "3.5.3",
