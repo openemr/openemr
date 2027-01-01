@@ -19,6 +19,8 @@ require_once("functions.php");
 require_once(__DIR__ . "/../../../library/group.inc.php");
 
 use OpenEMR\Common\Acl\AclMain;
+use OpenEMR\Common\Http\CurrentRequest;
+use OpenEMR\Common\Http\InputString;
 use OpenEMR\Common\Http\QueryString;
 use OpenEMR\Common\Session\EncounterSessionUtil;
 use OpenEMR\Common\Session\PatientSessionUtil;
@@ -46,8 +48,8 @@ $statuses_in_meeting = getGroupAttendanceStatuses();
 $returnurl = 'encounter_top.php';
 
 // If editing form, get participants from therapy_groups_participant_attendance table. Otherwise get from therapy_groups_participants table.
-if (isset($_GET['id'])) {// clicked edit form
-    $form_id = $_GET['id'];
+if (CurrentRequest::get()->query->has('id')) {// clicked edit form
+    $form_id = InputString::of(CurrentRequest::get()->query, 'id');
 } else {// In case didn't click 'edit' but an attendance form already exists (can't have 2 attendance forms for same encounter)
     $result = get_form_id_of_existing_attendance_form($encounter, $therapy_group);
     $form_id = $result['form_id'];

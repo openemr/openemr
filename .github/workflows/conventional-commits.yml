@@ -27,6 +27,9 @@ jobs:
   validate_pr_title:
     runs-on: ubuntu-24.04
     name: PR Title
+    # The job runs in under a minute. Later runs wait for this one, so a hung
+    # run fails instead of holding up the title check for hours.
+    timeout-minutes: 5
     strategy:
       matrix:
         php-version: ['8.5']
