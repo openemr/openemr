@@ -14,7 +14,6 @@
 
 // INCLUDES, DO ANY ACTIONS, THEN GET OUR DATA
 require_once("../globals.php");
-require_once("batchcom.inc.php");
 
 use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclMain;
@@ -22,6 +21,7 @@ use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\Header;
 use OpenEMR\Core\OEGlobalsBag;
+use OpenEMR\Services\BatchComService;
 
 $form_err = '';
 
@@ -40,47 +40,47 @@ $session = SessionWrapperFactory::getInstance()->getActiveSession();
 if (!empty($_POST['form_action']) && ($_POST['form_action'] == 'process')) {
     CsrfUtils::checkCsrfInput(INPUT_POST, dieOnFail: true);
 
-    // validation uses the functions in batchcom.inc.php
+    // validation uses BatchComService
     // validate dates
-    if (!check_date_format($_POST['app_s'])) {
+    if (!BatchComService::checkDateFormat($_POST['app_s'])) {
         $form_err .= xl('Date format for "appointment start" is not valid');
     }
 
-    if (!check_date_format($_POST['app_e'])) {
+    if (!BatchComService::checkDateFormat($_POST['app_e'])) {
         $form_err .= xl('Date format for "appointment end" is not valid');
     }
 
-    if (!check_date_format($_POST['seen_since'])) {
+    if (!BatchComService::checkDateFormat($_POST['seen_since'])) {
         $form_err .= xl('Date format for "seen since" is not valid');
     }
 
-    if (!check_date_format($_POST['seen_before'])) {
+    if (!BatchComService::checkDateFormat($_POST['seen_before'])) {
         $form_err .= xl('Date format for "seen before" is not valid');
     }
 
     // validate numbers
-    if (!check_age($_POST['age_from'])) {
+    if (!BatchComService::checkAge($_POST['age_from'])) {
         $form_err .= xl('Age format for "age from" is not valid');
     }
 
-    if (!check_age($_POST['age_upto'])) {
+    if (!BatchComService::checkAge($_POST['age_upto'])) {
         $form_err .= xl('Age format for "age up to" is not valid');
     }
 
     // validate selections
-    if (!check_select($_POST['gender'], $gender_choices)) {
+    if (!BatchComService::checkSelect($_POST['gender'], $gender_choices)) {
         $form_err .= xl('Error in "Gender" selection');
     }
 
-    if (!check_select($_POST['process_type'], $process_choices)) {
+    if (!BatchComService::checkSelect($_POST['process_type'], $process_choices)) {
         $form_err .= xl('Error in "Process" selection');
     }
 
-    if (!check_select($_POST['hipaa_choice'], $hipaa_choices)) {
+    if (!BatchComService::checkSelect($_POST['hipaa_choice'], $hipaa_choices)) {
         $form_err .= xl('Error in "HIPAA" selection');
     }
 
-    if (!check_select($_POST['sort_by'], $sort_by_choices)) {
+    if (!BatchComService::checkSelect($_POST['sort_by'], $sort_by_choices)) {
         $form_err .= xl('Error in "Sort By" selection');
     }
 
@@ -155,7 +155,7 @@ if (!empty($_POST['form_action']) && ($_POST['form_action'] == 'process')) {
         } else {
             switch ($_POST['process_type']) :
                 case $process_choices[0]: // CSV File
-                    generate_csv($res);
+                    BatchComService::generateCsv($res)->send();
                     exit();
                 case $process_choices[1]: // Email
                     require_once('batchEmail.php');

@@ -1,7 +1,9 @@
 <?php
 
 /**
- * Misc. BatchCom convenience functions
+ * Deprecated delegators, kept for code outside OpenEMR that still calls the BatchCom
+ * convenience functions. The bodies live in BatchComService; see the migration
+ * tracker, openemr/openemr#11674.
  *
  * @package OpenEMR
  * @link    https://www.open-emr.org
@@ -12,92 +14,92 @@
  * @license https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
-use OpenEMR\BC\Utilities;
+use OpenEMR\BC\Deprecation;
+use OpenEMR\Services\BatchComService;
 
-// validation functions
+/**
+ * Whether $date is an acceptable BatchCom date filter; see
+ * BatchComService::checkDateFormat().
+ *
+ * @deprecated since 8.7.0; use OpenEMR\Services\BatchComService::checkDateFormat().
+ *             Nothing in OpenEMR calls it. Scheduled for removal no earlier than 8.8.0.
+ */
 function check_date_format($date): bool
 {
-    if (Utilities::isDateEmpty($date)) {
-        return true;
-    }
-    $ymd = explode('-', (string) $date);
-    return (count($ymd) === 3) && ($ymd[0] > 1900) && checkdate($ymd[1], $ymd[2], $ymd[0]);
+    Deprecation::emit('check_date_format() is deprecated; use ' . BatchComService::class . '::checkDateFormat().');
+    return BatchComService::checkDateFormat($date);
 }
 
+/**
+ * Whether $age is an acceptable BatchCom age filter; see BatchComService::checkAge().
+ *
+ * @deprecated since 8.7.0; use OpenEMR\Services\BatchComService::checkAge().
+ *             Nothing in OpenEMR calls it. Scheduled for removal no earlier than 8.8.0.
+ */
 function check_age($age): bool
 {
-    $age = trim((string) $age);
-    $pat = "/^([0-9]+)$/";
-    return preg_match($pat, $age) || $age == '';
+    Deprecation::emit('check_age() is deprecated; use ' . BatchComService::class . '::checkAge().');
+    return BatchComService::checkAge($age);
 }
 
+/**
+ * Whether $select is one of $array, compared strictly; see
+ * BatchComService::checkSelect(). A non-array $array matches nothing.
+ *
+ * @deprecated since 8.7.0; use OpenEMR\Services\BatchComService::checkSelect().
+ *             Nothing in OpenEMR calls it. Scheduled for removal no earlier than 8.8.0.
+ */
 function check_select($select, $array): bool
 {
-    return array_search($select, $array, true) || 0 === array_search($select, $array, true);
+    Deprecation::emit('check_select() is deprecated; use ' . BatchComService::class . '::checkSelect().');
+    if (!is_array($array)) {
+        return false;
+    }
+    return BatchComService::checkSelect($select, $array);
 }
 
+/**
+ * The keyword that joins the next condition to a query under construction; see
+ * BatchComService::whereOrAnd().
+ *
+ * @deprecated since 8.7.0; use OpenEMR\Services\BatchComService::whereOrAnd().
+ *             Nothing in OpenEMR calls it. Scheduled for removal no earlier than 8.8.0.
+ */
 function where_or_and($and): string
 {
-    if ($and == '') {
-        $and = 'WHERE ';
-    } elseif ($and == 'WHERE ') {
-        $and = 'AND ';
-    } else {
-        $and = 'AND ';
-    }
-
-    return $and;
+    Deprecation::emit('where_or_and() is deprecated; use ' . BatchComService::class . '::whereOrAnd().');
+    return BatchComService::whereOrAnd($and);
 }
 
+/**
+ * Records a sent BatchCom email in the batchcom table; see
+ * BatchComService::registerEmail().
+ *
+ * @deprecated since 8.7.0; use OpenEMR\Services\BatchComService::registerEmail().
+ *             Nothing in OpenEMR calls it. Scheduled for removal no earlier than 8.8.0.
+ */
 function register_email($patient_id, $sent_by, $msg_type, $msg_subject, $msg_text): void
 {
-
-    $sql = "INSERT INTO batchcom SET patient_id=?, sent_by=?,
-                                     msg_type=?, msg_subject=?,
-                                     msg_text=?, msg_date_sent=NOW()";
-
-    echo $sql;
-
-    $res = sqlStatement($sql, [$patient_id, $sent_by, $msg_type, $msg_subject, $msg_text]);
+    Deprecation::emit('register_email() is deprecated; use ' . BatchComService::class . '::registerEmail().');
+    BatchComService::registerEmail($patient_id, $sent_by, $msg_type, $msg_subject, $msg_text);
 }
 
+/**
+ * Sends the BatchCom CSV download for $sql_result and exits, as it always has; the
+ * body and headers come from BatchComService::generateCsv(). A $sql_result that is
+ * not a record set downloads an empty file.
+ *
+ * @deprecated since 8.7.0; use OpenEMR\Services\BatchComService::generateCsv().
+ *             Nothing in OpenEMR calls it. Scheduled for removal no earlier than 8.8.0.
+ */
 function generate_csv($sql_result): void
 {
-    /*  batch CSV processor, included from batchcom */
-    // create file header.
-    // menu for fields could be added in the future
-
-    $flag_on = false;
-    $file = '';
-    while ($row = sqlFetchArray($sql_result)) {
-        if (!$flag_on) {
-            $flag_on = true;
-            foreach ($row as $key => $value) {
-                $file .= csvEscape($key) . ",";
-            }
-
-            $file = substr($file, 0, -1);
-            $file .= "\n";
-            reset($row);
-        }
-
-        $line = '';
-        foreach ($row as $value) {
-            $line .= csvEscape($value) . ",";
-        }
-
-        $line = substr($line, 0, -1);
-        $line .= "\n";
-        $file .= $line;
-    }
-
-    // download
-    $today = date('Y-m-d:H:i:s');
-    $filename = "CSVdata-" . $today . ".csv";
+    Deprecation::emit('generate_csv() is deprecated; use ' . BatchComService::class . '::generateCsv().');
+    $response = BatchComService::generateCsv($sql_result instanceof ADORecordSet ? $sql_result : false);
     header('Pragma: private');
     header('Cache-control: private, must-revalidate');
     header("Content-type: text/comma-separated-values");
-    header("Content-Disposition: attachment; filename=" . $filename);
-    print $file;
+    header('Content-Disposition: ' . $response->headers->get('Content-Disposition'));
+    print $response->getContent();
     exit();
 }
