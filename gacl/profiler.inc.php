@@ -1,27 +1,24 @@
 <?php
 
-/********************************************************************************\
- * Copyright (C) Carl Taylor (cjtaylor@adepteo.com)                             *
- * Copyright (C) Torben Nehmer (torben@nehmer.net) for Code Cleanup             *
- *                                                                              *
- * This program is free software; you can redistribute it and/or                *
- * modify it under the terms of the GNU General Public License                  *
- * as published by the Free Software Foundation; either version 2               *
- * of the License, or (at your option) any later version.                       *
- *                                                                              *
- * This program is distributed in the hope that it will be useful,              *
- * but WITHOUT ANY WARRANTY; without even the implied warranty of               *
- * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the                *
- * GNU General Public License for more details.                                 *
- *                                                                              *
- * You should have received a copy of the GNU General Public License            *
- * along with this program; if not, write to the Free Software                  *
- * Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.  *
-\********************************************************************************/
+/**
+ * Timers for profiling sections of code, used by the phpGACL ACL Test pages.
+ *
+ * @package   OpenEMR
+ * @link      https://www.open-emr.org
+ * @author    Carl Taylor <cjtaylor@adepteo.com>
+ * @author    Torben Nehmer <torben@nehmer.net>
+ * @copyright Copyright (c) Carl Taylor (cjtaylor@adepteo.com)
+ * @copyright Copyright (c) Torben Nehmer (torben@nehmer.net) for Code Cleanup
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+ */
+
+// phpcs:disable PSR1.Classes.ClassDeclaration.MissingNamespace -- code outside gacl/ may use the global Profiler name
 
 use OpenEMR\Core\OEGlobalsBag;
 
-/// Enable multiple timers to aid profiling of performance over sections of code
+/**
+ * Enable multiple timers to aid profiling of performance over sections of code
+ */
 class Profiler
 {
     public $description;
@@ -36,8 +33,8 @@ class Profiler
     public $running;
 
     /**
-    * Initialise the timer. with the current micro time
-    */
+     * Initialise the timer with the current micro time
+     */
     public function __construct($output_enabled = false, $trace_enabled = false)
     {
         $this->description = [];
@@ -56,14 +53,14 @@ class Profiler
         $this->startTimer('unprofiled');
     }
 
-    // Public Methods
-
     /**
-    *   Start an individual timer
-    *   This will pause the running timer and place it on a stack.
-    *   @param string $name name of the timer
-    *   @param string $desc description of the timer
-    */
+     * Start an individual timer
+     *
+     * This will pause the running timer and place it on a stack.
+     *
+     * @param string $name name of the timer
+     * @param string $desc description of the timer
+     */
     public function startTimer($name, $desc = "")
     {
         $this->trace .= "start   $name\n";
@@ -80,10 +77,12 @@ class Profiler
     }
 
     /**
-    *   Stop an individual timer
-    *   Restart the timer that was running before this one
-    *   @param string $name name of the timer
-    */
+     * Stop an individual timer
+     *
+     * Restart the timer that was running before this one
+     *
+     * @param string $name name of the timer
+     */
     public function stopTimer($name)
     {
         $this->trace .= "stop    $name\n";
@@ -98,9 +97,9 @@ class Profiler
     }
 
     /**
-    *   measure the elapsed time of a timer without stoping the timer if
-    *   it is still running
-    */
+     * Measure the elapsed time of a timer without stopping the timer if
+     * it is still running
+     */
     public function elapsedTime($name)
     {
         // This shouldn't happen, but it does once.
@@ -117,18 +116,16 @@ class Profiler
     }
 
     /**
-    *   Measure the elapsed time since the profile class was initialised
-    *
-    */
+     * Measure the elapsed time since the profile class was initialised
+     */
     public function elapsedOverall()
     {
         return($this->getMicroTime() - $this->initTime);
     }
 
     /**
-    *   print out a log of all the timers that were registered
-    *
-    */
+     * Print out a log of all the timers that were registered
+     */
     public function printTimers($enabled = false)
     {
         if ($this->output_enabled || $enabled) {
@@ -149,7 +146,6 @@ class Profiler
                 $TimedTotal += $total;
                 $perc = ($total / $oaTime) * 100;
                 $tot_perc += $perc;
-                // $perc=sprintf("%3.2f", $perc );
                 printf("%3d    %3.4f ms (%3.2f %%)  %s\n", $count, $total * 1000, $perc, $key);
             }
 
@@ -158,7 +154,6 @@ class Profiler
             $missed = $oaTime - $TimedTotal;
             $perc = ($missed / $oaTime) * 100;
             $tot_perc += $perc;
-            // $perc=sprintf("%3.2f", $perc );
             printf("       %3.4f ms (%3.2f %%)  %s\n", $missed * 1000, $perc, "Missed");
 
             echo"============================================================================\n";
@@ -180,12 +175,9 @@ class Profiler
         }
     }
 
-    /// Internal Use Only Functions
-
     /**
-    * Get the current time as accuratly as possible
-    *
-    */
+     * Get the current time as accurately as possible
+     */
     public function getMicroTime()
     {
         $tmp = explode(" ", microtime());
@@ -193,9 +185,10 @@ class Profiler
     }
 
     /**
-    * resume  an individual timer
-    *
-    */
+     * Resume an individual timer
+     *
+     * @internal
+     */
     public function __resumeTimer($name)
     {
         $this->trace .= "resume  $name\n";
@@ -203,9 +196,10 @@ class Profiler
     }
 
     /**
-    *   suspend  an individual timer
-    *
-    */
+     * Suspend an individual timer
+     *
+     * @internal
+     */
     public function __suspendTimer($name)
     {
         $this->trace .= "suspend $name\n";

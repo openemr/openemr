@@ -630,6 +630,10 @@ ALTER TABLE `users_secure` ADD `force_new_password` tinyint(1) NOT NULL DEFAULT 
 ALTER TABLE `oauth_clients` ADD `token_version` int(10) unsigned NOT NULL DEFAULT 0 COMMENT 'Raised when all of this client''s tokens are revoked, so a token request already in flight can''t save new ones';
 #EndIf
 
+#IfMissingColumn users user_token_version
+ALTER TABLE `users` ADD `user_token_version` int(10) unsigned NOT NULL DEFAULT 0 COMMENT 'Raised when all of this user''s tokens are revoked, so a token request already in flight can''t save new ones';
+#EndIf
+
 #IfNotIndex api_token api_token_usr_client_idx
 CREATE INDEX `api_token_usr_client_idx` ON `api_token` (`client_id`, `user_id`);
 #EndIf
@@ -658,4 +662,12 @@ DELETE FROM `modules` WHERE `mod_name` = 'Ccr'
   AND NOT EXISTS (SELECT 1 FROM `module_acl_sections` AS `s` WHERE `s`.`module_id` = `modules`.`mod_id`)
   AND NOT EXISTS (SELECT 1 FROM `modules_hooks_settings` AS `h` WHERE `h`.`mod_id` = `modules`.`mod_id`)
   AND NOT EXISTS (SELECT 1 FROM `modules_settings` AS `m` WHERE `m`.`mod_id` = `modules`.`mod_id`);
+#EndIf
+
+-- v_database 611: keep existing sites opted out of Address Book NPI enforcement on upgrade.
+-- A site that already has a value keeps it.
+#IfNotRow globals gl_name addrbook_require_npi
+INSERT INTO `globals` (`gl_name`, `gl_index`, `gl_value`)
+SELECT 'addrbook_require_npi', 0, '0' FROM DUAL
+WHERE EXISTS (SELECT 1 FROM `globals` WHERE `gl_name` = 'language_default');
 #EndIf

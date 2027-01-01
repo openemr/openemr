@@ -33,6 +33,7 @@
 namespace OpenEMR\Controllers\Portal;
 
 use OpenEMR\Common\Auth\AuthHash;
+use OpenEMR\Common\Http\QueryString;
 use OpenEMR\Core\ModulesApplication;
 use OpenEMR\Core\OEGlobalsBag;
 
@@ -72,11 +73,12 @@ class PatientPortalLoginController
         PortalSessionAccessor $session,
         OEGlobalsBag $globalsBag
     ): PatientPortalLoginResult {
-        $landingpage = 'index.php?site=' . urlencode($siteIdHint);
+        $landingParams = ['site' => $siteIdHint];
         $redirectParam = $this->stringOrNull($request['redirect'] ?? null);
         if ($redirectParam !== null) {
-            $landingpage .= '&redirect=' . urlencode($redirectParam);
+            $landingParams['redirect'] = $redirectParam;
         }
+        $landingpage = 'index.php?' . QueryString::build($landingParams);
 
         // Anti-CSRF: must have come from portal/index.php which set 'itsme' before POSTing.
         if (!$session->get('itsme', false)) {

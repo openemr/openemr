@@ -1,5 +1,7 @@
 <?php
 
+// phpcs:disable PSR1.Classes.ClassDeclaration.MissingNamespace,PSR1.Classes.ClassDeclaration.MultipleClasses,Squiz.Classes.ValidClassName.NotPascalCase -- bundled HTML_TreeMenu, kept whole until #16804 adopts or replaces it
+
 // +-----------------------------------------------------------------------+
 // | Copyright (c) 2002-2003, Richard Heyes, Harald Radi                        |
 // | All rights reserved.                                                  |
@@ -627,7 +629,7 @@ class HTML_TreeMenu_DHTML extends HTML_TreeMenu_Presentation
             );
         }
 
-        if ($this->maxDepth > 0 and $currentDepth == $this->maxDepth) {
+        if ($this->maxDepth > 0 && $currentDepth == $this->maxDepth) {
             $maxDepthPrefix = $prefix;
         }
 

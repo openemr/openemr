@@ -7,6 +7,7 @@
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
+use OpenEMR\Common\Http\QueryString;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\Header;
 use OpenEMR\Core\OEGlobalsBag;
@@ -20,9 +21,9 @@ $session = SessionWrapperFactory::getInstance()->getActiveSession();
     <?php Header::setupHeader(['opener']); ?>
 
     <?php if ($session->get('language_direction') === "rtl") { ?>
-        <link rel="stylesheet" href="<?php echo OEGlobalsBag::getInstance()->get('themes_static_relative'); ?>/misc/rtl_rules.css?v=<?php echo OEGlobalsBag::getInstance()->get('v_js_includes'); ?>" />
+        <link rel="stylesheet" href="<?php echo attr(OEGlobalsBag::getInstance()->getString('themes_static_relative') . '/misc/rtl_rules.css?' . QueryString::build(['v' => OEGlobalsBag::getInstance()->getString('v_js_includes')])); ?>" />
     <?php } else { ?>
-        <link rel="stylesheet" href="<?php echo OEGlobalsBag::getInstance()->get('themes_static_relative'); ?>/misc/rules.css?v=<?php echo OEGlobalsBag::getInstance()->get('v_js_includes'); ?>" />
+        <link rel="stylesheet" href="<?php echo attr(OEGlobalsBag::getInstance()->getString('themes_static_relative') . '/misc/rules.css?' . QueryString::build(['v' => OEGlobalsBag::getInstance()->getString('v_js_includes')])); ?>" />
     <?php } ?>
 </head>
 

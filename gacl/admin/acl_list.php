@@ -1,6 +1,16 @@
 <?php
 
-//First make sure user has access
+/**
+ * phpGACL admin page that lists, filters and deletes ACLs.
+ *
+ * Original code from phpGACL - Generic Access Control List
+ *
+ * @package   OpenEMR
+ * @link      https://www.open-emr.org
+ * @license   https://www.gnu.org/licenses/old-licenses/lgpl-2.1.html GNU Lesser General Public License 2.1
+ */
+
+// First make sure user has access
 require_once("../../interface/globals.php");
 
 use OpenEMR\Common\Acl\AccessDeniedHelper;
@@ -8,7 +18,7 @@ use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 
-//ensure user has proper access
+// Ensure user has proper access
 if (!AclMain::aclCheckCore('admin', 'acl', '', 'write')) {
     AccessDeniedHelper::denyWithTemplate("ACL check failed for admin/acl write: ACL Administration", xl("ACL Administration"));
 }
@@ -27,13 +37,13 @@ switch ($getAction) {
 
         $gacl_api->debug_text('Delete!');
 
-        if (is_array($_GET['delete_acl']) and !empty($_GET['delete_acl'])) {
+        if (is_array($_GET['delete_acl']) && !empty($_GET['delete_acl'])) {
             foreach ($_GET['delete_acl'] as $id) {
                 $gacl_api->del_acl($id);
             }
         }
 
-        //Return page.
+        // Return page.
         $gacl_api->return_page($_GET['return_page']);
         break;
     case 'Submit':
@@ -46,9 +56,8 @@ switch ($getAction) {
          *
          * If we just put the LIKE statements in the second query, it will match the correct ACLs
          * but will only return the matching rows, so it won't show the entire ACL information.
-         *
          */
-        if (isset($getAction) and $getAction == 'Filter') {
+        if (isset($getAction) && $getAction == 'Filter') {
             $gacl_api->debug_text('Filtering...');
 
             $query = '
@@ -58,10 +67,10 @@ switch ($getAction) {
 				LEFT JOIN	' . $gacl_api->_db_table_prefix . 'aro_map ar ON ar.acl_id=a.id
 				LEFT JOIN	' . $gacl_api->_db_table_prefix . 'axo_map ax ON ax.acl_id=a.id';
 
-            if (isset($_GET['filter_aco_section']) and $_GET['filter_aco_section'] != '-1') {
+            if (isset($_GET['filter_aco_section']) && $_GET['filter_aco_section'] != '-1') {
                 $filter_query[] = 'ac.section_value=' . $db->qstr(strtolower((string) $_GET['filter_aco_section']));
             }
-            if (isset($_GET['filter_aco']) and $_GET['filter_aco'] != '') {
+            if (isset($_GET['filter_aco']) && $_GET['filter_aco'] != '') {
                 $query .= '
 				LEFT JOIN	' . $gacl_api->_db_table_prefix . 'aco c ON (c.section_value=ac.section_value AND c.value=ac.value)';
 
@@ -69,17 +78,17 @@ switch ($getAction) {
                 $filter_query[] = '(lower(c.value) LIKE ' . $name . ' OR lower(c.name) LIKE ' . $name . ')';
             }
 
-            if (isset($_GET['filter_aro_section']) and $_GET['filter_aro_section'] != '-1') {
+            if (isset($_GET['filter_aro_section']) && $_GET['filter_aro_section'] != '-1') {
                 $filter_query[] = 'ar.section_value=' . $db->qstr(strtolower((string) $_GET['filter_aro_section']));
             }
-            if (isset($_GET['filter_aro']) and $_GET['filter_aro'] != '') {
+            if (isset($_GET['filter_aro']) && $_GET['filter_aro'] != '') {
                 $query .= '
 				LEFT JOIN	' . $gacl_api->_db_table_prefix . 'aro r ON (r.section_value=ar.section_value AND r.value=ar.value)';
 
                 $name = $db->qstr(strtolower((string) $_GET['filter_aro']));
                 $filter_query[] = '(lower(r.value) LIKE ' . $name . ' OR lower(r.name) LIKE ' . $name . ')';
             }
-            if (isset($_GET['filter_aro_group']) and $_GET['filter_aro_group'] != '') {
+            if (isset($_GET['filter_aro_group']) && $_GET['filter_aro_group'] != '') {
                 $query .= '
 				LEFT JOIN	' . $gacl_api->_db_table_prefix . 'aro_groups_map arg ON arg.acl_id=a.id
 				LEFT JOIN	' . $gacl_api->_db_table_prefix . 'aro_groups rg ON rg.id=arg.group_id';
@@ -87,17 +96,17 @@ switch ($getAction) {
                 $filter_query[] = '(lower(rg.name) LIKE ' . $db->qstr(strtolower((string) $_GET['filter_aro_group'])) . ')';
             }
 
-            if (isset($_GET['filter_axo_section']) and $_GET['filter_axo_section'] != '-1') {
+            if (isset($_GET['filter_axo_section']) && $_GET['filter_axo_section'] != '-1') {
                 $filter_query[] = 'ax.section_value=' . $db->qstr(strtolower((string) $_GET['filter_axo_section']));
             }
-            if (isset($_GET['filter_axo']) and $_GET['filter_axo'] != '') {
+            if (isset($_GET['filter_axo']) && $_GET['filter_axo'] != '') {
                 $query .= '
 				LEFT JOIN	' . $gacl_api->_db_table_prefix . 'axo x ON (x.section_value=ax.section_value AND x.value=ax.value)';
 
                 $name = $db->qstr(strtolower((string) $_GET['filter_axo']));
                 $filter_query[] = '(lower(x.value) LIKE ' . $name . ' OR lower(x.name) LIKE ' . $name . ')';
             }
-            if (isset($_GET['filter_axo_group']) and $_GET['filter_axo_group'] != '') {
+            if (isset($_GET['filter_axo_group']) && $_GET['filter_axo_group'] != '') {
                 $query .= '
 				LEFT JOIN	' . $gacl_api->_db_table_prefix . 'axo_groups_map axg ON axg.acl_id=a.id
 				LEFT JOIN	' . $gacl_api->_db_table_prefix . 'axo_groups xg ON xg.id=axg.group_id';
@@ -105,20 +114,20 @@ switch ($getAction) {
                 $filter_query[] = '(lower(xg.name) LIKE ' . $db->qstr(strtolower((string) $_GET['filter_axo_group'])) . ')';
             }
 
-            if (isset($_GET['filter_acl_section']) and $_GET['filter_acl_section'] != '-1') {
+            if (isset($_GET['filter_acl_section']) && $_GET['filter_acl_section'] != '-1') {
                 $filter_query[] = 'a.section_value=' . $db->qstr(strtolower((string) $_GET['filter_acl_section']));
             }
-            if (isset($_GET['filter_return_value']) and $_GET['filter_return_value'] != '') {
+            if (isset($_GET['filter_return_value']) && $_GET['filter_return_value'] != '') {
                 $filter_query[] = '(lower(a.return_value) LIKE ' . $db->qstr(strtolower((string) $_GET['filter_return_value'])) . ')';
             }
-            if (isset($_GET['filter_allow']) and $_GET['filter_allow'] != '-1') {
+            if (isset($_GET['filter_allow']) && $_GET['filter_allow'] != '-1') {
                 $filter_query[] = '(a.allow LIKE ' . $db->qstr($_GET['filter_allow']) . ')';
             }
-            if (isset($_GET['filter_enabled']) and $_GET['filter_enabled'] != '-1') {
+            if (isset($_GET['filter_enabled']) && $_GET['filter_enabled'] != '-1') {
                 $filter_query[] = '(a.enabled LIKE ' . $db->qstr($_GET['filter_enabled']) . ')';
             }
 
-            if (isset($filter_query) and is_array($filter_query)) {
+            if (isset($filter_query) && is_array($filter_query)) {
                 $query .= '
 				WHERE ' . implode(' AND ', $filter_query);
             }
@@ -146,15 +155,15 @@ switch ($getAction) {
         if (!empty($acl_ids)) {
             $acl_ids_sql = implode(',', $acl_ids);
         } else {
-            //This shouldn't match any ACLs, returning 0 rows.
+            // This shouldn't match any ACLs, returning 0 rows.
             $acl_ids_sql = -1;
         }
 
         $acls = [];
 
-        //If the user is searching, and there are no results, don't run the query at all
-        if (!($getAction == 'Filter' and $acl_ids_sql == -1)) {
-            // grab acl details
+        // If the user is searching, and there are no results, don't run the query at all
+        if ($getAction != 'Filter' || $acl_ids_sql != -1) {
+            // Grab ACL details
             $query = '
 				SELECT	a.id,x.name,a.allow,a.enabled,a.return_value,a.note,a.updated_date
 				FROM	' . $gacl_api->_db_table_prefix . 'acl a
@@ -166,7 +175,6 @@ switch ($getAction) {
                 while ($row = $rs->FetchRow()) {
                     $acls[$row[0]] = [
                         'id' => $row[0],
-                        // 'section_id' => $section_id,
                         'section_name' => $row[1],
                         'allow' => (bool)$row[2],
                         'enabled' => (bool)$row[3],
@@ -183,7 +191,7 @@ switch ($getAction) {
                 }
             }
 
-            // grab ACO, ARO and AXOs
+            // Grab ACO, ARO and AXOs
             foreach (['aco', 'aro', 'axo'] as $type) {
                 $query = '
 					SELECT	a.acl_id,o.name,s.name
@@ -204,7 +212,7 @@ switch ($getAction) {
                 }
             }
 
-            // grab ARO and AXO groups
+            // Grab ARO and AXO groups
             foreach (['aro', 'axo'] as $type) {
                 $query = '
 					SELECT	a.acl_id,g.name
@@ -246,9 +254,7 @@ switch ($getAction) {
         $smarty->assign('filter_return_value_escaped', attr($_GET['filter_return_value'] ?? null));
 
         foreach (['aco','aro','axo','acl'] as $type) {
-            //
-            //Grab all sections for select box
-            //
+            // Grab all sections for select box
             $options =  [
                 -1 => 'Any'
             ];
@@ -268,7 +274,7 @@ switch ($getAction) {
 
             $smarty->assign('options_filter_' . $type . '_sections', $options);
 
-            if (!isset($_GET['filter_' . $type . '_section']) or $_GET['filter_' . $type . '_section'] == '') {
+            if (!isset($_GET['filter_' . $type . '_section']) || $_GET['filter_' . $type . '_section'] == '') {
                 $_GET['filter_' . $type . '_section'] = '-1';
             }
 
@@ -279,10 +285,10 @@ switch ($getAction) {
         $smarty->assign('options_filter_allow', ['-1' => 'Any', 1 => 'Allow', 0 => 'Deny']);
         $smarty->assign('options_filter_enabled', ['-1' => 'Any', 1 => 'Yes', 0 => 'No']);
 
-        if (!isset($_GET['filter_allow']) or $_GET['filter_allow'] == '') {
+        if (!isset($_GET['filter_allow']) || $_GET['filter_allow'] == '') {
             $_GET['filter_allow'] = '-1';
         }
-        if (!isset($_GET['filter_enabled']) or $_GET['filter_enabled'] == '') {
+        if (!isset($_GET['filter_enabled']) || $_GET['filter_enabled'] == '') {
             $_GET['filter_enabled'] = '-1';
         }
 

@@ -37,11 +37,13 @@ class PreflightChecker
         // ("Fixed in 8.2.0") or one containing `&`/`?` would silently
         // corrupt the query. Quote the milestone value so GitHub search
         // treats it as one term.
-        $query = urlencode(sprintf('milestone:"%s" repo:%s state:open', $milestone, $this->repo));
+        $endpoint = '/search/issues?' . http_build_query([
+            'q' => sprintf('milestone:"%s" repo:%s state:open', $milestone, $this->repo),
+        ]);
 
         $process = new Process([
             'gh', 'api',
-            "/search/issues?q={$query}",
+            $endpoint,
             '--jq', '.total_count',
         ]);
         $process->mustRun();
@@ -54,7 +56,7 @@ class PreflightChecker
 
         $detail = new Process([
             'gh', 'api',
-            "/search/issues?q={$query}",
+            $endpoint,
             '--jq', '.items[] | "  - #\(.number) \(.title)"',
         ]);
         $detail->mustRun();

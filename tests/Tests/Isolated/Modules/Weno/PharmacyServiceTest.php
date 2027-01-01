@@ -168,9 +168,13 @@ namespace OpenEMR\Tests\Isolated\Modules\Weno {
             $bootstrap = $this->bootstrapThatMustReportAFailure();
             $this->connect(existingRow: true, writesSucceed: false);
 
-            $this->expectOutputRegex('/^The pharmacy selection was not saved/');
+            $this->expectOutputRegex('/^The pharmacy selection was not saved.*<br>Check addresses &amp; phones\.<br \/>\nCheck relations\.$/');
             $this->expectExceptionObject(new RuntimeException('request ended', 500));
-            $bootstrap->updatePatientWenoPharmacies(new PatientUpdatedEventAux(5, self::CHOICE + ['weno_coverage' => 'Local']));
+            $bootstrap->updatePatientWenoPharmacies(new PatientUpdatedEventAux(
+                5,
+                self::CHOICE + ['weno_coverage' => 'Local'],
+                "Check addresses & phones.\nCheck relations.",
+            ));
         }
 
         #[Test]
@@ -181,10 +185,14 @@ namespace OpenEMR\Tests\Isolated\Modules\Weno {
             $priorPost = $_POST;
             $_POST = self::CHOICE;
 
-            $this->expectOutputRegex('/^The patient was created/');
+            $this->expectOutputRegex('/^The patient was created.*<br>Check addresses\.$/');
             $this->expectExceptionObject(new RuntimeException('request ended', 500));
             try {
-                $bootstrap->persistPatientWenoPharmacies(new PatientBeforeCreatedAuxEvent(5, ['weno_coverage' => 'Local']));
+                $bootstrap->persistPatientWenoPharmacies(new PatientBeforeCreatedAuxEvent(
+                    5,
+                    ['weno_coverage' => 'Local'],
+                    'Check addresses.',
+                ));
             } finally {
                 $_POST = $priorPost;
             }
@@ -224,49 +232,6 @@ namespace OpenEMR\Tests\Isolated\Modules\Weno {
             $connection = new FakePharmacyConnection($existingRow, $writesSucceed);
             OEGlobalsBag::getInstance()->set('adodb', ['db' => $connection]);
             return $connection;
-        }
-    }
-
-    /**
-     * Stands in for the ADOdb connection: reads always work, writes work only when told to.
-     */
-    final class FakePharmacyConnection
-    {
-        /** @var list<array{string, mixed}> */
-        public array $writes = [];
-
-        public function __construct(private readonly bool $existingRow, private readonly bool $writesSucceed)
-        {
-        }
-
-        public function Execute(string $sql, mixed $inputarr = false, bool $insertNeedReturn = false): FakePharmacyRows|false
-        {
-            if (str_starts_with($sql, 'SELECT')) {
-                return new FakePharmacyRows($this->existingRow ? ['pid' => 5] : false);
-            }
-            $this->writes[] = [$sql, $inputarr];
-            return $this->writesSucceed ? new FakePharmacyRows(false) : false;
-        }
-    }
-
-    final readonly class FakePharmacyRows
-    {
-        public bool $EOF;
-
-        /**
-         * @param array<string, int>|false $row
-         */
-        public function __construct(private array|false $row)
-        {
-            $this->EOF = $row === false;
-        }
-
-        /**
-         * @return array<string, int>|false
-         */
-        public function FetchRow(): array|false
-        {
-            return $this->row;
         }
     }
 }

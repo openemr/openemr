@@ -16,6 +16,7 @@
 namespace OpenEMR\Modules\EhiExporter\Models;
 
 use OpenEMR\Common\Database\QueryUtils;
+use OpenEMR\Common\Filesystem\TemporaryDirectory;
 use OpenEMR\Modules\EhiExporter\Models;
 use OpenEMR\Modules\EhiExporter\Models\EhiExportJobTask;
 use OpenEMR\Modules\EhiExporter\Models\ExportKeyDefinition;
@@ -33,6 +34,8 @@ use OpenEMR\Modules\EhiExporter\TableDefinitions\ExportPersonTableDefinition;
 use OpenEMR\Modules\EhiExporter\TableDefinitions\ExportTableDefinition;
 use OpenEMR\Modules\EhiExporter\TableDefinitions\ExportTrackAnythingFormTableDefinition;
 use Psr\Log\LoggerInterface;
+use Symfony\Component\Filesystem\Exception\IOException;
+use Symfony\Component\Filesystem\Filesystem;
 
 class ExportState
 {
@@ -45,10 +48,8 @@ class ExportState
 
     private readonly ExportTableDataFilterer $dataFilterer;
 
-    /**
-     * @var string the temp directory to use for this export
-     */
-    private string $tempDir;
+    /** Holds the patient data files this export makes. */
+    private ?TemporaryDirectory $temporaryDirectory = null;
 
     private readonly ExportKeyDefinitionFilterer $keyFilterer;
 
@@ -56,7 +57,8 @@ class ExportState
         private readonly LoggerInterface $logger,
         public \SimpleXMLElement $rootNode,
         private readonly \SimpleXMLElement $metaNode,
-        private readonly EhiExportJobTask $jobTask
+        private readonly EhiExportJobTask $jobTask,
+        private readonly Filesystem $filesystem = new Filesystem()
     ) {
         $this->queue = new \SplQueue();
         $this->result = new Models\ExportResult();
@@ -67,17 +69,16 @@ class ExportState
 
     public function getTempSysDir(): string
     {
-        if (!isset($this->tempDir)) {
-            $this->tempDir = tempnam(sys_get_temp_dir(), 'ehi-export-');
-            if (file_exists($this->tempDir)) {
-                unlink($this->tempDir);
-            }
-            mkdir($this->tempDir);
-            if (!is_dir($this->tempDir)) {
-                throw new \RuntimeException("Failed to make temporary directory for export in temp directory");
-            }
-        }
-        return $this->tempDir;
+        $this->temporaryDirectory ??= TemporaryDirectory::create('ehi-export-', $this->filesystem);
+        return $this->temporaryDirectory->path;
+    }
+
+    /**
+     * @throws IOException if something in the directory cannot be removed
+     */
+    public function removeTempSysDir(): void
+    {
+        $this->temporaryDirectory?->remove();
     }
 
     public function getJobTask()
@@ -94,7 +95,7 @@ class ExportState
         $this->logger->debug("Adding export result table ", ['table' => $tableName, 'count' => $recordCount]);
     }
 
-    public function getExportResult()
+    public function getExportResult(): Models\ExportResult
     {
         return $this->result;
     }

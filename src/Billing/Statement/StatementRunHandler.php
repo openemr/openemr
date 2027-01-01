@@ -7,7 +7,9 @@
  * @package   OpenEMR
  * @link      https://www.open-emr.org
  * @author    Stephen Waite <stephen.waite@cmsvt.com>
+ * @author    Simon Quigley <squigley@altispeed.com>
  * @copyright Copyright (c) 2026 Stephen Waite <stephen.waite@cmsvt.com>
+ * @copyright Copyright (c) 2026 Simon Quigley <squigley@altispeed.com>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
@@ -15,18 +17,95 @@ declare(strict_types=1);
 
 namespace OpenEMR\Billing\Statement;
 
-final readonly class StatementRunHandler
+use Composer\Pcre\Preg;
+
+final class StatementRunHandler
 {
+    /** Longest file name, in bytes, that common file systems accept. */
+    private const MAX_NAME_BYTES = 255;
+
     /**
-     * @param string $batchFile where the batch is written ($STMT_TEMP_FILE in the site's statement.inc.php)
+     * Derive a per-run batch or PDF filename so concurrent statement runs do not
+     * overwrite each other's temporary file between write and read/download.
      */
-    public function __construct(private StatementRun $run, private StatementOutput $output, private string $batchFile)
+    public static function perRunPath(string $basePath, string $runId): string
     {
+        $safeId = substr(Preg::replace('/[^A-Za-z0-9_-]/', '', $runId), 0, 64);
+        if ($safeId === '') {
+            return $basePath;
+        }
+        $dot = strrpos($basePath, '.');
+        $slash = strrpos($basePath, '/');
+        $backslash = strrpos($basePath, '\\');
+        if ($backslash !== false && ($slash === false || $backslash > $slash)) {
+            $slash = $backslash;
+        }
+        $start = $slash === false ? 0 : $slash + 1;
+        $directory = substr($basePath, 0, $start);
+        $stem = substr($basePath, $start);
+        $extension = '';
+        if ($dot !== false && $dot >= $start) {
+            $stem = substr($basePath, $start, $dot - $start);
+            $extension = substr($basePath, $dot);
+        }
+        $room = self::MAX_NAME_BYTES - strlen($safeId) - 1;
+        if (strlen($extension) > $room) {
+            // Too long to be an extension: treat it as part of the name.
+            $stem .= $extension;
+            $extension = '';
+        }
+        $room -= strlen($extension);
+        if (strlen($stem) > $room) {
+            // Shorten the stem, never the run id that keeps runs apart.
+            $stem = mb_check_encoding($stem, 'UTF-8') ? mb_strcut($stem, 0, $room, 'UTF-8') : substr($stem, 0, $room);
+        }
+
+        return $directory . $stem . '-' . $safeId . $extension;
     }
 
     /**
-     * A download hands the file to the browser and ends the request; otherwise
-     * this returns the message for the biller ('' for none).
+     * Why the page must not start this run, or null once the run id is claimed.
+     * A refused run leaves its id unclaimed, so it can be sent again.
+     */
+    public static function admissionRefusal(bool $hasInvoices, StatementDelivery $delivery, StatementRunOnce $runOnce, string $runId): ?string
+    {
+        if (!$hasInvoices) {
+            return xl('No invoices were checked.');
+        }
+        // Portal and email are read on screen, not in an envelope window.
+        if ($delivery !== StatementDelivery::Portal && $delivery !== StatementDelivery::Email) {
+            $refused = StatementEnvelopeDocuments::refusalMessage($delivery);
+            if ($refused !== null) {
+                return $refused;
+            }
+        }
+        if (!$runOnce->claim($runId)) {
+            // A refresh or Back resubmitted a run that was already done.
+            return xl('These statements were already sent. Search again to send more.');
+        }
+
+        return null;
+    }
+
+    private bool $lastPrintFailed = false;
+
+    /**
+     * @param string $batchFile where the batch is written ($STMT_TEMP_FILE in the site's statement.inc.php)
+     */
+    public function __construct(private readonly StatementRun $run, private readonly StatementOutput $output, private readonly string $batchFile)
+    {
+    }
+
+    public function lastPrintFailed(): bool
+    {
+        return $this->lastPrintFailed;
+    }
+
+    /**
+     * A complete download hands the file to the browser and ends the request.
+     * A run that skipped someone still downloads the statements that were
+     * written. A print names who was left out. The file path is not shown.
+     * Otherwise this returns the message for the biller ('' for none).
      *
      * @param list<array<string, mixed>> $invoices StatementInvoices::forRun() for the checked invoices
      * @param bool $withoutUpdate don't count the invoices as statemented
@@ -36,8 +115,32 @@ final readonly class StatementRunHandler
      */
     public function handle(array $invoices, StatementDelivery $delivery, bool $withoutUpdate, bool $test, bool $skipNothingDue, string $today): string
     {
+        $this->lastPrintFailed = false;
+        if (class_exists('StatementSiteTemplate')) {
+            $reflection = new \ReflectionClass('StatementSiteTemplate');
+            if ($reflection->hasMethod('reset')) {
+                $reflection->getMethod('reset')->invoke(null);
+            }
+        }
+        // Portal and email are read on screen, not in an envelope window.
+        if ($delivery !== StatementDelivery::Portal && $delivery !== StatementDelivery::Email) {
+            $refused = StatementEnvelopeDocuments::refusalMessage($delivery);
+            if ($refused !== null) {
+                return $refused;
+            }
+        }
+
         $result = $this->run->run($invoices, $delivery, !$test && !$withoutUpdate, $skipNothingDue, $today);
+        if (!is_file($this->batchFile)) {
+            touch($this->batchFile);
+        }
+        if (is_file($this->batchFile)) {
+            chmod($this->batchFile, 0600);
+        }
         file_put_contents($this->batchFile, $result->output);
+        if (is_file($this->batchFile)) {
+            chmod($this->batchFile, 0600);
+        }
 
         // Patients who got no statement: nothing due after their credits, or under the print minimum.
         $skipped = $result->skippedNothingDue === [] ? '' : xl('No statement for') . ' ' . implode(', ', $result->skippedNothingDue)
@@ -45,6 +148,10 @@ final readonly class StatementRunHandler
         if ($result->skippedBelowMinimum !== []) {
             $skipped = self::join($skipped, xl('No statement for') . ' ' . implode(', ', $result->skippedBelowMinimum)
                 . ': ' . xl('the amount due does not meet the minimum amount to print set in Globals.'));
+        }
+        if ($result->skippedAddress !== []) {
+            $skipped = self::join($skipped, xl('No statement for') . ' ' . implode(', ', $result->skippedAddress)
+                . ': ' . xl('the address does not fit the envelope window.'));
         }
 
         if ($delivery === StatementDelivery::Portal) {
@@ -78,6 +185,7 @@ final readonly class StatementRunHandler
             return self::join(xl('Printing skipped; see test output in') . ' ' . $this->batchFile, $skipped);
         }
         if (!$this->output->print($this->batchFile)) {
+            $this->lastPrintFailed = true;
             // The run already wrote the batch, and updated the invoices unless told not to.
             return self::join(
                 xl('Printing failed; the details are in the error log.') . ' ' . xl('The statements are in') . ' ' . $this->batchFile . '.'

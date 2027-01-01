@@ -28,6 +28,7 @@ use OpenEMR\Billing\BillingUtilities;
 use OpenEMR\Billing\Claim;
 use OpenEMR\Billing\X125010837P;
 use OpenEMR\Common\Csrf\CsrfUtils;
+use OpenEMR\Common\Http\QueryString;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\OEGlobalsBag;
 use Symfony\Component\Filesystem\Exception\IOException;
@@ -35,6 +36,7 @@ use Symfony\Component\Filesystem\Filesystem;
 
 class GeneratorX12Direct extends AbstractGenerator implements GeneratorInterface, GeneratorCanValidateInterface, LoggerInterface
 {
+    use PreparesProfessionalClaims;
     use WritesToBillingLog;
 
     /**
@@ -95,6 +97,7 @@ class GeneratorX12Direct extends AbstractGenerator implements GeneratorInterface
      */
     public function setup(array $context)
     {
+        $this->preparePresentation($context['claims']);
         // We have to prepare our batches here
         // Get all of our x-12 partners and make sure we have
         // directories to write to for them
@@ -254,7 +257,8 @@ class GeneratorX12Direct extends AbstractGenerator implements GeneratorInterface
             $HLCount,
             $edicount,
             $patSegmentCount,
-            $claim->getSelectedPayerId()
+            $claim->getSelectedPayerId(),
+            presentation: $this->presentation[spl_object_id($claim)] ?? null
         ));
         // edi count is passed by reference and incremented in the genX12837P function, and we need to set it back here
         $this->edi_counts[$claim->getPartner()] = $edicount;
@@ -300,10 +304,11 @@ class GeneratorX12Direct extends AbstractGenerator implements GeneratorInterface
                 $x12_partner_name = text($this->x12_partners[$x12_partner_id]['name']);
                 // For the modal, build a list of downloads
                 $file = $created_batch->getBatFilename();
-                $url = OEGlobalsBag::getInstance()->getKernel()->getWebRoot() . '/interface/billing/get_claim_file.php?' .
-                    'key=' . urlencode($file) .
-                    '&partner=' . urlencode($x12_partner_id) .
-                    '&csrf_token_form=' . urlencode(CsrfUtils::collectCsrfToken(session: $session));
+                $url = OEGlobalsBag::getInstance()->getKernel()->getWebRoot() . '/interface/billing/get_claim_file.php?' . QueryString::buildUntyped([
+                    'key' => $file,
+                    'partner' => $x12_partner_id,
+                    'csrf_token_form' => CsrfUtils::collectCsrfToken(session: $session),
+                ]);
                 $html .=
                     "<li class='list-group-item d-flex justify-content-between align-items-center'>
                         <a href='" . attr($url) . "'>" . text($file) . "</a>

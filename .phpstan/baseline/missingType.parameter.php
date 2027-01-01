@@ -87,462 +87,462 @@ $ignoreErrors[] = [
     'path' => __DIR__ . '/../../contrib/util/ccda_import/import_ccda.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method C_Document\\:\\:array_recurse\\(\\) has parameter \\$array with no type specified\\.$#',
+    'message' => '#^Method DocumentController\\:\\:array_recurse\\(\\) has parameter \\$array with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_Document.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method C_Document\\:\\:array_recurse\\(\\) has parameter \\$categories with no type specified\\.$#',
+    'message' => '#^Method DocumentController\\:\\:array_recurse\\(\\) has parameter \\$categories with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_Document.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method C_Document\\:\\:array_recurse\\(\\) has parameter \\$patient_id with no type specified\\.$#',
+    'message' => '#^Method DocumentController\\:\\:array_recurse\\(\\) has parameter \\$patient_id with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_Document.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method C_Document\\:\\:clear_encounter_tag_action\\(\\) has parameter \\$document_id with no type specified\\.$#',
+    'message' => '#^Method DocumentController\\:\\:clear_encounter_tag_action\\(\\) has parameter \\$document_id with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_Document.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method C_Document\\:\\:clear_procedure_tag_action\\(\\) has parameter \\$document_id with no type specified\\.$#',
+    'message' => '#^Method DocumentController\\:\\:clear_procedure_tag_action\\(\\) has parameter \\$document_id with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_Document.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method C_Document\\:\\:document_send\\(\\) has parameter \\$attfile with no type specified\\.$#',
+    'message' => '#^Method DocumentController\\:\\:document_send\\(\\) has parameter \\$attfile with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_Document.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method C_Document\\:\\:document_send\\(\\) has parameter \\$body with no type specified\\.$#',
+    'message' => '#^Method DocumentController\\:\\:document_send\\(\\) has parameter \\$body with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_Document.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method C_Document\\:\\:document_send\\(\\) has parameter \\$email with no type specified\\.$#',
+    'message' => '#^Method DocumentController\\:\\:document_send\\(\\) has parameter \\$email with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_Document.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method C_Document\\:\\:document_send\\(\\) has parameter \\$pname with no type specified\\.$#',
+    'message' => '#^Method DocumentController\\:\\:document_send\\(\\) has parameter \\$pname with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_Document.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method C_Document\\:\\:document_upload_download_log\\(\\) has parameter \\$content with no type specified\\.$#',
+    'message' => '#^Method DocumentController\\:\\:document_upload_download_log\\(\\) has parameter \\$content with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_Document.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method C_Document\\:\\:document_upload_download_log\\(\\) has parameter \\$patientid with no type specified\\.$#',
+    'message' => '#^Method DocumentController\\:\\:document_upload_download_log\\(\\) has parameter \\$patientid with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_Document.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method C_Document\\:\\:get_mapped_procedure\\(\\) has parameter \\$document_id with no type specified\\.$#',
+    'message' => '#^Method DocumentController\\:\\:get_mapped_procedure\\(\\) has parameter \\$document_id with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_Document.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method C_Document\\:\\:image_procedure_action\\(\\) has parameter \\$document_id with no type specified\\.$#',
+    'message' => '#^Method DocumentController\\:\\:image_procedure_action\\(\\) has parameter \\$document_id with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_Document.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method C_Document\\:\\:image_result_indication\\(\\) has parameter \\$doc_id with no type specified\\.$#',
+    'message' => '#^Method DocumentController\\:\\:image_result_indication\\(\\) has parameter \\$doc_id with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_Document.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method C_Document\\:\\:image_result_indication\\(\\) has parameter \\$encounter with no type specified\\.$#',
+    'message' => '#^Method DocumentController\\:\\:image_result_indication\\(\\) has parameter \\$encounter with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_Document.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method C_Document\\:\\:image_result_indication\\(\\) has parameter \\$image_procedure_id with no type specified\\.$#',
+    'message' => '#^Method DocumentController\\:\\:image_result_indication\\(\\) has parameter \\$image_procedure_id with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_Document.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method C_Document\\:\\:list_action\\(\\) has parameter \\$patient_id with no type specified\\.$#',
+    'message' => '#^Method DocumentController\\:\\:list_action\\(\\) has parameter \\$patient_id with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_Document.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method C_Document\\:\\:move_action_process\\(\\) has parameter \\$document_id with no type specified\\.$#',
+    'message' => '#^Method DocumentController\\:\\:move_action_process\\(\\) has parameter \\$document_id with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_Document.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method C_Document\\:\\:note_action_process\\(\\) has parameter \\$patient_id with no type specified\\.$#',
+    'message' => '#^Method DocumentController\\:\\:note_action_process\\(\\) has parameter \\$patient_id with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_Document.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method C_Document\\:\\:retrieve_action\\(\\) has parameter \\$as_file with no type specified\\.$#',
+    'message' => '#^Method DocumentController\\:\\:retrieve_action\\(\\) has parameter \\$as_file with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_Document.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method C_Document\\:\\:retrieve_action\\(\\) has parameter \\$disable_exit with no type specified\\.$#',
+    'message' => '#^Method DocumentController\\:\\:retrieve_action\\(\\) has parameter \\$disable_exit with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_Document.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method C_Document\\:\\:retrieve_action\\(\\) has parameter \\$document_id with no type specified\\.$#',
+    'message' => '#^Method DocumentController\\:\\:retrieve_action\\(\\) has parameter \\$document_id with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_Document.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method C_Document\\:\\:retrieve_action\\(\\) has parameter \\$original_file with no type specified\\.$#',
+    'message' => '#^Method DocumentController\\:\\:retrieve_action\\(\\) has parameter \\$original_file with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_Document.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method C_Document\\:\\:tag_action_process\\(\\) has parameter \\$document_id with no type specified\\.$#',
+    'message' => '#^Method DocumentController\\:\\:tag_action_process\\(\\) has parameter \\$document_id with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_Document.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method C_Document\\:\\:update_action_process\\(\\) has parameter \\$document_id with no type specified\\.$#',
+    'message' => '#^Method DocumentController\\:\\:update_action_process\\(\\) has parameter \\$document_id with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_Document.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method C_Document\\:\\:upload_action\\(\\) has parameter \\$category_id with no type specified\\.$#',
+    'message' => '#^Method DocumentController\\:\\:upload_action\\(\\) has parameter \\$category_id with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_Document.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method C_Document\\:\\:upload_action\\(\\) has parameter \\$patient_id with no type specified\\.$#',
+    'message' => '#^Method DocumentController\\:\\:upload_action\\(\\) has parameter \\$patient_id with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_Document.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method C_Document\\:\\:validate_action_process\\(\\) has parameter \\$document_id with no type specified\\.$#',
+    'message' => '#^Method DocumentController\\:\\:validate_action_process\\(\\) has parameter \\$document_id with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_Document.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method C_Document\\:\\:view_action\\(\\) has parameter \\$doc_id with no type specified\\.$#',
+    'message' => '#^Method DocumentController\\:\\:view_action\\(\\) has parameter \\$doc_id with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_Document.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method C_Document\\:\\:zip_dicom_folder\\(\\) has parameter \\$study_name with no type specified\\.$#',
+    'message' => '#^Method DocumentController\\:\\:zip_dicom_folder\\(\\) has parameter \\$study_name with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_Document.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method C_DocumentCategory\\:\\:add_node_action\\(\\) has parameter \\$parent_is with no type specified\\.$#',
+    'message' => '#^Method DocumentCategoryController\\:\\:add_node_action\\(\\) has parameter \\$parent_is with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_DocumentCategory.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method C_DocumentCategory\\:\\:arrayRecurse\\(\\) has parameter \\$array with no type specified\\.$#',
+    'message' => '#^Method DocumentCategoryController\\:\\:arrayRecurse\\(\\) has parameter \\$array with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_DocumentCategory.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method C_DocumentCategory\\:\\:delete_node_action_process\\(\\) has parameter \\$id with no type specified\\.$#',
+    'message' => '#^Method DocumentCategoryController\\:\\:delete_node_action_process\\(\\) has parameter \\$id with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_DocumentCategory.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method C_DocumentCategory\\:\\:edit_node_action\\(\\) has parameter \\$parent_is with no type specified\\.$#',
+    'message' => '#^Method DocumentCategoryController\\:\\:edit_node_action\\(\\) has parameter \\$parent_is with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_DocumentCategory.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method C_InsuranceCompany\\:\\:edit_action\\(\\) has parameter \\$id with no type specified\\.$#',
+    'message' => '#^Method InsuranceCompanyController\\:\\:edit_action\\(\\) has parameter \\$id with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_InsuranceCompany.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method C_InsuranceCompany\\:\\:edit_action\\(\\) has parameter \\$patient_id with no type specified\\.$#',
+    'message' => '#^Method InsuranceCompanyController\\:\\:edit_action\\(\\) has parameter \\$patient_id with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_InsuranceCompany.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method C_InsuranceNumbers\\:\\:edit_action\\(\\) has parameter \\$id with no type specified\\.$#',
+    'message' => '#^Method InsuranceNumbersController\\:\\:edit_action\\(\\) has parameter \\$id with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_InsuranceNumbers.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method C_InsuranceNumbers\\:\\:edit_action\\(\\) has parameter \\$provider_id with no type specified\\.$#',
+    'message' => '#^Method InsuranceNumbersController\\:\\:edit_action\\(\\) has parameter \\$provider_id with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_InsuranceNumbers.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method C_PatientFinder\\:\\:default_action\\(\\) has parameter \\$form_id with no type specified\\.$#',
+    'message' => '#^Method PatientFinderController\\:\\:default_action\\(\\) has parameter \\$form_id with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_PatientFinder.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method C_PatientFinder\\:\\:default_action\\(\\) has parameter \\$form_name with no type specified\\.$#',
+    'message' => '#^Method PatientFinderController\\:\\:default_action\\(\\) has parameter \\$form_name with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_PatientFinder.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method C_PatientFinder\\:\\:default_action\\(\\) has parameter \\$pid with no type specified\\.$#',
+    'message' => '#^Method PatientFinderController\\:\\:default_action\\(\\) has parameter \\$pid with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_PatientFinder.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method C_PatientFinder\\:\\:find_action\\(\\) has parameter \\$form_id with no type specified\\.$#',
+    'message' => '#^Method PatientFinderController\\:\\:find_action\\(\\) has parameter \\$form_id with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_PatientFinder.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method C_PatientFinder\\:\\:find_action\\(\\) has parameter \\$form_name with no type specified\\.$#',
+    'message' => '#^Method PatientFinderController\\:\\:find_action\\(\\) has parameter \\$form_name with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_PatientFinder.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method C_PatientFinder\\:\\:find_action\\(\\) has parameter \\$pid with no type specified\\.$#',
+    'message' => '#^Method PatientFinderController\\:\\:find_action\\(\\) has parameter \\$pid with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_PatientFinder.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method C_PatientFinder\\:\\:search_by_lName\\(\\) has parameter \\$search_string with no type specified\\.$#',
+    'message' => '#^Method PatientFinderController\\:\\:search_by_lName\\(\\) has parameter \\$search_string with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_PatientFinder.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method C_PatientFinder\\:\\:search_by_lName\\(\\) has parameter \\$sql with no type specified\\.$#',
+    'message' => '#^Method PatientFinderController\\:\\:search_by_lName\\(\\) has parameter \\$sql with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_PatientFinder.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method C_Pharmacy\\:\\:edit_action\\(\\) has parameter \\$id with no type specified\\.$#',
+    'message' => '#^Method PharmacyController\\:\\:edit_action\\(\\) has parameter \\$id with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_Pharmacy.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method C_Pharmacy\\:\\:edit_action\\(\\) has parameter \\$patient_id with no type specified\\.$#',
+    'message' => '#^Method PharmacyController\\:\\:edit_action\\(\\) has parameter \\$patient_id with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_Pharmacy.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method C_PracticeSettings\\:\\:default_action\\(\\) has parameter \\$display with no type specified\\.$#',
+    'message' => '#^Method PracticeSettingsController\\:\\:default_action\\(\\) has parameter \\$display with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_PracticeSettings.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method C_PracticeSettings\\:\\:document_action\\(\\) has parameter \\$arg with no type specified\\.$#',
+    'message' => '#^Method PracticeSettingsController\\:\\:document_action\\(\\) has parameter \\$arg with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_PracticeSettings.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method C_PracticeSettings\\:\\:document_category_action\\(\\) has parameter \\$arg with no type specified\\.$#',
+    'message' => '#^Method PracticeSettingsController\\:\\:document_category_action\\(\\) has parameter \\$arg with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_PracticeSettings.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method C_PracticeSettings\\:\\:hl7_action\\(\\) has parameter \\$arg with no type specified\\.$#',
+    'message' => '#^Method PracticeSettingsController\\:\\:hl7_action\\(\\) has parameter \\$arg with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_PracticeSettings.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method C_PracticeSettings\\:\\:insurance_company_action\\(\\) has parameter \\$arg with no type specified\\.$#',
+    'message' => '#^Method PracticeSettingsController\\:\\:insurance_company_action\\(\\) has parameter \\$arg with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_PracticeSettings.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method C_PracticeSettings\\:\\:insurance_numbers_action\\(\\) has parameter \\$arg with no type specified\\.$#',
+    'message' => '#^Method PracticeSettingsController\\:\\:insurance_numbers_action\\(\\) has parameter \\$arg with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_PracticeSettings.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method C_PracticeSettings\\:\\:pharmacy_action\\(\\) has parameter \\$arg with no type specified\\.$#',
+    'message' => '#^Method PracticeSettingsController\\:\\:pharmacy_action\\(\\) has parameter \\$arg with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_PracticeSettings.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method C_PracticeSettings\\:\\:x12_partner_action\\(\\) has parameter \\$arg with no type specified\\.$#',
+    'message' => '#^Method PracticeSettingsController\\:\\:x12_partner_action\\(\\) has parameter \\$arg with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_PracticeSettings.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method C_Prescription\\:\\:block_action\\(\\) has parameter \\$id with no type specified\\.$#',
+    'message' => '#^Method PrescriptionController\\:\\:block_action\\(\\) has parameter \\$id with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_Prescription.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method C_Prescription\\:\\:block_action\\(\\) has parameter \\$sort with no type specified\\.$#',
+    'message' => '#^Method PrescriptionController\\:\\:block_action\\(\\) has parameter \\$sort with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_Prescription.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method C_Prescription\\:\\:edit_action\\(\\) has parameter \\$id with no type specified\\.$#',
+    'message' => '#^Method PrescriptionController\\:\\:edit_action\\(\\) has parameter \\$id with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_Prescription.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method C_Prescription\\:\\:edit_action\\(\\) has parameter \\$patient_id with no type specified\\.$#',
+    'message' => '#^Method PrescriptionController\\:\\:edit_action\\(\\) has parameter \\$patient_id with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_Prescription.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method C_Prescription\\:\\:email_prescription\\(\\) has parameter \\$email with no type specified\\.$#',
+    'message' => '#^Method PrescriptionController\\:\\:email_prescription\\(\\) has parameter \\$email with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_Prescription.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method C_Prescription\\:\\:email_prescription\\(\\) has parameter \\$id with no type specified\\.$#',
+    'message' => '#^Method PrescriptionController\\:\\:email_prescription\\(\\) has parameter \\$id with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_Prescription.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method C_Prescription\\:\\:email_prescription\\(\\) has parameter \\$sendAsPdf with no type specified\\.$#',
+    'message' => '#^Method PrescriptionController\\:\\:email_prescription\\(\\) has parameter \\$sendAsPdf with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_Prescription.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method C_Prescription\\:\\:fax_prescription\\(\\) has parameter \\$faxNum with no type specified\\.$#',
+    'message' => '#^Method PrescriptionController\\:\\:fax_prescription\\(\\) has parameter \\$faxNum with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_Prescription.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method C_Prescription\\:\\:fax_prescription\\(\\) has parameter \\$p with no type specified\\.$#',
+    'message' => '#^Method PrescriptionController\\:\\:fax_prescription\\(\\) has parameter \\$p with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_Prescription.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method C_Prescription\\:\\:generateHtmlObjectForPrescriptionIds\\(\\) has parameter \\$id with no type specified\\.$#',
+    'message' => '#^Method PrescriptionController\\:\\:generateHtmlObjectForPrescriptionIds\\(\\) has parameter \\$id with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_Prescription.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method C_Prescription\\:\\:get_prescription_body_text\\(\\) has parameter \\$p with no type specified\\.$#',
+    'message' => '#^Method PrescriptionController\\:\\:get_prescription_body_text\\(\\) has parameter \\$p with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_Prescription.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method C_Prescription\\:\\:list_action\\(\\) has parameter \\$id with no type specified\\.$#',
+    'message' => '#^Method PrescriptionController\\:\\:list_action\\(\\) has parameter \\$id with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_Prescription.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method C_Prescription\\:\\:list_action\\(\\) has parameter \\$printPrescriptionId with no type specified\\.$#',
+    'message' => '#^Method PrescriptionController\\:\\:list_action\\(\\) has parameter \\$printPrescriptionId with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_Prescription.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method C_Prescription\\:\\:list_action\\(\\) has parameter \\$sort with no type specified\\.$#',
+    'message' => '#^Method PrescriptionController\\:\\:list_action\\(\\) has parameter \\$sort with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_Prescription.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method C_Prescription\\:\\:multiprint_action\\(\\) has parameter \\$id with no type specified\\.$#',
+    'message' => '#^Method PrescriptionController\\:\\:multiprint_action\\(\\) has parameter \\$id with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_Prescription.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method C_Prescription\\:\\:multiprint_body\\(\\) has parameter \\$p with no type specified\\.$#',
+    'message' => '#^Method PrescriptionController\\:\\:multiprint_body\\(\\) has parameter \\$p with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_Prescription.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method C_Prescription\\:\\:multiprint_body\\(\\) has parameter \\$pdf with no type specified\\.$#',
+    'message' => '#^Method PrescriptionController\\:\\:multiprint_body\\(\\) has parameter \\$pdf with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_Prescription.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method C_Prescription\\:\\:multiprint_footer\\(\\) has parameter \\$pdf with no type specified\\.$#',
+    'message' => '#^Method PrescriptionController\\:\\:multiprint_footer\\(\\) has parameter \\$pdf with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_Prescription.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method C_Prescription\\:\\:multiprint_header\\(\\) has parameter \\$p with no type specified\\.$#',
+    'message' => '#^Method PrescriptionController\\:\\:multiprint_header\\(\\) has parameter \\$p with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_Prescription.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method C_Prescription\\:\\:multiprint_header\\(\\) has parameter \\$pdf with no type specified\\.$#',
+    'message' => '#^Method PrescriptionController\\:\\:multiprint_header\\(\\) has parameter \\$pdf with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_Prescription.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method C_Prescription\\:\\:multiprintcss_action\\(\\) has parameter \\$id with no type specified\\.$#',
+    'message' => '#^Method PrescriptionController\\:\\:multiprintcss_action\\(\\) has parameter \\$id with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_Prescription.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method C_Prescription\\:\\:multiprintcss_body\\(\\) has parameter \\$p with no type specified\\.$#',
+    'message' => '#^Method PrescriptionController\\:\\:multiprintcss_body\\(\\) has parameter \\$p with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_Prescription.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method C_Prescription\\:\\:multiprintcss_header\\(\\) has parameter \\$p with no type specified\\.$#',
+    'message' => '#^Method PrescriptionController\\:\\:multiprintcss_header\\(\\) has parameter \\$p with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_Prescription.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method C_Prescription\\:\\:multiprintfax_action\\(\\) has parameter \\$id with no type specified\\.$#',
+    'message' => '#^Method PrescriptionController\\:\\:multiprintfax_action\\(\\) has parameter \\$id with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_Prescription.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method C_Prescription\\:\\:multiprintfax_body\\(\\) has parameter \\$p with no type specified\\.$#',
+    'message' => '#^Method PrescriptionController\\:\\:multiprintfax_body\\(\\) has parameter \\$p with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_Prescription.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method C_Prescription\\:\\:multiprintfax_body\\(\\) has parameter \\$pdf with no type specified\\.$#',
+    'message' => '#^Method PrescriptionController\\:\\:multiprintfax_body\\(\\) has parameter \\$pdf with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_Prescription.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method C_Prescription\\:\\:multiprintfax_footer\\(\\) has parameter \\$pdf with no type specified\\.$#',
+    'message' => '#^Method PrescriptionController\\:\\:multiprintfax_footer\\(\\) has parameter \\$pdf with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_Prescription.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method C_Prescription\\:\\:multiprintfax_header\\(\\) has parameter \\$p with no type specified\\.$#',
+    'message' => '#^Method PrescriptionController\\:\\:multiprintfax_header\\(\\) has parameter \\$p with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_Prescription.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method C_Prescription\\:\\:multiprintfax_header\\(\\) has parameter \\$pdf with no type specified\\.$#',
+    'message' => '#^Method PrescriptionController\\:\\:multiprintfax_header\\(\\) has parameter \\$pdf with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_Prescription.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method C_Prescription\\:\\:multiprintplain_header\\(\\) has parameter \\$p with no type specified\\.$#',
+    'message' => '#^Method PrescriptionController\\:\\:multiprintplain_header\\(\\) has parameter \\$p with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_Prescription.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method C_Prescription\\:\\:print_prescription\\(\\) has parameter \\$p with no type specified\\.$#',
+    'message' => '#^Method PrescriptionController\\:\\:print_prescription\\(\\) has parameter \\$p with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_Prescription.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method C_Prescription\\:\\:print_prescription\\(\\) has parameter \\$toFile with no type specified\\.$#',
+    'message' => '#^Method PrescriptionController\\:\\:print_prescription\\(\\) has parameter \\$toFile with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_Prescription.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method C_Prescription\\:\\:print_prescription_css\\(\\) has parameter \\$p with no type specified\\.$#',
+    'message' => '#^Method PrescriptionController\\:\\:print_prescription_css\\(\\) has parameter \\$p with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_Prescription.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method C_Prescription\\:\\:print_prescription_css\\(\\) has parameter \\$toFile with no type specified\\.$#',
+    'message' => '#^Method PrescriptionController\\:\\:print_prescription_css\\(\\) has parameter \\$toFile with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_Prescription.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method C_X12Partner\\:\\:edit_action\\(\\) has parameter \\$id with no type specified\\.$#',
+    'message' => '#^Method X12PartnerController\\:\\:edit_action\\(\\) has parameter \\$id with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_X12Partner.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method C_X12Partner\\:\\:edit_action\\(\\) has parameter \\$x_obj with no type specified\\.$#',
+    'message' => '#^Method X12PartnerController\\:\\:edit_action\\(\\) has parameter \\$x_obj with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_X12Partner.class.php',
 ];
@@ -588,11 +588,6 @@ $ignoreErrors[] = [
 ];
 $ignoreErrors[] = [
     'message' => '#^Function custom_labworks_Add\\(\\) has parameter \\$field with no type specified\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../custom/export_labworks.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^Function mydie\\(\\) has parameter \\$msg with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../custom/export_labworks.php',
 ];
@@ -1277,7 +1272,7 @@ $ignoreErrors[] = [
     'path' => __DIR__ . '/../../interface/clickmap/AbstractClickmapModel.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method C_AbstractClickmap\\:\\:set_context\\(\\) has parameter \\$model with no type specified\\.$#',
+    'message' => '#^Method AbstractClickmapController\\:\\:set_context\\(\\) has parameter \\$model with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/clickmap/C_AbstractClickmap.php',
 ];
@@ -1412,37 +1407,37 @@ $ignoreErrors[] = [
     'path' => __DIR__ . '/../../interface/drugs/drugs.inc.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method eRxSOAP\\:\\:fixHtmlEntities\\(\\) has parameter \\$array with no type specified\\.$#',
+    'message' => '#^Method ERxSoap\\:\\:fixHtmlEntities\\(\\) has parameter \\$array with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/eRxSOAP.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method eRxSOAP\\:\\:fixHtmlEntities\\(\\) has parameter \\$xmltoarray with no type specified\\.$#',
+    'message' => '#^Method ERxSoap\\:\\:fixHtmlEntities\\(\\) has parameter \\$xmltoarray with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/eRxSOAP.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method eRxStore\\:\\:getPatientVitalsByPatientId\\(\\) has parameter \\$patientId with no type specified\\.$#',
+    'message' => '#^Method ERxStore\\:\\:getPatientVitalsByPatientId\\(\\) has parameter \\$patientId with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/eRxStore.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method eRxStore\\:\\:updatePrescriptionsUploadActiveByPatientIdPrescriptionId\\(\\) has parameter \\$active with no type specified\\.$#',
+    'message' => '#^Method ERxStore\\:\\:updatePrescriptionsUploadActiveByPatientIdPrescriptionId\\(\\) has parameter \\$active with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/eRxStore.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method eRxStore\\:\\:updatePrescriptionsUploadActiveByPatientIdPrescriptionId\\(\\) has parameter \\$patientId with no type specified\\.$#',
+    'message' => '#^Method ERxStore\\:\\:updatePrescriptionsUploadActiveByPatientIdPrescriptionId\\(\\) has parameter \\$patientId with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/eRxStore.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method eRxStore\\:\\:updatePrescriptionsUploadActiveByPatientIdPrescriptionId\\(\\) has parameter \\$prescriptionId with no type specified\\.$#',
+    'message' => '#^Method ERxStore\\:\\:updatePrescriptionsUploadActiveByPatientIdPrescriptionId\\(\\) has parameter \\$prescriptionId with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/eRxStore.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method eRxStore\\:\\:updatePrescriptionsUploadActiveByPatientIdPrescriptionId\\(\\) has parameter \\$upload with no type specified\\.$#',
+    'message' => '#^Method ERxStore\\:\\:updatePrescriptionsUploadActiveByPatientIdPrescriptionId\\(\\) has parameter \\$upload with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/eRxStore.php',
 ];
@@ -2222,27 +2217,27 @@ $ignoreErrors[] = [
     'path' => __DIR__ . '/../../interface/forms/fee_sheet/review/code_check.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method fee_sheet_option\\:\\:__construct\\(\\) has parameter \\$category with no type specified\\.$#',
+    'message' => '#^Method FeeSheetOption\\:\\:__construct\\(\\) has parameter \\$category with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/fee_sheet/review/fee_sheet_options_queries.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method fee_sheet_option\\:\\:__construct\\(\\) has parameter \\$code with no type specified\\.$#',
+    'message' => '#^Method FeeSheetOption\\:\\:__construct\\(\\) has parameter \\$code with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/fee_sheet/review/fee_sheet_options_queries.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method fee_sheet_option\\:\\:__construct\\(\\) has parameter \\$code_type with no type specified\\.$#',
+    'message' => '#^Method FeeSheetOption\\:\\:__construct\\(\\) has parameter \\$code_type with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/fee_sheet/review/fee_sheet_options_queries.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method fee_sheet_option\\:\\:__construct\\(\\) has parameter \\$description with no type specified\\.$#',
+    'message' => '#^Method FeeSheetOption\\:\\:__construct\\(\\) has parameter \\$description with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/fee_sheet/review/fee_sheet_options_queries.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method fee_sheet_option\\:\\:__construct\\(\\) has parameter \\$price with no type specified\\.$#',
+    'message' => '#^Method FeeSheetOption\\:\\:__construct\\(\\) has parameter \\$price with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/fee_sheet/review/fee_sheet_options_queries.php',
 ];
@@ -2492,127 +2487,127 @@ $ignoreErrors[] = [
     'path' => __DIR__ . '/../../interface/forms/newGroupEncounter/report.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method OpenEMR\\\\Forms\\\\NewPatient\\\\C_EncounterVisitForm\\:\\:__construct\\(\\) has parameter \\$templatePath with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\NewPatient\\\\EncounterVisitFormController\\:\\:__construct\\(\\) has parameter \\$templatePath with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/newpatient/C_EncounterVisitForm.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method OpenEMR\\\\Forms\\\\NewPatient\\\\C_EncounterVisitForm\\:\\:displayOption\\(\\) has parameter \\$field with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\NewPatient\\\\EncounterVisitFormController\\:\\:displayOption\\(\\) has parameter \\$field with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/newpatient/C_EncounterVisitForm.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method OpenEMR\\\\Forms\\\\NewPatient\\\\C_EncounterVisitForm\\:\\:getBillingFacilityForTemplate\\(\\) has parameter \\$default_bill_fac with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\NewPatient\\\\EncounterVisitFormController\\:\\:getBillingFacilityForTemplate\\(\\) has parameter \\$default_bill_fac with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/newpatient/C_EncounterVisitForm.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method OpenEMR\\\\Forms\\\\NewPatient\\\\C_EncounterVisitForm\\:\\:getCareTeamFacilityForPatient\\(\\) has parameter \\$pid with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\NewPatient\\\\EncounterVisitFormController\\:\\:getCareTeamFacilityForPatient\\(\\) has parameter \\$pid with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/newpatient/C_EncounterVisitForm.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method OpenEMR\\\\Forms\\\\NewPatient\\\\C_EncounterVisitForm\\:\\:getDefaultEncounterType\\(\\) has parameter \\$encounter with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\NewPatient\\\\EncounterVisitFormController\\:\\:getDefaultEncounterType\\(\\) has parameter \\$encounter with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/newpatient/C_EncounterVisitForm.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method OpenEMR\\\\Forms\\\\NewPatient\\\\C_EncounterVisitForm\\:\\:getDefaultEncounterType\\(\\) has parameter \\$viewmode with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\NewPatient\\\\EncounterVisitFormController\\:\\:getDefaultEncounterType\\(\\) has parameter \\$viewmode with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/newpatient/C_EncounterVisitForm.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method OpenEMR\\\\Forms\\\\NewPatient\\\\C_EncounterVisitForm\\:\\:getDefaultFacilityForNewEncounters\\(\\) has parameter \\$pid with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\NewPatient\\\\EncounterVisitFormController\\:\\:getDefaultFacilityForNewEncounters\\(\\) has parameter \\$pid with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/newpatient/C_EncounterVisitForm.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method OpenEMR\\\\Forms\\\\NewPatient\\\\C_EncounterVisitForm\\:\\:getDischargeDispositionsForTemplate\\(\\) has parameter \\$encounter with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\NewPatient\\\\EncounterVisitFormController\\:\\:getDischargeDispositionsForTemplate\\(\\) has parameter \\$encounter with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/newpatient/C_EncounterVisitForm.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method OpenEMR\\\\Forms\\\\NewPatient\\\\C_EncounterVisitForm\\:\\:getDuplicateEncounterRecords\\(\\) has parameter \\$pid with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\NewPatient\\\\EncounterVisitFormController\\:\\:getDuplicateEncounterRecords\\(\\) has parameter \\$pid with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/newpatient/C_EncounterVisitForm.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method OpenEMR\\\\Forms\\\\NewPatient\\\\C_EncounterVisitForm\\:\\:getDuplicateEncounterRecords\\(\\) has parameter \\$viewmode with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\NewPatient\\\\EncounterVisitFormController\\:\\:getDuplicateEncounterRecords\\(\\) has parameter \\$viewmode with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/newpatient/C_EncounterVisitForm.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method OpenEMR\\\\Forms\\\\NewPatient\\\\C_EncounterVisitForm\\:\\:getGroupDataForTemplate\\(\\) has parameter \\$encounter with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\NewPatient\\\\EncounterVisitFormController\\:\\:getGroupDataForTemplate\\(\\) has parameter \\$encounter with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/newpatient/C_EncounterVisitForm.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method OpenEMR\\\\Forms\\\\NewPatient\\\\C_EncounterVisitForm\\:\\:getInCollectionOptionsForTemplate\\(\\) has parameter \\$encounter with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\NewPatient\\\\EncounterVisitFormController\\:\\:getInCollectionOptionsForTemplate\\(\\) has parameter \\$encounter with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/newpatient/C_EncounterVisitForm.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method OpenEMR\\\\Forms\\\\NewPatient\\\\C_EncounterVisitForm\\:\\:getIssuesForTemplate\\(\\) has parameter \\$encounter_id with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\NewPatient\\\\EncounterVisitFormController\\:\\:getIssuesForTemplate\\(\\) has parameter \\$encounter_id with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/newpatient/C_EncounterVisitForm.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method OpenEMR\\\\Forms\\\\NewPatient\\\\C_EncounterVisitForm\\:\\:getIssuesForTemplate\\(\\) has parameter \\$pid with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\NewPatient\\\\EncounterVisitFormController\\:\\:getIssuesForTemplate\\(\\) has parameter \\$pid with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/newpatient/C_EncounterVisitForm.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method OpenEMR\\\\Forms\\\\NewPatient\\\\C_EncounterVisitForm\\:\\:getIssuesForTemplate\\(\\) has parameter \\$selectedIssue with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\NewPatient\\\\EncounterVisitFormController\\:\\:getIssuesForTemplate\\(\\) has parameter \\$selectedIssue with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/newpatient/C_EncounterVisitForm.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method OpenEMR\\\\Forms\\\\NewPatient\\\\C_EncounterVisitForm\\:\\:getIssuesForTemplate\\(\\) has parameter \\$viewmode with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\NewPatient\\\\EncounterVisitFormController\\:\\:getIssuesForTemplate\\(\\) has parameter \\$viewmode with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/newpatient/C_EncounterVisitForm.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method OpenEMR\\\\Forms\\\\NewPatient\\\\C_EncounterVisitForm\\:\\:getPosOptionsForTemplate\\(\\) has parameter \\$facilityPosCode with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\NewPatient\\\\EncounterVisitFormController\\:\\:getPosOptionsForTemplate\\(\\) has parameter \\$facilityPosCode with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/newpatient/C_EncounterVisitForm.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method OpenEMR\\\\Forms\\\\NewPatient\\\\C_EncounterVisitForm\\:\\:getProvidersForTemplate\\(\\) has parameter \\$encounter with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\NewPatient\\\\EncounterVisitFormController\\:\\:getProvidersForTemplate\\(\\) has parameter \\$encounter with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/newpatient/C_EncounterVisitForm.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method OpenEMR\\\\Forms\\\\NewPatient\\\\C_EncounterVisitForm\\:\\:getSensitivitiesForTemplate\\(\\) has parameter \\$encounter with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\NewPatient\\\\EncounterVisitFormController\\:\\:getSensitivitiesForTemplate\\(\\) has parameter \\$encounter with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/newpatient/C_EncounterVisitForm.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method OpenEMR\\\\Forms\\\\NewPatient\\\\C_EncounterVisitForm\\:\\:getVisitCategoriesForTemplate\\(\\) has parameter \\$default_visit_category with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\NewPatient\\\\EncounterVisitFormController\\:\\:getVisitCategoriesForTemplate\\(\\) has parameter \\$default_visit_category with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/newpatient/C_EncounterVisitForm.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method OpenEMR\\\\Forms\\\\NewPatient\\\\C_EncounterVisitForm\\:\\:getVisitCategoriesForTemplate\\(\\) has parameter \\$encounter with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\NewPatient\\\\EncounterVisitFormController\\:\\:getVisitCategoriesForTemplate\\(\\) has parameter \\$encounter with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/newpatient/C_EncounterVisitForm.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method OpenEMR\\\\Forms\\\\NewPatient\\\\C_EncounterVisitForm\\:\\:getVisitCategoriesForTemplate\\(\\) has parameter \\$viewmode with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\NewPatient\\\\EncounterVisitFormController\\:\\:getVisitCategoriesForTemplate\\(\\) has parameter \\$viewmode with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/newpatient/C_EncounterVisitForm.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method OpenEMR\\\\Forms\\\\NewPatient\\\\C_EncounterVisitForm\\:\\:render\\(\\) has parameter \\$pid with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\NewPatient\\\\EncounterVisitFormController\\:\\:render\\(\\) has parameter \\$pid with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/newpatient/C_EncounterVisitForm.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method OpenEMR\\\\Forms\\\\NewPatient\\\\C_EncounterVisitForm\\:\\:sensitivity_compare\\(\\) has parameter \\$a with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\NewPatient\\\\EncounterVisitFormController\\:\\:sensitivity_compare\\(\\) has parameter \\$a with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/newpatient/C_EncounterVisitForm.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method OpenEMR\\\\Forms\\\\NewPatient\\\\C_EncounterVisitForm\\:\\:sensitivity_compare\\(\\) has parameter \\$b with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Forms\\\\NewPatient\\\\EncounterVisitFormController\\:\\:sensitivity_compare\\(\\) has parameter \\$b with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/newpatient/C_EncounterVisitForm.class.php',
 ];
@@ -3817,22 +3812,22 @@ $ignoreErrors[] = [
     'path' => __DIR__ . '/../../interface/forms/treatment_plan/report.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method C_FormVitals\\:\\:__construct\\(\\) has parameter \\$context with no type specified\\.$#',
+    'message' => '#^Method FormVitalsController\\:\\:__construct\\(\\) has parameter \\$context with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/vitals/C_FormVitals.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method C_FormVitals\\:\\:__construct\\(\\) has parameter \\$template_mod with no type specified\\.$#',
+    'message' => '#^Method FormVitalsController\\:\\:__construct\\(\\) has parameter \\$template_mod with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/vitals/C_FormVitals.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method C_FormVitals\\:\\:populate_object\\(\\) has parameter \\$obj with no type specified\\.$#',
+    'message' => '#^Method FormVitalsController\\:\\:populate_object\\(\\) has parameter \\$obj with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/vitals/C_FormVitals.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method C_FormVitals\\:\\:setFormId\\(\\) has parameter \\$form_id with no type specified\\.$#',
+    'message' => '#^Method FormVitalsController\\:\\:setFormId\\(\\) has parameter \\$form_id with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/forms/vitals/C_FormVitals.class.php',
 ];
@@ -4032,16 +4027,6 @@ $ignoreErrors[] = [
     'path' => __DIR__ . '/../../interface/main/calendar/add_edit_event.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Function isDaysEveryWeek\\(\\) has parameter \\$repeat with no type specified\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../interface/main/calendar/add_edit_event.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^Function isRegularRepeat\\(\\) has parameter \\$repeat with no type specified\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../interface/main/calendar/add_edit_event.php',
-];
-$ignoreErrors[] = [
     'message' => '#^Function setEventDate\\(\\) has parameter \\$recurrence with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/main/calendar/add_edit_event.php',
@@ -4077,16 +4062,6 @@ $ignoreErrors[] = [
     'path' => __DIR__ . '/../../interface/main/calendar/find_appt_popup.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method pnHTML\\:\\:generateFormSelectMultiple\\(\\) has parameter \\$disable with no type specified\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../interface/main/calendar/includes/pnHTML.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^Method pnHTML\\:\\:generateFormSelectMultiple\\(\\) has parameter \\$readonly with no type specified\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../interface/main/calendar/includes/pnHTML.php',
-];
-$ignoreErrors[] = [
     'message' => '#^Function pnModAvailable\\(\\) has parameter \\$modname with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/main/calendar/includes/pnMod.php',
@@ -4107,64 +4082,9 @@ $ignoreErrors[] = [
     'path' => __DIR__ . '/../../interface/main/calendar/includes/pnMod.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Function pnModSetVar\\(\\) has parameter \\$modname with no type specified\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../interface/main/calendar/includes/pnMod.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^Function pnModSetVar\\(\\) has parameter \\$name with no type specified\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../interface/main/calendar/includes/pnMod.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^Function pnModSetVar\\(\\) has parameter \\$value with no type specified\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../interface/main/calendar/includes/pnMod.php',
-];
-$ignoreErrors[] = [
     'message' => '#^Function pnModURL\\(\\) has parameter \\$path with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/main/calendar/includes/pnMod.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^Function dtSecDur\\(\\) has parameter \\$date with no type specified\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../interface/main/calendar/modules/PostCalendar/common.api.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^Function dtSecDur\\(\\) has parameter \\$dur with no type specified\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../interface/main/calendar/modules/PostCalendar/common.api.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^Function dtSecDur\\(\\) has parameter \\$time with no type specified\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../interface/main/calendar/modules/PostCalendar/common.api.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^Function dtSec\\(\\) has parameter \\$date with no type specified\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../interface/main/calendar/modules/PostCalendar/common.api.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^Function dtSec\\(\\) has parameter \\$time with no type specified\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../interface/main/calendar/modules/PostCalendar/common.api.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^Function findFirstAvailable\\(\\) has parameter \\$period with no type specified\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../interface/main/calendar/modules/PostCalendar/common.api.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^Function findFirstInDay\\(\\) has parameter \\$date with no type specified\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../interface/main/calendar/modules/PostCalendar/common.api.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^Function findFirstInDay\\(\\) has parameter \\$day with no type specified\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../interface/main/calendar/modules/PostCalendar/common.api.php',
 ];
 $ignoreErrors[] = [
     'message' => '#^Function pcGetTopicName\\(\\) has parameter \\$topicid with no type specified\\.$#',
@@ -4198,81 +4118,6 @@ $ignoreErrors[] = [
 ];
 $ignoreErrors[] = [
     'message' => '#^Function postcalendar_today\\(\\) has parameter \\$format with no type specified\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../interface/main/calendar/modules/PostCalendar/common.api.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^Function postcalendar_userapi_buildDaySelect\\(\\) has parameter \\$args with no type specified\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../interface/main/calendar/modules/PostCalendar/common.api.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^Function postcalendar_userapi_buildMonthSelect\\(\\) has parameter \\$args with no type specified\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../interface/main/calendar/modules/PostCalendar/common.api.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^Function postcalendar_userapi_buildYearSelect\\(\\) has parameter \\$args with no type specified\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../interface/main/calendar/modules/PostCalendar/common.api.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^Function sort_byCategoryA\\(\\) has parameter \\$a with no type specified\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../interface/main/calendar/modules/PostCalendar/common.api.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^Function sort_byCategoryA\\(\\) has parameter \\$b with no type specified\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../interface/main/calendar/modules/PostCalendar/common.api.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^Function sort_byCategoryD\\(\\) has parameter \\$a with no type specified\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../interface/main/calendar/modules/PostCalendar/common.api.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^Function sort_byCategoryD\\(\\) has parameter \\$b with no type specified\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../interface/main/calendar/modules/PostCalendar/common.api.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^Function sort_byTimeA\\(\\) has parameter \\$a with no type specified\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../interface/main/calendar/modules/PostCalendar/common.api.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^Function sort_byTimeA\\(\\) has parameter \\$b with no type specified\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../interface/main/calendar/modules/PostCalendar/common.api.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^Function sort_byTimeD\\(\\) has parameter \\$a with no type specified\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../interface/main/calendar/modules/PostCalendar/common.api.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^Function sort_byTimeD\\(\\) has parameter \\$b with no type specified\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../interface/main/calendar/modules/PostCalendar/common.api.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^Function sort_byTitleA\\(\\) has parameter \\$a with no type specified\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../interface/main/calendar/modules/PostCalendar/common.api.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^Function sort_byTitleA\\(\\) has parameter \\$b with no type specified\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../interface/main/calendar/modules/PostCalendar/common.api.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^Function sort_byTitleD\\(\\) has parameter \\$a with no type specified\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../interface/main/calendar/modules/PostCalendar/common.api.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^Function sort_byTitleD\\(\\) has parameter \\$b with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/main/calendar/modules/PostCalendar/common.api.php',
 ];
@@ -4373,11 +4218,6 @@ $ignoreErrors[] = [
 ];
 $ignoreErrors[] = [
     'message' => '#^Function postcalendar_userapi_pcGetEvents\\(\\) has parameter \\$args with no type specified\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../interface/main/calendar/modules/PostCalendar/pnuserapi.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^Function postcalendar_userapi_pcQueryEventsFA\\(\\) has parameter \\$args with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/main/calendar/modules/PostCalendar/pnuserapi.php',
 ];
@@ -5353,11 +5193,6 @@ $ignoreErrors[] = [
 ];
 $ignoreErrors[] = [
     'message' => '#^Method OpenEMR\\\\Modules\\\\EhiExporter\\\\Services\\\\EhiExporter\\:\\:exportPatient\\(\\) has parameter \\$defaultZipSize with no type specified\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../interface/modules/custom_modules/oe-module-ehi-exporter/src/Services/EhiExporter.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^Method OpenEMR\\\\Modules\\\\EhiExporter\\\\Services\\\\EhiExporter\\:\\:generateZipfile\\(\\) has parameter \\$exportedResult with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/modules/custom_modules/oe-module-ehi-exporter/src/Services/EhiExporter.php',
 ];
@@ -10302,11 +10137,6 @@ $ignoreErrors[] = [
     'path' => __DIR__ . '/../../interface/super/layout_service_codes.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method BaseController\\:\\:loadModel\\(\\) has parameter \\$name with no type specified\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../interface/therapy_groups/therapy_groups_controllers/base_controller.php',
-];
-$ignoreErrors[] = [
     'message' => '#^Method BaseController\\:\\:loadView\\(\\) has parameter \\$template with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/therapy_groups/therapy_groups_controllers/base_controller.php',
@@ -10347,137 +10177,137 @@ $ignoreErrors[] = [
     'path' => __DIR__ . '/../../interface/therapy_groups/therapy_groups_controllers/therapy_groups_controller.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method Therapy_Groups_Counselors\\:\\:getAllCounselorsNames\\(\\) has parameter \\$groupId with no type specified\\.$#',
+    'message' => '#^Method TherapyGroupsCounselors\\:\\:getAllCounselorsNames\\(\\) has parameter \\$groupId with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/therapy_groups/therapy_groups_models/therapy_groups_counselors_model.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method Therapy_Groups_Counselors\\:\\:getCounselors\\(\\) has parameter \\$groupId with no type specified\\.$#',
+    'message' => '#^Method TherapyGroupsCounselors\\:\\:getCounselors\\(\\) has parameter \\$groupId with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/therapy_groups/therapy_groups_models/therapy_groups_counselors_model.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method Therapy_Groups_Counselors\\:\\:remove\\(\\) has parameter \\$groupId with no type specified\\.$#',
+    'message' => '#^Method TherapyGroupsCounselors\\:\\:remove\\(\\) has parameter \\$groupId with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/therapy_groups/therapy_groups_models/therapy_groups_counselors_model.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method Therapy_Groups_Counselors\\:\\:remove\\(\\) has parameter \\$userId with no type specified\\.$#',
+    'message' => '#^Method TherapyGroupsCounselors\\:\\:remove\\(\\) has parameter \\$userId with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/therapy_groups/therapy_groups_models/therapy_groups_counselors_model.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method Therapy_Groups_Counselors\\:\\:save\\(\\) has parameter \\$groupId with no type specified\\.$#',
+    'message' => '#^Method TherapyGroupsCounselors\\:\\:save\\(\\) has parameter \\$groupId with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/therapy_groups/therapy_groups_models/therapy_groups_counselors_model.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method Therapy_Groups_Counselors\\:\\:save\\(\\) has parameter \\$userId with no type specified\\.$#',
+    'message' => '#^Method TherapyGroupsCounselors\\:\\:save\\(\\) has parameter \\$userId with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/therapy_groups/therapy_groups_models/therapy_groups_counselors_model.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method Therapy_Groups_Encounters\\:\\:getGroupEncounters\\(\\) has parameter \\$gid with no type specified\\.$#',
+    'message' => '#^Method TherapyGroupsEncounters\\:\\:getGroupEncounters\\(\\) has parameter \\$gid with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/therapy_groups/therapy_groups_models/therapy_groups_encounters_model.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method Therapy_Groups_Events\\:\\:getGroupEvents\\(\\) has parameter \\$gid with no type specified\\.$#',
+    'message' => '#^Method TherapyGroupsEvents\\:\\:getGroupEvents\\(\\) has parameter \\$gid with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/therapy_groups/therapy_groups_models/therapy_groups_events_model.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method Therapy_Groups\\:\\:changeGroupStatus\\(\\) has parameter \\$group_id with no type specified\\.$#',
+    'message' => '#^Method TherapyGroups\\:\\:changeGroupStatus\\(\\) has parameter \\$group_id with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/therapy_groups/therapy_groups_models/therapy_groups_model.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method Therapy_Groups\\:\\:changeGroupStatus\\(\\) has parameter \\$status with no type specified\\.$#',
+    'message' => '#^Method TherapyGroups\\:\\:changeGroupStatus\\(\\) has parameter \\$status with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/therapy_groups/therapy_groups_models/therapy_groups_model.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method Therapy_Groups\\:\\:existGroup\\(\\) has parameter \\$groupId with no type specified\\.$#',
+    'message' => '#^Method TherapyGroups\\:\\:existGroup\\(\\) has parameter \\$groupId with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/therapy_groups/therapy_groups_models/therapy_groups_model.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method Therapy_Groups\\:\\:existGroup\\(\\) has parameter \\$name with no type specified\\.$#',
+    'message' => '#^Method TherapyGroups\\:\\:existGroup\\(\\) has parameter \\$name with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/therapy_groups/therapy_groups_models/therapy_groups_model.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method Therapy_Groups\\:\\:existGroup\\(\\) has parameter \\$startDate with no type specified\\.$#',
+    'message' => '#^Method TherapyGroups\\:\\:existGroup\\(\\) has parameter \\$startDate with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/therapy_groups/therapy_groups_models/therapy_groups_model.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method Therapy_Groups\\:\\:getGroupData\\(\\) has parameter \\$column with no type specified\\.$#',
+    'message' => '#^Method TherapyGroups\\:\\:getGroupData\\(\\) has parameter \\$column with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/therapy_groups/therapy_groups_models/therapy_groups_model.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method Therapy_Groups\\:\\:getGroupData\\(\\) has parameter \\$onlyActive with no type specified\\.$#',
+    'message' => '#^Method TherapyGroups\\:\\:getGroupData\\(\\) has parameter \\$onlyActive with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/therapy_groups/therapy_groups_models/therapy_groups_model.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method Therapy_Groups\\:\\:getGroupData\\(\\) has parameter \\$result_columns with no type specified\\.$#',
+    'message' => '#^Method TherapyGroups\\:\\:getGroupData\\(\\) has parameter \\$result_columns with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/therapy_groups/therapy_groups_models/therapy_groups_model.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method Therapy_Groups\\:\\:getGroupData\\(\\) has parameter \\$search_params with no type specified\\.$#',
+    'message' => '#^Method TherapyGroups\\:\\:getGroupData\\(\\) has parameter \\$search_params with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/therapy_groups/therapy_groups_models/therapy_groups_model.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method Therapy_Groups\\:\\:getGroup\\(\\) has parameter \\$groupId with no type specified\\.$#',
+    'message' => '#^Method TherapyGroups\\:\\:getGroup\\(\\) has parameter \\$groupId with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/therapy_groups/therapy_groups_models/therapy_groups_model.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method Therapy_groups_participants\\:\\:getParticipants\\(\\) has parameter \\$groupId with no type specified\\.$#',
+    'message' => '#^Method TherapyGroupsParticipants\\:\\:getParticipants\\(\\) has parameter \\$groupId with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/therapy_groups/therapy_groups_models/therapy_groups_participants_model.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method Therapy_groups_participants\\:\\:getParticipants\\(\\) has parameter \\$onlyActive with no type specified\\.$#',
+    'message' => '#^Method TherapyGroupsParticipants\\:\\:getParticipants\\(\\) has parameter \\$onlyActive with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/therapy_groups/therapy_groups_models/therapy_groups_participants_model.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method Therapy_groups_participants\\:\\:isAlreadyRegistered\\(\\) has parameter \\$groupId with no type specified\\.$#',
+    'message' => '#^Method TherapyGroupsParticipants\\:\\:isAlreadyRegistered\\(\\) has parameter \\$groupId with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/therapy_groups/therapy_groups_models/therapy_groups_participants_model.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method Therapy_groups_participants\\:\\:isAlreadyRegistered\\(\\) has parameter \\$pid with no type specified\\.$#',
+    'message' => '#^Method TherapyGroupsParticipants\\:\\:isAlreadyRegistered\\(\\) has parameter \\$pid with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/therapy_groups/therapy_groups_models/therapy_groups_participants_model.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method Therapy_groups_participants\\:\\:removeParticipant\\(\\) has parameter \\$groupId with no type specified\\.$#',
+    'message' => '#^Method TherapyGroupsParticipants\\:\\:removeParticipant\\(\\) has parameter \\$groupId with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/therapy_groups/therapy_groups_models/therapy_groups_participants_model.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method Therapy_groups_participants\\:\\:removeParticipant\\(\\) has parameter \\$pid with no type specified\\.$#',
+    'message' => '#^Method TherapyGroupsParticipants\\:\\:removeParticipant\\(\\) has parameter \\$pid with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/therapy_groups/therapy_groups_models/therapy_groups_participants_model.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method Therapy_groups_participants\\:\\:saveParticipant\\(\\) has parameter \\$participantData with no type specified\\.$#',
+    'message' => '#^Method TherapyGroupsParticipants\\:\\:saveParticipant\\(\\) has parameter \\$participantData with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/therapy_groups/therapy_groups_models/therapy_groups_participants_model.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method Therapy_groups_participants\\:\\:updateParticipant\\(\\) has parameter \\$groupId with no type specified\\.$#',
+    'message' => '#^Method TherapyGroupsParticipants\\:\\:updateParticipant\\(\\) has parameter \\$groupId with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/therapy_groups/therapy_groups_models/therapy_groups_participants_model.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method Therapy_groups_participants\\:\\:updateParticipant\\(\\) has parameter \\$patientId with no type specified\\.$#',
+    'message' => '#^Method TherapyGroupsParticipants\\:\\:updateParticipant\\(\\) has parameter \\$patientId with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/therapy_groups/therapy_groups_models/therapy_groups_participants_model.php',
 ];
@@ -10532,34 +10362,34 @@ $ignoreErrors[] = [
     'path' => __DIR__ . '/../../library/ADODB_mysqli_log.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method ESign\\\\Abstract_Controller\\:\\:setViewScript\\(\\) has parameter \\$viewScript with no type specified\\.$#',
+    'message' => '#^Method ESign\\\\AbstractController\\:\\:setViewScript\\(\\) has parameter \\$viewScript with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/ESign/Abstract/Controller.php',
+];
+$ignoreErrors[] = [
+    'message' => '#^Method ESign\\\\AbstractModel\\:\\:pushArgs\\(\\) has parameter \\$force with no type specified\\.$#',
+    'count' => 1,
+    'path' => __DIR__ . '/../../library/ESign/Abstract/Model.php',
 ];
 $ignoreErrors[] = [
     'message' => '#^Method ESign\\\\Request\\:\\:getParam\\(\\) has parameter \\$default with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../library/ESign/Abstract/Controller.php',
+    'path' => __DIR__ . '/../../library/ESign/Abstract/Request.php',
 ];
 $ignoreErrors[] = [
     'message' => '#^Method ESign\\\\Request\\:\\:getParam\\(\\) has parameter \\$key with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../library/ESign/Abstract/Controller.php',
+    'path' => __DIR__ . '/../../library/ESign/Abstract/Request.php',
 ];
 $ignoreErrors[] = [
     'message' => '#^Method ESign\\\\Response\\:\\:__construct\\(\\) has parameter \\$message with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../library/ESign/Abstract/Controller.php',
+    'path' => __DIR__ . '/../../library/ESign/Abstract/Response.php',
 ];
 $ignoreErrors[] = [
     'message' => '#^Method ESign\\\\Response\\:\\:__construct\\(\\) has parameter \\$status with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../library/ESign/Abstract/Controller.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^Method ESign\\\\Abstract_Model\\:\\:pushArgs\\(\\) has parameter \\$force with no type specified\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../library/ESign/Abstract/Model.php',
+    'path' => __DIR__ . '/../../library/ESign/Abstract/Response.php',
 ];
 $ignoreErrors[] = [
     'message' => '#^Method ESign\\\\Api\\:\\:createEncounterESign\\(\\) has parameter \\$encounterId with no type specified\\.$#',
@@ -10612,87 +10442,87 @@ $ignoreErrors[] = [
     'path' => __DIR__ . '/../../library/ESign/Api.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method ESign\\\\DbRow_Signable\\:\\:__construct\\(\\) has parameter \\$_tableId with no type specified\\.$#',
+    'message' => '#^Method ESign\\\\DbRowSignable\\:\\:__construct\\(\\) has parameter \\$_tableId with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/ESign/DbRow/Signable.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method ESign\\\\DbRow_Signable\\:\\:__construct\\(\\) has parameter \\$_tableName with no type specified\\.$#',
+    'message' => '#^Method ESign\\\\DbRowSignable\\:\\:__construct\\(\\) has parameter \\$_tableName with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/ESign/DbRow/Signable.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method ESign\\\\DbRow_Signable\\:\\:sign\\(\\) has parameter \\$amendment with no type specified\\.$#',
+    'message' => '#^Method ESign\\\\DbRowSignable\\:\\:sign\\(\\) has parameter \\$amendment with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/ESign/DbRow/Signable.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method ESign\\\\DbRow_Signable\\:\\:sign\\(\\) has parameter \\$lock with no type specified\\.$#',
+    'message' => '#^Method ESign\\\\DbRowSignable\\:\\:sign\\(\\) has parameter \\$lock with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/ESign/DbRow/Signable.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method ESign\\\\DbRow_Signable\\:\\:sign\\(\\) has parameter \\$userId with no type specified\\.$#',
+    'message' => '#^Method ESign\\\\DbRowSignable\\:\\:sign\\(\\) has parameter \\$userId with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/ESign/DbRow/Signable.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method ESign\\\\Encounter_Button\\:\\:__construct\\(\\) has parameter \\$encounterId with no type specified\\.$#',
+    'message' => '#^Method ESign\\\\EncounterButton\\:\\:__construct\\(\\) has parameter \\$encounterId with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/ESign/Encounter/Button.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method ESign\\\\Encounter_Factory\\:\\:__construct\\(\\) has parameter \\$_encounterId with no type specified\\.$#',
+    'message' => '#^Method ESign\\\\EncounterFactory\\:\\:__construct\\(\\) has parameter \\$_encounterId with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/ESign/Encounter/Factory.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method ESign\\\\Encounter_Signable\\:\\:__construct\\(\\) has parameter \\$_encounterId with no type specified\\.$#',
+    'message' => '#^Method ESign\\\\EncounterSignable\\:\\:__construct\\(\\) has parameter \\$_encounterId with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/ESign/Encounter/Signable.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method ESign\\\\Form_Button\\:\\:__construct\\(\\) has parameter \\$encounterId with no type specified\\.$#',
+    'message' => '#^Method ESign\\\\FormButton\\:\\:__construct\\(\\) has parameter \\$encounterId with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/ESign/Form/Button.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method ESign\\\\Form_Button\\:\\:__construct\\(\\) has parameter \\$formDir with no type specified\\.$#',
+    'message' => '#^Method ESign\\\\FormButton\\:\\:__construct\\(\\) has parameter \\$formDir with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/ESign/Form/Button.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method ESign\\\\Form_Button\\:\\:__construct\\(\\) has parameter \\$formId with no type specified\\.$#',
+    'message' => '#^Method ESign\\\\FormButton\\:\\:__construct\\(\\) has parameter \\$formId with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/ESign/Form/Button.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method ESign\\\\Form_Factory\\:\\:__construct\\(\\) has parameter \\$_encounterId with no type specified\\.$#',
+    'message' => '#^Method ESign\\\\FormFactory\\:\\:__construct\\(\\) has parameter \\$_encounterId with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/ESign/Form/Factory.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method ESign\\\\Form_Factory\\:\\:__construct\\(\\) has parameter \\$_formDir with no type specified\\.$#',
+    'message' => '#^Method ESign\\\\FormFactory\\:\\:__construct\\(\\) has parameter \\$_formDir with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/ESign/Form/Factory.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method ESign\\\\Form_Factory\\:\\:__construct\\(\\) has parameter \\$_formId with no type specified\\.$#',
+    'message' => '#^Method ESign\\\\FormFactory\\:\\:__construct\\(\\) has parameter \\$_formId with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/ESign/Form/Factory.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method ESign\\\\Form_Signable\\:\\:__construct\\(\\) has parameter \\$_encounterId with no type specified\\.$#',
+    'message' => '#^Method ESign\\\\FormSignable\\:\\:__construct\\(\\) has parameter \\$_encounterId with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/ESign/Form/Signable.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method ESign\\\\Form_Signable\\:\\:__construct\\(\\) has parameter \\$_formDir with no type specified\\.$#',
+    'message' => '#^Method ESign\\\\FormSignable\\:\\:__construct\\(\\) has parameter \\$_formDir with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/ESign/Form/Signable.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method ESign\\\\Form_Signable\\:\\:__construct\\(\\) has parameter \\$_formId with no type specified\\.$#',
+    'message' => '#^Method ESign\\\\FormSignable\\:\\:__construct\\(\\) has parameter \\$_formId with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/ESign/Form/Signable.php',
 ];
@@ -10717,22 +10547,22 @@ $ignoreErrors[] = [
     'path' => __DIR__ . '/../../library/ESign/Signature.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method ESign\\\\Utils_Verification\\:\\:hash\\(\\) has parameter \\$algo with no type specified\\.$#',
+    'message' => '#^Method ESign\\\\UtilsVerification\\:\\:hash\\(\\) has parameter \\$algo with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/ESign/Utils/Verification.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method ESign\\\\Utils_Verification\\:\\:hash\\(\\) has parameter \\$data with no type specified\\.$#',
+    'message' => '#^Method ESign\\\\UtilsVerification\\:\\:hash\\(\\) has parameter \\$data with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/ESign/Utils/Verification.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method ESign\\\\Utils_Verification\\:\\:verify\\(\\) has parameter \\$data with no type specified\\.$#',
+    'message' => '#^Method ESign\\\\UtilsVerification\\:\\:verify\\(\\) has parameter \\$data with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/ESign/Utils/Verification.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method ESign\\\\Utils_Verification\\:\\:verify\\(\\) has parameter \\$hash with no type specified\\.$#',
+    'message' => '#^Method ESign\\\\UtilsVerification\\:\\:verify\\(\\) has parameter \\$hash with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/ESign/Utils/Verification.php',
 ];
@@ -11307,11 +11137,6 @@ $ignoreErrors[] = [
     'path' => __DIR__ . '/../../library/MedEx/API.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method MedExApi\\\\MedEx\\:\\:getUrl\\(\\) has parameter \\$method with no type specified\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../library/MedEx/API.php',
-];
-$ignoreErrors[] = [
     'message' => '#^Method MedExApi\\\\MedEx\\:\\:just_login\\(\\) has parameter \\$info with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/MedEx/API.php',
@@ -11335,6 +11160,21 @@ $ignoreErrors[] = [
     'message' => '#^Method MedExApi\\\\Setup\\:\\:autoReg\\(\\) has parameter \\$data with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/MedEx/API.php',
+];
+$ignoreErrors[] = [
+    'message' => '#^Method RestResponse\\:\\:__construct\\(\\) has parameter \\$HttpStatus with no type specified\\.$#',
+    'count' => 1,
+    'path' => __DIR__ . '/../../library/RestResponse.php',
+];
+$ignoreErrors[] = [
+    'message' => '#^Method RestResponse\\:\\:__construct\\(\\) has parameter \\$ResponseText with no type specified\\.$#',
+    'count' => 1,
+    'path' => __DIR__ . '/../../library/RestResponse.php',
+];
+$ignoreErrors[] = [
+    'message' => '#^Method RestResponse\\:\\:__construct\\(\\) has parameter \\$url with no type specified\\.$#',
+    'count' => 1,
+    'path' => __DIR__ . '/../../library/RestResponse.php',
 ];
 $ignoreErrors[] = [
     'message' => '#^Function error_xml\\(\\) has parameter \\$err with no type specified\\.$#',
@@ -12897,16 +12737,6 @@ $ignoreErrors[] = [
     'path' => __DIR__ . '/../../library/classes/Controller.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method Controller\\:\\:link\\(\\) has parameter \\$action with no type specified\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../library/classes/Controller.class.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^Method Controller\\:\\:link\\(\\) has parameter \\$inlining with no type specified\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../library/classes/Controller.class.php',
-];
-$ignoreErrors[] = [
     'message' => '#^Method Controller\\:\\:populate_object\\(\\) has parameter \\$obj with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/Controller.class.php',
@@ -13352,89 +13182,54 @@ $ignoreErrors[] = [
     'path' => __DIR__ . '/../../library/classes/OFX.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method PDF_Label\\:\\:Add_Label\\(\\) has parameter \\$text with no type specified\\.$#',
+    'message' => '#^Method PdfLabel\\:\\:Add_Label\\(\\) has parameter \\$text with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/PDF_Label.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method PDF_Label\\:\\:Set_Font_Size\\(\\) has parameter \\$pt with no type specified\\.$#',
+    'message' => '#^Method PdfLabel\\:\\:Set_Font_Size\\(\\) has parameter \\$pt with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/PDF_Label.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method PDF_Label\\:\\:__construct\\(\\) has parameter \\$format with no type specified\\.$#',
+    'message' => '#^Method PdfLabel\\:\\:__construct\\(\\) has parameter \\$format with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/PDF_Label.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method PDF_Label\\:\\:__construct\\(\\) has parameter \\$posX with no type specified\\.$#',
+    'message' => '#^Method PdfLabel\\:\\:__construct\\(\\) has parameter \\$posX with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/PDF_Label.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method PDF_Label\\:\\:__construct\\(\\) has parameter \\$posY with no type specified\\.$#',
+    'message' => '#^Method PdfLabel\\:\\:__construct\\(\\) has parameter \\$posY with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/PDF_Label.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method PDF_Label\\:\\:__construct\\(\\) has parameter \\$unit with no type specified\\.$#',
+    'message' => '#^Method PdfLabel\\:\\:__construct\\(\\) has parameter \\$unit with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/PDF_Label.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method PDF_Label\\:\\:convertMetric\\(\\) has parameter \\$src with no type specified\\.$#',
+    'message' => '#^Method PdfLabel\\:\\:convertMetric\\(\\) has parameter \\$src with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/PDF_Label.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method PDF_Label\\:\\:convertMetric\\(\\) has parameter \\$value with no type specified\\.$#',
+    'message' => '#^Method PdfLabel\\:\\:convertMetric\\(\\) has parameter \\$value with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/PDF_Label.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method PDF_Label\\:\\:getHeightChars\\(\\) has parameter \\$pt with no type specified\\.$#',
+    'message' => '#^Method PdfLabel\\:\\:getHeightChars\\(\\) has parameter \\$pt with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/PDF_Label.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method PDF_Label\\:\\:setFormat\\(\\) has parameter \\$format with no type specified\\.$#',
+    'message' => '#^Method PdfLabel\\:\\:setFormat\\(\\) has parameter \\$format with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/PDF_Label.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^Method eFPDF\\:\\:TextWithRotation\\(\\) has parameter \\$font_angle with no type specified\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../library/classes/PDF_Label.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^Method eFPDF\\:\\:TextWithRotation\\(\\) has parameter \\$txt with no type specified\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../library/classes/PDF_Label.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^Method eFPDF\\:\\:TextWithRotation\\(\\) has parameter \\$txt_angle with no type specified\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../library/classes/PDF_Label.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^Method eFPDF\\:\\:TextWithRotation\\(\\) has parameter \\$x with no type specified\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../library/classes/PDF_Label.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^Method eFPDF\\:\\:TextWithRotation\\(\\) has parameter \\$y with no type specified\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../library/classes/PDF_Label.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^Method POSRef\\:\\:__construct\\(\\) has parameter \\$state with no type specified\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../library/classes/POSRef.class.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^Method POSRef\\:\\:state_overides\\(\\) has parameter \\$state with no type specified\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../library/classes/POSRef.class.php',
 ];
 $ignoreErrors[] = [
     'message' => '#^Method PQRIXml\\:\\:__construct\\(\\) has parameter \\$indent with no type specified\\.$#',
@@ -13947,6 +13742,31 @@ $ignoreErrors[] = [
     'path' => __DIR__ . '/../../library/classes/QRDAXml.class.php',
 ];
 $ignoreErrors[] = [
+    'message' => '#^Method RotatedTextPdf\\:\\:TextWithRotation\\(\\) has parameter \\$font_angle with no type specified\\.$#',
+    'count' => 1,
+    'path' => __DIR__ . '/../../library/classes/RotatedTextPdf.php',
+];
+$ignoreErrors[] = [
+    'message' => '#^Method RotatedTextPdf\\:\\:TextWithRotation\\(\\) has parameter \\$txt with no type specified\\.$#',
+    'count' => 1,
+    'path' => __DIR__ . '/../../library/classes/RotatedTextPdf.php',
+];
+$ignoreErrors[] = [
+    'message' => '#^Method RotatedTextPdf\\:\\:TextWithRotation\\(\\) has parameter \\$txt_angle with no type specified\\.$#',
+    'count' => 1,
+    'path' => __DIR__ . '/../../library/classes/RotatedTextPdf.php',
+];
+$ignoreErrors[] = [
+    'message' => '#^Method RotatedTextPdf\\:\\:TextWithRotation\\(\\) has parameter \\$x with no type specified\\.$#',
+    'count' => 1,
+    'path' => __DIR__ . '/../../library/classes/RotatedTextPdf.php',
+];
+$ignoreErrors[] = [
+    'message' => '#^Method RotatedTextPdf\\:\\:TextWithRotation\\(\\) has parameter \\$y with no type specified\\.$#',
+    'count' => 1,
+    'path' => __DIR__ . '/../../library/classes/RotatedTextPdf.php',
+];
+$ignoreErrors[] = [
     'message' => '#^Method Totp\\:\\:validateCodeAndGetSlice\\(\\) has parameter \\$totp with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/Totp.class.php',
@@ -14272,12 +14092,12 @@ $ignoreErrors[] = [
     'path' => __DIR__ . '/../../library/classes/XmlWriterOemr.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method Handler_HL7v2\\:\\:__construct\\(\\) has parameter \\$parser with no type specified\\.$#',
+    'message' => '#^Method HandlerHl7V2\\:\\:__construct\\(\\) has parameter \\$parser with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/class.Handler_HL7v2.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method Handler_HL7v2\\:\\:stripToNumeric\\(\\) has parameter \\$string with no type specified\\.$#',
+    'message' => '#^Method HandlerHl7V2\\:\\:stripToNumeric\\(\\) has parameter \\$string with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/class.Handler_HL7v2.php',
 ];
@@ -14312,7 +14132,7 @@ $ignoreErrors[] = [
     'path' => __DIR__ . '/../../library/classes/rulesets/Amc/AmcReportFactory.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method AMC_Unimplemented\\:\\:hydrateItemizedDataFromRecord\\(\\) has parameter \\$actionData with no type specified\\.$#',
+    'message' => '#^Method AmcUnimplemented\\:\\:hydrateItemizedDataFromRecord\\(\\) has parameter \\$actionData with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/rulesets/Amc/library/AMC_Unimplemented.php',
 ];
@@ -14487,869 +14307,869 @@ $ignoreErrors[] = [
     'path' => __DIR__ . '/../../library/classes/rulesets/Amc/library/IAmcItemizedReport.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method AMC_302c_Denominator\\:\\:test\\(\\) has parameter \\$beginDate with no type specified\\.$#',
+    'message' => '#^Method Amc302cDenominator\\:\\:test\\(\\) has parameter \\$beginDate with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../library/classes/rulesets/Amc/reports/AMC_302c/Denominator.php',
+    'path' => __DIR__ . '/../../library/classes/rulesets/Amc/reports/Amc302c/Denominator.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method AMC_302c_Denominator\\:\\:test\\(\\) has parameter \\$endDate with no type specified\\.$#',
+    'message' => '#^Method Amc302cDenominator\\:\\:test\\(\\) has parameter \\$endDate with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../library/classes/rulesets/Amc/reports/AMC_302c/Denominator.php',
+    'path' => __DIR__ . '/../../library/classes/rulesets/Amc/reports/Amc302c/Denominator.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method AMC_302c_Numerator\\:\\:test\\(\\) has parameter \\$beginDate with no type specified\\.$#',
+    'message' => '#^Method Amc302cNumerator\\:\\:test\\(\\) has parameter \\$beginDate with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../library/classes/rulesets/Amc/reports/AMC_302c/Numerator.php',
+    'path' => __DIR__ . '/../../library/classes/rulesets/Amc/reports/Amc302c/Numerator.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method AMC_302c_Numerator\\:\\:test\\(\\) has parameter \\$endDate with no type specified\\.$#',
+    'message' => '#^Method Amc302cNumerator\\:\\:test\\(\\) has parameter \\$endDate with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../library/classes/rulesets/Amc/reports/AMC_302c/Numerator.php',
+    'path' => __DIR__ . '/../../library/classes/rulesets/Amc/reports/Amc302c/Numerator.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method AMC_302d_Denominator\\:\\:test\\(\\) has parameter \\$beginDate with no type specified\\.$#',
+    'message' => '#^Method Amc302dDenominator\\:\\:test\\(\\) has parameter \\$beginDate with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../library/classes/rulesets/Amc/reports/AMC_302d/Denominator.php',
+    'path' => __DIR__ . '/../../library/classes/rulesets/Amc/reports/Amc302d/Denominator.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method AMC_302d_Denominator\\:\\:test\\(\\) has parameter \\$endDate with no type specified\\.$#',
+    'message' => '#^Method Amc302dDenominator\\:\\:test\\(\\) has parameter \\$endDate with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../library/classes/rulesets/Amc/reports/AMC_302d/Denominator.php',
+    'path' => __DIR__ . '/../../library/classes/rulesets/Amc/reports/Amc302d/Denominator.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method AMC_302d_Numerator\\:\\:test\\(\\) has parameter \\$beginDate with no type specified\\.$#',
+    'message' => '#^Method Amc302dNumerator\\:\\:test\\(\\) has parameter \\$beginDate with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../library/classes/rulesets/Amc/reports/AMC_302d/Numerator.php',
+    'path' => __DIR__ . '/../../library/classes/rulesets/Amc/reports/Amc302d/Numerator.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method AMC_302d_Numerator\\:\\:test\\(\\) has parameter \\$endDate with no type specified\\.$#',
+    'message' => '#^Method Amc302dNumerator\\:\\:test\\(\\) has parameter \\$endDate with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../library/classes/rulesets/Amc/reports/AMC_302d/Numerator.php',
+    'path' => __DIR__ . '/../../library/classes/rulesets/Amc/reports/Amc302d/Numerator.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method AMC_302e_Denominator\\:\\:test\\(\\) has parameter \\$beginDate with no type specified\\.$#',
+    'message' => '#^Method Amc302eDenominator\\:\\:test\\(\\) has parameter \\$beginDate with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../library/classes/rulesets/Amc/reports/AMC_302e/Denominator.php',
+    'path' => __DIR__ . '/../../library/classes/rulesets/Amc/reports/Amc302e/Denominator.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method AMC_302e_Denominator\\:\\:test\\(\\) has parameter \\$endDate with no type specified\\.$#',
+    'message' => '#^Method Amc302eDenominator\\:\\:test\\(\\) has parameter \\$endDate with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../library/classes/rulesets/Amc/reports/AMC_302e/Denominator.php',
+    'path' => __DIR__ . '/../../library/classes/rulesets/Amc/reports/Amc302e/Denominator.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method AMC_302e_Numerator\\:\\:test\\(\\) has parameter \\$beginDate with no type specified\\.$#',
+    'message' => '#^Method Amc302eNumerator\\:\\:test\\(\\) has parameter \\$beginDate with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../library/classes/rulesets/Amc/reports/AMC_302e/Numerator.php',
+    'path' => __DIR__ . '/../../library/classes/rulesets/Amc/reports/Amc302e/Numerator.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method AMC_302e_Numerator\\:\\:test\\(\\) has parameter \\$endDate with no type specified\\.$#',
+    'message' => '#^Method Amc302eNumerator\\:\\:test\\(\\) has parameter \\$endDate with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../library/classes/rulesets/Amc/reports/AMC_302e/Numerator.php',
+    'path' => __DIR__ . '/../../library/classes/rulesets/Amc/reports/Amc302e/Numerator.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method AMC_302f_Denominator\\:\\:test\\(\\) has parameter \\$beginDate with no type specified\\.$#',
+    'message' => '#^Method Amc302fDenominator\\:\\:test\\(\\) has parameter \\$beginDate with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../library/classes/rulesets/Amc/reports/AMC_302f/Denominator.php',
+    'path' => __DIR__ . '/../../library/classes/rulesets/Amc/reports/Amc302f/Denominator.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method AMC_302f_Denominator\\:\\:test\\(\\) has parameter \\$endDate with no type specified\\.$#',
+    'message' => '#^Method Amc302fDenominator\\:\\:test\\(\\) has parameter \\$endDate with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../library/classes/rulesets/Amc/reports/AMC_302f/Denominator.php',
+    'path' => __DIR__ . '/../../library/classes/rulesets/Amc/reports/Amc302f/Denominator.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method AMC_302f_Numerator\\:\\:test\\(\\) has parameter \\$beginDate with no type specified\\.$#',
+    'message' => '#^Method Amc302fNumerator\\:\\:test\\(\\) has parameter \\$beginDate with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../library/classes/rulesets/Amc/reports/AMC_302f/Numerator.php',
+    'path' => __DIR__ . '/../../library/classes/rulesets/Amc/reports/Amc302f/Numerator.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method AMC_302f_Numerator\\:\\:test\\(\\) has parameter \\$endDate with no type specified\\.$#',
+    'message' => '#^Method Amc302fNumerator\\:\\:test\\(\\) has parameter \\$endDate with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../library/classes/rulesets/Amc/reports/AMC_302f/Numerator.php',
+    'path' => __DIR__ . '/../../library/classes/rulesets/Amc/reports/Amc302f/Numerator.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method AMC_302f_1_STG1_Denominator\\:\\:test\\(\\) has parameter \\$beginDate with no type specified\\.$#',
+    'message' => '#^Method Amc302f1Stg1Denominator\\:\\:test\\(\\) has parameter \\$beginDate with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../library/classes/rulesets/Amc/reports/AMC_302f_1_STG1/Denominator.php',
+    'path' => __DIR__ . '/../../library/classes/rulesets/Amc/reports/Amc302f1STG1/Denominator.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method AMC_302f_1_STG1_Denominator\\:\\:test\\(\\) has parameter \\$endDate with no type specified\\.$#',
+    'message' => '#^Method Amc302f1Stg1Denominator\\:\\:test\\(\\) has parameter \\$endDate with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../library/classes/rulesets/Amc/reports/AMC_302f_1_STG1/Denominator.php',
+    'path' => __DIR__ . '/../../library/classes/rulesets/Amc/reports/Amc302f1STG1/Denominator.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method AMC_302f_1_STG1_Numerator\\:\\:test\\(\\) has parameter \\$beginDate with no type specified\\.$#',
+    'message' => '#^Method Amc302f1Stg1Numerator\\:\\:test\\(\\) has parameter \\$beginDate with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../library/classes/rulesets/Amc/reports/AMC_302f_1_STG1/Numerator.php',
+    'path' => __DIR__ . '/../../library/classes/rulesets/Amc/reports/Amc302f1STG1/Numerator.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method AMC_302f_1_STG1_Numerator\\:\\:test\\(\\) has parameter \\$endDate with no type specified\\.$#',
+    'message' => '#^Method Amc302f1Stg1Numerator\\:\\:test\\(\\) has parameter \\$endDate with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../library/classes/rulesets/Amc/reports/AMC_302f_1_STG1/Numerator.php',
+    'path' => __DIR__ . '/../../library/classes/rulesets/Amc/reports/Amc302f1STG1/Numerator.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method AMC_302f_2_STG1_Denominator\\:\\:test\\(\\) has parameter \\$beginDate with no type specified\\.$#',
+    'message' => '#^Method Amc302f2Stg1Denominator\\:\\:test\\(\\) has parameter \\$beginDate with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../library/classes/rulesets/Amc/reports/AMC_302f_2_STG1/Denominator.php',
+    'path' => __DIR__ . '/../../library/classes/rulesets/Amc/reports/Amc302f2STG1/Denominator.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method AMC_302f_2_STG1_Denominator\\:\\:test\\(\\) has parameter \\$endDate with no type specified\\.$#',
+    'message' => '#^Method Amc302f2Stg1Denominator\\:\\:test\\(\\) has parameter \\$endDate with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../library/classes/rulesets/Amc/reports/AMC_302f_2_STG1/Denominator.php',
+    'path' => __DIR__ . '/../../library/classes/rulesets/Amc/reports/Amc302f2STG1/Denominator.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method AMC_302f_2_STG1_Numerator\\:\\:test\\(\\) has parameter \\$beginDate with no type specified\\.$#',
+    'message' => '#^Method Amc302f2Stg1Numerator\\:\\:test\\(\\) has parameter \\$beginDate with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../library/classes/rulesets/Amc/reports/AMC_302f_2_STG1/Numerator.php',
+    'path' => __DIR__ . '/../../library/classes/rulesets/Amc/reports/Amc302f2STG1/Numerator.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method AMC_302f_2_STG1_Numerator\\:\\:test\\(\\) has parameter \\$endDate with no type specified\\.$#',
+    'message' => '#^Method Amc302f2Stg1Numerator\\:\\:test\\(\\) has parameter \\$endDate with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../library/classes/rulesets/Amc/reports/AMC_302f_2_STG1/Numerator.php',
+    'path' => __DIR__ . '/../../library/classes/rulesets/Amc/reports/Amc302f2STG1/Numerator.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method AMC_302f_3_STG1_Denominator\\:\\:test\\(\\) has parameter \\$beginDate with no type specified\\.$#',
+    'message' => '#^Method Amc302f3Stg1Denominator\\:\\:test\\(\\) has parameter \\$beginDate with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../library/classes/rulesets/Amc/reports/AMC_302f_3_STG1/Denominator.php',
+    'path' => __DIR__ . '/../../library/classes/rulesets/Amc/reports/Amc302f3STG1/Denominator.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method AMC_302f_3_STG1_Denominator\\:\\:test\\(\\) has parameter \\$endDate with no type specified\\.$#',
+    'message' => '#^Method Amc302f3Stg1Denominator\\:\\:test\\(\\) has parameter \\$endDate with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../library/classes/rulesets/Amc/reports/AMC_302f_3_STG1/Denominator.php',
+    'path' => __DIR__ . '/../../library/classes/rulesets/Amc/reports/Amc302f3STG1/Denominator.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method AMC_302f_3_STG1_Numerator\\:\\:test\\(\\) has parameter \\$beginDate with no type specified\\.$#',
+    'message' => '#^Method Amc302f3Stg1Numerator\\:\\:test\\(\\) has parameter \\$beginDate with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../library/classes/rulesets/Amc/reports/AMC_302f_3_STG1/Numerator.php',
+    'path' => __DIR__ . '/../../library/classes/rulesets/Amc/reports/Amc302f3STG1/Numerator.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method AMC_302f_3_STG1_Numerator\\:\\:test\\(\\) has parameter \\$endDate with no type specified\\.$#',
+    'message' => '#^Method Amc302f3Stg1Numerator\\:\\:test\\(\\) has parameter \\$endDate with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../library/classes/rulesets/Amc/reports/AMC_302f_3_STG1/Numerator.php',
+    'path' => __DIR__ . '/../../library/classes/rulesets/Amc/reports/Amc302f3STG1/Numerator.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method AMC_302f_4_STG1_Denominator\\:\\:test\\(\\) has parameter \\$beginDate with no type specified\\.$#',
+    'message' => '#^Method Amc302f4Stg1Denominator\\:\\:test\\(\\) has parameter \\$beginDate with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../library/classes/rulesets/Amc/reports/AMC_302f_4_STG1/Denominator.php',
+    'path' => __DIR__ . '/../../library/classes/rulesets/Amc/reports/Amc302f4STG1/Denominator.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method AMC_302f_4_STG1_Denominator\\:\\:test\\(\\) has parameter \\$endDate with no type specified\\.$#',
+    'message' => '#^Method Amc302f4Stg1Denominator\\:\\:test\\(\\) has parameter \\$endDate with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../library/classes/rulesets/Amc/reports/AMC_302f_4_STG1/Denominator.php',
+    'path' => __DIR__ . '/../../library/classes/rulesets/Amc/reports/Amc302f4STG1/Denominator.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method AMC_302f_4_STG1_Numerator\\:\\:test\\(\\) has parameter \\$beginDate with no type specified\\.$#',
+    'message' => '#^Method Amc302f4Stg1Numerator\\:\\:test\\(\\) has parameter \\$beginDate with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../library/classes/rulesets/Amc/reports/AMC_302f_4_STG1/Numerator.php',
+    'path' => __DIR__ . '/../../library/classes/rulesets/Amc/reports/Amc302f4STG1/Numerator.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method AMC_302f_4_STG1_Numerator\\:\\:test\\(\\) has parameter \\$endDate with no type specified\\.$#',
+    'message' => '#^Method Amc302f4Stg1Numerator\\:\\:test\\(\\) has parameter \\$endDate with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../library/classes/rulesets/Amc/reports/AMC_302f_4_STG1/Numerator.php',
+    'path' => __DIR__ . '/../../library/classes/rulesets/Amc/reports/Amc302f4STG1/Numerator.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method AMC_302f_STG2_Denominator\\:\\:test\\(\\) has parameter \\$beginDate with no type specified\\.$#',
+    'message' => '#^Method Amc302fStg2Denominator\\:\\:test\\(\\) has parameter \\$beginDate with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../library/classes/rulesets/Amc/reports/AMC_302f_STG2/Denominator.php',
+    'path' => __DIR__ . '/../../library/classes/rulesets/Amc/reports/Amc302fSTG2/Denominator.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method AMC_302f_STG2_Denominator\\:\\:test\\(\\) has parameter \\$endDate with no type specified\\.$#',
+    'message' => '#^Method Amc302fStg2Denominator\\:\\:test\\(\\) has parameter \\$endDate with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../library/classes/rulesets/Amc/reports/AMC_302f_STG2/Denominator.php',
+    'path' => __DIR__ . '/../../library/classes/rulesets/Amc/reports/Amc302fSTG2/Denominator.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method AMC_302f_STG2_Numerator\\:\\:test\\(\\) has parameter \\$beginDate with no type specified\\.$#',
+    'message' => '#^Method Amc302fStg2Numerator\\:\\:test\\(\\) has parameter \\$beginDate with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../library/classes/rulesets/Amc/reports/AMC_302f_STG2/Numerator.php',
+    'path' => __DIR__ . '/../../library/classes/rulesets/Amc/reports/Amc302fSTG2/Numerator.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method AMC_302f_STG2_Numerator\\:\\:test\\(\\) has parameter \\$endDate with no type specified\\.$#',
+    'message' => '#^Method Amc302fStg2Numerator\\:\\:test\\(\\) has parameter \\$endDate with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../library/classes/rulesets/Amc/reports/AMC_302f_STG2/Numerator.php',
+    'path' => __DIR__ . '/../../library/classes/rulesets/Amc/reports/Amc302fSTG2/Numerator.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method AMC_302g_Denominator\\:\\:test\\(\\) has parameter \\$beginDate with no type specified\\.$#',
+    'message' => '#^Method Amc302gDenominator\\:\\:test\\(\\) has parameter \\$beginDate with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../library/classes/rulesets/Amc/reports/AMC_302g/Denominator.php',
+    'path' => __DIR__ . '/../../library/classes/rulesets/Amc/reports/Amc302g/Denominator.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method AMC_302g_Denominator\\:\\:test\\(\\) has parameter \\$endDate with no type specified\\.$#',
+    'message' => '#^Method Amc302gDenominator\\:\\:test\\(\\) has parameter \\$endDate with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../library/classes/rulesets/Amc/reports/AMC_302g/Denominator.php',
+    'path' => __DIR__ . '/../../library/classes/rulesets/Amc/reports/Amc302g/Denominator.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method AMC_302g_Numerator\\:\\:test\\(\\) has parameter \\$beginDate with no type specified\\.$#',
+    'message' => '#^Method Amc302gNumerator\\:\\:test\\(\\) has parameter \\$beginDate with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../library/classes/rulesets/Amc/reports/AMC_302g/Numerator.php',
+    'path' => __DIR__ . '/../../library/classes/rulesets/Amc/reports/Amc302g/Numerator.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method AMC_302g_Numerator\\:\\:test\\(\\) has parameter \\$endDate with no type specified\\.$#',
+    'message' => '#^Method Amc302gNumerator\\:\\:test\\(\\) has parameter \\$endDate with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../library/classes/rulesets/Amc/reports/AMC_302g/Numerator.php',
+    'path' => __DIR__ . '/../../library/classes/rulesets/Amc/reports/Amc302g/Numerator.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method AMC_302h_Denominator\\:\\:test\\(\\) has parameter \\$beginDate with no type specified\\.$#',
+    'message' => '#^Method Amc302hDenominator\\:\\:test\\(\\) has parameter \\$beginDate with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../library/classes/rulesets/Amc/reports/AMC_302h/Denominator.php',
+    'path' => __DIR__ . '/../../library/classes/rulesets/Amc/reports/Amc302h/Denominator.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method AMC_302h_Denominator\\:\\:test\\(\\) has parameter \\$endDate with no type specified\\.$#',
+    'message' => '#^Method Amc302hDenominator\\:\\:test\\(\\) has parameter \\$endDate with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../library/classes/rulesets/Amc/reports/AMC_302h/Denominator.php',
+    'path' => __DIR__ . '/../../library/classes/rulesets/Amc/reports/Amc302h/Denominator.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method AMC_302h_Numerator\\:\\:test\\(\\) has parameter \\$beginDate with no type specified\\.$#',
+    'message' => '#^Method Amc302hNumerator\\:\\:test\\(\\) has parameter \\$beginDate with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../library/classes/rulesets/Amc/reports/AMC_302h/Numerator.php',
+    'path' => __DIR__ . '/../../library/classes/rulesets/Amc/reports/Amc302h/Numerator.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method AMC_302h_Numerator\\:\\:test\\(\\) has parameter \\$endDate with no type specified\\.$#',
+    'message' => '#^Method Amc302hNumerator\\:\\:test\\(\\) has parameter \\$endDate with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../library/classes/rulesets/Amc/reports/AMC_302h/Numerator.php',
+    'path' => __DIR__ . '/../../library/classes/rulesets/Amc/reports/Amc302h/Numerator.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method AMC_302j_Denominator\\:\\:test\\(\\) has parameter \\$beginDate with no type specified\\.$#',
+    'message' => '#^Method Amc302jDenominator\\:\\:test\\(\\) has parameter \\$beginDate with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../library/classes/rulesets/Amc/reports/AMC_302j/Denominator.php',
+    'path' => __DIR__ . '/../../library/classes/rulesets/Amc/reports/Amc302j/Denominator.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method AMC_302j_Denominator\\:\\:test\\(\\) has parameter \\$endDate with no type specified\\.$#',
+    'message' => '#^Method Amc302jDenominator\\:\\:test\\(\\) has parameter \\$endDate with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../library/classes/rulesets/Amc/reports/AMC_302j/Denominator.php',
+    'path' => __DIR__ . '/../../library/classes/rulesets/Amc/reports/Amc302j/Denominator.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method AMC_302j_Numerator\\:\\:test\\(\\) has parameter \\$beginDate with no type specified\\.$#',
+    'message' => '#^Method Amc302jNumerator\\:\\:test\\(\\) has parameter \\$beginDate with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../library/classes/rulesets/Amc/reports/AMC_302j/Numerator.php',
+    'path' => __DIR__ . '/../../library/classes/rulesets/Amc/reports/Amc302j/Numerator.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method AMC_302j_Numerator\\:\\:test\\(\\) has parameter \\$endDate with no type specified\\.$#',
+    'message' => '#^Method Amc302jNumerator\\:\\:test\\(\\) has parameter \\$endDate with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../library/classes/rulesets/Amc/reports/AMC_302j/Numerator.php',
+    'path' => __DIR__ . '/../../library/classes/rulesets/Amc/reports/Amc302j/Numerator.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method AMC_302m_Denominator\\:\\:test\\(\\) has parameter \\$beginDate with no type specified\\.$#',
+    'message' => '#^Method Amc302mDenominator\\:\\:test\\(\\) has parameter \\$beginDate with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../library/classes/rulesets/Amc/reports/AMC_302m/Denominator.php',
+    'path' => __DIR__ . '/../../library/classes/rulesets/Amc/reports/Amc302m/Denominator.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method AMC_302m_Denominator\\:\\:test\\(\\) has parameter \\$endDate with no type specified\\.$#',
+    'message' => '#^Method Amc302mDenominator\\:\\:test\\(\\) has parameter \\$endDate with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../library/classes/rulesets/Amc/reports/AMC_302m/Denominator.php',
+    'path' => __DIR__ . '/../../library/classes/rulesets/Amc/reports/Amc302m/Denominator.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method AMC_302m_Numerator\\:\\:test\\(\\) has parameter \\$beginDate with no type specified\\.$#',
+    'message' => '#^Method Amc302mNumerator\\:\\:test\\(\\) has parameter \\$beginDate with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../library/classes/rulesets/Amc/reports/AMC_302m/Numerator.php',
+    'path' => __DIR__ . '/../../library/classes/rulesets/Amc/reports/Amc302m/Numerator.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method AMC_302m_Numerator\\:\\:test\\(\\) has parameter \\$endDate with no type specified\\.$#',
+    'message' => '#^Method Amc302mNumerator\\:\\:test\\(\\) has parameter \\$endDate with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../library/classes/rulesets/Amc/reports/AMC_302m/Numerator.php',
+    'path' => __DIR__ . '/../../library/classes/rulesets/Amc/reports/Amc302m/Numerator.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method AMC_302m_STG2_Denominator\\:\\:test\\(\\) has parameter \\$beginDate with no type specified\\.$#',
+    'message' => '#^Method Amc302mStg2Denominator\\:\\:test\\(\\) has parameter \\$beginDate with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../library/classes/rulesets/Amc/reports/AMC_302m_STG2/Denominator.php',
+    'path' => __DIR__ . '/../../library/classes/rulesets/Amc/reports/Amc302mSTG2/Denominator.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method AMC_302m_STG2_Denominator\\:\\:test\\(\\) has parameter \\$endDate with no type specified\\.$#',
+    'message' => '#^Method Amc302mStg2Denominator\\:\\:test\\(\\) has parameter \\$endDate with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../library/classes/rulesets/Amc/reports/AMC_302m_STG2/Denominator.php',
+    'path' => __DIR__ . '/../../library/classes/rulesets/Amc/reports/Amc302mSTG2/Denominator.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method AMC_302m_STG2_Numerator\\:\\:test\\(\\) has parameter \\$beginDate with no type specified\\.$#',
+    'message' => '#^Method Amc302mStg2Numerator\\:\\:test\\(\\) has parameter \\$beginDate with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../library/classes/rulesets/Amc/reports/AMC_302m_STG2/Numerator.php',
+    'path' => __DIR__ . '/../../library/classes/rulesets/Amc/reports/Amc302mSTG2/Numerator.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method AMC_302m_STG2_Numerator\\:\\:test\\(\\) has parameter \\$endDate with no type specified\\.$#',
+    'message' => '#^Method Amc302mStg2Numerator\\:\\:test\\(\\) has parameter \\$endDate with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../library/classes/rulesets/Amc/reports/AMC_302m_STG2/Numerator.php',
+    'path' => __DIR__ . '/../../library/classes/rulesets/Amc/reports/Amc302mSTG2/Numerator.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method AMC_304a_Denominator\\:\\:test\\(\\) has parameter \\$beginDate with no type specified\\.$#',
+    'message' => '#^Method Amc304aDenominator\\:\\:test\\(\\) has parameter \\$beginDate with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../library/classes/rulesets/Amc/reports/AMC_304a/Denominator.php',
+    'path' => __DIR__ . '/../../library/classes/rulesets/Amc/reports/Amc304a/Denominator.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method AMC_304a_Denominator\\:\\:test\\(\\) has parameter \\$endDate with no type specified\\.$#',
+    'message' => '#^Method Amc304aDenominator\\:\\:test\\(\\) has parameter \\$endDate with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../library/classes/rulesets/Amc/reports/AMC_304a/Denominator.php',
+    'path' => __DIR__ . '/../../library/classes/rulesets/Amc/reports/Amc304a/Denominator.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method AMC_304a_Numerator\\:\\:test\\(\\) has parameter \\$beginDate with no type specified\\.$#',
+    'message' => '#^Method Amc304aNumerator\\:\\:test\\(\\) has parameter \\$beginDate with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../library/classes/rulesets/Amc/reports/AMC_304a/Numerator.php',
+    'path' => __DIR__ . '/../../library/classes/rulesets/Amc/reports/Amc304a/Numerator.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method AMC_304a_Numerator\\:\\:test\\(\\) has parameter \\$endDate with no type specified\\.$#',
+    'message' => '#^Method Amc304aNumerator\\:\\:test\\(\\) has parameter \\$endDate with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../library/classes/rulesets/Amc/reports/AMC_304a/Numerator.php',
+    'path' => __DIR__ . '/../../library/classes/rulesets/Amc/reports/Amc304a/Numerator.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method AMC_304a_1_Denominator\\:\\:test\\(\\) has parameter \\$beginDate with no type specified\\.$#',
+    'message' => '#^Method Amc304a1Denominator\\:\\:test\\(\\) has parameter \\$beginDate with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../library/classes/rulesets/Amc/reports/AMC_304a_1/Denominator.php',
+    'path' => __DIR__ . '/../../library/classes/rulesets/Amc/reports/Amc304a1/Denominator.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method AMC_304a_1_Denominator\\:\\:test\\(\\) has parameter \\$endDate with no type specified\\.$#',
+    'message' => '#^Method Amc304a1Denominator\\:\\:test\\(\\) has parameter \\$endDate with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../library/classes/rulesets/Amc/reports/AMC_304a_1/Denominator.php',
+    'path' => __DIR__ . '/../../library/classes/rulesets/Amc/reports/Amc304a1/Denominator.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method AMC_304a_1_Numerator\\:\\:test\\(\\) has parameter \\$beginDate with no type specified\\.$#',
+    'message' => '#^Method Amc304a1Numerator\\:\\:test\\(\\) has parameter \\$beginDate with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../library/classes/rulesets/Amc/reports/AMC_304a_1/Numerator.php',
+    'path' => __DIR__ . '/../../library/classes/rulesets/Amc/reports/Amc304a1/Numerator.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method AMC_304a_1_Numerator\\:\\:test\\(\\) has parameter \\$endDate with no type specified\\.$#',
+    'message' => '#^Method Amc304a1Numerator\\:\\:test\\(\\) has parameter \\$endDate with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../library/classes/rulesets/Amc/reports/AMC_304a_1/Numerator.php',
+    'path' => __DIR__ . '/../../library/classes/rulesets/Amc/reports/Amc304a1/Numerator.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method AMC_304a_2_Denominator\\:\\:test\\(\\) has parameter \\$beginDate with no type specified\\.$#',
+    'message' => '#^Method Amc304a2Denominator\\:\\:test\\(\\) has parameter \\$beginDate with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../library/classes/rulesets/Amc/reports/AMC_304a_2/Denominator.php',
+    'path' => __DIR__ . '/../../library/classes/rulesets/Amc/reports/Amc304a2/Denominator.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method AMC_304a_2_Denominator\\:\\:test\\(\\) has parameter \\$endDate with no type specified\\.$#',
+    'message' => '#^Method Amc304a2Denominator\\:\\:test\\(\\) has parameter \\$endDate with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../library/classes/rulesets/Amc/reports/AMC_304a_2/Denominator.php',
+    'path' => __DIR__ . '/../../library/classes/rulesets/Amc/reports/Amc304a2/Denominator.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method AMC_304a_2_Numerator\\:\\:test\\(\\) has parameter \\$beginDate with no type specified\\.$#',
+    'message' => '#^Method Amc304a2Numerator\\:\\:test\\(\\) has parameter \\$beginDate with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../library/classes/rulesets/Amc/reports/AMC_304a_2/Numerator.php',
+    'path' => __DIR__ . '/../../library/classes/rulesets/Amc/reports/Amc304a2/Numerator.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method AMC_304a_2_Numerator\\:\\:test\\(\\) has parameter \\$endDate with no type specified\\.$#',
+    'message' => '#^Method Amc304a2Numerator\\:\\:test\\(\\) has parameter \\$endDate with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../library/classes/rulesets/Amc/reports/AMC_304a_2/Numerator.php',
+    'path' => __DIR__ . '/../../library/classes/rulesets/Amc/reports/Amc304a2/Numerator.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method AMC_304a_3_Denominator\\:\\:test\\(\\) has parameter \\$beginDate with no type specified\\.$#',
+    'message' => '#^Method Amc304a3Denominator\\:\\:test\\(\\) has parameter \\$beginDate with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../library/classes/rulesets/Amc/reports/AMC_304a_3/Denominator.php',
+    'path' => __DIR__ . '/../../library/classes/rulesets/Amc/reports/Amc304a3/Denominator.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method AMC_304a_3_Denominator\\:\\:test\\(\\) has parameter \\$endDate with no type specified\\.$#',
+    'message' => '#^Method Amc304a3Denominator\\:\\:test\\(\\) has parameter \\$endDate with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../library/classes/rulesets/Amc/reports/AMC_304a_3/Denominator.php',
+    'path' => __DIR__ . '/../../library/classes/rulesets/Amc/reports/Amc304a3/Denominator.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method AMC_304a_3_Numerator\\:\\:test\\(\\) has parameter \\$beginDate with no type specified\\.$#',
+    'message' => '#^Method Amc304a3Numerator\\:\\:test\\(\\) has parameter \\$beginDate with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../library/classes/rulesets/Amc/reports/AMC_304a_3/Numerator.php',
+    'path' => __DIR__ . '/../../library/classes/rulesets/Amc/reports/Amc304a3/Numerator.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method AMC_304a_3_Numerator\\:\\:test\\(\\) has parameter \\$endDate with no type specified\\.$#',
+    'message' => '#^Method Amc304a3Numerator\\:\\:test\\(\\) has parameter \\$endDate with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../library/classes/rulesets/Amc/reports/AMC_304a_3/Numerator.php',
+    'path' => __DIR__ . '/../../library/classes/rulesets/Amc/reports/Amc304a3/Numerator.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method AMC_304b_Denominator\\:\\:test\\(\\) has parameter \\$beginDate with no type specified\\.$#',
+    'message' => '#^Method Amc304bDenominator\\:\\:test\\(\\) has parameter \\$beginDate with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../library/classes/rulesets/Amc/reports/AMC_304b/Denominator.php',
+    'path' => __DIR__ . '/../../library/classes/rulesets/Amc/reports/Amc304b/Denominator.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method AMC_304b_Denominator\\:\\:test\\(\\) has parameter \\$endDate with no type specified\\.$#',
+    'message' => '#^Method Amc304bDenominator\\:\\:test\\(\\) has parameter \\$endDate with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../library/classes/rulesets/Amc/reports/AMC_304b/Denominator.php',
+    'path' => __DIR__ . '/../../library/classes/rulesets/Amc/reports/Amc304b/Denominator.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method AMC_304b_Numerator\\:\\:test\\(\\) has parameter \\$beginDate with no type specified\\.$#',
+    'message' => '#^Method Amc304bNumerator\\:\\:test\\(\\) has parameter \\$beginDate with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../library/classes/rulesets/Amc/reports/AMC_304b/Numerator.php',
+    'path' => __DIR__ . '/../../library/classes/rulesets/Amc/reports/Amc304b/Numerator.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method AMC_304b_Numerator\\:\\:test\\(\\) has parameter \\$endDate with no type specified\\.$#',
+    'message' => '#^Method Amc304bNumerator\\:\\:test\\(\\) has parameter \\$endDate with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../library/classes/rulesets/Amc/reports/AMC_304b/Numerator.php',
+    'path' => __DIR__ . '/../../library/classes/rulesets/Amc/reports/Amc304b/Numerator.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method AMC_304b_1_STG2_Denominator\\:\\:test\\(\\) has parameter \\$beginDate with no type specified\\.$#',
+    'message' => '#^Method Amc304b1Stg2Denominator\\:\\:test\\(\\) has parameter \\$beginDate with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../library/classes/rulesets/Amc/reports/AMC_304b_1_STG2/Denominator.php',
+    'path' => __DIR__ . '/../../library/classes/rulesets/Amc/reports/Amc304b1STG2/Denominator.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method AMC_304b_1_STG2_Denominator\\:\\:test\\(\\) has parameter \\$endDate with no type specified\\.$#',
+    'message' => '#^Method Amc304b1Stg2Denominator\\:\\:test\\(\\) has parameter \\$endDate with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../library/classes/rulesets/Amc/reports/AMC_304b_1_STG2/Denominator.php',
+    'path' => __DIR__ . '/../../library/classes/rulesets/Amc/reports/Amc304b1STG2/Denominator.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method AMC_304b_1_STG2_Numerator\\:\\:test\\(\\) has parameter \\$beginDate with no type specified\\.$#',
+    'message' => '#^Method Amc304b1Stg2Numerator\\:\\:test\\(\\) has parameter \\$beginDate with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../library/classes/rulesets/Amc/reports/AMC_304b_1_STG2/Numerator.php',
+    'path' => __DIR__ . '/../../library/classes/rulesets/Amc/reports/Amc304b1STG2/Numerator.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method AMC_304b_1_STG2_Numerator\\:\\:test\\(\\) has parameter \\$endDate with no type specified\\.$#',
+    'message' => '#^Method Amc304b1Stg2Numerator\\:\\:test\\(\\) has parameter \\$endDate with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../library/classes/rulesets/Amc/reports/AMC_304b_1_STG2/Numerator.php',
+    'path' => __DIR__ . '/../../library/classes/rulesets/Amc/reports/Amc304b1STG2/Numerator.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method AMC_304b_2_STG2_Denominator\\:\\:test\\(\\) has parameter \\$beginDate with no type specified\\.$#',
+    'message' => '#^Method Amc304b2Stg2Denominator\\:\\:test\\(\\) has parameter \\$beginDate with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../library/classes/rulesets/Amc/reports/AMC_304b_2_STG2/Denominator.php',
+    'path' => __DIR__ . '/../../library/classes/rulesets/Amc/reports/Amc304b2STG2/Denominator.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method AMC_304b_2_STG2_Denominator\\:\\:test\\(\\) has parameter \\$endDate with no type specified\\.$#',
+    'message' => '#^Method Amc304b2Stg2Denominator\\:\\:test\\(\\) has parameter \\$endDate with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../library/classes/rulesets/Amc/reports/AMC_304b_2_STG2/Denominator.php',
+    'path' => __DIR__ . '/../../library/classes/rulesets/Amc/reports/Amc304b2STG2/Denominator.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method AMC_304b_2_STG2_Numerator\\:\\:test\\(\\) has parameter \\$beginDate with no type specified\\.$#',
+    'message' => '#^Method Amc304b2Stg2Numerator\\:\\:test\\(\\) has parameter \\$beginDate with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../library/classes/rulesets/Amc/reports/AMC_304b_2_STG2/Numerator.php',
+    'path' => __DIR__ . '/../../library/classes/rulesets/Amc/reports/Amc304b2STG2/Numerator.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method AMC_304b_2_STG2_Numerator\\:\\:test\\(\\) has parameter \\$endDate with no type specified\\.$#',
+    'message' => '#^Method Amc304b2Stg2Numerator\\:\\:test\\(\\) has parameter \\$endDate with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../library/classes/rulesets/Amc/reports/AMC_304b_2_STG2/Numerator.php',
+    'path' => __DIR__ . '/../../library/classes/rulesets/Amc/reports/Amc304b2STG2/Numerator.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method AMC_304b_STG1_Denominator\\:\\:test\\(\\) has parameter \\$beginDate with no type specified\\.$#',
+    'message' => '#^Method Amc304bStg1Denominator\\:\\:test\\(\\) has parameter \\$beginDate with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../library/classes/rulesets/Amc/reports/AMC_304b_STG1/Denominator.php',
+    'path' => __DIR__ . '/../../library/classes/rulesets/Amc/reports/Amc304bSTG1/Denominator.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method AMC_304b_STG1_Denominator\\:\\:test\\(\\) has parameter \\$endDate with no type specified\\.$#',
+    'message' => '#^Method Amc304bStg1Denominator\\:\\:test\\(\\) has parameter \\$endDate with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../library/classes/rulesets/Amc/reports/AMC_304b_STG1/Denominator.php',
+    'path' => __DIR__ . '/../../library/classes/rulesets/Amc/reports/Amc304bSTG1/Denominator.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method AMC_304b_STG1_Numerator\\:\\:test\\(\\) has parameter \\$beginDate with no type specified\\.$#',
+    'message' => '#^Method Amc304bStg1Numerator\\:\\:test\\(\\) has parameter \\$beginDate with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../library/classes/rulesets/Amc/reports/AMC_304b_STG1/Numerator.php',
+    'path' => __DIR__ . '/../../library/classes/rulesets/Amc/reports/Amc304bSTG1/Numerator.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method AMC_304b_STG1_Numerator\\:\\:test\\(\\) has parameter \\$endDate with no type specified\\.$#',
+    'message' => '#^Method Amc304bStg1Numerator\\:\\:test\\(\\) has parameter \\$endDate with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../library/classes/rulesets/Amc/reports/AMC_304b_STG1/Numerator.php',
+    'path' => __DIR__ . '/../../library/classes/rulesets/Amc/reports/Amc304bSTG1/Numerator.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method AMC_304c_Denominator\\:\\:test\\(\\) has parameter \\$beginDate with no type specified\\.$#',
+    'message' => '#^Method Amc304cDenominator\\:\\:test\\(\\) has parameter \\$beginDate with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../library/classes/rulesets/Amc/reports/AMC_304c/Denominator.php',
+    'path' => __DIR__ . '/../../library/classes/rulesets/Amc/reports/Amc304c/Denominator.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method AMC_304c_Denominator\\:\\:test\\(\\) has parameter \\$endDate with no type specified\\.$#',
+    'message' => '#^Method Amc304cDenominator\\:\\:test\\(\\) has parameter \\$endDate with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../library/classes/rulesets/Amc/reports/AMC_304c/Denominator.php',
+    'path' => __DIR__ . '/../../library/classes/rulesets/Amc/reports/Amc304c/Denominator.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method AMC_304c_Numerator\\:\\:test\\(\\) has parameter \\$beginDate with no type specified\\.$#',
+    'message' => '#^Method Amc304cNumerator\\:\\:test\\(\\) has parameter \\$beginDate with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../library/classes/rulesets/Amc/reports/AMC_304c/Numerator.php',
+    'path' => __DIR__ . '/../../library/classes/rulesets/Amc/reports/Amc304c/Numerator.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method AMC_304c_Numerator\\:\\:test\\(\\) has parameter \\$endDate with no type specified\\.$#',
+    'message' => '#^Method Amc304cNumerator\\:\\:test\\(\\) has parameter \\$endDate with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../library/classes/rulesets/Amc/reports/AMC_304c/Numerator.php',
+    'path' => __DIR__ . '/../../library/classes/rulesets/Amc/reports/Amc304c/Numerator.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method AMC_304d_Denominator\\:\\:test\\(\\) has parameter \\$beginDate with no type specified\\.$#',
+    'message' => '#^Method Amc304dDenominator\\:\\:test\\(\\) has parameter \\$beginDate with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../library/classes/rulesets/Amc/reports/AMC_304d/Denominator.php',
+    'path' => __DIR__ . '/../../library/classes/rulesets/Amc/reports/Amc304d/Denominator.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method AMC_304d_Denominator\\:\\:test\\(\\) has parameter \\$endDate with no type specified\\.$#',
+    'message' => '#^Method Amc304dDenominator\\:\\:test\\(\\) has parameter \\$endDate with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../library/classes/rulesets/Amc/reports/AMC_304d/Denominator.php',
+    'path' => __DIR__ . '/../../library/classes/rulesets/Amc/reports/Amc304d/Denominator.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method AMC_304d_Numerator\\:\\:test\\(\\) has parameter \\$beginDate with no type specified\\.$#',
+    'message' => '#^Method Amc304dNumerator\\:\\:test\\(\\) has parameter \\$beginDate with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../library/classes/rulesets/Amc/reports/AMC_304d/Numerator.php',
+    'path' => __DIR__ . '/../../library/classes/rulesets/Amc/reports/Amc304d/Numerator.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method AMC_304d_Numerator\\:\\:test\\(\\) has parameter \\$endDate with no type specified\\.$#',
+    'message' => '#^Method Amc304dNumerator\\:\\:test\\(\\) has parameter \\$endDate with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../library/classes/rulesets/Amc/reports/AMC_304d/Numerator.php',
+    'path' => __DIR__ . '/../../library/classes/rulesets/Amc/reports/Amc304d/Numerator.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method AMC_304d_STG2_Denominator\\:\\:test\\(\\) has parameter \\$beginDate with no type specified\\.$#',
+    'message' => '#^Method Amc304dStg2Denominator\\:\\:test\\(\\) has parameter \\$beginDate with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../library/classes/rulesets/Amc/reports/AMC_304d_STG2/Denominator.php',
+    'path' => __DIR__ . '/../../library/classes/rulesets/Amc/reports/Amc304dSTG2/Denominator.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method AMC_304d_STG2_Denominator\\:\\:test\\(\\) has parameter \\$endDate with no type specified\\.$#',
+    'message' => '#^Method Amc304dStg2Denominator\\:\\:test\\(\\) has parameter \\$endDate with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../library/classes/rulesets/Amc/reports/AMC_304d_STG2/Denominator.php',
+    'path' => __DIR__ . '/../../library/classes/rulesets/Amc/reports/Amc304dSTG2/Denominator.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method AMC_304d_STG2_Numerator\\:\\:test\\(\\) has parameter \\$beginDate with no type specified\\.$#',
+    'message' => '#^Method Amc304dStg2Numerator\\:\\:test\\(\\) has parameter \\$beginDate with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../library/classes/rulesets/Amc/reports/AMC_304d_STG2/Numerator.php',
+    'path' => __DIR__ . '/../../library/classes/rulesets/Amc/reports/Amc304dSTG2/Numerator.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method AMC_304d_STG2_Numerator\\:\\:test\\(\\) has parameter \\$endDate with no type specified\\.$#',
+    'message' => '#^Method Amc304dStg2Numerator\\:\\:test\\(\\) has parameter \\$endDate with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../library/classes/rulesets/Amc/reports/AMC_304d_STG2/Numerator.php',
+    'path' => __DIR__ . '/../../library/classes/rulesets/Amc/reports/Amc304dSTG2/Numerator.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method AMC_304f_Denominator\\:\\:test\\(\\) has parameter \\$beginDate with no type specified\\.$#',
+    'message' => '#^Method Amc304fDenominator\\:\\:test\\(\\) has parameter \\$beginDate with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../library/classes/rulesets/Amc/reports/AMC_304f/Denominator.php',
+    'path' => __DIR__ . '/../../library/classes/rulesets/Amc/reports/Amc304f/Denominator.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method AMC_304f_Denominator\\:\\:test\\(\\) has parameter \\$endDate with no type specified\\.$#',
+    'message' => '#^Method Amc304fDenominator\\:\\:test\\(\\) has parameter \\$endDate with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../library/classes/rulesets/Amc/reports/AMC_304f/Denominator.php',
+    'path' => __DIR__ . '/../../library/classes/rulesets/Amc/reports/Amc304f/Denominator.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method AMC_304f_Numerator\\:\\:test\\(\\) has parameter \\$beginDate with no type specified\\.$#',
+    'message' => '#^Method Amc304fNumerator\\:\\:test\\(\\) has parameter \\$beginDate with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../library/classes/rulesets/Amc/reports/AMC_304f/Numerator.php',
+    'path' => __DIR__ . '/../../library/classes/rulesets/Amc/reports/Amc304f/Numerator.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method AMC_304f_Numerator\\:\\:test\\(\\) has parameter \\$endDate with no type specified\\.$#',
+    'message' => '#^Method Amc304fNumerator\\:\\:test\\(\\) has parameter \\$endDate with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../library/classes/rulesets/Amc/reports/AMC_304f/Numerator.php',
+    'path' => __DIR__ . '/../../library/classes/rulesets/Amc/reports/Amc304f/Numerator.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method AMC_304g_Denominator\\:\\:test\\(\\) has parameter \\$beginDate with no type specified\\.$#',
+    'message' => '#^Method Amc304gDenominator\\:\\:test\\(\\) has parameter \\$beginDate with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../library/classes/rulesets/Amc/reports/AMC_304g/Denominator.php',
+    'path' => __DIR__ . '/../../library/classes/rulesets/Amc/reports/Amc304g/Denominator.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method AMC_304g_Denominator\\:\\:test\\(\\) has parameter \\$endDate with no type specified\\.$#',
+    'message' => '#^Method Amc304gDenominator\\:\\:test\\(\\) has parameter \\$endDate with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../library/classes/rulesets/Amc/reports/AMC_304g/Denominator.php',
+    'path' => __DIR__ . '/../../library/classes/rulesets/Amc/reports/Amc304g/Denominator.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method AMC_304g_Numerator\\:\\:test\\(\\) has parameter \\$beginDate with no type specified\\.$#',
+    'message' => '#^Method Amc304gNumerator\\:\\:test\\(\\) has parameter \\$beginDate with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../library/classes/rulesets/Amc/reports/AMC_304g/Numerator.php',
+    'path' => __DIR__ . '/../../library/classes/rulesets/Amc/reports/Amc304g/Numerator.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method AMC_304g_Numerator\\:\\:test\\(\\) has parameter \\$endDate with no type specified\\.$#',
+    'message' => '#^Method Amc304gNumerator\\:\\:test\\(\\) has parameter \\$endDate with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../library/classes/rulesets/Amc/reports/AMC_304g/Numerator.php',
+    'path' => __DIR__ . '/../../library/classes/rulesets/Amc/reports/Amc304g/Numerator.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method AMC_304h_Denominator\\:\\:test\\(\\) has parameter \\$beginDate with no type specified\\.$#',
+    'message' => '#^Method Amc304hDenominator\\:\\:test\\(\\) has parameter \\$beginDate with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../library/classes/rulesets/Amc/reports/AMC_304h/Denominator.php',
+    'path' => __DIR__ . '/../../library/classes/rulesets/Amc/reports/Amc304h/Denominator.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method AMC_304h_Denominator\\:\\:test\\(\\) has parameter \\$endDate with no type specified\\.$#',
+    'message' => '#^Method Amc304hDenominator\\:\\:test\\(\\) has parameter \\$endDate with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../library/classes/rulesets/Amc/reports/AMC_304h/Denominator.php',
+    'path' => __DIR__ . '/../../library/classes/rulesets/Amc/reports/Amc304h/Denominator.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method AMC_304h_Numerator\\:\\:test\\(\\) has parameter \\$beginDate with no type specified\\.$#',
+    'message' => '#^Method Amc304hNumerator\\:\\:test\\(\\) has parameter \\$beginDate with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../library/classes/rulesets/Amc/reports/AMC_304h/Numerator.php',
+    'path' => __DIR__ . '/../../library/classes/rulesets/Amc/reports/Amc304h/Numerator.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method AMC_304h_Numerator\\:\\:test\\(\\) has parameter \\$endDate with no type specified\\.$#',
+    'message' => '#^Method Amc304hNumerator\\:\\:test\\(\\) has parameter \\$endDate with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../library/classes/rulesets/Amc/reports/AMC_304h/Numerator.php',
+    'path' => __DIR__ . '/../../library/classes/rulesets/Amc/reports/Amc304h/Numerator.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method AMC_304h_STG2_Denominator\\:\\:test\\(\\) has parameter \\$beginDate with no type specified\\.$#',
+    'message' => '#^Method Amc304hStg2Denominator\\:\\:test\\(\\) has parameter \\$beginDate with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../library/classes/rulesets/Amc/reports/AMC_304h_STG2/Denominator.php',
+    'path' => __DIR__ . '/../../library/classes/rulesets/Amc/reports/Amc304hSTG2/Denominator.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method AMC_304h_STG2_Denominator\\:\\:test\\(\\) has parameter \\$endDate with no type specified\\.$#',
+    'message' => '#^Method Amc304hStg2Denominator\\:\\:test\\(\\) has parameter \\$endDate with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../library/classes/rulesets/Amc/reports/AMC_304h_STG2/Denominator.php',
+    'path' => __DIR__ . '/../../library/classes/rulesets/Amc/reports/Amc304hSTG2/Denominator.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method AMC_304h_STG2_Numerator\\:\\:test\\(\\) has parameter \\$beginDate with no type specified\\.$#',
+    'message' => '#^Method Amc304hStg2Numerator\\:\\:test\\(\\) has parameter \\$beginDate with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../library/classes/rulesets/Amc/reports/AMC_304h_STG2/Numerator.php',
+    'path' => __DIR__ . '/../../library/classes/rulesets/Amc/reports/Amc304hSTG2/Numerator.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method AMC_304h_STG2_Numerator\\:\\:test\\(\\) has parameter \\$endDate with no type specified\\.$#',
+    'message' => '#^Method Amc304hStg2Numerator\\:\\:test\\(\\) has parameter \\$endDate with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../library/classes/rulesets/Amc/reports/AMC_304h_STG2/Numerator.php',
+    'path' => __DIR__ . '/../../library/classes/rulesets/Amc/reports/Amc304hSTG2/Numerator.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method AMC_304i_Denominator\\:\\:test\\(\\) has parameter \\$beginDate with no type specified\\.$#',
+    'message' => '#^Method Amc304iDenominator\\:\\:test\\(\\) has parameter \\$beginDate with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../library/classes/rulesets/Amc/reports/AMC_304i/Denominator.php',
+    'path' => __DIR__ . '/../../library/classes/rulesets/Amc/reports/Amc304i/Denominator.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method AMC_304i_Denominator\\:\\:test\\(\\) has parameter \\$endDate with no type specified\\.$#',
+    'message' => '#^Method Amc304iDenominator\\:\\:test\\(\\) has parameter \\$endDate with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../library/classes/rulesets/Amc/reports/AMC_304i/Denominator.php',
+    'path' => __DIR__ . '/../../library/classes/rulesets/Amc/reports/Amc304i/Denominator.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method AMC_304i_Numerator\\:\\:test\\(\\) has parameter \\$beginDate with no type specified\\.$#',
+    'message' => '#^Method Amc304iNumerator\\:\\:test\\(\\) has parameter \\$beginDate with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../library/classes/rulesets/Amc/reports/AMC_304i/Numerator.php',
+    'path' => __DIR__ . '/../../library/classes/rulesets/Amc/reports/Amc304i/Numerator.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method AMC_304i_Numerator\\:\\:test\\(\\) has parameter \\$endDate with no type specified\\.$#',
+    'message' => '#^Method Amc304iNumerator\\:\\:test\\(\\) has parameter \\$endDate with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../library/classes/rulesets/Amc/reports/AMC_304i/Numerator.php',
+    'path' => __DIR__ . '/../../library/classes/rulesets/Amc/reports/Amc304i/Numerator.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method AMC_304i_STG1_Denominator\\:\\:test\\(\\) has parameter \\$beginDate with no type specified\\.$#',
+    'message' => '#^Method Amc304iStg1Denominator\\:\\:test\\(\\) has parameter \\$beginDate with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../library/classes/rulesets/Amc/reports/AMC_304i_STG1/Denominator.php',
+    'path' => __DIR__ . '/../../library/classes/rulesets/Amc/reports/Amc304iSTG1/Denominator.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method AMC_304i_STG1_Denominator\\:\\:test\\(\\) has parameter \\$endDate with no type specified\\.$#',
+    'message' => '#^Method Amc304iStg1Denominator\\:\\:test\\(\\) has parameter \\$endDate with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../library/classes/rulesets/Amc/reports/AMC_304i_STG1/Denominator.php',
+    'path' => __DIR__ . '/../../library/classes/rulesets/Amc/reports/Amc304iSTG1/Denominator.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method AMC_304i_STG1_Numerator\\:\\:test\\(\\) has parameter \\$beginDate with no type specified\\.$#',
+    'message' => '#^Method Amc304iStg1Numerator\\:\\:test\\(\\) has parameter \\$beginDate with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../library/classes/rulesets/Amc/reports/AMC_304i_STG1/Numerator.php',
+    'path' => __DIR__ . '/../../library/classes/rulesets/Amc/reports/Amc304iSTG1/Numerator.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method AMC_304i_STG1_Numerator\\:\\:test\\(\\) has parameter \\$endDate with no type specified\\.$#',
+    'message' => '#^Method Amc304iStg1Numerator\\:\\:test\\(\\) has parameter \\$endDate with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../library/classes/rulesets/Amc/reports/AMC_304i_STG1/Numerator.php',
+    'path' => __DIR__ . '/../../library/classes/rulesets/Amc/reports/Amc304iSTG1/Numerator.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method AMC_304i_STG2_Denominator\\:\\:test\\(\\) has parameter \\$beginDate with no type specified\\.$#',
+    'message' => '#^Method Amc304iStg2Denominator\\:\\:test\\(\\) has parameter \\$beginDate with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../library/classes/rulesets/Amc/reports/AMC_304i_STG2/Denominator.php',
+    'path' => __DIR__ . '/../../library/classes/rulesets/Amc/reports/Amc304iSTG2/Denominator.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method AMC_304i_STG2_Denominator\\:\\:test\\(\\) has parameter \\$endDate with no type specified\\.$#',
+    'message' => '#^Method Amc304iStg2Denominator\\:\\:test\\(\\) has parameter \\$endDate with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../library/classes/rulesets/Amc/reports/AMC_304i_STG2/Denominator.php',
+    'path' => __DIR__ . '/../../library/classes/rulesets/Amc/reports/Amc304iSTG2/Denominator.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method AMC_304i_STG2_Numerator\\:\\:test\\(\\) has parameter \\$beginDate with no type specified\\.$#',
+    'message' => '#^Method Amc304iStg2Numerator\\:\\:test\\(\\) has parameter \\$beginDate with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../library/classes/rulesets/Amc/reports/AMC_304i_STG2/Numerator.php',
+    'path' => __DIR__ . '/../../library/classes/rulesets/Amc/reports/Amc304iSTG2/Numerator.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method AMC_304i_STG2_Numerator\\:\\:test\\(\\) has parameter \\$endDate with no type specified\\.$#',
+    'message' => '#^Method Amc304iStg2Numerator\\:\\:test\\(\\) has parameter \\$endDate with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../library/classes/rulesets/Amc/reports/AMC_304i_STG2/Numerator.php',
+    'path' => __DIR__ . '/../../library/classes/rulesets/Amc/reports/Amc304iSTG2/Numerator.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method AMC_314g_1_2_14_Denominator\\:\\:test\\(\\) has parameter \\$beginDate with no type specified\\.$#',
+    'message' => '#^Method Amc314g1214Denominator\\:\\:test\\(\\) has parameter \\$beginDate with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../library/classes/rulesets/Amc/reports/AMC_314g_1_2_14/Denominator.php',
+    'path' => __DIR__ . '/../../library/classes/rulesets/Amc/reports/Amc314g1214/Denominator.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method AMC_314g_1_2_14_Denominator\\:\\:test\\(\\) has parameter \\$endDate with no type specified\\.$#',
+    'message' => '#^Method Amc314g1214Denominator\\:\\:test\\(\\) has parameter \\$endDate with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../library/classes/rulesets/Amc/reports/AMC_314g_1_2_14/Denominator.php',
+    'path' => __DIR__ . '/../../library/classes/rulesets/Amc/reports/Amc314g1214/Denominator.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method AMC_314g_1_2_14_Numerator\\:\\:test\\(\\) has parameter \\$beginDate with no type specified\\.$#',
+    'message' => '#^Method Amc314g1214Numerator\\:\\:test\\(\\) has parameter \\$beginDate with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../library/classes/rulesets/Amc/reports/AMC_314g_1_2_14/Numerator.php',
+    'path' => __DIR__ . '/../../library/classes/rulesets/Amc/reports/Amc314g1214/Numerator.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method AMC_314g_1_2_14_Numerator\\:\\:test\\(\\) has parameter \\$endDate with no type specified\\.$#',
+    'message' => '#^Method Amc314g1214Numerator\\:\\:test\\(\\) has parameter \\$endDate with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../library/classes/rulesets/Amc/reports/AMC_314g_1_2_14/Numerator.php',
+    'path' => __DIR__ . '/../../library/classes/rulesets/Amc/reports/Amc314g1214/Numerator.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method AMC_314g_1_2_14_STG2_Denominator\\:\\:test\\(\\) has parameter \\$beginDate with no type specified\\.$#',
+    'message' => '#^Method Amc314g1214Stg2Denominator\\:\\:test\\(\\) has parameter \\$beginDate with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../library/classes/rulesets/Amc/reports/AMC_314g_1_2_14_STG2/Denominator.php',
+    'path' => __DIR__ . '/../../library/classes/rulesets/Amc/reports/Amc314g1214STG2/Denominator.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method AMC_314g_1_2_14_STG2_Denominator\\:\\:test\\(\\) has parameter \\$endDate with no type specified\\.$#',
+    'message' => '#^Method Amc314g1214Stg2Denominator\\:\\:test\\(\\) has parameter \\$endDate with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../library/classes/rulesets/Amc/reports/AMC_314g_1_2_14_STG2/Denominator.php',
+    'path' => __DIR__ . '/../../library/classes/rulesets/Amc/reports/Amc314g1214STG2/Denominator.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method AMC_314g_1_2_14_STG2_Numerator\\:\\:test\\(\\) has parameter \\$beginDate with no type specified\\.$#',
+    'message' => '#^Method Amc314g1214Stg2Numerator\\:\\:test\\(\\) has parameter \\$beginDate with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../library/classes/rulesets/Amc/reports/AMC_314g_1_2_14_STG2/Numerator.php',
+    'path' => __DIR__ . '/../../library/classes/rulesets/Amc/reports/Amc314g1214STG2/Numerator.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method AMC_314g_1_2_14_STG2_Numerator\\:\\:test\\(\\) has parameter \\$endDate with no type specified\\.$#',
+    'message' => '#^Method Amc314g1214Stg2Numerator\\:\\:test\\(\\) has parameter \\$endDate with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../library/classes/rulesets/Amc/reports/AMC_314g_1_2_14_STG2/Numerator.php',
+    'path' => __DIR__ . '/../../library/classes/rulesets/Amc/reports/Amc314g1214STG2/Numerator.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method AMC_314g_1_2_19_Denominator\\:\\:test\\(\\) has parameter \\$beginDate with no type specified\\.$#',
+    'message' => '#^Method Amc314g1219Denominator\\:\\:test\\(\\) has parameter \\$beginDate with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../library/classes/rulesets/Amc/reports/AMC_314g_1_2_19/Denominator.php',
+    'path' => __DIR__ . '/../../library/classes/rulesets/Amc/reports/Amc314g1219/Denominator.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method AMC_314g_1_2_19_Denominator\\:\\:test\\(\\) has parameter \\$endDate with no type specified\\.$#',
+    'message' => '#^Method Amc314g1219Denominator\\:\\:test\\(\\) has parameter \\$endDate with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../library/classes/rulesets/Amc/reports/AMC_314g_1_2_19/Denominator.php',
+    'path' => __DIR__ . '/../../library/classes/rulesets/Amc/reports/Amc314g1219/Denominator.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method AMC_314g_1_2_19_Numerator\\:\\:test\\(\\) has parameter \\$beginDate with no type specified\\.$#',
+    'message' => '#^Method Amc314g1219Numerator\\:\\:test\\(\\) has parameter \\$beginDate with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../library/classes/rulesets/Amc/reports/AMC_314g_1_2_19/Numerator.php',
+    'path' => __DIR__ . '/../../library/classes/rulesets/Amc/reports/Amc314g1219/Numerator.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method AMC_314g_1_2_19_Numerator\\:\\:test\\(\\) has parameter \\$endDate with no type specified\\.$#',
+    'message' => '#^Method Amc314g1219Numerator\\:\\:test\\(\\) has parameter \\$endDate with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../library/classes/rulesets/Amc/reports/AMC_314g_1_2_19/Numerator.php',
+    'path' => __DIR__ . '/../../library/classes/rulesets/Amc/reports/Amc314g1219/Numerator.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method AMC_314g_1_2_20_Denominator\\:\\:test\\(\\) has parameter \\$beginDate with no type specified\\.$#',
+    'message' => '#^Method Amc314g1220Denominator\\:\\:test\\(\\) has parameter \\$beginDate with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../library/classes/rulesets/Amc/reports/AMC_314g_1_2_20/Denominator.php',
+    'path' => __DIR__ . '/../../library/classes/rulesets/Amc/reports/Amc314g1220/Denominator.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method AMC_314g_1_2_20_Denominator\\:\\:test\\(\\) has parameter \\$endDate with no type specified\\.$#',
+    'message' => '#^Method Amc314g1220Denominator\\:\\:test\\(\\) has parameter \\$endDate with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../library/classes/rulesets/Amc/reports/AMC_314g_1_2_20/Denominator.php',
+    'path' => __DIR__ . '/../../library/classes/rulesets/Amc/reports/Amc314g1220/Denominator.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method AMC_314g_1_2_20_Numerator\\:\\:test\\(\\) has parameter \\$beginDate with no type specified\\.$#',
+    'message' => '#^Method Amc314g1220Numerator\\:\\:test\\(\\) has parameter \\$beginDate with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../library/classes/rulesets/Amc/reports/AMC_314g_1_2_20/Numerator.php',
+    'path' => __DIR__ . '/../../library/classes/rulesets/Amc/reports/Amc314g1220/Numerator.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method AMC_314g_1_2_20_Numerator\\:\\:test\\(\\) has parameter \\$endDate with no type specified\\.$#',
+    'message' => '#^Method Amc314g1220Numerator\\:\\:test\\(\\) has parameter \\$endDate with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../library/classes/rulesets/Amc/reports/AMC_314g_1_2_20/Numerator.php',
+    'path' => __DIR__ . '/../../library/classes/rulesets/Amc/reports/Amc314g1220/Numerator.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method AMC_314g_1_2_21_Denominator\\:\\:test\\(\\) has parameter \\$beginDate with no type specified\\.$#',
+    'message' => '#^Method Amc314g1221Denominator\\:\\:test\\(\\) has parameter \\$beginDate with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../library/classes/rulesets/Amc/reports/AMC_314g_1_2_21/Denominator.php',
+    'path' => __DIR__ . '/../../library/classes/rulesets/Amc/reports/Amc314g1221/Denominator.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method AMC_314g_1_2_21_Denominator\\:\\:test\\(\\) has parameter \\$endDate with no type specified\\.$#',
+    'message' => '#^Method Amc314g1221Denominator\\:\\:test\\(\\) has parameter \\$endDate with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../library/classes/rulesets/Amc/reports/AMC_314g_1_2_21/Denominator.php',
+    'path' => __DIR__ . '/../../library/classes/rulesets/Amc/reports/Amc314g1221/Denominator.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method AMC_314g_1_2_21_Numerator\\:\\:test\\(\\) has parameter \\$beginDate with no type specified\\.$#',
+    'message' => '#^Method Amc314g1221Numerator\\:\\:test\\(\\) has parameter \\$beginDate with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../library/classes/rulesets/Amc/reports/AMC_314g_1_2_21/Numerator.php',
+    'path' => __DIR__ . '/../../library/classes/rulesets/Amc/reports/Amc314g1221/Numerator.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method AMC_314g_1_2_21_Numerator\\:\\:test\\(\\) has parameter \\$endDate with no type specified\\.$#',
+    'message' => '#^Method Amc314g1221Numerator\\:\\:test\\(\\) has parameter \\$endDate with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../library/classes/rulesets/Amc/reports/AMC_314g_1_2_21/Numerator.php',
+    'path' => __DIR__ . '/../../library/classes/rulesets/Amc/reports/Amc314g1221/Numerator.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method AMC_314g_1_2_22_Denominator\\:\\:test\\(\\) has parameter \\$beginDate with no type specified\\.$#',
+    'message' => '#^Method Amc314g1222Denominator\\:\\:test\\(\\) has parameter \\$beginDate with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../library/classes/rulesets/Amc/reports/AMC_314g_1_2_22/Denominator.php',
+    'path' => __DIR__ . '/../../library/classes/rulesets/Amc/reports/Amc314g1222/Denominator.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method AMC_314g_1_2_22_Denominator\\:\\:test\\(\\) has parameter \\$endDate with no type specified\\.$#',
+    'message' => '#^Method Amc314g1222Denominator\\:\\:test\\(\\) has parameter \\$endDate with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../library/classes/rulesets/Amc/reports/AMC_314g_1_2_22/Denominator.php',
+    'path' => __DIR__ . '/../../library/classes/rulesets/Amc/reports/Amc314g1222/Denominator.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method AMC_314g_1_2_22_Numerator\\:\\:test\\(\\) has parameter \\$beginDate with no type specified\\.$#',
+    'message' => '#^Method Amc314g1222Numerator\\:\\:test\\(\\) has parameter \\$beginDate with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../library/classes/rulesets/Amc/reports/AMC_314g_1_2_22/Numerator.php',
+    'path' => __DIR__ . '/../../library/classes/rulesets/Amc/reports/Amc314g1222/Numerator.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method AMC_314g_1_2_22_Numerator\\:\\:test\\(\\) has parameter \\$endDate with no type specified\\.$#',
+    'message' => '#^Method Amc314g1222Numerator\\:\\:test\\(\\) has parameter \\$endDate with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../library/classes/rulesets/Amc/reports/AMC_314g_1_2_22/Numerator.php',
+    'path' => __DIR__ . '/../../library/classes/rulesets/Amc/reports/Amc314g1222/Numerator.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method AMC_315g_2c_Denominator\\:\\:__construct\\(\\) has parameter \\$billingFacilityId with no type specified\\.$#',
+    'message' => '#^Method Amc315g2cDenominator\\:\\:__construct\\(\\) has parameter \\$billingFacilityId with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../library/classes/rulesets/Amc/reports/AMC_315g_2c/Denominator.php',
+    'path' => __DIR__ . '/../../library/classes/rulesets/Amc/reports/Amc315g2c/Denominator.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method AMC_315g_2c_Denominator\\:\\:__construct\\(\\) has parameter \\$providerId with no type specified\\.$#',
+    'message' => '#^Method Amc315g2cDenominator\\:\\:__construct\\(\\) has parameter \\$providerId with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../library/classes/rulesets/Amc/reports/AMC_315g_2c/Denominator.php',
+    'path' => __DIR__ . '/../../library/classes/rulesets/Amc/reports/Amc315g2c/Denominator.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method AMC_315g_2c_Denominator\\:\\:hydrateItemizedDataFromRecord\\(\\) has parameter \\$actionData with no type specified\\.$#',
+    'message' => '#^Method Amc315g2cDenominator\\:\\:hydrateItemizedDataFromRecord\\(\\) has parameter \\$actionData with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../library/classes/rulesets/Amc/reports/AMC_315g_2c/Denominator.php',
+    'path' => __DIR__ . '/../../library/classes/rulesets/Amc/reports/Amc315g2c/Denominator.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method AMC_315g_2c_Denominator\\:\\:parseDetailsToString\\(\\) has parameter \\$details with no type specified\\.$#',
+    'message' => '#^Method Amc315g2cDenominator\\:\\:parseDetailsToString\\(\\) has parameter \\$details with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../library/classes/rulesets/Amc/reports/AMC_315g_2c/Denominator.php',
+    'path' => __DIR__ . '/../../library/classes/rulesets/Amc/reports/Amc315g2c/Denominator.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method AMC_315g_2c_Denominator\\:\\:test\\(\\) has parameter \\$beginDate with no type specified\\.$#',
+    'message' => '#^Method Amc315g2cDenominator\\:\\:test\\(\\) has parameter \\$beginDate with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../library/classes/rulesets/Amc/reports/AMC_315g_2c/Denominator.php',
+    'path' => __DIR__ . '/../../library/classes/rulesets/Amc/reports/Amc315g2c/Denominator.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method AMC_315g_2c_Denominator\\:\\:test\\(\\) has parameter \\$endDate with no type specified\\.$#',
+    'message' => '#^Method Amc315g2cDenominator\\:\\:test\\(\\) has parameter \\$endDate with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../library/classes/rulesets/Amc/reports/AMC_315g_2c/Denominator.php',
+    'path' => __DIR__ . '/../../library/classes/rulesets/Amc/reports/Amc315g2c/Denominator.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method AMC_315g_2c_Numerator\\:\\:hydrateItemizedDataFromRecord\\(\\) has parameter \\$actionData with no type specified\\.$#',
+    'message' => '#^Method Amc315g2cNumerator\\:\\:hydrateItemizedDataFromRecord\\(\\) has parameter \\$actionData with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../library/classes/rulesets/Amc/reports/AMC_315g_2c/Numerator.php',
+    'path' => __DIR__ . '/../../library/classes/rulesets/Amc/reports/Amc315g2c/Numerator.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method AMC_315g_2c_Numerator\\:\\:isValidPatient\\(\\) has parameter \\$beginDate with no type specified\\.$#',
+    'message' => '#^Method Amc315g2cNumerator\\:\\:isValidPatient\\(\\) has parameter \\$beginDate with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../library/classes/rulesets/Amc/reports/AMC_315g_2c/Numerator.php',
+    'path' => __DIR__ . '/../../library/classes/rulesets/Amc/reports/Amc315g2c/Numerator.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method AMC_315g_2c_Numerator\\:\\:isValidPatient\\(\\) has parameter \\$date_created with no type specified\\.$#',
+    'message' => '#^Method Amc315g2cNumerator\\:\\:isValidPatient\\(\\) has parameter \\$date_created with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../library/classes/rulesets/Amc/reports/AMC_315g_2c/Numerator.php',
+    'path' => __DIR__ . '/../../library/classes/rulesets/Amc/reports/Amc315g2c/Numerator.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method AMC_315g_2c_Numerator\\:\\:isValidPatient\\(\\) has parameter \\$endDate with no type specified\\.$#',
+    'message' => '#^Method Amc315g2cNumerator\\:\\:isValidPatient\\(\\) has parameter \\$endDate with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../library/classes/rulesets/Amc/reports/AMC_315g_2c/Numerator.php',
+    'path' => __DIR__ . '/../../library/classes/rulesets/Amc/reports/Amc315g2c/Numerator.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method AMC_315g_2c_Numerator\\:\\:isValidPatient\\(\\) has parameter \\$prevent_portal_access with no type specified\\.$#',
+    'message' => '#^Method Amc315g2cNumerator\\:\\:isValidPatient\\(\\) has parameter \\$prevent_portal_access with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../library/classes/rulesets/Amc/reports/AMC_315g_2c/Numerator.php',
+    'path' => __DIR__ . '/../../library/classes/rulesets/Amc/reports/Amc315g2c/Numerator.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method AMC_315g_2c_Numerator\\:\\:parseDetailsToString\\(\\) has parameter \\$details with no type specified\\.$#',
+    'message' => '#^Method Amc315g2cNumerator\\:\\:parseDetailsToString\\(\\) has parameter \\$details with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../library/classes/rulesets/Amc/reports/AMC_315g_2c/Numerator.php',
+    'path' => __DIR__ . '/../../library/classes/rulesets/Amc/reports/Amc315g2c/Numerator.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method AMC_315g_2c_Numerator\\:\\:test\\(\\) has parameter \\$beginDate with no type specified\\.$#',
+    'message' => '#^Method Amc315g2cNumerator\\:\\:test\\(\\) has parameter \\$beginDate with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../library/classes/rulesets/Amc/reports/AMC_315g_2c/Numerator.php',
+    'path' => __DIR__ . '/../../library/classes/rulesets/Amc/reports/Amc315g2c/Numerator.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method AMC_315g_2c_Numerator\\:\\:test\\(\\) has parameter \\$endDate with no type specified\\.$#',
+    'message' => '#^Method Amc315g2cNumerator\\:\\:test\\(\\) has parameter \\$endDate with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../library/classes/rulesets/Amc/reports/AMC_315g_2c/Numerator.php',
+    'path' => __DIR__ . '/../../library/classes/rulesets/Amc/reports/Amc315g2c/Numerator.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method AMC_315g_7_Denominator\\:\\:hydrateItemizedDataFromRecord\\(\\) has parameter \\$actionData with no type specified\\.$#',
+    'message' => '#^Method Amc315g7Denominator\\:\\:hydrateItemizedDataFromRecord\\(\\) has parameter \\$actionData with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../library/classes/rulesets/Amc/reports/AMC_315g_7/Denominator.php',
+    'path' => __DIR__ . '/../../library/classes/rulesets/Amc/reports/Amc315g7/Denominator.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method AMC_315g_7_Denominator\\:\\:test\\(\\) has parameter \\$beginDate with no type specified\\.$#',
+    'message' => '#^Method Amc315g7Denominator\\:\\:test\\(\\) has parameter \\$beginDate with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../library/classes/rulesets/Amc/reports/AMC_315g_7/Denominator.php',
+    'path' => __DIR__ . '/../../library/classes/rulesets/Amc/reports/Amc315g7/Denominator.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method AMC_315g_7_Denominator\\:\\:test\\(\\) has parameter \\$endDate with no type specified\\.$#',
+    'message' => '#^Method Amc315g7Denominator\\:\\:test\\(\\) has parameter \\$endDate with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../library/classes/rulesets/Amc/reports/AMC_315g_7/Denominator.php',
+    'path' => __DIR__ . '/../../library/classes/rulesets/Amc/reports/Amc315g7/Denominator.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method AMC_315g_7_Numerator\\:\\:hydrateItemizedDataFromRecord\\(\\) has parameter \\$actionData with no type specified\\.$#',
+    'message' => '#^Method Amc315g7Numerator\\:\\:hydrateItemizedDataFromRecord\\(\\) has parameter \\$actionData with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../library/classes/rulesets/Amc/reports/AMC_315g_7/Numerator.php',
+    'path' => __DIR__ . '/../../library/classes/rulesets/Amc/reports/Amc315g7/Numerator.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method AMC_315g_7_Numerator\\:\\:parseDetailsToString\\(\\) has parameter \\$details with no type specified\\.$#',
+    'message' => '#^Method Amc315g7Numerator\\:\\:parseDetailsToString\\(\\) has parameter \\$details with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../library/classes/rulesets/Amc/reports/AMC_315g_7/Numerator.php',
+    'path' => __DIR__ . '/../../library/classes/rulesets/Amc/reports/Amc315g7/Numerator.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method AMC_315g_7_Numerator\\:\\:test\\(\\) has parameter \\$beginDate with no type specified\\.$#',
+    'message' => '#^Method Amc315g7Numerator\\:\\:test\\(\\) has parameter \\$beginDate with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../library/classes/rulesets/Amc/reports/AMC_315g_7/Numerator.php',
+    'path' => __DIR__ . '/../../library/classes/rulesets/Amc/reports/Amc315g7/Numerator.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method AMC_315g_7_Numerator\\:\\:test\\(\\) has parameter \\$endDate with no type specified\\.$#',
+    'message' => '#^Method Amc315g7Numerator\\:\\:test\\(\\) has parameter \\$endDate with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../library/classes/rulesets/Amc/reports/AMC_315g_7/Numerator.php',
+    'path' => __DIR__ . '/../../library/classes/rulesets/Amc/reports/Amc315g7/Numerator.php',
 ];
 $ignoreErrors[] = [
     'message' => '#^Method CqmReportFactory\\:\\:createReport\\(\\) has parameter \\$className with no type specified\\.$#',
@@ -15407,664 +15227,664 @@ $ignoreErrors[] = [
     'path' => __DIR__ . '/../../library/classes/rulesets/Cqm/library/CqmFilterIF.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method NQF_0002_Denominator\\:\\:test\\(\\) has parameter \\$beginDate with no type specified\\.$#',
+    'message' => '#^Method Nqf0002Denominator\\:\\:test\\(\\) has parameter \\$beginDate with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../library/classes/rulesets/Cqm/reports/NQF_0002/Denominator.php',
+    'path' => __DIR__ . '/../../library/classes/rulesets/Cqm/reports/Nqf0002/Denominator.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method NQF_0002_Denominator\\:\\:test\\(\\) has parameter \\$endDate with no type specified\\.$#',
+    'message' => '#^Method Nqf0002Denominator\\:\\:test\\(\\) has parameter \\$endDate with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../library/classes/rulesets/Cqm/reports/NQF_0002/Denominator.php',
+    'path' => __DIR__ . '/../../library/classes/rulesets/Cqm/reports/Nqf0002/Denominator.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method NQF_0002_Exclusion\\:\\:test\\(\\) has parameter \\$beginDate with no type specified\\.$#',
+    'message' => '#^Method Nqf0002Exclusion\\:\\:test\\(\\) has parameter \\$beginDate with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../library/classes/rulesets/Cqm/reports/NQF_0002/Exclusion.php',
+    'path' => __DIR__ . '/../../library/classes/rulesets/Cqm/reports/Nqf0002/Exclusion.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method NQF_0002_Exclusion\\:\\:test\\(\\) has parameter \\$endDate with no type specified\\.$#',
+    'message' => '#^Method Nqf0002Exclusion\\:\\:test\\(\\) has parameter \\$endDate with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../library/classes/rulesets/Cqm/reports/NQF_0002/Exclusion.php',
+    'path' => __DIR__ . '/../../library/classes/rulesets/Cqm/reports/Nqf0002/Exclusion.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method NQF_0002_InitialPatientPopulation\\:\\:test\\(\\) has parameter \\$beginDate with no type specified\\.$#',
+    'message' => '#^Method Nqf0002InitialPatientPopulation\\:\\:test\\(\\) has parameter \\$beginDate with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../library/classes/rulesets/Cqm/reports/NQF_0002/InitialPatientPopulation.php',
+    'path' => __DIR__ . '/../../library/classes/rulesets/Cqm/reports/Nqf0002/InitialPatientPopulation.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method NQF_0002_InitialPatientPopulation\\:\\:test\\(\\) has parameter \\$endDate with no type specified\\.$#',
+    'message' => '#^Method Nqf0002InitialPatientPopulation\\:\\:test\\(\\) has parameter \\$endDate with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../library/classes/rulesets/Cqm/reports/NQF_0002/InitialPatientPopulation.php',
+    'path' => __DIR__ . '/../../library/classes/rulesets/Cqm/reports/Nqf0002/InitialPatientPopulation.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method NQF_0002_Numerator\\:\\:test\\(\\) has parameter \\$beginDate with no type specified\\.$#',
+    'message' => '#^Method Nqf0002Numerator\\:\\:test\\(\\) has parameter \\$beginDate with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../library/classes/rulesets/Cqm/reports/NQF_0002/Numerator.php',
+    'path' => __DIR__ . '/../../library/classes/rulesets/Cqm/reports/Nqf0002/Numerator.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method NQF_0002_Numerator\\:\\:test\\(\\) has parameter \\$endDate with no type specified\\.$#',
+    'message' => '#^Method Nqf0002Numerator\\:\\:test\\(\\) has parameter \\$endDate with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../library/classes/rulesets/Cqm/reports/NQF_0002/Numerator.php',
+    'path' => __DIR__ . '/../../library/classes/rulesets/Cqm/reports/Nqf0002/Numerator.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method NQF_0013_Exclusion\\:\\:test\\(\\) has parameter \\$beginDate with no type specified\\.$#',
+    'message' => '#^Method Nqf0013Exclusion\\:\\:test\\(\\) has parameter \\$beginDate with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../library/classes/rulesets/Cqm/reports/NQF_0013/Exclusion.php',
+    'path' => __DIR__ . '/../../library/classes/rulesets/Cqm/reports/Nqf0013/Exclusion.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method NQF_0013_Exclusion\\:\\:test\\(\\) has parameter \\$endDate with no type specified\\.$#',
+    'message' => '#^Method Nqf0013Exclusion\\:\\:test\\(\\) has parameter \\$endDate with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../library/classes/rulesets/Cqm/reports/NQF_0013/Exclusion.php',
+    'path' => __DIR__ . '/../../library/classes/rulesets/Cqm/reports/Nqf0013/Exclusion.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method NQF_0013_InitialPatientPopulation\\:\\:test\\(\\) has parameter \\$beginDate with no type specified\\.$#',
+    'message' => '#^Method Nqf0013InitialPatientPopulation\\:\\:test\\(\\) has parameter \\$beginDate with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../library/classes/rulesets/Cqm/reports/NQF_0013/InitialPatientPopulation.php',
+    'path' => __DIR__ . '/../../library/classes/rulesets/Cqm/reports/Nqf0013/InitialPatientPopulation.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method NQF_0013_InitialPatientPopulation\\:\\:test\\(\\) has parameter \\$endDate with no type specified\\.$#',
+    'message' => '#^Method Nqf0013InitialPatientPopulation\\:\\:test\\(\\) has parameter \\$endDate with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../library/classes/rulesets/Cqm/reports/NQF_0013/InitialPatientPopulation.php',
+    'path' => __DIR__ . '/../../library/classes/rulesets/Cqm/reports/Nqf0013/InitialPatientPopulation.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method NQF_0013_Numerator\\:\\:test\\(\\) has parameter \\$beginDate with no type specified\\.$#',
+    'message' => '#^Method Nqf0013Numerator\\:\\:test\\(\\) has parameter \\$beginDate with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../library/classes/rulesets/Cqm/reports/NQF_0013/Numerator.php',
+    'path' => __DIR__ . '/../../library/classes/rulesets/Cqm/reports/Nqf0013/Numerator.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method NQF_0013_Numerator\\:\\:test\\(\\) has parameter \\$endDate with no type specified\\.$#',
+    'message' => '#^Method Nqf0013Numerator\\:\\:test\\(\\) has parameter \\$endDate with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../library/classes/rulesets/Cqm/reports/NQF_0013/Numerator.php',
+    'path' => __DIR__ . '/../../library/classes/rulesets/Cqm/reports/Nqf0013/Numerator.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method NQF_0024_Denominator\\:\\:test\\(\\) has parameter \\$beginDate with no type specified\\.$#',
+    'message' => '#^Method Nqf0024Denominator\\:\\:test\\(\\) has parameter \\$beginDate with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../library/classes/rulesets/Cqm/reports/NQF_0024/Denominator.php',
+    'path' => __DIR__ . '/../../library/classes/rulesets/Cqm/reports/Nqf0024/Denominator.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method NQF_0024_Denominator\\:\\:test\\(\\) has parameter \\$endDate with no type specified\\.$#',
+    'message' => '#^Method Nqf0024Denominator\\:\\:test\\(\\) has parameter \\$endDate with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../library/classes/rulesets/Cqm/reports/NQF_0024/Denominator.php',
+    'path' => __DIR__ . '/../../library/classes/rulesets/Cqm/reports/Nqf0024/Denominator.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method NQF_0024_Exclusion\\:\\:test\\(\\) has parameter \\$beginDate with no type specified\\.$#',
+    'message' => '#^Method Nqf0024Exclusion\\:\\:test\\(\\) has parameter \\$beginDate with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../library/classes/rulesets/Cqm/reports/NQF_0024/Exclusion.php',
+    'path' => __DIR__ . '/../../library/classes/rulesets/Cqm/reports/Nqf0024/Exclusion.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method NQF_0024_Exclusion\\:\\:test\\(\\) has parameter \\$endDate with no type specified\\.$#',
+    'message' => '#^Method Nqf0024Exclusion\\:\\:test\\(\\) has parameter \\$endDate with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../library/classes/rulesets/Cqm/reports/NQF_0024/Exclusion.php',
+    'path' => __DIR__ . '/../../library/classes/rulesets/Cqm/reports/Nqf0024/Exclusion.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method NQF_0024_InitialPatientPopulation1\\:\\:test\\(\\) has parameter \\$beginDate with no type specified\\.$#',
+    'message' => '#^Method Nqf0024InitialPatientPopulation1\\:\\:test\\(\\) has parameter \\$beginDate with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../library/classes/rulesets/Cqm/reports/NQF_0024/InitialPatientPopulation1.php',
+    'path' => __DIR__ . '/../../library/classes/rulesets/Cqm/reports/Nqf0024/InitialPatientPopulation1.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method NQF_0024_InitialPatientPopulation1\\:\\:test\\(\\) has parameter \\$endDate with no type specified\\.$#',
+    'message' => '#^Method Nqf0024InitialPatientPopulation1\\:\\:test\\(\\) has parameter \\$endDate with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../library/classes/rulesets/Cqm/reports/NQF_0024/InitialPatientPopulation1.php',
+    'path' => __DIR__ . '/../../library/classes/rulesets/Cqm/reports/Nqf0024/InitialPatientPopulation1.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method NQF_0024_InitialPatientPopulation2\\:\\:test\\(\\) has parameter \\$beginDate with no type specified\\.$#',
+    'message' => '#^Method Nqf0024InitialPatientPopulation2\\:\\:test\\(\\) has parameter \\$beginDate with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../library/classes/rulesets/Cqm/reports/NQF_0024/InitialPatientPopulation2.php',
+    'path' => __DIR__ . '/../../library/classes/rulesets/Cqm/reports/Nqf0024/InitialPatientPopulation2.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method NQF_0024_InitialPatientPopulation2\\:\\:test\\(\\) has parameter \\$endDate with no type specified\\.$#',
+    'message' => '#^Method Nqf0024InitialPatientPopulation2\\:\\:test\\(\\) has parameter \\$endDate with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../library/classes/rulesets/Cqm/reports/NQF_0024/InitialPatientPopulation2.php',
+    'path' => __DIR__ . '/../../library/classes/rulesets/Cqm/reports/Nqf0024/InitialPatientPopulation2.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method NQF_0024_InitialPatientPopulation3\\:\\:test\\(\\) has parameter \\$beginDate with no type specified\\.$#',
+    'message' => '#^Method Nqf0024InitialPatientPopulation3\\:\\:test\\(\\) has parameter \\$beginDate with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../library/classes/rulesets/Cqm/reports/NQF_0024/InitialPatientPopulation3.php',
+    'path' => __DIR__ . '/../../library/classes/rulesets/Cqm/reports/Nqf0024/InitialPatientPopulation3.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method NQF_0024_InitialPatientPopulation3\\:\\:test\\(\\) has parameter \\$endDate with no type specified\\.$#',
+    'message' => '#^Method Nqf0024InitialPatientPopulation3\\:\\:test\\(\\) has parameter \\$endDate with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../library/classes/rulesets/Cqm/reports/NQF_0024/InitialPatientPopulation3.php',
+    'path' => __DIR__ . '/../../library/classes/rulesets/Cqm/reports/Nqf0024/InitialPatientPopulation3.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method NQF_0024_Numerator1\\:\\:test\\(\\) has parameter \\$beginDate with no type specified\\.$#',
+    'message' => '#^Method Nqf0024Numerator1\\:\\:test\\(\\) has parameter \\$beginDate with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../library/classes/rulesets/Cqm/reports/NQF_0024/Numerator1.php',
+    'path' => __DIR__ . '/../../library/classes/rulesets/Cqm/reports/Nqf0024/Numerator1.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method NQF_0024_Numerator1\\:\\:test\\(\\) has parameter \\$endDate with no type specified\\.$#',
+    'message' => '#^Method Nqf0024Numerator1\\:\\:test\\(\\) has parameter \\$endDate with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../library/classes/rulesets/Cqm/reports/NQF_0024/Numerator1.php',
+    'path' => __DIR__ . '/../../library/classes/rulesets/Cqm/reports/Nqf0024/Numerator1.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method NQF_0024_Numerator2\\:\\:test\\(\\) has parameter \\$beginDate with no type specified\\.$#',
+    'message' => '#^Method Nqf0024Numerator2\\:\\:test\\(\\) has parameter \\$beginDate with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../library/classes/rulesets/Cqm/reports/NQF_0024/Numerator2.php',
+    'path' => __DIR__ . '/../../library/classes/rulesets/Cqm/reports/Nqf0024/Numerator2.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method NQF_0024_Numerator2\\:\\:test\\(\\) has parameter \\$endDate with no type specified\\.$#',
+    'message' => '#^Method Nqf0024Numerator2\\:\\:test\\(\\) has parameter \\$endDate with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../library/classes/rulesets/Cqm/reports/NQF_0024/Numerator2.php',
+    'path' => __DIR__ . '/../../library/classes/rulesets/Cqm/reports/Nqf0024/Numerator2.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method NQF_0024_Numerator3\\:\\:test\\(\\) has parameter \\$beginDate with no type specified\\.$#',
+    'message' => '#^Method Nqf0024Numerator3\\:\\:test\\(\\) has parameter \\$beginDate with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../library/classes/rulesets/Cqm/reports/NQF_0024/Numerator3.php',
+    'path' => __DIR__ . '/../../library/classes/rulesets/Cqm/reports/Nqf0024/Numerator3.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method NQF_0024_Numerator3\\:\\:test\\(\\) has parameter \\$endDate with no type specified\\.$#',
+    'message' => '#^Method Nqf0024Numerator3\\:\\:test\\(\\) has parameter \\$endDate with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../library/classes/rulesets/Cqm/reports/NQF_0024/Numerator3.php',
+    'path' => __DIR__ . '/../../library/classes/rulesets/Cqm/reports/Nqf0024/Numerator3.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method NQF_0028_2014_Denominator\\:\\:test\\(\\) has parameter \\$beginDate with no type specified\\.$#',
+    'message' => '#^Method Nqf00282014Denominator\\:\\:test\\(\\) has parameter \\$beginDate with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../library/classes/rulesets/Cqm/reports/NQF_0028_2014/Denominator.php',
+    'path' => __DIR__ . '/../../library/classes/rulesets/Cqm/reports/Nqf00282014/Denominator.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method NQF_0028_2014_Denominator\\:\\:test\\(\\) has parameter \\$endDate with no type specified\\.$#',
+    'message' => '#^Method Nqf00282014Denominator\\:\\:test\\(\\) has parameter \\$endDate with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../library/classes/rulesets/Cqm/reports/NQF_0028_2014/Denominator.php',
+    'path' => __DIR__ . '/../../library/classes/rulesets/Cqm/reports/Nqf00282014/Denominator.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method NQF_0028_2014_DenominatorException\\:\\:test\\(\\) has parameter \\$beginDate with no type specified\\.$#',
+    'message' => '#^Method Nqf00282014DenominatorException\\:\\:test\\(\\) has parameter \\$beginDate with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../library/classes/rulesets/Cqm/reports/NQF_0028_2014/DenominatorException.php',
+    'path' => __DIR__ . '/../../library/classes/rulesets/Cqm/reports/Nqf00282014/DenominatorException.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method NQF_0028_2014_DenominatorException\\:\\:test\\(\\) has parameter \\$endDate with no type specified\\.$#',
+    'message' => '#^Method Nqf00282014DenominatorException\\:\\:test\\(\\) has parameter \\$endDate with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../library/classes/rulesets/Cqm/reports/NQF_0028_2014/DenominatorException.php',
+    'path' => __DIR__ . '/../../library/classes/rulesets/Cqm/reports/Nqf00282014/DenominatorException.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method NQF_0028_2014_InitialPatientPopulation\\:\\:test\\(\\) has parameter \\$beginDate with no type specified\\.$#',
+    'message' => '#^Method Nqf00282014InitialPatientPopulation\\:\\:test\\(\\) has parameter \\$beginDate with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../library/classes/rulesets/Cqm/reports/NQF_0028_2014/InitialPatientPopulation.php',
+    'path' => __DIR__ . '/../../library/classes/rulesets/Cqm/reports/Nqf00282014/InitialPatientPopulation.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method NQF_0028_2014_InitialPatientPopulation\\:\\:test\\(\\) has parameter \\$endDate with no type specified\\.$#',
+    'message' => '#^Method Nqf00282014InitialPatientPopulation\\:\\:test\\(\\) has parameter \\$endDate with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../library/classes/rulesets/Cqm/reports/NQF_0028_2014/InitialPatientPopulation.php',
+    'path' => __DIR__ . '/../../library/classes/rulesets/Cqm/reports/Nqf00282014/InitialPatientPopulation.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method NQF_0028_2014_Numerator\\:\\:test\\(\\) has parameter \\$beginDate with no type specified\\.$#',
+    'message' => '#^Method Nqf00282014Numerator\\:\\:test\\(\\) has parameter \\$beginDate with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../library/classes/rulesets/Cqm/reports/NQF_0028_2014/Numerator.php',
+    'path' => __DIR__ . '/../../library/classes/rulesets/Cqm/reports/Nqf00282014/Numerator.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method NQF_0028_2014_Numerator\\:\\:test\\(\\) has parameter \\$endDate with no type specified\\.$#',
+    'message' => '#^Method Nqf00282014Numerator\\:\\:test\\(\\) has parameter \\$endDate with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../library/classes/rulesets/Cqm/reports/NQF_0028_2014/Numerator.php',
+    'path' => __DIR__ . '/../../library/classes/rulesets/Cqm/reports/Nqf00282014/Numerator.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method NQF_0028a_InitialPatientPopulation\\:\\:test\\(\\) has parameter \\$beginDate with no type specified\\.$#',
+    'message' => '#^Method Nqf0028aInitialPatientPopulation\\:\\:test\\(\\) has parameter \\$beginDate with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../library/classes/rulesets/Cqm/reports/NQF_0028a/InitialPatientPopulation.php',
+    'path' => __DIR__ . '/../../library/classes/rulesets/Cqm/reports/Nqf0028a/InitialPatientPopulation.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method NQF_0028a_InitialPatientPopulation\\:\\:test\\(\\) has parameter \\$endDate with no type specified\\.$#',
+    'message' => '#^Method Nqf0028aInitialPatientPopulation\\:\\:test\\(\\) has parameter \\$endDate with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../library/classes/rulesets/Cqm/reports/NQF_0028a/InitialPatientPopulation.php',
+    'path' => __DIR__ . '/../../library/classes/rulesets/Cqm/reports/Nqf0028a/InitialPatientPopulation.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method NQF_0028a_Numerator\\:\\:test\\(\\) has parameter \\$beginDate with no type specified\\.$#',
+    'message' => '#^Method Nqf0028aNumerator\\:\\:test\\(\\) has parameter \\$beginDate with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../library/classes/rulesets/Cqm/reports/NQF_0028a/Numerator.php',
+    'path' => __DIR__ . '/../../library/classes/rulesets/Cqm/reports/Nqf0028a/Numerator.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method NQF_0028a_Numerator\\:\\:test\\(\\) has parameter \\$endDate with no type specified\\.$#',
+    'message' => '#^Method Nqf0028aNumerator\\:\\:test\\(\\) has parameter \\$endDate with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../library/classes/rulesets/Cqm/reports/NQF_0028a/Numerator.php',
+    'path' => __DIR__ . '/../../library/classes/rulesets/Cqm/reports/Nqf0028a/Numerator.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method NQF_0028b_Denominator\\:\\:test\\(\\) has parameter \\$beginDate with no type specified\\.$#',
+    'message' => '#^Method Nqf0028bDenominator\\:\\:test\\(\\) has parameter \\$beginDate with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../library/classes/rulesets/Cqm/reports/NQF_0028b/Denominator.php',
+    'path' => __DIR__ . '/../../library/classes/rulesets/Cqm/reports/Nqf0028b/Denominator.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method NQF_0028b_Denominator\\:\\:test\\(\\) has parameter \\$endDate with no type specified\\.$#',
+    'message' => '#^Method Nqf0028bDenominator\\:\\:test\\(\\) has parameter \\$endDate with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../library/classes/rulesets/Cqm/reports/NQF_0028b/Denominator.php',
+    'path' => __DIR__ . '/../../library/classes/rulesets/Cqm/reports/Nqf0028b/Denominator.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method NQF_0028b_InitialPatientPopulation\\:\\:test\\(\\) has parameter \\$beginDate with no type specified\\.$#',
+    'message' => '#^Method Nqf0028bInitialPatientPopulation\\:\\:test\\(\\) has parameter \\$beginDate with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../library/classes/rulesets/Cqm/reports/NQF_0028b/InitialPatientPopulation.php',
+    'path' => __DIR__ . '/../../library/classes/rulesets/Cqm/reports/Nqf0028b/InitialPatientPopulation.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method NQF_0028b_InitialPatientPopulation\\:\\:test\\(\\) has parameter \\$endDate with no type specified\\.$#',
+    'message' => '#^Method Nqf0028bInitialPatientPopulation\\:\\:test\\(\\) has parameter \\$endDate with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../library/classes/rulesets/Cqm/reports/NQF_0028b/InitialPatientPopulation.php',
+    'path' => __DIR__ . '/../../library/classes/rulesets/Cqm/reports/Nqf0028b/InitialPatientPopulation.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method NQF_0028b_Numerator\\:\\:test\\(\\) has parameter \\$beginDate with no type specified\\.$#',
+    'message' => '#^Method Nqf0028bNumerator\\:\\:test\\(\\) has parameter \\$beginDate with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../library/classes/rulesets/Cqm/reports/NQF_0028b/Numerator.php',
+    'path' => __DIR__ . '/../../library/classes/rulesets/Cqm/reports/Nqf0028b/Numerator.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method NQF_0028b_Numerator\\:\\:test\\(\\) has parameter \\$endDate with no type specified\\.$#',
+    'message' => '#^Method Nqf0028bNumerator\\:\\:test\\(\\) has parameter \\$endDate with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../library/classes/rulesets/Cqm/reports/NQF_0028b/Numerator.php',
+    'path' => __DIR__ . '/../../library/classes/rulesets/Cqm/reports/Nqf0028b/Numerator.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method NQF_0038_Denominator\\:\\:test\\(\\) has parameter \\$beginDate with no type specified\\.$#',
+    'message' => '#^Method Nqf0038Denominator\\:\\:test\\(\\) has parameter \\$beginDate with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../library/classes/rulesets/Cqm/reports/NQF_0038/Denominator.php',
+    'path' => __DIR__ . '/../../library/classes/rulesets/Cqm/reports/Nqf0038/Denominator.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method NQF_0038_Denominator\\:\\:test\\(\\) has parameter \\$endDate with no type specified\\.$#',
+    'message' => '#^Method Nqf0038Denominator\\:\\:test\\(\\) has parameter \\$endDate with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../library/classes/rulesets/Cqm/reports/NQF_0038/Denominator.php',
+    'path' => __DIR__ . '/../../library/classes/rulesets/Cqm/reports/Nqf0038/Denominator.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method NQF_0038_InitialPatientPopulation\\:\\:test\\(\\) has parameter \\$beginDate with no type specified\\.$#',
+    'message' => '#^Method Nqf0038InitialPatientPopulation\\:\\:test\\(\\) has parameter \\$beginDate with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../library/classes/rulesets/Cqm/reports/NQF_0038/InitialPatientPopulation.php',
+    'path' => __DIR__ . '/../../library/classes/rulesets/Cqm/reports/Nqf0038/InitialPatientPopulation.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method NQF_0038_InitialPatientPopulation\\:\\:test\\(\\) has parameter \\$endDate with no type specified\\.$#',
+    'message' => '#^Method Nqf0038InitialPatientPopulation\\:\\:test\\(\\) has parameter \\$endDate with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../library/classes/rulesets/Cqm/reports/NQF_0038/InitialPatientPopulation.php',
+    'path' => __DIR__ . '/../../library/classes/rulesets/Cqm/reports/Nqf0038/InitialPatientPopulation.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method NQF_0038_Numerator1\\:\\:test\\(\\) has parameter \\$beginDate with no type specified\\.$#',
+    'message' => '#^Method Nqf0038Numerator1\\:\\:test\\(\\) has parameter \\$beginDate with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../library/classes/rulesets/Cqm/reports/NQF_0038/Numerator1.php',
+    'path' => __DIR__ . '/../../library/classes/rulesets/Cqm/reports/Nqf0038/Numerator1.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method NQF_0038_Numerator1\\:\\:test\\(\\) has parameter \\$endDate with no type specified\\.$#',
+    'message' => '#^Method Nqf0038Numerator1\\:\\:test\\(\\) has parameter \\$endDate with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../library/classes/rulesets/Cqm/reports/NQF_0038/Numerator1.php',
+    'path' => __DIR__ . '/../../library/classes/rulesets/Cqm/reports/Nqf0038/Numerator1.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method NQF_0038_Numerator10\\:\\:test\\(\\) has parameter \\$beginDate with no type specified\\.$#',
+    'message' => '#^Method Nqf0038Numerator10\\:\\:test\\(\\) has parameter \\$beginDate with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../library/classes/rulesets/Cqm/reports/NQF_0038/Numerator10.php',
+    'path' => __DIR__ . '/../../library/classes/rulesets/Cqm/reports/Nqf0038/Numerator10.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method NQF_0038_Numerator10\\:\\:test\\(\\) has parameter \\$endDate with no type specified\\.$#',
+    'message' => '#^Method Nqf0038Numerator10\\:\\:test\\(\\) has parameter \\$endDate with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../library/classes/rulesets/Cqm/reports/NQF_0038/Numerator10.php',
+    'path' => __DIR__ . '/../../library/classes/rulesets/Cqm/reports/Nqf0038/Numerator10.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method NQF_0038_Numerator11\\:\\:test\\(\\) has parameter \\$beginDate with no type specified\\.$#',
+    'message' => '#^Method Nqf0038Numerator11\\:\\:test\\(\\) has parameter \\$beginDate with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../library/classes/rulesets/Cqm/reports/NQF_0038/Numerator11.php',
+    'path' => __DIR__ . '/../../library/classes/rulesets/Cqm/reports/Nqf0038/Numerator11.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method NQF_0038_Numerator11\\:\\:test\\(\\) has parameter \\$endDate with no type specified\\.$#',
+    'message' => '#^Method Nqf0038Numerator11\\:\\:test\\(\\) has parameter \\$endDate with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../library/classes/rulesets/Cqm/reports/NQF_0038/Numerator11.php',
+    'path' => __DIR__ . '/../../library/classes/rulesets/Cqm/reports/Nqf0038/Numerator11.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method NQF_0038_Numerator12\\:\\:test\\(\\) has parameter \\$beginDate with no type specified\\.$#',
+    'message' => '#^Method Nqf0038Numerator12\\:\\:test\\(\\) has parameter \\$beginDate with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../library/classes/rulesets/Cqm/reports/NQF_0038/Numerator12.php',
+    'path' => __DIR__ . '/../../library/classes/rulesets/Cqm/reports/Nqf0038/Numerator12.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method NQF_0038_Numerator12\\:\\:test\\(\\) has parameter \\$endDate with no type specified\\.$#',
+    'message' => '#^Method Nqf0038Numerator12\\:\\:test\\(\\) has parameter \\$endDate with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../library/classes/rulesets/Cqm/reports/NQF_0038/Numerator12.php',
+    'path' => __DIR__ . '/../../library/classes/rulesets/Cqm/reports/Nqf0038/Numerator12.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method NQF_0038_Numerator2\\:\\:test\\(\\) has parameter \\$beginDate with no type specified\\.$#',
+    'message' => '#^Method Nqf0038Numerator2\\:\\:test\\(\\) has parameter \\$beginDate with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../library/classes/rulesets/Cqm/reports/NQF_0038/Numerator2.php',
+    'path' => __DIR__ . '/../../library/classes/rulesets/Cqm/reports/Nqf0038/Numerator2.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method NQF_0038_Numerator2\\:\\:test\\(\\) has parameter \\$endDate with no type specified\\.$#',
+    'message' => '#^Method Nqf0038Numerator2\\:\\:test\\(\\) has parameter \\$endDate with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../library/classes/rulesets/Cqm/reports/NQF_0038/Numerator2.php',
+    'path' => __DIR__ . '/../../library/classes/rulesets/Cqm/reports/Nqf0038/Numerator2.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method NQF_0038_Numerator3\\:\\:test\\(\\) has parameter \\$beginDate with no type specified\\.$#',
+    'message' => '#^Method Nqf0038Numerator3\\:\\:test\\(\\) has parameter \\$beginDate with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../library/classes/rulesets/Cqm/reports/NQF_0038/Numerator3.php',
+    'path' => __DIR__ . '/../../library/classes/rulesets/Cqm/reports/Nqf0038/Numerator3.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method NQF_0038_Numerator3\\:\\:test\\(\\) has parameter \\$endDate with no type specified\\.$#',
+    'message' => '#^Method Nqf0038Numerator3\\:\\:test\\(\\) has parameter \\$endDate with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../library/classes/rulesets/Cqm/reports/NQF_0038/Numerator3.php',
+    'path' => __DIR__ . '/../../library/classes/rulesets/Cqm/reports/Nqf0038/Numerator3.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method NQF_0038_Numerator4\\:\\:test\\(\\) has parameter \\$beginDate with no type specified\\.$#',
+    'message' => '#^Method Nqf0038Numerator4\\:\\:test\\(\\) has parameter \\$beginDate with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../library/classes/rulesets/Cqm/reports/NQF_0038/Numerator4.php',
+    'path' => __DIR__ . '/../../library/classes/rulesets/Cqm/reports/Nqf0038/Numerator4.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method NQF_0038_Numerator4\\:\\:test\\(\\) has parameter \\$endDate with no type specified\\.$#',
+    'message' => '#^Method Nqf0038Numerator4\\:\\:test\\(\\) has parameter \\$endDate with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../library/classes/rulesets/Cqm/reports/NQF_0038/Numerator4.php',
+    'path' => __DIR__ . '/../../library/classes/rulesets/Cqm/reports/Nqf0038/Numerator4.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method NQF_0038_Numerator5\\:\\:test\\(\\) has parameter \\$beginDate with no type specified\\.$#',
+    'message' => '#^Method Nqf0038Numerator5\\:\\:test\\(\\) has parameter \\$beginDate with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../library/classes/rulesets/Cqm/reports/NQF_0038/Numerator5.php',
+    'path' => __DIR__ . '/../../library/classes/rulesets/Cqm/reports/Nqf0038/Numerator5.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method NQF_0038_Numerator5\\:\\:test\\(\\) has parameter \\$endDate with no type specified\\.$#',
+    'message' => '#^Method Nqf0038Numerator5\\:\\:test\\(\\) has parameter \\$endDate with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../library/classes/rulesets/Cqm/reports/NQF_0038/Numerator5.php',
+    'path' => __DIR__ . '/../../library/classes/rulesets/Cqm/reports/Nqf0038/Numerator5.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method NQF_0038_Numerator6\\:\\:test\\(\\) has parameter \\$beginDate with no type specified\\.$#',
+    'message' => '#^Method Nqf0038Numerator6\\:\\:test\\(\\) has parameter \\$beginDate with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../library/classes/rulesets/Cqm/reports/NQF_0038/Numerator6.php',
+    'path' => __DIR__ . '/../../library/classes/rulesets/Cqm/reports/Nqf0038/Numerator6.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method NQF_0038_Numerator6\\:\\:test\\(\\) has parameter \\$endDate with no type specified\\.$#',
+    'message' => '#^Method Nqf0038Numerator6\\:\\:test\\(\\) has parameter \\$endDate with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../library/classes/rulesets/Cqm/reports/NQF_0038/Numerator6.php',
+    'path' => __DIR__ . '/../../library/classes/rulesets/Cqm/reports/Nqf0038/Numerator6.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method NQF_0038_Numerator7\\:\\:test\\(\\) has parameter \\$beginDate with no type specified\\.$#',
+    'message' => '#^Method Nqf0038Numerator7\\:\\:test\\(\\) has parameter \\$beginDate with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../library/classes/rulesets/Cqm/reports/NQF_0038/Numerator7.php',
+    'path' => __DIR__ . '/../../library/classes/rulesets/Cqm/reports/Nqf0038/Numerator7.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method NQF_0038_Numerator7\\:\\:test\\(\\) has parameter \\$endDate with no type specified\\.$#',
+    'message' => '#^Method Nqf0038Numerator7\\:\\:test\\(\\) has parameter \\$endDate with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../library/classes/rulesets/Cqm/reports/NQF_0038/Numerator7.php',
+    'path' => __DIR__ . '/../../library/classes/rulesets/Cqm/reports/Nqf0038/Numerator7.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method NQF_0038_Numerator8\\:\\:test\\(\\) has parameter \\$beginDate with no type specified\\.$#',
+    'message' => '#^Method Nqf0038Numerator8\\:\\:test\\(\\) has parameter \\$beginDate with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../library/classes/rulesets/Cqm/reports/NQF_0038/Numerator8.php',
+    'path' => __DIR__ . '/../../library/classes/rulesets/Cqm/reports/Nqf0038/Numerator8.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method NQF_0038_Numerator8\\:\\:test\\(\\) has parameter \\$endDate with no type specified\\.$#',
+    'message' => '#^Method Nqf0038Numerator8\\:\\:test\\(\\) has parameter \\$endDate with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../library/classes/rulesets/Cqm/reports/NQF_0038/Numerator8.php',
+    'path' => __DIR__ . '/../../library/classes/rulesets/Cqm/reports/Nqf0038/Numerator8.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method NQF_0038_Numerator9\\:\\:test\\(\\) has parameter \\$beginDate with no type specified\\.$#',
+    'message' => '#^Method Nqf0038Numerator9\\:\\:test\\(\\) has parameter \\$beginDate with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../library/classes/rulesets/Cqm/reports/NQF_0038/Numerator9.php',
+    'path' => __DIR__ . '/../../library/classes/rulesets/Cqm/reports/Nqf0038/Numerator9.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method NQF_0038_Numerator9\\:\\:test\\(\\) has parameter \\$endDate with no type specified\\.$#',
+    'message' => '#^Method Nqf0038Numerator9\\:\\:test\\(\\) has parameter \\$endDate with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../library/classes/rulesets/Cqm/reports/NQF_0038/Numerator9.php',
+    'path' => __DIR__ . '/../../library/classes/rulesets/Cqm/reports/Nqf0038/Numerator9.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method NQF_0038_2014_Denominator\\:\\:test\\(\\) has parameter \\$beginDate with no type specified\\.$#',
+    'message' => '#^Method Nqf00382014Denominator\\:\\:test\\(\\) has parameter \\$beginDate with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../library/classes/rulesets/Cqm/reports/NQF_0038_2014/Denominator.php',
+    'path' => __DIR__ . '/../../library/classes/rulesets/Cqm/reports/Nqf00382014/Denominator.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method NQF_0038_2014_Denominator\\:\\:test\\(\\) has parameter \\$endDate with no type specified\\.$#',
+    'message' => '#^Method Nqf00382014Denominator\\:\\:test\\(\\) has parameter \\$endDate with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../library/classes/rulesets/Cqm/reports/NQF_0038_2014/Denominator.php',
+    'path' => __DIR__ . '/../../library/classes/rulesets/Cqm/reports/Nqf00382014/Denominator.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method NQF_0038_2014_InitialPatientPopulation\\:\\:test\\(\\) has parameter \\$beginDate with no type specified\\.$#',
+    'message' => '#^Method Nqf00382014InitialPatientPopulation\\:\\:test\\(\\) has parameter \\$beginDate with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../library/classes/rulesets/Cqm/reports/NQF_0038_2014/InitialPatientPopulation.php',
+    'path' => __DIR__ . '/../../library/classes/rulesets/Cqm/reports/Nqf00382014/InitialPatientPopulation.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method NQF_0038_2014_InitialPatientPopulation\\:\\:test\\(\\) has parameter \\$endDate with no type specified\\.$#',
+    'message' => '#^Method Nqf00382014InitialPatientPopulation\\:\\:test\\(\\) has parameter \\$endDate with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../library/classes/rulesets/Cqm/reports/NQF_0038_2014/InitialPatientPopulation.php',
+    'path' => __DIR__ . '/../../library/classes/rulesets/Cqm/reports/Nqf00382014/InitialPatientPopulation.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method NQF_0038_2014_Numerator\\:\\:test\\(\\) has parameter \\$beginDate with no type specified\\.$#',
+    'message' => '#^Method Nqf00382014Numerator\\:\\:test\\(\\) has parameter \\$beginDate with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../library/classes/rulesets/Cqm/reports/NQF_0038_2014/Numerator.php',
+    'path' => __DIR__ . '/../../library/classes/rulesets/Cqm/reports/Nqf00382014/Numerator.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method NQF_0038_2014_Numerator\\:\\:test\\(\\) has parameter \\$endDate with no type specified\\.$#',
+    'message' => '#^Method Nqf00382014Numerator\\:\\:test\\(\\) has parameter \\$endDate with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../library/classes/rulesets/Cqm/reports/NQF_0038_2014/Numerator.php',
+    'path' => __DIR__ . '/../../library/classes/rulesets/Cqm/reports/Nqf00382014/Numerator.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method NQF_0041_Denominator\\:\\:test\\(\\) has parameter \\$beginDate with no type specified\\.$#',
+    'message' => '#^Method Nqf0041Denominator\\:\\:test\\(\\) has parameter \\$beginDate with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../library/classes/rulesets/Cqm/reports/NQF_0041/Denominator.php',
+    'path' => __DIR__ . '/../../library/classes/rulesets/Cqm/reports/Nqf0041/Denominator.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method NQF_0041_Denominator\\:\\:test\\(\\) has parameter \\$endDate with no type specified\\.$#',
+    'message' => '#^Method Nqf0041Denominator\\:\\:test\\(\\) has parameter \\$endDate with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../library/classes/rulesets/Cqm/reports/NQF_0041/Denominator.php',
+    'path' => __DIR__ . '/../../library/classes/rulesets/Cqm/reports/Nqf0041/Denominator.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method NQF_0041_Exclusions\\:\\:test\\(\\) has parameter \\$beginDate with no type specified\\.$#',
+    'message' => '#^Method Nqf0041Exclusions\\:\\:test\\(\\) has parameter \\$beginDate with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../library/classes/rulesets/Cqm/reports/NQF_0041/Exclusions.php',
+    'path' => __DIR__ . '/../../library/classes/rulesets/Cqm/reports/Nqf0041/Exclusions.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method NQF_0041_Exclusions\\:\\:test\\(\\) has parameter \\$endDate with no type specified\\.$#',
+    'message' => '#^Method Nqf0041Exclusions\\:\\:test\\(\\) has parameter \\$endDate with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../library/classes/rulesets/Cqm/reports/NQF_0041/Exclusions.php',
+    'path' => __DIR__ . '/../../library/classes/rulesets/Cqm/reports/Nqf0041/Exclusions.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method NQF_0041_InitialPatientPopulation\\:\\:test\\(\\) has parameter \\$beginDate with no type specified\\.$#',
+    'message' => '#^Method Nqf0041InitialPatientPopulation\\:\\:test\\(\\) has parameter \\$beginDate with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../library/classes/rulesets/Cqm/reports/NQF_0041/InitialPatientPopulation.php',
+    'path' => __DIR__ . '/../../library/classes/rulesets/Cqm/reports/Nqf0041/InitialPatientPopulation.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method NQF_0041_InitialPatientPopulation\\:\\:test\\(\\) has parameter \\$endDate with no type specified\\.$#',
+    'message' => '#^Method Nqf0041InitialPatientPopulation\\:\\:test\\(\\) has parameter \\$endDate with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../library/classes/rulesets/Cqm/reports/NQF_0041/InitialPatientPopulation.php',
+    'path' => __DIR__ . '/../../library/classes/rulesets/Cqm/reports/Nqf0041/InitialPatientPopulation.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method NQF_0041_Numerator\\:\\:test\\(\\) has parameter \\$beginDate with no type specified\\.$#',
+    'message' => '#^Method Nqf0041Numerator\\:\\:test\\(\\) has parameter \\$beginDate with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../library/classes/rulesets/Cqm/reports/NQF_0041/Numerator.php',
+    'path' => __DIR__ . '/../../library/classes/rulesets/Cqm/reports/Nqf0041/Numerator.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method NQF_0041_Numerator\\:\\:test\\(\\) has parameter \\$endDate with no type specified\\.$#',
+    'message' => '#^Method Nqf0041Numerator\\:\\:test\\(\\) has parameter \\$endDate with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../library/classes/rulesets/Cqm/reports/NQF_0041/Numerator.php',
+    'path' => __DIR__ . '/../../library/classes/rulesets/Cqm/reports/Nqf0041/Numerator.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method NQF_0043_Denominator\\:\\:test\\(\\) has parameter \\$beginDate with no type specified\\.$#',
+    'message' => '#^Method Nqf0043Denominator\\:\\:test\\(\\) has parameter \\$beginDate with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../library/classes/rulesets/Cqm/reports/NQF_0043/Denominator.php',
+    'path' => __DIR__ . '/../../library/classes/rulesets/Cqm/reports/Nqf0043/Denominator.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method NQF_0043_Denominator\\:\\:test\\(\\) has parameter \\$endDate with no type specified\\.$#',
+    'message' => '#^Method Nqf0043Denominator\\:\\:test\\(\\) has parameter \\$endDate with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../library/classes/rulesets/Cqm/reports/NQF_0043/Denominator.php',
+    'path' => __DIR__ . '/../../library/classes/rulesets/Cqm/reports/Nqf0043/Denominator.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method NQF_0043_InitialPatientPopulation\\:\\:test\\(\\) has parameter \\$beginDate with no type specified\\.$#',
+    'message' => '#^Method Nqf0043InitialPatientPopulation\\:\\:test\\(\\) has parameter \\$beginDate with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../library/classes/rulesets/Cqm/reports/NQF_0043/InitialPatientPopulation.php',
+    'path' => __DIR__ . '/../../library/classes/rulesets/Cqm/reports/Nqf0043/InitialPatientPopulation.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method NQF_0043_InitialPatientPopulation\\:\\:test\\(\\) has parameter \\$endDate with no type specified\\.$#',
+    'message' => '#^Method Nqf0043InitialPatientPopulation\\:\\:test\\(\\) has parameter \\$endDate with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../library/classes/rulesets/Cqm/reports/NQF_0043/InitialPatientPopulation.php',
+    'path' => __DIR__ . '/../../library/classes/rulesets/Cqm/reports/Nqf0043/InitialPatientPopulation.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method NQF_0043_Numerator\\:\\:test\\(\\) has parameter \\$beginDate with no type specified\\.$#',
+    'message' => '#^Method Nqf0043Numerator\\:\\:test\\(\\) has parameter \\$beginDate with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../library/classes/rulesets/Cqm/reports/NQF_0043/Numerator.php',
+    'path' => __DIR__ . '/../../library/classes/rulesets/Cqm/reports/Nqf0043/Numerator.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method NQF_0043_Numerator\\:\\:test\\(\\) has parameter \\$endDate with no type specified\\.$#',
+    'message' => '#^Method Nqf0043Numerator\\:\\:test\\(\\) has parameter \\$endDate with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../library/classes/rulesets/Cqm/reports/NQF_0043/Numerator.php',
+    'path' => __DIR__ . '/../../library/classes/rulesets/Cqm/reports/Nqf0043/Numerator.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method NQF_0059_Denominator\\:\\:test\\(\\) has parameter \\$beginDate with no type specified\\.$#',
+    'message' => '#^Method Nqf0059Denominator\\:\\:test\\(\\) has parameter \\$beginDate with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../library/classes/rulesets/Cqm/reports/NQF_0059/Denominator.php',
+    'path' => __DIR__ . '/../../library/classes/rulesets/Cqm/reports/Nqf0059/Denominator.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method NQF_0059_Denominator\\:\\:test\\(\\) has parameter \\$endDate with no type specified\\.$#',
+    'message' => '#^Method Nqf0059Denominator\\:\\:test\\(\\) has parameter \\$endDate with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../library/classes/rulesets/Cqm/reports/NQF_0059/Denominator.php',
+    'path' => __DIR__ . '/../../library/classes/rulesets/Cqm/reports/Nqf0059/Denominator.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method NQF_0059_InitialPatientPopulation\\:\\:test\\(\\) has parameter \\$beginDate with no type specified\\.$#',
+    'message' => '#^Method Nqf0059InitialPatientPopulation\\:\\:test\\(\\) has parameter \\$beginDate with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../library/classes/rulesets/Cqm/reports/NQF_0059/InitialPatientPopulation.php',
+    'path' => __DIR__ . '/../../library/classes/rulesets/Cqm/reports/Nqf0059/InitialPatientPopulation.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method NQF_0059_InitialPatientPopulation\\:\\:test\\(\\) has parameter \\$endDate with no type specified\\.$#',
+    'message' => '#^Method Nqf0059InitialPatientPopulation\\:\\:test\\(\\) has parameter \\$endDate with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../library/classes/rulesets/Cqm/reports/NQF_0059/InitialPatientPopulation.php',
+    'path' => __DIR__ . '/../../library/classes/rulesets/Cqm/reports/Nqf0059/InitialPatientPopulation.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method NQF_0059_Numerator\\:\\:test\\(\\) has parameter \\$beginDate with no type specified\\.$#',
+    'message' => '#^Method Nqf0059Numerator\\:\\:test\\(\\) has parameter \\$beginDate with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../library/classes/rulesets/Cqm/reports/NQF_0059/Numerator.php',
+    'path' => __DIR__ . '/../../library/classes/rulesets/Cqm/reports/Nqf0059/Numerator.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method NQF_0059_Numerator\\:\\:test\\(\\) has parameter \\$endDate with no type specified\\.$#',
+    'message' => '#^Method Nqf0059Numerator\\:\\:test\\(\\) has parameter \\$endDate with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../library/classes/rulesets/Cqm/reports/NQF_0059/Numerator.php',
+    'path' => __DIR__ . '/../../library/classes/rulesets/Cqm/reports/Nqf0059/Numerator.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method NQF_0064_Numerator1\\:\\:test\\(\\) has parameter \\$beginDate with no type specified\\.$#',
+    'message' => '#^Method Nqf0064Numerator1\\:\\:test\\(\\) has parameter \\$beginDate with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../library/classes/rulesets/Cqm/reports/NQF_0064/Numerator1.php',
+    'path' => __DIR__ . '/../../library/classes/rulesets/Cqm/reports/Nqf0064/Numerator1.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method NQF_0064_Numerator1\\:\\:test\\(\\) has parameter \\$endDate with no type specified\\.$#',
+    'message' => '#^Method Nqf0064Numerator1\\:\\:test\\(\\) has parameter \\$endDate with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../library/classes/rulesets/Cqm/reports/NQF_0064/Numerator1.php',
+    'path' => __DIR__ . '/../../library/classes/rulesets/Cqm/reports/Nqf0064/Numerator1.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method NQF_0064_Numerator2\\:\\:test\\(\\) has parameter \\$beginDate with no type specified\\.$#',
+    'message' => '#^Method Nqf0064Numerator2\\:\\:test\\(\\) has parameter \\$beginDate with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../library/classes/rulesets/Cqm/reports/NQF_0064/Numerator2.php',
+    'path' => __DIR__ . '/../../library/classes/rulesets/Cqm/reports/Nqf0064/Numerator2.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method NQF_0064_Numerator2\\:\\:test\\(\\) has parameter \\$endDate with no type specified\\.$#',
+    'message' => '#^Method Nqf0064Numerator2\\:\\:test\\(\\) has parameter \\$endDate with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../library/classes/rulesets/Cqm/reports/NQF_0064/Numerator2.php',
+    'path' => __DIR__ . '/../../library/classes/rulesets/Cqm/reports/Nqf0064/Numerator2.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method NQF_0101_Denominator\\:\\:test\\(\\) has parameter \\$beginDate with no type specified\\.$#',
+    'message' => '#^Method Nqf0101Denominator\\:\\:test\\(\\) has parameter \\$beginDate with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../library/classes/rulesets/Cqm/reports/NQF_0101/Denominator.php',
+    'path' => __DIR__ . '/../../library/classes/rulesets/Cqm/reports/Nqf0101/Denominator.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method NQF_0101_Denominator\\:\\:test\\(\\) has parameter \\$endDate with no type specified\\.$#',
+    'message' => '#^Method Nqf0101Denominator\\:\\:test\\(\\) has parameter \\$endDate with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../library/classes/rulesets/Cqm/reports/NQF_0101/Denominator.php',
+    'path' => __DIR__ . '/../../library/classes/rulesets/Cqm/reports/Nqf0101/Denominator.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method NQF_0101_DenominatorException\\:\\:test\\(\\) has parameter \\$beginDate with no type specified\\.$#',
+    'message' => '#^Method Nqf0101DenominatorException\\:\\:test\\(\\) has parameter \\$beginDate with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../library/classes/rulesets/Cqm/reports/NQF_0101/DenominatorException.php',
+    'path' => __DIR__ . '/../../library/classes/rulesets/Cqm/reports/Nqf0101/DenominatorException.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method NQF_0101_DenominatorException\\:\\:test\\(\\) has parameter \\$endDate with no type specified\\.$#',
+    'message' => '#^Method Nqf0101DenominatorException\\:\\:test\\(\\) has parameter \\$endDate with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../library/classes/rulesets/Cqm/reports/NQF_0101/DenominatorException.php',
+    'path' => __DIR__ . '/../../library/classes/rulesets/Cqm/reports/Nqf0101/DenominatorException.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method NQF_0101_InitialPatientPopulation\\:\\:test\\(\\) has parameter \\$beginDate with no type specified\\.$#',
+    'message' => '#^Method Nqf0101InitialPatientPopulation\\:\\:test\\(\\) has parameter \\$beginDate with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../library/classes/rulesets/Cqm/reports/NQF_0101/InitialPatientPopulation.php',
+    'path' => __DIR__ . '/../../library/classes/rulesets/Cqm/reports/Nqf0101/InitialPatientPopulation.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method NQF_0101_InitialPatientPopulation\\:\\:test\\(\\) has parameter \\$endDate with no type specified\\.$#',
+    'message' => '#^Method Nqf0101InitialPatientPopulation\\:\\:test\\(\\) has parameter \\$endDate with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../library/classes/rulesets/Cqm/reports/NQF_0101/InitialPatientPopulation.php',
+    'path' => __DIR__ . '/../../library/classes/rulesets/Cqm/reports/Nqf0101/InitialPatientPopulation.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method NQF_0101_Numerator\\:\\:test\\(\\) has parameter \\$beginDate with no type specified\\.$#',
+    'message' => '#^Method Nqf0101Numerator\\:\\:test\\(\\) has parameter \\$beginDate with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../library/classes/rulesets/Cqm/reports/NQF_0101/Numerator.php',
+    'path' => __DIR__ . '/../../library/classes/rulesets/Cqm/reports/Nqf0101/Numerator.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method NQF_0101_Numerator\\:\\:test\\(\\) has parameter \\$endDate with no type specified\\.$#',
+    'message' => '#^Method Nqf0101Numerator\\:\\:test\\(\\) has parameter \\$endDate with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../library/classes/rulesets/Cqm/reports/NQF_0101/Numerator.php',
+    'path' => __DIR__ . '/../../library/classes/rulesets/Cqm/reports/Nqf0101/Numerator.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method NQF_0384_Denominator\\:\\:test\\(\\) has parameter \\$beginDate with no type specified\\.$#',
+    'message' => '#^Method Nqf0384Denominator\\:\\:test\\(\\) has parameter \\$beginDate with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../library/classes/rulesets/Cqm/reports/NQF_0384/Denominator.php',
+    'path' => __DIR__ . '/../../library/classes/rulesets/Cqm/reports/Nqf0384/Denominator.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method NQF_0384_Denominator\\:\\:test\\(\\) has parameter \\$endDate with no type specified\\.$#',
+    'message' => '#^Method Nqf0384Denominator\\:\\:test\\(\\) has parameter \\$endDate with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../library/classes/rulesets/Cqm/reports/NQF_0384/Denominator.php',
+    'path' => __DIR__ . '/../../library/classes/rulesets/Cqm/reports/Nqf0384/Denominator.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method NQF_0384_InitialPatientPopulation\\:\\:test\\(\\) has parameter \\$beginDate with no type specified\\.$#',
+    'message' => '#^Method Nqf0384InitialPatientPopulation\\:\\:test\\(\\) has parameter \\$beginDate with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../library/classes/rulesets/Cqm/reports/NQF_0384/InitialPatientPopulation.php',
+    'path' => __DIR__ . '/../../library/classes/rulesets/Cqm/reports/Nqf0384/InitialPatientPopulation.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method NQF_0384_InitialPatientPopulation\\:\\:test\\(\\) has parameter \\$endDate with no type specified\\.$#',
+    'message' => '#^Method Nqf0384InitialPatientPopulation\\:\\:test\\(\\) has parameter \\$endDate with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../library/classes/rulesets/Cqm/reports/NQF_0384/InitialPatientPopulation.php',
+    'path' => __DIR__ . '/../../library/classes/rulesets/Cqm/reports/Nqf0384/InitialPatientPopulation.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method NQF_0384_Numerator\\:\\:test\\(\\) has parameter \\$beginDate with no type specified\\.$#',
+    'message' => '#^Method Nqf0384Numerator\\:\\:test\\(\\) has parameter \\$beginDate with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../library/classes/rulesets/Cqm/reports/NQF_0384/Numerator.php',
+    'path' => __DIR__ . '/../../library/classes/rulesets/Cqm/reports/Nqf0384/Numerator.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method NQF_0384_Numerator\\:\\:test\\(\\) has parameter \\$endDate with no type specified\\.$#',
+    'message' => '#^Method Nqf0384Numerator\\:\\:test\\(\\) has parameter \\$endDate with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../library/classes/rulesets/Cqm/reports/NQF_0384/Numerator.php',
+    'path' => __DIR__ . '/../../library/classes/rulesets/Cqm/reports/Nqf0384/Numerator.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method NQF_0421_Denominator\\:\\:test\\(\\) has parameter \\$beginDate with no type specified\\.$#',
+    'message' => '#^Method Nqf0421Denominator\\:\\:test\\(\\) has parameter \\$beginDate with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../library/classes/rulesets/Cqm/reports/NQF_0421/Denominator.php',
+    'path' => __DIR__ . '/../../library/classes/rulesets/Cqm/reports/Nqf0421/Denominator.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method NQF_0421_Denominator\\:\\:test\\(\\) has parameter \\$endDate with no type specified\\.$#',
+    'message' => '#^Method Nqf0421Denominator\\:\\:test\\(\\) has parameter \\$endDate with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../library/classes/rulesets/Cqm/reports/NQF_0421/Denominator.php',
+    'path' => __DIR__ . '/../../library/classes/rulesets/Cqm/reports/Nqf0421/Denominator.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method NQF_0421_Exclusion\\:\\:test\\(\\) has parameter \\$beginDate with no type specified\\.$#',
+    'message' => '#^Method Nqf0421Exclusion\\:\\:test\\(\\) has parameter \\$beginDate with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../library/classes/rulesets/Cqm/reports/NQF_0421/Exclusion.php',
+    'path' => __DIR__ . '/../../library/classes/rulesets/Cqm/reports/Nqf0421/Exclusion.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method NQF_0421_Exclusion\\:\\:test\\(\\) has parameter \\$endDate with no type specified\\.$#',
+    'message' => '#^Method Nqf0421Exclusion\\:\\:test\\(\\) has parameter \\$endDate with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../library/classes/rulesets/Cqm/reports/NQF_0421/Exclusion.php',
+    'path' => __DIR__ . '/../../library/classes/rulesets/Cqm/reports/Nqf0421/Exclusion.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method NQF_0421_InitialPatientPopulation\\:\\:test\\(\\) has parameter \\$beginDate with no type specified\\.$#',
+    'message' => '#^Method Nqf0421InitialPatientPopulation\\:\\:test\\(\\) has parameter \\$beginDate with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../library/classes/rulesets/Cqm/reports/NQF_0421/InitialPatientPopulation.php',
+    'path' => __DIR__ . '/../../library/classes/rulesets/Cqm/reports/Nqf0421/InitialPatientPopulation.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method NQF_0421_InitialPatientPopulation\\:\\:test\\(\\) has parameter \\$endDate with no type specified\\.$#',
+    'message' => '#^Method Nqf0421InitialPatientPopulation\\:\\:test\\(\\) has parameter \\$endDate with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../library/classes/rulesets/Cqm/reports/NQF_0421/InitialPatientPopulation.php',
+    'path' => __DIR__ . '/../../library/classes/rulesets/Cqm/reports/Nqf0421/InitialPatientPopulation.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method NQF_0421_InitialPatientPopulation2\\:\\:test\\(\\) has parameter \\$beginDate with no type specified\\.$#',
+    'message' => '#^Method Nqf0421InitialPatientPopulation2\\:\\:test\\(\\) has parameter \\$beginDate with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../library/classes/rulesets/Cqm/reports/NQF_0421/InitialPatientPopulation2.php',
+    'path' => __DIR__ . '/../../library/classes/rulesets/Cqm/reports/Nqf0421/InitialPatientPopulation2.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method NQF_0421_InitialPatientPopulation2\\:\\:test\\(\\) has parameter \\$endDate with no type specified\\.$#',
+    'message' => '#^Method Nqf0421InitialPatientPopulation2\\:\\:test\\(\\) has parameter \\$endDate with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../library/classes/rulesets/Cqm/reports/NQF_0421/InitialPatientPopulation2.php',
+    'path' => __DIR__ . '/../../library/classes/rulesets/Cqm/reports/Nqf0421/InitialPatientPopulation2.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method NQF_0421_Numerator1\\:\\:test\\(\\) has parameter \\$beginDate with no type specified\\.$#',
+    'message' => '#^Method Nqf0421Numerator1\\:\\:test\\(\\) has parameter \\$beginDate with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../library/classes/rulesets/Cqm/reports/NQF_0421/Numerator1.php',
+    'path' => __DIR__ . '/../../library/classes/rulesets/Cqm/reports/Nqf0421/Numerator1.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method NQF_0421_Numerator1\\:\\:test\\(\\) has parameter \\$endDate with no type specified\\.$#',
+    'message' => '#^Method Nqf0421Numerator1\\:\\:test\\(\\) has parameter \\$endDate with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../library/classes/rulesets/Cqm/reports/NQF_0421/Numerator1.php',
+    'path' => __DIR__ . '/../../library/classes/rulesets/Cqm/reports/Nqf0421/Numerator1.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method NQF_0421_Numerator2\\:\\:test\\(\\) has parameter \\$beginDate with no type specified\\.$#',
+    'message' => '#^Method Nqf0421Numerator2\\:\\:test\\(\\) has parameter \\$beginDate with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../library/classes/rulesets/Cqm/reports/NQF_0421/Numerator2.php',
+    'path' => __DIR__ . '/../../library/classes/rulesets/Cqm/reports/Nqf0421/Numerator2.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method NQF_0421_Numerator2\\:\\:test\\(\\) has parameter \\$endDate with no type specified\\.$#',
+    'message' => '#^Method Nqf0421Numerator2\\:\\:test\\(\\) has parameter \\$endDate with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../library/classes/rulesets/Cqm/reports/NQF_0421/Numerator2.php',
+    'path' => __DIR__ . '/../../library/classes/rulesets/Cqm/reports/Nqf0421/Numerator2.php',
 ];
 $ignoreErrors[] = [
     'message' => '#^Method DenominatorAllPatients\\:\\:test\\(\\) has parameter \\$beginDate with no type specified\\.$#',
@@ -16827,42 +16647,42 @@ $ignoreErrors[] = [
     'path' => __DIR__ . '/../../library/daysheet.inc.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method edih_271_codes\\:\\:__construct\\(\\) has parameter \\$dr with no type specified\\.$#',
+    'message' => '#^Method Edih271Codes\\:\\:__construct\\(\\) has parameter \\$dr with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/edihistory/codes/edih_271_code_class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method edih_271_codes\\:\\:__construct\\(\\) has parameter \\$ds with no type specified\\.$#',
+    'message' => '#^Method Edih271Codes\\:\\:__construct\\(\\) has parameter \\$ds with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/edihistory/codes/edih_271_code_class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method edih_271_codes\\:\\:get_271_code\\(\\) has parameter \\$code with no type specified\\.$#',
+    'message' => '#^Method Edih271Codes\\:\\:get_271_code\\(\\) has parameter \\$code with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/edihistory/codes/edih_271_code_class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method edih_271_codes\\:\\:get_271_code\\(\\) has parameter \\$elem with no type specified\\.$#',
+    'message' => '#^Method Edih271Codes\\:\\:get_271_code\\(\\) has parameter \\$elem with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/edihistory/codes/edih_271_code_class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method edih_835_codes\\:\\:__construct\\(\\) has parameter \\$dr with no type specified\\.$#',
+    'message' => '#^Method Edih835Codes\\:\\:__construct\\(\\) has parameter \\$dr with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/edihistory/codes/edih_835_code_class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method edih_835_codes\\:\\:__construct\\(\\) has parameter \\$ds with no type specified\\.$#',
+    'message' => '#^Method Edih835Codes\\:\\:__construct\\(\\) has parameter \\$ds with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/edihistory/codes/edih_835_code_class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method edih_835_codes\\:\\:get_835_code\\(\\) has parameter \\$code with no type specified\\.$#',
+    'message' => '#^Method Edih835Codes\\:\\:get_835_code\\(\\) has parameter \\$code with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/edihistory/codes/edih_835_code_class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method edih_835_codes\\:\\:get_835_code\\(\\) has parameter \\$elem with no type specified\\.$#',
+    'message' => '#^Method Edih835Codes\\:\\:get_835_code\\(\\) has parameter \\$elem with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/edihistory/codes/edih_835_code_class.php',
 ];
@@ -17673,21 +17493,6 @@ $ignoreErrors[] = [
 ];
 $ignoreErrors[] = [
     'message' => '#^Method MaviqClient\\:\\:sendRequest\\(\\) has parameter \\$vars with no type specified\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../library/maviq_phone_api.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^Method RestResponse\\:\\:__construct\\(\\) has parameter \\$HttpStatus with no type specified\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../library/maviq_phone_api.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^Method RestResponse\\:\\:__construct\\(\\) has parameter \\$ResponseText with no type specified\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../library/maviq_phone_api.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^Method RestResponse\\:\\:__construct\\(\\) has parameter \\$url with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/maviq_phone_api.php',
 ];
@@ -19867,7 +19672,7 @@ $ignoreErrors[] = [
     'path' => __DIR__ . '/../../library/translation.inc.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method LBF_Validation\\:\\:generate_validate_constraints\\(\\) has parameter \\$form_id with no type specified\\.$#',
+    'message' => '#^Method LbfValidation\\:\\:generate_validate_constraints\\(\\) has parameter \\$form_id with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/validation/LBF_Validation.php',
 ];
@@ -19887,7 +19692,7 @@ $ignoreErrors[] = [
     'path' => __DIR__ . '/../../library/validation/validate_core.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method xmltoarray_parser_htmlfix\\:\\:xmlparser_fix_into_struct\\(\\) has parameter \\$xml with no type specified\\.$#',
+    'message' => '#^Method XmlToArrayParserHtmlFix\\:\\:xmlparser_fix_into_struct\\(\\) has parameter \\$xml with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/xmltoarray_parser_htmlfix.php',
 ];
@@ -20472,24 +20277,14 @@ $ignoreErrors[] = [
     'path' => __DIR__ . '/../../src/Billing/BillingProcessor/Tasks/GeneratorHCFA.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method OpenEMR\\\\Billing\\\\BillingProcessor\\\\Tasks\\\\GeneratorHCFA_PDF\\:\\:appendToLog\\(\\) has parameter \\$message with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Billing\\\\BillingProcessor\\\\Tasks\\\\GeneratorHcfaPdf\\:\\:appendToLog\\(\\) has parameter \\$message with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../src/Billing/BillingProcessor/Tasks/GeneratorHCFA_PDF.php',
+    'path' => __DIR__ . '/../../src/Billing/BillingProcessor/Tasks/GeneratorHcfaPdf.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method OpenEMR\\\\Billing\\\\BillingProcessor\\\\Tasks\\\\GeneratorHCFA_PDF\\:\\:printToScreen\\(\\) has parameter \\$message with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Billing\\\\BillingProcessor\\\\Tasks\\\\GeneratorHcfaPdf\\:\\:printToScreen\\(\\) has parameter \\$message with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../src/Billing/BillingProcessor/Tasks/GeneratorHCFA_PDF.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^Method OpenEMR\\\\Billing\\\\BillingProcessor\\\\Tasks\\\\GeneratorUB04Form_PDF\\:\\:appendToLog\\(\\) has parameter \\$message with no type specified\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../src/Billing/BillingProcessor/Tasks/GeneratorUB04Form_PDF.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^Method OpenEMR\\\\Billing\\\\BillingProcessor\\\\Tasks\\\\GeneratorUB04Form_PDF\\:\\:printToScreen\\(\\) has parameter \\$message with no type specified\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../src/Billing/BillingProcessor/Tasks/GeneratorUB04Form_PDF.php',
+    'path' => __DIR__ . '/../../src/Billing/BillingProcessor/Tasks/GeneratorHcfaPdf.php',
 ];
 $ignoreErrors[] = [
     'message' => '#^Method OpenEMR\\\\Billing\\\\BillingProcessor\\\\Tasks\\\\GeneratorUB04NoForm\\:\\:appendToLog\\(\\) has parameter \\$message with no type specified\\.$#',
@@ -20510,6 +20305,16 @@ $ignoreErrors[] = [
     'message' => '#^Method OpenEMR\\\\Billing\\\\BillingProcessor\\\\Tasks\\\\GeneratorUB04X12\\:\\:printToScreen\\(\\) has parameter \\$message with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../src/Billing/BillingProcessor/Tasks/GeneratorUB04X12.php',
+];
+$ignoreErrors[] = [
+    'message' => '#^Method OpenEMR\\\\Billing\\\\BillingProcessor\\\\Tasks\\\\GeneratorUb04FormPdf\\:\\:appendToLog\\(\\) has parameter \\$message with no type specified\\.$#',
+    'count' => 1,
+    'path' => __DIR__ . '/../../src/Billing/BillingProcessor/Tasks/GeneratorUb04FormPdf.php',
+];
+$ignoreErrors[] = [
+    'message' => '#^Method OpenEMR\\\\Billing\\\\BillingProcessor\\\\Tasks\\\\GeneratorUb04FormPdf\\:\\:printToScreen\\(\\) has parameter \\$message with no type specified\\.$#',
+    'count' => 1,
+    'path' => __DIR__ . '/../../src/Billing/BillingProcessor/Tasks/GeneratorUb04FormPdf.php',
 ];
 $ignoreErrors[] = [
     'message' => '#^Method OpenEMR\\\\Billing\\\\BillingProcessor\\\\Tasks\\\\GeneratorX12\\:\\:appendToLog\\(\\) has parameter \\$message with no type specified\\.$#',
@@ -22045,16 +21850,6 @@ $ignoreErrors[] = [
     'message' => '#^Method OpenEMR\\\\ClinicalDecisionRules\\\\Interface\\\\BaseController\\:\\:set_view\\(\\) has parameter \\$view with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../src/ClinicalDecisionRules/Interface/BaseController.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^Method OpenEMR\\\\ClinicalDecisionRules\\\\Interface\\\\Common\\:\\:css_src\\(\\) has parameter \\$file with no type specified\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../src/ClinicalDecisionRules/Interface/Common.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^Method OpenEMR\\\\ClinicalDecisionRules\\\\Interface\\\\Common\\:\\:js_src\\(\\) has parameter \\$file with no type specified\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../src/ClinicalDecisionRules/Interface/Common.php',
 ];
 $ignoreErrors[] = [
     'message' => '#^Method OpenEMR\\\\ClinicalDecisionRules\\\\Interface\\\\Common\\:\\:library_src\\(\\) has parameter \\$file with no type specified\\.$#',
@@ -24062,124 +23857,124 @@ $ignoreErrors[] = [
     'path' => __DIR__ . '/../../src/Common/Http/HttpRestRequest.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method OpenEMR\\\\Common\\\\Http\\\\oeHttpRequest\\:\\:bodyFormat\\(\\) has parameter \\$format with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Common\\\\Http\\\\OeHttpRequest\\:\\:bodyFormat\\(\\) has parameter \\$format with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../src/Common/Http/oeHttpRequest.php',
+    'path' => __DIR__ . '/../../src/Common/Http/OeHttpRequest.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method OpenEMR\\\\Common\\\\Http\\\\oeHttpRequest\\:\\:delete\\(\\) has parameter \\$params with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Common\\\\Http\\\\OeHttpRequest\\:\\:delete\\(\\) has parameter \\$params with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../src/Common/Http/oeHttpRequest.php',
+    'path' => __DIR__ . '/../../src/Common/Http/OeHttpRequest.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method OpenEMR\\\\Common\\\\Http\\\\oeHttpRequest\\:\\:getCurlOptions\\(\\) has parameter \\$curlOptions with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Common\\\\Http\\\\OeHttpRequest\\:\\:getCurlOptions\\(\\) has parameter \\$curlOptions with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../src/Common/Http/oeHttpRequest.php',
+    'path' => __DIR__ . '/../../src/Common/Http/OeHttpRequest.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method OpenEMR\\\\Common\\\\Http\\\\oeHttpRequest\\:\\:getCurlOptions\\(\\) has parameter \\$queryParams with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Common\\\\Http\\\\OeHttpRequest\\:\\:getCurlOptions\\(\\) has parameter \\$queryParams with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../src/Common/Http/oeHttpRequest.php',
+    'path' => __DIR__ . '/../../src/Common/Http/OeHttpRequest.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method OpenEMR\\\\Common\\\\Http\\\\oeHttpRequest\\:\\:get\\(\\) has parameter \\$queryParams with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Common\\\\Http\\\\OeHttpRequest\\:\\:get\\(\\) has parameter \\$queryParams with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../src/Common/Http/oeHttpRequest.php',
+    'path' => __DIR__ . '/../../src/Common/Http/OeHttpRequest.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method OpenEMR\\\\Common\\\\Http\\\\oeHttpRequest\\:\\:mergeOptions\\(\\) has parameter \\$options with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Common\\\\Http\\\\OeHttpRequest\\:\\:mergeOptions\\(\\) has parameter \\$options with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../src/Common/Http/oeHttpRequest.php',
+    'path' => __DIR__ . '/../../src/Common/Http/OeHttpRequest.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method OpenEMR\\\\Common\\\\Http\\\\oeHttpRequest\\:\\:patch\\(\\) has parameter \\$params with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Common\\\\Http\\\\OeHttpRequest\\:\\:patch\\(\\) has parameter \\$params with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../src/Common/Http/oeHttpRequest.php',
+    'path' => __DIR__ . '/../../src/Common/Http/OeHttpRequest.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method OpenEMR\\\\Common\\\\Http\\\\oeHttpRequest\\:\\:post\\(\\) has parameter \\$params with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Common\\\\Http\\\\OeHttpRequest\\:\\:post\\(\\) has parameter \\$params with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../src/Common/Http/oeHttpRequest.php',
+    'path' => __DIR__ . '/../../src/Common/Http/OeHttpRequest.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method OpenEMR\\\\Common\\\\Http\\\\oeHttpRequest\\:\\:put\\(\\) has parameter \\$params with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Common\\\\Http\\\\OeHttpRequest\\:\\:put\\(\\) has parameter \\$params with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../src/Common/Http/oeHttpRequest.php',
+    'path' => __DIR__ . '/../../src/Common/Http/OeHttpRequest.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method OpenEMR\\\\Common\\\\Http\\\\oeHttpRequest\\:\\:setDebug\\(\\) has parameter \\$port with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Common\\\\Http\\\\OeHttpRequest\\:\\:setDebug\\(\\) has parameter \\$port with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../src/Common/Http/oeHttpRequest.php',
+    'path' => __DIR__ . '/../../src/Common/Http/OeHttpRequest.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method OpenEMR\\\\Common\\\\Http\\\\oeHttpRequest\\:\\:setParams\\(\\) has parameter \\$params with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Common\\\\Http\\\\OeHttpRequest\\:\\:setParams\\(\\) has parameter \\$params with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../src/Common/Http/oeHttpRequest.php',
+    'path' => __DIR__ . '/../../src/Common/Http/OeHttpRequest.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method OpenEMR\\\\Common\\\\Http\\\\oeHttpRequest\\:\\:tap\\(\\) has parameter \\$callback with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Common\\\\Http\\\\OeHttpRequest\\:\\:tap\\(\\) has parameter \\$callback with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../src/Common/Http/oeHttpRequest.php',
+    'path' => __DIR__ . '/../../src/Common/Http/OeHttpRequest.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method OpenEMR\\\\Common\\\\Http\\\\oeHttpRequest\\:\\:tap\\(\\) has parameter \\$value with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Common\\\\Http\\\\OeHttpRequest\\:\\:tap\\(\\) has parameter \\$value with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../src/Common/Http/oeHttpRequest.php',
+    'path' => __DIR__ . '/../../src/Common/Http/OeHttpRequest.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method OpenEMR\\\\Common\\\\Http\\\\oeHttpRequest\\:\\:usingHeaders\\(\\) has parameter \\$headers with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Common\\\\Http\\\\OeHttpRequest\\:\\:usingHeaders\\(\\) has parameter \\$headers with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../src/Common/Http/oeHttpRequest.php',
+    'path' => __DIR__ . '/../../src/Common/Http/OeHttpRequest.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method OpenEMR\\\\Common\\\\Http\\\\oeHttpRequest\\:\\:withOAuth\\(\\) has parameter \\$credentials with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Common\\\\Http\\\\OeHttpRequest\\:\\:withOAuth\\(\\) has parameter \\$credentials with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../src/Common/Http/oeHttpRequest.php',
+    'path' => __DIR__ . '/../../src/Common/Http/OeHttpRequest.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method OpenEMR\\\\Common\\\\Http\\\\oeHttpRequest\\:\\:withOAuth\\(\\) has parameter \\$endpoints with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Common\\\\Http\\\\OeHttpRequest\\:\\:withOAuth\\(\\) has parameter \\$endpoints with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../src/Common/Http/oeHttpRequest.php',
+    'path' => __DIR__ . '/../../src/Common/Http/OeHttpRequest.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method OpenEMR\\\\Common\\\\Http\\\\oeHttpRequest\\:\\:withOAuth\\(\\) has parameter \\$grant_type with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Common\\\\Http\\\\OeHttpRequest\\:\\:withOAuth\\(\\) has parameter \\$grant_type with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../src/Common/Http/oeHttpRequest.php',
+    'path' => __DIR__ . '/../../src/Common/Http/OeHttpRequest.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method OpenEMR\\\\Common\\\\Http\\\\oeOAuth\\:\\:setAuthBase\\(\\) has parameter \\$uri with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Common\\\\Http\\\\OeOAuth\\:\\:setAuthBase\\(\\) has parameter \\$uri with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../src/Common/Http/oeOAuth.php',
+    'path' => __DIR__ . '/../../src/Common/Http/OeOAuth.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method OpenEMR\\\\Common\\\\Http\\\\oeOAuth\\:\\:setAuthOptions\\(\\) has parameter \\$options with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Common\\\\Http\\\\OeOAuth\\:\\:setAuthOptions\\(\\) has parameter \\$options with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../src/Common/Http/oeOAuth.php',
+    'path' => __DIR__ . '/../../src/Common/Http/OeOAuth.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method OpenEMR\\\\Common\\\\Http\\\\oeOAuth\\:\\:setRedirect\\(\\) has parameter \\$uri with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Common\\\\Http\\\\OeOAuth\\:\\:setRedirect\\(\\) has parameter \\$uri with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../src/Common/Http/oeOAuth.php',
+    'path' => __DIR__ . '/../../src/Common/Http/OeOAuth.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method OpenEMR\\\\Common\\\\Http\\\\oeOAuth\\:\\:tap\\(\\) has parameter \\$callback with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Common\\\\Http\\\\OeOAuth\\:\\:tap\\(\\) has parameter \\$callback with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../src/Common/Http/oeOAuth.php',
+    'path' => __DIR__ . '/../../src/Common/Http/OeOAuth.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method OpenEMR\\\\Common\\\\Http\\\\oeOAuth\\:\\:tap\\(\\) has parameter \\$value with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Common\\\\Http\\\\OeOAuth\\:\\:tap\\(\\) has parameter \\$value with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../src/Common/Http/oeOAuth.php',
+    'path' => __DIR__ . '/../../src/Common/Http/OeOAuth.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method OpenEMR\\\\Common\\\\Http\\\\oeOAuth\\:\\:usingAuthEndpoint\\(\\) has parameter \\$baseUri with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Common\\\\Http\\\\OeOAuth\\:\\:usingAuthEndpoint\\(\\) has parameter \\$baseUri with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../src/Common/Http/oeOAuth.php',
+    'path' => __DIR__ . '/../../src/Common/Http/OeOAuth.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method OpenEMR\\\\Common\\\\Http\\\\oeOAuth\\:\\:usingAuthHeaders\\(\\) has parameter \\$headers with no type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Common\\\\Http\\\\OeOAuth\\:\\:usingAuthHeaders\\(\\) has parameter \\$headers with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../src/Common/Http/oeOAuth.php',
+    'path' => __DIR__ . '/../../src/Common/Http/OeOAuth.php',
 ];
 $ignoreErrors[] = [
     'message' => '#^Method OpenEMR\\\\Common\\\\Logging\\\\EventAuditLogger\\:\\:auditSQLAuditTamper\\(\\) has parameter \\$enable with no type specified\\.$#',
@@ -24550,11 +24345,6 @@ $ignoreErrors[] = [
     'message' => '#^Method OpenEMR\\\\Common\\\\Twig\\\\TwigExtension\\:\\:getOemrUiInstance\\(\\) has parameter \\$oemrSettings with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../src/Common/Twig/TwigExtension.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^Method OpenEMR\\\\Common\\\\Utils\\\\CacheUtils\\:\\:addAssetCacheParamToPath\\(\\) has parameter \\$path with no type specified\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../src/Common/Utils/CacheUtils.php',
 ];
 $ignoreErrors[] = [
     'message' => '#^Method OpenEMR\\\\Common\\\\Utils\\\\FileUtils\\:\\:getMimeTypeFromExtension\\(\\) has parameter \\$default with no type specified\\.$#',
@@ -25207,11 +24997,6 @@ $ignoreErrors[] = [
     'path' => __DIR__ . '/../../src/Events/Messaging/SendSmsEvent.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method OpenEMR\\\\Events\\\\Patient\\\\PatientBeforeCreatedAuxEvent\\:\\:__construct\\(\\) has parameter \\$pid with no type specified\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../src/Events/Patient/PatientBeforeCreatedAuxEvent.php',
-];
-$ignoreErrors[] = [
     'message' => '#^Method OpenEMR\\\\Events\\\\Patient\\\\PatientBeforeCreatedAuxEvent\\:\\:setPatientData\\(\\) has parameter \\$pid with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../src/Events/Patient/PatientBeforeCreatedAuxEvent.php',
@@ -25225,16 +25010,6 @@ $ignoreErrors[] = [
     'message' => '#^Method OpenEMR\\\\Events\\\\Patient\\\\PatientUpdatedEvent\\:\\:__construct\\(\\) has parameter \\$newPatientData with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../src/Events/Patient/PatientUpdatedEvent.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^Method OpenEMR\\\\Events\\\\Patient\\\\PatientUpdatedEventAux\\:\\:__construct\\(\\) has parameter \\$pid with no type specified\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../src/Events/Patient/PatientUpdatedEventAux.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^Method OpenEMR\\\\Events\\\\Patient\\\\PatientUpdatedEventAux\\:\\:__construct\\(\\) has parameter \\$updatedPatientData with no type specified\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../src/Events/Patient/PatientUpdatedEventAux.php',
 ];
 $ignoreErrors[] = [
     'message' => '#^Method OpenEMR\\\\Events\\\\PatientDocuments\\\\PatientDocumentCreateCCDAEvent\\:\\:__construct\\(\\) has parameter \\$pid with no type specified\\.$#',
@@ -31972,11 +31747,6 @@ $ignoreErrors[] = [
     'path' => __DIR__ . '/../../src/Services/Qdm/Measure.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method OpenEMR\\\\Services\\\\Qdm\\\\Measure\\:\\:addStratificationToArray\\(\\) has parameter \\$population_set_array with no type specified\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../src/Services/Qdm/Measure.php',
-];
-$ignoreErrors[] = [
     'message' => '#^Method OpenEMR\\\\Services\\\\Qdm\\\\Measure\\:\\:addStratificationToArray\\(\\) has parameter \\$population_set_id with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../src/Services/Qdm/Measure.php',
@@ -32115,11 +31885,6 @@ $ignoreErrors[] = [
     'message' => '#^Method OpenEMR\\\\Services\\\\Qrda\\\\AggregateCount\\:\\:create_population_from_population_set\\(\\) has parameter \\$pop_code with no type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../src/Services/Qrda/AggregateCount.php',
-];
-$ignoreErrors[] = [
-    'message' => '#^Method OpenEMR\\\\Services\\\\Qrda\\\\Cat1\\:\\:__construct\\(\\) has parameter \\$measures with no type specified\\.$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../src/Services/Qrda/Cat1.php',
 ];
 $ignoreErrors[] = [
     'message' => '#^Method OpenEMR\\\\Services\\\\Qrda\\\\Cat1\\:\\:get_code_system_for_oid\\(\\) has parameter \\$oid with no type specified\\.$#',
@@ -33559,7 +33324,7 @@ $ignoreErrors[] = [
 $ignoreErrors[] = [
     'message' => '#^Method OpenEMR\\\\Tests\\\\Isolated\\\\Billing\\\\BillingClaimBatchStub\\:\\:extractUniqueX12PartnersPublic\\(\\) has parameter \\$claims with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../tests/Tests/Isolated/Billing/BillingClaimBatchTest.php',
+    'path' => __DIR__ . '/../../tests/Tests/Isolated/Billing/BillingClaimBatchStub.php',
 ];
 $ignoreErrors[] = [
     'message' => '#^Function OpenEMR\\\\Tests\\\\Isolated\\\\Common\\\\Utils\\\\attr\\(\\) has parameter \\$text with no type specified\\.$#',
@@ -33584,297 +33349,297 @@ $ignoreErrors[] = [
 $ignoreErrors[] = [
     'message' => '#^Method OpenEMR\\\\Tests\\\\Isolated\\\\Telemetry\\\\BackgroundTaskManagerStub\\:\\:setMockFetchSingleValue\\(\\) has parameter \\$value with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../tests/Tests/Isolated/Telemetry/BackgroundTaskManagerTest.php',
+    'path' => __DIR__ . '/../../tests/Tests/Isolated/Telemetry/BackgroundTaskManagerStub.php',
 ];
 $ignoreErrors[] = [
     'message' => '#^Method OpenEMR\\\\Tests\\\\Isolated\\\\Validators\\\\AllergyIntoleranceValidatorStub\\:\\:validateId\\(\\) has parameter \\$field with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../tests/Tests/Isolated/Validators/AllergyIntoleranceValidatorTest.php',
+    'path' => __DIR__ . '/../../tests/Tests/Isolated/Validators/AllergyIntoleranceValidatorStub.php',
 ];
 $ignoreErrors[] = [
     'message' => '#^Method OpenEMR\\\\Tests\\\\Isolated\\\\Validators\\\\AllergyIntoleranceValidatorStub\\:\\:validateId\\(\\) has parameter \\$isUuid with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../tests/Tests/Isolated/Validators/AllergyIntoleranceValidatorTest.php',
+    'path' => __DIR__ . '/../../tests/Tests/Isolated/Validators/AllergyIntoleranceValidatorStub.php',
 ];
 $ignoreErrors[] = [
     'message' => '#^Method OpenEMR\\\\Tests\\\\Isolated\\\\Validators\\\\AllergyIntoleranceValidatorStub\\:\\:validateId\\(\\) has parameter \\$lookupId with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../tests/Tests/Isolated/Validators/AllergyIntoleranceValidatorTest.php',
+    'path' => __DIR__ . '/../../tests/Tests/Isolated/Validators/AllergyIntoleranceValidatorStub.php',
 ];
 $ignoreErrors[] = [
     'message' => '#^Method OpenEMR\\\\Tests\\\\Isolated\\\\Validators\\\\AllergyIntoleranceValidatorStub\\:\\:validateId\\(\\) has parameter \\$table with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../tests/Tests/Isolated/Validators/AllergyIntoleranceValidatorTest.php',
+    'path' => __DIR__ . '/../../tests/Tests/Isolated/Validators/AllergyIntoleranceValidatorStub.php',
 ];
 $ignoreErrors[] = [
     'message' => '#^Method OpenEMR\\\\Tests\\\\Isolated\\\\Validators\\\\BaseValidatorCustomStub\\:\\:isValidContextPublic\\(\\) has parameter \\$context with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../tests/Tests/Isolated/Validators/BaseValidatorTest.php',
+    'path' => __DIR__ . '/../../tests/Tests/Isolated/Validators/BaseValidatorCustomStub.php',
 ];
 $ignoreErrors[] = [
     'message' => '#^Method OpenEMR\\\\Tests\\\\Isolated\\\\Validators\\\\BaseValidatorTestStub\\:\\:isValidContextPublic\\(\\) has parameter \\$context with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../tests/Tests/Isolated/Validators/BaseValidatorTest.php',
+    'path' => __DIR__ . '/../../tests/Tests/Isolated/Validators/BaseValidatorTestStub.php',
 ];
 $ignoreErrors[] = [
     'message' => '#^Method OpenEMR\\\\Tests\\\\Isolated\\\\Validators\\\\BaseValidatorTestStub\\:\\:validateCodePublic\\(\\) has parameter \\$code with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../tests/Tests/Isolated/Validators/BaseValidatorTest.php',
+    'path' => __DIR__ . '/../../tests/Tests/Isolated/Validators/BaseValidatorTestStub.php',
 ];
 $ignoreErrors[] = [
     'message' => '#^Method OpenEMR\\\\Tests\\\\Isolated\\\\Validators\\\\BaseValidatorTestStub\\:\\:validateCodePublic\\(\\) has parameter \\$table with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../tests/Tests/Isolated/Validators/BaseValidatorTest.php',
+    'path' => __DIR__ . '/../../tests/Tests/Isolated/Validators/BaseValidatorTestStub.php',
 ];
 $ignoreErrors[] = [
     'message' => '#^Method OpenEMR\\\\Tests\\\\Isolated\\\\Validators\\\\BaseValidatorTestStub\\:\\:validateCodePublic\\(\\) has parameter \\$valueset with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../tests/Tests/Isolated/Validators/BaseValidatorTest.php',
+    'path' => __DIR__ . '/../../tests/Tests/Isolated/Validators/BaseValidatorTestStub.php',
 ];
 $ignoreErrors[] = [
     'message' => '#^Method OpenEMR\\\\Tests\\\\Isolated\\\\Validators\\\\BaseValidatorTestStub\\:\\:validateCode\\(\\) has parameter \\$code with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../tests/Tests/Isolated/Validators/BaseValidatorTest.php',
+    'path' => __DIR__ . '/../../tests/Tests/Isolated/Validators/BaseValidatorTestStub.php',
 ];
 $ignoreErrors[] = [
     'message' => '#^Method OpenEMR\\\\Tests\\\\Isolated\\\\Validators\\\\BaseValidatorTestStub\\:\\:validateCode\\(\\) has parameter \\$table with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../tests/Tests/Isolated/Validators/BaseValidatorTest.php',
+    'path' => __DIR__ . '/../../tests/Tests/Isolated/Validators/BaseValidatorTestStub.php',
 ];
 $ignoreErrors[] = [
     'message' => '#^Method OpenEMR\\\\Tests\\\\Isolated\\\\Validators\\\\BaseValidatorTestStub\\:\\:validateCode\\(\\) has parameter \\$valueset with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../tests/Tests/Isolated/Validators/BaseValidatorTest.php',
+    'path' => __DIR__ . '/../../tests/Tests/Isolated/Validators/BaseValidatorTestStub.php',
 ];
 $ignoreErrors[] = [
     'message' => '#^Method OpenEMR\\\\Tests\\\\Isolated\\\\Validators\\\\BaseValidatorTestStub\\:\\:validateId\\(\\) has parameter \\$field with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../tests/Tests/Isolated/Validators/BaseValidatorTest.php',
+    'path' => __DIR__ . '/../../tests/Tests/Isolated/Validators/BaseValidatorTestStub.php',
 ];
 $ignoreErrors[] = [
     'message' => '#^Method OpenEMR\\\\Tests\\\\Isolated\\\\Validators\\\\BaseValidatorTestStub\\:\\:validateId\\(\\) has parameter \\$isUuid with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../tests/Tests/Isolated/Validators/BaseValidatorTest.php',
+    'path' => __DIR__ . '/../../tests/Tests/Isolated/Validators/BaseValidatorTestStub.php',
 ];
 $ignoreErrors[] = [
     'message' => '#^Method OpenEMR\\\\Tests\\\\Isolated\\\\Validators\\\\BaseValidatorTestStub\\:\\:validateId\\(\\) has parameter \\$lookupId with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../tests/Tests/Isolated/Validators/BaseValidatorTest.php',
+    'path' => __DIR__ . '/../../tests/Tests/Isolated/Validators/BaseValidatorTestStub.php',
 ];
 $ignoreErrors[] = [
     'message' => '#^Method OpenEMR\\\\Tests\\\\Isolated\\\\Validators\\\\BaseValidatorTestStub\\:\\:validateId\\(\\) has parameter \\$table with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../tests/Tests/Isolated/Validators/BaseValidatorTest.php',
+    'path' => __DIR__ . '/../../tests/Tests/Isolated/Validators/BaseValidatorTestStub.php',
 ];
 $ignoreErrors[] = [
     'message' => '#^Method OpenEMR\\\\Tests\\\\Isolated\\\\Validators\\\\ConditionValidatorStub\\:\\:validateId\\(\\) has parameter \\$field with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../tests/Tests/Isolated/Validators/ConditionValidatorTest.php',
+    'path' => __DIR__ . '/../../tests/Tests/Isolated/Validators/ConditionValidatorStub.php',
 ];
 $ignoreErrors[] = [
     'message' => '#^Method OpenEMR\\\\Tests\\\\Isolated\\\\Validators\\\\ConditionValidatorStub\\:\\:validateId\\(\\) has parameter \\$isUuid with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../tests/Tests/Isolated/Validators/ConditionValidatorTest.php',
+    'path' => __DIR__ . '/../../tests/Tests/Isolated/Validators/ConditionValidatorStub.php',
 ];
 $ignoreErrors[] = [
     'message' => '#^Method OpenEMR\\\\Tests\\\\Isolated\\\\Validators\\\\ConditionValidatorStub\\:\\:validateId\\(\\) has parameter \\$lookupId with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../tests/Tests/Isolated/Validators/ConditionValidatorTest.php',
+    'path' => __DIR__ . '/../../tests/Tests/Isolated/Validators/ConditionValidatorStub.php',
 ];
 $ignoreErrors[] = [
     'message' => '#^Method OpenEMR\\\\Tests\\\\Isolated\\\\Validators\\\\ConditionValidatorStub\\:\\:validateId\\(\\) has parameter \\$table with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../tests/Tests/Isolated/Validators/ConditionValidatorTest.php',
+    'path' => __DIR__ . '/../../tests/Tests/Isolated/Validators/ConditionValidatorStub.php',
 ];
 $ignoreErrors[] = [
     'message' => '#^Method OpenEMR\\\\Tests\\\\Isolated\\\\Validators\\\\CoverageValidatorStub\\:\\:isValidContextPublic\\(\\) has parameter \\$context with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../tests/Tests/Isolated/Validators/CoverageValidatorTest.php',
+    'path' => __DIR__ . '/../../tests/Tests/Isolated/Validators/CoverageValidatorStub.php',
 ];
 $ignoreErrors[] = [
     'message' => '#^Method OpenEMR\\\\Tests\\\\Isolated\\\\Validators\\\\CoverageValidatorStub\\:\\:validateId\\(\\) has parameter \\$field with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../tests/Tests/Isolated/Validators/CoverageValidatorTest.php',
+    'path' => __DIR__ . '/../../tests/Tests/Isolated/Validators/CoverageValidatorStub.php',
 ];
 $ignoreErrors[] = [
     'message' => '#^Method OpenEMR\\\\Tests\\\\Isolated\\\\Validators\\\\CoverageValidatorStub\\:\\:validateId\\(\\) has parameter \\$isUuid with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../tests/Tests/Isolated/Validators/CoverageValidatorTest.php',
+    'path' => __DIR__ . '/../../tests/Tests/Isolated/Validators/CoverageValidatorStub.php',
 ];
 $ignoreErrors[] = [
     'message' => '#^Method OpenEMR\\\\Tests\\\\Isolated\\\\Validators\\\\CoverageValidatorStub\\:\\:validateId\\(\\) has parameter \\$lookupId with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../tests/Tests/Isolated/Validators/CoverageValidatorTest.php',
+    'path' => __DIR__ . '/../../tests/Tests/Isolated/Validators/CoverageValidatorStub.php',
 ];
 $ignoreErrors[] = [
     'message' => '#^Method OpenEMR\\\\Tests\\\\Isolated\\\\Validators\\\\CoverageValidatorStub\\:\\:validateId\\(\\) has parameter \\$table with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../tests/Tests/Isolated/Validators/CoverageValidatorTest.php',
+    'path' => __DIR__ . '/../../tests/Tests/Isolated/Validators/CoverageValidatorStub.php',
 ];
 $ignoreErrors[] = [
     'message' => '#^Method OpenEMR\\\\Tests\\\\Isolated\\\\Validators\\\\EncounterValidatorStub\\:\\:validateCode\\(\\) has parameter \\$code with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../tests/Tests/Isolated/Validators/EncounterValidatorTest.php',
+    'path' => __DIR__ . '/../../tests/Tests/Isolated/Validators/EncounterValidatorStub.php',
 ];
 $ignoreErrors[] = [
     'message' => '#^Method OpenEMR\\\\Tests\\\\Isolated\\\\Validators\\\\EncounterValidatorStub\\:\\:validateCode\\(\\) has parameter \\$table with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../tests/Tests/Isolated/Validators/EncounterValidatorTest.php',
+    'path' => __DIR__ . '/../../tests/Tests/Isolated/Validators/EncounterValidatorStub.php',
 ];
 $ignoreErrors[] = [
     'message' => '#^Method OpenEMR\\\\Tests\\\\Isolated\\\\Validators\\\\EncounterValidatorStub\\:\\:validateCode\\(\\) has parameter \\$valueset with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../tests/Tests/Isolated/Validators/EncounterValidatorTest.php',
+    'path' => __DIR__ . '/../../tests/Tests/Isolated/Validators/EncounterValidatorStub.php',
 ];
 $ignoreErrors[] = [
     'message' => '#^Method OpenEMR\\\\Tests\\\\Isolated\\\\Validators\\\\EncounterValidatorStub\\:\\:validateId\\(\\) has parameter \\$field with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../tests/Tests/Isolated/Validators/EncounterValidatorTest.php',
+    'path' => __DIR__ . '/../../tests/Tests/Isolated/Validators/EncounterValidatorStub.php',
 ];
 $ignoreErrors[] = [
     'message' => '#^Method OpenEMR\\\\Tests\\\\Isolated\\\\Validators\\\\EncounterValidatorStub\\:\\:validateId\\(\\) has parameter \\$isUuid with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../tests/Tests/Isolated/Validators/EncounterValidatorTest.php',
+    'path' => __DIR__ . '/../../tests/Tests/Isolated/Validators/EncounterValidatorStub.php',
 ];
 $ignoreErrors[] = [
     'message' => '#^Method OpenEMR\\\\Tests\\\\Isolated\\\\Validators\\\\EncounterValidatorStub\\:\\:validateId\\(\\) has parameter \\$lookupId with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../tests/Tests/Isolated/Validators/EncounterValidatorTest.php',
+    'path' => __DIR__ . '/../../tests/Tests/Isolated/Validators/EncounterValidatorStub.php',
 ];
 $ignoreErrors[] = [
     'message' => '#^Method OpenEMR\\\\Tests\\\\Isolated\\\\Validators\\\\EncounterValidatorStub\\:\\:validateId\\(\\) has parameter \\$table with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../tests/Tests/Isolated/Validators/EncounterValidatorTest.php',
+    'path' => __DIR__ . '/../../tests/Tests/Isolated/Validators/EncounterValidatorStub.php',
 ];
 $ignoreErrors[] = [
     'message' => '#^Method OpenEMR\\\\Tests\\\\Isolated\\\\Validators\\\\FacilityValidatorStub\\:\\:validateId\\(\\) has parameter \\$field with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../tests/Tests/Isolated/Validators/FacilityValidatorTest.php',
+    'path' => __DIR__ . '/../../tests/Tests/Isolated/Validators/FacilityValidatorStub.php',
 ];
 $ignoreErrors[] = [
     'message' => '#^Method OpenEMR\\\\Tests\\\\Isolated\\\\Validators\\\\FacilityValidatorStub\\:\\:validateId\\(\\) has parameter \\$isUuid with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../tests/Tests/Isolated/Validators/FacilityValidatorTest.php',
+    'path' => __DIR__ . '/../../tests/Tests/Isolated/Validators/FacilityValidatorStub.php',
 ];
 $ignoreErrors[] = [
     'message' => '#^Method OpenEMR\\\\Tests\\\\Isolated\\\\Validators\\\\FacilityValidatorStub\\:\\:validateId\\(\\) has parameter \\$lookupId with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../tests/Tests/Isolated/Validators/FacilityValidatorTest.php',
+    'path' => __DIR__ . '/../../tests/Tests/Isolated/Validators/FacilityValidatorStub.php',
 ];
 $ignoreErrors[] = [
     'message' => '#^Method OpenEMR\\\\Tests\\\\Isolated\\\\Validators\\\\FacilityValidatorStub\\:\\:validateId\\(\\) has parameter \\$table with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../tests/Tests/Isolated/Validators/FacilityValidatorTest.php',
+    'path' => __DIR__ . '/../../tests/Tests/Isolated/Validators/FacilityValidatorStub.php',
 ];
 $ignoreErrors[] = [
     'message' => '#^Method OpenEMR\\\\Tests\\\\Isolated\\\\Validators\\\\ImmunizationValidatorStub\\:\\:validateId\\(\\) has parameter \\$field with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../tests/Tests/Isolated/Validators/ImmunizationValidatorTest.php',
+    'path' => __DIR__ . '/../../tests/Tests/Isolated/Validators/ImmunizationValidatorStub.php',
 ];
 $ignoreErrors[] = [
     'message' => '#^Method OpenEMR\\\\Tests\\\\Isolated\\\\Validators\\\\ImmunizationValidatorStub\\:\\:validateId\\(\\) has parameter \\$isUuid with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../tests/Tests/Isolated/Validators/ImmunizationValidatorTest.php',
+    'path' => __DIR__ . '/../../tests/Tests/Isolated/Validators/ImmunizationValidatorStub.php',
 ];
 $ignoreErrors[] = [
     'message' => '#^Method OpenEMR\\\\Tests\\\\Isolated\\\\Validators\\\\ImmunizationValidatorStub\\:\\:validateId\\(\\) has parameter \\$lookupId with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../tests/Tests/Isolated/Validators/ImmunizationValidatorTest.php',
+    'path' => __DIR__ . '/../../tests/Tests/Isolated/Validators/ImmunizationValidatorStub.php',
 ];
 $ignoreErrors[] = [
     'message' => '#^Method OpenEMR\\\\Tests\\\\Isolated\\\\Validators\\\\ImmunizationValidatorStub\\:\\:validateId\\(\\) has parameter \\$table with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../tests/Tests/Isolated/Validators/ImmunizationValidatorTest.php',
+    'path' => __DIR__ . '/../../tests/Tests/Isolated/Validators/ImmunizationValidatorStub.php',
 ];
 $ignoreErrors[] = [
     'message' => '#^Method OpenEMR\\\\Tests\\\\Isolated\\\\Validators\\\\InsuranceCompanyValidatorStub\\:\\:validateId\\(\\) has parameter \\$field with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../tests/Tests/Isolated/Validators/InsuranceCompanyValidatorTest.php',
+    'path' => __DIR__ . '/../../tests/Tests/Isolated/Validators/InsuranceCompanyValidatorStub.php',
 ];
 $ignoreErrors[] = [
     'message' => '#^Method OpenEMR\\\\Tests\\\\Isolated\\\\Validators\\\\InsuranceCompanyValidatorStub\\:\\:validateId\\(\\) has parameter \\$isUuid with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../tests/Tests/Isolated/Validators/InsuranceCompanyValidatorTest.php',
+    'path' => __DIR__ . '/../../tests/Tests/Isolated/Validators/InsuranceCompanyValidatorStub.php',
 ];
 $ignoreErrors[] = [
     'message' => '#^Method OpenEMR\\\\Tests\\\\Isolated\\\\Validators\\\\InsuranceCompanyValidatorStub\\:\\:validateId\\(\\) has parameter \\$lookupId with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../tests/Tests/Isolated/Validators/InsuranceCompanyValidatorTest.php',
+    'path' => __DIR__ . '/../../tests/Tests/Isolated/Validators/InsuranceCompanyValidatorStub.php',
 ];
 $ignoreErrors[] = [
     'message' => '#^Method OpenEMR\\\\Tests\\\\Isolated\\\\Validators\\\\InsuranceCompanyValidatorStub\\:\\:validateId\\(\\) has parameter \\$table with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../tests/Tests/Isolated/Validators/InsuranceCompanyValidatorTest.php',
+    'path' => __DIR__ . '/../../tests/Tests/Isolated/Validators/InsuranceCompanyValidatorStub.php',
 ];
 $ignoreErrors[] = [
     'message' => '#^Method OpenEMR\\\\Tests\\\\Isolated\\\\Validators\\\\PatientValidatorStub\\:\\:isExistingUuid\\(\\) has parameter \\$uuid with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../tests/Tests/Isolated/Validators/PatientValidatorTest.php',
+    'path' => __DIR__ . '/../../tests/Tests/Isolated/Validators/PatientValidatorStub.php',
 ];
 $ignoreErrors[] = [
     'message' => '#^Method OpenEMR\\\\Tests\\\\Isolated\\\\Validators\\\\PatientValidatorStub\\:\\:validateId\\(\\) has parameter \\$field with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../tests/Tests/Isolated/Validators/PatientValidatorTest.php',
+    'path' => __DIR__ . '/../../tests/Tests/Isolated/Validators/PatientValidatorStub.php',
 ];
 $ignoreErrors[] = [
     'message' => '#^Method OpenEMR\\\\Tests\\\\Isolated\\\\Validators\\\\PatientValidatorStub\\:\\:validateId\\(\\) has parameter \\$isUuid with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../tests/Tests/Isolated/Validators/PatientValidatorTest.php',
+    'path' => __DIR__ . '/../../tests/Tests/Isolated/Validators/PatientValidatorStub.php',
 ];
 $ignoreErrors[] = [
     'message' => '#^Method OpenEMR\\\\Tests\\\\Isolated\\\\Validators\\\\PatientValidatorStub\\:\\:validateId\\(\\) has parameter \\$lookupId with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../tests/Tests/Isolated/Validators/PatientValidatorTest.php',
+    'path' => __DIR__ . '/../../tests/Tests/Isolated/Validators/PatientValidatorStub.php',
 ];
 $ignoreErrors[] = [
     'message' => '#^Method OpenEMR\\\\Tests\\\\Isolated\\\\Validators\\\\PatientValidatorStub\\:\\:validateId\\(\\) has parameter \\$table with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../tests/Tests/Isolated/Validators/PatientValidatorTest.php',
+    'path' => __DIR__ . '/../../tests/Tests/Isolated/Validators/PatientValidatorStub.php',
 ];
 $ignoreErrors[] = [
     'message' => '#^Method OpenEMR\\\\Tests\\\\Isolated\\\\Validators\\\\PatientValidatorTestStub\\:\\:isExistingUuid\\(\\) has parameter \\$uuid with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../tests/Tests/Isolated/Validators/PatientValidatorTest.php',
+    'path' => __DIR__ . '/../../tests/Tests/Isolated/Validators/PatientValidatorTestStub.php',
 ];
 $ignoreErrors[] = [
     'message' => '#^Method OpenEMR\\\\Tests\\\\Isolated\\\\Validators\\\\PatientValidatorTestStub\\:\\:validateId\\(\\) has parameter \\$field with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../tests/Tests/Isolated/Validators/PatientValidatorTest.php',
+    'path' => __DIR__ . '/../../tests/Tests/Isolated/Validators/PatientValidatorTestStub.php',
 ];
 $ignoreErrors[] = [
     'message' => '#^Method OpenEMR\\\\Tests\\\\Isolated\\\\Validators\\\\PatientValidatorTestStub\\:\\:validateId\\(\\) has parameter \\$isUuid with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../tests/Tests/Isolated/Validators/PatientValidatorTest.php',
+    'path' => __DIR__ . '/../../tests/Tests/Isolated/Validators/PatientValidatorTestStub.php',
 ];
 $ignoreErrors[] = [
     'message' => '#^Method OpenEMR\\\\Tests\\\\Isolated\\\\Validators\\\\PatientValidatorTestStub\\:\\:validateId\\(\\) has parameter \\$lookupId with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../tests/Tests/Isolated/Validators/PatientValidatorTest.php',
+    'path' => __DIR__ . '/../../tests/Tests/Isolated/Validators/PatientValidatorTestStub.php',
 ];
 $ignoreErrors[] = [
     'message' => '#^Method OpenEMR\\\\Tests\\\\Isolated\\\\Validators\\\\PatientValidatorTestStub\\:\\:validateId\\(\\) has parameter \\$table with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../tests/Tests/Isolated/Validators/PatientValidatorTest.php',
+    'path' => __DIR__ . '/../../tests/Tests/Isolated/Validators/PatientValidatorTestStub.php',
 ];
 $ignoreErrors[] = [
     'message' => '#^Method OpenEMR\\\\Tests\\\\Isolated\\\\Validators\\\\PractitionerValidatorStub\\:\\:validateId\\(\\) has parameter \\$field with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../tests/Tests/Isolated/Validators/PractitionerValidatorTest.php',
+    'path' => __DIR__ . '/../../tests/Tests/Isolated/Validators/PractitionerValidatorStub.php',
 ];
 $ignoreErrors[] = [
     'message' => '#^Method OpenEMR\\\\Tests\\\\Isolated\\\\Validators\\\\PractitionerValidatorStub\\:\\:validateId\\(\\) has parameter \\$isUuid with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../tests/Tests/Isolated/Validators/PractitionerValidatorTest.php',
+    'path' => __DIR__ . '/../../tests/Tests/Isolated/Validators/PractitionerValidatorStub.php',
 ];
 $ignoreErrors[] = [
     'message' => '#^Method OpenEMR\\\\Tests\\\\Isolated\\\\Validators\\\\PractitionerValidatorStub\\:\\:validateId\\(\\) has parameter \\$lookupId with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../tests/Tests/Isolated/Validators/PractitionerValidatorTest.php',
+    'path' => __DIR__ . '/../../tests/Tests/Isolated/Validators/PractitionerValidatorStub.php',
 ];
 $ignoreErrors[] = [
     'message' => '#^Method OpenEMR\\\\Tests\\\\Isolated\\\\Validators\\\\PractitionerValidatorStub\\:\\:validateId\\(\\) has parameter \\$table with no type specified\\.$#',
     'count' => 1,
-    'path' => __DIR__ . '/../../tests/Tests/Isolated/Validators/PractitionerValidatorTest.php',
+    'path' => __DIR__ . '/../../tests/Tests/Isolated/Validators/PractitionerValidatorStub.php',
 ];
 $ignoreErrors[] = [
     'message' => '#^Method OpenEMR\\\\Tests\\\\Services\\\\FHIR\\\\FhirAllergyIntoleranceServiceQueryTest\\:\\:assertGetAllSearchResults\\(\\) has parameter \\$isExpectedToHaveAResult with no type specified\\.$#',

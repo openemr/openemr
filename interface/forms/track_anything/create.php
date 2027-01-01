@@ -14,6 +14,8 @@ require_once(__DIR__ . "/../../globals.php");
 
 use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclMain;
+use OpenEMR\Common\Http\CurrentRequest;
+use OpenEMR\Common\Http\InputString;
 use OpenEMR\Common\Session\EncounterSessionUtil;
 use OpenEMR\Common\Session\PatientSessionUtil;
 use OpenEMR\Core\Header;
@@ -27,7 +29,7 @@ $pid = PatientSessionUtil::getPid();
 $encounter = EncounterSessionUtil::getEncounter();
 
 // **** DB ACTION ******
-$dbaction = isset($_POST['dbaction']) ? trim((string) $_POST['dbaction']) : '';
+$dbaction = trim(InputString::of(CurrentRequest::get()->request, 'dbaction') ?? '');
 
 // Track Anything definitions are site-wide: every mutation (add / edit / delete /
 // activate / deactivate) requires admin/super. The delete branch below already
@@ -50,11 +52,11 @@ echo "<div id='ta_type'>";
 // save new item to a track
 //-----------------------------
 if ($dbaction === 'add') {
-        $the_name   = $_POST['name'];
-        $the_descr  = $_POST['description'];
-        $the_pos    = $_POST['position'];
-        $the_parent = $_POST['parentid'];
-        $the_type   = $_POST['the_type'];
+        $the_name   = InputString::of(CurrentRequest::get()->request, 'name');
+        $the_descr  = InputString::of(CurrentRequest::get()->request, 'description');
+        $the_pos    = InputString::of(CurrentRequest::get()->request, 'position');
+        $the_parent = InputString::of(CurrentRequest::get()->request, 'parentid');
+        $the_type   = InputString::of(CurrentRequest::get()->request, 'the_type');
 
     if ($the_name != null) {
         $insertspell  = "INSERT INTO form_track_anything_type ";
@@ -83,10 +85,10 @@ if ($dbaction === 'add') {
 // edit existing track/items
 //-----------------------------
 if ($dbaction === 'edit') {
-        $the_name   = $_POST['name'];
-        $the_descr  = $_POST['description'];
-        $the_pos    = $_POST['position'];
-        $the_item = $_POST['itemid'];
+        $the_name   = InputString::of(CurrentRequest::get()->request, 'name');
+        $the_descr  = InputString::of(CurrentRequest::get()->request, 'description');
+        $the_pos    = InputString::of(CurrentRequest::get()->request, 'position');
+        $the_item = InputString::of(CurrentRequest::get()->request, 'itemid');
 
     if ($the_name != null) {
         $updatespell  = "UPDATE form_track_anything_type ";
@@ -105,7 +107,7 @@ if ($dbaction === 'edit') {
 
 //-----------------------------
 if ($dbaction === 'delete' && AclMain::aclCheckCore('admin', 'super')) {
-        $the_item   = $_POST['itemid'];
+        $the_item   = InputString::of(CurrentRequest::get()->request, 'itemid');
         $deletespell  = "DELETE FROM form_track_anything_type ";
         $deletespell .= "WHERE track_anything_type_id = ? ";
         sqlStatement($deletespell, [$the_item]);
@@ -117,7 +119,7 @@ if ($dbaction === 'delete' && AclMain::aclCheckCore('admin', 'super')) {
 
 
 // Create a new track
-$create_track = isset($_POST['create_track']) ? trim((string) $_POST['create_track']) : '';
+$create_track = trim(InputString::of(CurrentRequest::get()->request, 'create_track') ?? '');
 if ($create_track) {
     echo "<table class='create'><tr><td>\n";
     echo "<b>" . xlt('Create a new track')  . " </b><br />&nbsp;";
@@ -146,13 +148,13 @@ if ($create_track) {
 } // end create new track
 
 // user clicked some buttons...
-$the_item = isset($_POST['typeid']) ? trim((string) $_POST['typeid']) : '';
+$the_item = trim(InputString::of(CurrentRequest::get()->request, 'typeid') ?? '');
 if ($the_item) {
-    $add        = $_POST['add'] ?? null;
-    $edit       = $_POST['edit'] ?? null;
-    $delete     = $_POST['delete'] ?? null;
-    $deactivate = $_POST['deact'] ?? null;
-    $activate   = $_POST['act'] ?? null;
+    $add        = InputString::of(CurrentRequest::get()->request, 'add');
+    $edit       = InputString::of(CurrentRequest::get()->request, 'edit');
+    $delete     = InputString::of(CurrentRequest::get()->request, 'delete');
+    $deactivate = InputString::of(CurrentRequest::get()->request, 'deact');
+    $activate   = InputString::of(CurrentRequest::get()->request, 'act');
 
     // add a new item to track
     //------------------------
@@ -372,9 +374,9 @@ echo "<input type='button' name='stop' value='" . xla('Back') . "' ";
 if ($encounter) {
     ?> onclick="top.restoreSession();location='<?php echo $web_root ?>/interface/forms/track_anything/new.php'"<?php
 // if not in an encounter, go back to "demographics"
-} elseif (!$encounter and $pid) {
+} elseif (!$encounter && $pid) {
     ?> onclick="top.restoreSession();location='<?php echo $web_root ?>/interface/patient_file/summary/demographics.php'"<?php
-} elseif (!$encounter and !$pid) {
+} elseif (!$encounter && !$pid) {
     ?> onclick="top.restoreSession();location='<?php echo $web_root ?>/interface/new/new.php'"<?php
 }
 

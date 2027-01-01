@@ -1,6 +1,16 @@
 <?php
 
-//First make sure user has access
+/**
+ * phpGACL admin page that edits object sections.
+ *
+ * Original code from phpGACL - Generic Access Control List
+ *
+ * @package   OpenEMR
+ * @link      https://www.open-emr.org
+ * @license   https://www.gnu.org/licenses/old-licenses/lgpl-2.1.html GNU Lesser General Public License 2.1
+ */
+
+// First make sure user has access
 require_once("../../interface/globals.php");
 
 use OpenEMR\Common\Acl\AccessDeniedHelper;
@@ -13,7 +23,7 @@ if (!empty($_POST)) {
     CsrfUtils::checkCsrfInput(INPUT_POST, dieOnFail: true);
 }
 
-//ensure user has proper access
+// Ensure user has proper access
 if (!AclMain::aclCheckCore('admin', 'acl', '', 'write')) {
     AccessDeniedHelper::denyWithTemplate("ACL check failed for admin/acl write: ACL Administration", xl("ACL Administration"));
 }
@@ -24,8 +34,8 @@ require_once("gacl_admin.inc.php");
 /** @var \ADOConnection $db */
 /** @var \Smarty $smarty */
 
-//GET takes precedence.
-if (isset($_GET['object_type']) and $_GET['object_type'] != '') {
+// GET takes precedence.
+if (isset($_GET['object_type']) && $_GET['object_type'] != '') {
     $object_type = $_GET['object_type'];
 } else {
     $object_type = $_POST['object_type'];
@@ -63,14 +73,14 @@ switch ($postAction) {
             }
         }
 
-        //Return page.
+        // Return page.
         $gacl_api->return_page($_POST['return_page']);
 
         break;
     case 'Submit':
         $gacl_api->debug_text("Submit!!");
 
-        //Update sections
+        // Update sections
         foreach ($_POST['sections'] as $row) {
             [$id, $value, $order, $name] = $row;
             $gacl_api->edit_object_section($id, $name, $value, $order, 0, $object_type);
@@ -80,11 +90,11 @@ switch ($postAction) {
         unset($order);
         unset($name);
 
-        //Insert new sections
+        // Insert new sections
         foreach ($_POST['new_sections'] as $row) {
             [$value, $order, $name] = $row;
 
-            if (!empty($value) and !empty($order) and !empty($name)) {
+            if (!empty($value) && !empty($order) && !empty($name)) {
                 $object_section_id = $gacl_api->add_object_section($name, $value, $order, 0, $object_type);
                 $gacl_api->debug_text("Section ID: $object_section_id");
             }

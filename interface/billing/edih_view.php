@@ -17,6 +17,7 @@ require_once(__DIR__ . '/../globals.php');
 use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
+use OpenEMR\Common\Http\QueryString;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\Header;
 use OpenEMR\Core\OEGlobalsBag;
@@ -36,9 +37,9 @@ if (!AclMain::aclCheckCore('acct', 'eob')) {
     <title><?php echo xlt("EDI History"); ?></title>
     <?php Header::setupHeader(['datetime-picker', 'datatables', 'datatables-dt', 'datatables-bs', 'datatables-scroller']); ?>
     <?php if ($session->get('language_direction') === 'rtl') { ?>
-      <link rel="stylesheet" href="<?php echo OEGlobalsBag::getInstance()->getKernel()->getThemesRelative(); ?>/misc/rtl_edi_history_v2.css?v=<?php echo OEGlobalsBag::getInstance()->get('v_js_includes'); ?>" />
+      <link rel="stylesheet" href="<?php echo attr(OEGlobalsBag::getInstance()->getKernel()->getThemesRelative() . '/misc/rtl_edi_history_v2.css?' . QueryString::build(['v' => OEGlobalsBag::getInstance()->getString('v_js_includes')])); ?>" />
     <?php } else { ?>
-      <link rel="stylesheet" href="<?php echo OEGlobalsBag::getInstance()->getKernel()->getThemesRelative(); ?>/misc/edi_history_v2.css?v=<?php echo OEGlobalsBag::getInstance()->get('v_js_includes'); ?>" />
+      <link rel="stylesheet" href="<?php echo attr(OEGlobalsBag::getInstance()->getKernel()->getThemesRelative() . '/misc/edi_history_v2.css?' . QueryString::build(['v' => OEGlobalsBag::getInstance()->getString('v_js_includes')])); ?>" />
     <?php } ?>
 </head>
 <!-- style for OpenEMR color -->
@@ -545,7 +546,7 @@ if (!AclMain::aclCheckCore('acct', 'eob')) {
         str = str + "<ul id='uplsel' class='fupl'>";
         for(var i = 0; i < fct; i++) {
             if (i == fmaxupl) str = str + '</ul><p><?php echo xla('max file count reached'); ?><br /> - <?php echo xla('reload names below'); ?> </p><ul class=fupl>';
-            str = str + "<li>" + uplfiles[i].name + "</li>";  //' ' +
+            str = str + $('<li>').text(uplfiles[i].name).prop('outerHTML');  //' ' +
             fsize += uplfiles[i].size;
         };
         str = str + '</ul><p><?php echo xla('Total size'); ?>: ' + bytesToSize(fsize) + ' (<?php echo xla('max'); ?> ' + pmaxsize + ')</p>';

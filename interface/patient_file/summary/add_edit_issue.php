@@ -22,6 +22,7 @@ use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
+use OpenEMR\Common\Http\QueryString;
 use OpenEMR\Common\Lists\IssueTypeRegistry;
 use OpenEMR\Common\Session\PatientSessionUtil;
 use OpenEMR\Common\Session\SessionWrapperFactory;
@@ -122,7 +123,7 @@ if ($isSave) {
 
 // TBD - Resolve functional issues if opener is included in Header
 ?>
-<script src="<?php echo $webroot ?>/interface/main/tabs/js/include_opener.js?v=<?php echo $v_js_includes; ?>"></script>
+<script src="<?php echo attr($webroot . '/interface/main/tabs/js/include_opener.js?' . QueryString::build(['v' => $v_js_includes])); ?>"></script>
 <script>
     <?php require $srcdir . '/formatting_DateToYYYYMMDD_js.js.php'; ?>
 </script>
@@ -310,7 +311,9 @@ if (!empty($_POST['form_save'])) {
     }
 
     // For record/reporting purposes, place entry in lists_touch table.
-    setListTouch($thispid, $text_type);
+    if (is_int($thispid) || is_string($thispid)) {
+        PatientIssuesService::setListTouch($thispid, $text_type);
+    }
 
     if ($text_type == 'ippf_gcac') {
         issue_ippf_gcac_save($issue);
@@ -610,33 +613,14 @@ function getCodeText($code)
     // This invokes the find-code popup.
     function onAddCode() {
         <?php
-        $url = '../encounter/select_codes.php?codetype=';
-        if (!empty($irow['type']) && ($irow['type'] == 'medical_problem')) {
-            $url .= urlencode((string) $codeTypesService->collectCodeTypes("medical_problem", "csv"));
-        } else {
-            $url .= urlencode((string) $codeTypesService->collectCodeTypes("diagnosis", "csv"));
-            $tmp_csv = $codeTypesService->collectCodeTypes("drug", "csv");
-            $tmp_csv .= "," . $codeTypesService->collectCodeTypes("clinical_term", "csv");
-            $tmp = explode(",", $tmp_csv);
-            if (!empty($irow['type']) && ($irow['type'] == 'allergy')) {
-                foreach ($tmp as $item) {
-                    $pos = strpos($url, $item);
-                    if ($pos === false) {
-                        $item = urlencode($item);
-                        $url .= ",$item";
-                    }
-                }
-            } elseif (!empty($irow['type']) && ($irow['type'] == 'medication')) {
-                foreach ($tmp as $item) {
-                    $pos = strpos($url, $item);
-                    if ($pos === false) {
-                        $item = urlencode($item);
-                        // Keep every medication code type inside the codetype query parameter.
-                        $url .= ",$item";
-                    }
-                }
-            }
-        }
+        // Allergies and medications also offer the drug and clinical term code types.
+        $categories = match ($irow['type'] ?? '') {
+            'medical_problem' => ['medical_problem'],
+            'allergy', 'medication' => ['diagnosis', 'drug', 'clinical_term'],
+            default => ['diagnosis'],
+        };
+        $codetypes = implode(',', $codeTypesService->collectCodeTypesForCategories(...$categories));
+        $url = '../encounter/select_codes.php?' . QueryString::build(['codetype' => $codetypes]);
         ?>
         dlgopen(<?php echo js_escape($url); ?>, '_blank', 985, 800, '', <?php echo xlj("Select Codes"); ?>);
     }
@@ -681,7 +665,7 @@ function getCodeText($code)
         param.innerHTML = "<i class='fa fa-circle-notch fa-spin'></i> " + jsText(<?php echo xlj('Processing'); ?>);
 
         top.restoreSession();
-        let url = '../../../library/ajax/udi.php?udi=' + encodeURIComponent(udi) + '&csrf_token_form=' + <?php echo js_url(CsrfUtils::collectCsrfToken($session, 'udi')); ?>;
+        let url = <?php echo js_escape('../../../library/ajax/udi.php?' . QueryString::build(['csrf_token_form' => CsrfUtils::collectCsrfToken($session, 'udi')])); ?> + '&udi=' + encodeURIComponent(udi);
         fetch(url, {
             credentials: 'same-origin',
             method: 'GET',
@@ -782,9 +766,7 @@ function getCodeText($code)
                     echo " <li><a href='#'>" . text(oeFormatShortDate(substr((string) $vrow['date'], 0, 10))) . ' ' .
                         text($vrow['form_name']) . "</a></li>\n";
                     $tabcontents .= "<div class='tab' style='height:90%;width:98%;'>\n";
-                    $tabcontents .= "<iframe frameborder='0' class='h-100 w-100' " .
-                        "src='../../forms/LBF/new.php?formname=" . attr_url($formdir) . "&id=" . attr_url($formid) . "&visitid=" . attr_url($visitid) . "&from_issue_form=1'" .
-                        ">Oops</iframe>\n";
+                    $tabcontents .= "<iframe frameborder='0' class='h-100 w-100' src='../../forms/LBF/new.php?" . QueryString::buildUntyped(['formname' => $formdir, 'id' => $formid, 'visitid' => $visitid, 'from_issue_form' => '1']) . "'>Oops</iframe>\n";
                     $tabcontents .= "</div>\n";
                 }
             }

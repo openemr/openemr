@@ -14,7 +14,7 @@
  * @license https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
-class Group_Statuses
+class GroupStatuses
 {
     const TABLE = 'list_options';
 
@@ -53,3 +53,6 @@ class Group_Statuses
         return $final_result;
     }
 }
+
+// Keep the old name working for a release; see OpenEMR\BC\LegacyClassNames.
+class_alias(GroupStatuses::class, 'Group_Statuses');

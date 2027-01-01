@@ -28,7 +28,7 @@ use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Services\ListService;
 use OpenEMR\Services\VitalsService;
 
-class C_FormVitals
+class FormVitalsController
 {
     public FormVitals $vitals;
 
@@ -572,3 +572,6 @@ class C_FormVitals
         $vitals->set_user($session->get('authUser'));
     }
 }
+
+// Keep the old name working for a release; see OpenEMR\BC\LegacyClassNames.
+class_alias(FormVitalsController::class, 'C_FormVitals');

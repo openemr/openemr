@@ -24,6 +24,7 @@ use OpenEMR\Common\CodeTypes\CodeTypeRegistry;
 use OpenEMR\Common\Crypto\CryptoGenException;
 use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Http\CurrentRequest;
+use OpenEMR\Common\Http\QueryString;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Common\Utils\FormatMoney;
 use OpenEMR\Common\Utils\ValidationUtils;
@@ -41,7 +42,7 @@ use OpenEMR\Services\PatientReview\ReviewStatus;
 // Need access to classes, so run autoloader now instead of in globals.php.
 require_once(__DIR__ . "/../vendor/autoload.php");
 $globalsBag = OEGlobalsBag::getInstance();
-$v_js_includes = $globalsBag->get('v_js_includes');
+$v_js_includes = $globalsBag->getString('v_js_includes');
 $session = SessionWrapperFactory::getInstance()->getActiveSession();
 
 $isPortal = false;
@@ -531,7 +532,7 @@ if ($alertmsg === '' && ($isSave || $isReceipt)) {
     ?>
 
     <title><?php echo xlt('Receipt for Payment'); ?></title>
-    <script src="<?php echo $globalsBag->getString('assets_static_relative'); ?>/jquery/dist/jquery.min.js?v=<?php echo attr_url($globalsBag->getString('v_js_includes')); ?>"></script>
+    <script src="<?php echo attr($globalsBag->getString('assets_static_relative') . '/jquery/dist/jquery.min.js?' . QueryString::build(['v' => $v_js_includes])); ?>"></script>
     <script>
 
         function goHome() {
@@ -636,9 +637,9 @@ if ($alertmsg === '' && ($isSave || $isReceipt)) {
             font-weight: normal
         }
     </style>
-    <script src="<?php echo $globalsBag->getString('assets_static_relative'); ?>/jquery-creditcardvalidator/jquery.creditCardValidator.js?v=<?php echo attr_url($globalsBag->getString('v_js_includes')); ?>"></script>
-    <script src="<?php echo $globalsBag->getString('webroot') ?>/library/textformat.js?v=<?php echo $v_js_includes; ?>"></script>
-    <script src="<?php echo attr($portalAssetRoot); ?>/portal_payment.js?v=<?php echo attr_url($globalsBag->getString('v_js_includes')); ?>"></script>
+    <script src="<?php echo attr($globalsBag->getString('assets_static_relative') . '/jquery-creditcardvalidator/jquery.creditCardValidator.js?' . QueryString::build(['v' => $v_js_includes])); ?>"></script>
+    <script src="<?php echo attr($globalsBag->getString('webroot') . '/library/textformat.js?' . QueryString::build(['v' => $v_js_includes])); ?>"></script>
+    <script src="<?php echo attr($portalAssetRoot . '/portal_payment.js?' . QueryString::build(['v' => $v_js_includes])); ?>"></script>
     <script>
         var chargeMsg = <?php $amsg = xl('Payment was successfully authorized and your card is charged.') . "\n" .
                 xl("You will be notified when your payment is applied for this invoice.") . "\n" .
@@ -730,7 +731,7 @@ if ($alertmsg === '' && ($isSave || $isReceipt)) {
             e.preventDefault();e.stopPropagation();
             if (typeof $.fn.validateCreditCard !== 'function') {
                 try {
-                    await $.getScript(<?php echo js_escape($globalsBag->getString('assets_static_relative') . '/jquery-creditcardvalidator/jquery.creditCardValidator.js?v=' . rawurlencode($globalsBag->getString('v_js_includes'))); ?>);
+                    await $.getScript(<?php echo js_escape($globalsBag->getString('assets_static_relative') . '/jquery-creditcardvalidator/jquery.creditCardValidator.js?' . QueryString::build(['v' => $v_js_includes])); ?>);
                 } catch (error) {
                     alert(<?php echo xlj('Unable to load credit card validation. Please reload and try again.'); ?>);
                     return;
@@ -840,7 +841,7 @@ if ($alertmsg === '' && ($isSave || $isReceipt)) {
     // A staff posting carries the payment record, so the save finds the same patient.
     $invoiceAction = $globalsBag->getString('webroot') . '/portal/portal_payment.php';
     if ($recid) {
-        $invoiceAction .= '?recid=' . urlencode((string) $recid);
+        $invoiceAction .= '?' . QueryString::build(['recid' => (string) $recid]);
     }
     ?>
     <form id="invoiceForm" method='post' action='<?php echo attr($invoiceAction); ?>'>
@@ -1479,11 +1480,11 @@ if ($alertmsg === '' && ($isSave || $isReceipt)) {
         <script>
             var apiLoginID = <?php echo json_encode($gatewayApiKey); ?>;
         </script>
-        <script src="<?php echo attr($portalAssetRoot); ?>/portal_payment.authorizenet.js?v=<?php echo attr_url($globalsBag->getString('v_js_includes')); ?>"></script>
+        <script src="<?php echo attr($portalAssetRoot . '/portal_payment.authorizenet.js?' . QueryString::build(['v' => $v_js_includes])); ?>"></script>
     <?php }  // end authorize.net ?>
 
     <?php if ($globalsBag->get('payment_gateway') === 'Stripe' && $gatewayKeysReadable && $session->has('patient_portal_onsite_two')) { // Begin Include Stripe ?>
-        <script src="<?php echo attr($portalAssetRoot); ?>/portal_payment.stripe.js?v=<?php echo attr_url($globalsBag->getString('v_js_includes')); ?>"></script>
+        <script src="<?php echo attr($portalAssetRoot . '/portal_payment.stripe.js?' . QueryString::build(['v' => $v_js_includes])); ?>"></script>
     <?php } ?>
 
     <?php

@@ -238,10 +238,17 @@ class SQLUpgradeService implements ISQLUpgradeService
 
         $default_path = $webserver_root . "/sql";
         $fullname = ((!empty($path) && is_dir($path)) ? $path : $default_path) . "/$filename";
+        if (!is_file($fullname) || !is_readable($fullname)) {
+            $this->failureCount++;
+            $this->echo(xlt("ERROR. Could not open") . " " . $fullname . ".\n");
+            $this->flush();
+            return;
+        }
         $file_size = filesize($fullname);
 
         $fd = fopen($fullname, 'r');
         if ($fd == false) {
+            $this->failureCount++;
             $this->echo(xlt("ERROR. Could not open") . " " . $fullname . ".\n");
             $this->flush();
             return;
@@ -1518,7 +1525,7 @@ class SQLUpgradeService implements ISQLUpgradeService
             }
             $userRoleFacilities = QueryUtils::fetchRecords("SELECT fui.facility_id AS role_facility_id, "
                 . " u.facility_id FROM users u LEFT JOIN facility_user_ids fui ON fui.uid = u.id WHERE (fui.id IS NULL OR fui.field_id='provider_id') AND u.id = ? ", [$providerId]);
-            $userRoleFacilityIds = array_map(static fn($item): int => intval($item['role_facility_id'] ?? $item['facility_id']), $userRoleFacilities);
+            $userRoleFacilityIds = array_map(static fn(array $item): int => intval($item['role_facility_id'] ?? $item['facility_id']), $userRoleFacilities);
             if (!empty($facilitiesIds)) {
                 // intersect user role facilities with care team facilities
                 $facilitiesIds = array_values(array_intersect($facilitiesIds, $userRoleFacilityIds));

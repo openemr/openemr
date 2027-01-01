@@ -17,6 +17,9 @@
 require_once(__DIR__ . "/../../globals.php");
 
 use OpenEMR\Common\Csrf\CsrfUtils;
+use OpenEMR\Common\Http\CurrentRequest;
+use OpenEMR\Common\Http\InputString;
+use OpenEMR\Common\Http\QueryString;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\Header;
 use OpenEMR\Core\OEGlobalsBag;
@@ -35,7 +38,7 @@ $session = SessionWrapperFactory::getInstance()->getActiveSession();
     <?php Header::setupHeader();?>
 </head>
 <?php
-$obj = formFetch("form_reviewofs", $_GET["id"]);
+$obj = formFetch("form_reviewofs", InputString::of(CurrentRequest::get()->query, "id"));
 ?>
 <body class="body_top">
     <div class="container">
@@ -45,7 +48,7 @@ $obj = formFetch("form_reviewofs", $_GET["id"]);
             </div>
         </div>
         <div class="row">
-            <form method=post action="<?php echo $rootdir; ?>/forms/reviewofs/save.php?mode=update&id=<?php echo attr_url($_GET["id"]); ?>" name="my_form" onsubmit="return top.restoreSession()">
+            <form method=post action="<?php echo attr($rootdir . '/forms/reviewofs/save.php?' . QueryString::build(['mode' => 'update', 'id' => CurrentRequest::get()->query->getString('id')])); ?>" name="my_form" onsubmit="return top.restoreSession()">
                 <input type="hidden" name="csrf_token_form" value="<?php echo CsrfUtils::collectCsrfToken(session: $session); ?>" />
                 <fieldset>
                     <legend><?php echo xlt('General')?></legend>

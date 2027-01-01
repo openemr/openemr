@@ -19,6 +19,7 @@
 use OpenEMR\BC\Utilities;
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
+use OpenEMR\Common\Http\QueryString;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\OEGlobalsBag;
 
@@ -48,8 +49,8 @@ $csrfToken = CsrfUtils::collectCsrfToken(SessionWrapperFactory::getInstance()->g
                 <div class="row">
                     <div class="col-md-8 col-sm-12">
                         <ul class="tabNav">
-                            <li class="current"><a href="<?php echo OEGlobalsBag::getInstance()->getKernel()->getRootDir() . '/therapy_groups/index.php?method=groupDetails&group_id=' . attr_url($groupData['group_id']) . '&csrf_token_form=' . attr_url($csrfToken); ?>"><?php echo xlt('General data');?></a></li>
-                            <li><a href="<?php echo OEGlobalsBag::getInstance()->getKernel()->getRootDir() . '/therapy_groups/index.php?method=groupParticipants&group_id=' . attr_url($groupData['group_id']) . '&csrf_token_form=' . attr_url($csrfToken); ?>"><?php echo xlt('Participants ');?></a></li>
+                            <li class="current"><a href="<?php echo OEGlobalsBag::getInstance()->getKernel()->getRootDir() . '/therapy_groups/index.php?' . QueryString::buildUntyped(['method' => 'groupDetails', 'group_id' => $groupData['group_id'], 'csrf_token_form' => $csrfToken]); ?>"><?php echo xlt('General data');?></a></li>
+                            <li><a href="<?php echo OEGlobalsBag::getInstance()->getKernel()->getRootDir() . '/therapy_groups/index.php?' . QueryString::buildUntyped(['method' => 'groupParticipants', 'group_id' => $groupData['group_id'], 'csrf_token_form' => $csrfToken]); ?>"><?php echo xlt('Participants ');?></a></li>
                         </ul>
                     </div>
                     <div class="col-md-4 col-sm-4">
@@ -58,10 +59,10 @@ $csrfToken = CsrfUtils::collectCsrfToken(SessionWrapperFactory::getInstance()->g
                                 <button class="btn btn-primary" onclick="newGroup()"><?php echo xlt('Add encounter'); ?></button>
                             <?php } ?>
                             <?php if ($readonly == '') { ?>
-                            <button class="btn btn-secondary" onclick="location.href='<?php echo OEGlobalsBag::getInstance()->getKernel()->getRootDir() . '/therapy_groups/index.php?method=groupDetails&group_id=' . attr_url($groupData['group_id']) . '&csrf_token_form=' . attr_url($csrfToken); ?>'"><?php echo xlt('Cancel');?></button>
+                            <button class="btn btn-secondary" onclick="location.href='<?php echo OEGlobalsBag::getInstance()->getKernel()->getRootDir() . '/therapy_groups/index.php?' . QueryString::buildUntyped(['method' => 'groupDetails', 'group_id' => $groupData['group_id'], 'csrf_token_form' => $csrfToken]); ?>'"><?php echo xlt('Cancel');?></button>
                             <button class="btn btn-primary" id="saveUpdates"><?php echo xlt('Save');?></button>
                             <?php } else { ?>
-                            <button class="btn btn-primary" onclick="location.href='<?php echo OEGlobalsBag::getInstance()->getKernel()->getRootDir() . '/therapy_groups/index.php?method=groupDetails&editGroup=1&group_id=' . attr_url($groupData['group_id']) . '&csrf_token_form=' . attr_url($csrfToken); ?>'"><?php echo xlt('Update');?></button>
+                            <button class="btn btn-primary" onclick="location.href='<?php echo OEGlobalsBag::getInstance()->getKernel()->getRootDir() . '/therapy_groups/index.php?' . QueryString::buildUntyped(['method' => 'groupDetails', 'editGroup' => '1', 'group_id' => $groupData['group_id'], 'csrf_token_form' => $csrfToken]); ?>'"><?php echo xlt('Update');?></button>
                             <?php } ?>
                         <?php }?>
                     </div>
@@ -233,7 +234,7 @@ $csrfToken = CsrfUtils::collectCsrfToken(SessionWrapperFactory::getInstance()->g
 
     function refreshme() {
         top.restoreSession();
-        location.href = <?php echo js_escape(OEGlobalsBag::getInstance()->getWebRoot()); ?> + '/interface/therapy_groups/index.php?method=groupDetails&group_id=' + <?php echo js_url($groupId); ?> + '&csrf_token_form=' + <?php echo js_url($csrfToken); ?>;
+        location.href = <?php echo js_escape(OEGlobalsBag::getInstance()->getWebRoot() . '/interface/therapy_groups/index.php?' . QueryString::buildUntyped(['method' => 'groupDetails', 'group_id' => $groupId, 'csrf_token_form' => $csrfToken])); ?>;
     }
 
     function newGroup(){

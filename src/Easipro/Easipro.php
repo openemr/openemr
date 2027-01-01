@@ -21,7 +21,7 @@ namespace OpenEMR\Easipro;
 
 use MyMailer;
 use OpenEMR\BC\ServiceContainer;
-use OpenEMR\Common\Http\oeHttp;
+use OpenEMR\Common\Http\OeHttp;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Services\Utils\DateFormatterUtils;
 
@@ -36,21 +36,21 @@ class Easipro
     // Collect list of forms (returns json)
     public static function listForms()
     {
-        $response = oeHttp::usingHeaders(['Authorization' => 'Basic ' . self::packageAuth()])->get(OEGlobalsBag::getInstance()->getString('easipro_server') . '/2014-01/Forms/.json');
+        $response = OeHttp::usingHeaders(['Authorization' => 'Basic ' . self::packageAuth()])->get(OEGlobalsBag::getInstance()->getString('easipro_server') . '/2014-01/Forms/.json');
         return $response->body();
     }
 
     // Order form (returns json)
     public static function orderForm($form_oid)
     {
-        $response = oeHttp::usingHeaders(['Authorization' => 'Basic ' . self::packageAuth()])->get(OEGlobalsBag::getInstance()->getString('easipro_server') . '/2014-01/Assessments/' . $form_oid . '.json');
+        $response = OeHttp::usingHeaders(['Authorization' => 'Basic ' . self::packageAuth()])->get(OEGlobalsBag::getInstance()->getString('easipro_server') . '/2014-01/Assessments/' . $form_oid . '.json');
         return $response->body();
     }
 
     // Start assessment (returns json)
     public static function startAssessment($assessment_oid)
     {
-        $response = oeHttp::usingHeaders(['Authorization' => 'Basic ' . self::packageAuth()])->get(OEGlobalsBag::getInstance()->getString('easipro_server') . '/2014-01/Participants/' . $assessment_oid . '.json');
+        $response = OeHttp::usingHeaders(['Authorization' => 'Basic ' . self::packageAuth()])->get(OEGlobalsBag::getInstance()->getString('easipro_server') . '/2014-01/Participants/' . $assessment_oid . '.json');
         return $response->body();
     }
 
@@ -58,14 +58,14 @@ class Easipro
     public static function selectResponse($assessment_oid, $itemresponse_oid, $response)
     {
         $query = ['ItemResponseOID' => $itemresponse_oid, 'Response' => $response];
-        $response = oeHttp::usingHeaders(['Authorization' => 'Basic ' . self::packageAuth()])->get(OEGlobalsBag::getInstance()->getString('easipro_server') . '/2014-01/Participants/' . $assessment_oid . '.json', $query);
+        $response = OeHttp::usingHeaders(['Authorization' => 'Basic ' . self::packageAuth()])->get(OEGlobalsBag::getInstance()->getString('easipro_server') . '/2014-01/Participants/' . $assessment_oid . '.json', $query);
         return $response->body();
     }
 
     // Collect results after completing assessment (returns json)
     public static function collectResults($assessment_oid)
     {
-        $response = oeHttp::usingHeaders(['Authorization' => 'Basic ' . self::packageAuth()])->get(OEGlobalsBag::getInstance()->getString('easipro_server') . '/2014-01/Results/' . $assessment_oid . '.json');
+        $response = OeHttp::usingHeaders(['Authorization' => 'Basic ' . self::packageAuth()])->get(OEGlobalsBag::getInstance()->getString('easipro_server') . '/2014-01/Results/' . $assessment_oid . '.json');
         return $response->body();
     }
 

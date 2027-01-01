@@ -21,6 +21,8 @@ require_once(__DIR__ . "/../../globals.php");
 use OpenEMR\BC\Utilities;
 use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Forms\EncounterFormAccess;
+use OpenEMR\Common\Http\CurrentRequest;
+use OpenEMR\Common\Http\QueryString;
 use OpenEMR\Common\Session\EncounterSessionUtil;
 use OpenEMR\Common\Session\PatientSessionUtil;
 use OpenEMR\Common\Session\SessionUtil;
@@ -43,7 +45,7 @@ CsrfUtils::checkCsrfInput(INPUT_POST, dieOnFail: true);
 if ($session->has('billencounter')) {
     $pid = $session->get('billpid');
     $encounter = $session->get('billencounter');
-    echo "<script src='" . $webroot . "/interface/main/tabs/js/include_opener.js?v=" . attr_url(OEGlobalsBag::getInstance()->getString('v_js_includes')) . "'></script>";
+    echo "<script src='" . $webroot . "/interface/main/tabs/js/include_opener.js?" . QueryString::build(['v' => OEGlobalsBag::getInstance()->getString('v_js_includes')]) . "'></script>";
 }
 if (!$encounter) { // comes from globals.php
     die(xlt("Internal error: we do not seem to be in an encounter!"));
@@ -63,7 +65,7 @@ if (Utilities::isDateEmpty($_POST["hospitalization_date_from"])) {
     $_POST["is_hospitalized"] = "1";
 }
 
-$id = (int)($_GET['id'] ?? '');
+$id = EncounterFormAccess::requireRequestId(CurrentRequest::get()->query, 'id', 'misc_billing_options');
 EncounterFormAccess::assertFormBelongsToSessionPatient($id, 'misc_billing_options');
 
 $sets = "pid = ?,

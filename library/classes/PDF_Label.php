@@ -33,7 +33,7 @@
 // Modified to function in Open-emr 8-19-2014 Terry Hill terry@lillysystems.com
 
 /**
- * PDF_Label - PDF label editing
+ * PdfLabel - PDF label editing
  *
  * @package PDF_Label
  * @author Laurent PASSEBECQ
@@ -41,31 +41,7 @@
  * @license http://www.fpdf.org/en/FAQ.php FPDF License
  */
 
-
-
-class eFPDF extends FPDF
-{
-    public function TextWithRotation($x, $y, $txt, $txt_angle, $font_angle = 0)
-    {
-        $font_angle += 90 + $txt_angle;
-        $txt_angle *= M_PI / 180;
-        $font_angle *= M_PI / 180;
-
-        $txt_dx = cos($txt_angle);
-        $txt_dy = sin($txt_angle);
-        $font_dx = cos($font_angle);
-        $font_dy = sin($font_angle);
-
-        $s = sprintf('BT %.2F %.2F %.2F %.2F %.2F %.2F Tm (%s) Tj ET', $txt_dx, $txt_dy, $font_dx, $font_dy, $x * $this->k, ($this->h - $y) * $this->k, $this->_escape($txt));
-        if ($this->ColorFlag) {
-            $s = 'q ' . $this->TextColor . ' ' . $s . ' Q';
-        }
-        $this->_out($s);
-    }
-}
-
-
-class PDF_Label extends FPDF
+class PdfLabel extends FPDF
 {
     // Private properties
     public $_Margin_Left;           // Left margin of labels
@@ -194,3 +170,6 @@ class PDF_Label extends FPDF
         $this->_put('/ViewerPreferences <</PrintScaling /None>>');
     }
 }
+
+// Keep the old name working for a release; see OpenEMR\BC\LegacyClassNames.
+class_alias(PdfLabel::class, 'PDF_Label');

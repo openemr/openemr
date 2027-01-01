@@ -3,7 +3,7 @@
 --
 -- Keep v_database in sync with $v_database in version.php.
 -- CI will fail if they don't match.
--- v_database: 610
+-- v_database: 612
 --
 
 --
@@ -10209,6 +10209,7 @@ CREATE TABLE `users` (
   `billing_facility_id` INT(11) NOT NULL DEFAULT '0',
   `date_created` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   `last_updated` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  `user_token_version` int(10) unsigned NOT NULL DEFAULT 0 COMMENT 'Raised when all of this user\'s tokens are revoked, so a token request already in flight can\'t save new ones',
   PRIMARY KEY  (`id`),
   UNIQUE KEY `uuid` (`uuid`),
   KEY `abook_type` (`abook_type`)

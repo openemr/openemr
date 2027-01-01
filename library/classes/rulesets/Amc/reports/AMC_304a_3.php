@@ -11,7 +11,7 @@
  */
 
 
-class AMC_304a_3 extends AbstractAmcReport
+class Amc304a3 extends AbstractAmcReport
 {
     public function getTitle(): string
     {
@@ -25,11 +25,14 @@ class AMC_304a_3 extends AbstractAmcReport
 
     public function createDenominator(): AmcFilterIF
     {
-        return new AMC_304a_3_Denominator();
+        return new Amc304a3Denominator();
     }
 
     public function createNumerator(): AmcFilterIF
     {
-        return new AMC_304a_3_Numerator();
+        return new Amc304a3Numerator();
     }
 }
+
+// Keep the old name working for a release; see OpenEMR\BC\LegacyClassNames.
+class_alias(Amc304a3::class, 'AMC_304a_3');

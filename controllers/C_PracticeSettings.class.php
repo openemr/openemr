@@ -15,7 +15,7 @@
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\OEGlobalsBag;
 
-class C_PracticeSettings extends Controller
+class PracticeSettingsController extends Controller
 {
     public $direction;
 
@@ -23,7 +23,7 @@ class C_PracticeSettings extends Controller
     {
         parent::__construct();
         $this->assign("FORM_ACTION", OEGlobalsBag::getInstance()->get('webroot') . "/controller.php?" . attr($_SERVER['QUERY_STRING']));
-        $this->assign("TOP_ACTION", OEGlobalsBag::getInstance()->get('webroot') . "/controller.php?" . "practice_settings" . "&");
+        $this->assign("TOP_ACTION", OEGlobalsBag::getInstance()->getWebRoot() . "/controller.php?controller=practice_settings&action=");
         $this->assign("STYLE", OEGlobalsBag::getInstance()->get('style'));
         $session = SessionWrapperFactory::getInstance()->getActiveSession();
         $this->direction = $session->get('language_direction') === 'rtl' ? 'right' : 'left';
@@ -107,3 +107,6 @@ class C_PracticeSettings extends Controller
         return $this->default_action($display);
     }
 }
+
+// Keep the old name working for a release; see OpenEMR\BC\LegacyClassNames.
+class_alias(PracticeSettingsController::class, 'C_PracticeSettings');

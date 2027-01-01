@@ -17,6 +17,9 @@ use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Forms\CoreFormToPortalUtility;
 use OpenEMR\Common\Forms\EncounterFormAccess;
+use OpenEMR\Common\Http\CurrentRequest;
+use OpenEMR\Common\Http\InputString;
+use OpenEMR\Common\Http\QueryString;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Common\Utils\Json;
 use OpenEMR\Core\Header;
@@ -27,11 +30,11 @@ use OpenEMR\Services\QuestionnaireService;
 
 // Need access to classes before globals.php so portal session context can be resolved.
 require_once(__DIR__ . '/../../../vendor/autoload.php');
-$isPortal = CoreFormToPortalUtility::isPatientPortalSession($_GET);
+$isPortal = CoreFormToPortalUtility::isPatientPortalSession(CurrentRequest::get()->query);
 if ($isPortal) {
     $ignoreAuth_onsite_portal = true;
 }
-$patientPortalOther = CoreFormToPortalUtility::isPatientPortalOther($_GET);
+$patientPortalOther = CoreFormToPortalUtility::isPatientPortalOther(CurrentRequest::get()->query);
 
 require_once(__DIR__ . '/../../globals.php');
 
@@ -67,7 +70,7 @@ $nonNegativeInt = static function (mixed $value): ?int {
     return is_int($validated) && $validated >= 0 ? $validated : null;
 };
 $questionnaireForm = $_GET['questionnaire_form'] ?? null;
-$repositoryItem = $_POST['select_item'] ?? null;
+$repositoryItem = InputString::of(CurrentRequest::get()->request, 'select_item');
 $isModule = ($_REQUEST['formOrigin'] ?? null) == 2;
 $isDashboard = ($_REQUEST['formOrigin'] ?? null) == 1;
 $mode = $scalarString($mode ?? 'new', 'new');
@@ -314,14 +317,15 @@ $encounterChoices = $auditForm !== null && !$auditForm->locked && $auditForm->en
     ? (new QuestionnaireEncounterFiling())->latestEncounters($auditForm->pid)
     : [];
 
-$formAction = $rootdir . '/forms/questionnaire_assessments/save.php?form_id=' . urlencode((string) $formid);
+$formParams = ['form_id' => $formid];
 if ($isPortal) {
-    $formAction .= '&isPortal=1';
+    $formParams['isPortal'] = 1;
 }
 if ($patientPortalOther) {
-    $formAction .= '&formOrigin=' . urlencode($scalarString($_GET['formOrigin'] ?? null));
+    $formParams['formOrigin'] = $scalarString($_GET['formOrigin'] ?? null);
 }
-$formAction .= '&mode=' . urlencode($mode);
+$formParams['mode'] = $mode;
+$formAction = $rootdir . '/forms/questionnaire_assessments/save.php?' . QueryString::build($formParams);
 ?>
 <!DOCTYPE html>
 <html>

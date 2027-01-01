@@ -1,4 +1,4 @@
-<a href="{$CURRENT_ACTION}action=edit&id=default" onclick="top.restoreSession()" class="btn btn-secondary btn-add">
+<a href="{$CURRENT_ACTION}sub_action=edit&id=default" onclick="top.restoreSession()" class="btn btn-secondary btn-add">
     {xlt t='Add New Partner'}
 </a>
 <br /><br />
@@ -16,7 +16,7 @@
       {foreach from=$partners item=partner}
       <tr>
           <td>
-              <a href="{$CURRENT_ACTION}action=edit&x12_partner_id={$partner->id|attr}" onclick="top.restoreSession()">
+              <a href="{$CURRENT_ACTION}sub_action=edit&x12_partner_id={$partner->id|attr}" onclick="top.restoreSession()">
                   {$partner->get_name()|text}&nbsp;
               </a>
           </td>

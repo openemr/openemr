@@ -766,12 +766,24 @@ class Installer implements InstallerInterface
         // Treat any return value shorter than strlen() as a failure.
         $writeFull = fn(string $data): bool => $this->writeToFile($fd, $data) === strlen($data);
 
-        $writeFull($string) or $it_died++;
-        $writeFull("\$host\t= '$this->server';\n") or $it_died++;
-        $writeFull("\$port\t= '$this->port';\n") or $it_died++;
-        $writeFull("\$login\t= '$this->login';\n") or $it_died++;
-        $writeFull("\$pass\t= '$this->pass';\n") or $it_died++;
-        $writeFull("\$dbase\t= '$this->dbname';\n") or $it_died++;
+        if (!$writeFull($string)) {
+            $it_died++;
+        }
+        if (!$writeFull("\$host\t= '$this->server';\n")) {
+            $it_died++;
+        }
+        if (!$writeFull("\$port\t= '$this->port';\n")) {
+            $it_died++;
+        }
+        if (!$writeFull("\$login\t= '$this->login';\n")) {
+            $it_died++;
+        }
+        if (!$writeFull("\$pass\t= '$this->pass';\n")) {
+            $it_died++;
+        }
+        if (!$writeFull("\$dbase\t= '$this->dbname';\n")) {
+            $it_died++;
+        }
 
         // The $config marker tells the docker entrypoint (and setup.php
         // web flow) whether install has fully committed. Callers writing
@@ -801,8 +813,12 @@ $config = ' . $configMarker . '; /////////////
 ?>
 ';
 
-        $writeFull($string) or $it_died++;
-        $this->closeFile($fd) or $it_died++;
+        if (!$writeFull($string)) {
+            $it_died++;
+        }
+        if (!$this->closeFile($fd)) {
+            $it_died++;
+        }
 
         // it's rather irresponsible to not report errors when writing this file.
         if ($it_died != 0) {
@@ -1939,7 +1955,7 @@ $config = ' . $configMarker . '; /////////////
     public function listThemes(): array
     {
         $themes_img_dir = "public/images/stylesheets/";
-        return array_values(array_filter($this->scanDir($themes_img_dir), fn($item): bool => $item[0] !== '.'));
+        return array_values(array_filter($this->scanDir($themes_img_dir), fn(mixed $item): bool => is_string($item) && !str_starts_with($item, '.')));
     }
 
     protected function extractFileName(string $theme_file_name = ''): array

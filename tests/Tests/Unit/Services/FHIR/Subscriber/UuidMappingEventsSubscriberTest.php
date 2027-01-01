@@ -1,7 +1,18 @@
 <?php
 
+/**
+ * Tests that saving vitals and social history creates their UUID mappings.
+ *
+ * @package   OpenEMR
+ * @link      https://www.open-emr.org
+ * @author    Stephen Nielson <stephen@nielson.org>
+ * @copyright Copyright (c) 2021 Stephen Nielson <stephen@nielson.org>
+ * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
+ */
+
 namespace OpenEMR\Tests\Unit\Services\FHIR\Subscriber;
 
+use OpenEMR\Common\Http\QueryString;
 use OpenEMR\Common\Uuid\UuidMapping;
 use OpenEMR\Common\Uuid\UuidRegistry;
 use OpenEMR\Events\Services\ServiceSaveEvent;
@@ -56,7 +67,10 @@ class UuidMappingEventsSubscriberTest extends TestCase
             $resourcePath[] = $record['resource_path'];
         }
         $expectedCodes = ['59408-5', '77606-2', '59576-9', '8289-1'];
-        $expectedPaths = array_map(fn($code): string => "category=vital-signs&code=$code", $expectedCodes);
+        $expectedPaths = array_map(
+            fn(string $code): string => QueryString::build(['category' => 'vital-signs', 'code' => $code]),
+            $expectedCodes,
+        );
         foreach ($expectedPaths as $path) {
             $this->assertContains($path, $resourcePath, "Mapped UUIDs did not contain $path");
         }
@@ -81,7 +95,13 @@ class UuidMappingEventsSubscriberTest extends TestCase
             $resourcePath[] = $record['resource_path'];
         }
         $expectedCodes = [FhirObservationSocialHistoryService::SMOKING_CESSATION_CODE];
-        $expectedPaths = array_map(fn($code): string => "category=" . FhirObservationSocialHistoryService::CATEGORY . "&code=$code", $expectedCodes);
+        $expectedPaths = array_map(
+            fn(string $code): string => QueryString::build([
+                'category' => FhirObservationSocialHistoryService::CATEGORY,
+                'code' => $code,
+            ]),
+            $expectedCodes,
+        );
         foreach ($expectedPaths as $path) {
             $this->assertContains($path, $resourcePath, "Mapped UUIDs did not contain $path");
         }

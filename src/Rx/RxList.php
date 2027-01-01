@@ -60,14 +60,14 @@
 
 namespace OpenEMR\Rx;
 
-use OpenEMR\Common\Http\oeHttp;
+use OpenEMR\Common\Http\OeHttp;
 
 class RxList
 {
     public function getPage($query)
     {
         $url = "https://rxnav.nlm.nih.gov/REST/Prescribe/drugs";
-        $response = oeHttp::get($url, ['name' => $query]);
+        $response = OeHttp::get($url, ['name' => $query]);
         $buffer = $response->body();
         return $buffer ?: false;
     }

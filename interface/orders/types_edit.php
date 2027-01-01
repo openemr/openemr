@@ -21,6 +21,7 @@ require_once(\OpenEMR\Core\OEGlobalsBag::getInstance()->getSrcDir() . "/options.
 use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
+use OpenEMR\Common\Http\QueryString;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\Header;
 use OpenEMR\Core\OEGlobalsBag;
@@ -155,7 +156,7 @@ function recursiveDelete($typeid): void
             rcvarname = varname;
             let url = '../patient_file/encounter/find_code_dynamic.php';
             if (varname == 'form_diagnosis_code') {
-                url = '../patient_file/encounter/find_code_dynamic.php?codetype=' + <?php echo js_url((new CodeTypesService())->collectCodeTypes("diagnosis", "csv")); ?>;
+                url = <?php echo js_escape('../patient_file/encounter/find_code_dynamic.php?' . QueryString::buildUntyped(['codetype' => (new CodeTypesService())->collectCodeTypes("diagnosis", "csv")])); ?>;
             }
             dlgopen(url, '_codeslkup', 985, 800, '', <?php echo xlj("Select Default Codes"); ?>);
         }
@@ -322,7 +323,7 @@ function recursiveDelete($typeid): void
         <div class="row">
             <div class="col-sm-12">
                 <form method='post' name='theform' class="form-horizontal"
-                    action='types_edit.php?typeid=<?php echo attr_url($typeid); ?>&parent=<?php echo attr_url($parent); ?>'
+                    action='<?php echo attr('types_edit.php?' . QueryString::buildUntyped(['typeid' => $typeid, 'parent' => $parent])); ?>'
                     onsubmit='return top.restoreSession()'>
                     <input type="hidden" name="csrf_token_form" value="<?php echo CsrfUtils::collectCsrfToken(session: $session); ?>" />
                     <fieldset>

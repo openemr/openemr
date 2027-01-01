@@ -1,6 +1,16 @@
 <?php
 
-//First make sure user has access
+/**
+ * phpGACL admin page that adds and edits an ACL.
+ *
+ * Original code from phpGACL - Generic Access Control List
+ *
+ * @package   OpenEMR
+ * @link      https://www.open-emr.org
+ * @license   https://www.gnu.org/licenses/old-licenses/lgpl-2.1.html GNU Lesser General Public License 2.1
+ */
+
+// First make sure user has access
 require_once("../../interface/globals.php");
 
 use OpenEMR\Common\Acl\AccessDeniedHelper;
@@ -13,17 +23,16 @@ if (!empty($_POST)) {
     CsrfUtils::checkCsrfInput(INPUT_POST, dieOnFail: true);
 }
 
-//ensure user has proper access
+// Ensure user has proper access
 if (!AclMain::aclCheckCore('admin', 'acl', '', 'write')) {
     AccessDeniedHelper::denyWithTemplate("ACL check failed for admin/acl write: ACL Administration", xl("ACL Administration"));
 }
 
 require_once('gacl_admin.inc.php');
 
-// Variables defined in gacl_admin.inc.php
-/** @var \OpenEMR\Gacl\GaclAdminApi $gacl_api Defined in gacl_admin.inc.php line 53 */
-/** @var \ADOConnection $db Database connection reference from $gacl_api->db, defined in gacl_admin.inc.php line 57 */
-/** @var \Smarty $smarty Smarty template engine, defined in gacl_admin.inc.php line 59 */
+/** @var \OpenEMR\Gacl\GaclAdminApi $gacl_api */
+/** @var \ADOConnection $db */
+/** @var \Smarty $smarty */
 
 $_POST['action'] ??= false;
 
@@ -34,10 +43,8 @@ switch ($_POST['action']) {
         break;
     case 'Submit':
         $gacl_api->debug_text('Submit!!');
-        //showarray($_POST['selected_aco']);
-        //showarray($_POST['selected_aro']);
 
-        //Parse the form values
+        // Parse the form values
         $selected_aco_array = [];
         $selected_aro_array = [];
         $selected_axo_array = [];
@@ -49,16 +56,15 @@ switch ($_POST['action']) {
                     ${$type_array}[$split_value[0]][] = $split_value[1];
                 }
             }
-            //showarray($$type_array);
         }
 
-        //Some sanity checks.
+        // Some sanity checks.
         if (empty($selected_aco_array)) {
             echo 'Must select at least one Access Control Object<br />' . "\n";
             exit;
         }
 
-        if (empty($selected_aro_array) and empty($_POST['aro_groups'])) {
+        if (empty($selected_aro_array) && empty($_POST['aro_groups'])) {
             echo 'Must select at least one Access Request Object or Group<br />' . "\n";
             exit;
         }
@@ -68,16 +74,15 @@ switch ($_POST['action']) {
             $enabled = 0;
         }
 
-        //function add_acl($aco_array, $aro_array, $aro_group_ids=NULL, $axo_array=NULL, $axo_group_ids=NULL, $allow=1, $enabled=1, $acl_id=FALSE ) {
         if (!empty($_POST['acl_id'])) {
-            //Update existing ACL
+            // Update existing ACL
             $acl_id = $_POST['acl_id'];
             if ($gacl_api->edit_acl($acl_id, $selected_aco_array, $selected_aro_array, $_POST['aro_groups'], $selected_axo_array, ($_POST['axo_groups'] ?? null), $_POST['allow'], $enabled, $_POST['return_value'], $_POST['note'], $_POST['acl_section']) == false) {
                 echo 'ERROR editing ACL, possible conflict or error found...<br />' . "\n";
                 exit;
             }
         } else {
-            //Insert new ACL.
+            // Insert new ACL.
             if ($gacl_api->add_acl($selected_aco_array, $selected_aro_array, $_POST['aro_groups'], $selected_axo_array, ($_POST['axo_groups'] ?? null), $_POST['allow'], $enabled, $_POST['return_value'], $_POST['note'], $_POST['acl_section']) == false) {
                 echo 'ERROR adding ACL, possible conflict or error found...<br />' . "\n";
                 exit;
@@ -87,13 +92,12 @@ switch ($_POST['action']) {
         $gacl_api->return_page($_POST['return_page']);
         break;
     default:
-        //showarray($_GET);
-        if ($_GET['action'] == 'edit' and !empty($_GET['acl_id'])) {
+        if ($_GET['action'] == 'edit' && !empty($_GET['acl_id'])) {
             $gacl_api->debug_text('EDITING ACL');
 
             CsrfUtils::checkCsrfInput(INPUT_GET, dieOnFail: true);
 
-            //Grab ACL information
+            // Grab ACL information
             $query = '
 				SELECT id,section_value,allow,enabled,return_value,note
 				FROM ' . $gacl_api->_db_table_prefix . 'acl
@@ -101,7 +105,7 @@ switch ($_POST['action']) {
             $acl_row = $db->GetRow($query);
             [$acl_id, $acl_section_value, $allow, $enabled, $return_value, $note] = $acl_row;
 
-            //Grab selected objects
+            // Grab selected objects
             foreach (['aco','aro','axo'] as $type) {
                 $type_array = 'options_selected_' . $type;
                 ${$type_array} = [];
@@ -121,10 +125,9 @@ switch ($_POST['action']) {
                         ${$type_array}[$section_value . '^' . $value] = $section . ' > ' . $obj;
                     }
                 }
-                //showarray($$type_array);
             }
 
-            //Grab selected groups.
+            // Grab selected groups.
             foreach (['aro','axo'] as $type) {
                 $type_array = 'selected_' . $type . '_groups';
 
@@ -133,10 +136,9 @@ switch ($_POST['action']) {
 					FROM ' . $gacl_api->_db_table_prefix . $type . '_groups_map
 					WHERE acl_id=' . $db->qStr($acl_id);
                 ${$type_array} = $db->GetCol($query);
-                //showarray($$type_array);
             }
 
-            $show_axo = (!empty($selected_axo_groups) or !empty($options_selected_axo));
+            $show_axo = (!empty($selected_axo_groups) || !empty($options_selected_axo));
         } else {
             $gacl_api->debug_text('NOT EDITING ACL');
             $allow = 1;
@@ -146,7 +148,7 @@ switch ($_POST['action']) {
             $show_axo = isset($_COOKIE['show_axo']) && $_COOKIE['show_axo'] == '1';
         }
 
-        //Grab sections for select boxes
+        // Grab sections for select boxes
         $options_acl_sections = [];
         $options_aco_sections = [];
         $options_aro_sections = [];
@@ -170,12 +172,12 @@ switch ($_POST['action']) {
             ${$type . '_section_id'} = reset(${$type_array});
         }
 
-        //Init the main js array
+        // Init the main JavaScript array
         $js_array = 'var options = new Array();' . "\n";
 
-        //Grab objects for select boxes
+        // Grab objects for select boxes
         foreach (['aco','aro','axo'] as $type) {
-            //Init the main object js array.
+            // Init the main object JavaScript array.
             $js_array .= "options['" . $type . "'] = new Array();" . "\n";
 
             unset($tmp_section_value);
@@ -194,23 +196,20 @@ switch ($_POST['action']) {
                     $value = (string) $row[1];
                     $name = (string) $row[2];
 
-                    //Prepare javascript code for dynamic select box.
-                    //Init the javascript sub-array.
-                    if (!isset($tmp_section_value) or $section_value != $tmp_section_value) {
+                    // Prepare JavaScript code for dynamic select box.
+                    // Init the JavaScript sub-array.
+                    if (!isset($tmp_section_value) || $section_value != $tmp_section_value) {
                         $i = 0;
                         $js_array .= "options['" . $type . "'][" . js_escape($section_value) . '] = new Array();' . "\n";
                         $tmp_section_value = $section_value;
                     }
 
-                    //Add each select option for the section
+                    // Add each select option for the section
                     $js_array .= "options['" . $type . "'][" . js_escape($section_value) . '][' . $i . '] = new Array(' . js_escape($value) . ', ' . js_escape($name) . ");\n";
                     $i++;
                 }
             }
         }
-
-        //echo "Section ID: $section_id<br />\n";
-        //echo "Section Value: ". $acl_section_value ."<br />\n";
 
         $smarty->assign('options_acl_sections', $options_acl_sections);
         $smarty->assign('acl_section_value', $acl_section_value);
@@ -230,11 +229,11 @@ switch ($_POST['action']) {
         $smarty->assign('js_aro_array_name', 'aro');
         $smarty->assign('js_axo_array_name', 'axo');
 
-        //Grab formatted ARO Groups for select box
+        // Grab formatted ARO Groups for select box
         $smarty->assign('options_aro_groups', $gacl_api->format_groups($gacl_api->sort_groups('ARO')));
         $smarty->assign('selected_aro_groups', ($selected_aro_groups ?? null));
 
-        //Grab formatted AXO Groups for select box
+        // Grab formatted AXO Groups for select box
         $smarty->assign('options_axo_groups', $gacl_api->format_groups($gacl_api->sort_groups('AXO')));
         $smarty->assign('selected_axo_groups', ($selected_axo_groups ?? null));
 
@@ -260,7 +259,7 @@ switch ($_POST['action']) {
 
         $smarty->assign('selected_axo', $selected_axo);
 
-        //Show AXO layer if AXO's are selected.
+        // Show AXO layer if AXOs are selected.
         $smarty->assign('show_axo', $show_axo);
 
         if (isset($_GET['acl_id'])) {
@@ -270,7 +269,6 @@ switch ($_POST['action']) {
         break;
 }
 
-//$smarty->assign('return_page', urlencode($_SERVER[REQUEST_URI]) );
 if (isset($_GET['return_page'])) {
     $smarty->assign('return_page', $_GET['return_page']);
 }

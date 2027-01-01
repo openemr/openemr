@@ -21,14 +21,14 @@ require_once OEGlobalsBag::getInstance()->getSrcDir() . '/ESign/SignableIF.php';
 require_once OEGlobalsBag::getInstance()->getSrcDir() . '/ESign/Signature.php';
 require_once OEGlobalsBag::getInstance()->getSrcDir() . '/ESign/Utils/Verification.php';
 
-abstract class DbRow_Signable implements SignableIF
+abstract class DbRowSignable implements SignableIF
 {
     private $_signatures = [];
     private $_verification;
 
     public function __construct(protected $_tableId, protected $_tableName)
     {
-        $this->_verification = new Utils_Verification();
+        $this->_verification = new UtilsVerification();
     }
 
     public function getSignatures()
@@ -165,3 +165,6 @@ abstract class DbRow_Signable implements SignableIF
         return $valid;
     }
 }
+
+// Keep the old name working for a release; see OpenEMR\BC\LegacyClassNames.
+class_alias(DbRowSignable::class, 'ESign\\DbRow_Signable');

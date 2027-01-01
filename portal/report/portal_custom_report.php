@@ -20,10 +20,11 @@ use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Forms\FormLocator;
 use OpenEMR\Common\Forms\FormReportRenderer;
+use OpenEMR\Common\Http\QueryString;
 use OpenEMR\Common\Lists\IssueTypeRegistry;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\OEGlobalsBag;
-use OpenEMR\Pdf\Config_Mpdf;
+use OpenEMR\Pdf\ConfigMpdf;
 use OpenEMR\Services\EmployerService;
 
 // Will start the (patient) portal OpenEMR session/cookie.
@@ -35,7 +36,7 @@ $session = SessionWrapperFactory::getInstance()->getActiveSession();
 // kick out if patient not authenticated
 if (empty($session->get('pid')) || empty($session->get('patient_portal_onsite_two'))) {
     // landing page definition -- where to go if something goes wrong
-    $landingpage = "../index.php?site=" . urlencode((string) $session->get('site_id'));
+    $landingpage = "../index.php?" . QueryString::build(['site' => (string) $session->get('site_id')]);
 
     SessionWrapperFactory::getInstance()->destroyPortalSession();
     header('Location: ' . $landingpage . '&w');
@@ -64,7 +65,7 @@ $globalsBag->set('PATIENT_REPORT_ACTIVE', true);
 $PDF_OUTPUT = empty($_POST['pdf']) ? 0 : intval($_POST['pdf']);
 
 if ($PDF_OUTPUT) {
-    $config_mpdf = Config_Mpdf::getConfigMpdf();
+    $config_mpdf = ConfigMpdf::getConfigMpdf();
     $pdf = new mPDF($config_mpdf);
     if ($session->get('language_direction') == 'rtl') {
         $pdf->SetDirectionality('rtl');
@@ -160,14 +161,14 @@ input[type="radio"] {
 </style>
 
 <?php if (!$PDF_OUTPUT) { ?>
-<link rel="stylesheet" href="<?php echo $web_root ?>/library/ESign/css/esign_report.css?v=<?php echo $v_js_includes; ?>" />
-<script src="<?php echo $web_root?>/library/js/searchHighlight.js?v=<?php echo $v_js_includes; ?>"></script>
+<link rel="stylesheet" href="<?php echo attr($web_root . '/library/ESign/css/esign_report.css?' . QueryString::build(['v' => $globalsBag->getString('v_js_includes')])); ?>" />
+<script src="<?php echo attr($web_root . '/library/js/searchHighlight.js?' . QueryString::build(['v' => $globalsBag->getString('v_js_includes')])); ?>"></script>
     <!-- Unclear where a conflict occurs but if jquery is already in scope then !!!! removed noconflict sjp 12-1-2019-->
 <script>var $j = '$';</script>
 
     <?php // if the track_anything form exists, then include the styling
     if (file_exists(__DIR__ . "/../../forms/track_anything/style.css")) { ?>
- <link rel="stylesheet" href="<?php echo $web_root?>/interface/forms/track_anything/style.css?v=<?php echo $v_js_includes; ?>">
+ <link rel="stylesheet" href="<?php echo attr($web_root . '/interface/forms/track_anything/style.css?' . QueryString::build(['v' => $globalsBag->getString('v_js_includes')])); ?>">
     <?php  } ?>
 
 <script>

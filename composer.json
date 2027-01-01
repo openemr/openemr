@@ -237,6 +237,7 @@
             "library/transactions.inc.php",
             "library/translation.inc.php",
             "library/validation/validate_core.php",
+            "src/BC/register_legacy_class_names.php",
             "src/Common/Http/disable_method_override.php"
         ],
         "exclude-from-classmap": [

@@ -10,12 +10,12 @@
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
-require_once("language.inc.php");
-
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Database\QueryUtils;
+use OpenEMR\Common\Http\QueryString;
 use OpenEMR\Common\Session\SessionWrapperFactory;
+use OpenEMR\Services\LanguageService;
 
 // Ensure this script is not called separately
 if (!isset($langModuleFlag) || $langModuleFlag !== true) {
@@ -56,7 +56,10 @@ if (!empty($_POST['add'])) {
         sqlStatement($sql, [$_POST['constant_name']]);
 
                 // insert into the log table - to allow persistent customizations
-            insert_language_log('', '', $_POST['constant_name'], '');
+        $log_constant = $_POST['constant_name'];
+        if (is_string($log_constant)) {
+            LanguageService::insertLanguageLog('', '', $log_constant, '');
+        }
 
         echo xlt('Constant') . ' ' . text($_POST['constant_name']) . ' ' . xlt('added') . '<br />';
     }
@@ -64,7 +67,7 @@ if (!empty($_POST['add'])) {
 
 ?>
 
-<form name="cons_form" method="post" action="?m=constant&csrf_token_form=<?php echo CsrfUtils::collectCsrfToken(session: $session); ?>" onsubmit="return top.restoreSession()">
+<form name="cons_form" method="post" action="<?php echo attr('?' . QueryString::build(['m' => 'constant', 'csrf_token_form' => CsrfUtils::collectCsrfToken(session: $session)])); ?>" onsubmit="return top.restoreSession()">
     <input type="hidden" name="csrf_token_form" value="<?php echo CsrfUtils::collectCsrfToken(session: $session); ?>" />
     <!-- Constant Name -->
     <div class="form-group">

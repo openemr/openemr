@@ -112,7 +112,7 @@ function collectItemizedPatientData($report_id, $itemized_test_id): array
             if (!empty($ruleId) && !empty($row['item_details'])) {
                 if (empty($ruleObjectHash[$ruleId])) {
                     $ruleObject = getRuleObjectForId($ruleId);
-                    $ruleObjectHash[$ruleId] = $ruleObject instanceof AbstractAmcReport ? $ruleObject : new AMC_Unimplemented();
+                    $ruleObjectHash[$ruleId] = $ruleObject instanceof AbstractAmcReport ? $ruleObject : new AmcUnimplemented();
                 }
                 $data = (json_decode((string) $row['item_details'], true)) ?? null;
                 if (!empty($data)) {

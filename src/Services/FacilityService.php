@@ -8,10 +8,12 @@
  * @author    Sherwin Gaddis <sherwingaddis@gmail.com>
  * @author    Jerry Padgett <sjpadgett@gmail.com>
  * @author    Simon Quigley <squigley@altispeed.com>
+ * @author    Michael A. Smith <michael@opencoreemr.com>
  * @copyright Copyright (c) 2018 Matthew Vita <matthewvita48@gmail.com>
  * @copyright Copyright (c) 2018 Brady Miller <brady.g.miller@gmail.com>
  * @copyright Copyright (c) 2020 Jerry Padgett <sjpadgett@gmail.com>
  * @copyright Copyright (c) 2026 Simon Quigley <squigley@altispeed.com>
+ * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
@@ -260,6 +262,9 @@ class FacilityService extends BaseService
         return null;
     }
 
+    /**
+     * @return list<array<mixed>>
+     */
     public function getAllServiceLocations($options = null)
     {
         $args = [
@@ -273,7 +278,7 @@ class FacilityService extends BaseService
 
         $args["where"] = "WHERE FAC.service_location = 1";
 
-        return $this->get($args);
+        return $this->getList($args);
     }
 
     public function getPrimaryBillingLocation()
@@ -284,10 +289,13 @@ class FacilityService extends BaseService
         ]);
     }
 
+    /**
+     * @return list<array<mixed>>
+     */
     public function getAllBillingLocations()
     {
         // TODO: Should we be sorting by id?  seems like we'd want to sort by name like getAllServiceLocations does
-        return $this->get([
+        return $this->getList([
             "where" => "WHERE FAC.billing_location = 1",
             "order" => "ORDER BY FAC.id ASC"
         ]);
@@ -559,6 +567,23 @@ class FacilityService extends BaseService
             ServiceContainer::getLogger()->error($exception->getMessage(), ['trace' => $exception->getTraceAsString()]);
             throw $exception;
         }
+    }
+
+    /**
+     * Runs get() for a query without a limit of 1, which always yields a list of rows.
+     *
+     * @param array<string, mixed> $map
+     * @return list<array<mixed>>
+     */
+    private function getList(array $map): array
+    {
+        $records = [];
+        foreach ($this->get($map) as $record) {
+            if (is_array($record)) {
+                $records[] = $record;
+            }
+        }
+        return $records;
     }
 
     private function getPrimaryBusinessEntityLegacy()

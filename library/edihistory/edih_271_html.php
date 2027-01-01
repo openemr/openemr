@@ -9,11 +9,13 @@
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
+use OpenEMR\Billing\EdiHistory\EdiFormat;
+
 /**
  * Produce an html display of information in
  * the x12 edi 271 eligibility report for a particular patient
  *
- * @uses edih_271_codes()
+ * @uses Edih271Codes()
  * @uses edih_format_money()
  * @uses edih_format_date()
  * @uses edih_format_percent()
@@ -34,11 +36,11 @@ function edih_271_transaction_html($obj271, $bht03): string
     $dr = $obj271->edih_delimiters()['r'];
     $fn = $obj271->edih_filename();
     //
-    $cd271 = new edih_271_codes($ds, $dr);
+    $cd271 = new Edih271Codes($ds, $dr);
     //
     $str_html = "";
     //
-    $hdr_html = "<table id=" . attr($bht03) . " class='h271' columns=4><caption>Eligibility Benefit Response</caption>" . PHP_EOL;
+    $hdr_html = "<table id='" . attr(EdiFormat::htmlId($bht03)) . "' class='h271' columns=4><caption>Eligibility Benefit Response</caption>" . PHP_EOL;
     $hdr_html .= "<thead>" . PHP_EOL;
     $hdr_html .= "<tr><th>Reference</th><th colspan=2>Information</th><th colspan=2>" . text($fn) . "</th></tr>" . PHP_EOL;
     $hdr_html .= "</thead>" . PHP_EOL . "<tbody>" . PHP_EOL;

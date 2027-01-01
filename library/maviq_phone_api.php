@@ -7,8 +7,9 @@
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
-use OpenEMR\Common\Utils\XmlUtils;
 use OpenEMR\Core\OEGlobalsBag;
+
+require_once __DIR__ . '/RestResponse.php';
 
 if (!extension_loaded("curl")) {
     die("Curl extension is required");
@@ -110,29 +111,5 @@ class MaviqClient
         }
 
         return new RestResponse($url, $result, $responseCode);
-    }
-}
-
-class RestResponse
-{
-    public $ResponseXml;
-    public $Url;
-    public $QueryString;
-    public $IsError;
-    public $ErrorMessage;
-
-    public function __construct($url, public $ResponseText, public $HttpStatus)
-    {
-        preg_match('/([^?]+)\??(.*)/', (string) $url, $matches);
-        $this->Url = $matches[1];
-        $this->QueryString = $matches[2];
-        if ($this->HttpStatus != 204) {
-            $this->ResponseXml = XmlUtils::tryLoadString((string) $this->ResponseText);
-        }
-
-        if ($this->IsError = ($this->HttpStatus >= 400)) {
-            $this->ErrorMessage =
-                (string)$this->ResponseXml->RestException->Message;
-        }
     }
 }

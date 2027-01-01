@@ -1,32 +1,20 @@
 <?php
 
-// $Id$
-// ----------------------------------------------------------------------
-// POST-NUKE Content Management System
-// Copyright (C) 2001 by the Post-Nuke Development Team.
-// http://www.postnuke.com/
-// ----------------------------------------------------------------------
-// Based on:
-// PHP-NUKE Web Portal System - http://phpnuke.org/
-// Thatware - http://thatware.org/
-// ----------------------------------------------------------------------
-// LICENSE
-//
-// This program is free software; you can redistribute it and/or
-// modify it under the terms of the GNU General Public License (GPL)
-// as published by the Free Software Foundation; either version 2
-// of the License, or (at your option) any later version.
-//
-// This program is distributed in the hope that it will be useful,
-// but WITHOUT ANY WARRANTY; without even the implied warranty of
-// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-// GNU General Public License for more details.
-//
-// To read the license please visit http://www.gnu.org/copyleft/gpl.html
-// ----------------------------------------------------------------------
-// Original Author of file: Jim McDonald
-// Purpose of file: Module variable handling
-// ----------------------------------------------------------------------
+/**
+ * PostNuke modules: variables, loading and calls
+ *
+ * Part of the PostNuke Content Management System. Based on:
+ * - PHP-NUKE Web Portal System - http://phpnuke.org/
+ * - Thatware - http://thatware.org/
+ *
+ * @package   OpenEMR
+ * @link      https://www.open-emr.org
+ * @author    Jim McDonald
+ * @copyright Copyright (c) 2001 by the Post-Nuke Development Team <http://www.postnuke.com/>
+ * @license   http://www.gnu.org/copyleft/gpl.html GNU General Public License 2 or later
+ */
+
+use OpenEMR\Common\Http\QueryString;
 
 /*
  * pnModGetVar - get a module variable
@@ -70,51 +58,6 @@ function pnModGetVar($modname, $name)
 }
 
 /*
- * pnModSetVar - set a module variable
- * Takes three parameters:
- * - the name of the module
- * - the name of the variable
- * - the value of the variable
- */
-function pnModSetVar($modname, $name, $value)
-{
-    if ((empty($modname)) || (empty($name))) {
-        return false;
-    }
-
-    $conn = pnDBGetConn();
-    $pntable = pnDBGetTables();
-
-    $curvar = pnModGetVar($modname, $name);
-
-    $modulevarstable = $pntable['module_vars'];
-    $modulevarscolumn = &$pntable['module_vars_column'];
-    try {
-        if (!isset($curvar)) {
-            $query = "INSERT INTO $modulevarstable
-                         ($modulevarscolumn[modname],
-                          $modulevarscolumn[name],
-                          $modulevarscolumn[value])
-                      VALUES (?, ?, ?)";
-            $conn->executeStatement($query, [$modname, $name, $value]);
-        } else {
-            $query = "UPDATE $modulevarstable
-                      SET $modulevarscolumn[value] = ?
-                      WHERE $modulevarscolumn[modname] = ?
-                      AND $modulevarscolumn[name] = ?";
-            $conn->executeStatement($query, [$value, $modname, $name]);
-        }
-    } catch (Doctrine\DBAL\Exception) {
-        return;
-    }
-
-    global $pnmodvar;
-    $pnmodvar[$modname][$name] = $value;
-    return true;
-}
-
-
-/*
  * pnModGetIDFromName - get module ID given its name
  * Takes one parameter:
  * - the name of the module
@@ -155,6 +98,7 @@ function pnModGetIDFromName($module)
 
 /**
  * get information on module
+ *
  * @param int $modid
  * @returns array
  * @ return array of module information or false if core ( id = 0 )
@@ -205,6 +149,7 @@ function pnModGetInfo($modid)
 
 /**
  * load an API for a module
+ *
  * @param mixed $modname - registered name of the module
  * @param mixed $type - type of functions to load
  * @returns bool
@@ -269,6 +214,7 @@ function pnModAPILoad($modname, $type = 'user')
 
 /**
  * load database definition for a module
+ *
  * @param string $modname - name of module to load database definition for
  * @param mixed $directory - directory that module is in (if known)
  * @returns bool
@@ -319,6 +265,7 @@ function pnModDBInfoLoad($modname, $directory = ''): bool
 
 /**
  * load a module
+ *
  * @param string $modname - name of module to load
  * @param mixed $type - type of functions to load
  * @return string|false|null name of module loaded, or false on failure
@@ -384,6 +331,7 @@ function pnModLoad($modname, $type = 'user')
 
 /**
  * run a module API function
+ *
  * @param mixed $modname - registered name of module
  * @param mixed $type - type of function to run
  * @param mixed $func - specific function to run
@@ -416,6 +364,7 @@ function pnModAPIFunc($modname, $type, $func, $args = [])
 
 /**
  * run a module function
+ *
  * @param mixed $modname - registered name of module
  * @param mixed $type - type of function to run
  * @param mixed $func - specific function to run
@@ -448,12 +397,12 @@ function pnModFunc($modname, $type, $func, $args = [])
 
 /**
  * generate a module function URL
+ *
  * @param mixed $modname - registered name of module
  * @param mixed $type - type of function
  * @param mixed $func - module function
  * @param mixed $args - array of arguments to put on the URL
- * @returns string
- * @return absolute URL for call
+ * @return string|false absolute URL for call, or false when the arguments are unusable
  */
 function pnModURL($modname, $type = 'user', $func = 'main', $args = [], $path = '')
 {
@@ -471,34 +420,35 @@ function pnModURL($modname, $type = 'user', $func = 'main', $args = [], $path = 
     }
 
     // The arguments
-    $urlargs[] = "module=$modname";
+    $params = ['module' => $modname];
     if ((!empty($type)) && ($type != 'user')) {
-        $urlargs[] = "type=$type";
+        $params['type'] = $type;
     }
 
     if ((!empty($func)) && ($func != 'main')) {
-        $urlargs[] = "func=$func";
+        $params['func'] = $func;
     }
-
-    $urlargs = implode('&', $urlargs);
-    $url = "index.php?$urlargs";
-
 
     // <rabbitt> added array check on args
     // April 11, 2003
     if (!is_array($args)) {
         return false;
-    } else {
-        foreach ($args as $k => $v) {
-            if (is_array($v)) {
-                foreach ($v as $l => $w) {
-                    $url .= "&" . attr($k) . "[" . attr($l) . "]=" . attr($w);
-                }
-            } else {
-                $url .= "&" . attr($k) . "=" . attr($v);
+    }
+
+    foreach ($args as $k => $v) {
+        if (!is_string($k)) {
+            return false;
+        }
+        if (is_array($v)) {
+            foreach ($v as $l => $w) {
+                $params[$k . '[' . $l . ']'] = $w;
             }
+        } else {
+            $params[$k] = $v;
         }
     }
+
+    $url = 'index.php?' . QueryString::buildUntyped($params);
 
     //remove characters not belonging in a path, prevent possible injection
     //this may break windows path accesses?
@@ -511,6 +461,7 @@ function pnModURL($modname, $type = 'user', $func = 'main', $args = [], $path = 
 
 /**
  * see if a module is available
+ *
  * @returns bool
  * @return true if the module is available, false if not
  */

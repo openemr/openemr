@@ -123,6 +123,8 @@ if ($is_lbf) {
              $name = "weight";
             break;
         case "height":
+        case "head_circ":
+        case "waist_circ":
              $titleGraph = $title . " (" . xl("in") . ")";
             break;
         case "height_metric":
@@ -141,8 +143,6 @@ if ($is_lbf) {
              $titleGraphLine2 = xl("BP Systolic");
             break;
         case "pulse":
-             $titleGraph = $title . " (" . xl("per min") . ")";
-            break;
         case "respiration":
              $titleGraph = $title . " (" . xl("per min") . ")";
             break;
@@ -157,16 +157,10 @@ if ($is_lbf) {
         case "oxygen_saturation":
              $titleGraph = $title . " (" . xl("%") . ")";
             break;
-        case "head_circ":
-             $titleGraph = $title . " (" . xl("in") . ")";
-            break;
         case "head_circ_metric":
              $titleGraph = $title . " (" . xl("cm") . ")";
              $multiplier = getIntoCmMultiplier();
              $name = "head_circ";
-            break;
-        case "waist_circ":
-             $titleGraph = $title . " (" . xl("in") . ")";
             break;
         case "waist_circ_metric":
              $titleGraph = $title . " (" . xl("cm") . ")";

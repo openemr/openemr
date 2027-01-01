@@ -26,6 +26,7 @@ use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Http\CurrentRequest;
+use OpenEMR\Common\Http\QueryString;
 use OpenEMR\Common\Http\RawPostParser;
 use OpenEMR\Common\Http\RawPostParserException;
 use OpenEMR\Common\Logging\EventAuditLogger;
@@ -1305,7 +1306,7 @@ function genLayoutOptions($title = '?', $default = ''): string
 // This reloads the page, any edits are lost.
 function inactiveClicked() {
   top.restoreSession();
-  location.href = 'edit_layout.php?form_inactive=<?php echo $form_inactive ? "0" : "1"; ?>';
+  location.href = <?php echo js_escape('edit_layout.php?' . QueryString::build(['form_inactive' => $form_inactive ? '0' : '1'])); ?>;
 }
 
 // Helper functions for positioning the floating divs.
@@ -2261,7 +2262,7 @@ $(function () {
         if (!myChangeCheck()) return;
         $("#targetlayout").val("");
         var title = <?php echo xlj('Select Group');?>;
-        dlgopen('../patient_file/encounter/find_code_dynamic.php?what=groups&layout_id=' + <?php echo js_url($layout_id); ?>,
+        dlgopen(<?php echo js_escape('../patient_file/encounter/find_code_dynamic.php?' . QueryString::build(['what' => 'groups', 'layout_id' => $layout_id])); ?>,
             "_blank",850, 600,"", title);
     };
 

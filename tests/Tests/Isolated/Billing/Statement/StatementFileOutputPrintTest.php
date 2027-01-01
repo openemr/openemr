@@ -15,8 +15,9 @@ declare(strict_types=1);
 namespace OpenEMR\Tests\Isolated\Billing\Statement;
 
 use OpenEMR\Billing\Statement\StatementFileOutput;
+use OpenEMR\Billing\StatementEnvelope;
+use OpenEMR\Core\OEGlobalsBag;
 use PHPUnit\Framework\TestCase;
-use Psr\Log\AbstractLogger;
 
 final class StatementFileOutputPrintTest extends TestCase
 {
@@ -82,19 +83,141 @@ final class StatementFileOutputPrintTest extends TestCase
         );
     }
 
+
+    public function testWindowedTextPdfIndentsBodyAndStartsContinuationBelowTopMargin(): void
+    {
+        $bag = OEGlobalsBag::getInstance();
+        $had = $bag->has('pdf_size');
+        $previous = $had ? $bag->get('pdf_size') : null;
+        try {
+            $bag->set('pdf_size', 'LETTER');
+            $env = new StatementEnvelope(StatementEnvelope::PROFILE_HASH9);
+            $block = $env->textAddressBlock('Clinic Name', '100 Main St', 'Fargo, ND 58102', ['Jane Doe', '200 Oak Ave', 'Fargo, ND 58103']);
+            $bodyCols = StatementEnvelope::textBodyColumns();
+            $bodyIndent = StatementEnvelope::textBodyIndent();
+            $pageLines = StatementEnvelope::textBodyPageLines();
+            $this->assertSame(5, StatementEnvelope::textBodyMarginColumns());
+            $this->assertSame(75, $bodyCols);
+
+            $out = $block['text'];
+            $out .= StatementEnvelope::formatTextBodyLine('Clinic Name                    Jane Doe 2026-12-28', $bodyCols, $bodyIndent) . "\n";
+            $heading = StatementEnvelope::textChargeHeading('Visit Date', 'Description', 'Amount', $bodyCols);
+            $out .= StatementEnvelope::formatTextBodyLine($heading, $bodyCols, $bodyIndent) . "\n\n";
+            $count = $block['lines'] + 3;
+
+            $lines = [];
+            $rows = [];
+            for ($i = 1; $i <= 40; ++$i) {
+                $detail = StatementEnvelope::textDetailLine('12/01/2026', 'Office Visit #' . $i, sprintf('%.2f', 100 + $i), $bodyCols) . "\n";
+                $lines[] = StatementEnvelope::formatTextBodyBlock($detail, $bodyCols, $bodyIndent);
+                $rows[] = 1;
+            }
+            $footer = StatementEnvelope::formatTextBodyBlock("\nName: Jane Doe  Amount Due: 4820.00\n", $bodyCols, $bodyIndent);
+            $batch = StatementEnvelope::windowedDetail(
+                $out,
+                $count,
+                $lines,
+                $rows,
+                42,
+                $pageLines,
+                2,
+                $footer,
+                $heading,
+                'Continued',
+                $bodyCols,
+                $bodyIndent,
+                StatementEnvelope::TEXT_BODY_MARGIN_LINES
+            );
+
+            $pages = explode("\014", $batch);
+            $this->assertGreaterThanOrEqual(2, count($pages));
+            $sheet1Lines = explode("\n", $pages[0]);
+            foreach (array_slice($sheet1Lines, $block['lines']) as $line) {
+                if ($line === '') {
+                    continue;
+                }
+                $this->assertStringStartsWith('     ', $line);
+                $this->assertLessThanOrEqual(80, mb_strwidth($line, 'UTF-8'));
+            }
+            $sheet2Lines = explode("\n", $pages[1]);
+            for ($m = 0; $m < StatementEnvelope::TEXT_BODY_MARGIN_LINES; ++$m) {
+                $this->assertSame('', $sheet2Lines[$m]);
+            }
+            $this->assertStringStartsWith($bodyIndent . 'Continued', $sheet2Lines[StatementEnvelope::TEXT_BODY_MARGIN_LINES]);
+            foreach ($sheet2Lines as $line) {
+                if ($line === '') {
+                    continue;
+                }
+                $this->assertStringStartsWith('     ', $line);
+                $this->assertLessThanOrEqual(80, mb_strwidth($line, 'UTF-8'));
+            }
+
+            $pdf = (new \ReflectionMethod(StatementFileOutput::class, 'drawTextPdf'))->invoke(null, $pages, true);
+            $this->assertIsString($pdf);
+            $this->assertStringStartsWith('%PDF-', $pdf);
+        } finally {
+            if (!$had) {
+                $bag->remove('pdf_size');
+            } else {
+                $bag->set('pdf_size', $previous);
+            }
+        }
+    }
+
+    public function testStockTextKeepsItsSpacingWhenARowWraps(): void
+    {
+        $lines = [str_repeat('wrapped words ', 10) . "\n", "next row\n"];
+        $stock = new \Cezpdf('LETTER');
+        $stock->ezSetMargins(45, 9, 36, 10);
+        $stock->selectFont('Courier');
+        $stock->ezSetY(747.0); // Letter height less the 45pt top margin.
+        foreach ($lines as $line) {
+            $stock->ezText($line, 12, ['justification' => 'left', 'leading' => 6]);
+        }
+        $pdf = (new \ReflectionMethod(StatementFileOutput::class, 'drawTextPdf'))->invoke(null, [implode('', $lines)], false);
+        $this->assertIsString($pdf);
+
+        $streams = static fn (string $doc): array => array_values(array_filter(
+            explode('endstream', $doc),
+            static fn (string $part): bool => str_contains($part, 'FlateDecode')
+        ));
+        $this->assertNotSame([], $streams($pdf));
+        $this->assertSame(
+            array_map(static fn (string $part): string => substr($part, (int) strpos($part, 'stream')), $streams($stock->ezOutput())),
+            array_map(static fn (string $part): string => substr($part, (int) strpos($part, 'stream')), $streams($pdf))
+        );
+    }
+
+    public function testWindowedHtmlOverflowPagesHaveTopAndBottomMarginsAcrossBatch(): void
+    {
+        $env = new StatementEnvelope(StatementEnvelope::PROFILE_HASH9);
+        $css = $env->windowCss();
+        $this->assertStringContainsString('@page stmt-a { sheet-size:', $css);
+        $this->assertStringContainsString('margin: 0.5in 0 0.5in 0;', $css);
+        $this->assertStringContainsString('@page stmt-a :first { sheet-size:', $css);
+        $this->assertStringContainsString('margin: 0 0 0.5in 0;', $css);
+        $this->assertStringContainsString('@page stmt-b :first { sheet-size:', $css);
+
+        $cfg = $env->mpdfConfig();
+        $this->assertSame(0, $cfg['margin_top']);
+        $this->assertSame(12.7, $cfg['margin_bottom']);
+
+        $cfg['tempDir'] = sys_get_temp_dir();
+        $mpdf = new \Mpdf\Mpdf($cfg);
+        $winHtml = $env->windowHtml('Clinic Name', '100 Main St', 'Fargo, ND 58102', ['Jane Doe', '200 Oak Ave', 'Fargo, ND 58103']);
+        $rows = '';
+        for ($i = 1; $i <= 40; ++$i) {
+            $rows .= '<tr><td>2026-12-01</td><td>Office Visit #' . $i . '</td><td align="right">100.00</td></tr>';
+        }
+        $html = $css
+            . '<div class="stmt-env-sheet stmt-env-sheet-a">' . $winHtml . '<div class="stmt-env-body"><table>' . $rows . '</table></div></div>'
+            . '<div class="stmt-env-sheet stmt-env-sheet-b">' . $winHtml . '<div class="stmt-env-body"><table>' . $rows . '</table></div></div>';
+        $mpdf->WriteHTML($html);
+        $this->assertGreaterThanOrEqual(4, $mpdf->page);
+    }
+
     private function fileOutput(string $printCommand): StatementFileOutput
     {
         return new StatementFileOutput('', '', false, false, $printCommand, $this->logger);
-    }
-}
-
-final class PrintTestLogger extends AbstractLogger
-{
-    /** @var list<array{string, array<mixed>}> */
-    public array $records = [];
-
-    public function log($level, string|\Stringable $message, array $context = []): void
-    {
-        $this->records[] = [(string) $message, $context];
     }
 }

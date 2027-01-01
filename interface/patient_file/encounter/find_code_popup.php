@@ -17,6 +17,7 @@ $srcdir = \OpenEMR\Core\OEGlobalsBag::getInstance()->getSrcDir();
 
 use OpenEMR\Common\CodeTypes\CodeTypeRegistry;
 use OpenEMR\Common\Csrf\CsrfUtils;
+use OpenEMR\Common\Http\QueryString;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\Header;
 
@@ -96,14 +97,14 @@ $focus = "document.theform.search_term.select();";
 <body onload="<?php echo $focus; ?>">
     <div class="container-fluid">
         <?php
-        $string_target_element = !empty($target_element) ? "?target_element=" . attr_url($target_element) . "&" : "?";
+        $target_params = !empty($target_element) ? ['target_element' => $target_element] : [];
         ?>
         <?php if (!empty($allowed_codes)) { ?>
         <form class="form-inline" method='post' name='theform'
-            action='find_code_popup.php<?php echo $string_target_element ?>codetype=<?php echo attr_url($codetype) ?>'>
+            action='<?php echo attr('find_code_popup.php?' . QueryString::buildUntyped([...$target_params, 'codetype' => $codetype])); ?>'>
         <?php } else { ?>
         <form class="form-inline" method='post' name='theform'
-            action='find_code_popup.php<?php echo $string_target_element ?>'>
+            action='<?php echo attr('find_code_popup.php?' . QueryString::buildUntyped($target_params)); ?>'>
         <?php } ?>
             <input type="hidden" name="csrf_token_form" value="<?php echo CsrfUtils::collectCsrfToken(session: $session); ?>" />
             <div class="form-group">

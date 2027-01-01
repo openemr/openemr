@@ -14,10 +14,11 @@ declare(strict_types=1);
 
 namespace OpenEMR\Tests\Services;
 
-use C_Document;
 use Document;
+use DocumentController;
 use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Database\QueryUtils;
+use OpenEMR\Common\Http\QueryString;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Services\UserService;
 use PHPUnit\Framework\TestCase;
@@ -51,7 +52,7 @@ final class DocumentViewDeleteLinkTest extends TestCase
 
     protected function setUp(): void
     {
-        // C_Document is a legacy (non-autoloaded) controller; the suite
+        // DocumentController is a legacy (non-autoloaded) controller; the suite
         // bootstrap has already loaded interface/globals.php.
         require_once __DIR__ . '/../../../controllers/C_Document.class.php';
 
@@ -88,7 +89,7 @@ final class DocumentViewDeleteLinkTest extends TestCase
         // Controller::link() builds the page's action links from the request URI.
         $requestUri = $_SERVER['REQUEST_URI'] ?? null;
         $this->previousRequestUri = is_string($requestUri) ? $requestUri : null;
-        $_SERVER['REQUEST_URI'] = '/controller.php?document&view&patient_id=' . self::DOC_PATIENT_ID . '&doc_id=' . $this->documentId;
+        $_SERVER['REQUEST_URI'] = '/controller.php?controller=document&action=view&' . QueryString::build(['patient_id' => self::DOC_PATIENT_ID, 'doc_id' => $this->documentId]);
     }
 
     protected function tearDown(): void
@@ -171,9 +172,9 @@ final class DocumentViewDeleteLinkTest extends TestCase
         $this->assertSame([], $warnings);
     }
 
-    private function createDocumentController(): C_Document
+    private function createDocumentController(): DocumentController
     {
-        $controller = new C_Document();
+        $controller = new DocumentController();
         $session = SessionWrapperFactory::getInstance()->getActiveSession();
         $controller->assign('CSRF_TOKEN_FORM', CsrfUtils::collectCsrfToken($session));
 

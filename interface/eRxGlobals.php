@@ -19,12 +19,12 @@ use OpenEMR\Encryption\Plaintext;
 use OpenEMR\Rx\Ensora\ErxGlobalsInterface;
 use OpenEMR\Services\VersionService;
 
-class eRxGlobals implements ErxGlobalsInterface
+class ERxGlobals implements ErxGlobalsInterface
 {
     private $configuration;
 
     /**
-     * Construct eRxGlobals optionally providing an array of configurations to use
+     * Construct ERxGlobals optionally providing an array of configurations to use
      *
      * @param array|null &$configuration [optional] Array of configurations to use
      */
@@ -36,7 +36,7 @@ class eRxGlobals implements ErxGlobalsInterface
     }
 
     /**
-     * Set the configuration array for use in eRxGlobals
+     * Set the configuration array for use in ERxGlobals
      *
      * @param array &$configuration Array of configurations to use
      */

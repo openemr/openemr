@@ -10,6 +10,7 @@
 require_once("../globals.php");
 
 use OpenEMR\Common\Csrf\CsrfUtils;
+use OpenEMR\Common\Http\QueryString;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\Header;
 use OpenEMR\Core\OEGlobalsBag;
@@ -147,33 +148,33 @@ function refreshme() {
 
 // Process click on filename to view.
 function dodclick(ffname) {
- cascwin('fax_view.php?file=' + encodeURIComponent(ffname) + '&csrf_token_form=' + <?php echo js_url(CsrfUtils::collectCsrfToken(session: $session)); ?>, '_blank', 600, 475,
+ cascwin(<?php echo js_escape('fax_view.php?' . QueryString::build(['csrf_token_form' => CsrfUtils::collectCsrfToken(session: $session)])); ?> + '&file=' + encodeURIComponent(ffname), '_blank', 600, 475,
   "resizable=1,scrollbars=1");
  return false;
 }
 
 // Process click on Job ID to view.
 function dojclick(jobid) {
- cascwin('fax_view.php?jid=' + encodeURIComponent(jobid) + '&csrf_token_form=' + <?php echo js_url(CsrfUtils::collectCsrfToken(session: $session)); ?>, '_blank', 600, 475,
+ cascwin(<?php echo js_escape('fax_view.php?' . QueryString::build(['csrf_token_form' => CsrfUtils::collectCsrfToken(session: $session)])); ?> + '&jid=' + encodeURIComponent(jobid), '_blank', 600, 475,
   "resizable=1,scrollbars=1");
  return false;
 }
 
 // Process scanned document filename to view.
 function dosvclick(sfname) {
- cascwin('fax_view.php?scan=' + encodeURIComponent(sfname) + '&csrf_token_form=' + <?php echo js_url(CsrfUtils::collectCsrfToken(session: $session)); ?>, '_blank', 600, 475,
+ cascwin(<?php echo js_escape('fax_view.php?' . QueryString::build(['csrf_token_form' => CsrfUtils::collectCsrfToken(session: $session)])); ?> + '&scan=' + encodeURIComponent(sfname), '_blank', 600, 475,
   "resizable=1,scrollbars=1");
  return false;
 }
 
 // Process click to pop up the fax dispatch window.
 function domclick(ffname) {
-    dlgopen('fax_dispatch.php?file=' + encodeURIComponent(ffname) + '&csrf_token_form=' + <?php echo js_url(CsrfUtils::collectCsrfToken(session: $session)); ?>, '_blank', 850, 550, '', 'Fax Dispatch');
+    dlgopen(<?php echo js_escape('fax_dispatch.php?' . QueryString::build(['csrf_token_form' => CsrfUtils::collectCsrfToken(session: $session)])); ?> + '&file=' + encodeURIComponent(ffname), '_blank', 850, 550, '', 'Fax Dispatch');
 }
 
 // Process click to pop up the scanned document dispatch window.
 function dosdclick(sfname) {
-    dlgopen('fax_dispatch.php?scan=' + encodeURIComponent(sfname) + '&csrf_token_form=' + <?php echo js_url(CsrfUtils::collectCsrfToken(session: $session)); ?>, '_blank', 850, 550, '', 'Scanned Dispatch');
+    dlgopen(<?php echo js_escape('fax_dispatch.php?' . QueryString::build(['csrf_token_form' => CsrfUtils::collectCsrfToken(session: $session)])); ?> + '&scan=' + encodeURIComponent(sfname), '_blank', 850, 550, '', 'Scanned Dispatch');
 }
 
 </script>
@@ -230,9 +231,9 @@ foreach ($mlines as $matches) {
     $bgcolor = (($encount & 1) ? "#ddddff" : "#ffdddd");
     echo "    <tr class='detail' bgcolor='" . attr($bgcolor) . "'>\n";
     echo "     <td onclick='dodclick(" . attr(js_escape($ffname)) . ")'>";
-    echo "<a href='fax_view.php?file=" . attr_url($ffname) . "&csrf_token_form=" . CsrfUtils::collectCsrfToken(session: $session) . "' onclick='return false'>" . text($ffbase) . "</a></td>\n";
+    echo "<a href='fax_view.php?" . QueryString::build(['file' => $ffname, 'csrf_token_form' => CsrfUtils::collectCsrfToken(session: $session)]) . "' onclick='return false'>" . text($ffbase) . "</a></td>\n";
     echo "     <td onclick='domclick(" . attr(js_escape($ffname)) . ")'>";
-    echo "<a href='fax_dispatch.php?file=" . attr_url($ffname) . "&csrf_token_form=" . CsrfUtils::collectCsrfToken(session: $session) . "' onclick='return false'>" . xlt('Dispatch') . "</a></td>\n";
+    echo "<a href='fax_dispatch.php?" . QueryString::build(['file' => $ffname, 'csrf_token_form' => CsrfUtils::collectCsrfToken(session: $session)]) . "' onclick='return false'>" . xlt('Dispatch') . "</a></td>\n";
     echo "     <td>" . text($matches[3]) . "</td>\n";
     echo "     <td>" . text($matches[2]) . "</td>\n";
     echo "     <td align='right'>" . text($matches[1]) . "</td>\n";
@@ -270,9 +271,7 @@ foreach ($dlines as $matches) {
 
     $bgcolor = (($encount & 1) ? "#ddddff" : "#ffdddd");
     echo "    <tr class='detail' bgcolor='" . attr($bgcolor) . "'>\n";
-    echo "     <td onclick='dojclick(" . attr(js_escape($jobid)) . ")'>" .
-     "<a href='fax_view.php?jid=" . attr_url($jobid) . "&csrf_token_form=" . CsrfUtils::collectCsrfToken(session: $session) . "' onclick='return false'>" .
-     "$jobid</a></td>\n";
+    echo "     <td onclick='dojclick(" . attr(js_escape($jobid)) . ")'><a href='fax_view.php?" . QueryString::build(['jid' => $jobid, 'csrf_token_form' => CsrfUtils::collectCsrfToken(session: $session)]) . "' onclick='return false'>" . "$jobid</a></td>\n";
     echo "     <td>" . text($matches[5]) . "</td>\n";
     echo "     <td>" . text($matches[6]) . "</td>\n";
     echo "     <td>" . text($matches[7]) . "</td>\n";
@@ -300,11 +299,9 @@ foreach ($slines as $sline) {
     $sfname = $sline[0]; // filename
     $sfdate = date('Y-m-d H:i', $sline[9]);
     echo "    <tr class='detail' bgcolor='" . attr($bgcolor) . "'>\n";
-    echo "     <td onclick='dosvclick(" . attr(js_escape($sfname)) . ")'>" .
-     "<a href='fax_view.php?scan=" . attr_url($sfname) . "&csrf_token_form=" . CsrfUtils::collectCsrfToken(session: $session) . "' onclick='return false'>" .
-     "$sfname</a></td>\n";
+    echo "     <td onclick='dosvclick(" . attr(js_escape($sfname)) . ")'><a href='fax_view.php?" . QueryString::build(['scan' => $sfname, 'csrf_token_form' => CsrfUtils::collectCsrfToken(session: $session)]) . "' onclick='return false'>" . "$sfname</a></td>\n";
     echo "     <td onclick='dosdclick(" . attr(js_escape($sfname)) . ")'>";
-    echo "<a href='fax_dispatch.php?scan=" . attr_url($sfname) . "&csrf_token_form=" . CsrfUtils::collectCsrfToken(session: $session) . "' onclick='return false'>" . xlt('Dispatch') . "</a></td>\n";
+    echo "<a href='fax_dispatch.php?" . QueryString::build(['scan' => $sfname, 'csrf_token_form' => CsrfUtils::collectCsrfToken(session: $session)]) . "' onclick='return false'>" . xlt('Dispatch') . "</a></td>\n";
     echo "     <td>" . text($sfdate) . "</td>\n";
     echo "     <td align='right'>" . text($sline[7]) . "</td>\n";
     echo "    </tr>\n";

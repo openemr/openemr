@@ -57,11 +57,14 @@
  * @link      https://www.open-emr.org
  * @author    Kevin McCormick Longview, Texas
  * @author    Stephen Waite <stephen.waite@cmsvt.com>
+ * @author    Michael A. Smith <michael@opencoreemr.com>
  * @copyright Copyright (c) 2012 Kevin McCormick Longview, Texas
  * @copyright Copyright (c) 2021 Stephen Waite <stephen.waite@cmsvt.com>
+ * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
+use OpenEMR\Billing\EdiHistory\EdiPath;
 use OpenEMR\Core\OEGlobalsBag;
 
 /**
@@ -308,9 +311,9 @@ function csv_notes_file($content = '', $open = true): string
 /**
  * generates path to edi history files
  *
- * @return string|bool   directory path
+ * @return string|false   directory path
  */
-function csv_edih_basedir()
+function csv_edih_basedir(): string|false
 {
     // should be something like /var/www/htdocs/openemr/sites/default
     if (OEGlobalsBag::getInstance()->has('OE_SITE_DIR')) {
@@ -577,27 +580,35 @@ function csv_check_x12_obj($filepath, $type = ''): edih_x12_file|false
 }
 
 /**
- * Check that the file path we are working with is a readable file.
+ * Check that the file path we are working with is a readable file
+ * in the edi directory: claim batches are there, and the other types
+ * are in its history directory.
  *
  * If it is a file we have uploaded and we have only the file name
  * this function will type the file and find it in the uploaded files directories
  * and return the complete path.
  *
  * @uses csv_parameters()
- * @param string $filename    name of a file that is one of our types
+ * @param mixed  $filename    name of a file that is one of our types
  * @param string $type        optional; one of our file types
  * @return string             either an empty string or a readable filepath
  */
-function csv_check_filepath($filename, $type = 'ALL')
+function csv_check_filepath(mixed $filename, $type = 'ALL'): string
 {
+    // an upload that was not recognized has no file name, and no file name has a null byte
+    if (!is_string($filename) || str_contains($filename, "\0")) {
+        return '';
+    }
+
+    $edidir = dirname(csv_edih_basedir() ?: '');
     //
-    // if file is readable, just return it
-    if (is_file($filename) && is_readable($filename)) {
-        return $filename;
+    // a full path is accepted when it is a readable file in the edi directory
+    $inBase = EdiPath::fileInDirectory($filename, $edidir);
+    if ($inBase !== null) {
+        return $inBase;
     }
 
     //
-    $goodpath = '';
     $fp = '';
     $fn = basename($filename);
     //
@@ -618,12 +629,8 @@ function csv_check_filepath($filename, $type = 'ALL')
         }
     }
 
-    if (is_file($fp) && is_readable($fp)) {
-        $goodpath = realpath($fp);
-    }
-
-    //
-    return $goodpath;
+    // otherwise look for the file name in the directory for its type
+    return EdiPath::fileInDirectory($fp, $edidir) ?? '';
 }
 
 /**
@@ -1107,62 +1114,28 @@ function csv_table_header($file_type, $csv_type)
 
     //
     if ($ct === 'file') {
-        switch ($ft) {
-            case 'f837':
-                $hdr = ['Date', 'FileName', 'Control', 'Claim_ct', 'x12Partner'];
-                break;
-            case 'ta1':
-                $hdr = ['Date', 'FileName', 'Control', 'Trace', 'Code'];
-                break;
-            case 'f997':
-                $hdr = ['Date', 'FileName', 'Control', 'Trace', 'RspType', 'RejCt'];
-                break;
-            case 'f276':
-                $hdr = ['Date', 'FileName', 'Control', 'Claim_ct', 'x12Partner'];
-                break;
-            case 'f277':
-                $hdr = ['Date', 'FileName', 'Control', 'Accept', 'AccAmt', 'Reject', 'RejAmt'];
-                break;
-            case 'f270':
-                $hdr = ['Date', 'FileName', 'Control', 'Claim_ct', 'x12Partner'];
-                break;
-            case 'f271':
-                $hdr = ['Date', 'FileName', 'Control', 'Claim_ct', 'Reject', 'Payer'];
-                break;
-            case 'f278':
-                $hdr = ['Date', 'FileName', 'Control', 'TrnCount', 'Auth', 'Payer'];
-                break;
-            case 'f835':
-                $hdr = ['Date', 'FileName', 'Control', 'Trace', 'Claim_ct', 'Denied', 'Payer'];
-                break;
-        }
+        $hdr = match ($ft) {
+            'f837', 'f276', 'f270' => ['Date', 'FileName', 'Control', 'Claim_ct', 'x12Partner'],
+            'ta1' => ['Date', 'FileName', 'Control', 'Trace', 'Code'],
+            'f997' => ['Date', 'FileName', 'Control', 'Trace', 'RspType', 'RejCt'],
+            'f277' => ['Date', 'FileName', 'Control', 'Accept', 'AccAmt', 'Reject', 'RejAmt'],
+            'f271' => ['Date', 'FileName', 'Control', 'Claim_ct', 'Reject', 'Payer'],
+            'f278' => ['Date', 'FileName', 'Control', 'TrnCount', 'Auth', 'Payer'],
+            'f835' => ['Date', 'FileName', 'Control', 'Trace', 'Claim_ct', 'Denied', 'Payer'],
+            default => [],
+        };
     } elseif ($ct === 'claim') {
-        switch ($ft) {
-            case 'f837':
-                $hdr = ['PtName', 'SvcDate', 'CLM01', 'InsLevel', 'BHT03', 'FileName', 'Fee', 'PtPaid', 'Provider' ];
-                break;
-            case 'f997':
-                $hdr = ['PtName', 'RspDate', 'Trace', 'Status', 'Control', 'FileName', 'RspType', 'err_seg'];
-                break;
-            case 'f276':
-                $hdr = ['PtName', 'SvcDate', 'CLM01', 'ClaimID', 'BHT03', 'FileName', 'Payer', 'Trace'];
-                break;
-            case 'f277':
-                $hdr = ['PtName', 'SvcDate', 'CLM01', 'Status', 'BHT03', 'FileName', 'Payer', 'Trace'];
-                break;
-            case 'f270':
-                $hdr = ['PtName', 'ReqDate', 'Trace', 'InsBnft', 'BHT03', 'FileName', 'Payer'];
-                break;
-            case 'f271':
-                $hdr = ['PtName', 'RspDate', 'Trace', 'Status', 'BHT03', 'FileName', 'Payer'];
-                break;
-            case 'f278':
-                $hdr = ['PtName', 'FileDate', 'Trace', 'Status', 'BHT03', 'FileName', 'Auth', 'Payer'];
-                break;
-            case 'f835':
-                $hdr = ['PtName', 'SvcDate', 'CLM01', 'Status', 'Trace', 'FileName', 'ClaimID', 'Pmt', 'PtResp', 'Payer'];
-                break;
-        }
+        $hdr = match ($ft) {
+            'f837' => ['PtName', 'SvcDate', 'CLM01', 'InsLevel', 'BHT03', 'FileName', 'Fee', 'PtPaid', 'Provider'],
+            'f997' => ['PtName', 'RspDate', 'Trace', 'Status', 'Control', 'FileName', 'RspType', 'err_seg'],
+            'f276' => ['PtName', 'SvcDate', 'CLM01', 'ClaimID', 'BHT03', 'FileName', 'Payer', 'Trace'],
+            'f277' => ['PtName', 'SvcDate', 'CLM01', 'Status', 'BHT03', 'FileName', 'Payer', 'Trace'],
+            'f270' => ['PtName', 'ReqDate', 'Trace', 'InsBnft', 'BHT03', 'FileName', 'Payer'],
+            'f271' => ['PtName', 'RspDate', 'Trace', 'Status', 'BHT03', 'FileName', 'Payer'],
+            'f278' => ['PtName', 'FileDate', 'Trace', 'Status', 'BHT03', 'FileName', 'Auth', 'Payer'],
+            'f835' => ['PtName', 'SvcDate', 'CLM01', 'Status', 'Trace', 'FileName', 'ClaimID', 'Pmt', 'PtResp', 'Payer'],
+            default => [],
+        };
     } else {
         // unexpected error
         csv_edihist_log('edih_csv_table_header() error: failed to match file type [' . $ft . '] or csv type [' . $ct . ']');

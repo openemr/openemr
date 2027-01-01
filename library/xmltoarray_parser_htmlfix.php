@@ -10,8 +10,8 @@
  */
 
 /*
- * Proper usage for xmltoarray_parser_htmlfix class:
- * $xmltoarray = new xmltoarray_parser_htmlfix(); //create instance of class
+ * Proper usage for XmlToArrayParserHtmlFix class:
+ * $xmltoarray = new XmlToArrayParserHtmlFix(); //create instance of class
  * $xmltoarray->xmlparser_setoption(XML_OPTION_SKIP_WHITE, 1); //set options same as xml_parser_set_option
  * $xmltoarray->xmlparser_setoption(XML_OPTION_CASE_FOLDING, 0);
  * $xmltoarray->xmlparser_fix_into_struct($xmlstring); //fixes html values for XML
@@ -20,7 +20,7 @@
  *	$array[$key] = $xmltoarray->fix_html_entities($value); //returns proper html values
  * }
  */
-class xmltoarray_parser_htmlfix
+class XmlToArrayParserHtmlFix
 {
     public $values;
     public $index;
@@ -143,3 +143,6 @@ class xmltoarray_parser_htmlfix
         return str_replace("%and%", "&", $string);
     }
 }
+
+// Keep the old name working for a release; see OpenEMR\BC\LegacyClassNames.
+class_alias(XmlToArrayParserHtmlFix::class, 'xmltoarray_parser_htmlfix');

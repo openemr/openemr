@@ -19,6 +19,7 @@ use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Common\Database\QueryUtils;
+use OpenEMR\Common\Http\QueryString;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Events\Patient\PatientCreatedEventNotifier;
@@ -172,8 +173,9 @@ if ($alertmsg) {
     echo "alert(" . js_escape($alertmsg) . ");\n";
 }
 
-  echo "window.location='$rootdir/patient_file/summary/demographics.php?" .
-    "set_pid=" . attr_url($pid) . "&is_new=1';\n";
+$demographicsUrl = OEGlobalsBag::getInstance()->getString('rootdir') . '/patient_file/summary/demographics.php?'
+    . QueryString::buildUntyped(['set_pid' => $pid, 'is_new' => '1']);
+echo 'window.location = ' . js_escape($demographicsUrl) . ';' . PHP_EOL;
 ?>
 </script>
 

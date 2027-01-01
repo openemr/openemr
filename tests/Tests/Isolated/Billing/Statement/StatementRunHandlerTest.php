@@ -6,7 +6,9 @@
  * @package   OpenEMR
  * @link      https://www.open-emr.org
  * @author    Stephen Waite <stephen.waite@cmsvt.com>
+ * @author    Simon Quigley <squigley@altispeed.com>
  * @copyright Copyright (c) 2026 Stephen Waite <stephen.waite@cmsvt.com>
+ * @copyright Copyright (c) 2026 Simon Quigley <squigley@altispeed.com>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
@@ -15,14 +17,16 @@ declare(strict_types=1);
 namespace OpenEMR\Tests\Isolated\Billing\Statement;
 
 use OpenEMR\Billing\Statement\StatementDelivery;
-use OpenEMR\Billing\Statement\StatementOutput;
+use OpenEMR\Billing\Statement\StatementEnvelopeDocuments;
 use OpenEMR\Billing\Statement\StatementRun;
 use OpenEMR\Billing\Statement\StatementRunHandler;
-use OpenEMR\Billing\Statement\StatementRunSteps;
-use OpenEMR\Billing\Statement\StatementVisit;
+use OpenEMR\Billing\Statement\StatementRunOnce;
 use OpenEMR\Core\OEGlobalsBag;
+use PHPUnit\Framework\Attributes\RunInSeparateProcess;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\NullLogger;
+use Symfony\Component\HttpFoundation\Session\Session;
+use Symfony\Component\HttpFoundation\Session\Storage\MockArraySessionStorage;
 
 final class StatementRunHandlerTest extends TestCase
 {
@@ -117,6 +121,153 @@ final class StatementRunHandlerTest extends TestCase
         ], $this->output->calls);
     }
 
+    public function testAPartialDownloadStillSendsTheFile(): void
+    {
+        $this->steps->addressFailsFor = [1];
+
+        try {
+            $this->handle([self::invoice(1, 11), self::invoice(2, 21)], StatementDelivery::Download);
+            $this->fail('a download ends the request');
+        } catch (DownloadSent) {
+        }
+
+        $this->assertSame([['download', $this->batchFile]], $this->output->calls);
+        $this->assertSame('statement 2|', file_get_contents($this->batchFile));
+    }
+
+    public function testADuePatientSkipStillDownloadsTheRest(): void
+    {
+        $this->steps->owed = [101 => -5.0];
+
+        try {
+            $this->handle(
+                [self::invoice(1, 11, 101), self::invoice(2, 21)],
+                StatementDelivery::Download,
+                skipNothingDue: true,
+            );
+            $this->fail('a download ends the request');
+        } catch (DownloadSent) {
+        }
+
+        $this->assertSame([['download', $this->batchFile]], $this->output->calls);
+        $this->assertSame('statement 2|', file_get_contents($this->batchFile));
+    }
+
+    public function testPerRunPathKeepsAWindowsDirectoryDotOutOfTheExtension(): void
+    {
+        $path = StatementRunHandler::perRunPath('C:\billing.v1\statements', 'abc123');
+        $this->assertSame('C:\billing.v1\statements-abc123', $path);
+    }
+
+    public function testPerRunPathCapsLongRunIdToSafeFilenameLength(): void
+    {
+        $longId = str_repeat('a1b2c3d4', 40); // 320 chars > NAME_MAX (255)
+        $path = StatementRunHandler::perRunPath('/tmp/openemr_statements.txt', $longId);
+        $this->assertLessThanOrEqual(255, strlen(basename($path)));
+        $this->assertSame('/tmp/openemr_statements-' . substr($longId, 0, 64) . '.txt', $path);
+    }
+
+    public function testPerRunPathShortensALongStemAndKeepsTheRunId(): void
+    {
+        $runId = str_repeat('ab', 16);
+        $stem = str_repeat('s', 230);
+
+        $this->assertSame('/tmp/' . str_repeat('s', 218) . '-' . $runId . '.txt', StatementRunHandler::perRunPath('/tmp/' . $stem . '.txt', $runId));
+        $this->assertSame('C:\billing\\' . str_repeat('s', 222) . '-' . $runId, StatementRunHandler::perRunPath('C:\billing\\' . $stem, $runId));
+
+        $odd = basename(StatementRunHandler::perRunPath('/tmp/a.' . str_repeat('x', 250), $runId));
+        $this->assertSame(255, strlen($odd));
+        $this->assertStringEndsWith('-' . $runId, $odd);
+
+        $wide = basename(StatementRunHandler::perRunPath('/tmp/a' . str_repeat('é', 120) . '.pdf', $runId));
+        $this->assertLessThanOrEqual(255, strlen($wide));
+        $this->assertTrue(mb_check_encoding($wide, 'UTF-8'));
+    }
+
+    public function testOverlappingRunsWithDifferentRunIdsWriteDistinctBatchFiles(): void
+    {
+        $pathA = StatementRunHandler::perRunPath($this->batchFile . '.txt', 'run-alpha-1');
+        $pathB = StatementRunHandler::perRunPath($this->batchFile . '.txt', 'run-beta-2');
+        $this->assertNotSame($pathA, $pathB);
+        $this->assertStringEndsWith('-run-alpha-1.txt', $pathA);
+        $this->assertStringEndsWith('-run-beta-2.txt', $pathB);
+
+        try {
+            $handlerA = new StatementRunHandler(new StatementRun($this->steps, new NullLogger()), $this->output, $pathA);
+            $handlerB = new StatementRunHandler(new StatementRun($this->steps, new NullLogger()), $this->output, $pathB);
+            $handlerA->handle([self::invoice(1, 11)], StatementDelivery::Print, false, false, false, self::TODAY);
+            $handlerB->handle([self::invoice(2, 21)], StatementDelivery::Print, false, false, false, self::TODAY);
+
+            $this->assertSame('statement 1|', file_get_contents($pathA));
+            $this->assertSame('statement 2|', file_get_contents($pathB));
+        } finally {
+            @unlink($pathA);
+            @unlink($pathB);
+        }
+    }
+
+    #[RunInSeparateProcess]
+    public function testRefusedBadGeometryRunDoesNotConsumeRunId(): void
+    {
+        require_once __DIR__ . '/fixtures/StatementSiteTemplate.php';
+        $bag = OEGlobalsBag::getInstance();
+        $priorProfile = $bag->has('statement_envelope') ? $bag->get('statement_envelope') : null;
+        $priorHeight = $bag->has('statement_envelope_height') ? $bag->get('statement_envelope_height') : null;
+        $session = new Session(new MockArraySessionStorage());
+        $runOnce = new StatementRunOnce($session, static function (array $ids) use ($session): void {
+            $session->set('statement_runs_done', $ids);
+        });
+        $runId = StatementRunOnce::newId();
+        $admit = static fn(): ?string => StatementRunHandler::admissionRefusal(true, StatementDelivery::Print, $runOnce, $runId);
+
+        try {
+            $bag->set('statement_envelope', 'custom');
+            $bag->set('statement_envelope_height', '0');
+
+            $refused = StatementEnvelopeDocuments::refusalMessage(StatementDelivery::Print);
+            $this->assertNotNull($refused);
+            $this->assertSame($refused, $admit());
+
+            // Because refusal is checked before claim(), the same run id goes through once.
+            $bag->set('statement_envelope', '');
+            $this->assertSame('No invoices were checked.', StatementRunHandler::admissionRefusal(false, StatementDelivery::Print, $runOnce, $runId));
+            $this->assertNull($admit());
+            $message = $this->handle([self::invoice(1, 11)], StatementDelivery::Print);
+            $this->assertSame('Now printing 1 statements and updating invoices.', $message);
+            $this->assertSame('These statements were already sent. Search again to send more.', $admit());
+        } finally {
+            if ($priorProfile === null) {
+                $bag->remove('statement_envelope');
+            } else {
+                $bag->set('statement_envelope', $priorProfile);
+            }
+            if ($priorHeight === null) {
+                $bag->remove('statement_envelope_height');
+            } else {
+                $bag->set('statement_envelope_height', $priorHeight);
+            }
+        }
+    }
+
+    public function testAPrintRunNamesAnAddressThatDidNotFit(): void
+    {
+        $this->steps->addressFailsFor = [1];
+
+        $message = $this->handle([self::invoice(1, 11), self::invoice(2, 21)], StatementDelivery::Print);
+
+        $this->assertStringContainsString('Now printing 1', $message);
+        $this->assertStringContainsString('Ann Patient1: the address does not fit the envelope window.', $message);
+    }
+
+    public function testAnEmailRunDoesNotSkipAWindowAddress(): void
+    {
+        $this->steps->addressFailsFor = [1];
+
+        $message = $this->handle([self::invoice(1, 11)], StatementDelivery::Email);
+
+        $this->assertSame('Emailed 1 statements and updating invoices.', $message);
+    }
+
     public function testAPrintRunNamesThePatientsLeftWithNothingDue(): void
     {
         $this->steps->owed = [101 => -5.0];
@@ -204,6 +355,101 @@ final class StatementRunHandlerTest extends TestCase
     }
 
     /**
+     * Portal statements are not printed, so a blank Custom envelope must not stop them.
+     */
+    #[RunInSeparateProcess]
+    public function testABadCustomEnvelopeStopsPrintAndNotThePortal(): void
+    {
+        require __DIR__ . '/fixtures/StatementSiteTemplate.php';
+        $bag = OEGlobalsBag::getInstance();
+        $bag->set('statement_envelope', 'custom');
+        foreach (
+            [
+                'statement_env_height',
+                'statement_env_return_left',
+                'statement_env_return_bottom',
+                'statement_env_return_width',
+                'statement_env_return_height',
+                'statement_env_to_left',
+                'statement_env_to_bottom',
+                'statement_env_to_width',
+                'statement_env_to_height',
+            ] as $key
+        ) {
+            $bag->set($key, '');
+        }
+
+        $this->assertSame(
+            'Sending Invoice to Patient Portal Completed',
+            $this->handle([self::invoice(1, 11)], StatementDelivery::Portal)
+        );
+        $this->assertSame(
+            'Emailed 1 statements and updating invoices.',
+            $this->handle([self::invoice(1, 11)], StatementDelivery::Email)
+        );
+        $this->assertSame(
+            'The custom envelope measurements are blank or do not fit the page. No statements were printed.',
+            $this->handle([self::invoice(1, 11)], StatementDelivery::Print)
+        );
+        $this->assertSame(
+            'The custom envelope measurements are blank or do not fit the page. No statements were downloaded.',
+            $this->handle([self::invoice(1, 11)], StatementDelivery::Download)
+        );
+        $this->assertSame(
+            'The custom envelope measurements are blank or do not fit the page. No statements were saved as PDF.',
+            $this->handle([self::invoice(1, 11)], StatementDelivery::Pdf)
+        );
+        $this->assertSame([[11], [11]], $this->steps->recorded);
+    }
+
+    /**
+     * A #9 fold is taller than the envelope on A4, so the message names that preset.
+     */
+    #[RunInSeparateProcess]
+    public function testAHash9EnvelopeOnA4NamesThePaper(): void
+    {
+        require __DIR__ . '/fixtures/StatementSiteTemplate.php';
+        $bag = OEGlobalsBag::getInstance();
+        $bag->set('statement_envelope', 'hash9');
+        $bag->set('pdf_size', 'A4');
+
+        $this->assertSame(
+            'The paper is too tall for a US #9 envelope. No statements were printed.',
+            $this->handle([self::invoice(1, 11)], StatementDelivery::Print)
+        );
+    }
+
+    /**
+     * A #9 fold does not fit on A5 because the panel is shorter than the envelope.
+     */
+    #[RunInSeparateProcess]
+    public function testAHash9EnvelopeOnA5NamesTheShortPaper(): void
+    {
+        require __DIR__ . '/fixtures/StatementSiteTemplate.php';
+        $bag = OEGlobalsBag::getInstance();
+        $bag->set('statement_envelope', 'hash9');
+        $bag->set('pdf_size', 'A5');
+
+        $this->assertSame(
+            'The paper is too short for a US #9 envelope. No statements were printed.',
+            $this->handle([self::invoice(1, 11)], StatementDelivery::Print)
+        );
+    }
+
+
+    public function testLastPrintFailedTracksFailureAndResetsOnSuccess(): void
+    {
+        $handler = new StatementRunHandler(new StatementRun($this->steps, new NullLogger()), $this->output, $this->batchFile);
+        $this->output->printWorks = false;
+        $handler->handle([self::invoice(1, 11)], StatementDelivery::Print, false, false, true, self::TODAY);
+        $this->assertTrue($handler->lastPrintFailed());
+
+        $this->output->printWorks = true;
+        $handler->handle([self::invoice(1, 11)], StatementDelivery::Print, false, false, true, self::TODAY);
+        $this->assertFalse($handler->lastPrintFailed());
+    }
+
+    /**
      * @param list<array<string, mixed>> $invoices
      */
     private function handle(
@@ -231,98 +477,4 @@ final class StatementRunHandlerTest extends TestCase
             'guardianstate' => '', 'guardianpostalcode' => '',
         ];
     }
-}
-
-/**
- * Each invoice's encounter owes $owed[encounter] (10.00 when not set).
- */
-final class HandlerTestSteps implements StatementRunSteps
-{
-    /** @var array<int, float> */
-    public array $owed = [];
-    /** @var list<int> pids whose email fails */
-    public array $emailFailsFor = [];
-    public bool $portalAuthorized = true;
-    public bool $portalFails = false;
-    /** @var list<int> pids whose statement the print rules leave empty */
-    public array $emptyFor = [];
-    /** @var list<list<int>> */
-    public array $recorded = [];
-
-    public function appendInvoice(array &$stmt, int $pid, int $encounter, string $serviceDate, int $notice): void
-    {
-        $amount = is_numeric($stmt['amount'] ?? null) ? (float) $stmt['amount'] : 0.0;
-        $stmt['amount'] = sprintf('%.2f', $amount + ($this->owed[$encounter] ?? 10.0));
-    }
-
-    public function creditEncounters(int $pid, array $excludedEncounterIds): array
-    {
-        return [];
-    }
-
-    public function buildStatement(array $stmt): string
-    {
-        $pid = is_numeric($stmt['pid'] ?? null) ? (int) $stmt['pid'] : 0;
-        return in_array($pid, $this->emptyFor, true) ? '' : 'statement ' . $pid . '|';
-    }
-
-    public function saveDocument(int $pid, string $statement): ?int
-    {
-        return null;
-    }
-
-    public function email(int $pid, string $statement): void
-    {
-        if (in_array($pid, $this->emailFailsFor, true)) {
-            throw new \RuntimeException('Patient email address is invalid');
-        }
-    }
-
-    public function isPortalAuthorized(int $pid): bool
-    {
-        return $this->portalAuthorized;
-    }
-
-    public function notifyPortal(int $pid, array $invoices, string $statement, string $invoiceId): bool
-    {
-        return !$this->portalFails;
-    }
-
-    public function recordStatement(int $pid, StatementDelivery $delivery, array $visits, ?int $documentId): void
-    {
-        $this->recorded[] = array_map(static fn(StatementVisit $visit): int => $visit->invoiceId, $visits);
-    }
-}
-
-final class RecordingStatementOutput implements StatementOutput
-{
-    /** @var list<list<mixed>> */
-    public array $calls = [];
-
-    public bool $printWorks = true;
-
-    public function download(string $batchFile): never
-    {
-        $this->calls[] = ['download', $batchFile];
-        throw new DownloadSent();
-    }
-
-    public function downloadPdf(string $batchFile, ?array $onlyPatient): never
-    {
-        $this->calls[] = ['downloadPdf', $batchFile, $onlyPatient];
-        throw new DownloadSent();
-    }
-
-    public function print(string $batchFile): bool
-    {
-        $this->calls[] = ['print', $batchFile];
-        return $this->printWorks;
-    }
-}
-
-/**
- * Stands in for the end of the request that a real download makes.
- */
-final class DownloadSent extends \RuntimeException
-{
 }

@@ -15,6 +15,9 @@
   <arg name="parallel" value="20" />
   <arg value="p" /> <!-- progressbar-->
 
+  <!-- Deprecated third-party classes, to be deleted: https://github.com/openemr/openemr/issues/16801 -->
+  <exclude-pattern>*/library/classes/smtp/*</exclude-pattern>
+
   <!-- Register Slevomat Coding Standard -->
   <config name="installed_paths" value="vendor/slevomat/coding-standard" />
 
@@ -25,9 +28,7 @@
   -->
   <rule ref="PSR12">
     <exclude name="PSR1.Classes.ClassDeclaration.MissingNamespace"/>
-    <exclude name="PSR1.Classes.ClassDeclaration.MultipleClasses"/>
     <exclude name="PSR1.Methods.CamelCapsMethodName.NotCamelCaps"/>
-    <exclude name="Squiz.Classes.ValidClassName.NotPascalCase"/>
   </rule>
 
   <!-- Checks that the opening PHP tag is the first content in a file. -->
@@ -53,14 +54,9 @@
   <rule ref="Squiz.Commenting.DocCommentAlignment">
     <exclude-pattern>*/src/FHIR/R4/*</exclude-pattern>
     <exclude-pattern>*/src/Common/Database/TableTypes.php</exclude-pattern>
-    <exclude-pattern>*/gacl/*</exclude-pattern>
     <exclude-pattern>*/library/smarty/*</exclude-pattern>
-    <exclude-pattern>*/library/classes/smtp/*</exclude-pattern>
     <exclude-pattern>*/library/classes/TreeMenu.php</exclude-pattern>
     <exclude-pattern>*/library/classes/NumberToText.class.php</exclude-pattern>
-    <exclude-pattern>*/interface/main/calendar/config.php</exclude-pattern>
-    <exclude-pattern>*/interface/main/calendar/includes/*</exclude-pattern>
-    <exclude-pattern>*/interface/main/calendar/modules/PostCalendar/*</exclude-pattern>
   </rule>
   <rule ref="Generic.Commenting.DocComment">
     <exclude name="Generic.Commenting.DocComment.ContentAfterOpen"/>
@@ -76,14 +72,9 @@
     <exclude name="Generic.Commenting.DocComment.TagValueIndent"/>
     <exclude-pattern>*/src/FHIR/R4/*</exclude-pattern>
     <exclude-pattern>*/src/Common/Database/TableTypes.php</exclude-pattern>
-    <exclude-pattern>*/gacl/*</exclude-pattern>
     <exclude-pattern>*/library/smarty/*</exclude-pattern>
-    <exclude-pattern>*/library/classes/smtp/*</exclude-pattern>
     <exclude-pattern>*/library/classes/TreeMenu.php</exclude-pattern>
     <exclude-pattern>*/library/classes/NumberToText.class.php</exclude-pattern>
-    <exclude-pattern>*/interface/main/calendar/config.php</exclude-pattern>
-    <exclude-pattern>*/interface/main/calendar/includes/*</exclude-pattern>
-    <exclude-pattern>*/interface/main/calendar/modules/PostCalendar/*</exclude-pattern>
   </rule>
 
   <!-- The keyword elseif SHOULD be used instead of else if.

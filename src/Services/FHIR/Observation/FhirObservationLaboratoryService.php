@@ -6,12 +6,15 @@
  * @package   openemr
  * @link      https://www.open-emr.org
  * @author    Stephen Nielson <stephen@nielson.org>
+ * @author    Michael A. Smith <michael@opencoreemr.com>
  * @copyright Copyright (c) 2021 Stephen Nielson <stephen@nielson.org>
+ * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
 namespace OpenEMR\Services\FHIR\Observation;
 
+use OpenEMR\Common\Http\QueryString;
 use OpenEMR\Common\Utils\ValidationUtils;
 use OpenEMR\FHIR\R4\FHIRDomainResource\FHIRObservation;
 use OpenEMR\FHIR\R4\FHIRDomainResource\FHIRProvenance;
@@ -77,7 +80,7 @@ class FhirObservationLaboratoryService extends FhirServiceBase implements IPatie
 
     public function getResourcePathForCode($code): string
     {
-        return "category=" . self::CATEGORY . "&code=" . $code;
+        return QueryString::buildUntyped(['category' => self::CATEGORY, 'code' => $code]);
     }
 
     public function getCodeFromResourcePath($resourcePath)
@@ -302,7 +305,7 @@ class FhirObservationLaboratoryService extends FhirServiceBase implements IPatie
             // Optional: Add a note if there are multiple specimens
             if (count($dataRecord['specimens']) > 1) {
                 $specimenNote = "Multiple specimens collected: ";
-                $specimenIdentifiers = array_map(fn($spec): mixed => $spec['identifier'] ?? $spec['type'] ?? 'Unknown', $dataRecord['specimens']);
+                $specimenIdentifiers = array_map(fn(array $spec): mixed => $spec['identifier'] ?? $spec['type'] ?? 'Unknown', array_filter($dataRecord['specimens'], is_array(...)));
                 $specimenNote .= implode(', ', $specimenIdentifiers);
                 $observation->addNote(['text' => $specimenNote]);
             }

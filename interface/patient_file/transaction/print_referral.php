@@ -24,6 +24,7 @@ use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Services\Insurance\InsuranceLevel;
 use OpenEMR\Services\Insurance\PoliciesOnDay;
 use OpenEMR\Services\InsuranceService;
+use OpenEMR\Services\PatientTransactionService;
 
 // Match the sibling record_request.php gate on the transaction directory —
 // this script reads form_vitals and insurance data through the submitted
@@ -83,8 +84,9 @@ if (!is_file($template_file)) {
 $transid = empty($_REQUEST['transid']) ? 0 : $_REQUEST['transid'] + 0;
 
 if ($transid) {
-    $trow = getTransById($transid);
-    $patient_id = $trow['pid'];
+    // An unknown transaction ID gives a blank form, dated today.
+    $trow = PatientTransactionService::getTransById((int) $transid) ?? [];
+    $patient_id = $trow['pid'] ?? 0;
     $refer_date = empty($trow['refer_date']) ? date('Y-m-d') : $trow['refer_date'];
 } else {
     if (empty($_REQUEST['patient_id'])) {
@@ -192,7 +194,7 @@ while ($frow = sqlFetchArray($fres)) {
     $data_type = $frow['data_type'];
     $field_id  = $frow['field_id'];
     $currvalue = '';
-    if (isset($trow[$field_id])) {
+    if (is_string($field_id) && isset($trow[$field_id])) {
         $currvalue = $trow[$field_id];
     }
 

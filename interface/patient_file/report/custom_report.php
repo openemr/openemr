@@ -32,14 +32,18 @@ use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Forms\FormReportRenderer;
 use OpenEMR\Common\Forms\PatientReportFormTitles;
+use OpenEMR\Common\Http\QueryString;
 use OpenEMR\Common\Lists\IssueTypeRegistry;
 use OpenEMR\Core\Header;
 use OpenEMR\Core\OEGlobalsBag;
+use OpenEMR\Documents\ReportArchive;
+use OpenEMR\Documents\ReportDocumentExtension;
 use OpenEMR\Documents\ReportImageUrl;
 use OpenEMR\MedicalDevice\MedicalDevice;
-use OpenEMR\Pdf\Config_Mpdf;
+use OpenEMR\Pdf\ConfigMpdf;
 use OpenEMR\Services\EmployerService;
 use OpenEMR\Services\FacilityService;
+use Symfony\Component\Filesystem\Filesystem;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Exception\HttpException;
 
@@ -54,8 +58,7 @@ $ISSUE_TYPES = IssueTypeRegistry::issueTypes();
 /** @var array<string, mixed> $insurance_data_array */
 $insurance_data_array = OEGlobalsBag::getInstance()->get('insurance_data_array', []);
 
-$staged_docs = [];
-$archive_name = '';
+$archive = null;
 $tback = '';
 $tmp_files_remove = [];
 $prevIssueType = '';
@@ -71,7 +74,7 @@ if ($PDF_FAX) {
 }
 
 if ($PDF_OUTPUT) {
-    $config_mpdf = Config_Mpdf::getConfigMpdf();
+    $config_mpdf = ConfigMpdf::getConfigMpdf();
     // special settings for patient custom report that are necessary for mpdf
     $config_mpdf['margin_top'] *= 1.5;
     $config_mpdf['margin_bottom'] *= 1.5;
@@ -296,7 +299,7 @@ function getContent()
             // For each form field from patient_report.php...
             //
             foreach ($ar as $key => $val) {
-                if ($key == 'pdf') {
+                if (in_array($key, ['pdf', 'fax'], true)) {
                     continue;
                 }
 
@@ -492,10 +495,19 @@ function getContent()
 
                             $d = new Document($document_id);
                             $fname = basename((string) $d->get_name());
-                            //  Extract the extension by the mime/type and not the file name extension
-                            // -There is an exception. Need to manually see if it a pdf since
-                            //  the image_type_to_extension() is not working to identify pdf.
                             $extension = strtolower(substr($fname, strrpos($fname, ".")));
+                            // Go by what the file is, not what it is named. Only the PDF render reads the
+                            // file here; on screen the stored type is enough to pick a link or an image.
+                            $documentContent = null;
+                            if (!in_array($extension, ['.pdf', '.txt'], true)) {
+                                if ($PDF_OUTPUT) {
+                                    $tempCDoc = new DocumentController();
+                                    $tempCDoc->onReturnRetrieveKey();
+                                    $ownerPid = $d->get_foreign_id();
+                                    $documentContent = $tempCDoc->retrieve_action(is_numeric($ownerPid) ? (string) $ownerPid : null, $document_id, false, true, true, true);
+                                }
+                                $extension = ReportDocumentExtension::resolve($extension, $d->get_mimetype(), $documentContent);
+                            }
                             if ($extension !== '.pdf') { // Will print pdf header within pdf import
                                 echo "<h5>" . xlt('Document') . " '" . text($fname) . "-" . text($d->get_id()) . "'</h5>";
                             }
@@ -521,26 +533,13 @@ function getContent()
                                 echo "</table></div>";
                             }
 
-                            // adding support for .txt MDM-TXA interface/orders/receive_hl7_results.inc.php
-                            if ($extension != (".pdf" || ".txt")) {
-                                $tempCDoc = new C_Document();
-                                $tempCDoc->onReturnRetrieveKey();
-                                $tempFile = $tempCDoc->retrieve_action($d->get_foreign_id(), $document_id, false, true, true, true);
-                                // tmp file in temporary_files_dir
-                                $tempFileName = tempnam(OEGlobalsBag::getInstance()->getString('temporary_files_dir'), "oer");
-                                file_put_contents($tempFileName, $tempFile);
-                                $image_data = getimagesize($tempFileName);
-                                $extension = image_type_to_extension($image_data[2]);
-                                unlink($tempFileName);
-                            }
-
                             if (in_array($extension, [".png", ".jpg", ".jpeg", ".gif"], true)) {
                                 if ($PDF_OUTPUT) {
                                     // OK to link to the image file because it will be accessed by the
                                     // mPDF parser and not the browser.
-                                    $tempDocC = new C_Document();
+                                    $tempDocC = new DocumentController();
                                     $tempDocC->onReturnRetrieveKey();
-                                    $fileTemp = $tempDocC->retrieve_action($d->get_foreign_id(), $document_id, false, true, true, true);
+                                    $fileTemp = $documentContent ?? $tempDocC->retrieve_action($d->get_foreign_id(), $document_id, false, true, true, true);
                                     // tmp file in ../documents/temp since need to be available via webroot
                                     $from_file_tmp_web_name = tempnam(OEGlobalsBag::getInstance()->get('OE_SITE_DIR') . '/documents/temp', "oer");
                                     file_put_contents($from_file_tmp_web_name, $fileTemp);
@@ -559,19 +558,21 @@ function getContent()
                             } else {
                                 // Most clinic documents are expected to be PDFs, and in that happy case
                                 // we can avoid the lengthy image conversion process.
-                                if ($PDF_OUTPUT && $extension == ".pdf") {
+                                if ($PDF_OUTPUT && $extension === ".pdf") {
                                     echo "</div></div>\n"; // HTML to PDF conversion will fail if there are open tags.
                                     $content = getContent();
                                     $pdf->writeHTML($content); // catch up with buffer.
                                     $err = '';
+                                    $pdfTemp = null;
+                                    $from_file_tmp_name = null;
                                     try {
                                         // below header isn't being used. missed maybe!
                                         $pg_header = "<span>" . xlt('Document') . " " . text($fname) . "-" . text($d->get_id()) . "</span>";
-                                        $tempDocC = new C_Document();
+                                        $tempDocC = new DocumentController();
                                         $tempDocC->onReturnRetrieveKey();
-                                        $pdfTemp = $tempDocC->retrieve_action($d->get_foreign_id(), $document_id, false, true, true, true);
+                                        $pdfTemp = $documentContent ?? $tempDocC->retrieve_action($d->get_foreign_id(), $document_id, false, true, true, true);
                                         // tmp file in temporary_files_dir
-                                        $from_file_tmp_name = tempnam(OEGlobalsBag::getInstance()->getString('temporary_files_dir'), "oer");
+                                        $from_file_tmp_name = (new Filesystem())->tempnam(OEGlobalsBag::getInstance()->getString('temporary_files_dir'), 'oer');
                                         file_put_contents($from_file_tmp_name, $pdfTemp);
 
                                         $pagecount = $pdf->setSourceFile($from_file_tmp_name);
@@ -583,11 +584,13 @@ function getContent()
                                     } catch (\Throwable) {
                                         // chances are PDF is > v1.4 and compression level not supported.
                                         // regardless, we're here so lets dispose in different way.
-                                        $archive_name = (OEGlobalsBag::getInstance()->getString('temporary_files_dir') . '/' . report_basename($pid)['base'] . ".zip");
-                                        $rtn = zip_content(basename((string) $d->url), $archive_name, $pdfTemp ?? '');
                                         $err = "<span>" . xlt('PDF Document Parse Error and not included. Check if included in archive.') . " : " . text($fname) . "</span>";
                                         $pdf->writeHTML($err);
-                                        $staged_docs[] = ['path' => $d->url, 'fname' => $fname];
+                                        // A fax sends only the report, so it has no archive to put the file in.
+                                        if ($PDF_FAX !== 1 && is_string($pdfTemp) && $pdfTemp !== '') {
+                                            $archive ??= new ReportArchive(OEGlobalsBag::getInstance()->getString('temporary_files_dir'), new Filesystem());
+                                            $archive->add(str_ends_with(strtolower($fname), '.pdf') ? $fname : $fname . '.pdf', $pdfTemp);
+                                        }
                                     } finally {
                                         if (isset($from_file_tmp_name)) {
                                             unlink($from_file_tmp_name);
@@ -601,9 +604,9 @@ function getContent()
                                         ob_start();
                                         echo "<div><div class='text documents'>\n";
                                     }
-                                } elseif ($extension == ".txt") {
+                                } elseif ($extension === ".txt") {
                                     echo "<pre>";
-                                    $tempDocC = new C_Document();
+                                    $tempDocC = new DocumentController();
                                     $tempDocC->onReturnRetrieveKey();
                                     $textTemp = $tempDocC->retrieve_action($d->get_foreign_id(), $document_id, false, true, true, true);
                                     echo text($textTemp);
@@ -611,7 +614,7 @@ function getContent()
                                 } else {
                                     if ($PDF_OUTPUT) {
                                         // OK to link to the image file because it will be accessed by the mPDF parser and not the browser.
-                                        $tempDocC = new C_Document();
+                                        $tempDocC = new DocumentController();
                                         $tempDocC->onReturnRetrieveKey();
                                         $fileTemp = $tempDocC->retrieve_action($d->get_foreign_id(), $document_id, false, false, true, true);
                                         // tmp file in ../documents/temp since need to be available via webroot
@@ -825,21 +828,25 @@ function getContent()
             echo $tmp_file;
             return;
         }
-        if ($archive_name !== '' && count($staged_docs) > 0) {
-            $rtn = zip_content(basename($fn), $archive_name, $pdf->Output($fn, 'S'));
+        if ($archive instanceof ReportArchive) {
+            $reportPdf = $pdf->Output($fn, 'S');
+            if (!is_string($reportPdf)) {
+                throw new HttpException(Response::HTTP_INTERNAL_SERVER_ERROR, 'Failed to render the patient report PDF for its archive');
+            }
+            $archive->add(basename($fn), $reportPdf);
             header('Content-Description: File Transfer');
             header('Content-Transfer-Encoding: binary');
             header('Expires: 0');
             header("Cache-control: private");
             header('Cache-Control: must-revalidate, post-check=0, pre-check=0');
             header("Content-Type: application/zip; charset=utf-8");
-            header("Content-Length: " . filesize($archive_name));
-            header('Content-Disposition: attachment; filename="' . basename($archive_name) . '"');
+            header("Content-Length: " . filesize($archive->path));
+            header('Content-Disposition: attachment; filename="' . basename($fn, '.pdf') . '.zip"');
 
             ob_end_clean();
-            @readfile($archive_name) or error_log("Archive temp file not found: " . $archive_name);
+            readfile($archive->path);
 
-            unlink($archive_name);
+            $archive->remove();
         } else {
             $pdf->Output($fn, OEGlobalsBag::getInstance()->get('pdf_output')); // D = Download, I = Inline
         }
@@ -850,7 +857,7 @@ function getContent()
     } else {
         ?>
         <?php if (!$printable) { ?>
-        <script src="<?php echo OEGlobalsBag::getInstance()->getWebRoot() ?>/interface/patient_file/report/custom_report.js?v=<?php echo $v_js_includes; ?>"></script>
+        <script src="<?php echo attr(OEGlobalsBag::getInstance()->getWebRoot() . '/interface/patient_file/report/custom_report.js?' . QueryString::build(['v' => $v_js_includes])); ?>"></script>
         <script>
             const searchBarHeight = document.querySelectorAll('.report_search_bar')[0].clientHeight;
             document.getElementById('backLink').style.marginTop = `${searchBarHeight}px`;

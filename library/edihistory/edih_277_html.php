@@ -10,12 +10,13 @@
  */
 
 use OpenEMR\Billing\EdiHistory\Claim277Renderer;
+use OpenEMR\Billing\EdiHistory\EdiFormat;
 
 /**
  * Produce an html display of information in
  * the x12 edi 271 eligibility report for a particular patient
  *
- * @uses edih_271_codes()
+ * @uses Edih271Codes()
  * @uses edih_format_money()
  * @uses edih_format_date()
  * @uses edih_format_percent()
@@ -81,15 +82,15 @@ function edih_277_transaction_html($obj277, string $bht03, bool $accordion = fal
         return "<p>Did not find transaction {$bht03Text} in {$fnAttr}</p>";
     }
 
-    $cd27x = new edih_271_codes($ds, $dr);
+    $cd27x = new Edih271Codes($ds, $dr);
 
     $h3_lbl = '';
     $str_html = "";
 
-    $bht03Attr = attr($bht03);
+    $bht03Attr = attr(EdiFormat::htmlId($bht03));
     $fnText = text($fn);
     $hdr_html = <<<HTML
-        <table id={$bht03Attr} class='h277' columns=4>
+        <table id='{$bht03Attr}' class='h277' columns=4>
         <caption>Claim Status</caption>
         <thead>
         <tr><th>Reference</th><th>Information</th><th colspan=2>{$fnText}</th></tr>

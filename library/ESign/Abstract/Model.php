@@ -14,7 +14,7 @@
 
 namespace ESign;
 
-abstract class Abstract_Model
+abstract class AbstractModel
 {
     private $_args = [];
 
@@ -40,3 +40,6 @@ abstract class Abstract_Model
         }
     }
 }
+
+// Keep the old name working for a release; see OpenEMR\BC\LegacyClassNames.
+class_alias(AbstractModel::class, 'ESign\\Abstract_Model');

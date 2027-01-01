@@ -16,11 +16,11 @@ declare(strict_types=1);
 
 namespace OpenEMR\Tests\Services;
 
-use C_X12Partner;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use ReflectionMethod;
 use X12Partner;
+use X12PartnerController;
 
 final class X12PartnerIdLengthTest extends TestCase
 {
@@ -34,8 +34,8 @@ final class X12PartnerIdLengthTest extends TestCase
 
     private function guardResult(X12Partner $partner): ?string
     {
-        $guard = new ReflectionMethod(C_X12Partner::class, 'x12IdLengthError');
-        $result = $guard->invoke(new C_X12Partner(), $partner);
+        $guard = new ReflectionMethod(X12PartnerController::class, 'x12IdLengthError');
+        $result = $guard->invoke(new X12PartnerController(), $partner);
         return is_string($result) ? $result : null;
     }
 
