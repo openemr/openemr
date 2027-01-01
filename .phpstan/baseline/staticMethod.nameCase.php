@@ -17,11 +17,6 @@ $ignoreErrors[] = [
     'path' => __DIR__ . '/../../library/ADODB_mysqli_log.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Call to static method OpenEMR\\\\Billing\\\\BillingReport\\:\\:generateTheQueryPart\\(\\) with incorrect case\\: GenerateTheQueryPart$#',
-    'count' => 1,
-    'path' => __DIR__ . '/../../library/daysheet.inc.php',
-];
-$ignoreErrors[] = [
     'message' => '#^Call to static method OpenEMR\\\\RestControllers\\\\Config\\\\RestConfig\\:\\:SetPaths\\(\\) with incorrect case\\: setPaths$#',
     'count' => 1,
     'path' => __DIR__ . '/../../src/RestControllers/Config/RestConfig.php',

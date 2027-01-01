@@ -23,7 +23,7 @@ namespace OpenEMR\Billing\DaySheet;
 final class DaySheetAggregator
 {
     /**
-     * @param iterable<BillRow|array<string, mixed>> $rows
+     * @param iterable<BillRow|array<mixed>> $rows
      */
     public function aggregate(iterable $rows): DaySheetTotals
     {
