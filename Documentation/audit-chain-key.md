@@ -90,6 +90,11 @@ event is written. The old key stays in `audit-chain.<fingerprint>.key` so
 earlier rows remain verifiable. The report notes the rotation and does not
 treat it as a break.
 
+Run `rotate` (and `restart`) while the site is idle. If an in-flight busy
+write already allocated a lower `log.id` and commits after the rotation closes
+the old epoch, that row cannot be linked into the closed epoch and stays
+counted as waiting on the tamper report.
+
 Either command reads the whole current chain while it holds the chain
 lock, so run it at a quiet time. Audit rows written meanwhile are kept,
 and some may stay sealed without a link. A busy write reads the key again
@@ -131,3 +136,20 @@ those four tables, `SELECT` on `log_chain_epoch`, and `SELECT`, `INSERT`,
 and `DELETE` on `log_chain_pending` (the transient queue of unlinked busy
 rows). Only `log_chain_anchor` is updated. The key commands use the application
 account, which also needs `INSERT` on `log_chain_epoch`.
+
+## Upgrades, rollbacks, and cloned sites
+
+- **Finish the database upgrade before letting users in.** Traffic that
+  reaches OpenEMR before `sql_upgrade.php` creates `log_chain_anchor` and
+  `log_comment_encrypt.chain` cannot store audit rows; only the event
+  metadata is written to the error log.
+- **Rolling back to an earlier release.** The tamper report on earlier
+  OpenEMR releases uses an older checksum formula and flags intact version 5
+  and version 6 rows as tampered. Returning to this release's tamper report
+  clears those flags. Rows written by the older release while rolled back
+  have no chain link.
+- **Cloning a site.** Run the Audit Log Tamper Report after cloning a site.
+  If the database copy and the `sites/` key directory were captured across a
+  key rotation, `audit-chain.key` will not match the database's active
+  epoch; copy the matching `audit-chain.<fingerprint>.key` file over
+  `audit-chain.key` to restore chaining.
