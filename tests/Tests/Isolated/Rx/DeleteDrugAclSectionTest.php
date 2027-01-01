@@ -30,7 +30,14 @@ final class DeleteDrugAclSectionTest extends TestCase
     {
         $source = file_get_contents(self::DELETE_DRUG);
         self::assertIsString($source);
-        self::assertStringContainsString("AclMain::aclCheckCore('patients', 'rx', '', 'write')", $source);
+        self::assertSame(
+            1,
+            Preg::match(
+                "/if\\s*\\(\\s*!AclMain::aclCheckCore\\('patients',\\s*'rx',\\s*'',\\s*'write'\\)\\s*\\)\\s*\\{[^}]*\\bexit\\b/s",
+                $source
+            ),
+            'deletedrug.php must deny and exit when patients/rx write ACL fails'
+        );
         self::assertStringNotContainsString("aclCheckCore('patient',", $source);
     }
 
