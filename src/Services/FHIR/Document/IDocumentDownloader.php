@@ -15,6 +15,7 @@ declare(strict_types=1);
 
 namespace OpenEMR\Services\FHIR\Document;
 
+use OpenEMR\Documents\Document;
 use Psr\Http\Message\ResponseInterface;
 
 interface IDocumentDownloader
@@ -23,7 +24,7 @@ interface IDocumentDownloader
      * Given a Document object it will return an HTTP response that either includes the entire document or has opened
      * a stream to the document to be sent back to the HTTP requesting agent.
      *
-     * @param \Document $document The document object that is to be downloaded.
+     * @param Document $document The document object that is to be downloaded.
      */
-    public function downloadDocument(\Document $document): ResponseInterface;
+    public function downloadDocument(Document $document): ResponseInterface;
 }

@@ -14,9 +14,9 @@ declare(strict_types=1);
 
 namespace OpenEMR\Forms\EyeMag;
 
-use Document;
 use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Common\Database\QueryUtils;
+use OpenEMR\Documents\Document;
 use PHPMailer\PHPMailer\PHPMailer;
 
 final class VisitFax

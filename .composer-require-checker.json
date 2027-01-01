@@ -6,7 +6,6 @@
         "BillingExport",
         "DocumentController",
         "Carecoordination\\Model\\CarecoordinationTable",
-        "Document",
         "Carecoordination\\Model\\CcdaGenerator",
         "Carecoordination\\Model\\EncounterccdadispatchTable",
         "ESign\\Api",

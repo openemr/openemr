@@ -1147,17 +1147,17 @@ $ignoreErrors[] = [
     'path' => __DIR__ . '/../../interface/modules/custom_modules/oe-module-ehi-exporter/public/index.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Cannot call method get_hash\\(\\) on Document\\|null\\.$#',
+    'message' => '#^Cannot call method get_hash\\(\\) on OpenEMR\\\\Documents\\\\Document\\|null\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/modules/custom_modules/oe-module-ehi-exporter/src/Models/EhiExportJobTask.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Cannot call method get_hash_algo_title\\(\\) on Document\\|null\\.$#',
+    'message' => '#^Cannot call method get_hash_algo_title\\(\\) on OpenEMR\\\\Documents\\\\Document\\|null\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/modules/custom_modules/oe-module-ehi-exporter/src/Models/EhiExportJobTask.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Cannot call method get_name\\(\\) on Document\\|null\\.$#',
+    'message' => '#^Cannot call method get_name\\(\\) on OpenEMR\\\\Documents\\\\Document\\|null\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/modules/custom_modules/oe-module-ehi-exporter/src/Models/EhiExportJobTask.php',
 ];

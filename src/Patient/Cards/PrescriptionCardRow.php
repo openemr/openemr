@@ -14,7 +14,7 @@ declare(strict_types=1);
 
 namespace OpenEMR\Patient\Cards;
 
-use Prescription;
+use OpenEMR\Rx\Prescription;
 
 final readonly class PrescriptionCardRow
 {

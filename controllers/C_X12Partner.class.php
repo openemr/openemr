@@ -13,9 +13,11 @@
  */
 
 use OpenEMR\BC\ServiceContainer;
+use OpenEMR\Billing\X12Partner;
 use OpenEMR\Billing\X12Receive\ReceivePartnerRepository;
 use OpenEMR\Common\Crypto\CryptoGenException;
 use OpenEMR\Common\Http\CurrentRequest;
+use OpenEMR\Core\Controller;
 use OpenEMR\Core\OEGlobalsBag;
 
 class X12PartnerController extends Controller

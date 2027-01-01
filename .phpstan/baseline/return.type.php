@@ -852,32 +852,32 @@ $ignoreErrors[] = [
     'path' => __DIR__ . '/../../library/MedEx/API.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method Document\\:\\:get_data\\(\\) should return string\\|false but returns mixed\\.$#',
+    'message' => '#^Method OpenEMR\\\\Documents\\\\Document\\:\\:get_data\\(\\) should return string\\|false but returns mixed\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/Document.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method Document\\:\\:get_date_expires\\(\\) should return string\\|null but returns mixed\\.$#',
+    'message' => '#^Method OpenEMR\\\\Documents\\\\Document\\:\\:get_date_expires\\(\\) should return string\\|null but returns mixed\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/Document.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method Document\\:\\:get_deleted\\(\\) should return int but returns mixed\\.$#',
+    'message' => '#^Method OpenEMR\\\\Documents\\\\Document\\:\\:get_deleted\\(\\) should return int but returns mixed\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/Document.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method Document\\:\\:get_foreign_reference_id\\(\\) should return int\\|null but returns mixed\\.$#',
+    'message' => '#^Method OpenEMR\\\\Documents\\\\Document\\:\\:get_foreign_reference_id\\(\\) should return int\\|null but returns mixed\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/Document.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method Document\\:\\:get_foreign_reference_table\\(\\) should return string\\|null but returns mixed\\.$#',
+    'message' => '#^Method OpenEMR\\\\Documents\\\\Document\\:\\:get_foreign_reference_table\\(\\) should return string\\|null but returns mixed\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/Document.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method Document\\:\\:get_name\\(\\) should return string\\|null but returns mixed\\.$#',
+    'message' => '#^Method OpenEMR\\\\Documents\\\\Document\\:\\:get_name\\(\\) should return string\\|null but returns mixed\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/Document.class.php',
 ];

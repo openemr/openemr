@@ -15,7 +15,7 @@ declare(strict_types=1);
 
 namespace OpenEMR\Services\Cda;
 
-use Document;
+use OpenEMR\Documents\Document;
 
 class CdaValidateDocumentObject
 {

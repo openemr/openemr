@@ -12,12 +12,12 @@ $ignoreErrors[] = [
     'path' => __DIR__ . '/../../controllers/C_DocumentCategory.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Call to an undefined method Pharmacy\\:\\:set_patient_id\\(\\)\\.$#',
+    'message' => '#^Call to an undefined method OpenEMR\\\\Rx\\\\Pharmacy\\:\\:set_patient_id\\(\\)\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_Pharmacy.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Call to an undefined method Pharmacy\\:\\:set_provider\\(\\)\\.$#',
+    'message' => '#^Call to an undefined method OpenEMR\\\\Rx\\\\Pharmacy\\:\\:set_provider\\(\\)\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_Pharmacy.class.php',
 ];
