@@ -318,7 +318,10 @@ if (!empty($_POST['form_save'])) {
                             ]);
                         }// if
                     }// while
-                    if ($amount != 0) {// if any excess is there.
+                    // Lines are paid with floating-point subtraction, so an exactly paid
+                    // encounter can leave a remainder far below one cent, such as 1.4E-14.
+                    // Compare at cent precision so that remainder posts no 0.00 row.
+                    if (round((float) $amount, 2) != 0) {// if any excess is there.
                         $recorder->recordActivity([
                             'patientId' => $form_pid,
                             'encounterId' => $enc,
