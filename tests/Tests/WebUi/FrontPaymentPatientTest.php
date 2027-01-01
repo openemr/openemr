@@ -168,6 +168,30 @@ final class FrontPaymentPatientTest extends TestCase
         ]]);
     }
 
+    /**
+     * Returns the total of each payment the front office receipts report lists for the patient.
+     *
+     * @return list<string>
+     */
+    private function receipts(Client $admin, string $token, string $pid): array
+    {
+        $report = (string)$admin->post($this->baseUrl . '/interface/reports/front_receipts_report.php', ['form_params' => [
+            'csrf_token_form' => $token,
+            'form_refresh' => 'true',
+            'form_from_date' => date('Y-m-d', strtotime('-1 day')),
+            'form_to_date' => date('Y-m-d', strtotime('+1 day')),
+        ]])->getBody();
+        $this->assertStringContainsString('id="report_results"', $report, 'receipts report ran');
+        $totals = [];
+        foreach (explode('<tr', $report) as $row) {
+            if (Preg::isMatch('/show_receipt\((?:"|&quot;)?' . $pid . '(?:"|&quot;)?,/', $row)) {
+                Preg::matchAll('/-?[\d,]+\.\d{2}/', $row, $amounts);
+                $totals[] = (string)end($amounts[0]);
+            }
+        }
+        return $totals;
+    }
+
     private function assertRefused(ResponseInterface $response, string $what): void
     {
         $body = (string)$response->getBody();
@@ -204,6 +228,8 @@ final class FrontPaymentPatientTest extends TestCase
         $this->openPatient($admin, $token, $first);
         $paid = (string)$this->pay($admin, $token, $second, [$secondVisit => '5.00'])->getBody();
         $this->assertStringContainsString(self::RECEIPT, $paid, 'payment after another chart was opened');
+        $this->assertSame(['5.00'], $this->receipts($admin, $token, $second), 'paid by the patient of the form');
+        $this->assertSame([], $this->receipts($admin, $token, $first), 'not by the patient open now');
 
         $this->assertSame($first, $this->openPaymentPage($admin));
         $paid = (string)$this->pay($admin, $token, $first, [$firstVisit => '5.00'])->getBody();
