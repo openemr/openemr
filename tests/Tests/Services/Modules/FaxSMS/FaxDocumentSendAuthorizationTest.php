@@ -18,7 +18,7 @@
  * @author    Stephen Waite <stephen.waite@cmsvt.com>
  * @author    Michael A. Smith <michael@opencoreemr.com>
  * @copyright Copyright (c) 2026 Stephen Waite <stephen.waite@cmsvt.com>
- * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
+ * @copyright Copyright (c) 2026-2027 OpenCoreEMR Inc <https://opencoreemr.com/>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
@@ -46,6 +46,7 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Http\Message\RequestInterface;
+use Psr\Log\NullLogger;
 use ReflectionMethod;
 use ReflectionProperty;
 use RingCentral\SDK\Http\MultipartBuilder;
@@ -390,6 +391,7 @@ final class FaxDocumentSendAuthorizationTest extends TestCase
             ->willReturn(null);
         $this->initialize($vendor, RCFaxClient::class, 'crypto', ServiceContainer::getCrypto());
         $this->initialize($vendor, RCFaxClient::class, 'uploadStaging', FaxUploadStaging::create());
+        $this->initialize($vendor, RCFaxClient::class, 'logger', new NullLogger());
         $this->setRequest($vendor, [
             'isDocuments' => '1',
             'docid' => '84259',

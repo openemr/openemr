@@ -6,7 +6,7 @@
  * @package   OpenEMR
  * @link      https://www.open-emr.org
  * @author    Michael A. Smith <michael@opencoreemr.com>
- * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
+ * @copyright Copyright (c) 2026-2027 OpenCoreEMR Inc <https://opencoreemr.com/>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
@@ -24,6 +24,7 @@ use OpenEMR\Modules\FaxSMS\Contracts\FaxChannelInterface;
 use OpenEMR\Modules\FaxSMS\Contracts\FaxDocumentDisposalInterface;
 use OpenEMR\Modules\FaxSMS\Contracts\SmsChannelInterface;
 use OpenEMR\Modules\FaxSMS\Exception\FaxDocumentAccessException;
+use OpenEMR\Modules\FaxSMS\Exception\FaxException;
 use OpenEMR\Modules\FaxSMS\Service\FaxMailer;
 use OpenEMR\Modules\FaxSMS\Service\FaxUploadStaging;
 use OpenEMR\Services\ImageUtilities\HandleImageService;
@@ -468,11 +469,12 @@ class RCFaxClient extends AppDispatch implements FaxChannelInterface, SmsChannel
             // Request to send the fax
             try {
                 $this->sendFaxRequest($phone, $content, $fileName, $comments, $name);
-                // debug error log
-                error_log($phone . ' ' . $fileName . ' ' . $comments . ' ' . $name);
                 return xlt('Fax Successfully Sent') . ($error ? ("<br />" . xlt("Email Failed")) : '');
-            } catch (\Throwable $e) {
+            } catch (FaxException $e) {
                 return 'Error: ' . text(js_escape($e->getMessage()));
+            } catch (\Throwable $e) {
+                $this->logger->error('RingCentral fax send failed', ['exception' => $e]);
+                return 'Error: ' . xlt('The fax could not be sent. See the system log for details.');
             }
         } finally {
             $this->uploadStaging->removeStagedArtifacts(
@@ -497,7 +499,8 @@ class RCFaxClient extends AppDispatch implements FaxChannelInterface, SmsChannel
     }
 
     /**
-     * @throws Exception
+     * @throws FaxException with a message that is safe to show the user; the
+     *         provider's error is logged and kept as the previous exception
      */
     private function sendFaxRequest(string $phone, string $content, $fileName = '', string $comments = 'No Comment', string $name = ''): void
     {
@@ -538,26 +541,34 @@ class RCFaxClient extends AppDispatch implements FaxChannelInterface, SmsChannel
                 ->request('/account/~/extension/~/fax');
             $this->platform->sendRequest($request);
         } catch (ApiException $e) {
-            throw new Exception($this->handleApiException($e));
+            throw new FaxException($this->handleApiException($e), previous: $e);
         }
     }
 
+    /**
+     * Log a failed fax request and renew the session when it has expired.
+     *
+     * The provider's error stays in the log; the returned message is safe
+     * to show the user.
+     */
     private function handleApiException(ApiException $e): string
     {
-        $error = $e->apiResponse ? $e->apiResponse->text() : $e->getMessage();
+        $this->logger->error('RingCentral fax send failed', ['exception' => $e]);
+        $error = $e->getMessage();
 
-        if (stripos((string)$error, 'invalid_grant') !== false) {
+        if (stripos($error, 'invalid_grant') !== false) {
             try {
                 $this->platform->login(['jwt' => $this->credentials['jwt']]);
                 if ($this->platform->loggedIn()) {
                     $this->cacheAuthData($this->platform);
-                    return 'Fax Successfully Sent';
+                    return xl('The fax service session expired and was renewed. Send the fax again.');
                 }
-            } catch (\Throwable $ex) {
-                return "Re-authentication Error: " . text($ex->getMessage());
+            } catch (ApiException | \UnexpectedValueException $ex) {
+                $this->logger->error('RingCentral re-authentication failed', ['exception' => $ex]);
+                return xl('The fax service session expired and could not be renewed. Check the fax service credentials.');
             }
         }
-        return "API Error: " . text($e->getMessage()) . " - " . text($e->getCode()) . "\n" . text(json_encode($e->apiResponse ? $e->apiResponse->json() : [], JSON_PRETTY_PRINT));
+        return xl('The fax service did not accept the fax. See the system log for details.');
     }
 
     public function getExtensionFromContentType(string $contentType): string
