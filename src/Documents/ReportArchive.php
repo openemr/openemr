@@ -55,7 +55,7 @@ final class ReportArchive
         if (!$zip->close() || !$added) {
             throw new \RuntimeException('Could not add a file to the report archive');
         }
-        $this->names[strtolower($name)] = true;
+        $this->names[mb_strtolower($name, 'UTF-8')] = true;
     }
 
     public function remove(): void
@@ -68,7 +68,7 @@ final class ReportArchive
         // ZipArchive drops everything after a NUL, so two names could become one.
         $name = str_replace(['/', '\\', ':', chr(0)], '_', $name);
         $candidate = $name;
-        for ($number = 2; isset($this->names[strtolower($candidate)]); $number++) {
+        for ($number = 2; isset($this->names[mb_strtolower($candidate, 'UTF-8')]); $number++) {
             $candidate = $number . '-' . $name;
         }
 
