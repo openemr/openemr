@@ -134,12 +134,13 @@ class TreatmentPreferenceViewCard extends CardModel
                 ];
             }
         }
+        $canWrite = AclMain::aclCheckCore('patients', 'demo', '', 'write');
         $pref = [
             'title'            => xl('Treatment Intervention Preferences'),
             'type'             => 'treatment_intervention',
             'pid'              => $this->pid,
-            'auth'             => true,  // TODO ACL
-            'can_write'        => true,  // TODO ACL
+            'auth'             => $canWrite,
+            'can_write'        => $canWrite,
             'webroot'          => OEGlobalsBag::getInstance()->getKernel()->getWebRoot(),
             'csrf_token'       => CsrfUtils::collectCsrfToken(session: $session),
             'preferences'      => $preferences,
