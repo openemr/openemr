@@ -21,6 +21,7 @@ require_once("$srcdir/options.inc.php");
 require_once("$srcdir/group.inc.php");
 
 use OpenEMR\BC\Utilities;
+use OpenEMR\Billing\POSRef;
 use OpenEMR\Common\Acl\AclExtended;
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;

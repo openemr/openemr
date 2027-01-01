@@ -597,7 +597,7 @@ $ignoreErrors[] = [
     'path' => __DIR__ . '/../../controllers/C_DocumentCategory.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Parameter \\#1 \\$message of class ParserHl7V2 constructor expects string, mixed given\\.$#',
+    'message' => '#^Parameter \\#1 \\$message of class OpenEMR\\\\Hl7\\\\ParserHl7V2 constructor expects string, mixed given\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../controllers/C_Hl7.class.php',
 ];
@@ -14692,7 +14692,7 @@ $ignoreErrors[] = [
     'path' => __DIR__ . '/../../interface/usergroup/mfa_totp.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Parameter \\#2 \\$_username of class Totp constructor expects string, mixed given\\.$#',
+    'message' => '#^Parameter \\#2 \\$_username of class OpenEMR\\\\Common\\\\Auth\\\\Totp constructor expects string, mixed given\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../interface/usergroup/mfa_totp.php',
 ];
@@ -15802,7 +15802,7 @@ $ignoreErrors[] = [
     'path' => __DIR__ . '/../../library/classes/Document.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Parameter \\#1 \\$max_size of class Thumbnail constructor expects int\\|null, string\\|null given\\.$#',
+    'message' => '#^Parameter \\#1 \\$max_size of class OpenEMR\\\\Documents\\\\Thumbnail\\\\Thumbnail constructor expects int\\|null, string\\|null given\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/Document.class.php',
 ];
@@ -15857,42 +15857,42 @@ $ignoreErrors[] = [
     'path' => __DIR__ . '/../../library/classes/Installer.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Parameter \\#1 \\$mysql of method Installer\\:\\:mysqliErrno\\(\\) expects mysqli, mysqli\\|false given\\.$#',
+    'message' => '#^Parameter \\#1 \\$mysql of method OpenEMR\\\\Installer\\\\Installer\\:\\:mysqliErrno\\(\\) expects mysqli, mysqli\\|false given\\.$#',
     'count' => 5,
     'path' => __DIR__ . '/../../library/classes/Installer.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Parameter \\#1 \\$mysql of method Installer\\:\\:mysqliError\\(\\) expects mysqli, mysqli\\|false given\\.$#',
+    'message' => '#^Parameter \\#1 \\$mysql of method OpenEMR\\\\Installer\\\\Installer\\:\\:mysqliError\\(\\) expects mysqli, mysqli\\|false given\\.$#',
     'count' => 6,
     'path' => __DIR__ . '/../../library/classes/Installer.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Parameter \\#1 \\$mysql of method Installer\\:\\:mysqliQuery\\(\\) expects mysqli, mysqli\\|false given\\.$#',
+    'message' => '#^Parameter \\#1 \\$mysql of method OpenEMR\\\\Installer\\\\Installer\\:\\:mysqliQuery\\(\\) expects mysqli, mysqli\\|false given\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/Installer.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Parameter \\#1 \\$mysql of method Installer\\:\\:mysqliSelectDb\\(\\) expects mysqli, mysqli\\|false given\\.$#',
+    'message' => '#^Parameter \\#1 \\$mysql of method OpenEMR\\\\Installer\\\\Installer\\:\\:mysqliSelectDb\\(\\) expects mysqli, mysqli\\|false given\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/Installer.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Parameter \\#1 \\$name of method Installer\\:\\:writeGlobal\\(\\) expects string, mixed given\\.$#',
+    'message' => '#^Parameter \\#1 \\$name of method OpenEMR\\\\Installer\\\\Installer\\:\\:writeGlobal\\(\\) expects string, mixed given\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/Installer.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Parameter \\#1 \\$result of method Installer\\:\\:mysqliFetchArray\\(\\) expects mysqli_result, bool\\|mysqli_result given\\.$#',
+    'message' => '#^Parameter \\#1 \\$result of method OpenEMR\\\\Installer\\\\Installer\\:\\:mysqliFetchArray\\(\\) expects mysqli_result, bool\\|mysqli_result given\\.$#',
     'count' => 5,
     'path' => __DIR__ . '/../../library/classes/Installer.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Parameter \\#1 \\$result of method Installer\\:\\:mysqliNumRows\\(\\) expects mysqli_result, mysqli_result\\|true given\\.$#',
+    'message' => '#^Parameter \\#1 \\$result of method OpenEMR\\\\Installer\\\\Installer\\:\\:mysqliNumRows\\(\\) expects mysqli_result, mysqli_result\\|true given\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/Installer.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Parameter \\#1 \\$sql of method Installer\\:\\:escapeSql\\(\\) expects string, mixed given\\.$#',
+    'message' => '#^Parameter \\#1 \\$sql of method OpenEMR\\\\Installer\\\\Installer\\:\\:escapeSql\\(\\) expects string, mixed given\\.$#',
     'count' => 3,
     'path' => __DIR__ . '/../../library/classes/Installer.class.php',
 ];
@@ -15912,7 +15912,7 @@ $ignoreErrors[] = [
     'path' => __DIR__ . '/../../library/classes/Installer.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Parameter \\#1 \\$theme_file_name of method Installer\\:\\:extractFileName\\(\\) expects string, mixed given\\.$#',
+    'message' => '#^Parameter \\#1 \\$theme_file_name of method OpenEMR\\\\Installer\\\\Installer\\:\\:extractFileName\\(\\) expects string, mixed given\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/Installer.class.php',
 ];
@@ -15927,17 +15927,17 @@ $ignoreErrors[] = [
     'path' => __DIR__ . '/../../library/classes/Installer.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Parameter \\#2 \\$dst of method Installer\\:\\:recurse_copy\\(\\) expects string, mixed given\\.$#',
+    'message' => '#^Parameter \\#2 \\$dst of method OpenEMR\\\\Installer\\\\Installer\\:\\:recurse_copy\\(\\) expects string, mixed given\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/Installer.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Parameter \\#2 \\$title of method Installer\\:\\:load_file\\(\\) expects string, mixed given\\.$#',
+    'message' => '#^Parameter \\#2 \\$title of method OpenEMR\\\\Installer\\\\Installer\\:\\:load_file\\(\\) expects string, mixed given\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/Installer.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Parameter \\#2 \\$value of method Installer\\:\\:writeGlobal\\(\\) expects string, mixed given\\.$#',
+    'message' => '#^Parameter \\#2 \\$value of method OpenEMR\\\\Installer\\\\Installer\\:\\:writeGlobal\\(\\) expects string, mixed given\\.$#',
     'count' => 2,
     'path' => __DIR__ . '/../../library/classes/Installer.class.php',
 ];
@@ -16127,7 +16127,7 @@ $ignoreErrors[] = [
     'path' => __DIR__ . '/../../library/classes/class.Parser_HL7v2.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Parameter \\#2 \\$array of method ParserHl7V2\\:\\:implode_recursive\\(\\) expects array, mixed given\\.$#',
+    'message' => '#^Parameter \\#2 \\$array of method OpenEMR\\\\Hl7\\\\ParserHl7V2\\:\\:implode_recursive\\(\\) expects array, mixed given\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/class.Parser_HL7v2.php',
 ];
@@ -16712,7 +16712,7 @@ $ignoreErrors[] = [
     'path' => __DIR__ . '/../../library/classes/thumbnail/Thumbnail.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Parameter \\#1 \\$max_size of class Thumbnail constructor expects int\\|null, string\\|null given\\.$#',
+    'message' => '#^Parameter \\#1 \\$max_size of class OpenEMR\\\\Documents\\\\Thumbnail\\\\Thumbnail constructor expects int\\|null, string\\|null given\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/thumbnail/ThumbnailGenerator.php',
 ];
@@ -18962,7 +18962,7 @@ $ignoreErrors[] = [
     'path' => __DIR__ . '/../../library/xmltoarray_parser_htmlfix.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Parameter \\#1 \\$values of method XmlToArrayParserHtmlFix\\:\\:structToArray\\(\\) expects array, mixed given\\.$#',
+    'message' => '#^Parameter \\#1 \\$values of method OpenEMR\\\\Rx\\\\XmlToArrayParserHtmlFix\\:\\:structToArray\\(\\) expects array, mixed given\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/xmltoarray_parser_htmlfix.php',
 ];
@@ -19852,7 +19852,7 @@ $ignoreErrors[] = [
     'path' => __DIR__ . '/../../portal/sign/lib/show-signature.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Parameter \\#1 \\$cgi_variables of class Installer constructor expects array\\{iuser\\?\\: string, iuserpass\\?\\: string, iuname\\?\\: string, iufname\\?\\: string, igroup\\?\\: string, i2faenable\\?\\: string, i2fasecret\\?\\: string, server\\?\\: string, \\.\\.\\.\\}, array\\<mixed\\> given\\.$#',
+    'message' => '#^Parameter \\#1 \\$cgi_variables of class OpenEMR\\\\Installer\\\\Installer constructor expects array\\{iuser\\?\\: string, iuserpass\\?\\: string, iuname\\?\\: string, iufname\\?\\: string, igroup\\?\\: string, i2faenable\\?\\: string, i2fasecret\\?\\: string, server\\?\\: string, \\.\\.\\.\\}, array\\<mixed\\> given\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../setup.php',
 ];
@@ -19877,17 +19877,17 @@ $ignoreErrors[] = [
     'path' => __DIR__ . '/../../setup.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Parameter \\#1 \\$input_text of method Installer\\:\\:char_is_valid\\(\\) expects string\\|null, mixed given\\.$#',
+    'message' => '#^Parameter \\#1 \\$input_text of method OpenEMR\\\\Installer\\\\Installer\\:\\:char_is_valid\\(\\) expects string\\|null, mixed given\\.$#',
     'count' => 4,
     'path' => __DIR__ . '/../../setup.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Parameter \\#1 \\$name of method Installer\\:\\:collateNameIsValid\\(\\) expects string\\|null, mixed given\\.$#',
+    'message' => '#^Parameter \\#1 \\$name of method OpenEMR\\\\Installer\\\\Installer\\:\\:collateNameIsValid\\(\\) expects string\\|null, mixed given\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../setup.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Parameter \\#1 \\$name of method Installer\\:\\:databaseNameIsValid\\(\\) expects string\\|null, mixed given\\.$#',
+    'message' => '#^Parameter \\#1 \\$name of method OpenEMR\\\\Installer\\\\Installer\\:\\:databaseNameIsValid\\(\\) expects string\\|null, mixed given\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../setup.php',
 ];

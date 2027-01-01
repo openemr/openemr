@@ -15,9 +15,9 @@ declare(strict_types=1);
 
 namespace OpenEMR\Tests\Isolated\Common\Command;
 
-use MaviqClient;
 use OpenEMR\Common\Command\PhoneNotificationCommand;
 use OpenEMR\Core\OEGlobalsBag;
+use OpenEMR\Reminder\Maviq\MaviqClient;
 
 /**
  * Stub that replaces every external side effect with a fixture.

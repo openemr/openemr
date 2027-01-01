@@ -13,6 +13,8 @@
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
+namespace OpenEMR\Billing;
+
 require_once(__DIR__ . "/FeeSheet.class.php");
 
 use OpenEMR\Common\CodeTypes\CodeTypeRegistry;
@@ -428,3 +430,6 @@ function jsLineItemValidation(f) {
         return $s;
     }
 }
+
+// Keep the old name working for a release; see OpenEMR\BC\LegacyClassNames.
+class_alias(FeeSheetHtml::class, 'FeeSheetHtml');

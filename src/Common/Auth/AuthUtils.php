@@ -43,7 +43,6 @@
 namespace OpenEMR\Common\Auth;
 
 use Google_Client;
-use MyMailer;
 use OpenEMR\Common\Acl\AclExtended;
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Auth\AuthHash;
@@ -56,6 +55,7 @@ use OpenEMR\Common\Utils\RandomGenUtils;
 use OpenEMR\Common\Utils\ValidationUtils;
 use OpenEMR\Common\Uuid\UuidRegistry;
 use OpenEMR\Core\OEGlobalsBag;
+use OpenEMR\Services\Email\MyMailer;
 use OpenEMR\Services\UserService;
 use SensitiveParameter;
 use SodiumException;

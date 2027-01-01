@@ -22,7 +22,6 @@
 
 namespace OpenEMR\Services;
 
-use MyMailer;
 use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Common\Auth\AuthHash;
 use OpenEMR\Common\Database\QueryUtils;
@@ -35,6 +34,7 @@ use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Events\Patient\Summary\PortalCredentialsTemplateDataFilterEvent;
 use OpenEMR\Events\Patient\Summary\PortalCredentialsUpdatedEvent;
 use OpenEMR\FHIR\Config\ServerConfig;
+use OpenEMR\Services\Email\MyMailer;
 use Psr\Log\LoggerInterface;
 use Twig\Environment;
 

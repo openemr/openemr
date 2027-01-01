@@ -16,9 +16,14 @@
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
+namespace OpenEMR\Installer;
+
 use Composer\Pcre\Preg;
+use mysqli;
+use mysqli_result;
 use OpenEMR\BC\DatabaseConnectionFactory;
 use OpenEMR\BC\DatabaseConnectionOptions;
+use OpenEMR\Common\Auth\Totp;
 use OpenEMR\Common\Command\RootCliGuard;
 use OpenEMR\Common\Crypto\KeyVersion;
 use OpenEMR\Common\Crypto\PasswordBasedCrypto;
@@ -28,6 +33,7 @@ use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Core\VersionFile;
 use OpenEMR\Gacl\GaclApi;
 use Psr\Log\LoggerInterface;
+use RuntimeException;
 use Symfony\Component\Filesystem\Exception\IOExceptionInterface;
 use Symfony\Component\Filesystem\Filesystem;
 
@@ -2361,7 +2367,7 @@ SETHLP;
      */
     protected function totpClassExists(): bool
     {
-        return class_exists('Totp');
+        return class_exists(Totp::class);
     }
 
     /**
@@ -2414,3 +2420,6 @@ SETHLP;
         return $this->error_message;
     }
 }
+
+// Keep the old name working for a release; see OpenEMR\BC\LegacyClassNames.
+class_alias(Installer::class, 'Installer');

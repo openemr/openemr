@@ -4342,72 +4342,72 @@ $ignoreErrors[] = [
     'path' => __DIR__ . '/../../library/ESign/Viewer.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FeeSheet\\:\\:addProductLineItem\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Billing\\\\FeeSheet\\:\\:addProductLineItem\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/FeeSheet.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FeeSheet\\:\\:addServiceLineItem\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Billing\\\\FeeSheet\\:\\:addServiceLineItem\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/FeeSheet.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FeeSheet\\:\\:alphaCodeType\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Billing\\\\FeeSheet\\:\\:alphaCodeType\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/FeeSheet.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FeeSheet\\:\\:checkRelatedForContraception\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Billing\\\\FeeSheet\\:\\:checkRelatedForContraception\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/FeeSheet.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FeeSheet\\:\\:genCodeSelectorValue\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Billing\\\\FeeSheet\\:\\:genCodeSelectorValue\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/FeeSheet.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FeeSheet\\:\\:getAge\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Billing\\\\FeeSheet\\:\\:getAge\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/FeeSheet.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FeeSheet\\:\\:getBasicUnits\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Billing\\\\FeeSheet\\:\\:getBasicUnits\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/FeeSheet.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FeeSheet\\:\\:getPriceLevel\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Billing\\\\FeeSheet\\:\\:getPriceLevel\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/FeeSheet.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FeeSheet\\:\\:insert_lbf_item\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Billing\\\\FeeSheet\\:\\:insert_lbf_item\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/FeeSheet.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FeeSheet\\:\\:loadProductItems\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Billing\\\\FeeSheet\\:\\:loadProductItems\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/FeeSheet.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FeeSheet\\:\\:loadServiceItems\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Billing\\\\FeeSheet\\:\\:loadServiceItems\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/FeeSheet.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FeeSheet\\:\\:logFSMessage\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Billing\\\\FeeSheet\\:\\:logFSMessage\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/FeeSheet.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FeeSheet\\:\\:save\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Billing\\\\FeeSheet\\:\\:save\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/FeeSheet.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method FeeSheet\\:\\:updatePriceLevel\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Billing\\\\FeeSheet\\:\\:updatePriceLevel\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/FeeSheet.class.php',
 ];
@@ -4772,22 +4772,22 @@ $ignoreErrors[] = [
     'path' => __DIR__ . '/../../library/classes/Controller.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method CouchDB\\:\\:retrieve_doc\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Documents\\\\Storage\\\\CouchDB\\:\\:retrieve_doc\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/CouchDB.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method CouchDB\\:\\:save_doc\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Documents\\\\Storage\\\\CouchDB\\:\\:save_doc\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/CouchDB.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method CouchDB\\:\\:send\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Documents\\\\Storage\\\\CouchDB\\:\\:send\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/CouchDB.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method CouchDB\\:\\:update_doc\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Documents\\\\Storage\\\\CouchDB\\:\\:update_doc\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/CouchDB.class.php',
 ];
@@ -5237,87 +5237,87 @@ $ignoreErrors[] = [
     'path' => __DIR__ . '/../../library/classes/Note.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method PdfLabel\\:\\:Add_Label\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Pdf\\\\PdfLabel\\:\\:Add_Label\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/PDF_Label.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method PdfLabel\\:\\:Set_Font_Size\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Pdf\\\\PdfLabel\\:\\:Set_Font_Size\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/PDF_Label.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method PdfLabel\\:\\:_putcatalog\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Pdf\\\\PdfLabel\\:\\:_putcatalog\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/PDF_Label.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method PdfLabel\\:\\:convertMetric\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Pdf\\\\PdfLabel\\:\\:convertMetric\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/PDF_Label.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method PdfLabel\\:\\:getHeightChars\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Pdf\\\\PdfLabel\\:\\:getHeightChars\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/PDF_Label.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method PdfLabel\\:\\:setFormat\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Pdf\\\\PdfLabel\\:\\:setFormat\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/PDF_Label.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method PQRIXml\\:\\:add_file_audit_data\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Cqm\\\\PQRIXml\\:\\:add_file_audit_data\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/PQRIXml.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method PQRIXml\\:\\:add_measure_group_stats\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Cqm\\\\PQRIXml\\:\\:add_measure_group_stats\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/PQRIXml.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method PQRIXml\\:\\:add_pqri_measures\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Cqm\\\\PQRIXml\\:\\:add_pqri_measures\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/PQRIXml.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method PQRIXml\\:\\:add_registry\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Cqm\\\\PQRIXml\\:\\:add_registry\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/PQRIXml.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method PQRIXml\\:\\:close_measure_group\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Cqm\\\\PQRIXml\\:\\:close_measure_group\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/PQRIXml.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method PQRIXml\\:\\:close_provider\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Cqm\\\\PQRIXml\\:\\:close_provider\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/PQRIXml.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method PQRIXml\\:\\:close_submission\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Cqm\\\\PQRIXml\\:\\:close_submission\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/PQRIXml.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method PQRIXml\\:\\:open_measure_group\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Cqm\\\\PQRIXml\\:\\:open_measure_group\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/PQRIXml.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method PQRIXml\\:\\:open_provider\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Cqm\\\\PQRIXml\\:\\:open_provider\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/PQRIXml.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method PQRIXml\\:\\:open_submission\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Cqm\\\\PQRIXml\\:\\:open_submission\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/PQRIXml.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method Person\\:\\:populate\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Rx\\\\Person\\:\\:populate\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/Person.class.php',
 ];
@@ -5552,422 +5552,422 @@ $ignoreErrors[] = [
     'path' => __DIR__ . '/../../library/classes/Provider.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method QRDAXml\\:\\:add_authReprestOrginisation\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Cqm\\\\QRDAXml\\:\\:add_authReprestOrginisation\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/QRDAXml.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method QRDAXml\\:\\:add_entryEffectTimeQRDAMed\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Cqm\\\\QRDAXml\\:\\:add_entryEffectTimeQRDAMed\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/QRDAXml.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method QRDAXml\\:\\:add_entryEffectTimeQRDA\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Cqm\\\\QRDAXml\\:\\:add_entryEffectTimeQRDA\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/QRDAXml.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method QRDAXml\\:\\:add_entryEffectTime\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Cqm\\\\QRDAXml\\:\\:add_entryEffectTime\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/QRDAXml.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method QRDAXml\\:\\:add_entryTime\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Cqm\\\\QRDAXml\\:\\:add_entryTime\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/QRDAXml.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method QRDAXml\\:\\:add_facilAddress\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Cqm\\\\QRDAXml\\:\\:add_facilAddress\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/QRDAXml.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method QRDAXml\\:\\:add_facilName\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Cqm\\\\QRDAXml\\:\\:add_facilName\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/QRDAXml.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method QRDAXml\\:\\:add_indententRecipient\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Cqm\\\\QRDAXml\\:\\:add_indententRecipient\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/QRDAXml.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method QRDAXml\\:\\:add_item\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Cqm\\\\QRDAXml\\:\\:add_item\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/QRDAXml.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method QRDAXml\\:\\:add_patName\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Cqm\\\\QRDAXml\\:\\:add_patName\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/QRDAXml.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method QRDAXml\\:\\:add_patientAddress\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Cqm\\\\QRDAXml\\:\\:add_patientAddress\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/QRDAXml.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method QRDAXml\\:\\:add_patientRole\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Cqm\\\\QRDAXml\\:\\:add_patientRole\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/QRDAXml.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method QRDAXml\\:\\:add_providerName\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Cqm\\\\QRDAXml\\:\\:add_providerName\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/QRDAXml.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method QRDAXml\\:\\:add_represntOrgName\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Cqm\\\\QRDAXml\\:\\:add_represntOrgName\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/QRDAXml.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method QRDAXml\\:\\:add_represtCustodianOrginisation\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Cqm\\\\QRDAXml\\:\\:add_represtCustodianOrginisation\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/QRDAXml.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method QRDAXml\\:\\:add_title\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Cqm\\\\QRDAXml\\:\\:add_title\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/QRDAXml.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method QRDAXml\\:\\:add_trElementsTitles\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Cqm\\\\QRDAXml\\:\\:add_trElementsTitles\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/QRDAXml.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method QRDAXml\\:\\:add_trElementsValues\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Cqm\\\\QRDAXml\\:\\:add_trElementsValues\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/QRDAXml.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method QRDAXml\\:\\:add_userAddress\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Cqm\\\\QRDAXml\\:\\:add_userAddress\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/QRDAXml.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method QRDAXml\\:\\:close_act\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Cqm\\\\QRDAXml\\:\\:close_act\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/QRDAXml.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method QRDAXml\\:\\:close_assgnCustodian\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Cqm\\\\QRDAXml\\:\\:close_assgnCustodian\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/QRDAXml.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method QRDAXml\\:\\:close_assignAuthor\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Cqm\\\\QRDAXml\\:\\:close_assignAuthor\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/QRDAXml.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method QRDAXml\\:\\:close_assignedEntity\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Cqm\\\\QRDAXml\\:\\:close_assignedEntity\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/QRDAXml.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method QRDAXml\\:\\:close_assocEntityData\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Cqm\\\\QRDAXml\\:\\:close_assocEntityData\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/QRDAXml.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method QRDAXml\\:\\:close_author\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Cqm\\\\QRDAXml\\:\\:close_author\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/QRDAXml.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method QRDAXml\\:\\:close_clinicaldocument\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Cqm\\\\QRDAXml\\:\\:close_clinicaldocument\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/QRDAXml.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method QRDAXml\\:\\:close_custodian\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Cqm\\\\QRDAXml\\:\\:close_custodian\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/QRDAXml.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method QRDAXml\\:\\:close_customTag\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Cqm\\\\QRDAXml\\:\\:close_customTag\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/QRDAXml.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method QRDAXml\\:\\:close_entry\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Cqm\\\\QRDAXml\\:\\:close_entry\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/QRDAXml.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method QRDAXml\\:\\:close_infoRecipient\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Cqm\\\\QRDAXml\\:\\:close_infoRecipient\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/QRDAXml.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method QRDAXml\\:\\:close_legalAuthenticator\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Cqm\\\\QRDAXml\\:\\:close_legalAuthenticator\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/QRDAXml.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method QRDAXml\\:\\:close_list\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Cqm\\\\QRDAXml\\:\\:close_list\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/QRDAXml.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method QRDAXml\\:\\:close_loopComponent\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Cqm\\\\QRDAXml\\:\\:close_loopComponent\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/QRDAXml.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method QRDAXml\\:\\:close_mainComponent\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Cqm\\\\QRDAXml\\:\\:close_mainComponent\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/QRDAXml.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method QRDAXml\\:\\:close_participant_data\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Cqm\\\\QRDAXml\\:\\:close_participant_data\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/QRDAXml.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method QRDAXml\\:\\:close_recordTarget\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Cqm\\\\QRDAXml\\:\\:close_recordTarget\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/QRDAXml.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method QRDAXml\\:\\:close_section\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Cqm\\\\QRDAXml\\:\\:close_section\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/QRDAXml.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method QRDAXml\\:\\:close_structuredBody\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Cqm\\\\QRDAXml\\:\\:close_structuredBody\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/QRDAXml.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method QRDAXml\\:\\:close_text\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Cqm\\\\QRDAXml\\:\\:close_text\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/QRDAXml.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method QRDAXml\\:\\:innerContent\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Cqm\\\\QRDAXml\\:\\:innerContent\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/QRDAXml.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method QRDAXml\\:\\:open_act\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Cqm\\\\QRDAXml\\:\\:open_act\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/QRDAXml.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method QRDAXml\\:\\:open_assgnCustodian\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Cqm\\\\QRDAXml\\:\\:open_assgnCustodian\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/QRDAXml.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method QRDAXml\\:\\:open_assignAuthor\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Cqm\\\\QRDAXml\\:\\:open_assignAuthor\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/QRDAXml.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method QRDAXml\\:\\:open_assignedEntity\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Cqm\\\\QRDAXml\\:\\:open_assignedEntity\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/QRDAXml.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method QRDAXml\\:\\:open_assocEntityData\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Cqm\\\\QRDAXml\\:\\:open_assocEntityData\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/QRDAXml.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method QRDAXml\\:\\:open_author\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Cqm\\\\QRDAXml\\:\\:open_author\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/QRDAXml.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method QRDAXml\\:\\:open_clinicaldocument\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Cqm\\\\QRDAXml\\:\\:open_clinicaldocument\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/QRDAXml.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method QRDAXml\\:\\:open_custodian\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Cqm\\\\QRDAXml\\:\\:open_custodian\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/QRDAXml.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method QRDAXml\\:\\:open_customTag\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Cqm\\\\QRDAXml\\:\\:open_customTag\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/QRDAXml.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method QRDAXml\\:\\:open_entry\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Cqm\\\\QRDAXml\\:\\:open_entry\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/QRDAXml.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method QRDAXml\\:\\:open_infoRecipient\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Cqm\\\\QRDAXml\\:\\:open_infoRecipient\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/QRDAXml.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method QRDAXml\\:\\:open_legalAuthenticator\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Cqm\\\\QRDAXml\\:\\:open_legalAuthenticator\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/QRDAXml.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method QRDAXml\\:\\:open_list\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Cqm\\\\QRDAXml\\:\\:open_list\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/QRDAXml.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method QRDAXml\\:\\:open_loopComponent\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Cqm\\\\QRDAXml\\:\\:open_loopComponent\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/QRDAXml.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method QRDAXml\\:\\:open_mainComponent\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Cqm\\\\QRDAXml\\:\\:open_mainComponent\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/QRDAXml.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method QRDAXml\\:\\:open_participant_data\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Cqm\\\\QRDAXml\\:\\:open_participant_data\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/QRDAXml.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method QRDAXml\\:\\:open_recordTarget\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Cqm\\\\QRDAXml\\:\\:open_recordTarget\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/QRDAXml.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method QRDAXml\\:\\:open_section\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Cqm\\\\QRDAXml\\:\\:open_section\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/QRDAXml.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method QRDAXml\\:\\:open_structuredBody\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Cqm\\\\QRDAXml\\:\\:open_structuredBody\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/QRDAXml.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method QRDAXml\\:\\:open_text\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Cqm\\\\QRDAXml\\:\\:open_text\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/QRDAXml.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method QRDAXml\\:\\:self_authorTime\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Cqm\\\\QRDAXml\\:\\:self_authorTime\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/QRDAXml.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method QRDAXml\\:\\:self_codeCustom\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Cqm\\\\QRDAXml\\:\\:self_codeCustom\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/QRDAXml.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method QRDAXml\\:\\:self_code\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Cqm\\\\QRDAXml\\:\\:self_code\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/QRDAXml.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method QRDAXml\\:\\:self_confidentcode\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Cqm\\\\QRDAXml\\:\\:self_confidentcode\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/QRDAXml.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method QRDAXml\\:\\:self_customId\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Cqm\\\\QRDAXml\\:\\:self_customId\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/QRDAXml.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method QRDAXml\\:\\:self_customTag\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Cqm\\\\QRDAXml\\:\\:self_customTag\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/QRDAXml.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method QRDAXml\\:\\:self_efftime\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Cqm\\\\QRDAXml\\:\\:self_efftime\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/QRDAXml.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method QRDAXml\\:\\:self_id\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Cqm\\\\QRDAXml\\:\\:self_id\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/QRDAXml.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method QRDAXml\\:\\:self_intendedId\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Cqm\\\\QRDAXml\\:\\:self_intendedId\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/QRDAXml.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method QRDAXml\\:\\:self_lang\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Cqm\\\\QRDAXml\\:\\:self_lang\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/QRDAXml.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method QRDAXml\\:\\:self_legalSignCode\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Cqm\\\\QRDAXml\\:\\:self_legalSignCode\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/QRDAXml.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method QRDAXml\\:\\:self_participantCodeDevice\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Cqm\\\\QRDAXml\\:\\:self_participantCodeDevice\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/QRDAXml.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method QRDAXml\\:\\:self_participantCodeLocation\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Cqm\\\\QRDAXml\\:\\:self_participantCodeLocation\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/QRDAXml.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method QRDAXml\\:\\:self_particpantIdInfo\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Cqm\\\\QRDAXml\\:\\:self_particpantIdInfo\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/QRDAXml.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method QRDAXml\\:\\:self_realmcode\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Cqm\\\\QRDAXml\\:\\:self_realmcode\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/QRDAXml.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method QRDAXml\\:\\:self_represntOrgId\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Cqm\\\\QRDAXml\\:\\:self_represntOrgId\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/QRDAXml.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method QRDAXml\\:\\:self_reprsntCustId\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Cqm\\\\QRDAXml\\:\\:self_reprsntCustId\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/QRDAXml.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method QRDAXml\\:\\:self_setid\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Cqm\\\\QRDAXml\\:\\:self_setid\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/QRDAXml.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method QRDAXml\\:\\:self_setpatientRoleid\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Cqm\\\\QRDAXml\\:\\:self_setpatientRoleid\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/QRDAXml.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method QRDAXml\\:\\:self_templateid\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Cqm\\\\QRDAXml\\:\\:self_templateid\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/QRDAXml.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method QRDAXml\\:\\:self_typeid\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Cqm\\\\QRDAXml\\:\\:self_typeid\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/QRDAXml.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method QRDAXml\\:\\:self_version\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Cqm\\\\QRDAXml\\:\\:self_version\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/QRDAXml.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method QRDAXml\\:\\:textDispContent\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Cqm\\\\QRDAXml\\:\\:textDispContent\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/QRDAXml.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method RotatedTextPdf\\:\\:TextWithRotation\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Pdf\\\\RotatedTextPdf\\:\\:TextWithRotation\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/RotatedTextPdf.php',
 ];
@@ -6357,32 +6357,32 @@ $ignoreErrors[] = [
     'path' => __DIR__ . '/../../library/classes/X12Partner.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method XmlWriterOemr\\:\\:element\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Cqm\\\\XmlWriterOemr\\:\\:element\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/XmlWriterOemr.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method XmlWriterOemr\\:\\:emptyelement\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Cqm\\\\XmlWriterOemr\\:\\:emptyelement\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/XmlWriterOemr.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method XmlWriterOemr\\:\\:getXml\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Cqm\\\\XmlWriterOemr\\:\\:getXml\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/XmlWriterOemr.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method XmlWriterOemr\\:\\:indent\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Cqm\\\\XmlWriterOemr\\:\\:indent\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/XmlWriterOemr.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method XmlWriterOemr\\:\\:pop\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Cqm\\\\XmlWriterOemr\\:\\:pop\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/XmlWriterOemr.class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method XmlWriterOemr\\:\\:push\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Cqm\\\\XmlWriterOemr\\:\\:push\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/XmlWriterOemr.class.php',
 ];
@@ -6612,7 +6612,7 @@ $ignoreErrors[] = [
     'path' => __DIR__ . '/../../library/classes/smtp/smtp.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method ThumbnailGenerator\\:\\:count_not_generated\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Documents\\\\Thumbnail\\\\ThumbnailGenerator\\:\\:count_not_generated\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/classes/thumbnail/ThumbnailGenerator.php',
 ];
@@ -6637,22 +6637,22 @@ $ignoreErrors[] = [
     'path' => __DIR__ . '/../../library/daysheet.inc.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method Edih271Codes\\:\\:get_271_code\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Billing\\\\EdiHistory\\\\Edih271Codes\\:\\:get_271_code\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/edihistory/codes/edih_271_code_class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method Edih271Codes\\:\\:get_keys\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Billing\\\\EdiHistory\\\\Edih271Codes\\:\\:get_keys\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/edihistory/codes/edih_271_code_class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method Edih835Codes\\:\\:get_835_code\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Billing\\\\EdiHistory\\\\Edih835Codes\\:\\:get_835_code\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/edihistory/codes/edih_835_code_class.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method Edih835Codes\\:\\:get_keys\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Billing\\\\EdiHistory\\\\Edih835Codes\\:\\:get_keys\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/edihistory/codes/edih_835_code_class.php',
 ];
@@ -7212,12 +7212,12 @@ $ignoreErrors[] = [
     'path' => __DIR__ . '/../../library/translation.inc.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method LbfValidation\\:\\:generate_validate_constraints\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Validators\\\\LbfValidation\\:\\:generate_validate_constraints\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/validation/LBF_Validation.php',
 ];
 $ignoreErrors[] = [
-    'message' => '#^Method XmlToArrayParserHtmlFix\\:\\:xmlparser_fix_into_struct\\(\\) has no return type specified\\.$#',
+    'message' => '#^Method OpenEMR\\\\Rx\\\\XmlToArrayParserHtmlFix\\:\\:xmlparser_fix_into_struct\\(\\) has no return type specified\\.$#',
     'count' => 1,
     'path' => __DIR__ . '/../../library/xmltoarray_parser_htmlfix.php',
 ];

@@ -25,8 +25,6 @@ declare(strict_types=1);
 
 namespace OpenEMR\Billing\EdiHistory;
 
-use Edih271Codes;
-
 final class Claim277Renderer
 {
     private function __construct()

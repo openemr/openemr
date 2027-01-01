@@ -27,6 +27,7 @@ use OpenEMR\Common\Utils\RandomGenUtils;
 use OpenEMR\Common\Utils\ValidationUtils;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\FHIR\Config\ServerConfig;
+use OpenEMR\Services\Email\MyMailer;
 
 function notifyAdmin($pid, $provider): void
 {

@@ -11,6 +11,8 @@
  * @license https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
+namespace OpenEMR\Documents\Thumbnail;
+
 class Thumbnail
 {
     //max size of thumbnail
@@ -154,3 +156,6 @@ class Thumbnail
         };
     }
 }
+
+// Keep the old name working for a release; see OpenEMR\BC\LegacyClassNames.
+class_alias(Thumbnail::class, 'Thumbnail');

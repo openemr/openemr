@@ -14,7 +14,6 @@ declare(strict_types=1);
 
 namespace OpenEMR\Services\Email;
 
-use MyMailer;
 use Psr\Log\LoggerInterface;
 
 class EmailTestService

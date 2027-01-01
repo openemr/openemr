@@ -15,6 +15,7 @@
  */
 
 use OpenEMR\Core\OEGlobalsBag;
+use OpenEMR\Pdf\RotatedTextPdf;
 
 require_once("../globals.php");
 

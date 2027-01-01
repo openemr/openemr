@@ -16,6 +16,7 @@ namespace OpenEMR\Billing\Statement;
 
 use OpenEMR\Common\Database\QueryUtils;
 use OpenEMR\Common\Utils\ValidationUtils;
+use OpenEMR\Services\Email\MyMailer;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\HttpFoundation\Session\SessionInterface;
 
@@ -54,7 +55,7 @@ final readonly class StatementEmail
             : QueryUtils::querySingleRow('SELECT * FROM facility ORDER BY billing_location DESC LIMIT 1');
         $facilityName = is_array($facility) && is_string($facility['name'] ?? null) ? $facility['name'] : '';
 
-        $mail = new \MyMailer();
+        $mail = new MyMailer();
         $name = self::text($patient, 'fname') . ' ' . self::text($patient, 'lname');
         $mail->addReplyTo($sender, $sender);
         $mail->setFrom($sender, $sender);

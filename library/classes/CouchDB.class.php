@@ -9,6 +9,8 @@
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
+namespace OpenEMR\Documents\Storage;
+
 use OpenEMR\BC\ServiceContainer;
 use OpenEMR\Common\Http\QueryString;
 use OpenEMR\Common\Uuid\UuidRegistry;
@@ -170,3 +172,6 @@ class CouchDB
         return $this->body;
     }
 }
+
+// Keep the old name working for a release; see OpenEMR\BC\LegacyClassNames.
+class_alias(CouchDB::class, 'CouchDB');
