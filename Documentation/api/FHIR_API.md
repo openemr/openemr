@@ -462,6 +462,14 @@ The resources that OpenEMR supports is documented via Swagger. You can see this 
 ### Terminology
 - ValueSet ([swagger](https://demo.openemr.io/openemr/swagger/#/fhir/get_fhir_ValueSet))
 
+### Unsupported Search Parameters
+
+A search that uses a parameter OpenEMR doesn't support for that resource gets `400 Bad Request` with an `OperationOutcome` that names the parameter. It doesn't return an empty Bundle, which would look like a search with no matches. The [Capability Statement](#capability-statement) lists each resource's supported parameters.
+
+`Group`, `Organization`, `Provenance` and `QuestionnaireResponse` are the exceptions: they combine several sources, and leave out a parameter that a source doesn't support instead of refusing the search.
+
+With a patient-scoped token, `Practitioner` is an exception too. To protect practitioners' private details, it ignores every parameter that patients may not search by, including unsupported ones, so the result can be broader than the search asked for.
+
 ## Bulk FHIR Exports
 
 OpenEMR implements the **[FHIR Bulk Data Export specification](https://hl7.org/fhir/uv/bulkdata/STU2/)** for large-scale data access.

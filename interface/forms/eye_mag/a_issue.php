@@ -38,6 +38,7 @@ use OpenEMR\Core\Header;
 use OpenEMR\Core\OEGlobalsBag;
 use OpenEMR\Forms\EyeMag\IssueQuickPick;
 use OpenEMR\Services\CodeTypesService;
+use Symfony\Component\HttpFoundation\Response;
 
 $form_folder = "eye_mag";
 require_once('../../globals.php');
@@ -105,9 +106,10 @@ if (!($session->get('providerID') ?? '') && $providerID) {
 $irow = [];
 $subtype = '';
 if ($issue) {
-    $irow = sqlQuery("SELECT * FROM lists WHERE id = ?", [
-        $issue
-    ]);
+    $irow = QueryUtils::querySingleRow('SELECT * FROM lists WHERE id = ? AND pid = ?', [$issue, $pid]);
+    if ($irow === false) {
+        AccessDeniedHelper::deny('Eye exam issue to show is not in the open chart', httpStatus: Response::HTTP_NOT_FOUND);
+    }
 } elseif ($thistype ?? '') {
     $irow['type'] = $thistype;
     $irow['subtype'] = $subtype;
@@ -334,17 +336,15 @@ $ROSCOMMENTS   = $rres['ROSCOMMENTS']   ?? '';
                 url: url, // the url where we want to POST
                 data: formData // our data object
             }).done(function(result) {
-                f.form_title.value = '';
-                f.form_diagnosis.value = '';
-                f.form_begin.value = '';
-                f.form_end.value = '';
-                f.form_referredby.value = '';
-                f.form_reaction.value = '';
-                f.form_classification.value = '';
-                f.form_comments.value = '';
-                f.form_outcome.value = '';
-                f.form_destination.value = '';
-                f.issue.value = '';
+                // Another user holds the form: say so, and keep what the user typed.
+                if (result === 'Code 400') {
+                    parent.code_400();
+                    return;
+                }
+                [
+                    'form_title', 'form_diagnosis', 'form_begin', 'form_end', 'form_referredby', 'form_reaction',
+                    'form_classification', 'form_comments', 'form_outcome', 'form_destination', 'issue',
+                ].forEach(name => { f[name].value = ''; });
                 parent.populate_form(result);
             });
         }

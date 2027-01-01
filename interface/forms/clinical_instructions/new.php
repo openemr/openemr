@@ -15,6 +15,8 @@
 require_once(__DIR__ . "/../../globals.php");
 
 use OpenEMR\Common\Csrf\CsrfUtils;
+use OpenEMR\Common\Forms\EncounterFormAccess;
+use OpenEMR\Common\Http\CurrentRequest;
 use OpenEMR\Common\Http\QueryString;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\Header;
@@ -27,7 +29,7 @@ $rootdir = OEGlobalsBag::getInstance()->getString('rootdir');
 require_once("$srcdir/options.inc.php");
 
 $returnurl = 'encounter_top.php';
-$formid = (int) ($_GET['id'] ?? 0);
+$formid = EncounterFormAccess::requireViewAccess(CurrentRequest::get()->query, 'id', 'clinical_instructions');
 $check_res = $formid ? formFetch("form_clinical_instructions", $formid) : [];
 
 $session = SessionWrapperFactory::getInstance()->getActiveSession();

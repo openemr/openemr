@@ -75,6 +75,38 @@ final class FhirSearchSyntaxErrorApiTest extends TestCase
         $this->assertStringNotContainsString('Inner message', (string) $response->getBody());
     }
 
+    /**
+     * @return array<string, array{string, array<string, string>, string}>
+     *
+     * @codeCoverageIgnore Data providers run before coverage instrumentation starts.
+     */
+    public static function unsupportedParameterProvider(): array
+    {
+        return [
+            'Patient' => ['/apis/default/fhir/Patient', ['nosuchparam' => '1'], 'nosuchparam'],
+            'Observation (mapped resource)' => ['/apis/default/fhir/Observation', ['nosuchparam' => '1'], 'nosuchparam'],
+            'Condition clinical-status, which not every Condition service supports' => ['/apis/default/fhir/Condition', ['clinical-status' => 'active'], 'clinical-status'],
+            'Allergy with a supported parameter too' => ['/apis/default/fhir/AllergyIntolerance', ['_lastUpdated' => 'ge2020-01-01', 'clinical-status' => 'active'], 'clinical-status'],
+        ];
+    }
+
+    /**
+     * An empty Bundle here would tell the client that no record matched.
+     *
+     * @param array<string, string> $search
+     */
+    #[DataProvider('unsupportedParameterProvider')]
+    public function testAnUnsupportedParameterAnswers400NamingIt(string $endpoint, array $search, string $parameter): void
+    {
+        $response = $this->testClient->get($endpoint, $search);
+
+        $this->assertSame(Response::HTTP_BAD_REQUEST, $response->getStatusCode());
+        $issue = $this->singleIssue($response);
+        $this->assertSame('error', $issue['severity'] ?? null);
+        $this->assertSame('not-supported', $issue['code'] ?? null);
+        $this->assertSame("Search parameter '" . $parameter . "' is not supported for this search.", $issue['diagnostics'] ?? null);
+    }
+
     public function testAValidSearchThatMatchesNothingStillAnswers200WithAnEmptyBundle(): void
     {
         $response = $this->testClient->get('/apis/default/fhir/Patient', ['family' => 'NoSuchFamily' . bin2hex(random_bytes(6))]);

@@ -28,7 +28,7 @@ class CqmReportFactory extends RsReportFactoryAbstract
         if (class_exists($className)) {
             $reportObject = new $className($rowRule, $patientData, $dateTarget, $options);
         } else {
-            $reportObject = new NQF_Unimplemented();
+            $reportObject = new NqfUnimplemented();
         }
 
         return $reportObject;

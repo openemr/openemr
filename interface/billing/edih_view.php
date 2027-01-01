@@ -546,7 +546,7 @@ if (!AclMain::aclCheckCore('acct', 'eob')) {
         str = str + "<ul id='uplsel' class='fupl'>";
         for(var i = 0; i < fct; i++) {
             if (i == fmaxupl) str = str + '</ul><p><?php echo xla('max file count reached'); ?><br /> - <?php echo xla('reload names below'); ?> </p><ul class=fupl>';
-            str = str + "<li>" + uplfiles[i].name + "</li>";  //' ' +
+            str = str + $('<li>').text(uplfiles[i].name).prop('outerHTML');  //' ' +
             fsize += uplfiles[i].size;
         };
         str = str + '</ul><p><?php echo xla('Total size'); ?>: ' + bytesToSize(fsize) + ' (<?php echo xla('max'); ?> ' + pmaxsize + ')</p>';

@@ -16,6 +16,8 @@ require_once("../interface/globals.php");
 
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
+use OpenEMR\Common\Http\CurrentRequest;
+use OpenEMR\Common\Http\InputString;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\OEGlobalsBag;
 
@@ -27,7 +29,7 @@ if (!AclMain::aclCheckCore('patients', 'med')) {
     exit;
 }
 
-$qrda_fname = $_GET['qrda_fname'];
+$qrda_fname = InputString::of(CurrentRequest::get()->query, 'qrda_fname');
 check_file_dir_name($qrda_fname);
 
 if ($qrda_fname != "") {

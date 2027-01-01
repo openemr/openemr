@@ -17,11 +17,14 @@
 require_once(__DIR__ . "/../../globals.php");
 
 use OpenEMR\Common\Csrf\CsrfUtils;
+use OpenEMR\Common\Forms\EncounterFormAccess;
 use OpenEMR\Common\Http\CurrentRequest;
 use OpenEMR\Common\Http\QueryString;
 use OpenEMR\Common\Session\SessionWrapperFactory;
 use OpenEMR\Core\Header;
 use OpenEMR\Core\OEGlobalsBag;
+
+$formId = EncounterFormAccess::requireViewAccess(CurrentRequest::get()->query, 'id', 'dictation');
 
 // Hoist legacy `globals.php` locals so PHPStan can see them (#11792 Phase 5).
 $srcdir = OEGlobalsBag::getInstance()->getSrcDir();
@@ -38,7 +41,7 @@ $session = SessionWrapperFactory::getInstance()->getActiveSession();
 </head>
 <body class="body_top">
 <?php
-$obj = formFetch("form_dictation", $_GET["id"]);
+$obj = formFetch("form_dictation", $formId);
 ?>
 <div class="container">
     <div class="row">

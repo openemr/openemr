@@ -22,8 +22,10 @@ declare(strict_types=1);
 namespace OpenEMR\Tests\Isolated\Billing\EdiHistory;
 
 use Composer\Pcre\Preg;
+use OpenEMR\Core\OEGlobalsBag;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
+use Symfony\Component\Filesystem\Filesystem;
 
 // edih_display_text() reports some errors through the global text() helper
 // from library/htmlspecialchars.inc.php. Stub it so the isolated test does
@@ -39,7 +41,10 @@ if (!function_exists('text')) {
 
 final class Edih276ErrorInfoTest extends TestCase
 {
-    private string $fixturePath = '';
+    private string $site;
+    private string $fixturePath;
+    private bool $hadSiteDir;
+    private mixed $priorSiteDir;
 
     public static function setUpBeforeClass(): void
     {
@@ -50,15 +55,28 @@ final class Edih276ErrorInfoTest extends TestCase
 
     protected function setUp(): void
     {
-        $this->fixturePath = (string) tempnam(sys_get_temp_dir(), 'edih276_test_');
-        file_put_contents($this->fixturePath, $this->build276());
+        // the viewer opens files in the site's EDI directory only
+        $globals = OEGlobalsBag::getInstance();
+        $this->hadSiteDir = $globals->has('OE_SITE_DIR');
+        $this->priorSiteDir = $globals->get('OE_SITE_DIR');
+        $this->site = sys_get_temp_dir() . '/edisite-' . bin2hex(random_bytes(6));
+        $globals->set('OE_SITE_DIR', $this->site);
+        $this->fixturePath = $this->site . '/documents/edi/history/f276/status.276';
+        $fs = new Filesystem();
+        $fs->mkdir($this->site . '/documents/edi/history/log');
+        $fs->dumpFile($this->fixturePath, $this->build276());
     }
 
     protected function tearDown(): void
     {
-        if ($this->fixturePath !== '' && is_file($this->fixturePath)) {
-            unlink($this->fixturePath);
+        $globals = OEGlobalsBag::getInstance();
+        if ($this->hadSiteDir) {
+            $globals->set('OE_SITE_DIR', $this->priorSiteDir);
+        } else {
+            // a null value would still count as set for the tests that run after this one
+            $globals->remove('OE_SITE_DIR');
         }
+        (new Filesystem())->remove($this->site);
     }
 
     /**
@@ -103,6 +121,17 @@ final class Edih276ErrorInfoTest extends TestCase
         self::assertStringContainsString('Status Query', $html);
         self::assertStringContainsString('TESTPATIENT', $html);
         self::assertSame([], $this->rejectedSegments($html));
+    }
+
+    public function testTheTableIdKeepsOnlyIdCharacters(): void
+    {
+        $bht03 = "REF'1 title=\"x\"";
+        file_put_contents($this->fixturePath, $this->build276(bht03: $bht03));
+
+        $html = edih_display_text($this->fixturePath, 'HR', $bht03);
+
+        self::assertStringContainsString("<table id='REF1titlex' cols=3 class='segtxt'>", $html);
+        self::assertStringContainsString('TESTPATIENT', $html);
     }
 
     /**

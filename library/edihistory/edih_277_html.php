@@ -10,6 +10,7 @@
  */
 
 use OpenEMR\Billing\EdiHistory\Claim277Renderer;
+use OpenEMR\Billing\EdiHistory\EdiFormat;
 
 /**
  * Produce an html display of information in
@@ -86,10 +87,10 @@ function edih_277_transaction_html($obj277, string $bht03, bool $accordion = fal
     $h3_lbl = '';
     $str_html = "";
 
-    $bht03Attr = attr($bht03);
+    $bht03Attr = attr(EdiFormat::htmlId($bht03));
     $fnText = text($fn);
     $hdr_html = <<<HTML
-        <table id={$bht03Attr} class='h277' columns=4>
+        <table id='{$bht03Attr}' class='h277' columns=4>
         <caption>Claim Status</caption>
         <thead>
         <tr><th>Reference</th><th>Information</th><th colspan=2>{$fnText}</th></tr>

@@ -134,13 +134,7 @@ if (!empty($_POST['access_group']) && is_array($_POST['access_group'])) {
 /* To refresh and save variables in mail frame */
 if (isset($_POST["privatemode"]) && $_POST["privatemode"] == "user_admin") {
     if ($_POST["mode"] == "update") {
-        $user_data = sqlFetchArray(sqlStatement("select * from users where id= ? ", [$_POST["id"]]));
-
-        if (isset($_POST["username"])) {
-            sqlStatement("update users set username=? where id= ? ", [trim((string) $_POST["username"]), $_POST["id"]]);
-            sqlStatement("update `groups` set user=? where user= ?", [trim((string) $_POST["username"]), $user_data["username"]]);
-        }
-
+        // The username stays as it was created; the edit form shows it read-only.
         if ($_POST["taxid"]) {
             sqlStatement("update users set federaltaxid=? where id= ? ", [$_POST["taxid"], $_POST["id"]]);
         }

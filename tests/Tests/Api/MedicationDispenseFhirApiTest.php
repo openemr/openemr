@@ -36,12 +36,8 @@ use Symfony\Component\HttpFoundation\Response;
  * OpenEMR vs FHIR conventions (tests pin current server behavior, not the spec):
  * - Search bundles use type "collection" (FhirResourcesService::createBundle()), not FHIR's
  *   "searchset".
- * - An unsupported search parameter on GET /fhir/MedicationDispense does NOT produce a 400.
- *   FhirMedicationDispenseService::getAll() catches the SearchFieldException internally and
- *   returns an (empty) ProcessingResult; FhirMedicationDispenseRestController::getAll() never
- *   checks ProcessingResult::isValid() for the search route (unlike getOne()), so the request
- *   silently succeeds with HTTP 200 and an empty Bundle -- the seeded dispense disappears from
- *   the results instead of the bad parameter being rejected or ignored.
+ * - An unsupported search parameter on GET /fhir/MedicationDispense answers 400 with an OperationOutcome
+ *   that names it, not an empty Bundle.
  * - Read-one errors return validationErrors (400) for a malformed uuid or an empty JSON array
  *   (404) for an unknown one, not OperationOutcome -- same shape as every other FHIR read-one
  *   route in this codebase.
@@ -136,23 +132,25 @@ final class MedicationDispenseFhirApiTest extends TestCase
     }
 
     /**
-     * An unsupported search parameter does not surface as a 400: the service swallows the
-     * resulting SearchFieldException, and the controller never checks the ProcessingResult's
-     * validity for this route, so the request succeeds with an empty Bundle -- the seeded
-     * dispense is silently dropped from the results rather than the request being rejected.
+     * An empty Bundle would say that nothing was dispensed, so the search is refused instead, naming the parameter.
      */
-    public function testSearchWithUnsupportedParameterReturnsEmptyBundle(): void
+    public function testSearchWithUnsupportedParameterIsRefused(): void
     {
         $this->fixtureManager->createDrugSaleDispense();
 
         $result = $this->testClient->get(self::ENDPOINT, ['notARealSearchParam' => 'x']);
-        $this->assertSame(Response::HTTP_OK, $result->getStatusCode());
+        $this->assertSame(Response::HTTP_BAD_REQUEST, $result->getStatusCode());
 
-        $bundle = $this->decodeJsonArray($result);
-        $this->assertSame("Bundle", $bundle['resourceType'] ?? null);
-        $this->assertSame(self::BUNDLE_TYPE, $bundle['type'] ?? null);
-        $this->assertSame(0, $bundle['total'] ?? null, "An unsupported parameter drops all results, even the seeded one");
-        $this->assertEmpty($bundle['entry'] ?? [], "An unsupported parameter drops all results, even the seeded one");
+        $outcome = $this->decodeJsonArray($result);
+        $this->assertSame('OperationOutcome', $outcome['resourceType'] ?? null);
+        $this->assertSame(
+            [[
+                'severity' => 'error',
+                'code' => 'not-supported',
+                'diagnostics' => "Search parameter 'notARealSearchParam' is not supported for this search.",
+            ]],
+            $outcome['issue'] ?? null
+        );
     }
 
     // ---------------------------------------------------------------------

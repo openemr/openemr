@@ -23,7 +23,7 @@ class InsuranceNumbersController extends Controller
         $this->providers = [];
         $this->insurance_numbers = [];
         $this->assign("FORM_ACTION", OEGlobalsBag::getInstance()->get('webroot') . "/controller.php?" . attr($_SERVER['QUERY_STRING']));
-        $this->assign("CURRENT_ACTION", OEGlobalsBag::getInstance()->get('webroot') . "/controller.php?" . "practice_settings&insurance_numbers&");
+        $this->assign("CURRENT_ACTION", OEGlobalsBag::getInstance()->getWebRoot() . "/controller.php?controller=practice_settings&action=insurance_numbers&");
         $this->assign("STYLE", OEGlobalsBag::getInstance()->get('style'));
     }
 
@@ -127,7 +127,7 @@ class InsuranceNumbersController extends Controller
         $_POST['process'] = "";
 
         if (!is_numeric($_POST['id'])) {// Z&H
-            header('Location:' . OEGlobalsBag::getInstance()->get('webroot') . "/controller.php?" . "practice_settings&insurance_numbers&action=list");// Z&H
+            header('Location:' . OEGlobalsBag::getInstance()->getWebRoot() . "/controller.php?controller=practice_settings&action=insurance_numbers&sub_action=list");// Z&H
         }// Z&H
     }
 }

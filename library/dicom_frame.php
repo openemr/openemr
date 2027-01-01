@@ -52,7 +52,8 @@ if ($web_path) {
     $session = SessionWrapperFactory::getInstance()->getActiveSession();
     $csrf = CsrfUtils::collectCsrfToken(session: $session);
     $state_url = OEGlobalsBag::getInstance()->getWebRoot() . "/library/ajax/upload.php";
-    $web_path = DicomViewerUrl::retrieve($web_path, is_string($patid) ? $patid : '', is_string($docid) ? $docid : '', $type);
+    // Name the route here, so a page opened before an upgrade still loads its image.
+    $web_path = DicomViewerUrl::retrieve(OEGlobalsBag::getInstance()->getWebRoot(), is_string($patid) ? $patid : '', is_string($docid) ? $docid : '', $type);
 }
 $twig = ServiceContainer::getTwig();
 echo $twig->render("dicom/dicom-viewer.html.twig", [

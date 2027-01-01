@@ -129,7 +129,7 @@ function getDocListByEncID($encounter, $raw_encounter_date, $pid): void
             }
             $docTitle = $note ?: xl("View document");
 
-            $docHref = OEGlobalsBag::getInstance()->getWebRoot() . "/controller.php?document&view&" . QueryString::buildUntyped(['patient_id' => $pid, 'doc_id' => $documentrow['id']]);
+            $docHref = OEGlobalsBag::getInstance()->getWebRoot() . "/controller.php?" . QueryString::buildUntyped(['controller' => 'document', 'action' => 'view', 'patient_id' => $pid, 'doc_id' => $documentrow['id']]);
             echo "<div class='text docrow' id='" . attr($documentrow['id']) . "'data-toggle='tooltip' data-placement='top' title='" . attr($docTitle) . "'>\n";
             echo "<a href='$docHref' onclick='top.restoreSession()' >" . xlt('Document') . ": " . text($documentrow['document_name'])  . '-' . $documentrow['id'] . ' (' . text(xl_document_category($documentrow['name'])) . ')' . "</a>";
             echo "</div>";
@@ -244,10 +244,10 @@ function toencounter(rawdata) {
 
 function todocument(docid) {
   const params = new URLSearchParams({
-    patient_id: <?php echo js_escape($pid); ?>,
+    controller: 'document', action: 'view', patient_id: <?php echo js_escape($pid); ?>,
     doc_id: docid
   });
-  h = '<?php echo OEGlobalsBag::getInstance()->getWebRoot() ?>/controller.php?document&view&' + params;
+  h = '<?php echo OEGlobalsBag::getInstance()->getWebRoot() ?>/controller.php?' + params;
   top.restoreSession();
   location.href = h;
 }
@@ -615,12 +615,7 @@ window.onload = function() {
                         // Skip forms that we are not authorized to see. --JRM--
                         // pardon the wonky logic
                         $formdir = $enc['formdir'];
-                        if (
-                            ($auth_notes_a) ||
-                            ($auth_notes && $enc['user'] == $session->get('authUser')) ||
-                            ($auth_relaxed && ($formdir == 'sports_fitness' || $formdir == 'podiatry'))
-                        ) {
-                        } else {
+                        if (!($auth_notes_a || $auth_notes && $enc['user'] == $session->get('authUser') || $auth_relaxed && ($formdir == 'sports_fitness' || $formdir == 'podiatry'))) {
                             continue;
                         }
 

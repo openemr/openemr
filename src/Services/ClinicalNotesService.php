@@ -6,7 +6,9 @@
  * @package openemr
  * @link      https://www.open-emr.org
  * @author    Stephen Nielson <stephen@nielson.org>
+ * @author    Michael A. Smith <michael@opencoreemr.com>
  * @copyright Copyright (c) 2021 Stephen Nielson <stephen@nielson.org>
+ * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
@@ -233,11 +235,9 @@ class ClinicalNotesService extends BaseService
         return null;
     }
 
-    public function createClinicalNotesParentForm($pid, $encounter, $userauthorized)
+    public function createClinicalNotesParentForm($pid, $encounter, $userauthorized): int
     {
-        $largestId = QueryUtils::fetchSingleValue("SELECT COALESCE(MAX(form_id), 0) as largestId FROM `form_clinical_notes`", 'largestId');
-
-        $form_id = $largestId > 0 ? $largestId + 1 : 1;
+        $form_id = (new ClinicalNotesFormIds())->next();
 
         (new FormService())->addForm($encounter, "Clinical Notes Form", $form_id, "clinical_notes", $pid, $userauthorized);
         return $form_id;
@@ -372,6 +372,9 @@ class ClinicalNotesService extends BaseService
         return $this->search($search);
     }
 
+    /**
+     * @return list<array<mixed>>
+     */
     public function getClinicalNotesForPatientForm(int $formid, $pid, $encounter)
     {
         if (empty($formid) || empty($pid)) {
@@ -411,6 +414,9 @@ class ClinicalNotesService extends BaseService
         return !empty($options);
     }
 
+    /**
+     * @return list<array<string, mixed>>
+     */
     public function getClinicalNoteTypes($includeInactive = false)
     {
         $listService = new ListService();
@@ -419,6 +425,9 @@ class ClinicalNotesService extends BaseService
         return $this->getListAsSelectList($options);
     }
 
+    /**
+     * @return list<array<string, mixed>>
+     */
     public function getClinicalNoteCategories($includeInactive = false)
     {
         $listService = new ListService();
@@ -429,6 +438,7 @@ class ClinicalNotesService extends BaseService
 
     /**
      * @param array<mixed> $optionsList
+     * @return list<array<string, mixed>>
      */
     private function getListAsSelectList(array $optionsList): array
     {
@@ -640,12 +650,16 @@ class ClinicalNotesService extends BaseService
         return QueryUtils::fetchSingleValue($sql, 'procedure_result_id', [$binaryUuid]);
     }
 
+    /**
+     * @param list<array<mixed>> $records
+     * @return list<array<mixed>>
+     */
     private function populateResultsWithLinkedData(array $records): array
     {
         if (empty($records)) {
             return [];
         }
-        $clinicalNoteIds = array_map(fn($record) => $record['id'], $records);
+        $clinicalNoteIds = array_map(fn(array $record) => $record['id'], $records);
         // Batch fetch all linked documents
         $linkedDocuments = $this->getLinkedDocumentsBatch($clinicalNoteIds);
 

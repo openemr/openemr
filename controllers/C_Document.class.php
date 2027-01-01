@@ -81,7 +81,7 @@ class DocumentController extends Controller
         $this->patientService = new PatientService();
         $this->documents = [];
         $this->assign("FORM_ACTION", OEGlobalsBag::getInstance()->get('webroot') . "/controller.php?" . attr($_SERVER['QUERY_STRING'] ?? ''));
-        $this->assign("CURRENT_ACTION", OEGlobalsBag::getInstance()->get('webroot') . "/controller.php?" . "document&");
+        $this->assign("CURRENT_ACTION", OEGlobalsBag::getInstance()->getWebRoot() . "/controller.php?controller=document&");
 
         if ($withCsrfToken && php_sapi_name() !== 'cli') {
             // skip when this is being called via command line for the ccda importing
@@ -471,11 +471,11 @@ class DocumentController extends Controller
         $this->assign("web_path", $this->link('retrieve', params: ['document_id' => $d->get_id()]));
         $this->assign('web_path_inline', $this->link('retrieve', params: ['document_id' => $d->get_id(), 'as_file' => 'false']));
         $this->assign('web_path_as_file', $this->link('retrieve', params: ['document_id' => $d->get_id(), 'as_file' => 'true']));
-        // dicom_frame.php rebuilds the retrieve link from the controller route and these ids.
+        // dicom_frame.php builds the retrieve link from these ids. It needs web_path to show a document.
         $webRoot = OEGlobalsBag::getInstance()->getWebRoot();
         $this->assign('dicom_frame_url', $webRoot . '/library/dicom_frame.php?' . QueryString::buildUntyped([
             'csrf_token_form' => $csrf_token_form,
-            'web_path' => $webRoot . '/controller.php?document',
+            'web_path' => $webRoot . '/controller.php?controller=document',
             'patient_id' => $patient_id,
             'document_id' => $d->get_id(),
         ]));
@@ -782,12 +782,12 @@ class DocumentController extends Controller
                         $document = base64_encode(file_get_contents($to_file_tmp_name));
                     }
                     $couchI->save_doc(['_id' => "converted_" . $couch_docid, 'data' => $document]);
-                    // remove to tmp files
-                    unlink($to_file_tmp);
                     unlink($to_file_tmp_name);
                 } else {
                     error_log("ERROR: Document '" . errorLogEscape($d->get_name()) . "' cannot be converted to JPEG. Perhaps ImageMagick is not installed?");
                 }
+                // tempnam() created this file, so remove it even when the conversion failed
+                unlink($to_file_tmp);
                 // now collect the newly created converted jpg
                 $couchF = new CouchDB();
                 $respF = $couchF->retrieve_doc("converted_" . $couch_docid);
@@ -946,10 +946,11 @@ class DocumentController extends Controller
                     // concurrent reader never picks up a short or half-written
                     // preview and a failed write never replaces a good one
                     $this->imageService->publishBytesAtomically($url, $to_file_encrypted);
-                    // remove unencrypted tmp files
-                    unlink($to_file_tmp);
+                    // remove the unencrypted preview
                     unlink($to_file_tmp_name);
                 }
+                // tempnam() created this file, so remove it even when the conversion failed
+                unlink($to_file_tmp);
             } else {
                 // convert file to jpg, publishing into the shared cache
                 // path only once the preview has been produced in full

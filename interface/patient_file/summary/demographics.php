@@ -88,6 +88,7 @@ use OpenEMR\Services\PatientFlags\PatientFlagServiceFactory;
 use OpenEMR\Services\PatientIssuesService;
 use OpenEMR\Services\PatientService;
 use OpenEMR\Services\Questionnaire\QuestionnaireAvailabilityService;
+use Symfony\Component\HttpFoundation\Response;
 
 $session = SessionWrapperFactory::getInstance()->getActiveSession();
 // Pass the request to the cards that need it rather than having each card reach
@@ -358,9 +359,9 @@ function image_widget($doc_id, $doc_catg): void
     $extension = substr((string) $image_file_name, strrpos((string) $image_file_name, "."));
     $viewable_types = ['.png', '.jpg', '.jpeg', '.png', '.bmp', '.PNG', '.JPG', '.JPEG', '.PNG', '.BMP'];
     if (in_array($extension, $viewable_types, true)) { // extension matches list
-        $to_url = "<td> <a href = '$web_root" . "/controller.php?document&retrieve&" . QueryString::buildUntyped(['patient_id' => $pid, 'document_id' => $doc_id, 'as_file' => 'false', 'original_file' => 'true', 'disable_exit' => 'false', 'show_original' => 'true']) . "' onclick='top.restoreSession();' class='image_modal'>" . " <img src = '$web_root" . "/controller.php?document&retrieve&" . QueryString::buildUntyped(['patient_id' => $pid, 'document_id' => $doc_id, 'as_file' => 'false']) . "'" . " $image_width alt='" . attr($doc_catg) . ":" . attr($image_file_name) . "'>  </a> </td> <td class='align-middle'>" . text($doc_catg) . "<br />&nbsp;" . text($image_file_name) . "</td>";
+        $to_url = "<td> <a href = '$web_root" . "/controller.php?" . QueryString::buildUntyped(['controller' => 'document', 'action' => 'retrieve', 'patient_id' => $pid, 'document_id' => $doc_id, 'as_file' => 'false', 'original_file' => 'true', 'disable_exit' => 'false', 'show_original' => 'true']) . "' onclick='top.restoreSession();' class='image_modal'>" . " <img src = '$web_root" . "/controller.php?" . QueryString::buildUntyped(['controller' => 'document', 'action' => 'retrieve', 'patient_id' => $pid, 'document_id' => $doc_id, 'as_file' => 'false']) . "'" . " $image_width alt='" . attr($doc_catg) . ":" . attr($image_file_name) . "'>  </a> </td> <td class='align-middle'>" . text($doc_catg) . "<br />&nbsp;" . text($image_file_name) . "</td>";
     } else {
-        $to_url = "<td> <a href='" . attr(OEGlobalsBag::getInstance()->getWebRoot() . '/controller.php?document&retrieve&' . QueryString::buildUntyped(['patient_id' => $pid, 'document_id' => $doc_id])) . "'" .
+        $to_url = "<td> <a href='" . attr(OEGlobalsBag::getInstance()->getWebRoot() . '/controller.php?' . QueryString::buildUntyped(['controller' => 'document', 'action' => 'retrieve', 'patient_id' => $pid, 'document_id' => $doc_id])) . "'" .
             " onclick='top.restoreSession()' class='btn btn-primary btn-sm'>" .
             "<span>" .
             xlt("View") . "</a> &nbsp;" .
@@ -418,6 +419,7 @@ $oemr_ui = new OemrUI($arrOeUiSettings);
     <?php
     Header::setupHeader(['common', 'utility']);
     require_once($srcdir . "/options.js.php");
+    (new Response(ServiceContainer::getTwig()->render('calendar/add_edit_event/opener_js.html.twig', ['newDialog' => OEGlobalsBag::getInstance()->getBoolean('gbl_appt_dialog_redesign', false)])))->sendContent();
     ?>
     <script>
         // Process click on diagnosis for referential cds popup.
@@ -437,7 +439,7 @@ $oemr_ui = new OemrUI($arrOeUiSettings);
                 eid: eventid,
                 date: apptdate
             });
-            dlgopen('../../main/calendar/add_edit_event.php?' + params, '_blank', 800, 500, '', title);
+            dlgopen('../../main/calendar/add_edit_event.php?' + params, '_blank', newAppointmentDialog ? 'min(75%, 1000px)' : 800, newAppointmentDialog ? 624 : 500, '', title);
         }
 
         function advdirconfigure() {
@@ -475,7 +477,7 @@ $oemr_ui = new OemrUI($arrOeUiSettings);
                 patientid: <?php echo js_escape($pid); ?>
             });
             const url = '../../main/calendar/add_edit_event.php?' + params.toString();
-            dlgopen(url, '_blank', 800, 500, '', title);
+            dlgopen(url, '_blank', newAppointmentDialog ? 'min(75%, 1000px)' : 800, newAppointmentDialog ? 616 : 500, '', title);
             return false;
         }
 
@@ -1139,7 +1141,7 @@ $oemr_ui = new OemrUI($arrOeUiSettings);
                  */
                 function filterActiveIssues(array $i): array
                 {
-                    return array_filter($i, fn($_i): bool => ($_i['outcome'] != 1) && (empty($_i['enddate']) || (strtotime((string) $_i['enddate']) > strtotime('now'))));
+                    return array_filter(array_filter($i, is_array(...)), fn(array $_i): bool => ($_i['outcome'] != 1) && (empty($_i['enddate']) || (strtotime((string) $_i['enddate']) > strtotime('now'))));
                 }
 
                 // ALLERGY CARD
@@ -1257,7 +1259,7 @@ $oemr_ui = new OemrUI($arrOeUiSettings);
                         $viewArgs['btnLink'] = OEGlobalsBag::getInstance()->getWebRoot() . "/interface/eRx.php?page=compose";
                         $viewArgs['linkMethod'] = 'html';
                     } else {
-                        $viewArgs['btnLink'] = "editScripts('" . OEGlobalsBag::getInstance()->getWebRoot() . "/controller.php?prescription&list&" . QueryString::buildUntyped(['id' => $pid]) . "')";
+                        $viewArgs['btnLink'] = "editScripts('" . OEGlobalsBag::getInstance()->getWebRoot() . "/controller.php?" . QueryString::buildUntyped(['controller' => 'prescription', 'action' => 'list', 'id' => $pid]) . "')";
                         $viewArgs['linkMethod'] = "javascript";
                         $viewArgs['btnClass'] = "iframe";
                     }

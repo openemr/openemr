@@ -1,21 +1,24 @@
 <?php
 
-/*
-meinhard_jahn@web.de, 20041102: link to acl_test2.php and acl_test3.php
-*/
-/*
-if (!empty($_GET['debug'])) {
-    $debug = $_GET['debug'];
-}
-*/
-//First make sure user has access
+/**
+ * phpGACL admin page that links to the 2- and 3-dimensional ACL tests.
+ *
+ * Original code from phpGACL - Generic Access Control List
+ *
+ * @package   OpenEMR
+ * @link      https://www.open-emr.org
+ * @author    meinhard_jahn@web.de
+ * @license   https://www.gnu.org/licenses/old-licenses/lgpl-2.1.html GNU Lesser General Public License 2.1
+ */
+
+// First make sure user has access
 require_once("../../interface/globals.php");
 
 use OpenEMR\Common\Acl\AccessDeniedHelper;
 use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Http\CurrentRequest;
 
-//ensure user has proper access
+// Ensure user has proper access
 if (!AclMain::aclCheckCore('admin', 'acl', '', 'write')) {
     AccessDeniedHelper::denyWithTemplate("ACL check failed for admin/acl write: ACL Administration", xl("ACL Administration"));
 }

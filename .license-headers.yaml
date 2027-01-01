@@ -13,17 +13,10 @@
 standard: https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
 
 licenses:
-- value: http://www.gnu.org/copyleft/lesser.html LGPL
-  reason: Phreeze framework and the portal code generated from it.
-  paths:
-  - portal/patient/*
-- value: http://www.gnu.org/licenses/lgpl.html LGPL
-  reason: Phreeze framework and the portal code generated from it.
-  paths:
-  - portal/patient/*
 - value: https://www.gnu.org/licenses/old-licenses/lgpl-2.1.html GNU Lesser General Public License 2.1
-  reason: Port of phpGACL, which is LGPL 2.1.
+  reason: phpGACL and the port of it, which are LGPL 2.1.
   paths:
+  - gacl/*
   - src/Gacl/*
 - value: https://opensource.org/licenses/MIT MIT
   reason: Port of steverhoades/oauth2-openid-connect-server, which is MIT.
@@ -49,6 +42,16 @@ licenses:
   paths:
   - interface/webhooks/payment/rainforest.php
   - library/FeeSheet.class.php
+- value: http://www.gnu.org/copyleft/gpl.html GNU General Public License 2 or later
+  reason: PostNuke and PostCalendar, which grant GPL version 2 or later.
+  paths:
+  - interface/main/calendar/config.php
+  - interface/main/calendar/includes/*
+  - interface/main/calendar/modules/PostCalendar/*
+- value: https://opensource.org/licenses/BSD-3-Clause BSD-3-Clause
+  reason: PEAR Date_Calc, released under the PHP License 2.02. Its clause 4 allows use under later versions, and version 4 is the 3-clause BSD license.
+  paths:
+  - interface/main/calendar/modules/PostCalendar/pnincludes/Date/Calc.php
 - value: http://opensource.org/licenses/gpl-license.php GNU Public License
   reason: Theme file that names the GPL without a version.
   paths:
@@ -105,12 +108,10 @@ exempt:
   - public/assets/*
   - swagger/*
   - library/js/vendors/*
-  - library/js/dwv/*
   - interface/modules/zend_modules/public/css/bootstrap*
   - interface/modules/zend_modules/public/css/jquery*
   - interface/modules/zend_modules/public/js/lib/*
   - library/js/u2f-api.js
-  - portal/patient/scripts/libs/*
 - reason: Bootstrap source imported into the compact themes.
   paths:
   - interface/themes/oemr_compact_imports.scss
@@ -118,15 +119,9 @@ exempt:
 - reason: Webpack build output.
   paths:
   - interface/modules/custom_modules/oe-module-comlink-telehealth/public/assets/js/dist/*
-- reason: Phreeze framework and Savant templates, bundled third-party code.
+- reason: phpGACL settings. An INI file behind a PHP guard line, which leaves no place for a PHP file header.
   paths:
-  - portal/patient/fwk/libs/*
-- reason: phpGACL, bundled third-party code.
-  paths:
-  - gacl/*
-- reason: Smarty plugins, bundled third-party code.
-  paths:
-  - library/smarty/*
+  - gacl/gacl.ini.php
 - reason: PEAR HTML_TreeMenu, bundled third-party code.
   paths:
   - library/classes/TreeMenu.php
@@ -138,8 +133,3 @@ exempt:
 - reason: Number-to-words class from djgeespot.com, bundled third-party code whose original terms are unknown. Deprecated.
   paths:
   - library/classes/NumberToText.class.php
-- reason: PostNuke and PostCalendar, bundled third-party code.
-  paths:
-  - interface/main/calendar/config.php
-  - interface/main/calendar/includes/*
-  - interface/main/calendar/modules/PostCalendar/*

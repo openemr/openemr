@@ -25,6 +25,7 @@ use OpenEMR\Common\Forms\EncounterSensitivityGuard;
 use OpenEMR\Common\Forms\FormAclGuard;
 use OpenEMR\Common\Forms\FormLockGuard;
 use OpenEMR\Common\Http\CurrentRequest;
+use OpenEMR\Common\Http\InputString;
 use OpenEMR\Common\Http\QueryString;
 use OpenEMR\Common\Session\EncounterSessionUtil;
 use OpenEMR\Common\Session\PatientSessionUtil;
@@ -58,9 +59,9 @@ $noteEncounter = EncounterFormAccess::fetchFormOwner($formid, 'clinic_note')['en
 $session = SessionWrapperFactory::getInstance()->getActiveSession();
 // If Save was clicked, save the info.
 //
-if (!empty($_POST['bn_save'])) {
+if (!InputString::isBlank(CurrentRequest::get()->request, 'bn_save')) {
     FormAclGuard::assertCanSave('clinic_note', $formid);
-    $fu_timing = $_POST['fu_timing'];
+    $fu_timing = InputString::of(CurrentRequest::get()->request, 'fu_timing');
     CsrfUtils::checkCsrfInput(INPUT_POST, dieOnFail: true);
     require_once $srcdir . '/ESign/Api.php';
     (new FormLockGuard(new Api()))->assertNotLocked($formid, 'clinic_note');
@@ -76,13 +77,13 @@ if (!empty($_POST['bn_save'])) {
          followup_timing = ?
          WHERE id = ?";
 
-        sqlStatement($query, [$_POST['form_history'], $_POST['form_examination'], $_POST['form_plan'], rbvalue('fu_required'), $fu_timing, $formid]);
+        sqlStatement($query, [InputString::of(CurrentRequest::get()->request, 'form_history'), InputString::of(CurrentRequest::get()->request, 'form_examination'), InputString::of(CurrentRequest::get()->request, 'form_plan'), rbvalue('fu_required'), $fu_timing, $formid]);
     } else { // If adding a new form...
         $query = "INSERT INTO form_clinic_note ( " .
          "history, examination, plan, followup_required, followup_timing
          ) VALUES ( ?, ?, ?, ?, ? )";
 
-        $newid = sqlInsert($query, [$_POST['form_history'], $_POST['form_examination'], $_POST['form_plan'], rbvalue('fu_required'), $fu_timing]);
+        $newid = sqlInsert($query, [InputString::of(CurrentRequest::get()->request, 'form_history'), InputString::of(CurrentRequest::get()->request, 'form_examination'), InputString::of(CurrentRequest::get()->request, 'form_plan'), rbvalue('fu_required'), $fu_timing]);
         (new FormService())->addForm($encounter, "Clinic Note", $newid, "clinic_note", $pid, $userauthorized);
     }
 

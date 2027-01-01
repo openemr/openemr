@@ -262,6 +262,12 @@ configure_coverage() {
 # Opt out of product registration and turn on the APIs and services the
 # CI suites exercise. The client runs in the openemr container, where
 # `mysql` is a deprecated alias for `mariadb`.
+#
+# Turn off the patient birthday alert, whose modal covers the page and
+# blocks e2e clicks on a test patient's birthday (#11980). An
+# OPENEMR_SETTING_* variable in the compose files would not do it: the
+# dev-php-fpm image ignores those, and the flex image skips them when
+# EMPTY is yes, as it is in CI.
 apply_ci_globals() {
     local stmt
     for stmt in \
@@ -271,7 +277,8 @@ apply_ci_globals() {
         'UPDATE globals SET gl_value = 1 WHERE gl_name = "rest_portal_api"' \
         'UPDATE globals SET gl_value = 3 WHERE gl_name = "oauth_password_grant"' \
         'UPDATE globals SET gl_value = 1 WHERE gl_name = "rest_system_scopes_api"' \
-        'UPDATE globals SET gl_value = 3 WHERE gl_name = "ccda_alt_service_enable"'
+        'UPDATE globals SET gl_value = 3 WHERE gl_name = "ccda_alt_service_enable"' \
+        'UPDATE globals SET gl_value = 0 WHERE gl_name = "patient_birthday_alert"'
     do
         _exec mariadb -u openemr --password=openemr --ssl=false -h mysql -e "${stmt}" openemr
     done
