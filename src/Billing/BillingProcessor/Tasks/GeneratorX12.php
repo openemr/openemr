@@ -86,6 +86,12 @@ class GeneratorX12 extends AbstractGenerator implements GeneratorInterface, Gene
         $this->batch->addClaim($claim);
     }
 
+    public function refusalReason(array $claims): ?string
+    {
+        return $this->mixedPartnersReason($claims)
+            ?? ($this->writesClaimFile() ? $this->unwritableReason($this->ediDirectory()) : null);
+    }
+
     /**
      * This function is called before main claim loop to set up this
      * generator object.
@@ -193,7 +199,8 @@ class GeneratorX12 extends AbstractGenerator implements GeneratorInterface, Gene
         if ($success) {
             $this->printToScreen(xl('X-12 Generated Successfully'));
         } else {
-            $this->printToScreen(xl('Error Generating Batch File'));
+            $this->printToScreen($this->batchFailureMessage($this->batch));
+            return;
         }
 
         // Tell the billing_process.php script to initiate a download of this file
