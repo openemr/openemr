@@ -35,6 +35,22 @@ final class InputString
     }
 
     /**
+     * Each field's value by field name, or the default when it is absent or not a string.
+     *
+     * @param InputBag<string> $bag
+     * @param list<string> $keys
+     * @return array<string, ?string>
+     */
+    public static function allOf(InputBag $bag, array $keys, ?string $default = null): array
+    {
+        $values = [];
+        foreach ($keys as $key) {
+            $values[$key] = self::of($bag, $key) ?? $default;
+        }
+        return $values;
+    }
+
+    /**
      * Whether the field is absent or holds a value that empty() calls empty:
      * '', '0' or an empty array.
      *

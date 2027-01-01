@@ -7,7 +7,9 @@
  * @package   OpenEMR
  * @link      https://www.open-emr.org
  * @author    Ken Chapple <ken@mi-squared.com>
+ * @author    Michael A. Smith <michael@opencoreemr.com>
  * @copyright Copyright (c) 2021 Ken Chapple <ken@mi-squared.com>
+ * @copyright Copyright (c) 2026 OpenCoreEMR Inc <https://opencoreemr.com/>
  * @license   https://github.com/openemr/openemr/blob/master/LICENSE GNU General Public License 3
  */
 
@@ -169,9 +171,10 @@ class IndividualResult extends AbstractType
         $pop_sets = $this->measure->population_set_for_key($this->population_set_key);
         $population_set = reset($pop_sets);
         // collect the observation_statements for the population_set. There may be more than one. episode_results are recorded in the same order
+        // Skip malformed entries here, after calculation; PopulationSet hands the definition to the engine as written
         $observation_statements = array_map(
-            fn($obs) => $obs['observation_parameter']['statement_name'],
-            $population_set->observations // was this->population_set
+            fn(array $obs) => $obs['observation_parameter']['statement_name'],
+            $population_set instanceof PopulationSet ? array_filter($population_set->observations, is_array(...)) : [] // was this->population_set
         );
         // collect the observation_values from and individual_result
         // a scenario with multiple episodes and multiple observations would look like this [[2], [9, 1]]

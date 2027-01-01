@@ -4,7 +4,7 @@
             <label class="control-label" for="form_era_payer">Insurance Company to Post For:</label>
             <select name="form_era_payer" id="form_era_payer" class="form-control">
                 <option value="">Choose an insurance company</option>
-                                <option value="12">PLAN &lt;B&gt; &amp; "SONS" (12)</option>
+                                                <option value="12">PLAN &lt;B&gt; &amp; "SONS" (12)</option>
                                 <option value="40" selected>OTHER PAYER (40)</option>
                             </select>
         </div>
@@ -34,7 +34,7 @@
             eraname: "20261021_77_60054'x",
             original: 'original',
             paydate: paydate,
-            InsId: f.form_era_payer.value
+            InsId: f.form_era_payer.value === 'each' ? '' : f.form_era_payer.value
         });
         window.open('sl_eob_process.php?' + params, '_blank');
         return false;

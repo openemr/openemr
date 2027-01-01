@@ -577,15 +577,17 @@ if ($searchRequest->getString('form_search') === 'Search') {
                     // The posting window looks for an earlier posting of a check, and of each claim
                     // payment, under the insurance company it is opened for: unattended posting and
                     // the ERA worklist post for one, so this page asks for it too. The company
-                    // unattended posting would post the file for comes chosen.
-                    $eraPayer = (new RemittancePayer(
+                    // unattended posting would post the file for comes chosen; when its checks
+                    // lead to several, posting each check for its own does.
+                    $filePayers = (new RemittancePayer(
                         new RemittanceReader(),
                         new EngineCheckPoster(OEGlobalsBag::getInstance()->getBoolean('add_unmatched_code_from_ins_co_era_to_billing'))
                     ))->forFile(OEGlobalsBag::getInstance()->getString('OE_SITE_DIR') . '/documents/era/' . $eraname . '.edi');
-                    $eraPayers = (new WorklistRepository())->insuranceCompanies($eraPayer > 0 ? [$eraPayer] : []);
+                    $eraPayers = (new WorklistRepository())->insuranceCompanies($filePayers);
                     echo ServiceContainer::getTwig()->render('billing/era_process.html.twig', [
                         'payers' => $eraPayers,
-                        'chosen' => $eraPayer,
+                        'chosen' => count($filePayers) === 1 ? $filePayers[0] : 0,
+                        'eachCheck' => count($filePayers) > 1,
                         'eraname' => $eraname,
                         'csrfToken' => CsrfUtils::collectCsrfToken(session: $session),
                     ]);
